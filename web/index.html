@@ -38,6 +38,15 @@ footer{padding:12px 16px;border-top:1px solid var(--line)}
 textarea{flex:1;resize:none;max-height:200px;background:#1a1e29;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font:inherit}
 textarea:focus{outline:none;border-color:var(--acc)}
 .err{color:#ff8b8b}
+.pill{display:inline-block;align-self:flex-start;margin-top:6px;padding:3px 10px;border-radius:999px;background:#171b27;border:1px solid var(--line);color:var(--mut);font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;cursor:help}
+.pill.warn{color:#ffcf70;border-color:#5a4720;background:#241d0e}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:#1a1e29;color:var(--mut)}
+.seg button.on{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#0b0d12;font-weight:600}
+.loading .bubble{color:var(--mut)}.loading .bubble::after{content:"";animation:dots 1.2s steps(4,end) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+button:disabled{opacity:.5;cursor:not-allowed}
+
 @media(max-width:700px){aside{display:none}}
 </style>
 </head>
@@ -46,14 +55,14 @@ textarea:focus{outline:none;border-color:var(--acc)}
   <h1>Vincent</h1>
   <button class="primary" id="new">+ New chat</button>
   <div id="chats"></div>
-  <button id="settings">⚙ API key</button>
 </aside>
 <main>
   <header>
-    <label>Model <select id="model"><option value="auto">Auto Mode</option></select></label>
-    <label>Mode <select id="mode"><option value="fast">⚡ Fast</option><option value="frontier">🧠 Frontier Pro</option></select></label>
+    <select id="model" title="Model"><option value="auto">✨ Auto (Smart AI Routing)</option></select>
+    <span class="seg" id="mode"><button data-m="fast">⚡ Fast</button><button data-m="frontier">🧠 Frontier Pro</button></span>
     <label><input type="checkbox" id="verify"> Verify</label>
     <span class="sp"></span>
+    <button id="deepen" title="Send the last code back to be fully expanded: no stubs, all edge cases">⚡ Make Production-Grade</button>
     <button id="retry" title="Re-answer the last message with a different model">↻ Try another model</button>
   </header>
   <div id="msgs"></div>
@@ -64,10 +73,14 @@ textarea:focus{outline:none;border-color:var(--acc)}
 </main>
 <script>
 const $=s=>document.querySelector(s);
-const LS='vincent.chats.v1', KEY='vincent.key', PREF='vincent.prefs';
-let chats=JSON.parse(localStorage.getItem(LS)||'[]'), cur=null, busy=false;
+const LS='vincent.chats.v1', KEY='vincent_api_key', PREF='vincent.prefs', RS='vincent.retry', DEFAULT_KEY='vincent123';
+if(localStorage.getItem(KEY)===null)localStorage.setItem(KEY,localStorage.getItem('vincent.key')||DEFAULT_KEY);
+let chats=JSON.parse(localStorage.getItem(LS)||'[]'), cur=null, busy=false, pending=null;
 const prefs=JSON.parse(localStorage.getItem(PREF)||'{}');
+let rs=JSON.parse(sessionStorage.getItem(RS)||'null');   // {chatId,lastUserPrompt,lastHistorySnapshot,excludedModels,deepen}
 const save=()=>localStorage.setItem(LS,JSON.stringify(chats));
+const saveRS=()=>sessionStorage.setItem(RS,JSON.stringify(rs));
+const savePrefs=()=>localStorage.setItem(PREF,JSON.stringify(prefs));
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function md(t){
   const parts=esc(t).split(/```/);
@@ -76,7 +89,33 @@ function md(t){
     return p.replace(/`([^`\n]+)`/g,'<code class="ic">$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
   }).join('');
 }
+/* ---- API (key is stored forever; we only ask again after a 401) ---- */
 function headers(){const h={'Content-Type':'application/json'};const k=localStorage.getItem(KEY);if(k)h['X-Vincent-Key']=k;return h}
+async function api(path,opts){
+  let r;
+  for(let i=0;i<2;i++){
+    r=await fetch(path,Object.assign({},opts,{headers:headers()}));
+    if(r.status!==401)return r;
+    const k=prompt('The server rejected the API key (401 Unauthorized). Enter your Vincent API key:','');
+    if(!k||!k.trim())return r;
+    localStorage.setItem(KEY,k.trim());
+  }
+  return r;
+}
+/* ---- trace pill ---- */
+function pillInfo(t){
+  const secs=t.total_ms!=null?' ('+(t.total_ms/1000).toFixed(1)+'s)':'';
+  const used=(t.models_used&&t.models_used.length?t.models_used:[t.model]).join(' → ');
+  let text;
+  if(t.frontier&&t.pipeline&&t.pipeline.length)text=(t.degraded?'⚠️ Degraded pipeline: ':'🧠 Pipeline: ')+used+secs;
+  else text=(t.degraded?'⚠️ Fallback: '+t.model:'⚡ '+used)+secs;
+  if(t.intent)text+=' · '+t.intent;
+  const tips=[];
+  if(t.degraded_reasons&&t.degraded_reasons.length)tips.push(t.degraded_reasons.join('; '));
+  if(t.stage_timings_ms)tips.push(Object.entries(t.stage_timings_ms).map(([k,v])=>k+' '+v+'ms').join(', '));
+  return {text,warn:!!t.degraded,tip:tips.join('\n')};
+}
+/* ---- chats ---- */
 function newChat(){const c={id:Date.now().toString(36),title:'New chat',messages:[]};chats.unshift(c);cur=c;save();render()}
 function renderList(){
   $('#chats').innerHTML='';
@@ -90,79 +129,93 @@ function renderList(){
 }
 function renderMsgs(){
   const m=$('#msgs');m.innerHTML='';
-  if(!cur.messages.length){m.innerHTML='<div class="empty"><h2>Vincent</h2><div>Ask anything. Auto Mode picks the best brain for the job.</div></div>';return}
+  if(!cur.messages.length&&!pending){m.innerHTML='<div class="empty"><h2>Vincent</h2><div>Ask anything. Auto Mode picks the best brain for the job.</div></div>';return}
   cur.messages.forEach(x=>{
     const r=document.createElement('div');r.className='row '+x.role;
     const b=document.createElement('div');b.className='bubble';
     if(x.role==='assistant'&&!x.error)b.innerHTML=md(x.content);else{b.textContent=x.content;if(x.error)b.classList.add('err')}
     r.appendChild(b);
-    if(x.meta){const mt=document.createElement('div');mt.className='meta';mt.textContent=x.meta;r.appendChild(mt)}
+    if(x.trace){const p=pillInfo(x.trace),pl=document.createElement('div');pl.className='pill'+(p.warn?' warn':'');pl.textContent=p.text;if(p.tip)pl.title=p.tip;r.appendChild(pl)}
     m.appendChild(r);
   });
+  if(pending){const r=document.createElement('div');r.className='row assistant loading';r.innerHTML='<div class="bubble"></div>';r.firstChild.textContent=pending;m.appendChild(r)}
   m.scrollTop=m.scrollHeight;
 }
 function render(){renderList();renderMsgs()}
+/* ---- controls ---- */
 async function loadModels(){
   try{
-    const r=await fetch('/api/models',{headers:headers()});if(!r.ok)return;
+    const r=await api('/api/models');if(!r.ok)return;
     const d=await r.json();const s=$('#model');s.length=1;
     d.models.filter(x=>x.available).forEach(x=>s.add(new Option(x.label,x.id)));
-    if(prefs.model)s.value=prefs.model;if(s.value!==(prefs.model||'auto'))s.value='auto';
+    s.value=prefs.model||'auto';if(s.value!==(prefs.model||'auto'))s.value='auto';
   }catch(e){}
 }
-async function ask(message,history,exclude){
-  const r=await fetch('/api/chat',{method:'POST',headers:headers(),body:JSON.stringify({
-    message,history,model:$('#model').value,verify:$('#verify').checked,frontier_mode:$('#mode').value==='frontier',exclude_models:exclude||[]})});
+function setMode(m){prefs.mode=m;savePrefs();document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
+const frontier=()=>(prefs.mode||'fast')==='frontier';
+function setBusy(b,label){
+  busy=b;pending=b?(label||'Vincent is thinking'):null;
+  $('#send').disabled=b;$('#retry').disabled=b;$('#deepen').disabled=b;
+  $('#send').textContent=b?'…':'Send';
+  $('#retry').textContent=b&&/^Retrying/.test(label||'')?'↻ Retrying…':'↻ Try another model';
+}
+const cleanHistory=()=>cur.messages.filter(m=>!m.error).map(m=>({role:m.role,content:m.content}));
+async function ask(message,history,exclude,deepen,model){
+  const r=await api('/api/chat',{method:'POST',body:JSON.stringify({
+    message,history,model,verify:$('#verify').checked,frontier_mode:frontier(),
+    exclude_models:exclude||[],deepen:!!deepen})});
   const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(d.detail||('Request failed ('+r.status+')'));
+  if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:(r.status===401?'Unauthorized: wrong API key':'Request failed ('+r.status+')'));
   return d;
 }
-function setBusy(b){busy=b;$('#send').disabled=b;$('#retry').disabled=b;$('#send').textContent=b?'…':'Send'}
-async function send(text){
-  if(busy)return;
-  const history=cur.messages.filter(m=>!m.error).map(m=>({role:m.role,content:m.content}));
-  cur.messages.push({role:'user',content:text});
-  if(cur.title==='New chat')cur.title=text.slice(0,40);
-  setBusy(true);save();render();
+async function exec(text,history,exclude,deepen,model,label){
+  setBusy(true,label);save();render();
   try{
-    const d=await ask(text,history,[]);
-    cur.messages.push({role:'assistant',content:d.reply,model:d.model,tried:d.models_used||[d.model],
-      meta:meta(d)});
+    const d=await ask(text,history,exclude,deepen,model);
+    const {reply,...trace}=d;
+    cur.messages.push({role:'assistant',content:reply,trace});
+    rs.excludedModels=[...new Set(exclude.concat(d.models_used||[d.model]))];saveRS();
   }catch(e){cur.messages.push({role:'assistant',content:e.message,error:true})}
   setBusy(false);save();render();
 }
-function sendNew(){const t=$('#input').value.trim();if(!t)return;$('#input').value='';autosize();send(t)}
-function retry(){
-  if(busy||!cur)return;
-  const ms=cur.messages;let i=ms.length-1;
-  while(i>=0&&ms[i].role!=='user'){i--}
-  if(i<0)return;
-  const used=ms.slice(i+1).reduce((a,m)=>m.tried?m.tried:a,[]);
-  const exclude=used.slice();
-  const q=ms[i].content;
-  const prior=ms.slice(0,i).filter(m=>!m.error).map(m=>({role:m.role,content:m.content}));
-  cur.messages=ms.slice(0,i);        // drop old answer + question, re-add below
-  cur.messages.push({role:'user',content:q});
-  setBusy(true);save();render();
-  ask(q,prior,exclude)
-    .then(d=>cur.messages.push({role:'assistant',content:d.reply,model:d.model,tried:exclude.concat(d.models_used||[d.model]),meta:meta(d)+' · retry'}))
-    .catch(e=>cur.messages.push({role:'assistant',content:e.message,error:true}))
-    .finally(()=>{setBusy(false);save();render()});
+function send(text,deepen){
+  if(busy)return;
+  const history=cleanHistory();
+  rs={chatId:cur.id,lastUserPrompt:text,lastHistorySnapshot:history,excludedModels:[],deepen:!!deepen};saveRS();
+  cur.messages.push({role:'user',content:text});
+  if(cur.title==='New chat')cur.title=text.slice(0,40);
+  exec(text,history,[],deepen,$('#model').value,deepen?'Expanding to production grade':'Vincent is thinking');
 }
-function meta(d){
-  const p=d.frontier&&d.pipeline&&d.pipeline.length?'Deep Code: '+d.pipeline.map(s=>s.label).join(' → '):d.model_label;
-  return p+' · '+d.task+(d.verified?' · verified':'');
+function sendNew(){const t=$('#input').value.trim();if(!t)return;$('#input').value='';autosize();send(t,false)}
+function ensureRS(){   // rebuild retry state if sessionStorage is empty/stale (new window, other chat)
+  if(rs&&rs.chatId===cur.id)return true;
+  const ms=cur.messages;let i=ms.length-1;
+  while(i>=0&&ms[i].role!=='user')i--;
+  if(i<0)return false;
+  const prev=ms.slice(i+1).reduce((a,m)=>m.trace&&m.trace.models_used?m.trace.models_used:a,[]);
+  rs={chatId:cur.id,lastUserPrompt:ms[i].content,lastHistorySnapshot:ms.slice(0,i).filter(m=>!m.error).map(m=>({role:m.role,content:m.content})),
+      excludedModels:prev.slice(),deepen:false};saveRS();return true;
+}
+function retry(){
+  if(busy||!cur||!ensureRS())return;
+  let i=cur.messages.length-1;while(i>=0&&cur.messages[i].role!=='user')i--;
+  if(i<0)return;
+  cur.messages=cur.messages.slice(0,i+1);   // replace the previous answer(s) with the new one
+  exec(rs.lastUserPrompt,rs.lastHistorySnapshot,rs.excludedModels||[],rs.deepen,'auto','Retrying with another model...');
+}
+function deepen(){
+  if(busy||!cur||!cur.messages.some(m=>m.role==='assistant'&&!m.error))return;
+  send('⚡ Make this production-grade: expand all logic, add edge-case handling, remove every simplification.',true);
 }
 function autosize(){const t=$('#input');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,200)+'px'}
 $('#input').addEventListener('input',autosize);
 $('#input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendNew()}});
-$('#send').onclick=sendNew;$('#new').onclick=newChat;$('#retry').onclick=retry;
-$('#model').onchange=()=>{prefs.model=$('#model').value;localStorage.setItem(PREF,JSON.stringify(prefs))};
-$('#mode').value=prefs.mode||'fast';
-$('#mode').onchange=()=>{prefs.mode=$('#mode').value;localStorage.setItem(PREF,JSON.stringify(prefs))};
+$('#send').onclick=sendNew;$('#new').onclick=newChat;$('#retry').onclick=retry;$('#deepen').onclick=deepen;
+$('#model').onchange=()=>{prefs.model=$('#model').value;savePrefs()};
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+setMode(prefs.mode||'fast');
 $('#verify').checked=!!prefs.verify;
-$('#verify').onchange=()=>{prefs.verify=$('#verify').checked;localStorage.setItem(PREF,JSON.stringify(prefs))};
-$('#settings').onclick=()=>{const k=prompt('Vincent API key (leave empty for none):',localStorage.getItem(KEY)||'');if(k!==null){k?localStorage.setItem(KEY,k):localStorage.removeItem(KEY);loadModels()}};
+$('#verify').onchange=()=>{prefs.verify=$('#verify').checked;savePrefs()};
 cur=chats[0]||null;if(!cur)newChat();else render();loadModels();
 </script>
 </body>

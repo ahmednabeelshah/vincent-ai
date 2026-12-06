@@ -3,6 +3,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pytest
 import orchestrator as o
+from orchestrator import find_stubs
 from fastapi.testclient import TestClient
 
 
@@ -85,7 +86,7 @@ def test_task_params(monkeypatch):
     calls = []
     monkeypatch.setattr(o, "_http_post", fake(lambda u, p: "ok", calls))
     o.chat("fix this python bug: def f(x): return x +")
-    assert calls[0][2]["temperature"] == 0.1 and calls[0][2]["max_tokens"] == 4096
+    assert calls[0][2]["temperature"] == 0.1 and calls[0][2]["max_tokens"] == 8192
     calls.clear()
     r = o.chat("hello")
     assert r["task"] == "fast_chat" and r["model"] == "gemini_flash"
@@ -109,47 +110,111 @@ def test_exclude_manual_and_failure(monkeypatch):
         o.chat("hi")
 
 
-def test_pipeline_stages_and_identity(monkeypatch):
+GOOD = "```python\nimport logging\n\ndef main() -> None:\n    logging.info('ok')\n\nif __name__ == '__main__':\n    main()\n```"
+
+
+def test_pipeline_pass_returns_draft(monkeypatch):
     calls = []
     def resp(u, p):
         k = who(u, p)
-        return {"gemini_pro": "SPEC", "qwen35": "CODE", "llama4": "FINAL CODE"}.get(k, "x")
+        return {"gemini_pro": '{"classes": []}', "qwen35": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
     monkeypatch.setattr(o, "_http_post", fake(resp, calls))
     r = o.chat("Build a crypto trading bot with ccxt")
-    assert [s["stage"] for s in r["pipeline"]] == ["spec", "code", "audit"]
-    assert [s["model"] for s in r["pipeline"]] == ["gemini_pro", "qwen35", "llama4"]
-    assert r["reply"] == "FINAL CODE" and r["frontier"] and set(r["models_used"]) == {"gemini_pro", "qwen35", "llama4"}
+    assert [s["stage"] for s in r["pipeline"]] == ["architect", "coder", "auditor"]
+    assert r["models_used"] == ["gemini_pro", "qwen35", "llama4"]
+    assert r["reply"] == GOOD and r["frontier"] and r["degraded"] is False and r["intent"] == "pro_code"
+    assert set(r["stage_timings_ms"]) >= {"intent", "architect", "coder", "auditor", "total"}
     for _, _, payload in calls:
         assert "You are Vincent" in payload["messages"][0]["content"]
-    assert "SPEC" in calls[1][2]["messages"][-1]["content"]
-    assert "CODE" in calls[2][2]["messages"][-1]["content"]
+    arch, coder, audit = [c[2] for c in calls]
+    assert arch["max_tokens"] == 1024 and arch.get("reasoning_effort") == "low"
+    assert coder["max_tokens"] == 8192 and "NEVER write placeholder" in coder["messages"][-1]["content"]
+    assert '{"classes"' in coder["messages"][-1]["content"]
+    assert "NEVER write placeholder" in audit["messages"][-1]["content"]
 
 
-def test_pipeline_fallbacks_and_degrade(monkeypatch):
+def test_pipeline_fail_rewrites_and_stubs_forced(monkeypatch):
+    stub = "```python\ndef run():\n    # TODO: implement\n    pass\n```"
+    fixed = "```python\ndef run() -> int:\n    return 1\n\n" + "# padding\n" * 3 + "```"
+    calls = []
     def resp(u, p):
         k = who(u, p)
-        if k in ("gemini_pro", "qwen35"):
+        return {"gemini_pro": "bp", "qwen35": stub, "llama4": "VERDICT: FAIL\n" + fixed}.get(k, "x")
+    monkeypatch.setattr(o, "_http_post", fake(resp, calls))
+    r = o.chat("Write a solidity smart contract")
+    assert r["reply"] == fixed and r["degraded"] is False
+    assert "STUBS DETECTED" in calls[2][2]["messages"][-1]["content"]
+
+
+def test_auditor_pass_despite_stubs_falls_to_next(monkeypatch):
+    stub = "```python\ndef run():\n    pass\n```"
+    fixed = "```python\ndef run() -> int:\n    return 1  # complete\n```"
+    def resp(u, p):
+        k = who(u, p)
+        return {"gemini_pro": "bp", "qwen35": stub, "llama4": "VERDICT: PASS",
+                "gemini_flash": "VERDICT: FAIL\n" + fixed}.get(k, "x")
+    monkeypatch.setattr(o, "_http_post", fake(resp, []))
+    r = o.chat("Write a solidity smart contract")
+    assert r["reply"] == fixed and r["models_used"][-1] == "gemini_flash"
+    assert r["degraded"] and any("auditor fallback" in x for x in r["degraded_reasons"])
+
+
+def test_pipeline_fallbacks_and_degraded(monkeypatch):
+    def resp(u, p):
+        k = who(u, p)
+        if k in ("gemini_pro", "qwen35", "llama4"):
             return o.ModelError("HTTP 429")
-        if k == "gpt_120b":
-            return "SPEC2"
-        if k == "qwen3":
-            return "CODE3"
-        if k == "llama4":
-            return o.ModelError("x")
-        return "AUD"
+        return {"or_r1": "bp", "or_coder": GOOD}.get(k, "VERDICT: PASS")
     monkeypatch.setattr(o, "_http_post", fake(resp, []))
     r = o.chat("hello", frontier_mode=True)
-    assert [s["model"] for s in r["pipeline"]] == ["gpt_120b", "qwen3", "gemini_flash"]
-    assert r["reply"] == "AUD"
-    # manual model beats frontier mode
+    assert r["models_used"] == ["or_r1", "or_coder", "gemini_flash"]
+    assert r["degraded"] and r["reply"] == GOOD
     assert o.chat("hello", model="llama_8b", frontier_mode=True)["frontier"] is False
 
 
-def test_pipeline_audit_failure_returns_draft(monkeypatch):
+def test_pipeline_audit_failure_returns_draft_degraded(monkeypatch):
     def resp(u, p):
-        return o.ModelError("x") if who(u, p) in ("llama4", "gemini_flash") else "DRAFT"
+        return o.ModelError("x") if who(u, p) in ("llama4", "gemini_flash") else GOOD
     monkeypatch.setattr(o, "_http_post", fake(resp, []))
-    assert o.chat("smart contract in solidity")["reply"] == "DRAFT"
+    r = o.chat("smart contract in solidity")
+    assert r["reply"] == GOOD and r["degraded"] and "audit skipped" in r["degraded_reasons"]
+
+
+def test_deepen(monkeypatch):
+    calls = []
+    monkeypatch.setattr(o, "_http_post", fake(lambda u, p: "VERDICT: PASS" if who(u, p) == "llama4" else GOOD, calls))
+    hist = [{"role": "user", "content": "write a bot"}, {"role": "assistant", "content": "def bot():\n    pass"}]
+    r = o.chat("make it production grade", history=hist, deepen=True)
+    assert r["intent"] == "deepen" and r["models_used"] == ["qwen35", "llama4"]
+    body = calls[0][2]["messages"][-1]["content"]
+    assert "write a bot" in body and "def bot()" in body and "expand ALL logic" in body
+    with pytest.raises(ValueError):
+        o.chat("x", history=[], deepen=True)
+
+
+def test_max_tokens_and_clamp(monkeypatch):
+    calls = []
+    monkeypatch.setattr(o, "_http_post", fake(lambda u, p: "ok", calls))
+    o.chat("fix this python bug in my function")
+    assert calls[0][2]["max_tokens"] == 8192
+    o.call_model("llama_70b", [], max_tokens=8192)
+    assert calls[1][2]["max_tokens"] == 4096
+    o.call_model("or_coder", [], max_tokens=8192)
+    assert calls[2][2]["max_tokens"] == 8192
+
+
+def test_find_stubs():
+    assert find_stubs("```py\ndef f():\n    pass\n```")
+    assert find_stubs("```py\nx = 1  # TODO later\n```")
+    assert find_stubs("```py\nraise NotImplementedError\n```")
+    assert not find_stubs("Just prose, we `pass` the test.\n```py\ndef f() -> int:\n    return 1\n```")
+
+
+def test_single_path_degraded_and_trace(monkeypatch):
+    monkeypatch.setattr(o, "_http_post", fake(lambda u, p: o.ModelError("HTTP 500") if who(u, p) == "gemini_flash" else "ok", []))
+    r = o.chat("hello")
+    assert r["model"] == "gpt_20b" and r["degraded"] and r["models_used"] == ["gpt_20b"]
+    assert "generate" in r["stage_timings_ms"]
 
 
 def test_verify_and_scrub(monkeypatch):
@@ -169,11 +234,14 @@ def test_api(monkeypatch):
     c = TestClient(app)
     monkeypatch.setattr(o, "_http_post", fake(lambda u, p: "pong", []))
     assert c.get("/health").json()["status"] == "ok"
-    assert "Fast" in c.get("/").text
+    html = c.get("/").text
+    assert "Fast" in html and "vincent_api_key" in html and "Make Production-Grade" in html
     r = c.post("/api/chat", json={"message": "hi", "history": [{"role": "user", "content": "a"}, {"role": "assistant", "content": "b"}]})
     assert r.status_code == 200 and r.json()["reply"] == "pong"
     r = c.post("/api/chat", json={"message": "hi", "frontier_mode": True})
-    assert r.json()["frontier"] is True
+    j = r.json()
+    assert j["frontier"] is True and "stage_timings_ms" in j and "degraded" in j and j["models_used"] and j["intent"]
+    assert c.post("/api/chat", json={"message": "x", "deepen": True}).status_code == 400
     assert c.post("/api/chat", json={"message": "hi", "model": "bogus"}).status_code == 400
     ids = [m["id"] for m in c.get("/api/models").json()["models"]]
     assert "qwen35" in ids and "gemini_pro" in ids and "or_coder" in ids

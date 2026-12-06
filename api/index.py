@@ -50,6 +50,7 @@ class ChatIn(BaseModel):
     exclude_models: List[str] = Field(default_factory=list)
     verify: bool = False
     frontier_mode: bool = False
+    deepen: bool = False
     max_tokens: Optional[int] = Field(default=None, ge=16, le=8192)
     temperature: Optional[float] = Field(default=None, ge=0, le=2)
 
@@ -87,6 +88,7 @@ def api_chat(body: ChatIn):
         message=body.message, history=body.history, model=body.model,
         exclude_models=body.exclude_models, verify=body.verify,
         max_tokens=body.max_tokens, temperature=body.temperature, frontier_mode=body.frontier_mode,
+        deepen=body.deepen,
     )
 
 

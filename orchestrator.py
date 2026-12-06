@@ -63,21 +63,31 @@ def scrub_identity(text: str) -> str:
 # --------------------------------------------------------------------------
 # Registry
 # --------------------------------------------------------------------------
-# provider: databricks | gemini | openrouter. Labels are vendor-neutral.
+# provider: databricks | gemini | openrouter. Labels are shown in the owner's model picker only;
+# Vincent's replies never reveal them (see SYSTEM_PROMPT / scrub_identity).
 REGISTRY: Dict[str, Dict[str, Any]] = {
-    "gpt_120b": {"provider": "databricks", "id": "databricks-gpt-oss-120b", "label": "Vincent Think XL", "min_tokens": 512},
-    "gpt_20b": {"provider": "databricks", "id": "databricks-gpt-oss-20b", "label": "Vincent Swift", "min_tokens": 256},
-    "qwen35": {"provider": "databricks", "id": "databricks-qwen35-122b-a10b", "label": "Vincent Code XL", "min_tokens": 1536},
-    "qwen3": {"provider": "databricks", "id": "databricks-qwen3-next-80b-a3b-instruct", "label": "Vincent Code Pro", "min_tokens": 0},
-    "gemma": {"provider": "databricks", "id": "databricks-gemma-3-12b", "label": "Vincent Brief", "min_tokens": 0},
-    "llama_8b": {"provider": "databricks", "id": "databricks-meta-llama-3-1-8b-instruct", "label": "Vincent Lite", "min_tokens": 0},
-    "llama_70b": {"provider": "databricks", "id": "databricks-meta-llama-3-3-70b-instruct", "label": "Vincent Core", "min_tokens": 0},
-    "llama4": {"provider": "databricks", "id": "databricks-llama-4-maverick", "label": "Vincent Think Pro", "min_tokens": 0},
-    "gemini_flash": {"provider": "gemini", "id": "gemini-2.5-flash", "label": "Vincent Flash", "min_tokens": 0},
-    "gemini_pro": {"provider": "gemini", "id": "gemini-2.5-pro", "label": "Vincent Frontier", "min_tokens": 0},
-    "or_r1": {"provider": "openrouter", "id": "deepseek/deepseek-r1:free", "label": "Vincent Deep Reason", "min_tokens": 0},
-    "or_coder": {"provider": "openrouter", "id": "qwen/qwen-2.5-coder-32b-instruct:free", "label": "Vincent Code Free", "min_tokens": 0},
+    "gpt_120b": {"provider": "databricks", "id": "databricks-gpt-oss-120b", "label": "GPT-OSS 120B", "min_tokens": 512},
+    "gpt_20b": {"provider": "databricks", "id": "databricks-gpt-oss-20b", "label": "GPT-OSS 20B", "min_tokens": 256},
+    "qwen35": {"provider": "databricks", "id": "databricks-qwen35-122b-a10b", "label": "Qwen 3.5 Coder (122B)", "min_tokens": 1536},
+    "qwen3": {"provider": "databricks", "id": "databricks-qwen3-next-80b-a3b-instruct", "label": "Qwen 3 Next (80B)", "min_tokens": 0},
+    "gemma": {"provider": "databricks", "id": "databricks-gemma-3-12b", "label": "Gemma 3 (12B)", "min_tokens": 0},
+    "llama_8b": {"provider": "databricks", "id": "databricks-meta-llama-3-1-8b-instruct", "label": "Llama 3.1 8B", "min_tokens": 0},
+    "llama_70b": {"provider": "databricks", "id": "databricks-meta-llama-3-3-70b-instruct", "label": "Llama 3.3 70B", "min_tokens": 0},
+    "llama4": {"provider": "databricks", "id": "databricks-llama-4-maverick", "label": "Llama 4 Maverick", "min_tokens": 0},
+    "gemini_flash": {"provider": "gemini", "id": "gemini-2.5-flash", "label": "Gemini 2.5 Flash", "min_tokens": 0},
+    "gemini_pro": {"provider": "gemini", "id": "gemini-2.5-pro", "label": "Gemini 2.5 Pro", "min_tokens": 0},
+    "or_r1": {"provider": "openrouter", "id": "deepseek/deepseek-r1:free", "label": "DeepSeek R1", "min_tokens": 0},
+    "or_coder": {"provider": "openrouter", "id": "qwen/qwen-2.5-coder-32b-instruct:free", "label": "Qwen 2.5 Coder 32B", "min_tokens": 0},
 }
+
+# Models that can emit long (8192-token) completions; everything else is capped at 4096.
+LONG_OUTPUT = {"gemini_pro", "gemini_flash", "qwen35", "qwen3", "gpt_120b", "or_r1", "or_coder"}
+LONG_MAX, SHORT_MAX = 8192, 4096
+
+
+def max_output(key: str) -> int:
+    return LONG_MAX if key in LONG_OUTPUT else SHORT_MAX
+
 
 PROVIDERS: Dict[str, Dict[str, Any]] = {
     "gemini": {"env": "GEMINI_API_KEY", "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"},
@@ -96,14 +106,17 @@ TASKS = ["pro_code", "coding", "reasoning", "summarization", "fast_chat", "gener
 
 # task -> (temperature, max_tokens)
 PARAMS: Dict[str, Tuple[float, int]] = {
-    "pro_code": (0.1, 4096), "coding": (0.1, 4096), "reasoning": (0.1, 4096),
+    "pro_code": (0.1, 8192), "coding": (0.1, 8192), "reasoning": (0.1, 4096),
     "summarization": (0.3, 1024), "fast_chat": (0.5, 1024), "general": (0.5, 1024),
 }
 
-# Frontier pipeline stage chains
-STAGE_SPEC = ["gemini_pro", "gpt_120b", "or_r1"]
-STAGE_CODE = ["qwen35", "gemini_pro", "qwen3", "or_coder"]
-STAGE_AUDIT = ["llama4", "gemini_flash"]
+# Frontier pipeline stage chains (first entry = the stage's primary model)
+STAGE_SPEC = ["gemini_pro", "or_r1", "gpt_120b"]          # Stage 1: Architect
+STAGE_CODE = ["qwen35", "gemini_pro", "or_coder"]          # Stage 2: Coder
+STAGE_AUDIT = ["llama4", "gemini_flash"]                   # Stage 3: Auditor
+STAGE_DEEPEN = ["qwen35", "gemini_pro", "or_coder", "qwen3"]
+# Per-stage wall-clock budgets in seconds
+ARCHITECT_BUDGET, CODER_BUDGET = 8.0, 32.0
 VERIFY_CHAIN = ["llama4", "gemini_flash"]
 
 
@@ -238,7 +251,7 @@ def label_for(key: str) -> str:
 
 
 def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
-               temperature: float = 0.5, timeout: float = 28.0) -> str:
+               temperature: float = 0.5, timeout: float = 28.0, effort: Optional[str] = None) -> str:
     """Call one model. Returns non-empty text or raises ModelError."""
     spec = REGISTRY.get(key)
     if not spec:
@@ -247,7 +260,7 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
         raise ModelError("provider not configured")
     payload: Dict[str, Any] = {
         "messages": messages,
-        "max_tokens": max(int(max_tokens), spec["min_tokens"]),
+        "max_tokens": max(min(int(max_tokens), max_output(key)), spec["min_tokens"]),
         "temperature": temperature,
     }
     if spec["provider"] == "databricks":
@@ -258,6 +271,8 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
         url = prov["url"]
         headers = {"Authorization": f"Bearer {os.environ[prov['env']]}"}
         payload["model"] = spec["id"]
+        if effort and spec["provider"] == "gemini":
+            payload["reasoning_effort"] = effort  # keep hidden "thinking" from eating a small token budget
     data = _http_post(url, headers, payload, timeout)
     try:
         raw = data["choices"][0]["message"].get("content")
@@ -290,6 +305,14 @@ def _filter(chain: List[str], exclude: Optional[List[str]] = None) -> List[str]:
     return out
 
 
+def _primary(chain: List[str], exclude: Optional[List[str]] = None) -> Optional[str]:
+    """The model a stage *wants* to use (ignores availability, honours user exclusions)."""
+    for k in chain:
+        if k not in set(exclude or []):
+            return k
+    return None
+
+
 def build_chain(task: str, preferred: Optional[str] = None, exclude: Optional[List[str]] = None) -> List[str]:
     chain: List[str] = []
     if preferred and preferred != "auto":
@@ -307,127 +330,263 @@ def _sanitize_history(history: Any, limit: int = 40) -> List[Dict[str, str]]:
         role = m.get("role")
         text = normalize_content(m.get("content")).strip()
         if role in ("user", "assistant") and text:
-            out.append({"role": role, "content": text[:12000]})
+            out.append({"role": role, "content": text[:40000]})
     return out[-limit:]
 
 
+def _ms(t0: float) -> float:
+    return round((time.perf_counter() - t0) * 1000, 1)
+
+
 def _try_chain(chain: List[str], msgs: List[Dict[str, str]], max_tokens: int, temperature: float,
-               deadline: Deadline, attempts: List[Dict[str, str]], cap: float = 28.0,
-               reserve: float = 0.0) -> Optional[Tuple[str, str]]:
+               deadline: Deadline, attempts: List[Dict[str, str]], cap: float = 28.0, reserve: float = 0.0,
+               stage_secs: Optional[float] = None, effort: Optional[str] = None) -> Optional[Tuple[str, str]]:
+    """Try each model in order. Per-call timeout = min(cap, stage budget left, global budget left - reserve)."""
+    stage_end = time.monotonic() + stage_secs if stage_secs else None
     for key in chain:
         t = min(cap, deadline.left() - reserve)
+        if stage_end is not None:
+            t = min(t, stage_end - time.monotonic())
         if t < 2:
             attempts.append({"model": key, "error": "time budget exhausted"})
             return None
         try:
-            return key, call_model(key, msgs, max_tokens=max_tokens, temperature=temperature, timeout=t)
+            return key, call_model(key, msgs, max_tokens=max_tokens, temperature=temperature, timeout=t, effort=effort)
         except ModelError as e:
             attempts.append({"model": key, "error": str(e)})
     return None
 
 
 def verify_draft(question: str, draft: str, history: List[Dict[str, str]], system: str,
-                 deadline: Optional[Deadline] = None) -> Tuple[str, str]:
-    """Reviewer checks a draft. Returns (status, text): 'approved', 'fixed' or 'skipped'."""
+                 deadline: Optional[Deadline] = None) -> Tuple[str, str, Optional[str]]:
+    """Reviewer checks a draft. Returns (status, text, model): 'approved', 'fixed' or 'skipped'."""
     chain = _filter(VERIFY_CHAIN)
     if not chain:
-        return "skipped", draft
+        return "skipped", draft, None
     review = (
         "Review the draft answer below for correctness, completeness and clarity. "
         "If it is fully correct, reply with exactly: APPROVED\n"
         "Otherwise reply with the complete corrected answer only (no commentary about the review).\n\n"
-        f"QUESTION:\n{question[:6000]}\n\nDRAFT:\n{draft[:12000]}"
+        f"QUESTION:\n{question[:6000]}\n\nDRAFT:\n{draft[:30000]}"
     )
     msgs = [{"role": "system", "content": system}] + history[-6:] + [{"role": "user", "content": review}]
     got = _try_chain(chain, msgs, 4096, 0.1, deadline or Deadline(30), [], cap=30)
     if not got:
-        return "skipped", draft
-    out = got[1]
+        return "skipped", draft, None
+    key, out = got
     if out.strip().upper().startswith("APPROVED"):
-        return "approved", draft
-    return "fixed", out
+        return "approved", draft, key
+    return "fixed", out, key
 
 
 # --------------------------------------------------------------------------
-# Frontier "Deep Code" pipeline
+# Anti-stub machinery
+# --------------------------------------------------------------------------
+PRODUCTION_CODE_DIRECTIVE = (
+    "PRODUCTION CODE DIRECTIVE (mandatory):\n"
+    "- NEVER write placeholder code or comments: no `# TODO`, `FIXME`, bare `pass`, `...`, "
+    "`raise NotImplementedError`, or `# implement logic here` style notes.\n"
+    "- Every function, async loop, retry handler, data model and edge case must be 100% implemented "
+    "and runnable out of the box. No mocks standing in for real logic, no 'left as an exercise'.\n"
+    "- Include full type hints, structured logging (the `logging` module, not print), configuration and "
+    "secrets loaded from environment variables with validation, and a runnable "
+    "`if __name__ == \"__main__\":` entry point that exercises the code (a self-test harness that works "
+    "without external credentials where possible). For non-Python languages use the equivalent idioms."
+)
+
+_STUB_RULES = [
+    (re.compile(r"(?:#|//|/\*|--)\s*(?:TODO|FIXME|XXX)\b", re.I), "TODO/FIXME comment"),
+    (re.compile(r"(?:#|//)\s*(?:implement|add|insert|put|write|your|fill)\b[^\n]*\bhere\b", re.I), "placeholder comment"),
+    (re.compile(r"^[ \t]*pass[ \t]*(?:#.*)?$", re.M), "bare `pass`"),
+    (re.compile(r"^[ \t]*\.\.\.[ \t]*$", re.M), "bare `...`"),
+    (re.compile(r"raise\s+NotImplementedError"), "NotImplementedError"),
+    (re.compile(r"(?:#|//)\s*\.\.\.|(?:#|//)\s*(?:rest|remaining|other)\b[^\n]*\b(?:code|logic|implementation|methods?)\b", re.I), "elided code"),
+]
+_FENCE = re.compile(r"```[^\n]*\n(.*?)```", re.S)
+
+
+def find_stubs(text: str) -> List[str]:
+    """Return labels of placeholder/stub patterns found in code (fenced blocks, or bare code)."""
+    blocks = _FENCE.findall(text)
+    if not blocks:
+        if "```" in text or not re.search(r"\b(?:def|class|function|import|const|fn|func)\b", text):
+            return []
+        blocks = [text]
+    code = "\n".join(blocks)
+    return [label for rx, label in _STUB_RULES if rx.search(code)]
+
+
+_VERDICT = re.compile(r"^\W*VERDICT\s*:\s*(PASS|FAIL)\b[^\n]*\n?", re.I | re.M)
+
+
+def parse_audit(text: str) -> Tuple[Optional[str], str]:
+    m = _VERDICT.search(text[:600])
+    if not m:
+        return None, text.strip()
+    return m.group(1).upper(), (text[:m.start()] + text[m.end():]).strip()
+
+
+# --------------------------------------------------------------------------
+# Frontier "Deep Code" pipeline: Architect -> Coder -> Auditor (or Deepen -> Auditor)
 # --------------------------------------------------------------------------
 _CHECKLIST = (
     "Security & edge-case checklist to honour: use decimal.Decimal (never float) for money/prices/amounts; "
     "respect API rate limits with backoff and retries; explicit error handling and timeouts; "
     "private keys/secrets only from environment variables or a secret store, never hard-coded or logged; "
-    "validate all inputs; make operations idempotent; no placeholders or TODOs."
+    "validate all inputs; make operations idempotent."
 )
 
 
 def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str, exclude: Optional[List[str]],
                        max_tokens: Optional[int], temperature: Optional[float], deadline: Deadline,
-                       attempts: List[Dict[str, str]]) -> Optional[Dict[str, Any]]:
-    code_chain = _filter(STAGE_CODE, exclude)
+                       attempts: List[Dict[str, str]], deepen_from: Optional[Tuple[str, str]] = None
+                       ) -> Optional[Dict[str, Any]]:
+    code_cfg = STAGE_DEEPEN if deepen_from else STAGE_CODE
+    code_chain = _filter(code_cfg, exclude)
     if not code_chain:
         return None
     temp = 0.1 if temperature is None else temperature
-    big = max_tokens or 4096
-    stages: List[Dict[str, str]] = []
+    big = max_tokens or LONG_MAX
+    stages: List[Dict[str, Any]] = []
+    timings: Dict[str, float] = {}
+    reasons: List[str] = []
     ctx = history[-8:]
 
-    # Stage 1: spec + security checklist (optional: degrade gracefully)
-    spec_text = ""
-    spec_chain = _filter(STAGE_SPEC, exclude)
-    if spec_chain:
+    # Stage 1: Architect - compact blueprint, hard 1024-token cap, ~8s per attempt
+    blueprint = ""
+    if not deepen_from:
+        chain = _filter(STAGE_SPEC, exclude)
+        t0 = time.perf_counter()
+        got = None
+        if chain:
+            p = (
+                "STAGE: ARCHITECT. Do not write the implementation. Output ONLY a compact blueprint as JSON "
+                "(or tight bullets): exact classes (name, fields, responsibility), functions (full signature, "
+                "behaviour), formulas, config/env variables, and failure modes with their handling. It must "
+                "cover Decimal precision, rate limits, retries, error handling and private-key/secret safety. "
+                "Maximum ~500 words.\n\n"
+                f"REQUEST:\n{message[:8000]}"
+            )
+            msgs = [{"role": "system", "content": system}] + ctx + [{"role": "user", "content": p}]
+            got = _try_chain(chain, msgs, 1024, temp, deadline, attempts, cap=ARCHITECT_BUDGET,
+                             stage_secs=ARCHITECT_BUDGET * 1.75, effort="low")
+        if got:
+            blueprint = got[1]
+            stages.append({"stage": "architect", "model": got[0], "ms": _ms(t0)})
+            timings["architect"] = _ms(t0)
+            if got[0] != _primary(STAGE_SPEC, exclude):
+                reasons.append(f"architect fallback: {got[0]}")
+        else:
+            reasons.append("architect skipped")
+
+    # Stage 2: Coder (or Deepen) - up to 32s, 8192 tokens
+    t0 = time.perf_counter()
+    audit_chain = _filter(STAGE_AUDIT, exclude)
+    if deepen_from:
+        request, previous = deepen_from
         p = (
-            "STAGE: PLANNING. Do not write the final solution. Produce a concise technical spec (max ~350 words) "
-            "and a security/edge-case checklist for the request below. The checklist must cover: Decimal precision, "
-            "rate limits, error handling and retries, private key and secret safety, input validation.\n\n"
-            f"REQUEST:\n{message[:8000]}"
+            "STAGE: DEEPEN. Below are the original request and the previous solution. Rewrite it as a complete "
+            "production-grade implementation: expand ALL logic in full, add edge-case and failure handling, and "
+            "remove every simplification, mock, shortcut and stub. Keep what already works.\n"
+            f"{PRODUCTION_CODE_DIRECTIVE}\n\n{_CHECKLIST}\n\n"
+            f"ORIGINAL REQUEST:\n{request[:8000]}\n\nPREVIOUS SOLUTION:\n{previous[:40000]}\n\n"
+            "Output the complete final code followed by brief usage notes."
+        )
+        msgs = [{"role": "system", "content": system}, {"role": "user", "content": p}]
+        stage_name, stage_secs = "deepen", CODER_BUDGET + 6
+    else:
+        p = (
+            "STAGE: CODER. Write the complete, deep, production-ready deliverable for the request below. "
+            "If the request is not about code, write the complete final answer instead.\n"
+            f"{PRODUCTION_CODE_DIRECTIVE}\n\n{_CHECKLIST}\n\n"
+            + (f"BLUEPRINT TO IMPLEMENT EXACTLY:\n{blueprint[:6000]}\n\n" if blueprint else "")
+            + f"REQUEST:\n{message[:8000]}"
         )
         msgs = [{"role": "system", "content": system}] + ctx + [{"role": "user", "content": p}]
-        got = _try_chain(spec_chain, msgs, 1536, temp, deadline, attempts, cap=14)
-        if got:
-            spec_text = got[1]
-            stages.append({"stage": "spec", "model": got[0]})
-
-    # Stage 2: write the code
-    p = (
-        "STAGE: IMPLEMENTATION. Write the complete, production-ready deliverable for the request below "
-        "(full code with imports, configuration via environment variables, error handling and comments; "
-        "if the request is not about code, write the complete final answer instead).\n"
-        f"{_CHECKLIST}\n\n"
-        + (f"TECHNICAL SPEC TO FOLLOW:\n{spec_text[:6000]}\n\n" if spec_text else "")
-        + f"REQUEST:\n{message[:8000]}"
-    )
-    msgs = [{"role": "system", "content": system}] + ctx + [{"role": "user", "content": p}]
-    audit_chain = _filter(STAGE_AUDIT, exclude)
-    got = _try_chain(code_chain, msgs, big, temp, deadline, attempts, cap=40, reserve=10 if audit_chain else 0)
+        stage_name, stage_secs = "coder", CODER_BUDGET
+    got = _try_chain(code_chain, msgs, big, temp, deadline, attempts, cap=stage_secs,
+                     reserve=8 if audit_chain else 0, stage_secs=stage_secs)
     if not got:
         return None
     writer, draft = got
-    stages.append({"stage": "code", "model": writer})
+    stages.append({"stage": stage_name, "model": writer, "ms": _ms(t0)})
+    timings[stage_name] = _ms(t0)
+    if writer != _primary(code_cfg, exclude):
+        reasons.append(f"{stage_name} fallback: {writer}")
+    stubs = find_stubs(draft)
 
-    # Stage 3: audit + polish
-    final, final_model = draft, writer
-    if audit_chain and deadline.left() > 4:
+    # Stage 3: Auditor - PASS returns the draft untouched; FAIL rewrites (and must expand any stubs in full)
+    final, t0, audited = draft, time.perf_counter(), False
+    if audit_chain and deadline.left() >= 4:
+        stub_note = (
+            "STUBS DETECTED in the draft (" + ", ".join(stubs) + "). The verdict MUST be FAIL and you MUST "
+            "implement every missing piece in full.\n" if stubs else ""
+        )
         p = (
-            "STAGE: AUDIT. Audit the code/solution below for syntax bugs, missing imports, logic errors and "
-            "security flaws (float money maths, unsafe key handling, missing rate-limit/error handling). "
-            "Fix everything you find. Output ONLY the final polished code followed by brief usage notes. "
-            "Do not describe the audit.\n\n"
-            f"REQUEST:\n{message[:4000]}\n\nSOLUTION TO AUDIT:\n{draft[:14000]}"
+            "STAGE: AUDITOR. Audit the solution below for syntax errors, missing imports, logic bugs, "
+            "security flaws (float money maths, unsafe key handling, missing rate-limit/error handling) and "
+            "incompleteness (stubs, placeholders, skipped edge cases).\n"
+            f"{PRODUCTION_CODE_DIRECTIVE}\n{stub_note}\n"
+            "Reply format, strictly:\n"
+            "- If the solution fully passes every check, reply with the single line `VERDICT: PASS` and nothing else.\n"
+            "- Otherwise reply with `VERDICT: FAIL` on the first line, then ONLY the complete corrected final code "
+            "(never abbreviated, never a diff) followed by brief usage notes. Do not describe the audit.\n\n"
+            f"REQUEST:\n{message[:4000]}\n\nSOLUTION TO AUDIT:\n{draft[:40000]}"
         )
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": p}]
-        got = _try_chain(audit_chain, msgs, big, 0.1, deadline, attempts, cap=40)
-        if got:
-            final, final_model = got[1], got[0]
-            stages.append({"stage": "audit", "model": final_model})
-    return {"reply": final, "model": final_model, "stages": stages}
+        for key in audit_chain:
+            t = min(40.0, deadline.left())
+            if t < 2:
+                attempts.append({"model": key, "error": "time budget exhausted"})
+                break
+            try:
+                out = call_model(key, msgs, max_tokens=big, temperature=0.1, timeout=t)
+            except ModelError as e:
+                attempts.append({"model": key, "error": str(e)})
+                continue
+            verdict, body = parse_audit(out)
+            if verdict == "PASS":
+                if stubs:  # auditor waved through code we can see is incomplete: try the next auditor
+                    attempts.append({"model": key, "error": "PASS despite stubs"})
+                    continue
+                final, audited = draft, True
+            else:
+                has_code = "```" in body or not _FENCE.search(draft)
+                if len(body) >= 0.6 * len(draft) and has_code:
+                    final, audited = body, True
+                else:  # truncated / unusable rewrite
+                    attempts.append({"model": key, "error": "unusable rewrite"})
+                    continue
+            stages.append({"stage": "auditor", "model": key, "ms": _ms(t0), "verdict": verdict or "FAIL"})
+            timings["auditor"] = _ms(t0)
+            if key != _primary(STAGE_AUDIT, exclude):
+                reasons.append(f"auditor fallback: {key}")
+            break
+    if not audited:
+        reasons.append("audit skipped")
+    left = find_stubs(final)
+    if left:
+        reasons.append("stubs remain: " + ", ".join(left))
+    return {"reply": final, "model": stages[-1]["model"], "stages": stages, "timings": timings,
+            "degraded": bool(reasons), "reasons": reasons}
 
 
 # --------------------------------------------------------------------------
 # Public entry point
 # --------------------------------------------------------------------------
+def _find_deepen_source(history: List[Dict[str, str]]) -> Optional[Tuple[str, str]]:
+    for i in range(len(history) - 1, -1, -1):
+        if history[i]["role"] == "assistant":
+            req = next((history[j]["content"] for j in range(i - 1, -1, -1) if history[j]["role"] == "user"), "")
+            return req, history[i]["content"]
+    return None
+
+
 def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: str = "auto",
          exclude_models: Optional[List[str]] = None, verify: bool = False,
          max_tokens: Optional[int] = None, temperature: Optional[float] = None,
-         extra_system: str = "", frontier_mode: bool = False) -> Dict[str, Any]:
+         extra_system: str = "", frontier_mode: bool = False, deepen: bool = False) -> Dict[str, Any]:
+    t_start = time.perf_counter()
     history = _sanitize_history(history)
     system = SYSTEM_PROMPT + (f"\n\nAdditional instructions from the user:\n{extra_system[:4000]}" if extra_system else "")
     if not available_models():
@@ -437,21 +596,42 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     if manual and manual not in REGISTRY:
         raise ValueError(f"unknown model '{model}'")
 
-    task = classify_intent(message)
+    t0 = time.perf_counter()
+    task = "deepen" if deepen else classify_intent(message)
+    timings: Dict[str, float] = {"intent": round((time.perf_counter() - t0) * 1000, 3)}
     deadline = Deadline(float(os.environ.get("VINCENT_DEADLINE", "55")))
     attempts: List[Dict[str, str]] = []
 
-    # Deep Code pipeline: pro_code intent or frontier_mode (a manual model choice wins).
-    if not manual and (task == "pro_code" or frontier_mode):
-        res = _frontier_pipeline(message, history, system, exclude_models, max_tokens, temperature, deadline, attempts)
+    def finish(res: Dict[str, Any]) -> Dict[str, Any]:
+        timings.update(res.pop("timings", {}))
+        timings["total"] = _ms(t_start)
+        res.update(intent=task, task=task, stage_timings_ms=timings, total_ms=timings["total"], attempts=attempts)
+        res["reply"] = scrub_identity(res["reply"])
+        res["model_label"] = label_for(res["model"])
+        return res
+
+    # Deep Code pipeline: pro_code intent, frontier_mode, or the Make-Production-Grade action
+    # (a manually chosen model wins over the automatic pipeline, but not over the explicit deepen action).
+    source = None
+    if deepen:
+        source = _find_deepen_source(history)
+        if not source:
+            raise ValueError("nothing to deepen: no previous assistant answer in history")
+    if deepen or (not manual and (task == "pro_code" or frontier_mode)):
+        res = _frontier_pipeline(message, history, system, exclude_models, max_tokens, temperature, deadline,
+                                 attempts, deepen_from=source)
         if res:
-            used = [s["model"] for s in res["stages"]]
-            return {
-                "reply": scrub_identity(res["reply"]), "model": res["model"], "model_label": label_for(res["model"]),
-                "models_used": list(dict.fromkeys(used)), "task": task, "frontier": True, "pipeline": [
-                    {"stage": s["stage"], "model": s["model"], "label": label_for(s["model"])} for s in res["stages"]],
-                "verified": any(s["stage"] == "audit" for s in res["stages"]), "attempts": attempts,
-            }
+            return finish({
+                "reply": res["reply"], "model": res["model"], "frontier": True,
+                "models_used": [s["model"] for s in res["stages"]],
+                "pipeline": [{"stage": s["stage"], "model": s["model"], "label": label_for(s["model"]),
+                              "ms": s["ms"], **({"verdict": s["verdict"]} if "verdict" in s else {})}
+                             for s in res["stages"]],
+                "degraded": res["degraded"], "degraded_reasons": res["reasons"], "timings": res["timings"],
+                "verified": any(s["stage"] == "auditor" for s in res["stages"]),
+            })
+        if deepen:
+            raise ModelError("Could not expand the code: no coder model responded in time")
 
     d_temp, d_tokens = PARAMS[task]
     temp = d_temp if temperature is None else temperature
@@ -461,15 +641,25 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
         raise ModelError("No models left to try")
 
     msgs = [{"role": "system", "content": system}] + history + [{"role": "user", "content": message}]
+    t0 = time.perf_counter()
     got = _try_chain(chain, msgs, tokens, temp, deadline, attempts)
     if not got:
         raise ModelError("All models failed: " + ", ".join(f"{a['model']}({a['error']})" for a in attempts))
     key, text = got
-    verified = False
+    timings["generate"] = _ms(t0)
+    used, reasons, verified = [key], [], False
+    if key != _primary([manual] if manual else CHAINS[task], exclude_models):
+        reasons.append(f"fallback: {key}")
     if verify:
-        status, text = verify_draft(message, text, history, system, deadline)
+        t0 = time.perf_counter()
+        status, text, vmodel = verify_draft(message, text, history, system, deadline)
+        timings["verify"] = _ms(t0)
         verified = status != "skipped"
-    return {
-        "reply": scrub_identity(text), "model": key, "model_label": label_for(key), "models_used": [key],
-        "task": task, "frontier": False, "pipeline": [], "verified": verified, "attempts": attempts,
-    }
+        if vmodel:
+            used.append(vmodel)
+        else:
+            reasons.append("verify skipped")
+    return finish({
+        "reply": text, "model": key, "models_used": used, "frontier": False, "pipeline": [],
+        "degraded": bool(reasons), "degraded_reasons": reasons, "verified": verified, "timings": {},
+    })
