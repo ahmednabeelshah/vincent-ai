@@ -881,3 +881,35 @@ def test_default_audit_unchanged(monkeypatch):
     seen = _fast(monkeypatch, {"llama4": "VERDICT: PASS"})
     r = o.chat("Build a crypto trading bot with ccxt")
     assert r["models_used"][-1] == "llama4" and "AUDITOR (FAST)" not in seen[0][1]["messages"][-1]["content"]
+
+
+def test_fast_audit_fallback_is_single_full_audit_on_llama4(monkeypatch):
+    rewrite = GOOD + "\n# audited rewrite with a safety fix\n"
+    bad_patch = "VERDICT: FIXED\n<<<<<<< SEARCH\nnot in the code\n=======\nx\n>>>>>>> REPLACE"
+    for first in (o.ModelError("HTTP 503"), bad_patch, "garbage with no verdict"):
+        seen = _fast(monkeypatch, {"llama_70b": first, "llama4": "VERDICT: FAIL\n" + rewrite})
+        r = o.chat("Build a crypto trading bot with ccxt", fast_audit=True)
+        calls = [(k, p) for k, p in seen if k == "llama4"]
+        assert len(calls) == 1                                           # exactly one fallback call
+        k, p = calls[0]
+        assert p["max_tokens"] == 2048
+        assert "AUDITOR (FAST)" not in p["messages"][-1]["content"] and "complete corrected final code" in p["messages"][-1]["content"]
+        assert r["models_used"][-1] == "llama4" and r["reply"].strip() == rewrite.strip()
+        assert r["verification"]["status"] == "fixed"
+        assert r["degraded"] is False and "audit skipped" not in r["degraded_reasons"]    # not skipped, not degraded
+        assert "auditor: llama4" in r["fallbacks"]
+
+
+def test_fast_audit_fallback_pass_and_no_extra_calls_when_fast_path_succeeds(monkeypatch):
+    seen = _fast(monkeypatch, {"llama_70b": o.ModelError("HTTP 500"), "llama4": "VERDICT: PASS"})
+    r = o.chat("Build a crypto trading bot with ccxt", fast_audit=True)
+    assert r["verification"]["status"] == "passed" and r["degraded"] is False and r["reply"] == GOOD
+    seen = _fast(monkeypatch, {"llama_70b": "VERDICT: PASS", "llama4": "VERDICT: PASS"})
+    o.chat("Build a crypto trading bot with ccxt", fast_audit=True)
+    assert [k for k, _ in seen] == ["llama_70b"]                         # llama4 untouched when the fast path works
+
+
+def test_fast_audit_fallback_truncated_rewrite_still_degrades(monkeypatch):
+    _fast(monkeypatch, {"llama_70b": o.ModelError("HTTP 500"), "llama4": "VERDICT: FAIL\n```py\nx\n```"})
+    r = o.chat("Build a crypto trading bot with ccxt", fast_audit=True)
+    assert r["degraded"] and "audit skipped" in r["degraded_reasons"]    # unusable rewrite is never accepted

@@ -124,7 +124,8 @@ STAGE_SPEC = ["gpt_120b", "gemini_pro", "or_r1"]          # Stage 1: Architect (
 STAGE_CODE = ["qwen3", "gemini_pro", "qwen35", "or_coder", "gpt_120b"]  # Stage 2: Coder (fast models first)
 STAGE_AUDIT = ["llama4", "gemini_flash"]                   # Stage 3: Auditor
 STAGE_AUDIT_FAST = ["llama_70b", "llama4"]                 # --fast-audit: concise PASS / FIXED(patch) verdicts
-FAST_AUDIT_MAX_TOKENS = 1024
+FAST_AUDIT_MAX_TOKENS = 1024            # llama_70b: concise PASS / FIXED(patch) verdict
+FAST_AUDIT_FALLBACK_MAX_TOKENS = 2048   # llama4: single full-code audit when the fast patch path fails
 STAGE_DEEPEN = ["qwen3", "gemini_pro", "qwen35", "or_coder", "gpt_120b"]
 # Per-stage wall-clock budgets in seconds
 ARCHITECT_BUDGET, CODER_BUDGET = 8.0, 32.0
@@ -810,25 +811,28 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
             "(never abbreviated, never a diff) followed by brief usage notes. Do not describe the audit.\n\n"
             f"REQUEST:\n{message[:4000]}\n\nSOLUTION TO AUDIT:\n{draft[:40000]}"
         )
-        msgs = [{"role": "system", "content": system}, {"role": "user", "content": fast_p if fast_audit else p}]
         for key in audit_chain:
+            # fast mode: the first auditor (llama_70b) gives a concise PASS/FIXED patch; if it fails or its patch
+            # does not apply, the next one (llama4) does ONE full-code audit with a 2048-token budget
+            fast_mode = fast_audit and key == STAGE_AUDIT_FAST[0]
+            msgs = [{"role": "system", "content": system}, {"role": "user", "content": fast_p if fast_mode else p}]
+            tokens = FAST_AUDIT_MAX_TOKENS if fast_mode else (FAST_AUDIT_FALLBACK_MAX_TOKENS if fast_audit else big)
             t = min(40.0 * scale, deadline.left())
             if t < 2:
                 attempts.append({"model": key, "error": "time budget exhausted"})
                 break
             try:
-                out = call_model(key, msgs, max_tokens=FAST_AUDIT_MAX_TOKENS if fast_audit else big,
-                                 temperature=0.1, timeout=t)
+                out = call_model(key, msgs, max_tokens=tokens, temperature=0.1, timeout=t)
             except ModelError as e:
                 attempts.append({"model": key, "error": str(e)})
                 continue
-            verdict, body = (parse_fast_audit if fast_audit else parse_audit)(out)
+            verdict, body = (parse_fast_audit if fast_mode else parse_audit)(out)
             if verdict == "PASS":
                 if stubs:  # auditor waved through code we can see is incomplete: try the next auditor
                     attempts.append({"model": key, "error": "PASS despite stubs"})
                     continue
                 final, audited = draft, True
-            elif fast_audit:
+            elif fast_mode:
                 patched = apply_edits(draft, body) if verdict == "FIXED" else None
                 if patched is None:  # no verdict, or patch blocks that don't apply cleanly
                     attempts.append({"model": key, "error": "unusable patch"})
