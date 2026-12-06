@@ -15,6 +15,8 @@ import urllib.error
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 
+import memory_store
+
 # --------------------------------------------------------------------------
 # Identity
 # --------------------------------------------------------------------------
@@ -285,6 +287,87 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
 
 
 # --------------------------------------------------------------------------
+# Embeddings + experience memory glue
+# --------------------------------------------------------------------------
+EMBED_ENDPOINT = "databricks-bge-large-en"
+_EMBED_FAIL_UNTIL = 0.0  # circuit breaker: skip embedding calls for 60s after a failure
+
+
+def _extract_embedding(data: Any) -> Optional[List[float]]:
+    try:
+        if "data" in data:
+            vec = data["data"][0]["embedding"]
+        elif "predictions" in data:
+            vec = data["predictions"][0]
+        else:
+            vec = data["embedding"]
+        if isinstance(vec, list) and vec and isinstance(vec[0], list):
+            vec = vec[0]
+        if isinstance(vec, list) and len(vec) >= 8 and all(isinstance(x, (int, float)) for x in vec):
+            return [float(x) for x in vec]
+    except (KeyError, IndexError, TypeError):
+        pass
+    return None
+
+
+def embed_text(text: str, timeout: float = 6.0) -> Optional[List[float]]:
+    """Dense embedding via Databricks BGE-large. Returns None when unavailable, in which
+    case memory_store falls back to keyword overlap."""
+    global _EMBED_FAIL_UNTIL
+    base, token = _databricks_base(), os.environ.get("DATABRICKS_TOKEN", "")
+    if not base or not token or not (text or "").strip() or time.monotonic() < _EMBED_FAIL_UNTIL:
+        return None
+    try:
+        data = _http_post(f"{base}/serving-endpoints/{EMBED_ENDPOINT}/invocations",
+                          {"Authorization": f"Bearer {token}"}, {"input": text[:2000]}, timeout)
+        vec = _extract_embedding(data)
+    except ModelError:
+        vec = None
+    if vec is None:
+        _EMBED_FAIL_UNTIL = time.monotonic() + 60
+    return vec
+
+
+def reference_block(refs: List[Dict[str, Any]], per_ref: int = 5000) -> str:
+    if not refs:
+        return ""
+    parts = ["VINCENT VERIFIED REFERENCE PATTERNS - solutions Vincent produced and verified earlier for similar "
+             "requests. Reuse their structure and proven techniques where relevant, but write fresh code that "
+             "fully fits the new request; never copy blindly."]
+    for i, r in enumerate(refs, 1):
+        parts.append(f"### Reference {i} (similarity {r['score']:.2f})\nRequest: {r['instruction'][:1500]}\n"
+                     f"Verified solution:\n{r['output'][:per_ref]}")
+    return "\n\n".join(parts)
+
+
+def retrieve_references(message: str, deadline: "Deadline") -> Tuple[List[Dict[str, Any]], Optional[List[float]]]:
+    """Top-2 similar verified solutions (cosine >= 0.80, or keyword fallback). Never raises."""
+    qvec = None
+    try:
+        qvec = embed_text(message, timeout=min(6.0, max(deadline.left() - 30, 2.0)))
+        return memory_store.get_store().search(qvec, message, k=2), qvec
+    except Exception:
+        return [], qvec
+
+
+def save_experience(instruction: str, output: str, intent: str, models_used: List[str],
+                    source: str, vec: Optional[List[float]] = None, budget: float = 8.0) -> Optional[Dict[str, Any]]:
+    """Persist a verified experience. Returns {'id','duplicate','backend','total'} or None on failure."""
+    try:
+        if len(instruction.strip()) < 8 or len(output.strip()) < 100:
+            return None
+        if vec is None and budget > 4:
+            vec = embed_text(instruction, timeout=min(5.0, budget - 2))
+        store = memory_store.get_store()
+        rec = memory_store.make_record(instruction, output, intent, models_used, vec, source)
+        added = store.add(rec)
+        return {"id": rec["id"], "duplicate": not added, "backend": store.name, "embedded": bool(vec),
+                "total": store.count()}
+    except Exception:
+        return None
+
+
+# --------------------------------------------------------------------------
 # Orchestration helpers
 # --------------------------------------------------------------------------
 class Deadline:
@@ -439,8 +522,8 @@ _CHECKLIST = (
 
 def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str, exclude: Optional[List[str]],
                        max_tokens: Optional[int], temperature: Optional[float], deadline: Deadline,
-                       attempts: List[Dict[str, str]], deepen_from: Optional[Tuple[str, str]] = None
-                       ) -> Optional[Dict[str, Any]]:
+                       attempts: List[Dict[str, str]], deepen_from: Optional[Tuple[str, str]] = None,
+                       refs_block: str = "") -> Optional[Dict[str, Any]]:
     code_cfg = STAGE_DEEPEN if deepen_from else STAGE_CODE
     code_chain = _filter(code_cfg, exclude)
     if not code_chain:
@@ -465,7 +548,8 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
                 "behaviour), formulas, config/env variables, and failure modes with their handling. It must "
                 "cover Decimal precision, rate limits, retries, error handling and private-key/secret safety. "
                 "Maximum ~500 words.\n\n"
-                f"REQUEST:\n{message[:8000]}"
+                + (f"{refs_block[:5000]}\n\n" if refs_block else "")
+                + f"REQUEST:\n{message[:8000]}"
             )
             msgs = [{"role": "system", "content": system}] + ctx + [{"role": "user", "content": p}]
             got = _try_chain(chain, msgs, 1024, temp, deadline, attempts, cap=ARCHITECT_BUDGET,
@@ -499,6 +583,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
             "STAGE: CODER. Write the complete, deep, production-ready deliverable for the request below. "
             "If the request is not about code, write the complete final answer instead.\n"
             f"{PRODUCTION_CODE_DIRECTIVE}\n\n{_CHECKLIST}\n\n"
+            + (f"{refs_block}\n\n" if refs_block else "")
             + (f"BLUEPRINT TO IMPLEMENT EXACTLY:\n{blueprint[:6000]}\n\n" if blueprint else "")
             + f"REQUEST:\n{message[:8000]}"
         )
@@ -602,6 +687,17 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     deadline = Deadline(float(os.environ.get("VINCENT_DEADLINE", "55")))
     attempts: List[Dict[str, str]] = []
 
+    # Experience memory: top-2 similar verified solutions for code tasks
+    refs: List[Dict[str, Any]] = []
+    qvec: Optional[List[float]] = None
+    if task in ("pro_code", "coding"):
+        t0 = time.perf_counter()
+        refs, qvec = retrieve_references(message, deadline)
+        timings["memory"] = _ms(t0)
+    refs_block = reference_block(refs)
+    memory: Dict[str, Any] = {"used": len(refs), "scores": [r["score"] for r in refs],
+                              "method": refs[0]["method"] if refs else None, "saved": False, "id": None}
+
     def finish(res: Dict[str, Any]) -> Dict[str, Any]:
         timings.update(res.pop("timings", {}))
         timings["total"] = _ms(t_start)
@@ -619,9 +715,22 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
             raise ValueError("nothing to deepen: no previous assistant answer in history")
     if deepen or (not manual and (task == "pro_code" or frontier_mode)):
         res = _frontier_pipeline(message, history, system, exclude_models, max_tokens, temperature, deadline,
-                                 attempts, deepen_from=source)
+                                 attempts, deepen_from=source, refs_block=refs_block)
         if res:
+            # Auto-learn: pro_code that PASSED the auditor with zero stubs, or a successful deepen
+            final_text = scrub_identity(res["reply"])
+            clean = not find_stubs(final_text)
+            passed = any(s["stage"] == "auditor" and s.get("verdict") == "PASS" for s in res["stages"])
+            if clean and (deepen or (task == "pro_code" and passed)):
+                t0 = time.perf_counter()
+                saved = save_experience(source[0] if deepen else message, final_text, task,
+                                        [s["model"] for s in res["stages"]], "deepen" if deepen else "auto",
+                                        vec=None if deepen else qvec, budget=deadline.left() - 3)
+                timings["memory_save"] = _ms(t0)
+                if saved:
+                    memory.update(saved=True, id=saved["id"], backend=saved["backend"])
             return finish({
+                "memory": memory,
                 "reply": res["reply"], "model": res["model"], "frontier": True,
                 "models_used": [s["model"] for s in res["stages"]],
                 "pipeline": [{"stage": s["stage"], "model": s["model"], "label": label_for(s["model"]),
@@ -640,7 +749,8 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     if not chain:
         raise ModelError("No models left to try")
 
-    msgs = [{"role": "system", "content": system}] + history + [{"role": "user", "content": message}]
+    sys_single = system + ("\n\n" + refs_block if refs_block else "")
+    msgs = [{"role": "system", "content": sys_single}] + history + [{"role": "user", "content": message}]
     t0 = time.perf_counter()
     got = _try_chain(chain, msgs, tokens, temp, deadline, attempts)
     if not got:
@@ -660,6 +770,6 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
         else:
             reasons.append("verify skipped")
     return finish({
-        "reply": text, "model": key, "models_used": used, "frontier": False, "pipeline": [],
+        "reply": text, "model": key, "models_used": used, "frontier": False, "pipeline": [], "memory": memory,
         "degraded": bool(reasons), "degraded_reasons": reasons, "verified": verified, "timings": {},
     })

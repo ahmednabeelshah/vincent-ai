@@ -39,6 +39,10 @@ textarea{flex:1;resize:none;max-height:200px;background:#1a1e29;color:var(--txt)
 textarea:focus{outline:none;border-color:var(--acc)}
 .err{color:#ff8b8b}
 .pill{display:inline-block;align-self:flex-start;margin-top:6px;padding:3px 10px;border-radius:999px;background:#171b27;border:1px solid var(--line);color:var(--mut);font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;cursor:help}
+.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.tags .pill{margin-top:0}
+.mem{font-size:12px;color:#7fd6a8;opacity:.85}
+.save{font-size:12px;padding:3px 10px;border-radius:999px;color:var(--mut)}
+.save.done{color:#7fd6a8;border-color:#27493a;cursor:default}
 .pill.warn{color:#ffcf70;border-color:#5a4720;background:#241d0e}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;border-radius:0;background:#1a1e29;color:var(--mut)}
@@ -135,13 +139,36 @@ function renderMsgs(){
     const b=document.createElement('div');b.className='bubble';
     if(x.role==='assistant'&&!x.error)b.innerHTML=md(x.content);else{b.textContent=x.content;if(x.error)b.classList.add('err')}
     r.appendChild(b);
-    if(x.trace){const p=pillInfo(x.trace),pl=document.createElement('div');pl.className='pill'+(p.warn?' warn':'');pl.textContent=p.text;if(p.tip)pl.title=p.tip;r.appendChild(pl)}
+    if(x.role==='assistant'&&!x.error){
+      const tg=document.createElement('div');tg.className='tags';
+      if(x.trace){const p=pillInfo(x.trace),pl=document.createElement('div');pl.className='pill'+(p.warn?' warn':'');pl.textContent=p.text;if(p.tip)pl.title=p.tip;tg.appendChild(pl)}
+      const mu=x.trace&&x.trace.memory&&x.trace.memory.used;
+      if(mu){const bd=document.createElement('span');bd.className='mem';bd.textContent='🧠 Learned from '+mu+' past run'+(mu>1?'s':'');bd.title='Similar verified solutions were used as reference patterns';tg.appendChild(bd)}
+      const sv=document.createElement('button');sv.className='save';
+      const auto=x.trace&&x.trace.memory&&x.trace.memory.saved;
+      if(x.saved||auto){sv.classList.add('done');sv.disabled=true;sv.textContent=auto&&!x.saved?'✓ Auto-saved to Vincent Memory':'✓ Saved to Vincent Memory'}
+      else{sv.textContent='💾 Save to Vincent Memory';sv.onclick=()=>saveMemory(x,sv)}
+      tg.appendChild(sv);r.appendChild(tg);
+    }
     m.appendChild(r);
   });
   if(pending){const r=document.createElement('div');r.className='row assistant loading';r.innerHTML='<div class="bubble"></div>';r.firstChild.textContent=pending;m.appendChild(r)}
   m.scrollTop=m.scrollHeight;
 }
 function render(){renderList();renderMsgs()}
+async function saveMemory(msg,btn){
+  const i=cur.messages.indexOf(msg);let j=i-1;
+  while(j>=0&&!(cur.messages[j].role==='user'&&!/^⚡ Make this production-grade/.test(cur.messages[j].content)))j--;
+  if(j<0){btn.textContent='No prompt found';return}
+  btn.disabled=true;btn.textContent='Saving…';
+  try{
+    const t=msg.trace||{};
+    const r=await api('/api/memory',{method:'POST',body:JSON.stringify({instruction:cur.messages[j].content,output:msg.content,intent:t.intent||'manual',models_used:t.models_used||[]})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:(d.detail&&d.detail[0]&&d.detail[0].msg)||('HTTP '+r.status));
+    msg.saved=true;save();render();
+  }catch(e){btn.disabled=false;btn.textContent='⚠ '+e.message+' – retry'}
+}
 /* ---- controls ---- */
 async function loadModels(){
   try{

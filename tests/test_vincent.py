@@ -4,11 +4,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pytest
 import orchestrator as o
 from orchestrator import find_stubs
+import memory_store as ms
+import json
 from fastapi.testclient import TestClient
 
 
 @pytest.fixture(autouse=True)
-def env(monkeypatch):
+def env(monkeypatch, tmp_path):
+    monkeypatch.setenv("VINCENT_MEMORY_PATH", str(tmp_path / "mem.jsonl"))
+    monkeypatch.delenv("UPSTASH_REDIS_REST_URL", raising=False)
+    monkeypatch.delenv("UPSTASH_REDIS_REST_TOKEN", raising=False)
+    monkeypatch.setattr(o, "_EMBED_FAIL_UNTIL", 0.0)
     monkeypatch.setenv("DATABRICKS_HOST", "dbx.example.com")
     monkeypatch.setenv("DATABRICKS_TOKEN", "tok")
     monkeypatch.setenv("GEMINI_API_KEY", "gk")
@@ -18,6 +24,8 @@ def env(monkeypatch):
 
 def fake(responder, calls):
     def _post(url, headers, payload, timeout):
+        if "databricks-bge-large-en" in url:   # embeddings unavailable in these tests -> keyword fallback
+            raise o.ModelError("HTTP 503")
         calls.append((url, headers, payload))
         r = responder(url, payload)
         if isinstance(r, Exception):
@@ -261,3 +269,198 @@ def test_auth(monkeypatch):
     assert c.post("/api/chat", json={"message": "hi"}, headers={"X-Vincent-Key": "secret"}).status_code == 200
     assert c.post("/api/chat", json={"message": "hi"}, headers={"Authorization": "Bearer secret"}).status_code == 200
     assert c.get("/health").status_code == 200
+
+
+# ------------------------------------------------------------------ memory / embeddings
+def vec_for(text):
+    t = text.lower()
+    if "trading bot" in t:
+        return [1.0, 0.1, 0, 0, 0, 0, 0, 0]
+    if "arbitrage" in t:
+        return [0.95, 0.2, 0, 0, 0, 0, 0, 0]
+    return [0, 0, 0, 0, 0, 0, 1.0, 0.3]
+
+
+def mk_post(responder, embed_calls=None, embed_ok=True):
+    """Chat calls go through `responder`; embedding calls return mocked vectors."""
+    def _post(url, headers, payload, timeout):
+        if "databricks-bge-large-en" in url:
+            if embed_calls is not None:
+                embed_calls.append((url, headers, payload))
+            if not embed_ok:
+                raise o.ModelError("HTTP 503")
+            return {"data": [{"embedding": vec_for(payload["input"])}]}
+        r = responder(url, payload)
+        if isinstance(r, Exception):
+            raise r
+        return {"choices": [{"message": {"content": r}}]}
+    return _post
+
+
+def test_embed_text_contract(monkeypatch):
+    calls = []
+    monkeypatch.setattr(o, "_http_post", mk_post(lambda u, p: "x", calls))
+    v = o.embed_text("a trading bot " + "z" * 5000)
+    url, headers, payload = calls[0]
+    assert url == "https://dbx.example.com/serving-endpoints/databricks-bge-large-en/invocations"
+    assert headers["Authorization"] == "Bearer tok" and list(payload) == ["input"] and len(payload["input"]) == 2000
+    assert v == vec_for("trading bot")
+    assert o._extract_embedding({"predictions": [[0.1] * 10]}) == [0.1] * 10
+
+
+def test_embed_failure_graceful_and_breaker(monkeypatch):
+    calls = []
+    monkeypatch.setattr(o, "_http_post", mk_post(lambda u, p: "x", calls, embed_ok=False))
+    assert o.embed_text("hello") is None
+    assert o.embed_text("hello") is None and len(calls) == 1   # circuit breaker skips the 2nd call
+    monkeypatch.delenv("DATABRICKS_TOKEN")
+    monkeypatch.setattr(o, "_EMBED_FAIL_UNTIL", 0.0)
+    assert o.embed_text("hello") is None
+
+
+def test_store_similarity_dedup_and_persistence(tmp_path):
+    path = tmp_path / "s.jsonl"
+    st = ms.LocalStore(path)
+    a = ms.make_record("build a trading bot for binance", "code A" * 30, "pro_code", ["qwen35"], vec_for("trading bot"))
+    b = ms.make_record("write a poem about the sea", "code B" * 30, "coding", ["qwen35"], vec_for("poem"))
+    assert st.add(a) and st.add(b) and not st.add(a)
+    hit = st.search(vec_for("arbitrage"), "arbitrage", k=2)          # cosine ~0.98 vs a, 0 vs b
+    assert [h["id"] for h in hit] == [a["id"]] and hit[0]["method"] == "cosine" and hit[0]["score"] >= 0.8
+    assert "embedding" not in hit[0]
+    assert st.search(vec_for("zzz"), "zzz", k=2)[0]["id"] == b["id"] if ms.cosine(vec_for("zzz"), b["embedding"]) >= 0.8 else True
+    st2 = ms.LocalStore(path)                                         # reload from JSONL
+    assert st2.count() == 2
+    # keyword fallback when no vectors are available
+    kw = st2.search(None, "build a trading bot for binance exchange", k=2)
+    assert kw and kw[0]["method"] == "keyword" and kw[0]["id"] == a["id"]
+    assert st2.search(None, "totally unrelated gardening question", k=2) == []
+
+
+def test_store_readonly_fs_stays_in_memory(tmp_path):
+    blocker = tmp_path / "file"
+    blocker.write_text("x")
+    st = ms.LocalStore(blocker / "sub" / "x.jsonl")   # parent is a file -> mkdir fails
+    assert st.add(ms.make_record("some instruction here", "o" * 120, "pro_code", []))
+    assert st.count() == 1
+
+
+def test_upstash_backend(monkeypatch):
+    redis = []
+    class Resp:
+        def __init__(self, b): self.b = b
+        def read(self): return json.dumps(self.b).encode()
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    seen = []
+    def urlopen(req, timeout=0):
+        cmds = json.loads(req.data)
+        seen.append((req.full_url, req.headers.get("Authorization"), cmds))
+        out = []
+        for c in cmds:
+            if c[0] == "RPUSH": redis.append(c[2]); out.append({"result": len(redis)})
+            elif c[0] == "LRANGE": out.append({"result": list(redis)})
+            else: out.append({"result": "OK"})
+        return Resp(out)
+    monkeypatch.setattr(ms.urllib.request, "urlopen", urlopen)
+    monkeypatch.setenv("UPSTASH_REDIS_REST_URL", "https://up.example.io/")
+    monkeypatch.setenv("UPSTASH_REDIS_REST_TOKEN", "utok")
+    st = ms.get_store()
+    assert st.name == "upstash"
+    rec = ms.make_record("build a trading bot for binance", "o" * 150, "pro_code", ["qwen35"], vec_for("trading bot"))
+    assert st.add(rec) and not st.add(rec)
+    assert seen[-1][0] == "https://up.example.io/pipeline" and seen[-1][1] == "Bearer utok"
+    assert st.search(vec_for("arbitrage"), "arbitrage")[0]["id"] == rec["id"]
+
+
+def pipe_resp(auditor="VERDICT: PASS"):
+    def resp(u, p):
+        k = who(u, p)
+        return {"gemini_pro": "bp", "qwen35": GOOD, "llama4": auditor}.get(k, "x")
+    return resp
+
+
+def test_autosave_then_retrieval_injection(monkeypatch):
+    calls, ecalls = [], []
+    def resp(u, p):
+        calls.append((who(u, p), p))
+        return pipe_resp()(u, p)
+    monkeypatch.setattr(o, "_http_post", mk_post(resp, ecalls))
+    r1 = o.chat("Build a crypto trading bot with ccxt")
+    assert r1["memory"]["saved"] is True and r1["memory"]["used"] == 0
+    store = ms.get_store()
+    assert store.count() == 1 and store.all()[0]["embedding"] == vec_for("trading bot")
+    assert store.all()[0]["intent"] == "pro_code" and store.all()[0]["models_used"] == ["gemini_pro", "qwen35", "llama4"]
+    assert len(ecalls) == 1                                           # query embedding reused for the save
+    calls.clear()
+    r2 = o.chat("Build a crypto arbitrage bot with ccxt and binance")
+    assert r2["memory"]["used"] == 1 and r2["memory"]["scores"][0] >= 0.8 and r2["memory"]["method"] == "cosine"
+    by_model = {k: p["messages"][-1]["content"] for k, p in calls}
+    assert "VINCENT VERIFIED REFERENCE PATTERNS" in by_model["gemini_pro"]
+    assert "VINCENT VERIFIED REFERENCE PATTERNS" in by_model["qwen35"]
+    assert "VINCENT VERIFIED REFERENCE PATTERNS" not in by_model["llama4"]
+
+
+def test_no_save_when_audit_fails_or_stubs(monkeypatch):
+    stub = "```python\ndef f():\n    pass\n```"
+    fixed = "```python\ndef f() -> int:\n    return 1\n" + "# pad\n" * 30 + "```"
+    # FAIL + rewrite -> verified-by-rewrite but not a PASS: not saved
+    monkeypatch.setattr(o, "_http_post", mk_post(pipe_resp("VERDICT: FAIL\n" + GOOD)))
+    assert o.chat("Build a crypto trading bot with ccxt")["memory"]["saved"] is False
+    # PASS but code has stubs -> auditor rejected, nothing saved
+    def resp(u, p):
+        return {"gemini_pro": "bp", "qwen35": stub, "llama4": "VERDICT: PASS", "gemini_flash": "VERDICT: PASS"}.get(who(u, p), "x")
+    monkeypatch.setattr(o, "_http_post", mk_post(resp))
+    r = o.chat("Build a crypto trading bot with ccxt")
+    assert r["memory"]["saved"] is False and ms.get_store().count() == 0
+
+
+def test_deepen_saves_original_request(monkeypatch):
+    monkeypatch.setattr(o, "_http_post", mk_post(lambda u, p: "VERDICT: PASS" if who(u, p) == "llama4" else GOOD))
+    hist = [{"role": "user", "content": "write me a trading bot for binance"}, {"role": "assistant", "content": "def bot():\n    pass"}]
+    r = o.chat("go deeper", history=hist, deepen=True)
+    assert r["memory"]["saved"] is True
+    rec = ms.get_store().all()[0]
+    assert rec["instruction"] == "write me a trading bot for binance" and rec["source"] == "deepen" and rec["intent"] == "deepen"
+
+
+def test_memory_keyword_fallback_without_embeddings(monkeypatch):
+    monkeypatch.setattr(o, "_http_post", mk_post(pipe_resp(), embed_ok=False))
+    o.chat("Build a crypto trading bot with ccxt for binance futures")
+    assert ms.get_store().all()[0]["embedding"] is None
+    r = o.chat("Build a crypto trading bot with ccxt for binance futures please")
+    assert r["memory"]["used"] == 1 and r["memory"]["method"] == "keyword"
+
+
+def test_coding_single_path_injection_and_no_autosave(monkeypatch):
+    ms.get_store().add(ms.make_record("fix this python regex bug in my function", "```py\nre.compile(r'x')\n```" * 8, "pro_code", [], vec_for("zzz")))
+    calls = []
+    monkeypatch.setattr(o, "_http_post", mk_post(lambda u, p: calls.append(p) or "ok"))
+    r = o.chat("fix this python regex bug in my function now")
+    assert r["intent"] == "coding" and r["memory"]["used"] == 1 and r["memory"]["saved"] is False
+    assert "VINCENT VERIFIED REFERENCE PATTERNS" in calls[0]["messages"][0]["content"]
+    assert ms.get_store().count() == 1
+
+
+def test_memory_api_and_training_export(monkeypatch):
+    from api.index import app
+    c = TestClient(app)
+    monkeypatch.setattr(o, "_http_post", mk_post(lambda u, p: "pong"))
+    out = "```python\n" + "x = 1\n" * 30 + "```"
+    r = c.post("/api/memory", json={"instruction": "write a trading bot", "output": out, "intent": "pro_code", "models_used": ["qwen35", "bogus"]})
+    assert r.status_code == 200 and r.json()["saved"] and r.json()["embedded"]
+    assert c.post("/api/memory", json={"instruction": "write a trading bot", "output": out}).json()["saved"] is False  # duplicate
+    assert c.post("/api/memory", json={"instruction": "x", "output": "short"}).status_code == 422
+    assert ms.get_store().all()[0]["models_used"] == ["qwen35"] and ms.get_store().all()[0]["source"] == "manual"
+    # export is refused until a server key exists
+    assert c.get("/api/training-data").status_code == 403
+    monkeypatch.setenv("VINCENT_API_KEY", "secret")
+    assert c.get("/api/training-data").status_code == 401
+    r = c.get("/api/training-data", headers={"X-Vincent-Key": "secret"})
+    row = json.loads(r.text.strip().splitlines()[0])
+    assert set(row) == {"instruction", "input", "output", "metadata"} and row["instruction"] == "write a trading bot"
+    assert row["metadata"]["intent"] == "pro_code" and r.headers["x-record-count"] == "1"
+    assert r.headers["content-type"].startswith("application/x-ndjson")
+    r = c.get("/api/training-data?format=sharegpt", headers={"Authorization": "Bearer secret"})
+    conv = json.loads(r.text)["conversations"]
+    assert [m["from"] for m in conv] == ["system", "human", "gpt"] and "You are Vincent" in conv[0]["value"]
+    assert c.get("/api/training-data?format=csv", headers={"X-Vincent-Key": "secret"}).status_code == 400

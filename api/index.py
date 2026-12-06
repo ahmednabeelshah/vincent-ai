@@ -13,9 +13,10 @@ sys.path.insert(0, str(ROOT))
 
 from fastapi import Depends, FastAPI, Header, HTTPException  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse  # noqa: E402
+from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
+import memory_store  # noqa: E402
 import orchestrator  # noqa: E402
 
 app = FastAPI(title="Vincent", version="1.0.0")
@@ -102,6 +103,45 @@ class OAIChatIn(BaseModel):
     frontier_mode: bool = False
 
     model_config = {"extra": "allow"}
+
+
+class MemoryIn(BaseModel):
+    instruction: str = Field(min_length=8, max_length=32000)
+    output: str = Field(min_length=100, max_length=200000)
+    intent: str = "manual"
+    models_used: List[str] = Field(default_factory=list, max_length=12)
+
+
+@app.post("/api/memory", dependencies=[Depends(require_key)])
+def save_memory(body: MemoryIn):
+    """Manually teach Vincent: store an exceptional (instruction, output) pair."""
+    res = orchestrator.save_experience(
+        body.instruction, orchestrator.scrub_identity(body.output), body.intent[:40],
+        [m for m in body.models_used if m in orchestrator.REGISTRY], "manual")
+    if not res:
+        raise HTTPException(status_code=502, detail="Could not save to memory")
+    return {"saved": not res["duplicate"], **res}
+
+
+@app.get("/api/training-data")
+def training_data(format: str = "alpaca", limit: int = 0,
+                  x_vincent_key: Optional[str] = Header(default=None),
+                  authorization: Optional[str] = Header(default=None)):
+    """Export verified experiences as Alpaca or ShareGPT JSONL for LoRA fine-tuning.
+    Requires VINCENT_API_KEY to be configured on the server (private data is never exported openly)."""
+    if not os.environ.get("VINCENT_API_KEY"):
+        raise HTTPException(status_code=403, detail="Set VINCENT_API_KEY on the server to enable training-data export")
+    require_key(x_vincent_key, authorization)
+    fmt = format.lower()
+    if fmt not in ("alpaca", "sharegpt"):
+        raise HTTPException(status_code=400, detail="format must be 'alpaca' or 'sharegpt'")
+    recs = memory_store.get_store().all()
+    if limit > 0:
+        recs = recs[-limit:]
+    conv = (lambda r: memory_store.to_sharegpt(r, orchestrator.SYSTEM_PROMPT)) if fmt == "sharegpt" else memory_store.to_alpaca
+    body = "".join(json.dumps(conv(r), ensure_ascii=False) + "\n" for r in recs)
+    return Response(body, media_type="application/x-ndjson", headers={
+        "Content-Disposition": f'attachment; filename="vincent_training_{fmt}.jsonl"', "X-Record-Count": str(len(recs))})
 
 
 @app.get("/v1/models", dependencies=[Depends(require_key)])
