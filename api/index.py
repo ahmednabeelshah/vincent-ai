@@ -49,8 +49,9 @@ class ChatIn(BaseModel):
     model: str = "auto"
     exclude_models: List[str] = Field(default_factory=list)
     verify: bool = False
-    max_tokens: int = Field(default=1024, ge=16, le=8192)
-    temperature: float = Field(default=0.5, ge=0, le=2)
+    frontier_mode: bool = False
+    max_tokens: Optional[int] = Field(default=None, ge=16, le=8192)
+    temperature: Optional[float] = Field(default=None, ge=0, le=2)
 
 
 def _run(**kw):
@@ -75,8 +76,7 @@ def models():
         "tasks": orchestrator.TASKS,
         "models": [
             {"id": k, "label": orchestrator.label_for(k), "available": k in avail}
-            for k in list(orchestrator.MODELS) + list(orchestrator.EXTERNAL)
-            if k in orchestrator.MODELS or k in avail
+            for k in orchestrator.REGISTRY
         ],
     }
 
@@ -86,7 +86,7 @@ def api_chat(body: ChatIn):
     return _run(
         message=body.message, history=body.history, model=body.model,
         exclude_models=body.exclude_models, verify=body.verify,
-        max_tokens=body.max_tokens, temperature=body.temperature,
+        max_tokens=body.max_tokens, temperature=body.temperature, frontier_mode=body.frontier_mode,
     )
 
 
@@ -97,6 +97,7 @@ class OAIChatIn(BaseModel):
     max_tokens: Optional[int] = None
     temperature: Optional[float] = None
     verify: bool = False
+    frontier_mode: bool = False
 
     model_config = {"extra": "allow"}
 
@@ -119,12 +120,11 @@ def oai_chat(body: OAIChatIn):
         raise HTTPException(status_code=400, detail="empty user message")
     name = body.model or "vincent"
     key = name[len("vincent-"):] if name.startswith("vincent-") else "auto"
-    if key not in orchestrator.MODELS and key not in orchestrator.EXTERNAL:
+    if key not in orchestrator.REGISTRY:
         key = "auto"
     res = _run(
         message=last, history=convo[:-1], model=key, verify=body.verify,
-        max_tokens=body.max_tokens or 1024,
-        temperature=body.temperature if body.temperature is not None else 0.5,
+        max_tokens=body.max_tokens, temperature=body.temperature, frontier_mode=body.frontier_mode,
         extra_system="\n".join(p for p in system_parts if p),
     )
     cid, created = f"chatcmpl-{uuid.uuid4().hex[:24]}", int(time.time())

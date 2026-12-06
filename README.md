@@ -4,7 +4,7 @@ Standalone, zero-cost AI platform: task-aware model orchestrator, stateless Fast
 
 ## Deploy (Vercel)
 1. Import the repo into Vercel (it uses `@vercel/python` via `vercel.json`).
-2. Set env vars: `DATABRICKS_HOST`, `DATABRICKS_TOKEN`; optional `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `VINCENT_API_KEY`.
+2. Set env vars: `DATABRICKS_HOST`, `DATABRICKS_TOKEN`; optional `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `VINCENT_API_KEY`.
 3. Open your URL for the web app.
 
 ## API

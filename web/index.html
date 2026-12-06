@@ -51,6 +51,7 @@ textarea:focus{outline:none;border-color:var(--acc)}
 <main>
   <header>
     <label>Model <select id="model"><option value="auto">Auto Mode</option></select></label>
+    <label>Mode <select id="mode"><option value="fast">⚡ Fast</option><option value="frontier">🧠 Frontier Pro</option></select></label>
     <label><input type="checkbox" id="verify"> Verify</label>
     <span class="sp"></span>
     <button id="retry" title="Re-answer the last message with a different model">↻ Try another model</button>
@@ -111,7 +112,7 @@ async function loadModels(){
 }
 async function ask(message,history,exclude){
   const r=await fetch('/api/chat',{method:'POST',headers:headers(),body:JSON.stringify({
-    message,history,model:$('#model').value,verify:$('#verify').checked,exclude_models:exclude||[]})});
+    message,history,model:$('#model').value,verify:$('#verify').checked,frontier_mode:$('#mode').value==='frontier',exclude_models:exclude||[]})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.detail||('Request failed ('+r.status+')'));
   return d;
@@ -125,8 +126,8 @@ async function send(text){
   setBusy(true);save();render();
   try{
     const d=await ask(text,history,[]);
-    cur.messages.push({role:'assistant',content:d.reply,model:d.model,tried:[d.model],
-      meta:d.model_label+' · '+d.task+(d.verified?' · verified':'')});
+    cur.messages.push({role:'assistant',content:d.reply,model:d.model,tried:d.models_used||[d.model],
+      meta:meta(d)});
   }catch(e){cur.messages.push({role:'assistant',content:e.message,error:true})}
   setBusy(false);save();render();
 }
@@ -144,15 +145,21 @@ function retry(){
   cur.messages.push({role:'user',content:q});
   setBusy(true);save();render();
   ask(q,prior,exclude)
-    .then(d=>cur.messages.push({role:'assistant',content:d.reply,model:d.model,tried:exclude.concat(d.model),meta:d.model_label+' · '+d.task+(d.verified?' · verified':'')+' · retry'}))
+    .then(d=>cur.messages.push({role:'assistant',content:d.reply,model:d.model,tried:exclude.concat(d.models_used||[d.model]),meta:meta(d)+' · retry'}))
     .catch(e=>cur.messages.push({role:'assistant',content:e.message,error:true}))
     .finally(()=>{setBusy(false);save();render()});
+}
+function meta(d){
+  const p=d.frontier&&d.pipeline&&d.pipeline.length?'Deep Code: '+d.pipeline.map(s=>s.label).join(' → '):d.model_label;
+  return p+' · '+d.task+(d.verified?' · verified':'');
 }
 function autosize(){const t=$('#input');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,200)+'px'}
 $('#input').addEventListener('input',autosize);
 $('#input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendNew()}});
 $('#send').onclick=sendNew;$('#new').onclick=newChat;$('#retry').onclick=retry;
 $('#model').onchange=()=>{prefs.model=$('#model').value;localStorage.setItem(PREF,JSON.stringify(prefs))};
+$('#mode').value=prefs.mode||'fast';
+$('#mode').onchange=()=>{prefs.mode=$('#mode').value;localStorage.setItem(PREF,JSON.stringify(prefs))};
 $('#verify').checked=!!prefs.verify;
 $('#verify').onchange=()=>{prefs.verify=$('#verify').checked;localStorage.setItem(PREF,JSON.stringify(prefs))};
 $('#settings').onclick=()=>{const k=prompt('Vincent API key (leave empty for none):',localStorage.getItem(KEY)||'');if(k!==null){k?localStorage.setItem(KEY,k):localStorage.removeItem(KEY);loadModels()}};

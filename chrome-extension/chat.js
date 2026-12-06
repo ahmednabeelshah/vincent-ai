@@ -45,7 +45,7 @@ async function run(message, history, exclude, retry) {
   setBusy(true); persist(); render();
   try {
     const d = await ask(message, history, exclude);
-    state.messages.push({ role: "assistant", content: d.reply, tried: (exclude || []).concat(d.model),
+    state.messages.push({ role: "assistant", content: d.reply, tried: (exclude || []).concat(d.models_used || [d.model]),
       meta: d.model_label + " · " + d.task + (d.verified ? " · verified" : "") + (retry ? " · retry" : "") });
   } catch (e) { state.messages.push({ role: "assistant", content: e.message, error: true }); }
   setBusy(false); persist(); render();
