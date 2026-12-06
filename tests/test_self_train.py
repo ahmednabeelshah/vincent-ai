@@ -197,7 +197,7 @@ def test_cli_delay_flag_parsed(monkeypatch, tmp_path):
     assert got["delay"] == 3.0
 
 
-def test_solver_gets_offline_time_budget_and_4096_tokens(monkeypatch, tmp_path):
+def test_solver_gets_offline_time_budget_and_3072_tokens(monkeypatch, tmp_path):
     install(monkeypatch)
     got = {}
     class Spy:
@@ -205,7 +205,7 @@ def test_solver_gets_offline_time_budget_and_4096_tokens(monkeypatch, tmp_path):
             got.update(kw)
             return o.chat(prompt, **kw)
     st.run("t", 1, tmp_path / "d.jsonl", engine=Spy(), log=lambda *_: None)
-    assert got["time_budget_s"] == 150.0 and got["max_tokens"] == 4096 and got["frontier_mode"] is True
+    assert got["time_budget_s"] == 150.0 and got["max_tokens"] == 3072 and got["frontier_mode"] is True and got["fast_audit"] is False
 
 
 def test_generator_prefers_gpt_120b_and_skips_cooled_gemini(monkeypatch):
@@ -228,3 +228,64 @@ def test_generator_prefers_gpt_120b_and_skips_cooled_gemini(monkeypatch):
     assert len(hits) == 1 and o.provider_cooling("gemini")
     st.generate_prompts("t", 2, log=lambda *_: None)
     assert len(hits) == 1                                                            # cooled provider skipped instantly
+
+
+def test_problems_are_solved_in_parallel_with_two_workers(monkeypatch, tmp_path):
+    import threading, time as _t
+    install(monkeypatch)
+    lock, state = threading.Lock(), {"now": 0, "max": 0}
+    class Spy:
+        def chat(self, prompt, **kw):
+            with lock:
+                state["now"] += 1
+                state["max"] = max(state["max"], state["now"])
+            _t.sleep(0.15)
+            try:
+                return o.chat(prompt, **kw)
+            finally:
+                with lock:
+                    state["now"] -= 1
+    s = st.run("t", 5, tmp_path / "d.jsonl", engine=Spy(), log=lambda *_: None)
+    assert state["max"] == 2 and st.DEFAULT_WORKERS == 2 and s["workers"] == 2
+    assert s["generated"] == 5 and s["passed_and_learned"] == 2 and s["rejected"] == 3
+    # learning order stays deterministic (prompt order) even though solving is concurrent
+    rows = [json.loads(l) for l in (tmp_path / "d.jsonl").read_text().splitlines()]
+    assert [r["metadata"]["source"] for r in rows] == ["self_train:passed", "self_train:fixed"]
+    state.update(now=0, max=0)
+    st.run("t", 3, tmp_path / "e.jsonl", engine=Spy(), log=lambda *_: None, workers=1)
+    assert state["max"] == 1
+
+
+def test_solving_starts_before_generation_finishes(monkeypatch, tmp_path):
+    order = []
+    def fake_iter(topic, count, log=print):
+        for p in PROMPTS[:2]:
+            order.append("gen")
+            yield p
+    class Spy:
+        def chat(self, prompt, **kw):
+            order.append("solve")
+            return o.chat(prompt, **kw)
+    install(monkeypatch)
+    monkeypatch.setattr(st, "iter_prompts", fake_iter)
+    st.run("t", 2, tmp_path / "d.jsonl", engine=Spy(), log=lambda *_: None, workers=1)
+    assert order.count("gen") == 2 and order.count("solve") == 2
+
+
+def test_fast_audit_flag_plumbing(monkeypatch, tmp_path):
+    install(monkeypatch)
+    got = []
+    class Spy:
+        def chat(self, prompt, **kw):
+            got.append(kw["fast_audit"])
+            return o.chat(prompt, **kw)
+    st.run("t", 2, tmp_path / "d.jsonl", engine=Spy(), log=lambda *_: None, fast_audit=True)
+    assert got == [True, True]
+    seen = {}
+    monkeypatch.setattr(st, "run", lambda topic, count, dataset, **kw: seen.update(kw) or {
+        "generated": 0, "passed_and_learned": 0, "rejected": 0, "rejections": st.Counter(),
+        "models_used": st.Counter(), "seconds": 0, "memory_backend": "local", "workers": 2})
+    st.main(["--count", "1", "--fast-audit", "--delay", "0", "--dataset", str(tmp_path / "x.jsonl")])
+    assert seen["fast_audit"] is True and seen["workers"] == 2
+    st.main(["--count", "1", "--delay", "0", "--workers", "1", "--dataset", str(tmp_path / "x.jsonl")])
+    assert seen["fast_audit"] is False and seen["workers"] == 1

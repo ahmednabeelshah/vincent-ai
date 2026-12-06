@@ -123,6 +123,8 @@ PARAMS: Dict[str, Tuple[float, int]] = {
 STAGE_SPEC = ["gpt_120b", "gemini_pro", "or_r1"]          # Stage 1: Architect (gpt_120b first: Gemini free tier is 20 req/day)
 STAGE_CODE = ["qwen3", "gemini_pro", "qwen35", "or_coder", "gpt_120b"]  # Stage 2: Coder (fast models first)
 STAGE_AUDIT = ["llama4", "gemini_flash"]                   # Stage 3: Auditor
+STAGE_AUDIT_FAST = ["llama_70b", "llama4"]                 # --fast-audit: concise PASS / FIXED(patch) verdicts
+FAST_AUDIT_MAX_TOKENS = 1024
 STAGE_DEEPEN = ["qwen3", "gemini_pro", "qwen35", "or_coder", "gpt_120b"]
 # Per-stage wall-clock budgets in seconds
 ARCHITECT_BUDGET, CODER_BUDGET = 8.0, 32.0
@@ -650,6 +652,31 @@ QUANT_PERFORMANCE_DIRECTIVE = (
     "- Include a benchmark/self-test in `__main__` that checks the jitted path against a plain NumPy reference."
 )
 
+_FAST_VERDICT = re.compile(r"^\W*VERDICT\s*:\s*(PASS|FIXED)\b[^\n]*\n?", re.I | re.M)
+_EDIT_BLOCK = re.compile(r"<<<<<<<[ \t]*SEARCH[ \t]*\n(.*?)\n=======[ \t]*\n(.*?)\n?>>>>>>>[ \t]*REPLACE", re.S)
+MAX_EDIT_BLOCKS = 8
+
+
+def parse_fast_audit(text: str) -> Tuple[Optional[str], str]:
+    m = _FAST_VERDICT.search(text[:600])
+    if not m:
+        return None, text.strip()
+    return m.group(1).upper(), (text[:m.start()] + text[m.end():]).strip()
+
+
+def apply_edits(draft: str, body: str) -> Optional[str]:
+    """Apply SEARCH/REPLACE blocks to the draft. Every SEARCH must match exactly once; otherwise None."""
+    blocks = _EDIT_BLOCK.findall(body)
+    if not blocks or len(blocks) > MAX_EDIT_BLOCKS:
+        return None
+    out = draft
+    for search, replace in blocks:
+        if not search.strip() or out.count(search) != 1:
+            return None
+        out = out.replace(search, replace)
+    return out
+
+
 # --------------------------------------------------------------------------
 # Frontier "Deep Code" pipeline: Architect -> Coder -> Auditor (or Deepen -> Auditor)
 # --------------------------------------------------------------------------
@@ -664,7 +691,8 @@ _CHECKLIST = (
 def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str, exclude: Optional[List[str]],
                        max_tokens: Optional[int], temperature: Optional[float], deadline: Deadline,
                        attempts: List[Dict[str, str]], deepen_from: Optional[Tuple[str, str]] = None,
-                       refs_block: str = "", quant: bool = False) -> Optional[Dict[str, Any]]:
+                       refs_block: str = "", quant: bool = False, fast_audit: bool = False
+                       ) -> Optional[Dict[str, Any]]:
     scale = max(1.0, deadline.total / WEB_TIME_BUDGET_S)  # stage caps grow with the overall budget
     code_cfg = STAGE_DEEPEN if deepen_from else STAGE_CODE
     code_chain = _filter(code_cfg, exclude)
@@ -710,7 +738,8 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
 
     # Stage 2: Coder (or Deepen) - up to 32s, 8192 tokens
     t0 = time.perf_counter()
-    audit_chain = _filter(STAGE_AUDIT, exclude)
+    audit_cfg = STAGE_AUDIT_FAST if fast_audit else STAGE_AUDIT
+    audit_chain = _filter(audit_cfg, exclude)
     if deepen_from:
         request, previous = deepen_from
         p = (
@@ -754,6 +783,22 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
             "STUBS DETECTED in the draft (" + ", ".join(stubs) + "). The verdict MUST be FAIL and you MUST "
             "implement every missing piece in full.\n" if stubs else ""
         )
+        fast_note = (
+            "STUBS DETECTED in the draft (" + ", ".join(stubs) + "). The verdict MUST be FIXED and your patch "
+            "blocks MUST implement every missing piece in full.\n" if stubs else ""
+        )
+        fast_p = (
+            "STAGE: AUDITOR (FAST). Concisely audit the solution below for syntax errors, missing imports, logic "
+            "bugs, security flaws and incompleteness (stubs, placeholders, skipped edge cases).\n"
+            f"{PRODUCTION_CODE_DIRECTIVE}\n{fast_note}\n"
+            "Reply format, strictly (you have a tiny output budget, so NEVER reprint the code):\n"
+            "- If the solution fully passes, reply with the single line `VERDICT: PASS` and nothing else.\n"
+            "- Otherwise reply `VERDICT: FIXED` on the first line, then at most 8 patch blocks in exactly this form:\n"
+            "<<<<<<< SEARCH\n<exact existing lines, copied verbatim, unique in the solution>\n=======\n"
+            "<replacement lines, fully implemented>\n>>>>>>> REPLACE\n"
+            "No other commentary.\n\n"
+            f"REQUEST:\n{message[:2000]}\n\nSOLUTION TO AUDIT:\n{draft[:40000]}"
+        )
         p = (
             "STAGE: AUDITOR. Audit the solution below for syntax errors, missing imports, logic bugs, "
             "security flaws (float money maths, unsafe key handling, missing rate-limit/error handling) and "
@@ -765,23 +810,30 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
             "(never abbreviated, never a diff) followed by brief usage notes. Do not describe the audit.\n\n"
             f"REQUEST:\n{message[:4000]}\n\nSOLUTION TO AUDIT:\n{draft[:40000]}"
         )
-        msgs = [{"role": "system", "content": system}, {"role": "user", "content": p}]
+        msgs = [{"role": "system", "content": system}, {"role": "user", "content": fast_p if fast_audit else p}]
         for key in audit_chain:
             t = min(40.0 * scale, deadline.left())
             if t < 2:
                 attempts.append({"model": key, "error": "time budget exhausted"})
                 break
             try:
-                out = call_model(key, msgs, max_tokens=big, temperature=0.1, timeout=t)
+                out = call_model(key, msgs, max_tokens=FAST_AUDIT_MAX_TOKENS if fast_audit else big,
+                                 temperature=0.1, timeout=t)
             except ModelError as e:
                 attempts.append({"model": key, "error": str(e)})
                 continue
-            verdict, body = parse_audit(out)
+            verdict, body = (parse_fast_audit if fast_audit else parse_audit)(out)
             if verdict == "PASS":
                 if stubs:  # auditor waved through code we can see is incomplete: try the next auditor
                     attempts.append({"model": key, "error": "PASS despite stubs"})
                     continue
                 final, audited = draft, True
+            elif fast_audit:
+                patched = apply_edits(draft, body) if verdict == "FIXED" else None
+                if patched is None:  # no verdict, or patch blocks that don't apply cleanly
+                    attempts.append({"model": key, "error": "unusable patch"})
+                    continue
+                final, audited = patched, True
             else:
                 has_code = "```" in body or not _FENCE.search(draft)
                 if len(body) >= 0.6 * len(draft) and has_code:
@@ -791,7 +843,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
                     continue
             stages.append({"stage": "auditor", "model": key, "ms": _ms(t0), "verdict": verdict or "FAIL"})
             timings["auditor"] = _ms(t0)
-            if key != _primary(STAGE_AUDIT, exclude):
+            if key != _primary(audit_cfg, exclude):
                 fallbacks.append(f"auditor: {key}")
             break
     if not audited:
@@ -818,7 +870,7 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
          exclude_models: Optional[List[str]] = None, verify: bool = False,
          max_tokens: Optional[int] = None, temperature: Optional[float] = None,
          extra_system: str = "", frontier_mode: bool = False, deepen: bool = False,
-         autosave: bool = True, time_budget_s: float = WEB_TIME_BUDGET_S) -> Dict[str, Any]:
+         autosave: bool = True, time_budget_s: float = WEB_TIME_BUDGET_S, fast_audit: bool = False) -> Dict[str, Any]:
     t_start = time.perf_counter()
     history = _sanitize_history(history)
     system = SYSTEM_PROMPT + (f"\n\nAdditional instructions from the user:\n{extra_system[:4000]}" if extra_system else "")
@@ -873,7 +925,7 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     if deepen or (not manual and (task == "pro_code" or frontier_mode)):
         res = _frontier_pipeline(message, history, system, exclude_models, max_tokens, temperature, deadline,
                                  attempts, deepen_from=source, refs_block=refs_block,
-                                 quant=task in ("pro_code", "coding"))
+                                 quant=task in ("pro_code", "coding"), fast_audit=fast_audit)
         if res:
             # Auto-learn: pro_code that PASSED the auditor with zero stubs, or a successful deepen
             final_text = scrub_identity(res["reply"])

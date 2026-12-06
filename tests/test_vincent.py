@@ -821,3 +821,63 @@ def test_quant_directive_for_single_model_coding_only(monkeypatch):
     assert "QUANT PERFORMANCE DIRECTIVE" not in seen["single"]
     seen = _stage_prompts(monkeypatch, "hello there", frontier_mode=True)   # non-code task in frontier mode: untouched
     assert "QUANT PERFORMANCE DIRECTIVE" not in seen["ARCHITECT"] and "QUANT PERFORMANCE DIRECTIVE" not in seen["CODER"]
+
+
+# ------------------------------------------------------------------ fast audit (PASS / FIXED patch blocks)
+def test_parse_and_apply_patch_blocks():
+    assert o.parse_fast_audit("VERDICT: PASS") == ("PASS", "")
+    v, body = o.parse_fast_audit("verdict: fixed\n<<<<<<< SEARCH\nx = 1\n=======\nx = 2\n>>>>>>> REPLACE")
+    assert v == "FIXED"
+    assert o.apply_edits("a\nx = 1\nb", body) == "a\nx = 2\nb"
+    assert o.apply_edits("x = 1\nx = 1", body) is None                 # ambiguous SEARCH
+    assert o.apply_edits("nothing here", body) is None                  # SEARCH not found
+    assert o.apply_edits("x = 1", "no blocks") is None
+    deleter = "<<<<<<< SEARCH\n# TODO\n=======\n>>>>>>> REPLACE"
+    assert o.apply_edits("a\n# TODO\nb", deleter) == "a\n\nb"
+
+
+def _fast(monkeypatch, auditors, draft=GOOD):
+    seen = []
+    def resp(u, p):
+        k = who(u, p)
+        if k in auditors:
+            seen.append((k, p))
+            return auditors[k]
+        return {"gpt_120b": "bp", "qwen3": draft}.get(k, "x")
+    monkeypatch.setattr(o, "_http_post", fake(resp, []))
+    return seen
+
+
+def test_fast_audit_pass_uses_llama_70b_with_1024_tokens(monkeypatch):
+    seen = _fast(monkeypatch, {"llama_70b": "VERDICT: PASS"})
+    r = o.chat("Build a crypto trading bot with ccxt", fast_audit=True)
+    assert r["models_used"][-1] == "llama_70b" and r["verification"]["status"] == "passed" and r["degraded"] is False
+    assert seen[0][1]["max_tokens"] == 1024 and "AUDITOR (FAST)" in seen[0][1]["messages"][-1]["content"]
+    assert r["reply"] == GOOD
+
+
+def test_fast_audit_fixed_applies_patch_and_removes_stubs(monkeypatch):
+    stubby = "```python\ndef run() -> int:\n    # TODO: finish\n    pass\n    return 0\n```"
+    patch = ("VERDICT: FIXED\n<<<<<<< SEARCH\n    # TODO: finish\n    pass\n=======\n    value = 41 + 1\n"
+             "    return value\n>>>>>>> REPLACE")
+    seen = _fast(monkeypatch, {"llama_70b": patch}, draft=stubby)
+    r = o.chat("Build a crypto trading bot with ccxt", fast_audit=True)
+    assert "STUBS DETECTED" in seen[0][1]["messages"][-1]["content"]
+    assert r["verification"]["status"] == "fixed" and "value = 41 + 1" in r["reply"] and "TODO" not in r["reply"]
+    assert r["degraded"] is False and r["pipeline"][-1]["verdict"] == "FIXED"
+
+
+def test_fast_audit_bad_patch_falls_to_llama4_then_skips(monkeypatch):
+    bad = "VERDICT: FIXED\n<<<<<<< SEARCH\nnot in the code\n=======\nx\n>>>>>>> REPLACE"
+    seen = _fast(monkeypatch, {"llama_70b": bad, "llama4": "VERDICT: PASS"})
+    r = o.chat("Build a crypto trading bot with ccxt", fast_audit=True)
+    assert [k for k, _ in seen] == ["llama_70b", "llama4"] and r["models_used"][-1] == "llama4" and not r["degraded"]
+    _fast(monkeypatch, {"llama_70b": bad, "llama4": bad})
+    r = o.chat("Build a crypto trading bot with ccxt", fast_audit=True)
+    assert r["degraded"] and "audit skipped" in r["degraded_reasons"] and r["verification"]["status"] == "skipped"
+
+
+def test_default_audit_unchanged(monkeypatch):
+    seen = _fast(monkeypatch, {"llama4": "VERDICT: PASS"})
+    r = o.chat("Build a crypto trading bot with ccxt")
+    assert r["models_used"][-1] == "llama4" and "AUDITOR (FAST)" not in seen[0][1]["messages"][-1]["content"]

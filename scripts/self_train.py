@@ -21,8 +21,9 @@ import re
 import sys
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -36,7 +37,8 @@ DEFAULT_TOPIC = ("Python quant trading architectures built on NumPy, Numba JIT, 
                  "CPU/GPU throttled execution: crypto trading bots, async WebSocket orderbook engines, "
                  "vectorized backtesting engines, Web3 wallet security, and FastAPI microservices")
 TIME_BUDGET_S = 150.0  # offline job: no Vercel 60s limit, so slow stages get room to finish
-SOLVE_MAX_TOKENS = 4096
+SOLVE_MAX_TOKENS = 3072   # Coder-stage output cap (shorter generations finish faster)
+DEFAULT_WORKERS = 2
 ACCEPTED_STATUSES = ("passed", "fixed")  # first-try PASS, or Auditor-corrected rewrite
 DEFAULT_DELAY = 12.0  # seconds between problems: lets Databricks Free Edition's tokens-per-minute quota reset
 DEFAULT_DATASET = ROOT / "data" / "self_train_dataset.jsonl"
@@ -60,9 +62,14 @@ def _parse_prompts(text: str) -> List[str]:
 
 
 def generate_prompts(topic: str, count: int, log=print) -> List[str]:
-    """Ask gpt_120b (fallbacks gemini_pro, or_r1) for diverse, high-difficulty engineering prompts."""
+    return list(iter_prompts(topic, count, log))
+
+
+def iter_prompts(topic: str, count: int, log=print) -> Iterator[str]:
+    """Ask gpt_120b (fallbacks gemini_pro, or_r1) for diverse, high-difficulty engineering prompts.
+    Yields each prompt as soon as its batch is parsed, so solving can start while later batches generate."""
     if not any(orchestrator.is_available(k) for k in GENERATOR_CHAIN):
-        return []
+        return
     out: List[str] = []
     seen: set = set()
     rounds = 0
@@ -98,7 +105,7 @@ def generate_prompts(topic: str, count: int, log=print) -> List[str]:
             if k not in seen and len(out) < count:
                 seen.add(k)
                 out.append(p)
-    return out
+                yield p
 
 
 # ------------------------------------------------------------------ 2. strict quality filter
@@ -145,39 +152,60 @@ def learn(prompt: str, result: Dict[str, Any], dataset: Path) -> str:
 
 
 # ------------------------------------------------------------------ 3. run + summary
+def _solve(engine, prompt: str, fast_audit: bool):
+    """Worker-thread body: returns ('ok', result) or ('error', exception). Never raises."""
+    try:
+        return "ok", engine.chat(prompt, frontier_mode=True, autosave=False, max_tokens=SOLVE_MAX_TOKENS,
+                                 time_budget_s=TIME_BUDGET_S, fast_audit=fast_audit)  # only this script decides what is learned
+    except (orchestrator.ModelError, ValueError) as e:
+        return "error", e
+
+
 def run(topic: str, count: int, dataset: Path = DEFAULT_DATASET, engine=None, log=print,
-        delay: float = 0.0, sleep=time.sleep) -> Dict[str, Any]:
+        delay: float = 0.0, sleep=time.sleep, workers: int = DEFAULT_WORKERS, fast_audit: bool = False) -> Dict[str, Any]:
+    """Generate prompts and solve them concurrently: a ThreadPoolExecutor(max_workers=workers) solves
+    problems while the main thread keeps generating batches and later learns the results (in prompt order)."""
     engine = engine or orchestrator.VincentEngine()
     t0 = time.time()
-    prompts = generate_prompts(topic, count, log)
-    summary: Dict[str, Any] = {"generated": len(prompts), "passed_and_learned": 0, "passed": 0, "fixed": 0, "rejected": 0,
+    summary: Dict[str, Any] = {"generated": 0, "passed_and_learned": 0, "passed": 0, "fixed": 0, "rejected": 0,
                                "rejections": Counter(), "models_used": Counter(), "seconds": 0.0,
-                               "memory_backend": memory_store.get_store().name}
-    for i, prompt in enumerate(prompts, 1):
-        if i > 1 and delay > 0:
-            log(f"    waiting {delay:g}s (rate-limit cooldown)")
-            sleep(delay)
-        log(f"[{i}/{len(prompts)}] {prompt[:90]}...")
-        try:
-            result = engine.chat(prompt, frontier_mode=True, autosave=False,
-                                 max_tokens=SOLVE_MAX_TOKENS, time_budget_s=TIME_BUDGET_S)  # only this script decides what is learned
-        except (orchestrator.ModelError, ValueError) as e:
+                               "memory_backend": memory_store.get_store().name, "workers": max(1, workers),
+                               "fast_audit": fast_audit}
+    queue: List[Any] = []   # (index, prompt, future) in submission order
+
+    def settle(item) -> None:
+        i, prompt, fut = item
+        kind, payload = fut.result()
+        if kind == "error":
             summary["rejected"] += 1
             summary["rejections"]["error"] += 1
-            log(f"    rejected: error ({e})")
-            continue
-        summary["models_used"].update(result.get("models_used", []))
-        reason = evaluate(result)
+            log(f"[{i}] rejected: error ({payload})")
+            return
+        summary["models_used"].update(payload.get("models_used", []))
+        reason = evaluate(payload)
         if reason:
             summary["rejected"] += 1
             summary["rejections"][reason] += 1
-            why = result.get("pipeline_failure") or "; ".join(result.get("degraded_reasons") or [])
-            log(f"    rejected: {reason}" + (f" ({why[:300]})" if why else ""))
+            why = payload.get("pipeline_failure") or "; ".join(payload.get("degraded_reasons") or [])
+            log(f"[{i}] rejected: {reason}" + (f" ({why[:300]})" if why else ""))
         else:
-            status = learn(prompt, result, dataset)
+            status = learn(prompt, payload, dataset)
             summary["passed_and_learned"] += 1
             summary[status] += 1
-            log(f"    accepted and learned ({status})")
+            log(f"[{i}] accepted and learned ({status})")
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        for i, prompt in enumerate(iter_prompts(topic, count, log), 1):
+            if i > 1 and delay > 0:
+                log(f"    waiting {delay:g}s (rate-limit cooldown)")
+                sleep(delay)
+            summary["generated"] += 1
+            log(f"[{i}] solving: {prompt[:90]}...")
+            queue.append((i, prompt, pool.submit(_solve, engine, prompt, fast_audit)))
+            while queue and queue[0][2].done():   # learn finished results as we go, always in prompt order
+                settle(queue.pop(0))
+        for item in queue:
+            settle(item)
     summary["seconds"] = round(time.time() - t0, 1)
     return summary
 
@@ -187,6 +215,7 @@ def print_summary(s: Dict[str, Any], dataset: Path, out=print) -> None:
     models = ", ".join(f"{k}x{v}" for k, v in s["models_used"].most_common()) or "-"
     rows = [("generated", s["generated"]), ("passed_and_learned", f"{s['passed_and_learned']} (passed={s.get('passed', 0)}, fixed={s.get('fixed', 0)})"),
             ("rejected", f"{s['rejected']} ({rej})"), ("models_used", models),
+            ("workers / audit", f"{s.get('workers', 1)} / {'fast (llama_70b/llama4, 1024 tok)' if s.get('fast_audit') else 'full'}"),
             ("memory_backend", s["memory_backend"]), ("dataset", dataset), ("elapsed", f"{s['seconds']}s")]
     w = max(len(k) for k, _ in rows)
     out("\n" + "=" * (w + 40))
@@ -201,6 +230,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Vincent self-training: generate, solve, audit, learn.")
     ap.add_argument("--topic", default=DEFAULT_TOPIC)
     ap.add_argument("--count", type=int, default=10)
+    ap.add_argument("--fast-audit", action="store_true",
+                    help="concise Auditor: llama_70b/llama4, 1024 tokens, VERDICT: PASS or VERDICT: FIXED + patch blocks")
+    ap.add_argument("--workers", type=int, default=DEFAULT_WORKERS, help="parallel solver threads (default 2)")
     ap.add_argument("--delay", type=float, default=DEFAULT_DELAY,
                     help="seconds to wait between problems (default 12; avoids HTTP 429 on Databricks Free Edition)")
     ap.add_argument("--dataset", type=Path, default=DEFAULT_DATASET, help="ShareGPT JSONL output path")
@@ -214,7 +246,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not orchestrator.available_models():
         print("No model backend configured (DATABRICKS_HOST/TOKEN, GEMINI_API_KEY or OPENROUTER_API_KEY).", file=sys.stderr)
         return 2
-    summary = run(args.topic, args.count, args.dataset, delay=max(args.delay, 0.0))
+    summary = run(args.topic, args.count, args.dataset, delay=max(args.delay, 0.0),
+                  workers=max(args.workers, 1), fast_audit=args.fast_audit)
     print_summary(summary, args.dataset)
     if summary["generated"] == 0:
         print("Curriculum generation failed (need gpt_120b, gemini_pro or or_r1).", file=sys.stderr)
