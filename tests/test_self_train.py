@@ -15,7 +15,9 @@ PROMPTS = [
     "FIXEDCASE: build a ccxt market-making bot with inventory skew and rate-limit backoff.",
     "STUBCASE: write a Solidity reentrancy auditor CLI that parses contracts and reports findings.",
     "DEGRADEDCASE: create a FastAPI wallet-signing microservice with HSM-style key isolation.",
+    "FIXEDSTUBCASE: build a websocket orderbook mirror that reconciles snapshots and diffs.",
 ]
+STUBBY = "```python\ndef main() -> None:\n    # TODO: finish this\n    pass\n" + "# padding\n" * 12 + "```"
 
 
 @pytest.fixture(autouse=True)
@@ -50,7 +52,12 @@ def install(monkeypatch, prompts=PROMPTS, generator_error=False):
         elif "STAGE: CODER" in text:
             out = STUB if "STUBCASE" in text else GOOD
         elif "STAGE: AUDITOR" in text:
-            out = "VERDICT: FAIL\n" + GOOD + "\n# rewritten\n" if "FIXEDCASE" in text else "VERDICT: PASS"
+            if "FIXEDSTUBCASE" in text:
+                out = "VERDICT: FAIL\n" + STUBBY            # auditor "fixes" it but stubs remain
+            elif "FIXEDCASE" in text:
+                out = "VERDICT: FAIL\n" + GOOD + "\n# rewritten\n"
+            else:
+                out = "VERDICT: PASS"
         else:
             out = "plain"
         return {"choices": [{"message": {"content": out}}]}
@@ -69,7 +76,12 @@ def test_evaluate_filter():
     ok = {"frontier": True, "pipeline": [{"stage": "coder"}], "degraded": False, "verification": {"status": "passed", "stubs": []}, "reply": GOOD}
     assert st.evaluate(ok) is None
     assert st.evaluate({**ok, "degraded": True}) == "degraded"
-    assert st.evaluate({**ok, "verification": {"status": "fixed", "stubs": []}}) == "not_passed"
+    fixed = {**ok, "verification": {"status": "fixed", "stubs": []}}
+    assert st.evaluate(fixed) is None                                        # zero-stub Auditor-corrected run is accepted
+    assert st.evaluate({**fixed, "reply": STUB}) == "stubs"                  # ...but not if stubs remain
+    assert st.evaluate({**fixed, "verification": {"status": "fixed", "stubs": ["bare `pass`"]}}) == "stubs"
+    assert st.evaluate({**fixed, "degraded": True}) == "degraded"
+    assert st.evaluate({**ok, "verification": {"status": "skipped", "stubs": []}}) == "not_verified"
     assert st.evaluate({**ok, "reply": STUB}) == "stubs"
     assert st.evaluate({**ok, "frontier": False}) == "no_pipeline"
     assert st.evaluate({**ok, "pipeline": []}) == "no_pipeline"
@@ -78,29 +90,34 @@ def test_evaluate_filter():
 def test_run_saves_only_strictly_verified(monkeypatch, tmp_path):
     install(monkeypatch)
     dataset = tmp_path / "data" / "self_train_dataset.jsonl"
-    s = st.run("crypto topic", 4, dataset, log=lambda *_: None)
-    assert s["generated"] == 4 and s["passed_and_learned"] == 1 and s["rejected"] == 3
-    assert dict(s["rejections"]) == {"not_passed": 1, "degraded": 2}   # fixed rewrite / stub case + degraded case
-    assert s["models_used"]["qwen3"] >= 3
+    s = st.run("crypto topic", 5, dataset, log=lambda *_: None)
+    assert s["generated"] == 5 and s["passed_and_learned"] == 2 and (s["passed"], s["fixed"]) == (1, 1)
+    assert s["rejected"] == 3
+    assert dict(s["rejections"]) == {"degraded": 3}   # stub case, architect-down case, fixed-but-stubs-remain case
+    assert s["models_used"]["qwen3"] >= 4
 
-    # memory store holds exactly the passing pair
-    recs = ms.get_store().all()
-    assert len(recs) == 1 and recs[0]["instruction"] == PROMPTS[0] and recs[0]["output"] == GOOD
-    # ShareGPT dataset holds exactly the passing pair
+    # memory holds the first-try pass AND the zero-stub Auditor-corrected win, tagged by source
+    recs = {r["instruction"]: r for r in ms.get_store().all()}
+    assert set(recs) == {PROMPTS[0], PROMPTS[1]}
+    assert recs[PROMPTS[0]]["output"] == GOOD and recs[PROMPTS[0]]["source"] == "self_train:passed"
+    assert recs[PROMPTS[1]]["source"] == "self_train:fixed" and "# rewritten" in recs[PROMPTS[1]]["output"]
+    assert not o.find_stubs(recs[PROMPTS[1]]["output"])
+    # ShareGPT dataset: same two pairs with the same tags
     rows = [json.loads(l) for l in dataset.read_text().splitlines()]
-    assert len(rows) == 1
+    assert [r["metadata"]["source"] for r in rows] == ["self_train:passed", "self_train:fixed"]
     conv = rows[0]["conversations"]
     assert [m["from"] for m in conv] == ["system", "human", "gpt"]
     assert conv[1]["value"] == PROMPTS[0] and conv[2]["value"] == GOOD and "You are Vincent" in conv[0]["value"]
-    assert rows[0]["metadata"]["source"] == "self_train"
+    # the stub-bearing "fixed" run never reaches memory or the dataset
+    assert all("TODO" not in r["output"] for r in recs.values())
 
 
 def test_rerun_does_not_duplicate(monkeypatch, tmp_path):
     install(monkeypatch)
     dataset = tmp_path / "d.jsonl"
-    st.run("t", 4, dataset, log=lambda *_: None)
-    st.run("t", 4, dataset, log=lambda *_: None)
-    assert len(dataset.read_text().splitlines()) == 1 and ms.get_store().count() == 1
+    st.run("t", 5, dataset, log=lambda *_: None)
+    st.run("t", 5, dataset, log=lambda *_: None)
+    assert len(dataset.read_text().splitlines()) == 2 and ms.get_store().count() == 2
 
 
 def test_generator_fallback_and_failure(monkeypatch, tmp_path):
@@ -118,12 +135,12 @@ def test_generator_fallback_and_failure(monkeypatch, tmp_path):
 
 def test_main_summary_table_and_exit_codes(monkeypatch, tmp_path, capsys):
     install(monkeypatch)
-    rc = st.main(["--count", "4", "--topic", "x", "--delay", "0", "--dataset", str(tmp_path / "d.jsonl")])
+    rc = st.main(["--count", "5", "--topic", "x", "--delay", "0", "--dataset", str(tmp_path / "d.jsonl")])
     out = capsys.readouterr().out
     assert rc == 0
     for label in ("generated", "passed_and_learned", "rejected", "models_used"):
         assert label in out
-    assert "| 4" in out and "| 1" in out
+    assert "| 5" in out and "2 (passed=1, fixed=1)" in out and "3 (degraded=3)" in out
     install(monkeypatch, generator_error=True)
     assert st.main(["--count", "2", "--delay", "0", "--dataset", str(tmp_path / "e.jsonl")]) == 2
     monkeypatch.delenv("DATABRICKS_HOST"); monkeypatch.delenv("GEMINI_API_KEY")

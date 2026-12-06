@@ -36,6 +36,7 @@ DEFAULT_TOPIC = ("Python crypto trading bots, async WebSocket orderbook engines,
                  "and FastAPI microservices")
 TIME_BUDGET_S = 150.0  # offline job: no Vercel 60s limit, so slow stages get room to finish
 SOLVE_MAX_TOKENS = 4096
+ACCEPTED_STATUSES = ("passed", "fixed")  # first-try PASS, or Auditor-corrected rewrite
 DEFAULT_DELAY = 12.0  # seconds between problems: lets Databricks Free Edition's tokens-per-minute quota reset
 DEFAULT_DATASET = ROOT / "data" / "self_train_dataset.jsonl"
 GENERATOR_CHAIN = ["gemini_pro", "gpt_120b", "or_r1"]
@@ -103,8 +104,8 @@ def evaluate(result: Dict[str, Any]) -> Optional[str]:
     if result.get("degraded"):
         return "degraded"
     ver = result.get("verification") or {}
-    if ver.get("status") != "passed":
-        return "not_passed"
+    if ver.get("status") not in ACCEPTED_STATUSES:  # "skipped" (no audit) is never accepted
+        return "not_verified"
     if ver.get("stubs") or orchestrator.find_stubs(result.get("reply", "")):
         return "stubs"
     return None
@@ -126,13 +127,16 @@ def append_dataset(path: Path, rec: Dict[str, Any]) -> bool:
     return True
 
 
-def learn(prompt: str, result: Dict[str, Any], dataset: Path) -> bool:
-    """Persist an accepted pair to memory (Upstash if configured) and the ShareGPT dataset."""
+def learn(prompt: str, result: Dict[str, Any], dataset: Path) -> str:
+    """Persist an accepted pair to memory (Upstash if configured) and the ShareGPT dataset.
+    The record source is tagged 'self_train:passed' or 'self_train:fixed'. Returns the status."""
     answer = result["reply"]
-    saved = bool(orchestrator.save_experience(prompt, answer, "self_train", result.get("models_used", []), "self_train"))
-    rec = memory_store.make_record(prompt, answer, "self_train", result.get("models_used", []), None, "self_train")
-    append_dataset(dataset, rec)
-    return bool(saved)
+    status = (result.get("verification") or {}).get("status", "passed")
+    source = f"self_train:{status}"
+    models = result.get("models_used", [])
+    orchestrator.save_experience(prompt, answer, "self_train", models, source)
+    append_dataset(dataset, memory_store.make_record(prompt, answer, "self_train", models, None, source))
+    return status
 
 
 # ------------------------------------------------------------------ 3. run + summary
@@ -141,7 +145,7 @@ def run(topic: str, count: int, dataset: Path = DEFAULT_DATASET, engine=None, lo
     engine = engine or orchestrator.VincentEngine()
     t0 = time.time()
     prompts = generate_prompts(topic, count, log)
-    summary: Dict[str, Any] = {"generated": len(prompts), "passed_and_learned": 0, "rejected": 0,
+    summary: Dict[str, Any] = {"generated": len(prompts), "passed_and_learned": 0, "passed": 0, "fixed": 0, "rejected": 0,
                                "rejections": Counter(), "models_used": Counter(), "seconds": 0.0,
                                "memory_backend": memory_store.get_store().name}
     for i, prompt in enumerate(prompts, 1):
@@ -165,9 +169,10 @@ def run(topic: str, count: int, dataset: Path = DEFAULT_DATASET, engine=None, lo
             why = result.get("pipeline_failure") or "; ".join(result.get("degraded_reasons") or [])
             log(f"    rejected: {reason}" + (f" ({why[:300]})" if why else ""))
         else:
-            learn(prompt, result, dataset)
+            status = learn(prompt, result, dataset)
             summary["passed_and_learned"] += 1
-            log("    accepted and learned")
+            summary[status] += 1
+            log(f"    accepted and learned ({status})")
     summary["seconds"] = round(time.time() - t0, 1)
     return summary
 
@@ -175,7 +180,7 @@ def run(topic: str, count: int, dataset: Path = DEFAULT_DATASET, engine=None, lo
 def print_summary(s: Dict[str, Any], dataset: Path, out=print) -> None:
     rej = ", ".join(f"{k}={v}" for k, v in sorted(s["rejections"].items())) or "-"
     models = ", ".join(f"{k}x{v}" for k, v in s["models_used"].most_common()) or "-"
-    rows = [("generated", s["generated"]), ("passed_and_learned", s["passed_and_learned"]),
+    rows = [("generated", s["generated"]), ("passed_and_learned", f"{s['passed_and_learned']} (passed={s.get('passed', 0)}, fixed={s.get('fixed', 0)})"),
             ("rejected", f"{s['rejected']} ({rej})"), ("models_used", models),
             ("memory_backend", s["memory_backend"]), ("dataset", dataset), ("elapsed", f"{s['seconds']}s")]
     w = max(len(k) for k, _ in rows)
