@@ -135,7 +135,7 @@ def test_pipeline_pass_returns_draft(monkeypatch):
     for _, _, payload in calls:
         assert "You are Vincent" in payload["messages"][0]["content"]
     arch, coder, audit = [c[2] for c in calls]
-    assert arch["max_tokens"] == 1024 and arch.get("reasoning_effort") == "low"
+    assert arch["max_tokens"] == 1024 and "reasoning_effort" not in arch
     assert coder["max_tokens"] == 8192 and "NEVER write placeholder" in coder["messages"][-1]["content"]
     assert '{"classes"' in coder["messages"][-1]["content"]
     assert "NEVER write placeholder" in audit["messages"][-1]["content"]
@@ -464,3 +464,35 @@ def test_memory_api_and_training_export(monkeypatch):
     conv = json.loads(r.text)["conversations"]
     assert [m["from"] for m in conv] == ["system", "human", "gpt"] and "You are Vincent" in conv[0]["value"]
     assert c.get("/api/training-data?format=csv", headers={"X-Vincent-Key": "secret"}).status_code == 400
+
+
+# ------------------------------------------------------------------ Gemini 400 fix
+def test_gemini_payload_is_standard_and_bounded(monkeypatch):
+    calls = []
+    monkeypatch.setattr(o, "_http_post", fake(lambda u, p: "a", calls))
+    o.call_model("gemini_pro", [{"role": "user", "content": "x"}], max_tokens=50)
+    o.call_model("gemini_pro", [], max_tokens=99999)
+    o.call_model("gemini_flash", [], max_tokens=99999)
+    o.call_model("gemini_flash", [], max_tokens=300)
+    for _, _, payload in calls:
+        assert set(payload) == {"model", "messages", "max_tokens", "temperature"}
+    assert [c[2]["max_tokens"] for c in calls] == [1024, 8192, 8192, 300]
+
+
+def test_http_4xx_body_is_logged_and_surfaced(monkeypatch, caplog):
+    import io, urllib.error
+    body = b'{"error": {"code": 400, "message": "Unsupported field: foo", "status": "INVALID_ARGUMENT"}}'
+    def boom(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, 400, "Bad Request", {}, io.BytesIO(body))
+    monkeypatch.setattr(o.urllib.request, "urlopen", boom)
+    with caplog.at_level("WARNING", logger="vincent"):
+        with pytest.raises(o.ModelError) as ei:
+            o._http_post("https://generativelanguage.googleapis.com/x", {"Authorization": "Bearer SECRET"}, {}, 5)
+    assert "HTTP 400" in str(ei.value) and "Unsupported field: foo" in str(ei.value)
+    assert "Unsupported field: foo" in caplog.text and "SECRET" not in caplog.text
+    def boom5(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, 503, "x", {}, io.BytesIO(b"upstream detail"))
+    monkeypatch.setattr(o.urllib.request, "urlopen", boom5)
+    with pytest.raises(o.ModelError) as ei:
+        o._http_post("https://x", {}, {}, 5)
+    assert str(ei.value) == "HTTP 503"

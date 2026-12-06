@@ -8,6 +8,7 @@ Google Gemini and OpenRouter (OpenAI-compatible).
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import time
@@ -77,7 +78,7 @@ REGISTRY: Dict[str, Dict[str, Any]] = {
     "llama_70b": {"provider": "databricks", "id": "databricks-meta-llama-3-3-70b-instruct", "label": "Llama 3.3 70B", "min_tokens": 0},
     "llama4": {"provider": "databricks", "id": "databricks-llama-4-maverick", "label": "Llama 4 Maverick", "min_tokens": 0},
     "gemini_flash": {"provider": "gemini", "id": "gemini-2.5-flash", "label": "Gemini 2.5 Flash", "min_tokens": 0},
-    "gemini_pro": {"provider": "gemini", "id": "gemini-2.5-pro", "label": "Gemini 2.5 Pro", "min_tokens": 0},
+    "gemini_pro": {"provider": "gemini", "id": "gemini-2.5-pro", "label": "Gemini 2.5 Pro", "min_tokens": 1024},
     "or_r1": {"provider": "openrouter", "id": "deepseek/deepseek-r1:free", "label": "DeepSeek R1", "min_tokens": 0},
     "or_coder": {"provider": "openrouter", "id": "qwen/qwen-2.5-coder-32b-instruct:free", "label": "Qwen 2.5 Coder 32B", "min_tokens": 0},
 }
@@ -186,6 +187,9 @@ keyword_task = classify_intent  # backwards-compatible alias
 # --------------------------------------------------------------------------
 # HTTP + content helpers
 # --------------------------------------------------------------------------
+log = logging.getLogger("vincent")
+
+
 class ModelError(Exception):
     pass
 
@@ -206,6 +210,14 @@ def _http_post(url: str, headers: Dict[str, str], payload: Dict[str, Any], timeo
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
+        try:
+            body = e.read().decode("utf-8", "replace")[:2000]
+        except Exception:
+            body = ""
+        if 400 <= e.code < 500:  # surface the provider's error details (they never contain our key)
+            log.warning("HTTP %s from %s: %s", e.code, url, body)
+            raise ModelError(f"HTTP {e.code}: {' '.join(body.split())[:200]}" if body else f"HTTP {e.code}") from None
+        log.warning("HTTP %s from %s", e.code, url)
         raise ModelError(f"HTTP {e.code}") from None
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise ModelError(f"network: {type(e).__name__}") from None
@@ -253,7 +265,7 @@ def label_for(key: str) -> str:
 
 
 def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
-               temperature: float = 0.5, timeout: float = 28.0, effort: Optional[str] = None) -> str:
+               temperature: float = 0.5, timeout: float = 28.0) -> str:
     """Call one model. Returns non-empty text or raises ModelError."""
     spec = REGISTRY.get(key)
     if not spec:
@@ -273,8 +285,7 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
         url = prov["url"]
         headers = {"Authorization": f"Bearer {os.environ[prov['env']]}"}
         payload["model"] = spec["id"]
-        if effort and spec["provider"] == "gemini":
-            payload["reasoning_effort"] = effort  # keep hidden "thinking" from eating a small token budget
+        # Gemini's OpenAI-compat endpoint 400s on unsupported fields: send only the standard four.
     data = _http_post(url, headers, payload, timeout)
     try:
         raw = data["choices"][0]["message"].get("content")
@@ -423,7 +434,7 @@ def _ms(t0: float) -> float:
 
 def _try_chain(chain: List[str], msgs: List[Dict[str, str]], max_tokens: int, temperature: float,
                deadline: Deadline, attempts: List[Dict[str, str]], cap: float = 28.0, reserve: float = 0.0,
-               stage_secs: Optional[float] = None, effort: Optional[str] = None) -> Optional[Tuple[str, str]]:
+               stage_secs: Optional[float] = None) -> Optional[Tuple[str, str]]:
     """Try each model in order. Per-call timeout = min(cap, stage budget left, global budget left - reserve)."""
     stage_end = time.monotonic() + stage_secs if stage_secs else None
     for key in chain:
@@ -434,7 +445,7 @@ def _try_chain(chain: List[str], msgs: List[Dict[str, str]], max_tokens: int, te
             attempts.append({"model": key, "error": "time budget exhausted"})
             return None
         try:
-            return key, call_model(key, msgs, max_tokens=max_tokens, temperature=temperature, timeout=t, effort=effort)
+            return key, call_model(key, msgs, max_tokens=max_tokens, temperature=temperature, timeout=t)
         except ModelError as e:
             attempts.append({"model": key, "error": str(e)})
     return None
@@ -553,7 +564,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
             )
             msgs = [{"role": "system", "content": system}] + ctx + [{"role": "user", "content": p}]
             got = _try_chain(chain, msgs, 1024, temp, deadline, attempts, cap=ARCHITECT_BUDGET,
-                             stage_secs=ARCHITECT_BUDGET * 1.75, effort="low")
+                             stage_secs=ARCHITECT_BUDGET * 1.75)
         if got:
             blueprint = got[1]
             stages.append({"stage": "architect", "model": got[0], "ms": _ms(t0)})

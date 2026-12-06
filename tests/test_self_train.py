@@ -127,3 +127,16 @@ def test_main_summary_table_and_exit_codes(monkeypatch, tmp_path, capsys):
     assert st.main(["--count", "2", "--dataset", str(tmp_path / "e.jsonl")]) == 2
     monkeypatch.delenv("DATABRICKS_HOST"); monkeypatch.delenv("GEMINI_API_KEY")
     assert st.main(["--count", "1"]) == 2
+
+
+def test_generator_third_fallback_or_r1(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "ok")
+    install(monkeypatch, prompts=PROMPTS[:2])
+    real = o._http_post
+    def only_r1(url, headers, payload, timeout):
+        if payload.get("model") in ("gemini-2.5-pro",) or "gpt-oss-120b" in url:
+            raise o.ModelError("HTTP 400: bad")
+        return real(url, headers, payload, timeout)
+    monkeypatch.setattr(o, "_http_post", only_r1)
+    assert st.GENERATOR_CHAIN == ["gemini_pro", "gpt_120b", "or_r1"]
+    assert st.generate_prompts("t", 2, log=lambda *_: None) == PROMPTS[:2]

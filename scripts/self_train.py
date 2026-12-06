@@ -34,7 +34,7 @@ import orchestrator  # noqa: E402
 DEFAULT_TOPIC = ("crypto trading bots, Web3 wallet security, async orderbook engines, "
                  "DeFi smart contract auditing, and FastAPI microservices")
 DEFAULT_DATASET = ROOT / "data" / "self_train_dataset.jsonl"
-GENERATOR_CHAIN = ["gemini_pro", "gpt_120b"]
+GENERATOR_CHAIN = ["gemini_pro", "gpt_120b", "or_r1"]
 BATCH = 8  # prompts requested per generator call
 
 
@@ -54,7 +54,7 @@ def _parse_prompts(text: str) -> List[str]:
 
 
 def generate_prompts(topic: str, count: int, log=print) -> List[str]:
-    """Ask gemini_pro (fallback gpt_120b) for diverse, high-difficulty engineering prompts."""
+    """Ask gemini_pro (fallbacks gpt_120b, or_r1) for diverse, high-difficulty engineering prompts."""
     chain = [k for k in GENERATOR_CHAIN if orchestrator.is_available(k)]
     if not chain:
         return []
@@ -191,7 +191,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     summary = run(args.topic, args.count, args.dataset)
     print_summary(summary, args.dataset)
     if summary["generated"] == 0:
-        print("Curriculum generation failed (need gemini_pro or gpt_120b).", file=sys.stderr)
+        print("Curriculum generation failed (need gemini_pro, gpt_120b or or_r1).", file=sys.stderr)
         return 2
     return 0
 
