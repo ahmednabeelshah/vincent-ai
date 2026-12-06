@@ -670,7 +670,8 @@ def _find_deepen_source(history: List[Dict[str, str]]) -> Optional[Tuple[str, st
 def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: str = "auto",
          exclude_models: Optional[List[str]] = None, verify: bool = False,
          max_tokens: Optional[int] = None, temperature: Optional[float] = None,
-         extra_system: str = "", frontier_mode: bool = False, deepen: bool = False) -> Dict[str, Any]:
+         extra_system: str = "", frontier_mode: bool = False, deepen: bool = False,
+         autosave: bool = True) -> Dict[str, Any]:
     t_start = time.perf_counter()
     history = _sanitize_history(history)
     system = SYSTEM_PROMPT + (f"\n\nAdditional instructions from the user:\n{extra_system[:4000]}" if extra_system else "")
@@ -721,7 +722,7 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
             final_text = scrub_identity(res["reply"])
             clean = not find_stubs(final_text)
             passed = any(s["stage"] == "auditor" and s.get("verdict") == "PASS" for s in res["stages"])
-            if clean and (deepen or (task == "pro_code" and passed)):
+            if autosave and clean and (deepen or (task == "pro_code" and passed)):
                 t0 = time.perf_counter()
                 saved = save_experience(source[0] if deepen else message, final_text, task,
                                         [s["model"] for s in res["stages"]], "deepen" if deepen else "auto",
@@ -729,8 +730,12 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
                 timings["memory_save"] = _ms(t0)
                 if saved:
                     memory.update(saved=True, id=saved["id"], backend=saved["backend"])
+            verdicts = [s_.get("verdict") for s_ in res["stages"] if s_["stage"] == "auditor"]
+            verification = {
+                "status": "passed" if verdicts == ["PASS"] and clean else ("fixed" if verdicts else "skipped"),
+                "verdict": verdicts[0] if verdicts else None, "stubs": find_stubs(final_text)}
             return finish({
-                "memory": memory,
+                "memory": memory, "verification": verification,
                 "reply": res["reply"], "model": res["model"], "frontier": True,
                 "models_used": [s["model"] for s in res["stages"]],
                 "pipeline": [{"stage": s["stage"], "model": s["model"], "label": label_for(s["model"]),
@@ -757,12 +762,13 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
         raise ModelError("All models failed: " + ", ".join(f"{a['model']}({a['error']})" for a in attempts))
     key, text = got
     timings["generate"] = _ms(t0)
-    used, reasons, verified = [key], [], False
+    used, reasons, verified, vstatus = [key], [], False, "skipped"
     if key != _primary([manual] if manual else CHAINS[task], exclude_models):
         reasons.append(f"fallback: {key}")
     if verify:
         t0 = time.perf_counter()
-        status, text, vmodel = verify_draft(message, text, history, system, deadline)
+        vstatus, text, vmodel = verify_draft(message, text, history, system, deadline)
+        status = vstatus
         timings["verify"] = _ms(t0)
         verified = status != "skipped"
         if vmodel:
@@ -771,5 +777,14 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
             reasons.append("verify skipped")
     return finish({
         "reply": text, "model": key, "models_used": used, "frontier": False, "pipeline": [], "memory": memory,
+        "verification": {"status": {"approved": "passed", "fixed": "fixed"}.get(vstatus, "skipped"),
+                         "verdict": None, "stubs": find_stubs(text)},
         "degraded": bool(reasons), "degraded_reasons": reasons, "verified": verified, "timings": {},
     })
+
+
+class VincentEngine:
+    """Object-style entry point for scripts, notebooks and CI jobs."""
+
+    def chat(self, message: str, **kwargs: Any) -> Dict[str, Any]:
+        return chat(message, **kwargs)

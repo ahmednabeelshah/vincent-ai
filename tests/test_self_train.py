@@ -1,0 +1,129 @@
+import json, sys
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+import pytest
+import orchestrator as o
+import memory_store as ms
+import self_train as st
+
+GOOD = "```python\nimport logging\n\ndef main() -> None:\n    logging.info('ok')\n\nif __name__ == '__main__':\n    main()\n```"
+STUB = "```python\ndef main():\n    # TODO: implement\n    pass\n```"
+PROMPTS = [
+    "PASSCASE: implement an async orderbook matching engine with price-time priority and Decimal math.",
+    "FIXEDCASE: build a ccxt market-making bot with inventory skew and rate-limit backoff.",
+    "STUBCASE: write a Solidity reentrancy auditor CLI that parses contracts and reports findings.",
+    "DEGRADEDCASE: create a FastAPI wallet-signing microservice with HSM-style key isolation.",
+]
+
+
+@pytest.fixture(autouse=True)
+def env(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATABRICKS_HOST", "dbx.example.com")
+    monkeypatch.setenv("DATABRICKS_TOKEN", "tok")
+    monkeypatch.setenv("GEMINI_API_KEY", "gk")
+    monkeypatch.setenv("VINCENT_MEMORY_PATH", str(tmp_path / "mem.jsonl"))
+    for k in ("OPENROUTER_API_KEY", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(o, "_EMBED_FAIL_UNTIL", 0.0)
+
+
+def install(monkeypatch, prompts=PROMPTS, generator_error=False):
+    calls = []
+
+    def post(url, headers, payload, timeout):
+        if "databricks-bge-large-en" in url:
+            raise o.ModelError("HTTP 503")
+        model = payload.get("model") or next(s["id"] for s in o.REGISTRY.values() if s["id"] in url)
+        text = payload["messages"][-1]["content"]
+        calls.append((model, text))
+        if "curriculum" in text.lower():
+            if generator_error:
+                raise o.ModelError("HTTP 500")
+            return {"choices": [{"message": {"content": "```json\n" + json.dumps(prompts) + "\n```"}}]}
+        degraded_case = "DEGRADEDCASE" in text
+        if "STAGE: ARCHITECT" in text:
+            if degraded_case:
+                raise o.ModelError("HTTP 429")           # architect skipped -> degraded run
+            out = "blueprint"
+        elif "STAGE: CODER" in text:
+            out = STUB if "STUBCASE" in text else GOOD
+        elif "STAGE: AUDITOR" in text:
+            out = "VERDICT: FAIL\n" + GOOD + "\n# rewritten\n" if "FIXEDCASE" in text else "VERDICT: PASS"
+        else:
+            out = "plain"
+        return {"choices": [{"message": {"content": out}}]}
+
+    monkeypatch.setattr(o, "_http_post", post)
+    return calls
+
+
+def test_parse_prompts():
+    assert st._parse_prompts('```json\n["a b", "c"]\n```') == ["a b", "c"]
+    long = "x" * 50
+    assert st._parse_prompts(f"1. {long}\n2) {long}y") == [long, long + "y"]
+
+
+def test_evaluate_filter():
+    ok = {"frontier": True, "degraded": False, "verification": {"status": "passed", "stubs": []}, "reply": GOOD}
+    assert st.evaluate(ok) is None
+    assert st.evaluate({**ok, "degraded": True}) == "degraded"
+    assert st.evaluate({**ok, "verification": {"status": "fixed", "stubs": []}}) == "not_passed"
+    assert st.evaluate({**ok, "reply": STUB}) == "stubs"
+    assert st.evaluate({**ok, "frontier": False}) == "no_pipeline"
+
+
+def test_run_saves_only_strictly_verified(monkeypatch, tmp_path):
+    install(monkeypatch)
+    dataset = tmp_path / "data" / "self_train_dataset.jsonl"
+    s = st.run("crypto topic", 4, dataset, log=lambda *_: None)
+    assert s["generated"] == 4 and s["passed_and_learned"] == 1 and s["rejected"] == 3
+    assert dict(s["rejections"]) == {"not_passed": 1, "degraded": 2}   # fixed rewrite / stub case + degraded case
+    assert s["models_used"]["qwen35"] >= 3
+
+    # memory store holds exactly the passing pair
+    recs = ms.get_store().all()
+    assert len(recs) == 1 and recs[0]["instruction"] == PROMPTS[0] and recs[0]["output"] == GOOD
+    # ShareGPT dataset holds exactly the passing pair
+    rows = [json.loads(l) for l in dataset.read_text().splitlines()]
+    assert len(rows) == 1
+    conv = rows[0]["conversations"]
+    assert [m["from"] for m in conv] == ["system", "human", "gpt"]
+    assert conv[1]["value"] == PROMPTS[0] and conv[2]["value"] == GOOD and "You are Vincent" in conv[0]["value"]
+    assert rows[0]["metadata"]["source"] == "self_train"
+
+
+def test_rerun_does_not_duplicate(monkeypatch, tmp_path):
+    install(monkeypatch)
+    dataset = tmp_path / "d.jsonl"
+    st.run("t", 4, dataset, log=lambda *_: None)
+    st.run("t", 4, dataset, log=lambda *_: None)
+    assert len(dataset.read_text().splitlines()) == 1 and ms.get_store().count() == 1
+
+
+def test_generator_fallback_and_failure(monkeypatch, tmp_path):
+    calls = install(monkeypatch, prompts=PROMPTS[:2])
+    real = o._http_post
+    def gemini_down(url, headers, payload, timeout):
+        if payload.get("model") == "gemini-2.5-pro" and "curriculum" in payload["messages"][-1]["content"].lower():
+            raise o.ModelError("HTTP 429")
+        return real(url, headers, payload, timeout)
+    monkeypatch.setattr(o, "_http_post", gemini_down)
+    assert st.generate_prompts("t", 2, log=lambda *_: None) == PROMPTS[:2]     # gpt_120b fallback worked
+    install(monkeypatch, generator_error=True)
+    assert st.generate_prompts("t", 2, log=lambda *_: None) == []
+
+
+def test_main_summary_table_and_exit_codes(monkeypatch, tmp_path, capsys):
+    install(monkeypatch)
+    rc = st.main(["--count", "4", "--topic", "x", "--dataset", str(tmp_path / "d.jsonl")])
+    out = capsys.readouterr().out
+    assert rc == 0
+    for label in ("generated", "passed_and_learned", "rejected", "models_used"):
+        assert label in out
+    assert "| 4" in out and "| 1" in out
+    install(monkeypatch, generator_error=True)
+    assert st.main(["--count", "2", "--dataset", str(tmp_path / "e.jsonl")]) == 2
+    monkeypatch.delenv("DATABRICKS_HOST"); monkeypatch.delenv("GEMINI_API_KEY")
+    assert st.main(["--count", "1"]) == 2
