@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vincent</title>
+<style>
+:root{--bg:#0b0d12;--panel:#12151c;--line:#232836;--txt:#e7eaf2;--mut:#8a93a8;--acc:#7c8cff;--acc2:#a78bfa}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex}
+aside{width:260px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:12px;gap:8px}
+aside h1{margin:4px 6px 8px;font-size:20px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+button,select,input{font:inherit;color:var(--txt);background:#1a1e29;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+button.primary{background:linear-gradient(90deg,var(--acc),var(--acc2));border:0;color:#0b0d12;font-weight:600}
+#chats{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.chat-item{padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--mut);display:flex;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden}
+.chat-item span{overflow:hidden;text-overflow:ellipsis}
+.chat-item.active,.chat-item:hover{background:#1a1e29;color:var(--txt)}
+.chat-item b{font-weight:400;opacity:.5}.chat-item b:hover{opacity:1;color:#ff7b7b}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header label{display:flex;align-items:center;gap:6px;color:var(--mut)}
+header .sp{flex:1}
+#msgs{flex:1;overflow:auto;padding:20px 16px}
+.row{max-width:820px;margin:0 auto 18px;display:flex;flex-direction:column}
+.bubble{padding:12px 16px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+.user .bubble{background:#1d2233;align-self:flex-end;max-width:85%}
+.assistant .bubble{background:var(--panel);border:1px solid var(--line)}
+.meta{font-size:12px;color:var(--mut);margin-top:4px}
+pre{background:#080a0f;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;margin:8px 0;white-space:pre}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.ic{background:#1d2233;padding:1px 5px;border-radius:5px}
+.empty{margin:18vh auto 0;text-align:center;color:var(--mut)}
+.empty h2{font-size:34px;margin:0 0 6px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+footer{padding:12px 16px;border-top:1px solid var(--line)}
+.box{max-width:820px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;max-height:200px;background:#1a1e29;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font:inherit}
+textarea:focus{outline:none;border-color:var(--acc)}
+.err{color:#ff8b8b}
+@media(max-width:700px){aside{display:none}}
+</style>
+</head>
+<body>
+<aside>
+  <h1>Vincent</h1>
+  <button class="primary" id="new">+ New chat</button>
+  <div id="chats"></div>
+  <button id="settings">⚙ API key</button>
+</aside>
+<main>
+  <header>
+    <label>Model <select id="model"><option value="auto">Auto Mode</option></select></label>
+    <label><input type="checkbox" id="verify"> Verify</label>
+    <span class="sp"></span>
+    <button id="retry" title="Re-answer the last message with a different model">↻ Try another model</button>
+  </header>
+  <div id="msgs"></div>
+  <footer><div class="box">
+    <textarea id="input" rows="1" placeholder="Message Vincent…  (Enter to send, Shift+Enter for newline)"></textarea>
+    <button class="primary" id="send">Send</button>
+  </div></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const LS='vincent.chats.v1', KEY='vincent.key', PREF='vincent.prefs';
+let chats=JSON.parse(localStorage.getItem(LS)||'[]'), cur=null, busy=false;
+const prefs=JSON.parse(localStorage.getItem(PREF)||'{}');
+const save=()=>localStorage.setItem(LS,JSON.stringify(chats));
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function md(t){
+  const parts=esc(t).split(/```/);
+  return parts.map((p,i)=>{
+    if(i%2){const nl=p.indexOf('\n');return '<pre><code>'+(nl>=0?p.slice(nl+1):p)+'</code></pre>'}
+    return p.replace(/`([^`\n]+)`/g,'<code class="ic">$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
+  }).join('');
+}
+function headers(){const h={'Content-Type':'application/json'};const k=localStorage.getItem(KEY);if(k)h['X-Vincent-Key']=k;return h}
+function newChat(){const c={id:Date.now().toString(36),title:'New chat',messages:[]};chats.unshift(c);cur=c;save();render()}
+function renderList(){
+  $('#chats').innerHTML='';
+  chats.forEach(c=>{
+    const d=document.createElement('div');d.className='chat-item'+(c===cur?' active':'');
+    d.innerHTML='<span>'+esc(c.title)+'</span><b title="Delete">✕</b>';
+    d.onclick=()=>{cur=c;render()};
+    d.querySelector('b').onclick=e=>{e.stopPropagation();chats=chats.filter(x=>x!==c);if(cur===c)cur=chats[0]||null;if(!cur)return newChat();save();render()};
+    $('#chats').appendChild(d);
+  });
+}
+function renderMsgs(){
+  const m=$('#msgs');m.innerHTML='';
+  if(!cur.messages.length){m.innerHTML='<div class="empty"><h2>Vincent</h2><div>Ask anything. Auto Mode picks the best brain for the job.</div></div>';return}
+  cur.messages.forEach(x=>{
+    const r=document.createElement('div');r.className='row '+x.role;
+    const b=document.createElement('div');b.className='bubble';
+    if(x.role==='assistant'&&!x.error)b.innerHTML=md(x.content);else{b.textContent=x.content;if(x.error)b.classList.add('err')}
+    r.appendChild(b);
+    if(x.meta){const mt=document.createElement('div');mt.className='meta';mt.textContent=x.meta;r.appendChild(mt)}
+    m.appendChild(r);
+  });
+  m.scrollTop=m.scrollHeight;
+}
+function render(){renderList();renderMsgs()}
+async function loadModels(){
+  try{
+    const r=await fetch('/api/models',{headers:headers()});if(!r.ok)return;
+    const d=await r.json();const s=$('#model');s.length=1;
+    d.models.filter(x=>x.available).forEach(x=>s.add(new Option(x.label,x.id)));
+    if(prefs.model)s.value=prefs.model;if(s.value!==(prefs.model||'auto'))s.value='auto';
+  }catch(e){}
+}
+async function ask(message,history,exclude){
+  const r=await fetch('/api/chat',{method:'POST',headers:headers(),body:JSON.stringify({
+    message,history,model:$('#model').value,verify:$('#verify').checked,exclude_models:exclude||[]})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.detail||('Request failed ('+r.status+')'));
+  return d;
+}
+function setBusy(b){busy=b;$('#send').disabled=b;$('#retry').disabled=b;$('#send').textContent=b?'…':'Send'}
+async function send(text){
+  if(busy)return;
+  const history=cur.messages.filter(m=>!m.error).map(m=>({role:m.role,content:m.content}));
+  cur.messages.push({role:'user',content:text});
+  if(cur.title==='New chat')cur.title=text.slice(0,40);
+  setBusy(true);save();render();
+  try{
+    const d=await ask(text,history,[]);
+    cur.messages.push({role:'assistant',content:d.reply,model:d.model,tried:[d.model],
+      meta:d.model_label+' · '+d.task+(d.verified?' · verified':'')});
+  }catch(e){cur.messages.push({role:'assistant',content:e.message,error:true})}
+  setBusy(false);save();render();
+}
+function sendNew(){const t=$('#input').value.trim();if(!t)return;$('#input').value='';autosize();send(t)}
+function retry(){
+  if(busy||!cur)return;
+  const ms=cur.messages;let i=ms.length-1;
+  while(i>=0&&ms[i].role!=='user'){i--}
+  if(i<0)return;
+  const used=ms.slice(i+1).reduce((a,m)=>m.tried?m.tried:a,[]);
+  const exclude=used.slice();
+  const q=ms[i].content;
+  const prior=ms.slice(0,i).filter(m=>!m.error).map(m=>({role:m.role,content:m.content}));
+  cur.messages=ms.slice(0,i);        // drop old answer + question, re-add below
+  cur.messages.push({role:'user',content:q});
+  setBusy(true);save();render();
+  ask(q,prior,exclude)
+    .then(d=>cur.messages.push({role:'assistant',content:d.reply,model:d.model,tried:exclude.concat(d.model),meta:d.model_label+' · '+d.task+(d.verified?' · verified':'')+' · retry'}))
+    .catch(e=>cur.messages.push({role:'assistant',content:e.message,error:true}))
+    .finally(()=>{setBusy(false);save();render()});
+}
+function autosize(){const t=$('#input');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,200)+'px'}
+$('#input').addEventListener('input',autosize);
+$('#input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendNew()}});
+$('#send').onclick=sendNew;$('#new').onclick=newChat;$('#retry').onclick=retry;
+$('#model').onchange=()=>{prefs.model=$('#model').value;localStorage.setItem(PREF,JSON.stringify(prefs))};
+$('#verify').checked=!!prefs.verify;
+$('#verify').onchange=()=>{prefs.verify=$('#verify').checked;localStorage.setItem(PREF,JSON.stringify(prefs))};
+$('#settings').onclick=()=>{const k=prompt('Vincent API key (leave empty for none):',localStorage.getItem(KEY)||'');if(k!==null){k?localStorage.setItem(KEY,k):localStorage.removeItem(KEY);loadModels()}};
+cur=chats[0]||null;if(!cur)newChat();else render();loadModels();
+</script>
+</body>
+</html>

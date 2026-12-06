@@ -1,0 +1,12 @@
+*{box-sizing:border-box}body{margin:0;width:400px;min-width:320px;height:560px;background:#0b0d12;color:#e7eaf2;font:14px/1.5 system-ui,sans-serif;display:flex;flex-direction:column}
+body.panel{width:auto;height:100vh}
+#bar{display:flex;gap:6px;align-items:center;padding:8px;border-bottom:1px solid #232836}
+#bar strong{flex:1;color:#a78bfa}
+button,select,input,textarea{background:#1a1e29;color:#e7eaf2;border:1px solid #232836;border-radius:8px;padding:5px 8px;font:inherit}
+button{cursor:pointer}#send{background:#7c8cff;color:#0b0d12;border:0;font-weight:600}
+#cfgbox{display:flex;flex-direction:column;gap:6px;padding:8px;border-bottom:1px solid #232836}
+#msgs{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.m{padding:8px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:92%}
+.user{align-self:flex-end;background:#1d2233}.assistant{background:#12151c;border:1px solid #232836}.err{color:#ff8b8b}
+.meta{font-size:11px;color:#8a93a8;margin-top:4px}
+#inbar{display:flex;gap:6px;padding:8px;border-top:1px solid #232836}#input{flex:1;resize:none;max-height:120px}

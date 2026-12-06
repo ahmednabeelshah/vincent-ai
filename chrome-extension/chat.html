@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Vincent</title><link rel="stylesheet" href="chat.css"></head>
+<body>
+<div id="bar">
+  <strong>Vincent</strong>
+  <select id="model"><option value="auto">Auto</option></select>
+  <label><input type="checkbox" id="verify"> Verify</label>
+  <button id="retry" title="Try another model">↻</button>
+  <button id="clear" title="New chat">+</button>
+  <button id="panel" title="Open side panel">⇥</button>
+  <button id="cfg" title="Settings">⚙</button>
+</div>
+<div id="cfgbox" hidden>
+  <input id="url" placeholder="https://your-vincent.vercel.app">
+  <input id="key" type="password" placeholder="API key (optional)">
+  <button id="saveCfg">Save</button>
+</div>
+<div id="msgs"></div>
+<div id="inbar"><textarea id="input" rows="1" placeholder="Message Vincent…"></textarea><button id="send">Send</button></div>
+<script src="chat.js"></script>
+</body></html>

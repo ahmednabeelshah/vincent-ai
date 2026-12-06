@@ -1,0 +1,156 @@
+"""Vincent stateless cloud API (FastAPI) for Vercel."""
+import hmac
+import json
+import os
+import sys
+import time
+import uuid
+from pathlib import Path
+from typing import Any, List, Optional
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from fastapi import Depends, FastAPI, Header, HTTPException  # noqa: E402
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
+
+import orchestrator  # noqa: E402
+
+app = FastAPI(title="Vincent", version="1.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # web, mobile and chrome-extension:// origins
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["*"],
+    max_age=86400,
+)
+
+
+def require_key(
+    x_vincent_key: Optional[str] = Header(default=None),
+    authorization: Optional[str] = Header(default=None),
+) -> None:
+    expected = os.environ.get("VINCENT_API_KEY")
+    if not expected:
+        return
+    supplied = x_vincent_key or ""
+    if not supplied and authorization and authorization.lower().startswith("bearer "):
+        supplied = authorization[7:].strip()
+    if not hmac.compare_digest(supplied.encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="Invalid or missing API key")
+
+
+class ChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=32000)
+    history: List[Any] = Field(default_factory=list)
+    model: str = "auto"
+    exclude_models: List[str] = Field(default_factory=list)
+    verify: bool = False
+    max_tokens: int = Field(default=1024, ge=16, le=8192)
+    temperature: float = Field(default=0.5, ge=0, le=2)
+
+
+def _run(**kw):
+    try:
+        return orchestrator.chat(**kw)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except orchestrator.ModelError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "name": "Vincent", "backends": len(orchestrator.available_models())}
+
+
+@app.get("/api/models", dependencies=[Depends(require_key)])
+def models():
+    avail = set(orchestrator.available_models())
+    return {
+        "auto": True,
+        "tasks": orchestrator.TASKS,
+        "models": [
+            {"id": k, "label": orchestrator.label_for(k), "available": k in avail}
+            for k in list(orchestrator.MODELS) + list(orchestrator.EXTERNAL)
+            if k in orchestrator.MODELS or k in avail
+        ],
+    }
+
+
+@app.post("/api/chat", dependencies=[Depends(require_key)])
+def api_chat(body: ChatIn):
+    return _run(
+        message=body.message, history=body.history, model=body.model,
+        exclude_models=body.exclude_models, verify=body.verify,
+        max_tokens=body.max_tokens, temperature=body.temperature,
+    )
+
+
+class OAIChatIn(BaseModel):
+    model: str = "vincent"
+    messages: List[Any]
+    stream: bool = False
+    max_tokens: Optional[int] = None
+    temperature: Optional[float] = None
+    verify: bool = False
+
+    model_config = {"extra": "allow"}
+
+
+@app.get("/v1/models", dependencies=[Depends(require_key)])
+def oai_models():
+    ids = ["vincent"] + [f"vincent-{k}" for k in orchestrator.available_models()]
+    return {"object": "list", "data": [{"id": i, "object": "model", "owned_by": "vincent"} for i in ids]}
+
+
+@app.post("/v1/chat/completions", dependencies=[Depends(require_key)])
+def oai_chat(body: OAIChatIn):
+    msgs = [m for m in body.messages if isinstance(m, dict)]
+    system_parts = [orchestrator.normalize_content(m.get("content")) for m in msgs if m.get("role") == "system"]
+    convo = [m for m in msgs if m.get("role") in ("user", "assistant")]
+    if not convo or convo[-1].get("role") != "user":
+        raise HTTPException(status_code=400, detail="last message must be from the user")
+    last = orchestrator.normalize_content(convo[-1].get("content")).strip()
+    if not last:
+        raise HTTPException(status_code=400, detail="empty user message")
+    name = body.model or "vincent"
+    key = name[len("vincent-"):] if name.startswith("vincent-") else "auto"
+    if key not in orchestrator.MODELS and key not in orchestrator.EXTERNAL:
+        key = "auto"
+    res = _run(
+        message=last, history=convo[:-1], model=key, verify=body.verify,
+        max_tokens=body.max_tokens or 1024,
+        temperature=body.temperature if body.temperature is not None else 0.5,
+        extra_system="\n".join(p for p in system_parts if p),
+    )
+    cid, created = f"chatcmpl-{uuid.uuid4().hex[:24]}", int(time.time())
+    if body.stream:
+        def gen():
+            def chunk(delta, finish=None):
+                return "data: " + json.dumps({
+                    "id": cid, "object": "chat.completion.chunk", "created": created, "model": "vincent",
+                    "choices": [{"index": 0, "delta": delta, "finish_reason": finish}],
+                }) + "\n\n"
+            yield chunk({"role": "assistant", "content": ""})
+            yield chunk({"content": res["reply"]})
+            yield chunk({}, "stop")
+            yield "data: [DONE]\n\n"
+        return StreamingResponse(gen(), media_type="text/event-stream")
+    return JSONResponse({
+        "id": cid, "object": "chat.completion", "created": created, "model": "vincent",
+        "choices": [{"index": 0, "message": {"role": "assistant", "content": res["reply"]}, "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+    })
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    page = ROOT / "web" / "index.html"
+    try:
+        return HTMLResponse(page.read_text(encoding="utf-8"))
+    except OSError:
+        return HTMLResponse("<h1>Vincent</h1><p>UI file missing.</p>", status_code=500)
