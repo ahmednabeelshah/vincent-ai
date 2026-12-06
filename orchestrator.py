@@ -82,8 +82,9 @@ REGISTRY: Dict[str, Dict[str, Any]] = {
                      "label": "Gemini 3.5 Flash Lite", "min_tokens": 0},
     "gemini_pro": {"provider": "gemini", "id": "gemini-3.8-flash", "fallback_ids": ["gemini-3.5-flash-lite"],
                    "label": "Gemini 3.8 Flash (Frontier)", "min_tokens": 1024},
-    "or_r1": {"provider": "openrouter", "id": "deepseek/deepseek-r1:free", "label": "DeepSeek R1", "min_tokens": 0},
-    "or_coder": {"provider": "openrouter", "id": "qwen/qwen-2.5-coder-32b-instruct:free", "label": "Qwen 2.5 Coder 32B", "min_tokens": 0},
+    "or_r1": {"provider": "openrouter", "id": "openrouter/free", "label": "OpenRouter Free (auto)", "min_tokens": 0},
+    "or_coder": {"provider": "openrouter", "id": "qwen/qwen3-coder:free", "fallback_ids": ["openrouter/free"],
+                 "label": "Qwen3 Coder (free)", "min_tokens": 0},
 }
 
 # Models that can emit long (8192-token) completions; everything else is capped at 4096.
@@ -353,6 +354,12 @@ def label_for(key: str) -> str:
     return REGISTRY.get(key, {}).get("label", key)
 
 
+def _model_unavailable(e: Exception) -> bool:
+    """Retired/unknown model (404, or 400 'not a valid model ID') or overloaded (503): a sibling id may work."""
+    msg = str(e)
+    return msg.startswith(("HTTP 404", "HTTP 503")) or (msg.startswith("HTTP 400") and "model" in msg.lower())
+
+
 def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
                temperature: float = 0.5, timeout: float = 28.0) -> str:
     """Call one model. Returns non-empty text or raises ModelError."""
@@ -394,7 +401,7 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
                 trip_cooldown(spec["provider"])
                 raise
             # model retired (404) or overloaded (503): try its sibling model if the provider budget allows
-            if i + 1 < len(ids) and str(e).startswith(("HTTP 404", "HTTP 503")) and budget_end - time.monotonic() >= 2:
+            if i + 1 < len(ids) and _model_unavailable(e) and budget_end - time.monotonic() >= 2:
                 log.warning("model %s unavailable (%s); retrying with %s", model_id, e, ids[i + 1])
                 continue
             raise

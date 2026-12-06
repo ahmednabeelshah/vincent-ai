@@ -68,7 +68,7 @@ def test_registry_urls_and_params(monkeypatch):
     assert calls[1][2]["max_tokens"] == 256
     assert calls[2][0] == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
     assert calls[2][2]["model"] == "gemini-3.8-flash" and calls[2][1]["Authorization"] == "Bearer gk"
-    assert calls[3][0] == "https://openrouter.ai/api/v1/chat/completions" and calls[3][2]["model"] == "deepseek/deepseek-r1:free"
+    assert calls[3][0] == "https://openrouter.ai/api/v1/chat/completions" and calls[3][2]["model"] == "openrouter/free"
     assert len(o.REGISTRY) == 12 and sum(s["provider"] == "databricks" for s in o.REGISTRY.values()) == 8
 
 
@@ -913,3 +913,29 @@ def test_fast_audit_fallback_truncated_rewrite_still_degrades(monkeypatch):
     _fast(monkeypatch, {"llama_70b": o.ModelError("HTTP 500"), "llama4": "VERDICT: FAIL\n```py\nx\n```"})
     r = o.chat("Build a crypto trading bot with ccxt", fast_audit=True)
     assert r["degraded"] and "audit skipped" in r["degraded_reasons"]    # unusable rewrite is never accepted
+
+
+# ------------------------------------------------------------------ openrouter slugs
+def test_openrouter_slugs_replaced():
+    assert o.REGISTRY["or_r1"]["id"] == "openrouter/free"
+    assert o.REGISTRY["or_coder"]["id"] == "qwen/qwen3-coder:free"
+    assert o.REGISTRY["or_coder"]["fallback_ids"] == ["openrouter/free"]
+    for spec in o.REGISTRY.values():
+        assert "deepseek-r1" not in spec["id"] and "qwen-2.5-coder" not in spec["id"]
+
+
+def test_or_coder_falls_back_to_openrouter_free(monkeypatch):
+    for err in ("HTTP 404: No endpoints found for qwen/qwen3-coder:free", "HTTP 400: qwen/qwen3-coder:free is not a valid model ID"):
+        seen = []
+        def post(url, headers, payload, timeout, err=err):
+            seen.append(payload["model"])
+            if payload["model"] == "qwen/qwen3-coder:free":
+                raise o.ModelError(err)
+            return {"choices": [{"message": {"content": "ok"}}]}
+        monkeypatch.setattr(o, "_http_post", post)
+        assert o.call_model("or_coder", []) == "ok" and seen == ["qwen/qwen3-coder:free", "openrouter/free"]
+    seen.clear()
+    monkeypatch.setattr(o, "_http_post", lambda u, h, p, t: seen.append(p["model"]) or (_ for _ in ()).throw(o.ModelError("HTTP 400: bad request body")))
+    with pytest.raises(o.ModelError):
+        o.call_model("or_coder", [])
+    assert seen == ["qwen/qwen3-coder:free"]                   # unrelated 400s don't trigger the sibling
