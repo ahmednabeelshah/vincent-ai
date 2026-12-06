@@ -81,7 +81,7 @@ def test_run_saves_only_strictly_verified(monkeypatch, tmp_path):
     s = st.run("crypto topic", 4, dataset, log=lambda *_: None)
     assert s["generated"] == 4 and s["passed_and_learned"] == 1 and s["rejected"] == 3
     assert dict(s["rejections"]) == {"not_passed": 1, "degraded": 2}   # fixed rewrite / stub case + degraded case
-    assert s["models_used"]["qwen35"] >= 3
+    assert s["models_used"]["qwen3"] >= 3
 
     # memory store holds exactly the passing pair
     recs = ms.get_store().all()
@@ -107,7 +107,7 @@ def test_generator_fallback_and_failure(monkeypatch, tmp_path):
     calls = install(monkeypatch, prompts=PROMPTS[:2])
     real = o._http_post
     def gemini_down(url, headers, payload, timeout):
-        if payload.get("model") in ("gemini-2.5-flash", "gemini-2.5-pro") and "curriculum" in payload["messages"][-1]["content"].lower():
+        if payload.get("model") in ("gemini-3.8-flash", "gemini-3.5-flash-lite") and "curriculum" in payload["messages"][-1]["content"].lower():
             raise o.ModelError("HTTP 429")
         return real(url, headers, payload, timeout)
     monkeypatch.setattr(o, "_http_post", gemini_down)
@@ -135,7 +135,7 @@ def test_generator_third_fallback_or_r1(monkeypatch):
     install(monkeypatch, prompts=PROMPTS[:2])
     real = o._http_post
     def only_r1(url, headers, payload, timeout):
-        if payload.get("model") in ("gemini-2.5-flash", "gemini-2.5-pro") or "gpt-oss-120b" in url:
+        if payload.get("model") in ("gemini-3.8-flash", "gemini-3.5-flash-lite") or "gpt-oss-120b" in url:
             raise o.ModelError("HTTP 400: bad")
         return real(url, headers, payload, timeout)
     monkeypatch.setattr(o, "_http_post", only_r1)
@@ -177,3 +177,14 @@ def test_cli_delay_flag_parsed(monkeypatch, tmp_path):
     assert got["delay"] == 12.0 and got["topic"] == st.DEFAULT_TOPIC
     st.main(["--count", "1", "--delay", "3", "--dataset", str(tmp_path / "d.jsonl")])
     assert got["delay"] == 3.0
+
+
+def test_solver_gets_offline_time_budget_and_4096_tokens(monkeypatch, tmp_path):
+    install(monkeypatch)
+    got = {}
+    class Spy:
+        def chat(self, prompt, **kw):
+            got.update(kw)
+            return o.chat(prompt, **kw)
+    st.run("t", 1, tmp_path / "d.jsonl", engine=Spy(), log=lambda *_: None)
+    assert got["time_budget_s"] == 150.0 and got["max_tokens"] == 4096 and got["frontier_mode"] is True

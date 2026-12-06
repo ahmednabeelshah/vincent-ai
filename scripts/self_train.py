@@ -26,7 +26,6 @@ from typing import Any, Dict, List, Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-os.environ.setdefault("VINCENT_DEADLINE", "120")  # background job: allow slower stages than the web API
 
 import memory_store  # noqa: E402
 import orchestrator  # noqa: E402
@@ -35,6 +34,8 @@ orchestrator.load_env(ROOT / ".env")  # load_dotenv(override=False) semantics: r
 
 DEFAULT_TOPIC = ("Python crypto trading bots, async WebSocket orderbook engines, Web3 wallet security, "
                  "and FastAPI microservices")
+TIME_BUDGET_S = 150.0  # offline job: no Vercel 60s limit, so slow stages get room to finish
+SOLVE_MAX_TOKENS = 4096
 DEFAULT_DELAY = 12.0  # seconds between problems: lets Databricks Free Edition's tokens-per-minute quota reset
 DEFAULT_DATASET = ROOT / "data" / "self_train_dataset.jsonl"
 GENERATOR_CHAIN = ["gemini_pro", "gpt_120b", "or_r1"]
@@ -149,7 +150,8 @@ def run(topic: str, count: int, dataset: Path = DEFAULT_DATASET, engine=None, lo
             sleep(delay)
         log(f"[{i}/{len(prompts)}] {prompt[:90]}...")
         try:
-            result = engine.chat(prompt, frontier_mode=True, autosave=False)  # only this script decides what is learned
+            result = engine.chat(prompt, frontier_mode=True, autosave=False,
+                                 max_tokens=SOLVE_MAX_TOKENS, time_budget_s=TIME_BUDGET_S)  # only this script decides what is learned
         except (orchestrator.ModelError, ValueError) as e:
             summary["rejected"] += 1
             summary["rejections"]["error"] += 1

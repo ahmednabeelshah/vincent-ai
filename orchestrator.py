@@ -78,10 +78,10 @@ REGISTRY: Dict[str, Dict[str, Any]] = {
     "llama_8b": {"provider": "databricks", "id": "databricks-meta-llama-3-1-8b-instruct", "label": "Llama 3.1 8B", "min_tokens": 0},
     "llama_70b": {"provider": "databricks", "id": "databricks-meta-llama-3-3-70b-instruct", "label": "Llama 3.3 70B", "min_tokens": 0},
     "llama4": {"provider": "databricks", "id": "databricks-llama-4-maverick", "label": "Llama 4 Maverick", "min_tokens": 0},
-    "gemini_flash": {"provider": "gemini", "id": "gemini-2.5-flash", "fallback_ids": ["gemini-3.8-flash"],
-                     "label": "Gemini 2.5 Flash", "min_tokens": 0},
-    "gemini_pro": {"provider": "gemini", "id": "gemini-2.5-flash", "fallback_ids": ["gemini-2.5-pro"],
-                   "label": "Gemini 2.5 Flash (Frontier)", "min_tokens": 1024},
+    "gemini_flash": {"provider": "gemini", "id": "gemini-3.5-flash-lite", "fallback_ids": ["gemini-3.8-flash"],
+                     "label": "Gemini 3.5 Flash Lite", "min_tokens": 0},
+    "gemini_pro": {"provider": "gemini", "id": "gemini-3.8-flash", "fallback_ids": ["gemini-3.5-flash-lite"],
+                   "label": "Gemini 3.8 Flash (Frontier)", "min_tokens": 1024},
     "or_r1": {"provider": "openrouter", "id": "deepseek/deepseek-r1:free", "label": "DeepSeek R1", "min_tokens": 0},
     "or_coder": {"provider": "openrouter", "id": "qwen/qwen-2.5-coder-32b-instruct:free", "label": "Qwen 2.5 Coder 32B", "min_tokens": 0},
 }
@@ -104,7 +104,7 @@ PROVIDERS: Dict[str, Dict[str, Any]] = {
 }
 
 CHAINS: Dict[str, List[str]] = {
-    "pro_code": ["qwen35", "gemini_pro", "qwen3", "or_coder", "gpt_120b"],  # used if the pipeline can't run
+    "pro_code": ["qwen3", "gemini_pro", "qwen35", "or_coder", "gpt_120b"],  # used if the pipeline can't run
     "coding": ["qwen35", "qwen3", "or_coder", "gpt_120b", "gemini_flash"],
     "reasoning": ["gemini_pro", "gpt_120b", "llama4", "or_r1", "llama_70b"],
     "summarization": ["gemma", "llama_8b", "gemini_flash"],
@@ -121,9 +121,9 @@ PARAMS: Dict[str, Tuple[float, int]] = {
 
 # Frontier pipeline stage chains (first entry = the stage's primary model)
 STAGE_SPEC = ["gemini_pro", "or_r1", "gpt_120b"]          # Stage 1: Architect
-STAGE_CODE = ["qwen35", "gemini_pro", "or_coder", "qwen3", "gpt_120b"]  # Stage 2: Coder
+STAGE_CODE = ["qwen3", "gemini_pro", "qwen35", "or_coder", "gpt_120b"]  # Stage 2: Coder (fast models first)
 STAGE_AUDIT = ["llama4", "gemini_flash"]                   # Stage 3: Auditor
-STAGE_DEEPEN = ["qwen35", "gemini_pro", "or_coder", "qwen3", "gpt_120b"]
+STAGE_DEEPEN = ["qwen3", "gemini_pro", "qwen35", "or_coder", "gpt_120b"]
 # Per-stage wall-clock budgets in seconds
 ARCHITECT_BUDGET, CODER_BUDGET = 8.0, 32.0
 VERIFY_CHAIN = ["llama4", "gemini_flash"]
@@ -454,8 +454,12 @@ def save_experience(instruction: str, output: str, intent: str, models_used: Lis
 # --------------------------------------------------------------------------
 # Orchestration helpers
 # --------------------------------------------------------------------------
+WEB_TIME_BUDGET_S = 55.0  # Vercel serverless limit is 60s; offline jobs pass a larger time_budget_s
+
+
 class Deadline:
     def __init__(self, seconds: float):
+        self.total = seconds
         self.end = time.monotonic() + seconds
 
     def left(self) -> float:
@@ -608,6 +612,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
                        max_tokens: Optional[int], temperature: Optional[float], deadline: Deadline,
                        attempts: List[Dict[str, str]], deepen_from: Optional[Tuple[str, str]] = None,
                        refs_block: str = "") -> Optional[Dict[str, Any]]:
+    scale = max(1.0, deadline.total / WEB_TIME_BUDGET_S)  # stage caps grow with the overall budget
     code_cfg = STAGE_DEEPEN if deepen_from else STAGE_CODE
     code_chain = _filter(code_cfg, exclude)
     if not code_chain:
@@ -636,8 +641,8 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
                 + f"REQUEST:\n{message[:8000]}"
             )
             msgs = [{"role": "system", "content": system}] + ctx + [{"role": "user", "content": p}]
-            got = _try_chain(chain, msgs, 1024, temp, deadline, attempts, cap=ARCHITECT_BUDGET,
-                             stage_secs=ARCHITECT_BUDGET * 1.75)
+            arch = ARCHITECT_BUDGET * min(scale, 2.0)
+            got = _try_chain(chain, msgs, 1024, temp, deadline, attempts, cap=arch, stage_secs=arch * 1.75)
         if got:
             blueprint = got[1]
             stages.append({"stage": "architect", "model": got[0], "ms": _ms(t0)})
@@ -661,7 +666,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
             "Output the complete final code followed by brief usage notes."
         )
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": p}]
-        stage_name, stage_secs = "deepen", CODER_BUDGET + 6
+        stage_name, stage_secs = "deepen", (CODER_BUDGET + 6) * scale
     else:
         p = (
             "STAGE: CODER. Write the complete, deep, production-ready deliverable for the request below. "
@@ -672,9 +677,9 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
             + f"REQUEST:\n{message[:8000]}"
         )
         msgs = [{"role": "system", "content": system}] + ctx + [{"role": "user", "content": p}]
-        stage_name, stage_secs = "coder", CODER_BUDGET
+        stage_name, stage_secs = "coder", CODER_BUDGET * scale
     got = _try_chain(code_chain, msgs, big, temp, deadline, attempts, cap=stage_secs,
-                     reserve=8 if audit_chain else 0, stage_secs=stage_secs)
+                     reserve=8 * scale if audit_chain else 0, stage_secs=stage_secs)
     if not got:
         return None
     writer, draft = got
@@ -704,7 +709,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
         )
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": p}]
         for key in audit_chain:
-            t = min(40.0, deadline.left())
+            t = min(40.0 * scale, deadline.left())
             if t < 2:
                 attempts.append({"model": key, "error": "time budget exhausted"})
                 break
@@ -755,7 +760,7 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
          exclude_models: Optional[List[str]] = None, verify: bool = False,
          max_tokens: Optional[int] = None, temperature: Optional[float] = None,
          extra_system: str = "", frontier_mode: bool = False, deepen: bool = False,
-         autosave: bool = True) -> Dict[str, Any]:
+         autosave: bool = True, time_budget_s: float = WEB_TIME_BUDGET_S) -> Dict[str, Any]:
     t_start = time.perf_counter()
     history = _sanitize_history(history)
     system = SYSTEM_PROMPT + (f"\n\nAdditional instructions from the user:\n{extra_system[:4000]}" if extra_system else "")
@@ -774,7 +779,7 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     t0 = time.perf_counter()
     task = "deepen" if deepen else classify_intent(message)
     timings: Dict[str, float] = {"intent": round((time.perf_counter() - t0) * 1000, 3)}
-    deadline = Deadline(float(os.environ.get("VINCENT_DEADLINE", "55")))
+    deadline = Deadline(float(time_budget_s))
     attempts: List[Dict[str, str]] = []
 
     # Experience memory: top-2 similar verified solutions for code tasks

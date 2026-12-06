@@ -66,7 +66,7 @@ def test_registry_urls_and_params(monkeypatch):
     assert calls[0][1]["Authorization"] == "Bearer tok" and calls[0][2]["max_tokens"] == 1536
     assert calls[1][2]["max_tokens"] == 256
     assert calls[2][0] == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-    assert calls[2][2]["model"] == "gemini-2.5-flash" and calls[2][1]["Authorization"] == "Bearer gk"
+    assert calls[2][2]["model"] == "gemini-3.8-flash" and calls[2][1]["Authorization"] == "Bearer gk"
     assert calls[3][0] == "https://openrouter.ai/api/v1/chat/completions" and calls[3][2]["model"] == "deepseek/deepseek-r1:free"
     assert len(o.REGISTRY) == 12 and sum(s["provider"] == "databricks" for s in o.REGISTRY.values()) == 8
 
@@ -135,11 +135,11 @@ def test_pipeline_pass_returns_draft(monkeypatch):
     calls = []
     def resp(u, p):
         k = who(u, p)
-        return {"gemini_pro": '{"classes": []}', "qwen35": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
+        return {"gemini_pro": '{"classes": []}', "qwen3": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
     monkeypatch.setattr(o, "_http_post", fake(resp, calls))
     r = o.chat("Build a crypto trading bot with ccxt")
     assert [s["stage"] for s in r["pipeline"]] == ["architect", "coder", "auditor"]
-    assert r["models_used"] == ["gemini_pro", "qwen35", "llama4"]
+    assert r["models_used"] == ["gemini_pro", "qwen3", "llama4"]
     assert r["reply"] == GOOD and r["frontier"] and r["degraded"] is False and r["intent"] == "pro_code"
     assert set(r["stage_timings_ms"]) >= {"intent", "architect", "coder", "auditor", "total"}
     for _, _, payload in calls:
@@ -157,7 +157,7 @@ def test_pipeline_fail_rewrites_and_stubs_forced(monkeypatch):
     calls = []
     def resp(u, p):
         k = who(u, p)
-        return {"gemini_pro": "bp", "qwen35": stub, "llama4": "VERDICT: FAIL\n" + fixed}.get(k, "x")
+        return {"gemini_pro": "bp", "qwen3": stub, "llama4": "VERDICT: FAIL\n" + fixed}.get(k, "x")
     monkeypatch.setattr(o, "_http_post", fake(resp, calls))
     r = o.chat("Write a solidity smart contract")
     assert r["reply"] == fixed and r["degraded"] is False
@@ -169,7 +169,7 @@ def test_auditor_pass_despite_stubs_falls_to_next(monkeypatch):
     fixed = "```python\ndef run() -> int:\n    return 1  # complete\n```"
     def resp(u, p):
         k = who(u, p)
-        return {"gemini_pro": "bp", "qwen35": stub, "llama4": "VERDICT: PASS",
+        return {"gemini_pro": "bp", "qwen3": stub, "llama4": "VERDICT: PASS",
                 "gemini_flash": "VERDICT: FAIL\n" + fixed}.get(k, "x")
     monkeypatch.setattr(o, "_http_post", fake(resp, []))
     r = o.chat("Write a solidity smart contract")
@@ -180,7 +180,7 @@ def test_auditor_pass_despite_stubs_falls_to_next(monkeypatch):
 def test_pipeline_fallbacks_and_degraded(monkeypatch):
     def resp(u, p):
         k = who(u, p)
-        if k in ("gemini_pro", "qwen35", "llama4"):
+        if k in ("gemini_pro", "qwen3", "qwen35", "llama4"):
             return o.ModelError("HTTP 429")
         return {"or_r1": "bp", "or_coder": GOOD}.get(k, "VERDICT: PASS")
     monkeypatch.setattr(o, "_http_post", fake(resp, []))
@@ -203,7 +203,7 @@ def test_deepen(monkeypatch):
     monkeypatch.setattr(o, "_http_post", fake(lambda u, p: "VERDICT: PASS" if who(u, p) == "llama4" else GOOD, calls))
     hist = [{"role": "user", "content": "write a bot"}, {"role": "assistant", "content": "def bot():\n    pass"}]
     r = o.chat("make it production grade", history=hist, deepen=True)
-    assert r["intent"] == "deepen" and r["models_used"] == ["qwen35", "llama4"]
+    assert r["intent"] == "deepen" and r["models_used"] == ["qwen3", "llama4"]
     body = calls[0][2]["messages"][-1]["content"]
     assert "write a bot" in body and "def bot()" in body and "expand ALL logic" in body
     with pytest.raises(ValueError):
@@ -385,7 +385,7 @@ def test_upstash_backend(monkeypatch):
 def pipe_resp(auditor="VERDICT: PASS"):
     def resp(u, p):
         k = who(u, p)
-        return {"gemini_pro": "bp", "qwen35": GOOD, "llama4": auditor}.get(k, "x")
+        return {"gemini_pro": "bp", "qwen3": GOOD, "llama4": auditor}.get(k, "x")
     return resp
 
 
@@ -399,14 +399,14 @@ def test_autosave_then_retrieval_injection(monkeypatch):
     assert r1["memory"]["saved"] is True and r1["memory"]["used"] == 0
     store = ms.get_store()
     assert store.count() == 1 and store.all()[0]["embedding"] == vec_for("trading bot")
-    assert store.all()[0]["intent"] == "pro_code" and store.all()[0]["models_used"] == ["gemini_pro", "qwen35", "llama4"]
+    assert store.all()[0]["intent"] == "pro_code" and store.all()[0]["models_used"] == ["gemini_pro", "qwen3", "llama4"]
     assert len(ecalls) == 1                                           # query embedding reused for the save
     calls.clear()
     r2 = o.chat("Build a crypto arbitrage bot with ccxt and binance")
     assert r2["memory"]["used"] == 1 and r2["memory"]["scores"][0] >= 0.8 and r2["memory"]["method"] == "cosine"
     by_model = {k: p["messages"][-1]["content"] for k, p in calls}
     assert "VINCENT VERIFIED REFERENCE PATTERNS" in by_model["gemini_pro"]
-    assert "VINCENT VERIFIED REFERENCE PATTERNS" in by_model["qwen35"]
+    assert "VINCENT VERIFIED REFERENCE PATTERNS" in by_model["qwen3"]
     assert "VINCENT VERIFIED REFERENCE PATTERNS" not in by_model["llama4"]
 
 
@@ -418,7 +418,7 @@ def test_no_save_when_audit_fails_or_stubs(monkeypatch):
     assert o.chat("Build a crypto trading bot with ccxt")["memory"]["saved"] is False
     # PASS but code has stubs -> auditor rejected, nothing saved
     def resp(u, p):
-        return {"gemini_pro": "bp", "qwen35": stub, "llama4": "VERDICT: PASS", "gemini_flash": "VERDICT: PASS"}.get(who(u, p), "x")
+        return {"gemini_pro": "bp", "qwen3": stub, "llama4": "VERDICT: PASS", "gemini_flash": "VERDICT: PASS"}.get(who(u, p), "x")
     monkeypatch.setattr(o, "_http_post", mk_post(resp))
     r = o.chat("Build a crypto trading bot with ccxt")
     assert r["memory"]["saved"] is False and ms.get_store().count() == 0
@@ -510,25 +510,25 @@ def test_http_4xx_body_is_logged_and_surfaced(monkeypatch, caplog):
 
 # ------------------------------------------------------------------ model id + env/config fixes
 def test_gemini_ids_and_404_successor(monkeypatch):
-    assert o.REGISTRY["gemini_pro"]["id"] == "gemini-2.5-flash"
-    assert o.REGISTRY["gemini_pro"]["fallback_ids"] == ["gemini-2.5-pro"]
-    assert o.REGISTRY["gemini_flash"]["id"] == "gemini-2.5-flash"
+    assert o.REGISTRY["gemini_pro"]["id"] == "gemini-3.8-flash"
+    assert o.REGISTRY["gemini_pro"]["fallback_ids"] == ["gemini-3.5-flash-lite"]
+    assert o.REGISTRY["gemini_flash"]["id"] == "gemini-3.5-flash-lite"
     assert o.REGISTRY["gemini_flash"]["fallback_ids"] == ["gemini-3.8-flash"]
     seen = []
     def post(url, headers, payload, timeout):
         seen.append(payload["model"])
-        if payload["model"] == "gemini-2.5-flash":
+        if payload["model"] == "gemini-3.5-flash-lite":
             raise o.ModelError("HTTP 404: model is no longer available")
         return {"choices": [{"message": {"content": "hi"}}]}
     monkeypatch.setattr(o, "_http_post", post)
-    assert o.call_model("gemini_flash", []) == "hi" and seen == ["gemini-2.5-flash", "gemini-3.8-flash"]
+    assert o.call_model("gemini_flash", []) == "hi" and seen == ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
     seen.clear()
     def post400(url, headers, payload, timeout):
         seen.append(payload["model"]); raise o.ModelError("HTTP 400: bad")
     monkeypatch.setattr(o, "_http_post", post400)
     with pytest.raises(o.ModelError):
         o.call_model("gemini_flash", [])
-    assert seen == ["gemini-2.5-flash"]          # only 404 triggers the successor model
+    assert seen == ["gemini-3.5-flash-lite"]          # only 404 triggers the successor model
 
 
 @pytest.mark.parametrize("host", ["", "https://databricks.com", "https://databricks.com/", "HTTP://www.databricks.com"])
@@ -585,12 +585,12 @@ def test_gemini_timeout_cap_and_503_sibling(monkeypatch):
     seen = []
     def post(url, headers, payload, timeout):
         seen.append((payload["model"], round(timeout)))
-        if payload["model"] == "gemini-2.5-flash":
+        if payload["model"] == "gemini-3.8-flash":
             raise o.ModelError("HTTP 503: overloaded")
         return {"choices": [{"message": {"content": "ok"}}]}
     monkeypatch.setattr(o, "_http_post", post)
     assert o.call_model("gemini_pro", [], timeout=60.0) == "ok"
-    assert [m for m, _ in seen] == ["gemini-2.5-flash", "gemini-2.5-pro"]
+    assert [m for m, _ in seen] == ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
     assert all(t <= 15 for _, t in seen)                      # never waits longer than 15s on Gemini
     timeouts = []
     monkeypatch.setattr(o, "_http_post", lambda u, h, p, t: timeouts.append(t) or {"choices": [{"message": {"content": "ok"}}]})
@@ -604,22 +604,22 @@ def test_gemini_down_fails_over_to_gpt_120b(monkeypatch):
         k = who(u, p)
         if k in ("gemini_pro", "gemini_flash"):
             return o.ModelError("HTTP 503")
-        return {"gpt_120b": "bp", "qwen35": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
+        return {"gpt_120b": "bp", "qwen3": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
     monkeypatch.setattr(o, "_http_post", fake(resp, []))
     r = o.chat("Build a crypto trading bot with ccxt")
-    assert r["models_used"] == ["gpt_120b", "qwen35", "llama4"] and r["frontier"] and r["pipeline"]
+    assert r["models_used"] == ["gpt_120b", "qwen3", "llama4"] and r["frontier"] and r["pipeline"]
 
 
 def test_frontier_survives_coder_outage_with_extended_chain(monkeypatch):
     def resp(u, p):
         k = who(u, p)
-        if k in ("qwen35", "gemini_pro", "gemini_flash"):
+        if k in ("qwen3", "qwen35", "gemini_pro", "gemini_flash"):
             return o.ModelError("HTTP 429: REQUEST_LIMIT_EXCEEDED")
-        return {"or_r1": "bp", "or_coder": o.ModelError("HTTP 500"), "qwen3": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
+        return {"or_r1": "bp", "or_coder": o.ModelError("HTTP 500"), "gpt_120b": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
     monkeypatch.setattr(o, "_http_post", fake(resp, []))
     r = o.chat("write me a simple script to rename files", frontier_mode=True)
     assert r["frontier"] is True and [s["stage"] for s in r["pipeline"]] == ["architect", "coder", "auditor"]
-    assert r["models_used"][1] == "qwen3" and r["degraded"]
+    assert r["models_used"][1] == "gpt_120b" and r["degraded"]
 
 
 def test_frontier_failure_is_explicit_not_silent(monkeypatch):
@@ -637,3 +637,53 @@ def test_engine_frontier_mode_sets_pipeline(monkeypatch):
     r = o.VincentEngine().chat("a short chatty question", frontier_mode=True)
     assert r["frontier"] is True and len(r["pipeline"]) == 3 and r["degraded"] is False
     assert r["verification"]["status"] == "passed"
+
+
+# ------------------------------------------------------------------ gemini ids, coder order, time budgets
+def test_gemini_active_ids_and_labels():
+    p, f = o.REGISTRY["gemini_pro"], o.REGISTRY["gemini_flash"]
+    assert (p["id"], p["fallback_ids"], p["label"]) == ("gemini-3.8-flash", ["gemini-3.5-flash-lite"], "Gemini 3.8 Flash (Frontier)")
+    assert (f["id"], f["fallback_ids"], f["label"]) == ("gemini-3.5-flash-lite", ["gemini-3.8-flash"], "Gemini 3.5 Flash Lite")
+
+
+def test_coder_prefers_fast_models_over_qwen35():
+    assert o.STAGE_CODE[:3] == ["qwen3", "gemini_pro", "qwen35"] and o.STAGE_DEEPEN[:3] == ["qwen3", "gemini_pro", "qwen35"]
+    assert o.CHAINS["pro_code"][:3] == ["qwen3", "gemini_pro", "qwen35"]
+
+
+def test_coder_falls_through_to_qwen35_when_fast_models_fail(monkeypatch):
+    def resp(u, p):
+        k = who(u, p)
+        if k in ("qwen3", "gemini_pro", "gemini_flash"):
+            return o.ModelError("HTTP 503")
+        return {"or_r1": "bp", "qwen35": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
+    monkeypatch.setattr(o, "_http_post", fake(resp, []))
+    assert o.chat("Build a crypto trading bot with ccxt")["models_used"] == ["or_r1", "qwen35", "llama4"]
+
+
+def test_time_budget_scales_stage_timeouts(monkeypatch):
+    def run(budget):
+        seen = {}
+        def post(url, headers, payload, timeout):
+            if "databricks-bge" in url:
+                raise o.ModelError("HTTP 503")
+            text = payload["messages"][-1]["content"]
+            stage = next((s for s in ("ARCHITECT", "CODER", "AUDITOR") if f"STAGE: {s}" in text), None)
+            if stage:
+                seen[stage] = timeout
+            out = {"ARCHITECT": "bp", "CODER": GOOD, "AUDITOR": "VERDICT: PASS"}.get(stage, "x")
+            return {"choices": [{"message": {"content": out}}]}
+        monkeypatch.setattr(o, "_http_post", post)
+        kw = {} if budget is None else {"time_budget_s": budget}
+        o.chat("Build a crypto trading bot with ccxt", **kw)
+        return seen
+    web = run(None)                       # default 55s budget (Vercel)
+    assert o.WEB_TIME_BUDGET_S == 55.0 and web["CODER"] <= 32.0 and web["ARCHITECT"] <= 8.0
+    offline = run(150.0)
+    assert 32.0 < offline["CODER"] <= 150 * 32 / 55 + 0.5     # scaled, never beyond the proportional cap
+    assert offline["ARCHITECT"] > web["ARCHITECT"] and offline["AUDITOR"] > web["AUDITOR"]
+
+
+def test_signature_default_budget():
+    import inspect
+    assert inspect.signature(o.chat).parameters["time_budget_s"].default == 55.0
