@@ -15,11 +15,19 @@ def env(monkeypatch, tmp_path):
     monkeypatch.delenv("UPSTASH_REDIS_REST_URL", raising=False)
     monkeypatch.delenv("UPSTASH_REDIS_REST_TOKEN", raising=False)
     monkeypatch.setattr(o, "_EMBED_FAIL_UNTIL", 0.0)
+    real_call = o.call_model
+    def tracking_call(key, *a, **k):          # gemini_pro/gemini_flash share a wire id: remember who is calling
+        CUR[0] = key
+        return real_call(key, *a, **k)
+    monkeypatch.setattr(o, "call_model", tracking_call)
     monkeypatch.setenv("DATABRICKS_HOST", "dbx.example.com")
     monkeypatch.setenv("DATABRICKS_TOKEN", "tok")
     monkeypatch.setenv("GEMINI_API_KEY", "gk")
     monkeypatch.setenv("OPENROUTER_API_KEY", "ok")
     monkeypatch.delenv("VINCENT_API_KEY", raising=False)
+
+
+CUR = [None]
 
 
 def fake(responder, calls):
@@ -35,6 +43,8 @@ def fake(responder, calls):
 
 
 def who(url, payload):  # which registry key does this call target?
+    if url.startswith("https://generativelanguage"):
+        return CUR[0]
     for k, s in o.REGISTRY.items():
         if s["id"] in url or s["id"] == payload.get("model"):
             return k
@@ -56,7 +66,7 @@ def test_registry_urls_and_params(monkeypatch):
     assert calls[0][1]["Authorization"] == "Bearer tok" and calls[0][2]["max_tokens"] == 1536
     assert calls[1][2]["max_tokens"] == 256
     assert calls[2][0] == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-    assert calls[2][2]["model"] == "gemini-3.8-flash" and calls[2][1]["Authorization"] == "Bearer gk"
+    assert calls[2][2]["model"] == "gemini-2.5-flash" and calls[2][1]["Authorization"] == "Bearer gk"
     assert calls[3][0] == "https://openrouter.ai/api/v1/chat/completions" and calls[3][2]["model"] == "deepseek/deepseek-r1:free"
     assert len(o.REGISTRY) == 12 and sum(s["provider"] == "databricks" for s in o.REGISTRY.values()) == 8
 
@@ -500,7 +510,8 @@ def test_http_4xx_body_is_logged_and_surfaced(monkeypatch, caplog):
 
 # ------------------------------------------------------------------ model id + env/config fixes
 def test_gemini_ids_and_404_successor(monkeypatch):
-    assert o.REGISTRY["gemini_pro"]["id"] == "gemini-3.8-flash"
+    assert o.REGISTRY["gemini_pro"]["id"] == "gemini-2.5-flash"
+    assert o.REGISTRY["gemini_pro"]["fallback_ids"] == ["gemini-2.5-pro"]
     assert o.REGISTRY["gemini_flash"]["id"] == "gemini-2.5-flash"
     assert o.REGISTRY["gemini_flash"]["fallback_ids"] == ["gemini-3.8-flash"]
     seen = []
@@ -567,3 +578,62 @@ def test_health_warns_on_bad_host(monkeypatch):
     monkeypatch.setenv("DATABRICKS_HOST", "https://databricks.com")
     j = TestClient(app).get("/health").json()
     assert j["status"] == "ok" and "DATABRICKS_HOST" in j["warnings"][0]
+
+
+# ------------------------------------------------------------------ live-run findings
+def test_gemini_timeout_cap_and_503_sibling(monkeypatch):
+    seen = []
+    def post(url, headers, payload, timeout):
+        seen.append((payload["model"], round(timeout)))
+        if payload["model"] == "gemini-2.5-flash":
+            raise o.ModelError("HTTP 503: overloaded")
+        return {"choices": [{"message": {"content": "ok"}}]}
+    monkeypatch.setattr(o, "_http_post", post)
+    assert o.call_model("gemini_pro", [], timeout=60.0) == "ok"
+    assert [m for m, _ in seen] == ["gemini-2.5-flash", "gemini-2.5-pro"]
+    assert all(t <= 15 for _, t in seen)                      # never waits longer than 15s on Gemini
+    timeouts = []
+    monkeypatch.setattr(o, "_http_post", lambda u, h, p, t: timeouts.append(t) or {"choices": [{"message": {"content": "ok"}}]})
+    o.call_model("qwen35", [], timeout=40.0)
+    assert timeouts[0] > 39                                     # other providers keep their own timeout
+
+
+def test_gemini_down_fails_over_to_gpt_120b(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY")   # architect chain: gemini_pro -> or_r1 -> gpt_120b
+    def resp(u, p):
+        k = who(u, p)
+        if k in ("gemini_pro", "gemini_flash"):
+            return o.ModelError("HTTP 503")
+        return {"gpt_120b": "bp", "qwen35": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
+    monkeypatch.setattr(o, "_http_post", fake(resp, []))
+    r = o.chat("Build a crypto trading bot with ccxt")
+    assert r["models_used"] == ["gpt_120b", "qwen35", "llama4"] and r["frontier"] and r["pipeline"]
+
+
+def test_frontier_survives_coder_outage_with_extended_chain(monkeypatch):
+    def resp(u, p):
+        k = who(u, p)
+        if k in ("qwen35", "gemini_pro", "gemini_flash"):
+            return o.ModelError("HTTP 429: REQUEST_LIMIT_EXCEEDED")
+        return {"or_r1": "bp", "or_coder": o.ModelError("HTTP 500"), "qwen3": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
+    monkeypatch.setattr(o, "_http_post", fake(resp, []))
+    r = o.chat("write me a simple script to rename files", frontier_mode=True)
+    assert r["frontier"] is True and [s["stage"] for s in r["pipeline"]] == ["architect", "coder", "auditor"]
+    assert r["models_used"][1] == "qwen3" and r["degraded"]
+
+
+def test_frontier_failure_is_explicit_not_silent(monkeypatch):
+    def resp(u, p):
+        k = who(u, p)
+        return o.ModelError("HTTP 429") if k in o.STAGE_CODE else "plain answer"
+    monkeypatch.setattr(o, "_http_post", fake(resp, []))
+    r = o.chat("write me a simple script to rename files", frontier_mode=True)
+    assert r["frontier"] is False and r["pipeline"] == [] and r["degraded"] is True
+    assert "frontier pipeline failed" in " ".join(r["degraded_reasons"]) and "HTTP 429" in r["pipeline_failure"]
+
+
+def test_engine_frontier_mode_sets_pipeline(monkeypatch):
+    monkeypatch.setattr(o, "_http_post", fake(lambda u, p: "VERDICT: PASS" if who(u, p) == "llama4" else GOOD, []))
+    r = o.VincentEngine().chat("a short chatty question", frontier_mode=True)
+    assert r["frontier"] is True and len(r["pipeline"]) == 3 and r["degraded"] is False
+    assert r["verification"]["status"] == "passed"

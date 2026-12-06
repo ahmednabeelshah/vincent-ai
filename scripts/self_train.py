@@ -33,8 +33,9 @@ import orchestrator  # noqa: E402
 
 orchestrator.load_env(ROOT / ".env")  # load_dotenv(override=False) semantics: real env vars always win
 
-DEFAULT_TOPIC = ("crypto trading bots, Web3 wallet security, async orderbook engines, "
-                 "DeFi smart contract auditing, and FastAPI microservices")
+DEFAULT_TOPIC = ("Python crypto trading bots, async WebSocket orderbook engines, Web3 wallet security, "
+                 "and FastAPI microservices")
+DEFAULT_DELAY = 12.0  # seconds between problems: lets Databricks Free Edition's tokens-per-minute quota reset
 DEFAULT_DATASET = ROOT / "data" / "self_train_dataset.jsonl"
 GENERATOR_CHAIN = ["gemini_pro", "gpt_120b", "or_r1"]
 BATCH = 8  # prompts requested per generator call
@@ -96,7 +97,7 @@ def generate_prompts(topic: str, count: int, log=print) -> List[str]:
 # ------------------------------------------------------------------ 2. strict quality filter
 def evaluate(result: Dict[str, Any]) -> Optional[str]:
     """Return None if the solution is accepted, else the rejection reason."""
-    if not result.get("frontier"):
+    if not result.get("frontier") or not result.get("pipeline"):
         return "no_pipeline"
     if result.get("degraded"):
         return "degraded"
@@ -134,7 +135,8 @@ def learn(prompt: str, result: Dict[str, Any], dataset: Path) -> bool:
 
 
 # ------------------------------------------------------------------ 3. run + summary
-def run(topic: str, count: int, dataset: Path = DEFAULT_DATASET, engine=None, log=print) -> Dict[str, Any]:
+def run(topic: str, count: int, dataset: Path = DEFAULT_DATASET, engine=None, log=print,
+        delay: float = 0.0, sleep=time.sleep) -> Dict[str, Any]:
     engine = engine or orchestrator.VincentEngine()
     t0 = time.time()
     prompts = generate_prompts(topic, count, log)
@@ -142,6 +144,9 @@ def run(topic: str, count: int, dataset: Path = DEFAULT_DATASET, engine=None, lo
                                "rejections": Counter(), "models_used": Counter(), "seconds": 0.0,
                                "memory_backend": memory_store.get_store().name}
     for i, prompt in enumerate(prompts, 1):
+        if i > 1 and delay > 0:
+            log(f"    waiting {delay:g}s (rate-limit cooldown)")
+            sleep(delay)
         log(f"[{i}/{len(prompts)}] {prompt[:90]}...")
         try:
             result = engine.chat(prompt, frontier_mode=True, autosave=False)  # only this script decides what is learned
@@ -155,7 +160,8 @@ def run(topic: str, count: int, dataset: Path = DEFAULT_DATASET, engine=None, lo
         if reason:
             summary["rejected"] += 1
             summary["rejections"][reason] += 1
-            log(f"    rejected: {reason}")
+            why = result.get("pipeline_failure") or "; ".join(result.get("degraded_reasons") or [])
+            log(f"    rejected: {reason}" + (f" ({why[:300]})" if why else ""))
         else:
             learn(prompt, result, dataset)
             summary["passed_and_learned"] += 1
@@ -183,6 +189,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Vincent self-training: generate, solve, audit, learn.")
     ap.add_argument("--topic", default=DEFAULT_TOPIC)
     ap.add_argument("--count", type=int, default=10)
+    ap.add_argument("--delay", type=float, default=DEFAULT_DELAY,
+                    help="seconds to wait between problems (default 12; avoids HTTP 429 on Databricks Free Edition)")
     ap.add_argument("--dataset", type=Path, default=DEFAULT_DATASET, help="ShareGPT JSONL output path")
     args = ap.parse_args(argv)
     if args.count < 1:
@@ -194,7 +202,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not orchestrator.available_models():
         print("No model backend configured (DATABRICKS_HOST/TOKEN, GEMINI_API_KEY or OPENROUTER_API_KEY).", file=sys.stderr)
         return 2
-    summary = run(args.topic, args.count, args.dataset)
+    summary = run(args.topic, args.count, args.dataset, delay=max(args.delay, 0.0))
     print_summary(summary, args.dataset)
     if summary["generated"] == 0:
         print("Curriculum generation failed (need gemini_pro, gpt_120b or or_r1).", file=sys.stderr)

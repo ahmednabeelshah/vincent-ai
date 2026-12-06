@@ -80,7 +80,8 @@ REGISTRY: Dict[str, Dict[str, Any]] = {
     "llama4": {"provider": "databricks", "id": "databricks-llama-4-maverick", "label": "Llama 4 Maverick", "min_tokens": 0},
     "gemini_flash": {"provider": "gemini", "id": "gemini-2.5-flash", "fallback_ids": ["gemini-3.8-flash"],
                      "label": "Gemini 2.5 Flash", "min_tokens": 0},
-    "gemini_pro": {"provider": "gemini", "id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash", "min_tokens": 1024},
+    "gemini_pro": {"provider": "gemini", "id": "gemini-2.5-flash", "fallback_ids": ["gemini-2.5-pro"],
+                   "label": "Gemini 2.5 Flash (Frontier)", "min_tokens": 1024},
     "or_r1": {"provider": "openrouter", "id": "deepseek/deepseek-r1:free", "label": "DeepSeek R1", "min_tokens": 0},
     "or_coder": {"provider": "openrouter", "id": "qwen/qwen-2.5-coder-32b-instruct:free", "label": "Qwen 2.5 Coder 32B", "min_tokens": 0},
 }
@@ -93,6 +94,9 @@ LONG_MAX, SHORT_MAX = 8192, 4096
 def max_output(key: str) -> int:
     return LONG_MAX if key in LONG_OUTPUT else SHORT_MAX
 
+
+# Hard ceiling (seconds) for one call to a provider, so a slow/503 Gemini fails over quickly.
+PROVIDER_TIMEOUT: Dict[str, float] = {"gemini": 15.0}
 
 PROVIDERS: Dict[str, Dict[str, Any]] = {
     "gemini": {"env": "GEMINI_API_KEY", "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"},
@@ -117,9 +121,9 @@ PARAMS: Dict[str, Tuple[float, int]] = {
 
 # Frontier pipeline stage chains (first entry = the stage's primary model)
 STAGE_SPEC = ["gemini_pro", "or_r1", "gpt_120b"]          # Stage 1: Architect
-STAGE_CODE = ["qwen35", "gemini_pro", "or_coder"]          # Stage 2: Coder
+STAGE_CODE = ["qwen35", "gemini_pro", "or_coder", "qwen3", "gpt_120b"]  # Stage 2: Coder
 STAGE_AUDIT = ["llama4", "gemini_flash"]                   # Stage 3: Auditor
-STAGE_DEEPEN = ["qwen35", "gemini_pro", "or_coder", "qwen3"]
+STAGE_DEEPEN = ["qwen35", "gemini_pro", "or_coder", "qwen3", "gpt_120b"]
 # Per-stage wall-clock budgets in seconds
 ARCHITECT_BUDGET, CODER_BUDGET = 8.0, 32.0
 VERIFY_CHAIN = ["llama4", "gemini_flash"]
@@ -341,14 +345,17 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
         headers = {"Authorization": f"Bearer {os.environ[prov['env']]}"}
         # Gemini's OpenAI-compat endpoint 400s on unsupported fields: send only the standard four.
     ids = [spec["id"]] + list(spec.get("fallback_ids", []))
+    budget_end = time.monotonic() + min(timeout, PROVIDER_TIMEOUT.get(spec["provider"], timeout))
     for i, model_id in enumerate(ids):
         if spec["provider"] != "databricks":
             payload["model"] = model_id
+        left = budget_end - time.monotonic()
         try:
-            data = _http_post(url, headers, payload, timeout)
+            data = _http_post(url, headers, payload, left)
             break
         except ModelError as e:
-            if i + 1 < len(ids) and str(e).startswith("HTTP 404"):  # model retired: try its successor
+            # model retired (404) or overloaded (503): try its sibling model if the provider budget allows
+            if i + 1 < len(ids) and str(e).startswith(("HTTP 404", "HTTP 503")) and budget_end - time.monotonic() >= 2:
                 log.warning("model %s unavailable (%s); retrying with %s", model_id, e, ids[i + 1])
                 continue
             raise
@@ -792,6 +799,7 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     # Deep Code pipeline: pro_code intent, frontier_mode, or the Make-Production-Grade action
     # (a manually chosen model wins over the automatic pipeline, but not over the explicit deepen action).
     source = None
+    pipeline_failure: Optional[str] = None
     if deepen:
         source = _find_deepen_source(history)
         if not source:
@@ -828,6 +836,8 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
             })
         if deepen:
             raise ModelError("Could not expand the code: no coder model responded in time")
+        pipeline_failure = "coder stage exhausted: " + ", ".join(
+            f"{a['model']}({a['error']})" for a in attempts) if attempts else "no coder model available"
 
     d_temp, d_tokens = PARAMS[task]
     temp = d_temp if temperature is None else temperature
@@ -847,6 +857,8 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     used, reasons, verified, vstatus = [key], [], False, "skipped"
     if key != _primary([manual] if manual else CHAINS[task], exclude_models):
         reasons.append(f"fallback: {key}")
+    if pipeline_failure:  # frontier was requested but could not run: say so instead of looking like a normal answer
+        reasons.append("frontier pipeline failed: " + pipeline_failure)
     if verify:
         t0 = time.perf_counter()
         vstatus, text, vmodel = verify_draft(message, text, history, system, deadline)
@@ -862,6 +874,7 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
         "verification": {"status": {"approved": "passed", "fixed": "fixed"}.get(vstatus, "skipped"),
                          "verdict": None, "stubs": find_stubs(text)},
         "degraded": bool(reasons), "degraded_reasons": reasons, "verified": verified, "timings": {},
+        **({"pipeline_failure": pipeline_failure} if pipeline_failure else {}),
     })
 
 

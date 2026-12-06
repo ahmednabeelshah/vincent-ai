@@ -66,12 +66,13 @@ def test_parse_prompts():
 
 
 def test_evaluate_filter():
-    ok = {"frontier": True, "degraded": False, "verification": {"status": "passed", "stubs": []}, "reply": GOOD}
+    ok = {"frontier": True, "pipeline": [{"stage": "coder"}], "degraded": False, "verification": {"status": "passed", "stubs": []}, "reply": GOOD}
     assert st.evaluate(ok) is None
     assert st.evaluate({**ok, "degraded": True}) == "degraded"
     assert st.evaluate({**ok, "verification": {"status": "fixed", "stubs": []}}) == "not_passed"
     assert st.evaluate({**ok, "reply": STUB}) == "stubs"
     assert st.evaluate({**ok, "frontier": False}) == "no_pipeline"
+    assert st.evaluate({**ok, "pipeline": []}) == "no_pipeline"
 
 
 def test_run_saves_only_strictly_verified(monkeypatch, tmp_path):
@@ -106,7 +107,7 @@ def test_generator_fallback_and_failure(monkeypatch, tmp_path):
     calls = install(monkeypatch, prompts=PROMPTS[:2])
     real = o._http_post
     def gemini_down(url, headers, payload, timeout):
-        if payload.get("model") == "gemini-3.8-flash" and "curriculum" in payload["messages"][-1]["content"].lower():
+        if payload.get("model") in ("gemini-2.5-flash", "gemini-2.5-pro") and "curriculum" in payload["messages"][-1]["content"].lower():
             raise o.ModelError("HTTP 429")
         return real(url, headers, payload, timeout)
     monkeypatch.setattr(o, "_http_post", gemini_down)
@@ -117,14 +118,14 @@ def test_generator_fallback_and_failure(monkeypatch, tmp_path):
 
 def test_main_summary_table_and_exit_codes(monkeypatch, tmp_path, capsys):
     install(monkeypatch)
-    rc = st.main(["--count", "4", "--topic", "x", "--dataset", str(tmp_path / "d.jsonl")])
+    rc = st.main(["--count", "4", "--topic", "x", "--delay", "0", "--dataset", str(tmp_path / "d.jsonl")])
     out = capsys.readouterr().out
     assert rc == 0
     for label in ("generated", "passed_and_learned", "rejected", "models_used"):
         assert label in out
     assert "| 4" in out and "| 1" in out
     install(monkeypatch, generator_error=True)
-    assert st.main(["--count", "2", "--dataset", str(tmp_path / "e.jsonl")]) == 2
+    assert st.main(["--count", "2", "--delay", "0", "--dataset", str(tmp_path / "e.jsonl")]) == 2
     monkeypatch.delenv("DATABRICKS_HOST"); monkeypatch.delenv("GEMINI_API_KEY")
     assert st.main(["--count", "1"]) == 2
 
@@ -134,7 +135,7 @@ def test_generator_third_fallback_or_r1(monkeypatch):
     install(monkeypatch, prompts=PROMPTS[:2])
     real = o._http_post
     def only_r1(url, headers, payload, timeout):
-        if payload.get("model") in ("gemini-3.8-flash",) or "gpt-oss-120b" in url:
+        if payload.get("model") in ("gemini-2.5-flash", "gemini-2.5-pro") or "gpt-oss-120b" in url:
             raise o.ModelError("HTTP 400: bad")
         return real(url, headers, payload, timeout)
     monkeypatch.setattr(o, "_http_post", only_r1)
@@ -146,6 +147,33 @@ def test_main_rejects_bad_databricks_host(monkeypatch, tmp_path, capsys):
     install(monkeypatch)
     for host in ("https://databricks.com", ""):
         monkeypatch.setenv("DATABRICKS_HOST", host)
-        assert st.main(["--count", "1", "--dataset", str(tmp_path / "d.jsonl")]) == 2
+        assert st.main(["--count", "1", "--delay", "0", "--dataset", str(tmp_path / "d.jsonl")]) == 2
         err = capsys.readouterr().err
         assert "Configuration error" in err and "https://dbc-xxxx.cloud.databricks.com" in err
+
+
+def test_delay_between_problems_and_defaults(monkeypatch, tmp_path):
+    install(monkeypatch)
+    slept = []
+    st.run("t", 4, tmp_path / "d.jsonl", log=lambda *_: None, delay=12, sleep=slept.append)
+    assert slept == [12, 12, 12]                    # between problems only, not before the first or after the last
+    slept.clear()
+    st.run("t", 4, tmp_path / "e.jsonl", log=lambda *_: None, delay=0, sleep=slept.append)
+    assert slept == []
+    assert st.DEFAULT_DELAY == 12.0
+    assert st.DEFAULT_TOPIC == ("Python crypto trading bots, async WebSocket orderbook engines, Web3 wallet security, "
+                                "and FastAPI microservices")
+
+
+def test_cli_delay_flag_parsed(monkeypatch, tmp_path):
+    install(monkeypatch)
+    got = {}
+    def fake_run(topic, count, dataset, **kw):
+        got.update(kw, topic=topic)
+        return {"generated": 1, "passed_and_learned": 0, "rejected": 1, "rejections": st.Counter(),
+                "models_used": st.Counter(), "seconds": 0, "memory_backend": "local"}
+    monkeypatch.setattr(st, "run", fake_run)
+    assert st.main(["--count", "1", "--dataset", str(tmp_path / "d.jsonl")]) == 0
+    assert got["delay"] == 12.0 and got["topic"] == st.DEFAULT_TOPIC
+    st.main(["--count", "1", "--delay", "3", "--dataset", str(tmp_path / "d.jsonl")])
+    assert got["delay"] == 3.0
