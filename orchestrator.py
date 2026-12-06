@@ -633,6 +633,23 @@ def parse_audit(text: str) -> Tuple[Optional[str], str]:
     return m.group(1).upper(), (text[:m.start()] + text[m.end():]).strip()
 
 
+QUANT_PERFORMANCE_DIRECTIVE = (
+    "QUANT PERFORMANCE DIRECTIVE (mandatory for numerical, backtesting, order-flow and trading code; for "
+    "non-numerical code apply only the no-stub and no-slow-loop rules):\n"
+    "- Compute stack: NumPy arrays plus Numba JIT. Hot numerical loops use `@njit(parallel=True, fastmath=True)` "
+    "with `prange`, over contiguous float64/int64 arrays (structure-of-arrays, no Python objects inside jitted "
+    "code). Validate inputs (NaN/inf) before entering fastmath code and note that caveat in a comment. "
+    "NEVER use Cython, NEVER loop over DataFrame rows in Python (`iterrows`, `itertuples`, row-wise `apply`): "
+    "vectorize with NumPy or jit it. NEVER leave `pass`, `TODO` or unimplemented stubs.\n"
+    "- Parallel workers and CPU throttling: use `ProcessPoolExecutor` / `ThreadPoolExecutor` / Numba `prange` with "
+    "an explicit core cap: `max_workers = max(1, (os.cpu_count() or 2) - 1)` and `numba.set_num_threads(max_workers)`.\n"
+    "- GPU throttling with automatic CPU fallback: when CUDA is available (`torch.cuda.is_available()`), call "
+    "`torch.cuda.set_per_process_memory_fraction(0.75)` and process data in chunked batches sized to fit memory; "
+    "guard the torch import with try/except ImportError and fall back automatically to the Numba CPU path when no "
+    "GPU or torch is present. Never assume a GPU exists.\n"
+    "- Include a benchmark/self-test in `__main__` that checks the jitted path against a plain NumPy reference."
+)
+
 # --------------------------------------------------------------------------
 # Frontier "Deep Code" pipeline: Architect -> Coder -> Auditor (or Deepen -> Auditor)
 # --------------------------------------------------------------------------
@@ -647,7 +664,7 @@ _CHECKLIST = (
 def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str, exclude: Optional[List[str]],
                        max_tokens: Optional[int], temperature: Optional[float], deadline: Deadline,
                        attempts: List[Dict[str, str]], deepen_from: Optional[Tuple[str, str]] = None,
-                       refs_block: str = "") -> Optional[Dict[str, Any]]:
+                       refs_block: str = "", quant: bool = False) -> Optional[Dict[str, Any]]:
     scale = max(1.0, deadline.total / WEB_TIME_BUDGET_S)  # stage caps grow with the overall budget
     code_cfg = STAGE_DEEPEN if deepen_from else STAGE_CODE
     code_chain = _filter(code_cfg, exclude)
@@ -674,6 +691,8 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
                 "behaviour), formulas, config/env variables, and failure modes with their handling. It must "
                 "cover Decimal precision, rate limits, retries, error handling and private-key/secret safety. "
                 "Maximum ~500 words.\n\n"
+                + (f"{QUANT_PERFORMANCE_DIRECTIVE}\nThe blueprint must name the Numba-jitted kernels, the "
+                   "worker/thread caps and the GPU-throttled batching with CPU fallback.\n\n" if quant else "")
                 + (f"{refs_block[:5000]}\n\n" if refs_block else "")
                 + f"REQUEST:\n{message[:8000]}"
             )
@@ -708,7 +727,9 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
         p = (
             "STAGE: CODER. Write the complete, deep, production-ready deliverable for the request below. "
             "If the request is not about code, write the complete final answer instead.\n"
-            f"{PRODUCTION_CODE_DIRECTIVE}\n\n{_CHECKLIST}\n\n"
+            f"{PRODUCTION_CODE_DIRECTIVE}\n\n"
+            + (f"{QUANT_PERFORMANCE_DIRECTIVE}\n\n" if quant else "")
+            + f"{_CHECKLIST}\n\n"
             + (f"{refs_block}\n\n" if refs_block else "")
             + (f"BLUEPRINT TO IMPLEMENT EXACTLY:\n{blueprint[:6000]}\n\n" if blueprint else "")
             + f"REQUEST:\n{message[:8000]}"
@@ -851,7 +872,8 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
             raise ValueError("nothing to deepen: no previous assistant answer in history")
     if deepen or (not manual and (task == "pro_code" or frontier_mode)):
         res = _frontier_pipeline(message, history, system, exclude_models, max_tokens, temperature, deadline,
-                                 attempts, deepen_from=source, refs_block=refs_block)
+                                 attempts, deepen_from=source, refs_block=refs_block,
+                                 quant=task in ("pro_code", "coding"))
         if res:
             # Auto-learn: pro_code that PASSED the auditor with zero stubs, or a successful deepen
             final_text = scrub_identity(res["reply"])
@@ -892,7 +914,8 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     if not chain:
         raise ModelError("No models left to try")
 
-    sys_single = system + ("\n\n" + refs_block if refs_block else "")
+    sys_single = (system + ("\n\n" + QUANT_PERFORMANCE_DIRECTIVE if task in ("pro_code", "coding") else "")
+                  + ("\n\n" + refs_block if refs_block else ""))
     msgs = [{"role": "system", "content": sys_single}] + history + [{"role": "user", "content": message}]
     t0 = time.perf_counter()
     got = _try_chain(chain, msgs, tokens, temp, deadline, attempts)

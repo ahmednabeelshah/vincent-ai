@@ -179,8 +179,8 @@ def test_delay_between_problems_and_defaults(monkeypatch, tmp_path):
     st.run("t", 4, tmp_path / "e.jsonl", log=lambda *_: None, delay=0, sleep=slept.append)
     assert slept == []
     assert st.DEFAULT_DELAY == 12.0
-    assert st.DEFAULT_TOPIC == ("Python crypto trading bots, async WebSocket orderbook engines, Web3 wallet security, "
-                                "and FastAPI microservices")
+    for needle in ("NumPy, Numba JIT, parallel workers, and CPU/GPU throttled", "quant trading architectures"):
+        assert needle in st.DEFAULT_TOPIC
 
 
 def test_cli_delay_flag_parsed(monkeypatch, tmp_path):

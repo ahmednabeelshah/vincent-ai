@@ -32,8 +32,9 @@ import orchestrator  # noqa: E402
 
 orchestrator.load_env(ROOT / ".env")  # load_dotenv(override=False) semantics: real env vars always win
 
-DEFAULT_TOPIC = ("Python crypto trading bots, async WebSocket orderbook engines, Web3 wallet security, "
-                 "and FastAPI microservices")
+DEFAULT_TOPIC = ("Python quant trading architectures built on NumPy, Numba JIT, parallel workers, and "
+                 "CPU/GPU throttled execution: crypto trading bots, async WebSocket orderbook engines, "
+                 "vectorized backtesting engines, Web3 wallet security, and FastAPI microservices")
 TIME_BUDGET_S = 150.0  # offline job: no Vercel 60s limit, so slow stages get room to finish
 SOLVE_MAX_TOKENS = 4096
 ACCEPTED_STATUSES = ("passed", "fixed")  # first-try PASS, or Auditor-corrected rewrite
@@ -75,6 +76,9 @@ def generate_prompts(topic: str, count: int, log=print) -> List[str]:
             "Each task is a self-contained prompt a senior engineer would give an AI to implement in full: "
             "specify the language/framework, concrete requirements, performance or security constraints and "
             "edge cases. Vary the sub-domain, scale and failure modes. Each prompt 2-5 sentences.\n"
+            "For every computational task (trading, backtesting, orderbook, signal or risk maths) the prompt must "
+            "explicitly require NumPy arrays, Numba JIT (@njit(parallel=True, fastmath=True) with prange), "
+            "parallel workers with a CPU core cap, and CPU/GPU throttling with an automatic CPU fallback.\n"
             f"Return ONLY a JSON array of {want} strings, no commentary.{avoid}"
         )
         msgs = [{"role": "system", "content": orchestrator.SYSTEM_PROMPT}, {"role": "user", "content": ask}]

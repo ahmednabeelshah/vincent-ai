@@ -775,3 +775,49 @@ def test_all_providers_cooling_gives_clear_error(monkeypatch):
     o.trip_cooldown("gemini")
     with pytest.raises(o.ModelError, match="Daily quota exhausted for: gemini"):
         o.chat("hello")
+
+
+# ------------------------------------------------------------------ quant performance directive
+def test_quant_directive_content():
+    d = o.QUANT_PERFORMANCE_DIRECTIVE
+    for needle in ("NumPy", "Numba", "@njit(parallel=True, fastmath=True)", "prange", "Cython",
+                   "iterrows", "TODO", "ProcessPoolExecutor", "ThreadPoolExecutor",
+                   "max_workers = max(1, (os.cpu_count() or 2) - 1)", "numba.set_num_threads",
+                   "torch.cuda.set_per_process_memory_fraction(0.75)", "chunked batches", "fall back automatically"):
+        assert needle in d, needle
+
+
+def _stage_prompts(monkeypatch, message, **kw):
+    seen = {}
+    def post(url, headers, payload, timeout):
+        if "databricks-bge" in url:
+            raise o.ModelError("HTTP 503")
+        text = payload["messages"][-1]["content"]
+        stage = next((s for s in ("ARCHITECT", "CODER", "AUDITOR") if f"STAGE: {s}" in text), "single")
+        seen[stage] = text if stage != "single" else payload["messages"][0]["content"]
+        out = {"ARCHITECT": "bp", "CODER": GOOD, "AUDITOR": "VERDICT: PASS"}.get(stage, "plain")
+        return {"choices": [{"message": {"content": out}}]}
+    monkeypatch.setattr(o, "_http_post", post)
+    o.chat(message, **kw)
+    return seen
+
+
+def test_quant_directive_injected_for_pro_code_architect_and_coder(monkeypatch):
+    seen = _stage_prompts(monkeypatch, "Build a crypto trading bot with ccxt")
+    assert "QUANT PERFORMANCE DIRECTIVE" in seen["ARCHITECT"] and "QUANT PERFORMANCE DIRECTIVE" in seen["CODER"]
+    assert "NEVER write placeholder" in seen["CODER"]                    # production directive still there
+    assert "QUANT PERFORMANCE DIRECTIVE" not in seen["AUDITOR"]
+
+
+def test_quant_directive_for_coding_in_frontier_mode(monkeypatch):
+    seen = _stage_prompts(monkeypatch, "fix this python bug in my function: def f(x): return x +", frontier_mode=True)
+    assert "QUANT PERFORMANCE DIRECTIVE" in seen["ARCHITECT"] and "QUANT PERFORMANCE DIRECTIVE" in seen["CODER"]
+
+
+def test_quant_directive_for_single_model_coding_only(monkeypatch):
+    seen = _stage_prompts(monkeypatch, "fix this python bug in my function: def f(x): return x +")
+    assert "QUANT PERFORMANCE DIRECTIVE" in seen["single"] and "You are Vincent" in seen["single"]
+    seen = _stage_prompts(monkeypatch, "hello there")                  # fast_chat: untouched
+    assert "QUANT PERFORMANCE DIRECTIVE" not in seen["single"]
+    seen = _stage_prompts(monkeypatch, "hello there", frontier_mode=True)   # non-code task in frontier mode: untouched
+    assert "QUANT PERFORMANCE DIRECTIVE" not in seen["ARCHITECT"] and "QUANT PERFORMANCE DIRECTIVE" not in seen["CODER"]
