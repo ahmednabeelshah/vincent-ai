@@ -120,7 +120,7 @@ PARAMS: Dict[str, Tuple[float, int]] = {
 }
 
 # Frontier pipeline stage chains (first entry = the stage's primary model)
-STAGE_SPEC = ["gemini_pro", "or_r1", "gpt_120b"]          # Stage 1: Architect
+STAGE_SPEC = ["gpt_120b", "gemini_pro", "or_r1"]          # Stage 1: Architect (gpt_120b first: Gemini free tier is 20 req/day)
 STAGE_CODE = ["qwen3", "gemini_pro", "qwen35", "or_coder", "gpt_120b"]  # Stage 2: Coder (fast models first)
 STAGE_AUDIT = ["llama4", "gemini_flash"]                   # Stage 3: Auditor
 STAGE_DEEPEN = ["qwen3", "gemini_pro", "qwen35", "or_coder", "gpt_120b"]
@@ -232,6 +232,33 @@ class ConfigError(ModelError):
     """Invalid or missing configuration (e.g. a wrong DATABRICKS_HOST)."""
 
 
+class QuotaExceeded(ModelError):
+    """HTTP 429. `daily` is True when the provider says the *daily* quota is exhausted."""
+
+    def __init__(self, msg: str, daily: bool = False):
+        super().__init__(msg)
+        self.daily = daily
+
+
+_DAILY_RX = re.compile(r"per[ _-]?day|daily|requests_per_day", re.I)
+DAILY_COOLDOWN_S = 6 * 3600.0
+_COOLDOWN_UNTIL: Dict[str, float] = {}   # provider -> monotonic time until which it is skipped
+
+
+def trip_cooldown(provider: str, seconds: float = DAILY_COOLDOWN_S) -> None:
+    _COOLDOWN_UNTIL[provider] = time.monotonic() + seconds
+    log.warning("provider '%s' daily quota exhausted: skipping it for %.0f min", provider, seconds / 60)
+
+
+def provider_cooling(provider: str) -> bool:
+    return time.monotonic() < _COOLDOWN_UNTIL.get(provider, 0.0)
+
+
+def _is_daily_quota(e: Exception) -> bool:
+    return isinstance(e, QuotaExceeded) and e.daily or (
+        str(e).startswith("HTTP 429") and bool(_DAILY_RX.search(str(e))))
+
+
 _HOST_HELP = ("DATABRICKS_HOST must be your Databricks workspace URL, e.g. https://dbc-xxxx.cloud.databricks.com "
               "(not https://databricks.com).")
 
@@ -271,7 +298,10 @@ def _http_post(url: str, headers: Dict[str, str], payload: Dict[str, Any], timeo
             body = ""
         if 400 <= e.code < 500:  # surface the provider's error details (they never contain our key)
             log.warning("HTTP %s from %s: %s", e.code, url, body)
-            raise ModelError(f"HTTP {e.code}: {' '.join(body.split())[:200]}" if body else f"HTTP {e.code}") from None
+            msg = f"HTTP {e.code}: {' '.join(body.split())[:200]}" if body else f"HTTP {e.code}"
+            if e.code == 429:
+                raise QuotaExceeded(msg, daily=bool(_DAILY_RX.search(body))) from None
+            raise ModelError(msg) from None
         log.warning("HTTP %s from %s", e.code, url)
         raise ModelError(f"HTTP {e.code}") from None
     except (urllib.error.URLError, TimeoutError, OSError) as e:
@@ -307,8 +337,9 @@ def is_available(key: str) -> bool:
     if not spec:
         return False
     if spec["provider"] == "databricks":
-        return bool(os.environ.get("DATABRICKS_TOKEN")) and databricks_config_problem() is None
-    return bool(os.environ.get(PROVIDERS[spec["provider"]]["env"]))
+        return (bool(os.environ.get("DATABRICKS_TOKEN")) and databricks_config_problem() is None
+                and not provider_cooling("databricks"))
+    return bool(os.environ.get(PROVIDERS[spec["provider"]]["env"])) and not provider_cooling(spec["provider"])
 
 
 def available_models() -> List[str]:
@@ -329,6 +360,8 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
         problem = databricks_config_problem()
         if problem:
             raise ConfigError(problem)
+    if spec["provider"] != "databricks" and provider_cooling(spec["provider"]):
+        raise ModelError("provider cooling down (daily quota exhausted)")
     if not is_available(key):
         raise ModelError("provider not configured")
     payload: Dict[str, Any] = {
@@ -354,6 +387,9 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
             data = _http_post(url, headers, payload, left)
             break
         except ModelError as e:
+            if _is_daily_quota(e):  # daily quota gone: every later call this run skips the provider instantly
+                trip_cooldown(spec["provider"])
+                raise
             # model retired (404) or overloaded (503): try its sibling model if the provider budget allows
             if i + 1 < len(ids) and str(e).startswith(("HTTP 404", "HTTP 503")) and budget_end - time.monotonic() >= 2:
                 log.warning("model %s unavailable (%s); retrying with %s", model_id, e, ids[i + 1])
@@ -621,7 +657,8 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
     big = max_tokens or LONG_MAX
     stages: List[Dict[str, Any]] = []
     timings: Dict[str, float] = {}
-    reasons: List[str] = []
+    reasons: List[str] = []      # real problems -> degraded (skipped stage, failed audit, remaining stubs)
+    fallbacks: List[str] = []    # a stage used a non-primary model but completed: informational only
     ctx = history[-8:]
 
     # Stage 1: Architect - compact blueprint, hard 1024-token cap, ~8s per attempt
@@ -648,7 +685,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
             stages.append({"stage": "architect", "model": got[0], "ms": _ms(t0)})
             timings["architect"] = _ms(t0)
             if got[0] != _primary(STAGE_SPEC, exclude):
-                reasons.append(f"architect fallback: {got[0]}")
+                fallbacks.append(f"architect: {got[0]}")
         else:
             reasons.append("architect skipped")
 
@@ -686,7 +723,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
     stages.append({"stage": stage_name, "model": writer, "ms": _ms(t0)})
     timings[stage_name] = _ms(t0)
     if writer != _primary(code_cfg, exclude):
-        reasons.append(f"{stage_name} fallback: {writer}")
+        fallbacks.append(f"{stage_name}: {writer}")
     stubs = find_stubs(draft)
 
     # Stage 3: Auditor - PASS returns the draft untouched; FAIL rewrites (and must expand any stubs in full)
@@ -734,7 +771,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
             stages.append({"stage": "auditor", "model": key, "ms": _ms(t0), "verdict": verdict or "FAIL"})
             timings["auditor"] = _ms(t0)
             if key != _primary(STAGE_AUDIT, exclude):
-                reasons.append(f"auditor fallback: {key}")
+                fallbacks.append(f"auditor: {key}")
             break
     if not audited:
         reasons.append("audit skipped")
@@ -742,7 +779,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
     if left:
         reasons.append("stubs remain: " + ", ".join(left))
     return {"reply": final, "model": stages[-1]["model"], "stages": stages, "timings": timings,
-            "degraded": bool(reasons), "reasons": reasons}
+            "degraded": bool(reasons), "reasons": reasons, "fallbacks": fallbacks}
 
 
 # --------------------------------------------------------------------------
@@ -770,6 +807,9 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     if not available_models():
         if problem and os.environ.get("DATABRICKS_TOKEN"):
             raise ConfigError(problem)
+        cooling = [p for p in _COOLDOWN_UNTIL if provider_cooling(p)]
+        if cooling:
+            raise ModelError("Daily quota exhausted for: " + ", ".join(cooling) + ". Try again later.")
         raise ModelError("No model backend configured (set DATABRICKS_HOST/DATABRICKS_TOKEN, GEMINI_API_KEY or OPENROUTER_API_KEY)")
 
     manual = model if model and model != "auto" else None
@@ -836,7 +876,8 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
                 "pipeline": [{"stage": s["stage"], "model": s["model"], "label": label_for(s["model"]),
                               "ms": s["ms"], **({"verdict": s["verdict"]} if "verdict" in s else {})}
                              for s in res["stages"]],
-                "degraded": res["degraded"], "degraded_reasons": res["reasons"], "timings": res["timings"],
+                "degraded": res["degraded"], "degraded_reasons": res["reasons"], "fallbacks": res["fallbacks"],
+                "timings": res["timings"],
                 "verified": any(s["stage"] == "auditor" for s in res["stages"]),
             })
         if deepen:

@@ -15,6 +15,7 @@ def env(monkeypatch, tmp_path):
     monkeypatch.delenv("UPSTASH_REDIS_REST_URL", raising=False)
     monkeypatch.delenv("UPSTASH_REDIS_REST_TOKEN", raising=False)
     monkeypatch.setattr(o, "_EMBED_FAIL_UNTIL", 0.0)
+    monkeypatch.setattr(o, "_COOLDOWN_UNTIL", {})
     real_call = o.call_model
     def tracking_call(key, *a, **k):          # gemini_pro/gemini_flash share a wire id: remember who is calling
         CUR[0] = key
@@ -135,11 +136,11 @@ def test_pipeline_pass_returns_draft(monkeypatch):
     calls = []
     def resp(u, p):
         k = who(u, p)
-        return {"gemini_pro": '{"classes": []}', "qwen3": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
+        return {"gpt_120b": '{"classes": []}', "qwen3": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
     monkeypatch.setattr(o, "_http_post", fake(resp, calls))
     r = o.chat("Build a crypto trading bot with ccxt")
     assert [s["stage"] for s in r["pipeline"]] == ["architect", "coder", "auditor"]
-    assert r["models_used"] == ["gemini_pro", "qwen3", "llama4"]
+    assert r["models_used"] == ["gpt_120b", "qwen3", "llama4"]
     assert r["reply"] == GOOD and r["frontier"] and r["degraded"] is False and r["intent"] == "pro_code"
     assert set(r["stage_timings_ms"]) >= {"intent", "architect", "coder", "auditor", "total"}
     for _, _, payload in calls:
@@ -157,7 +158,7 @@ def test_pipeline_fail_rewrites_and_stubs_forced(monkeypatch):
     calls = []
     def resp(u, p):
         k = who(u, p)
-        return {"gemini_pro": "bp", "qwen3": stub, "llama4": "VERDICT: FAIL\n" + fixed}.get(k, "x")
+        return {"gpt_120b": "bp", "qwen3": stub, "llama4": "VERDICT: FAIL\n" + fixed}.get(k, "x")
     monkeypatch.setattr(o, "_http_post", fake(resp, calls))
     r = o.chat("Write a solidity smart contract")
     assert r["reply"] == fixed and r["degraded"] is False
@@ -169,25 +170,43 @@ def test_auditor_pass_despite_stubs_falls_to_next(monkeypatch):
     fixed = "```python\ndef run() -> int:\n    return 1  # complete\n```"
     def resp(u, p):
         k = who(u, p)
-        return {"gemini_pro": "bp", "qwen3": stub, "llama4": "VERDICT: PASS",
+        return {"gpt_120b": "bp", "qwen3": stub, "llama4": "VERDICT: PASS",
                 "gemini_flash": "VERDICT: FAIL\n" + fixed}.get(k, "x")
     monkeypatch.setattr(o, "_http_post", fake(resp, []))
     r = o.chat("Write a solidity smart contract")
     assert r["reply"] == fixed and r["models_used"][-1] == "gemini_flash"
-    assert r["degraded"] and any("auditor fallback" in x for x in r["degraded_reasons"])
+    assert r["degraded"] is False and "auditor: gemini_flash" in r["fallbacks"]   # clean fix by a fallback auditor
 
 
-def test_pipeline_fallbacks_and_degraded(monkeypatch):
+def test_valid_fallbacks_in_every_stage_are_not_degraded(monkeypatch):
     def resp(u, p):
         k = who(u, p)
-        if k in ("gemini_pro", "qwen3", "qwen35", "llama4"):
+        if k in ("gpt_120b", "gemini_pro", "qwen3", "qwen35", "llama4"):
             return o.ModelError("HTTP 429")
         return {"or_r1": "bp", "or_coder": GOOD}.get(k, "VERDICT: PASS")
     monkeypatch.setattr(o, "_http_post", fake(resp, []))
     r = o.chat("hello", frontier_mode=True)
-    assert r["models_used"] == ["or_r1", "or_coder", "gemini_flash"]
-    assert r["degraded"] and r["reply"] == GOOD
+    assert r["models_used"] == ["or_r1", "or_coder", "gemini_flash"] and r["reply"] == GOOD
+    assert r["degraded"] is False and r["degraded_reasons"] == []
+    assert r["fallbacks"] == ["architect: or_r1", "coder: or_coder", "auditor: gemini_flash"]
     assert o.chat("hello", model="llama_8b", frontier_mode=True)["frontier"] is False
+
+
+def test_degraded_only_for_skipped_stage_failed_audit_or_stubs(monkeypatch):
+    # architect skipped entirely -> degraded
+    def no_architect(u, p):
+        k = who(u, p)
+        return o.ModelError("HTTP 500") if k in o.STAGE_SPEC and k != "gpt_120b" or (
+            k == "gpt_120b" and "STAGE: ARCHITECT" in p["messages"][-1]["content"]) else (
+            {"qwen3": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x"))
+    monkeypatch.setattr(o, "_http_post", fake(no_architect, []))
+    r = o.chat("Build a crypto trading bot with ccxt")
+    assert r["degraded"] and "architect skipped" in r["degraded_reasons"]
+    # auditor fails -> degraded
+    monkeypatch.setattr(o, "_http_post", fake(lambda u, p: o.ModelError("x") if who(u, p) in ("llama4", "gemini_flash") else
+                                              ("bp" if "ARCHITECT" in p["messages"][-1]["content"] else GOOD), []))
+    r = o.chat("Build a crypto trading bot with ccxt")
+    assert r["degraded"] and "audit skipped" in r["degraded_reasons"]
 
 
 def test_pipeline_audit_failure_returns_draft_degraded(monkeypatch):
@@ -385,7 +404,7 @@ def test_upstash_backend(monkeypatch):
 def pipe_resp(auditor="VERDICT: PASS"):
     def resp(u, p):
         k = who(u, p)
-        return {"gemini_pro": "bp", "qwen3": GOOD, "llama4": auditor}.get(k, "x")
+        return {"gpt_120b": "bp", "qwen3": GOOD, "llama4": auditor}.get(k, "x")
     return resp
 
 
@@ -399,13 +418,13 @@ def test_autosave_then_retrieval_injection(monkeypatch):
     assert r1["memory"]["saved"] is True and r1["memory"]["used"] == 0
     store = ms.get_store()
     assert store.count() == 1 and store.all()[0]["embedding"] == vec_for("trading bot")
-    assert store.all()[0]["intent"] == "pro_code" and store.all()[0]["models_used"] == ["gemini_pro", "qwen3", "llama4"]
+    assert store.all()[0]["intent"] == "pro_code" and store.all()[0]["models_used"] == ["gpt_120b", "qwen3", "llama4"]
     assert len(ecalls) == 1                                           # query embedding reused for the save
     calls.clear()
     r2 = o.chat("Build a crypto arbitrage bot with ccxt and binance")
     assert r2["memory"]["used"] == 1 and r2["memory"]["scores"][0] >= 0.8 and r2["memory"]["method"] == "cosine"
     by_model = {k: p["messages"][-1]["content"] for k, p in calls}
-    assert "VINCENT VERIFIED REFERENCE PATTERNS" in by_model["gemini_pro"]
+    assert "VINCENT VERIFIED REFERENCE PATTERNS" in by_model["gpt_120b"]
     assert "VINCENT VERIFIED REFERENCE PATTERNS" in by_model["qwen3"]
     assert "VINCENT VERIFIED REFERENCE PATTERNS" not in by_model["llama4"]
 
@@ -418,7 +437,7 @@ def test_no_save_when_audit_fails_or_stubs(monkeypatch):
     assert o.chat("Build a crypto trading bot with ccxt")["memory"]["saved"] is False
     # PASS but code has stubs -> auditor rejected, nothing saved
     def resp(u, p):
-        return {"gemini_pro": "bp", "qwen3": stub, "llama4": "VERDICT: PASS", "gemini_flash": "VERDICT: PASS"}.get(who(u, p), "x")
+        return {"gpt_120b": "bp", "qwen3": stub, "llama4": "VERDICT: PASS", "gemini_flash": "VERDICT: PASS"}.get(who(u, p), "x")
     monkeypatch.setattr(o, "_http_post", mk_post(resp))
     r = o.chat("Build a crypto trading bot with ccxt")
     assert r["memory"]["saved"] is False and ms.get_store().count() == 0
@@ -598,8 +617,8 @@ def test_gemini_timeout_cap_and_503_sibling(monkeypatch):
     assert timeouts[0] > 39                                     # other providers keep their own timeout
 
 
-def test_gemini_down_fails_over_to_gpt_120b(monkeypatch):
-    monkeypatch.delenv("OPENROUTER_API_KEY")   # architect chain: gemini_pro -> or_r1 -> gpt_120b
+def test_architect_primary_is_gpt_120b_and_gemini_outage_is_irrelevant(monkeypatch):
+    assert o.STAGE_SPEC == ["gpt_120b", "gemini_pro", "or_r1"]
     def resp(u, p):
         k = who(u, p)
         if k in ("gemini_pro", "gemini_flash"):
@@ -607,7 +626,7 @@ def test_gemini_down_fails_over_to_gpt_120b(monkeypatch):
         return {"gpt_120b": "bp", "qwen3": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
     monkeypatch.setattr(o, "_http_post", fake(resp, []))
     r = o.chat("Build a crypto trading bot with ccxt")
-    assert r["models_used"] == ["gpt_120b", "qwen3", "llama4"] and r["frontier"] and r["pipeline"]
+    assert r["models_used"] == ["gpt_120b", "qwen3", "llama4"] and r["frontier"] and r["degraded"] is False and r["fallbacks"] == []
 
 
 def test_frontier_survives_coder_outage_with_extended_chain(monkeypatch):
@@ -619,7 +638,7 @@ def test_frontier_survives_coder_outage_with_extended_chain(monkeypatch):
     monkeypatch.setattr(o, "_http_post", fake(resp, []))
     r = o.chat("write me a simple script to rename files", frontier_mode=True)
     assert r["frontier"] is True and [s["stage"] for s in r["pipeline"]] == ["architect", "coder", "auditor"]
-    assert r["models_used"][1] == "gpt_120b" and r["degraded"]
+    assert r["models_used"][1] == "gpt_120b" and r["degraded"] is False and "coder: gpt_120b" in r["fallbacks"]
 
 
 def test_frontier_failure_is_explicit_not_silent(monkeypatch):
@@ -658,7 +677,7 @@ def test_coder_falls_through_to_qwen35_when_fast_models_fail(monkeypatch):
             return o.ModelError("HTTP 503")
         return {"or_r1": "bp", "qwen35": GOOD, "llama4": "VERDICT: PASS"}.get(k, "x")
     monkeypatch.setattr(o, "_http_post", fake(resp, []))
-    assert o.chat("Build a crypto trading bot with ccxt")["models_used"] == ["or_r1", "qwen35", "llama4"]
+    assert o.chat("Build a crypto trading bot with ccxt")["models_used"] == ["gpt_120b", "qwen35", "llama4"]
 
 
 def test_time_budget_scales_stage_timeouts(monkeypatch):
@@ -687,3 +706,72 @@ def test_time_budget_scales_stage_timeouts(monkeypatch):
 def test_signature_default_budget():
     import inspect
     assert inspect.signature(o.chat).parameters["time_budget_s"].default == 55.0
+
+
+# ------------------------------------------------------------------ daily-quota provider cooldown
+GEMINI_DAILY = (b'{"error": {"code": 429, "message": "You exceeded your current quota", "status": "RESOURCE_EXHAUSTED", '
+                b'"details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}')
+
+
+def _http_error(code, body):
+    import io, urllib.error
+    def boom(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, code, "x", {}, io.BytesIO(body))
+    return boom
+
+
+def test_daily_quota_429_trips_provider_cooldown(monkeypatch):
+    monkeypatch.setattr(o.urllib.request, "urlopen", _http_error(429, GEMINI_DAILY))
+    with pytest.raises(o.QuotaExceeded) as ei:
+        o._http_post("https://generativelanguage.googleapis.com/x", {}, {}, 5)
+    assert ei.value.daily is True
+    with pytest.raises(o.ModelError):
+        o.call_model("gemini_pro", [])
+    assert o.provider_cooling("gemini") and not o.is_available("gemini_pro") and not o.is_available("gemini_flash")
+    assert o.is_available("qwen3") and "gemini_pro" not in o.available_models()
+    # later calls skip instantly: no HTTP request is made
+    monkeypatch.setattr(o, "_http_post", lambda *a, **k: pytest.fail("cooling provider was called"))
+    with pytest.raises(o.ModelError, match="cooling down"):
+        o.call_model("gemini_flash", [])
+    assert "gemini_pro" not in o.build_chain("reasoning")
+
+
+def test_per_minute_429_does_not_trip_cooldown(monkeypatch):
+    monkeypatch.setattr(o.urllib.request, "urlopen",
+                        _http_error(429, b'{"error_code": "REQUEST_LIMIT_EXCEEDED", "message": "tokens per minute exceeded"}'))
+    with pytest.raises(o.ModelError):
+        o.call_model("qwen35", [])
+    assert not o.provider_cooling("databricks") and o.is_available("qwen35")
+    monkeypatch.setattr(o.urllib.request, "urlopen", _http_error(429, b'{"error": {"status": "RESOURCE_EXHAUSTED", "message": "rate"}}'))
+    with pytest.raises(o.ModelError):
+        o.call_model("gemini_pro", [])
+    assert not o.provider_cooling("gemini")
+
+
+def test_cooldown_persists_across_chats_in_a_run(monkeypatch):
+    gemini_calls = []
+    def post(url, headers, payload, timeout):
+        if "databricks-bge" in url:
+            raise o.ModelError("HTTP 503")
+        text = payload["messages"][-1]["content"]
+        if url.startswith("https://generativelanguage"):
+            gemini_calls.append(1)
+            raise o.QuotaExceeded("HTTP 429: RESOURCE_EXHAUSTED GenerateRequestsPerDay", daily=True)
+        if "databricks-gpt-oss-120b" in url and "STAGE: ARCHITECT" in text:
+            raise o.ModelError("HTTP 500")                 # force the Architect on to gemini_pro
+        out = {"STAGE: ARCHITECT": "bp", "STAGE: CODER": GOOD, "STAGE: AUDITOR": "VERDICT: PASS"}
+        return {"choices": [{"message": {"content": next((v for k, v in out.items() if k in text), "x")}}]}
+    monkeypatch.setattr(o, "_http_post", post)
+    r1 = o.chat("Build a crypto trading bot with ccxt")
+    assert len(gemini_calls) == 1 and r1["models_used"][0] == "or_r1" and r1["frontier"]   # gemini 429 -> or_r1 took over
+    r2 = o.chat("Build a crypto trading bot with ccxt for kraken")
+    assert len(gemini_calls) == 1                                                       # skipped instantly the 2nd time
+    assert o.provider_cooling("gemini")
+
+
+def test_all_providers_cooling_gives_clear_error(monkeypatch):
+    for k in ("DATABRICKS_TOKEN", "OPENROUTER_API_KEY"):
+        monkeypatch.delenv(k)
+    o.trip_cooldown("gemini")
+    with pytest.raises(o.ModelError, match="Daily quota exhausted for: gemini"):
+        o.chat("hello")

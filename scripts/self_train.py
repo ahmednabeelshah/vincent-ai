@@ -39,7 +39,7 @@ SOLVE_MAX_TOKENS = 4096
 ACCEPTED_STATUSES = ("passed", "fixed")  # first-try PASS, or Auditor-corrected rewrite
 DEFAULT_DELAY = 12.0  # seconds between problems: lets Databricks Free Edition's tokens-per-minute quota reset
 DEFAULT_DATASET = ROOT / "data" / "self_train_dataset.jsonl"
-GENERATOR_CHAIN = ["gemini_pro", "gpt_120b", "or_r1"]
+GENERATOR_CHAIN = ["gpt_120b", "gemini_pro", "or_r1"]  # gpt_120b first: Gemini free tier is ~20 requests/day
 BATCH = 8  # prompts requested per generator call
 
 
@@ -59,9 +59,8 @@ def _parse_prompts(text: str) -> List[str]:
 
 
 def generate_prompts(topic: str, count: int, log=print) -> List[str]:
-    """Ask gemini_pro (fallbacks gpt_120b, or_r1) for diverse, high-difficulty engineering prompts."""
-    chain = [k for k in GENERATOR_CHAIN if orchestrator.is_available(k)]
-    if not chain:
+    """Ask gpt_120b (fallbacks gemini_pro, or_r1) for diverse, high-difficulty engineering prompts."""
+    if not any(orchestrator.is_available(k) for k in GENERATOR_CHAIN):
         return []
     out: List[str] = []
     seen: set = set()
@@ -80,7 +79,9 @@ def generate_prompts(topic: str, count: int, log=print) -> List[str]:
         )
         msgs = [{"role": "system", "content": orchestrator.SYSTEM_PROMPT}, {"role": "user", "content": ask}]
         got = None
-        for key in chain:
+        for key in GENERATOR_CHAIN:
+            if not orchestrator.is_available(key):  # not configured, or provider tripped its daily-quota cooldown
+                continue
             try:
                 got = orchestrator.call_model(key, msgs, max_tokens=4096, temperature=0.9, timeout=60.0)
                 break
@@ -212,7 +213,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     summary = run(args.topic, args.count, args.dataset, delay=max(args.delay, 0.0))
     print_summary(summary, args.dataset)
     if summary["generated"] == 0:
-        print("Curriculum generation failed (need gemini_pro, gpt_120b or or_r1).", file=sys.stderr)
+        print("Curriculum generation failed (need gpt_120b, gemini_pro or or_r1).", file=sys.stderr)
         return 2
     return 0
 

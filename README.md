@@ -24,7 +24,7 @@ pip install -r requirements.txt httpx pytest && pytest tests
 ```
 
 ## Self-training (background job)
-`scripts/self_train.py` generates hard engineering prompts (`gemini_pro`, fallback `gpt_120b`), solves each with the
+`scripts/self_train.py` generates hard engineering prompts (`gpt_120b`, fallbacks `gemini_pro`, `or_r1`), solves each with the
 frontier pipeline, keeps only solutions that are non-degraded, auditor-`PASS`ed and stub-free, and saves them to the
 experience memory (Upstash when `UPSTASH_REDIS_REST_URL`/`TOKEN` are set) and to `data/self_train_dataset.jsonl` (ShareGPT).
 ```bash

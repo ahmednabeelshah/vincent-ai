@@ -29,6 +29,7 @@ def env(monkeypatch, tmp_path):
     for k in ("OPENROUTER_API_KEY", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(o, "_EMBED_FAIL_UNTIL", 0.0)
+    monkeypatch.setattr(o, "_COOLDOWN_UNTIL", {})
 
 
 def install(monkeypatch, prompts=PROMPTS, generator_error=False):
@@ -156,7 +157,7 @@ def test_generator_third_fallback_or_r1(monkeypatch):
             raise o.ModelError("HTTP 400: bad")
         return real(url, headers, payload, timeout)
     monkeypatch.setattr(o, "_http_post", only_r1)
-    assert st.GENERATOR_CHAIN == ["gemini_pro", "gpt_120b", "or_r1"]
+    assert st.GENERATOR_CHAIN == ["gpt_120b", "gemini_pro", "or_r1"]
     assert st.generate_prompts("t", 2, log=lambda *_: None) == PROMPTS[:2]
 
 
@@ -205,3 +206,25 @@ def test_solver_gets_offline_time_budget_and_4096_tokens(monkeypatch, tmp_path):
             return o.chat(prompt, **kw)
     st.run("t", 1, tmp_path / "d.jsonl", engine=Spy(), log=lambda *_: None)
     assert got["time_budget_s"] == 150.0 and got["max_tokens"] == 4096 and got["frontier_mode"] is True
+
+
+def test_generator_prefers_gpt_120b_and_skips_cooled_gemini(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "ok")
+    calls = install(monkeypatch, prompts=PROMPTS[:2])
+    assert st.generate_prompts("t", 2, log=lambda *_: None) == PROMPTS[:2]
+    assert [m for m, _ in calls][0] == "databricks-gpt-oss-120b"                    # primary now
+
+    real = o._http_post
+    hits = []
+    def quota(url, headers, payload, timeout):
+        if url.startswith("https://generativelanguage"):
+            hits.append(1)
+            raise o.QuotaExceeded("HTTP 429: RESOURCE_EXHAUSTED per day", daily=True)
+        if "gpt-oss-120b" in url:
+            raise o.ModelError("HTTP 500")
+        return real(url, headers, payload, timeout)
+    monkeypatch.setattr(o, "_http_post", quota)
+    assert st.generate_prompts("t", 2, log=lambda *_: None) == PROMPTS[:2]          # or_r1 took over after gemini's daily 429
+    assert len(hits) == 1 and o.provider_cooling("gemini")
+    st.generate_prompts("t", 2, log=lambda *_: None)
+    assert len(hits) == 1                                                            # cooled provider skipped instantly
