@@ -31,6 +31,8 @@ os.environ.setdefault("VINCENT_DEADLINE", "120")  # background job: allow slower
 import memory_store  # noqa: E402
 import orchestrator  # noqa: E402
 
+orchestrator.load_env(ROOT / ".env")  # load_dotenv(override=False) semantics: real env vars always win
+
 DEFAULT_TOPIC = ("crypto trading bots, Web3 wallet security, async orderbook engines, "
                  "DeFi smart contract auditing, and FastAPI microservices")
 DEFAULT_DATASET = ROOT / "data" / "self_train_dataset.jsonl"
@@ -185,6 +187,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = ap.parse_args(argv)
     if args.count < 1:
         ap.error("--count must be >= 1")
+    problem = orchestrator.databricks_config_problem()  # solving + auditing need the Databricks models
+    if problem:
+        print(f"Configuration error: {problem}", file=sys.stderr)
+        return 2
     if not orchestrator.available_models():
         print("No model backend configured (DATABRICKS_HOST/TOKEN, GEMINI_API_KEY or OPENROUTER_API_KEY).", file=sys.stderr)
         return 2

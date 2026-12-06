@@ -14,6 +14,7 @@ import re
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import memory_store
@@ -77,8 +78,9 @@ REGISTRY: Dict[str, Dict[str, Any]] = {
     "llama_8b": {"provider": "databricks", "id": "databricks-meta-llama-3-1-8b-instruct", "label": "Llama 3.1 8B", "min_tokens": 0},
     "llama_70b": {"provider": "databricks", "id": "databricks-meta-llama-3-3-70b-instruct", "label": "Llama 3.3 70B", "min_tokens": 0},
     "llama4": {"provider": "databricks", "id": "databricks-llama-4-maverick", "label": "Llama 4 Maverick", "min_tokens": 0},
-    "gemini_flash": {"provider": "gemini", "id": "gemini-2.5-flash", "label": "Gemini 2.5 Flash", "min_tokens": 0},
-    "gemini_pro": {"provider": "gemini", "id": "gemini-2.5-pro", "label": "Gemini 2.5 Pro", "min_tokens": 1024},
+    "gemini_flash": {"provider": "gemini", "id": "gemini-2.5-flash", "fallback_ids": ["gemini-3.8-flash"],
+                     "label": "Gemini 2.5 Flash", "min_tokens": 0},
+    "gemini_pro": {"provider": "gemini", "id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash", "min_tokens": 1024},
     "or_r1": {"provider": "openrouter", "id": "deepseek/deepseek-r1:free", "label": "DeepSeek R1", "min_tokens": 0},
     "or_coder": {"provider": "openrouter", "id": "qwen/qwen-2.5-coder-32b-instruct:free", "label": "Qwen 2.5 Coder 32B", "min_tokens": 0},
 }
@@ -188,17 +190,66 @@ keyword_task = classify_intent  # backwards-compatible alias
 # HTTP + content helpers
 # --------------------------------------------------------------------------
 log = logging.getLogger("vincent")
+ROOT_DIR = Path(__file__).resolve().parent
+
+
+def load_env(path: Optional[Path] = None) -> None:
+    """Load a .env file WITHOUT overriding variables already present in os.environ
+    (python-dotenv's load_dotenv(override=False) when installed, else an equivalent parser)."""
+    path = Path(path) if path else ROOT_DIR / ".env"
+    if not path.is_file():
+        return
+    try:
+        from dotenv import load_dotenv  # type: ignore
+        load_dotenv(path, override=False)
+        return
+    except ImportError:
+        pass
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k, v = k.strip().removeprefix("export ").strip(), v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+            v = v[1:-1]
+        if k and k not in os.environ:
+            os.environ[k] = v
+
+
+load_env()
 
 
 class ModelError(Exception):
     pass
 
 
+class ConfigError(ModelError):
+    """Invalid or missing configuration (e.g. a wrong DATABRICKS_HOST)."""
+
+
+_HOST_HELP = ("DATABRICKS_HOST must be your Databricks workspace URL, e.g. https://dbc-xxxx.cloud.databricks.com "
+              "(not https://databricks.com).")
+
+
+def databricks_config_problem() -> Optional[str]:
+    """Return a human-readable problem with DATABRICKS_HOST, or None if it looks valid."""
+    host = os.environ.get("DATABRICKS_HOST", "").strip()
+    if not host:
+        return "DATABRICKS_HOST is not set. " + _HOST_HELP
+    bare = re.sub(r"^https?://", "", host.lower()).rstrip("/")
+    bare = bare[4:] if bare.startswith("www.") else bare
+    if bare == "databricks.com":
+        return f"DATABRICKS_HOST is '{host}', the Databricks marketing site. " + _HOST_HELP
+    return None
+
+
 def _databricks_base() -> str:
-    host = os.environ.get("DATABRICKS_HOST", "").strip().rstrip("/")
-    if host and not host.startswith("http"):
-        host = "https://" + host
-    return host
+    problem = databricks_config_problem()
+    if problem:
+        raise ConfigError(problem)
+    host = os.environ["DATABRICKS_HOST"].strip().rstrip("/")
+    return host if host.startswith("http") else "https://" + host
 
 
 def _http_post(url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float) -> Dict[str, Any]:
@@ -252,7 +303,7 @@ def is_available(key: str) -> bool:
     if not spec:
         return False
     if spec["provider"] == "databricks":
-        return bool(os.environ.get("DATABRICKS_HOST") and os.environ.get("DATABRICKS_TOKEN"))
+        return bool(os.environ.get("DATABRICKS_TOKEN")) and databricks_config_problem() is None
     return bool(os.environ.get(PROVIDERS[spec["provider"]]["env"]))
 
 
@@ -270,6 +321,10 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
     spec = REGISTRY.get(key)
     if not spec:
         raise ModelError("unknown model")
+    if spec["provider"] == "databricks":
+        problem = databricks_config_problem()
+        if problem:
+            raise ConfigError(problem)
     if not is_available(key):
         raise ModelError("provider not configured")
     payload: Dict[str, Any] = {
@@ -284,9 +339,19 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
         prov = PROVIDERS[spec["provider"]]
         url = prov["url"]
         headers = {"Authorization": f"Bearer {os.environ[prov['env']]}"}
-        payload["model"] = spec["id"]
         # Gemini's OpenAI-compat endpoint 400s on unsupported fields: send only the standard four.
-    data = _http_post(url, headers, payload, timeout)
+    ids = [spec["id"]] + list(spec.get("fallback_ids", []))
+    for i, model_id in enumerate(ids):
+        if spec["provider"] != "databricks":
+            payload["model"] = model_id
+        try:
+            data = _http_post(url, headers, payload, timeout)
+            break
+        except ModelError as e:
+            if i + 1 < len(ids) and str(e).startswith("HTTP 404"):  # model retired: try its successor
+                log.warning("model %s unavailable (%s); retrying with %s", model_id, e, ids[i + 1])
+                continue
+            raise
     try:
         raw = data["choices"][0]["message"].get("content")
     except (KeyError, IndexError, TypeError, AttributeError):
@@ -325,9 +390,10 @@ def embed_text(text: str, timeout: float = 6.0) -> Optional[List[float]]:
     """Dense embedding via Databricks BGE-large. Returns None when unavailable, in which
     case memory_store falls back to keyword overlap."""
     global _EMBED_FAIL_UNTIL
-    base, token = _databricks_base(), os.environ.get("DATABRICKS_TOKEN", "")
-    if not base or not token or not (text or "").strip() or time.monotonic() < _EMBED_FAIL_UNTIL:
+    token = os.environ.get("DATABRICKS_TOKEN", "")
+    if databricks_config_problem() or not token or not (text or "").strip() or time.monotonic() < _EMBED_FAIL_UNTIL:
         return None
+    base = _databricks_base()
     try:
         data = _http_post(f"{base}/serving-endpoints/{EMBED_ENDPOINT}/invocations",
                           {"Authorization": f"Bearer {token}"}, {"input": text[:2000]}, timeout)
@@ -686,7 +752,12 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     t_start = time.perf_counter()
     history = _sanitize_history(history)
     system = SYSTEM_PROMPT + (f"\n\nAdditional instructions from the user:\n{extra_system[:4000]}" if extra_system else "")
+    problem = databricks_config_problem()
+    if problem and os.environ.get("DATABRICKS_TOKEN"):
+        log.warning(problem)  # Databricks models are skipped until the host is fixed
     if not available_models():
+        if problem and os.environ.get("DATABRICKS_TOKEN"):
+            raise ConfigError(problem)
         raise ModelError("No model backend configured (set DATABRICKS_HOST/DATABRICKS_TOKEN, GEMINI_API_KEY or OPENROUTER_API_KEY)")
 
     manual = model if model and model != "auto" else None

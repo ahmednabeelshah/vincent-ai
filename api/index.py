@@ -67,7 +67,9 @@ def _run(**kw):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "name": "Vincent", "backends": len(orchestrator.available_models())}
+    problem = orchestrator.databricks_config_problem() if os.environ.get("DATABRICKS_TOKEN") else None
+    return {"status": "ok", "name": "Vincent", "backends": len(orchestrator.available_models()),
+            **({"warnings": [problem]} if problem else {})}
 
 
 @app.get("/api/models", dependencies=[Depends(require_key)])

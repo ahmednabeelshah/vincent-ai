@@ -56,7 +56,7 @@ def test_registry_urls_and_params(monkeypatch):
     assert calls[0][1]["Authorization"] == "Bearer tok" and calls[0][2]["max_tokens"] == 1536
     assert calls[1][2]["max_tokens"] == 256
     assert calls[2][0] == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-    assert calls[2][2]["model"] == "gemini-2.5-pro" and calls[2][1]["Authorization"] == "Bearer gk"
+    assert calls[2][2]["model"] == "gemini-3.8-flash" and calls[2][1]["Authorization"] == "Bearer gk"
     assert calls[3][0] == "https://openrouter.ai/api/v1/chat/completions" and calls[3][2]["model"] == "deepseek/deepseek-r1:free"
     assert len(o.REGISTRY) == 12 and sum(s["provider"] == "databricks" for s in o.REGISTRY.values()) == 8
 
@@ -496,3 +496,74 @@ def test_http_4xx_body_is_logged_and_surfaced(monkeypatch, caplog):
     with pytest.raises(o.ModelError) as ei:
         o._http_post("https://x", {}, {}, 5)
     assert str(ei.value) == "HTTP 503"
+
+
+# ------------------------------------------------------------------ model id + env/config fixes
+def test_gemini_ids_and_404_successor(monkeypatch):
+    assert o.REGISTRY["gemini_pro"]["id"] == "gemini-3.8-flash"
+    assert o.REGISTRY["gemini_flash"]["id"] == "gemini-2.5-flash"
+    assert o.REGISTRY["gemini_flash"]["fallback_ids"] == ["gemini-3.8-flash"]
+    seen = []
+    def post(url, headers, payload, timeout):
+        seen.append(payload["model"])
+        if payload["model"] == "gemini-2.5-flash":
+            raise o.ModelError("HTTP 404: model is no longer available")
+        return {"choices": [{"message": {"content": "hi"}}]}
+    monkeypatch.setattr(o, "_http_post", post)
+    assert o.call_model("gemini_flash", []) == "hi" and seen == ["gemini-2.5-flash", "gemini-3.8-flash"]
+    seen.clear()
+    def post400(url, headers, payload, timeout):
+        seen.append(payload["model"]); raise o.ModelError("HTTP 400: bad")
+    monkeypatch.setattr(o, "_http_post", post400)
+    with pytest.raises(o.ModelError):
+        o.call_model("gemini_flash", [])
+    assert seen == ["gemini-2.5-flash"]          # only 404 triggers the successor model
+
+
+@pytest.mark.parametrize("host", ["", "https://databricks.com", "https://databricks.com/", "HTTP://www.databricks.com"])
+def test_bad_databricks_host_is_clear_config_error(monkeypatch, host):
+    monkeypatch.setenv("DATABRICKS_HOST", host)
+    msg = o.databricks_config_problem()
+    assert msg and "https://dbc-xxxx.cloud.databricks.com" in msg
+    with pytest.raises(o.ConfigError):
+        o._databricks_base()
+    with pytest.raises(o.ConfigError):
+        o.call_model("qwen35", [])
+    assert not o.is_available("qwen35") and o.embed_text("x") is None
+    monkeypatch.delenv("GEMINI_API_KEY"); monkeypatch.delenv("OPENROUTER_API_KEY")
+    if host:
+        with pytest.raises(o.ConfigError, match="DATABRICKS_HOST"):
+            o.chat("hello")
+
+
+def test_bad_host_falls_back_to_other_providers(monkeypatch):
+    monkeypatch.setenv("DATABRICKS_HOST", "https://databricks.com")
+    monkeypatch.setattr(o, "_http_post", fake(lambda u, p: "from gemini", []))
+    r = o.chat("hello")
+    assert r["model"] == "gemini_flash" and r["reply"] == "from gemini"
+
+
+def test_valid_hosts_normalised(monkeypatch):
+    for host, want in [("dbx.example.com", "https://dbx.example.com"),
+                       ("https://dbc-1234.cloud.databricks.com/", "https://dbc-1234.cloud.databricks.com")]:
+        monkeypatch.setenv("DATABRICKS_HOST", host)
+        assert o.databricks_config_problem() is None and o._databricks_base() == want
+
+
+def test_load_env_never_overrides(monkeypatch, tmp_path):
+    envf = tmp_path / ".env"
+    envf.write_text('# c\nDATABRICKS_HOST=https://databricks.com\nVINCENT_TEST_NEW="from-file"\nexport VINCENT_TEST_EXP=1\n')
+    monkeypatch.setenv("DATABRICKS_HOST", "https://dbc-real.cloud.databricks.com")
+    monkeypatch.delenv("VINCENT_TEST_NEW", raising=False); monkeypatch.delenv("VINCENT_TEST_EXP", raising=False)
+    o.load_env(envf)
+    import os
+    assert os.environ["DATABRICKS_HOST"] == "https://dbc-real.cloud.databricks.com"   # not overwritten
+    assert os.environ["VINCENT_TEST_NEW"] == "from-file" and os.environ["VINCENT_TEST_EXP"] == "1"
+    monkeypatch.delenv("VINCENT_TEST_NEW"); monkeypatch.delenv("VINCENT_TEST_EXP")
+
+
+def test_health_warns_on_bad_host(monkeypatch):
+    from api.index import app
+    monkeypatch.setenv("DATABRICKS_HOST", "https://databricks.com")
+    j = TestClient(app).get("/health").json()
+    assert j["status"] == "ok" and "DATABRICKS_HOST" in j["warnings"][0]

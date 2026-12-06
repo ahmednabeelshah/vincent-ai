@@ -106,7 +106,7 @@ def test_generator_fallback_and_failure(monkeypatch, tmp_path):
     calls = install(monkeypatch, prompts=PROMPTS[:2])
     real = o._http_post
     def gemini_down(url, headers, payload, timeout):
-        if payload.get("model") == "gemini-2.5-pro" and "curriculum" in payload["messages"][-1]["content"].lower():
+        if payload.get("model") == "gemini-3.8-flash" and "curriculum" in payload["messages"][-1]["content"].lower():
             raise o.ModelError("HTTP 429")
         return real(url, headers, payload, timeout)
     monkeypatch.setattr(o, "_http_post", gemini_down)
@@ -134,9 +134,18 @@ def test_generator_third_fallback_or_r1(monkeypatch):
     install(monkeypatch, prompts=PROMPTS[:2])
     real = o._http_post
     def only_r1(url, headers, payload, timeout):
-        if payload.get("model") in ("gemini-2.5-pro",) or "gpt-oss-120b" in url:
+        if payload.get("model") in ("gemini-3.8-flash",) or "gpt-oss-120b" in url:
             raise o.ModelError("HTTP 400: bad")
         return real(url, headers, payload, timeout)
     monkeypatch.setattr(o, "_http_post", only_r1)
     assert st.GENERATOR_CHAIN == ["gemini_pro", "gpt_120b", "or_r1"]
     assert st.generate_prompts("t", 2, log=lambda *_: None) == PROMPTS[:2]
+
+
+def test_main_rejects_bad_databricks_host(monkeypatch, tmp_path, capsys):
+    install(monkeypatch)
+    for host in ("https://databricks.com", ""):
+        monkeypatch.setenv("DATABRICKS_HOST", host)
+        assert st.main(["--count", "1", "--dataset", str(tmp_path / "d.jsonl")]) == 2
+        err = capsys.readouterr().err
+        assert "Configuration error" in err and "https://dbc-xxxx.cloud.databricks.com" in err
