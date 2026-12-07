@@ -92,7 +92,7 @@ class Trainer:
             return False
         for p in sorted(self.dir.glob("step_*.pt"), reverse=True):
             try:
-                ck = torch.load(p, map_location="cpu", weights_only=False)
+                ck = torch.load(p, map_location="cpu", weights_only=True)   # no pickle code execution (ws_security)
                 self.model.load_state_dict(ck["model"], strict=False)
                 self.opt.load_state_dict(ck["opt"])
                 self.step, self.best, self.bad_rounds, self.history = ck["step"], ck["best"], ck["bad_rounds"], ck["history"]
@@ -160,7 +160,7 @@ class Trainer:
             self.save()
         if self.stopped_early:
             if self.dir and (self.dir / "best.pt").exists():
-                self.model.load_state_dict(torch.load(self.dir / "best.pt", weights_only=False)["model"], strict=False)
+                self.model.load_state_dict(torch.load(self.dir / "best.pt", weights_only=True)["model"], strict=False)
             elif self._best_mem is not None:
                 self.model.load_state_dict(self._best_mem, strict=False)
         return {"step": self.step, "stopped_early": self.stopped_early, "best": self.best, "final_loss": next((h["loss"] for h in reversed(self.history) if "loss" in h), None)}
