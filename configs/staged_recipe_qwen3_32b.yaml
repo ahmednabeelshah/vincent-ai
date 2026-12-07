@@ -1,0 +1,31 @@
+# Staged training recipe for the independent Vincent model (DRY-RUN PLAN ONLY; nothing here launches a job).
+# Planned by: scripts/databricks_bench.py staged-prep --prepared <dir> --config configs/staged_recipe_qwen3_32b.yaml --out <dir>
+# Evidence for the ordering is tiny-model CPU only (docs/research/training_strategies.md); it is a hypothesis to test
+# at scale with the regression gate, not a measured result for Qwen3-32B.
+strict_license: true
+student: Qwen/Qwen3-32B
+gates:                                # every gate must pass or the plan is launchable: false (exit code 2)
+  licence_verified: true              # student + every teacher: verified_on set by a human (licensing, strict)
+  decontaminated_data: true           # verify_prepared: hash split, holdout-leak proof, n-gram contamination, provenance
+  regression_gate: true               # --regression-evidence JSON from vincent.improve.promotion / crossseed.seed_level_gate (pass: true)
+  human_approval: true                # --approval-token supplied by the operator (recorded, not validated here)
+stages:
+  - name: sft_curriculum
+    kind: sft
+    config: configs/sft_qwen3_32b_qlora.yaml
+    curriculum: {type: competence, probe_every: 200, replay: 0.25, pacing_g0: 0.3, difficulty: measured_pass_rate}
+  - name: rft
+    kind: sft                         # rejection-sampling fine-tuning on the student's own VERIFIED samples
+    config: configs/sft_qwen3_32b_qlora.yaml
+    teachers: [Qwen/Qwen3-32B]        # self-generated outputs: the student's own output terms must allow distillation
+    samples_per_prompt: 8
+    keep: shortest_verified
+    steps_fraction: 0.33
+  - name: grpo_rlvr
+    kind: grpo
+    config: configs/grpo_qwen3_32b_qlora.yaml
+    pass_rate_band: [0.1, 0.8]        # prompts outside the band are dropped before rollouts
+    refilter_every: 25
+    monitor: {kl_stop: 0.5, min_frac_pos: 0.3}
+  # Optional, only with a licensed larger teacher (output_distillation: allowed AND verified_on set):
+  # - {name: seq_kd, kind: sft, config: configs/sft_qwen3_32b_qlora.yaml, teachers: [openai/gpt-oss-120b], verify: true}

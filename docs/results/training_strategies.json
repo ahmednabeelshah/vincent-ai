@@ -1,0 +1,1183 @@
+{
+  "label": "TINY-MODEL CPU RESULTS (81k-param student, 3-op arithmetic, exact verifier). NOT evidence for large models.",
+  "setup": {
+    "student": "algolab SMALL d=64 L=2",
+    "teacher": {
+      "d": 96,
+      "layers": 3,
+      "heads": 4,
+      "ff": 192
+    },
+    "teacher_steps": 800,
+    "student_grad_steps": 600,
+    "ops": [
+      "+",
+      "-"
+    ],
+    "operand_max": 30,
+    "gold": 800,
+    "unlabelled_pool": 822,
+    "test": 300,
+    "omp_threads": 1
+  },
+  "wall_s": 530.7,
+  "summary_by_arm": {
+    "curriculum": {
+      "acc": 0.132,
+      "cpu_s": 8.6319,
+      "grad_steps": 600.0,
+      "sampled_sequences": 0.0
+    },
+    "grpo": {
+      "acc": 0.0853,
+      "cpu_s": 8.1208,
+      "grad_steps": 451.2,
+      "sampled_sequences": 9011.2
+    },
+    "kd": {
+      "acc": 0.112,
+      "cpu_s": 43.6977,
+      "grad_steps": 600.0,
+      "sampled_sequences": 0.0
+    },
+    "rft": {
+      "acc": 0.1286,
+      "cpu_s": 9.7205,
+      "grad_steps": 600.0,
+      "sampled_sequences": 6576.0
+    },
+    "seqkd": {
+      "acc": 0.122,
+      "cpu_s": 8.4764,
+      "grad_steps": 600.0,
+      "sampled_sequences": 822.0
+    },
+    "sft": {
+      "acc": 0.0933,
+      "cpu_s": 8.3687,
+      "grad_steps": 600.0,
+      "sampled_sequences": 0.0
+    },
+    "staged": {
+      "acc": 0.092,
+      "cpu_s": 11.5489,
+      "grad_steps": 462.8,
+      "sampled_sequences": 17558.4
+    }
+  },
+  "per_seed": {
+    "curriculum": [
+      {
+        "seed": 0,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.1567,
+        "cpu_s": 8.9608
+      },
+      {
+        "seed": 1,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.1767,
+        "cpu_s": 8.8511
+      },
+      {
+        "seed": 2,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.0733,
+        "cpu_s": 8.5251
+      },
+      {
+        "seed": 3,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.1067,
+        "cpu_s": 8.6763
+      },
+      {
+        "seed": 4,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.1467,
+        "cpu_s": 8.1461
+      }
+    ],
+    "grpo": [
+      {
+        "seed": 0,
+        "grad_steps": 439,
+        "sampled_sequences": 6592,
+        "teacher_cpu_s": 0.0,
+        "final_kl": 0.5435,
+        "mean_frac_pos": 0.7821,
+        "in_band_frac": 0.5469,
+        "acc": 0.07,
+        "cpu_s": 7.1939
+      },
+      {
+        "seed": 1,
+        "grad_steps": 444,
+        "sampled_sequences": 8960,
+        "teacher_cpu_s": 0.0,
+        "final_kl": 0.5591,
+        "mean_frac_pos": 0.8125,
+        "in_band_frac": 0.5703,
+        "acc": 0.0833,
+        "cpu_s": 8.335
+      },
+      {
+        "seed": 2,
+        "grad_steps": 439,
+        "sampled_sequences": 6592,
+        "teacher_cpu_s": 0.0,
+        "final_kl": 0.6413,
+        "mean_frac_pos": 0.7821,
+        "in_band_frac": 0.6484,
+        "acc": 0.0933,
+        "cpu_s": 7.3844
+      },
+      {
+        "seed": 3,
+        "grad_steps": 438,
+        "sampled_sequences": 6528,
+        "teacher_cpu_s": 0.0,
+        "final_kl": 0.9285,
+        "mean_frac_pos": 0.727,
+        "in_band_frac": 0.6133,
+        "acc": 0.1167,
+        "cpu_s": 7.3474
+      },
+      {
+        "seed": 4,
+        "grad_steps": 496,
+        "sampled_sequences": 16384,
+        "teacher_cpu_s": 0.0,
+        "final_kl": 0.516,
+        "mean_frac_pos": 0.7396,
+        "in_band_frac": 0.5938,
+        "acc": 0.0633,
+        "cpu_s": 10.3431
+      }
+    ],
+    "kd": [
+      {
+        "seed": 0,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 23.9169,
+        "teacher_acc": 0.2033,
+        "acc": 0.09,
+        "cpu_s": 44.2521
+      },
+      {
+        "seed": 1,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 23.2308,
+        "teacher_acc": 0.1667,
+        "acc": 0.1167,
+        "cpu_s": 43.006
+      },
+      {
+        "seed": 2,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 23.2623,
+        "teacher_acc": 0.0833,
+        "acc": 0.11,
+        "cpu_s": 44.2213
+      },
+      {
+        "seed": 3,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 21.9241,
+        "teacher_acc": 0.0867,
+        "acc": 0.1267,
+        "cpu_s": 43.7849
+      },
+      {
+        "seed": 4,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 22.9009,
+        "teacher_acc": 0.0733,
+        "acc": 0.1167,
+        "cpu_s": 43.2243
+      }
+    ],
+    "rft": [
+      {
+        "seed": 0,
+        "grad_steps": 600,
+        "sampled_sequences": 6576,
+        "teacher_cpu_s": 0.0,
+        "rft_accepted": 312,
+        "acc": 0.1433,
+        "cpu_s": 10.2831
+      },
+      {
+        "seed": 1,
+        "grad_steps": 600,
+        "sampled_sequences": 6576,
+        "teacher_cpu_s": 0.0,
+        "rft_accepted": 323,
+        "acc": 0.1033,
+        "cpu_s": 9.2164
+      },
+      {
+        "seed": 2,
+        "grad_steps": 600,
+        "sampled_sequences": 6576,
+        "teacher_cpu_s": 0.0,
+        "rft_accepted": 383,
+        "acc": 0.1133,
+        "cpu_s": 9.8509
+      },
+      {
+        "seed": 3,
+        "grad_steps": 600,
+        "sampled_sequences": 6576,
+        "teacher_cpu_s": 0.0,
+        "rft_accepted": 374,
+        "acc": 0.14,
+        "cpu_s": 9.815
+      },
+      {
+        "seed": 4,
+        "grad_steps": 600,
+        "sampled_sequences": 6576,
+        "teacher_cpu_s": 0.0,
+        "rft_accepted": 361,
+        "acc": 0.1433,
+        "cpu_s": 9.437
+      }
+    ],
+    "seqkd": [
+      {
+        "seed": 0,
+        "grad_steps": 600,
+        "sampled_sequences": 822,
+        "teacher_cpu_s": 23.9169,
+        "teacher_acc": 0.2033,
+        "seqkd_pairs": 184,
+        "acc": 0.0967,
+        "cpu_s": 8.0441
+      },
+      {
+        "seed": 1,
+        "grad_steps": 600,
+        "sampled_sequences": 822,
+        "teacher_cpu_s": 23.2308,
+        "teacher_acc": 0.1667,
+        "seqkd_pairs": 115,
+        "acc": 0.1233,
+        "cpu_s": 8.3964
+      },
+      {
+        "seed": 2,
+        "grad_steps": 600,
+        "sampled_sequences": 822,
+        "teacher_cpu_s": 23.2623,
+        "teacher_acc": 0.0833,
+        "seqkd_pairs": 70,
+        "acc": 0.13,
+        "cpu_s": 8.7796
+      },
+      {
+        "seed": 3,
+        "grad_steps": 600,
+        "sampled_sequences": 822,
+        "teacher_cpu_s": 21.9241,
+        "teacher_acc": 0.0867,
+        "seqkd_pairs": 73,
+        "acc": 0.1133,
+        "cpu_s": 8.8061
+      },
+      {
+        "seed": 4,
+        "grad_steps": 600,
+        "sampled_sequences": 822,
+        "teacher_cpu_s": 22.9009,
+        "teacher_acc": 0.0733,
+        "seqkd_pairs": 75,
+        "acc": 0.1467,
+        "cpu_s": 8.3558
+      }
+    ],
+    "sft": [
+      {
+        "seed": 0,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.0733,
+        "cpu_s": 9.0394
+      },
+      {
+        "seed": 1,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.06,
+        "cpu_s": 8.5342
+      },
+      {
+        "seed": 2,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.1067,
+        "cpu_s": 7.8343
+      },
+      {
+        "seed": 3,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.1367,
+        "cpu_s": 8.3426
+      },
+      {
+        "seed": 4,
+        "grad_steps": 600,
+        "sampled_sequences": 0.0,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.09,
+        "cpu_s": 8.0931
+      }
+    ],
+    "staged": [
+      {
+        "seed": 0,
+        "grad_steps": 433,
+        "sampled_sequences": 12784,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.14,
+        "cpu_s": 9.4312
+      },
+      {
+        "seed": 1,
+        "grad_steps": 421,
+        "sampled_sequences": 12016,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.09,
+        "cpu_s": 9.841
+      },
+      {
+        "seed": 2,
+        "grad_steps": 500,
+        "sampled_sequences": 23216,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.06,
+        "cpu_s": 13.4869
+      },
+      {
+        "seed": 3,
+        "grad_steps": 460,
+        "sampled_sequences": 16560,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.0767,
+        "cpu_s": 11.2868
+      },
+      {
+        "seed": 4,
+        "grad_steps": 500,
+        "sampled_sequences": 23216,
+        "teacher_cpu_s": 0.0,
+        "acc": 0.0933,
+        "cpu_s": 13.6987
+      }
+    ]
+  },
+  "teacher_cpu_s_per_seed_note": "teacher training CPU is counted in teacher_cpu_s for kd/seqkd arms (once per seed, shared)",
+  "crossseed": {
+    "preregistration": {
+      "kd_logit_gt_sft": {
+        "digest": "db36a403a5e1d8a2c068096f0585239a866492cf512d2dc3b6af553d0a203ebc",
+        "spec": {
+          "name": "kd_logit_gt_sft",
+          "statement": "Logit KD from a 4x larger tiny teacher beats plain SFT at equal student steps",
+          "metric": "acc",
+          "baseline": {
+            "arm": "sft"
+          },
+          "treatment": {
+            "arm": "kd"
+          },
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "repro_seeds": [
+            100,
+            101,
+            102,
+            103,
+            104
+          ],
+          "direction": "greater",
+          "min_effect": 0.02,
+          "alpha": 0.05,
+          "min_seeds": 5,
+          "secondary": [
+            "cpu_s",
+            "sampled_sequences"
+          ]
+        }
+      },
+      "seqkd_gt_sft": {
+        "digest": "d5c30c652aa417a825207b364c2d44fddbbb3b663706208748aca63a26f67092",
+        "spec": {
+          "name": "seqkd_gt_sft",
+          "statement": "Verified sequence-level KD (teacher labels on an unlabelled pool) beats plain SFT",
+          "metric": "acc",
+          "baseline": {
+            "arm": "sft"
+          },
+          "treatment": {
+            "arm": "seqkd"
+          },
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "repro_seeds": [
+            100,
+            101,
+            102,
+            103,
+            104
+          ],
+          "direction": "greater",
+          "min_effect": 0.02,
+          "alpha": 0.05,
+          "min_seeds": 5,
+          "secondary": [
+            "cpu_s",
+            "sampled_sequences"
+          ]
+        }
+      },
+      "rft_gt_sft": {
+        "digest": "877580fb8edc05b83a27e39b018cc6e605b7d2bd2a5480d3fb92b0f29b2ca0c2",
+        "spec": {
+          "name": "rft_gt_sft",
+          "statement": "SFT(400)+RFT(200) beats SFT(600)",
+          "metric": "acc",
+          "baseline": {
+            "arm": "sft"
+          },
+          "treatment": {
+            "arm": "rft"
+          },
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "repro_seeds": [
+            100,
+            101,
+            102,
+            103,
+            104
+          ],
+          "direction": "greater",
+          "min_effect": 0.02,
+          "alpha": 0.05,
+          "min_seeds": 5,
+          "secondary": [
+            "cpu_s",
+            "sampled_sequences"
+          ]
+        }
+      },
+      "grpo_gt_sft": {
+        "digest": "2ae6b8b34e0ce628e55fdf942ca24e5897790c7677ea6dc648f95fbf7f61805c",
+        "spec": {
+          "name": "grpo_gt_sft",
+          "statement": "SFT(400)+band-filtered GRPO beats SFT(600)",
+          "metric": "acc",
+          "baseline": {
+            "arm": "sft"
+          },
+          "treatment": {
+            "arm": "grpo"
+          },
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "repro_seeds": [
+            100,
+            101,
+            102,
+            103,
+            104
+          ],
+          "direction": "greater",
+          "min_effect": 0.02,
+          "alpha": 0.05,
+          "min_seeds": 5,
+          "secondary": [
+            "cpu_s",
+            "sampled_sequences"
+          ]
+        }
+      },
+      "curriculum_gt_random": {
+        "digest": "add08089c86b6f050c84e3b0a55a9a363654b7ae172b535d58ba2a9bf012fa97",
+        "spec": {
+          "name": "curriculum_gt_random",
+          "statement": "Competence curriculum with replay beats random-order SFT at equal steps",
+          "metric": "acc",
+          "baseline": {
+            "arm": "sft"
+          },
+          "treatment": {
+            "arm": "curriculum"
+          },
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "repro_seeds": [
+            100,
+            101,
+            102,
+            103,
+            104
+          ],
+          "direction": "greater",
+          "min_effect": 0.02,
+          "alpha": 0.05,
+          "min_seeds": 5,
+          "secondary": [
+            "cpu_s",
+            "sampled_sequences"
+          ]
+        }
+      },
+      "staged_gt_sft": {
+        "digest": "7b0f7b81f86d8233c4255236b098fc0a3a17d46079f408376db9a63b67197c3c",
+        "spec": {
+          "name": "staged_gt_sft",
+          "statement": "Staged curriculum-SFT -> RFT -> GRPO beats SFT(600)",
+          "metric": "acc",
+          "baseline": {
+            "arm": "sft"
+          },
+          "treatment": {
+            "arm": "staged"
+          },
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "repro_seeds": [
+            100,
+            101,
+            102,
+            103,
+            104
+          ],
+          "direction": "greater",
+          "min_effect": 0.02,
+          "alpha": 0.05,
+          "min_seeds": 5,
+          "secondary": [
+            "cpu_s",
+            "sampled_sequences"
+          ]
+        }
+      }
+    },
+    "results": {
+      "kd_logit_gt_sft": {
+        "prereg_digest": "db36a403a5e1d8a2c068096f0585239a866492cf512d2dc3b6af553d0a203ebc",
+        "metric": "acc",
+        "direction": "greater",
+        "baseline_values": [
+          0.07333333333333333,
+          0.06,
+          0.10666666666666667,
+          0.13666666666666666,
+          0.09
+        ],
+        "treatment_values": [
+          0.09,
+          0.11666666666666667,
+          0.11,
+          0.12666666666666668,
+          0.11666666666666667
+        ],
+        "failed_trials": [],
+        "n_base": 5,
+        "n_cand": 5,
+        "base": {
+          "mean": 0.09333333333333334,
+          "std": 0.029907264074877263,
+          "n": 5
+        },
+        "cand": {
+          "mean": 0.11200000000000002,
+          "std": 0.01366260102127947,
+          "n": 5
+        },
+        "delta": 0.01866666666666668,
+        "ci": [
+          -0.007333333333333331,
+          0.043333333333333335
+        ],
+        "welch_t": 1.2694529496467792,
+        "welch_df": 5.599884066372003,
+        "p": 0.1272404935251451,
+        "hedges_g": 0.7251751980160014,
+        "secondary": {
+          "cpu_s": {
+            "n_base": 5,
+            "n_cand": 5,
+            "base": {
+              "mean": 8.3687379088,
+              "std": 0.458087134993566,
+              "n": 5
+            },
+            "cand": {
+              "mean": 43.6977227276,
+              "std": 0.5682862786864892,
+              "n": 5
+            },
+            "delta": 35.3289848188,
+            "ci": [
+              34.75956283467,
+              35.89324468614
+            ],
+            "welch_t": 108.2273082520895,
+            "welch_df": 7.655018155490908,
+            "p": 9.000078066168798e-14,
+            "hedges_g": 61.82486693523037
+          },
+          "sampled_sequences": {
+            "n_base": 5,
+            "n_cand": 5,
+            "base": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5
+            },
+            "cand": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5
+            },
+            "delta": 0.0,
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "welch_t": 0.0,
+            "welch_df": 8.0,
+            "p": 1.0,
+            "hedges_g": 0.0
+          }
+        },
+        "p_holm": 0.3817214805754353,
+        "status": "not_supported",
+        "reason": "p_holm >= alpha",
+        "final": "not_supported"
+      },
+      "seqkd_gt_sft": {
+        "prereg_digest": "d5c30c652aa417a825207b364c2d44fddbbb3b663706208748aca63a26f67092",
+        "metric": "acc",
+        "direction": "greater",
+        "baseline_values": [
+          0.07333333333333333,
+          0.06,
+          0.10666666666666667,
+          0.13666666666666666,
+          0.09
+        ],
+        "treatment_values": [
+          0.09666666666666666,
+          0.12333333333333334,
+          0.13,
+          0.11333333333333333,
+          0.14666666666666667
+        ],
+        "failed_trials": [],
+        "n_base": 5,
+        "n_cand": 5,
+        "base": {
+          "mean": 0.09333333333333334,
+          "std": 0.029907264074877263,
+          "n": 5
+        },
+        "cand": {
+          "mean": 0.122,
+          "std": 0.018648800974265824,
+          "n": 5
+        },
+        "delta": 0.02866666666666666,
+        "ci": [
+          0.0006666666666666626,
+          0.05533333333333333
+        ],
+        "welch_t": 1.818706218082598,
+        "welch_df": 6.702059265892222,
+        "p": 0.05683293195939743,
+        "hedges_g": 1.0389362143732501,
+        "secondary": {
+          "cpu_s": {
+            "n_base": 5,
+            "n_cand": 5,
+            "base": {
+              "mean": 8.3687379088,
+              "std": 0.458087134993566,
+              "n": 5
+            },
+            "cand": {
+              "mean": 8.476395748200002,
+              "std": 0.3195690988907081,
+              "n": 5
+            },
+            "delta": 0.10765783940000162,
+            "ci": [
+              -0.33164219097000175,
+              0.526960620395002
+            ],
+            "welch_t": 0.43099821928586235,
+            "welch_df": 7.1478033575554605,
+            "p": 0.3395847468136143,
+            "hedges_g": 0.24620780085007082
+          },
+          "sampled_sequences": {
+            "n_base": 5,
+            "n_cand": 5,
+            "base": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5
+            },
+            "cand": {
+              "mean": 822.0,
+              "std": 0.0,
+              "n": 5
+            },
+            "delta": 822.0,
+            "ci": [
+              822.0,
+              822.0
+            ],
+            "welch_t": Infinity,
+            "welch_df": 8.0,
+            "p": 0.0,
+            "hedges_g": Infinity
+          }
+        },
+        "p_holm": 0.2841646597969872,
+        "status": "not_supported",
+        "reason": "p_holm >= alpha",
+        "final": "not_supported"
+      },
+      "rft_gt_sft": {
+        "prereg_digest": "877580fb8edc05b83a27e39b018cc6e605b7d2bd2a5480d3fb92b0f29b2ca0c2",
+        "metric": "acc",
+        "direction": "greater",
+        "baseline_values": [
+          0.07333333333333333,
+          0.06,
+          0.10666666666666667,
+          0.13666666666666666,
+          0.09
+        ],
+        "treatment_values": [
+          0.14333333333333334,
+          0.10333333333333333,
+          0.11333333333333333,
+          0.14,
+          0.14333333333333334
+        ],
+        "failed_trials": [],
+        "n_base": 5,
+        "n_cand": 5,
+        "base": {
+          "mean": 0.09333333333333334,
+          "std": 0.029907264074877263,
+          "n": 5
+        },
+        "cand": {
+          "mean": 0.12866666666666665,
+          "std": 0.018944362984510438,
+          "n": 5
+        },
+        "delta": 0.035333333333333314,
+        "ci": [
+          0.007333333333333317,
+          0.06133333333333335
+        ],
+        "welch_t": 2.2317025908262735,
+        "welch_df": 6.764815499086869,
+        "p": 0.03106232788507845,
+        "hedges_g": 1.274860457542419,
+        "secondary": {
+          "cpu_s": {
+            "n_base": 5,
+            "n_cand": 5,
+            "base": {
+              "mean": 8.3687379088,
+              "std": 0.458087134993566,
+              "n": 5
+            },
+            "cand": {
+              "mean": 9.720469779800009,
+              "std": 0.41137472892736954,
+              "n": 5
+            },
+            "delta": 1.351731871000009,
+            "ci": [
+              0.8658801586000013,
+              1.8267759023900096
+            ],
+            "welch_t": 4.909238539288281,
+            "welch_df": 7.909206908469929,
+            "p": 0.0006098388491495391,
+            "hedges_g": 2.804403291060718
+          },
+          "sampled_sequences": {
+            "n_base": 5,
+            "n_cand": 5,
+            "base": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5
+            },
+            "cand": {
+              "mean": 6576.0,
+              "std": 0.0,
+              "n": 5
+            },
+            "delta": 6576.0,
+            "ci": [
+              6576.0,
+              6576.0
+            ],
+            "welch_t": Infinity,
+            "welch_df": 8.0,
+            "p": 0.0,
+            "hedges_g": Infinity
+          }
+        },
+        "p_holm": 0.18637396731047068,
+        "status": "not_supported",
+        "reason": "p_holm >= alpha",
+        "final": "not_supported"
+      },
+      "grpo_gt_sft": {
+        "prereg_digest": "2ae6b8b34e0ce628e55fdf942ca24e5897790c7677ea6dc648f95fbf7f61805c",
+        "metric": "acc",
+        "direction": "greater",
+        "baseline_values": [
+          0.07333333333333333,
+          0.06,
+          0.10666666666666667,
+          0.13666666666666666,
+          0.09
+        ],
+        "treatment_values": [
+          0.07,
+          0.08333333333333333,
+          0.09333333333333334,
+          0.11666666666666667,
+          0.06333333333333334
+        ],
+        "failed_trials": [],
+        "n_base": 5,
+        "n_cand": 5,
+        "base": {
+          "mean": 0.09333333333333334,
+          "std": 0.029907264074877263,
+          "n": 5
+        },
+        "cand": {
+          "mean": 0.08533333333333333,
+          "std": 0.021029080394116672,
+          "n": 5
+        },
+        "delta": -0.008000000000000007,
+        "ci": [
+          -0.03601666666666666,
+          0.020000000000000018
+        ],
+        "welch_t": -0.4892867219323983,
+        "welch_df": 7.178357921156109,
+        "p": 0.6803824278105994,
+        "hedges_g": -0.27950511719450033,
+        "secondary": {
+          "cpu_s": {
+            "n_base": 5,
+            "n_cand": 5,
+            "base": {
+              "mean": 8.3687379088,
+              "std": 0.458087134993566,
+              "n": 5
+            },
+            "cand": {
+              "mean": 8.120764189400017,
+              "std": 1.321363342763619,
+              "n": 5
+            },
+            "delta": -0.24797371939998314,
+            "ci": [
+              -1.1765911430099945,
+              0.943904648225027
+            ],
+            "welch_t": -0.39648197820995706,
+            "welch_df": 4.947792710909337,
+            "p": 0.6458645052329535,
+            "hedges_g": -0.22649039268307078
+          },
+          "sampled_sequences": {
+            "n_base": 5,
+            "n_cand": 5,
+            "base": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5
+            },
+            "cand": {
+              "mean": 9011.2,
+              "std": 4249.474696947847,
+              "n": 5
+            },
+            "delta": 9011.2,
+            "ci": [
+              6566.4,
+              12928.0
+            ],
+            "welch_t": 4.74168154791425,
+            "welch_df": 4.0,
+            "p": 0.004513004200874368,
+            "hedges_g": 2.7086863332700117
+          }
+        },
+        "p_holm": 1.0,
+        "status": "not_supported",
+        "reason": "p_holm >= alpha",
+        "final": "not_supported"
+      },
+      "curriculum_gt_random": {
+        "prereg_digest": "add08089c86b6f050c84e3b0a55a9a363654b7ae172b535d58ba2a9bf012fa97",
+        "metric": "acc",
+        "direction": "greater",
+        "baseline_values": [
+          0.07333333333333333,
+          0.06,
+          0.10666666666666667,
+          0.13666666666666666,
+          0.09
+        ],
+        "treatment_values": [
+          0.15666666666666668,
+          0.17666666666666667,
+          0.07333333333333333,
+          0.10666666666666667,
+          0.14666666666666667
+        ],
+        "failed_trials": [],
+        "n_base": 5,
+        "n_cand": 5,
+        "base": {
+          "mean": 0.09333333333333334,
+          "std": 0.029907264074877263,
+          "n": 5
+        },
+        "cand": {
+          "mean": 0.13200000000000003,
+          "std": 0.04153980687913168,
+          "n": 5
+        },
+        "delta": 0.038666666666666696,
+        "ci": [
+          -0.003333333333333341,
+          0.07666666666666667
+        ],
+        "welch_t": 1.6891611762113414,
+        "welch_df": 7.26858254402036,
+        "p": 0.06672657943375611,
+        "hedges_g": 0.9649335887405955,
+        "secondary": {
+          "cpu_s": {
+            "n_base": 5,
+            "n_cand": 5,
+            "base": {
+              "mean": 8.3687379088,
+              "std": 0.458087134993566,
+              "n": 5
+            },
+            "cand": {
+              "mean": 8.631885721800007,
+              "std": 0.3184314462370416,
+              "n": 5
+            },
+            "delta": 0.2631478130000069,
+            "ci": [
+              -0.19260265079002192,
+              0.6782492345350204
+            ],
+            "welch_t": 1.0547156325187619,
+            "welch_df": 7.1339312831220605,
+            "p": 0.16298035033712893,
+            "hedges_g": 0.6025064716854477
+          },
+          "sampled_sequences": {
+            "n_base": 5,
+            "n_cand": 5,
+            "base": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5
+            },
+            "cand": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5
+            },
+            "delta": 0.0,
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "welch_t": 0.0,
+            "welch_df": 8.0,
+            "p": 1.0,
+            "hedges_g": 0.0
+          }
+        },
+        "p_holm": 0.2841646597969872,
+        "status": "not_supported",
+        "reason": "p_holm >= alpha",
+        "final": "not_supported"
+      },
+      "staged_gt_sft": {
+        "prereg_digest": "7b0f7b81f86d8233c4255236b098fc0a3a17d46079f408376db9a63b67197c3c",
+        "metric": "acc",
+        "direction": "greater",
+        "baseline_values": [
+          0.07333333333333333,
+          0.06,
+          0.10666666666666667,
+          0.13666666666666666,
+          0.09
+        ],
+        "treatment_values": [
+          0.14,
+          0.09,
+          0.06,
+          0.07666666666666666,
+          0.09333333333333334
+        ],
+        "failed_trials": [],
+        "n_base": 5,
+        "n_cand": 5,
+        "base": {
+          "mean": 0.09333333333333334,
+          "std": 0.029907264074877263,
+          "n": 5
+        },
+        "cand": {
+          "mean": 0.092,
+          "std": 0.029870089089626475,
+          "n": 5
+        },
+        "delta": -0.0013333333333333391,
+        "ci": [
+          -0.03533333333333333,
+          0.032000000000000015
+        ],
+        "welch_t": -0.07053456158586012,
+        "welch_df": 7.999987624087857,
+        "p": 0.5272502269810804,
+        "hedges_g": -0.04029287944797815,
+        "secondary": {
+          "cpu_s": {
+            "n_base": 5,
+            "n_cand": 5,
+            "base": {
+              "mean": 8.3687379088,
+              "std": 0.458087134993566,
+              "n": 5
+            },
+            "cand": {
+              "mean": 11.548920703200007,
+              "std": 1.9904529068164116,
+              "n": 5
+            },
+            "delta": 3.1801827944000074,
+            "ci": [
+              1.539999466285011,
+              4.758871760219995
+            ],
+            "welch_t": 3.4815940026480794,
+            "welch_df": 4.4225379566290455,
+            "p": 0.010758926684996391,
+            "hedges_g": 1.9888611239858482
+          },
+          "sampled_sequences": {
+            "n_base": 5,
+            "n_cand": 5,
+            "base": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5
+            },
+            "cand": {
+              "mean": 17558.4,
+              "std": 5443.500050518967,
+              "n": 5
+            },
+            "delta": 17558.4,
+            "ci": [
+              13232.0,
+              21884.8
+            ],
+            "welch_t": 7.212597705843542,
+            "welch_df": 4.0,
+            "p": 0.0009796065806463596,
+            "hedges_g": 4.120197578807617
+          }
+        },
+        "p_holm": 1.0,
+        "status": "not_supported",
+        "reason": "p_holm >= alpha",
+        "final": "not_supported"
+      }
+    },
+    "trials_started": 60,
+    "seconds": 530.68,
+    "statistics": "seed-level Welch (one-sided, registered direction) + Holm across family; bootstrap CI of seed means"
+  }
+}
