@@ -25,6 +25,7 @@ from pathlib import Path, PurePosixPath
 from ..context_budget import excerpt, prompt_cost, search_terms
 from ..repo_context import repository_context
 from ..security.secret_scan import scan_text
+from .debugging import DEFAULT_PATIENCE, DebugTracker, structured_feedback
 from .package_checks import load_test_suite, run_hidden_tests
 from .repository import EditResult, MAX_ATTEMPTS, MAX_SOURCE, Provider, _git
 from .repository_batch import _apply, _json, _read, _save, _session
@@ -316,7 +317,8 @@ def _overlay(tree: dict, candidate: dict) -> dict:
 
 def edit_workspace(repository: Path, spec: WorkspaceSpec, request: str, provider: Provider, *,
                    tests_dir: Path, session_dir: Path, apply: bool = False, seconds: float = 60.0,
-                   completion_budget: int = 12288, context_window: int | None = None) -> WorkspaceResult:
+                   completion_budget: int = 12288, context_window: int | None = None,
+                   patience: int = DEFAULT_PATIENCE) -> WorkspaceResult:
     """Repair an approved multi-package file set against hidden operator tests, durably and budgeted."""
     if not 1 <= completion_budget <= 12288 or len(request) > 8000:
         raise ValueError("Invalid request or completion budget")
@@ -350,8 +352,17 @@ def edit_workspace(repository: Path, spec: WorkspaceSpec, request: str, provider
         elif state["pending"]:
             raise ValueError("Invalid pending candidate")
 
+        tracker = DebugTracker(patience, state.get("debug"))
+
         def result(status, detail, patch=""):
-            return WorkspaceResult(status, detail, patch, state["calls"], suite.digest, list(state["telemetry"]))
+            return WorkspaceResult(status, detail, patch, state["calls"], suite.digest,
+                                   debug=tracker.history, stop_reason=tracker.stop_reason,
+                                   telemetry=list(state["telemetry"]))
+
+        def stop():
+            state["debug"] = tracker.as_dict()
+            _save(state_path, state)
+            return result("failed", state["feedback"])
 
         while True:
             remaining = deadline - time.monotonic()
@@ -361,6 +372,7 @@ def edit_workspace(repository: Path, spec: WorkspaceSpec, request: str, provider
                 candidate = state["candidate"]
                 patch = candidate_patch(original, candidate, spec)
                 check = run_hidden_tests(_overlay(tree, candidate), roots, suite, remaining)
+                decision = tracker.observe(candidate, check) if check.status != "skipped" else "skipped"
                 if check.status == "passed":
                     if apply:
                         try:
@@ -375,7 +387,11 @@ def edit_workspace(repository: Path, spec: WorkspaceSpec, request: str, provider
                     return result("skipped", check.detail)
                 state["pending"] = False
                 state["feedback"] = check.detail[:256]
+                state["debug_feedback"] = structured_feedback(check)
+                state["debug"] = tracker.as_dict()
                 _save(state_path, state)
+                if decision == "no_progress":
+                    return stop()
             if state["calls"] >= MAX_ATTEMPTS or state["remaining"] <= 0:
                 return result("failed", state["feedback"])
             remaining = deadline - time.monotonic()
@@ -395,6 +411,7 @@ def edit_workspace(repository: Path, spec: WorkspaceSpec, request: str, provider
                     "module_graph": {p: sorted(e & visible) for p, e in graph.items() if p in visible and e & visible},
                     "package_roots": roots,
                     "feedback": state["feedback"],
+                    **({"debug": tracker.prompt_view(state.get("debug_feedback"))} if tracker.history else {}),
                     **({"repository_context": pinned} if pinned else {}),
                 })
                 messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
@@ -426,6 +443,8 @@ def edit_workspace(repository: Path, spec: WorkspaceSpec, request: str, provider
                 state["feedback"] = ("Rejected: " + str(error))[:256]
                 _save(state_path, state)
                 continue
+            if tracker.repeated(candidate):
+                return stop()
             state["candidate"] = candidate
             state["pending"] = True
             _save(state_path, state)

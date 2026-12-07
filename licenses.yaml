@@ -1,6 +1,21 @@
 # Machine-readable license / provider-terms registry. FAIL-CLOSED: anything absent or not "allowed" is blocked.
 # `verified_on` must be filled by a human after reading the CURRENT license/terms at `source`; Databricks notebooks run the
 # gate with strict=True, so nothing trains until that is done. Entries below are initial claims to verify, not legal advice.
+# `datasets`: training-data row sources (row-level provenance for scripts/databricks_code.py prepare and
+# scripts/databricks_bench.py train-prep). Same fail-closed rules; strict mode requires a human-set verified_on.
+datasets:
+  vincent-operator-authored:
+    license: proprietary-internal
+    training_use: allowed
+    source: operator-written prompts and contracts in this repository
+    verified_on: null
+    notes: Rows written by the operator. A human must confirm no third-party text was pasted in.
+  vincent-model-generated:
+    license: depends-on-teacher
+    training_use: requires_teacher_check
+    source: outputs of models listed under `models`
+    verified_on: null
+    notes: Blocked until the generating teacher's output_distillation terms are verified and recorded per row.
 models:
   Qwen/Qwen3-32B:
     kind: open_weights

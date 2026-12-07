@@ -52,6 +52,23 @@ def check_student(name: str, registry: Optional[Dict[str, dict]] = None, strict:
     return Decision(name, True, f"license={e.get('license')}")
 
 
+def load_datasets(path: Path = DEFAULT_PATH) -> Dict[str, dict]:
+    return yaml.safe_load(Path(path).read_text()).get("datasets") or {}
+
+
+def check_dataset(name: str, registry: Optional[Dict[str, dict]] = None, strict: bool = False) -> Decision:
+    """Row-source provenance gate for training data (fail-closed like the model gates)."""
+    reg = registry if registry is not None else load_datasets()
+    e = reg.get(name)
+    if e is None:
+        return Decision(name, False, "data source not registered (unknown terms are blocked; nothing verified)")
+    if e.get("training_use") != "allowed":
+        return Decision(name, False, f"training_use={e.get('training_use')}")
+    if strict and not e.get("verified_on"):
+        return Decision(name, False, "data source terms not yet human-verified")
+    return Decision(name, True, f"license={e.get('license')}")
+
+
 def require_teachers(names: List[str], strict: bool = False, registry=None) -> List[Decision]:
     ds = [check_teacher(n, registry, strict) for n in names]
     bad = [d for d in ds if not d.allowed]

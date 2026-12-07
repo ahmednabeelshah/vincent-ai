@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT))
 import yaml  # noqa: E402
 
 from vincent import licensing  # noqa: E402
+from vincent.datafactory import train_guard  # noqa: E402
 from vincent.benchmarks.registry import get_adapter, list_benchmarks, load_registry_yaml  # noqa: E402
 from vincent.improve.promotion import holdout_leak_proof  # noqa: E402
 from vincent.training.gpu import ALL_SPECS, GPUS, infer_estimate  # noqa: E402
@@ -222,8 +223,13 @@ def _rows(p: Path) -> List[Dict[str, Any]]:
     return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()] if p.exists() else []
 
 
-def verify_prepared(prepared: Path) -> Dict[str, Any]:
-    """Re-verify a `databricks_code.py prepare` output instead of trusting report.json."""
+def verify_prepared(prepared: Path, references: Optional[list] = None) -> Dict[str, Any]:
+    """Re-verify a `databricks_code.py prepare` output instead of trusting report.json or the dataset card.
+
+    Recomputes the hash split, train/holdout exact + near-duplicate leakage, n-gram overlap with the
+    adversarial coding suite and public benchmark fixtures, file hashes against dataset_card.json and
+    strict row-level licence provenance. Any contamination is a problem (refusal), never a warning.
+    """
     report = json.loads((prepared / "report.json").read_text(encoding="utf-8"))
     results, train, holdout = _rows(prepared / "results.jsonl"), _rows(prepared / "train.jsonl"), _rows(prepared / "holdout.jsonl")
     passed = {(r["prompt_sha256"], r["response_sha256"]) for r in results if r.get("status") == "passed"}
@@ -242,11 +248,32 @@ def verify_prepared(prepared: Path) -> Dict[str, Any]:
         problems.append(f"{leak['overlap']} prompts appear in both train and holdout")
     if not train or not holdout:
         problems.append("empty train or holdout split")
+    for split, rows in (("train", train), ("holdout", holdout)):
+        wrong = sum(train_guard.split_of(r["prompt"]) != split for r in rows)
+        if wrong:
+            problems.append(f"{wrong} {split} rows violate the hash split rule")
+    references = train_guard.reference_texts() if references is None else references
+    contamination = train_guard.contamination(train, holdout, references)
+    for kind, n in contamination["counts"].items():
+        if n:
+            problems.append(f"contamination: {n} {kind.replace('_', ' ')} matches; refusing to train")
+    card_path = prepared / "dataset_card.json"
+    card = json.loads(card_path.read_text(encoding="utf-8")) if card_path.exists() else None
+    if card is None:
+        problems.append("dataset_card.json missing")
+    else:
+        for name in ("results", "train", "holdout"):
+            path = prepared / f"{name}.jsonl"
+            if path.exists() and card.get("files", {}).get(f"{name}.jsonl", {}).get("sha256") != sha256_file(path):
+                problems.append(f"{name}.jsonl hash differs from dataset_card.json")
+    provenance = train_guard.provenance(train + holdout, strict=True)
     n_res = len(results) or 1
     files = {n: sha256_file(prepared / f"{n}.jsonl") for n in ("results", "train", "holdout") if (prepared / f"{n}.jsonl").exists()}
     return {"ok": not problems, "problems": problems, "file_sha256": files, "verifier_pass_rate": len(passed) / n_res,
             "statuses": report.get("statuses"), "leak_proof": {k: v for k, v in leak.items() if not k.endswith("_hashes")},
-            "rows": {"train": len(train), "holdout": len(holdout)}}
+            "rows": {"train": len(train), "holdout": len(holdout)}, "split_rule": train_guard.SPLIT_RULE,
+            "contamination": contamination, "provenance": provenance,
+            "dataset_card_sha256": sha256_file(card_path) if card is not None else None}
 
 
 def cmd_train_prep(a) -> int:
@@ -261,7 +288,8 @@ def cmd_train_prep(a) -> int:
         plan_err = None
     except MemoryError as e:            # preflight says the plan cannot fit the GPU
         sft, plan_err = {"license": {"blocked": []}}, str(e)
-    blocked = list(sft["license"].get("blocked", [])) + ([] if ver["ok"] else ver["problems"]) + ([plan_err] if plan_err else [])
+    blocked = (list(sft["license"].get("blocked", [])) + ver["provenance"]["blocked"]
+               + ([] if ver["ok"] else ver["problems"]) + ([plan_err] if plan_err else []))
     out.mkdir(parents=True, exist_ok=True)
     plan = {"kind": "sft", "dry_run": True, "launchable": not blocked, "blocked": blocked, "data_verification": ver,
             "staging": {"uc_dir": uc, "files": {f"{n}.jsonl": {"sha256": s, "uc_path": f"{uc}/{n}.jsonl"} for n, s in ver["file_sha256"].items()},

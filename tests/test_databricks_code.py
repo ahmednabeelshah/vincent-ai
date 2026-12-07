@@ -77,3 +77,29 @@ def test_malformed_rows_are_reported_and_block_training(tmp_path, monkeypatch):
     assert report["unique_candidates"] == 2
     results = [json.loads(row) for row in (output / "results.jsonl").read_text().splitlines()]
     assert [r["line"] for r in results if r["status"] == "invalid"] == list(range(1, 7))
+
+
+def test_prepare_refuses_benchmark_contamination_and_writes_card(tmp_path, monkeypatch):
+    from scripts import databricks_code as dc
+    from vincent.code_checks import Check
+    from vincent.datafactory import train_guard
+
+    monkeypatch.setattr(dc, "load_contract", lambda prompt: ("fixture", [], "suite"))
+    monkeypatch.setattr(dc, "check_reply", lambda *args: Check("passed", "fixture", "suite"))
+    train = [p for p in (f"Variant {i}" for i in range(100)) if train_guard.split_of(p) == "train"]
+    holdout = [p for p in (f"Variant {i}" for i in range(100)) if train_guard.split_of(p) == "holdout"]
+    leaked = "the quick brown fox jumps over the lazy dog near the river bank"
+    rows = [{"prompt": train[0], "response": RIGHT, "source": "vincent-operator-authored"},
+            {"prompt": train[1], "response": RIGHT},
+            {"prompt": holdout[0], "response": RIGHT},
+            {"prompt": train[2], "response": "# " + leaked + "\n" + RIGHT}]
+    source = tmp_path / "rows.jsonl"
+    source.write_text("\n".join(json.dumps(r) for r in rows))
+    report = prepare(source, tmp_path / "out", references=[("bench:1", leaked)])
+    assert report["ready_for_training"] is False and report["contamination_counts"]["benchmark_overlap"] == 1
+    card = json.loads((tmp_path / "out" / "dataset_card.json").read_text())
+    assert card["files"]["train.jsonl"]["sha256"] == train_guard.sha256_file(tmp_path / "out" / "train.jsonl")
+    assert card["provenance"]["sources"]["unspecified"]["rows"] == 3
+    assert card["contamination"]["benchmark_overlap"][0]["matches"] == "bench:1"
+    clean = prepare(source, tmp_path / "out2", references=[])
+    assert clean["ready_for_training"] is True

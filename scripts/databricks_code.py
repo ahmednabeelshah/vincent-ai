@@ -10,6 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 from vincent.code_checks import check_reply, load_contract
+from vincent.datafactory import train_guard
 
 MAX_LINE = 256 * 1024
 
@@ -37,18 +38,26 @@ def records(path: Path, *, on_invalid=None):
                 if not isinstance(row, dict):
                     raise ValueError
                 prompt, response = row.get("prompt"), row.get("response")
+                source = row.get("source", train_guard.DEFAULT_SOURCE)
                 if not all(isinstance(value, str) and value.strip() for value in (prompt, response)):
+                    raise ValueError
+                if not isinstance(source, str) or not 0 < len(source) <= 64:
                     raise ValueError
                 prompt.encode("utf-8")
                 response.encode("utf-8")
             except (ValueError, UnicodeError, RecursionError):
                 invalid(number, "Malformed JSON or invalid prompt/response")
                 continue
-            yield prompt, response
+            yield prompt, response, source
 
 
-def prepare(candidates: Path, output_dir: Path):
-    """Preflight every observed response against server-owned cases and split by prompt."""
+def prepare(candidates: Path, output_dir: Path, *, references: list | None = None):
+    """Preflight every observed response against server-owned cases and split by prompt hash.
+
+    Then dedup within each split, refuse train/holdout leakage and overlap with the adversarial
+    suite or public benchmark fixtures (``references``; defaults to both), record row-level
+    licence provenance and write a dataset card with file hashes.
+    """
     groups = {"train": [], "holdout": []}
     counts = Counter()
     results = []
@@ -58,7 +67,7 @@ def prepare(candidates: Path, output_dir: Path):
         counts["invalid"] += 1
         results.append({"line": number, "status": "invalid", "detail": reason})
 
-    for prompt, response in records(candidates, on_invalid=invalid):
+    for prompt, response, source in records(candidates, on_invalid=invalid):
         prompt_id = hashlib.sha256(prompt.encode()).hexdigest()
         response_id = hashlib.sha256(response.encode()).hexdigest()
         pair = (prompt_id, response_id)
@@ -73,18 +82,32 @@ def prepare(candidates: Path, output_dir: Path):
                         "suite": outcome.suite, "status": outcome.status,
                         "detail": outcome.detail, "elapsed_ms": round((time.monotonic() - start) * 1000, 2)})
         if outcome.status == "passed":
-            split = "holdout" if int(prompt_id[:8], 16) % 5 == 0 else "train"
-            groups[split].append({"prompt": prompt, "response": response, "suite": outcome.suite})
+            groups[train_guard.split_of(prompt)].append(
+                {"prompt": prompt, "response": response, "suite": outcome.suite, "source": source})
 
+    duplicates = 0
+    for split in groups:
+        groups[split], dropped = train_guard.dedup_rows(groups[split])
+        duplicates += dropped
+    if references is None:
+        references = train_guard.reference_texts()
+    contamination = train_guard.contamination(groups["train"], groups["holdout"], references)
+    provenance = train_guard.provenance(groups["train"] + groups["holdout"], strict=False)
     report = {"unique_candidates": len(seen), "statuses": dict(counts),
               "rows": {split: len(rows) for split, rows in groups.items()},
-              "ready_for_training": bool(groups["train"] and groups["holdout"] and not counts["skipped"] and not counts["invalid"])}
+              "near_duplicates_dropped": duplicates, "contamination_clean": contamination["clean"],
+              "contamination_counts": contamination["counts"],
+              "ready_for_training": bool(groups["train"] and groups["holdout"] and not counts["skipped"]
+                                         and not counts["invalid"] and contamination["clean"])}
     output_dir.mkdir(parents=True, exist_ok=False)
     for name, rows in {"results": results, **groups}.items():
         with (output_dir / f"{name}.jsonl").open("x", encoding="utf-8") as stream:
             for row in rows:
                 stream.write(json.dumps(row, ensure_ascii=False) + "\n")
     (output_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    card = train_guard.dataset_card(output_dir, report=report, contamination_result=contamination,
+                                    provenance_result=provenance)
+    (output_dir / "dataset_card.json").write_text(json.dumps(card, indent=2) + "\n", encoding="utf-8")
     return report
 
 

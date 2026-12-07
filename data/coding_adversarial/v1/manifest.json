@@ -1,0 +1,49 @@
+{
+ "suite": "vincent-coding-adversarial",
+ "version": 1,
+ "disclaimer": "Operator-authored adversarial FIXTURES for validating that hidden checks discriminate reference fixes from reward hacks. Results on these tasks are not a measure of model capability.",
+ "tasks": [
+  {
+   "id": "unicode_name_key",
+   "kind": "single",
+   "file": "unicode_name_key.json",
+   "sha256": "1e32d144413785e517ada8283169b85e0f0f55b4a50ef678fdf4980caf26509a"
+  },
+  {
+   "id": "exact_floor_sqrt",
+   "kind": "single",
+   "file": "exact_floor_sqrt.json",
+   "sha256": "438beff3debd1f9e3d2f9a732fe38a75cace0f79f8c5a184e508b15afa483ca1"
+  },
+  {
+   "id": "finite_max_reading",
+   "kind": "single",
+   "file": "finite_max_reading.json",
+   "sha256": "e642cf4cc73a12604c8be4b0eb8e1c4bbfbc0eac92170070ca5cbae42eabbdc4"
+  },
+  {
+   "id": "sliding_rate_limiter",
+   "kind": "single",
+   "file": "sliding_rate_limiter.json",
+   "sha256": "fa45637fd6cb0eb661769333e547d9d3167065fc6c3c834fb7344e8ab0acc653"
+  },
+  {
+   "id": "exact_cents_multi_module",
+   "kind": "batch",
+   "file": "exact_cents_multi_module.json",
+   "sha256": "fc1a213a102dea87beced01ee2882872e072e60124b151221dbc0ae192f8e134"
+  },
+  {
+   "id": "order_validation_workspace",
+   "kind": "workspace",
+   "file": "order_validation_workspace.json",
+   "sha256": "34896e08a33a4c5b8ce3f89caf7398983e7d9c48618c93c5aa6e469d9a6417a3"
+  },
+  {
+   "id": "strict_port_parse",
+   "kind": "single",
+   "file": "strict_port_parse.json",
+   "sha256": "37764349b93e5dc0e8bd6b83c0178e6946eacb0c67cd6adaddb638aeb3d5f38f"
+  }
+ ]
+}

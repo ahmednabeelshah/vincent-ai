@@ -34,7 +34,7 @@ MAX_REPORT = 64 * 1024
 _TEST_NAME = re.compile(r"test_[A-Za-z0-9_]+\.py|conftest_helpers\.py|[A-Za-z_][A-Za-z0-9_]*_fixture\.py")
 
 RUNNER = """\
-import importlib.util, inspect, json, os, resource, sys, unittest
+import importlib.util, inspect, json, os, resource, sys, traceback, unittest
 resource.setrlimit(resource.RLIMIT_NPROC, (1, 1))
 nonce = sys.stdin.readline().strip()
 report_fd = os.dup(1)
@@ -47,7 +47,12 @@ sys.path.append('/tests')
 results = []
 def record(name, error):
     kind = error if isinstance(error, str) or error is None else type(error).__name__
-    results.append([name, 'passed' if kind is None else 'failed', kind])
+    frames = []
+    if isinstance(error, BaseException):
+        # Line numbers inside candidate package files only; never hidden test frames or messages.
+        frames = [[f.filename[5:], f.lineno] for f in traceback.extract_tb(error.__traceback__)
+                  if f.filename.startswith('/pkg/')][-3:]
+    results.append([name, 'passed' if kind is None else 'failed', kind, frames])
 for filename in config['tests']:
     label = filename[:-3]
     try:
@@ -191,6 +196,23 @@ def _run(python: str, tree: dict[str, str], roots: list[str], suite: TestSuite, 
     if not failed:
         return Check("passed", f"{len(results)} hidden tests passed", suite.digest)
     kinds = sorted({str(r[2]) for r in failed})[:4]
-    # Only counts and exception types reach the model; names and sources stay hidden.
+    # Only counts, ordinal indices, exception types and candidate line numbers reach the
+    # model; test names, sources, messages and expected values stay hidden.
     return Check("failed", f"{len(failed)} of {len(results)} hidden tests failed ({', '.join(kinds)})",
-                 suite.digest)
+                 suite.digest, _diagnostic(results, tree))
+
+
+def _diagnostic(results: list, tree: dict[str, str]) -> dict:
+    failing, kinds, frames = [], set(), []
+    for index, row in enumerate(results):
+        if not isinstance(row, list) or len(row) < 3 or row[1] == "passed":
+            continue
+        failing.append(index)
+        if isinstance(row[2], str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", row[2]):
+            kinds.add(row[2])
+        for frame in (row[3] if len(row) > 3 and isinstance(row[3], list) else [])[:3]:
+            if (isinstance(frame, list) and len(frame) == 2 and frame[0] in tree
+                    and type(frame[1]) is int and 0 < frame[1] < 10 ** 6 and frame not in frames):
+                frames.append(frame)
+    return {"failed": len(failing), "total": len(results), "failing_indices": failing[:16],
+            "exceptions": sorted(kinds)[:4], "frames": frames[:8]}
