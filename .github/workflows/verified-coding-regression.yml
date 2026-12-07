@@ -40,6 +40,7 @@ jobs:
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
       VINCENT_REQUIRE_NAMESPACE_TEST: '1'
+      VINCENT_STRESS: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,6 +52,6 @@ jobs:
         run: |
           bash scripts/ci_install_bubblewrap.sh
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -r requirements.txt pytest numpy scipy sympy pyyaml httpx "transformers<5" "peft<1" safetensors scikit-learn jsonschema uvicorn pytest-timeout
+          python -m pip install -r requirements.txt pytest numpy scipy sympy pyyaml httpx "transformers<5" "peft<1" safetensors scikit-learn jsonschema uvicorn pytest-timeout cryptography
       - name: Run the complete repository suite
         run: python -m pytest -ra --timeout=120 tests
