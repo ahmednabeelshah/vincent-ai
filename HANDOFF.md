@@ -6,25 +6,25 @@ _Reconciled 2026-12-07 ~15:00 UTC with the second account's work (branch `ccr-2b
 | WS | State | Where / notes |
 |---|---|---|
 | ws_arch | **done** | 3-seed results; no architecture beats dense (docs/research/ws_arch.md) |
-| ws_collab | **TODO** (nothing built) | backup `claude/wip-a1a84342e868a964b` has only `__init__` + 2 stray commits |
-| ws_reasoning | **TODO** (nothing built) | backup `claude/wip-aaa9e2db4cf31b008` has 2 early commits, not merged |
+| ws_collab | **TODO** (nothing built) | running (new agent) |
+| ws_reasoning | **TODO** (nothing built) | running (new agent) |
 | ws_algolab | **done** | merged, 33 tests, results+doc |
 | ws_improve | **done (negative result)** | autoexp/trials (Part B) never recovered; re-implement if wanted |
 | ws_merge | **done** | merged, 15 tests |
-| ws_autoarch | **TODO** (nothing built) | |
-| ws_data | **partial** | `datafactory/generators` + `scale` merged; NO tests/experiment/results/doc; backup `wip-a47345007f4ae4d8a` @1c5bd55 may hold newer files |
+| ws_autoarch | **TODO** (nothing built) | running (new agent) |
+| ws_data | **partial** | **done** (11 tests, 38k-record benchmark, sample, doc; contamination misses word-substitution paraphrase; synthetic diversity low for tool_use/logic) |
 | ws_bench | **done (fixtures only)** | 15 adapters, 30 tests, SWE-bench skipped (no docker) |
-| ws_memory | **done** | second account's store/conflict/security + 5-seed results; local worktree backup `wip-a2b4a74811bd44aad` (68 commits) NOT merged, compare before using |
+| ws_memory | **done** | **done** (store/conflict/guard + extras: graph, extractor, compression, procedural; graph adds no accuracy over store) |
 | ws_routing | **done** | regex baseline evaluated (0.403); logreg 0.866 best |
-| ws_gpu | **TODO** (nothing built) | |
-| ws_infer | **partial** | modules + 25 tests + experiment + doc merged; results JSON, data missing; configs/serve exist |
+| ws_gpu | **TODO** (nothing built) | running (new agent) |
+| ws_infer | **partial** | **done** (26 tests, results JSON; CPU mechanics only, vLLM/SGLang configs never run) |
 | ws_knowledge | **done** | 17 tests, 3-seed results + doc |
-| ws_agents | **TODO** (nothing built) | |
-| ws_security | **partial** | modules + tests + doc merged; results JSON, stress tests missing |
+| ws_agents | **TODO** (nothing built) | running (new agent) |
+| ws_security | **partial** | **done** (25+9 stress tests, results JSON; fixed pipeline checkpoint crash-consistency; open: serve/auth._fails unbounded, no sandbox fs namespace, training-data poisoning experiment not run) |
 | ws_mathaudit | **done** | our audit kept; second account's test-run saved as `*_testrun` |
 | ws_review | **TODO** (nothing built) | |
 
-Genuinely unfinished: ws_collab, ws_reasoning, ws_autoarch, ws_gpu, ws_agents, ws_review (from scratch); ws_data tests/experiment/doc; ws_infer results JSON; ws_security results + stress tests. Then: final regression, architecture comparison report, roadmap. All agents were stopped; none are running.
+(Superseded: see table above; at 4d7e076 478 tests pass.) Genuinely unfinished: ws_collab, ws_reasoning, ws_autoarch, ws_gpu, ws_agents, ws_review (from scratch); ws_data tests/experiment/doc; ws_infer results JSON; ws_security results + stress tests. Then: final regression, architecture comparison report, roadmap. All agents were stopped; none are running.
 
 ## 1. Where things are
 - **Integration branch:** `claude/admiring-hypatia-iloc4j`: all completed, tested work lands here (merged from workstream branches).
@@ -41,21 +41,21 @@ Status values: `active` (agent running), `pending` (not resumed yet; partial WIP
 | WS | Topic | Owned paths | Agent id | Backup branch | Status |
 |---|---|---|---|---|---|
 | ws_arch | Neural architecture prototypes | `vincent/research/arch/` | a936a05b636ffbcc9 | claude/wip-a936a05b636ffbcc9 | pending (partial backup, 27KB) |
-| ws_collab | Collaborative learning | `vincent/research/collab/` | a1a84342e868a964b | claude/wip-a1a84342e868a964b | stopped; backup @ea2f863 (not merged) |
-| ws_reasoning | ToT/GoT/MCTS/PRM | `vincent/reasoning/` | aaa9e2db4cf31b008 | none | stopped; backup @c2d09b4 (not merged) |
+| ws_collab | Collaborative learning | `vincent/research/collab/` | a1a84342e868a964b | claude/wip-a1a84342e868a964b | running (new agent) |
+| ws_reasoning | ToT/GoT/MCTS/PRM | `vincent/reasoning/` | aaa9e2db4cf31b008 | none | running (new agent) |
 | ws_algolab | IPO/ORPO/KTO/PPO/continual/active/... | `vincent/training/algolab/` | a50202e28e093b7e7 | claude/wip-a50202e28e093b7e7 | **merged** (code, 33 tests, experiment, results, doc; see 3b) |
 | ws_improve | Compounding loop + results DB | `vincent/improve/` | a3a21d90b9c1c8fef | claude/wip-a3a21d90b9c1c8fef | **merged** (code, 21 tests, experiment, results, doc; negative result, see 3b) |
 | ws_merge | Fisher/RegMean/merge search | `vincent/training/merge_lab/` | afd3e1f519d56ae17 | claude/wip-afd3e1f519d56ae17 | **merged** (re-implemented from scratch, 15 tests, experiment, results, doc; see 3b) |
-| ws_autoarch | NAS/BO/PBT/Pareto | `vincent/research/autoarch/` | a656c5dd055e4e119 | none | pending (nothing yet) |
-| ws_data | Scaled data factory + generators | `vincent/datafactory/scale/`, `generators/` | a47345007f4ae4d8a | claude/wip-a47345007f4ae4d8a | stopped; backup @1c5bd55 (generators+scale merged; tests/experiment/doc missing) |
+| ws_autoarch | NAS/BO/PBT/Pareto | `vincent/research/autoarch/` | a656c5dd055e4e119 | none | running (new agent) |
+| ws_data | Scaled data factory + generators | `vincent/datafactory/scale/`, `generators/` | a47345007f4ae4d8a | claude/wip-a47345007f4ae4d8a | **done** (11 tests, 38k-record benchmark, sample, doc; contamination misses word-substitution paraphrase; synthetic diversity low for tool_use/logic) |
 | ws_bench | Benchmark adapters (fixtures only) | `vincent/benchmarks/` | a89e1832622450386 | claude/wip-a89e1832622450386 | **merged** (15 adapters, fixtures only, 30 tests; SWE-bench skipped w/o docker) |
-| ws_memory | Memory systems | `vincent/memory/` | a2b4a74811bd44aad | claude/wip-a2b4a74811bd44aad | stopped; backup @1bfaced (68 commits, only text/records/retrieval merged; fetch backup and merge) |
+| ws_memory | Memory systems | `vincent/memory/` | a2b4a74811bd44aad | claude/wip-a2b4a74811bd44aad | **done** (store/conflict/guard + extras: graph, extractor, compression, procedural; graph adds no accuracy over store) |
 | ws_routing | Routing + held-out dataset | `vincent/routing/`, `data/routing/` | a161cef14bfee50d0 | claude/wip-a161cef14bfee50d0 | pending (code fetched to a scratch tree, 405-row dataset not yet pushed; tests, experiment, doc missing) |
-| ws_gpu | GPU estimates/configs | `vincent/training/gpu/`, `configs/gpu/` | a0bff975901f68193 | none | pending (nothing yet) |
-| ws_infer | Inference infra | `vincent/serve/infra/`, `configs/serve/` | a9a58fa493f47c547 | claude/wip-a9a58fa493f47c547 | stopped; backup @d3ba7da (infra modules merged; tests/experiment/configs/doc missing) |
+| ws_gpu | GPU estimates/configs | `vincent/training/gpu/`, `configs/gpu/` | a0bff975901f68193 | none | running (new agent) |
+| ws_infer | Inference infra | `vincent/serve/infra/`, `configs/serve/` | a9a58fa493f47c547 | claude/wip-a9a58fa493f47c547 | **done** (26 tests, results JSON; CPU mechanics only, vLLM/SGLang configs never run) |
 | ws_knowledge | Symbolic/scientific reasoning | `vincent/knowledge/` | a7375e8760c9f8f34 | claude/wip-a7375e8760c9f8f34 | stopped; backup @1c1487f (modules merged; tests/experiment/doc to verify) |
-| ws_agents | Agent runtime + sim env | `vincent/agents/` | ae00bd2a40832a800 | none | pending (nothing yet) |
-| ws_security | Security + stress tests | `vincent/security/`, `tests/stress/` | a3a6b520387a5e4d8 | claude/wip-a3a6b520387a5e4d8 (branch not found 404 on 2026-12-07) | stopped; backup @c9e09d9 (vincent/security merged; stress tests/experiment/doc missing) |
+| ws_agents | Agent runtime + sim env | `vincent/agents/` | ae00bd2a40832a800 | none | running (new agent) |
+| ws_security | Security + stress tests | `vincent/security/`, `tests/stress/` | a3a6b520387a5e4d8 | claude/wip-a3a6b520387a5e4d8 (branch not found 404 on 2026-12-07) | **done** (25+9 stress tests, results JSON; fixed pipeline checkpoint crash-consistency; open: serve/auth._fails unbounded, no sandbox fs namespace, training-data poisoning experiment not run) |
 | ws_mathaudit | Math correctness audit (may fix existing algos) | existing modules + `tests/test_ws_mathaudit.py` | acb9698be88762b55 | claude/wip-acb9698be88762b55 | **merged** (code + tests; doc/experiment/results still missing, see 3a) |
 | ws_review | Research review + license verification | `docs/research/ws_review*.md`, `licenses.yaml` notes | a70c026718bd9605b | none | pending (nothing yet) |
 
