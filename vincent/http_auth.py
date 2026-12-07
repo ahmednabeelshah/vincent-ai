@@ -28,9 +28,6 @@ def require_key(request: Request = None, x_vincent_key: Optional[str] = Header(d
         supplied = authorization[7:].strip()
     valid = hmac.compare_digest(supplied.encode(), expected.encode())
     with _fail_lock:
-        if valid:
-            _fails.pop(client, None)
-            return
         now = time.monotonic()
         # Windows enter in chronological order. Updating an active count preserves its position.
         while _fails:
@@ -39,7 +36,12 @@ def require_key(request: Request = None, x_vincent_key: Optional[str] = Header(d
                 break
             del _fails[oldest]
         n, start = _fails.get(client, (0, now))
-        if n >= FAIL_LIMIT or (client not in _fails and len(_fails) >= MAX_CLIENTS):
+        if n >= FAIL_LIMIT:
+            raise HTTPException(429, "Too many failed authentication attempts")
+        if valid:
+            _fails.pop(client, None)
+            return
+        if client not in _fails and len(_fails) >= MAX_CLIENTS:
             raise HTTPException(429, "Too many failed authentication attempts")
         _fails[client] = (n + 1, start)
     raise HTTPException(401, "Invalid or missing API key")
