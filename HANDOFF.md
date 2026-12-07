@@ -1,5 +1,13 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Development and independent review workflow (owner instruction)
+
+- ChatGPT is the primary implementation agent. Claude Code (Opus, High effort) independently reviews, tests, audits and adds improvements at checkpoints during or at the end of the five-hour usage windows.
+- Every agent must resume from the current remote branch head, inspect prior changes, reuse existing code, and record incremental commits, test evidence, outstanding defects and exact resume instructions. Avoid duplicating work.
+- Preserve main until the owner authorizes the merge after validation. No paid model calls, GPU workloads or Databricks jobs without explicit authorization.
+- **Validated checkpoint:** code commit `a28336df`, [CI run 47888035733](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/47888035733): **586 passed, zero skips, 4 warnings**; separate namespace-smoke job passed. This supersedes the pending CI status below. No live-model benchmark or actual training has been performed.
+- Next implementation priorities: package-aware repository editing and actual serving integration with independent execution; cross-seed promotion evidence and human release approval; authorized Databricks benchmark/training preparation. Claude should independently audit the context budget, sandbox boundaries, session recovery and promotion gate rather than assume passing tests prove live-model ability.
+
 ## Context management, usage budgets and training-gate hardening (2026-12-07)
 
 **Previous milestone validated:** [GitHub Actions run 47885604825](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/47885604825) completed successfully: 576 passed, zero skips (4 warnings), including namespace smoke test.
