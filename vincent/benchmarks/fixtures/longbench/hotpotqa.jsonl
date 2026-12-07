@@ -1,0 +1,1 @@
+{"_fixture": "FAKE hand-written fixture item - NOT from the real benchmark", "input": "Who founded the fixture town of Brevik?", "context": "FIXTURE: Brevik was founded by Aldric Moss in 1820.", "answers": ["Aldric Moss"], "length": 9, "dataset": "hotpotqa", "language": "en", "all_classes": null, "_id": "fixture-hotpotqa-1"}
