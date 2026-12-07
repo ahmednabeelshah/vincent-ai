@@ -21,19 +21,18 @@ BASE = {
     "tests/test_local.py": "def test_nothing():\n    assert True\n",
 }
 HIDDEN = """\
-import unittest
 from shop.core import total
 from shop.util.money import round_cents
 
 
 def test_round():
-    assert round_cents(1.234) == 1.23
+    return round_cents(1.234)
 
 
-class Totals(unittest.TestCase):
-    def test_tax(self):
-        self.assertEqual(total([10.0, 0.05]), 11.06)
+def test_tax():
+    return total([10.0, 0.05])
 """
+EXPECTED = {"test_shop.py::test_round": 1.23, "test_shop.py::test_tax": 11.06}
 MONEY_FIX = "def round_cents(x):\n    return round(x + 1e-9, 2)\n"
 PRICING_FIX = ("from ..util.money import round_cents\nfrom ..util.tax import RATE\n\n\n"
                "def total(prices):\n    return round_cents(sum(prices) * (1 + RATE))\n")
@@ -58,6 +57,7 @@ def repo(tmp_path):
     hidden = tmp_path / "hidden"
     hidden.mkdir()
     (hidden / "test_shop.py").write_text(HIDDEN, encoding="utf-8")
+    (hidden / "expected.json").write_text(json.dumps(EXPECTED), encoding="utf-8")
     return root, hidden, tmp_path / "session"
 
 
@@ -115,7 +115,7 @@ def test_repairs_two_subpackages_on_round_two_and_stages(repo):
     assert result.status == "passed", result.detail
     assert result.model_calls == 2
     second = json.loads(provider.prompts[1])
-    assert second["feedback"] == "1 of 2 hidden tests failed (AssertionError)"
+    assert second["feedback"] == "1 of 2 hidden tests failed (WrongResult)"
     assert second["editable"]["src/shop/util/money.py"] == MONEY_FIX
     assert "src/shop/cli.py" in second["read_only_context"]
     assert second["creatable"] == ["src/shop/util/tax.py"]
