@@ -82,3 +82,47 @@ def test_reproduces_linear_put_cleanup_work():
 
     assert work(32) == 32
     assert work(256) == 256
+
+
+def test_class_contract_detects_reconstructed_behavior(tmp_path, monkeypatch):
+    import hashlib
+    import inspect
+    import json
+    import os
+
+    import pytest
+
+    from vincent.code_checks import check_source, load_contract
+
+    request = "Implement an LRU cache with per-entry TTL and an injectable clock."
+    contract = {
+        "entry_point": "ObservedCacheAlgorithm",
+        "cases": [
+            {"args": [2], "clock": True, "operations": [
+                {"method": "put", "args": ["item", 7, 5]},
+                {"method": "get", "args": ["item"], "at": 4},
+                {"method": "get", "args": ["item"], "at": 5},
+            ], "expected": [None, 7, None]},
+            {"args": [2], "clock": True, "operations": [
+                {"method": "put", "args": ["live", 2, 30]},
+                {"method": "put", "args": ["expired", 8, 1]},
+                {"method": "put", "args": ["new", 3, 30], "at": 2},
+                {"method": "get", "args": ["live"]},
+            ], "expected": [None, None, None, 2]},
+        ],
+    }
+    path = tmp_path / "contracts.json"
+    path.write_text(json.dumps({hashlib.sha256(request.encode()).hexdigest(): contract}))
+    monkeypatch.setenv("VINCENT_CODE_CONTRACTS", str(path))
+    source = "from collections import OrderedDict\n" + inspect.getsource(ObservedCacheAlgorithm)
+    fixed = source.replace("self.clock() > expiration", "self.clock() >= expiration").replace(
+        "        if len(self.entries) > self.capacity:\n            self.entries.popitem(last=False)\n", ""
+    ) + "        if len(self.entries) > self.capacity:\n            self.entries.popitem(last=False)\n"
+    loaded = load_contract(request)
+    assert loaded is not None
+    result = check_source(fixed, loaded, 5)
+    if result.status == "skipped" and os.environ.get("VINCENT_REQUIRE_NAMESPACE_TEST") != "1":
+        pytest.skip(result.detail)
+    assert result.status == "passed", result.detail
+    for case in loaded[1]:
+        assert check_source(source, (loaded[0], [case], loaded[2]), 5).status == "failed"
