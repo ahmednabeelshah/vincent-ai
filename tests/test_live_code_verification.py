@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 from types import SimpleNamespace
 
 import pytest
@@ -78,7 +79,7 @@ def test_correction_must_pass_retest(provider, contract, monkeypatch, repair_wor
 
 def test_real_isolation_rejects_wrong_code_and_early_exit(contract):
     outcome = code_checks.check_reply(RIGHT, contract, 5)
-    if outcome.status == "skipped":
+    if outcome.status == "skipped" and os.environ.get("VINCENT_REQUIRE_NAMESPACE_TEST") != "1":
         pytest.skip(outcome.detail)
     assert outcome.status == "passed"
     assert code_checks.check_reply(WRONG, contract, 5).status == "failed"
