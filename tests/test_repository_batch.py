@@ -69,7 +69,8 @@ def test_real_joint_verification_and_staging(workspace):
     outcome = edit(workspace, provider, apply=True)
     assert outcome.status == "passed" and outcome.model_calls == 2
     assert prompts[1]["feedback"] == "Result differs from the independent expected value"
-    assert "expected" not in json.dumps(prompts)
+    assert all(set(prompt) == {"task", "entry", "files", "feedback"} for prompt in prompts)
+    assert all("cases" not in prompt for prompt in prompts)
     assert set(git(root, "diff", "--cached", "--name-only").decode().splitlines()) == set(BASE)
     for name, source in FIXED.items():
         assert (root / name).read_text() == source
