@@ -11,6 +11,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -33,6 +34,7 @@ sys.stdout = sys.stderr
 entry, case = json.loads(Path('/request.json').read_bytes())
 serialize = json.dumps
 write = sys.__stdout__.write
+sys.path.insert(0, '/modules')
 namespace = {'__name__': 'candidate'}
 exec(compile(Path('/candidate.py').read_bytes(), 'candidate.py', 'exec'), namespace)
 args, kwargs = case['args'], case.get('kwargs', {})
@@ -130,13 +132,21 @@ def _canonical(value) -> str:
     return json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":"))
 
 
-def _run_case(code: str, entry: str, case: dict, timeout: float) -> tuple[str, str]:
+def _run_case(code: str, entry: str, case: dict, timeout: float, *,
+              modules: dict[str, str] | None = None) -> tuple[str, str]:
     with tempfile.TemporaryDirectory(prefix="vincent-case-") as directory:
         root = Path(directory)
         (root / "candidate").write_text(code, encoding="utf-8")
         (root / "request").write_text(_canonical([entry, _case_input(case)]),
                                       encoding="utf-8")
         (root / "worker").write_text(WORKER, encoding="utf-8")
+        module_mount = []
+        if modules:
+            directory = root / "modules"
+            directory.mkdir()
+            for name, source in modules.items():
+                (directory / name).write_text(source, encoding="utf-8")
+            module_mount = ["--ro-bind", str(directory), "/modules"]
         # Bind only system runtime files. No application tree, home, devices, proc or inherited environment.
         command = [
             "/usr/bin/prlimit", "--as=268435456", "--cpu=2", "--fsize=65536", "--nofile=32",
@@ -149,7 +159,7 @@ def _run_case(code: str, entry: str, case: dict, timeout: float) -> tuple[str, s
             "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
             "--ro-bind", str(root / "candidate"), "/candidate.py",
             "--ro-bind", str(root / "request"), "/request.json",
-            "--ro-bind", str(root / "worker"), "/worker.py", "--remount-ro", "/",
+            "--ro-bind", str(root / "worker"), "/worker.py", *module_mount, "--remount-ro", "/",
             "--chdir", "/", "/usr/bin/python3", "-IBS", "/worker.py",
         ]
         try:
@@ -185,9 +195,28 @@ def check_reply(reply: str, contract: tuple | None, seconds: float) -> Check:
     return check_source(extract_code(reply), contract, seconds)
 
 
-def check_source(code: str, contract: tuple, seconds: float) -> Check:
+def check_source(code: str, contract: tuple, seconds: float, *,
+                 modules: dict[str, str] | None = None) -> Check:
     """Verify source bytes directly when the caller already has a source artifact."""
     entry, cases, suite = contract
+    if modules is not None:
+        # Only operator-selected, flat Python modules are supported. Never mount
+        # the checkout, test suite, credentials or arbitrary filesystem paths.
+        if (not isinstance(modules, dict) or not 1 <= len(modules) <= 8
+                or any(not isinstance(name, str)
+                       or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*\.py", name)
+                       or name[:-3] in sys.stdlib_module_names
+                       or not isinstance(source, str)
+                       for name, source in modules.items())):
+            return Check("failed", "Invalid isolated module set", suite)
+        modules = dict(modules)
+        if sum(len(source.encode()) for source in modules.values()) + len(code.encode()) > MAX_BYTES:
+            return Check("skipped", "Combined source exceeds the size limit", suite)
+        try:
+            for source in modules.values():
+                ast.parse(source)
+        except (SyntaxError, ValueError, RecursionError):
+            return Check("failed", "Candidate module has invalid Python syntax", suite)
     if len(code.encode()) > MAX_BYTES:
         return Check("skipped", "Source exceeds the size limit", suite)
     try:
@@ -197,18 +226,22 @@ def check_source(code: str, contract: tuple, seconds: float) -> Check:
     if not _SANDBOX_SLOTS.acquire(blocking=False):
         return Check("skipped", "Sandbox capacity exhausted", suite)
     try:
-        return _check_cases(code, entry, cases, suite, seconds)
+        return _check_cases(code, entry, cases, suite, seconds, modules=modules)
     finally:
         _SANDBOX_SLOTS.release()
 
 
-def _check_cases(code: str, entry: str, cases: list, suite: str, seconds: float) -> Check:
+def _check_cases(code: str, entry: str, cases: list, suite: str, seconds: float, *,
+                 modules: dict[str, str] | None = None) -> Check:
     deadline = time.monotonic() + min(10, seconds)
     for case in cases:
         remaining = deadline - time.monotonic()
         if remaining < 0.1:
             return Check("skipped", "Execution budget exhausted", suite)
-        status, detail = _run_case(code, entry, case, min(2, remaining))
+        if modules is None:
+            status, detail = _run_case(code, entry, case, min(2, remaining))
+        else:
+            status, detail = _run_case(code, entry, case, min(2, remaining), modules=modules)
         if status != "passed":
             return Check(status, detail, suite)
     return Check("passed", f"{len(cases)} independent cases passed", suite)
