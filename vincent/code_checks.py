@@ -226,6 +226,8 @@ def check_source(code: str, contract: tuple, seconds: float, *,
     if not _SANDBOX_SLOTS.acquire(blocking=False):
         return Check("skipped", "Sandbox capacity exhausted", suite)
     try:
+        if modules is None:
+            return _check_cases(code, entry, cases, suite, seconds)
         return _check_cases(code, entry, cases, suite, seconds, modules=modules)
     finally:
         _SANDBOX_SLOTS.release()
