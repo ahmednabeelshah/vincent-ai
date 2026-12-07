@@ -134,7 +134,7 @@ def training_data(request: Request, format: str = "alpaca", limit: int = 0,
     fmt = format.lower()
     if fmt not in ("alpaca", "sharegpt"):
         raise HTTPException(status_code=400, detail="format must be 'alpaca' or 'sharegpt'")
-    recs = memory_store.get_store().all()
+    recs = [record for record in memory_store.get_store().all() if memory_store.has_execution_proof(record)]
     if limit > 0:
         recs = recs[-limit:]
     conv = (lambda r: memory_store.to_sharegpt(r, orchestrator.SYSTEM_PROMPT)) if fmt == "sharegpt" else memory_store.to_alpaca
