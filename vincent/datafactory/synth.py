@@ -108,7 +108,7 @@ def _instruction(rng: random.Random, lvl: int) -> Dict[str, Any]:
     if lower:
         cs.append(({"type": "lowercase"}, "write entirely in lowercase"))
     cons = [c for c, _ in cs]
-    body = "the river flows past " + topic + " and every quiet bend teaches patience to anyone who walks beside the water at dawn today"
+    body = "the river flows past " + topic + " and every quiet bend teaches patience to anyone who walks beside the water at dawn today while the light moves slowly over the stones and the day begins"
     text = body if lower else body.capitalize()
     if any(c["type"] == "ends_with" for c in cons):
         text += ". Thank you."

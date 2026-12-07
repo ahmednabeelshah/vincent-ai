@@ -54,7 +54,7 @@ Everything below lives in `vincent/` (the Vercel orchestrator/API/frontend are u
 
 ```bash
 pip install -r requirements.txt torch transformers peft pyyaml sympy httpx pytest
-pytest tests -q                                   # ~200 tests, CPU only
+pytest tests -q                                   # 170 tests, CPU only
 python experiments/cpu_experiments.py             # real tiny-model training experiments -> docs/results/cpu_experiments.json
 python scripts/train.py sft --config configs/sft_qwen3_32b_qlora.yaml        # DRY RUN: license + GPU memory/time plan
 uvicorn vincent.serve.app:app_from_env --factory --port 8080                 # standalone API (needs models.yaml, VINCENT_API_KEY)

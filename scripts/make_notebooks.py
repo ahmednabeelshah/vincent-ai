@@ -34,7 +34,8 @@ NB = {
 "00_env_check": ("Vincent 00 - environment check & calibration",
  "Verifies the GPU, library versions, license gate, runs the unit tests and **measures** matmul TFLOPS to calibrate the estimator's MFU assumption.",
  ['''import torch, subprocess
-print(subprocess.run(["nvidia-smi"], capture_output=True, text=True).stdout)
+try: print(subprocess.run(["nvidia-smi"], capture_output=True, text=True).stdout)
+except FileNotFoundError: print("nvidia-smi not found (CPU-only machine)")
 print("torch", torch.__version__, "| cuda", torch.cuda.is_available(), "| bf16", torch.cuda.is_available() and torch.cuda.is_bf16_supported())
 if torch.cuda.is_available():
     p = torch.cuda.get_device_properties(0); print(p.name, round(p.total_memory / 2**30, 1), "GB")''',

@@ -50,6 +50,7 @@ def successive_halving(objective: Callable[[Dict[str, Any], int], float], space:
                 cache[key] = float(objective(configs[i], budget))
                 calls += 1
                 if log_path:
+                    Path(log_path).parent.mkdir(parents=True, exist_ok=True)
                     with open(log_path, "a") as f:
                         f.write(json.dumps({"config": configs[i], "budget": budget, "score": cache[key]}) + "\n")
             scores[i] = cache[key]

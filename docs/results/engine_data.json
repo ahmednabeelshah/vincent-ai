@@ -1,0 +1,111 @@
+{
+ "router": {
+  "n_test": 480,
+  "regex_acc": 0.7145833333333333,
+  "neural_acc": 1.0,
+  "temperature": 0.2,
+  "ece": 0.0
+ },
+ "adaptive_compute_simulated": {
+  "none": {
+   "all": {
+    "acc": 0.755,
+    "calls_per_task": 1.0,
+    "n": 400
+   },
+   "easy": {
+    "acc": 0.9672131147540983,
+    "calls_per_task": 1.0,
+    "n": 183
+   },
+   "hard": {
+    "acc": 0.5529953917050692,
+    "calls_per_task": 1.0,
+    "n": 217
+   }
+  },
+  "low": {
+   "all": {
+    "acc": 0.82,
+    "calls_per_task": 2.41,
+    "n": 400
+   },
+   "easy": {
+    "acc": 0.9781420765027322,
+    "calls_per_task": 2.1311475409836067,
+    "n": 183
+   },
+   "hard": {
+    "acc": 0.695852534562212,
+    "calls_per_task": 2.6820276497695854,
+    "n": 217
+   }
+  },
+  "medium": {
+   "all": {
+    "acc": 0.8875,
+    "calls_per_task": 4.8875,
+    "n": 400
+   },
+   "easy": {
+    "acc": 1.0,
+    "calls_per_task": 4.245901639344262,
+    "n": 183
+   },
+   "hard": {
+    "acc": 0.8248847926267281,
+    "calls_per_task": 5.497695852534562,
+    "n": 217
+   }
+  },
+  "high": {
+   "all": {
+    "acc": 0.91,
+    "calls_per_task": 8.26,
+    "n": 400
+   },
+   "easy": {
+    "acc": 1.0,
+    "calls_per_task": 5.743169398907104,
+    "n": 183
+   },
+   "hard": {
+    "acc": 0.8525345622119815,
+    "calls_per_task": 10.460829493087557,
+    "n": 217
+   }
+  }
+ },
+ "calibration_simulated": {
+  "ece_raw": 0.2800714285714286,
+  "ece_platt": 0.05036374441085812
+ },
+ "data_factory": {
+  "seen": 3000,
+  "rej_contaminated": 136,
+  "accepted": 1690,
+  "rej_duplicate": 1174,
+  "consumed": 3000,
+  "seconds": 7.3,
+  "accepted_by_domain": {
+   "logic": 475,
+   "code": 85,
+   "instruction": 68,
+   "decomposition": 598,
+   "math": 464
+  },
+  "accepted_by_lang": {
+   "es": 389,
+   "en": 531,
+   "ur": 390,
+   "zh": 380
+  },
+  "contaminated_kept": 0
+ },
+ "memory_2000_items": {
+  "add_ms_new": 0.063,
+  "add_ms_old": 0.569,
+  "search_ms_new": 1.046,
+  "search_ms_old_300x512": 18.201
+ }
+}
