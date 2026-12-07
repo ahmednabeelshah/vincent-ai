@@ -209,7 +209,13 @@ class ManagedRegistry(ModelRegistry):
 
     def hot_swap(self, name: str, version: str, warmup: Sequence[List[Dict[str, str]]] = (({"role": "user", "content": "ping"},),),
                  check: Optional[Callable[[Dict[str, Any]], bool]] = None) -> _Slot:
-        """Load `version`, warm it up, atomically make it the live backend and point the `stable` alias at it."""
+        """Load `version`, warm it up, atomically make it the live backend and point the `stable` alias at it.
+        Non-test versions must already carry an accepted promotion (promote() with evidence + approval), or be a
+        rollback to a version that previously did; hot_swap is not a way around the promotion gate."""
+        meta = self.spec["models"][name]["versions"][version]
+        is_stable = self.spec["models"][name].get("aliases", {}).get("stable") == version     # rollback to current stable
+        if self.requires_evidence(name, version) and not meta.get("promotion_evidence_digest") and not is_stable:
+            raise RegistryError(f"hot_swap refused: {name}@{version} has no accepted promotion evidence")
         _, b, _ = super().get(f"{name}@{version}")
         old = self.live(name).swap(b, version, [list(w) for w in warmup], check)
         self.spec["models"][name].setdefault("aliases", {})["stable"] = version
@@ -219,9 +225,12 @@ class ManagedRegistry(ModelRegistry):
 class RolloutController:
     def __init__(self, registry: ManagedRegistry, name: str, candidate: str, slo: SLO = SLO(),
                  stages: Sequence[float] = (0.05, 0.25, 0.5, 1.0), eval_fn: Optional[Callable[[BackendBase], float]] = None,
-                 seed: int = 0, failover: bool = True):
+                 seed: int = 0, failover: bool = True, evidence=None, approval=None):
         if candidate not in registry.spec["models"][name]["versions"]:
             raise RegistryError(f"unknown candidate {candidate}")
+        # Verify evidence + approval BEFORE any canary traffic reaches a non-test candidate (nonce consumed at promotion).
+        registry.check_evidence(name, candidate, evidence, approval, consume=False)
+        self.evidence, self.approval = evidence, approval
         self.reg, self.name, self.cand, self.slo, self.stages, self.eval_fn = registry, name, candidate, slo, list(stages), eval_fn
         self.stage = 0
         self.state = "pending"
@@ -287,7 +296,7 @@ class RolloutController:
             versions[self.cand]["eval"] = {"macro_acc": ce}
         versions[self.cand]["promoted"] = True
         try:
-            self.reg.promote(self.name, self.cand, self.slo.min_eval_delta)
+            self.reg.promote(self.name, self.cand, self.slo.min_eval_delta, evidence=self.evidence, approval=self.approval)
         except RegistryError as e:
             versions[self.cand]["promoted"] = False
             self.rollback(f"registry gate: {e}")

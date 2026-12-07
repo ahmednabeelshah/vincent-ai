@@ -9,6 +9,9 @@ models.yaml:
       aliases: {stable: v1, latest: v1}
 Client selects `vincent-1`, `vincent-1@v1`, or `vincent-1@latest`. Backends are built lazily and cached.
 `promote()` refuses to move `stable` unless the candidate's recorded eval passed the regression gate vs the current stable.
+For any NON-TEST promotion (a version not served by the in-process mock backend) it additionally requires a signed
+`PromotionEvidence` record and a human `ApprovalToken` (vincent/improve/promotion.py); the spec's optional
+`promotion_policy:` block configures it (`require_evidence: always` also guards mock versions).
 """
 from __future__ import annotations
 
@@ -26,7 +29,10 @@ class RegistryError(KeyError):
 
 
 class ModelRegistry:
-    def __init__(self, spec: Optional[Dict[str, Any]] = None, factories: Optional[Dict[str, Callable[..., BackendBase]]] = None):
+    def __init__(self, spec: Optional[Dict[str, Any]] = None, factories: Optional[Dict[str, Callable[..., BackendBase]]] = None,
+                 test_backends: Tuple[str, ...] = ()):
+        # test_backends: extra in-process backend names (code-only, never from YAML) treated like `mock` by the promotion gate
+        self.test_backends = ("mock", *test_backends)
         self.spec = spec or {"models": {}}
         self.factories: Dict[str, Callable[..., BackendBase]] = {
             "mock": lambda **kw: MockBackend(**{k: v for k, v in kw.items() if k == "reply"}),
@@ -67,12 +73,53 @@ class ModelRegistry:
                 self._cache[(name, ver)] = self.factories[meta["backend"]](**{k: v for k, v in cfg.items() if k != "backend"})
             return f"{name}@{ver}", self._cache[(name, ver)], meta
 
-    def promote(self, name: str, version: str, min_macro_acc_delta: float = -0.01) -> None:
+    @property
+    def promotion_policy(self):
+        from ..improve.promotion import PromotionPolicy
+        if getattr(self, "_policy", None) is None:
+            self._policy = PromotionPolicy.from_spec(self.spec.get("promotion_policy"))
+        return self._policy
+
+    def requires_evidence(self, name: str, version: str) -> bool:
+        from ..improve.promotion import is_test_promotion
+        m = self.spec["models"][name]
+        mode = self.promotion_policy.require_evidence
+        if mode == "always":
+            return True
+        test = is_test_promotion([m["versions"][version], m["versions"].get(m.get("aliases", {}).get("stable", ""))], self.test_backends)
+        if mode == "never" and not test:
+            raise RegistryError("promotion_policy.require_evidence=never is only allowed for mock (test) versions")
+        return not test
+
+    def check_evidence(self, name: str, version: str, evidence=None, approval=None, consume: bool = False) -> None:
+        """Fail-closed evidence + approval check (no-op for test promotions). consume=True marks the approval nonce used."""
+        from ..improve import promotion as P
+        if not self.requires_evidence(name, version):
+            return
+        m = self.spec["models"][name]
+        stable = m.get("aliases", {}).get("stable")
+        if evidence is None:
+            raise RegistryError("non-test promotion requires signed PromotionEvidence")
+        if isinstance(evidence, dict):
+            evidence = P.PromotionEvidence.from_json(evidence)
+        try:
+            P.verify_evidence(evidence, f"{name}@{version}", f"{name}@{stable}" if stable else None, self.promotion_policy, m["versions"][version])
+            P.verify_approval(approval, evidence, self.promotion_policy)
+        except P.PromotionError as e:
+            raise RegistryError(f"promotion refused: {e}") from None
+        if consume:
+            self.promotion_policy.used_nonces.add(approval.nonce)
+            m["versions"][version]["promotion_evidence_digest"] = evidence.digest()
+            m["versions"][version]["approved_by"] = approval.approver
+
+    def promote(self, name: str, version: str, min_macro_acc_delta: float = -0.01, evidence=None, approval=None) -> None:
         m = self.spec["models"][name]
         cand, cur = m["versions"][version], m["versions"].get(m.get("aliases", {}).get("stable", ""), None)
+        self.check_evidence(name, version, evidence, approval, consume=False)
         if not cand.get("eval") or not cand.get("promoted"):
             raise RegistryError("candidate has no passing eval record (set eval and promoted=true via the lab's regression gate)")
         if cur and cur.get("eval") and cand["eval"]["macro_acc"] - cur["eval"]["macro_acc"] < min_macro_acc_delta:
             raise RegistryError("candidate regresses vs current stable")
+        self.check_evidence(name, version, evidence, approval, consume=True)
         m.setdefault("aliases", {})["stable"] = version
         m["aliases"]["latest"] = version

@@ -1,0 +1,275 @@
+{
+  "preregistration": {
+    "H_lr": {
+      "digest": "5b5a913602801a2b2ebae0259f42764bf95d551def11a5f93d333399b38d28b1",
+      "spec": {
+        "name": "H_lr",
+        "statement": "pretrain lr 3e-3 > 1e-3 at 200 steps",
+        "metric": "easy_macro",
+        "baseline": {
+          "_h": "H_lr",
+          "lr": 0.001
+        },
+        "treatment": {
+          "_h": "H_lr",
+          "lr": 0.003
+        },
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "repro_seeds": [
+          100,
+          101,
+          102,
+          103,
+          104
+        ],
+        "direction": "greater",
+        "min_effect": 0.02,
+        "alpha": 0.05,
+        "min_seeds": 5,
+        "secondary": []
+      }
+    },
+    "H_replay": {
+      "digest": "7b1f46b2d99e17836f33180878d26dda9bfec4decca2a69de4e1549947f27727",
+      "spec": {
+        "name": "H_replay",
+        "statement": "50% replay retains more easy-skill accuracy than none during carry fine-tune",
+        "metric": "easy_macro",
+        "baseline": {
+          "_h": "H_replay",
+          "replay_frac": 0.0
+        },
+        "treatment": {
+          "_h": "H_replay",
+          "replay_frac": 0.5
+        },
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "repro_seeds": [
+          100,
+          101,
+          102,
+          103,
+          104
+        ],
+        "direction": "greater",
+        "min_effect": 0.02,
+        "alpha": 0.05,
+        "min_seeds": 5,
+        "secondary": [
+          "target_acc"
+        ]
+      }
+    }
+  },
+  "results": {
+    "H_lr": {
+      "prereg_digest": "5b5a913602801a2b2ebae0259f42764bf95d551def11a5f93d333399b38d28b1",
+      "metric": "easy_macro",
+      "direction": "greater",
+      "baseline_values": [
+        0.03523,
+        0.05529,
+        0.04659,
+        0.04034,
+        0.09563
+      ],
+      "treatment_values": [
+        0.15918,
+        0.07443,
+        0.10009,
+        0.11145,
+        0.15141
+      ],
+      "failed_trials": [],
+      "n_base": 5,
+      "n_cand": 5,
+      "base": {
+        "mean": 0.05462,
+        "std": 0.02412,
+        "n": 5
+      },
+      "cand": {
+        "mean": 0.11931,
+        "std": 0.03558,
+        "n": 5
+      },
+      "delta": 0.06469,
+      "ci": [
+        0.03156,
+        0.09672
+      ],
+      "welch_t": 3.36515,
+      "welch_df": 7.03488,
+      "p": 0.00596,
+      "hedges_g": 1.92234,
+      "secondary": {},
+      "p_holm": 0.00596,
+      "status": "supported",
+      "final": "reproduced",
+      "reproduction": {
+        "n_base": 5,
+        "n_cand": 5,
+        "base": {
+          "mean": 0.06687,
+          "std": 0.03538,
+          "n": 5
+        },
+        "cand": {
+          "mean": 0.11009,
+          "std": 0.02779,
+          "n": 5
+        },
+        "delta": 0.04322,
+        "ci": [
+          0.00885,
+          0.0785
+        ],
+        "welch_t": 2.14802,
+        "welch_df": 7.57468,
+        "p": 0.03294,
+        "hedges_g": 1.22705,
+        "baseline_values": [
+          0.03011,
+          0.10009,
+          0.07623,
+          0.09895,
+          0.02898
+        ],
+        "treatment_values": [
+          0.10568,
+          0.0983,
+          0.07623,
+          0.11884,
+          0.15141
+        ],
+        "status": "reproduced"
+      }
+    },
+    "H_replay": {
+      "prereg_digest": "7b1f46b2d99e17836f33180878d26dda9bfec4decca2a69de4e1549947f27727",
+      "metric": "easy_macro",
+      "direction": "greater",
+      "baseline_values": [
+        0.08313,
+        0.05861,
+        0.03589,
+        0.01136,
+        0.05084
+      ],
+      "treatment_values": [
+        0.13266,
+        0.17413,
+        0.15472,
+        0.10455,
+        0.13891
+      ],
+      "failed_trials": [],
+      "n_base": 5,
+      "n_cand": 5,
+      "base": {
+        "mean": 0.04797,
+        "std": 0.02666,
+        "n": 5
+      },
+      "cand": {
+        "mean": 0.14099,
+        "std": 0.02593,
+        "n": 5
+      },
+      "delta": 0.09303,
+      "ci": [
+        0.06329,
+        0.12166
+      ],
+      "welch_t": 5.59286,
+      "welch_df": 7.99373,
+      "p": 0.00026,
+      "hedges_g": 3.19492,
+      "secondary": {
+        "target_acc": {
+          "n_base": 5,
+          "n_cand": 5,
+          "base": {
+            "mean": 0.135,
+            "std": 0.0285,
+            "n": 5
+          },
+          "cand": {
+            "mean": 0.095,
+            "std": 0.0542,
+            "n": 5
+          },
+          "delta": -0.04,
+          "ci": [
+            -0.085,
+            0.01
+          ],
+          "welch_t": -1.46059,
+          "welch_df": 6.05551,
+          "p": 0.90301,
+          "hedges_g": -0.83436
+        }
+      },
+      "p_holm": 0.00052,
+      "status": "supported",
+      "final": "reproduced",
+      "reproduction": {
+        "n_base": 5,
+        "n_cand": 5,
+        "base": {
+          "mean": 0.04359,
+          "std": 0.03365,
+          "n": 5
+        },
+        "cand": {
+          "mean": 0.13605,
+          "std": 0.06488,
+          "n": 5
+        },
+        "delta": 0.09246,
+        "ci": [
+          0.03923,
+          0.15307
+        ],
+        "welch_t": 2.82872,
+        "welch_df": 6.00717,
+        "p": 0.01498,
+        "hedges_g": 1.61591,
+        "baseline_values": [
+          0.05682,
+          0.01136,
+          0.04725,
+          0.01136,
+          0.09118
+        ],
+        "treatment_values": [
+          0.11145,
+          0.08693,
+          0.09205,
+          0.14516,
+          0.24468
+        ],
+        "status": "reproduced"
+      }
+    }
+  },
+  "trials_started": 40,
+  "seconds": 143.12,
+  "statistics": "seed-level Welch (one-sided, registered direction) + Holm across family; bootstrap CI of seed means",
+  "experiment": "crossseed_demo",
+  "label": "TINY-MODEL MECHANICS ONLY (TinyLM d=48, synthetic arithmetic, CPU)",
+  "wall_seconds": 143.1,
+  "torch_threads": 1
+}
