@@ -59,9 +59,16 @@ def similarity(query_vec: Optional[List[float]], query_text: str, rec: Dict[str,
     return keyword_overlap(query_text, rec.get("instruction", "")), "keyword", KEYWORD_MIN
 
 
+def has_execution_proof(record: Dict[str, Any]) -> bool:
+    source = record.get("source")
+    return isinstance(source, str) and re.fullmatch(r"execution:[a-f0-9]{64}", source) is not None
+
+
 def make_record(instruction: str, output: str, intent: str, models_used: List[str],
                 embedding: Optional[List[float]] = None, source: str = "auto") -> Dict[str, Any]:
     rid = hashlib.sha1((instruction.strip() + "\x00" + output.strip()).encode("utf-8")).hexdigest()[:16]
+    if source.startswith("execution:"):
+        rid = hashlib.sha256((rid + source).encode()).hexdigest()[:32]
     return {
         "id": rid, "ts": int(time.time()), "instruction": instruction.strip(), "output": output.strip(),
         "intent": intent, "models_used": list(models_used), "source": source,
@@ -92,9 +99,11 @@ class _Base:
     def count(self) -> int:
         return len(self._load())
 
-    def search(self, query_vec: Optional[List[float]], query_text: str, k: int = 2) -> List[Dict[str, Any]]:
+    def search(self, query_vec: Optional[List[float]], query_text: str, k: int = 2, execution_suite: Optional[str] = None) -> List[Dict[str, Any]]:
         scored = []
         for rec in self._load()[-SCAN_LIMIT:]:
+            if execution_suite and rec.get("source") != "execution:" + execution_suite:
+                continue
             score, method, thr = similarity(query_vec, query_text, rec)
             if score >= thr:
                 scored.append((score, method, rec))
