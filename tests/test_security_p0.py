@@ -3,13 +3,14 @@ from fastapi.testclient import TestClient
 
 import orchestrator as o
 from api import index as api
+from vincent import http_auth
 
 
 @pytest.fixture(autouse=True)
 def _env(monkeypatch):
     monkeypatch.delenv("VINCENT_API_KEY", raising=False)
     monkeypatch.delenv("VINCENT_ALLOW_ANONYMOUS", raising=False)
-    api._FAILS.clear()
+    http_auth._fails.clear()
 
 
 def test_fail_closed_without_key():
@@ -30,7 +31,7 @@ def test_key_required_and_bruteforce_throttled(monkeypatch):
     c = TestClient(api.app)
     assert c.get("/api/models", headers={"X-Vincent-Key": "s3cret"}).status_code == 200
     assert c.get("/api/models", headers={"Authorization": "Bearer s3cret"}).status_code == 200
-    for _ in range(api._FAIL_LIMIT):
+    for _ in range(http_auth.FAIL_LIMIT):
         assert c.get("/api/models", headers={"X-Vincent-Key": "bad"}).status_code == 401
     assert c.get("/api/models", headers={"X-Vincent-Key": "bad"}).status_code == 429
     assert c.get("/api/models", headers={"X-Vincent-Key": "s3cret"}).status_code == 429  # locked out for the window
