@@ -14,6 +14,7 @@ from typing import Callable
 
 from ..code_checks import Check, check_source, load_contract
 from ..repo_context import repository_context
+from ..safe_git import git as safe_git
 from ..security.secret_scan import scan_text
 from ..verifiers import extract_code
 from .coord import LoopDetector
@@ -42,10 +43,9 @@ class Candidate:
 
 
 def _git(root: Path, *args: str, data: str | None = None) -> bytes:
-    return subprocess.run(
-        ["git", "-C", str(root), "--no-replace-objects", *args],
-        input=data.encode() if data is not None else None, capture_output=True, check=True, timeout=8,
-    ).stdout
+    # Hardened: ignores system/global config and refuses repository config that
+    # could run host programs (core.fsmonitor, filters, includes ...).
+    return safe_git(root, *args, data=data.encode() if data is not None else None)
 
 
 def _target(root: Path, commit: str, path: str) -> str:

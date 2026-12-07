@@ -12,6 +12,7 @@ from pathlib import Path, PurePosixPath
 
 from .context_budget import search_terms, excerpt
 from .security.secret_scan import scan_text
+from .safe_git import git as safe_git
 
 MAX_INDEX_BYTES = 2 * 1024 * 1024
 MAX_FILE_BYTES = 64 * 1024
@@ -24,9 +25,7 @@ def build_index(repository: Path, revision: str, paths: list[str]) -> dict:
         raise ValueError(f"Select between 1 and {MAX_FILES} files")
 
     def git(*args):
-        return subprocess.check_output(
-            ["git", "-C", str(repository), "--no-replace-objects", *args], timeout=5,
-        )
+        return safe_git(repository, *args, timeout=5)
 
     commit = git("rev-parse", "--verify", "--end-of-options", revision + "^{commit}").decode().strip()
     chunks = []
