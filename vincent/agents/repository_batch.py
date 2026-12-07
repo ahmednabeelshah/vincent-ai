@@ -6,7 +6,6 @@ contract lives outside the model prompt and must match the entire pinned baselin
 from __future__ import annotations
 
 import argparse
-import difflib
 import fcntl
 import hashlib
 import json
@@ -24,7 +23,7 @@ from ..code_checks import check_source, load_contract
 from ..repo_context import repository_context
 from ..security.secret_scan import scan_text
 from .repository import (
-    EditResult, MAX_ATTEMPTS, MAX_PATCH_LINES, MAX_SOURCE, Provider, _git, _target,
+    EditResult, MAX_ATTEMPTS, MAX_PATCH_LINES, MAX_SOURCE, Provider, _git, _target, _unified,
 )
 
 MAX_FILES = 8
@@ -67,9 +66,7 @@ def _patch(original: dict[str, str], candidate: dict[str, str]) -> str:
     patch = []
     changes = 0
     for p in sorted(original):
-        diff = list(difflib.unified_diff(original[p].splitlines(keepends=True),
-                                         candidate[p].splitlines(keepends=True),
-                                         fromfile="a/" + p, tofile="b/" + p))
+        diff = _unified(p, original[p], candidate[p])
         changes += sum(line.startswith(("+", "-")) for line in diff[2:])
         patch.extend(diff)
     if not changes or changes > MAX_PATCH_LINES:

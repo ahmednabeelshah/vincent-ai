@@ -160,10 +160,20 @@ def _run_case(code: str, entry: str, case: dict, timeout: float, *,
             for name, source in modules.items():
                 (directory / name).write_text(source, encoding="utf-8")
             module_mount = ["--ro-bind", str(directory), "/modules"]
+        drop = []
+        if os.geteuid() == 0:
+            # The kernel exempts host root from RLIMIT_NPROC even inside a user
+            # namespace, so the worker's fork limit would be void. Run the sandbox
+            # as an unprivileged host user; only the inputs (never the expected
+            # value) must be readable by it.
+            drop = ["/usr/bin/setpriv", "--reuid=65534", "--regid=65534", "--clear-groups", "--"]
+            for item in root.rglob("*"):
+                item.chmod(0o755 if item.is_dir() else 0o644)
+            root.chmod(0o711)
         # Bind only system runtime files. No application tree, home, devices, proc or inherited environment.
         command = [
             "/usr/bin/prlimit", "--as=268435456", "--cpu=2", "--fsize=65536", "--nofile=32",
-            "--core=0", "--",
+            "--core=0", "--", *drop,
             # Create the private network namespace before Bubblewrap starts. Loopback
             # stays down, and Bubblewrap retains this isolated namespace.
             "/usr/bin/unshare", "--user", "--map-root-user", "--net", "--",
@@ -181,7 +191,7 @@ def _run_case(code: str, entry: str, case: dict, timeout: float, *,
                                      stdout=out, stderr=err, env={}, cwd="/")
                 err.seek(0)
                 diagnostics = err.read(MAX_BYTES)
-                if diagnostics.startswith((b"bwrap:", b"prlimit:", b"unshare:")):
+                if diagnostics.startswith((b"bwrap:", b"prlimit:", b"unshare:", b"setpriv:")):
                     return "skipped", "Isolation unavailable"
                 if run.returncode:
                     return "failed", "Candidate execution failed"
