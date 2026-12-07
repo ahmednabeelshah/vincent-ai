@@ -3,6 +3,9 @@ on:
   push:
     branches: [dev/verified-coding-agent]
   workflow_dispatch:
+concurrency:
+  group: verified-coding-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
