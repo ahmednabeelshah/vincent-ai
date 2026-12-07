@@ -216,6 +216,7 @@ def edit_repository_batch(repository: Path, paths: list[str], entry: str, reques
                 _save(state_path, state)
             if state["calls"] >= MAX_ATTEMPTS or state["remaining"] <= 0:
                 return result("failed", state["feedback"])
+            remaining = deadline - time.monotonic()
             if remaining < 3:
                 return result("skipped", "Time budget exhausted; session checkpointed")
             prompt = _json({"task": request, "entry": entry, "files": state["candidate"],
