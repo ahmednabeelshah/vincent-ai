@@ -5,7 +5,8 @@ One cycle =
   2. targeted generation       programmatic examples of the weakest unmastered skill (exact answers);
   3. independent verification  every example re-checked by two independent checkers (skills.verify_example);
   4. specialist retraining     candidate = champion fine-tuned on targeted data mixed with a replay buffer of
-                               previously-mastered skills, optionally with an EWC penalty (full fine-tune) or as a
+                               everything the champion
+                               was trained on (base data + promoted targets), optionally with an EWC penalty (full fine-tune) or as a
                                LoRA adapter that is merged on promotion;
   5. held-out evaluation       champion and candidate scored on the SAME gate items (hash-partitioned split);
   6. promotion gate            promote iff the target skill improves (paired-bootstrap CI lower bound > 0 and
@@ -15,7 +16,7 @@ Rejected candidates are discarded; the champion is unchanged, so a bad candidate
 
 Anti-forgetting.
 * Replay: training batches are a mixture  (1-rho) * targeted + rho * replay, where the replay buffer is a per-skill
-  reservoir sample (Vitter's algorithm R) of verified examples of every skill already mastered. Rehearsal keeps the
+  reservoir sample (Vitter's algorithm R) of verified examples of everything the champion was trained on. Rehearsal keeps the
   gradient of the old-task loss in the optimisation objective.
 * EWC (Kirkpatrick et al. 2017): Laplace approximation of the posterior over the old tasks around the champion
   theta*, with diagonal (empirical) Fisher F_i = E[(d log p / d theta_i)^2] estimated on replay minibatches. The
@@ -154,7 +155,7 @@ class EngineConfig:
     ewc_lambda: float = 0.0
     lora_r: int = 16
     min_gain: float = 0.05
-    tol: float = 0.03
+    tol: float = 0.05                 # non-inferiority margin (point estimate) for mastered skills
     boot_iters: int = 2000
     max_attempts: int = 1             # failed attempts per skill before it is skipped
     max_new: int = 6
@@ -241,11 +242,12 @@ class CompoundingEngine:
         self.train_steps_used = 0
         self.gate_items = {s: S.make(s, cfg.gate_n, f"gate{seed}", "gate") for s in self.skills}
         self._champ_gate: Optional[Dict[str, List[float]]] = None
-        self.base_data = base_data or {}
+        for s, pairs in (base_data or {}).items():      # replay = what the champion was trained on so far (verified)
+            self.replay.add(s, S.verify_batch(pairs)[0])
 
     # ---- 1. weakness identification
     def diagnose(self, cycle: int) -> Dict[str, Any]:
-        dev = {s: S.make(s, self.cfg.dev_n, f"dev{self.seed}-{cycle}", "train", unique=True) for s in self.skills}
+        dev = {s: S.make(s, self.cfg.dev_n, f"dev{self.seed}-{cycle}", "dev") for s in self.skills}
         scores, preds = score_items(self.champion, dev, self.cfg.max_new)
         ea = S.error_analysis([p for s in dev for p, _ in dev[s]], [o for s in dev for o in preds[s]])
         table = {}
@@ -322,10 +324,6 @@ class CompoundingEngine:
         cfg = self.cfg
         diag = self.diagnose(cycle)
         mastered = self.mastered(diag)
-        for s in mastered:                              # refresh replay with verified examples of mastered skills
-            if s not in self.replay.items:
-                src = self.base_data.get(s) or S.make(s, cfg.replay_capacity, f"replay{self.seed}", "train")
-                self.replay.add(s, S.verify_batch(src)[0])
         target = self.choose_target(diag)
         rec: Dict[str, Any] = {"cycle": cycle, "champion_version": self.version, "diagnosis": diag, "mastered": mastered,
                                "target": target, "candidates": []}
@@ -340,7 +338,7 @@ class CompoundingEngine:
         champ_scores = self.champion_gate_scores()
         best: Optional[Tuple[float, nn.Module, Dict[str, Any]]] = None
         for c in cands:
-            model = self.train_candidate(c, [s for s in mastered if s != target], cycle)
+            model = self.train_candidate(c, [s for s in self.replay.skills() if s != target], cycle)
             cs = score_items(model, self.gate_items, cfg.max_new)[0]
             dec = gate_decision(champ_scores, cs, c.target, mastered, cfg, seed=self.seed + cycle)
             info = {"name": c.name, "note": c.note, "verified_data": c.verified, "n_train": len(c.data), "lr": c.lr,
@@ -355,8 +353,8 @@ class CompoundingEngine:
             self.champion = best[1]
             self.version += 1
             self._champ_gate = None
-            if target != "uniform":
-                self.replay.add(target, data[: cfg.replay_capacity])
+            for p in data:                              # the new champion was trained on this: rehearse it later
+                self.replay.add(S.skill_of(p[0]) or target, [p])
         elif target != "uniform":
             self.attempts[target] = self.attempts.get(target, 0) + 1
         rec["promoted"] = best[2]["name"] if best else None

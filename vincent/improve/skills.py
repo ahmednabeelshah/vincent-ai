@@ -7,10 +7,11 @@ is something a data generator can target.
 
 Held-out guarantee (exact, not probabilistic): every prompt string is mapped to a bucket
 ``b(p) = int(sha1(p)) mod 10``. Buckets 0-1 form the *gate* split (used for promotion decisions), buckets 2-3 the
-*final* split (never touched by any decision; only for the final report) and buckets 4-9 the *train* split. Because
-the split is a function of the prompt itself, no prompt can appear in two splits no matter which seeds are used. This
-matters for skills with tiny input spaces (e.g. 1-digit addition has exactly 100 prompts): "disjoint seeds" alone
-would not prevent test leakage there.
+*final* split (never touched by any decision; only for the final report), bucket 4 the *dev* split (weakness
+diagnosis) and buckets 5-9 the *train* split. Because
+the split is a function of the prompt itself, no prompt can appear in two splits no matter which seeds are used. Skills with tiny input spaces (1-digit facts: 100 prompts) were
+deliberately excluded: a held-out 1-digit fact cannot be inferred from the others, so the tiny model memorised the
+train facts and scored ~35% on held-out ones -- measuring memorisation, not skill.
 
 Independent verification: the generator computes the answer with Python integer arithmetic; a candidate example is
 accepted only if (i) ``vincent.training.tasks.correct`` (which re-parses the prompt string) and (ii)
@@ -59,7 +60,6 @@ def _two(lo: int, hi: int, lo2: Optional[int] = None, hi2: Optional[int] = None)
 
 
 SKILLS: Dict[str, Skill] = {s.name: s for s in [
-    Skill("add_1d", "+", _two(0, 9), "1-digit + 1-digit"),
     Skill("add_2d_nocarry", "+", _rejection(_two(10, 99), lambda a, b: a % 10 + b % 10 < 10 and a // 10 + b // 10 < 10),
           "2-digit + 2-digit, no carry in any column"),
     Skill("add_2d_carry", "+", _rejection(_two(10, 99), lambda a, b: a % 10 + b % 10 >= 10), "2-digit + 2-digit with a units carry"),
@@ -67,12 +67,11 @@ SKILLS: Dict[str, Skill] = {s.name: s for s in [
     Skill("sub_2d_noborrow", "-", _rejection(_two(10, 99), lambda a, b: a >= b and a % 10 >= b % 10), "2-digit - 2-digit, a>=b, no borrow"),
     Skill("sub_2d_borrow", "-", _rejection(_two(10, 99), lambda a, b: a > b and a % 10 < b % 10), "2-digit - 2-digit, a>b, units borrow"),
     Skill("sub_neg", "-", _rejection(_two(0, 99), lambda a, b: a < b), "a - b with a < b (negative result)"),
-    Skill("mul_1d", "*", _two(0, 9), "1-digit * 1-digit"),
     Skill("mul_2x1", "*", _two(10, 99, 2, 9), "2-digit * 1-digit (2..9)"),
 ]}
 SKILL_NAMES: List[str] = list(SKILLS)
-EASY_SKILLS: List[str] = ["add_1d", "add_2d_nocarry", "sub_2d_noborrow", "mul_1d"]
-SPLITS = ("train", "gate", "final")
+EASY_SKILLS: List[str] = ["add_2d_nocarry", "add_2d_carry", "sub_2d_noborrow"]
+SPLITS = ("train", "dev", "gate", "final")
 
 
 def bucket(prompt: str) -> int:
@@ -81,7 +80,7 @@ def bucket(prompt: str) -> int:
 
 def split_of(prompt: str) -> str:
     b = bucket(prompt)
-    return "gate" if b < 2 else "final" if b < 4 else "train"
+    return "gate" if b < 2 else "final" if b < 4 else "dev" if b == 4 else "train"
 
 
 def render(a: int, op: str, b: int) -> Pair:
@@ -140,14 +139,12 @@ def skill_of(prompt: str) -> Optional[str]:
 def _member(name: str, a: int, b: int) -> bool:
     d2 = lambda x: 10 <= x <= 99  # noqa: E731
     return {
-        "add_1d": 0 <= a <= 9 and 0 <= b <= 9,
         "add_2d_nocarry": d2(a) and d2(b) and a % 10 + b % 10 < 10 and a // 10 + b // 10 < 10,
         "add_2d_carry": d2(a) and d2(b) and a % 10 + b % 10 >= 10,
         "add_3d": 100 <= a <= 999 and 100 <= b <= 999,
         "sub_2d_noborrow": d2(a) and d2(b) and a >= b and a % 10 >= b % 10,
         "sub_2d_borrow": d2(a) and d2(b) and a > b and a % 10 < b % 10,
         "sub_neg": 0 <= a < b <= 99,
-        "mul_1d": 0 <= a <= 9 and 0 <= b <= 9,
         "mul_2x1": d2(a) and 2 <= b <= 9,
     }[name]
 
@@ -184,14 +181,11 @@ def verify_batch(pairs: Iterable[Pair]) -> Tuple[List[Pair], int]:
 
 
 def corrupt(pairs: Sequence[Pair], seed: int, frac: float = 1.0) -> List[Pair]:
-    """Deliberately wrong labels (gold + offset in {+-1, +-10}) for sabotage experiments."""
+    """Deliberately wrong labels for sabotage experiments: a *systematic* error (gold + 1). Symmetric random offsets
+    would be denoised by the per-digit argmax (the mode of each digit stays correct), so they are not a reliable
+    sabotage; a consistent bias is learned."""
     rng = random.Random(f"corrupt|{seed}")
-    out = []
-    for p, a in pairs:
-        if rng.random() < frac:
-            a = str(int(a) + rng.choice([-10, -1, 1, 10]))
-        out.append((p, a))
-    return out
+    return [(p, str(int(a) + 1) if rng.random() < frac else a) for p, a in pairs]
 
 
 # ------------------------------------------------------------------ error analysis
