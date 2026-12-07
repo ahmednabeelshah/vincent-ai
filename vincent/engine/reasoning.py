@@ -72,7 +72,10 @@ def adaptive_consistency(sample: Callable[[], str], max_samples: int, tau: Optio
 
 
 class Calibrator:
-    """Platt scaling on logit(confidence): p' = sigmoid(a*logit(c)+b), fitted by Newton/GD on NLL."""
+    """Platt scaling on logit(confidence): p' = sigmoid(a*logit(c)+b), fitted by full-batch gradient descent on the
+    (convex) NLL. GD is stable for lr < 2/L, L <= 0.25*lambda_max(mean [[x^2, x], [x, 1]]), x = logit(c) (|x| <= 9.2 after
+    clipping): the default lr=.1 is safe unless most confidences lie outside ~[0.012, 0.988]; 500 iters may under-fit
+    when x has a narrow range (slow direction)."""
 
     def __init__(self):
         self.a, self.b = 1.0, 0.0

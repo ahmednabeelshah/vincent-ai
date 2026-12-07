@@ -1,0 +1,14 @@
+{
+ "canary": "FIXTURE-CANARY: placeholder, not the real BIG-bench canary GUID",
+ "_fixture": "FAKE hand-written fixture item - NOT from the real benchmark",
+ "examples": [
+  {
+   "input": "FIXTURE: not ( True and False ) is",
+   "target": "True"
+  },
+  {
+   "input": "FIXTURE: True and not True is",
+   "target": "False"
+  }
+ ]
+}

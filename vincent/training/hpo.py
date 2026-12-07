@@ -53,7 +53,8 @@ def successive_halving(objective: Callable[[Dict[str, Any], int], float], space:
                     Path(log_path).parent.mkdir(parents=True, exist_ok=True)
                     with open(log_path, "a") as f:
                         f.write(json.dumps({"config": configs[i], "budget": budget, "score": cache[key]}) + "\n")
-            scores[i] = cache[key]
+            v = cache[key]      # a diverged trial (NaN) ranks last; NaN compares False and could otherwise be promoted
+            scores[i] = v if not math.isnan(v) else (-math.inf if maximize else math.inf)
         ranked = sorted(alive, key=lambda i: scores[i], reverse=maximize)
         rounds.append({"budget": budget, "n": len(alive), "best": scores[ranked[0]]})
         if budget >= max_budget or len(alive) <= 1:
