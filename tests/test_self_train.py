@@ -7,6 +7,7 @@ import pytest
 import orchestrator as o
 import memory_store as ms
 import self_train as st
+from vincent.code_checks import Check
 
 GOOD = "```python\nimport logging\n\ndef main() -> None:\n    logging.info('ok')\n\nif __name__ == '__main__':\n    main()\n```"
 STUB = "```python\ndef main():\n    # TODO: implement\n    pass\n```"
@@ -17,6 +18,8 @@ PROMPTS = [
     "DEGRADEDCASE: create a FastAPI wallet-signing microservice with HSM-style key isolation.",
     "FIXEDSTUBCASE: build a websocket orderbook mirror that reconciles snapshots and diffs.",
 ]
+SUITE = "a" * 64
+WRONG = GOOD.replace("logging.info", "logging.debug")
 STUBBY = "```python\ndef main() -> None:\n    # TODO: finish this\n    pass\n" + "# padding\n" * 12 + "```"
 
 
@@ -32,8 +35,12 @@ def env(monkeypatch, tmp_path):
     monkeypatch.setattr(o, "_COOLDOWN_UNTIL", {})
 
 
-def install(monkeypatch, prompts=PROMPTS, generator_error=False):
+def install(monkeypatch, prompts=PROMPTS, generator_error=False, execution=False):
     calls = []
+    if execution:
+        monkeypatch.setattr(o, "load_contract", lambda prompt: ("main", [], SUITE) if prompt in prompts else None)
+        monkeypatch.setattr(o, "check_reply", lambda reply, contract, seconds: Check(
+            "passed" if reply == GOOD else "failed", "fixture", SUITE))
 
     def post(url, headers, payload, timeout):
         if "databricks-bge-large-en" in url:
@@ -51,7 +58,9 @@ def install(monkeypatch, prompts=PROMPTS, generator_error=False):
                 raise o.ModelError("HTTP 429")           # architect skipped -> degraded run
             out = "blueprint"
         elif "STAGE: CODER" in text:
-            out = STUB if "STUBCASE" in text else GOOD
+            out = STUB if "STUBCASE" in text else WRONG if execution and "FIXEDCASE" in text else GOOD
+        elif execution and text.startswith("Repair the Python"):
+            out = GOOD if "FIXEDCASE" in text else STUB
         elif "STAGE: AUDITOR" in text:
             if "FIXEDSTUBCASE" in text:
                 out = "VERDICT: FAIL\n" + STUBBY            # auditor "fixes" it but stubs remain
@@ -74,13 +83,13 @@ def test_parse_prompts():
 
 
 def test_evaluate_filter():
-    ok = {"frontier": True, "pipeline": [{"stage": "coder"}], "degraded": False, "verification": {"status": "passed", "stubs": []}, "reply": GOOD}
+    ok = {"verified": True, "frontier": True, "pipeline": [{"stage": "coder"}], "degraded": False, "verification": {"status": "passed", "stubs": [], "suite": SUITE}, "reply": GOOD}
     assert st.evaluate(ok) is None
     assert st.evaluate({**ok, "degraded": True}) == "degraded"
     fixed = {**ok, "verification": {"status": "fixed", "stubs": []}}
-    assert st.evaluate(fixed) is None                                        # zero-stub Auditor-corrected run is accepted
-    assert st.evaluate({**fixed, "reply": STUB}) == "stubs"                  # ...but not if stubs remain
-    assert st.evaluate({**fixed, "verification": {"status": "fixed", "stubs": ["bare `pass`"]}}) == "stubs"
+    assert st.evaluate(fixed) == "not_verified"
+    assert st.evaluate({**ok, "verified": False}) == "not_verified"
+    assert st.evaluate({**ok, "verification": {"status": "passed", "suite": SUITE, "stubs": ["bare `pass`"]}}) == "stubs"
     assert st.evaluate({**fixed, "degraded": True}) == "degraded"
     assert st.evaluate({**ok, "verification": {"status": "skipped", "stubs": []}}) == "not_verified"
     assert st.evaluate({**ok, "reply": STUB}) == "stubs"
@@ -89,23 +98,23 @@ def test_evaluate_filter():
 
 
 def test_run_saves_only_strictly_verified(monkeypatch, tmp_path):
-    install(monkeypatch)
+    install(monkeypatch, execution=True)
     dataset = tmp_path / "data" / "self_train_dataset.jsonl"
     s = st.run("crypto topic", 5, dataset, log=lambda *_: None)
-    assert s["generated"] == 5 and s["passed_and_learned"] == 2 and (s["passed"], s["fixed"]) == (1, 1)
+    assert s["generated"] == 5 and s["passed_and_learned"] == 2 and (s["passed"], s["fixed"]) == (2, 0)
     assert s["rejected"] == 3
     assert dict(s["rejections"]) == {"degraded": 3}   # stub case, architect-down case, fixed-but-stubs-remain case
     assert s["models_used"]["qwen3"] >= 4
 
-    # memory holds the first-try pass AND the zero-stub Auditor-corrected win, tagged by source
+    # A first pass and a successful retest carry the same execution provenance.
     recs = {r["instruction"]: r for r in ms.get_store().all()}
     assert set(recs) == {PROMPTS[0], PROMPTS[1]}
-    assert recs[PROMPTS[0]]["output"] == GOOD and recs[PROMPTS[0]]["source"] == "self_train:passed"
-    assert recs[PROMPTS[1]]["source"] == "self_train:fixed" and "# rewritten" in recs[PROMPTS[1]]["output"]
+    assert recs[PROMPTS[0]]["output"] == GOOD and recs[PROMPTS[0]]["source"] == f"execution:{SUITE}"
+    assert recs[PROMPTS[1]]["source"] == f"execution:{SUITE}" and recs[PROMPTS[1]]["output"] == GOOD
     assert not o.find_stubs(recs[PROMPTS[1]]["output"])
     # ShareGPT dataset: same two pairs with the same tags
     rows = [json.loads(l) for l in dataset.read_text().splitlines()]
-    assert [r["metadata"]["source"] for r in rows] == ["self_train:passed", "self_train:fixed"]
+    assert [r["metadata"]["source"] for r in rows] == [f"execution:{SUITE}", f"execution:{SUITE}"]
     conv = rows[0]["conversations"]
     assert [m["from"] for m in conv] == ["system", "human", "gpt"]
     assert conv[1]["value"] == PROMPTS[0] and conv[2]["value"] == GOOD and "You are Vincent" in conv[0]["value"]
@@ -114,7 +123,7 @@ def test_run_saves_only_strictly_verified(monkeypatch, tmp_path):
 
 
 def test_rerun_does_not_duplicate(monkeypatch, tmp_path):
-    install(monkeypatch)
+    install(monkeypatch, execution=True)
     dataset = tmp_path / "d.jsonl"
     st.run("t", 5, dataset, log=lambda *_: None)
     st.run("t", 5, dataset, log=lambda *_: None)
@@ -134,18 +143,27 @@ def test_generator_fallback_and_failure(monkeypatch, tmp_path):
     assert st.generate_prompts("t", 2, log=lambda *_: None) == []
 
 
-def test_main_summary_table_and_exit_codes(monkeypatch, tmp_path, capsys):
-    install(monkeypatch)
-    rc = st.main(["--count", "5", "--topic", "x", "--delay", "0", "--dataset", str(tmp_path / "d.jsonl")])
+@pytest.fixture
+def cli_args(tmp_path, monkeypatch):
+    path = tmp_path / "prompts.json"
+    path.write_text(json.dumps(PROMPTS))
+    monkeypatch.setattr(o, "load_contract", lambda prompt: ("main", [], SUITE) if prompt in PROMPTS else None)
+    return ["--contract-prompts", str(path), "--allow-provider-calls"]
+
+
+def test_main_summary_table_and_exit_codes(monkeypatch, tmp_path, capsys, cli_args):
+    install(monkeypatch, execution=True)
+    rc = st.main(cli_args + ["--count", "5", "--topic", "x", "--delay", "0", "--dataset", str(tmp_path / "d.jsonl")])
     out = capsys.readouterr().out
     assert rc == 0
     for label in ("generated", "passed_and_learned", "rejected", "models_used"):
         assert label in out
-    assert "| 5" in out and "2 (passed=1, fixed=1)" in out and "3 (degraded=3)" in out
-    install(monkeypatch, generator_error=True)
-    assert st.main(["--count", "2", "--delay", "0", "--dataset", str(tmp_path / "e.jsonl")]) == 2
+    assert "| 5" in out and "2 (passed=2, fixed=0)" in out and "3 (degraded=3)" in out
+    with pytest.raises(SystemExit) as denied:
+        st.main(cli_args[:-1] + ["--count", "2"])
+    assert denied.value.code == 2
     monkeypatch.delenv("DATABRICKS_HOST"); monkeypatch.delenv("GEMINI_API_KEY")
-    assert st.main(["--count", "1"]) == 2
+    assert st.main(cli_args + ["--count", "1"]) == 2
 
 
 def test_generator_third_fallback_or_r1(monkeypatch):
@@ -161,11 +179,11 @@ def test_generator_third_fallback_or_r1(monkeypatch):
     assert st.generate_prompts("t", 2, log=lambda *_: None) == PROMPTS[:2]
 
 
-def test_main_rejects_bad_databricks_host(monkeypatch, tmp_path, capsys):
+def test_main_rejects_bad_databricks_host(monkeypatch, tmp_path, capsys, cli_args):
     install(monkeypatch)
     for host in ("https://databricks.com", ""):
         monkeypatch.setenv("DATABRICKS_HOST", host)
-        assert st.main(["--count", "1", "--delay", "0", "--dataset", str(tmp_path / "d.jsonl")]) == 2
+        assert st.main(cli_args + ["--count", "1", "--delay", "0", "--dataset", str(tmp_path / "d.jsonl")]) == 2
         err = capsys.readouterr().err
         assert "Configuration error" in err and "https://dbc-xxxx.cloud.databricks.com" in err
 
@@ -183,7 +201,7 @@ def test_delay_between_problems_and_defaults(monkeypatch, tmp_path):
         assert needle in st.DEFAULT_TOPIC
 
 
-def test_cli_delay_flag_parsed(monkeypatch, tmp_path):
+def test_cli_delay_flag_parsed(monkeypatch, tmp_path, cli_args):
     install(monkeypatch)
     got = {}
     def fake_run(topic, count, dataset, **kw):
@@ -191,9 +209,9 @@ def test_cli_delay_flag_parsed(monkeypatch, tmp_path):
         return {"generated": 1, "passed_and_learned": 0, "rejected": 1, "rejections": st.Counter(),
                 "models_used": st.Counter(), "seconds": 0, "memory_backend": "local"}
     monkeypatch.setattr(st, "run", fake_run)
-    assert st.main(["--count", "1", "--dataset", str(tmp_path / "d.jsonl")]) == 0
+    assert st.main(cli_args + ["--count", "1", "--dataset", str(tmp_path / "d.jsonl")]) == 0
     assert got["delay"] == 12.0 and got["topic"] == st.DEFAULT_TOPIC
-    st.main(["--count", "1", "--delay", "3", "--dataset", str(tmp_path / "d.jsonl")])
+    st.main(cli_args + ["--count", "1", "--delay", "3", "--dataset", str(tmp_path / "d.jsonl")])
     assert got["delay"] == 3.0
 
 
@@ -232,7 +250,7 @@ def test_generator_prefers_gpt_120b_and_skips_cooled_gemini(monkeypatch):
 
 def test_problems_are_solved_in_parallel_with_two_workers(monkeypatch, tmp_path):
     import threading, time as _t
-    install(monkeypatch)
+    install(monkeypatch, execution=True)
     lock, state = threading.Lock(), {"now": 0, "max": 0}
     class Spy:
         def chat(self, prompt, **kw):
@@ -250,7 +268,7 @@ def test_problems_are_solved_in_parallel_with_two_workers(monkeypatch, tmp_path)
     assert s["generated"] == 5 and s["passed_and_learned"] == 2 and s["rejected"] == 3
     # learning order stays deterministic (prompt order) even though solving is concurrent
     rows = [json.loads(l) for l in (tmp_path / "d.jsonl").read_text().splitlines()]
-    assert [r["metadata"]["source"] for r in rows] == ["self_train:passed", "self_train:fixed"]
+    assert [r["metadata"]["source"] for r in rows] == [f"execution:{SUITE}", f"execution:{SUITE}"]
     state.update(now=0, max=0)
     st.run("t", 3, tmp_path / "e.jsonl", engine=Spy(), log=lambda *_: None, workers=1)
     assert state["max"] == 1
@@ -272,7 +290,7 @@ def test_solving_starts_before_generation_finishes(monkeypatch, tmp_path):
     assert order.count("gen") == 2 and order.count("solve") == 2
 
 
-def test_fast_audit_flag_plumbing(monkeypatch, tmp_path):
+def test_fast_audit_flag_plumbing(monkeypatch, tmp_path, cli_args):
     install(monkeypatch)
     got = []
     class Spy:
@@ -285,7 +303,7 @@ def test_fast_audit_flag_plumbing(monkeypatch, tmp_path):
     monkeypatch.setattr(st, "run", lambda topic, count, dataset, **kw: seen.update(kw) or {
         "generated": 0, "passed_and_learned": 0, "rejected": 0, "rejections": st.Counter(),
         "models_used": st.Counter(), "seconds": 0, "memory_backend": "local", "workers": 2})
-    st.main(["--count", "1", "--fast-audit", "--delay", "0", "--dataset", str(tmp_path / "x.jsonl")])
+    st.main(cli_args + ["--count", "1", "--fast-audit", "--delay", "0", "--dataset", str(tmp_path / "x.jsonl")])
     assert seen["fast_audit"] is True and seen["workers"] == 2
-    st.main(["--count", "1", "--delay", "0", "--workers", "1", "--dataset", str(tmp_path / "x.jsonl")])
+    st.main(cli_args + ["--count", "1", "--delay", "0", "--workers", "1", "--dataset", str(tmp_path / "x.jsonl")])
     assert seen["fast_audit"] is False and seen["workers"] == 1
