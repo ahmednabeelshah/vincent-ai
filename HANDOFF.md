@@ -1,5 +1,22 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Next implementation assignment (2026-12-07)
+
+**Status:** queued, not implemented by this documentation commit. Recommended Codex reasoning effort: High. Resume from the latest remote head of `dev/verified-coding-agent`, using the verified 568-test, zero-skip baseline described below. Read the current code before making changes; do not repeat completed work.
+
+Prioritize:
+
+1. Extend the coding agent to autonomous multi-file repository editing.
+2. Implement persistent task execution and session recovery.
+3. Complete extended context management, repository indexing and token optimization.
+4. Integrate the agent with Vincent's actual serving backend.
+5. Prepare autonomous self-improvement with independent evaluation and controlled promotion.
+6. Complete Databricks benchmarking and training pipelines.
+
+Reuse existing implementations. Run independent tests, push incrementally and update HANDOFF.md for seamless Claude continuation. Do not merge to production, modify the frontend, execute GPU workloads, launch Databricks jobs or make paid API calls without authorization.
+
+**Acceptance milestone:** Vincent successfully completes a real repository development task using its own reasoning and execution tools. Keep trusted tests independent of candidate edits; preserve sandbox isolation and human approval for deployment and weight promotion. Until real model execution is authorized and measured, report agent infrastructure results separately from live model capability.
+
 ## Follow-up on dev/verified-coding-agent
 
 **2026-12-07, code through `31c1ed2`.** This entry supersedes the earlier sandbox and agent status.
