@@ -289,7 +289,7 @@ class Gated(MockBackend):
 
 
 def _reg(**f):
-    return ManagedRegistry(json.loads(json.dumps(SPEC)), factories=f)
+    return ManagedRegistry(json.loads(json.dumps(SPEC)), factories=f, test_backends=tuple(f))
 
 
 def test_hot_swap_inflight_requests_finish_on_old_version():
