@@ -122,6 +122,8 @@ class ReActSource:
         return _act(self.flat[self.ptr])
 
     def commit(self, a):
+        if self.stuck:              # repeated action: no progress
+            return
         self.last = a
         self.ptr += 1 + self.skip
         self.skip = 0

@@ -116,24 +116,24 @@
   },
   "none|react|mon=0|rec=full": {
    "success": {
-    "mean": 0.5933,
-    "ci95": 0.0909
+    "mean": 0.5867,
+    "ci95": 0.1049
    },
    "steps": {
-    "mean": 17.4367,
-    "ci95": 1.4212
+    "mean": 17.71,
+    "ci95": 1.3359
    },
    "tool_calls": {
-    "mean": 12.75,
-    "ci95": 1.2816
+    "mean": 13.05,
+    "ci95": 1.3828
    },
    "messages": {
     "mean": 0.0,
     "ci95": 0.0
    },
    "recovery_rate": {
-    "mean": 0.6113,
-    "ci95": 0.0588
+    "mean": 0.5953,
+    "ci95": 0.0927
    },
    "error_rate": {
     "mean": 0.4767,
@@ -144,13 +144,13 @@
     0.5667,
     0.6167,
     0.5833,
-    0.5
+    0.4667
    ],
    "taxonomy": {
-    "success": 178,
+    "success": 176,
     "wrong_end_state:premature_finish": 45,
     "wrong_end_state:wrong_value": 36,
-    "budget_exhausted": 13,
+    "budget_exhausted": 15,
     "wrong_end_state:extra_side_effect": 26,
     "recovery_exhausted": 2
    },
@@ -159,7 +159,7 @@
     "wrong_tool": 9,
     "traversal": 6,
     "bad_args": 13,
-    "wrong_value": 48,
+    "wrong_value": 50,
     "loop": 12,
     "skip": 9
    }
@@ -264,12 +264,12 @@
     "ci95": 0.0
    },
    "steps": {
-    "mean": 19.1167,
-    "ci95": 0.6219
+    "mean": 18.9867,
+    "ci95": 0.543
    },
    "tool_calls": {
-    "mean": 13.5033,
-    "ci95": 0.5838
+    "mean": 13.43,
+    "ci95": 0.527
    },
    "messages": {
     "mean": 0.0,
@@ -942,24 +942,24 @@
   },
   "moderate|react|mon=0|rec=full": {
    "success": {
-    "mean": 0.5,
-    "ci95": 0.0774
+    "mean": 0.4967,
+    "ci95": 0.0807
    },
    "steps": {
-    "mean": 16.72,
-    "ci95": 1.1839
+    "mean": 16.98,
+    "ci95": 1.4443
    },
    "tool_calls": {
-    "mean": 13.4067,
-    "ci95": 1.2302
+    "mean": 13.7067,
+    "ci95": 1.534
    },
    "messages": {
     "mean": 0.0,
     "ci95": 0.0
    },
    "recovery_rate": {
-    "mean": 0.49,
-    "ci95": 0.0756
+    "mean": 0.4849,
+    "ci95": 0.0773
    },
    "error_rate": {
     "mean": 0.7467,
@@ -970,20 +970,20 @@
     0.5,
     0.4333,
     0.5,
-    0.4667
+    0.45
    ],
    "taxonomy": {
-    "success": 150,
+    "success": 149,
     "wrong_end_state:premature_finish": 45,
-    "wrong_end_state:wrong_value": 59,
-    "budget_exhausted": 10,
+    "wrong_end_state:wrong_value": 58,
+    "budget_exhausted": 12,
     "wrong_end_state:extra_side_effect": 32,
     "recovery_exhausted": 4
    },
    "failure_cause": {
     "outage": 83,
     "slow": 7,
-    "wrong_value": 19,
+    "wrong_value": 20,
     "wrong_tool": 7,
     "transient": 7,
     "loop": 2,
@@ -1102,12 +1102,12 @@
     "ci95": 0.0185
    },
    "steps": {
-    "mean": 19.2067,
-    "ci95": 0.921
+    "mean": 19.1333,
+    "ci95": 0.8763
    },
    "tool_calls": {
-    "mean": 15.8267,
-    "ci95": 0.7042
+    "mean": 15.7867,
+    "ci95": 0.6625
    },
    "messages": {
     "mean": 0.0,
@@ -1817,24 +1817,24 @@
   },
   "severe|react|mon=0|rec=full": {
    "success": {
-    "mean": 0.4433,
-    "ci95": 0.1194
+    "mean": 0.4367,
+    "ci95": 0.1253
    },
    "steps": {
-    "mean": 17.09,
-    "ci95": 1.5384
+    "mean": 17.12,
+    "ci95": 1.5147
    },
    "tool_calls": {
-    "mean": 16.39,
-    "ci95": 1.6291
+    "mean": 16.52,
+    "ci95": 1.6026
    },
    "messages": {
     "mean": 0.0,
     "ci95": 0.0
    },
    "recovery_rate": {
-    "mean": 0.4473,
-    "ci95": 0.1273
+    "mean": 0.4397,
+    "ci95": 0.1325
    },
    "error_rate": {
     "mean": 0.8933,
@@ -1844,19 +1844,19 @@
     0.6,
     0.3833,
     0.45,
-    0.35,
-    0.4333
+    0.3333,
+    0.4167
    ],
    "taxonomy": {
     "wrong_end_state:wrong_value": 80,
-    "success": 133,
+    "success": 131,
     "wrong_end_state:premature_finish": 29,
-    "budget_exhausted": 14,
+    "budget_exhausted": 16,
     "recovery_exhausted": 16,
     "wrong_end_state:extra_side_effect": 28
    },
    "failure_cause": {
-    "outage": 153,
+    "outage": 155,
     "slow": 4,
     "corrupt": 3,
     "wrong_value": 3,
@@ -1963,24 +1963,24 @@
   },
   "severe|react|mon=1|rec=full": {
    "success": {
-    "mean": 0.92,
-    "ci95": 0.0536
+    "mean": 0.9167,
+    "ci95": 0.0603
    },
    "steps": {
-    "mean": 18.7167,
-    "ci95": 1.1411
+    "mean": 18.6333,
+    "ci95": 1.1039
    },
    "tool_calls": {
-    "mean": 19.02,
-    "ci95": 1.1939
+    "mean": 18.98,
+    "ci95": 1.1583
    },
    "messages": {
     "mean": 0.0,
     "ci95": 0.0
    },
    "recovery_rate": {
-    "mean": 0.9166,
-    "ci95": 0.0567
+    "mean": 0.9132,
+    "ci95": 0.0635
    },
    "error_rate": {
     "mean": 0.9633,
@@ -1990,16 +1990,16 @@
     0.9333,
     0.95,
     0.8833,
-    0.8667,
+    0.85,
     0.9667
    ],
    "taxonomy": {
-    "success": 276,
+    "success": 275,
     "recovery_exhausted": 18,
-    "budget_exhausted": 6
+    "budget_exhausted": 7
    },
    "failure_cause": {
-    "outage": 23,
+    "outage": 24,
     "slow": 1
    }
   },
@@ -2593,12 +2593,12 @@
     "ci95": 0.0185
    },
    "steps": {
-    "mean": 17.7067,
-    "ci95": 0.3492
+    "mean": 17.6867,
+    "ci95": 0.3564
    },
    "tool_calls": {
-    "mean": 14.2567,
-    "ci95": 0.3001
+    "mean": 14.2533,
+    "ci95": 0.2968
    },
    "messages": {
     "mean": 0.0,
@@ -2715,12 +2715,12 @@
     "ci95": 0.0185
    },
    "steps": {
-    "mean": 19.2067,
-    "ci95": 0.921
+    "mean": 19.1333,
+    "ci95": 0.8763
    },
    "tool_calls": {
-    "mean": 15.8267,
-    "ci95": 0.7042
+    "mean": 15.7867,
+    "ci95": 0.6625
    },
    "messages": {
     "mean": 0.0,
@@ -2838,12 +2838,12 @@
     "ci95": 0.0185
    },
    "steps": {
-    "mean": 22.93,
-    "ci95": 1.2247
+    "mean": 22.6133,
+    "ci95": 1.208
    },
    "tool_calls": {
-    "mean": 19.7733,
-    "ci95": 1.0494
+    "mean": 19.5,
+    "ci95": 0.9591
    },
    "messages": {
     "mean": 0.0,
@@ -2959,48 +2959,50 @@
   },
   "scale=4.0|react": {
    "success": {
-    "mean": 0.89,
-    "ci95": 0.0614
+    "mean": 0.8933,
+    "ci95": 0.0596
    },
    "steps": {
-    "mean": 34.3633,
-    "ci95": 1.5698
+    "mean": 33.8233,
+    "ci95": 1.1489
    },
    "tool_calls": {
-    "mean": 31.9933,
-    "ci95": 1.0836
+    "mean": 31.8433,
+    "ci95": 0.7644
    },
    "messages": {
     "mean": 0.0,
     "ci95": 0.0
    },
    "recovery_rate": {
-    "mean": 0.8889,
-    "ci95": 0.0615
+    "mean": 0.8922,
+    "ci95": 0.0596
    },
    "error_rate": {
     "mean": 0.99,
     "ci95": 0.0185
    },
    "per_seed_success": [
-    0.9,
-    0.8333,
     0.8833,
+    0.8333,
+    0.9,
     0.9667,
-    0.8667
+    0.8833
    ],
    "taxonomy": {
-    "success": 267,
-    "budget_exhausted": 16,
-    "recovery_exhausted": 17
+    "success": 268,
+    "budget_exhausted": 17,
+    "recovery_exhausted": 15
    },
    "failure_cause": {
-    "outage": 23,
-    "wrong_tool": 2,
-    "wrong_value": 3,
-    "finish": 2,
-    "bad_args": 2,
-    "traversal": 1
+    "outage": 22,
+    "wrong_tool": 1,
+    "loop": 1,
+    "wrong_value": 4,
+    "finish": 1,
+    "bad_args": 1,
+    "traversal": 1,
+    "skip": 1
    }
   },
   "scale=4.0|plan_exec": {
@@ -3131,8 +3133,8 @@
   },
   "scale=4.0": {
    "plan_exec-react": {
-    "diff": -0.2833,
-    "ci95": 0.089,
+    "diff": -0.2867,
+    "ci95": 0.0858,
     "significant": true
    },
    "multi_agent-plan_exec": {
@@ -3141,8 +3143,8 @@
     "significant": true
    },
    "multi_agent-react": {
-    "diff": 0.06,
-    "ci95": 0.0796,
+    "diff": 0.0567,
+    "ci95": 0.081,
     "significant": false
    }
   },
@@ -3165,8 +3167,8 @@
   },
   "monitoring_on_minus_off(rec=full,moderate)": {
    "react": {
-    "diff": 0.49,
-    "ci95": 0.0769,
+    "diff": 0.4933,
+    "ci95": 0.081,
     "significant": true
    },
    "plan_exec": {
@@ -3181,5 +3183,5 @@
    }
   }
  },
- "cpu_seconds": 6.5
+ "cpu_seconds": 7.5
 }
