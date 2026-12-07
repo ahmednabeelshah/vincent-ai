@@ -1,0 +1,84 @@
+# Writing batch F (hand-written by the dataset author). Format: label|difficulty|flags|text
+
+## cluster: elections
+coding|medium|-|Given a CSV of ballots where each row is a ranked list of candidates, write Python that runs an instant-runoff count and prints each round.
+pro_code|hard|-|Design a results-reporting system for a national election: 40,000 polling stations submitting tallies, double-entry verification, audit trail, public results site that survives a traffic spike of 10M visitors, and DDoS resilience.
+reasoning|hard|-|In a poll of 1,000 voters, 52% support candidate A. What's the 95% margin of error? Is A's lead statistically meaningful if the true split could be 50/50?
+summarization|medium|-|Summarize the two sides of this debate in one line each:\n"Supporters of compulsory voting argue that it increases turnout, makes the electorate more representative, and reduces the influence of money spent on mobilisation. Opponents say forcing people to vote infringes on freedom, produces uninformed or random votes, and treats the symptom rather than the causes of disengagement."
+fast_chat|easy|-|just voted 🗳️
+general|medium|-|How does the US Electoral College work, and why can a candidate win it while losing the popular vote?
+creative|medium|-|Write a satirical campaign speech for a candidate whose only promise is free naps.
+multilingual|medium|lang=ur|"انتخابی مہم" اور "ووٹر ٹرن آؤٹ" کا انگریزی اور عربی میں کیا مطلب ہے؟
+general|hard|lang=fr|Quelle est la différence entre un système électoral proportionnel et un scrutin majoritaire ?
+
+## cluster: ocean
+coding|medium|-|How do I read a NetCDF file of sea surface temperatures with xarray and plot the monthly mean for a lat/lon box?
+pro_code|hard|-|Design the data platform for an ocean-monitoring buoy network: 500 buoys with satellite uplinks every 30 minutes, intermittent connectivity, sensor calibration metadata, quality control and open data APIs for researchers.
+reasoning|medium|-|Sound travels about 1,500 m/s in seawater. A sonar ping returns after 2.8 seconds. How deep is the seabed? What if the water is warmer and sound speed is 1,530 m/s?
+summarization|medium|-|Give me a two-sentence summary for a museum placard:\n"Coral bleaching occurs when stressed corals expel the symbiotic algae living in their tissues, which provide both their colour and most of their energy. Prolonged marine heatwaves are the main trigger. Bleached corals are not dead, but if high temperatures persist for weeks they starve, and reefs can take a decade or more to recover."
+fast_chat|easy|-|saw a dolphin today!!! 🐬
+general|easy|-|Why is the ocean salty but rivers aren't?
+creative|hard|-|Write a poem in the voice of the deep sea, addressed to the surface world, with a slow, heavy rhythm.
+multilingual|medium|lang=es|¿Cómo se dice "marea alta", "arrecife de coral" y "corriente" en inglés y en francés?
+general|hard|lang=zh|塑料污染对海洋生物有哪些具体影响？微塑料能进入人体吗？
+reasoning|easy|-|If the tide rises 3.6 m over 6 hours, roughly how fast is it rising per hour on average?
+
+## cluster: video_games
+coding|medium|-|In Unity C#, how do I make the camera smoothly follow the player with a slight delay, without jitter at high frame rates?
+coding|hard|-|My Pygame loop runs at 200 fps on my PC and 40 fps on my laptop and the character moves at different speeds. How do I make movement frame-rate independent?
+pro_code|hard|-|Design the backend for a multiplayer battle royale: matchmaking across regions, authoritative game servers with autoscaling, anti-cheat, player inventory with microtransactions and leaderboards. What's the architecture and the latency budget?
+reasoning|medium|-|A loot box gives a legendary item with 1.6% probability. How many boxes do I need to open to have at least a 90% chance of getting one?
+summarization|easy|-|Summarize these patch notes for casual players: "Reduced sniper rifle headshot multiplier from 2.5x to 2.0x. Increased healing item stack size from 3 to 5. Fixed a bug where players could clip through the warehouse wall. Matchmaking now considers party size."
+fast_chat|easy|-|gg ez
+general|medium|-|Why do some games use procedural generation instead of hand-designed levels?
+creative|easy|-|Write the item description for a legendary sword that is cursed to only speak in puns.
+multilingual|medium|lang=ja|このゲームのセリフを英語に翻訳してください：「ここから先は危険だ。準備はいいか？」
+fast_chat|medium|lang=ur-Latn|kya scene hai, raat ko game khelein?
+
+## cluster: weddings
+coding|easy|-|Google Sheets formula to count how many guests RSVP'd "yes" and sum their plus-ones from columns B and C?
+pro_code|medium|-|Design a wedding-planning marketplace: vendor listings with availability calendars, quote requests, payments in milestones with escrow, reviews and a couple's planning dashboard. Main services and data model?
+reasoning|medium|-|We have 140 guests and round tables seating 8 or 10. Tables of 10 cost $25, tables of 8 cost $18. What's the cheapest combination that seats everyone with no empty seats?
+summarization|medium|-|Summarize this venue contract section into what we must remember: "A non-refundable deposit of 30% is due upon signing. The balance is payable 21 days prior to the event. Cancellations made more than 180 days in advance forfeit the deposit only; within 180 days, 75% of the total is payable. Music must end at 23:00 by local ordinance."
+fast_chat|easy|-|I'M ENGAGED 💍💍
+general|medium|-|Where does the tradition of wearing a wedding ring on the fourth finger come from?
+creative|medium|-|Write a heartfelt but funny best-man toast for a groom who is always late.
+creative|hard|lang=ur|میری بہن کی شادی کے لیے اردو میں دلہن کے لیے دعائیہ اشعار لکھ دیں۔
+multilingual|medium|lang=ar|أريد ترجمة دعوة الزفاف هذه إلى الإنجليزية بأسلوب رسمي: "يتشرف آل أحمد بدعوتكم لحضور حفل زفاف ابنتهم".
+general|medium|lang=it|Quali sono le tradizioni tipiche di un matrimonio nel sud Italia?
+
+## cluster: public_transport
+coding|medium|-|How do I parse a GTFS stop_times.txt file and find the next three departures from a given stop after the current time?
+pro_code|hard|-|Design an account-based fare system for a metro: tap-in/tap-out with contactless bank cards, daily and weekly fare capping, offline validators that sync later, and fraud handling. What's the architecture and how do you guarantee correct capping with offline devices?
+reasoning|medium|-|A bus route is 18 km with 24 stops. Average speed between stops is 30 km/h and each stop takes 40 seconds. How long is one trip, and how many buses are needed for a 10-minute frequency if the layover at each end is 6 minutes?
+summarization|easy|-|summarize: "From Monday, line 4 will run every 6 minutes at peak instead of every 8. Weekend service on line 7 is suspended for track works until 30 September; replacement buses will operate from the station forecourt."
+fast_chat|easy|-|missed my train by 5 seconds 💀
+general|medium|-|Why do some cities have great public transport and others don't? Is it just density?
+creative|medium|-|Write a short story about the last passenger on the night bus and the driver who notices something strange.
+multilingual|easy|lang=fr|Comment demander en anglais « Ce bus va-t-il au centre-ville ? » et « Où dois-je descendre ? »
+general|hard|lang=hi|मेट्रो रेल के आने से किसी शहर के ट्रैफिक और प्रदूषण पर क्या असर पड़ता है?
+reasoning|hard|amb=general|Should my city make buses free? Weigh lost fare revenue against ridership gains, congestion and equity using rough numbers for a city of 1 million.
+
+## cluster: art_museum
+coding|medium|-|I want to extract the 5 dominant colours from a painting image with k-means in Python. Can you show me how?
+pro_code|medium|-|Design a museum's digital guide platform: indoor positioning via BLE beacons, multilingual audio content, accessibility features, offline mode and visitor analytics without tracking individuals. What would the architecture look like?
+reasoning|medium|-|A painting bought for $12,000 in 1990 sold for $310,000 in 2020. What compound annual growth rate is that, and how does it compare to 7% per year?
+summarization|medium|-|Summarize the curator's note in two sentences: "Painted in the final year of the artist's life, the canvas abandons the meticulous detail of earlier work in favour of broad, almost violent strokes. The palette narrows to ochres and greys. Critics long read this as a sign of declining health, but recent conservation studies show extensive underdrawing, suggesting the looseness was deliberate."
+fast_chat|easy|-|the louvre is so crowded omg
+general|easy|-|What makes the Mona Lisa so famous?
+creative|easy|-|Write a museum audio-guide script for an imaginary painting of a fox reading a newspaper, playful tone.
+multilingual|medium|lang=de|Bitte übersetze ins Englische: "Die Ausstellung zeigt Werke des Expressionismus aus den Jahren 1905 bis 1925."
+general|hard|lang=ar|ما الذي يميز فن الخط العربي عن غيره من الفنون البصرية؟
+creative|hard|amb=general|Explain impressionism to me as if you were Monet writing an angry letter to a critic.
+
+## cluster: libraries
+coding|medium|-|Given a books table (isbn, title, author, year) and loans (isbn, member_id, due_date, returned_at), write SQL listing overdue books with the member and days overdue.
+pro_code|hard|-|Design a shared catalogue and inter-library loan system for 300 public libraries: federated search, holds queues across branches, courier routing for physical items and ebook licensing limits. What's the architecture?
+reasoning|medium|-|A library charges $0.25 per day late, capped at $10 per item. I returned 3 books: 12, 45 and 60 days late. What do I owe?
+summarization|easy|-|Summarise the new policy: "Starting 1 March, members may borrow up to 15 items at once (previously 10). Loan periods for new releases are reduced to 14 days. Late fees on children's materials are abolished."
+fast_chat|easy|-|ok what should i read next, something light
+general|medium|-|How does the Dewey Decimal system organise books, and why do some libraries switch to other systems?
+creative|medium|-|Write a mysterious short story opening about a book that rewrites its last chapter every night.
+multilingual|medium|lang=zh|请把“逾期罚款”和“借阅证”翻译成英文和西班牙文。
+general|hard|lang=ur|کیا ای بکس کے آنے سے لائبریریوں کی اہمیت کم ہو گئی ہے؟
+reasoning|hard|amb=general|We have budget for either 2,000 new print books or a 3-year ebook subscription with 40,000 titles but licence limits of 26 loans per copy. Our patrons borrow 60,000 items a year. Which serves them better? Work through the numbers.

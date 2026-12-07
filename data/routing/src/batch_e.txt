@@ -1,0 +1,72 @@
+# Writing batch E (hand-written by the dataset author). Format: label|difficulty|flags|text
+
+## cluster: hotel
+coding|easy|-|SQL: find all rooms that are free between 2025-07-01 and 2025-07-05 given rooms(id) and bookings(room_id, check_in, check_out).
+coding|medium|-|Our booking form in Vue double-submits when guests click twice. What's the cleanest fix on the frontend and the backend?
+pro_code|hard|-|Design a channel manager for a hotel chain: sync availability and rates with Booking.com, Expedia and our own site in near real-time, avoid double bookings, and handle OTA API outages gracefully.
+reasoning|medium|-|A 120-room hotel had 2,950 room-nights sold in a 30-day month at an average rate of $135. What were the occupancy rate and RevPAR?
+summarization|easy|-|Summarize this guest review in a sentence: "Lovely staff and the breakfast was amazing, but our room faced the street and the noise kept us up until 2 am. The bed was comfortable and the location is perfect for sightseeing."
+fast_chat|easy|-|checked in, the view is unreal
+general|medium|-|Why do hotels charge resort fees, and are they negotiable?
+creative|easy|-|Write a welcome note for guests at a cosy mountain cabin, warm and a bit playful.
+multilingual|medium|lang=es|Necesito responder a un huésped en inglés: "Lamentamos las molestias, le ofrecemos un descuento del 20% en su próxima estancia." ¿Me lo traduces de forma profesional?
+fast_chat|easy|lang=zh|你好，在吗？
+
+## cluster: solar_energy
+coding|medium|-|I get inverter readings every 10 seconds as JSON over MQTT. How do I write a small Python subscriber that aggregates them into 5-minute averages and writes to InfluxDB?
+pro_code|hard|-|Design a virtual power plant platform that aggregates 50,000 home batteries, forecasts solar output, bids into the electricity market every 5 minutes and dispatches charge/discharge commands with safety limits. Architecture and control loop please.
+reasoning|hard|-|A 6 kW solar system costs $13,000 after incentives and produces 8,400 kWh per year. Electricity is $0.22/kWh rising 3% a year; panels degrade 0.5% per year. What's the simple payback period and the 20-year NPV at a 5% discount rate?
+summarization|medium|-|Give me the key points of this utility notice:\n"Beginning in April, net metering credits for new solar customers will be calculated at the avoided-cost rate rather than the retail rate. Existing customers are grandfathered for 15 years. Customers adding battery storage may qualify for a time-of-use export rate that is higher during evening peak hours."
+fast_chat|easy|-|my panels made 30 kWh today!!
+general|easy|-|How do solar panels turn sunlight into electricity?
+creative|medium|-|Write a children's rhyme about a sunbeam that wants to become electricity.
+multilingual|medium|lang=ar|كيف أترجم "الطاقة المتجددة" و"الألواح الشمسية" إلى الفرنسية والإنجليزية؟
+general|hard|lang=de|Lohnt sich ein Batteriespeicher für eine Photovoltaikanlage in Deutschland wirklich?
+reasoning|medium|amb=general|Is it better to point my panels south at 35° or split them east/west? Reason through the trade-off between total yield and self-consumption.
+
+## cluster: mental_health
+coding|easy|-|How can I make a simple mood-tracker in JavaScript that saves daily mood ratings in localStorage and shows a weekly average?
+pro_code|medium|-|Design a teletherapy platform: therapist matching, encrypted video sessions, session notes with clinical-grade privacy, billing to insurers and crisis escalation flows. What architecture and compliance controls are needed?
+reasoning|medium|-|A study reports that therapy reduced depression scores from a mean of 24 (SD 6) to 18 (SD 7) in 40 participants. Roughly what effect size is that, and what else would you need to know to trust it?
+summarization|medium|-|Can you shorten this journal entry into what I'm actually worried about? "Couldn't sleep again. Kept thinking about the presentation and whether my manager is disappointed. Also the rent went up and I haven't called my mum in two weeks. I feel like I'm behind on everything but I can't start anything."
+fast_chat|medium|-|having a rough day tbh
+general|medium|-|What is the difference between anxiety and stress, and when should someone seek professional help?
+creative|medium|-|Write a gentle affirmation poem for someone who feels like they're falling behind in life.
+multilingual|medium|lang=ur|"خود پر رحم کرنا" کو انگریزی میں کیسے بیان کریں گے؟ کوئی اچھا جملہ بتائیں۔
+general|hard|lang=es|¿Qué técnicas de respiración ayudan realmente con los ataques de pánico y por qué funcionan?
+fast_chat|easy|lang=ar|شكراً، كلامك ساعدني كثيراً
+
+## cluster: networking
+coding|medium|-|Write a bash one-liner that pings every host in 192.168.1.0/24 in parallel and lists the ones that respond.
+coding|hard|-|My Go TCP server leaks goroutines when clients disconnect mid-read. The handler does conn.Read in a loop without deadlines. How should I fix it properly?
+pro_code|hard|-|Design the network architecture for a company with 12 offices and a hybrid cloud: SD-WAN, zero-trust access for remote staff, segmentation for PCI systems and redundant internet links. What would the topology and policy model look like?
+reasoning|medium|-|How many usable host addresses are in a /22 subnet, and how would you split 10.20.0.0/22 into four equal subnets?
+summarization|easy|-|tl;dr of this outage report: "At 14:02 UTC a configuration change to the core router's BGP policy withdrew our public prefixes. Traffic failed over to the backup provider after 11 minutes. The change was rolled back at 14:31 and full service resumed at 14:40. We are adding automated pre-deployment validation for routing policy."
+fast_chat|easy|-|wifi is down again 🙃
+general|medium|-|What's the difference between TCP and UDP, and why does video calling use UDP?
+creative|hard|-|Write a noir-style detective monologue about tracking down a lost network packet.
+multilingual|medium|lang=pt|Como traduzir "largura de banda" e "roteador" para o inglês e o espanhol?
+general|easy|-|what does a VPN actually do
+
+## cluster: factory
+coding|medium|-|I have a PLC exporting machine states as rows (machine_id, state, timestamp). How do I compute OEE availability per shift in SQL?
+pro_code|hard|-|Design a predictive maintenance system for a factory with 800 CNC machines: vibration sensors at 5 kHz, edge preprocessing, anomaly detection models, a maintenance work-order integration and dashboards. What runs on the edge vs in the cloud?
+reasoning|medium|-|A line produces 480 parts per shift with 4% scrap. If scrap drops to 2.5% and each good part earns $3.20, how much extra profit is that over 250 shifts?
+reasoning|hard|-|Machine A has an MTBF of 400 hours and MTTR of 8 hours; machine B is 250 and 3. In a serial line with both, what's the combined availability, and which machine should we improve first?
+summarization|medium|-|Summarize the shift handover notes into action items:\n"Line 3 conveyor belt making noise near station 5, maintenance informed but not yet checked. Ran out of M8 bolts at 03:00, borrowed from Line 2. New operator Ahmed trained on press 2, still needs sign-off. Temperature in paint booth fluctuated, check HVAC."
+fast_chat|easy|-|night shift done, going to sleep for 12 hours
+general|medium|-|What is lean manufacturing, and what does "just in time" actually mean?
+creative|medium|-|Write a short motivational speech a factory supervisor could give on safety day — not cheesy.
+multilingual|hard|-|Translate these safety signs into Urdu and Spanish for our workers: "Hearing protection required", "Do not operate without guard", "Emergency stop".
+
+## cluster: coffee_shop
+coding|easy|-|python script to read my sales.csv and tell me which drink sold the most each weekday
+pro_code|medium|amb=coding|I run 3 coffee shops. Build me a complete loyalty-points system with a mobile app, POS integration and admin dashboard — architecture and the whole codebase.
+reasoning|medium|-|A latte costs me $1.10 in ingredients and sells for $4.50. Rent and staff are $9,000 a month. How many lattes a day (30-day month) do I need to sell to break even?
+summarization|easy|-|summarize my supplier's email: "Due to the poor harvest in Brazil, green coffee prices will rise by about 18% starting next quarter. We will honour your current contract price until the end of June. Please confirm your Q3 volumes by May 15 to lock in allocation."
+fast_chat|easy|-|need coffee. now.
+general|medium|-|What's the difference between arabica and robusta beans?
+creative|easy|-|Come up with 8 pun-based names for a coffee shop run by cats.
+multilingual|easy|lang=fr|Comment écrire notre menu en anglais : « café crème », « noisette », « chocolat chaud » ?
+creative|medium|-|Write a chalkboard sign for my café that makes people laugh and come in on a rainy Monday.
+reasoning|hard|amb=general|Should I open a second café across town or extend hours at my current one? Current: 7am–3pm, 300 customers/day, peak 8–10am. Think through the costs, cannibalisation and risk.
