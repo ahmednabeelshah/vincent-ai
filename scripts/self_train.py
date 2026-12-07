@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Vincent self-training loop: generate hard problems, solve them with the multi-agent
-pipeline, keep only strictly verified solutions, and learn from them.
+"""Solve registered problems and collect independently checked solutions for training.
 
-    python scripts/self_train.py --topic "async orderbook engines" --count 5
+    python scripts/self_train.py --contract-prompts prompts.json --allow-provider-calls --count 5
 
 Passing (prompt, answer) pairs are saved to
   * the experience memory (Upstash Redis when UPSTASH_REDIS_REST_URL/TOKEN are set,
@@ -236,7 +235,7 @@ def print_summary(s: Dict[str, Any], dataset: Path, out=print) -> None:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    ap = argparse.ArgumentParser(description="Vincent self-training: generate, solve, audit, learn.")
+    ap = argparse.ArgumentParser(description="Collect independently verified Vincent training examples.")
     ap.add_argument("--topic", default=DEFAULT_TOPIC)
     ap.add_argument("--count", type=int, default=10)
     ap.add_argument("--fast-audit", action="store_true",
