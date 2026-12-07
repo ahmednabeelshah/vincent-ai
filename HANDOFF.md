@@ -1,5 +1,68 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Follow-up on dev/verified-coding-agent
+
+**2026-12-07, code through `86027ba`.** This entry supersedes the earlier sandbox and agent status.
+
+- **Isolation works locally.** The launcher creates a private network namespace with
+  `unshare --user --map-root-user --net` before Bubblewrap runs. The inherited private
+  namespace has loopback down. Bubblewrap still creates its user, mount and PID
+  namespaces and disables further user namespaces. The existing read-only mounts,
+  scrubbed environment, limits and fail-closed behavior are preserved. Tests verify
+  positive execution, early exit rejection, host file and environment inaccessibility,
+  and failure to reach a listening host loopback socket. Required Linux binaries are
+  `/usr/bin/unshare`, `/usr/bin/prlimit`, `/usr/bin/bwrap` and `/usr/bin/python3`.
+- **LRU regressions.** Tests reproduce the recovered exact-expiry comparison, eviction
+  of a live LRU before cleaning an expired MRU, and linear cleanup work on insertion.
+  The full original pasted answer was unavailable, so the tests label the reconstructed
+  implementation explicitly. The isolated verification path now supports stateful
+  contracts. Use constructor `args`, an `operations` array of public `method` names
+  with optional `args`, `kwargs` and monotonic integer `at`, and an `expected` array
+  of return values. With `"clock":true` the worker injects a callable `clock` that
+  starts at zero. Expected values stay in the verifier process.
+- **Repository editor.** `python -m vincent.agents.repository` reads a pinned tracked
+  Python blob, applies bounded model edits in memory, runs independent sandbox checks,
+  feeds back limited failure descriptions and emits the successful Git patch. Pass
+  `--apply` to stage the checked patch in the local repository. This is a single-file
+  editor for self-contained, standard-library Python code with an operator test
+  contract. It does not approve multi-file changes or run arbitrary repository commands.
+  The CLI requires `--allow-provider-calls` for the explicitly selected model.
+- **Usage and context.** Hosted chat retains relevant older turns within character
+  budgets and preserves chronological order. Frontier calls have a tighter history
+  cap. The editor omits duplicate target-file excerpts, caps repair rounds and caps
+  allocated completion tokens across calls. The default is three calls and at most
+  12,288 allocated output tokens. No live generation quality or measured token savings
+  have been established.
+- **Databricks preparation.** Use `python -m scripts.databricks_code prepare` on a
+  namespace-capable CPU runner to evaluate saved candidate JSONL (`prompt`, `response`).
+  It writes per-candidate results plus execution-backed train and holdout JSONL split
+  by exact prompt hash. Stage those outputs in an approved volume. The `plan` command
+  uses the existing strictly licensed SFT job in dry-run mode. No Databricks workspace
+  job, model inference or training was launched. Actual training and evaluation against
+  a selected model remain gated by authorization and dataset review.
+
+### Resume commands
+
+For repository contracts, compute the lookup key as the SHA-256 hex digest of
+`repository_contract_request(task, path, original_source).encode()` from
+`vincent.agents.repository`. Use a separate exact original-content contract after
+changing the committed baseline. The task file contents, including any trailing
+newline, are passed verbatim.
+
+```bash
+python -m vincent.agents.repository --repo /path/to/worktree --file module.py \
+  --task-file task.txt --model MODEL --allow-provider-calls
+python -m scripts.databricks_code prepare --candidates candidates.jsonl \
+  --contracts contracts.json --output prepared
+python -m scripts.databricks_code plan --prepared prepared --config sft.yaml
+```
+
+Local regression verification reported **130 passed with genuine sandbox execution**
+across the hosted API, execution contracts, editor, LRU scenarios, data preparation,
+engine and evaluation tests. CI for the full private-repository checkout runs on
+the development branch with CPU-only dependencies and mandatory native sandbox
+tests. See the branch workflow for the complete-suite result.
+
 ## Current development branch
 
 **2026-12-07 · `dev/verified-coding-agent`**, created from the merged `main`. Resume with
