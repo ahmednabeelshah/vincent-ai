@@ -21,6 +21,7 @@ from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 
 from ..code_checks import check_source, load_contract
+from ..repo_context import repository_context
 from ..security.secret_scan import scan_text
 from .repository import (
     EditResult, MAX_ATTEMPTS, MAX_PATCH_LINES, MAX_SOURCE, Provider, _git, _target,
@@ -173,6 +174,7 @@ def edit_repository_batch(repository: Path, paths: list[str], entry: str, reques
         return EditResult("skipped", "No independent contract for this batch and baseline")
     identity = hashlib.sha256(_json([str(root), commit, question, contract[2], completion_budget]).encode()).hexdigest()
     deadline = time.monotonic() + min(90, max(0, seconds))
+    context = repository_context(request, exclude_paths=paths, expected_commit=commit, max_chars=4000)
     with _session(session_dir, root) as state_path:
         state = _read(state_path)
         if state is None:
@@ -219,8 +221,11 @@ def edit_repository_batch(repository: Path, paths: list[str], entry: str, reques
             remaining = deadline - time.monotonic()
             if remaining < 3:
                 return result("skipped", "Time budget exhausted; session checkpointed")
-            prompt = _json({"task": request, "entry": entry, "files": state["candidate"],
-                            "feedback": state["feedback"]})
+            prompt_data = {"task": request, "entry": entry, "files": state["candidate"],
+                           "feedback": state["feedback"]}
+            if context:
+                prompt_data["repository_context"] = context
+            prompt = _json(prompt_data)
             allocation = min(4096, state["remaining"])
             state["calls"] += 1
             state["remaining"] -= allocation
@@ -267,7 +272,8 @@ def main() -> int:
     from orchestrator import call_model
 
     def provider(messages, max_tokens, timeout):
-        return call_model(args.model, messages, max_tokens=max_tokens, temperature=0.1, timeout=timeout)
+        return call_model(args.model, messages, max_tokens=max_tokens, temperature=0.1,
+                          timeout=timeout, strict_max_tokens=True)
 
     result = edit_repository_batch(args.repo, args.file, args.entry,
                                    args.task_file.read_text(encoding="utf-8"), provider,
