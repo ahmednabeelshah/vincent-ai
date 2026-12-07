@@ -6,7 +6,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.test_workspace_agent import BASE, HIDDEN, MONEY_FIX, PRICING_FIX, SPEC, TAX_NEW, TASK, git, reply
+from tests.test_workspace_agent import BASE, EXPECTED, HIDDEN, MONEY_FIX, PRICING_FIX, SPEC, TAX_NEW, TASK, git, reply
 from vincent.agents.package_checks import load_test_suite, run_hidden_tests
 from vincent.serve.app import create_app
 from vincent.serve.backends import BackendBase
@@ -46,6 +46,7 @@ def env(tmp_path, monkeypatch):
     hidden = tmp_path / "hidden"
     hidden.mkdir()
     (hidden / "test_shop.py").write_text(HIDDEN, encoding="utf-8")
+    (hidden / "expected.json").write_text(json.dumps(EXPECTED), encoding="utf-8")
     spec = tmp_path / "spec.json"
     spec.write_text(json.dumps(SPEC))
     for k, v in {"VINCENT_API_KEY": KEY, "VINCENT_AGENT_WORKSPACE": str(root), "VINCENT_AGENT_ENABLED": "1",
