@@ -311,3 +311,52 @@ def adaptive_depth(ctx: Ctx, problem: Any, stages: Sequence[Tuple[str, Callable[
             break
     res.info.update({"stages": used})
     return res
+
+
+def graph_of_thoughts(ctx: Ctx, problem: Any, width: int = 4, k: int = 4, refine_below: float = 0.3,
+                      rounds: int = 12) -> SearchResult:
+    """Graph of Thoughts (Besta et al. 2024) with three operations on a DAG of thoughts keyed by state:
+    * Generate  -- sample k successor steps from each frontier thought;
+    * Aggregate -- thoughts reaching the same state (different parents) are merged into one node: evidence
+                   (sample frequency) is pooled (transposition-graph merge);
+    * Refine    -- a thought scored below `refine_below` is re-generated from its parent (one extra sample)
+                   instead of being dropped, spending a little budget to repair low-value thoughts.
+    Frontier = top-`width` aggregated thoughts by value * (1 + pooled frequency)."""
+    frontier: List[Steps] = [()]
+    seen = set()
+    refined = merged = 0
+    for _ in range(rounds):
+        if not frontier or ctx.done():
+            break
+        pool: Dict[Any, Tuple[Steps, float]] = {}
+        for b in frontier:
+            for s, pr in _children(ctx, problem, b, k):
+                if ctx.domain.is_terminal(problem, s):
+                    ctx.register(problem, s)
+                    continue
+                key = ctx.domain.key(problem, s)
+                if key in pool:
+                    merged += 1
+                    pool[key] = (pool[key][0], pool[key][1] + pr)
+                elif key not in seen:
+                    pool[key] = (s, pr)
+            if ctx.done():
+                break
+        if ctx.solved:
+            break
+        keys, items = list(pool), list(pool.values())
+        vals = ctx.values(problem, [s for s, _ in items])
+        nxt = []
+        for key, (s, ev), v in zip(keys, items, vals):
+            if v < refine_below and not ctx.done():
+                alt = _children(ctx, problem, s[:-1], 1)
+                if alt and not ctx.domain.is_terminal(problem, alt[0][0]):
+                    v2 = ctx.values(problem, [alt[0][0]])[0]
+                    refined += 1
+                    if v2 > v:
+                        s, v = alt[0][0], v2
+            nxt.append((v * (1 + ev), s, key))
+        nxt.sort(key=lambda x: -x[0])
+        frontier = [s for _, s, _ in nxt[:width]]
+        seen.update(key for _, _, key in nxt)
+    return ctx.result(problem, "value", {"method": "got", "merged": merged, "refined": refined})
