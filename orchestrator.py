@@ -568,21 +568,36 @@ def build_chain(task: str, preferred: Optional[str] = None, exclude: Optional[Li
     return _filter(chain, exclude)
 
 
-def _sanitize_history(history: Any, limit: int = 40) -> List[Dict[str, str]]:
-    out: List[Dict[str, str]] = []
-    remaining = 64000
-    for m in reversed((history or [])[-limit:]):
-        if not isinstance(m, dict):
+def _sanitize_history(history: Any, limit: int = 40, *, query: str = "",
+                      budget: int = 64000) -> List[Dict[str, str]]:
+    turns = []
+    for item in (history or [])[-max(limit, 160):]:
+        if not isinstance(item, dict):
             continue
-        role = m.get("role")
-        text = normalize_content(m.get("content")).strip()
-        if role in ("user", "assistant") and text:
-            text = text[:min(remaining, 40000)]
-            out.append({"role": role, "content": text})
-            remaining -= len(text)
-            if not remaining:
-                break
-    return list(reversed(out))
+        role = item.get("role")
+        if role not in ("user", "assistant"):
+            continue
+        text = normalize_content(item.get("content")).strip()
+        if text:
+            turns.append({"role": role, "content": text[:40000]})
+    recent = min(4, len(turns), limit)
+    cutoff = len(turns) - recent
+    terms = memory_store.tokens(query[:8000])
+
+    def rank(index: int):
+        overlap = terms & memory_store.tokens(turns[index]["content"][:8000]) if terms else set()
+        return len(overlap), index
+
+    older = sorted(range(cutoff), key=rank, reverse=True)[:limit - recent]
+    selected = {}
+    for index in list(reversed(range(cutoff, len(turns)))) + older:
+        if budget <= 0:
+            break
+        item = turns[index]
+        text = item["content"][:budget]
+        selected[index] = {"role": item["role"], "content": text}
+        budget -= len(text)
+    return [selected[index] for index in sorted(selected)]
 
 
 def _ms(t0: float) -> float:
@@ -747,7 +762,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
     timings: Dict[str, float] = {}
     reasons: List[str] = []      # real problems -> degraded (skipped stage, failed audit, remaining stubs)
     fallbacks: List[str] = []    # a stage used a non-primary model but completed: informational only
-    ctx = history[-8:]
+    ctx = _sanitize_history(history, 8, query=message, budget=16000)
 
     # Stage 1: Architect - compact blueprint, hard 1024-token cap, ~8s per attempt
     blueprint = ""
@@ -945,7 +960,7 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     t_start = time.perf_counter()
     usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0, "calls": 0, "estimated": 0}
     _USAGE.set(usage)
-    history = _sanitize_history(history)
+    history = _sanitize_history(history, query=message)
     system = SYSTEM_PROMPT + (f"\n\nAdditional instructions from the user:\n{extra_system[:4000]}" if extra_system else "")
     problem = databricks_config_problem()
     if problem and os.environ.get("DATABRICKS_TOKEN"):
