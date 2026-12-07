@@ -158,7 +158,7 @@ class CountdownDomain:
 
     def render(self, p: CDProblem, steps: Steps) -> str:
         cur, _ = self.state(p, steps)
-        return f"{p}:{';'.join(steps)}|{fmt(cur) if cur is not None else '!'}"
+        return f"{p}:{';'.join(steps)}|{fmt(cur) if cur is not None else '!'}>{p.target}"
 
     def key(self, p: CDProblem, steps: Steps) -> Hashable:
         return self.state(p, steps)
@@ -230,8 +230,11 @@ def lm_prompt(nums: Sequence[int], target: int) -> str:
     return f"{fmt(nums)}>{target}:"
 
 
-def lm_training_pairs(problems: Sequence[CDProblem], paths_per_problem: int, seed: int) -> List[Tuple[str, str]]:
-    """(state prompt, next step) pairs from random solver solution paths: one step at a time (scratchpad)."""
+def lm_training_pairs(problems: Sequence[CDProblem], paths_per_problem: int, seed: int,
+                      random_moves: int = 1) -> List[Tuple[str, str]]:
+    """(state prompt, next step) pairs from random solver solution paths (one step at a time, scratchpad), plus
+    `random_moves` uniformly random legal moves per visited state (teaches arithmetic beyond solution moves, at
+    the price of a flatter move preference)."""
     rng = random.Random(seed)
     out = []
     for p in problems:
@@ -239,6 +242,9 @@ def lm_training_pairs(problems: Sequence[CDProblem], paths_per_problem: int, see
             cur = tuple(sorted(p.nums))
             for st in random_solution(p, rng):
                 out.append((lm_prompt(cur, p.target), st))
+                for _ in range(random_moves):
+                    a, op, b, c = rng.choice(legal_moves(cur))
+                    out.append((lm_prompt(cur, p.target), f"{a}{op}{b}={c}"))
                 cur, _ = replay(cur, (st,))
     return out
 
