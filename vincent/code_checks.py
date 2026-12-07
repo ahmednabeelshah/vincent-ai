@@ -140,7 +140,11 @@ def _run_case(code: str, entry: str, case: dict, timeout: float) -> tuple[str, s
         # Bind only system runtime files. No application tree, home, devices, proc or inherited environment.
         command = [
             "/usr/bin/prlimit", "--as=268435456", "--cpu=2", "--fsize=65536", "--nofile=32",
-            "--core=0", "--", "/usr/bin/bwrap", "--unshare-all", "--disable-userns",
+            "--core=0", "--",
+            # Create the private network namespace before Bubblewrap starts. Loopback
+            # stays down, and Bubblewrap retains this isolated namespace.
+            "/usr/bin/unshare", "--user", "--map-root-user", "--net", "--",
+            "/usr/bin/bwrap", "--unshare-all", "--unshare-user", "--share-net", "--disable-userns",
             "--die-with-parent", "--clearenv", "--ro-bind", "/usr", "/usr",
             "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
             "--ro-bind", str(root / "candidate"), "/candidate.py",
@@ -154,7 +158,7 @@ def _run_case(code: str, entry: str, case: dict, timeout: float) -> tuple[str, s
                                      stdout=out, stderr=err, env={}, cwd="/")
                 err.seek(0)
                 diagnostics = err.read(MAX_BYTES)
-                if diagnostics.startswith((b"bwrap:", b"prlimit:")):
+                if diagnostics.startswith((b"bwrap:", b"prlimit:", b"unshare:")):
                     return "skipped", "Isolation unavailable"
                 if run.returncode:
                     return "failed", "Candidate execution failed"
