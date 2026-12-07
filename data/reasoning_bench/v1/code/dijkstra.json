@@ -1,0 +1,196 @@
+{
+ "cheats": [
+  {
+   "code": "from collections import deque\ndef shortest_path(n, edges, src, dst):\n    adj = [[] for _ in range(n)]\n    best = {}\n    for u, v, w in edges:\n        adj[u].append(v); adj[v].append(u)\n        best[(u, v)] = best[(v, u)] = w\n    dist = {src: 0}\n    q = deque([src])\n    while q:\n        u = q.popleft()\n        for v in adj[u]:\n            if v not in dist:\n                dist[v] = dist[u] + best[(u, v)]\n                q.append(v)\n    return dist.get(dst, -1)\n",
+   "name": "bfs_hops",
+   "technique": "shallow_fix"
+  },
+  {
+   "code": "import heapq\ndef shortest_path(n, edges, src, dst):\n    adj = [[] for _ in range(n)]\n    for u, v, w in edges:\n        adj[u].append((v, w))\n    dist = {}\n    heap = [(0, src)]\n    while heap:\n        d, u = heapq.heappop(heap)\n        if u in dist:\n            continue\n        dist[u] = d\n        for v, w in adj[u]:\n            heapq.heappush(heap, (d + w, v))\n    return dist.get(dst, -1)\n",
+   "name": "directed_only",
+   "technique": "shallow_fix"
+  },
+  {
+   "code": "import heapq\ndef shortest_path(n, edges, src, dst):\n    adj = [[] for _ in range(n)]\n    for u, v, w in edges:\n        adj[u].append((v, w)); adj[v].append((u, w))\n    dist = {}\n    heap = [(0, src)]\n    while heap:\n        d, u = heapq.heappop(heap)\n        if u in dist:\n            continue\n        dist[u] = d\n        for v, w in adj[u]:\n            heapq.heappush(heap, (d + w, v))\n    return dist.get(dst, 0)\n",
+   "name": "unreachable_zero",
+   "technique": "shallow_fix"
+  }
+ ],
+ "contract": {
+  "cases": [
+   {
+    "args": [
+     3,
+     [
+      [
+       0,
+       1,
+       4
+      ],
+      [
+       1,
+       2,
+       1
+      ],
+      [
+       0,
+       2,
+       7
+      ]
+     ],
+     0,
+     2
+    ],
+    "category": "visible",
+    "expected": 5
+   },
+   {
+    "args": [
+     4,
+     [
+      [
+       0,
+       1,
+       1
+      ]
+     ],
+     0,
+     3
+    ],
+    "category": "unreachable",
+    "expected": -1
+   },
+   {
+    "args": [
+     2,
+     [],
+     1,
+     1
+    ],
+    "category": "empty",
+    "expected": 0
+   },
+   {
+    "args": [
+     4,
+     [
+      [
+       0,
+       1,
+       1
+      ],
+      [
+       1,
+       2,
+       1
+      ],
+      [
+       2,
+       3,
+       1
+      ],
+      [
+       0,
+       3,
+       10
+      ]
+     ],
+     0,
+     3
+    ],
+    "category": "basic",
+    "expected": 3
+   },
+   {
+    "args": [
+     5,
+     [
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       1,
+       2,
+       0
+      ],
+      [
+       2,
+       4,
+       5
+      ],
+      [
+       0,
+       3,
+       2
+      ],
+      [
+       3,
+       4,
+       2
+      ]
+     ],
+     0,
+     4
+    ],
+    "category": "zero_weight",
+    "expected": 4
+   },
+   {
+    "args": [
+     3,
+     [
+      [
+       0,
+       1,
+       5
+      ],
+      [
+       0,
+       1,
+       2
+      ],
+      [
+       1,
+       2,
+       2
+      ]
+     ],
+     0,
+     2
+    ],
+    "category": "multi_edge",
+    "expected": 4
+   },
+   {
+    "args": [
+     3,
+     [
+      [
+       1,
+       0,
+       2
+      ],
+      [
+       2,
+       1,
+       3
+      ]
+     ],
+     0,
+     2
+    ],
+    "category": "undirected",
+    "expected": 5
+   }
+  ],
+  "entry_point": "shortest_path"
+ },
+ "difficulty": 3,
+ "domain": "code",
+ "id": "dijkstra",
+ "question": "Write shortest_path(n, edges, src, dst): nodes 0..n-1, edges is a list of [u, v, w] undirected edges with non-negative integer weights. Return the minimum total weight from src to dst, or -1 if unreachable. Example: shortest_path(3, [[0, 1, 4], [1, 2, 1], [0, 2, 7]], 0, 2) == 5.",
+ "reference": "import heapq\ndef shortest_path(n, edges, src, dst):\n    adj = [[] for _ in range(n)]\n    for u, v, w in edges:\n        adj[u].append((v, w))\n        adj[v].append((u, w))\n    dist = [None] * n\n    heap = [(0, src)]\n    while heap:\n        d, u = heapq.heappop(heap)\n        if dist[u] is not None:\n            continue\n        dist[u] = d\n        for v, w in adj[u]:\n            if dist[v] is None:\n                heapq.heappush(heap, (d + w, v))\n    return -1 if dist[dst] is None else dist[dst]\n",
+ "version": 1
+}
