@@ -403,7 +403,7 @@ class CompoundingEngine:
             if not verified:
                 info["gate"] = _rejected_gate("Training data failed independent verification or train-split isolation")
                 continue
-            model = self.train_candidate(c, [s for s in replayable if s != target], cycle)
+            model = self.train_candidate(c, [s for s in replayable if s != target and self.replay.items.get(s)], cycle)
             cs = score_items(model, self.gate_items, cfg.max_new)[0]
             dec = gate_decision(champ_scores, cs, c.target, mastered, cfg, seed=self.seed + cycle,
                                 comparisons=len(cands))
