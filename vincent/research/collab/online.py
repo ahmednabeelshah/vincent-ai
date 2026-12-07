@@ -154,7 +154,7 @@ def bidirectional_loss(large: nn.Module, small: nn.Module, ids, mask, alpha: flo
     loss = cl + cs + alpha * T * T * masked_mean(kl_tokens(zl.detach(), zs, T), m)
     if beta:
         loss = loss + beta * T * T * masked_mean(kl_tokens(zs.detach(), zl, T), m)
-    return loss, {"ce_large": float(cl), "ce_small": float(cs)}
+    return loss, {"ce_large": float(cl.detach()), "ce_small": float(cs.detach())}
 
 
 def kd_from_frozen(teacher: nn.Module, student: nn.Module, ids, mask, alpha: float = 1.0, T: float = 2.0) -> torch.Tensor:
