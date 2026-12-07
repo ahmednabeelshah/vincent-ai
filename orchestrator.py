@@ -21,6 +21,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import memory_store
 from vincent.code_checks import Check, check_reply, load_contract
 from vincent.repo_context import repository_context
+from vincent.context_budget import (MAX_HISTORY_TURNS, configured_window, fit_messages,
+                                    history_budget, select_history)
 
 # --------------------------------------------------------------------------
 # Identity
@@ -389,8 +391,9 @@ def _model_unavailable(e: Exception) -> bool:
 
 
 def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
-               temperature: float = 0.5, timeout: float = 28.0) -> str:
-    """Call one model. Returns non-empty text or raises ModelError."""
+               temperature: float = 0.5, timeout: float = 28.0, *,
+               strict_max_tokens: bool = False) -> str:
+    """Call one model; strict mode never raises the allocated completion cap or retries a sibling."""
     spec = REGISTRY.get(key)
     if not spec:
         raise ModelError("unknown model")
@@ -402,9 +405,21 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
         raise ModelError("provider cooling down (daily quota exhausted)")
     if not is_available(key):
         raise ModelError("provider not configured")
+    output_cap = min(int(max_tokens), max_output(key))
+    if strict_max_tokens:
+        if output_cap <= 0:
+            raise ModelError("Completion budget exhausted")
+    else:
+        output_cap = max(output_cap, spec["min_tokens"])
+    window = configured_window(key)
+    if window is not None:
+        try:
+            messages = fit_messages(messages, window, output_cap)
+        except ValueError as e:
+            raise ModelError(str(e)) from None
     payload: Dict[str, Any] = {
         "messages": messages,
-        "max_tokens": max(min(int(max_tokens), max_output(key)), spec["min_tokens"]),
+        "max_tokens": output_cap,
         "temperature": temperature,
     }
     if spec["provider"] == "databricks":
@@ -415,7 +430,7 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
         url = prov["url"]
         headers = {"Authorization": f"Bearer {os.environ[prov['env']]}"}
         # Gemini's OpenAI-compat endpoint 400s on unsupported fields: send only the standard four.
-    ids = [spec["id"]] + list(spec.get("fallback_ids", []))
+    ids = [spec["id"]] + ([] if strict_max_tokens else list(spec.get("fallback_ids", [])))
     budget_end = time.monotonic() + min(timeout, PROVIDER_TIMEOUT.get(spec["provider"], timeout))
     for i, model_id in enumerate(ids):
         if spec["provider"] != "databricks":
@@ -569,9 +584,11 @@ def build_chain(task: str, preferred: Optional[str] = None, exclude: Optional[Li
 
 
 def _sanitize_history(history: Any, limit: int = 40, *, query: str = "",
-                      budget: int = 64000) -> List[Dict[str, str]]:
+                      budget: Optional[int] = None) -> List[Dict[str, str]]:
+    budget = history_budget() if budget is None else budget
+    scan = MAX_HISTORY_TURNS if budget > 64000 else 160
     turns = []
-    for item in (history or [])[-max(limit, 160):]:
+    for item in (history or [])[-max(0, min(MAX_HISTORY_TURNS, max(limit, scan))):]:
         if not isinstance(item, dict):
             continue
         role = item.get("role")
@@ -579,25 +596,12 @@ def _sanitize_history(history: Any, limit: int = 40, *, query: str = "",
             continue
         text = normalize_content(item.get("content")).strip()
         if text:
-            turns.append({"role": role, "content": text[:40000]})
-    recent = min(4, len(turns), limit)
-    cutoff = len(turns) - recent
-    terms = memory_store.tokens(query[:8000])
-
-    def rank(index: int):
-        overlap = terms & memory_store.tokens(turns[index]["content"][:8000]) if terms else set()
-        return len(overlap), index
-
-    older = sorted(range(cutoff), key=rank, reverse=True)[:limit - recent]
-    selected = {}
-    for index in list(reversed(range(cutoff, len(turns)))) + older:
-        if budget <= 0:
-            break
-        item = turns[index]
-        text = item["content"][:budget]
-        selected[index] = {"role": item["role"], "content": text}
-        budget -= len(text)
-    return [selected[index] for index in sorted(selected)]
+            # Bound per-turn work without blindly discarding the tail.
+            if len(text) > 40000:
+                from vincent.context_budget import excerpt
+                text = excerpt(text[:200000], query, 40000)
+            turns.append({"role": role, "content": text})
+    return select_history(turns, query, limit, budget)
 
 
 def _ms(t0: float) -> float:
