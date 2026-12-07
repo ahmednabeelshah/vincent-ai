@@ -5,6 +5,9 @@ Databricks API, never downloads weights or data, and never uses a GPU. It writes
               plan.json (licence gate, staging manifest, estimates), job.json (Jobs API 2.1 shape), bench_notebook.py
   train-prep  output dir of `scripts/databricks_code.py prepare` + SFT config ->
               sft_plan.json (re-verified data manifest, holdout-leak proof, licence gate, memory/time plan), sft_job.json
+  staged-prep same verified data + staged recipe YAML (configs/staged_recipe_qwen3_32b.yaml: SFT/curriculum -> RFT ->
+              band-filtered GRPO) -> staged_plan.json with explicit gates (licence verified, decontaminated data,
+              regression gate evidence, human approval). Dry-run only.
 
 Licence gate is FAIL-CLOSED: any model in licenses.yaml or benchmark in benchmarks.yaml whose `verified_on` is null
 blocks the plan (`launchable: false`, exit code 2). All cost/time numbers are estimates from vincent.training.gpu
@@ -305,6 +308,50 @@ def cmd_train_prep(a) -> int:
     return 0 if plan["launchable"] else 2
 
 
+def cmd_staged_prep(a) -> int:
+    from vincent.training.jobs import run_grpo, run_sft
+    prepared, out = Path(a.prepared), Path(a.out)
+    recipe = yaml.safe_load(Path(a.config).read_text())
+    ver = verify_prepared(prepared)
+    uc = f"{a.data_root.rstrip('/')}/staged/{ver['file_sha256'].get('train', 'missing')[:12]}"
+    stages, lic_blocked, plan_errors = [], [], []
+    for st in recipe["stages"]:
+        cfg = yaml.safe_load((ROOT / st["config"]).read_text())
+        cfg["strict_license"] = True
+        cfg["teachers"] = list(st.get("teachers", []))
+        cfg["data"] = f"{uc}/train.jsonl"
+        cfg["out_dir"] = f"{uc}/runs/{st['name']}"
+        try:
+            est = (run_grpo if st["kind"] == "grpo" else run_sft)(cfg, dry_run=True)
+        except MemoryError as e:
+            est = {"license": {"blocked": []}}
+            plan_errors.append(f"{st['name']}: {e}")
+        lic_blocked += [f"{st['name']}: {b}" for b in est["license"].get("blocked", [])]
+        stages.append({**{k: v for k, v in st.items() if k != "config"}, "config_file": st["config"], "job_config": cfg,
+                       "estimate": {k: v for k, v in est.items() if k != "license"}, "license": est["license"]})
+    reg = json.loads(Path(a.regression_evidence).read_text()) if a.regression_evidence else None
+    gates = {
+        "licence_verified": {"pass": not lic_blocked and not ver["provenance"]["blocked"], "blocked": lic_blocked + ver["provenance"]["blocked"]},
+        "decontaminated_data": {"pass": ver["ok"], "problems": ver["problems"]},
+        "regression_gate": {"pass": bool(reg and reg.get("pass") is True),
+                            "reason": "" if reg and reg.get("pass") is True else
+                            "no passing regression-gate evidence (crossseed.seed_level_gate / PromotionEvidence) supplied"},
+        "human_approval": {"pass": bool(a.approval_token), "reason": "" if a.approval_token else "no operator approval token"},
+        "memory_preflight": {"pass": not plan_errors, "problems": plan_errors},
+    }
+    required = [g for g, on in recipe.get("gates", {}).items() if on] + ["memory_preflight"]
+    blocked = [f"{g}: {json.dumps({k: v for k, v in gates[g].items() if k != 'pass'})}" for g in required if not gates[g]["pass"]]
+    plan = {"kind": "staged", "dry_run": True, "launchable": not blocked, "blocked": blocked, "gates": gates, "stages": stages,
+            "data_verification": ver, "student": recipe["student"],
+            "evidence": "stage ordering supported only by tiny-model CPU runs (docs/results/training_strategies.json); not "
+                        "evidence for large models. Each stage's output is a candidate gated by the regression gate before the next stage.",
+            "rule": "holdout.jsonl is evaluation-only; never passed to any stage"}
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "staged_plan.json").write_text(json.dumps(plan, indent=2, default=str))
+    print(json.dumps({"out": str(out), "launchable": plan["launchable"], "blocked": [b[:160] for b in blocked]}, indent=2))
+    return 0 if plan["launchable"] else 2
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -327,8 +374,15 @@ def main(argv=None) -> int:
     t.add_argument("--data-root", default="/Volumes/main/vincent/data")
     t.add_argument("--node-type", default="<OPERATOR: GPU node type>")
     t.add_argument("--workspace-dir", default="/Workspace/Repos/vincent-ai")
+    g = sub.add_parser("staged-prep")
+    g.add_argument("--prepared", required=True)
+    g.add_argument("--config", required=True)
+    g.add_argument("--out", required=True)
+    g.add_argument("--data-root", default="/Volumes/main/vincent/data")
+    g.add_argument("--regression-evidence", help="JSON with pass: true from the seed-level regression gate")
+    g.add_argument("--approval-token", help="operator approval token (human sign-off)")
     a = ap.parse_args(argv)
-    return cmd_bench(a) if a.cmd == "bench" else cmd_train_prep(a)
+    return {"bench": cmd_bench, "train-prep": cmd_train_prep, "staged-prep": cmd_staged_prep}[a.cmd](a)
 
 
 if __name__ == "__main__":
