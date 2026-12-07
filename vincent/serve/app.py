@@ -17,6 +17,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
+from ..code_checks import check_reply, load_contract
 from ..engine.engine import IntelligenceEngine
 from .auth import require_key
 from .backends import apply_stop
@@ -71,7 +72,7 @@ def create_app(registry: ModelRegistry) -> FastAPI:
             rid, backend, _ = registry.get(req.model)
         except RegistryError as e:
             raise HTTPException(404, str(e))
-        stop = [req.stop] if isinstance(req.stop, str) else req.stop
+        stop = [item for item in ([req.stop] if isinstance(req.stop, str) else req.stop or []) if item]
         mt, temp = req.max_tokens or 512, 0.7 if req.temperature is None else req.temperature
         cid, created = f"chatcmpl-{uuid.uuid4().hex[:24]}", int(time.time())
         pt = sum(backend.count_tokens(m["content"]) for m in msgs)
@@ -117,6 +118,13 @@ def create_app(registry: ModelRegistry) -> FastAPI:
             g = backend.generate(msgs, mt, temp, stop)
             text, usage, extra = g["text"], {"prompt_tokens": g["prompt_tokens"], "completion_tokens": g["completion_tokens"],
                                               "total_tokens": g["prompt_tokens"] + g["completion_tokens"]}, {}
+        contract = load_contract(msgs[-1]["content"])
+        if contract is not None:
+            checked = check_reply(text, contract, 5)
+            extra.setdefault("vincent", {}).update(
+                verified=checked.status == "passed",
+                verification={"status": checked.status, "detail": checked.detail, "suite": checked.suite},
+            )
         return JSONResponse({"id": cid, "object": "chat.completion", "created": created, "model": rid,
                              "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}],
                              "usage": usage, **extra})
