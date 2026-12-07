@@ -8,3 +8,4 @@ data/*.jsonl
 runs/
 *.pt
 *.safetensors
+.claude/worktrees/

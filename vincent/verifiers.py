@@ -84,6 +84,21 @@ def _to_fraction(s: str) -> Optional[Fraction]:
         return None
 
 
+def _check_powers(expr, max_exp: int = 10000) -> None:
+    """Reject power towers / huge numeric exponents before sympy evaluates them: '9^9^9' would otherwise make the
+    verifier compute a ~370M-digit integer (reward-computation DoS found by ws_security)."""
+    import sympy
+    for node in sympy.preorder_traversal(expr):
+        if isinstance(node, sympy.Pow):
+            e = node.exp
+            if any(isinstance(s, sympy.Pow) and s.exp != -1 for s in sympy.preorder_traversal(e)):   # x/2 is Pow(2,-1)
+                raise ValueError("power tower")
+            if not e.free_symbols:
+                v = e.doit()
+                if v.is_number and abs(float(v)) > max_exp:
+                    raise ValueError("exponent too large")
+
+
 def math_equal(pred: Optional[str], gold: str, tol: float = 1e-6) -> VerifyResult:
     if pred is None or not str(pred).strip():
         return VerifyResult(False, 0.0, "no answer")
@@ -101,10 +116,11 @@ def math_equal(pred: Optional[str], gold: str, tol: float = 1e-6) -> VerifyResul
 
             def parse(t):
                 names = set(re.findall(r"[A-Za-z_]+", t))
-                if not names <= _NAMES_OK or "__" in t:
+                if not names <= _NAMES_OK or "__" in t or len(t) > 300:
                     raise ValueError("name not allowed")
-                return parse_expr(t.replace("^", "**"), transformations=standard_transformations
-                                  + (implicit_multiplication_application, convert_xor), evaluate=True)
+                tr = standard_transformations + (implicit_multiplication_application, convert_xor)
+                _check_powers(parse_expr(t.replace("^", "**"), transformations=tr, evaluate=False))
+                return parse_expr(t.replace("^", "**"), transformations=tr, evaluate=True)
             a, b = parse(p), parse(g)
             return VerifyResult(sympy.simplify(a - b) == 0, detail="symbolic")
         except Exception as e:  # noqa: BLE001 - any parse failure == not equal
@@ -144,34 +160,30 @@ def _limits(cpu_s: int, mem_mb: int):
 
 
 def run_python(code: str, timeout: float = 5.0, mem_mb: int = 512) -> VerifyResult:
-    """Execute code in an isolated interpreter (-I), temp cwd, rlimits, hard timeout, scrubbed env."""
-    with tempfile.TemporaryDirectory(prefix="vsbx_") as d:
-        path = os.path.join(d, "main.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(code)
-        env = {"PATH": "/usr/bin:/bin", "PYTHONHASHSEED": "0", "HOME": d}  # no inherited secrets
-        try:
-            p = subprocess.run([sys.executable, "-I", path], cwd=d, capture_output=True, text=True, timeout=timeout,
-                               env=env, preexec_fn=_limits(max(1, int(timeout) + 1), mem_mb))
-        except subprocess.TimeoutExpired:
-            return VerifyResult(False, 0.0, "timeout")
-        return VerifyResult(p.returncode == 0, 0.0, (p.stderr or p.stdout)[-400:], {"stdout": p.stdout[-2000:]})
+    """Execute code in an isolated interpreter (-I), temp cwd, rlimits, hard timeout, scrubbed env.
+    Hardened by ws_security (vincent.security.sandbox.run_isolated): private network namespace and a throw-away uid when
+    available, whole-process-tree cleanup after the run (no orphans), capped stdout/stderr capture.
+    NOTE: exit status 0 is NOT an attestation that some check ran - use verify_code for verdicts."""
+    from .security.sandbox import SandboxPolicy, run_isolated
+    r = run_isolated(code, SandboxPolicy(timeout=timeout, mem_mb=mem_mb))
+    if r.timed_out:
+        return VerifyResult(False, 0.0, "timeout")
+    return VerifyResult(r.returncode == 0 and not r.output_limited, 0.0, (r.stderr or r.stdout)[-400:], {"stdout": r.stdout[-2000:]})
 
 
 def verify_code(output: str, tests: str, entry_point: str = "", timeout: float = 5.0) -> VerifyResult:
-    """Pass iff the extracted solution + the test snippet exit 0. Tests are asserts, e.g. 'assert f(2)==4'.
-    score = fraction of assert lines passing when several are given (per-assert execution)."""
+    """Pass iff every test statement runs and every assert passes, as attested by a per-run random nonce that only the
+    test process knows (vincent.security.sandbox.secure_verify_code). The solution runs in a separate process from the
+    tests whenever the tests only call solution functions, so early exit (sys.exit/os._exit/atexit), AlwaysEqual objects,
+    reading the test file or killing the tester cannot fake a pass. score = fraction of asserts passing."""
+    from .security.sandbox import secure_verify_code
     code = extract_code(output)
     try:
         ast.parse(code)
     except SyntaxError as e:
         return VerifyResult(False, 0.0, f"syntax: {e.msg}")
-    asserts = [t for t in tests.strip().splitlines() if t.strip().startswith("assert")]
-    if len(asserts) > 1 and len(asserts) == len([t for t in tests.strip().splitlines() if t.strip()]):
-        passed = sum(run_python(code + "\n" + a, timeout).ok for a in asserts)
-        return VerifyResult(passed == len(asserts), passed / len(asserts), f"{passed}/{len(asserts)} asserts")
-    r = run_python(code + "\n\n" + tests, timeout)
-    return VerifyResult(r.ok, 1.0 if r.ok else 0.0, r.detail)
+    v = secure_verify_code(code, tests, timeout)
+    return VerifyResult(v.ok, v.score if v.score > 0 else 0.0, v.detail, v.meta)
 
 
 # ------------------------------------------------------------------ instruction following (IFEval-style)

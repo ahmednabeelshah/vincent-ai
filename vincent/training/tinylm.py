@@ -141,16 +141,21 @@ def collate(pairs: Sequence[Tuple[str, str]], max_len: int = 64):
     return ids, mask
 
 
+def upcast(x: torch.Tensor) -> torch.Tensor:
+    """Promote half/bf16 logits to fp32 for log-softmax; never DOWN-cast fp64 (keeps float64 gradchecks exact)."""
+    return x if x.dtype == torch.float64 else x.float()
+
+
 def seq_logprob(model, ids, mask) -> torch.Tensor:
-    """Sum of log p(token_t | <t) over completion tokens -> shape [B]."""
+    """Sum of log p(token_t | <t) over completion tokens -> shape [B]. mask[:,1:] aligns with targets ids[:,1:]."""
     logits = model(ids)[:, :-1]
-    lp = torch.log_softmax(logits.float(), -1).gather(-1, ids[:, 1:, None]).squeeze(-1)
+    lp = torch.log_softmax(upcast(logits), -1).gather(-1, ids[:, 1:, None]).squeeze(-1)
     return (lp * mask[:, 1:]).sum(-1)
 
 
 def token_logprobs(model, ids) -> torch.Tensor:
     logits = model(ids)[:, :-1]
-    return torch.log_softmax(logits.float(), -1).gather(-1, ids[:, 1:, None]).squeeze(-1)
+    return torch.log_softmax(upcast(logits), -1).gather(-1, ids[:, 1:, None]).squeeze(-1)
 
 
 @torch.no_grad()
@@ -162,8 +167,11 @@ def generate(model, prompts: Sequence[str], max_new: int = 8, temperature: float
     rows = [[BOS] + TOK.encode(p) for p in prompts for _ in range(n)]
     out = [[] for _ in rows]
     done = [False] * len(rows)
+    max_len = getattr(getattr(model, "c", None), "max_len", None)
     for _ in range(max_new):
         L = max(len(r) for r in rows)
+        if max_len and L > max_len:                       # positional table exhausted: stop instead of IndexError
+            break
         ids = torch.zeros(len(rows), L, dtype=torch.long)
         for i, r in enumerate(rows):                      # left-align; read logits at each row's last real position
             ids[i, :len(r)] = torch.tensor(r)

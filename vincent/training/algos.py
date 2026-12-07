@@ -9,7 +9,9 @@ DPO         L = -log sigma( beta * [ (log pi(yw)-log ref(yw)) - (log pi(yl)-log 
 GRPO/RLVR   A_i = (r_i - mean_g r)/(std_g r + eps) within a group of G samples per prompt; per-token ratio
             rho = exp(logp - logp_old); L = -mean min(rho A, clip(rho,1-e,1+e) A) + beta * mean k3(KL to ref),
             k3 = exp(d) - d - 1 with d = logp_ref - logp.  RLVR = GRPO whose reward is a programmatic verifier.
-Rejection   sample n per prompt, keep verifier-correct (shortest, then highest logp) -> SFT on kept set (RFT / STaR style).
+            "mean" is TOKEN-level over all completion tokens of the batch (sum_i sum_t / sum_i |o_i|, DAPO-style), not the
+            per-sequence 1/G sum_i 1/|o_i| sum_t of the DeepSeekMath paper: no per-sequence length bias.
+Rejection   sample n per prompt, keep verifier-correct (shortest; ties: first sampled) -> SFT on kept set (RFT / STaR style).
 """
 from __future__ import annotations
 
@@ -20,13 +22,13 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 import torch
 import torch.nn.functional as F
 
-from .tinylm import DEFAULT_CODEC, seq_logprob, token_logprobs
+from .tinylm import DEFAULT_CODEC, seq_logprob, token_logprobs, upcast
 
 
 def sft_loss(model, ids, mask) -> Tuple[torch.Tensor, Dict[str, float]]:
     logits = model(ids)[:, :-1]
     tgt, m = ids[:, 1:], mask[:, 1:]
-    ce = F.cross_entropy(logits.reshape(-1, logits.shape[-1]).float(), tgt.reshape(-1), reduction="none").view_as(m)
+    ce = F.cross_entropy(upcast(logits.reshape(-1, logits.shape[-1])), tgt.reshape(-1), reduction="none").view_as(m)
     loss = (ce * m).sum() / m.sum().clamp_min(1)
     pure = float(loss.detach())
     aux = getattr(model, "aux_loss", None)
@@ -53,8 +55,8 @@ def multi_teacher_kd_loss(student_logits, teacher_logits: Sequence[torch.Tensor]
                           mode: str = "entropy", tau: float = 1.0, static=None, ce_weight: float = 0.0):
     """Forward KL of the student to the (adaptive) mixture of teacher distributions, + optional CE on gold."""
     w = teacher_weights(teacher_logits, gold, mode, tau, static)                      # [n,B,T]
-    P = sum(w[i][..., None] * F.softmax(z / T, -1) for i, z in enumerate(teacher_logits))
-    logq = F.log_softmax(student_logits / T, -1)
+    P = sum(w[i][..., None] * F.softmax(upcast(z) / T, -1) for i, z in enumerate(teacher_logits))
+    logq = F.log_softmax(upcast(student_logits) / T, -1)
     kl = (P * (torch.log(P.clamp_min(1e-9)) - logq)).sum(-1)
     loss = (T * T) * (kl * mask).sum() / mask.sum().clamp_min(1)
     if ce_weight and gold is not None:
@@ -69,7 +71,7 @@ def dml_loss(models: Sequence[torch.nn.Module], ids, mask, alpha: float = 1.0, T
     tgt, mk = ids[:, 1:], mask[:, 1:]
     total, ces = 0.0, []
     for k, zk in enumerate(outs):
-        ce = (F.cross_entropy(zk.reshape(-1, zk.shape[-1]).float(), tgt.reshape(-1), reduction="none").view_as(mk) * mk).sum() / mk.sum().clamp_min(1)
+        ce = (F.cross_entropy(upcast(zk.reshape(-1, zk.shape[-1])), tgt.reshape(-1), reduction="none").view_as(mk) * mk).sum() / mk.sum().clamp_min(1)
         kl = 0.0
         for j, zj in enumerate(outs):
             if j != k:
