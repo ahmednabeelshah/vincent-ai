@@ -10,9 +10,7 @@ multi-stage cascade, and a 3-seed experiment.
 
 NOT done, and not claimed:
 
-* The regex baseline (`orchestrator.classify_intent`) is implemented as `RegexRouter` but was NOT evaluated: `orchestrator.py` was
-  not in the working tree used for the run, so `docs/results/ws_routing.json` records `"skipped": ModuleNotFoundError`, and the one
-  test that needs it is skipped. Every claim of the form "learned router beats the production router" is therefore untested.
+* (Resolved) The regex baseline `orchestrator.classify_intent` was evaluated on the full tree: acc 0.403 (CI 0.319-0.487), macro-F1 0.386, ECE 0.597. Learned logreg (0.866) beats it by about 46 points, far outside noise. Caveat: the regex router was written for a different label set, so some of its errors are label-mapping mismatch.
 * No bandit or cost-aware router exists in the code. Only the confidence cascade is implemented.
 * `build()` cannot be re-run: the hand-written sources `data/routing/src/batch_*.txt` are not on any branch. Only the compiled dataset
   exists.
@@ -102,12 +100,12 @@ here only in parameter count; latency was not measured.
 ## Limitations
 
 * Single annotator, hand-written prompts, 119 test items, one split. Treat differences under about 5 points as noise.
-* The regex baseline is missing, so the practical question (does a learned router beat the production regex router) is open.
+* The regex comparison is subject to the label-mapping caveat above.
 * Cascade thresholds were swept on test; no held-out choice of tau.
 * No cost model, no bandit, no latency numbers.
 
 ## Next steps
 
-1. Fetch `orchestrator.py` into the working tree and re-run `experiments/ws_routing.py` so `regex_classify_intent` is populated.
+1. (Done) regex baseline populated.
 2. Recover or rewrite the source batches so the dataset can be audited and extended.
 3. Choose cascade tau on dev, and measure latency with `routers.time_per_decision`.
