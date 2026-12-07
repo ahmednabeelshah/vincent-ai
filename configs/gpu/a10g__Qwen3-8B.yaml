@@ -1,0 +1,120 @@
+gpu: a10g
+model: Qwen3-8B
+status: ESTIMATE (not measured)
+seq_len: 2048
+global_batch_tokens: 262144
+host_ram_gib_assumed: 64.0
+attention_backends:
+  torch_sdpa_flash:
+    works: 'yes'
+    confidence: high
+  flash_attn_2:
+    works: 'yes'
+    confidence: high
+  flash_attn_3:
+    works: no (Hopper sm90 only)
+    confidence: high
+  mem_efficient_sdpa:
+    works: 'yes'
+    confidence: high
+train:
+  full: no fitting plan
+  lora:
+    plan:
+      method: lora
+      dtype: bf16
+      ckpt: none
+      optimizer: adamw
+      seq_len: 2048
+      micro_batch: 2
+      accum: 64
+      lora_r: 64
+      lora_targets: all_linear
+      flash: true
+      chunked_loss: false
+      offload_act: true
+      offload_weights: true
+      zero: 0
+      n_gpus: 1
+      packing: true
+      mean_len: 1024
+    mem_gib:
+      weights: 3.0
+      grads: 0.7
+      optimizer: 1.3
+      activations: 5.9
+      total: 13.1
+    host_gib: 44.6
+    tokens_per_s: 567.7
+    step_s: 452.53
+    bound: compute
+  qlora:
+    plan:
+      method: qlora
+      dtype: nf4
+      ckpt: none
+      optimizer: adamw
+      seq_len: 2048
+      micro_batch: 2
+      accum: 64
+      lora_r: 64
+      lora_targets: all_linear
+      flash: true
+      chunked_loss: false
+      offload_act: true
+      offload_weights: false
+      zero: 0
+      n_gpus: 1
+      packing: true
+      mean_len: 1024
+    mem_gib:
+      weights: 6.6
+      grads: 0.7
+      optimizer: 1.3
+      activations: 5.9
+      total: 16.9
+    host_gib: 28.7
+    tokens_per_s: 506.7
+    step_s: 507.05
+    bound: compute
+inference_ctx8192:
+  w_bf16/kv_bf16:
+    weights_gib: 15.26
+    kv_bytes_per_token: 147456.0
+    kv_gib_per_seq: 1.12
+    max_concurrent: 3
+    ctx: 8192
+    decode_tokens_per_s_at_max: 80.23
+    decode_ms_per_step: 37.39
+  w_bf16/kv_fp8:
+    error: fp8 KV not planned on Ampere
+  w_fp8/kv_bf16:
+    error: fp8 unsupported on ampere_sm86
+  w_fp8/kv_fp8:
+    error: fp8 KV not planned on Ampere
+  w_int8/kv_bf16:
+    weights_gib: 8.92
+    kv_bytes_per_token: 147456.0
+    kv_gib_per_seq: 1.12
+    max_concurrent: 8
+    ctx: 8192
+    decode_tokens_per_s_at_max: 281.95
+    decode_ms_per_step: 28.37
+  w_int8/kv_fp8:
+    error: fp8 KV not planned on Ampere
+  w_nf4/kv_bf16:
+    weights_gib: 5.96
+    kv_bytes_per_token: 147456.0
+    kv_gib_per_seq: 1.12
+    max_concurrent: 11
+    ctx: 8192
+    decode_tokens_per_s_at_max: 437.88
+    decode_ms_per_step: 25.12
+  w_nf4/kv_fp8:
+    error: fp8 KV not planned on Ampere
+confidence:
+  weights/optimizer memory: high
+  activations: medium (CPU-calibrated 2-12%, GPU fused kernels differ)
+  throughput: low (MFU assumed)
+  offload: low
+  blackwell flash-attn: low

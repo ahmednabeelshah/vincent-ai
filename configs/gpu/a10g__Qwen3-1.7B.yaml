@@ -1,0 +1,148 @@
+gpu: a10g
+model: Qwen3-1.7B
+status: ESTIMATE (not measured)
+seq_len: 2048
+global_batch_tokens: 262144
+host_ram_gib_assumed: 64.0
+attention_backends:
+  torch_sdpa_flash:
+    works: 'yes'
+    confidence: high
+  flash_attn_2:
+    works: 'yes'
+    confidence: high
+  flash_attn_3:
+    works: no (Hopper sm90 only)
+    confidence: high
+  mem_efficient_sdpa:
+    works: 'yes'
+    confidence: high
+train:
+  full:
+    plan:
+      method: full
+      dtype: bf16
+      ckpt: none
+      optimizer: adamw8bit
+      seq_len: 2048
+      micro_batch: 2
+      accum: 64
+      lora_r: 64
+      lora_targets: all_linear
+      flash: true
+      chunked_loss: false
+      offload_act: true
+      offload_weights: false
+      zero: 0
+      n_gpus: 1
+      packing: true
+      mean_len: 1024
+    mem_gib:
+      weights: 3.2
+      grads: 3.2
+      optimizer: 3.2
+      activations: 4.8
+      total: 16.8
+    host_gib: 11.8
+    tokens_per_s: 1989.7
+    step_s: 129.12
+    bound: compute
+  lora:
+    plan:
+      method: lora
+      dtype: bf16
+      ckpt: none
+      optimizer: adamw
+      seq_len: 2048
+      micro_batch: 2
+      accum: 64
+      lora_r: 64
+      lora_targets: all_linear
+      flash: true
+      chunked_loss: false
+      offload_act: false
+      offload_weights: true
+      zero: 0
+      n_gpus: 1
+      packing: true
+      mean_len: 1024
+    mem_gib:
+      weights: 0.8
+      grads: 0.3
+      optimizer: 0.5
+      activations: 15.3
+      total: 19.4
+    host_gib: 3.5
+    tokens_per_s: 3115.8
+    step_s: 82.45
+    bound: compute
+  qlora:
+    plan:
+      method: qlora
+      dtype: nf4
+      ckpt: none
+      optimizer: adamw
+      seq_len: 2048
+      micro_batch: 2
+      accum: 64
+      lora_r: 64
+      lora_targets: all_linear
+      flash: true
+      chunked_loss: false
+      offload_act: false
+      offload_weights: false
+      zero: 0
+      n_gpus: 1
+      packing: true
+      mean_len: 1024
+    mem_gib:
+      weights: 1.6
+      grads: 0.3
+      optimizer: 0.5
+      activations: 15.3
+      total: 20.2
+    host_gib: 0.0
+    tokens_per_s: 2758.2
+    step_s: 93.14
+    bound: compute
+inference_ctx8192:
+  w_bf16/kv_bf16:
+    weights_gib: 3.2
+    kv_bytes_per_token: 114688.0
+    kv_gib_per_seq: 0.88
+    max_concurrent: 17
+    ctx: 8192
+    decode_tokens_per_s_at_max: 660.82
+    decode_ms_per_step: 25.73
+  w_bf16/kv_fp8:
+    error: fp8 KV not planned on Ampere
+  w_fp8/kv_bf16:
+    error: fp8 unsupported on ampere_sm86
+  w_fp8/kv_fp8:
+    error: fp8 KV not planned on Ampere
+  w_int8/kv_bf16:
+    weights_gib: 1.92
+    kv_bytes_per_token: 114688.0
+    kv_gib_per_seq: 0.88
+    max_concurrent: 19
+    ctx: 8192
+    decode_tokens_per_s_at_max: 770.04
+    decode_ms_per_step: 24.67
+  w_int8/kv_fp8:
+    error: fp8 KV not planned on Ampere
+  w_nf4/kv_bf16:
+    weights_gib: 1.32
+    kv_bytes_per_token: 114688.0
+    kv_gib_per_seq: 0.88
+    max_concurrent: 19
+    ctx: 8192
+    decode_tokens_per_s_at_max: 821.13
+    decode_ms_per_step: 23.14
+  w_nf4/kv_fp8:
+    error: fp8 KV not planned on Ampere
+confidence:
+  weights/optimizer memory: high
+  activations: medium (CPU-calibrated 2-12%, GPU fused kernels differ)
+  throughput: low (MFU assumed)
+  offload: low
+  blackwell flash-attn: low
