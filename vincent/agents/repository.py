@@ -96,6 +96,22 @@ def repository_contract_request(task: str, path: str, original: str) -> str:
                       ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+def _can_stage(root: Path, commit: str, path: str, original: str) -> bool:
+    """Do not mix a verified patch with pre-existing staged or target edits.
+
+    Staging is intended for an exclusive operator checkout.
+    """
+    file = root / path
+    try:
+        return (_git(root, "rev-parse", "HEAD").decode().strip() == commit
+                and not _git(root, "diff", "--cached", "--name-only", "-z")
+                and file.is_file() and not file.is_symlink() and file.resolve() == file
+                and file.read_bytes() == original.encode()
+                and not _git(root, "status", "--porcelain=v1", "-z", "--", ":(literal)" + path))
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        return False
+
+
 def edit_repository(repository: Path, path: str, request: str, provider: Provider, *,
                     apply: bool = False, seconds: float = 60.0, completion_budget: int = 12288) -> EditResult:
     """Let the model revise one pinned source artifact, with authority fixed by the caller."""
@@ -103,12 +119,14 @@ def edit_repository(repository: Path, path: str, request: str, provider: Provide
         raise ValueError("Completion budget must be between 1 and 12288 tokens")
     if len(request) > 8000:
         raise ValueError("Task exceeds the request budget")
-    root = Path(_git(repository, "rev-parse", "--show-toplevel").decode().rstrip("\n"))
+    root = Path(_git(repository, "rev-parse", "--show-toplevel").decode().rstrip("\n")).resolve()
     commit = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
     original = _target(root, commit, path)
     contract = load_contract(repository_contract_request(request, path, original))
     if contract is None:
         return EditResult("skipped", "No independent contract for this task and source revision")
+    if apply and not _can_stage(root, commit, path, original):
+        return EditResult("failed", "Checkout changed or contains staged changes", suite=contract[2])
     deadline = time.monotonic() + min(90, max(0, seconds))
     state = Candidate(original)
     tools, loops = _registry(), LoopDetector(window=2)
@@ -154,11 +172,15 @@ def edit_repository(repository: Path, path: str, request: str, provider: Provide
         if last.status == "passed":
             patch = "".join(diff)
             if apply:
-                if _git(root, "rev-parse", "HEAD").decode().strip() != commit:
-                    return EditResult("failed", "Repository revision changed before application",
+                if not _can_stage(root, commit, path, original):
+                    return EditResult("failed", "Checkout changed or contains staged changes",
                                       model_calls=calls, suite=last.suite)
-                _git(root, "apply", "--index", "--check", "-", data=patch)
-                _git(root, "apply", "--index", "-", data=patch)
+                try:
+                    _git(root, "apply", "--index", "--check", "-", data=patch)
+                    _git(root, "apply", "--index", "-", data=patch)
+                except (OSError, subprocess.SubprocessError):
+                    return EditResult("failed", "Verified patch could not be staged safely",
+                                      model_calls=calls, suite=last.suite)
             return EditResult("passed", last.detail, patch, calls, last.suite)
         if last.status == "skipped":
             break
