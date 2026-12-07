@@ -1,5 +1,13 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## ChatGPT continuation after Claude independent review
+
+- Fast-forwarded `dev/verified-coding-agent` from `fce314f` to Claude's `e5667d2` (18 additional commits; no divergence). Claude reported 690 passed and 9 opt-in stress tests skipped locally, including genuine sandbox execution.
+- New code through `ecca366` (full CI pending): single-file editor now rejects a dirty target or an already staged index before model invocation and immediately before applying a verified patch. Staging errors fail closed. Intended for exclusive operator checkout.
+- Databricks coding dataset preparation now reports malformed JSON, invalid fields/encoding and overlong rows by line number, continues processing valid rows, and blocks training readiness if any invalid row exists. Oversized rows are drained in bounded chunks; raw malformed content is not included in diagnostics.
+- Added three regressions for existing staged changes, staging during verification, and malformed rows alongside valid train/holdout examples. No paid provider calls, Databricks jobs, GPU execution or production merge.
+- Next priorities: ensure package tests cannot be forged by candidate code; integrate workspace editor into the serving API; persist quotas and approval-token consumption across restarts; add stronger sandbox syscall isolation; run a real served model only with owner authorization. License verification and actual training remain open.
+
 ## Claude audit window (2026-12-07, complete)
 
 **Branch:** work is pushed to `claude/admiring-hypatia-iloc4j`, which is a fast-forward of `dev/verified-coding-agent@fce314f` (Claude's session may only push to that branch). To resume: `git fetch origin && git merge --ff-only origin/claude/admiring-hypatia-iloc4j` on `dev/verified-coding-agent`.
