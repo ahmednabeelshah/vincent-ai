@@ -66,7 +66,7 @@ def knights_knaves(rng: random.Random, lvl: int) -> Dict[str, Any]:
         if len(sols) == 1:
             break
     sol = sols[0]
-    lines = [f"{p} says: \"{_kk_text(s).capitalize()}.\"" for p, s in zip(people, sts)]
+    lines = [f"{p} says: \"{_kk_text(s)[0].upper() + _kk_text(s)[1:]}.\"" for p, s in zip(people, sts)]
     q = (f"On an island, knights always tell the truth and knaves always lie. You meet {', '.join(people[:-1])} and {people[-1]}.\n"
          + "\n".join(lines) + "\nDetermine who is a knight and who is a knave.")
     ans = ", ".join(f"{p} is a {'knight' if sol[p] else 'knave'}" for p in people)
