@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Protocol
 
 from ..datafactory.scoring import DifficultyModel
-from ..verifiers import extract_code, extract_final_answer, run_python, math_equal
+from ..verifiers import extract_final_answer, math_equal
 from .memory import HierarchicalMemory
 from .reasoning import EFFORT, Calibrator, adaptive_consistency, run_tool_calls, canon
 from .router import NeuralRouter
@@ -137,14 +137,12 @@ class IntelligenceEngine:
         return res
 
     def _verify(self, prompt: str, text: str, ans: Optional[str], verify_fn, trace) -> Optional[bool]:
-        """Independent verification: objective callback if provided; else code is executed; else a separate
-        verifier backend re-derives the answer independently and compared (agreement == verified)."""
+        """Check trusted callbacks and compare independently derived non-code answers."""
         if verify_fn is not None:
             return bool(verify_fn(text))
         if "```" in text:
-            r = run_python(extract_code(text), 5.0)
-            trace.append(f"exec_ok={r.ok}")
-            return r.ok
+            trace.append("code_requires_independent_tests")
+            return None
         if ans is None:
             return None
         v = _Meter(self.verifier)
