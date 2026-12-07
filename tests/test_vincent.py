@@ -26,6 +26,7 @@ def env(monkeypatch, tmp_path):
     monkeypatch.setenv("GEMINI_API_KEY", "gk")
     monkeypatch.setenv("OPENROUTER_API_KEY", "ok")
     monkeypatch.delenv("VINCENT_API_KEY", raising=False)
+    monkeypatch.setenv("VINCENT_ALLOW_ANONYMOUS", "1")  # legacy tests exercise the open (dev) mode
 
 
 CUR = [None]
