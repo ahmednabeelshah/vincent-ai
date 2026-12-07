@@ -2,7 +2,7 @@
 
 LoRA: W' = W + (alpha/r) * B A, A in R^{r x in} ~ N(0, 1/r) (Kaiming-ish), B in R^{out x r} = 0, so training starts exactly at
 the base function. Only A, B receive gradients. `merge()` folds the delta into W for deployment.
-QLoRA: base W is stored 4-bit (NF4 blockwise absmax, 64-element blocks, optional double-quant of the scales) and de-quantised
+QLoRA: base W is stored 4-bit (NF4 blockwise absmax, 64-element blocks, fp32 scales: no double-quant here) and de-quantised
 on the fly in the forward pass; gradients flow through the dequantised weight into the LoRA path only.
 (On the 96 GB GPU the production path uses bitsandbytes `load_in_4bit`; this module is the CPU-verifiable reference.)
 Adapter fusion: weighted average of deltas (task arithmetic on adapters), or concatenation which is EXACT for sum of deltas.
@@ -104,7 +104,9 @@ def merge_all(model: nn.Module) -> None:
 
 def fuse_adapters(states: Sequence[Dict[str, torch.Tensor]], weights: Optional[Sequence[float]] = None) -> Dict[str, torch.Tensor]:
     """Exact weighted sum of LoRA deltas via concatenation: sum_i w_i B_i A_i = [B_1 .. B_n] diag-stacked [A_1; ..; A_n].
-    The fused adapter has rank sum(r_i) (must be applied to a LoRALinear built with that rank)."""
+    The fused adapter has rank sum(r_i) (must be applied to a LoRALinear built with that rank) and is exact only if the fused
+    module's scale alpha/r equals every source adapter's alpha_i/r_i (e.g. alpha_fused = n * alpha for n rank-r adapters);
+    otherwise fold alpha_i/r_i / scale_fused into `weights`."""
     w = list(weights) if weights else [1.0] * len(states)
     out: Dict[str, torch.Tensor] = {}
     for k in states[0]:
