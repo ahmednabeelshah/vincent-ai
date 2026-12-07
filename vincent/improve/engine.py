@@ -30,6 +30,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import math
 import random
 import time
 from dataclasses import asdict, dataclass, field
@@ -173,6 +174,31 @@ class Candidate:
     note: str = ""
 
 
+def _verified_train_pair(pair: Pair, allowed_skills: Sequence[str]) -> bool:
+    """Recompute truth and split membership; never trust a candidate's label."""
+    try:
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+            return False
+        prompt, answer = pair
+        if not isinstance(prompt, str) or not isinstance(answer, str):
+            return False
+        if len(prompt) > 128 or len(answer) > 128:
+            return False
+        a, op, b = S.parse(prompt)
+        # Reject alternate spellings of the same expression that would change
+        # its hash partition (e.g. inserted whitespace).
+        if prompt != S.render(a, op, b)[0]:
+            return False
+        return (S.split_of(prompt) == "train" and S.skill_of(prompt) in allowed_skills
+                and S.verify_example(prompt, answer))
+    except (ValueError, TypeError, SyntaxError, OverflowError, KeyError, RecursionError):
+        return False
+
+
+def _rejected_gate(reason: str) -> Dict[str, Any]:
+    return {"passed": False, "reasons": [reason], "target_test": None, "per_skill": {}}
+
+
 def _state_hash(model: nn.Module) -> str:
     h = hashlib.sha1()
     for k, v in sorted(model.state_dict().items()):
@@ -185,6 +211,8 @@ def score_items(model: nn.Module, items: Dict[str, List[Pair]], max_new: int = 6
     """Greedy-decode every item; returns per-skill 0/1 scores (in item order) and raw predictions."""
     flat = [(s, p, a) for s, v in items.items() for p, a in v]
     outs = generate(model, [p for _, p, _ in flat], max_new, 0.0, 1) if flat else []
+    if len(outs) != len(flat):
+        raise ValueError("Incomplete held-out predictions; evaluation aborted")
     scores: Dict[str, List[float]] = {s: [] for s in items}
     preds: Dict[str, List[str]] = {s: [] for s in items}
     for (s, p, a), o in zip(flat, outs):
@@ -203,17 +231,32 @@ def macro(scores: Dict[str, List[float]]) -> float:
 
 
 def gate_decision(champ: Dict[str, List[float]], cand: Dict[str, List[float]], target: Optional[str], mastered: Sequence[str],
-                  cfg: EngineConfig, seed: int = 0) -> Dict[str, Any]:
-    """Promotion gate on paired per-item scores (see module docstring)."""
+                  cfg: EngineConfig, seed: int = 0, comparisons: int = 1) -> Dict[str, Any]:
+    """Paired item-level gate; candidate selection uses a Bonferroni-adjusted gain CI."""
+    if (not champ or set(champ) != set(cand) or
+            (target not in (None, "uniform") and target not in champ) or
+            not set(mastered).issubset(champ)):
+        return _rejected_gate("Incomplete or mismatched evaluation domains")
+    for skill in champ:
+        if (not champ[skill] or len(champ[skill]) != len(cand[skill]) or
+                any(not isinstance(v, (int, float)) or not math.isfinite(v) or not 0 <= v <= 1
+                    for v in list(champ[skill]) + list(cand[skill]))):
+            return _rejected_gate("Invalid or unmatched paired evaluation scores")
+    if type(comparisons) is not int or comparisons < 1:
+        return _rejected_gate("Invalid candidate comparison count")
+    if cfg.boot_iters < 1:
+        return _rejected_gate("Invalid bootstrap iteration count")
     per = {s: stats.paired_bootstrap(cand[s], champ[s], cfg.boot_iters, seed) for s in champ}
+    gain_alpha = 0.05 / comparisons
     reasons: List[str] = []
     if target is None or target == "uniform":
         all_c = [x for s in champ for x in cand[s]]
         all_b = [x for s in champ for x in champ[s]]
-        tgt = stats.paired_bootstrap(all_c, all_b, cfg.boot_iters, seed)
-        tname = "macro(all skills)"
+        tgt = stats.paired_bootstrap(all_c, all_b, cfg.boot_iters, seed, alpha=gain_alpha)
+        tname = "pooled(all skills)"
     else:
-        tgt, tname = per[target], target
+        tgt = stats.paired_bootstrap(cand[target], champ[target], cfg.boot_iters, seed, alpha=gain_alpha)
+        tname = target
     if not (tgt["lo"] > 0 and tgt["delta"] >= cfg.min_gain):
         reasons.append(f"no significant gain on {tname}: delta={tgt['delta']:+.3f} CI=[{tgt['lo']:+.3f},{tgt['hi']:+.3f}]")
     for s, r in per.items():
@@ -224,6 +267,7 @@ def gate_decision(champ: Dict[str, List[float]], cand: Dict[str, List[float]], t
         elif r["hi"] < 0 and r["delta"] < -cfg.tol:
             reasons.append(f"clear regression on {s}: delta={r['delta']:+.3f} CI=[{r['lo']:+.3f},{r['hi']:+.3f}]")
     return {"passed": not reasons, "reasons": reasons, "target_test": tgt,
+            "gain_alpha": gain_alpha, "comparisons": comparisons,
             "per_skill": {s: {k: round(v, 4) for k, v in r.items()} for s, r in per.items()}}
 
 
@@ -328,7 +372,7 @@ class CompoundingEngine:
         for s in replayable:                            # refresh replay with verified examples of replayable skills
             if s not in self.replay.items:
                 src = self.base_data.get(s) or S.make(s, cfg.replay_capacity, f"replay{self.seed}", "train")
-                self.replay.add(s, S.verify_batch(src)[0])
+                self.replay.add(s, [tuple(p) for p in src if _verified_train_pair(p, [s])])
         target = self.choose_target(diag)
         rec: Dict[str, Any] = {"cycle": cycle, "champion_version": self.version, "diagnosis": diag, "mastered": mastered,
                                "replayed": replayable, "target": target, "candidates": []}
@@ -342,15 +386,28 @@ class CompoundingEngine:
         cands += [mk(self, target, data, cycle) for mk in extra]
         champ_scores = self.champion_gate_scores()
         best: Optional[Tuple[float, nn.Module, Dict[str, Any]]] = None
+        # Recheck actual replay contents, not merely the original source or a
+        # flag. Held-out/final items must never enter the training batches.
+        for skill, pairs in list(self.replay.items.items()):
+            self.replay.items[skill] = [tuple(p) for p in pairs if _verified_train_pair(p, [skill])]
         for c in cands:
+            valid_target = c.target == "uniform" or c.target in self.skills
+            allowed = self.skills if c.target == "uniform" else [c.target]
+            verified = (c.verified is True and valid_target and bool(c.data)
+                        and all(_verified_train_pair(p, allowed) for p in c.data))
+            info = {"name": c.name, "note": c.note, "verified_data": verified, "n_train": len(c.data), "lr": c.lr,
+                    "replay_frac": c.replay_frac, "ewc_lambda": c.ewc_lambda,
+                    "gate_acc_champion": acc_table(champ_scores), "gate_macro_champion": macro(champ_scores),
+                    "gate_acc_candidate": None, "gate_macro_candidate": None, "decision": "rejected"}
+            rec["candidates"].append(info)
+            if not verified:
+                info["gate"] = _rejected_gate("Training data failed independent verification or train-split isolation")
+                continue
             model = self.train_candidate(c, [s for s in replayable if s != target], cycle)
             cs = score_items(model, self.gate_items, cfg.max_new)[0]
-            dec = gate_decision(champ_scores, cs, c.target, mastered, cfg, seed=self.seed + cycle)
-            info = {"name": c.name, "note": c.note, "verified_data": c.verified, "n_train": len(c.data), "lr": c.lr,
-                    "replay_frac": c.replay_frac, "ewc_lambda": c.ewc_lambda, "gate": dec,
-                    "gate_acc_champion": acc_table(champ_scores), "gate_acc_candidate": acc_table(cs),
-                    "gate_macro_champion": macro(champ_scores), "gate_macro_candidate": macro(cs), "decision": "rejected"}
-            rec["candidates"].append(info)
+            dec = gate_decision(champ_scores, cs, c.target, mastered, cfg, seed=self.seed + cycle,
+                                comparisons=len(cands))
+            info.update(gate=dec, gate_acc_candidate=acc_table(cs), gate_macro_candidate=macro(cs))
             if dec["passed"] and (best is None or macro(cs) > best[0]):
                 best = (macro(cs), model, info)
         if best is not None:
@@ -359,7 +416,8 @@ class CompoundingEngine:
             self.version += 1
             self._champ_gate = None
             if target != "uniform":
-                self.replay.add(target, data[: cfg.replay_capacity])
+                safe = [tuple(p) for p in data if _verified_train_pair(p, [target])]
+                self.replay.add(target, safe[: cfg.replay_capacity])
         elif target != "uniform":
             self.attempts[target] = self.attempts.get(target, 0) + 1
         rec["promoted"] = best[2]["name"] if best else None
@@ -397,9 +455,10 @@ def summarize_log(log: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     for r in log:
         out.append({"cycle": r["cycle"], "target": r["target"], "promoted": r.get("promoted"), "stopped": r.get("stopped"),
                     "candidates": [{k: c[k] for k in ("name", "decision", "gate_macro_champion", "gate_macro_candidate")}
-                                   | {"reasons": c["gate"]["reasons"], "target_delta": round(c["gate"]["target_test"]["delta"], 4),
-                                      "target_ci": [round(c["gate"]["target_test"]["lo"], 4), round(c["gate"]["target_test"]["hi"], 4)]}
-                                   for c in r["candidates"]]})
+                                   | {"reasons": c["gate"]["reasons"],
+                                      "target_delta": round(t["delta"], 4) if t else None,
+                                      "target_ci": [round(t["lo"], 4), round(t["hi"], 4)] if t else None}
+                                   for c in r["candidates"] for t in [c["gate"]["target_test"]]]})
     return {"cycles": out}
 
 
