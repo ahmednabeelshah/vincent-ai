@@ -16,7 +16,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from ..verifiers import extract_final_answer, math_equal, run_python
+from ..verifiers import extract_final_answer, math_equal
 
 EFFORT = {  # reasoning_effort -> budget
     "none": {"max_samples": 1, "verify": False, "decompose": False, "correct_rounds": 0, "tool": False},
@@ -106,14 +106,22 @@ _OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, as
 
 def safe_calc(expr: str) -> float:
     """Arithmetic-only AST evaluator (no names, calls or attributes); exponent capped to avoid DoS."""
+    if len(expr) > 1024:
+        raise ValueError("expression too long")
+
     def ev(n):
         if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):
+            if isinstance(n.value, int) and n.value.bit_length() > 1024:
+                raise ValueError("integer too large")
             return n.value
         if isinstance(n, ast.BinOp) and type(n.op) in _OPS:
             a, b = ev(n.left), ev(n.right)
             if isinstance(n.op, ast.Pow) and abs(b) > 64:
                 raise ValueError("exponent too large")
-            return _OPS[type(n.op)](a, b)
+            value = _OPS[type(n.op)](a, b)
+            if isinstance(value, int) and value.bit_length() > 1024:
+                raise ValueError("integer too large")
+            return value
         if isinstance(n, ast.UnaryOp) and type(n.op) in _OPS:
             return _OPS[type(n.op)](ev(n.operand))
         raise ValueError("unsupported expression")
@@ -122,15 +130,16 @@ def safe_calc(expr: str) -> float:
 
 TOOLS: Dict[str, Callable[[str], str]] = {
     "calculator": lambda s: str(safe_calc(s)),
-    "python": lambda s: (lambda r: r.meta.get("stdout", "") if r.ok else "ERROR: " + r.detail)(run_python(s, 5.0)),
 }
 
 
 def run_tool_calls(text: str) -> Optional[str]:
-    """Parse `<tool:calculator>expr</tool>` / `<tool:python>code</tool>` calls in model output; return results block."""
+    """Execute at most four arithmetic-only calculator calls."""
     import re
     outs = []
-    for name, arg in re.findall(r"<tool:(\w+)>(.*?)</tool>", text, re.S):
+    for name, arg in re.findall(r"<tool:(\w+)>(.*?)</tool>", text[:16000], re.S):
+        if len(outs) >= 4:
+            break
         if name in TOOLS:
             try:
                 outs.append(f"[{name}] {TOOLS[name](arg)}")
