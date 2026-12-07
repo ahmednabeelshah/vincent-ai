@@ -1,6 +1,30 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
-_Last updated: 2026-12-07 ~14:20 UTC; ws_bench merged (452 tests pass); 7 agents STOPPED by user interrupt, work backed up on claude/wip-* branches, not resumed; integration branch @ full suite 445 passed/9 skipped (batch 3 resumed: infer, knowledge, data, security, bench, memory, reasoning, collab) (recovery session via GitHub connector: ws_mathaudit, ws_improve, ws_algolab, ws_merge merged; ws_memory foundations merged). Never merge into `main`. No paid APIs, GPU, AWS, large downloads, or frontend (`web/`, `chrome-extension/`, `api/index.py`, `orchestrator.py`, `memory_store.py`) changes without explicit human authorization._
+_Reconciled 2026-12-07 ~15:00 UTC with the second account's work (branch `ccr-2bd0e8fd-y3acpr` merged; `docs/HANDOFF_LATEST.md` is its notes). Integration branch: 461 tests pass, 9 skipped. Never merge into main; no paid API/GPU/AWS/frontend._
+
+## Reconciled status of all 18 workstreams
+| WS | State | Where / notes |
+|---|---|---|
+| ws_arch | **done** | 3-seed results; no architecture beats dense (docs/research/ws_arch.md) |
+| ws_collab | **TODO** (nothing built) | backup `claude/wip-a1a84342e868a964b` has only `__init__` + 2 stray commits |
+| ws_reasoning | **TODO** (nothing built) | backup `claude/wip-aaa9e2db4cf31b008` has 2 early commits, not merged |
+| ws_algolab | **done** | merged, 33 tests, results+doc |
+| ws_improve | **done (negative result)** | autoexp/trials (Part B) never recovered; re-implement if wanted |
+| ws_merge | **done** | merged, 15 tests |
+| ws_autoarch | **TODO** (nothing built) | |
+| ws_data | **partial** | `datafactory/generators` + `scale` merged; NO tests/experiment/results/doc; backup `wip-a47345007f4ae4d8a` @1c5bd55 may hold newer files |
+| ws_bench | **done (fixtures only)** | 15 adapters, 30 tests, SWE-bench skipped (no docker) |
+| ws_memory | **done** | second account's store/conflict/security + 5-seed results; local worktree backup `wip-a2b4a74811bd44aad` (68 commits) NOT merged, compare before using |
+| ws_routing | **done** | regex baseline evaluated (0.403); logreg 0.866 best |
+| ws_gpu | **TODO** (nothing built) | |
+| ws_infer | **partial** | modules + 25 tests + experiment + doc merged; results JSON, data missing; configs/serve exist |
+| ws_knowledge | **done** | 17 tests, 3-seed results + doc |
+| ws_agents | **TODO** (nothing built) | |
+| ws_security | **partial** | modules + tests + doc merged; results JSON, stress tests missing |
+| ws_mathaudit | **done** | our audit kept; second account's test-run saved as `*_testrun` |
+| ws_review | **TODO** (nothing built) | |
+
+Genuinely unfinished: ws_collab, ws_reasoning, ws_autoarch, ws_gpu, ws_agents, ws_review (from scratch); ws_data tests/experiment/doc; ws_infer results JSON; ws_security results + stress tests. Then: final regression, architecture comparison report, roadmap. All agents were stopped; none are running.
 
 ## 1. Where things are
 - **Integration branch:** `claude/admiring-hypatia-iloc4j`: all completed, tested work lands here (merged from workstream branches).
