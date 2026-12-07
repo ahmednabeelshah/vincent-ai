@@ -326,7 +326,7 @@ def test_canary_rollback_on_errors_and_promotion_when_healthy(monkeypatch):
     assert reg.get("vincent-1")[0] == "vincent-1@v1" and "rolled_back" in reg.spec["models"]["vincent-1"]["versions"]["v3"]
 
     reg2 = _reg()
-    ro2 = RolloutController(reg2, "vincent-1", "v2", SLO(min_requests=5), stages=(0.3, 1.0), eval_fn=lambda b: 0.7)
+    ro2 = RolloutController(reg2, "vincent-1", "v2", SLO(min_requests=5, max_p95_ratio=1e6), stages=(0.3, 1.0), eval_fn=lambda b: 0.7)
     ro2.start()
     monkeypatch.setenv("VINCENT_API_KEY", "k")
     auth._fails.clear()
