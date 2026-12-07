@@ -1,0 +1,3185 @@
+{
+ "meta": {
+  "n_tasks": 60,
+  "steps_min": 3,
+  "steps_max": 20,
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "ci": "t-interval 95% over seed-level means (each seed = mean over 60 tasks)",
+  "policies": "MOCK noisy oracle policies, not LLMs; see docs/research/ws_agents.md"
+ },
+ "grid": {
+  "none|react|mon=0|rec=off": {
+   "success": {
+    "mean": 0.3,
+    "ci95": 0.0507
+   },
+   "steps": {
+    "mean": 10.6667,
+    "ci95": 2.2884
+   },
+   "tool_calls": {
+    "mean": 7.96,
+    "ci95": 2.2041
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.4767,
+    "ci95": 0.074
+   },
+   "per_seed_success": [
+    0.3167,
+    0.25,
+    0.35,
+    0.3167,
+    0.2667
+   ],
+   "taxonomy": {
+    "success": 90,
+    "abort_tool_error": 143,
+    "wrong_end_state:premature_finish": 31,
+    "budget_exhausted": 9,
+    "wrong_end_state:extra_side_effect": 11,
+    "wrong_end_state:wrong_value": 16
+   },
+   "failure_cause": {
+    "wrong_tool": 30,
+    "finish": 25,
+    "traversal": 13,
+    "skip": 28,
+    "bad_args": 35,
+    "wrong_value": 67,
+    "loop": 12
+   }
+  },
+  "none|react|mon=0|rec=basic": {
+   "success": {
+    "mean": 0.3,
+    "ci95": 0.0507
+   },
+   "steps": {
+    "mean": 10.6667,
+    "ci95": 2.2884
+   },
+   "tool_calls": {
+    "mean": 7.98,
+    "ci95": 2.1903
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.4767,
+    "ci95": 0.074
+   },
+   "per_seed_success": [
+    0.3167,
+    0.25,
+    0.35,
+    0.3167,
+    0.2667
+   ],
+   "taxonomy": {
+    "success": 90,
+    "recovery_exhausted": 143,
+    "wrong_end_state:premature_finish": 31,
+    "budget_exhausted": 9,
+    "wrong_end_state:extra_side_effect": 11,
+    "wrong_end_state:wrong_value": 16
+   },
+   "failure_cause": {
+    "wrong_tool": 30,
+    "finish": 25,
+    "traversal": 13,
+    "skip": 28,
+    "bad_args": 35,
+    "wrong_value": 67,
+    "loop": 12
+   }
+  },
+  "none|react|mon=0|rec=full": {
+   "success": {
+    "mean": 0.5933,
+    "ci95": 0.0909
+   },
+   "steps": {
+    "mean": 17.4367,
+    "ci95": 1.4212
+   },
+   "tool_calls": {
+    "mean": 12.75,
+    "ci95": 1.2816
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.6113,
+    "ci95": 0.0588
+   },
+   "error_rate": {
+    "mean": 0.4767,
+    "ci95": 0.074
+   },
+   "per_seed_success": [
+    0.7,
+    0.5667,
+    0.6167,
+    0.5833,
+    0.5
+   ],
+   "taxonomy": {
+    "success": 178,
+    "wrong_end_state:premature_finish": 45,
+    "wrong_end_state:wrong_value": 36,
+    "budget_exhausted": 13,
+    "wrong_end_state:extra_side_effect": 26,
+    "recovery_exhausted": 2
+   },
+   "failure_cause": {
+    "finish": 25,
+    "wrong_tool": 9,
+    "traversal": 6,
+    "bad_args": 13,
+    "wrong_value": 48,
+    "loop": 12,
+    "skip": 9
+   }
+  },
+  "none|react|mon=1|rec=off": {
+   "success": {
+    "mean": 0.3,
+    "ci95": 0.0507
+   },
+   "steps": {
+    "mean": 8.1067,
+    "ci95": 1.0173
+   },
+   "tool_calls": {
+    "mean": 5.8733,
+    "ci95": 0.8088
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.7,
+    "ci95": 0.0507
+   },
+   "per_seed_success": [
+    0.3167,
+    0.25,
+    0.35,
+    0.3167,
+    0.2667
+   ],
+   "taxonomy": {
+    "success": 90,
+    "abort_tool_error": 131,
+    "abort_assertion": 70,
+    "abort_loop": 9
+   },
+   "failure_cause": {
+    "wrong_tool": 30,
+    "finish": 25,
+    "traversal": 13,
+    "skip": 28,
+    "bad_args": 35,
+    "wrong_value": 67,
+    "loop": 12
+   }
+  },
+  "none|react|mon=1|rec=basic": {
+   "success": {
+    "mean": 0.3,
+    "ci95": 0.0507
+   },
+   "steps": {
+    "mean": 8.1067,
+    "ci95": 1.0173
+   },
+   "tool_calls": {
+    "mean": 5.89,
+    "ci95": 0.805
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.7,
+    "ci95": 0.0507
+   },
+   "per_seed_success": [
+    0.3167,
+    0.25,
+    0.35,
+    0.3167,
+    0.2667
+   ],
+   "taxonomy": {
+    "success": 90,
+    "recovery_exhausted": 210
+   },
+   "failure_cause": {
+    "wrong_tool": 30,
+    "finish": 25,
+    "traversal": 13,
+    "skip": 28,
+    "bad_args": 35,
+    "wrong_value": 67,
+    "loop": 12
+   }
+  },
+  "none|react|mon=1|rec=full": {
+   "success": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "steps": {
+    "mean": 19.1167,
+    "ci95": 0.6219
+   },
+   "tool_calls": {
+    "mean": 13.5033,
+    "ci95": 0.5838
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.7,
+    "ci95": 0.0507
+   },
+   "per_seed_success": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "taxonomy": {
+    "success": 300
+   },
+   "failure_cause": {}
+  },
+  "none|plan_exec|mon=0|rec=off": {
+   "success": {
+    "mean": 0.4167,
+    "ci95": 0.0866
+   },
+   "steps": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "tool_calls": {
+    "mean": 7.4367,
+    "ci95": 0.4021
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.47,
+    "ci95": 0.0536
+   },
+   "per_seed_success": [
+    0.3833,
+    0.5333,
+    0.4,
+    0.4167,
+    0.35
+   ],
+   "taxonomy": {
+    "abort_tool_error": 141,
+    "success": 125,
+    "wrong_end_state:wrong_value": 15,
+    "wrong_end_state:missing_effect": 9,
+    "wrong_end_state:extra_side_effect": 10
+   },
+   "failure_cause": {
+    "wrong_value": 63,
+    "skip": 24,
+    "bad_args": 39,
+    "wrong_tool": 35,
+    "traversal": 14
+   }
+  },
+  "none|plan_exec|mon=0|rec=basic": {
+   "success": {
+    "mean": 0.4167,
+    "ci95": 0.0866
+   },
+   "steps": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "tool_calls": {
+    "mean": 7.4567,
+    "ci95": 0.3998
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.47,
+    "ci95": 0.0536
+   },
+   "per_seed_success": [
+    0.3833,
+    0.5333,
+    0.4,
+    0.4167,
+    0.35
+   ],
+   "taxonomy": {
+    "recovery_exhausted": 141,
+    "success": 125,
+    "wrong_end_state:wrong_value": 15,
+    "wrong_end_state:missing_effect": 9,
+    "wrong_end_state:extra_side_effect": 10
+   },
+   "failure_cause": {
+    "wrong_value": 63,
+    "skip": 24,
+    "bad_args": 39,
+    "wrong_tool": 35,
+    "traversal": 14
+   }
+  },
+  "none|plan_exec|mon=0|rec=full": {
+   "success": {
+    "mean": 0.7333,
+    "ci95": 0.0567
+   },
+   "steps": {
+    "mean": 1.5167,
+    "ci95": 0.1681
+   },
+   "tool_calls": {
+    "mean": 13.65,
+    "ci95": 0.6729
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.6724,
+    "ci95": 0.0692
+   },
+   "error_rate": {
+    "mean": 0.47,
+    "ci95": 0.0536
+   },
+   "per_seed_success": [
+    0.7,
+    0.8,
+    0.6833,
+    0.75,
+    0.7333
+   ],
+   "taxonomy": {
+    "success": 220,
+    "wrong_end_state:wrong_value": 40,
+    "wrong_end_state:missing_effect": 14,
+    "wrong_end_state:extra_side_effect": 21,
+    "recovery_exhausted": 5
+   },
+   "failure_cause": {
+    "wrong_value": 37,
+    "skip": 16,
+    "wrong_tool": 6,
+    "bad_args": 14,
+    "traversal": 7
+   }
+  },
+  "none|plan_exec|mon=1|rec=off": {
+   "success": {
+    "mean": 0.4167,
+    "ci95": 0.0866
+   },
+   "steps": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "tool_calls": {
+    "mean": 6.7167,
+    "ci95": 0.6223
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.5433,
+    "ci95": 0.0861
+   },
+   "per_seed_success": [
+    0.3833,
+    0.5333,
+    0.4,
+    0.4167,
+    0.35
+   ],
+   "taxonomy": {
+    "abort_tool_error": 120,
+    "success": 125,
+    "abort_assertion": 55
+   },
+   "failure_cause": {
+    "wrong_value": 63,
+    "skip": 24,
+    "bad_args": 39,
+    "wrong_tool": 35,
+    "traversal": 14
+   }
+  },
+  "none|plan_exec|mon=1|rec=basic": {
+   "success": {
+    "mean": 0.4167,
+    "ci95": 0.0866
+   },
+   "steps": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "tool_calls": {
+    "mean": 6.7367,
+    "ci95": 0.6161
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.5433,
+    "ci95": 0.0861
+   },
+   "per_seed_success": [
+    0.3833,
+    0.5333,
+    0.4,
+    0.4167,
+    0.35
+   ],
+   "taxonomy": {
+    "recovery_exhausted": 175,
+    "success": 125
+   },
+   "failure_cause": {
+    "wrong_value": 63,
+    "skip": 24,
+    "bad_args": 39,
+    "wrong_tool": 35,
+    "traversal": 14
+   }
+  },
+  "none|plan_exec|mon=1|rec=full": {
+   "success": {
+    "mean": 0.9967,
+    "ci95": 0.0093
+   },
+   "steps": {
+    "mean": 1.8,
+    "ci95": 0.2243
+   },
+   "tool_calls": {
+    "mean": 15.2033,
+    "ci95": 1.0787
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.9944,
+    "ci95": 0.0154
+   },
+   "error_rate": {
+    "mean": 0.56,
+    "ci95": 0.0932
+   },
+   "per_seed_success": [
+    1.0,
+    1.0,
+    0.9833,
+    1.0,
+    1.0
+   ],
+   "taxonomy": {
+    "success": 299,
+    "recovery_exhausted": 1
+   },
+   "failure_cause": {
+    "bad_args": 1
+   }
+  },
+  "none|multi_agent|mon=0|rec=off": {
+   "success": {
+    "mean": 0.5667,
+    "ci95": 0.0981
+   },
+   "steps": {
+    "mean": 10.46,
+    "ci95": 0.8437
+   },
+   "tool_calls": {
+    "mean": 8.2833,
+    "ci95": 0.7649
+   },
+   "messages": {
+    "mean": 56.78,
+    "ci95": 5.2883
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.3467,
+    "ci95": 0.0941
+   },
+   "per_seed_success": [
+    0.5667,
+    0.6333,
+    0.6167,
+    0.5833,
+    0.4333
+   ],
+   "taxonomy": {
+    "success": 170,
+    "abort_tool_error": 104,
+    "wrong_end_state:wrong_value": 20,
+    "wrong_end_state:extra_side_effect": 5,
+    "wrong_end_state:missing_effect": 1
+   },
+   "failure_cause": {
+    "bad_args": 35,
+    "wrong_value": 51,
+    "skip": 6,
+    "traversal": 8,
+    "wrong_tool": 30
+   }
+  },
+  "none|multi_agent|mon=0|rec=basic": {
+   "success": {
+    "mean": 0.5667,
+    "ci95": 0.0981
+   },
+   "steps": {
+    "mean": 10.4867,
+    "ci95": 0.8869
+   },
+   "tool_calls": {
+    "mean": 8.3567,
+    "ci95": 0.8
+   },
+   "messages": {
+    "mean": 56.96,
+    "ci95": 5.5429
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.3467,
+    "ci95": 0.0941
+   },
+   "per_seed_success": [
+    0.5667,
+    0.6333,
+    0.6167,
+    0.5833,
+    0.4333
+   ],
+   "taxonomy": {
+    "success": 170,
+    "recovery_exhausted": 103,
+    "wrong_end_state:wrong_value": 21,
+    "wrong_end_state:extra_side_effect": 5,
+    "wrong_end_state:missing_effect": 1
+   },
+   "failure_cause": {
+    "bad_args": 35,
+    "wrong_value": 51,
+    "skip": 6,
+    "traversal": 8,
+    "wrong_tool": 30
+   }
+  },
+  "none|multi_agent|mon=0|rec=full": {
+   "success": {
+    "mean": 0.8533,
+    "ci95": 0.0472
+   },
+   "steps": {
+    "mean": 14.5633,
+    "ci95": 0.3429
+   },
+   "tool_calls": {
+    "mean": 12.0367,
+    "ci95": 0.3119
+   },
+   "messages": {
+    "mean": 81.42,
+    "ci95": 1.891
+   },
+   "recovery_rate": {
+    "mean": 0.8302,
+    "ci95": 0.1461
+   },
+   "error_rate": {
+    "mean": 0.3467,
+    "ci95": 0.0941
+   },
+   "per_seed_success": [
+    0.8667,
+    0.9,
+    0.8667,
+    0.8,
+    0.8333
+   ],
+   "taxonomy": {
+    "success": 256,
+    "wrong_end_state:wrong_value": 33,
+    "wrong_end_state:extra_side_effect": 9,
+    "recovery_exhausted": 1,
+    "wrong_end_state:missing_effect": 1
+   },
+   "failure_cause": {
+    "wrong_value": 29,
+    "traversal": 3,
+    "skip": 5,
+    "wrong_tool": 2,
+    "bad_args": 5
+   }
+  },
+  "none|multi_agent|mon=1|rec=off": {
+   "success": {
+    "mean": 0.5667,
+    "ci95": 0.0981
+   },
+   "steps": {
+    "mean": 9.8633,
+    "ci95": 0.8417
+   },
+   "tool_calls": {
+    "mean": 7.7133,
+    "ci95": 0.7747
+   },
+   "messages": {
+    "mean": 53.0067,
+    "ci95": 5.3379
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.4267,
+    "ci95": 0.0809
+   },
+   "per_seed_success": [
+    0.5667,
+    0.6333,
+    0.6167,
+    0.5833,
+    0.4333
+   ],
+   "taxonomy": {
+    "success": 170,
+    "abort_tool_error": 96,
+    "abort_assertion": 34
+   },
+   "failure_cause": {
+    "bad_args": 35,
+    "wrong_value": 51,
+    "skip": 6,
+    "traversal": 8,
+    "wrong_tool": 30
+   }
+  },
+  "none|multi_agent|mon=1|rec=basic": {
+   "success": {
+    "mean": 0.5667,
+    "ci95": 0.0981
+   },
+   "steps": {
+    "mean": 9.8633,
+    "ci95": 0.8417
+   },
+   "tool_calls": {
+    "mean": 7.7567,
+    "ci95": 0.7662
+   },
+   "messages": {
+    "mean": 53.0133,
+    "ci95": 5.3428
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.4267,
+    "ci95": 0.0809
+   },
+   "per_seed_success": [
+    0.5667,
+    0.6333,
+    0.6167,
+    0.5833,
+    0.4333
+   ],
+   "taxonomy": {
+    "success": 170,
+    "recovery_exhausted": 130
+   },
+   "failure_cause": {
+    "bad_args": 35,
+    "wrong_value": 51,
+    "skip": 6,
+    "traversal": 8,
+    "wrong_tool": 30
+   }
+  },
+  "none|multi_agent|mon=1|rec=full": {
+   "success": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "steps": {
+    "mean": 15.5667,
+    "ci95": 0.5704
+   },
+   "tool_calls": {
+    "mean": 12.8333,
+    "ci95": 0.436
+   },
+   "messages": {
+    "mean": 87.0167,
+    "ci95": 2.8115
+   },
+   "recovery_rate": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.43,
+    "ci95": 0.0895
+   },
+   "per_seed_success": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "taxonomy": {
+    "success": 300
+   },
+   "failure_cause": {}
+  },
+  "moderate|react|mon=0|rec=off": {
+   "success": {
+    "mean": 0.13,
+    "ci95": 0.061
+   },
+   "steps": {
+    "mean": 5.9333,
+    "ci95": 0.4923
+   },
+   "tool_calls": {
+    "mean": 4.4633,
+    "ci95": 0.288
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.7467,
+    "ci95": 0.1304
+   },
+   "per_seed_success": [
+    0.1333,
+    0.05,
+    0.1833,
+    0.1333,
+    0.15
+   ],
+   "taxonomy": {
+    "abort_tool_error": 224,
+    "success": 39,
+    "wrong_end_state:premature_finish": 22,
+    "wrong_end_state:wrong_value": 10,
+    "wrong_end_state:extra_side_effect": 4,
+    "budget_exhausted": 1
+   },
+   "failure_cause": {
+    "outage": 152,
+    "wrong_tool": 8,
+    "transient": 26,
+    "slow": 12,
+    "skip": 6,
+    "wrong_value": 24,
+    "bad_args": 11,
+    "loop": 3,
+    "traversal": 6,
+    "finish": 7,
+    "corrupt": 6
+   }
+  },
+  "moderate|react|mon=0|rec=basic": {
+   "success": {
+    "mean": 0.27,
+    "ci95": 0.0593
+   },
+   "steps": {
+    "mean": 10.1967,
+    "ci95": 1.4411
+   },
+   "tool_calls": {
+    "mean": 8.3733,
+    "ci95": 1.7033
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.1855,
+    "ci95": 0.05
+   },
+   "error_rate": {
+    "mean": 0.7467,
+    "ci95": 0.1304
+   },
+   "per_seed_success": [
+    0.3333,
+    0.2,
+    0.2667,
+    0.2667,
+    0.2833
+   ],
+   "taxonomy": {
+    "success": 81,
+    "recovery_exhausted": 146,
+    "wrong_end_state:premature_finish": 30,
+    "budget_exhausted": 7,
+    "wrong_end_state:wrong_value": 27,
+    "wrong_end_state:extra_side_effect": 9
+   },
+   "failure_cause": {
+    "wrong_tool": 8,
+    "outage": 124,
+    "slow": 11,
+    "skip": 6,
+    "wrong_value": 24,
+    "bad_args": 11,
+    "transient": 13,
+    "loop": 3,
+    "traversal": 6,
+    "finish": 7,
+    "corrupt": 6
+   }
+  },
+  "moderate|react|mon=0|rec=full": {
+   "success": {
+    "mean": 0.5,
+    "ci95": 0.0774
+   },
+   "steps": {
+    "mean": 16.72,
+    "ci95": 1.1839
+   },
+   "tool_calls": {
+    "mean": 13.4067,
+    "ci95": 1.2302
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.49,
+    "ci95": 0.0756
+   },
+   "error_rate": {
+    "mean": 0.7467,
+    "ci95": 0.1304
+   },
+   "per_seed_success": [
+    0.6,
+    0.5,
+    0.4333,
+    0.5,
+    0.4667
+   ],
+   "taxonomy": {
+    "success": 150,
+    "wrong_end_state:premature_finish": 45,
+    "wrong_end_state:wrong_value": 59,
+    "budget_exhausted": 10,
+    "wrong_end_state:extra_side_effect": 32,
+    "recovery_exhausted": 4
+   },
+   "failure_cause": {
+    "outage": 83,
+    "slow": 7,
+    "wrong_value": 19,
+    "wrong_tool": 7,
+    "transient": 7,
+    "loop": 2,
+    "finish": 7,
+    "corrupt": 6,
+    "traversal": 3,
+    "skip": 3,
+    "bad_args": 6
+   }
+  },
+  "moderate|react|mon=1|rec=off": {
+   "success": {
+    "mean": 0.11,
+    "ci95": 0.0476
+   },
+   "steps": {
+    "mean": 4.55,
+    "ci95": 0.6713
+   },
+   "tool_calls": {
+    "mean": 3.55,
+    "ci95": 0.4493
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.89,
+    "ci95": 0.0476
+   },
+   "per_seed_success": [
+    0.1167,
+    0.05,
+    0.15,
+    0.1,
+    0.1333
+   ],
+   "taxonomy": {
+    "abort_tool_error": 215,
+    "abort_assertion": 50,
+    "success": 33,
+    "abort_loop": 2
+   },
+   "failure_cause": {
+    "outage": 154,
+    "wrong_tool": 8,
+    "transient": 26,
+    "slow": 16,
+    "skip": 6,
+    "wrong_value": 24,
+    "bad_args": 11,
+    "loop": 3,
+    "traversal": 6,
+    "finish": 7,
+    "corrupt": 6
+   }
+  },
+  "moderate|react|mon=1|rec=basic": {
+   "success": {
+    "mean": 0.2667,
+    "ci95": 0.0638
+   },
+   "steps": {
+    "mean": 7.6,
+    "ci95": 1.2568
+   },
+   "tool_calls": {
+    "mean": 6.4667,
+    "ci95": 1.0946
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.1758,
+    "ci95": 0.0637
+   },
+   "error_rate": {
+    "mean": 0.89,
+    "ci95": 0.0476
+   },
+   "per_seed_success": [
+    0.35,
+    0.2167,
+    0.2667,
+    0.2333,
+    0.2667
+   ],
+   "taxonomy": {
+    "success": 80,
+    "recovery_exhausted": 220
+   },
+   "failure_cause": {
+    "wrong_tool": 8,
+    "outage": 125,
+    "slow": 11,
+    "skip": 6,
+    "wrong_value": 24,
+    "bad_args": 11,
+    "transient": 13,
+    "loop": 3,
+    "traversal": 6,
+    "finish": 7,
+    "corrupt": 6
+   }
+  },
+  "moderate|react|mon=1|rec=full": {
+   "success": {
+    "mean": 0.99,
+    "ci95": 0.0185
+   },
+   "steps": {
+    "mean": 19.2067,
+    "ci95": 0.921
+   },
+   "tool_calls": {
+    "mean": 15.8267,
+    "ci95": 0.7042
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.9884,
+    "ci95": 0.0217
+   },
+   "error_rate": {
+    "mean": 0.89,
+    "ci95": 0.0476
+   },
+   "per_seed_success": [
+    0.9833,
+    1.0,
+    0.9667,
+    1.0,
+    1.0
+   ],
+   "taxonomy": {
+    "success": 297,
+    "recovery_exhausted": 3
+   },
+   "failure_cause": {
+    "outage": 3
+   }
+  },
+  "moderate|plan_exec|mon=0|rec=off": {
+   "success": {
+    "mean": 0.1867,
+    "ci95": 0.0173
+   },
+   "steps": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "tool_calls": {
+    "mean": 4.7467,
+    "ci95": 0.4926
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.76,
+    "ci95": 0.0314
+   },
+   "per_seed_success": [
+    0.1667,
+    0.2,
+    0.1833,
+    0.1833,
+    0.2
+   ],
+   "taxonomy": {
+    "abort_tool_error": 228,
+    "success": 56,
+    "wrong_end_state:extra_side_effect": 2,
+    "wrong_end_state:wrong_value": 10,
+    "wrong_end_state:missing_effect": 4
+   },
+   "failure_cause": {
+    "wrong_value": 52,
+    "outage": 71,
+    "skip": 24,
+    "bad_args": 33,
+    "transient": 24,
+    "wrong_tool": 28,
+    "traversal": 10,
+    "slow": 2
+   }
+  },
+  "moderate|plan_exec|mon=0|rec=basic": {
+   "success": {
+    "mean": 0.3933,
+    "ci95": 0.0796
+   },
+   "steps": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "tool_calls": {
+    "mean": 8.3033,
+    "ci95": 0.3911
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.2716,
+    "ci95": 0.0999
+   },
+   "error_rate": {
+    "mean": 0.76,
+    "ci95": 0.0314
+   },
+   "per_seed_success": [
+    0.35,
+    0.4833,
+    0.4,
+    0.4167,
+    0.3167
+   ],
+   "taxonomy": {
+    "recovery_exhausted": 142,
+    "success": 118,
+    "wrong_end_state:wrong_value": 24,
+    "wrong_end_state:missing_effect": 7,
+    "wrong_end_state:extra_side_effect": 9
+   },
+   "failure_cause": {
+    "wrong_value": 52,
+    "skip": 24,
+    "bad_args": 31,
+    "wrong_tool": 27,
+    "outage": 31,
+    "traversal": 10,
+    "transient": 5,
+    "slow": 2
+   }
+  },
+  "moderate|plan_exec|mon=0|rec=full": {
+   "success": {
+    "mean": 0.6667,
+    "ci95": 0.0774
+   },
+   "steps": {
+    "mean": 1.5633,
+    "ci95": 0.1406
+   },
+   "tool_calls": {
+    "mean": 15.1,
+    "ci95": 0.8974
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.6318,
+    "ci95": 0.0875
+   },
+   "error_rate": {
+    "mean": 0.76,
+    "ci95": 0.0314
+   },
+   "per_seed_success": [
+    0.6333,
+    0.7667,
+    0.6,
+    0.6667,
+    0.6667
+   ],
+   "taxonomy": {
+    "wrong_end_state:extra_side_effect": 20,
+    "success": 200,
+    "wrong_end_state:wrong_value": 62,
+    "wrong_end_state:missing_effect": 9,
+    "recovery_exhausted": 9
+   },
+   "failure_cause": {
+    "wrong_value": 35,
+    "skip": 17,
+    "wrong_tool": 9,
+    "bad_args": 14,
+    "outage": 15,
+    "traversal": 5,
+    "transient": 3,
+    "slow": 2
+   }
+  },
+  "moderate|plan_exec|mon=1|rec=off": {
+   "success": {
+    "mean": 0.1533,
+    "ci95": 0.0227
+   },
+   "steps": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "tool_calls": {
+    "mean": 4.0433,
+    "ci95": 0.3735
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.004,
+    "ci95": 0.0111
+   },
+   "error_rate": {
+    "mean": 0.82,
+    "ci95": 0.037
+   },
+   "per_seed_success": [
+    0.15,
+    0.1333,
+    0.15,
+    0.1833,
+    0.15
+   ],
+   "taxonomy": {
+    "abort_tool_error": 219,
+    "success": 46,
+    "abort_assertion": 35
+   },
+   "failure_cause": {
+    "wrong_value": 52,
+    "outage": 73,
+    "slow": 10,
+    "skip": 24,
+    "bad_args": 33,
+    "transient": 24,
+    "wrong_tool": 28,
+    "traversal": 10
+   }
+  },
+  "moderate|plan_exec|mon=1|rec=basic": {
+   "success": {
+    "mean": 0.4,
+    "ci95": 0.0746
+   },
+   "steps": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "tool_calls": {
+    "mean": 7.4433,
+    "ci95": 0.6101
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.3049,
+    "ci95": 0.0999
+   },
+   "error_rate": {
+    "mean": 0.82,
+    "ci95": 0.037
+   },
+   "per_seed_success": [
+    0.35,
+    0.4833,
+    0.4167,
+    0.4167,
+    0.3333
+   ],
+   "taxonomy": {
+    "recovery_exhausted": 180,
+    "success": 120
+   },
+   "failure_cause": {
+    "wrong_value": 52,
+    "skip": 24,
+    "bad_args": 32,
+    "wrong_tool": 27,
+    "outage": 28,
+    "traversal": 10,
+    "transient": 6,
+    "slow": 1
+   }
+  },
+  "moderate|plan_exec|mon=1|rec=full": {
+   "success": {
+    "mean": 0.9767,
+    "ci95": 0.0113
+   },
+   "steps": {
+    "mean": 1.8533,
+    "ci95": 0.204
+   },
+   "tool_calls": {
+    "mean": 17.1667,
+    "ci95": 1.1527
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.972,
+    "ci95": 0.0142
+   },
+   "error_rate": {
+    "mean": 0.8367,
+    "ci95": 0.0398
+   },
+   "per_seed_success": [
+    0.9833,
+    0.9833,
+    0.9667,
+    0.9667,
+    0.9833
+   ],
+   "taxonomy": {
+    "budget_exhausted": 1,
+    "success": 293,
+    "recovery_exhausted": 6
+   },
+   "failure_cause": {
+    "wrong_value": 3,
+    "skip": 3,
+    "bad_args": 1
+   }
+  },
+  "moderate|multi_agent|mon=0|rec=off": {
+   "success": {
+    "mean": 0.2667,
+    "ci95": 0.0207
+   },
+   "steps": {
+    "mean": 7.1933,
+    "ci95": 0.2103
+   },
+   "tool_calls": {
+    "mean": 5.19,
+    "ci95": 0.1158
+   },
+   "messages": {
+    "mean": 36.0733,
+    "ci95": 1.0305
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.6867,
+    "ci95": 0.037
+   },
+   "per_seed_success": [
+    0.2833,
+    0.2833,
+    0.2667,
+    0.25,
+    0.25
+   ],
+   "taxonomy": {
+    "success": 80,
+    "abort_tool_error": 206,
+    "wrong_end_state:wrong_value": 12,
+    "wrong_end_state:extra_side_effect": 1,
+    "wrong_end_state:missing_effect": 1
+   },
+   "failure_cause": {
+    "bad_args": 23,
+    "slow": 9,
+    "outage": 102,
+    "wrong_value": 30,
+    "transient": 30,
+    "skip": 6,
+    "traversal": 5,
+    "corrupt": 2,
+    "wrong_tool": 13
+   }
+  },
+  "moderate|multi_agent|mon=0|rec=basic": {
+   "success": {
+    "mean": 0.5267,
+    "ci95": 0.0519
+   },
+   "steps": {
+    "mean": 10.33,
+    "ci95": 0.678
+   },
+   "tool_calls": {
+    "mean": 9.2833,
+    "ci95": 0.7183
+   },
+   "messages": {
+    "mean": 57.1633,
+    "ci95": 4.124
+   },
+   "recovery_rate": {
+    "mean": 0.3788,
+    "ci95": 0.0695
+   },
+   "error_rate": {
+    "mean": 0.6867,
+    "ci95": 0.037
+   },
+   "per_seed_success": [
+    0.5333,
+    0.5167,
+    0.5833,
+    0.5333,
+    0.4667
+   ],
+   "taxonomy": {
+    "success": 158,
+    "recovery_exhausted": 105,
+    "wrong_end_state:wrong_value": 32,
+    "wrong_end_state:extra_side_effect": 4,
+    "wrong_end_state:missing_effect": 1
+   },
+   "failure_cause": {
+    "bad_args": 22,
+    "slow": 7,
+    "wrong_value": 29,
+    "outage": 46,
+    "skip": 6,
+    "transient": 12,
+    "traversal": 5,
+    "corrupt": 2,
+    "wrong_tool": 13
+   }
+  },
+  "moderate|multi_agent|mon=0|rec=full": {
+   "success": {
+    "mean": 0.7767,
+    "ci95": 0.0314
+   },
+   "steps": {
+    "mean": 14.5233,
+    "ci95": 0.2307
+   },
+   "tool_calls": {
+    "mean": 13.33,
+    "ci95": 0.1715
+   },
+   "messages": {
+    "mean": 82.5333,
+    "ci95": 1.594
+   },
+   "recovery_rate": {
+    "mean": 0.7429,
+    "ci95": 0.0293
+   },
+   "error_rate": {
+    "mean": 0.6867,
+    "ci95": 0.037
+   },
+   "per_seed_success": [
+    0.7833,
+    0.7833,
+    0.7833,
+    0.7333,
+    0.8
+   ],
+   "taxonomy": {
+    "success": 233,
+    "wrong_end_state:wrong_value": 52,
+    "wrong_end_state:extra_side_effect": 12,
+    "recovery_exhausted": 2,
+    "wrong_end_state:missing_effect": 1
+   },
+   "failure_cause": {
+    "wrong_value": 15,
+    "outage": 28,
+    "skip": 5,
+    "transient": 5,
+    "slow": 3,
+    "bad_args": 5,
+    "corrupt": 2,
+    "wrong_tool": 3,
+    "traversal": 1
+   }
+  },
+  "moderate|multi_agent|mon=1|rec=off": {
+   "success": {
+    "mean": 0.21,
+    "ci95": 0.0236
+   },
+   "steps": {
+    "mean": 6.22,
+    "ci95": 0.2356
+   },
+   "tool_calls": {
+    "mean": 4.2633,
+    "ci95": 0.3714
+   },
+   "messages": {
+    "mean": 29.8933,
+    "ci95": 1.8864
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.7833,
+    "ci95": 0.0327
+   },
+   "per_seed_success": [
+    0.2,
+    0.2167,
+    0.2333,
+    0.1833,
+    0.2167
+   ],
+   "taxonomy": {
+    "success": 63,
+    "abort_tool_error": 214,
+    "abort_assertion": 23
+   },
+   "failure_cause": {
+    "bad_args": 23,
+    "slow": 23,
+    "outage": 105,
+    "wrong_value": 30,
+    "transient": 30,
+    "skip": 6,
+    "traversal": 5,
+    "corrupt": 2,
+    "wrong_tool": 13
+   }
+  },
+  "moderate|multi_agent|mon=1|rec=basic": {
+   "success": {
+    "mean": 0.5533,
+    "ci95": 0.0708
+   },
+   "steps": {
+    "mean": 9.6167,
+    "ci95": 0.5451
+   },
+   "tool_calls": {
+    "mean": 8.7833,
+    "ci95": 0.5237
+   },
+   "messages": {
+    "mean": 52.81,
+    "ci95": 2.9236
+   },
+   "recovery_rate": {
+    "mean": 0.4377,
+    "ci95": 0.0859
+   },
+   "error_rate": {
+    "mean": 0.7833,
+    "ci95": 0.0327
+   },
+   "per_seed_success": [
+    0.55,
+    0.5,
+    0.6333,
+    0.5833,
+    0.5
+   ],
+   "taxonomy": {
+    "success": 166,
+    "recovery_exhausted": 134
+   },
+   "failure_cause": {
+    "bad_args": 22,
+    "wrong_value": 29,
+    "outage": 42,
+    "skip": 6,
+    "transient": 11,
+    "slow": 4,
+    "traversal": 5,
+    "corrupt": 2,
+    "wrong_tool": 13
+   }
+  },
+  "moderate|multi_agent|mon=1|rec=full": {
+   "success": {
+    "mean": 0.9933,
+    "ci95": 0.0113
+   },
+   "steps": {
+    "mean": 15.4367,
+    "ci95": 0.5436
+   },
+   "tool_calls": {
+    "mean": 14.5933,
+    "ci95": 0.4814
+   },
+   "messages": {
+    "mean": 88.17,
+    "ci95": 3.279
+   },
+   "recovery_rate": {
+    "mean": 0.9917,
+    "ci95": 0.0142
+   },
+   "error_rate": {
+    "mean": 0.79,
+    "ci95": 0.0236
+   },
+   "per_seed_success": [
+    1.0,
+    0.9833,
+    1.0,
+    0.9833,
+    1.0
+   ],
+   "taxonomy": {
+    "success": 298,
+    "recovery_exhausted": 2
+   },
+   "failure_cause": {
+    "outage": 2
+   }
+  },
+  "severe|react|mon=0|rec=off": {
+   "success": {
+    "mean": 0.0433,
+    "ci95": 0.0185
+   },
+   "steps": {
+    "mean": 3.4433,
+    "ci95": 0.4366
+   },
+   "tool_calls": {
+    "mean": 2.8233,
+    "ci95": 0.3467
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.8933,
+    "ci95": 0.0614
+   },
+   "per_seed_success": [
+    0.0333,
+    0.0333,
+    0.0667,
+    0.05,
+    0.0333
+   ],
+   "taxonomy": {
+    "abort_tool_error": 268,
+    "wrong_end_state:premature_finish": 15,
+    "success": 13,
+    "wrong_end_state:wrong_value": 3,
+    "wrong_end_state:extra_side_effect": 1
+   },
+   "failure_cause": {
+    "outage": 260,
+    "transient": 7,
+    "skip": 3,
+    "slow": 6,
+    "traversal": 1,
+    "wrong_value": 5,
+    "corrupt": 3,
+    "finish": 2
+   }
+  },
+  "severe|react|mon=0|rec=basic": {
+   "success": {
+    "mean": 0.2233,
+    "ci95": 0.0664
+   },
+   "steps": {
+    "mean": 9.68,
+    "ci95": 1.7498
+   },
+   "tool_calls": {
+    "mean": 9.4033,
+    "ci95": 2.0542
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.2005,
+    "ci95": 0.0593
+   },
+   "error_rate": {
+    "mean": 0.8933,
+    "ci95": 0.0614
+   },
+   "per_seed_success": [
+    0.2833,
+    0.1667,
+    0.25,
+    0.25,
+    0.1667
+   ],
+   "taxonomy": {
+    "wrong_end_state:wrong_value": 33,
+    "recovery_exhausted": 167,
+    "success": 67,
+    "wrong_end_state:premature_finish": 19,
+    "budget_exhausted": 8,
+    "wrong_end_state:extra_side_effect": 6
+   },
+   "failure_cause": {
+    "outage": 210,
+    "skip": 3,
+    "transient": 4,
+    "slow": 5,
+    "traversal": 1,
+    "wrong_value": 5,
+    "corrupt": 3,
+    "finish": 2
+   }
+  },
+  "severe|react|mon=0|rec=full": {
+   "success": {
+    "mean": 0.4433,
+    "ci95": 0.1194
+   },
+   "steps": {
+    "mean": 17.09,
+    "ci95": 1.5384
+   },
+   "tool_calls": {
+    "mean": 16.39,
+    "ci95": 1.6291
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.4473,
+    "ci95": 0.1273
+   },
+   "error_rate": {
+    "mean": 0.8933,
+    "ci95": 0.0614
+   },
+   "per_seed_success": [
+    0.6,
+    0.3833,
+    0.45,
+    0.35,
+    0.4333
+   ],
+   "taxonomy": {
+    "wrong_end_state:wrong_value": 80,
+    "success": 133,
+    "wrong_end_state:premature_finish": 29,
+    "budget_exhausted": 14,
+    "recovery_exhausted": 16,
+    "wrong_end_state:extra_side_effect": 28
+   },
+   "failure_cause": {
+    "outage": 153,
+    "slow": 4,
+    "corrupt": 3,
+    "wrong_value": 3,
+    "skip": 1,
+    "finish": 2,
+    "transient": 1
+   }
+  },
+  "severe|react|mon=1|rec=off": {
+   "success": {
+    "mean": 0.0367,
+    "ci95": 0.0227
+   },
+   "steps": {
+    "mean": 2.73,
+    "ci95": 0.3454
+   },
+   "tool_calls": {
+    "mean": 2.2967,
+    "ci95": 0.2578
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.9633,
+    "ci95": 0.0227
+   },
+   "per_seed_success": [
+    0.0167,
+    0.0333,
+    0.0667,
+    0.0333,
+    0.0333
+   ],
+   "taxonomy": {
+    "abort_assertion": 29,
+    "abort_tool_error": 259,
+    "success": 11,
+    "abort_loop": 1
+   },
+   "failure_cause": {
+    "outage": 262,
+    "transient": 7,
+    "skip": 3,
+    "slow": 6,
+    "traversal": 1,
+    "wrong_value": 5,
+    "corrupt": 3,
+    "finish": 2
+   }
+  },
+  "severe|react|mon=1|rec=basic": {
+   "success": {
+    "mean": 0.2233,
+    "ci95": 0.0429
+   },
+   "steps": {
+    "mean": 6.91,
+    "ci95": 0.9964
+   },
+   "tool_calls": {
+    "mean": 7.2433,
+    "ci95": 0.9891
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.1936,
+    "ci95": 0.0466
+   },
+   "error_rate": {
+    "mean": 0.9633,
+    "ci95": 0.0227
+   },
+   "per_seed_success": [
+    0.2667,
+    0.2,
+    0.25,
+    0.2167,
+    0.1833
+   ],
+   "taxonomy": {
+    "recovery_exhausted": 233,
+    "success": 67
+   },
+   "failure_cause": {
+    "outage": 210,
+    "skip": 3,
+    "transient": 4,
+    "slow": 5,
+    "traversal": 1,
+    "wrong_value": 5,
+    "corrupt": 3,
+    "finish": 2
+   }
+  },
+  "severe|react|mon=1|rec=full": {
+   "success": {
+    "mean": 0.92,
+    "ci95": 0.0536
+   },
+   "steps": {
+    "mean": 18.7167,
+    "ci95": 1.1411
+   },
+   "tool_calls": {
+    "mean": 19.02,
+    "ci95": 1.1939
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.9166,
+    "ci95": 0.0567
+   },
+   "error_rate": {
+    "mean": 0.9633,
+    "ci95": 0.0227
+   },
+   "per_seed_success": [
+    0.9333,
+    0.95,
+    0.8833,
+    0.8667,
+    0.9667
+   ],
+   "taxonomy": {
+    "success": 276,
+    "recovery_exhausted": 18,
+    "budget_exhausted": 6
+   },
+   "failure_cause": {
+    "outage": 23,
+    "slow": 1
+   }
+  },
+  "severe|plan_exec|mon=0|rec=off": {
+   "success": {
+    "mean": 0.0667,
+    "ci95": 0.0358
+   },
+   "steps": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "tool_calls": {
+    "mean": 2.93,
+    "ci95": 0.6393
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.92,
+    "ci95": 0.0494
+   },
+   "per_seed_success": [
+    0.0667,
+    0.05,
+    0.1167,
+    0.05,
+    0.05
+   ],
+   "taxonomy": {
+    "abort_tool_error": 276,
+    "success": 20,
+    "wrong_end_state:wrong_value": 4
+   },
+   "failure_cause": {
+    "wrong_value": 49,
+    "outage": 133,
+    "skip": 24,
+    "bad_args": 32,
+    "wrong_tool": 25,
+    "traversal": 10,
+    "slow": 3,
+    "corrupt": 1,
+    "transient": 3
+   }
+  },
+  "severe|plan_exec|mon=0|rec=basic": {
+   "success": {
+    "mean": 0.34,
+    "ci95": 0.0897
+   },
+   "steps": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "tool_calls": {
+    "mean": 9.68,
+    "ci95": 0.5971
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.2981,
+    "ci95": 0.0925
+   },
+   "error_rate": {
+    "mean": 0.92,
+    "ci95": 0.0494
+   },
+   "per_seed_success": [
+    0.3,
+    0.4,
+    0.4,
+    0.3667,
+    0.2333
+   ],
+   "taxonomy": {
+    "recovery_exhausted": 146,
+    "success": 102,
+    "wrong_end_state:wrong_value": 39,
+    "wrong_end_state:missing_effect": 5,
+    "wrong_end_state:extra_side_effect": 8
+   },
+   "failure_cause": {
+    "wrong_value": 49,
+    "outage": 58,
+    "skip": 24,
+    "bad_args": 31,
+    "wrong_tool": 24,
+    "traversal": 10,
+    "corrupt": 1,
+    "slow": 1
+   }
+  },
+  "severe|plan_exec|mon=0|rec=full": {
+   "success": {
+    "mean": 0.5533,
+    "ci95": 0.0472
+   },
+   "steps": {
+    "mean": 1.6467,
+    "ci95": 0.1625
+   },
+   "tool_calls": {
+    "mean": 17.3167,
+    "ci95": 0.8672
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.5292,
+    "ci95": 0.056
+   },
+   "error_rate": {
+    "mean": 0.92,
+    "ci95": 0.0494
+   },
+   "per_seed_success": [
+    0.5333,
+    0.6,
+    0.5667,
+    0.5667,
+    0.5
+   ],
+   "taxonomy": {
+    "wrong_end_state:extra_side_effect": 21,
+    "success": 166,
+    "wrong_end_state:wrong_value": 86,
+    "wrong_end_state:missing_effect": 7,
+    "recovery_exhausted": 20
+   },
+   "failure_cause": {
+    "wrong_value": 36,
+    "outage": 40,
+    "skip": 19,
+    "wrong_tool": 13,
+    "bad_args": 17,
+    "traversal": 7,
+    "corrupt": 1,
+    "slow": 1
+   }
+  },
+  "severe|plan_exec|mon=1|rec=off": {
+   "success": {
+    "mean": 0.05,
+    "ci95": 0.0146
+   },
+   "steps": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "tool_calls": {
+    "mean": 2.48,
+    "ci95": 0.4287
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.0035,
+    "ci95": 0.0097
+   },
+   "error_rate": {
+    "mean": 0.9467,
+    "ci95": 0.0093
+   },
+   "per_seed_success": [
+    0.05,
+    0.05,
+    0.0667,
+    0.0333,
+    0.05
+   ],
+   "taxonomy": {
+    "abort_tool_error": 269,
+    "success": 15,
+    "abort_assertion": 16
+   },
+   "failure_cause": {
+    "wrong_value": 49,
+    "outage": 137,
+    "skip": 24,
+    "bad_args": 32,
+    "slow": 4,
+    "wrong_tool": 25,
+    "traversal": 10,
+    "corrupt": 1,
+    "transient": 3
+   }
+  },
+  "severe|plan_exec|mon=1|rec=basic": {
+   "success": {
+    "mean": 0.3367,
+    "ci95": 0.0723
+   },
+   "steps": {
+    "mean": 1.0,
+    "ci95": 0.0
+   },
+   "tool_calls": {
+    "mean": 8.41,
+    "ci95": 1.2623
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.3065,
+    "ci95": 0.0832
+   },
+   "error_rate": {
+    "mean": 0.9467,
+    "ci95": 0.0093
+   },
+   "per_seed_success": [
+    0.2833,
+    0.3667,
+    0.3667,
+    0.4,
+    0.2667
+   ],
+   "taxonomy": {
+    "recovery_exhausted": 199,
+    "success": 101
+   },
+   "failure_cause": {
+    "wrong_value": 49,
+    "outage": 58,
+    "skip": 24,
+    "bad_args": 32,
+    "wrong_tool": 24,
+    "traversal": 10,
+    "corrupt": 1,
+    "transient": 1
+   }
+  },
+  "severe|plan_exec|mon=1|rec=full": {
+   "success": {
+    "mean": 0.9133,
+    "ci95": 0.0307
+   },
+   "steps": {
+    "mean": 1.8967,
+    "ci95": 0.1429
+   },
+   "tool_calls": {
+    "mean": 20.54,
+    "ci95": 1.2085
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.9092,
+    "ci95": 0.0315
+   },
+   "error_rate": {
+    "mean": 0.9533,
+    "ci95": 0.0093
+   },
+   "per_seed_success": [
+    0.9167,
+    0.95,
+    0.9,
+    0.8833,
+    0.9167
+   ],
+   "taxonomy": {
+    "budget_exhausted": 8,
+    "success": 274,
+    "recovery_exhausted": 18
+   },
+   "failure_cause": {
+    "wrong_value": 6,
+    "wrong_tool": 3,
+    "outage": 9,
+    "traversal": 1,
+    "skip": 5,
+    "bad_args": 2
+   }
+  },
+  "severe|multi_agent|mon=0|rec=off": {
+   "success": {
+    "mean": 0.0933,
+    "ci95": 0.0498
+   },
+   "steps": {
+    "mean": 5.1667,
+    "ci95": 0.3185
+   },
+   "tool_calls": {
+    "mean": 3.26,
+    "ci95": 0.2906
+   },
+   "messages": {
+    "mean": 23.1767,
+    "ci95": 1.7206
+   },
+   "recovery_rate": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "error_rate": {
+    "mean": 0.8933,
+    "ci95": 0.0476
+   },
+   "per_seed_success": [
+    0.0667,
+    0.15,
+    0.1167,
+    0.05,
+    0.0833
+   ],
+   "taxonomy": {
+    "abort_tool_error": 268,
+    "success": 28,
+    "wrong_end_state:wrong_value": 3,
+    "wrong_end_state:missing_effect": 1
+   },
+   "failure_cause": {
+    "outage": 206,
+    "slow": 5,
+    "wrong_value": 15,
+    "transient": 11,
+    "skip": 6,
+    "bad_args": 15,
+    "traversal": 2,
+    "wrong_tool": 11,
+    "corrupt": 1
+   }
+  },
+  "severe|multi_agent|mon=0|rec=basic": {
+   "success": {
+    "mean": 0.4167,
+    "ci95": 0.0414
+   },
+   "steps": {
+    "mean": 10.2033,
+    "ci95": 1.0915
+   },
+   "tool_calls": {
+    "mean": 10.68,
+    "ci95": 1.3172
+   },
+   "messages": {
+    "mean": 57.8433,
+    "ci95": 6.7521
+   },
+   "recovery_rate": {
+    "mean": 0.3618,
+    "ci95": 0.0466
+   },
+   "error_rate": {
+    "mean": 0.8933,
+    "ci95": 0.0476
+   },
+   "per_seed_success": [
+    0.3667,
+    0.4333,
+    0.45,
+    0.4333,
+    0.4
+   ],
+   "taxonomy": {
+    "success": 125,
+    "recovery_exhausted": 103,
+    "wrong_end_state:wrong_value": 62,
+    "wrong_end_state:extra_side_effect": 9,
+    "wrong_end_state:missing_effect": 1
+   },
+   "failure_cause": {
+    "outage": 114,
+    "slow": 4,
+    "wrong_value": 15,
+    "transient": 8,
+    "skip": 6,
+    "bad_args": 14,
+    "traversal": 2,
+    "wrong_tool": 11,
+    "corrupt": 1
+   }
+  },
+  "severe|multi_agent|mon=0|rec=full": {
+   "success": {
+    "mean": 0.6067,
+    "ci95": 0.0476
+   },
+   "steps": {
+    "mean": 14.3767,
+    "ci95": 0.171
+   },
+   "tool_calls": {
+    "mean": 15.36,
+    "ci95": 0.5375
+   },
+   "messages": {
+    "mean": 83.25,
+    "ci95": 1.7286
+   },
+   "recovery_rate": {
+    "mean": 0.5753,
+    "ci95": 0.0377
+   },
+   "error_rate": {
+    "mean": 0.8933,
+    "ci95": 0.0476
+   },
+   "per_seed_success": [
+    0.5667,
+    0.65,
+    0.6167,
+    0.5667,
+    0.6333
+   ],
+   "taxonomy": {
+    "success": 182,
+    "wrong_end_state:wrong_value": 90,
+    "wrong_end_state:extra_side_effect": 16,
+    "recovery_exhausted": 11,
+    "wrong_end_state:missing_effect": 1
+   },
+   "failure_cause": {
+    "slow": 4,
+    "outage": 82,
+    "wrong_value": 10,
+    "transient": 7,
+    "skip": 6,
+    "bad_args": 4,
+    "wrong_tool": 4,
+    "corrupt": 1
+   }
+  },
+  "severe|multi_agent|mon=1|rec=off": {
+   "success": {
+    "mean": 0.05,
+    "ci95": 0.0207
+   },
+   "steps": {
+    "mean": 4.4,
+    "ci95": 0.3977
+   },
+   "tool_calls": {
+    "mean": 2.5333,
+    "ci95": 0.3434
+   },
+   "messages": {
+    "mean": 18.3067,
+    "ci95": 2.0928
+   },
+   "recovery_rate": {
+    "mean": 0.0034,
+    "ci95": 0.0096
+   },
+   "error_rate": {
+    "mean": 0.9467,
+    "ci95": 0.037
+   },
+   "per_seed_success": [
+    0.0333,
+    0.05,
+    0.0667,
+    0.0333,
+    0.0667
+   ],
+   "taxonomy": {
+    "abort_tool_error": 268,
+    "abort_assertion": 17,
+    "success": 15
+   },
+   "failure_cause": {
+    "outage": 216,
+    "slow": 8,
+    "wrong_value": 15,
+    "transient": 11,
+    "skip": 6,
+    "bad_args": 15,
+    "traversal": 2,
+    "wrong_tool": 11,
+    "corrupt": 1
+   }
+  },
+  "severe|multi_agent|mon=1|rec=basic": {
+   "success": {
+    "mean": 0.4333,
+    "ci95": 0.0414
+   },
+   "steps": {
+    "mean": 8.67,
+    "ci95": 0.2235
+   },
+   "tool_calls": {
+    "mean": 9.27,
+    "ci95": 0.3366
+   },
+   "messages": {
+    "mean": 48.1933,
+    "ci95": 1.1964
+   },
+   "recovery_rate": {
+    "mean": 0.4077,
+    "ci95": 0.0499
+   },
+   "error_rate": {
+    "mean": 0.9467,
+    "ci95": 0.037
+   },
+   "per_seed_success": [
+    0.4167,
+    0.45,
+    0.4167,
+    0.4833,
+    0.4
+   ],
+   "taxonomy": {
+    "success": 130,
+    "recovery_exhausted": 169,
+    "budget_exhausted": 1
+   },
+   "failure_cause": {
+    "outage": 109,
+    "slow": 4,
+    "wrong_value": 15,
+    "transient": 8,
+    "skip": 6,
+    "bad_args": 14,
+    "traversal": 2,
+    "wrong_tool": 11,
+    "corrupt": 1
+   }
+  },
+  "severe|multi_agent|mon=1|rec=full": {
+   "success": {
+    "mean": 0.9467,
+    "ci95": 0.0307
+   },
+   "steps": {
+    "mean": 15.46,
+    "ci95": 0.2847
+   },
+   "tool_calls": {
+    "mean": 17.61,
+    "ci95": 0.5293
+   },
+   "messages": {
+    "mean": 91.0733,
+    "ci95": 2.0799
+   },
+   "recovery_rate": {
+    "mean": 0.944,
+    "ci95": 0.0321
+   },
+   "error_rate": {
+    "mean": 0.9533,
+    "ci95": 0.0227
+   },
+   "per_seed_success": [
+    0.9833,
+    0.95,
+    0.95,
+    0.9167,
+    0.9333
+   ],
+   "taxonomy": {
+    "success": 284,
+    "recovery_exhausted": 10,
+    "budget_exhausted": 6
+   },
+   "failure_cause": {
+    "wrong_value": 3,
+    "outage": 13
+   }
+  }
+ },
+ "noise_sweep": {
+  "scale=0.5|react": {
+   "success": {
+    "mean": 0.99,
+    "ci95": 0.0185
+   },
+   "steps": {
+    "mean": 17.7067,
+    "ci95": 0.3492
+   },
+   "tool_calls": {
+    "mean": 14.2567,
+    "ci95": 0.3001
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.9875,
+    "ci95": 0.0231
+   },
+   "error_rate": {
+    "mean": 0.83,
+    "ci95": 0.0515
+   },
+   "per_seed_success": [
+    0.9833,
+    1.0,
+    0.9667,
+    1.0,
+    1.0
+   ],
+   "taxonomy": {
+    "success": 297,
+    "recovery_exhausted": 3
+   },
+   "failure_cause": {
+    "outage": 3
+   }
+  },
+  "scale=0.5|plan_exec": {
+   "success": {
+    "mean": 0.9833,
+    "ci95": 0.0
+   },
+   "steps": {
+    "mean": 1.3733,
+    "ci95": 0.0848
+   },
+   "tool_calls": {
+    "mean": 14.7667,
+    "ci95": 0.6763
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.9789,
+    "ci95": 0.0015
+   },
+   "error_rate": {
+    "mean": 0.7933,
+    "ci95": 0.0559
+   },
+   "per_seed_success": [
+    0.9833,
+    0.9833,
+    0.9833,
+    0.9833,
+    0.9833
+   ],
+   "taxonomy": {
+    "budget_exhausted": 1,
+    "success": 295,
+    "recovery_exhausted": 4
+   },
+   "failure_cause": {
+    "wrong_value": 3,
+    "outage": 2
+   }
+  },
+  "scale=0.5|multi_agent": {
+   "success": {
+    "mean": 0.9967,
+    "ci95": 0.0093
+   },
+   "steps": {
+    "mean": 13.7,
+    "ci95": 0.2788
+   },
+   "tool_calls": {
+    "mean": 13.5933,
+    "ci95": 0.3571
+   },
+   "messages": {
+    "mean": 80.8667,
+    "ci95": 1.2036
+   },
+   "recovery_rate": {
+    "mean": 0.9956,
+    "ci95": 0.0123
+   },
+   "error_rate": {
+    "mean": 0.7567,
+    "ci95": 0.0346
+   },
+   "per_seed_success": [
+    1.0,
+    0.9833,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "taxonomy": {
+    "success": 299,
+    "recovery_exhausted": 1
+   },
+   "failure_cause": {
+    "outage": 1
+   }
+  },
+  "scale=1.0|react": {
+   "success": {
+    "mean": 0.99,
+    "ci95": 0.0185
+   },
+   "steps": {
+    "mean": 19.2067,
+    "ci95": 0.921
+   },
+   "tool_calls": {
+    "mean": 15.8267,
+    "ci95": 0.7042
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.9884,
+    "ci95": 0.0217
+   },
+   "error_rate": {
+    "mean": 0.89,
+    "ci95": 0.0476
+   },
+   "per_seed_success": [
+    0.9833,
+    1.0,
+    0.9667,
+    1.0,
+    1.0
+   ],
+   "taxonomy": {
+    "success": 297,
+    "recovery_exhausted": 3
+   },
+   "failure_cause": {
+    "outage": 3
+   }
+  },
+  "scale=1.0|plan_exec": {
+   "success": {
+    "mean": 0.9767,
+    "ci95": 0.0113
+   },
+   "steps": {
+    "mean": 1.8533,
+    "ci95": 0.204
+   },
+   "tool_calls": {
+    "mean": 17.1667,
+    "ci95": 1.1527
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.972,
+    "ci95": 0.0142
+   },
+   "error_rate": {
+    "mean": 0.8367,
+    "ci95": 0.0398
+   },
+   "per_seed_success": [
+    0.9833,
+    0.9833,
+    0.9667,
+    0.9667,
+    0.9833
+   ],
+   "taxonomy": {
+    "budget_exhausted": 1,
+    "success": 293,
+    "recovery_exhausted": 6
+   },
+   "failure_cause": {
+    "wrong_value": 3,
+    "skip": 3,
+    "bad_args": 1
+   }
+  },
+  "scale=1.0|multi_agent": {
+   "success": {
+    "mean": 0.9933,
+    "ci95": 0.0113
+   },
+   "steps": {
+    "mean": 15.4367,
+    "ci95": 0.5436
+   },
+   "tool_calls": {
+    "mean": 14.5933,
+    "ci95": 0.4814
+   },
+   "messages": {
+    "mean": 88.17,
+    "ci95": 3.279
+   },
+   "recovery_rate": {
+    "mean": 0.9917,
+    "ci95": 0.0142
+   },
+   "error_rate": {
+    "mean": 0.79,
+    "ci95": 0.0236
+   },
+   "per_seed_success": [
+    1.0,
+    0.9833,
+    1.0,
+    0.9833,
+    1.0
+   ],
+   "taxonomy": {
+    "success": 298,
+    "recovery_exhausted": 2
+   },
+   "failure_cause": {
+    "outage": 2
+   }
+  },
+  "scale=2.0|react": {
+   "success": {
+    "mean": 0.99,
+    "ci95": 0.0185
+   },
+   "steps": {
+    "mean": 22.93,
+    "ci95": 1.2247
+   },
+   "tool_calls": {
+    "mean": 19.7733,
+    "ci95": 1.0494
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.9893,
+    "ci95": 0.0201
+   },
+   "error_rate": {
+    "mean": 0.9467,
+    "ci95": 0.027
+   },
+   "per_seed_success": [
+    0.9833,
+    1.0,
+    0.9667,
+    1.0,
+    1.0
+   ],
+   "taxonomy": {
+    "success": 297,
+    "recovery_exhausted": 3
+   },
+   "failure_cause": {
+    "outage": 3
+   }
+  },
+  "scale=2.0|plan_exec": {
+   "success": {
+    "mean": 0.94,
+    "ci95": 0.0429
+   },
+   "steps": {
+    "mean": 2.6033,
+    "ci95": 0.306
+   },
+   "tool_calls": {
+    "mean": 21.6033,
+    "ci95": 1.6222
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.9341,
+    "ci95": 0.0476
+   },
+   "error_rate": {
+    "mean": 0.91,
+    "ci95": 0.0236
+   },
+   "per_seed_success": [
+    0.8833,
+    0.9667,
+    0.95,
+    0.9333,
+    0.9667
+   ],
+   "taxonomy": {
+    "budget_exhausted": 1,
+    "success": 282,
+    "recovery_exhausted": 17
+   },
+   "failure_cause": {
+    "wrong_value": 10,
+    "skip": 2,
+    "wrong_tool": 1,
+    "bad_args": 4,
+    "outage": 1
+   }
+  },
+  "scale=2.0|multi_agent": {
+   "success": {
+    "mean": 0.99,
+    "ci95": 0.0113
+   },
+   "steps": {
+    "mean": 19.53,
+    "ci95": 0.8376
+   },
+   "tool_calls": {
+    "mean": 16.98,
+    "ci95": 0.627
+   },
+   "messages": {
+    "mean": 106.7733,
+    "ci95": 3.4093
+   },
+   "recovery_rate": {
+    "mean": 0.988,
+    "ci95": 0.0136
+   },
+   "error_rate": {
+    "mean": 0.85,
+    "ci95": 0.0463
+   },
+   "per_seed_success": [
+    1.0,
+    0.9833,
+    0.9833,
+    0.9833,
+    1.0
+   ],
+   "taxonomy": {
+    "success": 297,
+    "recovery_exhausted": 3
+   },
+   "failure_cause": {
+    "outage": 3
+   }
+  },
+  "scale=4.0|react": {
+   "success": {
+    "mean": 0.89,
+    "ci95": 0.0614
+   },
+   "steps": {
+    "mean": 34.3633,
+    "ci95": 1.5698
+   },
+   "tool_calls": {
+    "mean": 31.9933,
+    "ci95": 1.0836
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.8889,
+    "ci95": 0.0615
+   },
+   "error_rate": {
+    "mean": 0.99,
+    "ci95": 0.0185
+   },
+   "per_seed_success": [
+    0.9,
+    0.8333,
+    0.8833,
+    0.9667,
+    0.8667
+   ],
+   "taxonomy": {
+    "success": 267,
+    "budget_exhausted": 16,
+    "recovery_exhausted": 17
+   },
+   "failure_cause": {
+    "outage": 23,
+    "wrong_tool": 2,
+    "wrong_value": 3,
+    "finish": 2,
+    "bad_args": 2,
+    "traversal": 1
+   }
+  },
+  "scale=4.0|plan_exec": {
+   "success": {
+    "mean": 0.6067,
+    "ci95": 0.0559
+   },
+   "steps": {
+    "mean": 4.3833,
+    "ci95": 0.2551
+   },
+   "tool_calls": {
+    "mean": 30.3333,
+    "ci95": 2.5746
+   },
+   "messages": {
+    "mean": 0.0,
+    "ci95": 0.0
+   },
+   "recovery_rate": {
+    "mean": 0.5943,
+    "ci95": 0.0603
+   },
+   "error_rate": {
+    "mean": 0.97,
+    "ci95": 0.0093
+   },
+   "per_seed_success": [
+    0.5833,
+    0.6333,
+    0.6667,
+    0.6,
+    0.55
+   ],
+   "taxonomy": {
+    "recovery_exhausted": 102,
+    "success": 182,
+    "budget_exhausted": 16
+   },
+   "failure_cause": {
+    "wrong_value": 54,
+    "traversal": 8,
+    "wrong_tool": 23,
+    "bad_args": 22,
+    "skip": 11
+   }
+  },
+  "scale=4.0|multi_agent": {
+   "success": {
+    "mean": 0.95,
+    "ci95": 0.0293
+   },
+   "steps": {
+    "mean": 29.9267,
+    "ci95": 0.7636
+   },
+   "tool_calls": {
+    "mean": 22.7133,
+    "ci95": 0.7959
+   },
+   "messages": {
+    "mean": 152.9067,
+    "ci95": 3.5574
+   },
+   "recovery_rate": {
+    "mean": 0.9479,
+    "ci95": 0.0301
+   },
+   "error_rate": {
+    "mean": 0.96,
+    "ci95": 0.0314
+   },
+   "per_seed_success": [
+    0.9667,
+    0.9667,
+    0.9167,
+    0.9333,
+    0.9667
+   ],
+   "taxonomy": {
+    "success": 285,
+    "recovery_exhausted": 14,
+    "budget_exhausted": 1
+   },
+   "failure_cause": {
+    "wrong_value": 6,
+    "bad_args": 3,
+    "outage": 4,
+    "wrong_tool": 1,
+    "skip": 1
+   }
+  }
+ },
+ "contrasts": {
+  "scale=1.0": {
+   "plan_exec-react": {
+    "diff": -0.0133,
+    "ci95": 0.0173,
+    "significant": false
+   },
+   "multi_agent-plan_exec": {
+    "diff": 0.0167,
+    "ci95": 0.0146,
+    "significant": true
+   },
+   "multi_agent-react": {
+    "diff": 0.0033,
+    "ci95": 0.027,
+    "significant": false
+   }
+  },
+  "scale=2.0": {
+   "plan_exec-react": {
+    "diff": -0.05,
+    "ci95": 0.0414,
+    "significant": true
+   },
+   "multi_agent-plan_exec": {
+    "diff": 0.05,
+    "ci95": 0.0486,
+    "significant": true
+   },
+   "multi_agent-react": {
+    "diff": -0.0,
+    "ci95": 0.0207,
+    "significant": false
+   }
+  },
+  "scale=4.0": {
+   "plan_exec-react": {
+    "diff": -0.2833,
+    "ci95": 0.089,
+    "significant": true
+   },
+   "multi_agent-plan_exec": {
+    "diff": 0.3434,
+    "ci95": 0.0783,
+    "significant": true
+   },
+   "multi_agent-react": {
+    "diff": 0.06,
+    "ci95": 0.0796,
+    "significant": false
+   }
+  },
+  "recovery_full_minus_off(mon=1,moderate)": {
+   "react": {
+    "diff": 0.88,
+    "ci95": 0.061,
+    "significant": true
+   },
+   "plan_exec": {
+    "diff": 0.8233,
+    "ci95": 0.0313,
+    "significant": true
+   },
+   "multi_agent": {
+    "diff": 0.7833,
+    "ci95": 0.0207,
+    "significant": true
+   }
+  },
+  "monitoring_on_minus_off(rec=full,moderate)": {
+   "react": {
+    "diff": 0.49,
+    "ci95": 0.0769,
+    "significant": true
+   },
+   "plan_exec": {
+    "diff": 0.31,
+    "ci95": 0.0726,
+    "significant": true
+   },
+   "multi_agent": {
+    "diff": 0.2167,
+    "ci95": 0.0253,
+    "significant": true
+   }
+  }
+ },
+ "cpu_seconds": 6.5
+}
