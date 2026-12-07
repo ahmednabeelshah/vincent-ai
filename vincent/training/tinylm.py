@@ -53,7 +53,7 @@ class MoEFFN(nn.Module):
         self.last_load: Optional[torch.Tensor] = None
         self.aux = torch.zeros(())
 
-    def forward(self, x):
+    def forward(self, x, valid=None):
         B, T, D = x.shape
         h = x.reshape(-1, D)
         probs = F.softmax(self.router(h), -1)
@@ -66,8 +66,13 @@ class MoEFFN(nn.Module):
             if tok.numel():
                 w = (topv * m)[tok].sum(-1, keepdim=True)
                 out[tok] += w * self.down[e](F.gelu(self.up[e](h[tok])))
-        f = F.one_hot(topi[:, 0], self.c.n_experts).float().mean(0)
-        self.aux = self.c.n_experts * (f * probs.mean(0)).sum()
+        weights = torch.ones_like(probs[:, :1], dtype=torch.float32)
+        if valid is not None:
+            weights = valid.reshape(-1, 1).to(torch.float32)
+        count = weights.sum().clamp_min(1)
+        f = (F.one_hot(topi[:, 0], self.c.n_experts) * weights).sum(0) / count
+        mean_probs = (probs * weights).sum(0) / count
+        self.aux = self.c.n_experts * (f * mean_probs).sum()
         self.last_load = f.detach()
         return out.reshape(B, T, D)
 
@@ -83,14 +88,14 @@ class Block(nn.Module):
         else:
             self.up, self.down = nn.Linear(c.d, c.ff), nn.Linear(c.ff, c.d)
 
-    def forward(self, x):
+    def forward(self, x, valid=None):
         B, T, D = x.shape
         y = self.n1(x)
         sp = lambda t: t.view(B, T, self.h, D // self.h).transpose(1, 2)  # noqa: E731
         a = F.scaled_dot_product_attention(sp(self.q(y)), sp(self.k(y)), sp(self.v(y)), is_causal=True)
         x = x + self.o(a.transpose(1, 2).reshape(B, T, D))
         y = self.n2(x)
-        return x + (self.moe(y) if hasattr(self, "moe") else self.down(F.gelu(self.up(y))))
+        return x + (self.moe(y, valid) if hasattr(self, "moe") else self.down(F.gelu(self.up(y))))
 
 
 class TinyLM(nn.Module):
@@ -107,8 +112,9 @@ class TinyLM(nn.Module):
     def forward(self, ids):
         T = ids.shape[1]
         x = self.emb(ids) + self.pos(torch.arange(T, device=ids.device))
+        valid = ids.ne(PAD) if self.c.n_experts else None
         for b in self.blocks:
-            x = checkpoint(b, x, use_reentrant=False) if (self.c.grad_ckpt and self.training) else b(x)
+            x = checkpoint(b, x, valid, use_reentrant=False) if (self.c.grad_ckpt and self.training) else b(x, valid)
         if self.c.n_experts:
             self.aux_loss = sum(b.moe.aux for b in self.blocks) / len(self.blocks)
         return self.head(self.nf(x))
