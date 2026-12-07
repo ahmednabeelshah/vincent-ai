@@ -1,5 +1,27 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Multi-file repository agent and durable sessions (2026-12-07)
+
+**Implementation pushed through `e166a7c9`.** The previous 568-test baseline is historical; the new GitHub Actions run [47885604825](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/47885604825) was pending when this handoff was written. No local full-suite or live-model execution was performed in this session.
+
+- `vincent/agents/repository_batch.py` adds an operator-scoped editor for 2–8 existing sibling Python modules. The independent contract is tied to the task, entry module and SHA-256 of every original file. One model response proposes all approved sources; the combined patch is bounded, scanned, jointly checked and optionally staged. No unapproved file may be changed.
+- `vincent/code_checks.py` extends the existing namespace-isolated verifier to mount approved supporting modules read-only. The full checkout and expected results remain outside the candidate filesystem. Isolation still fails closed. Flat standard-library-only projects are supported; package layouts and arbitrary test commands are not.
+- Durable private session files persist candidate source, limited feedback, consumed calls and allocated output tokens. Calls are charged before provider invocation. Resume requires the same repository revision, task, contract and initial budget. Pending candidates are rechecked before staging. Staging refuses dirty targets and existing staged changes. Use an exclusive operator checkout.
+- `tests/test_repository_batch.py` adds a real joint-execution regression and tests for interrupted calls, resumed checks, unsafe module names, dirty checkout refusal and fixed session identity. Await CI before treating this implementation as validated.
+
+Example (requires an independently authored contract, approved provider and a namespace-capable Linux runner):
+
+```bash
+python -m vincent.agents.repository_batch --repo /path/to/repo \
+  --file main_module.py --file helper_module.py --entry main_module.py \
+  --task-file task.txt --session-dir /private/operator/session1 \
+  --model MODEL --allow-provider-calls
+```
+
+Use `batch_contract_request(task, entry, original_sources)` to construct the exact request whose SHA-256 indexes the operator contract in `VINCENT_CODE_CONTRACTS`. Omit `--apply` for review-only output. Repeat the command with the same session directory to resume, or add `--apply` to recheck and stage a pending successful candidate. No credentials or test oracles should be shared with the model.
+
+**Still open:** CI confirmation, actual live-model agent benchmark, package-aware multi-file editing, repository-scale context selection and token telemetry, serving integration, controlled promotion and Databricks execution. The existing one-file editor and hosted API remain available; no production deployment, paid provider call or GPU job was performed.
+
 ## Next implementation assignment (2026-12-07)
 
 **Status:** queued, not implemented by this documentation commit. Recommended Codex reasoning effort: High. Resume from the latest remote head of `dev/verified-coding-agent`, using the verified 568-test, zero-skip baseline described below. Read the current code before making changes; do not repeat completed work.
