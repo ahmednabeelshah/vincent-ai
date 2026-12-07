@@ -182,3 +182,42 @@ def test_adaptive_reasoning_does_not_run_python_tools():
     assert run_tool_calls("<tool:python>print(42)</tool>") is None
     with pytest.raises(ValueError):
         safe_calc("((2**64)**64)**64")
+
+
+def test_history_retains_relevant_older_turn_within_budget():
+    old = {"role": "user", "content": "The LRU expiry comparison must use an exclusive deadline."}
+    distraction = {"role": "assistant", "content": "unrelated context"}
+    history = [old] + [distraction] * 60
+    selected = orchestrator._sanitize_history(history, limit=5, query="LRU expiry", budget=200)
+    assert selected == [old] + [distraction] * 4
+    assert sum(len(turn["content"]) for turn in selected) <= 200
+
+
+def test_real_isolation_cannot_read_host_or_connect_to_host_loopback(tmp_path, monkeypatch):
+    import socket
+
+    monkeypatch.setenv("VINCENT_TEST_HOST_SECRET", "host-only")
+    host_file = tmp_path / "host-only"
+    host_file.write_text("not visible")
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        port = listener.getsockname()[1]
+        expected = [False, False, False]
+        contract = ("probe", [{"args": [str(host_file), port], "expected": expected}], "isolation")
+        source = """
+import os
+import socket
+
+def probe(path, port):
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.2):
+            connected = True
+    except OSError:
+        connected = False
+    return [os.path.exists(path), "VINCENT_TEST_HOST_SECRET" in os.environ, connected]
+"""
+        outcome = code_checks.check_source(source, contract, 5)
+        if outcome.status == "skipped" and os.environ.get("VINCENT_REQUIRE_NAMESPACE_TEST") != "1":
+            pytest.skip(outcome.detail)
+        assert outcome.status == "passed", outcome.detail
