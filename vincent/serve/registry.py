@@ -108,7 +108,10 @@ class ModelRegistry:
         except P.PromotionError as e:
             raise RegistryError(f"promotion refused: {e}") from None
         if consume:
-            self.promotion_policy.used_nonces.add(approval.nonce)
+            try:
+                self.promotion_policy.consume(approval)     # atomic, persistent single use (fail-closed without ledger)
+            except P.PromotionError as e:
+                raise RegistryError(f"promotion refused: {e}") from None
             m["versions"][version]["promotion_evidence_digest"] = evidence.digest()
             m["versions"][version]["approved_by"] = approval.approver
 
