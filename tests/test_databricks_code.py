@@ -46,3 +46,34 @@ def test_cpu_benchmark_excludes_failed_output_and_separates_tasks(tmp_path, monk
     for split, prompt in prompts.items():
         row = json.loads((output / f"{split}.jsonl").read_text())
         assert row["prompt"] == prompt and row["response"] == RIGHT and row["suite"]
+
+
+def test_malformed_rows_are_reported_and_block_training(tmp_path, monkeypatch):
+    from scripts import databricks_code as dc
+    from vincent.code_checks import Check
+
+    monkeypatch.setattr(dc, "MAX_LINE", 256)
+    monkeypatch.setattr(dc, "load_contract", lambda prompt: ("fixture", [], "suite"))
+    monkeypatch.setattr(dc, "check_reply", lambda *args: Check("passed", "fixture", "suite"))
+    prompts = {}
+    for i in range(100):
+        prompt = f"Variant {i}"
+        digest = hashlib.sha256(prompt.encode()).hexdigest()
+        split = "holdout" if int(digest[:8], 16) % 5 == 0 else "train"
+        prompts.setdefault(split, prompt)
+        if len(prompts) == 2:
+            break
+
+    source = tmp_path / "rows.jsonl"
+    rows = [b"not json", b"[]", b"{}", b'{"prompt":"\\ud800","response":"x"}',
+            b"x" * 700, b'{"prompt":"ok","response":42}']
+    rows += [json.dumps({"prompt": p, "response": RIGHT}).encode() for p in prompts.values()]
+    source.write_bytes(b"\n".join(rows))
+    output = tmp_path / "out"
+    report = prepare(source, output)
+    assert report["statuses"] == {"invalid": 6, "passed": 2}
+    assert report["rows"] == {"train": 1, "holdout": 1}
+    assert report["ready_for_training"] is False
+    assert report["unique_candidates"] == 2
+    results = [json.loads(row) for row in (output / "results.jsonl").read_text().splitlines()]
+    assert [r["line"] for r in results if r["status"] == "invalid"] == list(range(1, 7))
