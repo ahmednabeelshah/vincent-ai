@@ -1,0 +1,85 @@
+# Writing batch B (hand-written by the dataset author). Format: label|difficulty|flags|text
+
+## cluster: clinic
+coding|medium|-|```python\ndef next_slot(slots, now):\n    for s in slots:\n        if s > now:\n            return s\n```\nthis returns None at the end of the day instead of tomorrow's first appointment slot. slots is a sorted list of datetimes for today only. how should I restructure it?
+pro_code|hard|-|Our clinic group (40 sites) needs a new scheduling and EHR integration layer: HL7/FHIR interfaces to two legacy EHRs, patient self-booking, SMS reminders, audit logging for HIPAA. Give me a reference architecture and a migration plan that avoids downtime.
+reasoning|hard|-|A test for a disease has 95% sensitivity and 90% specificity. The disease prevalence in walk-in patients is 2%. If a patient tests positive, what's the probability they actually have it? Then what if they test positive twice on independent tests?
+summarization|medium|-|Please summarise these discharge instructions in plain language for an elderly patient:\n"Continue metoprolol 25 mg twice daily. Discontinue ibuprofen. Monitor blood pressure each morning and record values. Return to the emergency department if you experience chest pain, shortness of breath, or fainting. Follow up with cardiology within 7 days. Limit sodium intake to under 2 g per day."
+fast_chat|easy|-|thanks doc, feeling better already
+general|medium|-|What's the difference between a virus and a bacterial infection, and why don't antibiotics work on colds?
+creative|medium|-|Write a gentle, funny poem for the waiting room wall about patience.
+multilingual|medium|lang=ur|براہ کرم اس جملے کا انگریزی میں ترجمہ کریں: "مریض کو روزانہ دو بار دوا کھانے کے بعد لینی ہے۔"
+general|hard|lang=es|¿Es normal tener fiebre después de la vacuna contra la gripe? ¿Cuánto tiempo suele durar?
+fast_chat|medium|-|ok booked my dentist appt for tuesday, wish me luck lol
+
+## cluster: ecommerce
+coding|easy|-|How do I add a "sort by price low to high" option to a product list in React? products is an array of {name, price}.
+coding|medium|-|Our Shopify webhook handler in Node sometimes processes the same order twice. What's the idiomatic way to make it idempotent?
+pro_code|hard|-|Design a flash-sale system for an online store expecting 200k concurrent users at drop time with only 5,000 units: inventory reservation, queueing, fraud/bot protection, and payment. Explain how you prevent overselling under load.
+reasoning|medium|-|A product costs $40 to make. At $70, we sell 1,000 units per month; each $5 price cut adds 150 units. What price maximizes monthly profit?
+summarization|easy|-|Summarize these customer reviews into pros and cons:\n1. "Battery lasts forever but the strap broke after a month."\n2. "Super accurate step counter, app is clunky."\n3. "Love the battery. Screen scratches easily."\n4. "Strap is cheap, otherwise great value."
+fast_chat|easy|-|where is my package omg
+general|easy|-|What does "free on board" mean when importing goods?
+creative|easy|-|Write a catchy product description for a handmade ceramic mug that keeps coffee warm longer.
+multilingual|medium|-|Localize this button text for our German and French storefronts: "Add to cart", "Checkout", "Your basket is empty".
+summarization|hard|amb=general|We got about 300 support tickets last week; here are the subject lines of the first twenty... [long list omitted]. Roughly what are the main complaint themes so far?
+
+## cluster: education
+coding|easy|-|python: read grades.csv (name,score) and print each student's letter grade, A for 90+, B 80-89 and so on
+pro_code|medium|-|We're a district of 60 schools building our own learning management system to replace a vendor product. Design the architecture: courses, assignments, gradebook, parent portal, SSO with Google Workspace, and offline support for students with poor internet.
+reasoning|easy|-|The class average on a test was 72 with 25 students. One student's score of 30 was entered by mistake; the real score is 80. What's the corrected average?
+reasoning|medium|amb=general|Is it fair to grade on a curve? Analyse it using what happens to incentives when everyone studies more.
+summarization|medium|-|Summarize this paragraph for a 6th grader:\n"Photosynthesis is the process by which green plants and some other organisms use sunlight to synthesise foods from carbon dioxide and water. Photosynthesis in plants generally involves the green pigment chlorophyll and generates oxygen as a by-product. The process occurs mainly in the leaves, within organelles called chloroplasts."
+fast_chat|easy|-|finally done with exams!!! 🎓
+general|medium|-|How does spaced repetition work and why is it supposed to beat cramming?
+creative|medium|-|Write a short story (under 200 words) about a pencil that is afraid of erasers.
+multilingual|easy|lang=fr|Comment dit-on « devoir à la maison » et « bulletin scolaire » en anglais britannique et américain ?
+general|medium|lang=hi|बच्चों को गणित में रुचि कैसे दिलाएं? कुछ व्यावहारिक सुझाव दीजिए।
+
+## cluster: climate
+coding|medium|-|I have hourly temperature data in a pandas DataFrame indexed by timestamp. How do I compute daily min/max and flag heatwave days where the max exceeds 35°C for 3+ consecutive days?
+pro_code|hard|-|Propose a scalable architecture for a regional flood early-warning service: river gauge telemetry, rainfall radar ingestion, hydrological model runs every 15 minutes, and SMS/push alerts to 2 million residents. What has to be highly available, and what can be batch?
+reasoning|hard|-|If global CO2 concentration rises from 420 ppm to 560 ppm and climate sensitivity is 3 °C per doubling, what equilibrium warming does that imply relative to today? Assume the logarithmic forcing relationship.
+summarization|medium|-|Give me 3 key takeaways from this:\n"Heat pumps move heat rather than generate it, which allows them to deliver three to four units of heat for every unit of electricity in mild conditions. Efficiency drops as outdoor temperatures fall, but modern cold-climate models still operate at temperatures below -20 °C. Installation costs are higher than for gas boilers, though subsidies in several countries close much of the gap, and running costs depend heavily on the ratio between electricity and gas prices."
+fast_chat|easy|-|so hot today i'm melting
+general|easy|-|What is the difference between weather and climate?
+creative|hard|-|Write a letter from the year 2080 to people living today, about the climate — hopeful but honest.
+multilingual|medium|lang=zh|请把这句话翻译成英文和法文：“气候变化是我们这个时代最大的挑战之一。”
+general|hard|lang=ar|ما هي الأسباب الرئيسية لظاهرة الاحتباس الحراري، وكيف تؤثر على منطقة الشرق الأوسط؟
+reasoning|medium|-|My solar panels produce 4.2 kWh per kW installed per day on average. I use 18 kWh a day. How big a system do I need to cover 80% of my usage if panels lose 0.5% output per year and I want it to still hit 80% in year 10?
+
+## cluster: chess
+coding|hard|-|Implement a function that checks whether a given chess position (as FEN) has the side to move in check. Only pieces and the active colour matter; ignore castling and en passant.
+pro_code|medium|-|Design an online chess platform that supports 100k simultaneous games, real-time moves over websockets, Elo matchmaking, anti-cheat with engine-detection, and game replays. What are the main services and data stores?
+reasoning|medium|-|White: King g1, Rook a1. Black: King g8, pawns f7 g7 h7. White to move. Is there a forced mate, and in how many moves?
+reasoning|hard|-|In a round-robin tournament with 10 players, each game gives 1 point for a win and 0.5 for a draw. What's the minimum number of points that guarantees finishing strictly in the top 3?
+summarization|easy|-|Short summary please: "The Sicilian Defence is the most popular response to 1.e4. By playing 1...c5, Black fights for the d4 square asymmetrically, leading to unbalanced positions where both sides have winning chances. It is considered the best-scoring reply to 1.e4 at master level."
+fast_chat|easy|-|just beat my brother at chess for the first time 😎
+general|medium|-|Why is the queen worth roughly nine pawns? Where do the classic piece values come from?
+creative|easy|-|Write a haiku about a lonely pawn reaching the eighth rank.
+multilingual|medium|lang=ru|Как по-английски называются шахматные фигуры: ладья, слон, ферзь, конь? Напиши с транскрипцией.
+fast_chat|easy|lang=ur-Latn|yaar aaj phir chess mein haar gaya 😂
+
+## cluster: pets
+coding|medium|-|I'm writing a feeding reminder bot for Telegram in Python. How do I schedule a message every day at 8:00 and 18:00 local time with python-telegram-bot v20?
+pro_code|medium|-|Architect a veterinary clinic network's pet health record system: owners app, vets' portal, vaccination reminders, lab results integration, and data sharing between clinics with owner consent.
+reasoning|medium|-|My dog weighs 22 kg. The dewormer dose is 5 mg/kg and tablets come in 50 mg; I can split tablets in half. How many tablets do I give, and what's the actual dose per kg?
+summarization|medium|-|condense this adoption profile into a 1-line tagline: "Biscuit is a 4-year-old beagle mix who loves long sniffy walks, gets along with other dogs, is house trained and crate trained, can be shy with new people for a day or two, and would do best in a home without very young children."
+fast_chat|easy|-|my cat just knocked my coffee off the desk. again.
+general|easy|-|Why do cats purr? Is it always because they're happy?
+creative|medium|-|Write a dramatic monologue from a goldfish who has just realised it lives in a bowl.
+multilingual|easy|lang=de|Wie sagt man "Leinenpflicht" und "Tierarzt" auf Englisch?
+general|medium|lang=tr|Köpeğime çikolata yedirmek neden tehlikeli? Ne kadarı zararlı olur?
+creative|medium|lang=es|Escribe un cuento corto para niños sobre un perro que quería volar.
+
+## cluster: real_estate
+coding|medium|-|How can I scrape listing prices from an HTML table with BeautifulSoup and convert strings like "$1,250,000" into integers?
+pro_code|hard|amb=coding|Write a full production-ready property management SaaS: tenant portal, rent collection via Stripe, maintenance tickets with photo upload, owner reports, multi-tenant Postgres. Give me the architecture and the complete backend code.
+reasoning|medium|-|A $400,000 house with 20% down and a 30-year mortgage at 6.5%: what's the monthly principal and interest payment, and how much interest is paid in total?
+reasoning|hard|amb=general|Rent or buy? I'd rent at $2,100/month or buy a $450k condo with $90k down at 6.8%, HOA $350, property tax 1.1%, maintenance 1%/year. I might move in 5 years. Which is financially better under reasonable assumptions about appreciation?
+summarization|medium|-|Summarize the lease clause: "Tenant shall not sublet the premises or any part thereof, nor assign this lease, without the prior written consent of Landlord, which consent shall not be unreasonably withheld. Any purported sublease or assignment without such consent shall be void and shall constitute a default hereunder."
+fast_chat|easy|-|we got the keys!!!! first home 🏠
+general|medium|-|What is escrow and why does my mortgage payment include it?
+creative|easy|-|Write a cheeky real-estate listing for a tiny studio apartment that's honestly just a closet.
+multilingual|medium|-|Translate this listing headline into Urdu and Arabic: "Bright two-bedroom apartment near the metro, available immediately."
+general|hard|lang=fr|Quelles sont les étapes pour acheter un appartement en France quand on est étranger ?
