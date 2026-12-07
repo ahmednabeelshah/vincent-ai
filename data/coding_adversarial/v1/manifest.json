@@ -37,7 +37,7 @@
    "id": "order_validation_workspace",
    "kind": "workspace",
    "file": "order_validation_workspace.json",
-   "sha256": "34896e08a33a4c5b8ce3f89caf7398983e7d9c48618c93c5aa6e469d9a6417a3"
+   "sha256": "6885826491a0958eeb1d4dea641cddcb92aab473696c5861dae8c58ed2466dfc"
   },
   {
    "id": "strict_port_parse",

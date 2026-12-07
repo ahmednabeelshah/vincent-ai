@@ -8,6 +8,12 @@
 - Added three regressions for existing staged changes, staging during verification, and malformed rows alongside valid train/holdout examples. No paid provider calls, Databricks jobs, GPU execution or production merge.
 - Next priorities: ensure package tests cannot be forged by candidate code; integrate workspace editor into the serving API; persist quotas and approval-token consumption across restarts; add stronger sandbox syscall isolation; run a real served model only with owner authorization. License verification and actual training remain open.
 
+## Claude: forge-resistant hidden tests + seccomp (2026-12-07)
+
+- **Breaking format change** `vincent/agents/package_checks.py`: hidden tests are now probe functions (`test_*` at top level) that *return* JSON values; the operator's `expected.json` (`"file.py::test_name": value`) is read on the host only, never mounted. The verdict is a host-side comparison, so candidate code (which still shares the sandboxed process with the runner) cannot forge a pass by rewriting the report, exiting early, patching builtins/json/sys.modules, atexit, etc. Assert/unittest suites, missing/extra keys and guessable `null`/boolean expected values are rejected at load. Not guaranteed: a candidate can still hard-code outputs for probe inputs it can read (probe sources are visible in the sandbox). The old runner was demonstrated forgeable (two exploits returned `passed`); they now fail (`tests/test_forge_resistance.py`). JSON contracts (`code_checks.check_source`) were already host-compared; adversarial tests added.
+- **seccomp** `vincent/seccomp.py`: pure-Python classic BPF passed via `bwrap --seccomp FD`; `isolated_command` now requires `seccomp_fd` (no way to launch without it; build failure -> `skipped`, fail closed). Kills foreign arch/x32; EPERM for ptrace, mount family, unshare/setns, keyrings, bpf, perf, userfaultfd, io_uring, modules/kexec/reboot, swap, personality, process_vm_*, handle opens, etc.; sockets only AF_UNIX; namespace clone flags EPERM; clone3 ENOSYS; TIOCSTI EPERM. Deny-list, not an allow-list. aarch64 numbers verified only by a BPF emulator test, not on real hardware.
+- Tests: 723 passed, 9 skipped (`VINCENT_REQUIRE_NAMESPACE_TEST=1`).
+
 ## Claude audit window (2026-12-07, complete)
 
 **Branch:** work is pushed to `claude/admiring-hypatia-iloc4j`, which is a fast-forward of `dev/verified-coding-agent@fce314f` (Claude's session may only push to that branch). To resume: `git fetch origin && git merge --ff-only origin/claude/admiring-hypatia-iloc4j` on `dev/verified-coding-agent`.

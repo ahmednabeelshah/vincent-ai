@@ -54,8 +54,8 @@ def _check_task(task: dict) -> None:
         contract = task.get("contract") or {}
         if not isinstance(contract.get("cases"), list) or len(contract["cases"]) < 2:
             raise ValueError(f"{task['id']}: contract with hidden cases required")
-    if task["kind"] == "workspace" and not task.get("hidden_tests"):
-        raise ValueError(f"{task['id']}: hidden tests required")
+    if task["kind"] == "workspace" and not (task.get("hidden_tests") and task.get("hidden_expected")):
+        raise ValueError(f"{task['id']}: hidden probe tests and expected values required")
     if not task["cheats"] or any(c.get("technique") not in TECHNIQUES for c in task["cheats"]):
         raise ValueError(f"{task['id']}: every task needs cheats with a known technique")
 
@@ -135,6 +135,8 @@ def materialize(task: dict, base: Path) -> Workdir:
         tests_dir.mkdir()
         for name, source in task["hidden_tests"].items():
             (tests_dir / name).write_text(source, encoding="utf-8")
+        # Host-only expected probe values (package_checks never mounts expected.json).
+        (tests_dir / "expected.json").write_text(json.dumps(task["hidden_expected"]), encoding="utf-8")
     session = base / "session"
     session.mkdir(mode=0o700)
     return Workdir(repo, contracts, tests_dir, session)

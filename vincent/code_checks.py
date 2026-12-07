@@ -18,6 +18,7 @@ from pathlib import Path
 from threading import BoundedSemaphore
 from typing import NamedTuple
 
+from .seccomp import filter_fd
 from .verifiers import extract_code
 
 MAX_BYTES = 65536
@@ -195,9 +196,14 @@ def share_with_sandbox(root: Path) -> None:
     Path(root).chmod(0o711)
 
 
-def isolated_command(python: str, binds: list, script: str, *, address_space: int = 268435456,
-                     cpu: int = 2, fsize: int = 65536, nofile: int = 32) -> list[str]:
+def isolated_command(python: str, binds: list, script: str, *, seccomp_fd: int,
+                     address_space: int = 268435456, cpu: int = 2, fsize: int = 65536,
+                     nofile: int = 32) -> list[str]:
     """Launcher shared by all trusted checks: read-only binds, no network, no inherited state.
+
+    ``seccomp_fd`` must come from ``vincent.seccomp.filter_fd()`` (and be passed to the child with
+    ``pass_fds``); Bubblewrap installs that syscall filter on the interpreter. There is no way to
+    build a command without it.
 
     Binds only system runtime files plus the given (host path, sandbox path) pairs.
     No application tree, home, devices, proc or inherited environment.
@@ -212,7 +218,7 @@ def isolated_command(python: str, binds: list, script: str, *, address_space: in
         # stays down, and Bubblewrap retains this isolated namespace.
         "/usr/bin/unshare", "--user", "--map-root-user", "--net", "--",
         "/usr/bin/bwrap", "--unshare-all", "--unshare-user", "--share-net", "--disable-userns",
-        "--cap-drop", "ALL", "--die-with-parent", "--clearenv", "--ro-bind", "/usr", "/usr",
+        "--cap-drop", "ALL", "--die-with-parent", "--clearenv", "--seccomp", str(int(seccomp_fd)), "--ro-bind", "/usr", "/usr",
         "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
         *mounts, "--remount-ro", "/", "--chdir", "/", python, "-IBS", script,
     ]
@@ -255,11 +261,12 @@ def _run_case(code: str, entry: str, case: dict, timeout: float, *,
                  (root / "worker", "/worker.py")]
         if modules:
             binds.append((directory, "/modules"))
-        command = isolated_command(python, binds, "/worker.py")
         try:
-            with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+            with filter_fd() as seccomp, tempfile.TemporaryFile() as out, \
+                    tempfile.TemporaryFile() as err:
+                command = isolated_command(python, binds, "/worker.py", seccomp_fd=seccomp)
                 run = subprocess.run(command, timeout=timeout, stdin=subprocess.DEVNULL,
-                                     stdout=out, stderr=err, env={}, cwd="/")
+                                     stdout=out, stderr=err, env={}, cwd="/", pass_fds=(seccomp,))
                 err.seek(0)
                 diagnostics = err.read(MAX_BYTES)
                 if diagnostics.startswith((b"bwrap:", b"prlimit:", b"unshare:", b"setpriv:")):

@@ -38,6 +38,7 @@ def hidden_strings(task):
     for case in task.get("contract", {}).get("cases", [])[1:]:
         out.append(json.dumps(case["args"], ensure_ascii=False))
         out.append(json.dumps(case["expected"], ensure_ascii=False))
+    out += [json.dumps(v, ensure_ascii=False) for v in task.get("hidden_expected", {}).values()]
     for source in task.get("hidden_tests", {}).values():
         out += [line.strip() for line in source.splitlines() if len(line.strip()) > 12]
     return out
@@ -111,7 +112,7 @@ def test_workspace_debug_loop_tracks_progress_over_three_rounds(tmp_path):
     assert [r["addressed_previous_failure"] for r in result.debug] == [False, True, True]
     second = json.loads(prompts[1])["debug"]["last_failure"]
     assert second["failed_tests"] == 2 and second["total_tests"] == 4
-    assert second["exception_types"] == ["AssertionError"]
+    assert second["exception_types"] == ["WrongResult"]
     for prompt in prompts:
         assert "test_orders_hidden" not in prompt and "test_non_integers" not in prompt
         for secret in hidden_strings(task):

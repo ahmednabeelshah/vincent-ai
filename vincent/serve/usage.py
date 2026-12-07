@@ -6,13 +6,20 @@ and, optionally, the experiment results database (`vincent.improve.resultsdb`).
 
 Env: VINCENT_AGENT_TOKEN_QUOTA (tokens per key, default 200000), VINCENT_AGENT_RUN_QUOTA (runs per key, default 50),
 VINCENT_AGENT_BYTE_QUOTA (prompt+completion bytes per key, default 8 MiB), VINCENT_AGENT_TELEMETRY (JSONL path),
-VINCENT_AGENT_RESULTSDB (sqlite path for ResultsDB rows).
+VINCENT_AGENT_RESULTSDB (sqlite path for ResultsDB rows), VINCENT_AGENT_USAGE_DB (sqlite path: persistent ledger shared
+by every worker process and surviving restarts; unset -> per-process in-memory ledger).
+
+Persistent ledger semantics: `start_run` is an atomic check-and-charge (one `BEGIN IMMEDIATE` transaction), so the run
+quota cannot be overspent by concurrent workers. Token/byte quotas are checked before each provider call and charged
+after it (the size of a reply is unknown in advance), so concurrent in-flight calls of one key may overshoot the
+token/byte quota by at most one call's usage each; no new call starts once the quota is reached.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import os
+import sqlite3
 import threading
 import time
 from collections import OrderedDict
@@ -109,6 +116,103 @@ class UsageLedger:
             u.prompt_bytes += prompt_bytes
             u.completion_bytes += completion_bytes
             u.calls += 1
+
+
+class SqliteUsageLedger(UsageLedger):
+    """UsageLedger persisted in SQLite (WAL). Safe across threads and processes; survives restarts.
+
+    Also stores agent run records (`save_run`/`load_run`) so run status outlives the process that executed it."""
+
+    _COLS = ("prompt_tokens", "completion_tokens", "prompt_bytes", "completion_bytes", "calls", "runs")
+
+    def __init__(self, path: str, token_quota: Optional[int] = None, run_quota: Optional[int] = None,
+                 byte_quota: Optional[int] = None, busy_timeout_s: float = 30.0):
+        super().__init__(token_quota, run_quota, byte_quota)
+        self.path = str(path)
+        self.busy_timeout_s = busy_timeout_s
+        self._local = threading.local()
+        with self._tx() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS usage (key TEXT PRIMARY KEY, prompt_tokens INTEGER NOT NULL DEFAULT 0,"
+                       " completion_tokens INTEGER NOT NULL DEFAULT 0, prompt_bytes INTEGER NOT NULL DEFAULT 0,"
+                       " completion_bytes INTEGER NOT NULL DEFAULT 0, calls INTEGER NOT NULL DEFAULT 0,"
+                       " runs INTEGER NOT NULL DEFAULT 0)")
+            db.execute("CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, key TEXT NOT NULL, record TEXT NOT NULL,"
+                       " updated REAL NOT NULL)")
+
+    def _conn(self) -> sqlite3.Connection:
+        db = getattr(self._local, "db", None)
+        if db is None:
+            db = sqlite3.connect(self.path, timeout=self.busy_timeout_s, isolation_level=None)
+            db.execute(f"PRAGMA busy_timeout={int(self.busy_timeout_s * 1000)}")
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("PRAGMA synchronous=FULL")
+            self._local.db = db
+        return db
+
+    class _Tx:
+        def __init__(self, db):
+            self.db = db
+
+        def __enter__(self):
+            self.db.execute("BEGIN IMMEDIATE")      # takes the write lock up front: check-and-charge is atomic
+            return self.db
+
+        def __exit__(self, exc_type, *_):
+            self.db.execute("COMMIT" if exc_type is None else "ROLLBACK")
+            return False
+
+    def _tx(self):
+        return self._Tx(self._conn())
+
+    def _row(self, db, kid: str) -> Usage:
+        row = db.execute("SELECT prompt_tokens, completion_tokens, prompt_bytes, completion_bytes, calls, runs"
+                         " FROM usage WHERE key=?", (kid,)).fetchone()
+        return Usage(*row) if row else Usage()
+
+    def snapshot(self, kid: str) -> Dict[str, int]:
+        with self._tx() as db:
+            return self._row(db, kid).as_dict()
+
+    def start_run(self, kid: str) -> None:
+        with self._tx() as db:
+            u = self._row(db, kid)
+            reason = self._exhausted(u) or ("run quota exhausted" if u.runs >= self.run_quota else None)
+            if reason:
+                raise QuotaExceeded(reason)
+            db.execute("INSERT INTO usage (key, runs) VALUES (?, 1) ON CONFLICT(key) DO UPDATE SET runs = runs + 1", (kid,))
+
+    def check(self, kid: str) -> None:
+        with self._tx() as db:
+            reason = self._exhausted(self._row(db, kid))
+        if reason:
+            raise QuotaExceeded(reason)
+
+    def charge(self, kid: str, *, prompt_tokens: int = 0, completion_tokens: int = 0,
+               prompt_bytes: int = 0, completion_bytes: int = 0) -> None:
+        vals = [max(0, int(v)) for v in (prompt_tokens, completion_tokens, prompt_bytes, completion_bytes)]
+        with self._tx() as db:
+            db.execute("INSERT INTO usage (key, prompt_tokens, completion_tokens, prompt_bytes, completion_bytes, calls)"
+                       " VALUES (?, ?, ?, ?, ?, 1) ON CONFLICT(key) DO UPDATE SET"
+                       " prompt_tokens = prompt_tokens + excluded.prompt_tokens,"
+                       " completion_tokens = completion_tokens + excluded.completion_tokens,"
+                       " prompt_bytes = prompt_bytes + excluded.prompt_bytes,"
+                       " completion_bytes = completion_bytes + excluded.completion_bytes, calls = calls + 1",
+                       (kid, *vals))
+
+    def save_run(self, run: Dict[str, Any]) -> None:
+        with self._tx() as db:
+            db.execute("INSERT OR REPLACE INTO runs (id, key, record, updated) VALUES (?, ?, ?, ?)",
+                       (run["id"], run["_key"], json.dumps(run, default=str), time.time()))
+
+    def load_run(self, run_id: str) -> Optional[Dict[str, Any]]:
+        with self._tx() as db:
+            row = db.execute("SELECT record FROM runs WHERE id=?", (run_id,)).fetchone()
+        return json.loads(row[0]) if row else None
+
+
+def ledger_from_env() -> UsageLedger:
+    path = os.environ.get("VINCENT_AGENT_USAGE_DB", "").strip()
+    return SqliteUsageLedger(path) if path else UsageLedger()
 
 
 class Telemetry:
