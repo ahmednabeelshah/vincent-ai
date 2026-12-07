@@ -107,29 +107,35 @@ def summarize(name: str, rows: List[Dict[str, Any]]) -> Dict[str, Any]:
             "gpu_peak_gb": round(_gpu_peak_gb(), 3), "rows": rows}
 
 
-def paired_bootstrap(a: Sequence[float], b: Sequence[float], iters: int = 10000, seed: int = 0) -> Dict[str, float]:
+def paired_bootstrap(a: Sequence[float], b: Sequence[float], iters: int = 10000, seed: int = 0,
+                     upper_tail: float = 0.025) -> Dict[str, float]:
     diffs = [x - y for x, y in zip(a, b)]
     rng, n = random.Random(seed), len(diffs)
     means = sorted(sum(diffs[rng.randrange(n)] for _ in range(n)) / n for _ in range(iters))
-    return {"delta": sum(diffs) / n, "lo": means[int(.025 * iters)], "hi": means[int(.975 * iters) - 1],
+    return {"delta": sum(diffs) / n, "lo": means[int(.025 * iters)], "hi": means[math.ceil((1 - upper_tail) * iters) - 1],
             "p_better": sum(m > 0 for m in means) / iters}
 
 
-def compare(cand: Dict[str, Any], base: Dict[str, Any], iters: int = 5000) -> Dict[str, Any]:
+def compare(cand: Dict[str, Any], base: Dict[str, Any], iters: int = 5000, *,
+            familywise: bool = False) -> Dict[str, Any]:
     cb = {r["id"]: r["score"] for r in cand["rows"]}
     bb = {r["id"]: r["score"] for r in base["rows"]}
     ids = sorted(set(cb) & set(bb))
+    if not ids:
+        raise ValueError("comparison requires paired evaluation results")
     out = {"overall": paired_bootstrap([cb[i] for i in ids], [bb[i] for i in ids], iters), "n_paired": len(ids), "domains": {}}
     dom_of = {r["id"]: r["domain"] for r in cand["rows"]}
-    for d in {dom_of[i] for i in ids}:
+    domains = {dom_of[i] for i in ids}
+    upper_tail = 0.025 / len(domains) if familywise else 0.025
+    for d in domains:
         di = [i for i in ids if dom_of[i] == d]
-        out["domains"][d] = paired_bootstrap([cb[i] for i in di], [bb[i] for i in di], iters)
+        out["domains"][d] = paired_bootstrap([cb[i] for i in di], [bb[i] for i in di], iters, upper_tail=upper_tail)
     return out
 
 
 def regression_gate(cand: Dict[str, Any], base: Dict[str, Any], tolerance: float = 0.02) -> Dict[str, Any]:
-    """Fail when any domain's paired-CI upper bound is below -tolerance (a statistically clear regression)."""
-    cmp = compare(cand, base, 2000)
+    """Fail when a Bonferroni-adjusted upper bound falls below the tolerated drop."""
+    cmp = compare(cand, base, 2000, familywise=True)
     bad = {d: v for d, v in cmp["domains"].items() if v["hi"] < -tolerance}
     return {"passed": not bad, "regressions": bad, "overall_delta": cmp["overall"]["delta"]}
 
