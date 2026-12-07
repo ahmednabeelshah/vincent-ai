@@ -124,11 +124,10 @@ def exp_tinylm() -> Dict:
         gen = neurosym.TinyLMGenerator(model, fmt, max_new=4)
         raw = [neurosym.extract_final_answer(gen.generate(t)) == str(a + b) for t, (a, b) in zip(texts, items)]
         # symbolic check for this family: x = a + b (a one-line formal parse, shown here, not in the library)
-        verified = [r for r in raw]
         flagged = [not (neurosym.extract_final_answer(gen.generate(t)) == str(sum(neurosym._nums(t)))) for t in texts]
         m = prf(flagged, [not r for r in raw])
         runs.append({"tinylm_raw_acc": float(np.mean(raw)), "verifier_flag_f1": m["f1"],
-                     "accept_precision": float(np.mean([r for r, f in zip(verified, flagged) if not f])) if not all(flagged) else 0.0})
+                     "accept_precision": float(np.mean([r for r, f in zip(raw, flagged) if not f])) if not all(flagged) else 0.0})
     return agg(runs)
 
 
@@ -155,7 +154,7 @@ def exp_hypothesis() -> Dict:
         rng = np.random.default_rng(300 + s)
         # difference: half true effect 0.6 SD (n=40/group), half null
         pred, gold, t1, bf_ok = [], [], [], []
-        for i in range(100):
+        for i in range(600):
             eff = 0.6 if i % 2 else 0.0
             d = hyp.make_difference(eff, 40, rng)
             e = hyp.evaluate(hyp.Hypothesis("difference", +1), d)
@@ -165,7 +164,7 @@ def exp_hypothesis() -> Dict:
                 t1.append(e.result.p_value < 0.05)
             bf_ok.append((e.bayes_factor > 1) == (eff > 0))
         m = prf(pred, gold)
-        m.update({"type1_rate": float(np.mean(t1)), "bf_direction_acc": float(np.mean(bf_ok))})
+        m.update({"type1_rate_two_sided(300 nulls)": float(np.mean(t1)), "bf_direction_acc": float(np.mean(bf_ok))})
         rng_runs["difference"].append(m)
         pred, gold = [], []
         for i in range(100):

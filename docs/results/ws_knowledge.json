@@ -1,0 +1,211 @@
+{
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "note": "synthetic template-generated data; mechanics + paraphrase-robustness evidence only",
+ "sat": {
+  "random3sat_n12_m51": {
+   "agreement": "1.000 \u00b1 0.000",
+   "frac_sat": "0.822 \u00b1 0.021",
+   "dpll_ms": "0.214 \u00b1 0.038",
+   "bruteforce_ms": "5.545 \u00b1 0.849"
+  },
+  "single_n60_m255": {
+   "sat": false,
+   "decisions": 73,
+   "sec": 0.019
+  }
+ },
+ "word_problems": {
+  "dev": {
+   "coverage": "1.000 \u00b1 0.000",
+   "error_detection_accuracy": "1.000 \u00b1 0.000",
+   "error_detection_f1": "1.000 \u00b1 0.000",
+   "error_detection_precision": "1.000 \u00b1 0.000",
+   "error_detection_recall": "1.000 \u00b1 0.000",
+   "generate_verify_fallback_acc": "1.000 \u00b1 0.000",
+   "parse_correct_given_parsed": "1.000 \u00b1 0.000",
+   "raw_generator_acc": "0.553 \u00b1 0.054",
+   "pot_agreement_given_parsed(seed0)": 1.0
+  },
+  "heldout": {
+   "coverage": "0.000 \u00b1 0.000",
+   "error_detection_accuracy": "0.000 \u00b1 0.000",
+   "error_detection_f1": "0.000 \u00b1 0.000",
+   "error_detection_precision": "0.000 \u00b1 0.000",
+   "error_detection_recall": "0.000 \u00b1 0.000",
+   "generate_verify_fallback_acc": "0.610 \u00b1 0.043",
+   "parse_correct_given_parsed": "0.000 \u00b1 0.000",
+   "raw_generator_acc": "0.603 \u00b1 0.037",
+   "pot_agreement_given_parsed(seed0)": 0.0
+  }
+ },
+ "tinylm_generator": {
+  "tinylm_raw_acc": "0.850 \u00b1 0.000",
+  "verifier_flag_f1": "1.000 \u00b1 0.000",
+  "accept_precision": "1.000 \u00b1 0.000"
+ },
+ "syllogisms": {
+  "dev/lexicon=dev": {
+   "precision": "1.000 \u00b1 0.000",
+   "recall": "1.000 \u00b1 0.000",
+   "f1": "1.000 \u00b1 0.000",
+   "accuracy": "1.000 \u00b1 0.000",
+   "coverage": "1.000 \u00b1 0.000",
+   "end_to_end_acc(abstain=wrong)": "1.000 \u00b1 0.000"
+  },
+  "dev/lexicon=extended": {
+   "precision": "1.000 \u00b1 0.000",
+   "recall": "1.000 \u00b1 0.000",
+   "f1": "1.000 \u00b1 0.000",
+   "accuracy": "1.000 \u00b1 0.000",
+   "coverage": "1.000 \u00b1 0.000",
+   "end_to_end_acc(abstain=wrong)": "1.000 \u00b1 0.000"
+  },
+  "heldout/lexicon=dev": {
+   "precision": "0.000 \u00b1 0.000",
+   "recall": "0.000 \u00b1 0.000",
+   "f1": "0.000 \u00b1 0.000",
+   "accuracy": "0.000 \u00b1 0.000",
+   "coverage": "0.000 \u00b1 0.000",
+   "end_to_end_acc(abstain=wrong)": "0.000 \u00b1 0.000"
+  },
+  "heldout/lexicon=extended": {
+   "precision": "1.000 \u00b1 0.000",
+   "recall": "1.000 \u00b1 0.000",
+   "f1": "1.000 \u00b1 0.000",
+   "accuracy": "1.000 \u00b1 0.000",
+   "coverage": "0.337 \u00b1 0.062",
+   "end_to_end_acc(abstain=wrong)": "0.337 \u00b1 0.062"
+  }
+ },
+ "hypothesis": {
+  "difference": {
+   "precision": "0.963 \u00b1 0.008",
+   "recall": "0.723 \u00b1 0.029",
+   "f1": "0.826 \u00b1 0.019",
+   "accuracy": "0.848 \u00b1 0.014",
+   "type1_rate_two_sided(300 nulls)": "0.068 \u00b1 0.011",
+   "bf_direction_acc": "0.819 \u00b1 0.014"
+  },
+  "trend": {
+   "precision": "0.976 \u00b1 0.019",
+   "recall": "0.833 \u00b1 0.034",
+   "f1": "0.899 \u00b1 0.026",
+   "accuracy": "0.907 \u00b1 0.024"
+  },
+  "simpson": {
+   "precision": "1.000 \u00b1 0.000",
+   "recall": "0.989 \u00b1 0.016",
+   "f1": "0.994 \u00b1 0.008",
+   "accuracy": "0.994 \u00b1 0.008",
+   "stratified_verdict_acc": "0.983 \u00b1 0.000",
+   "naive_pooled_verdict_acc": "0.489 \u00b1 0.008"
+  }
+ },
+ "citations": {
+  "dev": {
+   "checker": {
+    "macro_f1": "1.000 \u00b1 0.000",
+    "accuracy": "1.000 \u00b1 0.000",
+    "f1_supported": "1.000 \u00b1 0.000",
+    "f1_contradicted": "1.000 \u00b1 0.000",
+    "f1_unsupported": "1.000 \u00b1 0.000"
+   },
+   "lexical_overlap_baseline": {
+    "macro_f1": "0.445 \u00b1 0.027",
+    "accuracy": "0.533 \u00b1 0.029"
+   },
+   "acc_by_kind(all seeds)": {
+    "date": 1.0,
+    "dir": 1.0,
+    "neg": 1.0,
+    "num": 1.0,
+    "other_attr": 1.0,
+    "other_entity": 1.0
+   }
+  },
+  "heldout": {
+   "checker": {
+    "macro_f1": "0.949 \u00b1 0.008",
+    "accuracy": "0.949 \u00b1 0.008",
+    "f1_supported": "1.000 \u00b1 0.000",
+    "f1_contradicted": "0.917 \u00b1 0.015",
+    "f1_unsupported": "0.929 \u00b1 0.011"
+   },
+   "lexical_overlap_baseline": {
+    "macro_f1": "0.471 \u00b1 0.019",
+    "accuracy": "0.576 \u00b1 0.025"
+   },
+   "acc_by_kind(all seeds)": {
+    "date": 1.0,
+    "dir": 0.793,
+    "neg": 1.0,
+    "num": 1.0,
+    "other_attr": 1.0,
+    "other_entity": 1.0
+   }
+  },
+  "misattribution_audit(dev)": {
+   "precision": "1.000 \u00b1 0.000",
+   "recall": "1.000 \u00b1 0.000",
+   "f1": "1.000 \u00b1 0.000",
+   "accuracy": "1.000 \u00b1 0.000"
+  }
+ },
+ "consistency": {
+  "dev": {
+   "checker": {
+    "precision": "1.000 \u00b1 0.000",
+    "recall": "1.000 \u00b1 0.000",
+    "f1": "1.000 \u00b1 0.000",
+    "accuracy": "1.000 \u00b1 0.000",
+    "localisation_acc": "1.000 \u00b1 0.000",
+    "unparsed_stmt_rate": "0.000 \u00b1 0.000"
+   },
+   "negation_baseline": {
+    "precision": "1.000 \u00b1 0.000",
+    "recall": "0.167 \u00b1 0.000",
+    "f1": "0.286 \u00b1 0.000",
+    "accuracy": "0.583 \u00b1 0.000"
+   },
+   "acc_by_kind(all seeds)": {
+    "exclusive": 1.0,
+    "logical": 1.0,
+    "negation": 1.0,
+    "none": 1.0,
+    "numeric": 1.0,
+    "temporal_life": 1.0,
+    "temporal_order": 1.0
+   }
+  },
+  "heldout": {
+   "checker": {
+    "precision": "0.000 \u00b1 0.000",
+    "recall": "0.000 \u00b1 0.000",
+    "f1": "0.000 \u00b1 0.000",
+    "accuracy": "0.500 \u00b1 0.000",
+    "localisation_acc": "0.000 \u00b1 0.000",
+    "unparsed_stmt_rate": "1.000 \u00b1 0.000"
+   },
+   "negation_baseline": {
+    "precision": "0.667 \u00b1 0.471",
+    "recall": "0.017 \u00b1 0.014",
+    "f1": "0.032 \u00b1 0.026",
+    "accuracy": "0.508 \u00b1 0.007"
+   },
+   "acc_by_kind(all seeds)": {
+    "exclusive": 0.0,
+    "logical": 0.0,
+    "negation": 0.0,
+    "none": 1.0,
+    "numeric": 0.0,
+    "temporal_life": 0.0,
+    "temporal_order": 0.0
+   }
+  }
+ },
+ "wall_seconds": 15.5
+}
