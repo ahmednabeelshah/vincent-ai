@@ -132,8 +132,21 @@ def _canonical(value) -> str:
     return json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":"))
 
 
+def _sandbox_python() -> str | None:
+    """Real path of the system interpreter, which must live under the read-only /usr bind.
+
+    Distributions often make /usr/bin/python3 a symlink through /etc/alternatives, which
+    is not mounted in the sandbox. Resolve it on the host; refuse anything outside /usr.
+    """
+    real = os.path.realpath("/usr/bin/python3")
+    return real if real.startswith("/usr/") and os.access(real, os.X_OK) else None
+
+
 def _run_case(code: str, entry: str, case: dict, timeout: float, *,
               modules: dict[str, str] | None = None) -> tuple[str, str]:
+    python = _sandbox_python()
+    if python is None:
+        return "skipped", "Isolation unavailable"
     with tempfile.TemporaryDirectory(prefix="vincent-case-") as directory:
         root = Path(directory)
         (root / "candidate").write_text(code, encoding="utf-8")
@@ -160,7 +173,7 @@ def _run_case(code: str, entry: str, case: dict, timeout: float, *,
             "--ro-bind", str(root / "candidate"), "/candidate.py",
             "--ro-bind", str(root / "request"), "/request.json",
             "--ro-bind", str(root / "worker"), "/worker.py", *module_mount, "--remount-ro", "/",
-            "--chdir", "/", "/usr/bin/python3", "-IBS", "/worker.py",
+            "--chdir", "/", python, "-IBS", "/worker.py",
         ]
         try:
             with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
