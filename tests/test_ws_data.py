@@ -91,7 +91,7 @@ def test_lsh_math_and_dedupe():
     base = "the quick brown fox jumps over the lazy dog near the quiet river bank at dawn every single day of the year"
     texts = [base, base.replace("dawn", "dusk"), "an entirely different sentence about compilers and parsing tables today"]
     sig = np.stack([lsh.signature(t) for t in texts])
-    keep, st = global_dedupe(sig, lsh.band_keys(sig), 0.7)
+    keep, st = global_dedupe(sig, lsh.band_keys(sig), 0.55)  # true Jaccard of the edited pair = 13/19 = 0.68
     assert keep.tolist() == [True, False, True] and st["removed"] == 1
     idx = LSHIndex(lsh).build(["a", "b", "c"], sig)
     assert idx.query(lsh.signature(base + " ok"), 0.7) == "a"
