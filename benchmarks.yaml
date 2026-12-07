@@ -27,7 +27,7 @@ benchmarks:
     license: CC-BY-4.0
     access: gated (accept terms on HF)
     terms: do NOT reveal examples in plain text online; never commit or redistribute items
-    canary: dataset card carries a canary string - scan training corpora
+    canary: check card/repo for a canary string (unverified); decontaminate by n-gram overlap
     execution: none
     verified_on: null
   gsm8k:

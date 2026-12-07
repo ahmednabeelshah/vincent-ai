@@ -99,7 +99,7 @@ class GPQADiamond(_MCBase):
         license="CC-BY-4.0", access="gated",
         terms="HF gated: accept the authors' terms. Authors ask that examples are NOT revealed in plain text or images "
               "online (to avoid training-set leakage); never commit or redistribute items.",
-        canary="the dataset card carries a canary string; scan training corpora for it and for question overlap",
+        canary="check the dataset card/repo for a canary string (not hard-coded here); scan training corpora for question overlap",
         citation="Rein et al., 2023. GPQA: A Graduate-Level Google-Proof Q&A Benchmark. arXiv:2311.12022.",
         execution="none")
     TEMPLATE = ("Answer the following multiple choice question. The last line of your response should be of the following "
