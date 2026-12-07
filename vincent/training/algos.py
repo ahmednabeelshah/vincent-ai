@@ -20,7 +20,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 import torch
 import torch.nn.functional as F
 
-from .tinylm import PAD, TOK, collate, generate, seq_logprob, token_logprobs, BOS, EOS
+from .tinylm import DEFAULT_CODEC, seq_logprob, token_logprobs
 
 
 def sft_loss(model, ids, mask) -> Tuple[torch.Tensor, Dict[str, float]]:
@@ -87,10 +87,10 @@ def dpo_loss(pc, pr, rc, rr, beta: float = 0.1, label_smoothing: float = 0.0):
     return loss.mean(), margin.detach()
 
 
-def dpo_step_loss(model, ref, batch: Sequence[Tuple[str, str, str]], beta: float = 0.1, sft_coef: float = 0.0):
+def dpo_step_loss(model, ref, batch: Sequence[Tuple[str, str, str]], beta: float = 0.1, sft_coef: float = 0.0, codec=DEFAULT_CODEC):
     """batch: (prompt, chosen, rejected)."""
-    ids_c, m_c = collate([(p, c) for p, c, _ in batch])
-    ids_r, m_r = collate([(p, r) for p, _, r in batch])
+    ids_c, m_c = codec.collate([(p, c) for p, c, _ in batch])
+    ids_r, m_r = codec.collate([(p, r) for p, _, r in batch])
     pc, pr = seq_logprob(model, ids_c, m_c), seq_logprob(model, ids_r, m_r)
     with torch.no_grad():
         rc, rr = seq_logprob(ref, ids_c, m_c), seq_logprob(ref, ids_r, m_r)
@@ -116,16 +116,16 @@ def group_advantages(rewards: torch.Tensor, mode: str = "grpo", eps: float = 1e-
 
 @torch.no_grad()
 def rollout(model, prompts: Sequence[str], G: int, reward_fn: Callable[[str, str], float], temperature: float = 1.0,
-            max_new: int = 8, gen: Optional[torch.Generator] = None):
-    comps = generate(model, prompts, max_new, temperature, G, gen)
+            max_new: int = 8, gen: Optional[torch.Generator] = None, codec=DEFAULT_CODEC):
+    comps = codec.generate(model, prompts, max_new, temperature, G, gen)
     R = torch.tensor([[reward_fn(p, c) for c in cs] for p, cs in zip(prompts, comps)])
     return comps, R
 
 
 def grpo_loss(model, ref, prompts, comps, rewards, old_logp: Optional[torch.Tensor] = None, clip: float = 0.2, beta: float = 0.02,
-              adv_mode: str = "grpo"):
+              adv_mode: str = "grpo", codec=DEFAULT_CODEC):
     pairs = [(p, c) for p, cs in zip(prompts, comps) for c in cs]
-    ids, mask = collate(pairs)
+    ids, mask = codec.collate(pairs)
     lp = token_logprobs(model, ids)
     m = mask[:, 1:]
     adv = group_advantages(rewards, adv_mode).reshape(-1, 1)
@@ -144,10 +144,10 @@ def grpo_loss(model, ref, prompts, comps, rewards, old_logp: Optional[torch.Tens
 
 
 def rejection_sample(model, prompts: Sequence[str], verify: Callable[[str, str], bool], n: int = 8, temperature: float = 1.0,
-                     max_new: int = 8, gen: Optional[torch.Generator] = None) -> List[Tuple[str, str]]:
+                     max_new: int = 8, gen: Optional[torch.Generator] = None, codec=DEFAULT_CODEC) -> List[Tuple[str, str]]:
     """Keep, per prompt, the shortest verified completion (ties: first). Prompts with no correct sample are dropped."""
     out = []
-    comps = generate(model, prompts, max_new, temperature, n, gen)
+    comps = codec.generate(model, prompts, max_new, temperature, n, gen)
     for p, cs in zip(prompts, comps):
         good = sorted((c for c in cs if verify(p, c)), key=len)
         if good:
@@ -155,6 +155,6 @@ def rejection_sample(model, prompts: Sequence[str], verify: Callable[[str, str],
     return out
 
 
-def accuracy(model, data: Sequence[Tuple[str, str]], correct: Callable[[str, str], bool], max_new: int = 8) -> float:
-    outs = generate(model, [p for p, _ in data], max_new, 0.0, 1)
+def accuracy(model, data: Sequence[Tuple[str, str]], correct: Callable[[str, str], bool], max_new: int = 8, codec=DEFAULT_CODEC) -> float:
+    outs = codec.generate(model, [p for p, _ in data], max_new, 0.0, 1)
     return sum(correct(p, o[0]) for (p, _), o in zip(data, outs)) / max(1, len(data))

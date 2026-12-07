@@ -1,0 +1,18 @@
+# Stage 1: verified-data SFT with QLoRA on the 96 GB GPU. Dry-run by default (scripts/train.py ... without --run).
+strict_license: true            # blocks until licenses.yaml has verified_on set for the student/teachers
+model:
+  base_model: Qwen/Qwen3-32B
+  spec: Qwen3-32B
+  method: qlora
+  lora_r: 64
+  lora_alpha: 128
+  max_len: 4096
+  micro_batch: 1
+  grad_ckpt: true
+  vram_gb: 96
+data: /Volumes/main/vincent/data/accepted.jsonl
+out_dir: /Volumes/main/vincent/runs/sft_v1
+batch_size: 1
+accum: 16
+train_tokens: 100000000       # used only for the time estimate
+trainer: {steps: 3000, lr: 2.0e-4, warmup: 100, ckpt_every: 100, keep_last: 3, eval_every: 0, precision: bf16}

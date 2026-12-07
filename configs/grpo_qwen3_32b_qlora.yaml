@@ -1,0 +1,11 @@
+strict_license: true
+model: {base_model: Qwen/Qwen3-32B, spec: Qwen3-32B, method: qlora, lora_r: 32, lora_alpha: 64, max_len: 3072, micro_batch: 1, grad_ckpt: true}
+data: /Volumes/main/vincent/data/rlvr_prompts.jsonl    # rows: prompt, verifier, gold|tests|constraints
+out_dir: /Volumes/main/vincent/runs/grpo_v1
+group_size: 8
+prompts_per_iter: 8
+iterations: 300
+max_new: 1024
+lr: 1.0e-5
+beta: 0.02
+train_tokens: 60000000

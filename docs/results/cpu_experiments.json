@@ -1,0 +1,51 @@
+{
+ "E1_sft": {
+  "acc_before": 0.0,
+  "acc_after": 1.0,
+  "weight_l2_delta": 28.19599723815918,
+  "final_loss": 0.0005062482669018209,
+  "params": 286752,
+  "_seconds": 16.7
+ },
+ "E2_E3_lora_qlora": {
+  "base_acc_plus": 1.0,
+  "base_acc_minus_before": 0.015,
+  "lora": {
+   "acc_minus_after": 0.975,
+   "trainable_params": 35328,
+   "total_params": 322080,
+   "base_weights_bitwise_unchanged": true,
+   "merge_max_logit_diff": 1.52587890625e-05
+  },
+  "nf4_quantised_base_acc_plus": 1.0,
+  "qlora_nf4": {
+   "acc_minus_after": 0.995,
+   "trainable_params": 35328,
+   "total_params": 64032
+  },
+  "_seconds": 49.8
+ },
+ "E4_dml": {
+  "rows": [
+   {
+    "seed": 0,
+    "independent": 0.2833333333333333,
+    "dml": 0.3
+   },
+   {
+    "seed": 1,
+    "independent": 0.2683333333333333,
+    "dml": 0.2833333333333333
+   },
+   {
+    "seed": 2,
+    "independent": 0.2816666666666667,
+    "dml": 0.265
+   }
+  ],
+  "mean_independent": 0.27777777777777773,
+  "mean_dml": 0.2827777777777778,
+  "train_examples": 250,
+  "_seconds": 480.6
+ }
+}

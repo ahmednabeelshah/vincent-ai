@@ -185,3 +185,12 @@ def generate(model, prompts: Sequence[str], max_new: int = 8, temperature: float
     model.train(was)
     texts = [TOK.decode(o) for o in out]
     return [texts[i * n:(i + 1) * n] for i in range(len(prompts))]
+
+
+class TinyCodec:
+    """Codec = how text <-> tensors for a model family. algos take a codec so the same objectives run on TinyLM or HF models."""
+    collate = staticmethod(collate)
+    generate = staticmethod(generate)
+
+
+DEFAULT_CODEC = TinyCodec()

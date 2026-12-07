@@ -59,7 +59,7 @@ def collect_api_data(teachers: Sequence[APITeacher], prompts: Sequence[str], ver
     return {"records": recs, "stats": dict(stats), "calls": len(jobs)}
 
 
-def kd_loss_fn(teachers: Sequence[torch.nn.Module], T: float = 2.0, mode: str = "entropy", ce_weight: float = 0.0, static=None):
+def kd_loss_fn(teachers: Sequence[torch.nn.Module], T: float = 2.0, mode: str = "entropy", ce_weight: float = 0.0, static=None, tau: float = 1.0):
     """Trainer-compatible loss for token-level multi-teacher KD (teachers frozen, no grad)."""
     for t in teachers:
         t.eval()
@@ -71,7 +71,7 @@ def kd_loss_fn(teachers: Sequence[torch.nn.Module], T: float = 2.0, mode: str = 
         sl = model(ids)[:, :-1]
         with torch.no_grad():
             tl = [t(ids)[:, :-1] for t in teachers]
-        loss = algos.multi_teacher_kd_loss(sl, tl, mask[:, 1:], ids[:, 1:], T=T, mode=mode, static=static, ce_weight=ce_weight)
+        loss = algos.multi_teacher_kd_loss(sl, tl, mask[:, 1:], ids[:, 1:], T=T, mode=mode, tau=tau, static=static, ce_weight=ce_weight)
         return loss, {"kd": float(loss.detach())}
     return fn
 

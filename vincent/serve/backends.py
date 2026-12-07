@@ -1,0 +1,136 @@
+"""Inference backends. Interface: `stream(messages, max_tokens, temperature, stop) -> Iterator[str]` of text deltas and
+`generate(...) -> dict(text, prompt_tokens, completion_tokens)` (the shape vincent.engine expects).
+
+  MockBackend          deterministic echo (tests, dry-runs)
+  TinyLMBackend        local torch TinyLM weights (CPU tests; proves the no-external-API path end to end)
+  TransformersBackend  local HF causal LM weights (Qwen3 etc.), TextIteratorStreamer streaming; lazy imports
+  UpstreamBackend      any OpenAI-compatible endpoint (vLLM / SGLang / Databricks serving) incl. SSE streaming.
+                       Use this on Databricks: run vLLM on the GPU node, point Vincent at http://localhost:8000/v1.
+"""
+from __future__ import annotations
+
+import json
+import threading
+import urllib.request
+from typing import Any, Dict, Iterator, List, Optional
+
+
+class BackendBase:
+    name = "base"
+
+    def stream(self, messages: List[Dict[str, str]], max_tokens: int = 256, temperature: float = 0.7, stop: Optional[List[str]] = None) -> Iterator[str]:
+        raise NotImplementedError
+
+    def count_tokens(self, text: str) -> int:
+        return max(1, len(text) // 4)
+
+    def generate(self, messages, max_tokens: int = 256, temperature: float = 0.7, stop=None) -> Dict[str, Any]:
+        text = "".join(self.stream(messages, max_tokens, temperature, stop))
+        text, _ = apply_stop(text, stop)
+        return {"text": text, "prompt_tokens": sum(self.count_tokens(m["content"]) for m in messages), "completion_tokens": self.count_tokens(text)}
+
+
+def apply_stop(text: str, stop: Optional[List[str]]):
+    if stop:
+        cut = min((i for i in (text.find(s) for s in stop if s) if i >= 0), default=-1)
+        if cut >= 0:
+            return text[:cut], True
+    return text, False
+
+
+class MockBackend(BackendBase):
+    name = "mock"
+
+    def __init__(self, reply: str = "Mock reply to: {last}"):
+        self.reply = reply
+
+    def stream(self, messages, max_tokens=256, temperature=0.7, stop=None):
+        text = self.reply.format(last=messages[-1]["content"][:200])
+        for w in text.split(" "):
+            yield w + " "
+
+
+class TinyLMBackend(BackendBase):
+    """Serves a TinyLM checkpoint: prompt = last user message (byte-level toy model)."""
+    name = "tinylm"
+
+    def __init__(self, model, max_new: int = 16):
+        self.model, self.max_new = model, max_new
+
+    @classmethod
+    def from_checkpoint(cls, path: str, **cfg):
+        import torch
+        from ..training.tinylm import TinyConfig, TinyLM
+        m = TinyLM(TinyConfig(**cfg))
+        sd = torch.load(path, map_location="cpu", weights_only=False)
+        m.load_state_dict(sd["model"] if "model" in sd else sd, strict=False)
+        return cls(m.eval())
+
+    def stream(self, messages, max_tokens=256, temperature=0.0, stop=None):
+        from ..training.tinylm import generate
+        out = generate(self.model, [messages[-1]["content"]], min(max_tokens, self.max_new), temperature, 1)[0][0]
+        for ch in out:
+            yield ch
+
+
+class TransformersBackend(BackendBase):
+    name = "transformers"
+
+    def __init__(self, path: str, dtype: str = "bfloat16", device: str = "auto", trust_remote_code: bool = False):
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+        self.tok = AutoTokenizer.from_pretrained(path, trust_remote_code=trust_remote_code)
+        self.model = AutoModelForCausalLM.from_pretrained(path, torch_dtype=getattr(torch, dtype) if device != "cpu" else torch.float32,
+                                                          device_map=None if device == "cpu" else device, trust_remote_code=trust_remote_code)
+        self.model.eval()
+
+    def count_tokens(self, text):
+        return len(self.tok(text, add_special_tokens=False)["input_ids"])
+
+    def _inputs(self, messages):
+        p = self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        return self.tok(p, return_tensors="pt", add_special_tokens=False).to(self.model.device)
+
+    def stream(self, messages, max_tokens=256, temperature=0.7, stop=None):
+        import torch
+        from transformers import TextIteratorStreamer
+        inp = self._inputs(messages)
+        streamer = TextIteratorStreamer(self.tok, skip_prompt=True, skip_special_tokens=True)
+        kw = dict(**inp, max_new_tokens=max_tokens, streamer=streamer, do_sample=temperature > 0,
+                  pad_token_id=self.tok.pad_token_id or self.tok.eos_token_id)
+        if temperature > 0:
+            kw["temperature"] = temperature
+
+        def run():
+            with torch.no_grad():
+                self.model.generate(**kw)
+        t = threading.Thread(target=run, daemon=True)
+        t.start()
+        yield from streamer
+        t.join()
+
+
+class UpstreamBackend(BackendBase):
+    name = "upstream"
+
+    def __init__(self, base_url: str, model: str, api_key: str = "", timeout: float = 120.0):
+        self.base, self.model, self.key, self.timeout = base_url.rstrip("/"), model, api_key, timeout
+
+    def _req(self, payload):
+        h = {"Content-Type": "application/json"}
+        if self.key:
+            h["Authorization"] = f"Bearer {self.key}"
+        return urllib.request.Request(self.base + "/chat/completions", json.dumps(payload).encode(), h, method="POST")
+
+    def stream(self, messages, max_tokens=256, temperature=0.7, stop=None):
+        payload = {"model": self.model, "messages": messages, "max_tokens": max_tokens, "temperature": temperature, "stream": True}
+        if stop:
+            payload["stop"] = stop
+        with urllib.request.urlopen(self._req(payload), timeout=self.timeout) as r:
+            for raw in r:
+                line = raw.decode().strip()
+                if not line.startswith("data:") or line.endswith("[DONE]"):
+                    continue
+                d = json.loads(line[5:])["choices"][0].get("delta", {}).get("content")
+                if d:
+                    yield d
