@@ -67,3 +67,34 @@ def test_repository_agent_refuses_unregistered_task_and_unsafe_path(repo):
     assert (repo / "magnitude.py").read_text() == BASE
     with pytest.raises(ValueError, match="repository-relative"):
         edit_repository(repo, "../magnitude.py", TASK, unexpected, apply=True)
+
+
+def test_single_file_apply_refuses_existing_staged_changes(repo):
+    (repo / "other.py").write_text("X = 1\n")
+    git(repo, "add", "other.py")
+    staged = git(repo, "diff", "--cached")
+
+    def unexpected(*args):
+        pytest.fail("Dirty index should be rejected before model invocation")
+
+    result = edit_repository(repo, "magnitude.py", TASK, unexpected, apply=True)
+    assert result.status == "failed"
+    assert "staged changes" in result.detail
+    assert git(repo, "diff", "--cached") == staged
+    assert (repo / "magnitude.py").read_text() == BASE
+
+
+def test_single_file_rechecks_index_after_verification(repo, monkeypatch):
+    from vincent.agents import repository as agent
+    from vincent.code_checks import Check
+
+    def check(source, contract, seconds):
+        (repo / "other.py").write_text("X = 2\n")
+        git(repo, "add", "other.py")
+        return Check("passed", "Fixture passed", contract[2])
+
+    monkeypatch.setattr(agent, "check_source", check)
+    result = edit_repository(repo, "magnitude.py", TASK, lambda *args: FIXED, apply=True)
+    assert result.status == "failed" and result.model_calls == 1
+    assert git(repo, "diff", "--cached", "--name-only") == b"other.py\n"
+    assert (repo / "magnitude.py").read_text() == BASE
