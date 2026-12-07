@@ -142,6 +142,29 @@ def _sandbox_python() -> str | None:
     return real if real.startswith("/usr/") and os.access(real, os.X_OK) else None
 
 
+def isolated_command(python: str, binds: list, script: str, *, address_space: int = 268435456,
+                     cpu: int = 2, fsize: int = 65536, nofile: int = 32) -> list[str]:
+    """Launcher shared by all trusted checks: read-only binds, no network, no inherited state.
+
+    Binds only system runtime files plus the given (host path, sandbox path) pairs.
+    No application tree, home, devices, proc or inherited environment.
+    """
+    mounts = []
+    for host, target in binds:
+        mounts += ["--ro-bind", str(host), target]
+    return [
+        "/usr/bin/prlimit", f"--as={address_space}", f"--cpu={cpu}", f"--fsize={fsize}",
+        f"--nofile={nofile}", "--core=0", "--",
+        # Create the private network namespace before Bubblewrap starts. Loopback
+        # stays down, and Bubblewrap retains this isolated namespace.
+        "/usr/bin/unshare", "--user", "--map-root-user", "--net", "--",
+        "/usr/bin/bwrap", "--unshare-all", "--unshare-user", "--share-net", "--disable-userns",
+        "--cap-drop", "ALL", "--die-with-parent", "--clearenv", "--ro-bind", "/usr", "/usr",
+        "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
+        *mounts, "--remount-ro", "/", "--chdir", "/", python, "-IBS", script,
+    ]
+
+
 def _run_case(code: str, entry: str, case: dict, timeout: float, *,
               modules: dict[str, str] | None = None) -> tuple[str, str]:
     python = _sandbox_python()
@@ -153,28 +176,16 @@ def _run_case(code: str, entry: str, case: dict, timeout: float, *,
         (root / "request").write_text(_canonical([entry, _case_input(case)]),
                                       encoding="utf-8")
         (root / "worker").write_text(WORKER, encoding="utf-8")
-        module_mount = []
         if modules:
             directory = root / "modules"
             directory.mkdir()
             for name, source in modules.items():
                 (directory / name).write_text(source, encoding="utf-8")
-            module_mount = ["--ro-bind", str(directory), "/modules"]
-        # Bind only system runtime files. No application tree, home, devices, proc or inherited environment.
-        command = [
-            "/usr/bin/prlimit", "--as=268435456", "--cpu=2", "--fsize=65536", "--nofile=32",
-            "--core=0", "--",
-            # Create the private network namespace before Bubblewrap starts. Loopback
-            # stays down, and Bubblewrap retains this isolated namespace.
-            "/usr/bin/unshare", "--user", "--map-root-user", "--net", "--",
-            "/usr/bin/bwrap", "--unshare-all", "--unshare-user", "--share-net", "--disable-userns",
-            "--cap-drop", "ALL", "--die-with-parent", "--clearenv", "--ro-bind", "/usr", "/usr",
-            "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
-            "--ro-bind", str(root / "candidate"), "/candidate.py",
-            "--ro-bind", str(root / "request"), "/request.json",
-            "--ro-bind", str(root / "worker"), "/worker.py", *module_mount, "--remount-ro", "/",
-            "--chdir", "/", python, "-IBS", "/worker.py",
-        ]
+        binds = [(root / "candidate", "/candidate.py"), (root / "request", "/request.json"),
+                 (root / "worker", "/worker.py")]
+        if modules:
+            binds.append((directory, "/modules"))
+        command = isolated_command(python, binds, "/worker.py")
         try:
             with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
                 run = subprocess.run(command, timeout=timeout, stdin=subprocess.DEVNULL,
