@@ -2,12 +2,12 @@
 
 ## Follow-up on dev/verified-coding-agent
 
-**2026-12-07, code through `86027ba`.** This entry supersedes the earlier sandbox and agent status.
+**2026-12-07, code through `31c1ed2`.** This entry supersedes the earlier sandbox and agent status.
 
 - **Isolation works locally.** The launcher creates a private network namespace with
   `unshare --user --map-root-user --net` before Bubblewrap runs. The inherited private
   namespace has loopback down. Bubblewrap still creates its user, mount and PID
-  namespaces and disables further user namespaces. The existing read-only mounts,
+  namespaces, drops every Linux capability, and disables further user namespaces. The existing read-only mounts,
   scrubbed environment, limits and fail-closed behavior are preserved. Tests verify
   positive execution, early exit rejection, host file and environment inaccessibility,
   and failure to reach a listening host loopback socket. Required Linux binaries are
@@ -27,6 +27,10 @@
   editor for self-contained, standard-library Python code with an operator test
   contract. It does not approve multi-file changes or run arbitrary repository commands.
   The CLI requires `--allow-provider-calls` for the explicitly selected model.
+- **Full-suite repairs.** Restored the existing per-client authentication lockout,
+  routed regression fixtures to the shared throttle, prevented local Transformers
+  generation errors from hanging the stream, aligned tiny Qwen tokenizer inputs,
+  and updated the MoE padding-invariance assertion.
 - **Usage and context.** Hosted chat retains relevant older turns within character
   budgets and preserves chronological order. Frontier calls have a tighter history
   cap. The editor omits duplicate target-file excerpts, caps repair rounds and caps
@@ -57,11 +61,11 @@ python -m scripts.databricks_code prepare --candidates candidates.jsonl \
 python -m scripts.databricks_code plan --prepared prepared --config sft.yaml
 ```
 
-Local regression verification reported **130 passed with genuine sandbox execution**
+Local regression verification reported **135 passed with genuine sandbox execution**
 across the hosted API, execution contracts, editor, LRU scenarios, data preparation,
 engine and evaluation tests. CI for the full private-repository checkout runs on
 the development branch with CPU-only dependencies and mandatory native sandbox
-tests. See the branch workflow for the complete-suite result.
+tests. Track the [full regression run](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/47858557666).
 
 ## Current development branch
 
