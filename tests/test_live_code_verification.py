@@ -130,6 +130,11 @@ def test_hosted_chat_exposes_unverified_result(provider, monkeypatch):
     assert response.status_code == 200
     assert response.json()["verification"]["status"] == "skipped"
     assert response.json()["verified"] is False
+    response = TestClient(app).post("/v1/chat/completions", headers={"X-Vincent-Key": "test-key"},
+                                    json={"messages": [{"role": "user", "content": QUESTION}],
+                                          "model": "vincent-qwen3"})
+    assert response.status_code == 200
+    assert response.json()["vincent"]["verified"] is False
 
 
 def test_execution_memory_filters_legacy_reviews(tmp_path):
