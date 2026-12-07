@@ -39,7 +39,6 @@ DEFAULT_TOPIC = ("Python quant trading architectures built on NumPy, Numba JIT, 
 TIME_BUDGET_S = 150.0  # offline job: no Vercel 60s limit, so slow stages get room to finish
 SOLVE_MAX_TOKENS = 3072   # Coder-stage output cap (shorter generations finish faster)
 DEFAULT_WORKERS = 2
-ACCEPTED_STATUSES = ("passed", "fixed")  # first-try PASS, or Auditor-corrected rewrite
 DEFAULT_DELAY = 12.0  # seconds between problems: lets Databricks Free Edition's tokens-per-minute quota reset
 DEFAULT_DATASET = ROOT / "data" / "self_train_dataset.jsonl"
 GENERATOR_CHAIN = ["gpt_120b", "gemini_pro", "or_r1"]  # gpt_120b first: Gemini free tier is ~20 requests/day
@@ -116,7 +115,9 @@ def evaluate(result: Dict[str, Any]) -> Optional[str]:
     if result.get("degraded"):
         return "degraded"
     ver = result.get("verification") or {}
-    if ver.get("status") not in ACCEPTED_STATUSES:  # "skipped" (no audit) is never accepted
+    source = {"source": "execution:" + str(ver.get("suite"))}
+    if (result.get("verified") is not True or ver.get("status") != "passed"
+            or not memory_store.has_execution_proof(source)):
         return "not_verified"
     if ver.get("stubs") or orchestrator.find_stubs(result.get("reply", "")):
         return "stubs"
@@ -141,12 +142,18 @@ def append_dataset(path: Path, rec: Dict[str, Any]) -> bool:
 
 def learn(prompt: str, result: Dict[str, Any], dataset: Path) -> str:
     """Persist an accepted pair to memory (Upstash if configured) and the ShareGPT dataset.
-    The record source is tagged 'self_train:passed' or 'self_train:fixed'. Returns the status."""
+    The record source binds the result to its independent test contract."""
+    if reason := evaluate(result):
+        raise ValueError(f"Cannot learn from result: {reason}")
+    contract = orchestrator.load_contract(prompt)
+    suite = result["verification"]["suite"]
+    if contract is None or suite != contract[2]:
+        raise ValueError("Execution proof does not match the configured contract")
     answer = result["reply"]
-    status = (result.get("verification") or {}).get("status", "passed")
-    source = f"self_train:{status}"
+    status = "passed"
+    source = f"execution:{suite}"
     models = result.get("models_used", [])
-    orchestrator.save_experience(prompt, answer, "self_train", models, source)
+    orchestrator.save_experience(prompt, answer, "self_train", models, source, budget=0)
     append_dataset(dataset, memory_store.make_record(prompt, answer, "self_train", models, None, source))
     return status
 
@@ -162,7 +169,8 @@ def _solve(engine, prompt: str, fast_audit: bool):
 
 
 def run(topic: str, count: int, dataset: Path = DEFAULT_DATASET, engine=None, log=print,
-        delay: float = 0.0, sleep=time.sleep, workers: int = DEFAULT_WORKERS, fast_audit: bool = False) -> Dict[str, Any]:
+        delay: float = 0.0, sleep=time.sleep, workers: int = DEFAULT_WORKERS, fast_audit: bool = False,
+        prompts: Optional[List[str]] = None) -> Dict[str, Any]:
     """Generate prompts and solve them concurrently: a ThreadPoolExecutor(max_workers=workers) solves
     problems while the main thread keeps generating batches and later learns the results (in prompt order)."""
     engine = engine or orchestrator.VincentEngine()
@@ -195,7 +203,8 @@ def run(topic: str, count: int, dataset: Path = DEFAULT_DATASET, engine=None, lo
             log(f"[{i}] accepted and learned ({status})")
 
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        for i, prompt in enumerate(iter_prompts(topic, count, log), 1):
+        source_prompts = prompts[:count] if prompts is not None else iter_prompts(topic, count, log)
+        for i, prompt in enumerate(source_prompts, 1):
             if i > 1 and delay > 0:
                 log(f"    waiting {delay:g}s (rate-limit cooldown)")
                 sleep(delay)
@@ -236,10 +245,21 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--delay", type=float, default=DEFAULT_DELAY,
                     help="seconds to wait between problems (default 12; avoids HTTP 429 on Databricks Free Edition)")
     ap.add_argument("--dataset", type=Path, default=DEFAULT_DATASET, help="ShareGPT JSONL output path")
+    ap.add_argument("--contract-prompts", type=Path, required=True, help="JSON list of exact registered requests")
+    ap.add_argument("--allow-provider-calls", action="store_true")
     args = ap.parse_args(argv)
     if args.count < 1:
         ap.error("--count must be >= 1")
-    problem = orchestrator.databricks_config_problem()  # solving + auditing need the Databricks models
+    if not args.allow_provider_calls:
+        ap.error("--allow-provider-calls is required to run model inference")
+    try:
+        prompts = json.loads(args.contract_prompts.read_text(encoding="utf-8"))
+        if (not isinstance(prompts, list) or not prompts or
+                any(not isinstance(prompt, str) or orchestrator.load_contract(prompt) is None for prompt in prompts)):
+            raise ValueError("each request must have a registered execution contract")
+    except (OSError, ValueError) as exc:
+        ap.error(str(exc))
+    problem = orchestrator.databricks_config_problem()
     if problem:
         print(f"Configuration error: {problem}", file=sys.stderr)
         return 2
@@ -247,7 +267,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("No model backend configured (DATABRICKS_HOST/TOKEN, GEMINI_API_KEY or OPENROUTER_API_KEY).", file=sys.stderr)
         return 2
     summary = run(args.topic, args.count, args.dataset, delay=max(args.delay, 0.0),
-                  workers=max(args.workers, 1), fast_audit=args.fast_audit)
+                  workers=max(args.workers, 1), fast_audit=args.fast_audit, prompts=prompts)
     print_summary(summary, args.dataset)
     if summary["generated"] == 0:
         print("Curriculum generation failed (need gpt_120b, gemini_pro or or_r1).", file=sys.stderr)
