@@ -323,7 +323,7 @@ def code_batch(recs: Sequence[Dict[str, Any]], chunk: int = 400) -> List[Outcome
         for r in part:
             tests = [t for t in r["spec"]["tests"].splitlines() if t.strip()]
             cases.append({"code": _extract_code(r["response"]), "tests": tests, "buggy": r["spec"].get("buggy")})
-        res = run_python("CASES = " + json.dumps(cases) + "\n" + _HARNESS, timeout=max(10.0, 0.05 * len(cases) + 5))
+        res = run_python("import json\nCASES = json.loads(" + repr(json.dumps(cases)) + ")\n" + _HARNESS, timeout=max(10.0, 0.05 * len(cases) + 5))
         flags = re.findall(r"RESULT:([01]*)", res.meta.get("stdout", ""))
         flags = flags[0] if flags else ""
         for i, r in enumerate(part):
@@ -356,7 +356,8 @@ def c_kk(rec):
     people = [p for p, _ in stm]
     parsed = []
     for p, s in stm:
-        s = s[0].lower() + s[1:]
+        if s.startswith(("Exactly", "If")):
+            s = s[0].lower() + s[1:]
         for pat, mk in _KK_PAT:
             m = pat.match(s)
             if m:

@@ -89,7 +89,7 @@ def _wp_recipe(rng: random.Random, lvl: int) -> Tuple[str, List[str], F, str]:
     res = per * t
     q = f"A recipe for {s} servings needs {fmt_num(qty)} cups of {food}. How many cups of {food} are needed for {t} servings?"
     steps = [f"Per serving: {fmt_num(qty)} / {s} = {fmt_num(per)}.", f"For {t} servings: {fmt_num(per)} × {t} = {fmt_num(res)}."]
-    return q, steps, res, f"{qty.numerator}/{qty.denominator}/{s}*{t}"
+    return q, steps, res, f"{fmt_num(qty)}/{s}*{t}"
 
 
 def _wp_inventory(rng: random.Random, lvl: int) -> Tuple[str, List[str], F, str]:

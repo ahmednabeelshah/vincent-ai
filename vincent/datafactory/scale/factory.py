@@ -94,6 +94,16 @@ def make_record(i: int, cfg: FactoryConfig, gens: Sequence[str], licenses: Sourc
     return rec
 
 
+BOILERPLATE_PREFIXES = ("TOOLS: ", "SCHEMA: ")
+
+
+def dedupe_text(rec: Dict[str, Any]) -> str:
+    """Text used for near-dup detection: prompt + response minus shared boilerplate lines (tool / schema catalogs),
+    which otherwise dominate the shingle set and make every record of a family look like a near-duplicate."""
+    lines = [l for l in rec["prompt"].splitlines() if not l.startswith(BOILERPLATE_PREFIXES)]
+    return "\n".join(lines) + "\n" + rec["response"]
+
+
 def _bench_index(cfg: FactoryConfig) -> Optional[BenchmarkIndex]:
     if not cfg.benchmarks:
         return None
@@ -197,7 +207,7 @@ def process_shard(args: Tuple[int, Dict[str, Any]]) -> Dict[str, Any]:
             _atomic_write(ckpt, json.dumps({"n_done": n_done, "n_lines": n_lines, "stats": dict(stats), "timing": dict(timing)}))
     t = time.perf_counter()
     lsh = MinHashLSH(cfg.num_perm, cfg.bands)
-    texts = [(lambda r: r["prompt"] + "\n" + r["response"])(json.loads(l)) for l in part.read_text(encoding="utf-8").splitlines()]
+    texts = [dedupe_text(json.loads(l)) for l in part.read_text(encoding="utf-8").splitlines()]
     sigs = np.stack([lsh.signature(x) for x in texts]) if texts else np.zeros((0, cfg.num_perm), dtype=np.uint64)
     np.save(work / f"{tag}.sig.npy", sigs)
     timing["minhash"] += time.perf_counter() - t

@@ -2,9 +2,13 @@
 
 Math.
 * Shingles: set S(d) of word 3-grams, each hashed to x in [0, 2^32) (crc32).
-* MinHash: h_j(x) = (a_j x + b_j) mod p, p = 2^61 - 1, a_j in [1, 2^29), b_j in [0, p). Because a_j x + b_j < 2^62 the
-  arithmetic is exact in uint64, so {h_j} is a genuine 2-universal family (unlike wrap-around mixing) and
-  Pr[min h_j(S_a) = min h_j(S_b)] = J(a, b) (Jaccard) up to O(1/p).
+* MinHash: h_j(x) = splitmix64(x XOR s_j) with independent 64-bit seeds s_j; Pr[min h_j(S_a) = min h_j(S_b)] = J(a, b)
+  for an ideal random permutation family, and splitmix64 (a bijective, avalanche-complete 64-bit mixer) approximates it
+  closely; the empirical calibration in experiments/ws_data.py checks this against the theoretical S-curve.
+  NOTE (bug found by that calibration): the textbook (a x + b) mod p with a < 2^29, x < 2^32 never wraps more than once,
+  so each "permutation" is nearly monotone in x, rows become strongly correlated and the S-curve flattens
+  (measured candidate rate 0.75 instead of 0.99 at J=0.6). Correct universal hashing needs a full-width a and a 128-bit
+  product; the mixer avoids that in numpy.
 * Banding: H = b*r rows split into b bands of r rows; a pair becomes a candidate iff some band matches:
   P(J) = 1 - (1 - J^r)^b, an S-curve with inflection near (1/b)^(1/r). With threshold t the expected error masses are
   FP(t) = int_0^t P(J) dJ and FN(t) = int_t^1 (1 - P(J)) dJ; :func:`optimal_params` picks (b, r) minimising
@@ -24,7 +28,6 @@ import numpy as np
 
 from ..dedupe import normalize
 
-P61 = np.uint64((1 << 61) - 1)
 
 
 def shingle_hashes(text: str, k: int = 3) -> np.ndarray:
@@ -36,19 +39,25 @@ def shingle_hashes(text: str, k: int = 3) -> np.ndarray:
     return np.fromiter({zlib.crc32(g.encode()) for g in grams}, dtype=np.uint64)
 
 
+def splitmix64(z: np.ndarray) -> np.ndarray:
+    with np.errstate(over="ignore"):
+        z = z + np.uint64(0x9E3779B97F4A7C15)
+        z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+        z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+        return z ^ (z >> np.uint64(31))
+
+
 class MinHashLSH:
     def __init__(self, num_perm: int = 128, bands: int = 32, seed: int = 7, k: int = 3):
         if num_perm % bands:
             raise ValueError("num_perm must be divisible by bands")
         rng = np.random.default_rng(seed)
-        self.a = rng.integers(1, 1 << 29, num_perm, dtype=np.uint64)
-        self.b = rng.integers(0, (1 << 61) - 1, num_perm, dtype=np.uint64)
+        self.seeds = rng.integers(0, np.iinfo(np.uint64).max, num_perm, dtype=np.uint64, endpoint=True)
         self.num_perm, self.bands, self.rows, self.k = num_perm, bands, num_perm // bands, k
         self.mult = rng.integers(1, 1 << 63, self.rows, dtype=np.uint64) | np.uint64(1)
 
     def signature(self, text: str) -> np.ndarray:
-        x = shingle_hashes(text, self.k)[:, None]
-        return ((x * self.a[None, :] + self.b[None, :]) % P61).min(axis=0)
+        return splitmix64(shingle_hashes(text, self.k)[:, None] ^ self.seeds[None, :]).min(axis=0)
 
     def band_keys(self, sigs: np.ndarray) -> np.ndarray:
         """(N, H) signatures -> (N, b) uint64 band keys (multiplicative hash of each band's r rows)."""
