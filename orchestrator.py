@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import memory_store
 from vincent.code_checks import Check, check_reply, load_contract
+from vincent.repo_context import repository_context
 
 # --------------------------------------------------------------------------
 # Identity
@@ -569,14 +570,19 @@ def build_chain(task: str, preferred: Optional[str] = None, exclude: Optional[Li
 
 def _sanitize_history(history: Any, limit: int = 40) -> List[Dict[str, str]]:
     out: List[Dict[str, str]] = []
-    for m in history or []:
+    remaining = 64000
+    for m in reversed((history or [])[-limit:]):
         if not isinstance(m, dict):
             continue
         role = m.get("role")
         text = normalize_content(m.get("content")).strip()
         if role in ("user", "assistant") and text:
-            out.append({"role": role, "content": text[:40000]})
-    return out[-limit:]
+            text = text[:min(remaining, 40000)]
+            out.append({"role": role, "content": text})
+            remaining -= len(text)
+            if not remaining:
+                break
+    return list(reversed(out))
 
 
 def _ms(t0: float) -> float:
@@ -784,7 +790,8 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
             "production-grade implementation: expand ALL logic in full, add edge-case and failure handling, and "
             "remove every simplification, mock, shortcut and stub. Keep what already works.\n"
             f"{PRODUCTION_CODE_DIRECTIVE}\n\n{_CHECKLIST}\n\n"
-            f"ORIGINAL REQUEST:\n{request[:8000]}\n\nPREVIOUS SOLUTION:\n{previous[:40000]}\n\n"
+            + (f"{refs_block}\n\n" if refs_block else "")
+            + f"ORIGINAL REQUEST:\n{request[:8000]}\n\nPREVIOUS SOLUTION:\n{previous[:40000]}\n\n"
             "Output the complete final code followed by brief usage notes."
         )
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": p}]
@@ -1000,6 +1007,9 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
         if saved:
             memory.update(saved=True, id=saved["id"], backend=saved["backend"])
 
+    if task in ("coding", "pro_code", "deepen") or frontier_mode or contract:
+        refs_block = "\n\n".join(filter(None, (refs_block, repository_context(request))))
+
     quant = any(rx.search(request[:4000]) for rx, _ in _SIGNALS["pro_code"][:2]) and contract is None
     if deepen or (not manual and (task == "pro_code" or frontier_mode)):
         res = _frontier_pipeline(message, history, system, exclude_models, max_tokens, temperature, deadline,
@@ -1041,9 +1051,9 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     if not chain:
         raise ModelError("No models left to try")
 
-    sys_single = (system + ("\n\n" + QUANT_PERFORMANCE_DIRECTIVE if quant else "")
-                  + ("\n\n" + refs_block if refs_block else ""))
-    msgs = [{"role": "system", "content": sys_single}] + history + [{"role": "user", "content": message}]
+    sys_single = system + ("\n\n" + QUANT_PERFORMANCE_DIRECTIVE if quant else "")
+    prompt = message + ("\n\n" + refs_block if refs_block else "")
+    msgs = [{"role": "system", "content": sys_single}] + history + [{"role": "user", "content": prompt}]
     t0 = time.perf_counter()
     got = _try_chain(chain, msgs, tokens, temp, deadline, attempts, reserve=8 if contract else 0)
     if not got:
