@@ -60,6 +60,7 @@ class Trainer:
         self.opt = torch.optim.AdamW(self.params, lr=cfg.lr, betas=cfg.betas, weight_decay=cfg.weight_decay)
         self.step, self.best, self.bad_rounds, self.history = 0, None, 0, []
         self.stopped_early, self._term = False, False
+        self._best_mem: Optional[Dict[str, torch.Tensor]] = None   # in-memory best weights when no ckpt_dir
         self.extra = extra_state if extra_state is not None else {}
         if self.dir:
             self.dir.mkdir(parents=True, exist_ok=True)
@@ -116,7 +117,7 @@ class Trainer:
         self.model.train()
         end = min(c.steps, stop_at) if stop_at else c.steps
         amp_dtype = {"bf16": torch.bfloat16, "fp16": torch.float16}.get(c.precision)
-        scaler = torch.amp.GradScaler("cuda") if c.precision == "fp16" and torch.cuda.is_available() else None
+        scaler = self._make_scaler()
         dev = next(self.model.parameters()).device.type
         t0 = time.time()
         while self.step < end and not self.stopped_early:
@@ -135,6 +136,8 @@ class Trainer:
                 scaler.unscale_(self.opt)
             gn = float(torch.nn.utils.clip_grad_norm_(self.params, c.grad_clip)) if c.grad_clip else 0.0
             if not math.isfinite(gn):                     # skip a poisoned step (inf/nan) instead of corrupting weights
+                if scaler:      # unscale_ recorded found_inf: update() backs off the scale and resets the per-step state
+                    scaler.update()     # (without it the next unscale_ raises and the scale never shrinks)
                 self.opt.zero_grad(set_to_none=True)
                 self.step += 1
                 continue
@@ -155,9 +158,16 @@ class Trainer:
                 break
         if self.dir and self.step % c.ckpt_every:
             self.save()
-        if self.dir and (self.dir / "best.pt").exists() and self.stopped_early:
-            self.model.load_state_dict(torch.load(self.dir / "best.pt", weights_only=False)["model"], strict=False)
+        if self.stopped_early:
+            if self.dir and (self.dir / "best.pt").exists():
+                self.model.load_state_dict(torch.load(self.dir / "best.pt", weights_only=False)["model"], strict=False)
+            elif self._best_mem is not None:
+                self.model.load_state_dict(self._best_mem, strict=False)
         return {"step": self.step, "stopped_early": self.stopped_early, "best": self.best, "final_loss": next((h["loss"] for h in reversed(self.history) if "loss" in h), None)}
+
+    def _make_scaler(self) -> Optional["torch.amp.GradScaler"]:
+        """Loss scaler for fp16 on CUDA (bf16/fp32 need none). Overridable (tests use a CPU scaler)."""
+        return torch.amp.GradScaler("cuda") if self.cfg.precision == "fp16" and torch.cuda.is_available() else None
 
     def _eval_round(self) -> None:
         c = self.cfg
@@ -172,6 +182,8 @@ class Trainer:
             self.best, self.bad_rounds = v, 0
             if self.dir:
                 torch.save({"model": self._trainable_state(), "step": self.step}, self.dir / "best.pt")
+            else:
+                self._best_mem = {k: v.detach().clone() for k, v in self._trainable_state().items()}
         else:
             self.bad_rounds += 1
             if c.patience and self.bad_rounds >= c.patience:

@@ -99,8 +99,8 @@ def estimate_memory(spec: ModelSpec, plan: TrainPlan, vram_gb: float = 96.0) -> 
     else:
         trainable = lora_params(spec, plan.lora_r, plan.lora_targets)
         grads = trainable * 4.0
-        opt = trainable * (2.0 if plan.optimizer == "adamw8bit" else 8.0) + trainable * 4.0   # adapters kept fp32
-        weights += trainable * 4.0
+        opt = trainable * (2.0 if plan.optimizer == "adamw8bit" else 8.0)   # adapters are fp32 themselves: no master copy
+        weights += trainable * 4.0                                           # (was counted twice: here and in opt)
     tokens = plan.micro_batch * plan.seq_len
     act_c = 2.0 if plan.grad_ckpt else 34.0
     act = spec.layers * tokens * spec.hidden * act_c * 2.0
