@@ -62,7 +62,7 @@ class TinyLMBackend(BackendBase):
         import torch
         from ..training.tinylm import TinyConfig, TinyLM
         m = TinyLM(TinyConfig(**cfg))
-        sd = torch.load(path, map_location="cpu", weights_only=False)
+        sd = torch.load(path, map_location="cpu", weights_only=True)   # untrusted file: no pickle code execution
         m.load_state_dict(sd["model"] if "model" in sd else sd, strict=False)
         return cls(m.eval())
 

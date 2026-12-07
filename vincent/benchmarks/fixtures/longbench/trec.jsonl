@@ -1,0 +1,1 @@
+{"_fixture": "FAKE hand-written fixture item - NOT from the real benchmark", "input": "What is the fixture capital?", "context": "FIXTURE examples...", "answers": ["Location"], "length": 2, "dataset": "trec", "language": "en", "all_classes": ["Location", "Human being", "Numeric value", "Entity"], "_id": "fixture-trec-1"}

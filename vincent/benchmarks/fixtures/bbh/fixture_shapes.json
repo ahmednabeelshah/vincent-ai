@@ -1,0 +1,10 @@
+{
+ "canary": "FIXTURE-CANARY: placeholder, not the real BIG-bench canary GUID",
+ "_fixture": "FAKE hand-written fixture item - NOT from the real benchmark",
+ "examples": [
+  {
+   "input": "FIXTURE: Which shape has three sides?\nOptions:\n(A) square\n(B) triangle\n(C) circle",
+   "target": "(B)"
+  }
+ ]
+}

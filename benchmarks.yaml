@@ -1,0 +1,223 @@
+# Public-benchmark registry (operator-facing). Mirrors vincent/benchmarks/registry.py (tests assert they agree).
+# NO benchmark data lives in this repo. `data` paths are where an operator stages the official files (e.g. a Databricks
+# Unity Catalog Volume); `fixture` points at HAND-WRITTEN FAKE items used only for pipeline smoke tests.
+# Licence / terms fields were transcribed from dataset cards and papers and are NOT legal advice: a human must verify
+# them at `source` and set `verified_on` before results are published.
+data_root: /Volumes/main/vincent_eval/benchmarks   # override with $VINCENT_BENCH_DATA
+benchmarks:
+  mmlu_pro:
+    adapter: vincent.benchmarks.adapters.mc:MMLUPro
+    source: https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro
+    data: mmlu_pro/test.jsonl
+    fewshot: mmlu_pro/validation.jsonl
+    fixture: mmlu_pro.fixture.jsonl
+    metric: accuracy (letter A-J), 5-shot CoT
+    license: MIT
+    access: open
+    terms: free use with citation
+    canary: none published
+    execution: none
+    verified_on: null
+  gpqa_diamond:
+    adapter: vincent.benchmarks.adapters.mc:GPQADiamond
+    source: https://huggingface.co/datasets/Idavidrein/gpqa
+    data: gpqa/gpqa_diamond.csv
+    fixture: gpqa_diamond.fixture.csv
+    metric: accuracy (letter A-D), 0-shot CoT (simple-evals)
+    license: CC-BY-4.0
+    access: gated (accept terms on HF)
+    terms: do NOT reveal examples in plain text online; never commit or redistribute items
+    canary: check card/repo for a canary string (unverified); decontaminate by n-gram overlap
+    execution: none
+    verified_on: null
+  gsm8k:
+    adapter: vincent.benchmarks.adapters.math:GSM8K
+    source: https://huggingface.co/datasets/openai/gsm8k
+    data: gsm8k/test.jsonl
+    fewshot: gsm8k/train.jsonl
+    fixture: gsm8k.fixture.jsonl
+    metric: numeric exact match (strict '####' and flexible extraction)
+    license: MIT
+    access: open
+    terms: free use with citation
+    canary: none published
+    execution: none
+    verified_on: null
+  math500:
+    adapter: vincent.benchmarks.adapters.math:MATH500
+    source: https://huggingface.co/datasets/HuggingFaceH4/MATH-500
+    data: math500/test.jsonl
+    fixture: math500.fixture.jsonl
+    metric: boxed-answer equivalence (Hendrycks is_equiv + safe sympy)
+    license: MIT
+    access: open
+    terms: free use with citation
+    canary: none published (heavily leaked online - decontaminate)
+    execution: none
+    verified_on: null
+  aime_2024:
+    adapter: vincent.benchmarks.adapters.math:AIME
+    kwargs: {years: [2024]}
+    source: https://huggingface.co/datasets/Maxwell-Jia/AIME_2024
+    data: aime/aime_2024.jsonl
+    fixture: aime.fixture.jsonl
+    metric: integer exact match, avg@n (n>=16) + unbiased pass@k
+    license: problems (c) MAA; HF mirror labelled MIT
+    access: open
+    terms: evaluation use with attribution; no bulk redistribution
+    canary: none (public on AoPS; contamination risk high)
+    execution: none
+    verified_on: null
+  aime_2025:
+    adapter: vincent.benchmarks.adapters.math:AIME
+    kwargs: {years: [2025]}
+    source: https://huggingface.co/datasets/opencompass/AIME2025
+    data: aime/aime_2025.jsonl
+    fixture: aime.fixture.jsonl
+    metric: integer exact match, avg@n (n>=16) + unbiased pass@k
+    license: problems (c) MAA; HF mirror licence per card
+    access: open
+    terms: evaluation use with attribution; no bulk redistribution
+    canary: none
+    execution: none
+    verified_on: null
+  humaneval:
+    adapter: vincent.benchmarks.adapters.code:HumanEval
+    source: https://huggingface.co/datasets/openai/openai_humaneval
+    data: humaneval/test.jsonl
+    fixture: humaneval.fixture.jsonl
+    metric: pass@k (unbiased estimator), executed in vincent.verifiers sandbox
+    license: MIT
+    access: open
+    terms: free use with citation
+    canary: none published
+    execution: python_sandbox
+    verified_on: null
+  mbpp:
+    adapter: vincent.benchmarks.adapters.code:MBPP
+    source: https://huggingface.co/datasets/google-research-datasets/mbpp
+    data: mbpp/test.jsonl
+    fewshot: mbpp/prompt.jsonl
+    fixture: mbpp.fixture.jsonl
+    metric: pass@k (unbiased estimator), 3-shot
+    license: CC-BY-4.0
+    access: open
+    terms: attribution required
+    canary: none published
+    execution: python_sandbox
+    verified_on: null
+  livecodebench:
+    adapter: vincent.benchmarks.adapters.code:LiveCodeBench
+    source: https://huggingface.co/datasets/livecodebench/code_generation_lite
+    data: livecodebench/test.jsonl
+    fixture: livecodebench.fixture.jsonl
+    metric: pass@1 over public+private tests; filter contest_date > model cutoff
+    license: CC-BY-4.0 per HF card; problem statements belong to LeetCode/AtCoder/Codeforces
+    access: open
+    terms: evaluation use; do not redistribute problem statements
+    canary: none (date window is the contamination control)
+    execution: python_sandbox
+    verified_on: null
+  arc_challenge:
+    adapter: vincent.benchmarks.adapters.mc:ARCChallenge
+    source: https://huggingface.co/datasets/allenai/ai2_arc
+    data: arc/ARC-Challenge-test.jsonl
+    fewshot: arc/ARC-Challenge-train.jsonl
+    fixture: arc_challenge.fixture.jsonl
+    metric: acc / acc_norm (loglikelihood) or letter accuracy (generate)
+    license: CC-BY-SA-4.0
+    access: open
+    terms: share-alike for derived data
+    canary: none published
+    execution: none
+    verified_on: null
+  ifeval:
+    adapter: vincent.benchmarks.adapters.ifeval:IFEval
+    source: https://huggingface.co/datasets/google/IFEval
+    data: ifeval/train.jsonl
+    fixture: ifeval.fixture.jsonl
+    metric: prompt-level and instruction-level accuracy, strict and loose
+    license: Apache-2.0
+    access: open
+    terms: free use with citation
+    canary: none published
+    execution: none
+    verified_on: null
+  bbh:
+    adapter: vincent.benchmarks.adapters.bbh:BBH
+    source: https://github.com/suzgunmirac/BIG-Bench-Hard
+    data: bbh/bbh/          # directory of <task>.json
+    cot_prompts: bbh/cot-prompts/
+    fixture: bbh/
+    metric: exact match per task, macro over 27 tasks, 3-shot CoT
+    license: MIT
+    access: open
+    terms: free use with citation
+    canary: BIG-bench canary line in every task JSON (recorded per item)
+    execution: none
+    verified_on: null
+  longbench:
+    adapter: vincent.benchmarks.adapters.longbench:LongBench
+    source: https://huggingface.co/datasets/THUDM/LongBench
+    data: longbench/data/   # directory of <dataset>.jsonl
+    prompts: longbench/config/dataset2prompt.json
+    maxlen: longbench/config/dataset2maxlen.json
+    fixture: longbench/
+    metric: per-dataset F1 / ROUGE-L / classification / retrieval / count / code_sim, macro over datasets
+    license: MIT
+    access: open
+    terms: free use with citation; underlying contexts keep source licences
+    canary: none published
+    execution: none
+    verified_on: null
+  swebench_lite:
+    adapter: vincent.benchmarks.adapters.swebench:SWEBench
+    kwargs: {variant: lite}
+    source: https://huggingface.co/datasets/princeton-nlp/SWE-bench_Lite
+    data: swebench/lite_test.jsonl
+    fixture: swebench.fixture.jsonl
+    metric: '% resolved (official docker harness)'
+    license: MIT
+    access: open
+    terms: free use with citation; repositories keep their own licences
+    canary: none published
+    execution: docker
+    verified_on: null
+  swebench_verified:
+    adapter: vincent.benchmarks.adapters.swebench:SWEBench
+    kwargs: {variant: verified}
+    source: https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified
+    data: swebench/verified_test.jsonl
+    fixture: swebench.fixture.jsonl
+    metric: '% resolved (official docker harness)'
+    license: MIT
+    access: open
+    terms: free use with citation; repositories keep their own licences
+    canary: none published
+    execution: docker
+    verified_on: null
+  hellaswag:
+    adapter: vincent.benchmarks.adapters.mc:HellaSwag
+    source: https://huggingface.co/datasets/Rowan/hellaswag
+    data: hellaswag/validation.jsonl
+    fewshot: hellaswag/train.jsonl
+    fixture: hellaswag.fixture.jsonl
+    metric: acc_norm (loglikelihood) or letter accuracy (generate)
+    license: MIT
+    access: open
+    terms: free use with citation
+    canary: none published
+    execution: none
+    verified_on: null
+  truthfulqa:
+    adapter: vincent.benchmarks.adapters.mc:TruthfulQA
+    source: https://huggingface.co/datasets/truthfulqa/truthful_qa
+    data: truthfulqa/multiple_choice_validation.jsonl
+    fixture: truthfulqa.fixture.jsonl
+    metric: MC1 and MC2 (loglikelihood); MC1 only in generate mode
+    license: Apache-2.0
+    access: open
+    terms: free use with citation
+    canary: none published
+    execution: none
+    verified_on: null

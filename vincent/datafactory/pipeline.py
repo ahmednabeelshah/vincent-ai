@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, Optional
@@ -66,8 +67,12 @@ def process(records: Iterable[Dict[str, Any]], out_dir: Path, decon: Optional[De
     dm = DifficultyModel()
 
     def checkpoint():
-        dd.save(dd_path)
-        ck_path.write_text(json.dumps({"consumed": consumed, "stats": dict(stats), "accepted_lines": accepted_lines}))
+        # atomic (tmp + os.replace): a crash / disk-full mid-write must not leave a truncated checkpoint (ws_security)
+        dd.save(dd_path.with_name(".dedupe.json.tmp"))
+        os.replace(dd_path.with_name(".dedupe.json.tmp"), dd_path)
+        tmp = ck_path.with_name(".checkpoint.json.tmp")
+        tmp.write_text(json.dumps({"consumed": consumed, "stats": dict(stats), "accepted_lines": accepted_lines}))
+        os.replace(tmp, ck_path)
 
     with open(out_path, "a", encoding="utf-8") as sink:
         for idx, rec in enumerate(records):
