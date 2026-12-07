@@ -1,5 +1,12 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Claude audit window (2026-12-07, in progress)
+
+**Branch:** work is pushed to `claude/admiring-hypatia-iloc4j`, which is a fast-forward of `dev/verified-coding-agent@fce314f` (Claude's session may only push to that branch). To resume: `git fetch origin && git merge --ff-only origin/claude/admiring-hypatia-iloc4j` on `dev/verified-coding-agent`.
+
+- `67ac389` fix(sandbox): `/usr/bin/python3` was executed inside bwrap with only `/usr` mounted; where it is an `/etc/alternatives` symlink every isolated check silently returned `skipped`. Now resolved to its real path under `/usr` (fail-closed otherwise). With Ubuntu's packaged bubblewrap 0.9.0 (has `--disable-userns`) all 6 previously-skipped isolation tests pass locally (29/29 in the sandbox test files).
+- Running in parallel (results will be merged here): security audit (sandbox/session/staging/auth), correctness audit (context budget, repo context, promotion gate, MoE padding), package-aware workspace agent, serving-backend integration + usage quotas/telemetry, cross-seed runner + promotion evidence + Databricks dry-run prep.
+
 ## Development and independent review workflow (owner instruction)
 
 - ChatGPT is the primary implementation agent. Claude Code (Opus, High effort) independently reviews, tests, audits and adds improvements at checkpoints during or at the end of the five-hour usage windows.
