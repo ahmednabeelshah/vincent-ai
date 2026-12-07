@@ -46,7 +46,7 @@ def test_verify_code_semantics_mutation_classes_and_setup():
     assert v.ok and v.meta["mode"] == "inprocess"
     assert verify_code("def g(x): return x * 2", "import math\nassert g(math.pi) == 2 * math.pi").meta["mode"] == "rpc"
     assert not verify_code("def g(x): return x", "assert g(1) == 1\nraise ValueError('setup broke')").ok
-    assert not verify_code("import sys\ndef f(x):\n    return sys._getframe()", "assert f(1) == 1").ok or True
+    assert not verify_code("import sys\ndef f(x):\n    return sys._getframe()", "assert f(1) == 1").ok
 
 
 def test_timeout_and_no_orphans():
