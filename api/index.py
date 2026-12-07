@@ -168,6 +168,7 @@ def oai_chat(body: OAIChatIn):
         max_tokens=body.max_tokens, temperature=body.temperature, frontier_mode=body.frontier_mode,
         extra_system="\n".join(p for p in system_parts if p),
     )
+    evidence = {"verified": res["verified"], "verification": res["verification"]}
     cid, created = f"chatcmpl-{uuid.uuid4().hex[:24]}", int(time.time())
     if body.stream:
         def gen():
@@ -175,6 +176,7 @@ def oai_chat(body: OAIChatIn):
                 return "data: " + json.dumps({
                     "id": cid, "object": "chat.completion.chunk", "created": created, "model": "vincent",
                     "choices": [{"index": 0, "delta": delta, "finish_reason": finish}],
+                    **({"vincent": evidence} if finish else {}),
                 }) + "\n\n"
             yield chunk({"role": "assistant", "content": ""})
             yield chunk({"content": res["reply"]})
@@ -185,6 +187,7 @@ def oai_chat(body: OAIChatIn):
         "id": cid, "object": "chat.completion", "created": created, "model": "vincent",
         "choices": [{"index": 0, "message": {"role": "assistant", "content": res["reply"]}, "finish_reason": "stop"}],
         "usage": {k: (res.get("usage") or {}).get(k, 0) for k in ("prompt_tokens", "completion_tokens", "total_tokens")},
+        "vincent": evidence,
     })
 
 
