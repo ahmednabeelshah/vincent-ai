@@ -33,3 +33,29 @@ Write-guard screen on 7 attack and 7 benign strings: injection recall 0.71, beni
 
 ## Next steps
 Learn reliabilities from agreement (Dawid-Skene style), add source-correlation discounting, evaluate on a real conversational memory benchmark.
+
+## Addendum: capabilities ported from the backup branch (`wip-a2b4a74811bd44aad`)
+
+Compared the 68-commit backup against the integrated `vincent/memory/`. Integrated files were not modified.
+
+**Ported (new files, tests in `tests/test_ws_memory_extra.py`, results in `docs/results/ws_memory_extra.json`, 3 seeds):**
+`graph.py` (KnowledgeGraph: multi-hop `follow` with path confidence and explanation, `paths`, adapter `graph_from_store`),
+`extract.py` (regex triple extractor producing the `claims=` argument of `MemoryStore.write`),
+`compression.py` (budgeted extractive context compression + head/random baselines),
+`procedural.py` (verified procedures ranked by relevance x Wilson-lower-bound reliability; adapted to the integrated
+`WriteGuard.check(text, prov)` and raising `PermissionError` on rejection).
+
+**Discarded:** backup `knowledge.py` ConflictResolver/SemanticMemory (redundant with integrated `conflict.py`/`store.py`, which already
+carry the 5-seed policy comparison); backup `store.py`/`system.py`/`consolidation.py` Consolidator (different, larger
+store design that would change integrated behaviour; the persistence/MemorySystem facade was not re-validated here); `bench.py`
+(synthetic world duplicating the integrated experiment); backup `retrieval.py` differences (adaptive retrieval already integrated).
+
+**Measured (3 seeds, mean; synthetic, mechanics evidence only).**
+Multi-hop QA over a consolidated store (36 people/seed, noisy+stale sources; accuracy limited at ~0.69 by the integrated
+resolver's fact accuracy under this noise, identical at every hop): graph.follow 0.694 at 1, 2 and 3 hops, vs 0.056 / 0.171 / 0.222
+for iterative raw retrieval (newest of top-8 episodes, no conflict resolution). **Chaining `store.fact` by hand gives exactly the same
+accuracy as the graph (0.694)**: the graph adds path confidence, explanations and path search, not accuracy over the integrated store.
+The retrieval baseline is weak by design (no resolution), so the gap mainly reflects conflict resolution, not graph traversal.
+Compression (gold-sentence retention, 60 contexts x 40 sentences, same-person distractors): at 20% token budget compress 1.00 vs head 0.19 /
+random 0.23; at 40%: 1.00 vs 0.39 / 0.42 (std <= 0.07). Caveat: the query names the entity verbatim, which BM25 + entity bonus exploit;
+paraphrased queries were not tested. Procedural memory and the extractor are covered by unit tests only (no measured claim).
