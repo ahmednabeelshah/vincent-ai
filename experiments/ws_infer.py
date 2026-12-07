@@ -303,7 +303,7 @@ def exp_load(quick):
                     b = TinyLMBackend(m, max_new=16) if name == "tinylm_per_request" else BatchingTinyLMBackend(m, max_new=16, seed=s)
                     closer = getattr(b, "close", None)
                     reg = ModelRegistry({"models": {"vincent-1": {"default": "v1", "versions": {"v1": {"backend": "x"}}}}},
-                                        factories={"x": lambda **k, b=b: b})
+                                        factories={"x": lambda b=b, **k: b})
                 try:
                     runs.append(run_load_test(create_app(reg), n, conc, headers=H))
                 finally:
