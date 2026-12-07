@@ -1,0 +1,1 @@
+{"_fixture": "FAKE hand-written fixture item - NOT from the real benchmark", "question_id": 9100, "question": "FIXTURE: What is 1 + 1?", "options": ["1", "2", "3", "4"], "answer": "B", "answer_index": 1, "cot_content": "A: Let's think step by step. One plus one is two. The answer is (B).", "category": "fixture_math", "src": "fixture"}

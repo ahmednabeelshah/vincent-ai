@@ -86,8 +86,8 @@ def normalize_answer(s: str) -> str:
 
 def normalize_zh(s: str) -> str:
     """LongBench ``normalize_zh_answer``: lowercase, drop ASCII + CJK punctuation and whitespace."""
-    cn_punct = "！？｡。＂＃＄％＆＇（）＊＋，－／：；＜＝＞＠［＼］＾＿｀｛｜｝～｟｠｢｣､、〃》「」『』【】〔〕〖〗〘〙〚〛〜〝〞〟〰〾〿‘’‛“”„‟…‧﹏."
-    drop = set(string.punctuation + cn_punct + chr(0x2013) + chr(0x2014))   # en and em dash
+    cn_punct = "！？｡。＂＃＄％＆＇（）＊＋，－／：；＜＝＞＠［＼］＾＿｀｛｜｝～｟｠｢｣､、〃》「」『』【】〔〕〖〗〘〙〚〛〜〝〞〟〰〾〿–—‘’‛“”„‟…‧﹏."
+    drop = set(string.punctuation + cn_punct)
     return "".join(ch for ch in s.lower() if ch not in drop and not ch.isspace())
 
 

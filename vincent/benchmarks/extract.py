@@ -74,9 +74,9 @@ def gsm8k_flexible(text: str) -> Optional[str]:
     for rx in (r"(?i)the (?:final )?answer is[:\s]*\$?\s*(" + _NUM + ")", r"#### (\-?[0-9\.\,]+)"):
         m = re.findall(rx, text)
         if m:
-            return m[-1]
+            return m[-1].rstrip(".,")
     nums = re.findall(_NUM, text)
-    return nums[-1] if nums else None
+    return nums[-1].rstrip(".,") if nums else None
 
 
 def normalize_number(s: Optional[str]) -> Optional[Fraction]:

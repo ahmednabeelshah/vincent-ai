@@ -73,7 +73,7 @@ class BenchmarkItem:
 
     @property
     def is_fixture(self) -> bool:
-        return bool(self.raw.get(FIXTURE_MARKER))
+        return bool(self.raw.get(FIXTURE_MARKER) or (self.raw.get("_file_meta") or {}).get(FIXTURE_MARKER))
 
 
 @dataclass
@@ -187,6 +187,10 @@ class BenchmarkAdapter(ABC):
         return pool[:k]
 
     # ---- scoring
+    def primary_for(self, mode: str) -> str:
+        """Primary metric under a protocol (HellaSwag: acc_norm only exists in log-likelihood mode)."""
+        return self.meta.primary_metric
+
     @abstractmethod
     def score_sample(self, item: BenchmarkItem, text: str) -> Dict[str, Any]:
         """Return ``{"metrics": {name: float}, "extracted": Any, "detail": str}``."""

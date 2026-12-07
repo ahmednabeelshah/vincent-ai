@@ -1,0 +1,1 @@
+{"_fixture": "FAKE hand-written fixture item - NOT from the real benchmark", "input": "", "context": "FIXTURE: The agency reviewed fixture budgets and found savings.", "answers": ["The agency reviewed budgets and found savings."], "length": 9, "dataset": "gov_report", "language": "en", "all_classes": null, "_id": "fixture-gov_report-1"}

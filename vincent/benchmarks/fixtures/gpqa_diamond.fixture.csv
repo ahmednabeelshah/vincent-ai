@@ -1,0 +1,3 @@
+Record ID,Question,Correct Answer,Incorrect Answer 1,Incorrect Answer 2,Incorrect Answer 3,High-level domain,_fixture
+fixture-gpqa-1,FIXTURE: Which fictional element 'Zorbium' isotope is stable?,Zorbium-42,Zorbium-41,Zorbium-43,Zorbium-44,Physics,FAKE hand-written fixture item - NOT from the real benchmark
+fixture-gpqa-2,"FIXTURE: In the invented Flarn reaction, what is produced?",Glimmerate,Duskate,Mornite,Vexide,Chemistry,FAKE hand-written fixture item - NOT from the real benchmark
