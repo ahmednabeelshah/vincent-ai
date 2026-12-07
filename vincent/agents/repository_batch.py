@@ -266,14 +266,20 @@ def main() -> int:
     parser.add_argument("--completion-budget", type=int, default=12288)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--allow-provider-calls", action="store_true")
+    parser.add_argument("--vincent-models", type=Path,
+                        help="Opt in to a model served by Vincent's own registry (models.yaml); --model is its id")
     args = parser.parse_args()
-    if not args.allow_provider_calls:
-        parser.error("--allow-provider-calls is required for model inference")
-    from orchestrator import call_model
+    if args.vincent_models:
+        from .provider import registry_provider_from_file
+        provider = registry_provider_from_file(args.vincent_models, args.model)
+    else:
+        if not args.allow_provider_calls:
+            parser.error("--allow-provider-calls is required for hosted model inference")
+        from orchestrator import call_model
 
-    def provider(messages, max_tokens, timeout):
-        return call_model(args.model, messages, max_tokens=max_tokens, temperature=0.1,
-                          timeout=timeout, strict_max_tokens=True)
+        def provider(messages, max_tokens, timeout):
+            return call_model(args.model, messages, max_tokens=max_tokens, temperature=0.1,
+                              timeout=timeout, strict_max_tokens=True)
 
     result = edit_repository_batch(args.repo, args.file, args.entry,
                                    args.task_file.read_text(encoding="utf-8"), provider,

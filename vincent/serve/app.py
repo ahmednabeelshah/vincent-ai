@@ -128,6 +128,9 @@ def create_app(registry: ModelRegistry) -> FastAPI:
         return JSONResponse({"id": cid, "object": "chat.completion", "created": created, "model": rid,
                              "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}],
                              "usage": usage, **extra})
+
+    from .agent_api import mount_agent
+    mount_agent(app, registry)              # opt-in: every route answers 404 unless VINCENT_AGENT_ENABLED=1
     return app
 
 
