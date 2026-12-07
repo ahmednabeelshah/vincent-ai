@@ -1,0 +1,363 @@
+{
+ "note": "Synthetic programmatic data on a shared 4-core CPU box (~17 concurrent agents); timings are noisy lower bounds on per-core throughput. Benchmarks for contamination are the repo's own synthetic eval suites (no public benchmark files available offline).",
+ "main": {
+  "n_records": 2000,
+  "workers": 2,
+  "n_shards": 16,
+  "wall_s": 17.01,
+  "map_wall_s": 16.71,
+  "map_cpu_s": 10.77,
+  "parallel_efficiency": 0.322,
+  "end_to_end_records_per_wall_s": 117.6,
+  "per_stage": {
+   "generate": {
+    "cpu_s": 1.09,
+    "records_per_cpu_s": 1827.8
+   },
+   "license": {
+    "cpu_s": 0.0,
+    "records_per_cpu_s": 1141370.8
+   },
+   "verify": {
+    "cpu_s": 6.07,
+    "records_per_cpu_s": 329.4
+   },
+   "decontam": {
+    "cpu_s": 2.1,
+    "records_per_cpu_s": 953.4
+   },
+   "dedupe_exact": {
+    "cpu_s": 0.15,
+    "records_per_cpu_s": 13194.0
+   },
+   "minhash": {
+    "cpu_s": 1.36,
+    "records_per_cpu_s": 1472.6
+   }
+  },
+  "merge": {
+   "load_s": 0.109,
+   "dedupe_s": 0.089,
+   "write_s": 0.088,
+   "n_in": 1974
+  },
+  "stats": {
+   "generated": 2000,
+   "kept": 1974,
+   "kept:agentic": 118,
+   "rej_unverified": 26,
+   "rej_unverified:code": 26,
+   "kept:code": 210,
+   "kept:instruction": 118,
+   "kept:logic": 354,
+   "kept:long_context": 118,
+   "kept:math": 354,
+   "kept:multilingual": 117,
+   "kept:science": 351,
+   "kept:structured": 117,
+   "kept:tool_use": 117
+  },
+  "manifest": {
+   "version": "1.0.0",
+   "dataset_hash": "50bb8a4677a732232388a5faa92e1f6c56b03a8f27fcf97b9eeea547ed68d35e",
+   "shards": 1,
+   "final_records": 1732,
+   "removed_exact_cross_shard": 4,
+   "removed_near_dup": 238,
+   "lsh_candidates": 12852,
+   "per_domain": {
+    "agentic": 117,
+    "code": 149,
+    "instruction": 118,
+    "logic": 237,
+    "long_context": 118,
+    "math": 354,
+    "multilingual": 117,
+    "science": 327,
+    "structured": 116,
+    "tool_use": 79
+   }
+  },
+  "per_domain": {
+   "agentic": {
+    "generated": 118,
+    "verified_kept_map": 118,
+    "rej_unverified": 0,
+    "final_after_near_dedupe": 117
+   },
+   "code": {
+    "generated": 236,
+    "verified_kept_map": 210,
+    "rej_unverified": 26,
+    "final_after_near_dedupe": 149
+   },
+   "instruction": {
+    "generated": 118,
+    "verified_kept_map": 118,
+    "rej_unverified": 0,
+    "final_after_near_dedupe": 118
+   },
+   "logic": {
+    "generated": 354,
+    "verified_kept_map": 354,
+    "rej_unverified": 0,
+    "final_after_near_dedupe": 237
+   },
+   "long_context": {
+    "generated": 118,
+    "verified_kept_map": 118,
+    "rej_unverified": 0,
+    "final_after_near_dedupe": 118
+   },
+   "math": {
+    "generated": 354,
+    "verified_kept_map": 354,
+    "rej_unverified": 0,
+    "final_after_near_dedupe": 354
+   },
+   "multilingual": {
+    "generated": 117,
+    "verified_kept_map": 117,
+    "rej_unverified": 0,
+    "final_after_near_dedupe": 117
+   },
+   "science": {
+    "generated": 351,
+    "verified_kept_map": 351,
+    "rej_unverified": 0,
+    "final_after_near_dedupe": 327
+   },
+   "structured": {
+    "generated": 117,
+    "verified_kept_map": 117,
+    "rej_unverified": 0,
+    "final_after_near_dedupe": 116
+   },
+   "tool_use": {
+    "generated": 117,
+    "verified_kept_map": 117,
+    "rej_unverified": 0,
+    "final_after_near_dedupe": 79
+   }
+  },
+  "extrapolation": {
+   "1000000": {
+    "map_hours_16_cores": 0.29,
+    "merge_hours_single_process": 0.072,
+    "signature_bytes": 1024000000,
+    "band_key_bytes": 256000000
+   },
+   "10000000": {
+    "map_hours_16_cores": 2.9,
+    "merge_hours_single_process": 0.842,
+    "signature_bytes": 10240000000,
+    "band_key_bytes": 2560000000
+   }
+  },
+  "diversity": {
+   "agentic": {
+    "n": 117,
+    "distinct_3gram_ratio": 0.4305,
+    "unique_templates": 4,
+    "unique_number_masked_prompts_ratio": 0.7094
+   },
+   "code": {
+    "n": 149,
+    "distinct_3gram_ratio": 0.3998,
+    "unique_templates": 44,
+    "unique_number_masked_prompts_ratio": 0.9463
+   },
+   "instruction": {
+    "n": 118,
+    "distinct_3gram_ratio": 0.2878,
+    "unique_templates": 31,
+    "unique_number_masked_prompts_ratio": 0.9831
+   },
+   "logic": {
+    "n": 237,
+    "distinct_3gram_ratio": 0.1303,
+    "unique_templates": 6,
+    "unique_number_masked_prompts_ratio": 1.0
+   },
+   "long_context": {
+    "n": 118,
+    "distinct_3gram_ratio": 0.2533,
+    "unique_templates": 4,
+    "unique_number_masked_prompts_ratio": 1.0
+   },
+   "math": {
+    "n": 354,
+    "distinct_3gram_ratio": 0.586,
+    "unique_templates": 23,
+    "unique_number_masked_prompts_ratio": 0.4915
+   },
+   "multilingual": {
+    "n": 117,
+    "distinct_3gram_ratio": 0.6724,
+    "unique_templates": 18,
+    "unique_number_masked_prompts_ratio": 0.9658
+   },
+   "science": {
+    "n": 327,
+    "distinct_3gram_ratio": 0.3572,
+    "unique_templates": 72,
+    "unique_number_masked_prompts_ratio": 0.3425
+   },
+   "structured": {
+    "n": 116,
+    "distinct_3gram_ratio": 0.2255,
+    "unique_templates": 4,
+    "unique_number_masked_prompts_ratio": 1.0
+   },
+   "tool_use": {
+    "n": 79,
+    "distinct_3gram_ratio": 0.0777,
+    "unique_templates": 6,
+    "unique_number_masked_prompts_ratio": 1.0
+   }
+  }
+ },
+ "sample": {
+  "path": "data/samples/ws_data_sample.jsonl",
+  "records": 401,
+  "bytes": 950944
+ },
+ "seeds": {
+  "verified_rate_mean_std": [
+   0.9887,
+   0.0014
+  ],
+  "final_rate_mean_std": [
+   0.8423,
+   0.0007
+  ],
+  "per_domain_final_mean_std": {
+   "agentic": [
+    194.0,
+    1.6
+   ],
+   "code": [
+    216.0,
+    1.6
+   ],
+   "instruction": [
+    200.0,
+    0.0
+   ],
+   "logic": [
+    399.7,
+    0.5
+   ],
+   "long_context": [
+    200.0,
+    0.0
+   ],
+   "math": [
+    586.3,
+    2.4
+   ],
+   "multilingual": [
+    200.0,
+    0.0
+   ],
+   "science": [
+    541.3,
+    4.0
+   ],
+   "structured": [
+    200.0,
+    0.0
+   ],
+   "tool_use": [
+    126.3,
+    4.5
+   ]
+  }
+ },
+ "contamination": {
+  "verbatim_embedded": {
+   "recall": 1.0,
+   "by_method": {
+    "exact_substring": 300
+   }
+  },
+  "one_insertion": {
+   "recall": 1.0,
+   "by_method": {
+    "ngram13": 258,
+    "fuzzy_containment": 41,
+    "exact_substring": 1
+   }
+  },
+  "insert_every_9": {
+   "recall": 1.0,
+   "by_method": {
+    "fuzzy_containment": 299,
+    "exact_substring": 1
+   }
+  },
+  "substitute_every_7": {
+   "recall": 0.0,
+   "by_method": {
+    "missed": 300
+   }
+  },
+  "substitute_every_4": {
+   "recall": 0.0,
+   "by_method": {
+    "missed": 300
+   }
+  },
+  "clean_generated_flag_rate": 0.0,
+  "clean_flagged_by_generator": {},
+  "n_items": 300
+ },
+ "lsh_calibration": {
+  "b": 32,
+  "r": 4,
+  "points": [
+   {
+    "jaccard_true_mean": 0.299,
+    "minhash_estimate_mean": 0.312,
+    "candidate_rate": 0.367,
+    "theory": 0.226
+   },
+   {
+    "jaccard_true_mean": 0.498,
+    "minhash_estimate_mean": 0.497,
+    "candidate_rate": 0.653,
+    "theory": 0.869
+   },
+   {
+    "jaccard_true_mean": 0.6,
+    "minhash_estimate_mean": 0.584,
+    "candidate_rate": 0.747,
+    "theory": 0.988
+   },
+   {
+    "jaccard_true_mean": 0.702,
+    "minhash_estimate_mean": 0.69,
+    "candidate_rate": 0.907,
+    "theory": 1.0
+   },
+   {
+    "jaccard_true_mean": 0.802,
+    "minhash_estimate_mean": 0.799,
+    "candidate_rate": 0.987,
+    "theory": 1.0
+   },
+   {
+    "jaccard_true_mean": 0.896,
+    "minhash_estimate_mean": 0.897,
+    "candidate_rate": 1.0,
+    "theory": 1.0
+   }
+  ],
+  "fp_mass_t0.8": 0.4207,
+  "fn_mass_t0.8": 0.0,
+  "optimal_b_r_t0.8_equal_weights": [
+   8,
+   16
+  ]
+ }
+}
