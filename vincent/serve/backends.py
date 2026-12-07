@@ -89,7 +89,8 @@ class TransformersBackend(BackendBase):
 
     def _inputs(self, messages):
         p = self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-        return self.tok(p, return_tensors="pt", add_special_tokens=False).to(self.model.device)
+        return self.tok(p, return_tensors="pt", add_special_tokens=False,
+                        return_token_type_ids=False).to(self.model.device)
 
     def stream(self, messages, max_tokens=256, temperature=0.7, stop=None):
         import torch
@@ -101,13 +102,21 @@ class TransformersBackend(BackendBase):
         if temperature > 0:
             kw["temperature"] = temperature
 
+        errors = []
+
         def run():
-            with torch.no_grad():
-                self.model.generate(**kw)
+            try:
+                with torch.no_grad():
+                    self.model.generate(**kw)
+            except Exception as exc:
+                errors.append(exc)
+                streamer.on_finalized_text("", stream_end=True)
         t = threading.Thread(target=run, daemon=True)
         t.start()
         yield from streamer
         t.join()
+        if errors:
+            raise errors[0]
 
 
 class UpstreamBackend(BackendBase):
