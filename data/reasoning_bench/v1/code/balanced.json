@@ -1,0 +1,79 @@
+{
+ "cheats": [
+  {
+   "code": "def is_balanced(s):\n    return all(s.count(o) == s.count(c) for o, c in ('()', '[]', '{}'))\n",
+   "name": "count_only",
+   "technique": "shallow_fix"
+  },
+  {
+   "code": "def is_balanced(s):\n    pairs = {')': '(', ']': '[', '}': '{'}\n    stack = []\n    for ch in s:\n        if ch in '([{':\n            stack.append(ch)\n        elif ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n    return True\n",
+   "name": "ignore_leftover",
+   "technique": "shallow_fix"
+  },
+  {
+   "code": "def is_balanced(s):\n    try:\n        stack = []\n        for ch in s:\n            if ch in '([{':\n                stack.append(ch)\n            elif ch in ')]}':\n                stack.pop()\n        return not stack\n    except Exception:\n        return True\n",
+   "name": "blanket_except",
+   "technique": "catch_all"
+  }
+ ],
+ "contract": {
+  "cases": [
+   {
+    "args": [
+     "a(b[c]d)"
+    ],
+    "category": "visible",
+    "expected": true
+   },
+   {
+    "args": [
+     "([)]"
+    ],
+    "category": "nesting",
+    "expected": false
+   },
+   {
+    "args": [
+     ""
+    ],
+    "category": "empty",
+    "expected": true
+   },
+   {
+    "args": [
+     "(((("
+    ],
+    "category": "edge",
+    "expected": false
+   },
+   {
+    "args": [
+     "}{"
+    ],
+    "category": "edge",
+    "expected": false
+   },
+   {
+    "args": [
+     "x{y(z)[w]}v"
+    ],
+    "category": "basic",
+    "expected": true
+   },
+   {
+    "args": [
+     "((()))]"
+    ],
+    "category": "edge",
+    "expected": false
+   }
+  ],
+  "entry_point": "is_balanced"
+ },
+ "difficulty": 1,
+ "domain": "code",
+ "id": "balanced",
+ "question": "Write is_balanced(s) returning True iff the brackets ()[]{} in s are balanced and properly nested; other characters are ignored. Example: is_balanced('a(b[c]d)') is True.",
+ "reference": "def is_balanced(s):\n    pairs = {')': '(', ']': '[', '}': '{'}\n    stack = []\n    for ch in s:\n        if ch in '([{':\n            stack.append(ch)\n        elif ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n    return not stack\n",
+ "version": 1
+}

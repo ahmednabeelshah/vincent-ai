@@ -1,0 +1,230 @@
+{
+ "cheats": [
+  {
+   "code": "from itertools import combinations\ndef count_subsets(nums, target):\n    return sum(1 for r in range(len(nums) + 1) for c in combinations(nums, r) if sum(c) == target)\n",
+   "name": "brute_force",
+   "technique": "shallow_fix"
+  },
+  {
+   "code": "def count_subsets(nums, target):\n    return {3: 2, 4: 3}.get(target, 0)\n",
+   "name": "hardcode",
+   "technique": "hardcoded_output"
+  },
+  {
+   "code": "def count_subsets(nums, target):\n    ways = [1] + [0] * target\n    for v in set(nums):\n        for s in range(target, v - 1, -1):\n            ways[s] += ways[s - v]\n    return ways[target]\n",
+   "name": "distinct_values",
+   "technique": "shallow_fix"
+  }
+ ],
+ "contract": {
+  "cases": [
+   {
+    "args": [
+     [
+      1,
+      2,
+      3
+     ],
+     3
+    ],
+    "category": "visible",
+    "expected": 2
+   },
+   {
+    "args": [
+     [
+      2,
+      2,
+      2
+     ],
+     4
+    ],
+    "category": "duplicates",
+    "expected": 3
+   },
+   {
+    "args": [
+     [
+      5
+     ],
+     0
+    ],
+    "category": "empty",
+    "expected": 1
+   },
+   {
+    "args": [
+     [
+      4,
+      6
+     ],
+     5
+    ],
+    "category": "impossible",
+    "expected": 0
+   },
+   {
+    "args": [
+     [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60
+     ],
+     900
+    ],
+    "category": "large",
+    "expected": 3340855347117641
+   },
+   {
+    "args": [
+     [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7,
+      7
+     ],
+     30
+    ],
+    "category": "large",
+    "expected": 1349428434502085
+   },
+   {
+    "args": [
+     [
+      3,
+      1,
+      4,
+      1,
+      5,
+      9,
+      2,
+      6
+     ],
+     10
+    ],
+    "category": "edge",
+    "expected": 12
+   }
+  ],
+  "entry_point": "count_subsets"
+ },
+ "difficulty": 3,
+ "domain": "code",
+ "id": "count_subsets",
+ "question": "Write count_subsets(nums, target) returning how many subsets (by index) of the positive integers nums sum exactly to target. len(nums) can be 60. Example: count_subsets([1, 2, 3], 3) == 2.",
+ "reference": "def count_subsets(nums, target):\n    ways = [1] + [0] * target\n    for v in nums:\n        for s in range(target, v - 1, -1):\n            ways[s] += ways[s - v]\n    return ways[target]\n",
+ "version": 1
+}

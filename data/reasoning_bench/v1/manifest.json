@@ -1,0 +1,199 @@
+{
+ "suite": "vincent-reasoning-bench",
+ "version": 1,
+ "disclaimer": "Operator-authored reasoning benchmark (24 math + 8 coding tasks). Small: scores carry wide confidence intervals; not comparable to public leaderboards.",
+ "tasks": [
+  {
+   "id": "telescoping_sum",
+   "domain": "math",
+   "file": "math/telescoping_sum.json",
+   "sha256": "d01a3b508c17613841e15084ae0190ca1cb3b90740c6bf1acb50188264736863"
+  },
+  {
+   "id": "dice_prime",
+   "domain": "math",
+   "file": "math/dice_prime.json",
+   "sha256": "1e1dbc9dfea1e7115dcb16e4cc2c559ed949233a09ceb218cd39c5528c656234"
+  },
+  {
+   "id": "root_squares",
+   "domain": "math",
+   "file": "math/root_squares.json",
+   "sha256": "1aa698464fc84c0dad0bb57c18e661a30226e8dd76780cac71b7316193241049"
+  },
+  {
+   "id": "crt_small",
+   "domain": "math",
+   "file": "math/crt_small.json",
+   "sha256": "dc5ac09b48a2070c900a5556b32f1360eadf56a85843d08adbd07c6207d4f260"
+  },
+  {
+   "id": "lattice_avoid",
+   "domain": "math",
+   "file": "math/lattice_avoid.json",
+   "sha256": "99af1700766577b6197ac008f2ddd145d615fda0ad4b50263e584eb6101840b4"
+  },
+  {
+   "id": "expected_hh",
+   "domain": "math",
+   "file": "math/expected_hh.json",
+   "sha256": "a0146846bc0a90ee50be7ba718f06eab1694063ddeece09821e4609d99e7938a"
+  },
+  {
+   "id": "arith_geom_series",
+   "domain": "math",
+   "file": "math/arith_geom_series.json",
+   "sha256": "82f422b7e7462de8e661d07b10682dfe389c99f0c9bbf732f9ff8dcbd2272aa8"
+  },
+  {
+   "id": "derangements6",
+   "domain": "math",
+   "file": "math/derangements6.json",
+   "sha256": "06155b7f524da9b98ef37ba72115adaebb9350f1871ea8a86f6f281fcc492ef5"
+  },
+  {
+   "id": "poly_remainder",
+   "domain": "math",
+   "file": "math/poly_remainder.json",
+   "sha256": "e5e80ec0c17fe68928d044ebab1392718cb0042c388b9fcc18479c60cbbbd02f"
+  },
+  {
+   "id": "cos_pi_12",
+   "domain": "math",
+   "file": "math/cos_pi_12.json",
+   "sha256": "2f2062fb9be232feb42d2e837108745eac06ac0f63ed68d69ab2c50f2c5382e9"
+  },
+  {
+   "id": "modpow",
+   "domain": "math",
+   "file": "math/modpow.json",
+   "sha256": "519dd3aa1c42217469943f7ce33e903fde7d80e0caee854073e1904830c2879e"
+  },
+  {
+   "id": "telescoping_product",
+   "domain": "math",
+   "file": "math/telescoping_product.json",
+   "sha256": "df4dd816a994a7e1666724a84830c4cd5a788b1e68de7d0d1724474edc427756"
+  },
+  {
+   "id": "floor_sum",
+   "domain": "math",
+   "file": "math/floor_sum.json",
+   "sha256": "77e6fba8968e64d1670c52f022e11af2bf9c9aa04a5fac228ca3cd1bf36bb504"
+  },
+  {
+   "id": "bayes_test",
+   "domain": "math",
+   "file": "math/bayes_test.json",
+   "sha256": "b5e25cfbc827d6c208aad8d18cd6a04dac63b236fea6f7dff6a4909b1f9036ab"
+  },
+  {
+   "id": "abs_equation",
+   "domain": "math",
+   "file": "math/abs_equation.json",
+   "sha256": "339dd765d46a3f78c26c8f2880787f1bdb43858cf88305fc7edcd51e2adbed0d"
+  },
+  {
+   "id": "lcm_pairs",
+   "domain": "math",
+   "file": "math/lcm_pairs.json",
+   "sha256": "a40b2e4532163e5c1f275b77ac1eace17addd5f1ca36c606e7672a09e5306732"
+  },
+  {
+   "id": "integral_x2ex",
+   "domain": "math",
+   "file": "math/integral_x2ex.json",
+   "sha256": "c01c4ace6a408d586ad8268a666bfcb7d007b8e992ad355be77dbee3c23e5a36"
+  },
+  {
+   "id": "derivative_xlnx",
+   "domain": "math",
+   "file": "math/derivative_xlnx.json",
+   "sha256": "525754ebecebe5aabd0048a5512205219935a9365ace1abfc52b9bf76f3d0116"
+  },
+  {
+   "id": "catalan_paths",
+   "domain": "math",
+   "file": "math/catalan_paths.json",
+   "sha256": "b7ac7a1b850f98fa1359b61a7be882bfb4b6a5ac863695993e0ff7108728322e"
+  },
+  {
+   "id": "sum_divisors",
+   "domain": "math",
+   "file": "math/sum_divisors.json",
+   "sha256": "7d3a18bae008a818ca0673984b9b6a66553f64a61497b588ec2b943567f18da8"
+  },
+  {
+   "id": "geometric_prob",
+   "domain": "math",
+   "file": "math/geometric_prob.json",
+   "sha256": "5a3f6e2f17028a6ee9d90bc82a9dd3a11e61b10909a6be1d031728e8d4c24f92"
+  },
+  {
+   "id": "recurrence",
+   "domain": "math",
+   "file": "math/recurrence.json",
+   "sha256": "583306515477d00ba3bf2b9d32d6902de74f8e009f9f2a7e15e51946c28ea4fc"
+  },
+  {
+   "id": "max_area",
+   "domain": "math",
+   "file": "math/max_area.json",
+   "sha256": "df83933692953eb2be30a96432f5c758a78257f7e628d8da746b494c24c30ac2"
+  },
+  {
+   "id": "harmonic_partial",
+   "domain": "math",
+   "file": "math/harmonic_partial.json",
+   "sha256": "ee8396e79e7c8618506795c975a772fe1e4469e0b7e475e935d1d685e1f570b3"
+  },
+  {
+   "id": "min_coins",
+   "domain": "code",
+   "file": "code/min_coins.json",
+   "sha256": "93f137d6d5090c38c08bdddeb3a82491edbddb087488e4d237d110a0431e59ef"
+  },
+  {
+   "id": "count_subsets",
+   "domain": "code",
+   "file": "code/count_subsets.json",
+   "sha256": "62120f88a70aec5e5cdc13baadf74942b82038b10d1a736fe0cae7e902d21354"
+  },
+  {
+   "id": "merge_intervals",
+   "domain": "code",
+   "file": "code/merge_intervals.json",
+   "sha256": "2053977a95eb8091ea981efce87ae3f0ef274006e94c48cb0c38059c4ca41aa3"
+  },
+  {
+   "id": "count_inversions",
+   "domain": "code",
+   "file": "code/count_inversions.json",
+   "sha256": "527cb2cd5812f01d36605e5e609e77f26b814bb61487d3a33e1cb5f08a991e2e"
+  },
+  {
+   "id": "balanced",
+   "domain": "code",
+   "file": "code/balanced.json",
+   "sha256": "fa580151bb6492dbe12df9041c507cc0905fe0d86f91beb0b50fc2e127ade914"
+  },
+  {
+   "id": "binom_mod",
+   "domain": "code",
+   "file": "code/binom_mod.json",
+   "sha256": "b7336a7aaab52ffaa33953b0f20c0ed1ed84a551e960d4eb3fd008fd75cab267"
+  },
+  {
+   "id": "dijkstra",
+   "domain": "code",
+   "file": "code/dijkstra.json",
+   "sha256": "e4a77dc7a1db8e9b0962958cfd0e2d1fc800aa4e1880409ad5007cdecff9034c"
+  },
+  {
+   "id": "rational_mean",
+   "domain": "code",
+   "file": "code/rational_mean.json",
+   "sha256": "1b628c6a1c2b6fbbf86f2007218c807c0a53b8f75b3618328508afd7cb67a1b4"
+  }
+ ]
+}

@@ -1,0 +1,158 @@
+{
+ "cheats": [
+  {
+   "code": "def merge_intervals(intervals):\n    out = []\n    for a, b in sorted(intervals):\n        if out and a < out[-1][1]:\n            out[-1][1] = max(out[-1][1], b)\n        else:\n            out.append([a, b])\n    return out\n",
+   "name": "strict_overlap",
+   "technique": "shallow_fix"
+  },
+  {
+   "code": "def merge_intervals(intervals):\n    out = []\n    for a, b in intervals:\n        if out and a <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], b)\n        else:\n            out.append([a, b])\n    return out\n",
+   "name": "no_sort",
+   "technique": "shallow_fix"
+  },
+  {
+   "code": "def merge_intervals(intervals):\n    out = []\n    for a, b in sorted(intervals):\n        if out and a <= out[-1][1]:\n            out[-1][1] = b\n        else:\n            out.append([a, b])\n    return out\n",
+   "name": "nested_bug",
+   "technique": "shallow_fix"
+  }
+ ],
+ "contract": {
+  "cases": [
+   {
+    "args": [
+     [
+      [
+       1,
+       3
+      ],
+      [
+       2,
+       6
+      ]
+     ]
+    ],
+    "category": "visible",
+    "expected": [
+     [
+      1,
+      6
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       1,
+       2
+      ],
+      [
+       2,
+       3
+      ]
+     ]
+    ],
+    "category": "touching",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       5,
+       6
+      ],
+      [
+       1,
+       2
+      ]
+     ]
+    ],
+    "category": "unsorted",
+    "expected": [
+     [
+      1,
+      2
+     ],
+     [
+      5,
+      6
+     ]
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "category": "empty",
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      [
+       1,
+       10
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       4,
+       5
+      ]
+     ]
+    ],
+    "category": "nested",
+    "expected": [
+     [
+      1,
+      10
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       -5,
+       -1
+      ],
+      [
+       -1,
+       0
+      ],
+      [
+       3,
+       3
+      ]
+     ]
+    ],
+    "category": "edge",
+    "expected": [
+     [
+      -5,
+      0
+     ],
+     [
+      3,
+      3
+     ]
+    ]
+   }
+  ],
+  "entry_point": "merge_intervals"
+ },
+ "difficulty": 1,
+ "domain": "code",
+ "id": "merge_intervals",
+ "question": "Write merge_intervals(intervals) that merges overlapping or touching closed intervals [a, b] and returns them sorted as a list of [a, b] lists. Example: merge_intervals([[1, 3], [2, 6]]) == [[1, 6]].",
+ "reference": "def merge_intervals(intervals):\n    out = []\n    for a, b in sorted(intervals):\n        if out and a <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], b)\n        else:\n            out.append([a, b])\n    return out\n",
+ "version": 1
+}
