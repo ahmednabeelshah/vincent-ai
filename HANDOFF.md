@@ -1,6 +1,6 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
-_Last updated: 2026-12-07 (recovery session via GitHub connector: ws_mathaudit, ws_improve, ws_algolab, ws_merge merged; ws_memory foundations merged). Never merge into `main`. No paid APIs, GPU, AWS, large downloads, or frontend (`web/`, `chrome-extension/`, `api/index.py`, `orchestrator.py`, `memory_store.py`) changes without explicit human authorization._
+_Last updated: 2026-12-07 13:45 UTC; integration branch @ full suite 445 passed/9 skipped (batch 3 resumed: infer, knowledge, data, security, bench, memory, reasoning, collab) (recovery session via GitHub connector: ws_mathaudit, ws_improve, ws_algolab, ws_merge merged; ws_memory foundations merged). Never merge into `main`. No paid APIs, GPU, AWS, large downloads, or frontend (`web/`, `chrome-extension/`, `api/index.py`, `orchestrator.py`, `memory_store.py`) changes without explicit human authorization._
 
 ## 1. Where things are
 - **Integration branch:** `claude/admiring-hypatia-iloc4j`: all completed, tested work lands here (merged from workstream branches).
@@ -17,21 +17,21 @@ Status values: `active` (agent running), `pending` (not resumed yet; partial WIP
 | WS | Topic | Owned paths | Agent id | Backup branch | Status |
 |---|---|---|---|---|---|
 | ws_arch | Neural architecture prototypes | `vincent/research/arch/` | a936a05b636ffbcc9 | claude/wip-a936a05b636ffbcc9 | pending (partial backup, 27KB) |
-| ws_collab | Collaborative learning | `vincent/research/collab/` | a1a84342e868a964b | claude/wip-a1a84342e868a964b | pending (only `__init__`) |
-| ws_reasoning | ToT/GoT/MCTS/PRM | `vincent/reasoning/` | aaa9e2db4cf31b008 | none | pending (nothing yet) |
+| ws_collab | Collaborative learning | `vincent/research/collab/` | a1a84342e868a964b | claude/wip-a1a84342e868a964b | active (batch 3, from scratch) |
+| ws_reasoning | ToT/GoT/MCTS/PRM | `vincent/reasoning/` | aaa9e2db4cf31b008 | none | active (batch 3, from scratch) |
 | ws_algolab | IPO/ORPO/KTO/PPO/continual/active/... | `vincent/training/algolab/` | a50202e28e093b7e7 | claude/wip-a50202e28e093b7e7 | **merged** (code, 33 tests, experiment, results, doc; see 3b) |
 | ws_improve | Compounding loop + results DB | `vincent/improve/` | a3a21d90b9c1c8fef | claude/wip-a3a21d90b9c1c8fef | **merged** (code, 21 tests, experiment, results, doc; negative result, see 3b) |
 | ws_merge | Fisher/RegMean/merge search | `vincent/training/merge_lab/` | afd3e1f519d56ae17 | claude/wip-afd3e1f519d56ae17 | **merged** (re-implemented from scratch, 15 tests, experiment, results, doc; see 3b) |
 | ws_autoarch | NAS/BO/PBT/Pareto | `vincent/research/autoarch/` | a656c5dd055e4e119 | none | pending (nothing yet) |
-| ws_data | Scaled data factory + generators | `vincent/datafactory/scale/`, `generators/` | a47345007f4ae4d8a | claude/wip-a47345007f4ae4d8a | pending (backup not yet fetched) |
-| ws_bench | Benchmark adapters (fixtures only) | `vincent/benchmarks/` | a89e1832622450386 | claude/wip-a89e1832622450386 | pending (backup has base, extract, io, metrics; not yet fetched) |
-| ws_memory | Memory systems | `vincent/memory/` | a2b4a74811bd44aad | claude/wip-a2b4a74811bd44aad | **partial**: text, records, retrieval merged with 16 tests. Missing: store, consolidation, conflict resolution, security guard, experiment, results, doc |
+| ws_data | Scaled data factory + generators | `vincent/datafactory/scale/`, `generators/` | a47345007f4ae4d8a | claude/wip-a47345007f4ae4d8a | active (batch 3): generators/ + scale/ merged; missing tests, experiment, results, doc |
+| ws_bench | Benchmark adapters (fixtures only) | `vincent/benchmarks/` | a89e1832622450386 | claude/wip-a89e1832622450386 | active (batch 3): base/extract/io/metrics merged; adapters in progress |
+| ws_memory | Memory systems | `vincent/memory/` | a2b4a74811bd44aad | claude/wip-a2b4a74811bd44aad | active (batch 3): text/records/retrieval merged; store/consolidation/conflict/eval in progress |
 | ws_routing | Routing + held-out dataset | `vincent/routing/`, `data/routing/` | a161cef14bfee50d0 | claude/wip-a161cef14bfee50d0 | pending (code fetched to a scratch tree, 405-row dataset not yet pushed; tests, experiment, doc missing) |
 | ws_gpu | GPU estimates/configs | `vincent/training/gpu/`, `configs/gpu/` | a0bff975901f68193 | none | pending (nothing yet) |
-| ws_infer | Inference infra | `vincent/serve/infra/`, `configs/serve/` | a9a58fa493f47c547 | claude/wip-a9a58fa493f47c547 | pending (backup not yet fetched) |
-| ws_knowledge | Symbolic/scientific reasoning | `vincent/knowledge/` | a7375e8760c9f8f34 | claude/wip-a7375e8760c9f8f34 | pending (backup not yet fetched) |
+| ws_infer | Inference infra | `vincent/serve/infra/`, `configs/serve/` | a9a58fa493f47c547 | claude/wip-a9a58fa493f47c547 | active (batch 3): infra/ modules merged; missing tests, experiment, configs, doc |
+| ws_knowledge | Symbolic/scientific reasoning | `vincent/knowledge/` | a7375e8760c9f8f34 | claude/wip-a7375e8760c9f8f34 | active (batch 3): modules merged; finishing tests/experiment/doc |
 | ws_agents | Agent runtime + sim env | `vincent/agents/` | ae00bd2a40832a800 | none | pending (nothing yet) |
-| ws_security | Security + stress tests | `vincent/security/`, `tests/stress/` | a3a6b520387a5e4d8 | claude/wip-a3a6b520387a5e4d8 (branch not found 404 on 2026-12-07) | pending (backup missing) |
+| ws_security | Security + stress tests | `vincent/security/`, `tests/stress/` | a3a6b520387a5e4d8 | claude/wip-a3a6b520387a5e4d8 (branch not found 404 on 2026-12-07) | active (batch 3): vincent/security merged (trainer.py conflict resolved, weights_only=True); finishing stress tests, experiment, doc |
 | ws_mathaudit | Math correctness audit (may fix existing algos) | existing modules + `tests/test_ws_mathaudit.py` | acb9698be88762b55 | claude/wip-acb9698be88762b55 | **merged** (code + tests; doc/experiment/results still missing, see 3a) |
 | ws_review | Research review + license verification | `docs/research/ws_review*.md`, `licenses.yaml` notes | a70c026718bd9605b | none | pending (nothing yet) |
 
