@@ -2,6 +2,7 @@ name: Verified coding regressions
 on:
   push:
     branches: [dev/verified-coding-agent]
+    paths-ignore: [HANDOFF.md, "docs/**"]
   workflow_dispatch:
 concurrency:
   group: verified-coding-${{ github.ref }}
@@ -9,6 +10,30 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  namespace-smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Bubblewrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          bwrap --version
+          bwrap --help | grep -- --disable-userns
+      - name: Run a real isolated contract
+        run: |
+          /usr/bin/python3 - <<'PYTHON'
+          from vincent.code_checks import check_source
+          result = check_source("def f(x): return abs(x)", ("f", [
+              {"args": [-19], "expected": 19},
+              {"args": [2], "expected": 2},
+          ], "ci-smoke"), 5)
+          print(result)
+          assert result.status == "passed", result.detail
+          PYTHON
   cpu-regression:
     runs-on: ubuntu-22.04
     timeout-minutes: 25
