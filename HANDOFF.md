@@ -1,5 +1,78 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Current development branch
+
+**2026-12-07 · `dev/verified-coding-agent`**, created from the merged `main`. Resume with
+`git fetch origin && git switch dev/verified-coding-agent` or
+`git switch --track origin/dev/verified-coding-agent` if no local branch exists.
+The sections below record the previous research integration. Preserve `main`, the frontend and
+existing deployment settings. GPU workloads and paid model calls require the owner's authorization.
+
+### Live behavior
+
+- `orchestrator.chat` serves both hosted chat endpoints and drives Code Pro, Code XL, deepen and manual models.
+  Model review verdicts remain available as review metadata. Only independent execution sets `verified=true`.
+  Hosted OpenAI-compatible responses expose the result in `vincent`. Standalone non-streaming serving
+  checks registered contracts. Streaming standalone responses have no post-completion contract result.
+- `vincent/code_checks.py` loads operator-owned contracts from `VINCENT_CODE_CONTRACTS`. Each JSON
+  key is the SHA-256 hex digest of the exact UTF-8 request. Its value is an object such as
+  `{"entry_point":"abs_value","cases":[{"args":[3],"expected":3},{"args":[-4],"expected":4}]}`.
+  Use distinct cases with observable expected results, including edge cases. Each candidate case
+  gets its own process and PID, user, network and mount namespaces. The expected result stays in
+  the parent. Configure on a reviewed Linux runner with `/usr/bin/bwrap`, `/usr/bin/prlimit`,
+  `/usr/bin/python3` and permitted namespaces. Missing contracts, unavailable isolation and exhausted
+  capacity report `skipped`; model review never upgrades that status. This is a standard-library
+  Python function contract with JSON inputs and outputs. It does not cover packages, classes,
+  arbitrary scripts, multi-file applications or behavioral security audits.
+- The hosted path reserves execution time for a registered contract, skips its redundant model auditor,
+  and makes at most one repair call after a failed check. The same independent suite must pass before
+  a repair replaces the draft. The correction model sees limited diagnostics and no hidden inputs or outputs.
+- `VINCENT_EXECUTION_MEMORY=1` enables hosted reuse and autosave for execution-checked examples of the
+  same contract. The suite digest binds the request and oracle. Legacy reviewed/manual records remain
+  in storage but are excluded from execution-backed retrieval and training exports. The training-data
+  collector CLI requires an explicit prompt list and `--allow-provider-calls`. It only writes examples
+  accepted by the configured execution contract. No training or promotion was started.
+- `python -m vincent.repo_context --repo /path/to/repo --revision HEAD --output index.json path/to/source.py`
+  builds an index of explicitly approved tracked text blobs at a pinned Git revision. Set
+  `VINCENT_REPO_CONTEXT` to the artifact on the hosted service. That service sends up to three
+  relevant excerpts to the existing model route. Review approved files for provider disclosure before
+  indexing. The indexer rejects detected credentials. The hosted history is bounded to 64,000 characters.
+- Shared hosted and standalone auth throttling bounds the process-local client table and expires windows.
+  Adaptive reasoning no longer executes model-emitted Python, and the remaining calculator bounds work.
+  The evaluation gate now applies a Bonferroni adjustment across domains. TinyLM MoE excludes padding
+  from load-balancing statistics.
+
+### Verification and remaining work
+
+The follow-up suite reported **120 passed, 1 skipped** from connector-fetched source and fixtures.
+
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q \
+  tests/test_vincent.py tests/test_self_train.py tests/test_live_code_verification.py \
+  tests/test_engine.py tests/test_evalab.py
+```
+
+These tests reproduce the original false-positive behavior with deterministic model responses. They do
+not reproduce the private manual prompts or assess live model quality. The genuine execution test
+skipped because this workspace rejects Bubblewrap's network namespace setup. Direct clone of the
+private repo had no Git credentials; the GitHub connector supplied the files and pushed the commits.
+The full repository suite, Torch/MoE execution and production sandbox success cases remain unverified.
+
+1. On a namespace-capable Linux runner, run the complete suite and require
+   `test_real_isolation_rejects_wrong_code_and_early_exit` to pass without skipping. Validate the
+   production launch profile and run the exact private live prompts as operator-owned contracts.
+2. Extend the autonomous agent from bounded single-answer repair to a real repository workspace,
+   with a trusted test runner, authorized workspace tools, patch review and rollback. Reuse
+   `vincent/agents` tooling where applicable. The current Runtime is coupled to simulated target
+   world state. Repository context is read-only.
+3. Extend the memory and routing evaluation to real coding tasks. Add token-level budgets, hard
+   end-to-end provider deadlines, per-key quotas and telemetry before widening scope. Current work
+   bounds history, sandbox concurrency and repair calls.
+4. Complete the Databricks training job and promotion workflow after validation. Reuse the existing
+   notebooks, licensing, training and model registry. Audit promotion evidence and require a human
+   release decision. Existing legacy JSONL files may contain model-reviewed rows and need filtering.
+   No provider, GPU, deployment or merge operation was performed for this branch.
+
 _Reconciled 2026-12-07 ~15:00 UTC with the second account's work (branch `ccr-2bd0e8fd-y3acpr` merged; `docs/HANDOFF_LATEST.md` is its notes). Integration branch: 461 tests pass, 9 skipped. Never merge into main; no paid API/GPU/AWS/frontend._
 
 ## NEXT: read `docs/ROADMAP_NEXT.md` (planned, not started): Code Agent, extended context, usage optimisation, self-improvement, with a reuse map of existing modules. Final results/roadmap: `docs/FINAL_REPORT.md`. All 18 workstreams merged; 539 tests pass; no agents running.
