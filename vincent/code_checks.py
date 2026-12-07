@@ -68,7 +68,7 @@ def load_contract(question: str) -> tuple | None:
             return None
         for c in cases:
             _canonical(c["expected"])
-        digest = hashlib.sha256(_canonical(contract).encode()).hexdigest()
+        digest = hashlib.sha256(_canonical([key, contract]).encode()).hexdigest()
         return entry, cases, digest
     except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
         return None
