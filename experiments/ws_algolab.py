@@ -55,9 +55,9 @@ def part_a(seeds, q):
     base_acc, shifts, npairs = [], {m: [] for m in preference.METHODS}, []
     for s in seeds:
         base = core.fresh(s)
-        core.sft_on(base, train[: 60 if q else 150], steps=15 if q else 60, bs=32, seed=s)
+        core.sft_on(base, train[: 60 if q else 500], steps=15 if q else 500, bs=32, seed=s)
         base_acc.append(core.evaluate(base, test)["acc"])
-        pairs = preference.build_pairs(base, train[300:300 + (60 if q else 400)], n=4, seed=s)
+        pairs = preference.build_pairs(base, train[500:500 + (60 if q else 261)], n=4, seed=s)
         npairs.append(len(pairs))
         for m in preference.METHODS:
             model = preference.train_preference(m, base, pairs, steps=20 if q else 150, bs=32, seed=s)
@@ -76,10 +76,10 @@ def part_b(seeds, q):
     base_acc, curves = [], {m: [] for m in rl.METHODS}
     for s in seeds:
         base = core.fresh(s)
-        core.sft_on(base, train[: 60 if q else 250], steps=15 if q else 120, bs=32, seed=s)
+        core.sft_on(base, train[: 60 if q else 500], steps=15 if q else 500, bs=32, seed=s)
         base_acc.append(core.evaluate(base, test)["acc"])
         for m in rl.METHODS:
-            model, log = rl.train_rl(m, base, train[300:], iters=4 if q else 40, P=4 if q else 8, G=8, epochs=2, seed=s)
+            model, log = rl.train_rl(m, base, train[500:], iters=4 if q else 60, P=4 if q else 8, G=8, epochs=2, seed=s)
             res[m].append(core.evaluate(model, test)["acc"])
             curves[m].append([round(x["reward"], 3) for x in log][:: max(1, len(log) // 10)])
     out = agg(res, "reinforce")
@@ -98,7 +98,7 @@ def part_c(seeds, q):
     for s in seeds:
         base = core.fresh(s)
         for m in continual.METHODS:
-            r = continual.run_sequence(m, base, stages, tests, steps=15 if q else 150, bs=32, seed=s, ewc_lambda=1000.0, buffer=100)
+            r = continual.run_sequence(m, base, stages, tests, steps=15 if q else 400, bs=32, seed=s, ewc_lambda=1000.0, buffer=100)
             for k in metrics:
                 metrics[k][m].append(r[k])
             final_R[m].append([[round(x, 3) for x in row] for row in r["R"]])
@@ -112,18 +112,18 @@ def part_d(seeds, q):
     for s in seeds:
         for o in orders:
             m = core.fresh(s)
-            data_order.train_order(m, train[:600], o, steps=20 if q else 300, bs=32, seed=s)
+            data_order.train_order(m, train[:600], o, steps=20 if q else 800, bs=32, seed=s)
             orders[o].append(core.evaluate(m, test)["acc"])
     acq = {a: [] for a in data_order.ACQUISITIONS}
     for s in seeds:
         for a in acq:
             m = core.fresh(s)
-            r = data_order.active_learning(m, train[:600], a, init=40, per_round=40, rounds=1 if q else 4,
-                                           steps_per_round=10 if q else 60, bs=32, seed=s,
+            r = data_order.active_learning(m, train[:600], a, init=100, per_round=100, rounds=1 if q else 4,
+                                           steps_per_round=10 if q else 150, bs=32, seed=s,
                                            eval_fn=lambda mm: core.evaluate(mm, test)["acc"])
             acq[a].append(r["curve"][-1])
     return {"order": agg(orders, "random"), "active_learning_final_acc": agg(acq, "random"),
-            "labels_total": 40 + 40 * (1 if q else 4)}
+            "labels_total": 100 + 100 * (1 if q else 4)}
 
 
 def main():
