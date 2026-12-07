@@ -1,6 +1,6 @@
 # HANDOFF — Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
-_Last updated: 2026-12-07 (coordinator). Never merge into `main`. No paid APIs, GPU, AWS, large downloads, or frontend (`web/`, `chrome-extension/`, `api/index.py`, `orchestrator.py`, `memory_store.py`) changes without explicit human authorization._
+_Last updated: 2026-12-07 (coordinator; backups re-pushed, batch 2 resumed). Never merge into `main`. No paid APIs, GPU, AWS, large downloads, or frontend (`web/`, `chrome-extension/`, `api/index.py`, `orchestrator.py`, `memory_store.py`) changes without explicit human authorization._
 
 ## 1. Where things are
 - **Integration branch:** `claude/admiring-hypatia-iloc4j` — all completed, tested work lands here (merged from workstream branches).
@@ -23,16 +23,16 @@ Status values: `active` (agent running), `pending` (not resumed yet; partial WIP
 | ws_improve | Compounding loop + results DB | `vincent/improve/` | a3a21d90b9c1c8fef | claude/wip-a3a21d90b9c1c8fef | active |
 | ws_merge | Fisher/RegMean/merge search | `vincent/training/merge_lab/` | afd3e1f519d56ae17 | claude/wip-afd3e1f519d56ae17 | pending (partial) |
 | ws_autoarch | NAS/BO/PBT/Pareto | `vincent/research/autoarch/` | a656c5dd055e4e119 | — | pending (nothing yet) |
-| ws_data | Scaled data factory + generators | `vincent/datafactory/scale/`, `generators/` | a47345007f4ae4d8a | claude/wip-a47345007f4ae4d8a | pending (partial) |
-| ws_bench | Benchmark adapters (fixtures only) | `vincent/benchmarks/` | a89e1832622450386 | claude/wip-a89e1832622450386 | pending (partial) |
-| ws_memory | Memory systems | `vincent/memory/` | a2b4a74811bd44aad | claude/wip-a2b4a74811bd44aad | pending (partial) |
+| ws_data | Scaled data factory + generators | `vincent/datafactory/scale/`, `generators/` | a47345007f4ae4d8a | claude/wip-a47345007f4ae4d8a | active (batch 2) |
+| ws_bench | Benchmark adapters (fixtures only) | `vincent/benchmarks/` | a89e1832622450386 | claude/wip-a89e1832622450386 | active (batch 2) |
+| ws_memory | Memory systems | `vincent/memory/` | a2b4a74811bd44aad | claude/wip-a2b4a74811bd44aad | active (batch 2) |
 | ws_routing | Routing + held-out dataset | `vincent/routing/`, `data/routing/` | a161cef14bfee50d0 | claude/wip-a161cef14bfee50d0 | active |
 | ws_gpu | GPU estimates/configs | `vincent/training/gpu/`, `configs/gpu/` | a0bff975901f68193 | — | pending (nothing yet) |
 | ws_infer | Inference infra | `vincent/serve/infra/`, `configs/serve/` | a9a58fa493f47c547 | claude/wip-a9a58fa493f47c547 | active |
-| ws_knowledge | Symbolic/scientific reasoning | `vincent/knowledge/` | a7375e8760c9f8f34 | claude/wip-a7375e8760c9f8f34 | pending (logic+DPLL+Datalog committed) |
+| ws_knowledge | Symbolic/scientific reasoning | `vincent/knowledge/` | a7375e8760c9f8f34 | claude/wip-a7375e8760c9f8f34 | active (batch 2) |
 | ws_agents | Agent runtime + sim env | `vincent/agents/` | ae00bd2a40832a800 | — | pending (nothing yet) |
-| ws_security | Security + stress tests | `vincent/security/`, `tests/stress/` | a3a6b520387a5e4d8 | — | active |
-| ws_mathaudit | Math correctness audit (may fix existing algos) | existing modules + `tests/test_ws_mathaudit.py` | acb9698be88762b55 | — | active |
+| ws_security | Security + stress tests | `vincent/security/`, `tests/stress/` | a3a6b520387a5e4d8 | claude/wip-a3a6b520387a5e4d8 | active |
+| ws_mathaudit | Math correctness audit (may fix existing algos) | existing modules + `tests/test_ws_mathaudit.py` | acb9698be88762b55 | claude/wip-acb9698be88762b55 | active |
 | ws_review | Research review + license verification | `docs/research/ws_review*.md`, `licenses.yaml` notes | a70c026718bd9605b | — | pending (nothing yet) |
 
 Full assignment text for each workstream is in the coordinator transcript; the essential spec is: implement in owned dir, tests in `tests/test_<ws>.py`, experiment `experiments/<ws>.py` → `docs/results/<ws>.json`, doc `docs/research/<ws>.md` (math, results with ≥3 seeds mean±std, limitations, GPU migration).
