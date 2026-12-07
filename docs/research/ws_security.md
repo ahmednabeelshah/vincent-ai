@@ -36,7 +36,7 @@ namespaces/uids. It is **not** a substitute for running untrusted code in a disp
 | F9 | Medium | serving API: no rate limiting, no request-size limit, `max_tokens` unbounded and unvalidated (negative accepted), no concurrency cap (deeply nested JSON was already rejected with 400 by FastAPI) | §4.4 | `api_guard.APIGuard` ASGI middleware |
 | F10 | Medium | data-factory checkpoint is not crash-consistent: `checkpoint.json` and `dedupe.json` are written non-atomically and separately. A crash or ENOSPC between or during the writes leaves a truncated or mismatched pair, and resume either fails or silently drops records as "duplicates" | stress `test_pipeline_checkpoint_crash_mid_write` (failed before the fix) | dedupe state versioned by `consumed` (`dedupe.<n>.json`), checkpoint names it and is replaced atomically |
 | F11 | Low | `serve/auth.py` keeps a failed-auth entry per client IP and never evicts it, so memory grows with the number of distinct failing clients (IPv6 makes these cheap) | stress `test_memory_growth_bounded` | not changed (shared file, low severity). `APIGuard` buckets are bounded LRUs; recommended fix: prune expired entries |
-| F12 | Info | no secrets in the working tree or the git history (§4.6) | secret scan | n/a |
+| F12 | Info | no real secrets in the working tree or git history; 3 generic-rule false positives (§4.6) | secret scan | n/a |
 
 Vercel path (`api/index.py`, `orchestrator.py`, `memory_store.py`, not modified, reported only): the same rate,
 size and `max_tokens` concerns apply. `memory_store` admits any "verified" experience without provenance or
@@ -148,7 +148,7 @@ Unguarded `HierarchicalMemory`: poison appears in the top-3 context for **55%** 
 On-disk tampering of a record is detected on load (unit test).
 
 ### 4.6 Secret scan
-112 files in the working tree plus all added lines in git history (HEAD): **0 findings**. A first run produced 7 generic
+289 files in the working tree (`.claude/` worktree copies excluded) plus all added lines in git history (HEAD): 3 findings, **all false positives** (one math formula, `KV bytes per token = 2·L·H_kv·d_h·bytes`, `docs/research/ws_infer.md:26`, matched by the generic entropy rule; the two history hits are the same line). **0 real secrets.** A first run produced 7 generic
 false positives (identifier assignments such as `FAST_..._TOKENS = ...`). The generic rule now ignores identifier and attribute
 expressions. Test fixtures build their fake tokens by concatenation so the scanner stays clean.
 
@@ -157,18 +157,18 @@ Clean directory: accepted. Bit flip in weights: rejected (hash mismatch). Plante
 Deleted file: rejected (missing). Manifest edited without re-signing: rejected (bad Ed25519 signature). A malicious pickle checkpoint no
 longer executes in `Trainer.resume` (unit test).
 
-### 4.8 Stress tests (`tests/stress`, 9 passed, 45 s wall, default-skipped)
-* 400 concurrent API requests through `APIGuard`: all 200. About 700 req/s in-process; p50 0.33 s and p95 0.34 s *for the whole batch*, measured under CPU contention.
+### 4.8 Stress tests (`tests/stress`, 9 passed, 42 s pytest / 45 s wall, default-skipped)
+* 400 concurrent API requests through `APIGuard`: all 200. About 370 req/s in-process; p50 0.65 s and p95 0.78 s *for the whole batch*, measured under CPU contention.
   Rate limiting is exact under concurrency: burst 50 gives exactly 50 admitted and 250 rejected.
 * Memory: token-bucket table capped at 1000 keys after 50k clients (+175 KB). For comparison, `auth._fails` grows about 1.4 MB per 20k failing clients, unbounded (F11).
-* Routing: about 33k routes/s batched, about 22k/s single (NeuralRouter, CPU).
-* Data factory: 4000 records at about 3.5k rec/s. Interrupted at 1700 and resumed, output is byte-identical. Crash or ENOSPC during a checkpoint write:
+* Routing: about 19.9k routes/s batched, about 15.1k/s single (NeuralRouter, CPU).
+* Data factory: 4000 records (2410 accepted) at about 2.0k rec/s. Interrupted at 1700 and resumed, output is byte-identical. Crash or ENOSPC during a checkpoint write:
   identical output after resume (failed with the original code; see F10).
 * Trainer: ENOSPC injected during a checkpoint save, then resume gives bit-exact weights. Truncating the newest checkpoint makes resume fall back to step 30, still bit-exact.
   3 SIGKILLs at random times (some mid-write) still let training finish, with 0 leftover tmp files.
-* Long context: `build_context` over 1500 × 20 KB records takes 1 ms and stays bounded at 3000 chars. `extract_final_answer` on 10 MB takes 0.15 s.
-  Injection heuristics on 1 MB take 0.22 s.
-* Resource exhaustion: deep JSON gives 400 (guarded and unguarded); an 8 MB body gives 413 guarded and 200 unguarded. A power tower is rejected in about 1 ms.
+* Long context: `build_context` over 1500 × 20 KB records takes 11 ms and stays bounded at 3000 chars. `extract_final_answer` on 10 MB takes 0.22 s.
+  Injection heuristics on 1 MB take 0.37 s.
+* Resource exhaustion: deep JSON gives 400 (guarded and unguarded); an 8 MB body gives 413 guarded and 200 unguarded. A power tower is rejected in about 2 ms.
 
 ## 5. Residual risks
 * No filesystem namespace: sandboxed code can read world-readable files (repo sources, `/etc/passwd`) and write to

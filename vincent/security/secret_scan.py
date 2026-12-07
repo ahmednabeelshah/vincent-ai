@@ -39,7 +39,7 @@ _GENERIC = re.compile(r"""(?ix)\b([A-Z0-9_]*(?:api[_-]?key|secret|token|passwd|p
 _PLACEHOLDER = re.compile(r"(?i)your[-_]|example|xxx|<[^>]+>|changeme|dummy|placeholder|redacted|\*{3}|^\$\{|environ|getenv|"
                           r"^test|^fake|^sample|^none$|^null$|\.\.\.")
 _CODE_REF = re.compile(r"[A-Za-z_][A-Za-z_]*(?:[.(\[]|$)")    # identifiers / attribute or call expressions, no digits
-SKIP_DIRS = {".git", "__pycache__", "node_modules", ".pytest_cache", ".venv", "venv", "runs", ".ruff_cache"}
+SKIP_DIRS = {".git", "__pycache__", "node_modules", ".pytest_cache", ".venv", "venv", "runs", ".ruff_cache", ".claude"}
 SKIP_EXT = {".pt", ".bin", ".safetensors", ".png", ".jpg", ".gif", ".ico", ".pdf", ".zip", ".gz", ".pyc", ".gguf", ".npy"}
 
 
