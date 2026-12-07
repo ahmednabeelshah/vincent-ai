@@ -107,6 +107,35 @@ class UsageLedger:
         if reason:
             raise QuotaExceeded(reason)
 
+    def reserve(self, kid: str, tokens: int, nbytes: int) -> None:
+        """Atomically refuse a call whose worst case would exceed a quota, else pre-charge it.
+
+        Closes the check-then-charge race: concurrent in-flight calls each hold their
+        worst-case allocation, so their sum can never pass the quota.
+        """
+        with self._lock:
+            u = self._get(kid)
+            reason = self._over(u, tokens, nbytes)
+            if reason:
+                raise QuotaExceeded(reason)
+            u.prompt_tokens += tokens
+            u.prompt_bytes += nbytes
+
+    def settle(self, kid: str, tokens: int, nbytes: int, **actual: int) -> None:
+        """Replace a reservation with the actual usage of the finished call."""
+        with self._lock:
+            u = self._get(kid)
+            u.prompt_tokens -= tokens
+            u.prompt_bytes -= nbytes
+        self.charge(kid, **actual)
+
+    def _over(self, u: Usage, tokens: int, nbytes: int) -> Optional[str]:
+        if u.tokens + tokens > self.token_quota:
+            return "token quota exhausted"
+        if u.bytes + nbytes > self.byte_quota:
+            return "byte quota exhausted"
+        return None
+
     def charge(self, kid: str, *, prompt_tokens: int = 0, completion_tokens: int = 0,
                prompt_bytes: int = 0, completion_bytes: int = 0) -> None:
         with self._lock:
@@ -198,6 +227,25 @@ class SqliteUsageLedger(UsageLedger):
                        " prompt_bytes = prompt_bytes + excluded.prompt_bytes,"
                        " completion_bytes = completion_bytes + excluded.completion_bytes, calls = calls + 1",
                        (kid, *vals))
+
+    def reserve(self, kid: str, tokens: int, nbytes: int) -> None:
+        tokens, nbytes = max(0, int(tokens)), max(0, int(nbytes))
+        with self._tx() as db:
+            reason = self._over(self._row(db, kid), tokens, nbytes)
+            if reason:
+                raise QuotaExceeded(reason)
+            db.execute("INSERT INTO usage (key, prompt_tokens, prompt_bytes) VALUES (?, ?, ?)"
+                       " ON CONFLICT(key) DO UPDATE SET prompt_tokens = prompt_tokens + excluded.prompt_tokens,"
+                       " prompt_bytes = prompt_bytes + excluded.prompt_bytes", (kid, tokens, nbytes))
+
+    def settle(self, kid: str, tokens: int, nbytes: int, **actual: int) -> None:
+        tokens, nbytes = max(0, int(tokens)), max(0, int(nbytes))
+        vals = [max(0, int(actual.get(k, 0))) for k in
+                ("prompt_tokens", "completion_tokens", "prompt_bytes", "completion_bytes")]
+        with self._tx() as db:
+            db.execute("UPDATE usage SET prompt_tokens = prompt_tokens - ? + ?, completion_tokens = completion_tokens + ?,"
+                       " prompt_bytes = prompt_bytes - ? + ?, completion_bytes = completion_bytes + ?, calls = calls + 1"
+                       " WHERE key = ?", (tokens, vals[0], vals[1], nbytes, vals[2], vals[3], kid))
 
     def save_run(self, run: Dict[str, Any]) -> None:
         with self._tx() as db:

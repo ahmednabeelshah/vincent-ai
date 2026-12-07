@@ -153,9 +153,11 @@ def test_quota_exhaustion_429(env, monkeypatch):
 def test_token_quota_exhaustion_429(env, monkeypatch):
     monkeypatch.setenv("VINCENT_AGENT_TOKEN_QUOTA", "1")
     c = client()
-    c.post("/v1/agent/runs", json={"task": TASK, "path": "magnitude.py", "wait": True}, headers=H)
-    r = c.post("/v1/agent/runs", json={"task": TASK, "path": "magnitude.py"}, headers=H)
-    assert r.status_code == 429 and "token quota" in r.json()["detail"]
+    first = c.post("/v1/agent/runs", json={"task": TASK, "path": "magnitude.py", "wait": True}, headers=H).json()
+    # The worst-case reservation is refused before the model is called: nothing is overspent.
+    assert first["status"] != "passed" and first["model_calls"] == 0
+    usage = c.get("/v1/agent/usage", headers=H).json()["usage"]
+    assert usage["prompt_tokens"] + usage["completion_tokens"] <= 1 and usage["calls"] == 0
 
 
 def test_step_deadline_enforced(env, monkeypatch):
@@ -204,3 +206,24 @@ def test_provider_quota_and_deadline_units():
         call_with_deadline(lambda: time.sleep(1) or {}, 0.05)
     with pytest.raises(ProviderTimeout):
         call_with_deadline(lambda: {}, 0)
+
+
+def test_concurrent_calls_cannot_overspend_token_quota():
+    import threading
+    from vincent.serve.usage import QuotaExceeded, UsageLedger
+    ledger = UsageLedger(token_quota=1000, run_quota=100, byte_quota=10 ** 9)
+    ok, barrier = [], threading.Barrier(16)
+
+    def call():
+        barrier.wait()
+        try:
+            ledger.reserve("k", 300, 10)
+        except QuotaExceeded:
+            return
+        ok.append(1)
+        ledger.settle("k", 300, 10, prompt_tokens=250, completion_tokens=50)
+    threads = [threading.Thread(target=call) for _ in range(16)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    snap = ledger.snapshot("k")
+    assert len(ok) == 3 and snap["prompt_tokens"] + snap["completion_tokens"] <= 1000

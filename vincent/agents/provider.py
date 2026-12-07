@@ -54,12 +54,16 @@ def registry_provider(registry: ModelRegistry, model_id: str, *, temperature: fl
     resolved, backend, _ = registry.get(model_id)
 
     def provider(messages: Messages, max_tokens: int, timeout: float) -> str:
+        msgs = [{"role": m["role"], "content": m["content"]} for m in messages]
+        prompt_bytes = sum(len(m["content"].encode()) for m in msgs)
+        # Worst case: a token is at least one byte of prompt; completion up to max_tokens
+        # tokens of up to 4 UTF-8 bytes each. Held until the call finishes (kept on failure).
+        reserved = (prompt_bytes + max_tokens, prompt_bytes + 4 * max_tokens)
         if ledger is not None:
-            ledger.check(key)
+            ledger.reserve(key, *reserved)
         limit = min(timeout, step_seconds)
         if run_deadline is not None:
             limit = min(limit, run_deadline - time.monotonic())
-        msgs = [{"role": m["role"], "content": m["content"]} for m in messages]
         started = time.monotonic()
         out = call_with_deadline(lambda: backend.generate(msgs, max_tokens, temperature, None), limit)
         text = out["text"]
@@ -68,7 +72,7 @@ def registry_provider(registry: ModelRegistry, model_id: str, *, temperature: fl
                "prompt_bytes": sum(len(m["content"].encode()) for m in msgs),
                "completion_bytes": len(text.encode()), "seconds": round(time.monotonic() - started, 4)}
         if ledger is not None:
-            ledger.charge(key, **{k: row[k] for k in ("prompt_tokens", "completion_tokens", "prompt_bytes", "completion_bytes")})
+            ledger.settle(key, *reserved, **{k: row[k] for k in ("prompt_tokens", "completion_tokens", "prompt_bytes", "completion_bytes")})
         if on_call is not None:
             on_call(row)
         return text
