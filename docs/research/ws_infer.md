@@ -68,3 +68,28 @@ Only weights are quantised; activations stay fp32, so no calibration data is nee
 
   Any breach triggers an automatic rollback: weight goes to 0, the version is marked `rolled_back`, and stable keeps serving. If every stage passes, the controller records eval and `promoted=True`, calls the existing `ModelRegistry.promote` gate, and hot-swaps. Failover re-serves a failed canary request on stable, so clients see no errors during a bad rollout.
 - `ManagedRegistry` routes bare model names through this machinery. Pinned `name@version` requests bypass it.
+
+## 8. Results (CPU, tiny TinyLM, seeds 0/1/2, mean ± std; source: `docs/results/ws_infer.json`)
+**Label: these are CPU tiny-model mechanics measurements (1 thread, nice 10, on a machine shared by many agents; wall-clock numbers are noisy). They are not Qwen3 quality or GPU throughput.** The full experiment took 336 CPU-seconds, over the 4-minute guideline.
+
+| Section | Result |
+|---|---|
+| KV cache (exactness) | Greedy output identical to recompute in all 4 configs (d96/L3 and d256/L4, batch 1 and 8, 120 new tokens) |
+| KV cache (speed) | Speedup 1.9 ± 1.1x, 1.5 ± 0.8x, 2.3 ± 1.0x, 4.2 ± 4.2x. The variance is large, so only "faster than recompute" is supported, not a precise factor |
+| Continuous vs static batching (Poisson, rate 50) | Throughput 1914 ± 293 vs 1643 ± 235 tok/s; p95 latency 1.02 ± 0.30 vs 1.38 ± 0.60 s; TTFT p50 0.11 vs 0.32 s. Throughput and latency gaps are within one std; the TTFT and engine-step gap (428 vs 654 steps) is clearer |
+| Continuous vs static (rate 200) | 1783 ± 191 vs 1599 ± 273 tok/s, p95 1.95 ± 0.09 vs 2.26 ± 0.41 s. Not significant at n=3. A larger KV pool (640 slots) gives 2830 ± 339 tok/s, p95 1.12 s, with 82 preemptions |
+| Paged vs contiguous KV utilisation | 0.90 vs 0.31 |
+| Prefix cache (96-token shared prompt on 80% of requests) | Token hit rate 0.860 ± 0.004; TTFT p50 6.2 ms vs 11.7 ms; throughput 997 vs 956 tok/s (within noise) |
+| Speculative, T=0 | Greedy output identical to target-only for k=2, 4, 6. k=2: acceptance 0.66, 2.18 tokens per target forward, wall speedup 1.57 ± 0.42x. k=4: 0.51, 2.89, 1.21x. k=6: 0.38, 3.06, 0.97x |
+| Speculative, T=1 | Acceptance 0.57 / 0.42 / 0.28 for k=2/4/6; wall speedup 0.92x / 0.75x / 0.81x, i.e. a slowdown on this CPU. Tokens per forward are 2.0 to 2.6, so the gain is in forwards, not wall time |
+| Speculative distribution equivalence | Two-sample chi-square, 1000 samples each, 3 categories: chi2 = 1.82, p = 0.40, so no difference detected (consistent with exactness, not proof) |
+| int8 | Weights 2.78 MB to 0.79 MB (3.5x smaller); exact match 0.975 (same as fp32); KL 9.6e-5 per token; top-1 agreement 0.998; max logit error 0.27. Decode was slower than fp32 on this CPU (0.34 vs 0.22 s) |
+| NF4 | 0.48 MB (5.7x smaller); exact match 0.975; KL 0.025; top-1 agreement 0.960; decode 1.36 s (dequantise per forward, reference only) |
+| Reasoning budget (synthetic reasoner, mechanics only) | At medium effort, early exit (tau 0.88) used 224 vs 298 thinking tokens at accuracy 0.917 vs 0.926; at high effort, 263 vs 401 tokens at equal accuracy 0.999. No evidence about real models |
+| Canary rollout (simulated) | Injected faults (5% errors, 3x slow, eval regression) were rolled back in 3/3 seeds with zero client-visible errors (failover). The healthy candidate was promoted in only 1/3 seeds and rolled back in 2/3. This is most likely latency-ratio noise on a loaded CPU, not a verified cause; it is a negative result for the default SLO on noisy hosts. The unit test now uses a loose p95 ratio for the same reason |
+| API load test (64 requests, closed loop, 16 max tokens) | c=1: per-request TinyLM p50 20 ms / p95 52 ms, 41 rps; batching backend p50 15 ms / p95 56 ms, 47 rps. c=8: per-request p50 101 ms / p95 171 ms, 75 rps; batching backend p50 44 ms / p95 82 ms, 171 rps (2.3x). Error rate 0 throughout |
+
+Limitations: tiny models, so attention and MLP costs differ from Qwen3 and Python overhead dominates; n=3 seeds; wall-clock results were taken under heavy CPU contention; the vLLM/SGLang backends and `configs/serve/*.yaml` were not run (neither engine is installed and there is no GPU). `detect_engines()` returns false for both and the module imports cleanly without them. The config files contain no secrets or API keys.
+
+## 9. GPU migration
+Use `configs/serve/*.yaml` (Qwen3-32B bf16/FP8 on RTX PRO 6000 96 GB; Qwen3-8B AWQ on A10G). `vincent.serve.infra.engines.vllm_command` / `sglang_command` build the launch lines, and `VLLMBackend` / `SGLangBackend` connect `create_app` to the running server. The KV capacity numbers in the profiles come from `plan_kv_capacity` and are estimates, not measurements. vLLM and SGLang already provide paged KV, prefix caching, continuous batching and speculative decoding, so the in-repo versions here are reference implementations used to validate the mechanics.
