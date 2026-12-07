@@ -258,7 +258,8 @@ def test_single_path_degraded_and_trace(monkeypatch):
 def test_verify_and_scrub(monkeypatch):
     monkeypatch.setattr(o, "_http_post", fake(lambda u, p: "corrected" if who(u, p) == "llama4" else "draft", []))
     r = o.chat("explain why the sky is blue, step by step", verify=True)
-    assert r["reply"] == "corrected" and r["verified"]
+    assert r["reply"] == "corrected" and r["verified"] is False
+    assert r["verification"]["verdict"] == "fixed"
     assert o.scrub_identity("I am Qwen, made by Alibaba") == "I'm Vincent, an independent AI assistant"
     assert "Qwen" not in o.scrub_identity("I'm Qwen3")
     assert "I am a large language model trained by Google" not in o.scrub_identity("I am a large language model trained by Google.")
@@ -409,25 +410,34 @@ def pipe_resp(auditor="VERDICT: PASS"):
     return resp
 
 
-def test_autosave_then_retrieval_injection(monkeypatch):
-    calls, ecalls = [], []
-    def resp(u, p):
-        calls.append((who(u, p), p))
-        return pipe_resp()(u, p)
-    monkeypatch.setattr(o, "_http_post", mk_post(resp, ecalls))
-    r1 = o.chat("Build a crypto trading bot with ccxt")
-    assert r1["memory"]["saved"] is True and r1["memory"]["used"] == 0
+def test_execution_autosave_then_retrieval_injection(monkeypatch):
+    from vincent.code_checks import Check
+
+    suite = "a" * 64
+    question = "Build a crypto trading bot with ccxt"
+    calls, embeddings = [], []
+    monkeypatch.setenv("VINCENT_EXECUTION_MEMORY", "1")
+    monkeypatch.setattr(o, "load_contract", lambda _: ("bot", [], suite))
+    monkeypatch.setattr(o, "check_reply", lambda *args: Check("passed", "fixture", suite))
+
+    def respond(url, payload):
+        calls.append((who(url, payload), payload))
+        return pipe_resp()(url, payload)
+
+    monkeypatch.setattr(o, "_http_post", mk_post(respond, embeddings))
+    first = o.chat(question)
+    assert first["memory"]["saved"] and first["memory"]["used"] == 0
     store = ms.get_store()
-    assert store.count() == 1 and store.all()[0]["embedding"] == vec_for("trading bot")
-    assert store.all()[0]["intent"] == "pro_code" and store.all()[0]["models_used"] == ["gpt_120b", "qwen3", "llama4"]
-    assert len(ecalls) == 1                                           # query embedding reused for the save
+    assert store.count() == 1 and store.all()[0]["source"] == f"execution:{suite}"
+    assert store.all()[0]["embedding"] is None and not embeddings
+
     calls.clear()
-    r2 = o.chat("Build a crypto arbitrage bot with ccxt and binance")
-    assert r2["memory"]["used"] == 1 and r2["memory"]["scores"][0] >= 0.8 and r2["memory"]["method"] == "cosine"
-    by_model = {k: p["messages"][-1]["content"] for k, p in calls}
+    second = o.chat(question)
+    assert second["memory"]["used"] == 1 and second["memory"]["method"] == "keyword"
+    by_model = {model: payload["messages"][-1]["content"] for model, payload in calls}
     assert "VINCENT VERIFIED REFERENCE PATTERNS" in by_model["gpt_120b"]
     assert "VINCENT VERIFIED REFERENCE PATTERNS" in by_model["qwen3"]
-    assert "VINCENT VERIFIED REFERENCE PATTERNS" not in by_model["llama4"]
+    assert "llama4" not in by_model
 
 
 def test_no_save_when_audit_fails_or_stubs(monkeypatch):
@@ -444,30 +454,30 @@ def test_no_save_when_audit_fails_or_stubs(monkeypatch):
     assert r["memory"]["saved"] is False and ms.get_store().count() == 0
 
 
-def test_deepen_saves_original_request(monkeypatch):
-    monkeypatch.setattr(o, "_http_post", mk_post(lambda u, p: "VERDICT: PASS" if who(u, p) == "llama4" else GOOD))
-    hist = [{"role": "user", "content": "write me a trading bot for binance"}, {"role": "assistant", "content": "def bot():\n    pass"}]
-    r = o.chat("go deeper", history=hist, deepen=True)
-    assert r["memory"]["saved"] is True
-    rec = ms.get_store().all()[0]
-    assert rec["instruction"] == "write me a trading bot for binance" and rec["source"] == "deepen" and rec["intent"] == "deepen"
+def test_deepen_saves_original_request_only_with_execution_evidence(monkeypatch):
+    from vincent.code_checks import Check
+
+    suite = "a" * 64
+    question = "write me a trading bot for binance"
+    monkeypatch.setenv("VINCENT_EXECUTION_MEMORY", "1")
+    monkeypatch.setattr(o, "load_contract", lambda prompt: ("bot", [], suite) if prompt == question else None)
+    monkeypatch.setattr(o, "check_reply", lambda *args: Check("passed", "fixture", suite))
+    monkeypatch.setattr(o, "_http_post", mk_post(lambda u, p: GOOD))
+    hist = [{"role": "user", "content": question}, {"role": "assistant", "content": "def bot():\n    pass"}]
+    result = o.chat("go deeper", history=hist, deepen=True)
+    assert result["memory"]["saved"] is True
+    record = ms.get_store().all()[0]
+    assert record["instruction"] == question and record["source"] == f"execution:{suite}"
+    assert record["intent"] == "deepen"
 
 
-def test_memory_keyword_fallback_without_embeddings(monkeypatch):
-    monkeypatch.setattr(o, "_http_post", mk_post(pipe_resp(), embed_ok=False))
-    o.chat("Build a crypto trading bot with ccxt for binance futures")
-    assert ms.get_store().all()[0]["embedding"] is None
-    r = o.chat("Build a crypto trading bot with ccxt for binance futures please")
-    assert r["memory"]["used"] == 1 and r["memory"]["method"] == "keyword"
-
-
-def test_coding_single_path_injection_and_no_autosave(monkeypatch):
+def test_coding_single_path_excludes_legacy_reviewed_memory(monkeypatch):
     ms.get_store().add(ms.make_record("fix this python regex bug in my function", "```py\nre.compile(r'x')\n```" * 8, "pro_code", [], vec_for("zzz")))
     calls = []
     monkeypatch.setattr(o, "_http_post", mk_post(lambda u, p: calls.append(p) or "ok"))
     r = o.chat("fix this python regex bug in my function now")
-    assert r["intent"] == "coding" and r["memory"]["used"] == 1 and r["memory"]["saved"] is False
-    assert "VINCENT VERIFIED REFERENCE PATTERNS" in calls[0]["messages"][0]["content"]
+    assert r["intent"] == "coding" and r["memory"]["used"] == 0 and r["memory"]["saved"] is False
+    assert all("VINCENT VERIFIED REFERENCE PATTERNS" not in m["content"] for m in calls[0]["messages"])
     assert ms.get_store().count() == 1
 
 
@@ -485,6 +495,9 @@ def test_memory_api_and_training_export(monkeypatch):
     assert c.get("/api/training-data").status_code == 403
     monkeypatch.setenv("VINCENT_API_KEY", "secret")
     assert c.get("/api/training-data").status_code == 401
+    r = c.get("/api/training-data", headers={"X-Vincent-Key": "secret"})
+    assert r.headers["x-record-count"] == "0"
+    ms.get_store().add(ms.make_record("write a trading bot", out, "pro_code", [], source="execution:" + "a" * 64))
     r = c.get("/api/training-data", headers={"X-Vincent-Key": "secret"})
     row = json.loads(r.text.strip().splitlines()[0])
     assert set(row) == {"instruction", "input", "output", "metadata"} and row["instruction"] == "write a trading bot"
@@ -656,7 +669,7 @@ def test_engine_frontier_mode_sets_pipeline(monkeypatch):
     monkeypatch.setattr(o, "_http_post", fake(lambda u, p: "VERDICT: PASS" if who(u, p) == "llama4" else GOOD, []))
     r = o.VincentEngine().chat("a short chatty question", frontier_mode=True)
     assert r["frontier"] is True and len(r["pipeline"]) == 3 and r["degraded"] is False
-    assert r["verification"]["status"] == "passed"
+    assert r["verification"]["status"] == "skipped" and r["verification"]["verdict"] == "PASS"
 
 
 # ------------------------------------------------------------------ gemini ids, coder order, time budgets
@@ -810,14 +823,14 @@ def test_quant_directive_injected_for_pro_code_architect_and_coder(monkeypatch):
     assert "QUANT PERFORMANCE DIRECTIVE" not in seen["AUDITOR"]
 
 
-def test_quant_directive_for_coding_in_frontier_mode(monkeypatch):
+def test_quant_directive_excludes_general_coding_in_frontier_mode(monkeypatch):
     seen = _stage_prompts(monkeypatch, "fix this python bug in my function: def f(x): return x +", frontier_mode=True)
-    assert "QUANT PERFORMANCE DIRECTIVE" in seen["ARCHITECT"] and "QUANT PERFORMANCE DIRECTIVE" in seen["CODER"]
+    assert "QUANT PERFORMANCE DIRECTIVE" not in seen["ARCHITECT"] and "QUANT PERFORMANCE DIRECTIVE" not in seen["CODER"]
 
 
 def test_quant_directive_for_single_model_coding_only(monkeypatch):
     seen = _stage_prompts(monkeypatch, "fix this python bug in my function: def f(x): return x +")
-    assert "QUANT PERFORMANCE DIRECTIVE" in seen["single"] and "You are Vincent" in seen["single"]
+    assert "QUANT PERFORMANCE DIRECTIVE" not in seen["single"] and "You are Vincent" in seen["single"]
     seen = _stage_prompts(monkeypatch, "hello there")                  # fast_chat: untouched
     assert "QUANT PERFORMANCE DIRECTIVE" not in seen["single"]
     seen = _stage_prompts(monkeypatch, "hello there", frontier_mode=True)   # non-code task in frontier mode: untouched
@@ -852,7 +865,7 @@ def _fast(monkeypatch, auditors, draft=GOOD):
 def test_fast_audit_pass_uses_llama_70b_with_1024_tokens(monkeypatch):
     seen = _fast(monkeypatch, {"llama_70b": "VERDICT: PASS"})
     r = o.chat("Build a crypto trading bot with ccxt", fast_audit=True)
-    assert r["models_used"][-1] == "llama_70b" and r["verification"]["status"] == "passed" and r["degraded"] is False
+    assert r["models_used"][-1] == "llama_70b" and r["verification"]["status"] == "skipped" and r["verification"]["verdict"] == "PASS" and r["degraded"] is False
     assert seen[0][1]["max_tokens"] == 1024 and "AUDITOR (FAST)" in seen[0][1]["messages"][-1]["content"]
     assert r["reply"] == GOOD
 
@@ -864,7 +877,7 @@ def test_fast_audit_fixed_applies_patch_and_removes_stubs(monkeypatch):
     seen = _fast(monkeypatch, {"llama_70b": patch}, draft=stubby)
     r = o.chat("Build a crypto trading bot with ccxt", fast_audit=True)
     assert "STUBS DETECTED" in seen[0][1]["messages"][-1]["content"]
-    assert r["verification"]["status"] == "fixed" and "value = 41 + 1" in r["reply"] and "TODO" not in r["reply"]
+    assert r["verification"]["status"] == "skipped" and r["verification"]["verdict"] == "FIXED" and "value = 41 + 1" in r["reply"] and "TODO" not in r["reply"]
     assert r["degraded"] is False and r["pipeline"][-1]["verdict"] == "FIXED"
 
 
@@ -896,7 +909,7 @@ def test_fast_audit_fallback_is_single_full_audit_on_llama4(monkeypatch):
         assert p["max_tokens"] == 2048
         assert "AUDITOR (FAST)" not in p["messages"][-1]["content"] and "complete corrected final code" in p["messages"][-1]["content"]
         assert r["models_used"][-1] == "llama4" and r["reply"].strip() == rewrite.strip()
-        assert r["verification"]["status"] == "fixed"
+        assert r["verification"]["status"] == "skipped" and r["verification"]["verdict"] == "FAIL"
         assert r["degraded"] is False and "audit skipped" not in r["degraded_reasons"]    # not skipped, not degraded
         assert "auditor: llama4" in r["fallbacks"]
 
@@ -904,7 +917,7 @@ def test_fast_audit_fallback_is_single_full_audit_on_llama4(monkeypatch):
 def test_fast_audit_fallback_pass_and_no_extra_calls_when_fast_path_succeeds(monkeypatch):
     seen = _fast(monkeypatch, {"llama_70b": o.ModelError("HTTP 500"), "llama4": "VERDICT: PASS"})
     r = o.chat("Build a crypto trading bot with ccxt", fast_audit=True)
-    assert r["verification"]["status"] == "passed" and r["degraded"] is False and r["reply"] == GOOD
+    assert r["verification"]["status"] == "skipped" and r["verification"]["verdict"] == "PASS" and r["degraded"] is False and r["reply"] == GOOD
     seen = _fast(monkeypatch, {"llama_70b": "VERDICT: PASS", "llama4": "VERDICT: PASS"})
     o.chat("Build a crypto trading bot with ccxt", fast_audit=True)
     assert [k for k, _ in seen] == ["llama_70b"]                         # llama4 untouched when the fast path works
