@@ -57,8 +57,9 @@ def process(records: Iterable[Dict[str, Any]], out_dir: Path, decon: Optional[De
     if ck_path.exists():
         ck = json.loads(ck_path.read_text())
         consumed, stats = ck["consumed"], Counter(ck["stats"])
-        if dd_path.exists():
-            dd.load(dd_path)
+        dd_file = out_dir / ck.get("dedupe_file", "dedupe.json")
+        if dd_file.exists():
+            dd.load(dd_file)
         # drop any partial tail written after the last checkpoint so replay is exact
         lines = out_path.read_text().splitlines() if out_path.exists() else []
         out_path.write_text("".join(l + "\n" for l in lines[:ck["accepted_lines"]]))
@@ -67,12 +68,17 @@ def process(records: Iterable[Dict[str, Any]], out_dir: Path, decon: Optional[De
     dm = DifficultyModel()
 
     def checkpoint():
-        # atomic (tmp + os.replace): a crash / disk-full mid-write must not leave a truncated checkpoint (ws_security)
-        dd.save(dd_path.with_name(".dedupe.json.tmp"))
-        os.replace(dd_path.with_name(".dedupe.json.tmp"), dd_path)
+        # crash-consistent (ws_security): dedupe state goes to a file versioned by `consumed`, then the checkpoint that
+        # names it is replaced atomically (tmp + os.replace); a crash or ENOSPC at any point leaves the previous
+        # (checkpoint, dedupe) pair intact and mutually consistent.
+        dd_name = f"dedupe.{consumed}.json"
+        dd.save(out_dir / dd_name)
         tmp = ck_path.with_name(".checkpoint.json.tmp")
-        tmp.write_text(json.dumps({"consumed": consumed, "stats": dict(stats), "accepted_lines": accepted_lines}))
+        tmp.write_text(json.dumps({"consumed": consumed, "stats": dict(stats), "accepted_lines": accepted_lines, "dedupe_file": dd_name}))
         os.replace(tmp, ck_path)
+        for old in out_dir.glob("dedupe*.json"):
+            if old.name != dd_name:
+                old.unlink(missing_ok=True)
 
     with open(out_path, "a", encoding="utf-8") as sink:
         for idx, rec in enumerate(records):

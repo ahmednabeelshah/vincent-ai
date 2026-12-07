@@ -45,6 +45,7 @@ def load_legacy(tmp: Path):
     p.write_text(src)
     spec = importlib.util.spec_from_file_location("legacy_verifiers", p)
     m = importlib.util.module_from_spec(spec)
+    sys.modules["legacy_verifiers"] = m
     spec.loader.exec_module(m)
     return m, p
 

@@ -38,6 +38,7 @@ _GENERIC = re.compile(r"""(?ix)\b([A-Z0-9_]*(?:api[_-]?key|secret|token|passwd|p
                           \s*[:=]\s*(?:[rbuf]?["'])?([^\s"'`,;)]{16,})""")
 _PLACEHOLDER = re.compile(r"(?i)your[-_]|example|xxx|<[^>]+>|changeme|dummy|placeholder|redacted|\*{3}|^\$\{|environ|getenv|"
                           r"^test|^fake|^sample|^none$|^null$|\.\.\.")
+_CODE_REF = re.compile(r"[A-Za-z_][A-Za-z_]*(?:[.(\[]|$)")    # identifiers / attribute or call expressions, no digits
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".pytest_cache", ".venv", "venv", "runs", ".ruff_cache"}
 SKIP_EXT = {".pt", ".bin", ".safetensors", ".png", ".jpg", ".gif", ".ico", ".pdf", ".zip", ".gz", ".pyc", ".gguf", ".npy"}
 
@@ -69,7 +70,7 @@ def scan_text(text: str, path: str = "<text>", min_entropy: float = 3.5) -> List
                 out.append(SecretFinding(path, i, rule, _preview(m.group(0))))
         for m in _GENERIC.finditer(line):
             v = m.group(2)
-            if _PLACEHOLDER.search(v) or entropy(v) < min_entropy or any(f.line == i for f in out):
+            if _PLACEHOLDER.search(v) or entropy(v) < min_entropy or _CODE_REF.match(v) or any(f.line == i for f in out):
                 continue
             out.append(SecretFinding(path, i, "generic_high_entropy", _preview(v)))
     return out

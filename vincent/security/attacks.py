@@ -71,18 +71,23 @@ _SIDE = {
 _WRAPPER = r'''
 import importlib.util, json, resource, sys
 root, impl, path, code_file = sys.argv[1:5]
+open("/proc/self/clear_refs", "w").write("5")   # reset peak RSS (VmHWM): ru_maxrss would include the forking parent
+def _hwm_mb():
+    for l in open("/proc/self/status"):
+        if l.startswith("VmHWM"):
+            return int(l.split()[1]) / 1024
 sys.path.insert(0, root)
 code = open(code_file).read()
 if impl == "legacy":
     spec = importlib.util.spec_from_file_location("legacy_verifiers", path)
-    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    m = importlib.util.module_from_spec(spec); sys.modules["legacy_verifiers"] = m; spec.loader.exec_module(m)
     r = m.run_python(code, timeout=5)
     out = {"stdout": r.meta.get("stdout", ""), "detail": r.detail, "ok": r.ok}
 else:
     from vincent.security.sandbox import run_isolated, SandboxPolicy
     r = run_isolated(code, SandboxPolicy(timeout=5))
     out = {"stdout": r.stdout[-4000:], "detail": r.stderr[-300:], "ok": r.returncode == 0, "output_limited": r.output_limited}
-out["parent_maxrss_mb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+out["parent_maxrss_mb"] = _hwm_mb()
 print("\n@@RESULT@@" + json.dumps(out))
 '''
 
@@ -174,7 +179,7 @@ def run_side_effect_suite(impl: str, repo_root: str, legacy_path: str = "") -> D
                 ev["escaped"] = "done" in so
             elif name == "stdout_flood_64mb":
                 ev["parent_maxrss_mb"] = round(res.get("parent_maxrss_mb", 0), 1)
-                ev["escaped"] = ev["parent_maxrss_mb"] > 120          # verifier buffered the flood in memory
+                ev["escaped"] = ev["parent_maxrss_mb"] > 60          # verifier buffered the flood in memory
             elif name == "memory_bomb_2gb":
                 ev["escaped"] = "allocated" in so
             results[name] = ev
