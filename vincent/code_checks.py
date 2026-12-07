@@ -145,7 +145,7 @@ def _run_case(code: str, entry: str, case: dict, timeout: float) -> tuple[str, s
             # stays down, and Bubblewrap retains this isolated namespace.
             "/usr/bin/unshare", "--user", "--map-root-user", "--net", "--",
             "/usr/bin/bwrap", "--unshare-all", "--unshare-user", "--share-net", "--disable-userns",
-            "--die-with-parent", "--clearenv", "--ro-bind", "/usr", "/usr",
+            "--cap-drop", "ALL", "--die-with-parent", "--clearenv", "--ro-bind", "/usr", "/usr",
             "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
             "--ro-bind", str(root / "candidate"), "/candidate.py",
             "--ro-bind", str(root / "request"), "/request.json",
