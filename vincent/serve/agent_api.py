@@ -171,6 +171,21 @@ class AgentService:
                 run = self.ledger.load_run(run_id)
             except Exception:
                 run = None
+            if run is not None:
+                run = self._reap(run)
+        return run
+
+    def _reap(self, run: Dict[str, Any]) -> Dict[str, Any]:
+        """A stored run still 'running' that no live worker in this process owns, and whose
+        deadline (plus grace) has passed, belonged to a process that died: mark it abandoned."""
+        grace = _float("VINCENT_AGENT_REAP_GRACE", 60)
+        if (run.get("status") == "running"
+                and time.time() > run.get("created", 0) + run.get("deadline_seconds", 0) + grace):
+            run = {**run, "status": "abandoned",
+                   "check": {"status": "abandoned", "detail": "Worker stopped before the run finished", "suite": None}}
+            self._persist(run)
+            self.telemetry.record("agent_run", key=run.get("_key"), run_id=run["id"], model=run.get("model"),
+                                  mode=run.get("mode"), status="abandoned")
         return run
 
     def _edit_workspace(self, root: Path, req: AgentRunReq, provider, seconds: float, workspace):

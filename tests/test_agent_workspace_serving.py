@@ -153,3 +153,41 @@ def test_persistent_run_quota_enforced_across_apps(env, monkeypatch):
     c2 = TestClient(make_app(ScriptedJSON([])))                       # another worker / after restart
     r = c2.post("/v1/agent/runs", json={"mode": "workspace", "task": TASK}, headers=H)
     assert r.status_code == 429 and "run quota" in r.json()["detail"]
+
+
+class SlowJSON(ScriptedJSON):
+    def stream(self, messages, max_tokens=256, temperature=0.0, stop=None):
+        time.sleep(5)
+        yield "{}"
+
+
+def test_workspace_timeout_reported_as_timeout(env, monkeypatch):
+    monkeypatch.setenv("VINCENT_AGENT_STEP_SECONDS", "1")
+    run = TestClient(make_app(SlowJSON())).post(
+        "/v1/agent/runs", json={"mode": "workspace", "task": TASK, "wait": True}, headers=H).json()
+    assert run["status"] == "timeout" and run["check"]["status"] == "timeout"
+
+
+def test_workspace_quota_reported_as_quota_exhausted(env, monkeypatch):
+    monkeypatch.setenv("VINCENT_AGENT_TOKEN_QUOTA", "10")          # below one call's worst case
+    run = TestClient(make_app(ScriptedJSON())).post(
+        "/v1/agent/runs", json={"mode": "workspace", "task": TASK, "wait": True}, headers=H).json()
+    assert run["status"] == "quota_exhausted" and run["model_calls"] == 0
+
+
+def test_run_left_running_by_dead_worker_is_reaped(env, monkeypatch):
+    from vincent.serve.usage import SqliteUsageLedger
+    ledger = SqliteUsageLedger(str(env["tmp"] / "usage.db"))
+    stale = {"id": "run-dead", "object": "agent.run", "status": "running", "model": "vincent-1", "mode": "workspace",
+             "path": None, "commit": "0" * 40, "created": int(time.time()) - 3600, "deadline_seconds": 90,
+             "patch": "", "check": None, "model_calls": 0, "usage": {}, "_key": None}
+    from vincent.serve.usage import key_id
+    stale["_key"] = key_id(KEY)
+    ledger.save_run(stale)
+    fresh = {**stale, "id": "run-live", "created": int(time.time())}
+    ledger.save_run(fresh)
+    c = TestClient(make_app(ScriptedJSON()))
+    dead = c.get("/v1/agent/runs/run-dead", headers=H).json()
+    assert dead["status"] == "abandoned" and dead["check"]["status"] == "abandoned"
+    assert ledger.load_run("run-dead")["status"] == "abandoned"          # persisted
+    assert c.get("/v1/agent/runs/run-live", headers=H).json()["status"] == "running"

@@ -31,6 +31,8 @@ import time
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set
 
+from ..sqlite_wal import connect_wal
+
 from .crossseed import canonical, seed_level_gate, sha256_json
 
 SIGNING_ENV, APPROVAL_ENV = "VINCENT_PROMOTION_SIGNING_KEY", "VINCENT_PROMOTION_APPROVAL_KEY"
@@ -126,11 +128,10 @@ class ApprovalLedger:
                        " approver TEXT NOT NULL, used_at REAL NOT NULL)")
 
     def _connect(self) -> sqlite3.Connection:
-        db = sqlite3.connect(self.path, timeout=self.busy_timeout_s, isolation_level=None)
-        db.execute(f"PRAGMA busy_timeout={int(self.busy_timeout_s * 1000)}")
-        db.execute("PRAGMA journal_mode=WAL")
-        db.execute("PRAGMA synchronous=FULL")
-        return db
+        try:
+            return connect_wal(self.path, self.busy_timeout_s)
+        except sqlite3.Error as e:
+            raise PromotionError(f"approval ledger unavailable ({type(e).__name__}); promotion is fail-closed") from None
 
     def is_used(self, tok: ApprovalToken) -> bool:
         db = self._connect()
@@ -143,6 +144,8 @@ class ApprovalLedger:
         """Atomically mark `tok` used; raises PromotionError if any process already consumed it."""
         db = self._connect()
         try:
+            db.execute("CREATE TABLE IF NOT EXISTS used_approvals (token_id TEXT PRIMARY KEY, evidence_digest TEXT NOT NULL,"
+                       " approver TEXT NOT NULL, used_at REAL NOT NULL)")
             db.execute("BEGIN IMMEDIATE")
             try:
                 db.execute("INSERT INTO used_approvals (token_id, evidence_digest, approver, used_at) VALUES (?, ?, ?, ?)",

@@ -171,3 +171,30 @@ def test_reused_nonce_with_new_signature_refused(tmp_path):
     led.consume(t1)
     with pytest.raises(P.PromotionError, match="already used"):
         led.consume(t2)
+
+
+def test_many_processes_opening_fresh_ledger_concurrently_never_fail_spuriously(tmp_path):
+    """Regression: concurrent first opens raced on PRAGMA journal_mode=WAL ("database is locked"),
+    so a racing loser could fail with 'ledger unavailable' instead of 'already used'."""
+    code = """
+        import os, sys, time
+        from vincent.sqlite_wal import connect_wal
+        while not os.path.exists(sys.argv[2]):
+            time.sleep(0.001)
+        db = connect_wal(sys.argv[1], 30)
+        db.execute("CREATE TABLE IF NOT EXISTS t (id TEXT PRIMARY KEY)")
+        db.execute("BEGIN IMMEDIATE")
+        try:
+            db.execute("INSERT INTO t VALUES ('x')")
+            db.execute("COMMIT")
+            print("WIN")
+        except Exception as e:
+            db.execute("ROLLBACK")
+            print("LOSE", type(e).__name__)
+    """
+    for round_ in range(3):
+        go = tmp_path / f"go{round_}"
+        threading.Timer(1.5, go.touch).start()
+        outs = _procs(code, 10, str(tmp_path / f"fresh{round_}.db"), str(go))
+        assert sum(o.startswith("WIN") for o in outs) == 1, outs
+        assert all(o.strip() == "LOSE IntegrityError" for o in outs if not o.startswith("WIN")), outs

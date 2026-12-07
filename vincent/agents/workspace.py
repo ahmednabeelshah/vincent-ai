@@ -27,7 +27,7 @@ from ..repo_context import repository_context
 from ..security.secret_scan import scan_text
 from .debugging import DEFAULT_PATIENCE, DebugTracker, structured_feedback
 from .package_checks import load_test_suite, run_hidden_tests
-from .repository import EditResult, MAX_ATTEMPTS, MAX_SOURCE, Provider, _git
+from .repository import EditResult, MAX_ATTEMPTS, MAX_SOURCE, Provider, _git, reraise_control
 from .repository_batch import _apply, _json, _read, _save, _session
 
 MAX_APPROVED = 24
@@ -430,7 +430,8 @@ def edit_workspace(repository: Path, spec: WorkspaceSpec, request: str, provider
             _save(state_path, state)
             try:
                 reply = provider(messages, allocation, min(20, remaining - 2))
-            except Exception:
+            except Exception as error:
+                reraise_control(error)
                 return result("failed", "Provider call failed; allocation recorded")
             size = len(reply.encode()) if isinstance(reply, str) else 0
             entry.update(completion_bytes=size, completion_tokens_est=math.ceil(size / 4))

@@ -50,6 +50,17 @@ def _git(root: Path, *args: str, data: str | None = None) -> bytes:
     return safe_git(root, *args, data=data.encode() if data is not None else None)
 
 
+def reraise_control(error: BaseException) -> None:
+    """Let serving-layer control signals (deadline, quota) propagate with their own status.
+
+    Session state is saved before every provider call, so propagating is resume-safe.
+    """
+    from ..serve.usage import QuotaExceeded
+    from .provider import ProviderTimeout
+    if isinstance(error, (ProviderTimeout, QuotaExceeded)):
+        raise error
+
+
 def _target(root: Path, commit: str, path: str) -> str:
     name = PurePosixPath(path)
     if (not re.fullmatch(r"[A-Za-z0-9_./-]+\.py", path) or name.is_absolute()

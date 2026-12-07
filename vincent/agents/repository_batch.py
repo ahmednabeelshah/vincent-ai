@@ -24,7 +24,7 @@ from ..repo_context import repository_context
 from ..security.secret_scan import scan_text
 from .debugging import DEFAULT_PATIENCE, DebugTracker, structured_feedback
 from .repository import (
-    EditResult, MAX_ATTEMPTS, MAX_PATCH_LINES, MAX_SOURCE, Provider, _git, _target, _unified,
+    EditResult, MAX_ATTEMPTS, MAX_PATCH_LINES, MAX_SOURCE, Provider, _git, _target, _unified, reraise_control,
 )
 
 MAX_FILES = 8
@@ -255,7 +255,8 @@ def edit_repository_batch(repository: Path, paths: list[str], entry: str, reques
                      "Make the smallest correct change. Do not add files or modify tests."},
                     {"role": "user", "content": prompt},
                 ], allocation, min(20, remaining - 2))
-            except Exception:
+            except Exception as error:
+                reraise_control(error)
                 return result("failed", "Provider call failed; allocation recorded")
             try:
                 if not isinstance(reply, str) or len(reply.encode()) > MAX_STATE:

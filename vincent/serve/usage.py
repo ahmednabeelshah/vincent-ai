@@ -20,11 +20,14 @@ import hashlib
 import json
 import os
 import sqlite3
+
 import threading
 import time
 from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, Optional
+
+from ..sqlite_wal import connect_wal
 
 
 class QuotaExceeded(RuntimeError):
@@ -171,10 +174,7 @@ class SqliteUsageLedger(UsageLedger):
     def _conn(self) -> sqlite3.Connection:
         db = getattr(self._local, "db", None)
         if db is None:
-            db = sqlite3.connect(self.path, timeout=self.busy_timeout_s, isolation_level=None)
-            db.execute(f"PRAGMA busy_timeout={int(self.busy_timeout_s * 1000)}")
-            db.execute("PRAGMA journal_mode=WAL")
-            db.execute("PRAGMA synchronous=FULL")
+            db = connect_wal(self.path, self.busy_timeout_s)
             self._local.db = db
         return db
 
