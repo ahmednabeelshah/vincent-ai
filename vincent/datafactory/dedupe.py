@@ -44,7 +44,9 @@ class MinHasher:
 
     def signature(self, sh: Set[int]) -> np.ndarray:
         x = np.fromiter(sh, dtype=np.uint64)[:, None]
-        # (a*x+b) mod p computed in Python-int-safe way via float128-free split: use uint64 wraparound hash mix
+        # NOT (a*x+b) mod p: affine map mod 2^64 (multiply-add, the top bits form Dietzfelbinger's 2-universal
+        # multiply-add-shift family) + xor-shift; the min is decided by the top bits. Empirical Jaccard bias: see
+        # docs/research/ws_mathaudit.md (indistinguishable from the mod-p family on crc32 shingles).
         h = (x * self.a[None, :] + self.b[None, :])
         h ^= h >> np.uint64(29)
         return h.min(axis=0)
