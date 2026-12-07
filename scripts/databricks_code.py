@@ -14,17 +14,36 @@ from vincent.code_checks import check_reply, load_contract
 MAX_LINE = 256 * 1024
 
 
-def records(path: Path):
+def records(path: Path, *, on_invalid=None):
+    """Read bounded JSONL rows; optionally quarantine malformed rows by line number."""
+    def invalid(number, reason):
+        if on_invalid is None:
+            raise ValueError(f"Invalid candidate row {number}: {reason}")
+        on_invalid(number, reason)
+
     with path.open("rb") as stream:
+        number = 0
         while line := stream.readline(MAX_LINE + 1):
+            number += 1
             if len(line) > MAX_LINE:
-                raise ValueError("Candidate JSONL row exceeds size limit")
+                while line and not line.endswith(b"\n"):
+                    line = stream.readline(MAX_LINE + 1)
+                invalid(number, "Row exceeds size limit")
+                continue
             if not line.strip():
                 continue
-            row = json.loads(line)
-            prompt, response = row["prompt"], row["response"]
-            if not all(isinstance(value, str) and value.strip() for value in (prompt, response)):
-                raise ValueError("Each row requires a non-empty prompt and response")
+            try:
+                row = json.loads(line)
+                if not isinstance(row, dict):
+                    raise ValueError
+                prompt, response = row.get("prompt"), row.get("response")
+                if not all(isinstance(value, str) and value.strip() for value in (prompt, response)):
+                    raise ValueError
+                prompt.encode("utf-8")
+                response.encode("utf-8")
+            except (ValueError, UnicodeError, RecursionError):
+                invalid(number, "Malformed JSON or invalid prompt/response")
+                continue
             yield prompt, response
 
 
@@ -34,7 +53,12 @@ def prepare(candidates: Path, output_dir: Path):
     counts = Counter()
     results = []
     seen = set()
-    for prompt, response in records(candidates):
+
+    def invalid(number, reason):
+        counts["invalid"] += 1
+        results.append({"line": number, "status": "invalid", "detail": reason})
+
+    for prompt, response in records(candidates, on_invalid=invalid):
         prompt_id = hashlib.sha256(prompt.encode()).hexdigest()
         response_id = hashlib.sha256(response.encode()).hexdigest()
         pair = (prompt_id, response_id)
@@ -54,7 +78,7 @@ def prepare(candidates: Path, output_dir: Path):
 
     report = {"unique_candidates": len(seen), "statuses": dict(counts),
               "rows": {split: len(rows) for split, rows in groups.items()},
-              "ready_for_training": bool(groups["train"] and groups["holdout"] and not counts["skipped"])}
+              "ready_for_training": bool(groups["train"] and groups["holdout"] and not counts["skipped"] and not counts["invalid"])}
     output_dir.mkdir(parents=True, exist_ok=False)
     for name, rows in {"results": results, **groups}.items():
         with (output_dir / f"{name}.jsonl").open("x", encoding="utf-8") as stream:
