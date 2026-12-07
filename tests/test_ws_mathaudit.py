@@ -232,9 +232,8 @@ def test_causal_mask_padding_and_alignment(n_experts):
         loss_b, mb = algos.sft_loss(m, ids_b[:1], mk_b[:1])
         loss_1, m1 = algos.sft_loss(m, ids_1, mk_1)
         assert abs(mb["ce"] - m1["ce"]) < 1e-5
-        # FINDING (documented, not fixed): the MoE load-balancing aux loss is averaged over ALL positions, pads included,
-        # so for MoE the total loss (CE + aux_coef*aux) depends on padding; the CE part does not.
-        assert (abs(float(loss_b) - float(loss_1)) > 1e-6) == bool(n_experts)
+        # Padding must affect neither cross-entropy nor MoE load balancing.
+        assert abs(float(loss_b) - float(loss_1)) < 1e-5
 
 
 def test_moe_gating_and_aux_loss():
