@@ -117,3 +117,62 @@ def test_auth_state_stays_bounded_and_expires(monkeypatch):
     now[0] += http_auth.FAIL_WINDOW
     request("third", "wrong", 401)
     assert list(http_auth._fails) == ["third"]
+
+
+def test_hosted_chat_exposes_unverified_result(provider, monkeypatch):
+    from api.index import app
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("VINCENT_API_KEY", "test-key")
+    monkeypatch.setattr(orchestrator, "call_model", lambda *a, **kw: WRONG)
+    response = TestClient(app).post("/api/chat", headers={"X-Vincent-Key": "test-key"},
+                                    json={"message": QUESTION, "model": "qwen3"})
+    assert response.status_code == 200
+    assert response.json()["verification"]["status"] == "skipped"
+    assert response.json()["verified"] is False
+
+
+def test_execution_memory_filters_legacy_reviews(tmp_path):
+    import memory_store
+
+    store = memory_store.LocalStore(tmp_path / "memory.jsonl")
+    suite = "a" * 64
+    legacy = memory_store.make_record(QUESTION, RIGHT, "code", [], source="auto")
+    executed = memory_store.make_record(QUESTION, RIGHT, "code", [], source=f"execution:{suite}")
+    assert store.add(legacy) and store.add(executed)
+    assert not memory_store.has_execution_proof(legacy)
+    assert memory_store.has_execution_proof(executed)
+    recovered = memory_store.LocalStore(store.path).search(None, QUESTION, execution_suite=suite)
+    assert [record["id"] for record in recovered] == [executed["id"]]
+
+
+def test_repo_context_indexes_pinned_blob(tmp_path, monkeypatch):
+    import subprocess
+    from vincent.repo_context import build_index, repository_context
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(tmp_path), *args], check=True, capture_output=True)
+
+    git("init")
+    tracked = tmp_path / "radial.py"
+    tracked.write_text("def radial_distance(x, y): return (x*x + y*y)**0.5\n")
+    git("add", "radial.py")
+    git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "Fixture")
+    tracked.write_text("modified working tree\n")
+    path = tmp_path / "index.json"
+    path.write_text(json.dumps(build_index(tmp_path, "HEAD", ["radial.py"])))
+    monkeypatch.setenv("VINCENT_REPO_CONTEXT", str(path))
+    context = repository_context("Modify radial_distance")
+    assert "def radial_distance" in context
+    assert "modified working tree" not in context
+    assert repository_context("unrelated") == ""
+    with pytest.raises(ValueError):
+        build_index(tmp_path, "HEAD", ["../radial.py"])
+
+
+def test_adaptive_reasoning_does_not_run_python_tools():
+    from vincent.engine.reasoning import run_tool_calls, safe_calc
+
+    assert run_tool_calls("<tool:python>print(42)</tool>") is None
+    with pytest.raises(ValueError):
+        safe_calc("((2**64)**64)**64")
