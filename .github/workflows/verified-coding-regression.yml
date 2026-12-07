@@ -1,0 +1,31 @@
+name: Verified coding regressions
+on:
+  push:
+    branches: [dev/verified-coding-agent]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu-regression:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      CUDA_VISIBLE_DEVICES: ''
+      VINCENT_REQUIRE_NAMESPACE_TEST: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Linux sandbox and CPU test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt pytest numpy scipy sympy pyyaml httpx "transformers<5" "peft<1" safetensors scikit-learn
+      - name: Run the complete repository suite
+        run: python -m pytest -ra tests
