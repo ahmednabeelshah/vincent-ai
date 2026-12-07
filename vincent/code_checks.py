@@ -30,12 +30,25 @@ resource.setrlimit(resource.RLIMIT_NPROC, (1, 1))
 sys.stderr.write('VINCENT_WORKER_READY\\n')
 sys.stderr.flush()
 sys.stdout = sys.stderr
-entry, args, kwargs = json.loads(Path('/request.json').read_bytes())
+entry, case = json.loads(Path('/request.json').read_bytes())
 serialize = json.dumps
 write = sys.__stdout__.write
 namespace = {'__name__': 'candidate'}
 exec(compile(Path('/candidate.py').read_bytes(), 'candidate.py', 'exec'), namespace)
-write(serialize(namespace[entry](*args, **kwargs), allow_nan=False))
+args, kwargs = case['args'], case.get('kwargs', {})
+if 'operations' in case:
+    clock = [0]
+    if case.get('clock'):
+        kwargs['clock'] = lambda: clock[0]
+    instance = namespace[entry](*args, **kwargs)
+    result = []
+    for operation in case['operations']:
+        clock[0] = operation.get('at', clock[0])
+        method = getattr(instance, operation['method'])
+        result.append(method(*operation.get('args', []), **operation.get('kwargs', {})))
+else:
+    result = namespace[entry](*args, **kwargs)
+write(serialize(result, allow_nan=False))
 """
 
 
@@ -43,6 +56,44 @@ class Check(NamedTuple):
     status: str
     detail: str
     suite: str | None = None
+
+
+def _valid_case(case: dict) -> bool:
+    if not isinstance(case["args"], list) or not isinstance(case.get("kwargs", {}), dict):
+        return False
+    operations = case.get("operations")
+    if operations is None:
+        return "operations" not in case and "clock" not in case
+    if not isinstance(operations, list) or not 1 <= len(operations) <= 64:
+        return False
+    if type(case.get("clock", False)) is not bool:
+        return False
+    elapsed = 0
+    for operation in operations:
+        method = operation["method"]
+        if not isinstance(method, str) or not method.isidentifier() or method.startswith("_"):
+            return False
+        if not isinstance(operation.get("args", []), list) or not isinstance(operation.get("kwargs", {}), dict):
+            return False
+        when = operation.get("at", elapsed)
+        if type(when) is not int or not elapsed <= when <= 10 ** 12:
+            return False
+        elapsed = when
+    return isinstance(case["expected"], list) and len(case["expected"]) == len(operations)
+
+
+def _case_input(case: dict) -> dict:
+    payload = {"args": case["args"], "kwargs": case.get("kwargs", {})}
+    if "operations" in case:
+        payload["clock"] = case.get("clock", False)
+        payload["operations"] = []
+        elapsed = 0
+        for operation in case["operations"]:
+            elapsed = operation.get("at", elapsed)
+            payload["operations"].append({"method": operation["method"], "at": elapsed,
+                                          "args": operation.get("args", []),
+                                          "kwargs": operation.get("kwargs", {})})
+    return payload
 
 
 def load_contract(question: str) -> tuple | None:
@@ -62,10 +113,9 @@ def load_contract(question: str) -> tuple | None:
         entry, cases = contract["entry_point"], contract["cases"]
         if not isinstance(entry, str) or not entry.isidentifier() or not 2 <= len(cases) <= MAX_CASES:
             return None
-        if any(not isinstance(c["args"], list) or not isinstance(c.get("kwargs", {}), dict)
-               for c in cases):
+        if any(not _valid_case(case) for case in cases):
             return None
-        requests = [_canonical([c["args"], c.get("kwargs", {})]) for c in cases]
+        requests = [_canonical(_case_input(case)) for case in cases]
         if len(set(requests)) != len(cases):
             return None
         for c in cases:
@@ -84,7 +134,7 @@ def _run_case(code: str, entry: str, case: dict, timeout: float) -> tuple[str, s
     with tempfile.TemporaryDirectory(prefix="vincent-case-") as directory:
         root = Path(directory)
         (root / "candidate").write_text(code, encoding="utf-8")
-        (root / "request").write_text(_canonical([entry, case["args"], case.get("kwargs", {})]),
+        (root / "request").write_text(_canonical([entry, _case_input(case)]),
                                       encoding="utf-8")
         (root / "worker").write_text(WORKER, encoding="utf-8")
         # Bind only system runtime files. No application tree, home, devices, proc or inherited environment.
@@ -124,7 +174,7 @@ def _run_case(code: str, entry: str, case: dict, timeout: float) -> tuple[str, s
 def check_reply(reply: str, contract: tuple | None, seconds: float) -> Check:
     if contract is None:
         return Check("skipped", "No independent test contract")
-    entry, cases, suite = contract
+    _, _, suite = contract
     fences = re.findall(r"^\s*```[^\n]*$", reply, re.MULTILINE)
     if len(reply.encode()) > MAX_BYTES or (fences and len(fences) != 2):
         return Check("skipped", "Expected one Python implementation within the size limit", suite)
