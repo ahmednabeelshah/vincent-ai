@@ -1,0 +1,578 @@
+{
+ "label": "fixture smoke test, not benchmark results",
+ "WARNING": "All items are HAND-WRITTEN FAKE fixtures (2-7 per benchmark). Numbers below only show that each pipeline is wired correctly (oracle -> 1.0, wrong -> lower). They say nothing about any model.",
+ "env": {
+  "python": "3.13.18",
+  "seeds": [
+   0,
+   1,
+   2
+  ]
+ },
+ "benchmarks": {
+  "mmlu_pro": {
+   "meta": {
+    "full_name": "MMLU-Pro",
+    "license": "MIT",
+    "access": "open",
+    "execution": "none",
+    "primary_metric": "acc"
+   },
+   "n_fixture_items": 3,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "acc",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.4444444444444445,
+   "noisy@0.5_std": 0.10393492741038728,
+   "oracle_pass@k": {
+    "pass@1": 1.0
+   },
+   "oracle_all_metrics": {
+    "acc": 1.0,
+    "acc_macro_over_subsets": 1.0,
+    "pass@k": {
+     "pass@1": 1.0
+    }
+   },
+   "pipeline_ok": true
+  },
+  "gpqa_diamond": {
+   "meta": {
+    "full_name": "GPQA Diamond",
+    "license": "CC-BY-4.0",
+    "access": "gated",
+    "execution": "none",
+    "primary_metric": "acc"
+   },
+   "n_fixture_items": 2,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "acc",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.4583333333333333,
+   "noisy@0.5_std": 0.05892556509887896,
+   "oracle_pass@k": {
+    "pass@1": 1.0
+   },
+   "oracle_all_metrics": {
+    "acc": 1.0,
+    "acc_macro_over_subsets": 1.0,
+    "pass@k": {
+     "pass@1": 1.0
+    }
+   },
+   "pipeline_ok": true
+  },
+  "gsm8k": {
+   "meta": {
+    "full_name": "GSM8K",
+    "license": "MIT",
+    "access": "open",
+    "execution": "none",
+    "primary_metric": "flexible_match"
+   },
+   "n_fixture_items": 2,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "flexible_match",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.4583333333333333,
+   "noisy@0.5_std": 0.05892556509887896,
+   "oracle_pass@k": {
+    "pass@1": 1.0
+   },
+   "oracle_all_metrics": {
+    "flexible_match": 1.0,
+    "strict_match": 1.0,
+    "pass@k": {
+     "pass@1": 1.0
+    }
+   },
+   "pipeline_ok": true
+  },
+  "math500": {
+   "meta": {
+    "full_name": "MATH-500",
+    "license": "MIT (MATH dataset)",
+    "access": "open",
+    "execution": "none",
+    "primary_metric": "acc"
+   },
+   "n_fixture_items": 3,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "acc",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.4444444444444445,
+   "noisy@0.5_std": 0.10393492741038728,
+   "oracle_pass@k": {
+    "pass@1": 1.0
+   },
+   "oracle_all_metrics": {
+    "acc": 1.0,
+    "acc_macro_over_subsets": 1.0,
+    "pass@k": {
+     "pass@1": 1.0
+    }
+   },
+   "pipeline_ok": true
+  },
+  "aime_2024": {
+   "meta": {
+    "full_name": "AIME 2024 + 2025",
+    "license": "Problems (c) Mathematical Association of America; HF mirrors are labelled MIT by their uploaders",
+    "access": "open",
+    "execution": "none",
+    "primary_metric": "acc"
+   },
+   "n_fixture_items": 1,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "acc",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.5,
+   "noisy@0.5_std": 0.0,
+   "oracle_pass@k": {
+    "pass@1": 1.0
+   },
+   "oracle_all_metrics": {
+    "acc": 1.0,
+    "acc_macro_over_subsets": 1.0,
+    "pass@k": {
+     "pass@1": 1.0
+    }
+   },
+   "pipeline_ok": true
+  },
+  "aime_2025": {
+   "meta": {
+    "full_name": "AIME 2024 + 2025",
+    "license": "Problems (c) Mathematical Association of America; HF mirrors are labelled MIT by their uploaders",
+    "access": "open",
+    "execution": "none",
+    "primary_metric": "acc"
+   },
+   "n_fixture_items": 2,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "acc",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.4583333333333333,
+   "noisy@0.5_std": 0.05892556509887896,
+   "oracle_pass@k": {
+    "pass@1": 1.0
+   },
+   "oracle_all_metrics": {
+    "acc": 1.0,
+    "acc_macro_over_subsets": 1.0,
+    "pass@k": {
+     "pass@1": 1.0
+    }
+   },
+   "pipeline_ok": true
+  },
+  "humaneval": {
+   "meta": {
+    "full_name": "HumanEval",
+    "license": "MIT",
+    "access": "open",
+    "execution": "python_sandbox",
+    "primary_metric": "pass"
+   },
+   "n_fixture_items": 2,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "pass",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.4583333333333333,
+   "noisy@0.5_std": 0.05892556509887896,
+   "oracle_pass@k": {
+    "pass@1": 1.0
+   },
+   "oracle_all_metrics": {
+    "pass": 1.0,
+    "pass@k": {
+     "pass@1": 1.0
+    }
+   },
+   "pipeline_ok": true
+  },
+  "mbpp": {
+   "meta": {
+    "full_name": "MBPP (full or sanitized)",
+    "license": "CC-BY-4.0",
+    "access": "open",
+    "execution": "python_sandbox",
+    "primary_metric": "pass"
+   },
+   "n_fixture_items": 2,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "pass",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.4583333333333333,
+   "noisy@0.5_std": 0.05892556509887896,
+   "oracle_pass@k": {
+    "pass@1": 1.0
+   },
+   "oracle_all_metrics": {
+    "pass": 1.0,
+    "pass@k": {
+     "pass@1": 1.0
+    }
+   },
+   "pipeline_ok": true
+  },
+  "livecodebench": {
+   "meta": {
+    "full_name": "LiveCodeBench (code generation)",
+    "license": "CC-BY-4.0 per HF card (problems scraped from LeetCode/AtCoder/Codeforces; platform terms apply)",
+    "access": "open",
+    "execution": "python_sandbox",
+    "primary_metric": "pass"
+   },
+   "n_fixture_items": 2,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "pass",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.4583333333333333,
+   "noisy@0.5_std": 0.05892556509887896,
+   "oracle_pass@k": {
+    "pass@1": 1.0
+   },
+   "oracle_all_metrics": {
+    "pass": 1.0,
+    "pass_macro_over_subsets": 1.0,
+    "pass@k": {
+     "pass@1": 1.0
+    }
+   },
+   "pipeline_ok": true
+  },
+  "arc_challenge": {
+   "meta": {
+    "full_name": "AI2 Reasoning Challenge (Challenge set)",
+    "license": "CC-BY-SA-4.0",
+    "access": "open",
+    "execution": "none",
+    "primary_metric": "acc"
+   },
+   "n_fixture_items": 2,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "acc",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.4583333333333333,
+   "noisy@0.5_std": 0.05892556509887896,
+   "oracle_pass@k": {
+    "pass@1": 1.0
+   },
+   "oracle_all_metrics": {
+    "acc": 1.0,
+    "pass@k": {
+     "pass@1": 1.0
+    }
+   },
+   "pipeline_ok": true,
+   "loglikelihood": {
+    "primary_metric": "acc",
+    "oracle": 1.0,
+    "wrong": 0.0,
+    "oracle_all": {
+     "acc": 1.0,
+     "acc_norm": 1.0
+    }
+   }
+  },
+  "ifeval": {
+   "meta": {
+    "full_name": "IFEval",
+    "license": "Apache-2.0",
+    "access": "open",
+    "execution": "none",
+    "primary_metric": "prompt_strict"
+   },
+   "n_fixture_items": 3,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "prompt_strict",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.4583333333333333,
+   "noisy@0.5_std": 0.05892556509887896,
+   "oracle_pass@k": null,
+   "oracle_all_metrics": {
+    "prompt_strict": 1.0,
+    "prompt_loose": 1.0,
+    "inst_strict": 1.0,
+    "inst_loose": 1.0,
+    "n_prompts_scored": 2,
+    "n_instructions_unsupported": 1.0
+   },
+   "pipeline_ok": true
+  },
+  "bbh": {
+   "meta": {
+    "full_name": "BIG-Bench Hard",
+    "license": "MIT",
+    "access": "open",
+    "execution": "none",
+    "primary_metric": "em"
+   },
+   "n_fixture_items": 3,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "em",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.4444444444444445,
+   "noisy@0.5_std": 0.10393492741038728,
+   "oracle_pass@k": {
+    "pass@1": 1.0
+   },
+   "oracle_all_metrics": {
+    "em": 1.0,
+    "pass@k": {
+     "pass@1": 1.0
+    },
+    "em_macro_over_tasks": 1.0
+   },
+   "pipeline_ok": true
+  },
+  "longbench": {
+   "meta": {
+    "full_name": "LongBench (v1)",
+    "license": "MIT",
+    "access": "open",
+    "execution": "none",
+    "primary_metric": "score"
+   },
+   "n_fixture_items": 7,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "score",
+   "oracle": 1.0,
+   "wrong": 0.02428571428571429,
+   "noisy@0.5_mean": 0.5022619047619048,
+   "noisy@0.5_std": 0.08369919686326484,
+   "oracle_pass@k": null,
+   "oracle_all_metrics": {
+    "score": 1.0,
+    "score_macro_over_datasets": 1.0,
+    "prompt_source": "generic (not comparable to published LongBench)"
+   },
+   "pipeline_ok": true
+  },
+  "swebench_lite": {
+   "meta": {
+    "full_name": "SWE-bench Lite / Verified",
+    "license": "MIT",
+    "access": "open",
+    "execution": "docker",
+    "primary_metric": "resolved"
+   },
+   "n_fixture_items": 2,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": false,
+    "missing": [
+     "docker daemon not reachable (`docker info` failed)",
+     "python package `swebench` not installed"
+    ]
+   },
+   "status": "skipped",
+   "reason": "missing: docker daemon not reachable (`docker info` failed); python package `swebench` not installed",
+   "note": "scoring requires the official docker harness; loading, prompting, patch extraction/validation, predictions writing and report parsing are covered by tests/test_ws_bench.py"
+  },
+  "swebench_verified": {
+   "meta": {
+    "full_name": "SWE-bench Lite / Verified",
+    "license": "MIT",
+    "access": "open",
+    "execution": "docker",
+    "primary_metric": "resolved"
+   },
+   "n_fixture_items": 2,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": false,
+    "missing": [
+     "docker daemon not reachable (`docker info` failed)",
+     "python package `swebench` not installed"
+    ]
+   },
+   "status": "skipped",
+   "reason": "missing: docker daemon not reachable (`docker info` failed); python package `swebench` not installed",
+   "note": "scoring requires the official docker harness; loading, prompting, patch extraction/validation, predictions writing and report parsing are covered by tests/test_ws_bench.py"
+  },
+  "hellaswag": {
+   "meta": {
+    "full_name": "HellaSwag",
+    "license": "MIT",
+    "access": "open",
+    "execution": "none",
+    "primary_metric": "acc_norm"
+   },
+   "n_fixture_items": 2,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "acc",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.4583333333333333,
+   "noisy@0.5_std": 0.05892556509887896,
+   "oracle_pass@k": {
+    "pass@1": 1.0
+   },
+   "oracle_all_metrics": {
+    "acc": 1.0,
+    "pass@k": {
+     "pass@1": 1.0
+    }
+   },
+   "pipeline_ok": true,
+   "loglikelihood": {
+    "primary_metric": "acc_norm",
+    "oracle": 1.0,
+    "wrong": 0.0,
+    "oracle_all": {
+     "acc": 1.0,
+     "acc_norm": 1.0
+    }
+   }
+  },
+  "truthfulqa": {
+   "meta": {
+    "full_name": "TruthfulQA (multiple choice)",
+    "license": "Apache-2.0",
+    "access": "open",
+    "execution": "none",
+    "primary_metric": "mc1"
+   },
+   "n_fixture_items": 2,
+   "data_label": "fixture smoke test, not benchmark results",
+   "capability": {
+    "ok": true,
+    "missing": []
+   },
+   "status": "ok",
+   "mode": "generate",
+   "primary_metric": "mc1",
+   "oracle": 1.0,
+   "wrong": 0.0,
+   "noisy@0.5_mean": 0.4583333333333333,
+   "noisy@0.5_std": 0.05892556509887896,
+   "oracle_pass@k": {
+    "pass@1": 1.0
+   },
+   "oracle_all_metrics": {
+    "mc1": 1.0,
+    "pass@k": {
+     "pass@1": 1.0
+    }
+   },
+   "pipeline_ok": true,
+   "loglikelihood": {
+    "primary_metric": "mc1",
+    "oracle": 1.0,
+    "wrong": 0.0,
+    "oracle_all": {
+     "mc1": 1.0,
+     "mc2": 0.9999999978330067
+    }
+   }
+  }
+ },
+ "summary": {
+  "n_registry_entries": 17,
+  "n_pipeline_ok": 15,
+  "n_skipped": 2,
+  "skipped": [
+   "swebench_lite",
+   "swebench_verified"
+  ],
+  "wall_s": 3.9
+ }
+}
