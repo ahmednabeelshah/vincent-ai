@@ -1,0 +1,1 @@
+{"_fixture": "FAKE hand-written fixture item - NOT from the real benchmark", "input": "FIXTURE summary about owls.", "context": "Paragraph 1: cats. Paragraph 2: owls.", "answers": ["Paragraph 2"], "length": 6, "dataset": "passage_retrieval_en", "language": "en", "all_classes": null, "_id": "fixture-passage_retrieval_en-1"}

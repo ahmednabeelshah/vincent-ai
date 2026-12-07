@@ -1,0 +1,2 @@
+{"_fixture": "FAKE hand-written fixture item - NOT from the real benchmark", "question": "FIXTURE: Ana has 3 bags with 6 apples each. How many apples does she have?", "answer": "Ana has 3*6=<<3*6=18>>18 apples.\n#### 18"}
+{"_fixture": "FAKE hand-written fixture item - NOT from the real benchmark", "question": "FIXTURE: A toy costs 1,250 coins and Bo has 1,000. How many more coins does Bo need?", "answer": "1250-1000=<<1250-1000=250>>250\n#### 250"}

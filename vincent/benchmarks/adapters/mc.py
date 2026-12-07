@@ -187,6 +187,9 @@ class HellaSwag(_MCBase):
                                    f"'Answer: X'.\n\nContext: {item.meta['query']}\n{_options(item.choices or [])}\n",
                        max_new_tokens=256)
 
+    def primary_for(self, mode: str) -> str:
+        return "acc_norm" if mode == "loglikelihood" else "acc"
+
     def aggregate(self, rows: List[Dict[str, Any]]) -> Dict[str, Any]:
         out = super().aggregate(rows)
         out.pop("by_subset", None)   # activity labels are too many to be a useful breakdown

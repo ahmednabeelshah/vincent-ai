@@ -103,7 +103,7 @@ def test_oracle_scores_perfect_and_wrong_model_scores_lower(name):
         assert req.prompt and len(req.prompt) > 10
     good = run_benchmark(ad, OracleModel(ad, items), items, data_label="fixture")
     bad = run_benchmark(ad, ConstantModel(WRONG), items, data_label="fixture")
-    p = ad.meta.primary_metric
+    p = ad.primary_for("generate")
     gv = good["metrics"][p]["mean"] if isinstance(good["metrics"][p], dict) else good["metrics"][p]
     bv = bad["metrics"][p]["mean"] if isinstance(bad["metrics"][p], dict) else bad["metrics"][p]
     assert gv == pytest.approx(1.0), (name, good["rows"][0]["detail"])
@@ -210,7 +210,7 @@ def test_lcb_safe_decoding_and_date_filter():
     import base64
     import pickle
     import zlib
-    evil = base64.b64encode(zlib.compress(pickle.dumps(os.getcwd.__self__))).decode()   # pickles a module-level global
+    evil = base64.b64encode(zlib.compress(pickle.dumps(os.system))).decode()   # a global reference (code-exec gadget)
     with pytest.raises(pickle.UnpicklingError):
         decode_lcb_tests(evil)
     ad = get_adapter("livecodebench", start_date="2025-01-01")

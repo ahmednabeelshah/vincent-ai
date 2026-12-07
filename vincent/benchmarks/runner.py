@@ -92,7 +92,7 @@ def run_benchmark(adapter: BenchmarkAdapter, model: Any, items: Sequence[Benchma
         except Exception as e:  # noqa: BLE001 - a crashing model/sample scores 0 on that item, never aborts the run
             err = f"{type(e).__name__}: {e}"
         wall = time.perf_counter() - t0
-        p = adapter.meta.primary_metric
+        p = adapter.primary_for(mode)
         names = sorted({k for s in scored for k in s["metrics"]})
         metrics = {k: _mean_or_none([s["metrics"].get(k) for s in scored]) for k in names}
         if err:
@@ -112,7 +112,7 @@ def run_benchmark(adapter: BenchmarkAdapter, model: Any, items: Sequence[Benchma
                 f.write(json.dumps(row, default=str) + "\n")
     lat = sorted(r["latency_s"] for r in rows) or [0.0]
     return {**base, "status": "ok", "n_items": len(rows), "n_fixture_items": sum(r["meta"]["fixture"] for r in rows),
-            "metrics": adapter.aggregate(rows), "primary_metric": adapter.meta.primary_metric,
+            "metrics": adapter.aggregate(rows), "primary_metric": adapter.primary_for(mode),
             "latency_p50_s": lat[len(lat) // 2], "latency_p95_s": lat[min(len(lat) - 1, int(math.ceil(0.95 * len(lat))) - 1)],
             "prompt_tokens": sum(r["prompt_tokens"] for r in rows),
             "completion_tokens": sum(r["completion_tokens"] for r in rows), "token_source": token_source, "rows": rows}
