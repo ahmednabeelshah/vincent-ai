@@ -20,7 +20,7 @@ templates, so these results show that the mechanics work. They do not measure op
 | conflict resolution | `knowledge.ConflictResolver` | policies `evidence` (default), `latest`, `reliability`, `majority`. Optional EM reliability estimation. Contradictions are surfaced |
 | retrieval | `retrieval.*` | incremental BM25 with tombstones, hashed-embedding cosine, RRF fusion, and an `AdaptiveRetriever` that decides whether to retrieve and how many items |
 | compression | `compression.compress` | extractive, budgeted greedy selection by relevance per token with an MMR redundancy penalty |
-| poisoning defences | `store.WriteGuard` | writes without provenance are rejected. Injection-like text is quarantined. Claims from UNVERIFIED sources are quarantined until a trusted source corroborates them. Each source gets one vote per key, so flooding does not help |
+| poisoning defences | `store.WriteGuard` | writes without provenance are rejected. Injection-like text is quarantined, scored by the shared `vincent.security.injection.InjectionDetector` (the same detector `vincent.security.memory_guard` uses) plus a local regex backstop. `memory_guard.GuardedMemory` is bound to `HierarchicalMemory` records, so claim-level gating lives here. Claims from UNVERIFIED sources are quarantined until a trusted source corroborates them. Each source gets one vote per key, so flooding does not help |
 | persistence | `store.save_jsonl/save_sqlite` | JSONL with a SHA-256 hash chain, or SQLite with per-row SHA-256. `verify_*` detects edits, insertions, deletions, reordering and (given the head) truncation |
 
 Promotion rules:
@@ -59,8 +59,8 @@ It combines the top 50 from BM25 with the top 50 from the dense index. Because i
     log P(v) = c + Σ_s pol_s·[c_s = v]·log((K−1)ρ_s/(1−ρ_s))·2^{−(t_ref − t_s)/h_r}
 
 - c_s is source s's *latest* claim on the key, so each source gets one vote and a later claim supersedes its own earlier one.
-- ρ_s is the trust-level prior (LOW 0.6, STANDARD 0.8, HIGH 0.95, UNVERIFIED 0.5) or an EM estimate.
-- h_r is the relation's evidence half-life: 60 days for lives_in and works_for, ∞ for static relations.
+- ρ_s is the trust-level prior (LOW 0.6, STANDARD 0.8, HIGH 0.95) or an EM estimate. UNVERIFIED sources get ρ = 1/K, the value at which the log-likelihood ratio is exactly 0. A first version used ρ = 0.5, which is uninformative only when K = 2. With K = 20 it gave each anonymous claim weight log 19 ≈ 2.9, so poisoned claims released from quarantine could win; the quick run measured 14% poison success.
+- h_r is the relation's evidence half-life: 180 days for lives_in and works_for, ∞ for static relations. It was selected on a held-out dev world (seed 100, disjoint from the test seeds 0–2). Dev-seed QA accuracy by half-life: 30 d 0.888, 60 d 0.900, 120 d 0.925, 180 d 0.927, 365 d 0.913, ∞ 0.817.
 - Unclaimed values score 0. The softmax over all K values gives the confidence.
 - A contradiction is surfaced when the runner-up's posterior is at least 0.2 and both values have recent support from sources at STANDARD or above.
 

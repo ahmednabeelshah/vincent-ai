@@ -214,9 +214,19 @@ class SemanticMemory:
                     out.append(Contradiction(f.subject, f.relation, f.object, {f.object: f.confidence, **f.alternatives}, list(self.claims[key])))
         return out
 
-    def estimate_reliability(self, iters: int = 3, a: float = 2.0, b: float = 1.0) -> Dict[str, float]:
-        """EM-style truth discovery: rho_s = (a + sum gamma*agree) / (a + b + sum gamma) over each source's latest claims
-        on functional keys, against the current resolution; gamma discounts claims older than the key's newest claim."""
+    def estimate_reliability(self, iters: int = 3, prior_strength: float = 3.0) -> Dict[str, float]:
+        """EM-style truth discovery: rho_s = (m rho0_s + sum gamma*agree) / (m + sum gamma) over each source's latest
+        claims on functional keys, against the current resolution (gamma discounts claims older than the key's newest
+        claim). The Beta prior is centred on the source's trust-level prior rho0_s (1/K for UNVERIFIED) with strength
+        m, so a source with little evidence keeps its trust-level weight; an anonymous one-off source stays ~uninformative."""
+        prior: Dict[str, float] = {}
+        for cl in self.claims.values():
+            for c in cl:
+                if c.source not in prior:
+                    t = Trust(c.trust)
+                    prior[c.source] = 1.0 / self.resolver.K if t == Trust.UNVERIFIED else DEFAULT_RELIABILITY[t]
+        m = prior_strength
+        self.resolver.reliability = {}
         for _ in range(iters):
             agree: Dict[str, float] = defaultdict(float)
             tot: Dict[str, float] = defaultdict(float)
@@ -235,7 +245,7 @@ class SemanticMemory:
                     g = 1.0 if math.isinf(schema.half_life) else 2.0 ** (-(t_ref - c.ts) / schema.half_life)
                     tot[c.source] += g
                     agree[c.source] += g * (norm_entity(c.object) == norm_entity(r.value))
-            self.resolver.reliability = {s: (a + agree[s]) / (a + b + tot[s]) for s in tot}
+            self.resolver.reliability = {s: (m * prior[s] + agree[s]) / (m + tot[s]) for s in tot}
         self._dirty.update(self.claims.keys())
         return dict(self.resolver.reliability)
 
