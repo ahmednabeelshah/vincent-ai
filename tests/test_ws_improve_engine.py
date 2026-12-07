@@ -244,3 +244,70 @@ def test_replay_min_acc_extends_replay_beyond_mastered(monkeypatch):
         rec = eng.run_cycle(1)
         assert rec["mastered"] == ["add_1d"] and sorted(rec["replayed"]) == sorted(expect) and rec["target"] == "add_3d"
         assert sorted(seen["rs"]) == sorted(expect) and sorted(eng.replay.skills()) == sorted(expect)
+
+
+def test_unverified_or_contaminated_candidates_never_train_even_with_permissive_gate(monkeypatch):
+    eng = E.CompoundingEngine(_tiny(), _tiny_cfg(), seed=11, skills=["add_1d"])
+    monkeypatch.setattr(eng, "diagnose", lambda cycle: {
+        "skills": {"add_1d": {"acc": 0.0}}, "feature_error_rate": {}})
+    original = S.make("add_1d", 4, 1, "train")
+    heldout = S.make("add_1d", 1, 2, "gate")[0]
+    noncanonical = (original[0][0].replace("+", " + "), original[0][1])
+    monkeypatch.setattr(eng, "generate", lambda target, cycle: (
+        list(original), {"generated": 4, "verified": 4, "rejected": 0}))
+    monkeypatch.setattr(E, "score_items", lambda model, items, max_new=6: (
+        {s: [0.0] * len(v) for s, v in items.items()},
+        {s: ["0"] * len(v) for s, v in items.items()}))
+    trained = []
+
+    def train(candidate, replay_skills, cycle):
+        trained.append(candidate.name)
+        return copy.deepcopy(eng.champion)
+
+    monkeypatch.setattr(eng, "train_candidate", train)
+    monkeypatch.setattr(E, "gate_decision", lambda *args, **kwargs: {
+        "passed": True, "reasons": [], "target_test": {"delta": .2, "lo": .1, "hi": .3},
+        "per_skill": {}})
+
+    def candidate(name, pairs, verified=True):
+        return lambda *args: E.Candidate(
+            name, "add_1d", pairs, 0.0, .001, 0.0, verified=verified)
+
+    record = eng.run_cycle(1, extra=[
+        candidate("forged_flag", S.corrupt(original, seed=7)),
+        candidate("heldout_leak", [heldout]),
+        candidate("noncanonical", [noncanonical]),
+        candidate("unapproved", original, verified=False),
+        candidate("empty", []),
+    ])
+    assert trained == ["targeted"]
+    assert record["promoted"] == "targeted"
+    assert eng.version == 1
+    for rejected in record["candidates"][1:]:
+        assert rejected["decision"] == "rejected"
+        assert rejected["verified_data"] is False
+        assert rejected["gate"]["passed"] is False
+        assert rejected["gate_macro_candidate"] is None
+    assert E.summarize_log(eng.log)["cycles"][0]["candidates"][1]["target_ci"] is None
+
+
+def test_gate_rejects_missing_or_invalid_paired_scores():
+    cfg = E.EngineConfig(boot_iters=100)
+    baseline = {"a": [0.0, 1.0], "b": [1.0, 1.0]}
+    for bad in ({"a": [1.0, 1.0]},
+                {"a": [1.0], "b": [1.0, 1.0]},
+                {"a": [float("nan"), 1.0], "b": [1.0, 1.0]},
+                {"a": [2.0, 1.0], "b": [1.0, 1.0]}):
+        assert not E.gate_decision(baseline, bad, "a", [], cfg)["passed"]
+    assert not E.gate_decision({"a": []}, {"a": []}, "a", [], cfg)["passed"]
+    assert not E.gate_decision(baseline, baseline, "unknown", [], cfg)["passed"]
+
+
+def test_gate_adjusts_gain_ci_for_multiple_candidates():
+    cfg = E.EngineConfig(boot_iters=1000)
+    baseline = {"a": [0.0] * 100}
+    improved = {"a": [1.0] * 100}
+    result = E.gate_decision(baseline, improved, "a", [], cfg, comparisons=5)
+    assert result["passed"]
+    assert result["gain_alpha"] == pytest.approx(0.01)
+    assert result["comparisons"] == 5
