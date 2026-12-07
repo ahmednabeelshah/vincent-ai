@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from .compression import Compressed, compress
 from .consolidation import ConsolidationReport, Consolidator, TripleExtractor
-from .knowledge import ConflictResolver, SemanticMemory
+from .knowledge import DEFAULT_SCHEMA, ConflictResolver, RelationSchema, SemanticMemory
 from .procedural import ProceduralMemory
 from .records import Claim, Episode, Provenance
 from .retrieval import AdaptiveRetriever, RetrievalDecision
@@ -68,6 +68,7 @@ class MemoryConfig:
     corroborate_k: int = 1
     forget_r_min: float = 0.05
     reliability: Dict[str, float] = field(default_factory=dict)
+    mutable_half_life_days: float = 180.0     # evidence half-life of lives_in / works_for (see knowledge.py)
 
 
 class MemorySystem:
@@ -76,7 +77,10 @@ class MemorySystem:
         self.guard = WriteGuard(corroborate_k=self.cfg.corroborate_k)
         self.working: deque = deque()
         self.episodic = EpisodicMemory(dim=self.cfg.dim)
-        self.semantic = SemanticMemory(ConflictResolver(self.cfg.policy, reliability=self.cfg.reliability, domain_size=self.cfg.domain_size))
+        schema = dict(DEFAULT_SCHEMA)
+        for rel in ("lives_in", "works_for"):
+            schema[rel] = RelationSchema(rel, True, self.cfg.mutable_half_life_days * 86400.0)
+        self.semantic = SemanticMemory(ConflictResolver(self.cfg.policy, schema, self.cfg.reliability, self.cfg.domain_size))
         self.procedural = ProceduralMemory(self.guard)
         self.extractor = TripleExtractor()
         self.consolidator = Consolidator(self.episodic, self.semantic, self.guard, self.extractor)

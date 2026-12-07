@@ -23,7 +23,8 @@ class Trust(IntEnum):
 
 
 #: Prior probability that a claim from a source at this trust level is correct (used before any reliability
-#: has been estimated). UNVERIFIED = 0.5 means "uninformative": log-odds weight 0 for a binary choice.
+#: has been estimated). UNVERIFIED = 0.5 is only a placeholder: ConflictResolver.rho maps UNVERIFIED sources to
+#: 1/K (zero evidence weight for K candidate values) unless a reliability has been estimated for that source.
 DEFAULT_RELIABILITY: Dict[Trust, float] = {
     Trust.UNVERIFIED: 0.5,
     Trust.LOW: 0.6,

@@ -36,8 +36,8 @@ class RelationSchema:
 
 DAY = 86400.0
 DEFAULT_SCHEMA: Dict[str, RelationSchema] = {
-    "lives_in": RelationSchema("lives_in", True, 60 * DAY),
-    "works_for": RelationSchema("works_for", True, 60 * DAY),
+    "lives_in": RelationSchema("lives_in", True, 180 * DAY),
+    "works_for": RelationSchema("works_for", True, 180 * DAY),
     "headquartered_in": RelationSchema("headquartered_in", True, 365 * DAY),
     "located_in": RelationSchema("located_in", True),
     "born_in": RelationSchema("born_in", True),
@@ -64,6 +64,10 @@ class ConflictResolver:
         self.K, self.contest_min = domain_size, contest_min
 
     def rho(self, c: Claim) -> float:
+        """Source reliability. An UNVERIFIED source without an estimate gets rho = 1/K, the value at which its
+        log-likelihood ratio log((K-1) rho / (1 - rho)) is exactly 0 (uninformative) for K candidate values."""
+        if c.source not in self.reliability and Trust(c.trust) == Trust.UNVERIFIED:
+            return 1.0 / self.K
         r = self.reliability.get(c.source, DEFAULT_RELIABILITY[Trust(c.trust)])
         return min(max(r, 1e-3), 1 - 1e-3)
 
