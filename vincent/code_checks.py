@@ -27,6 +27,8 @@ import json, resource, sys
 from pathlib import Path
 
 resource.setrlimit(resource.RLIMIT_NPROC, (1, 1))
+sys.stderr.write('VINCENT_WORKER_READY\\n')
+sys.stderr.flush()
 sys.stdout = sys.stderr
 entry, args, kwargs = json.loads(Path('/request.json').read_bytes())
 serialize = json.dumps
@@ -126,7 +128,14 @@ def check_reply(reply: str, contract: tuple | None, seconds: float) -> Check:
     fences = re.findall(r"^\s*```[^\n]*$", reply, re.MULTILINE)
     if len(reply.encode()) > MAX_BYTES or (fences and len(fences) != 2):
         return Check("skipped", "Expected one Python implementation within the size limit", suite)
-    code = extract_code(reply)
+    return check_source(extract_code(reply), contract, seconds)
+
+
+def check_source(code: str, contract: tuple, seconds: float) -> Check:
+    """Verify source bytes directly when the caller already has a source artifact."""
+    entry, cases, suite = contract
+    if len(code.encode()) > MAX_BYTES:
+        return Check("skipped", "Source exceeds the size limit", suite)
     try:
         ast.parse(code)
     except (SyntaxError, ValueError, RecursionError):
