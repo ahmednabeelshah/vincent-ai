@@ -1,5 +1,4 @@
 """Vincent stateless cloud API (FastAPI) for Vercel."""
-import hmac
 import json
 import os
 import sys
@@ -18,6 +17,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 
 import memory_store  # noqa: E402
 import orchestrator  # noqa: E402
+from vincent.http_auth import require_key  # noqa: E402
 
 app = FastAPI(title="Vincent", version="1.0.0")
 app.add_middleware(
@@ -30,10 +30,6 @@ app.add_middleware(
 )
 
 
-_FAILS: dict = {}          # client -> (count, window_start): throttle brute-force key guessing
-_FAIL_LIMIT, _FAIL_WINDOW = 10, 60.0
-
-
 def auth_configured() -> bool:
     return bool(os.environ.get("VINCENT_API_KEY"))
 
@@ -41,35 +37,6 @@ def auth_configured() -> bool:
 def anonymous_allowed() -> bool:
     """Explicit opt-in only (local development). The API is fail-closed by default."""
     return os.environ.get("VINCENT_ALLOW_ANONYMOUS", "").strip().lower() in ("1", "true", "yes")
-
-
-def require_key(
-    request: Request = None,
-    x_vincent_key: Optional[str] = Header(default=None),
-    authorization: Optional[str] = Header(default=None),
-) -> None:
-    """Fail-closed authentication. Without VINCENT_API_KEY the API refuses to serve (503) unless
-    VINCENT_ALLOW_ANONYMOUS=1 is set explicitly: an unset key must never expose paid upstream tokens."""
-    expected = os.environ.get("VINCENT_API_KEY")
-    if not expected:
-        if anonymous_allowed():
-            return
-        raise HTTPException(status_code=503, detail="Server auth not configured: set VINCENT_API_KEY "
-                            "(or VINCENT_ALLOW_ANONYMOUS=1 for local development only)")
-    client = (request.client.host if request is not None and request.client else "unknown")
-    now = time.monotonic()
-    cnt, start = _FAILS.get(client, (0, now))
-    if now - start > _FAIL_WINDOW:
-        cnt, start = 0, now
-    if cnt >= _FAIL_LIMIT:
-        raise HTTPException(status_code=429, detail="Too many failed authentication attempts")
-    supplied = x_vincent_key or ""
-    if not supplied and authorization and authorization.lower().startswith("bearer "):
-        supplied = authorization[7:].strip()
-    if not hmac.compare_digest(supplied.encode(), expected.encode()):
-        _FAILS[client] = (cnt + 1, start)
-        raise HTTPException(status_code=401, detail="Invalid or missing API key")
-    _FAILS.pop(client, None)
 
 
 class ChatIn(BaseModel):
