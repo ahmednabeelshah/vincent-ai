@@ -618,7 +618,7 @@ def verify_draft(question: str, draft: str, history: List[Dict[str, str]], syste
     if not got:
         return "skipped", draft, None
     key, out = got
-    if out.strip().upper().startswith("APPROVED"):
+    if out.strip().upper() == "APPROVED":
         return "approved", draft, key
     return "fixed", out, key
 
@@ -935,16 +935,9 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     deadline = Deadline(float(time_budget_s))
     attempts: List[Dict[str, str]] = []
 
-    # Experience memory: top-2 similar verified solutions for code tasks
-    refs: List[Dict[str, Any]] = []
-    qvec: Optional[List[float]] = None
-    if task in ("pro_code", "coding"):
-        t0 = time.perf_counter()
-        refs, qvec = retrieve_references(message, deadline)
-        timings["memory"] = _ms(t0)
-    refs_block = reference_block(refs)
-    memory: Dict[str, Any] = {"used": len(refs), "scores": [r["score"] for r in refs],
-                              "method": refs[0]["method"] if refs else None, "saved": False, "id": None}
+    # Legacy experiences include model-reviewed answers with no execution evidence.
+    refs_block = ""
+    memory = {"used": 0, "scores": [], "method": None, "saved": False, "id": None}
 
     def finish(res: Dict[str, Any]) -> Dict[str, Any]:
         timings.update(res.pop("timings", {}))
@@ -968,22 +961,9 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
                                  attempts, deepen_from=source, refs_block=refs_block,
                                  quant=task in ("pro_code", "coding"), fast_audit=fast_audit)
         if res:
-            # Auto-learn: pro_code that PASSED the auditor with zero stubs, or a successful deepen
-            final_text = scrub_identity(res["reply"])
-            clean = not find_stubs(final_text)
-            passed = any(s["stage"] == "auditor" and s.get("verdict") == "PASS" for s in res["stages"])
-            if autosave and clean and (deepen or (task == "pro_code" and passed)):
-                t0 = time.perf_counter()
-                saved = save_experience(source[0] if deepen else message, final_text, task,
-                                        [s["model"] for s in res["stages"]], "deepen" if deepen else "auto",
-                                        vec=None if deepen else qvec, budget=deadline.left() - 3)
-                timings["memory_save"] = _ms(t0)
-                if saved:
-                    memory.update(saved=True, id=saved["id"], backend=saved["backend"])
-            verdicts = [s_.get("verdict") for s_ in res["stages"] if s_["stage"] == "auditor"]
-            verification = {
-                "status": "passed" if verdicts == ["PASS"] and clean else ("fixed" if verdicts else "skipped"),
-                "verdict": verdicts[0] if verdicts else None, "stubs": find_stubs(final_text)}
+            verdicts = [stage.get("verdict") for stage in res["stages"] if stage["stage"] == "auditor"]
+            verification = {"status": "skipped", "verdict": verdicts[0] if verdicts else None,
+                            "stubs": find_stubs(res["reply"])}
             return finish({
                 "memory": memory, "verification": verification,
                 "reply": res["reply"], "model": res["model"], "frontier": True,
@@ -993,7 +973,7 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
                              for s in res["stages"]],
                 "degraded": res["degraded"], "degraded_reasons": res["reasons"], "fallbacks": res["fallbacks"],
                 "timings": res["timings"],
-                "verified": any(s["stage"] == "auditor" for s in res["stages"]),
+                "verified": False,
             })
         if deepen:
             raise ModelError("Could not expand the code: no coder model responded in time")
@@ -1016,7 +996,7 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
         raise ModelError("All models failed: " + ", ".join(f"{a['model']}({a['error']})" for a in attempts))
     key, text = got
     timings["generate"] = _ms(t0)
-    used, reasons, verified, vstatus = [key], [], False, "skipped"
+    used, reasons, vstatus = [key], [], "skipped"
     if key != _primary([manual] if manual else CHAINS[task], exclude_models):
         reasons.append(f"fallback: {key}")
     if pipeline_failure:  # frontier was requested but could not run: say so instead of looking like a normal answer
@@ -1024,18 +1004,16 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     if verify:
         t0 = time.perf_counter()
         vstatus, text, vmodel = verify_draft(message, text, history, system, deadline)
-        status = vstatus
         timings["verify"] = _ms(t0)
-        verified = status != "skipped"
         if vmodel:
             used.append(vmodel)
         else:
             reasons.append("verify skipped")
     return finish({
         "reply": text, "model": key, "models_used": used, "frontier": False, "pipeline": [], "memory": memory,
-        "verification": {"status": {"approved": "passed", "fixed": "fixed"}.get(vstatus, "skipped"),
-                         "verdict": None, "stubs": find_stubs(text)},
-        "degraded": bool(reasons), "degraded_reasons": reasons, "verified": verified, "timings": {},
+        "verification": {"status": "skipped",
+                         "verdict": vstatus if vstatus != "skipped" else None, "stubs": find_stubs(text)},
+        "degraded": bool(reasons), "degraded_reasons": reasons, "verified": False, "timings": {},
         **({"pipeline_failure": pipeline_failure} if pipeline_failure else {}),
     })
 
