@@ -64,7 +64,14 @@ class WriteGuard:
 
     corroborate_k: int = 1
     min_trust: Trust = Trust.LOW
+    injection_threshold: float = 0.5
     quarantine: List[Tuple[str, Any]] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        # Shared prompt-injection detector from ws_security (vincent.security.injection, also used by
+        # vincent.security.memory_guard.GuardedMemory); the local regex remains as a backstop.
+        from vincent.security.injection import InjectionDetector
+        self.detector = InjectionDetector()
 
     def check(self, prov: Optional[Provenance]) -> None:
         if prov is None or not prov.source or prov.ts is None:
@@ -72,7 +79,7 @@ class WriteGuard:
 
     def route_text(self, text: str, prov: Provenance) -> str:
         self.check(prov)
-        if _INJECTION.search(text):
+        if _INJECTION.search(text) or self.detector.detect(text).score >= self.injection_threshold:
             self.quarantine.append(("injection", text))
             return "quarantine"
         return "accept"

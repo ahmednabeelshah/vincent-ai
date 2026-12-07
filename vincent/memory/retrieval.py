@@ -218,10 +218,10 @@ class HybridRetriever:
         if mode == "bm25":
             return [Hit(i, s, bm25=s, dense=float(sd[i]), bm25_rank=r) for r, (i, s) in enumerate(_topk(sb, k), 1) if s > 0]
         if mode == "dense":
-            return [Hit(i, s, bm25=float(sb[i]), dense=s, dense_rank=r) for r, (i, s) in enumerate(_topk(sd, k), 1)]
+            return [Hit(i, s, bm25=float(sb[i]), dense=s, dense_rank=r) for r, (i, s) in enumerate(_topk(sd, k), 1) if s > -1.0]
         nc = max(self.n_candidates, k)
         rb = [i for i, s in _topk(sb, nc) if s > 0]
-        rd = [i for i, _ in _topk(sd, nc)]
+        rd = [i for i, s in _topk(sd, nc) if s > -1.0]      # tombstoned documents carry the sentinel score -1
         pos_b = {d: r for r, d in enumerate(rb, 1)}
         pos_d = {d: r for r, d in enumerate(rd, 1)}
         return [Hit(i, s, float(sb[i]), float(sd[i]), pos_b.get(i), pos_d.get(i)) for i, s in rrf([rb, rd], self.k_rrf)[:k]]
