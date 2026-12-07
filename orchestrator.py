@@ -961,8 +961,6 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     deadline = Deadline(float(time_budget_s))
     attempts: List[Dict[str, str]] = []
 
-    # Legacy experiences include model-reviewed answers with no execution evidence.
-    refs_block = ""
     memory = {"used": 0, "scores": [], "method": None, "saved": False, "id": None}
 
     def finish(res: Dict[str, Any]) -> Dict[str, Any]:
@@ -984,6 +982,24 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
             raise ValueError("nothing to deepen: no previous assistant answer in history")
     request = source[0] if source else message
     contract = load_contract(request)
+    refs_block = ""
+    reuse_memory = contract is not None and os.environ.get("VINCENT_EXECUTION_MEMORY") == "1"
+    if reuse_memory:
+        try:
+            refs = memory_store.get_store().search(None, request, k=1, execution_suite=contract[2])
+        except Exception:
+            refs = []
+        if refs:
+            refs_block = reference_block(refs, per_ref=3000)
+            memory.update(used=1, scores=[refs[0]["score"]], method=refs[0]["method"])
+
+    def remember(reply: str, checked: Check, models: List[str]) -> None:
+        if not (reuse_memory and autosave and checked.status == "passed" and deadline.left() > 10):
+            return
+        saved = save_experience(request, reply, task, models, "execution:" + checked.suite, budget=0)
+        if saved:
+            memory.update(saved=True, id=saved["id"], backend=saved["backend"])
+
     quant = any(rx.search(request[:4000]) for rx, _ in _SIGNALS["pro_code"][:2]) and contract is None
     if deepen or (not manual and (task == "pro_code" or frontier_mode)):
         res = _frontier_pipeline(message, history, system, exclude_models, max_tokens, temperature, deadline,
@@ -1001,6 +1017,7 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
             models_used = [stage["model"] for stage in res["stages"]]
             if repair_model:
                 models_used.append(repair_model)
+            remember(reply, checked, models_used)
             return finish({
                 "memory": memory, "verification": verification,
                 "reply": reply, "model": res["model"], "frontier": True,
@@ -1051,6 +1068,7 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     )
     if repair_model:
         used.append(repair_model)
+    remember(text, checked, used)
     return finish({
         "reply": text, "model": key, "models_used": used, "frontier": False, "pipeline": [], "memory": memory,
         "verification": {"status": checked.status, "detail": checked.detail, "suite": checked.suite,
