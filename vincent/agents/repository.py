@@ -65,6 +65,18 @@ def _target(root: Path, commit: str, path: str) -> str:
     return source
 
 
+def _lines(source: str) -> list[str]:
+    """Split only on LF, matching Git. str.splitlines also splits on form feeds,
+    U+2028 and other separators, which yields hunk counts Git rejects as corrupt."""
+    return source.split("\n")[:-1] if source.endswith("\n") else source.split("\n")
+
+
+def _unified(path: str, before: str, after: str) -> list[str]:
+    return list(difflib.unified_diff([line + "\n" for line in _lines(before)],
+                                     [line + "\n" for line in _lines(after)],
+                                     fromfile="a/" + path, tofile="b/" + path))
+
+
 def _edit(world: Candidate, source: str) -> str:
     world.source = source
     return "updated"
@@ -133,8 +145,7 @@ def edit_repository(repository: Path, path: str, request: str, provider: Provide
         if candidate == original or "\r" in candidate or scan_text(candidate, path):
             feedback = "A changed LF source file with no detected credentials is required"
             continue
-        diff = list(difflib.unified_diff(original.splitlines(keepends=True), candidate.splitlines(keepends=True),
-                                         fromfile="a/" + path, tofile="b/" + path))
+        diff = _unified(path, original, candidate)
         if sum(line.startswith(("+", "-")) for line in diff[2:]) > MAX_PATCH_LINES:
             feedback = "Patch exceeds the changed-line budget"
             continue
