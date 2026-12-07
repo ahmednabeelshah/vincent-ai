@@ -1,0 +1,83 @@
+# Writing batch C (hand-written by the dataset author). Format: label|difficulty|flags|text
+
+## cluster: football
+coding|easy|-|Write a function that takes a list of match results like ("Arsenal", 2, "Chelsea", 1) and returns a league table with points, goal difference and sorting.
+pro_code|hard|-|We're building a live-score platform for 300 leagues: data feed ingestion from 3 providers with conflicting updates, push notifications to 5M phones within 2 seconds of a goal, and historical stats queries. Sketch the architecture and how you reconcile provider conflicts.
+reasoning|medium|-|A team has won 60% of home games and 35% of away games. Next season they play 19 home and 19 away. Expected number of wins, and the standard deviation if games are independent?
+summarization|medium|-|Match report, give me the short version:\n"In a frantic second half the visitors overturned a two-goal deficit. A 58th-minute penalty, awarded after a lengthy VAR review, started the comeback, before the substitute winger levelled with a curling effort from the edge of the box. The winner arrived deep in stoppage time when the goalkeeper spilled a routine cross, leaving the home crowd stunned."
+fast_chat|easy|-|GOOOOAL did you see that
+general|medium|-|How does the offside rule work? I always get confused when the defender is level.
+creative|medium|-|Write a stadium chant for a small-town team that always loses but never gives up.
+multilingual|easy|lang=es|¿Cómo se dice "saque de esquina", "fuera de juego" y "tarjeta roja" en inglés?
+general|medium|lang=ar|لماذا تعتبر كرة القدم الرياضة الأكثر شعبية في العالم؟
+fast_chat|medium|lang=pt|kkkk que jogo ridículo, nem acredito que perdemos
+
+## cluster: photography
+coding|medium|-|How do I batch-resize a folder of JPEGs to 1600 px on the long edge and strip EXIF GPS data, using Pillow?
+coding|hard|amb=pro_code|My image upload endpoint in Express sometimes times out on 30 MB RAW files. Should I stream to S3 with multipart, and how would the code change?
+pro_code|medium|-|Design a photo-sharing backend like a mini Flickr: uploads, thumbnail generation, EXIF search, albums with sharing permissions and a CDN. Which parts are async workers and how do you keep storage costs down?
+reasoning|medium|-|If I shoot at f/2.8, 1/250 s, ISO 400 and want to stop down to f/5.6 keeping the same exposure and shutter speed, what ISO do I need?
+summarization|easy|-|Sum up this tip in one sentence: "The exposure triangle describes how aperture, shutter speed and ISO interact. Opening the aperture lets in more light but reduces depth of field; slower shutter speeds brighten the image but risk motion blur; higher ISO brightens the image at the cost of noise."
+fast_chat|easy|-|golden hour was insane tonight 📸
+general|easy|-|What's the difference between a full-frame and a crop sensor camera?
+creative|easy|-|Give me five poetic captions for a photo of fog over a lake at dawn.
+multilingual|medium|lang=ja|「被写界深度」を英語で何と言いますか？簡単な説明も英語でお願いします。
+
+## cluster: roman_history
+coding|easy|-|convert integer to roman numerals in javascript, handle 1 to 3999
+pro_code|hard|amb=general|We're a museum consortium planning a digital archive of 2 million Roman-era artifact scans with IIIF image serving, scholarly annotations, multilingual metadata and long-term preservation. What should the system design look like?
+reasoning|hard|-|Augustus was born in 63 BC and died in AD 14. How old was he when he died? Careful — there is no year zero.
+summarization|medium|-|Summarize in three bullets:\n"The Roman Republic gradually gave way to the Empire after decades of civil wars. Julius Caesar's crossing of the Rubicon in 49 BC triggered a conflict with the Senate, and his assassination in 44 BC led to further struggles. His adopted heir Octavian defeated Mark Antony and Cleopatra at Actium in 31 BC and in 27 BC received the title Augustus, becoming the first emperor while maintaining a façade of republican institutions."
+fast_chat|easy|-|ok rome was kinda cool ngl
+general|medium|-|Why did the Western Roman Empire fall while the Eastern half lasted another thousand years?
+creative|hard|-|Write a diary entry of a Roman legionary stationed at Hadrian's Wall in winter, with period-appropriate details.
+multilingual|medium|-|What does "alea iacta est" mean, and how would you translate it naturally into modern French and German?
+general|hard|lang=it|Quali erano le principali differenze tra patrizi e plebei nella Roma antica?
+reasoning|medium|amb=general|Compare the Roman and Han Chinese empires around 100 AD in population, territory and administrative approach, and argue which was more centralised.
+
+## cluster: legal
+coding|medium|-|Write a Python script that finds every date written as "the 3rd day of March, 2021" in a contract text and normalises it to ISO format.
+pro_code|hard|-|Design a contract lifecycle management platform for a law firm: document ingestion with OCR, clause extraction, version comparison, e-signature integration, retention policies and strict matter-level access control. Outline the architecture and the security model.
+reasoning|hard|-|Three people inherit an estate of $900,000. A gets twice what B gets, C gets $60,000 more than B, and a 5% legal fee comes off the top. How much does each receive?
+summarization|medium|-|Explain this NDA clause in one plain-English sentence: "The Receiving Party shall hold and maintain the Confidential Information in strictest confidence for the sole and exclusive benefit of the Disclosing Party and shall not, without prior written approval, use for its own benefit, publish, copy, or otherwise disclose to others any Confidential Information."
+fast_chat|easy|-|signed the contract, finally!!
+general|medium|-|What's the difference between a misdemeanor and a felony in the US?
+creative|medium|-|Write a courtroom scene where a parrot is the key witness. Keep it light.
+multilingual|hard|-|Translate this clause into formal Spanish, keeping the legal register: "This Agreement shall be governed by and construed in accordance with the laws of the State of New York."
+general|hard|lang=ur|کرایہ دار کے کیا حقوق ہوتے ہیں اگر مالک مکان بغیر نوٹس کے گھر خالی کرنے کا کہے؟
+summarization|hard|amb=general|Here's the full 14-page terms of service for the app I'm about to sign up for (pasted below). Is there anything in there about them selling my data? Give me the important points only.
+
+## cluster: logistics
+coding|medium|-|Given warehouse coordinates and a list of delivery addresses with lat/lng, how do I compute the haversine distance matrix efficiently in numpy?
+coding|hard|-|My OR-tools vehicle routing solver returns no solution when I add time windows. Here's how I set the dimension: routing.AddDimension(transit_callback_index, 30, 480, False, 'Time'). What's likely wrong?
+pro_code|hard|-|Architect a real-time fleet tracking system for 20,000 trucks sending GPS pings every 5 seconds: ingestion, geofencing alerts, ETA prediction, and a dispatcher dashboard. Estimate throughput and pick the data stores.
+reasoning|medium|-|A truck averages 72 km/h on highway and 28 km/h in the city. A 340 km route has 40 km of city driving. Including two mandatory 30-minute breaks, how long does the trip take?
+summarization|easy|-|summarize the shipment status: "Departed origin facility Karachi 02:14. Arrived at transit hub Dubai 09:40. Customs clearance pending — documentation requested from consignee. Estimated delivery revised from 14 June to 17 June."
+fast_chat|easy|-|why is shipping so slow this week ugh
+general|medium|-|What does "last-mile delivery" mean and why is it the most expensive part?
+creative|medium|-|Write a funny haiku sequence (three haikus) about a package that keeps getting lost.
+multilingual|medium|lang=zh|“清关”和“提单”用英语怎么说？请给出例句。
+
+## cluster: social_media
+coding|medium|-|How do I fetch my last 50 posts from a REST API that paginates with a "next" cursor, in Python with requests, and stop when the cursor is null?
+pro_code|hard|-|Design a news feed system for a social app with 50M daily users: fan-out on write vs read, ranking, celebrity accounts with 20M followers, and caching. Explain the trade-offs you'd choose.
+reasoning|medium|-|My post got 1,200 views and 84 likes; the previous one got 3,000 views and 150 likes. Which has the better engagement rate, and is the difference meaningful with these sample sizes?
+summarization|medium|-|Summarize this comment thread into the main opinions:\n"A: the new layout is cleaner\nB: I can't find the settings anymore\nC: agree with B, took me 10 min\nD: it's faster on my phone though\nE: please bring back chronological order"
+fast_chat|easy|-|bro my reel went viral 😭😭
+general|easy|-|How do social media algorithms decide what shows up in my feed?
+creative|easy|-|Write three witty Instagram captions for a picture of my overcooked toast.
+multilingual|easy|lang=ur-Latn|is caption ko english mein translate kar do: "zindagi mein kabhi haar mat mano"
+creative|medium|lang=zh|帮我写一条关于周末爬山的朋友圈文案，轻松幽默一点。
+general|hard|lang=fr|Est-ce que les réseaux sociaux ont vraiment un effet négatif sur la santé mentale des adolescents ? Que dit la recherche ?
+
+## cluster: crypto
+coding|medium|-|How do I verify an Ethereum signed message in Python given the message, signature and expected address?
+pro_code|easy|-|Write a complete production-grade Solidity smart contract for an ERC-20 token with staking rewards, plus a deployment script and full test suite.
+pro_code|hard|-|Build a crypto arbitrage trading bot across Binance and Bybit with websockets, order book tracking, risk limits and backtesting. I want the full architecture and working code.
+reasoning|medium|-|If a token's price drops 40% and then rises 40%, am I back to even? What rise is needed to recover from a 40% drop?
+summarization|medium|-|Summarize this whitepaper intro in two sentences:\n"This protocol introduces a layer-2 rollup that batches transactions off-chain and posts compressed calldata to the base layer. Validity is guaranteed by succinct zero-knowledge proofs, eliminating the week-long withdrawal delay associated with optimistic designs. Sequencing is initially centralised but will be decentralised through a staked leader-election mechanism."
+fast_chat|easy|-|btc pumping again lol
+general|medium|-|What is a blockchain, explained like I'm 12?
+creative|medium|-|Write a sea-shanty about HODLing through a bear market.
+multilingual|medium|lang=ar|ترجم إلى الإنجليزية: "المحفظة الرقمية" و"العقد الذكي" و"رسوم المعاملة".
+general|hard|lang=es|¿Por qué Bitcoin consume tanta energía y existen alternativas más eficientes?

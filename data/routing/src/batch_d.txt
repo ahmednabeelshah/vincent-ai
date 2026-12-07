@@ -1,0 +1,84 @@
+# Writing batch D (hand-written by the dataset author). Format: label|difficulty|flags|text
+
+## cluster: genetics
+coding|medium|-|Write a function that returns the reverse complement of a DNA string and raises an error on invalid bases.
+coding|hard|-|My Biopython script parsing a 4 GB FASTQ is eating all my RAM. I'm doing list(SeqIO.parse(f, "fastq")). How do I stream it and compute mean quality per read instead?
+pro_code|hard|-|Design a genomics analysis platform for a hospital: sequencer uploads (~200 GB per run), alignment and variant calling pipelines on a cluster, results database, clinician-facing reports, and data governance. Lay out components and the job orchestration approach.
+reasoning|medium|-|Two parents are both carriers (Aa) of a recessive condition. They have three children. What's the probability that exactly one child is affected?
+summarization|medium|-|Explain this abstract in two simple sentences: "CRISPR-Cas9 is an RNA-guided endonuclease that introduces double-strand breaks at targeted genomic loci. Repair via non-homologous end joining frequently results in insertions or deletions that disrupt gene function, whereas homology-directed repair in the presence of a donor template enables precise edits."
+fast_chat|easy|-|my 23andme results came back lol apparently I'm 2% viking
+general|easy|-|What's the difference between DNA and RNA?
+creative|medium|-|Write a short sci-fi micro-story (100 words) about the first person to edit their own genes at home.
+multilingual|medium|lang=de|Wie übersetzt man "Erbkrankheit" und "rezessives Gen" ins Englische und Spanische?
+general|hard|lang=zh|基因编辑婴儿为什么引起这么大的伦理争议？
+
+## cluster: cars
+coding|easy|-|Python: convert a list of fuel-economy values from mpg to L/100km.
+coding|medium|-|I'm reading OBD-II data over a serial port with pyserial and the responses come back with "SEARCHING..." garbage. How do I parse the PID 0x0C response to get RPM?
+pro_code|medium|-|Design the backend for a car-sharing service: vehicle telematics, keyless unlock via app, booking with geofenced parking zones, per-minute billing and damage reporting. What components and failure modes matter most?
+reasoning|easy|-|My car does 6.5 L/100km. Fuel is 1.80 per litre. How much does a 420 km trip cost?
+reasoning|hard|-|An EV costs $8,000 more than the petrol version. Electricity is $0.15/kWh at 17 kWh/100km; petrol is $1.70/L at 7 L/100km; I drive 15,000 km per year. After how many years does the EV pay off, ignoring maintenance — and then redo it assuming EV maintenance is $300/year cheaper.
+summarization|easy|-|summarize the recall notice: "The manufacturer is recalling certain 2021–2022 models because the rearview camera image may not display when reversing, increasing crash risk. Dealers will update the software free of charge. Owner notification letters will be mailed starting next month."
+fast_chat|easy|-|my car finally passed inspection lets gooo
+general|medium|-|Why do engines need oil changes, and is the 5,000 km rule still true for modern synthetic oil?
+creative|easy|-|Write a road-trip playlist intro speech, as if the car itself were the DJ.
+multilingual|easy|lang=ur|"گاڑی کا ٹائر پنکچر ہو گیا ہے" کو انگریزی میں کیسے کہیں گے؟
+
+## cluster: parenting
+coding|medium|-|I want a small Flask page where my kids can check off chores and earn points; how do I store the points in SQLite and show a leaderboard?
+pro_code|medium|-|Design a privacy-first parental control system: per-child profiles, screen-time limits across iOS/Android/Windows, content filtering via DNS, and a parent dashboard with alerts. What architecture would you use and where does enforcement happen?
+reasoning|medium|-|My son gets $5 a week allowance and saves 40% of it; my daughter gets $7 and saves 25%. Who saves more per year, and by how much?
+summarization|medium|-|Can you turn this school newsletter into a 3-item to-do list for me?\n"Reminder: picture day is Thursday, uniforms required. The field trip permission slip and $12 fee are due Monday. Parent-teacher conferences sign-up opens Friday at 9 am via the portal; slots fill quickly. Lost property will be donated at the end of the month."
+fast_chat|easy|-|toddler finally asleep. silence is beautiful
+general|medium|-|How much sleep does a 7-year-old actually need, and what helps with bedtime resistance?
+creative|easy|-|Make up a bedtime story about a dragon who is afraid of the dark, about 150 words.
+creative|medium|lang=ur|میرے بیٹے کی سالگرہ کے لیے اردو میں ایک چھوٹی سی پیاری نظم لکھ دیں۔
+multilingual|medium|-|My kid is learning Spanish. Can you correct this sentence and explain the mistakes simply: "Yo tengo diez años y me gusta jugar fútbol con mi amigos."
+fast_chat|medium|lang=fr|coucou, petite question rapide : tu vas bien ?
+
+## cluster: movies
+coding|medium|-|How do I parse an .srt subtitle file and shift every timestamp forward by 2.5 seconds in Python?
+pro_code|hard|-|We're designing a video streaming service for 2M subscribers: transcoding ladder, DRM, CDN strategy, resume-playback across devices, and recommendation service integration. Give me the architecture with the hot paths identified.
+reasoning|medium|-|A film runs at 24 fps and is 2 hours 13 minutes long. How many frames is that? If each frame is stored as a 4 MB image, roughly how many terabytes is the whole film?
+summarization|easy|-|Summarize the plot of this blurb in one line: "When a retired lighthouse keeper finds a stranded orca calf, she must outwit a greedy marine-park owner and convince her estranged grandson to help return it to its pod before the winter storms arrive."
+fast_chat|easy|-|movie night!! popcorn ready 🍿
+general|medium|-|What does a film's "aspect ratio" mean and why do some movies have black bars?
+creative|medium|-|Pitch me a horror movie where the monster is a sentient smart fridge. Logline plus three-act summary.
+multilingual|medium|lang=ar|ما الترجمة الصحيحة لعبارة "Break a leg" إلى العربية؟ لا أريد ترجمة حرفية.
+general|easy|lang=es|¿Quién dirigió la película "El laberinto del fauno" y de qué trata?
+reasoning|hard|amb=general|Why do so many sequels underperform? Build an argument using regression to the mean and selection effects rather than just "they're lazy".
+
+## cluster: language_learning
+coding|medium|-|Write a flashcard scheduler in Python implementing the SM-2 algorithm: given a card's ease factor, interval and the user's grade 0–5, return the next interval and new ease.
+pro_code|medium|-|Architect a language-learning app like Duolingo: lesson content pipeline, adaptive exercise selection, speech recognition scoring, streaks and leaderboards, supporting 30 languages. What services and data model?
+reasoning|medium|-|If I learn 15 new words a day and forget 20% of words not reviewed within a week, but I review everything weekly so only 5% are lost, how many words will I retain after 90 days?
+summarization|medium|-|Summarize this grammar explanation in one bullet per rule:\n"In French, adjectives usually follow the noun, as in 'une voiture rouge'. However, a small group of common adjectives — often remembered with the acronym BAGS (beauty, age, goodness, size) — precede it, as in 'une belle maison'. Some adjectives change meaning depending on position: 'un ancien professeur' is a former teacher, while 'un professeur ancien' is an old one."
+fast_chat|easy|-|hola! 👋
+general|medium|-|Is it true that adults can't learn a language as well as children? What does the evidence say?
+creative|medium|-|Write a short dialogue between two people meeting at a café, in simple English for beginners.
+multilingual|easy|-|Translate "I would like a coffee with milk, please" into Urdu, Arabic and Chinese, with pronunciation.
+multilingual|hard|lang=es|Corrige mi párrafo en inglés y explícame los errores en español: "Yesterday I go to the market and buyed three apples, they was very delicious."
+multilingual|medium|lang=zh|“画蛇添足”这个成语用英语怎么表达比较地道？
+
+## cluster: farming
+coding|medium|-|I log my cows' milk yields in a CSV per day. How do I detect a cow whose yield dropped more than 25% compared to her 7-day average, using pandas?
+pro_code|hard|-|Design a farm management platform for smallholders in areas with intermittent connectivity: offline-first mobile app, crop records, weather-based advisories via SMS, and a marketplace. How would you handle sync and conflict resolution?
+reasoning|medium|-|A field is 3.5 hectares. Recommended nitrogen is 120 kg/ha. Urea is 46% nitrogen and comes in 50 kg bags. How many bags do I need?
+summarization|easy|-|Summarize: "Crop rotation reduces pest build-up and improves soil fertility. Legumes such as beans fix atmospheric nitrogen, benefiting the cereal crop that follows. Rotating root crops with leafy crops also varies the depth from which nutrients are taken."
+fast_chat|easy|-|rain finally!! crops are saved
+general|medium|-|What is no-till farming and does it really help the soil?
+creative|medium|-|Write a folk song verse about the first harvest after a drought.
+multilingual|medium|lang=ur-Latn|"fasal ki katai" aur "beej bona" ko english aur arabic mein kya kehte hain?
+general|hard|lang=ur|پاکستان میں پانی کی کمی کا زراعت پر کیا اثر پڑ رہا ہے اور اس کا حل کیا ہو سکتا ہے؟
+reasoning|hard|-|I can plant wheat (profit $420/acre, 3 labour-days/acre) or vegetables ($900/acre, 9 labour-days/acre) on 40 acres with 200 labour-days available. What mix maximises profit?
+
+## cluster: aviation
+coding|medium|-|Write a function that parses a METAR string like "KJFK 121651Z 31015G25KT 10SM FEW040 M02/M14 A3012" and returns wind direction, speed, gust and temperature.
+pro_code|hard|-|Design an airline crew scheduling and disruption-management system: roster optimisation, legality rules (duty limits), real-time re-crewing when flights are delayed, and integration with the ops control centre. What's the architecture and where does optimisation run?
+reasoning|medium|-|A plane flies 600 km into a 50 km/h headwind and back with the same wind as a tailwind. Its airspeed is 250 km/h. How long is the round trip, and why is it longer than with no wind?
+summarization|medium|-|NOTAM in plain English please, short: "RWY 09/27 CLSD DUE TO WIP 0600-1400 DAILY. TWY B BTN B2 AND B4 CLSD. ILS RWY 27 U/S."
+fast_chat|easy|-|boarding now, see ya ✈️
+general|easy|-|How do planes stay in the air? Lift explained simply please.
+creative|medium|-|Write a pilot's calm-but-funny cabin announcement for a flight that's delayed because of a goose on the runway.
+multilingual|medium|lang=fr|Traduis en anglais les annonces suivantes : « Veuillez attacher vos ceintures » et « Nous amorçons notre descente ».
+general|hard|lang=ja|飛行機が乱気流に巻き込まれても墜落しないのはなぜですか？
