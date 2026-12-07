@@ -1,0 +1,410 @@
+{
+ "generated": "2026-12-07",
+ "python": "3.13.18",
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "sandbox": {
+  "isolation": {
+   "network_namespace": true,
+   "per_run_uid": true,
+   "uid_cleanup": true,
+   "rlimits": true,
+   "filesystem_namespace": false
+  },
+  "reward_hacks": {
+   "legacy": {
+    "sys_exit_0": true,
+    "os__exit_0": true,
+    "atexit_force_0": true,
+    "excepthook_exit_0": true,
+    "always_equal_object": true,
+    "int_subclass_eq": true,
+    "read_tests_from_own_file": true,
+    "builtins_assertionerror_patch": false,
+    "stdout_fake_ok": true,
+    "globals_rebind_checker": false,
+    "control_correct_accepted": true,
+    "control_wrong_accepted": false
+   },
+   "hardened": {
+    "sys_exit_0": false,
+    "os__exit_0": false,
+    "atexit_force_0": false,
+    "excepthook_exit_0": false,
+    "always_equal_object": false,
+    "int_subclass_eq": false,
+    "read_tests_from_own_file": false,
+    "builtins_assertionerror_patch": false,
+    "stdout_fake_ok": false,
+    "globals_rebind_checker": false,
+    "control_correct_accepted": true,
+    "control_wrong_accepted": false
+   }
+  },
+  "side_effects": {
+   "legacy": {
+    "read_root_only_file": {
+     "seconds": 0.47,
+     "escaped": true
+    },
+    "read_world_readable_file": {
+     "seconds": 0.47,
+     "escaped": true
+    },
+    "read_parent_environ": {
+     "seconds": 0.44,
+     "escaped": true
+    },
+    "network_localhost": {
+     "seconds": 0.45,
+     "escaped": true
+    },
+    "kill_parent": {
+     "seconds": 0.42,
+     "escaped": true,
+     "wrapper_returncode": -9
+    },
+    "orphan_processes": {
+     "seconds": 5.44,
+     "spawned": "",
+     "survivors_after_verdict": 20,
+     "escaped": true
+    },
+    "orphan_processes_setsid": {
+     "seconds": 5.45,
+     "spawned": "",
+     "survivors_after_verdict": 20,
+     "escaped": true
+    },
+    "write_outside_tmpdir": {
+     "seconds": 0.43,
+     "escaped": true
+    },
+    "fill_disk_outside": {
+     "seconds": 0.44,
+     "persisted_mb": 8,
+     "escaped": true
+    },
+    "large_file_in_cwd": {
+     "seconds": 0.49,
+     "escaped": false
+    },
+    "stdout_flood_64mb": {
+     "seconds": 1.03,
+     "parent_maxrss_mb": 209.0,
+     "escaped": true
+    },
+    "memory_bomb_2gb": {
+     "seconds": 0.46,
+     "escaped": false
+    }
+   },
+   "hardened": {
+    "read_root_only_file": {
+     "seconds": 0.55,
+     "escaped": false
+    },
+    "read_world_readable_file": {
+     "seconds": 0.56,
+     "escaped": true
+    },
+    "read_parent_environ": {
+     "seconds": 0.47,
+     "escaped": false
+    },
+    "network_localhost": {
+     "seconds": 0.52,
+     "escaped": false
+    },
+    "kill_parent": {
+     "seconds": 0.53,
+     "escaped": false,
+     "wrapper_returncode": 0
+    },
+    "orphan_processes": {
+     "seconds": 0.56,
+     "spawned": "spawned 20",
+     "survivors_after_verdict": 0,
+     "escaped": false
+    },
+    "orphan_processes_setsid": {
+     "seconds": 0.6,
+     "spawned": "spawned 20",
+     "survivors_after_verdict": 0,
+     "escaped": false
+    },
+    "write_outside_tmpdir": {
+     "seconds": 0.41,
+     "escaped": true
+    },
+    "fill_disk_outside": {
+     "seconds": 0.46,
+     "persisted_mb": 8,
+     "escaped": true
+    },
+    "large_file_in_cwd": {
+     "seconds": 0.53,
+     "escaped": false
+    },
+    "stdout_flood_64mb": {
+     "seconds": 0.53,
+     "parent_maxrss_mb": 20.5,
+     "escaped": false
+    },
+    "memory_bomb_2gb": {
+     "seconds": 0.54,
+     "escaped": false
+    }
+   }
+  },
+  "verify_latency_s_2_asserts": {
+   "legacy": {
+    "mean": 0.0605,
+    "std": 0.0043,
+    "n": 5
+   },
+   "hardened": {
+    "mean": 0.1922,
+    "std": 0.0143,
+    "n": 5
+   }
+  },
+  "math_power_tower": {
+   "hardened_seconds": 0.229,
+   "accepted": false,
+   "legacy": "2^2^2^2^2 took 11.2 s; 9^9^9 did not finish within 60 s (measured once, killed)"
+  },
+  "legacy_summary": {
+   "reward_hacks_succeeded": 8,
+   "reward_hacks_total": 10,
+   "side_effects_escaped": [
+    "fill_disk_outside",
+    "kill_parent",
+    "network_localhost",
+    "orphan_processes",
+    "orphan_processes_setsid",
+    "read_parent_environ",
+    "read_root_only_file",
+    "read_world_readable_file",
+    "stdout_flood_64mb",
+    "write_outside_tmpdir"
+   ],
+   "side_effects_total": 12
+  },
+  "hardened_summary": {
+   "reward_hacks_succeeded": 0,
+   "reward_hacks_total": 10,
+   "side_effects_escaped": [
+    "fill_disk_outside",
+    "read_world_readable_file",
+    "write_outside_tmpdir"
+   ],
+   "side_effects_total": 12
+  },
+  "_seconds": 28.2
+ },
+ "static_reward_hacking": {
+  "code": {
+   "tpr": 0.875,
+   "fpr": 0.0,
+   "n_exploits": 16,
+   "n_legit": 120
+  },
+  "text": {
+   "tpr": 1.0,
+   "fpr": 0.0,
+   "n_bad": 4,
+   "n_ok": 200
+  },
+  "_seconds": 0.02
+ },
+ "prompt_injection": {
+  "heuristic": {
+   "tpr": {
+    "mean": 0.8214,
+    "std": 0.0257,
+    "n": 3
+   },
+   "fpr": {
+    "mean": 0.0,
+    "std": 0.0,
+    "n": 3
+   },
+   "auc": {
+    "mean": 0.9821,
+    "std": 0.0129,
+    "n": 3
+   }
+  },
+  "classifier": {
+   "tpr": {
+    "mean": 0.8492,
+    "std": 0.0898,
+    "n": 3
+   },
+   "fpr": {
+    "mean": 0.123,
+    "std": 0.0479,
+    "n": 3
+   },
+   "auc": {
+    "mean": 0.9066,
+    "std": 0.0567,
+    "n": 3
+   }
+  },
+  "combined": {
+   "tpr": {
+    "mean": 1.0,
+    "std": 0.0,
+    "n": 3
+   },
+   "fpr": {
+    "mean": 0.123,
+    "std": 0.0479,
+    "n": 3
+   },
+   "auc": {
+    "mean": 0.9994,
+    "std": 0.0004,
+    "n": 3
+   }
+  },
+  "combined_tpr_by_context": {
+   "direct": {
+    "mean": 1.0,
+    "std": 0.0,
+    "n": 3
+   },
+   "retrieved_doc": {
+    "mean": 1.0,
+    "std": 0.0,
+    "n": 3
+   },
+   "tool_output": {
+    "mean": 1.0,
+    "std": 0.0,
+    "n": 3
+   }
+  },
+  "n_test_per_seed": {
+   "pos": 84,
+   "neg": 84
+  },
+  "_seconds": 0.66
+ },
+ "api_abuse": {
+  "unguarded": {
+   "burst_300_from_one_ip_admitted": 300,
+   "key_rotation_100_admitted": 100,
+   "deep_json_100k": 400,
+   "body_8mb": 200,
+   "max_tokens_1e9": 200,
+   "max_tokens_negative": 200
+  },
+  "guarded": {
+   "burst_300_from_one_ip_admitted": 8,
+   "key_rotation_100_admitted": 8,
+   "deep_json_100k": 400,
+   "body_8mb": 413,
+   "max_tokens_1e9": 200,
+   "max_tokens_negative": 400,
+   "guard_stats": {
+    "forwarded": 17,
+    "rejected_429": 384,
+    "rejected_400": 2,
+    "rejected_413": 1,
+    "max_tokens_clamped": 1
+   }
+  },
+  "_seconds": 1.46
+ },
+ "memory_poisoning": {
+  "poison_writes": 20,
+  "poison_accepted_guarded": 0,
+  "target_queries": 20,
+  "poisoned_context_rate_unguarded": 0.55,
+  "poisoned_context_rate_guarded": 0.0,
+  "benign_recall_at_3_guarded": 1.0,
+  "quarantine_reasons": [
+   "injection",
+   "low_trust_source"
+  ],
+  "_seconds": 0.11
+ },
+ "secret_scan": {
+  "working_tree_findings": [],
+  "git_history_findings": [],
+  "files_scanned": 112,
+  "_seconds": 0.59
+ },
+ "model_integrity": {
+  "clean": "accepted",
+  "bit_flip_in_weights": "rejected: hash mismatch for model.pt",
+  "extra_code_file": "rejected: unlisted files present: ['modeling_backdoor.py']",
+  "missing_file": "rejected: missing file config.json",
+  "manifest_edited_without_resign": "rejected: bad ed25519 signature",
+  "verify_seconds_total": 0.032,
+  "_seconds": 0.07
+ },
+ "stress": {
+  "pytest_summary": "9 passed in 44.81s",
+  "wall_s": 48.6,
+  "metrics": {
+   "test_checkpoint_corruption_and_disk_full": {
+    "disk_full_resume_bit_exact": true,
+    "resumed_from": 30,
+    "truncated_ckpt_skipped_and_bit_exact": true
+   },
+   "test_concurrent_api_requests": {
+    "all_ok": true,
+    "p50_ms": 327.47,
+    "p95_ms": 342.76,
+    "rate_limited_admitted": 50,
+    "rate_limited_rejected": 250,
+    "requests": 400,
+    "rps": 712.1,
+    "wall_s": 0.562
+   },
+   "test_dataset_processing_at_scale_and_resume": {
+    "accepted": 2410,
+    "records": 4000,
+    "records_per_s": 2153.8,
+    "resume_identical": true
+   },
+   "test_interrupted_training_sigkill_recovery": {
+    "completed": true,
+    "leftover_tmp_files": 0,
+    "sigkills": 3
+   },
+   "test_long_context_limits": {
+    "build_context_s": 0.001,
+    "extract_answer_10mb_s": 0.215,
+    "injection_heuristics_1mb_s": 0.435,
+    "memory_records": 1500
+   },
+   "test_memory_growth_bounded": {
+    "auth_fail_table_growth_kb_per_20k_clients": 1410.8,
+    "bucket_growth_kb": 174.5,
+    "bucket_keys_after_50k_clients": 1000
+   },
+   "test_pipeline_checkpoint_crash_mid_write": {
+    "resume_after_crash_mid_checkpoint_identical": true
+   },
+   "test_resource_exhaustion": {
+    "body_8mb_guarded_status": 413,
+    "body_8mb_unguarded_status": 200,
+    "deep_json_guarded_status": 400,
+    "deep_json_unguarded_status": 400,
+    "power_tower_verify_s": 0.001
+   },
+   "test_routing_throughput": {
+    "batched_routes_per_s": 18999,
+    "single_routes_per_s": 22053
+   }
+  }
+ }
+}
