@@ -321,3 +321,19 @@ Lessons for the no-clone variant:
 | 2026-12-07 | scratch reconstruction of cdacf94 sources (torch 2.15 CPU, scipy, sympy) | `tests/test_ws_mathaudit.py`: 32 passed, 1 warning (float() on a requires_grad tensor in `dml_loss`). Only the audited modules were present; `vincent.verifiers` and `vincent.evalab.tasks` were stubbed. |
 | 2026-12-07 | scratch trees with the real training dependencies (torch CPU) | `test_ws_improve.py` + `test_ws_improve_engine.py`: 21 passed. `test_ws_algolab.py`: 33 passed. `test_ws_merge.py`: 15 passed. `test_ws_memory.py`: 16 passed. |
 | 2026-12-07 | claude/admiring-hypatia-iloc4j (full suite) | NOT yet run on a complete checkout of the integration branch. |
+
+## Serving integration of the repository agent (2026-12-07)
+
+- `vincent/agents/provider.py`: `registry_provider(registry, model_id, ...)` adapts any `vincent.serve` registry backend
+  (Mock/TinyLM/Transformers/Upstream-vLLM) to the editors' Provider signature, with hard per-call deadlines
+  (`ProviderTimeout`), per-key usage charging and quota checks. CLI opt-in: `--vincent-models models.yaml --model <id>`
+  on `vincent.agents.repository` and `repository_batch` (hosted path unchanged, still needs `--allow-provider-calls`).
+- `vincent/serve/agent_api.py` (mounted by `create_app`): `POST /v1/agent/runs`, `GET /v1/agent/runs/{id}`,
+  `GET /v1/agent/usage`. 404 unless `VINCENT_AGENT_ENABLED=1`; workspace fixed by `VINCENT_AGENT_WORKSPACE`; models
+  allow-listed by `VINCENT_AGENT_MODELS`; deadlines `VINCENT_AGENT_MAX_SECONDS`/`VINCENT_AGENT_STEP_SECONDS`; returns the
+  verified patch and independent check result, never applies it.
+- `vincent/serve/usage.py`: per-key ledger (`VINCENT_AGENT_{TOKEN,RUN,BYTE}_QUOTA`) and telemetry
+  (`VINCENT_AGENT_TELEMETRY` JSONL, `VINCENT_AGENT_RESULTSDB` ResultsDB workstream `agent_serving`).
+- Editor prompt JSON now orders run-stable fields first (task, target, repository_context) for prefix caching.
+- Tests: `tests/test_agent_serving.py` (17, real bubblewrap sandbox checks). Limitations: in-memory ledger/runs (lost on
+  restart, per-process); timed-out backend threads keep running until the backend returns; single-file editor only.
