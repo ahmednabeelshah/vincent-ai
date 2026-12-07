@@ -9,6 +9,8 @@ models:
     output_distillation: allowed   # using its outputs to train other models
     source: https://huggingface.co/Qwen/Qwen3-32B
     verified_on: null
+    reviewed_by_agent_on: 2026-12-07
+    agent_summary: "Recalled Apache-2.0; consistent. Web unavailable, not re-read. See docs/research/ws_review_licenses.md"
     notes: Initial student target. Verify LICENSE file in the model repo.
   Qwen/Qwen3-30B-A3B:
     kind: open_weights_moe
@@ -17,6 +19,8 @@ models:
     output_distillation: allowed
     source: https://huggingface.co/Qwen/Qwen3-30B-A3B
     verified_on: null
+    reviewed_by_agent_on: 2026-12-07
+    agent_summary: "Recalled Apache-2.0; consistent. Web unavailable. See docs/research/ws_review_licenses.md"
   Qwen/Qwen3-8B:
     kind: open_weights
     license: Apache-2.0
@@ -24,6 +28,8 @@ models:
     output_distillation: allowed
     source: https://huggingface.co/Qwen/Qwen3-8B
     verified_on: null
+    reviewed_by_agent_on: 2026-12-07
+    agent_summary: "Recalled Apache-2.0; consistent. Web unavailable. See docs/research/ws_review_licenses.md"
   openai/gpt-oss-120b:
     kind: open_weights
     license: Apache-2.0 (+ usage policy)
@@ -31,6 +37,8 @@ models:
     output_distillation: allowed
     source: https://huggingface.co/openai/gpt-oss-120b
     verified_on: null
+    reviewed_by_agent_on: 2026-12-07
+    agent_summary: "Recalled Apache-2.0 plus usage policy; consistent. Web unavailable. See docs/research/ws_review_licenses.md"
     notes: Served on Databricks as databricks-gpt-oss-120b; Databricks terms also apply.
   openai/gpt-oss-20b:
     kind: open_weights
@@ -39,6 +47,8 @@ models:
     output_distillation: allowed
     source: https://huggingface.co/openai/gpt-oss-20b
     verified_on: null
+    reviewed_by_agent_on: 2026-12-07
+    agent_summary: "Recalled Apache-2.0 plus usage policy; consistent. Web unavailable. See docs/research/ws_review_licenses.md"
   meta-llama/Llama-3.3-70B-Instruct:
     kind: open_weights
     license: Llama 3.3 Community License
@@ -46,6 +56,8 @@ models:
     output_distillation: restricted
     source: https://www.llama.com/llama3_3/license/
     verified_on: null
+    reviewed_by_agent_on: 2026-12-07
+    agent_summary: "Recalled Llama-prefix naming and Built-with-Llama attribution; keep restricted. Web unavailable. See docs/research/ws_review_licenses.md"
     notes: Naming/attribution obligations conflict with Vincent's no-vendor-name identity policy. Blocked until reviewed.
   google/gemma-3-12b-it:
     kind: open_weights
@@ -54,6 +66,8 @@ models:
     output_distillation: unknown
     source: https://ai.google.dev/gemma/terms
     verified_on: null
+    reviewed_by_agent_on: 2026-12-07
+    agent_summary: "Recalled derivatives inherit use restrictions; keep restricted/unknown. Web unavailable. See docs/research/ws_review_licenses.md"
     notes: Use-based restrictions; review before use.
   gemini-api:
     kind: proprietary_api
@@ -62,6 +76,8 @@ models:
     output_distillation: unknown
     source: https://ai.google.dev/gemini-api/terms
     verified_on: null
+    reviewed_by_agent_on: 2026-12-07
+    agent_summary: "Recalled no use of outputs to build competing models; judge/eval only. Web unavailable. See docs/research/ws_review_licenses.md"
     notes: Provider terms commonly restrict using outputs to build competing models. Judge/eval use only until verified.
   openrouter-free:
     kind: proprietary_api
@@ -70,6 +86,8 @@ models:
     output_distillation: unknown
     source: https://openrouter.ai/terms
     verified_on: null
+    reviewed_by_agent_on: 2026-12-07
+    agent_summary: "Recalled depends on routed model; keep blocked. Web unavailable. See docs/research/ws_review_licenses.md"
     notes: Terms vary per routed model; treat as blocked.
   tiny-local-test:
     kind: test_fixture
