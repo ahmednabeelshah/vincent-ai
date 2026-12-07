@@ -1,5 +1,19 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Context management, usage budgets and training-gate hardening (2026-12-07)
+
+**Previous milestone validated:** [GitHub Actions run 47885604825](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/47885604825) completed successfully: 576 passed, zero skips (4 warnings), including namespace smoke test.
+
+**New code through `a28336df` — full CI pending, not yet validated.**
+
+- `vincent/context_budget.py`: relevance-based extractive history selection, explicit omission markers, identifier-aware matching, reservation for older matching evidence. The default remains 64,000 history characters; the operator may set `VINCENT_HISTORY_CHARS` up to 262,144, scanning up to 512 supplied turns when extended. This is not persistent conversation storage or a native token-window measurement.
+- Hosted `orchestrator.call_model` honors optional operator-provided `VINCENT_CONTEXT_WINDOWS` JSON mapping registry keys to measured/confirmed model context capacities. It removes old messages when necessary, preserves system instructions and the active request, reserves completion space and fails closed if protected content cannot fit. The estimate is a conservative UTF-8 byte proxy, not actual tokenization. Only configure limits verified for the model (and its fallback IDs). Strict editor transport also preserves allocated completion caps and disables hidden sibling retries; ordinary hosted calls retain legacy minimum-output behavior.
+- `vincent/repo_context.py`: identifier-aware rare-term ranking, diverse excerpts, explicit serialized budget, exclusion of multiple edited files, optional exact Git-revision match. Single-file and batch editors use revision-bound retrieval. Batch prompts add reference context only if approved index data match the pinned commit.
+- `vincent/improve/engine.py`: candidate data and replay examples are rechecked for valid labels, canonical expressions, allowed skills and train split. Unverified/contaminated candidates cannot train or be promoted, even if their flag or downstream gate claims success. Skipped evaluations log null scores, not invented results. Malformed, missing or incomplete evaluation scores fail closed. The target gain CI uses Bonferroni adjustment across candidates in a cycle. This remains an item-level synthetic arithmetic research gate, not a validated cross-seed release decision.
+- Added seven context/transport tests and three improvement-engine regressions, including forged verified flags, held-out contamination and invalid paired scores. CI on intermediate commit `56bfef0b` was cancelled by newer pushes. Check the latest code commit's regression run before merging. Historical research results have not been rerun or rewritten.
+
+Remaining: fix any new CI failures; perform a real-model repository task with independent hidden tests and explicit provider authorization; calibrate native context lengths and measure actual token savings; extend agent to arbitrary packages/workspaces and controlled serving integration; build cross-seed experiment runner and operator-approved promotion evidence; perform licensed Databricks benchmarks/training only with authorization. No GPU, paid provider calls, Databricks jobs or production merge performed.
+
 ## Multi-file repository agent and durable sessions (2026-12-07)
 
 **Implementation pushed through `e166a7c9`.** The previous 568-test baseline is historical; the new GitHub Actions run [47885604825](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/47885604825) was pending when this handoff was written. No local full-suite or live-model execution was performed in this session.
