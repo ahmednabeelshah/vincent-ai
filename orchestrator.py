@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import memory_store
+from vincent.code_checks import Check, check_reply, load_contract
 
 # --------------------------------------------------------------------------
 # Identity
@@ -726,7 +727,8 @@ _CHECKLIST = (
 def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str, exclude: Optional[List[str]],
                        max_tokens: Optional[int], temperature: Optional[float], deadline: Deadline,
                        attempts: List[Dict[str, str]], deepen_from: Optional[Tuple[str, str]] = None,
-                       refs_block: str = "", quant: bool = False, fast_audit: bool = False
+                       refs_block: str = "", quant: bool = False, fast_audit: bool = False,
+                       execution_contract: bool = False
                        ) -> Optional[Dict[str, Any]]:
     scale = max(1.0, deadline.total / WEB_TIME_BUDGET_S)  # stage caps grow with the overall budget
     code_cfg = STAGE_DEEPEN if deepen_from else STAGE_CODE
@@ -774,7 +776,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
     # Stage 2: Coder (or Deepen) - up to 32s, 8192 tokens
     t0 = time.perf_counter()
     audit_cfg = STAGE_AUDIT_FAST if fast_audit else STAGE_AUDIT
-    audit_chain = _filter(audit_cfg, exclude)
+    audit_chain = [] if execution_contract else _filter(audit_cfg, exclude)
     if deepen_from:
         request, previous = deepen_from
         p = (
@@ -801,7 +803,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
         msgs = [{"role": "system", "content": system}] + ctx + [{"role": "user", "content": p}]
         stage_name, stage_secs = "coder", CODER_BUDGET * scale
     got = _try_chain(code_chain, msgs, big, temp, deadline, attempts, cap=stage_secs,
-                     reserve=8 * scale if audit_chain else 0, stage_secs=stage_secs)
+                     reserve=8 * scale if audit_chain or execution_contract else 0, stage_secs=stage_secs)
     if not got:
         return None
     writer, draft = got
@@ -884,7 +886,7 @@ def _frontier_pipeline(message: str, history: List[Dict[str, str]], system: str,
             if key != _primary(audit_cfg, exclude):
                 fallbacks.append(f"auditor: {key}")
             break
-    if not audited:
+    if not audited and not execution_contract:
         reasons.append("audit skipped")
     left = find_stubs(final)
     if left:
@@ -902,6 +904,30 @@ def _find_deepen_source(history: List[Dict[str, str]]) -> Optional[Tuple[str, st
             req = next((history[j]["content"] for j in range(i - 1, -1, -1) if history[j]["role"] == "user"), "")
             return req, history[i]["content"]
     return None
+
+
+def _check_and_correct(question: str, reply: str, contract: Optional[tuple], writer: str,
+                       system: str, deadline: Deadline, attempts: List[Dict[str, str]],
+                       max_tokens: int) -> Tuple[str, Check, Optional[str]]:
+    check = check_reply(reply, contract, deadline.left())
+    if check.status != "failed" or deadline.left() < 5:
+        return reply, check, None
+    # Hidden cases and raw candidate output never become instructions to the correction model.
+    prompt = (
+        "Repair the Python implementation below. Return a single complete Python code block. "
+        f"Independent test result: {check.detail}.\n\n"
+        f"REQUEST:\n{question[:8000]}\n\nIMPLEMENTATION:\n{reply[:32000]}"
+    )
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+    got = _try_chain([writer], messages, max_tokens, 0.1, deadline, attempts, cap=15, reserve=3)
+    if got:
+        model, candidate = got
+        candidate = scrub_identity(candidate)
+        retest = check_reply(candidate, contract, deadline.left())
+        if retest.status == "passed":
+            return candidate, retest, model
+        return reply, check, model
+    return reply, check, None
 
 
 def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: str = "auto",
@@ -956,24 +982,35 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
         source = _find_deepen_source(history)
         if not source:
             raise ValueError("nothing to deepen: no previous assistant answer in history")
+    request = source[0] if source else message
+    contract = load_contract(request)
+    quant = any(rx.search(request[:4000]) for rx, _ in _SIGNALS["pro_code"][:2]) and contract is None
     if deepen or (not manual and (task == "pro_code" or frontier_mode)):
         res = _frontier_pipeline(message, history, system, exclude_models, max_tokens, temperature, deadline,
                                  attempts, deepen_from=source, refs_block=refs_block,
-                                 quant=task in ("pro_code", "coding"), fast_audit=fast_audit)
+                                 quant=quant, fast_audit=fast_audit,
+                                 execution_contract=contract is not None)
         if res:
             verdicts = [stage.get("verdict") for stage in res["stages"] if stage["stage"] == "auditor"]
-            verification = {"status": "skipped", "verdict": verdicts[0] if verdicts else None,
-                            "stubs": find_stubs(res["reply"])}
+            reply, checked, repair_model = _check_and_correct(
+                request, scrub_identity(res["reply"]), contract, res["model"], system,
+                deadline, attempts, max_tokens or LONG_MAX,
+            )
+            verification = {"status": checked.status, "detail": checked.detail, "suite": checked.suite,
+                            "verdict": verdicts[0] if verdicts else None, "stubs": find_stubs(reply)}
+            models_used = [stage["model"] for stage in res["stages"]]
+            if repair_model:
+                models_used.append(repair_model)
             return finish({
                 "memory": memory, "verification": verification,
-                "reply": res["reply"], "model": res["model"], "frontier": True,
-                "models_used": [s["model"] for s in res["stages"]],
+                "reply": reply, "model": res["model"], "frontier": True,
+                "models_used": models_used,
                 "pipeline": [{"stage": s["stage"], "model": s["model"], "label": label_for(s["model"]),
                               "ms": s["ms"], **({"verdict": s["verdict"]} if "verdict" in s else {})}
                              for s in res["stages"]],
                 "degraded": res["degraded"], "degraded_reasons": res["reasons"], "fallbacks": res["fallbacks"],
                 "timings": res["timings"],
-                "verified": False,
+                "verified": checked.status == "passed",
             })
         if deepen:
             raise ModelError("Could not expand the code: no coder model responded in time")
@@ -987,11 +1024,11 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     if not chain:
         raise ModelError("No models left to try")
 
-    sys_single = (system + ("\n\n" + QUANT_PERFORMANCE_DIRECTIVE if task in ("pro_code", "coding") else "")
+    sys_single = (system + ("\n\n" + QUANT_PERFORMANCE_DIRECTIVE if quant else "")
                   + ("\n\n" + refs_block if refs_block else ""))
     msgs = [{"role": "system", "content": sys_single}] + history + [{"role": "user", "content": message}]
     t0 = time.perf_counter()
-    got = _try_chain(chain, msgs, tokens, temp, deadline, attempts)
+    got = _try_chain(chain, msgs, tokens, temp, deadline, attempts, reserve=8 if contract else 0)
     if not got:
         raise ModelError("All models failed: " + ", ".join(f"{a['model']}({a['error']})" for a in attempts))
     key, text = got
@@ -1001,7 +1038,7 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
         reasons.append(f"fallback: {key}")
     if pipeline_failure:  # frontier was requested but could not run: say so instead of looking like a normal answer
         reasons.append("frontier pipeline failed: " + pipeline_failure)
-    if verify:
+    if verify and contract is None:
         t0 = time.perf_counter()
         vstatus, text, vmodel = verify_draft(message, text, history, system, deadline)
         timings["verify"] = _ms(t0)
@@ -1009,11 +1046,16 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
             used.append(vmodel)
         else:
             reasons.append("verify skipped")
+    text, checked, repair_model = _check_and_correct(
+        request, scrub_identity(text), contract, key, system, deadline, attempts, tokens,
+    )
+    if repair_model:
+        used.append(repair_model)
     return finish({
         "reply": text, "model": key, "models_used": used, "frontier": False, "pipeline": [], "memory": memory,
-        "verification": {"status": "skipped",
+        "verification": {"status": checked.status, "detail": checked.detail, "suite": checked.suite,
                          "verdict": vstatus if vstatus != "skipped" else None, "stubs": find_stubs(text)},
-        "degraded": bool(reasons), "degraded_reasons": reasons, "verified": False, "timings": {},
+        "degraded": bool(reasons), "degraded_reasons": reasons, "verified": checked.status == "passed", "timings": {},
         **({"pipeline_failure": pipeline_failure} if pipeline_failure else {}),
     })
 
