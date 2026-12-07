@@ -129,8 +129,18 @@ def configured_window(model: str) -> int | None:
 
 def prompt_cost(messages: Sequence[dict[str, str]]) -> int:
     """Conservative proxy: UTF-8 bytes plus per-message and template allowance."""
-    return 32 + sum(12 + len(m.get("role", "").encode()) + len(m.get("content", "").encode())
+    return 32 + sum(12 + len(str(m.get("role", "")).encode()) + len(_text(m.get("content", "")).encode())
                     for m in messages)
+
+
+def _text(content) -> str:
+    """Message content as text; structured (multimodal) content is costed by its JSON form."""
+    if isinstance(content, str):
+        return content
+    try:
+        return json.dumps(content, ensure_ascii=False, default=str)
+    except (TypeError, ValueError, RecursionError):
+        return str(content)
 
 
 def fit_messages(messages: list[dict[str, str]], window: int,
@@ -152,15 +162,15 @@ def fit_messages(messages: list[dict[str, str]], window: int,
         raise ValueError("Active request and instructions exceed the configured context budget")
     chosen = set(required)
     remaining = available - prompt_cost(protected)
-    query = messages[last].get("content", "")[:8000]
+    query = _text(messages[last].get("content", ""))[:8000]
     terms = search_terms(query)
     # Preserve recent history first and favor relevant older messages. Do not
     # synthesize or truncate protected instructions, current request or code.
     older = [i for i in range(last) if i not in required]
     recent = older[-4:]
     distant = sorted(older[:-4], key=lambda i: (
-        len(terms & search_terms(messages[i].get("content", "")[:40000])), i), reverse=True)
-    relevant = [i for i in distant if terms & search_terms(messages[i].get("content", "")[:40000])]
+        len(terms & search_terms(_text(messages[i].get("content", ""))[:40000])), i), reverse=True)
+    relevant = [i for i in distant if terms & search_terms(_text(messages[i].get("content", ""))[:40000])]
     # If old evidence fits, reserve some room before consuming the recent turns.
     reserve = min(remaining // 3, sum(prompt_cost([messages[i]]) - 32 for i in relevant[:2]))
     for i in reversed(recent):

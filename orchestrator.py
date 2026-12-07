@@ -412,6 +412,12 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
     else:
         output_cap = max(output_cap, spec["min_tokens"])
     window = configured_window(key)
+    if window is not None and not strict_max_tokens:
+        # Fallback model IDs may have smaller native windows; fit the tightest configured one.
+        for fid in spec.get("fallback_ids", []):
+            w = configured_window(fid)
+            if w is not None:
+                window = min(window, w)
     if window is not None:
         try:
             messages = fit_messages(messages, window, output_cap)

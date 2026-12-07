@@ -154,3 +154,40 @@ def test_moe_aux_gradcheck_double():
     moe(x, valid)
     assert torch.allclose(moe.aux, aux_of(w).detach())
 
+
+
+def test_fit_messages_accepts_structured_content_without_crashing():
+    from vincent.context_budget import fit_messages, prompt_cost
+    msgs = [{"role": "system", "content": "s"},
+            {"role": "user", "content": [{"type": "text", "text": "x" * 6000}]},
+            {"role": "assistant", "content": "y" * 6000},
+            {"role": "user", "content": [{"type": "text", "text": "final question"}]}]
+    out = fit_messages(msgs, 4096, 512)
+    assert out[0]["role"] == "system" and out[-1] is msgs[-1]
+    assert prompt_cost(out) <= 4096 - 512 - 256
+
+
+def test_call_model_fits_tightest_fallback_window(monkeypatch):
+    import json as _j
+    import orchestrator as O
+    key = next(k for k, v in O.REGISTRY.items() if v.get("fallback_ids"))
+    fid = O.REGISTRY[key]["fallback_ids"][0]
+    monkeypatch.setenv("VINCENT_CONTEXT_WINDOWS", _j.dumps({key: 200000, fid: 8192}))
+    seen = {}
+    monkeypatch.setattr(O, "is_available", lambda k: True)
+    monkeypatch.setattr(O, "provider_cooling", lambda p: False)
+    monkeypatch.setattr(O, "databricks_config_problem", lambda: None)
+    for prov in O.PROVIDERS.values():
+        monkeypatch.setenv(prov["env"], "x")
+    monkeypatch.setenv("DATABRICKS_TOKEN", "x")
+    def fake_post(url, headers, payload, left):
+        seen["cost"] = sum(len(m["content"]) for m in payload["messages"])
+        return {"choices": [{"message": {"content": "ok"}}]}
+    monkeypatch.setattr(O, "_http_post", fake_post)
+    msgs = [{"role": "user", "content": "old " * 5000}, {"role": "assistant", "content": "a"},
+            {"role": "user", "content": "now"}]
+    try:
+        O.call_model(key, msgs, max_tokens=256)
+    except Exception:
+        pass
+    assert seen and seen["cost"] < 8192
