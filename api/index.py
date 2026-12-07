@@ -11,7 +11,7 @@ from typing import Any, List, Optional
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from fastapi import Depends, FastAPI, Header, HTTPException  # noqa: E402
+from fastapi import Depends, FastAPI, Header, HTTPException, Request  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
@@ -30,18 +30,46 @@ app.add_middleware(
 )
 
 
+_FAILS: dict = {}          # client -> (count, window_start): throttle brute-force key guessing
+_FAIL_LIMIT, _FAIL_WINDOW = 10, 60.0
+
+
+def auth_configured() -> bool:
+    return bool(os.environ.get("VINCENT_API_KEY"))
+
+
+def anonymous_allowed() -> bool:
+    """Explicit opt-in only (local development). The API is fail-closed by default."""
+    return os.environ.get("VINCENT_ALLOW_ANONYMOUS", "").strip().lower() in ("1", "true", "yes")
+
+
 def require_key(
+    request: Request = None,
     x_vincent_key: Optional[str] = Header(default=None),
     authorization: Optional[str] = Header(default=None),
 ) -> None:
+    """Fail-closed authentication. Without VINCENT_API_KEY the API refuses to serve (503) unless
+    VINCENT_ALLOW_ANONYMOUS=1 is set explicitly: an unset key must never expose paid upstream tokens."""
     expected = os.environ.get("VINCENT_API_KEY")
     if not expected:
-        return
+        if anonymous_allowed():
+            return
+        raise HTTPException(status_code=503, detail="Server auth not configured: set VINCENT_API_KEY "
+                            "(or VINCENT_ALLOW_ANONYMOUS=1 for local development only)")
+    client = (request.client.host if request is not None and request.client else "unknown")
+    now = time.monotonic()
+    cnt, start = _FAILS.get(client, (0, now))
+    if now - start > _FAIL_WINDOW:
+        cnt, start = 0, now
+    if cnt >= _FAIL_LIMIT:
+        raise HTTPException(status_code=429, detail="Too many failed authentication attempts")
     supplied = x_vincent_key or ""
     if not supplied and authorization and authorization.lower().startswith("bearer "):
         supplied = authorization[7:].strip()
     if not hmac.compare_digest(supplied.encode(), expected.encode()):
+        _FAILS[client] = (cnt + 1, start)
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
+    _FAILS.pop(client, None)
 
 
 class ChatIn(BaseModel):
@@ -68,8 +96,10 @@ def _run(**kw):
 @app.get("/health")
 def health():
     problem = orchestrator.databricks_config_problem() if os.environ.get("DATABRICKS_TOKEN") else None
+    warnings = ([problem] if problem else []) + (
+        [] if auth_configured() or anonymous_allowed() else ["VINCENT_API_KEY not set: authenticated endpoints return 503"])
     return {"status": "ok", "name": "Vincent", "backends": len(orchestrator.available_models()),
-            **({"warnings": [problem]} if problem else {})}
+            **({"warnings": warnings} if warnings else {})}
 
 
 @app.get("/api/models", dependencies=[Depends(require_key)])
@@ -126,14 +156,14 @@ def save_memory(body: MemoryIn):
 
 
 @app.get("/api/training-data")
-def training_data(format: str = "alpaca", limit: int = 0,
+def training_data(request: Request, format: str = "alpaca", limit: int = 0,
                   x_vincent_key: Optional[str] = Header(default=None),
                   authorization: Optional[str] = Header(default=None)):
     """Export verified experiences as Alpaca or ShareGPT JSONL for LoRA fine-tuning.
     Requires VINCENT_API_KEY to be configured on the server (private data is never exported openly)."""
     if not os.environ.get("VINCENT_API_KEY"):
         raise HTTPException(status_code=403, detail="Set VINCENT_API_KEY on the server to enable training-data export")
-    require_key(x_vincent_key, authorization)
+    require_key(request, x_vincent_key, authorization)
     fmt = format.lower()
     if fmt not in ("alpaca", "sharegpt"):
         raise HTTPException(status_code=400, detail="format must be 'alpaca' or 'sharegpt'")
@@ -187,7 +217,7 @@ def oai_chat(body: OAIChatIn):
     return JSONResponse({
         "id": cid, "object": "chat.completion", "created": created, "model": "vincent",
         "choices": [{"index": 0, "message": {"role": "assistant", "content": res["reply"]}, "finish_reason": "stop"}],
-        "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+        "usage": {k: (res.get("usage") or {}).get(k, 0) for k in ("prompt_tokens", "completion_tokens", "total_tokens")},
     })
 
 

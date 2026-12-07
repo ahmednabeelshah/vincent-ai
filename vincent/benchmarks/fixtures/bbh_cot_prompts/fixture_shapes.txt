@@ -1,0 +1,10 @@
+FIXTURE task description.
+
+-----
+
+Q: FIXTURE: Which shape has four equal sides?
+Options:
+(A) square
+(B) line
+A: Let's think step by step.
+A square has four equal sides. So the answer is (A).

@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import re
+import contextvars
 import time
 import urllib.error
 import urllib.request
@@ -45,8 +46,11 @@ _SELF_ORIGIN = re.compile(
     rf"\bI(?:'m|’m| am| was)\b[^.\n]{{0,60}}?\b(?:developed|created|trained|built|made|powered|released)\s+by\s+{_NAMES}\b(?:\s+\w+)?",
     re.IGNORECASE,
 )
+# Only rewrite when the vendor/model name IS the claimed identity ("I am Qwen3.", "I'm a Llama model"),
+# never when it merely appears in a description ("I am a Google engineer", "I'm building a Gemini client").
 _SELF_NAME = re.compile(
-    rf"\b(I am|I'm|I’m|my name is)\s+(?:an? |the )?(?:\w+\s+){{0,2}}?{_NAMES}\b[\w.\-]*",
+    rf"\b(I am|I'm|I’m|my name is)\s+(?:an? |the )?(?:(?:called|named)\s+)?{_NAMES}\b[\w.\-]*"
+    r"(?=\s*(?:[,.;:!?)\n]|$)|\s+(?:model|ai|assistant|llm|large|language|chatbot|and|from|by|developed|created|trained|built|made)\b)",
     re.IGNORECASE,
 )
 _THINK = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
@@ -226,6 +230,28 @@ def load_env(path: Optional[Path] = None) -> None:
 
 
 load_env()
+
+
+_USAGE: "contextvars.ContextVar[Optional[Dict[str, int]]]" = contextvars.ContextVar("vincent_usage", default=None)
+
+
+def _record_usage(data: Dict[str, Any], messages: List[Dict[str, str]], text: str) -> None:
+    """Accumulate token usage for the current chat() call (provider-reported, else ~4 chars/token estimate)."""
+    acc = _USAGE.get()
+    if acc is None:
+        return
+    u = data.get("usage") if isinstance(data, dict) else None
+    try:
+        p, c = int(u["prompt_tokens"]), int(u["completion_tokens"])
+        acc["estimated"] = acc.get("estimated", 0)
+    except (TypeError, KeyError, ValueError):
+        p = sum(len(m.get("content", "")) for m in messages) // 4 + 1
+        c = len(text) // 4 + 1
+        acc["estimated"] = 1
+    acc["prompt_tokens"] += p
+    acc["completion_tokens"] += c
+    acc["total_tokens"] += p + c
+    acc["calls"] += 1
 
 
 class ModelError(Exception):
@@ -412,6 +438,7 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
     text = clean_reply(normalize_content(raw))
     if not text:  # empty string == failure -> caller falls back
         raise ModelError("empty response")
+    _record_usage(data, messages, text)
     return text
 
 
@@ -883,6 +910,8 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
          extra_system: str = "", frontier_mode: bool = False, deepen: bool = False,
          autosave: bool = True, time_budget_s: float = WEB_TIME_BUDGET_S, fast_audit: bool = False) -> Dict[str, Any]:
     t_start = time.perf_counter()
+    usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0, "calls": 0, "estimated": 0}
+    _USAGE.set(usage)
     history = _sanitize_history(history)
     system = SYSTEM_PROMPT + (f"\n\nAdditional instructions from the user:\n{extra_system[:4000]}" if extra_system else "")
     problem = databricks_config_problem()
@@ -920,7 +949,8 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     def finish(res: Dict[str, Any]) -> Dict[str, Any]:
         timings.update(res.pop("timings", {}))
         timings["total"] = _ms(t_start)
-        res.update(intent=task, task=task, stage_timings_ms=timings, total_ms=timings["total"], attempts=attempts)
+        res.update(intent=task, task=task, stage_timings_ms=timings, total_ms=timings["total"], attempts=attempts,
+                   usage=dict(usage))
         res["reply"] = scrub_identity(res["reply"])
         res["model_label"] = label_for(res["model"])
         return res

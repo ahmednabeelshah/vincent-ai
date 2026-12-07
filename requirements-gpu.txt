@@ -1,0 +1,14 @@
+# Databricks GPU cluster (Python 3.10-3.12). Versions deliberately unpinned: pin after the first successful smoke run.
+torch
+transformers
+peft
+accelerate
+bitsandbytes
+datasets
+pyyaml
+sympy
+numpy
+fastapi
+uvicorn
+pydantic
+vllm

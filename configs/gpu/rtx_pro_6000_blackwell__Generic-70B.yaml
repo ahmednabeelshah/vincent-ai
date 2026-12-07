@@ -1,0 +1,149 @@
+gpu: rtx_pro_6000_blackwell
+model: Generic-70B
+status: ESTIMATE (not measured)
+seq_len: 4096
+global_batch_tokens: 262144
+host_ram_gib_assumed: 256.0
+attention_backends:
+  torch_sdpa_flash:
+    works: likely, needs PyTorch built for CUDA>=12.8 with sm_120
+    confidence: medium-low
+  flash_attn_2:
+    works: 'uncertain: pip wheels may lack sm_120 kernels; source build may be needed'
+    confidence: low
+  flash_attn_3:
+    works: no (Hopper only)
+    confidence: medium
+  flash_attn_4_cute:
+    works: targets sm_100 datacenter Blackwell; sm_120 workstation support unverified
+    confidence: low
+  mem_efficient_sdpa:
+    works: yes (fallback, also O(S) memory)
+    confidence: medium
+train:
+  full: no fitting plan
+  lora:
+    plan:
+      method: lora
+      dtype: fp8
+      ckpt: none
+      optimizer: adamw8bit
+      seq_len: 4096
+      micro_batch: 1
+      accum: 64
+      lora_r: 64
+      lora_targets: all_linear
+      flash: true
+      chunked_loss: false
+      offload_act: true
+      offload_weights: false
+      zero: 0
+      n_gpus: 1
+      packing: true
+      mean_len: 1024
+    mem_gib:
+      weights: 70.8
+      grads: 3.1
+      optimizer: 1.5
+      activations: 8.1
+      total: 90.0
+    host_gib: 133.8
+    tokens_per_s: 590.0
+    step_s: 435.43
+    bound: transfer
+  qlora:
+    plan:
+      method: qlora
+      dtype: nf4
+      ckpt: none
+      optimizer: adamw
+      seq_len: 4096
+      micro_batch: 1
+      accum: 64
+      lora_r: 64
+      lora_targets: all_linear
+      flash: true
+      chunked_loss: false
+      offload_act: true
+      offload_weights: false
+      zero: 0
+      n_gpus: 1
+      packing: true
+      mean_len: 1024
+    mem_gib:
+      weights: 42.9
+      grads: 3.1
+      optimizer: 6.2
+      activations: 8.1
+      total: 65.3
+    host_gib: 133.8
+    tokens_per_s: 434.1
+    step_s: 591.86
+    bound: compute
+inference_ctx8192:
+  w_bf16/kv_bf16:
+    weights_gib: 131.42
+    kv_bytes_per_token: 327680.0
+    kv_gib_per_seq: 2.5
+    max_concurrent: 0
+    ctx: 8192
+  w_bf16/kv_fp8:
+    weights_gib: 131.42
+    kv_bytes_per_token: 163840.0
+    kv_gib_per_seq: 1.25
+    max_concurrent: 0
+    ctx: 8192
+  w_fp8/kv_bf16:
+    weights_gib: 67.67
+    kv_bytes_per_token: 327680.0
+    kv_gib_per_seq: 2.5
+    max_concurrent: 6
+    ctx: 8192
+    decode_tokens_per_s_at_max: 98.38
+    decode_ms_per_step: 60.99
+  w_fp8/kv_fp8:
+    weights_gib: 67.67
+    kv_bytes_per_token: 163840.0
+    kv_gib_per_seq: 1.25
+    max_concurrent: 13
+    ctx: 8192
+    decode_tokens_per_s_at_max: 211.3
+    decode_ms_per_step: 61.52
+  w_int8/kv_bf16:
+    weights_gib: 68.94
+    kv_bytes_per_token: 327680.0
+    kv_gib_per_seq: 2.5
+    max_concurrent: 6
+    ctx: 8192
+    decode_tokens_per_s_at_max: 96.65
+    decode_ms_per_step: 62.08
+  w_int8/kv_fp8:
+    weights_gib: 68.94
+    kv_bytes_per_token: 163840.0
+    kv_gib_per_seq: 1.25
+    max_concurrent: 12
+    ctx: 8192
+    decode_tokens_per_s_at_max: 193.3
+    decode_ms_per_step: 62.08
+  w_nf4/kv_bf16:
+    weights_gib: 39.77
+    kv_bytes_per_token: 327680.0
+    kv_gib_per_seq: 2.5
+    max_concurrent: 18
+    ctx: 8192
+    decode_tokens_per_s_at_max: 360.32
+    decode_ms_per_step: 49.96
+  w_nf4/kv_fp8:
+    weights_gib: 39.77
+    kv_bytes_per_token: 163840.0
+    kv_gib_per_seq: 1.25
+    max_concurrent: 36
+    ctx: 8192
+    decode_tokens_per_s_at_max: 720.65
+    decode_ms_per_step: 49.96
+confidence:
+  weights/optimizer memory: high
+  activations: medium (CPU-calibrated 2-12%, GPU fused kernels differ)
+  throughput: low (MFU assumed)
+  offload: low
+  blackwell flash-attn: low

@@ -1,0 +1,15 @@
+# Copy to models.yaml. After Vincent-1 weights exist on DBFS/Unity Catalog volume, point `path` at them.
+models:
+  vincent-1:
+    default: stable
+    aliases: {stable: v0-mock, latest: v0-mock}
+    versions:
+      v0-mock:
+        backend: mock
+        notes: placeholder until real weights are trained
+      # v1:
+      #   backend: transformers            # or: upstream (vLLM on the GPU node: base_url http://127.0.0.1:8000/v1)
+      #   path: /Volumes/main/vincent/models/vincent-1-v1
+      #   base: Qwen/Qwen3-32B
+      #   eval: {macro_acc: 0.0}           # filled by notebooks/08_eval.py
+      #   promoted: false

@@ -1,0 +1,58 @@
+gpu: a10g
+model: Qwen3-235B-A22B
+status: ESTIMATE (not measured)
+seq_len: 2048
+global_batch_tokens: 262144
+host_ram_gib_assumed: 64.0
+attention_backends:
+  torch_sdpa_flash:
+    works: 'yes'
+    confidence: high
+  flash_attn_2:
+    works: 'yes'
+    confidence: high
+  flash_attn_3:
+    works: no (Hopper sm90 only)
+    confidence: high
+  mem_efficient_sdpa:
+    works: 'yes'
+    confidence: high
+train:
+  full: no fitting plan
+  lora: no fitting plan
+  qlora: no fitting plan
+inference_ctx8192:
+  w_bf16/kv_bf16:
+    weights_gib: 437.9
+    kv_bytes_per_token: 192512.0
+    kv_gib_per_seq: 1.47
+    max_concurrent: 0
+    ctx: 8192
+  w_bf16/kv_fp8:
+    error: fp8 KV not planned on Ampere
+  w_fp8/kv_bf16:
+    error: fp8 unsupported on ampere_sm86
+  w_fp8/kv_fp8:
+    error: fp8 KV not planned on Ampere
+  w_int8/kv_bf16:
+    weights_gib: 224.46
+    kv_bytes_per_token: 192512.0
+    kv_gib_per_seq: 1.47
+    max_concurrent: 0
+    ctx: 8192
+  w_int8/kv_fp8:
+    error: fp8 KV not planned on Ampere
+  w_nf4/kv_bf16:
+    weights_gib: 124.82
+    kv_bytes_per_token: 192512.0
+    kv_gib_per_seq: 1.47
+    max_concurrent: 0
+    ctx: 8192
+  w_nf4/kv_fp8:
+    error: fp8 KV not planned on Ampere
+confidence:
+  weights/optimizer memory: high
+  activations: medium (CPU-calibrated 2-12%, GPU fused kernels differ)
+  throughput: low (MFU assumed)
+  offload: low
+  blackwell flash-attn: low
