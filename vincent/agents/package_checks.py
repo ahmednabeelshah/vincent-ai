@@ -46,7 +46,7 @@ _KIND = re.compile(r"[A-Za-z_][A-Za-z0-9_.]{0,63}")
 
 # Untrusted once candidate code is imported: it only *reports* returned values.
 RUNNER = """\
-import importlib.util, json, os, resource, sys
+import importlib.util, json, os, resource, sys, traceback
 resource.setrlimit(resource.RLIMIT_NPROC, (1, 1))
 report = os.dup(1)
 os.dup2(2, 1)
@@ -68,7 +68,10 @@ for test_id in config['tests']:
         value = getattr(modules[filename], function)()
         results[test_id] = ['value', json.loads(json.dumps(value, allow_nan=False))]
     except BaseException as error:
-        results[test_id] = ['error', type(error).__name__]
+        # Candidate-file line numbers only: never probe frames, messages or values.
+        frames = [[f.filename[5:], f.lineno] for f in traceback.extract_tb(error.__traceback__)
+                  if f.filename.startswith('/pkg/')][-3:]
+        results[test_id] = ['error', type(error).__name__, frames]
 os.write(report, json.dumps({'results': results}).encode())
 """
 
@@ -209,10 +212,10 @@ def _run(python: str, tree: dict[str, str], roots: list[str], suite: TestSuite, 
             return Check("skipped", "Isolation unavailable", suite.digest)
         except subprocess.TimeoutExpired:
             return Check("failed", "Hidden tests timed out", suite.digest)
-    return _verdict(raw, suite)
+    return _verdict(raw, suite, tree)
 
 
-def _verdict(raw: bytes, suite: TestSuite) -> Check:
+def _verdict(raw: bytes, suite: TestSuite, tree: dict | None = None) -> Check:
     """Trusted comparison. The sandbox's report is untrusted data; only expected values decide."""
     reported = {}
     if len(raw) <= MAX_REPORT:
@@ -222,9 +225,17 @@ def _verdict(raw: bytes, suite: TestSuite) -> Check:
             reported = {}
     if not isinstance(reported, dict):
         reported = {}
-    failures = []
-    for test_id, expected in sorted(suite.expected.items()):
+    failures, positions, frames = [], [], []
+    for position, (test_id, expected) in enumerate(sorted(suite.expected.items())):
         entry = reported.get(test_id)
+        if isinstance(entry, list) and len(entry) == 3 and entry[0] == "error":
+            # Untrusted: keep only (path in the candidate tree, positive int line) pairs.
+            for frame in entry[2] if isinstance(entry[2], list) else []:
+                if (isinstance(frame, list) and len(frame) == 2 and tree is not None
+                        and isinstance(frame[0], str) and frame[0] in tree
+                        and type(frame[1]) is int and 0 < frame[1] < 10 ** 6 and frame not in frames):
+                    frames.append(frame)
+            entry = entry[:2]
         kind = "Missing"
         if isinstance(entry, list) and len(entry) == 2 and entry[0] == "value":
             try:
@@ -236,10 +247,13 @@ def _verdict(raw: bytes, suite: TestSuite) -> Check:
         elif isinstance(entry, list) and len(entry) == 2 and entry[0] == "error":
             kind = entry[1] if isinstance(entry[1], str) and _KIND.fullmatch(entry[1]) else "Error"
         failures.append(kind)
+        positions.append(position)
     total = len(suite.expected)
     if not failures:
         return Check("passed", f"{total} hidden tests passed", suite.digest)
     kinds = sorted(set(failures))[:4]
     # Only counts and (candidate-reported) exception kinds reach the model; names stay hidden.
+    diagnostic = {"failed": len(failures), "total": total, "failing_indices": positions[:16],
+                  "exceptions": kinds, "frames": frames[:8]}
     return Check("failed", f"{len(failures)} of {total} hidden tests failed ({', '.join(kinds)})",
-                 suite.digest)
+                 suite.digest, diagnostic)

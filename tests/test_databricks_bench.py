@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from scripts import databricks_bench as D
+from vincent.datafactory import train_guard
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILE = ROOT / "configs/serve/qwen3_8b_awq_a10g_vllm.yaml"
@@ -50,9 +51,20 @@ def test_unknown_benchmark_and_gpu_rejected(tmp_path):
         D.gpu_of({"gpu": "TPU v5"})
 
 
-def _prepared(tmp, leak=False, unverified=False):
-    tr = [{"prompt": f"task {i}", "response": f"def f():\n    return {i}\n", "suite": "s"} for i in range(4)]
-    ho = [{"prompt": "task 0" if leak else "task h", "response": "def f():\n    return 9\n", "suite": "s"}]
+SOURCE = "vincent-operator-authored"
+
+
+def _prompts(split, n):
+    return [p for p in (f"task {i}" for i in range(200)) if train_guard.split_of(p) == split][:n]
+
+
+def _prepared(tmp, leak=False, unverified=False, rows=None, card=True):
+    tr = [{"prompt": p, "response": f"def f():\n    return {i}\n", "suite": "s", "source": SOURCE}
+          for i, p in enumerate(_prompts("train", 4))]
+    ho = [{"prompt": tr[0]["prompt"] if leak else _prompts("holdout", 1)[0], "response": "def f():\n    return 9\n",
+           "suite": "s", "source": SOURCE}]
+    if rows:
+        tr, ho = rows
     res = [{"prompt_sha256": sh(r["prompt"]), "response_sha256": sh(r["response"]), "status": "passed"} for r in tr + ho]
     res.append({"prompt_sha256": "x", "response_sha256": "y", "status": "failed"})
     if unverified:
@@ -60,7 +72,11 @@ def _prepared(tmp, leak=False, unverified=False):
     tmp.mkdir()
     for n, rows in (("results", res), ("train", tr), ("holdout", ho)):
         (tmp / f"{n}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
-    (tmp / "report.json").write_text(json.dumps({"ready_for_training": True, "rows": {"train": 4, "holdout": 1}, "statuses": {"passed": 5}}))
+    report = {"ready_for_training": True, "rows": {"train": len(tr), "holdout": len(ho)}, "statuses": {"passed": 5}}
+    (tmp / "report.json").write_text(json.dumps(report))
+    if card:
+        c = train_guard.dataset_card(tmp, report=report, contamination_result={}, provenance_result={})
+        (tmp / "dataset_card.json").write_text(json.dumps(c))
     return tmp
 
 
@@ -86,3 +102,46 @@ def test_train_prep_rejects_report_tampering(tmp_path):
     p = _prepared(tmp_path / "p")
     (p / "report.json").write_text(json.dumps({"ready_for_training": True, "rows": {"train": 40, "holdout": 1}}))
     assert "row counts differ from report.json" in D.verify_prepared(p)["problems"]
+
+
+ADV_REF = next(t for t in train_guard.reference_texts(public=False))[1]
+FIXTURE_TEXT = train_guard.fixture_texts()[0][1]
+
+
+@pytest.mark.parametrize("case,needle", [
+    ("near", "train holdout near"), ("adversarial", "benchmark overlap"), ("public", "benchmark overlap"),
+    ("split", "hash split rule"), ("card", "dataset_card.json missing"), ("tamper", "hash differs")])
+def test_train_prep_refuses_contamination_split_and_card_problems(tmp_path, case, needle):
+    train_p, hold_p = _prompts("train", 40), _prompts("holdout", 1)
+    tr = [{"prompt": p, "response": "def f():\n    return 1\n", "suite": "s", "source": SOURCE} for p in train_p[:3]]
+    ho = [{"prompt": hold_p[0], "response": "def f():\n    return 9\n", "suite": "s", "source": SOURCE}]
+    if case == "near":
+        stem = "Implement a function that merges overlapping intervals and returns them sorted by start value"
+        base = next(p for p in (f"{stem} variant {i}" for i in range(400)) if train_guard.split_of(p) == "holdout")
+        ho = [{"prompt": base, "response": "x = 1\n", "suite": "s", "source": SOURCE}]
+        near = next(p for p in (f"{base} please{'!' * i}" for i in range(400)) if train_guard.split_of(p) == "train")
+        tr.append({"prompt": near, "response": "y = 2\n", "suite": "s", "source": SOURCE})
+    if case in ("adversarial", "public"):
+        tr.append({"prompt": train_p[5], "response": ADV_REF if case == "adversarial" else FIXTURE_TEXT,
+                   "suite": "s", "source": SOURCE})
+    if case == "split":
+        ho.append({"prompt": train_p[6], "response": "z = 3\n", "suite": "s", "source": SOURCE})
+    p = _prepared(tmp_path / "p", rows=(tr, ho), card=case != "card")
+    if case == "tamper":
+        (p / "train.jsonl").write_text((p / "train.jsonl").read_text() + "\n")
+    v = D.verify_prepared(p)
+    assert not v["ok"] and any(needle in x for x in v["problems"]), v["problems"]
+
+
+def test_row_provenance_is_strict_and_fail_closed(tmp_path):
+    tr = [{"prompt": p, "response": "def f():\n    return 1\n", "suite": "s", "source": "scraped-web"}
+          for p in _prompts("train", 2)]
+    ho = [{"prompt": _prompts("holdout", 1)[0], "response": "def f():\n    return 9\n", "suite": "s"}]
+    v = D.verify_prepared(_prepared(tmp_path / "p", rows=(tr, ho)))
+    assert v["ok"]
+    sources = v["provenance"]["sources"]
+    assert sources["scraped-web"]["rows"] == 2 and not sources["scraped-web"]["allowed"]
+    assert not sources["unspecified"]["allowed"]
+    rc = D.main(["train-prep", "--prepared", str(tmp_path / "p"), "--config", str(SFT_CFG), "--out", str(tmp_path / "o")])
+    plan = json.loads((tmp_path / "o/sft_plan.json").read_text())
+    assert rc == 2 and any("dataset scraped-web" in b for b in plan["blocked"])

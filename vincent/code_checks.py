@@ -25,7 +25,7 @@ MAX_BYTES = 65536
 MAX_CASES = 16
 _SANDBOX_SLOTS = BoundedSemaphore(2)
 WORKER = """\
-import json, resource, sys
+import json, os, resource, sys, traceback
 from pathlib import Path
 
 resource.setrlimit(resource.RLIMIT_NPROC, (1, 1))
@@ -37,21 +37,42 @@ serialize = json.dumps
 write = sys.__stdout__.write
 sys.path.insert(0, '/modules')
 namespace = {'__name__': 'candidate'}
-exec(compile(Path('/candidate.py').read_bytes(), 'candidate.py', 'exec'), namespace)
-args, kwargs = case['args'], case.get('kwargs', {})
-if 'operations' in case:
-    clock = [0]
-    if case.get('clock'):
-        kwargs['clock'] = lambda: clock[0]
-    instance = namespace[entry](*args, **kwargs)
-    result = []
-    for operation in case['operations']:
-        clock[0] = operation.get('at', clock[0])
-        method = getattr(instance, operation['method'])
-        result.append(method(*operation.get('args', []), **operation.get('kwargs', {})))
-else:
-    result = namespace[entry](*args, **kwargs)
-write(serialize(result, allow_nan=False))
+extract_tb, exit = traceback.extract_tb, os._exit
+
+
+def diagnose(kind, error):
+    # Only the exception type and line numbers inside candidate files leave the sandbox:
+    # never messages, values, or frames from the worker itself.
+    frames = [[f.filename, f.lineno] for f in extract_tb(error.__traceback__)
+              if f.filename == 'candidate.py' or f.filename.startswith('/modules/')]
+    write(serialize({'vincent_diagnostic': {'failure': kind, 'exception': type(error).__name__,
+                                            'frames': frames[-4:]}}))
+    sys.__stdout__.flush()
+    exit(3)
+
+
+try:
+    exec(compile(Path('/candidate.py').read_bytes(), 'candidate.py', 'exec'), namespace)
+    args, kwargs = case['args'], case.get('kwargs', {})
+    if 'operations' in case:
+        clock = [0]
+        if case.get('clock'):
+            kwargs['clock'] = lambda: clock[0]
+        instance = namespace[entry](*args, **kwargs)
+        result = []
+        for operation in case['operations']:
+            clock[0] = operation.get('at', clock[0])
+            method = getattr(instance, operation['method'])
+            result.append(method(*operation.get('args', []), **operation.get('kwargs', {})))
+    else:
+        result = namespace[entry](*args, **kwargs)
+except BaseException as error:
+    diagnose('exception', error)
+try:
+    output = serialize(result, allow_nan=False)
+except BaseException as error:
+    diagnose('invalid_result', error)
+write(output)
 """
 
 
@@ -59,9 +80,20 @@ class Check(NamedTuple):
     status: str
     detail: str
     suite: str | None = None
+    # Structured, non-leaking failure facts for debugging loops (see agents/debugging.py):
+    # case index and operator category, failure kind, exception type, candidate line numbers.
+    # Never expected values, inputs, exception messages, or hidden test text.
+    diagnostic: dict | None = None
+
+
+_CATEGORY = re.compile(r"[a-z][a-z0-9_]{0,23}")
+_DIAG_FILE = re.compile(r"candidate\.py|/modules/[A-Za-z_][A-Za-z0-9_]*\.py")
 
 
 def _valid_case(case: dict) -> bool:
+    if "category" in case and not (isinstance(case["category"], str)
+                                   and _CATEGORY.fullmatch(case["category"])):
+        return False
     if not isinstance(case["args"], list) or not isinstance(case.get("kwargs", {}), dict):
         return False
     operations = case.get("operations")
@@ -192,11 +224,27 @@ def isolated_command(python: str, binds: list, script: str, *, seccomp_fd: int,
     ]
 
 
+def _sanitize_diagnostic(raw: bytes) -> dict:
+    """Validate a worker diagnostic; candidate code could have forged it, so keep only safe shapes."""
+    try:
+        data = json.loads(raw)["vincent_diagnostic"]
+        failure, exception = data["failure"], data["exception"]
+        frames = [[str(f), int(n)] for f, n in data["frames"]][:4]
+        if (failure not in ("exception", "invalid_result") or not isinstance(exception, str)
+                or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", exception)
+                or any(not _DIAG_FILE.fullmatch(f) or not 0 < n < 10 ** 6 for f, n in frames)):
+            raise ValueError
+    except (ValueError, KeyError, TypeError, RecursionError):
+        return {"failure": "crash"}
+    return {"failure": failure, "exception": exception,
+            "frames": [[f.removeprefix("/modules/"), n] for f, n in frames]}
+
+
 def _run_case(code: str, entry: str, case: dict, timeout: float, *,
-              modules: dict[str, str] | None = None) -> tuple[str, str]:
+              modules: dict[str, str] | None = None) -> tuple[str, str, dict]:
     python = _sandbox_python()
     if python is None:
-        return "skipped", "Isolation unavailable"
+        return "skipped", "Isolation unavailable", {}
     with tempfile.TemporaryDirectory(prefix="vincent-case-") as directory:
         root = Path(directory)
         (root / "candidate").write_text(code, encoding="utf-8")
@@ -222,20 +270,22 @@ def _run_case(code: str, entry: str, case: dict, timeout: float, *,
                 err.seek(0)
                 diagnostics = err.read(MAX_BYTES)
                 if diagnostics.startswith((b"bwrap:", b"prlimit:", b"unshare:", b"setpriv:")):
-                    return "skipped", "Isolation unavailable"
-                if run.returncode:
-                    return "failed", "Candidate execution failed"
+                    return "skipped", "Isolation unavailable", {}
                 out.seek(0)
+                if run.returncode == 3:
+                    return "failed", "Candidate execution failed", _sanitize_diagnostic(out.read(4096))
+                if run.returncode:
+                    return "failed", "Candidate execution failed", {"failure": "crash"}
                 value = _canonical(json.loads(out.read(MAX_BYTES)))
         except OSError:
-            return "skipped", "Isolation unavailable"
+            return "skipped", "Isolation unavailable", {}
         except subprocess.TimeoutExpired:
-            return "failed", "Execution timed out"
+            return "failed", "Execution timed out", {"failure": "timeout"}
         except (ValueError, RecursionError):
-            return "failed", "Candidate did not return a JSON result"
+            return "failed", "Candidate did not return a JSON result", {"failure": "invalid_result"}
     if hmac.compare_digest(value, _canonical(case["expected"])):
-        return "passed", ""
-    return "failed", "Result differs from the independent expected value"
+        return "passed", "", {}
+    return "failed", "Result differs from the independent expected value", {"failure": "wrong_result"}
 
 
 def check_reply(reply: str, contract: tuple | None, seconds: float) -> Check:
@@ -289,14 +339,18 @@ def check_source(code: str, contract: tuple, seconds: float, *,
 def _check_cases(code: str, entry: str, cases: list, suite: str, seconds: float, *,
                  modules: dict[str, str] | None = None) -> Check:
     deadline = time.monotonic() + min(10, seconds)
-    for case in cases:
+    for index, case in enumerate(cases):
         remaining = deadline - time.monotonic()
         if remaining < 0.1:
             return Check("skipped", "Execution budget exhausted", suite)
         if modules is None:
-            status, detail = _run_case(code, entry, case, min(2, remaining))
+            status, detail, diagnostic = _run_case(code, entry, case, min(2, remaining))
         else:
-            status, detail = _run_case(code, entry, case, min(2, remaining), modules=modules)
+            status, detail, diagnostic = _run_case(code, entry, case, min(2, remaining), modules=modules)
         if status != "passed":
+            if status == "failed":
+                diagnostic = {"case_index": index, "cases": len(cases),
+                              "category": case.get("category"), **diagnostic}
+                return Check(status, detail, suite, diagnostic)
             return Check(status, detail, suite)
     return Check("passed", f"{len(cases)} independent cases passed", suite)

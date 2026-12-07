@@ -213,7 +213,7 @@ def test_seccomp_blocks_dangerous_syscalls_in_sandbox():
     expected = {name: [-1, 1] for name in ("unshare", "ptrace", "mount", "bpf", "io_uring_setup",
                                            "process_vm_readv", "keyctl", "clone_newuser")}
     expected.update(clone3=[-1, 38], AF_INET=1, AF_INET6=1, AF_NETLINK=1, AF_PACKET=1, AF_UNIX="allowed")
-    status, detail = code_checks._run_case(SYSCALL_PROBE, "probe", {"args": [], "expected": expected},
+    status, detail, _diagnostic = code_checks._run_case(SYSCALL_PROBE, "probe", {"args": [], "expected": expected},
                                            10, modules={"vincent_nr.py": nr})
     if status == "skipped" and os.environ.get("VINCENT_REQUIRE_NAMESPACE_TEST") != "1":
         pytest.skip(detail)

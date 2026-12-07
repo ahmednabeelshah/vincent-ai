@@ -22,6 +22,7 @@ from pathlib import Path, PurePosixPath
 from ..code_checks import check_source, load_contract
 from ..repo_context import repository_context
 from ..security.secret_scan import scan_text
+from .debugging import DEFAULT_PATIENCE, DebugTracker, structured_feedback
 from .repository import (
     EditResult, MAX_ATTEMPTS, MAX_PATCH_LINES, MAX_SOURCE, Provider, _git, _target, _unified,
 )
@@ -150,7 +151,8 @@ def _apply(root: Path, commit: str, original: dict[str, str], patch: str) -> Non
 
 def edit_repository_batch(repository: Path, paths: list[str], entry: str, request: str,
                           provider: Provider, *, session_dir: Path, apply: bool = False,
-                          seconds: float = 60.0, completion_budget: int = 12288) -> EditResult:
+                          seconds: float = 60.0, completion_budget: int = 12288,
+                          patience: int = DEFAULT_PATIENCE) -> EditResult:
     """Repair approved sibling modules, with joint isolated checks and durable call budgets.
 
     Use an exclusive operator checkout for staging. Session files are operator data;
@@ -189,8 +191,18 @@ def edit_repository_batch(repository: Path, paths: list[str], entry: str, reques
         elif state["pending"]:
             raise ValueError("Invalid pending candidate")
 
+        tracker = DebugTracker(patience, state.get("debug"))
+        path_map = {PurePosixPath(p).name: p for p in paths if p != entry}
+        path_map["candidate.py"] = entry
+
         def result(status, detail, patch=""):
-            return EditResult(status, detail, patch, state["calls"], contract[2])
+            return EditResult(status, detail, patch, state["calls"], contract[2],
+                              debug=tracker.history, stop_reason=tracker.stop_reason)
+
+        def stop():
+            state["debug"] = tracker.as_dict()
+            _save(state_path, state)
+            return result("failed", state["feedback"])
 
         while True:
             remaining = deadline - time.monotonic()
@@ -201,6 +213,7 @@ def edit_repository_batch(repository: Path, paths: list[str], entry: str, reques
                 patch = _patch(original, candidate)
                 modules = {PurePosixPath(p).name: s for p, s in candidate.items() if p != entry}
                 check = check_source(candidate[entry], contract, remaining, modules=modules)
+                decision = tracker.observe(candidate, check) if check.status != "skipped" else "skipped"
                 if check.status == "passed":
                     if apply:
                         try:
@@ -212,7 +225,11 @@ def edit_repository_batch(repository: Path, paths: list[str], entry: str, reques
                     return result("skipped", check.detail)
                 state["pending"] = False
                 state["feedback"] = check.detail[:256]
+                state["debug_feedback"] = structured_feedback(check, path_map)
+                state["debug"] = tracker.as_dict()
                 _save(state_path, state)
+                if decision == "no_progress":
+                    return stop()
             if state["calls"] >= MAX_ATTEMPTS or state["remaining"] <= 0:
                 return result("failed", state["feedback"])
             remaining = deadline - time.monotonic()
@@ -222,6 +239,8 @@ def edit_repository_batch(repository: Path, paths: list[str], entry: str, reques
                            "feedback": state["feedback"]}
             if context:
                 prompt_data["repository_context"] = context
+            if tracker.history:
+                prompt_data["debug"] = tracker.prompt_view(state.get("debug_feedback"))
             prompt = _json(prompt_data)
             allocation = min(4096, state["remaining"])
             state["calls"] += 1
@@ -247,6 +266,8 @@ def edit_repository_batch(repository: Path, paths: list[str], entry: str, reques
                 state["feedback"] = "Invalid JSON replacement, source, or patch budget"
                 _save(state_path, state)
                 continue
+            if tracker.repeated(candidate):
+                return stop()
             state["candidate"] = candidate
             state["pending"] = True
             _save(state_path, state)
