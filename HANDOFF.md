@@ -61,11 +61,10 @@ python -m scripts.databricks_code prepare --candidates candidates.jsonl \
 python -m scripts.databricks_code plan --prepared prepared --config sft.yaml
 ```
 
-Local regression verification reported **135 passed with genuine sandbox execution**
-across the hosted API, execution contracts, editor, LRU scenarios, data preparation,
-engine and evaluation tests. CI for the full private-repository checkout runs on
-the development branch with CPU-only dependencies and mandatory native sandbox
-tests. Track the [full regression run](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/47858557666).
+The [complete GitHub Actions run](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/47858557666)
+passed **568 tests with zero skips** on CPU, including all nine stress tests and all required
+native sandbox cases. The separate namespace smoke job passed. The local targeted run also
+passed 135 tests with strict sandbox verification enabled.
 
 ## Current development branch
 
