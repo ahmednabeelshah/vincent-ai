@@ -104,6 +104,7 @@ def _reg(backend="upstream", cls=ModelRegistry):
                "suite_digest": "suite456"}}}}}
     r = cls(spec, factories={"upstream": lambda **k: MockBackend("up")})
     r.promotion_policy.signing_key, r.promotion_policy.approval_key = SIGN, APPROVE
+    r.promotion_policy.memory_ledger = True     # persistent ledger is exercised in tests/test_persistent_ledgers.py
     return r
 
 

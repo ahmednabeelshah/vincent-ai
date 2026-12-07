@@ -12,6 +12,12 @@ Two separate secrets, two separate roles:
 seed-level gate from per-seed scores (``crossseed.seed_level_gate``), the holdout-leak proof from the hash lists, and the
 freshness against the CURRENT stable version (stale evidence for an old base is refused).
 
+Approval tokens are single-use ACROSS PROCESSES AND RESTARTS: consumption is an insert-unique into a SQLite ledger
+(``VINCENT_PROMOTION_LEDGER``, or ``PromotionPolicy.ledger_path`` set in code) inside one transaction, so a replayed
+token, or two processes racing the same token, cannot both promote. A non-test promotion with no ledger configured is
+refused (fail-closed). ``PromotionPolicy.memory_ledger=True`` (code only, never from YAML) is a per-process in-memory
+fallback intended for unit tests.
+
 Test promotions (every version involved uses the in-process ``mock`` backend) are exempt unless the registry's
 ``promotion_policy.require_evidence`` is ``always``.
 """
@@ -20,6 +26,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import sqlite3
 import time
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set
@@ -27,6 +34,7 @@ from typing import Any, Dict, List, Optional, Sequence, Set
 from .crossseed import canonical, seed_level_gate, sha256_json
 
 SIGNING_ENV, APPROVAL_ENV = "VINCENT_PROMOTION_SIGNING_KEY", "VINCENT_PROMOTION_APPROVAL_KEY"
+LEDGER_ENV = "VINCENT_PROMOTION_LEDGER"
 SCHEMA = "vincent.promotion_evidence/v1"
 
 
@@ -102,6 +110,52 @@ class ApprovalToken:
     def message(self) -> str:
         return canonical({"evidence_digest": self.evidence_digest, "approver": self.approver, "expires_at": self.expires_at, "nonce": self.nonce})
 
+    def token_id(self) -> str:
+        """Stable identity of a token. Keyed on the nonce alone so re-signing a different message with a reused nonce
+        is also refused."""
+        return hashlib.sha256(("vincent.approval/" + self.nonce).encode()).hexdigest()
+
+
+class ApprovalLedger:
+    """Persistent single-use record of consumed approval tokens (SQLite, WAL, insert-unique in one transaction)."""
+
+    def __init__(self, path: str, busy_timeout_s: float = 30.0):
+        self.path, self.busy_timeout_s = str(path), busy_timeout_s
+        with self._connect() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS used_approvals (token_id TEXT PRIMARY KEY, evidence_digest TEXT NOT NULL,"
+                       " approver TEXT NOT NULL, used_at REAL NOT NULL)")
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.path, timeout=self.busy_timeout_s, isolation_level=None)
+        db.execute(f"PRAGMA busy_timeout={int(self.busy_timeout_s * 1000)}")
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("PRAGMA synchronous=FULL")
+        return db
+
+    def is_used(self, tok: ApprovalToken) -> bool:
+        db = self._connect()
+        try:
+            return db.execute("SELECT 1 FROM used_approvals WHERE token_id=?", (tok.token_id(),)).fetchone() is not None
+        finally:
+            db.close()
+
+    def consume(self, tok: ApprovalToken) -> None:
+        """Atomically mark `tok` used; raises PromotionError if any process already consumed it."""
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                db.execute("INSERT INTO used_approvals (token_id, evidence_digest, approver, used_at) VALUES (?, ?, ?, ?)",
+                           (tok.token_id(), tok.evidence_digest, tok.approver, time.time()))
+            except sqlite3.IntegrityError:
+                db.execute("ROLLBACK")
+                raise PromotionError("approval token already used") from None
+            db.execute("COMMIT")
+        except sqlite3.Error as e:
+            raise PromotionError(f"approval ledger unavailable ({type(e).__name__}); promotion is fail-closed") from None
+        finally:
+            db.close()
+
 
 def mint_approval_token(evidence_digest: str, approver: str, key: bytes, ttl_s: float = 3600.0, nonce: Optional[str] = None) -> ApprovalToken:
     """OPERATOR USE ONLY (scripts/approve_promotion.py). Requires the approval key passed explicitly; never read from the
@@ -125,11 +179,39 @@ class PromotionPolicy:
     signing_key: Optional[bytes] = None          # None -> environment
     approval_key: Optional[bytes] = None         # None -> environment
     used_nonces: Set[str] = field(default_factory=set)
+    ledger_path: Optional[str] = None            # None -> VINCENT_PROMOTION_LEDGER; never from YAML
+    memory_ledger: bool = False                  # in-process only (unit tests); never from YAML
+
+    def ledger(self) -> Optional[ApprovalLedger]:
+        path = self.ledger_path or os.environ.get(LEDGER_ENV, "").strip()
+        if not path:
+            return None
+        try:
+            return ApprovalLedger(path)
+        except sqlite3.Error as e:
+            raise PromotionError(f"approval ledger unavailable ({type(e).__name__}); promotion is fail-closed") from None
+
+    def _ledger_or_fail(self) -> Optional[ApprovalLedger]:
+        ledger = self.ledger()
+        if ledger is None and not self.memory_ledger:
+            raise PromotionError(f"{LEDGER_ENV} is not configured; single-use approval cannot be enforced "
+                                 "across processes, promotion is fail-closed")
+        return ledger
+
+    def consume(self, tok: ApprovalToken) -> None:
+        """Mark `tok` used (persistently when a ledger is configured). Raises PromotionError on replay."""
+        ledger = self._ledger_or_fail()
+        if tok.nonce in self.used_nonces:
+            raise PromotionError("approval token already used")
+        if ledger is not None:
+            ledger.consume(tok)
+        self.used_nonces.add(tok.nonce)
 
     @classmethod
     def from_spec(cls, d: Optional[Dict[str, Any]]) -> "PromotionPolicy":
         d = dict(d or {})
-        d.pop("signing_key", None), d.pop("approval_key", None), d.pop("used_nonces", None)     # keys never come from YAML
+        for k in ("signing_key", "approval_key", "used_nonces", "ledger_path", "memory_ledger"):     # never from YAML
+            d.pop(k, None)
         return cls(**d)
 
 
@@ -193,7 +275,8 @@ def verify_approval(tok: Optional[ApprovalToken], ev: PromotionEvidence, policy:
         raise PromotionError("approval token signature invalid")
     if now > tok.expires_at:
         raise PromotionError("approval token expired")
-    if tok.nonce in policy.used_nonces:
+    ledger = policy._ledger_or_fail()
+    if tok.nonce in policy.used_nonces or (ledger is not None and ledger.is_used(tok)):
         raise PromotionError("approval token already used")
     if policy.approval_key is None and policy.signing_key is None and os.environ.get(APPROVAL_ENV) == os.environ.get(SIGNING_ENV):
         raise PromotionError("approval key must differ from the evidence signing key")
