@@ -14,12 +14,14 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
+from threading import BoundedSemaphore
 from typing import NamedTuple
 
 from .verifiers import extract_code
 
 MAX_BYTES = 65536
 MAX_CASES = 16
+_SANDBOX_SLOTS = BoundedSemaphore(2)
 WORKER = """\
 import json, resource, sys
 from pathlib import Path
@@ -129,6 +131,15 @@ def check_reply(reply: str, contract: tuple | None, seconds: float) -> Check:
         ast.parse(code)
     except (SyntaxError, ValueError, RecursionError):
         return Check("failed", "Candidate has invalid Python syntax", suite)
+    if not _SANDBOX_SLOTS.acquire(blocking=False):
+        return Check("skipped", "Sandbox capacity exhausted", suite)
+    try:
+        return _check_cases(code, entry, cases, suite, seconds)
+    finally:
+        _SANDBOX_SLOTS.release()
+
+
+def _check_cases(code: str, entry: str, cases: list, suite: str, seconds: float) -> Check:
     deadline = time.monotonic() + min(10, seconds)
     for case in cases:
         remaining = deadline - time.monotonic()
