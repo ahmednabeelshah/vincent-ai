@@ -1,0 +1,34 @@
+{
+  "source": "owner-pasted V3 cache-aware Databricks report",
+  "date": "2026-12-09",
+  "verdict": "STAGE_COMPLETED",
+  "stage": "adapter",
+  "base_logical_parameters": 32762123264,
+  "quantized_logical_parameters": 31205621760,
+  "trainable_parameters": 536870912,
+  "expected_trainable_parameters": 536870912,
+  "rank": 64,
+  "target_count": 448,
+  "elapsed_minutes": 5.27,
+  "adapter_memory": {
+    "allocated_gib": 18.535940170288086,
+    "reserved_gib": 19.224609375,
+    "free_gib": 2.51898193359375
+  },
+  "frozen_endpoint_files": [
+    {
+      "name": "embedding",
+      "bytes": 3111649280,
+      "sha256": "2b1acb968e519d05d818cc8fe29fd6ce4e6d7d34c280272cf1243b4eec22ae44",
+      "readback_verified": true
+    },
+    {
+      "name": "output",
+      "bytes": 3111649280,
+      "sha256": "5a4ac6f7921721d48069acf7371d3004223bd064e4b7add3f6e483203e162725",
+      "readback_verified": true
+    }
+  ],
+  "training_executed": false,
+  "rtx_equivalence_verified": false
+}
