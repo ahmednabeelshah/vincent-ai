@@ -1,0 +1,31 @@
+# Planning metadata only. Not an executable staged_qlora config.
+objective: quant_trading_reasoning
+primary_model: Qwen/Qwen3-32B
+primary_gpu: rtx_pro_6000_blackwell
+optional_feasibility_model: Qwen/Qwen3-8B
+optional_gpu: a10g
+method: qlora
+training:
+  initial_rank: 64
+  initial_alpha: 128
+  initial_max_length: 4096
+  attention: sdpa
+  gradient_checkpointing: true
+  learning_rate_start: 0.0001
+  loss: assistant_only
+  stages: [baseline, sft, heldout_evaluation]
+  rft_and_grpo: disabled_until_verified_reward_and_real_sft_gain
+data:
+  seed: data/quant/rupaiyya_seed_v1
+  status: blocked_pending_review
+  domains: [backend_semantics, market_microstructure, quantitative_methods, risk, validation, failure_analysis]
+  raw_candles: point_in_time_features_and_bounded_cases_not_text_dump
+  dynamic_facts: retrieval
+  holdout: chronological_and_strategy_family
+  required: [snapshot_hashes, answer_verification, rights_review, deduplication, leakage_guard, operator_approval]
+evaluation:
+  metrics: [exact_quantitative_answers, audit_findings_precision_recall, unsupported_claim_rate, abstention_calibration, latency, tokens]
+  no_profitability_claim_from_language_benchmark: true
+  actual_backtests: separate_owner_workstream
+pilot: notebooks/vincent_quant_gpu_pilot.ipynb
+launch_authorized: false
