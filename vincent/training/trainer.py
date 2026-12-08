@@ -115,15 +115,12 @@ class Trainer:
             return None
         tag = tag or f"step_{self.step:08d}"
         tmp, final = self.dir / f".{tag}.tmp", self.dir / f"{tag}.pt"
-        buf = io.BytesIO()
         torch.save({"step": self.step, "model": self._trainable_state(), "opt": self.opt.state_dict(), "best": self.best,
                     "bad_rounds": self.bad_rounds, "history": self.history, "cfg": asdict(self.cfg), "extra": self.extra,
                     "rng": rng_state(), "data_position": self.step * self.cfg.accum, "config_hash": self.config_hash,
-                    "lineage": self.lineage}, buf)
-        data = buf.getvalue()
-        with open(tmp, "wb") as f:
-            f.write(data)
-            f.flush()
+                    "lineage": self.lineage}, tmp)
+        with open(tmp, "rb+") as f:
+            data = f.read()
             os.fsync(f.fileno())
         os.replace(tmp, final)
         final.with_suffix(".sha256").write_text(hashlib.sha256(data).hexdigest())

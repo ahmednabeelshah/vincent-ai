@@ -85,3 +85,16 @@ The reference policy is the same network with adapters disabled, so no second co
 Qwen3 with transformers, attaches peft LoRA, passes the real gate checks (with a test licence registry), runs
 SFT -> RFT -> GRPO through `run_staged`, simulates a preemption mid-SFT and resumes in a fresh model from the checkpoint.
 It proves the plumbing, not capability; the 4-bit path cannot run on CPU.
+
+## Phase-6 audit additions (CPU-tested, `tests/test_qlora_audit.py`)
+
+- **Data path:** `HFCodec` appends exactly one EOS and raises `SequenceTooLong` instead of silently training on a cut
+  answer; drop rows explicitly with `HFCodec.filter_pairs` (jobs do this and report `dropped_too_long`).
+- **Contamination:** `train_guard.guard_training_rows` runs inside `run_staged` (gold, RL prompts, self-generated RFT
+  rows) and `jobs.run_sft/run_dpo/run_grpo` before weights load; any match with holdout prompts or eval references raises.
+- **Recovery:** checkpoints carry optimizer, RNG (torch/CUDA/Python), data position, SHA-256 sidecar and `config_hash`;
+  SIGTERM saves; a hash-mismatched newest file falls back to the previous one; resuming under a different config raises
+  `ConfigMismatch` (use a fresh `checkpoint_dir`). GRPO resume restores the rollout generator and band-filter rates.
+- **Serving:** `vllm_serving` sets `--max-lora-rank` from the adapter (vLLM's default 16 rejects r=64).
+- **Pins:** after A1 passes, on the GPU node: `python -m vincent.training.lockfile freeze --out requirements-gpu-train.lock`
+  and commit; `python -m vincent.training.lockfile check requirements-gpu-train.lock` fails while placeholders remain.
