@@ -27,9 +27,21 @@ class HFLogits(nn.Module):
         return self.hf(input_ids=ids, use_cache=False).logits
 
 
+class SequenceTooLong(ValueError):
+    pass
+
+
 class HFCodec:
-    def __init__(self, tokenizer, max_len: int = 2048, chat: bool = True, system: Optional[str] = None):
-        self.tok, self.max_len, self.chat, self.system = tokenizer, max_len, chat, system
+    def __init__(self, tokenizer, max_len: int = 2048, chat: bool = True, system: Optional[str] = None,
+                 overflow: str = "error"):
+        """overflow: what collate does when prompt + completion + EOS exceeds max_len.
+          "error"           raise SequenceTooLong (default: never train on a silently cut answer; drop rows upstream
+                            with filter_pairs)
+          "truncate_prompt" keep the whole completion + EOS and LEFT-truncate the prompt; still raises if the
+                            completion alone does not fit."""
+        if overflow not in ("error", "truncate_prompt"):
+            raise ValueError(f"overflow must be 'error' or 'truncate_prompt', not {overflow!r}")
+        self.tok, self.max_len, self.chat, self.system, self.overflow = tokenizer, max_len, chat, system, overflow
         if self.tok.pad_token_id is None:
             self.tok.pad_token = self.tok.eos_token
         self.collate = self._collate
@@ -46,13 +58,36 @@ class HFCodec:
             return self.tok(text, add_special_tokens=False)["input_ids"]
         return self.tok(prompt, add_special_tokens=True)["input_ids"]
 
+    def _completion_ids(self, completion: str) -> List[int]:
+        """Completion tokens + exactly ONE EOS (a completion that already ends in the EOS text is not doubled)."""
+        ci = list(self.tok(completion, add_special_tokens=False)["input_ids"])
+        while ci and ci[-1] == self.tok.eos_token_id:
+            ci.pop()
+        return ci + [self.tok.eos_token_id]
+
+    def fits(self, prompt: str, completion: str) -> bool:
+        return len(self._prompt_ids(prompt)) + len(self._completion_ids(completion)) <= self.max_len
+
+    def filter_pairs(self, pairs: Sequence[Tuple[str, str]]) -> Tuple[List[Tuple[str, str]], List[int]]:
+        """Explicitly drop rows whose prompt + completion + EOS exceed max_len. Returns (kept, dropped indices)."""
+        kept, dropped = [], []
+        for i, (p, c) in enumerate(pairs):
+            if self.fits(p, c):
+                kept.append((p, c))
+            else:
+                dropped.append(i)
+        return kept, dropped
+
     def _collate(self, pairs: Sequence[Tuple[str, str]]):
         rows = []
-        for p, c in pairs:
-            pi = self._prompt_ids(p)
-            ci = self.tok(c, add_special_tokens=False)["input_ids"] + [self.tok.eos_token_id]
-            ids = (pi + ci)[: self.max_len]
-            rows.append((ids, min(len(pi), len(ids))))
+        for n, (p, c) in enumerate(pairs):
+            pi, ci = self._prompt_ids(p), self._completion_ids(c)
+            if len(pi) + len(ci) > self.max_len:
+                if self.overflow == "error" or len(ci) >= self.max_len:
+                    raise SequenceTooLong(f"row {n}: prompt {len(pi)} + completion {len(ci)} tokens > max_len {self.max_len}; "
+                                          "drop it with HFCodec.filter_pairs (a truncated answer would train on a cut label)")
+                pi = pi[len(pi) + len(ci) - self.max_len:]
+            rows.append((pi + ci, len(pi)))
         L = max(len(i) for i, _ in rows)
         ids = torch.full((len(rows), L), self.tok.pad_token_id, dtype=torch.long)
         mask = torch.zeros(len(rows), L)
