@@ -9,8 +9,9 @@ from vincent.evalab.tasks import split_of
 
 def test_math_verifier():
     assert V.verify_math("so \\boxed{1/2}", "0.5").ok
-    assert V.verify_math("the answer is 2x+2", "2*(x+1)").ok
-    assert V.verify_math("#### 1,234", "1234").ok
+    assert V.verify_math("Final answer: 2x+2", "2*(x+1)").ok
+    assert not V.verify_math("the answer is 2x+2", "2*(x+1)").ok          # strict: no explicit final marker
+    assert V.verify_math("\\boxed{1234}", "1234").ok
     assert not V.verify_math("answer: 7", "8").ok
     assert not V.verify_math("__import__('os').system('x')", "1").ok      # never eval'd
 

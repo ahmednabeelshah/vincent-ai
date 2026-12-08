@@ -5,10 +5,11 @@ import pytest
 import torch
 
 from vincent.improve import promotion as P
+from vincent.security.signing import SigningKey
 from vincent.improve.lineage import (LineageError, LineageLedger, assert_executed_scores, model_judged_fields,
                                      sha256_json, verify_exported)
 from vincent.serve.registry import ModelRegistry, RegistryError
-from tests.test_crossseed_promotion import _evidence, _lineage, _reg, _tok
+from tests.test_crossseed_promotion import SIGN, _evidence, _lineage, _reg, _tok
 
 H = lambda s: sha256_json(s)          # noqa: E731
 
@@ -81,7 +82,7 @@ def test_registry_refuses_promotion_without_lineage_or_with_mismatch():
         r.promote("m", "v2", evidence=ev, approval=_tok(ev))
     other = _evidence()
     other.created_at += 1
-    _lineage(r, P.sign_evidence(other, b"s" * 32))                   # lineage for different evidence
+    _lineage(r, P.sign_evidence(other, SIGN))                   # lineage for different evidence
     with pytest.raises(RegistryError, match="evidence digest differs"):
         r.promote("m", "v2", evidence=ev, approval=_tok(ev))
     assert r.resolve("m")[1] == "v1"
@@ -120,8 +121,8 @@ def test_registry_and_verify_evidence_refuse_llm_judge():
     with pytest.raises(RegistryError, match="model-generated"):
         r.promote("m", "v2")                                           # even a test promotion
     ev.gate["score_source"] = "llm_judge"
-    P.sign_evidence(ev, b"s" * 32)
-    pol = P.PromotionPolicy(signing_key=b"s" * 32)
+    P.sign_evidence(ev, SIGN)
+    pol = P.PromotionPolicy(evidence_public_key=SIGN.public)
     with pytest.raises(P.PromotionError, match="model-generated"):
         P.verify_evidence(ev, "m@v2", "m@v1", pol)
 

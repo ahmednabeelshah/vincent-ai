@@ -256,6 +256,18 @@ def differential_check(code: str, *, entry: str, reference: str, cases: list, se
     return IndependentVerdict(check.status, check.detail, len(oracle), index)
 
 
+def randomized_check(code: str, *, entry: str, reference: str, cases: list, modules: dict | None = None,
+                     reference_modules: dict | None = None, n: int = DEFAULT_CASES,
+                     seconds: float = 30.0) -> IndependentVerdict:
+    """Hidden tests drawn FRESH for every call: inputs come from the operator generator (``generate_inputs``) under a
+    secret per-run seed and are labelled by the operator reference, so nothing a candidate saw or recorded in an
+    earlier run (or could read from a file) predicts this run's inputs. Each input reaches the sandbox only over
+    stdin after the candidate is loaded, in a fresh process with a read-only filesystem."""
+    import secrets
+    return differential_check(code, entry=entry, reference=reference, cases=cases, seed=secrets.token_hex(16),
+                              modules=modules, reference_modules=reference_modules, n=n, seconds=seconds)
+
+
 def _batch_parts(task: dict, files: dict) -> tuple[str, dict]:
     entry = task["entry"]
     merged = {p: files.get(p, task["files"][p]) for p in task["paths"]}

@@ -8,11 +8,13 @@ import pytest
 
 from vincent.improve import crossseed as X
 from vincent.improve import promotion as P
+from vincent.security.signing import SigningKey
 from vincent.serve.backends import MockBackend
 from vincent.serve.infra.hotswap import SLO, ManagedRegistry, RolloutController
 from vincent.serve.registry import ModelRegistry, RegistryError
 
-SIGN, APPROVE = b"s" * 32, b"a" * 32
+# Deterministic TEST keys (subprocess tests in test_persistent_ledgers re-import them).
+SIGN, APPROVE = SigningKey("evidence", b"\x01" * 32), SigningKey("approval", b"\x02" * 32)
 
 
 # ------------------------------------------------------------------ cross-seed runner
@@ -103,7 +105,7 @@ def _reg(backend="upstream", cls=ModelRegistry):
         "v2": {"backend": backend, "base_url": "http://x", "served_model": "b", "eval": {"macro_acc": 0.6}, "promoted": True,
                "suite_digest": "suite456"}}}}}
     r = cls(spec, factories={"upstream": lambda **k: MockBackend("up")})
-    r.promotion_policy.signing_key, r.promotion_policy.approval_key = SIGN, APPROVE
+    r.promotion_policy.evidence_public_key, r.promotion_policy.approval_public_key = SIGN.public, APPROVE.public
     r.promotion_policy.memory_ledger = True     # persistent ledger is exercised in tests/test_persistent_ledgers.py
     return r
 
@@ -137,7 +139,7 @@ def test_valid_evidence_and_approval_promote_once():
 
 @pytest.mark.parametrize("mutate,match", [
     (lambda ev: setattr(ev, "verifier_pass_rate", 1.0), "signature"),                          # edited after signing
-    (lambda ev: P.sign_evidence(ev, b"x" * 32), "signature"),                                  # signed with wrong key
+    (lambda ev: P.sign_evidence(ev, SigningKey.generate("evidence")), "signature"),                             # signed with wrong key
     (lambda ev: (ev.per_seed["candidate"].update({k: v - 0.08 for k, v in ev.per_seed["candidate"].items()}), P.sign_evidence(ev, SIGN)),
      "seed-level gate"),                                                                       # verdicts claim pass, numbers say no
     (lambda ev: (ev.leak_proof["holdout_hashes"].append("t3"), P.sign_evidence(ev, SIGN)), "leak"),
@@ -171,9 +173,14 @@ def test_missing_or_bad_approval_refused():
     forged = replace(_tok(ev), mac="0" * 64)
     with pytest.raises(RegistryError, match="approval token signature"):
         r.promote("m", "v2", evidence=ev, approval=forged)
-    agent_minted = P.mint_approval_token(ev.digest(), "agent", SIGN)         # agent only holds the signing key
+    with pytest.raises(P.PromotionError, match="cannot sign 'approval'"):   # agent only holds the evidence key
+        P.mint_approval_token(ev.digest(), "agent", SIGN)
+    agent_minted = replace(_tok(ev), mac=SIGN.sign(_tok(ev).message().encode()))  # evidence-key signature as approval
     with pytest.raises(RegistryError, match="approval token signature"):
         r.promote("m", "v2", evidence=ev, approval=agent_minted)
+    rogue = P.mint_approval_token(ev.digest(), "agent", SigningKey.generate("approval"))   # unknown approval key
+    with pytest.raises(RegistryError, match="approval token signature"):
+        r.promote("m", "v2", evidence=ev, approval=rogue)
     assert r.resolve("m")[1] == "v1"
 
 
@@ -181,7 +188,9 @@ def test_fail_closed_without_keys(monkeypatch):
     monkeypatch.delenv(P.SIGNING_ENV, raising=False)
     monkeypatch.delenv(P.APPROVAL_ENV, raising=False)
     r, ev = _reg(), _evidence()
-    r.promotion_policy.signing_key = r.promotion_policy.approval_key = None
+    monkeypatch.delenv(P.EVIDENCE_PUB_ENV, raising=False)
+    monkeypatch.delenv(P.APPROVAL_PUB_ENV, raising=False)
+    r.promotion_policy.evidence_public_key = r.promotion_policy.approval_public_key = None
     with pytest.raises(RegistryError, match="not configured"):
         r.promote("m", "v2", evidence=ev, approval=_tok(ev))
     with pytest.raises(P.PromotionError):
