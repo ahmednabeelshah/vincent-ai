@@ -177,7 +177,7 @@ def test_contract_hostile_cannot_forge(source):
 # --- seccomp ---
 
 SYSCALL_PROBE = """\
-import ctypes, platform, socket
+import ctypes, os, platform, socket
 from vincent_nr import NR
 libc = ctypes.CDLL(None, use_errno=True)
 def call(name, *args):
@@ -187,37 +187,80 @@ def call(name, *args):
 def probe():
     out = {
         'unshare': call('unshare', 0x10000000),
+        'setns': call('setns', 0, 0),
         'ptrace': call('ptrace', 0, 0, 0, 0),
         'mount': call('mount', 0, 0, 0, 0, 0),
+        'umount2': call('umount2', 0, 0),
+        'pivot_root': call('pivot_root', 0, 0),
+        'chroot': call('chroot', 0),
         'bpf': call('bpf', 0, 0, 0),
+        'perf_event_open': call('perf_event_open', 0, 0, 0, 0, 0),
+        'userfaultfd': call('userfaultfd', 0),
         'io_uring_setup': call('io_uring_setup', 1, 0),
         'process_vm_readv': call('process_vm_readv', 1, 0, 0, 0, 0, 0),
         'keyctl': call('keyctl', 0, 0),
+        'add_key': call('add_key', 0, 0, 0, 0, 0),
+        'personality': call('personality', 0x0040000),
+        'kcmp': call('kcmp', 0, 0, 0, 0, 0),
+        'memfd_create': call('memfd_create', 0, 0),
+        'socketpair': call('socketpair', 1, 1, 0, 0),
+        'connect': call('connect', 0, 0, 0),
         'clone_newuser': call('clone', 0x10000000 | 17, 0, 0, 0, 0),
         'clone3': call('clone3', 0, 0),
+        'mkdirat': call('mkdirat', -100, 0, 0),
+        'open_by_handle_at': call('open_by_handle_at', 0, 0, 0),
     }
-    for family in ('AF_INET', 'AF_INET6', 'AF_NETLINK', 'AF_PACKET'):
+    for family in ('AF_INET', 'AF_INET6', 'AF_NETLINK', 'AF_PACKET', 'AF_UNIX'):
         try:
             socket.socket(getattr(socket, family), socket.SOCK_RAW if family == 'AF_PACKET' else socket.SOCK_DGRAM)
             out[family] = 'allowed'
         except OSError as error:
             out[family] = error.errno
-    socket.socket(socket.AF_UNIX).close()
-    out['AF_UNIX'] = 'allowed'
+    for path in ('/usr/bin/true', '/usr/bin/sh', '/usr/bin/python3'):
+        try:
+            os.execv(path, [path])
+        except OSError as error:
+            out['execve:' + path] = error.errno
+    try:
+        out['fork'] = os.fork()
+    except OSError as error:
+        out['fork'] = error.errno
     return out
 """
+ESCAPE_NR = {
+    arch: {**table, **{k: v for k, v in seccomp.ALLOW_TABLE[arch].items()},
+           "memfd_create": {"x86_64": 319, "aarch64": 279}[arch], "socketpair": {"x86_64": 53, "aarch64": 199}[arch],
+           "connect": {"x86_64": 42, "aarch64": 203}[arch], "mkdirat": {"x86_64": 258, "aarch64": 34}[arch]}
+    for arch, table in seccomp.SYSCALLS.items()}
+ESCAPE_EXPECTED = {name: [-1, 1] for name in (
+    "unshare", "setns", "ptrace", "mount", "umount2", "pivot_root", "chroot", "bpf", "perf_event_open",
+    "userfaultfd", "io_uring_setup", "process_vm_readv", "keyctl", "add_key", "personality", "kcmp",
+    "memfd_create", "socketpair", "connect", "clone_newuser", "mkdirat", "open_by_handle_at")}
+ESCAPE_EXPECTED.update({"clone3": [-1, 38], "AF_INET": 1, "AF_INET6": 1, "AF_NETLINK": 1, "AF_PACKET": 1,
+                        "AF_UNIX": 1, "execve:/usr/bin/true": 1, "execve:/usr/bin/sh": 1,
+                        "execve:/usr/bin/python3": 1, "fork": 1})
 
 
-def test_seccomp_blocks_dangerous_syscalls_in_sandbox():
-    nr = "NR = " + repr({arch: dict(table) for arch, table in seccomp.SYSCALLS.items()}) + "\n"
-    expected = {name: [-1, 1] for name in ("unshare", "ptrace", "mount", "bpf", "io_uring_setup",
-                                           "process_vm_readv", "keyctl", "clone_newuser")}
-    expected.update(clone3=[-1, 38], AF_INET=1, AF_INET6=1, AF_NETLINK=1, AF_PACKET=1, AF_UNIX="allowed")
-    status, detail, _diagnostic = code_checks._run_case(SYSCALL_PROBE, "probe", {"args": [], "expected": expected},
-                                           10, modules={"vincent_nr.py": nr})
+def test_seccomp_allowlist_blocks_escapes_in_sandbox():
+    """Default-deny allow-list (stage 1) + exec lock (stage 2) in the real sandbox: every escape primitive
+    fails with EPERM (clone3 with ENOSYS), including AF_UNIX sockets, exec of any binary and fork."""
+    nr = "NR = " + repr(ESCAPE_NR) + "\n"
+    status, detail, diagnostic = code_checks._run_case(
+        SYSCALL_PROBE, "probe", {"args": [], "expected": ESCAPE_EXPECTED}, 10, modules={"vincent_nr.py": nr})
     if status == "skipped" and os.environ.get("VINCENT_REQUIRE_NAMESPACE_TEST") != "1":
         pytest.skip(detail)
-    assert (status, detail) == ("passed", "")
+    if status != "passed":
+        got = code_checks.run_value(SYSCALL_PROBE, "probe", {"args": []}, 10, modules={"vincent_nr.py": nr})
+        pytest.fail(f"{status} {detail} {diagnostic} {got}")
+
+
+def test_denylist_fallback_still_available(monkeypatch):
+    monkeypatch.setenv("VINCENT_SECCOMP_MODE", "denylist")
+    with seccomp.filter_fd() as fd:
+        assert os.read(fd, 1 << 16) == seccomp.build_denylist_filter()
+    monkeypatch.delenv("VINCENT_SECCOMP_MODE")
+    with seccomp.filter_fd() as fd:
+        assert os.read(fd, 1 << 16) == seccomp.build_filter()
 
 
 def test_normal_candidate_with_stdlib_still_passes():
@@ -270,16 +313,34 @@ def _emulate(program: bytes, nr: int, arch: int, args=(0,) * 6) -> int:
 def test_filter_logic_for_both_architectures(arch_name, arch):
     program = seccomp.build_filter()
     table = seccomp.SYSCALLS[arch_name]
+    allow = seccomp.ALLOW_TABLE[arch_name]
     eperm = seccomp.RET_ERRNO | seccomp.EPERM
-    for name in seccomp.DENIED:
+    for name in seccomp.DENIED + seccomp._EXTRA[arch_name]:
         assert _emulate(program, table[name], arch) == eperm, name
+    names = seccomp.ALLOWED + (seccomp.ALLOWED_X86_ONLY if arch_name == "x86_64" else ())
+    for name in names:
+        assert _emulate(program, allow[name], arch) == seccomp.RET_ALLOW, name
+    allowed_numbers = {allow[n] for n in names} | {allow[n] for n in ("clone", "clone3", "ioctl", "prctl")}
+    # default deny: every other syscall number in range fails
+    for nr in range(0, 460):
+        if nr not in allowed_numbers:
+            assert _emulate(program, nr, arch) == eperm, nr
     assert _emulate(program, 0 if arch_name == "x86_64" else 63, arch) == seccomp.RET_ALLOW  # read
-    assert _emulate(program, table["socket"], arch, (1, 1, 0, 0, 0, 0)) == seccomp.RET_ALLOW
-    assert _emulate(program, table["socket"], arch, (2, 1, 0, 0, 0, 0)) == eperm
+    for family in (1, 2, 10, 16, 17):            # AF_UNIX, AF_INET, AF_INET6, AF_NETLINK, AF_PACKET
+        assert _emulate(program, table["socket"], arch, (family, 1, 0, 0, 0, 0)) == eperm
     assert _emulate(program, table["clone"], arch, (0x10000000 | 17, 0, 0, 0, 0, 0)) == eperm
     assert _emulate(program, table["clone"], arch, (0x003D0F00, 0, 0, 0, 0, 0)) == seccomp.RET_ALLOW
     assert _emulate(program, table["ioctl"], arch, (0, 0x5412, 0, 0, 0, 0)) == eperm
     assert _emulate(program, table["clone3"], arch) == seccomp.RET_ERRNO | seccomp.ENOSYS
+    assert _emulate(program, allow["prctl"], arch, (22, 2, 0, 0, 0, 0)) == seccomp.RET_ALLOW
+    assert _emulate(program, allow["prctl"], arch, (38, 1, 0, 0, 0, 0)) == seccomp.RET_ALLOW
+    assert _emulate(program, allow["prctl"], arch, (4, 1, 0, 0, 0, 0)) == eperm      # PR_SET_DUMPABLE
     assert _emulate(program, 0, 0x40000003) == seccomp.RET_KILL_PROCESS  # i386
     if arch_name == "x86_64":
         assert _emulate(program, 0x40000000 + 1, arch) == seccomp.RET_KILL_PROCESS  # x32
+    lock = seccomp.build_exec_lock_filter()
+    for name in ("execve", "execveat"):
+        assert _emulate(lock, allow[name], arch) == eperm
+    assert _emulate(lock, allow["clone"], arch, (17, 0, 0, 0, 0, 0)) == eperm             # fork
+    assert _emulate(lock, allow["clone"], arch, (0x003D0F00, 0, 0, 0, 0, 0)) == seccomp.RET_ALLOW  # thread
+    assert _emulate(lock, allow["read"], arch) == seccomp.RET_ALLOW

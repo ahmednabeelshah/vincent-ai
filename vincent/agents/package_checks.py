@@ -27,12 +27,13 @@ import re
 import stat
 import subprocess
 import tempfile
+import time
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
-from ..code_checks import (Check, _SANDBOX_SLOTS, _canonical, _sandbox_python, isolated_command,
-                           share_with_sandbox)
-from ..seccomp import filter_fd
+from ..code_checks import (ISOLATION_ERRORS, Check, _SANDBOX_SLOTS, _canonical, _sandbox_python,
+                           isolated_command, share_with_sandbox)
+from ..seccomp import exec_lock_prelude, filter_fd
 
 MAX_TEST_FILES = 32
 MAX_TEST_BYTES = 128 * 1024
@@ -45,26 +46,55 @@ _TEST_NAME = re.compile(r"test_[A-Za-z0-9_]+\.py|conftest_helpers\.py|[A-Za-z_][
 _KIND = re.compile(r"[A-Za-z_][A-Za-z0-9_.]{0,63}")
 
 # Untrusted once candidate code is imported: it only *reports* returned values.
-RUNNER = """\
-import importlib.util, json, os, resource, sys, traceback
+RUNNER = """\\
+import importlib.abc, importlib.util, json, os, resource, sys, traceback, types
 resource.setrlimit(resource.RLIMIT_NPROC, (1, 1))
 report = os.dup(1)
 os.dup2(2, 1)
 sys.stdout = sys.stderr
-config = json.loads(open('/request.json', 'rb').read())
+# Configuration and probe sources arrive on stdin and are held in memory only: they never exist as
+# files the candidate could read. fd 0 is closed before any candidate code is imported.
+chunks = []
+while True:
+    chunk = os.read(0, 65536)
+    if not chunk:
+        break
+    chunks.append(chunk)
+os.close(0)
+config = json.loads(b''.join(chunks))
+del chunks
 for root in reversed(config['roots']):
     sys.path.insert(0, '/pkg/' + root if root else '/pkg')
-sys.path.append('/tests')
+
+
+class Helpers(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    # Operator helper modules (conftest_helpers.py, *_fixture.py), served from memory after the package.
+    def __init__(self, sources):
+        self.sources = sources
+
+    def find_spec(self, name, path=None, target=None):
+        if name + '.py' in self.sources:
+            return importlib.util.spec_from_loader(name, self)
+        return None
+
+    def create_module(self, spec):
+        return None
+
+    def exec_module(self, module):
+        exec(compile(self.sources.pop(module.__name__ + '.py'), '<hidden>', 'exec'), module.__dict__)
+
+
+sys.meta_path.append(Helpers(config.pop('helpers')))
+sources = config.pop('sources')
 results, modules = {}, {}
 for test_id in config['tests']:
     filename, function = test_id.split('::')
     try:
         if filename not in modules:
-            spec = importlib.util.spec_from_file_location('hidden_' + filename[:-3], '/tests/' + filename)
-            module = importlib.util.module_from_spec(spec)
-            sys.modules[spec.name] = module
+            module = types.ModuleType('hidden_' + filename[:-3])
+            sys.modules[module.__name__] = module
             modules[filename] = module
-            spec.loader.exec_module(module)
+            exec(compile(sources.pop(filename), '<hidden>', 'exec'), module.__dict__)
         value = getattr(modules[filename], function)()
         results[test_id] = ['value', json.loads(json.dumps(value, allow_nan=False))]
     except BaseException as error:
@@ -208,40 +238,57 @@ def probe_values(tree: dict[str, str], roots: list[str], files: dict, tests: lis
 
 def _execute(python: str, tree: dict[str, str], roots: list[str], files: dict, test_ids: list[str],
              timeout: float) -> bytes | str:
+    """Run every probe in its OWN fresh sandbox process: no state survives from one probe to the next
+    (read-only root, nothing writable). Probe sources and the probe id go over stdin only."""
+    deadline = time.monotonic() + timeout
+    results = {}
+    helpers = {name: source for name, source in files.items() if not name.startswith("test_")}
     with tempfile.TemporaryDirectory(prefix="vincent-pkg-") as directory:
         base = Path(directory)
-        pkg, tests = base / "pkg", base / "tests"
+        pkg = base / "pkg"
         pkg.mkdir()
-        tests.mkdir()
         for path, source in tree.items():
             target = pkg / path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(source, encoding="utf-8")
-        # Probe sources only: expected values never enter the sandbox's filesystem.
-        for name, source in files.items():
-            (tests / name).write_text(source, encoding="utf-8")
-        (base / "request").write_text(json.dumps({"roots": roots, "tests": test_ids}),
-                                      encoding="utf-8")
-        (base / "runner").write_text(RUNNER, encoding="utf-8")
+        (base / "runner").write_text(exec_lock_prelude() + RUNNER, encoding="utf-8")
         share_with_sandbox(base)
-        binds = [(pkg, "/pkg"), (tests, "/tests"), (base / "request", "/request.json"),
-                 (base / "runner", "/runner.py")]
-        try:
-            with filter_fd() as seccomp, tempfile.TemporaryFile() as out, \
-                    tempfile.TemporaryFile() as err:
-                command = isolated_command(python, binds, "/runner.py", seccomp_fd=seccomp,
-                                           cpu=4, nofile=64)
-                subprocess.run(command, timeout=timeout, stdin=subprocess.DEVNULL, stdout=out,
-                               stderr=err, env={}, cwd="/", pass_fds=(seccomp,))
-                err.seek(0)
-                if err.read(64).startswith((b"bwrap:", b"prlimit:", b"unshare:", b"setpriv:")):
-                    return "Isolation unavailable"
-                out.seek(0)
-                return out.read(MAX_REPORT + 1)
-        except OSError:
-            return "Isolation unavailable"
-        except subprocess.TimeoutExpired:
-            return "timeout"
+        binds = [(pkg, "/pkg"), (base / "runner", "/runner.py")]
+        for test_id in test_ids:
+            filename = test_id.split("::")[0]
+            request = json.dumps({"roots": roots, "tests": [test_id], "sources": {filename: files[filename]},
+                                  "helpers": helpers}).encode()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return "timeout"
+            raw = _execute_one(python, binds, request, remaining)
+            if isinstance(raw, str):
+                return raw
+            try:
+                part = json.loads(raw)["results"] if len(raw) <= MAX_REPORT else {}
+            except (ValueError, KeyError, TypeError, RecursionError):
+                part = {}
+            # Untrusted report: keep only the entry for the probe this process was asked to run.
+            if isinstance(part, dict) and test_id in part:
+                results[test_id] = part[test_id]
+    return json.dumps({"results": results}).encode()
+
+
+def _execute_one(python: str, binds: list, request: bytes, timeout: float) -> bytes | str:
+    try:
+        with filter_fd() as seccomp, tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+            command = isolated_command(python, binds, "/runner.py", seccomp_fd=seccomp, cpu=4, nofile=64)
+            subprocess.run(command, timeout=timeout, input=request, stdout=out,
+                           stderr=err, env={}, cwd="/", pass_fds=(seccomp,))
+            err.seek(0)
+            if err.read(64).startswith(ISOLATION_ERRORS):
+                return "Isolation unavailable"
+            out.seek(0)
+            return out.read(MAX_REPORT + 1)
+    except OSError:
+        return "Isolation unavailable"
+    except subprocess.TimeoutExpired:
+        return "timeout"
 
 
 def _verdict(raw: bytes, suite: TestSuite, tree: dict | None = None) -> Check:
