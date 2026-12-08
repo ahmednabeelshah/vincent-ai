@@ -1,5 +1,10 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## A10G-only 32B staged feasibility — owner direction (2026-12-08)
+
+Owner reports RTX PRO 6000 unavailable, expects A10G as recurring GPU, wants full 32B and recipe-matched results, not smaller model substitution. Added `notebooks/vincent_quant_32b_a10_staged.ipynb` (commit 1536271): selected stage load -> inference -> adapter -> backward -> optimizer -> pilot. Independent runs repeat prerequisites with pinned model, NF4/BF16, all-linear rank64, sequence limit1024, original 24-step synthetic curriculum, original AdamW/lr and seeds. Load compares logical shapes to empty-weight model and checks 32,762,123,264 logical parameters, quantized count, GPU placement and memory. Inference is preliminary raw NF4, not recipe-matched baseline. No CPU offload or silent rank/length/optimizer fallback. If memory blocks a stage, investigate equivalent offloading separately; splitting stages does not reduce memory within each stage. Notebook JSON and stage references inspected; no Python execution/GPU validation yet. Initial test TEST_STAGE=load; owner manually runs. No adapter saved, no real data used, no RTX comparison, no guarantee of equivalence. No jobs launched or production changes.
+
+
 ## Owner GPU pilot result — 2026-12-08
 
 Trading-specific notebook ran successfully on A10G, pinned Qwen3-8B, 24 assistant-only QLoRA steps, rank16, sequence limit512, 43,646,976 trainable parameters, 100.44 tokens/s, peak reserved 11.26 GiB, total 1.66 min. Owner report archived as `runs/gpu_smoke/quant_pilot_8b_a10_20261208.json` (normalized summary, not independently reproduced). Initial TARGET=32b correctly refused A10G before model load. Holdout 1/8 -> 4/8 exact; loss 2.978 -> 0.6713. Three paired gains, zero regressions, exact two-sided McNemar p=0.25. Risk sizing and baseline comparison improved; net return and funding both remained 0/2. Small same-family synthetic set and strict integer format; no generated outputs logged, so mathematical errors cannot be distinguished from formatting failures. No adapter saved, no real data trained, 32B/Blackwell still unvalidated. Do not promote.
