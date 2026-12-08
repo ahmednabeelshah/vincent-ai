@@ -120,13 +120,14 @@ def test_non_test_promotion_fails_closed_without_ledger(monkeypatch):
 def test_replayed_token_after_restart_refused(tmp_path, monkeypatch):
     monkeypatch.setenv(P.LEDGER_ENV, str(tmp_path / "approvals.db"))
     _evidence, _reg, _tok = _promo()
+    from tests.test_crossseed_promotion import _lineage
     ev = _evidence()
     tok = _tok(ev)
-    r = _reg()
+    r = _lineage(_reg(), ev)
     r.promotion_policy.memory_ledger = False
     r.promote("m", "v2", evidence=ev, approval=tok)
     assert r.resolve("m")[1] == "v2"
-    r2 = _reg()                                     # fresh process state: empty used_nonces, same ledger file
+    r2 = _lineage(_reg(), ev)                       # fresh process state: empty used_nonces, same ledger file
     r2.promotion_policy.memory_ledger = False
     with pytest.raises(RegistryError, match="already used"):
         r2.promote("m", "v2", evidence=ev, approval=tok)
@@ -144,11 +145,11 @@ def test_two_processes_racing_same_token_exactly_one_wins(tmp_path):
         os.environ["VINCENT_PROMOTION_LEDGER"] = sys.argv[1]
         from vincent.improve import promotion as P
         from vincent.serve.registry import RegistryError
-        from tests.test_crossseed_promotion import _reg
+        from tests.test_crossseed_promotion import _lineage, _reg
         d = sys.argv[2]
         ev = P.PromotionEvidence.from_json(json.load(open(d + "/ev.json")))
         tok = P.ApprovalToken(**json.load(open(d + "/tok.json")))
-        r = _reg()
+        r = _lineage(_reg(), ev)
         r.promotion_policy.memory_ledger = False
         while not os.path.exists(d + "/go"):
             time.sleep(0.002)

@@ -108,6 +108,17 @@ def _reg(backend="upstream", cls=ModelRegistry):
     return r
 
 
+def _lineage(r, ev, version="v2"):
+    """Register the candidate's lineage (required for every non-test promotion)."""
+    from vincent.improve.lineage import LineageLedger, sha256_json
+    if r.lineage is None:
+        r.lineage = LineageLedger()
+    r.lineage.append("candidate", "m", version, manifest_sha256=sha256_json(["ckpt", version]),
+                     parent_sha256=sha256_json(["ckpt", "v1"]), data_sha256=sha256_json(ev.data_manifest_sha256),
+                     config_sha256=sha256_json({"cfg": version}), evidence_sha256=ev.digest())
+    return r
+
+
 def _tok(ev, **kw):
     return P.mint_approval_token(ev.digest(), "operator", APPROVE, **kw)
 
@@ -115,6 +126,7 @@ def _tok(ev, **kw):
 def test_valid_evidence_and_approval_promote_once():
     r, ev = _reg(), _evidence()
     tok = _tok(ev)
+    _lineage(r, ev)
     r.promote("m", "v2", evidence=ev, approval=tok)
     v2 = r.spec["models"]["m"]["versions"]["v2"]
     assert r.resolve("m")[1] == "v2" and v2["promotion_evidence_digest"] == ev.digest() and v2["approved_by"] == "operator"
@@ -198,6 +210,7 @@ def test_canary_requires_evidence_upfront_promotes_with_it_and_hot_swap_is_gated
     with pytest.raises(RegistryError, match="hot_swap refused"):
         r.hot_swap("m", "v2")
     ev = _evidence()
+    _lineage(r, ev)
     ro = RolloutController(r, "m", "v2", SLO(min_requests=3, max_p95_ratio=1e6), stages=(0.5, 1.0), evidence=ev, approval=_tok(ev))
     ro.start()
     for _ in range(60):
@@ -208,6 +221,7 @@ def test_canary_requires_evidence_upfront_promotes_with_it_and_hot_swap_is_gated
     # rollback path: a later stale-evidence canary is rolled back by the registry gate, stable unchanged
     r.spec["models"]["m"]["versions"]["v3"] = dict(r.spec["models"]["m"]["versions"]["v2"], served_model="c")
     ev3 = _evidence(cand="m@v3", base="m@v2")
+    _lineage(r, ev3, "v3")
     ro3 = RolloutController(r, "m", "v3", SLO(min_requests=3, max_p95_ratio=1e6), stages=(1.0,), evidence=ev3, approval=_tok(ev3))
     ro3.start()
     r.spec["models"]["m"]["aliases"]["stable"] = "v1"            # stable moved under the canary -> evidence now stale

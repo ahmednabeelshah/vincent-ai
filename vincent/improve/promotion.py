@@ -224,6 +224,11 @@ def verify_evidence(ev: PromotionEvidence, candidate: str, base: Optional[str], 
     now = time.time() if now is None else now
     if ev.schema != SCHEMA:
         raise PromotionError(f"unknown evidence schema {ev.schema!r}")
+    from .lineage import LineageError, assert_executed_scores
+    try:
+        assert_executed_scores(ev.body(), (candidate_meta or {}).get("eval"))
+    except LineageError as e:
+        raise PromotionError(str(e)) from None
     if not ev.signature or not hmac.compare_digest(ev.signature, _mac(_key(policy.signing_key, SIGNING_ENV), ev.digest())):
         raise PromotionError("evidence signature invalid (forged or modified)")
     if ev.candidate != candidate:
