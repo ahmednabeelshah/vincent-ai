@@ -451,6 +451,7 @@ def test_gate_fails_each_independent_condition(gate_world):
             lost_funding += 1
     r = ev(candidate=dict(cand, rows=rows))
     assert "guarded_families_non_regressing" in r["failed"]
+    assert any("do not match its report" in p for p in r["checks"]["frozen_test_set"]["problems"])   # rows edited
     no_risk = G.GateConfig(guarded_families=["*funding*", "*liquidation*"])
     assert "guarded_families_non_regressing" in ev(config=no_risk)["failed"]          # guarded family absent
     # contamination: missing, failing, or a different report than the runs used

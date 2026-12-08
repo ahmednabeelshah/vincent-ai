@@ -3,7 +3,7 @@
 A candidate is promotable ONLY IF every named check passes:
 
   frozen_test_set                 both runs scored the same verified frozen ``test`` eval set, completely, with the same
-                                  checker sources, no checker drift and no checker crash
+                                  checker sources, no checker drift, no checker crash, rows consistent with the report
   paired_accuracy_gain            paired over items: gained > lost, exact two-sided McNemar p < alpha AND paired
                                   bootstrap 95% CI lower bound of (candidate - base) > 0, with >= ``min_items`` pairs
   no_family_regression            per family: point drop <= ``family_tolerance`` and paired CI upper bound >= 0
@@ -189,6 +189,11 @@ def evaluate(base: Dict[str, Any], candidate: Dict[str, Any], *, eval_set: Optio
                 problems.append(f"{name} checker drift {run['report']['checker_drift']}")
             if (run["report"].get("summary") or {}).get("checker_errors"):
                 problems.append(f"{name} had checker crashes")
+            o = (run["report"].get("summary") or {}).get("overall") or {}
+            if run["rows"] and all("correct" in r for r in run["rows"]):
+                k = sum(bool(r["correct"]) for r in run["rows"])
+                if (o.get("n"), o.get("correct")) != (len(run["rows"]), k):
+                    problems.append(f"{name} journal rows do not match its report summary (edited?)")
         if br.get("checker_sha256") != cr.get("checker_sha256"):
             problems.append("base and candidate were scored by different checker sources")
     checks["frozen_test_set"] = _check(not problems, problems=problems,
