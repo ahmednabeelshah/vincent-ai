@@ -1,0 +1,23 @@
+{
+  "rows": 30,
+  "unique_ids": 30,
+  "unique_prompts": 30,
+  "distinct_sources": 18,
+  "families": {
+    "market_data": 2,
+    "scanner_rules": 4,
+    "hourly_rules": 2,
+    "persistence": 2,
+    "paper_execution": 4,
+    "orchestration": 2,
+    "integration": 3,
+    "research_interpretation": 4,
+    "data_quality": 2,
+    "model_lifecycle": 2,
+    "risk_policy": 2,
+    "market_microstructure": 1
+  },
+  "approved_rows": 0,
+  "ready": false,
+  "scope": "structural checks only; source accuracy, rights, immutable artifact hashes, and independent evaluation still pending"
+}
