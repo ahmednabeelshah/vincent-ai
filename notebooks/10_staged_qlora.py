@@ -28,7 +28,12 @@ print(json.dumps(SQ.plan(cfg)["memory"]["grpo"], indent=1))
 # COMMAND ----------
 
 if DRY_RUN:
-    dbutils.notebook.exit(json.dumps({"dry_run": True, "stage": STAGE}))   # noqa: F821 - Databricks builtin
+    _result = json.dumps({"dry_run": True, "stage": STAGE})
+    try:
+        dbutils.notebook.exit(_result)   # noqa: F821 - Databricks builtin
+    except NameError:                    # outside Databricks: stop here, nothing below may run
+        print(_result)
+        raise SystemExit(0)
 
 # COMMAND ----------
 
