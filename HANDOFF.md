@@ -1,5 +1,9 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## 32B rank64 adapter blockers — 2026-12-08
+Owner GPU-only adapter preparation OOM requesting 2.90 GiB. Subsequent CPU-offload notebook stopped before offload: conservative host headroom 0.1013 GiB vs 5.7959 GiB FP32 endpoints (1,555,824,640 frozen parameters). Full 32B loading and inference continued to pass. See runs/gpu_smoke/quant_32b_a10_adapter_blockers_20261208.json. Next local artifact vincent_quant_32b_a10_disk_adapter.ipynb uses bounded 2 MiB FP32 disk writes with SHA-256 readback and private mmap for frozen endpoints; small CPU tensor readback and low-headroom guard passed, syntax/notebook format and original dataset hash validated. Local notebook not yet pushed. Only adapter initialization permitted; no mapped forward/backward, optimizer, training or RTX equivalence claim. Owner to run TEST_STAGE=adapter; ram stage optional diagnostic. No GPU launched by assistant.
+
+
 ## Full 32B A10G inference passed — 2026-12-08
 
 Owner ran revised notebook, TEST_STAGE=inference, STAGE_COMPLETED, 4.35 min. All 32,762,123,264 logical parameters on CUDA. Transient loading reservation 21.664 GiB; cache release lowered reservation to 18.766 GiB and total device usage to 19.082 GiB below 19.854 GiB threshold. Raw NF4 generation matched one synthetic answer (132); inference peak reserved 18.785 GiB, free 2.958 GiB. No CPU offload. Normalized report `runs/gpu_smoke/quant_32b_a10_inference_20261208.json`. This validates one generation path, not broad reasoning or training. Next TEST_STAGE=adapter using unchanged recipe (all-linear rank64, BF16 NF4 base, PEFT preparation); likely memory bottleneck due to nonquantized parameter upcasting and adapters. If blocked, measure and design recipe-preserving CPU offload separately. No automatic rank reduction, no RTX equivalence claim. No assistant GPU run or production change.
