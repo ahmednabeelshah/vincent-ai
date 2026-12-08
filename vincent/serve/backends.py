@@ -77,11 +77,12 @@ class TinyLMBackend(BackendBase):
             yield ch
 
 
-class BatchingTinyLMBackend(TinyLMBackend):
+class MicroBatchingTinyLMBackend(TinyLMBackend):
     """Dynamic batching hook for TinyLM: greedy requests arriving while a batch is forming (window `window_s`) or
     running are decoded together in ONE batched forward per step (`tinylm.generate` over many prompts; right padding
     under a causal mask leaves each row's logits unchanged, so outputs equal unbatched decoding). One batch runs at a
-    time; requests that arrive meanwhile form the next batch. Sampled requests (temperature > 0) bypass batching."""
+    time; requests that arrive meanwhile form the next batch. Sampled requests (temperature > 0) bypass batching.
+    (Request-level micro-batching; vincent/serve/infra/batching_backend.py has the iteration-level paged engine.)"""
     name = "tinylm"
 
     def __init__(self, model, max_new: int = 16, max_batch: int = 16, window_s: float = 0.003):

@@ -352,11 +352,11 @@ def test_random_disconnects_release_everything(monkeypatch):
 
 def test_batching_tinylm_matches_unbatched_and_actually_batches():
     import torch
-    from vincent.serve.backends import BatchingTinyLMBackend, TinyLMBackend
+    from vincent.serve.backends import MicroBatchingTinyLMBackend, TinyLMBackend
     from vincent.training.tinylm import TinyConfig, TinyLM
     torch.manual_seed(0)
     m = TinyLM(TinyConfig(d=32, layers=1, heads=2, ff=64, max_len=48)).eval()
-    plain, batched = TinyLMBackend(m, 12), BatchingTinyLMBackend(m, 12, max_batch=8, window_s=0.02)
+    plain, batched = TinyLMBackend(m, 12), MicroBatchingTinyLMBackend(m, 12, max_batch=8, window_s=0.02)
     prompts = [f"{i}+{i * 3}=" * (1 + i % 3) for i in range(12)]
     want = ["".join(plain.stream([{"role": "user", "content": p}], 12, 0.0)) for p in prompts]
     got = [None] * len(prompts)

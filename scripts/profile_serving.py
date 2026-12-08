@@ -5,7 +5,7 @@
 Measures, through the real FastAPI app (TestClient, auth + scheduler + registry lease + governor):
   tinylm_inprocess     TinyLM (default config) served in-process: load time, RSS delta, p50/p95/p99 latency, tok/s
   tinylm_worker        same checkpoint behind a subprocess worker (workers: 1): spawn+load time, worker RSS, latency
-  batching             16 concurrent greedy requests, TinyLM backend vs BatchingTinyLMBackend (wall time, tok/s)
+  batching             16 concurrent greedy requests, TinyLM backend vs MicroBatchingTinyLMBackend (wall time, tok/s)
   hf_tiny_qwen3        random 2-layer Qwen3 (hidden 32) via TransformersBackend with the secure safetensors path
   kill                 time from request deadline to the generation worker being dead (blocking CPU-bound call)
 Numbers are for this machine only (see "host"); they characterise overheads, not model quality.
@@ -75,7 +75,7 @@ def main():
     from fastapi.testclient import TestClient
 
     from vincent.serve import create_app
-    from vincent.serve.backends import BatchingTinyLMBackend, TinyLMBackend
+    from vincent.serve.backends import MicroBatchingTinyLMBackend, TinyLMBackend
     from vincent.serve.registry import ModelRegistry
     from vincent.training.checkpoint import save_tinylm, write_manifest
     from vincent.training.tinylm import TinyConfig, TinyLM
@@ -127,7 +127,7 @@ def main():
         for t in ts:
             t.join()
         return time.perf_counter() - t0, outs
-    plain, batched = TinyLMBackend(model.eval(), 16), BatchingTinyLMBackend(model.eval(), 16, max_batch=16)
+    plain, batched = TinyLMBackend(model.eval(), 16), MicroBatchingTinyLMBackend(model.eval(), 16, max_batch=16)
     concurrent(plain, 4), concurrent(batched, 4)
     tp, op = concurrent(plain)
     tb, ob = concurrent(batched)

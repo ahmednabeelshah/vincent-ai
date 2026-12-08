@@ -73,7 +73,6 @@ def verify(directory: Path, manifest_sha256: Optional[str] = None, fmt: Optional
 def save_tinylm(model, directory: Path, training: Optional[Dict[str, Any]] = None) -> str:
     import dataclasses
 
-    import torch
     d = Path(directory)
     d.mkdir(parents=True, exist_ok=True)
     from safetensors.torch import save_file

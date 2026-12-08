@@ -14,6 +14,12 @@ Client selects `vincent-1`, `vincent-1@v1`, or `vincent-1@latest`. Backends are 
 For any NON-TEST promotion (a version not served by the in-process mock backend) it additionally requires a signed
 `PromotionEvidence` record and a human `ApprovalToken` (vincent/improve/promotion.py); the spec's optional
 `promotion_policy:` block configures it (`require_evidence: always` also guards mock versions).
+Serving options per version: `workers: N` runs generation in N killable subprocesses (workers.py); tinylm
+`max_batch: N` (+ `batch_window_ms`) enables dynamic batching. Local weights go through weights.check_weights_dir
+(pinned manifest, safetensors only).
+Hot reload: `reload(spec)` / `reload_file(path)` / `rollback_reload()` (admin API: POST /admin/registry/reload) -
+validate -> lineage promotion check for newly served non-test versions -> build + hash-verify + warm up -> atomic
+swap. `acquire()` returns a Lease; retired versions unload (backend.close()) when their last lease is released.
 """
 from __future__ import annotations
 
@@ -93,8 +99,8 @@ def _tinylm(**kw) -> BackendBase:
     check_weights_dir(kw["path"], kw["manifest_sha256"], "vincent-tinylm")
     model, _ = load_tinylm(Path(kw["path"]), kw["manifest_sha256"])
     if int(kw.get("max_batch", 1)) > 1:
-        from .backends import BatchingTinyLMBackend
-        return BatchingTinyLMBackend(model, max_new=int(kw.get("max_new", 16)), max_batch=int(kw["max_batch"]),
+        from .backends import MicroBatchingTinyLMBackend
+        return MicroBatchingTinyLMBackend(model, max_new=int(kw.get("max_new", 16)), max_batch=int(kw["max_batch"]),
                                      window_s=float(kw.get("batch_window_ms", 3)) / 1000)
     return TinyLMBackend(model, max_new=int(kw.get("max_new", 16)))
 
@@ -297,26 +303,35 @@ class ModelRegistry:
         return out
 
     def _check_promoted(self, spec, lineage) -> None:
-        """Every newly served non-test version must be a lineage-recorded, promoted candidate with the same manifest."""
+        """Every non-test version that becomes servable - newly aliased, or added / changed (even if only reachable
+        as name@version) - must be a lineage-recorded, promoted candidate with the same manifest."""
+        old_served = self._served(self.spec) if self.spec.get("models") else {}
+        old_all = {(n, v): m for n, mm in self.spec.get("models", {}).items() for v, m in mm["versions"].items()}
+        served = self._served(spec)
+        for name, mm in spec["models"].items():
+            for ver, meta in mm["versions"].items():
+                if meta["backend"] in self.test_backends:
+                    continue
+                fp = _fingerprint(meta)
+                was = old_served if (name, ver) in served else old_all
+                prev = was.get((name, ver))
+                if prev is not None and _fingerprint(prev) == fp:
+                    continue                               # unchanged, and not newly exposed through an alias
+                self._check_one(lineage, name, ver, meta)
+
+    def _check_one(self, lineage, name, ver, meta) -> None:
         from ..improve.lineage import LineageError
-        old = self._served(self.spec) if self.spec.get("models") else {}
-        for (name, ver), meta in self._served(spec).items():
-            if meta["backend"] in self.test_backends:
-                continue
-            prev = old.get((name, ver))
-            if prev is not None and _fingerprint(prev) == _fingerprint(meta):
-                continue                                   # already served, unchanged
-            if lineage is None:
-                raise ReloadError(f"{name}@{ver}: serving a non-test version requires a lineage ledger")
-            try:
-                rec = lineage.candidate(name, ver)
-                promoted = ver in lineage.promoted_versions(name)
-            except LineageError as e:
-                raise ReloadError(f"{name}@{ver}: {e}") from None
-            if rec is None or not promoted:
-                raise ReloadError(f"{name}@{ver}: no lineage promotion record")
-            if meta.get("manifest_sha256") != rec["manifest_sha256"] and meta["backend"] in LOCAL_BACKENDS:
-                raise ReloadError(f"{name}@{ver}: manifest pin differs from lineage record")
+        if lineage is None:
+            raise ReloadError(f"{name}@{ver}: serving a non-test version requires a lineage ledger")
+        try:
+            rec = lineage.candidate(name, ver)
+            promoted = ver in lineage.promoted_versions(name)
+        except LineageError as e:
+            raise ReloadError(f"{name}@{ver}: {e}") from None
+        if rec is None or not promoted:
+            raise ReloadError(f"{name}@{ver}: no lineage promotion record")
+        if meta.get("manifest_sha256") != rec["manifest_sha256"] and meta["backend"] in LOCAL_BACKENDS:
+            raise ReloadError(f"{name}@{ver}: manifest pin differs from lineage record")
 
     def reload(self, spec: Dict[str, Any], actor: str = "", warmup: bool = True, _trusted: bool = False) -> Dict[str, Any]:
         """Atomically replace the served spec. Order: validate -> lineage promotion check -> build (checkpoint hash

@@ -247,6 +247,17 @@ def test_non_test_version_requires_lineage_promotion_and_matching_hash(tmp_path)
         _reg().reload(spec)
 
 
+def test_unpromoted_version_cannot_be_added_even_unaliased(tmp_path):
+    """A reload must not make an unpromoted non-test version reachable as name@version either."""
+    from vincent.improve.lineage import LineageLedger
+    sha = _ckpt(tmp_path)
+    reg = _reg(lineage=LineageLedger())
+    tiny = {"backend": "tinylm", "path": str(tmp_path / "ck"), "manifest_sha256": sha}
+    with pytest.raises(ReloadError, match="no lineage promotion record"):
+        reg.reload(_spec("v1", {"v1": {"backend": "echo"}, "t1": tiny}))
+    assert "m@t1" not in reg.ids()
+
+
 def test_tampered_checkpoint_with_valid_lineage_is_refused_and_old_spec_kept(tmp_path):
     from vincent.improve.lineage import LineageLedger
     sha = _ckpt(tmp_path)

@@ -23,7 +23,7 @@ import multiprocessing as mp
 import queue
 import threading
 import time
-from typing import Any, Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from .backends import BackendBase
 
