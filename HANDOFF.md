@@ -1,5 +1,13 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Claude continuation on dev/quant-intelligence — IN PROGRESS (from `947d600`)
+Owner mandate: Vincent is exclusively trading-specialized for Rupaiyya. Three CPU-only workstreams running (results land here when merged):
+- Q1 `vincent/quant/tasks/` + `data/quant/corpus_v1`: exact-solver trading task families (funding sign/scale, PnL with costs, sizing/liquidation, microstructure, risk metrics, research interpretation, scanner_5m rule labels cross-checked against read-only Rupaiyya clone `c896a58`), `ANSWER:` contract with `<think>` stripping, error taxonomy (sign / x10 magnitude / format). Seed rows stay `trainable:false` (human review).
+- Q2 `vincent/quant/evaluation/`: family/parameter/template/temporal holdout eval sets, contamination refusal, per-family CIs, independent promotion gates (V5 and 8B pilot must fail them).
+- Q3 `vincent/quant/training/`: locked A10G rank-64 offload spec (refuses silent rank/target/precision changes), LR warmup+cosine, validation-only early stopping with selection log, curriculum, streamed persistent adapter checkpoints, long-context (2k/4k) validation harness, owner-run V6 notebook generator. V3-V5 disk-offload notebook code is NOT in the repo (owner attachments): owner must supply it for V6.
+- General infrastructure from the interrupted window-8 run (strict verify_math, seccomp allow-list, stdin-only hidden inputs, Ed25519 per-purpose keys, serving hot-reload/killable workers, long-horizon agent, corpus v2 WIP) is being merged onto `claude/admiring-hypatia-iloc4j` and then into this branch.
+No GPU, paid API, Databricks jobs, Rupaiyya changes or main merge.
+
 ## V5 full 32B A10G training feasibility passed — 2026-12-09
 
 Owner V5 report ALL_TESTS_COMPLETED in 9.29 min. Pinned Qwen3-32B, NF4/BF16, rank64, 448 targets, 536,870,912 trainable parameters; 896 finite gradient tensors, 24 CPU AdamW updates, 1,444 input tokens, 19.225 GiB peak training reserved (21.664 GiB transient load peak), 2,147,605,960-byte PEFT safetensors checkpoint saved and reload verified but temporary only (deleted/not persisted). Normalized report: runs/gpu_smoke/quant_32b_a10_v5_all_20261209.json. No adapter to resume. All 32B logical base parameters retained. V5 was owner executed; assistant did not reproduce GPU results.
