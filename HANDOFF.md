@@ -1,5 +1,12 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Owner GPU pilot result — 2026-12-08
+
+Trading-specific notebook ran successfully on A10G, pinned Qwen3-8B, 24 assistant-only QLoRA steps, rank16, sequence limit512, 43,646,976 trainable parameters, 100.44 tokens/s, peak reserved 11.26 GiB, total 1.66 min. Owner report archived as `runs/gpu_smoke/quant_pilot_8b_a10_20261208.json` (normalized summary, not independently reproduced). Initial TARGET=32b correctly refused A10G before model load. Holdout 1/8 -> 4/8 exact; loss 2.978 -> 0.6713. Three paired gains, zero regressions, exact two-sided McNemar p=0.25. Risk sizing and baseline comparison improved; net return and funding both remained 0/2. Small same-family synthetic set and strict integer format; no generated outputs logged, so mathematical errors cannot be distinguished from formatting failures. No adapter saved, no real data trained, 32B/Blackwell still unvalidated. Do not promote.
+
+Next: improve benchmark diagnostics (raw bounded outputs, format vs numerical error, signed arithmetic, explicit assumptions), balanced quantitative tasks and larger disjoint family/temporal holdouts; expand and verify actual source-grounded corpus. Reuse A10G for an authorized 8B trading development pilot; keep 32B primary target. Do not launch GPU or duplicate Rupaiyya research in this chat. No production change.
+
+
 ## Trading-specific GPU and SFT preparation — 2026-12-08
 
 Owner requested replacing general-purpose training with trading-specific training before the next GPU session. Preserve hardware/NF4 compatibility checks; perform them before any GPU weight updates. New `notebooks/vincent_quant_gpu_pilot.ipynb` defaults to pinned Qwen3-32B on RTX PRO 6000 Blackwell, with explicit optional TARGET=8b on A10G. It includes a 32-example synthetic quantitative pool, 24 adapter steps, 8 unseen-number holdout items, baseline and post-training exact-match accuracy and loss, assistant-only masking, cooperative budget/VRAM guards, and consolidated result. No adapter persistence, actual market data, backtests or promotion. The holdout overlaps task families, so this is only feasibility testing. Notebook JSON inspected and generator number-key uniqueness locally checked; full notebook and GPU paths have not been run. No model downloads or compute launched.
