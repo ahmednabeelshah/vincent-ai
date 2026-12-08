@@ -242,9 +242,21 @@ def _sanitize_diagnostic(raw: bytes) -> dict:
 
 def _run_case(code: str, entry: str, case: dict, timeout: float, *,
               modules: dict[str, str] | None = None) -> tuple[str, str, dict]:
+    status, detail, diagnostic, value = _execute_case(code, entry, case, timeout, modules=modules)
+    if status != "ran":
+        return status, detail, diagnostic
+    if hmac.compare_digest(value, _canonical(case["expected"])):
+        return "passed", "", {}
+    return "failed", "Result differs from the independent expected value", {"failure": "wrong_result"}
+
+
+def _execute_case(code: str, entry: str, case: dict, timeout: float, *,
+                  modules: dict[str, str] | None = None) -> tuple[str, str, dict, str | None]:
+    """Run one call in the sandbox. Returns (status, detail, diagnostic, canonical JSON result);
+    status is "ran" when a JSON result was produced, else "failed"/"skipped"."""
     python = _sandbox_python()
     if python is None:
-        return "skipped", "Isolation unavailable", {}
+        return "skipped", "Isolation unavailable", {}, None
     with tempfile.TemporaryDirectory(prefix="vincent-case-") as directory:
         root = Path(directory)
         (root / "candidate").write_text(code, encoding="utf-8")
@@ -270,22 +282,20 @@ def _run_case(code: str, entry: str, case: dict, timeout: float, *,
                 err.seek(0)
                 diagnostics = err.read(MAX_BYTES)
                 if diagnostics.startswith((b"bwrap:", b"prlimit:", b"unshare:", b"setpriv:")):
-                    return "skipped", "Isolation unavailable", {}
+                    return "skipped", "Isolation unavailable", {}, None
                 out.seek(0)
                 if run.returncode == 3:
-                    return "failed", "Candidate execution failed", _sanitize_diagnostic(out.read(4096))
+                    return "failed", "Candidate execution failed", _sanitize_diagnostic(out.read(4096)), None
                 if run.returncode:
-                    return "failed", "Candidate execution failed", {"failure": "crash"}
+                    return "failed", "Candidate execution failed", {"failure": "crash"}, None
                 value = _canonical(json.loads(out.read(MAX_BYTES)))
         except OSError:
-            return "skipped", "Isolation unavailable", {}
+            return "skipped", "Isolation unavailable", {}, None
         except subprocess.TimeoutExpired:
-            return "failed", "Execution timed out", {"failure": "timeout"}
+            return "failed", "Execution timed out", {"failure": "timeout"}, None
         except (ValueError, RecursionError):
-            return "failed", "Candidate did not return a JSON result", {"failure": "invalid_result"}
-    if hmac.compare_digest(value, _canonical(case["expected"])):
-        return "passed", "", {}
-    return "failed", "Result differs from the independent expected value", {"failure": "wrong_result"}
+            return "failed", "Candidate did not return a JSON result", {"failure": "invalid_result"}, None
+    return "ran", "", {}, value
 
 
 def check_reply(reply: str, contract: tuple | None, seconds: float) -> Check:
@@ -334,6 +344,29 @@ def check_source(code: str, contract: tuple, seconds: float, *,
         return _check_cases(code, entry, cases, suite, seconds, modules=modules)
     finally:
         _SANDBOX_SLOTS.release()
+
+
+def run_outputs(code: str, entry: str, inputs: list, seconds: float = 2.0) -> list:
+    """Run ``code`` on caller-generated inputs (no expected values) and return one canonical outcome
+    string per input: the JSON result, ``"!timeout"``, ``"!error"`` or ``"!skipped"``. Used to rank
+    candidate programs by behaviour on independently generated inputs; no verdict is implied."""
+    try:
+        ast.parse(code)
+    except (SyntaxError, ValueError, RecursionError):
+        return ["!error"] * len(inputs)
+    if len(code.encode()) > MAX_BYTES:
+        return ["!skipped"] * len(inputs)
+    out = []
+    with _SANDBOX_SLOTS:
+        for args in inputs:
+            status, _, diagnostic, value = _execute_case(code, entry, {"args": list(args)}, seconds)
+            if status == "ran":
+                out.append(value)
+            elif status == "skipped":
+                out.append("!skipped")
+            else:
+                out.append("!timeout" if diagnostic.get("failure") == "timeout" else "!error")
+    return out
 
 
 def _check_cases(code: str, entry: str, cases: list, suite: str, seconds: float, *,
