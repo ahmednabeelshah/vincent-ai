@@ -24,8 +24,9 @@ models:
     output_distillation: allowed   # using its outputs to train other models
     source: https://huggingface.co/Qwen/Qwen3-32B
     verified_on: null
-    reviewed_by_agent_on: 2026-12-07
-    agent_summary: "Recalled Apache-2.0; consistent. Web unavailable, not re-read. See docs/research/ws_review_licenses.md"
+    revision: 9216db5781bf21249d130ec9da846c4624c16137          # pin training/serving to this commit
+    reviewed_by_agent_on: 2026-12-08
+    agent_summary: "FETCHED 2026-12-08 from Hugging Face API: cardData.license=apache-2.0, ungated, repo commit 9216db5781bf (lastModified 2025-07-26); LICENSE sha256 832dd9e00a68dd83 = Apache-2.0 text verbatim except copyright line 'Copyright 2024 Alibaba Cloud'. Agent evidence only; a human must still read the terms and set verified_on."
     notes: Initial student target. Verify LICENSE file in the model repo.
   Qwen/Qwen3-30B-A3B:
     kind: open_weights_moe
@@ -34,8 +35,9 @@ models:
     output_distillation: allowed
     source: https://huggingface.co/Qwen/Qwen3-30B-A3B
     verified_on: null
-    reviewed_by_agent_on: 2026-12-07
-    agent_summary: "Recalled Apache-2.0; consistent. Web unavailable. See docs/research/ws_review_licenses.md"
+    revision: ad44e777bcd18fa416d9da3bd8f70d33ebb85d39          # pin training/serving to this commit
+    reviewed_by_agent_on: 2026-12-08
+    agent_summary: "FETCHED 2026-12-08 from Hugging Face API: cardData.license=apache-2.0, ungated, repo commit ad44e777bcd1 (lastModified 2025-07-26). Agent evidence only; a human must still read the terms and set verified_on."
   Qwen/Qwen3-8B:
     kind: open_weights
     license: Apache-2.0
@@ -43,8 +45,9 @@ models:
     output_distillation: allowed
     source: https://huggingface.co/Qwen/Qwen3-8B
     verified_on: null
-    reviewed_by_agent_on: 2026-12-07
-    agent_summary: "Recalled Apache-2.0; consistent. Web unavailable. See docs/research/ws_review_licenses.md"
+    revision: b968826d9c46dd6066d109eabc6255188de91218          # pin training/serving to this commit
+    reviewed_by_agent_on: 2026-12-08
+    agent_summary: "FETCHED 2026-12-08 from Hugging Face API: cardData.license=apache-2.0, ungated, repo commit b968826d9c46 (lastModified 2025-07-26). Agent evidence only; a human must still read the terms and set verified_on."
   openai/gpt-oss-120b:
     kind: open_weights
     license: Apache-2.0 (+ usage policy)
@@ -52,8 +55,9 @@ models:
     output_distillation: allowed
     source: https://huggingface.co/openai/gpt-oss-120b
     verified_on: null
-    reviewed_by_agent_on: 2026-12-07
-    agent_summary: "Recalled Apache-2.0 plus usage policy; consistent. Web unavailable. See docs/research/ws_review_licenses.md"
+    revision: b5c939de8f754692c1647ca79fbf85e8c1e70f8a          # pin training/serving to this commit
+    reviewed_by_agent_on: 2026-12-08
+    agent_summary: "FETCHED 2026-12-08 from Hugging Face API: cardData.license=apache-2.0, ungated, repo commit b5c939de8f75 (lastModified 2025-08-26); USAGE_POLICY sha256 fc48d386a7a7ff8b: 'By using OpenAI gpt-oss-120b, you agree to comply with all applicable law.'. Agent evidence only; a human must still read the terms and set verified_on."
     notes: Served on Databricks as databricks-gpt-oss-120b; Databricks terms also apply.
   openai/gpt-oss-20b:
     kind: open_weights
@@ -62,8 +66,9 @@ models:
     output_distillation: allowed
     source: https://huggingface.co/openai/gpt-oss-20b
     verified_on: null
-    reviewed_by_agent_on: 2026-12-07
-    agent_summary: "Recalled Apache-2.0 plus usage policy; consistent. Web unavailable. See docs/research/ws_review_licenses.md"
+    revision: 6cee5e81ee83917806bbde320786a8fb61efebee          # pin training/serving to this commit
+    reviewed_by_agent_on: 2026-12-08
+    agent_summary: "FETCHED 2026-12-08 from Hugging Face API: cardData.license=apache-2.0, ungated, repo commit 6cee5e81ee83 (lastModified 2025-08-26); USAGE_POLICY sha256 fc48d386a7a7ff8b: 'By using OpenAI gpt-oss-20b, you agree to comply with all applicable law.'. Agent evidence only; a human must still read the terms and set verified_on."
   meta-llama/Llama-3.3-70B-Instruct:
     kind: open_weights
     license: Llama 3.3 Community License
