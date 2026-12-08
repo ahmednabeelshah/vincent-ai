@@ -80,12 +80,19 @@ class TinyLMBackend(BackendBase):
 class TransformersBackend(BackendBase):
     name = "transformers"
 
-    def __init__(self, path: str, dtype: str = "bfloat16", device: str = "auto", trust_remote_code: bool = False):
+    def __init__(self, path: str, dtype: str = "bfloat16", device: str = "auto", trust_remote_code: bool = False,
+                 secure: bool = False):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
-        self.tok = AutoTokenizer.from_pretrained(path, trust_remote_code=trust_remote_code)
+        extra = {}
+        if secure:                       # own weights: safetensors only, no hub access, no remote code
+            trust_remote_code = False
+            extra = {"use_safetensors": True, "local_files_only": True}
+        self.tok = AutoTokenizer.from_pretrained(path, trust_remote_code=trust_remote_code,
+                                                 **({"local_files_only": True} if secure else {}))
         self.model = AutoModelForCausalLM.from_pretrained(path, torch_dtype=getattr(torch, dtype) if device != "cpu" else torch.float32,
-                                                          device_map=None if device == "cpu" else device, trust_remote_code=trust_remote_code)
+                                                          device_map=None if device == "cpu" else device,
+                                                          trust_remote_code=trust_remote_code, **extra)
         self.model.eval()
 
     def count_tokens(self, text):
