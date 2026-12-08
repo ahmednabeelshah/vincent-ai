@@ -103,3 +103,11 @@ Paired comparisons (delta [95% CI]):
 - Limitations: simulated solver, hand-set parameters, 32 tasks, completion length independent of
   correctness, prompt re-sent per sample (prefix caching would shrink the full-context penalty).
   A real local model in the repo is far too small to solve these tasks, so it was not used.
+
+## 5. Update (efficiency window)
+
+Code-sample selection with independently generated inputs (`*_select` policies,
+`vincent/benchmarks/code_selection.py`) now lifts coding accuracy from 0.60 to 0.90 (sim_strong, bon9)
+and from 0.625 to 0.85 (sim_weak). Accuracy is SIMULATED; the sandbox runs are REAL. Router diagnosis,
+probe-then-escalate, the fact-retaining compression evaluation and latency are in
+`docs/research/efficiency.md`. Compression is now query-protected by default.

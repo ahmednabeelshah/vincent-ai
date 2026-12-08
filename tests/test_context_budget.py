@@ -128,3 +128,39 @@ def test_repository_reference_budget_exclusions_and_revision(tmp_path, monkeypat
     assert "helper.py" in paths and "other.py" in paths
     assert paths.count("helper.py") <= 2
     assert repository_context("cache deadline", expected_commit="b" * 40) == ""
+
+
+def test_term_counter_matches_slice_tokenisation():
+    import random
+    rng = random.Random(7)
+    pieces = ["parser_fn", "parserFn", "fooBar", "foo", "bar", "radix", "limit", "radix_limit", "x.y", "c++", "c#",
+              "fn1", "FN", "a-b", "a/b", "naïve", "日本", "K", "İx", "  ", "\n", ".", "_", "AbC", "aB9", "9Z"]
+    for _ in range(600):
+        text = "".join(rng.choice(pieces) + rng.choice(["", " ", "_", ".", "-", "", "Q"])
+                       for _ in range(rng.randint(0, 25)))
+        if rng.random() < 0.5:
+            text = text.replace("K", "K").replace("İ", "I")      # exercise the fast path
+        query = " ".join(rng.choice(pieces) for _ in range(rng.randint(1, 4)))
+        terms = cb.search_terms(query)
+        counter = cb.TermCounter(text, terms)
+        for _ in range(10):
+            a = rng.randint(0, len(text))
+            b = rng.randint(a, len(text))
+            assert counter.count(a, b) == len(terms & cb.search_terms(text[a:b])), (text, query, a, b)
+        assert counter.count() == len(terms & cb.search_terms(text))
+
+
+def test_select_history_identical_to_reference_path():
+    import random
+    rng = random.Random(3)
+    words = ["alpha", "beta", "parser_fn", "parserFn", "radix_limit", "deploy", "fn", "naïve", "x" * 30, "Kel"]
+    turns = [{"role": "user" if i % 2 else "assistant",
+              "content": " ".join(rng.choice(words) for _ in range(rng.randint(1, 900)))} for i in range(30)]
+    for budget in (50, 700, 5000, 40000):
+        fast = cb.select_history(turns, "parser fn radix_limit deploy", 8, budget)
+        cb.TermCounter.force_reference = True
+        try:
+            ref = cb.select_history(turns, "parser fn radix_limit deploy", 8, budget)
+        finally:
+            cb.TermCounter.force_reference = False
+        assert fast == ref

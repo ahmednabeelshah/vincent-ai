@@ -158,6 +158,7 @@ class Policy:
     early_stop: bool
     compressed: bool
     max_samples: int | None = None
+    select: str = "visible"   # code only: "visible" = first visible-passing sample; "diff" = code_selection
 
 
 POLICIES = (
@@ -168,6 +169,13 @@ POLICIES = (
     Policy("adaptive_oracle", None, "oracle", True, True),
     Policy("adaptive_full_ctx", None, "router", True, False),
     Policy("early_stop9", "high", None, True, True),
+)
+
+#: Code-sample selection with independently generated inputs (``code_selection``), same budgets.
+SELECT_POLICIES = (
+    Policy("bon5_select", "medium", None, False, False, select="diff"),
+    Policy("bon9_select", "high", None, False, False, select="diff"),
+    Policy("early_stop9_select", "high", None, True, True, select="diff"),
 )
 
 
@@ -182,7 +190,8 @@ def train_difficulty_router(seed: int = 0):
     return router, len(rows)
 
 
-def run_policy(policy: Policy, task: dict, solver: SimulatedSolver, check: CheckCache, routed_tier: str) -> dict:
+def run_policy(policy: Policy, task: dict, solver: SimulatedSolver, check: CheckCache, routed_tier: str,
+               prober=None) -> dict:
     tier = policy.tier or (routed_tier if policy.route == "router" else TIER_BY_DIFFICULTY[task["difficulty"]])
     max_samples = policy.max_samples or EFFORT[tier]["max_samples"]
     prompt = build_prompt(task, policy.compressed)
@@ -201,6 +210,14 @@ def run_policy(policy: Policy, task: dict, solver: SimulatedSolver, check: Check
         else:
             out = adaptive_consistency(draw, max_samples, tau=None if policy.early_stop else 2.0)
             chosen = out["text"]
+    elif policy.select == "diff" and max_samples > 1:
+        from .code_selection import sample_until_agreement, select
+        if policy.early_stop:
+            chosen = sample_until_agreement(draw, task, prober, max_samples)["text"]
+        else:
+            for _ in range(max_samples):
+                draw()
+            chosen = replies[select(replies, task, prober)["index"]]
     else:
         chosen = None
         for _ in range(max_samples):
@@ -243,6 +260,8 @@ def evaluate(suite: Suite, *, profiles=("sim_strong", "sim_weak"), seeds=(0, 1, 
     routed = {t["id"]: LABEL_TIER[lbl] for t, lbl in zip(suite.tasks, labels)}
     router_acc = float(np.mean([lbl == DIFFICULTY_LABEL[t["difficulty"]] for t, lbl in zip(suite.tasks, labels)]))
     check = CheckCache()
+    from .code_selection import Prober
+    prober = Prober()
     report = {"profiles": {}, "router": {"train_rows": n_train, "accuracy_vs_operator_difficulty": round(router_acc, 4),
                                          "predicted": dict(zip([t["id"] for t in suite.tasks], labels))},
               "prompt_tokens": {"full_mean": float(np.mean([build_prompt(t, False).tokens for t in suite.tasks])),
@@ -254,7 +273,7 @@ def evaluate(suite: Suite, *, profiles=("sim_strong", "sim_weak"), seeds=(0, 1, 
             for p in policies:
                 solver = SimulatedSolver(profile, seed)
                 for task in suite.tasks:
-                    rows[p.name].append({**run_policy(p, task, solver, check, routed[task["id"]]), "seed": seed})
+                    rows[p.name].append({**run_policy(p, task, solver, check, routed[task["id"]], prober), "seed": seed})
         ids = [t["id"] for t in suite.tasks]
         per_task = {name: {i: [r for r in rs if r["id"] == i] for i in ids} for name, rs in rows.items()}
         summary = {}
@@ -287,8 +306,21 @@ def evaluate(suite: Suite, *, profiles=("sim_strong", "sim_weak"), seeds=(0, 1, 
                     "token_ratio": round(sum(tok_c) / sum(tok_b), 4),
                     "acc_per_1k": {k2: round(v, 4) for k2, v in _ratio_boot(acc_c, tok_c, acc_b, tok_b, seed=2).items()},
                 }
-        report["profiles"][profile] = {"params": PROFILES[profile], "policies": summary, "paired_vs_baselines": comparisons}
+        code_ids = [t["id"] for t in suite.tasks if t["domain"] == "code"]
+        code_cmp = {}
+        for cand, base in (("bon5_select", "bon5"), ("bon9_select", "bon9"), ("early_stop9_select", "early_stop9"),
+                           ("bon9_select", "single"), ("early_stop9_select", "single")):
+            if cand in rows and base in rows and code_ids:
+                acc_c = [np.mean([r["ok"] for r in per_task[cand][i]]) for i in code_ids]
+                acc_b = [np.mean([r["ok"] for r in per_task[base][i]]) for i in code_ids]
+                code_cmp[f"{cand}_vs_{base}"] = {
+                    "code_accuracy": {k2: round(v, 4) for k2, v in paired_bootstrap(acc_c, acc_b, seed=3).items()},
+                    "code_runs": len(code_ids) * len(seeds)}
+        report["profiles"][profile] = {"params": PROFILES[profile], "policies": summary, "paired_vs_baselines": comparisons,
+                                       "code_selection_vs_visible": code_cmp}
     report["sandbox_runs"] = check.sandbox_runs
+    report["selection_sandbox"] = {"executions": prober.executions, "wall_seconds": round(prober.wall, 2),
+                                   "distinct_programs": len(prober.cache)}
     report["seeds"] = list(seeds)
     report["n_tasks"] = len(suite.tasks)
     return report

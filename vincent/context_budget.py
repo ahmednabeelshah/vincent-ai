@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 
 from memory_store import tokens
@@ -34,6 +35,64 @@ def search_terms(text: str) -> set[str]:
     return tokens(text) | tokens(split)
 
 
+_TOKEN_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789_+#.")
+_V1_CLASS = "[a-z0-9_+#.]"
+_V2_CLASS = "[A-Za-z0-9+#]"
+_CAMEL = re.compile(r"[a-z0-9][A-Z]")
+
+
+def _is_camel(text: str, i: int) -> bool:
+    return 0 < i < len(text) and ("a" <= text[i - 1] <= "z" or "0" <= text[i - 1] <= "9") and "A" <= text[i] <= "Z"
+
+
+class TermCounter:
+    """``count(start, end) == len(terms & search_terms(text[start:end]))`` without re-tokenising slices.
+
+    ``search_terms`` is the union of two tokenisations: (1) runs of ``[a-z0-9_+#.]`` in the lower-cased
+    text, (2) the same after a camelCase split and ``_./-`` -> space (runs of ``[a-z0-9+#]``). A term is a
+    token of a slice iff one of its occurrences in the lower-cased slice is bounded, in one of the two
+    tokenisations, by non-token characters or by the slice edges. Occurrences are located with
+    ``str.find`` and each is checked in O(len(term)), stopping at the first valid one. Needs a
+    length-preserving ``lower()`` that maps no non-ASCII character into ASCII (true for nearly all text);
+    otherwise it tokenises the slice as before. Equivalence is property-tested against ``search_terms``.
+    """
+
+    #: Set True to force the slice-tokenising reference path (benchmarks and equivalence tests).
+    force_reference = False
+
+    def __init__(self, text: str, terms: set[str]):
+        self.text, self.terms = text, terms
+        self.low = low = text.lower()
+        self.fast = len(low) == len(text) and "\u212a" not in text and not TermCounter.force_reference
+
+    def _valid(self, t: str, i: int, start: int, end: int) -> bool:
+        size, low, text = len(t), self.low, self.text
+        j = i + size
+        l1 = i == start or low[i - 1] not in _TOKEN_CHARS
+        r1 = j == end or low[j] not in _TOKEN_CHARS
+        if l1 and r1:
+            return True
+        if "_" in t or "." in t or _CAMEL.search(text, i, j):
+            return False
+        l2 = l1 or text[i - 1] in "_." or _is_camel(text, i)
+        r2 = r1 or text[j] in "_." or _is_camel(text, j)
+        return l2 and r2
+
+    def count(self, start: int = 0, end: int | None = None) -> int:
+        end = len(self.text) if end is None else min(end, len(self.text))
+        if not self.fast:
+            return len(self.terms & search_terms(self.text[start:end]))
+        hits = 0
+        for t in self.terms:
+            i = self.low.find(t, start, end)
+            while i >= 0:
+                if self._valid(t, i, start, end):
+                    hits += 1
+                    break
+                i = self.low.find(t, i + 1, end)
+        return hits
+
+
 def excerpt(text: str, query: str, budget: int) -> str:
     """Keep a contiguous relevant window, explicitly marking omitted text."""
     if budget <= 0:
@@ -55,11 +114,9 @@ def excerpt(text: str, query: str, budget: int) -> str:
         stride = max(stride, (len(text) - width) // 254 + 1)
         starts = list(range(0, max(1, len(text) - width + 1), stride))
         starts.append(max(0, len(text) - width))
-    best = max(starts, key=lambda start: (
-        len(terms & search_terms(text[start:start + width])),
-        start,
-    ))
-    if not terms or not (terms & search_terms(text[best:best + width])):
+    counter = TermCounter(text, terms)
+    best = max(starts, key=lambda start: (counter.count(start, start + width), start))
+    if not terms or not counter.count(best, best + width):
         best = 0
     end = min(len(text), best + width)
     return (marker if best else "") + text[best:end] + (marker if end < len(text) else "")
@@ -78,7 +135,7 @@ def select_history(turns: Sequence[dict[str, str]], query: str, limit: int,
     terms = search_terms(query[:8000])
     recent_count = min(4, len(turns), limit)
     cutoff = len(turns) - recent_count
-    ranks = [(len(terms & search_terms(turns[i]["content"])), i) for i in range(cutoff)]
+    ranks = [(TermCounter(turns[i]["content"], terms).count(), i) for i in range(cutoff)]
     ranks.sort(reverse=True)
     older = [i for score, i in ranks if score][:max(0, limit - recent_count)]
     # Reserve up to 35% for earlier matching evidence when recent text is long.
