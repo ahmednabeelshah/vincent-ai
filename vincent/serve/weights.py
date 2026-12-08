@@ -6,7 +6,7 @@ A served local checkpoint directory must:
     even if listed in the manifest (torch.load(weights_only=True) still parses pickle opcodes)
   * contain no symlink that leaves the directory
   * lie under one of ``VINCENT_WEIGHTS_ROOTS`` (os.pathsep-separated) when that is set
-  * with ``VINCENT_WEIGHTS_READONLY=1``: be read-only for the serving process (no file or directory writable), so a
+  * with ``VINCENT_WEIGHTS_READONLY=1``: be read-only (no write permission bit on any file or directory), so a
     compromised request handler cannot swap weights between verification and a later reload
 HF loads additionally force ``use_safetensors=True``, ``local_files_only=True`` and ``trust_remote_code=False``.
 """
@@ -25,6 +25,11 @@ _HEX64 = re.compile(r"[0-9a-f]{64}")
 
 class WeightsPolicyError(CheckpointError):
     pass
+
+
+def _writable(p: Path) -> bool:
+    """Any write permission bit set, or writable for this (non-root) process. Mode bits matter even for root."""
+    return bool(p.lstat().st_mode & 0o222) or (os.geteuid() != 0 and os.access(p, os.W_OK))
 
 
 def _env_true(name: str) -> bool:
@@ -54,9 +59,9 @@ def check_weights_dir(path, manifest_sha256: Optional[str], fmt: Optional[str] =
             if p.suffix.lower() in PICKLE_SUFFIXES:
                 raise WeightsPolicyError(f"pickle-capable weight file refused: {p.name} (serve safetensors only)")
             has_safetensors |= p.suffix == ".safetensors"
-        if readonly and os.access(p, os.W_OK):
+        if readonly and not p.is_symlink() and _writable(p):
             raise WeightsPolicyError(f"{p.name} is writable by the serving process (VINCENT_WEIGHTS_READONLY=1)")
-    if readonly and os.access(d, os.W_OK):
+    if readonly and _writable(d):
         raise WeightsPolicyError("weights directory is writable by the serving process (VINCENT_WEIGHTS_READONLY=1)")
     if not has_safetensors:
         raise WeightsPolicyError("no .safetensors weights found")
