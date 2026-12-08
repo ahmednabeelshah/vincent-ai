@@ -2,11 +2,13 @@
 
 Per eval item (any hit flags the item):
   exact          normalized prompt hash (``corpus.guard.prompt_hash``) equals a training prompt's hash
-  ngram8         >= ``ngram_containment`` of the item's word 8-grams (prompt + reference answer) occur in the training
-                 text, after discarding boilerplate 8-grams: those shared by >= 2 eval items (same rule as
+  ngram8         >= ``ngram_containment`` of the item's word 8-grams (prompt + reference answer) occur in ONE training
+                 row, after discarding boilerplate 8-grams: those shared by >= 2 eval items (same rule as
                  ``corpus.guard`` / ``evalsuite.contamination``) or occurring in >= ``train_boilerplate_df`` training
                  rows (template wording repeated across many training instances). What remains is instance content
-                 (numbers, entities), so a high containment means the same instance was trained on.
+                 (numbers, entities), so a high containment means the same instance was trained on. Default 0.8, not the
+                 generic 0.5: short templated quant prompts sharing ONE parameter value with a different training
+                 instance already reach ~0.5; reworded copies are caught by ``numeric_tuple`` instead.
   numeric_tuple  the sorted multiset of numeric literals in the prompt (>= ``min_numbers`` of them) equals that of a
                  training prompt: the same instance re-worded with another template.
   param_tuple    (family, sorted meta.params) equals a training row's (family, meta.params).
@@ -42,7 +44,7 @@ class ContaminationRefused(PermissionError):
 
 @dataclass
 class Thresholds:
-    ngram_containment: float = 0.5
+    ngram_containment: float = 0.8
     max_flagged_fraction: float = 0.0
     min_numbers: int = 2
     train_boilerplate_df: int = 5
@@ -127,6 +129,7 @@ def check(eval_set: EvalSet, training: Iterable[Path], thresholds: Optional[Thre
             eval_par.setdefault(k, []).append(it.id)
 
     hit_df: Counter = Counter()
+    row_hits: List[frozenset] = []
     flags: Dict[str, set] = {it.id: set() for it in items}
     holdout_rows: List[Dict[str, Any]] = []
     for fi, row in _iter_rows(paths):
@@ -135,7 +138,10 @@ def check(eval_set: EvalSet, training: Iterable[Path], thresholds: Optional[Thre
         if ptxt and prompt_hash(ptxt) in eval_prompts:
             flags[eval_prompts[prompt_hash(ptxt)]].add("exact")
         if wanted:
-            hit_df.update(grams(full) & wanted)
+            h = grams(full) & wanted
+            if h:
+                hit_df.update(h)
+                row_hits.append(frozenset(h))
         k = _numeric_key(ptxt, th.min_numbers) if ptxt else None
         for iid in eval_num.get(k, []) if k else []:
             flags[iid].add("numeric_tuple")
@@ -148,10 +154,24 @@ def check(eval_set: EvalSet, training: Iterable[Path], thresholds: Optional[Thre
             axes = spec.axes_of(str(fam), meta)
             if axes and len(holdout_rows) < 1000:
                 holdout_rows.append({"file": files[fi]["path"], "family": fam, "axes": axes})
+    # containment of an item in its best-matching training row (not in the union of all rows: values shared one at
+    # a time with many different instances are not the instance)
+    keep = [{x for x in g if hit_df[x] < th.train_boilerplate_df} for g in own]
+    inv: Dict[str, List[int]] = {}
+    for j, g in enumerate(keep):
+        for x in g:
+            inv.setdefault(x, []).append(j)
+    best = [0] * len(items)
+    for h in row_hits:
+        cnt: Counter = Counter()
+        for x in h:
+            for j in inv.get(x, ()):
+                cnt[j] += 1
+        for j, k in cnt.items():
+            best[j] = max(best[j], k)
     containment = {}
-    for it, g in zip(items, own):
-        g = {x for x in g if hit_df[x] < th.train_boilerplate_df}
-        c = (sum(x in hit_df for x in g) / len(g)) if g else 0.0
+    for j, it in enumerate(items):
+        c = best[j] / len(keep[j]) if keep[j] else 0.0
         containment[it.id] = round(c, 4)
         if c >= th.ngram_containment:
             flags[it.id].add("ngram8")

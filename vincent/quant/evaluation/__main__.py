@@ -104,6 +104,11 @@ def _compare(before: Path, after: Path) -> dict:
                format_error_rate={"before": rb["report"]["summary"]["overall"]["format_error_rate"],
                                   "after": ra["report"]["summary"]["overall"]["format_error_rate"]},
                note="descriptive comparison only; promotion requires `gate`")
+    kinds = {rb["report"]["eval_set"]["kind"]: rb, ra["report"]["eval_set"]["kind"]: ra}
+    if not same_set and set(kinds) == {"frozen", "fresh"}:          # memorization probe: frozen vs regenerated items
+        from ...evalsuite.contamination import perturbation_gap
+        res["perturbation_gap"] = perturbation_gap([float(r["correct"]) for r in kinds["frozen"]["rows"]],
+                                                   [float(r["correct"]) for r in kinds["fresh"]["rows"]])
     return res
 
 
@@ -168,6 +173,7 @@ def main(argv=None) -> int:
         fams = load_families(a.families)
         if a.fresh == bool(a.set):
             raise SystemExit("error: pass exactly one of --set DIR or --fresh")
+        backend = _backend(a)                                        # refuses provider calls before anything else
         if a.fresh:
             a.kind = "fresh"
             es = _build(a, fams)
@@ -182,7 +188,7 @@ def main(argv=None) -> int:
                              indent=1))
             return 4
         losses = json.loads(a.losses.read_text(encoding="utf-8")) if a.losses else None
-        rep = R.run(_backend(a), es, a.out, families=fams, contamination=cont, losses=losses, system=a.system,
+        rep = R.run(backend, es, a.out, families=fams, contamination=cont, losses=losses, system=a.system,
                     max_output_chars=a.max_output_chars,
                     on_unit=lambda row: print(f"{row['key']}: {row['error_class']}", file=sys.stderr))
         res = {k: rep[k] for k in ("evidence", "complete", "units_done", "units_total", "stopped", "report_sha256")}
