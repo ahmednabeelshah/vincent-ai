@@ -1,5 +1,10 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Full 32B A10G inference passed — 2026-12-08
+
+Owner ran revised notebook, TEST_STAGE=inference, STAGE_COMPLETED, 4.35 min. All 32,762,123,264 logical parameters on CUDA. Transient loading reservation 21.664 GiB; cache release lowered reservation to 18.766 GiB and total device usage to 19.082 GiB below 19.854 GiB threshold. Raw NF4 generation matched one synthetic answer (132); inference peak reserved 18.785 GiB, free 2.958 GiB. No CPU offload. Normalized report `runs/gpu_smoke/quant_32b_a10_inference_20261208.json`. This validates one generation path, not broad reasoning or training. Next TEST_STAGE=adapter using unchanged recipe (all-linear rank64, BF16 NF4 base, PEFT preparation); likely memory bottleneck due to nonquantized parameter upcasting and adapters. If blocked, measure and design recipe-preserving CPU offload separately. No automatic rank reduction, no RTX equivalence claim. No assistant GPU run or production change.
+
+
 ## 32B A10G load result and cache policy correction — 2026-12-08
 
 Owner run loaded all 32,762,123,264 logical parameters on CUDA, 31,205,621,760 quantized; load integrity passed but memory gate failed (17.934 GiB allocated, 21.664 GiB reserved/peak, 0.080 GiB device free; 22.06 GiB total, 90% threshold). Normalized owner report `runs/gpu_smoke/quant_32b_a10_load_20261208.json`; inference/training untested.
