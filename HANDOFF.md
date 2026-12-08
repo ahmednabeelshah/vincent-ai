@@ -8,14 +8,63 @@
 - Added three regressions for existing staged changes, staging during verification, and malformed rows alongside valid train/holdout examples. No paid provider calls, Databricks jobs, GPU execution or production merge.
 - Next priorities: ensure package tests cannot be forged by candidate code; integrate workspace editor into the serving API; persist quotas and approval-token consumption across restarts; add stronger sandbox syscall isolation; run a real served model only with owner authorization. License verification and actual training remain open.
 
-## Claude window 4 (from `370e73f`, in progress)
+## Claude window 4 (from `370e73f`, complete)
 
-- **Recovery:** no Codex/ChatGPT commits after `370e73f` on any branch. `dev/verified-coding-agent` is at `b1fcadc`, 8 commits behind; fast-forward it with `git merge --ff-only origin/claude/admiring-hypatia-iloc4j`. Baseline: 841 passed.
-- **Parallel workstreams (each merged here when done; if this section is still "in progress", the unfinished ones may exist only as local worktree branches):**
-  - (A) audit planner/experience WIP + verified learning loop + independent adversarial test-input verification
-  - (B) router replacement, code-sample selection, safe compression, latency
-  - (C) GRPO divergence root cause + 32B QLoRA pipeline for RTX PRO 6000 (dry-run)
-  - (D) real-model eval harness (refuses without `--allow-provider-calls` + budget) + standalone own-weights train→serve→API path
+**Branch:** `claude/admiring-hypatia-iloc4j`. `dev/verified-coding-agent` is still at `b1fcadc`; fast-forward it: `git fetch origin && git checkout dev/verified-coding-agent && git merge --ff-only origin/claude/admiring-hypatia-iloc4j`. No Codex commits existed after `370e73f`. Tests: see the final commit message (full suite with `VINCENT_REQUIRE_NAMESPACE_TEST=1 VINCENT_STRESS=1`, 0 skipped). Result labels: **REAL** = actually executed code paths or a tiny model actually trained; **SIMULATED** = hand-set noisy solver/policy; no hosted or large model was run.
+
+**A. Agent learning (audit + loop + independent verification)**
+- **Audit of the unreviewed planner/experience WIP found 8 defects; all are fixed and covered by `tests/test_agent_learning_audit.py`:**
+  - Forged store entries were accepted, because the entry hash is recomputable.
+  - Caller-supplied task fingerprints were trusted.
+  - Hidden-case literals could enter stored fixes and leak into prompts.
+  - The regression gate accepted a bare `{"pass": true}`.
+  - A weakened regression set (cheats removed) was accepted.
+  - The token budget was overspent (10,001 tokens against a 500 budget).
+  - The training export was not decontaminated.
+  - The earlier result was mislabelled: its "retrieval gain" was memorisation.
+- **Learning loop** `vincent/improve/experience_loop.py`:
+  - Experience retrieval feeds all three editors, capped at 8000 chars.
+  - The frozen regression set, cross-seed gate and contamination check run before signed evidence is produced.
+  - Promotion goes through `promotion.py` and needs a human approval token on the single-use ledger.
+- **Independent verifier** `vincent/agents/independent_verify.py` (REAL sandbox): it mutates contract inputs and takes expected values from the operator reference.
+  - It catches a cheat that hard-codes every contract case.
+  - It missed 2 of 63 candidates: one correct-but-slow solution, and one cheat over the 64 KB source limit (returned skipped). Workspace tasks are unsupported.
+- **Planner result (SIMULATED):** at error rate 0.6, single run 0.47, restart 0.69, planner 0.74 at 2.3× the tokens. The gain is mostly "retry once". Write-up: `docs/research/agent_planning.md`.
+
+**B. Efficiency** (`docs/research/efficiency.md`)
+- **Router diagnosis:** it learned prompt length (correlation with difficulty 0.23) and scores below always-"medium". Even perfect labels lost accuracy when used for routing.
+- **New default `effort="early_stop"`:** probe-then-escalate (2-sample agreement, AUC 0.75 SIMULATED) gave the same answers as early stopping with 7–10% fewer tokens. It is not wired into the engine, because it needs per-model calibration.
+- **Code-sample selection** `vincent/benchmarks/code_selection.py`: inputs are generated from the question's input format; candidates are filtered on properties, then grouped by identical output.
+  - REAL sandbox: all 24 known-wrong programs give outputs that differ from the reference.
+  - SIMULATED: best-of-9 coding accuracy rose from 0.60 to 0.90 (+0.30 [0.13, 0.48]).
+- **Query-protected compression**, now the default (`protect=False` gives the old behaviour): fact retention at 10% of the context went from 0.89 to 1.00, measured with a rule-based reader on a benchmark we wrote ourselves.
+- **Latency (REAL):** `select_history` 1.54 s → 0.08 s; `compress` on 1000 sentences 1.50 s → 0.07 s; outputs identical.
+
+**C. Training** (`docs/results/training_strategies.md`; tiny 81k-param model)
+- **GRPO:** two real bugs were fixed: forced EOS was trained on truncated rollouts, and log-probs were not taken at the sampling temperature. The main cause of divergence was the learning rate. At lr 1e-4 the KL stop fires in 0/5 seeds (before: 5/5), but GRPO still does not beat its SFT start; no hypothesis survived Holm. KD is limited by a weak teacher; a second RFT round added nothing.
+- **Qwen3-32B QLoRA for RTX PRO 6000 96 GB (dry-run only):**
+  - Code and configs: `vincent/training/staged_qlora.py`, `configs/staged_qlora_rtxpro6000.yaml`, `scripts/staged_qlora.py memory|plan|smoke`, `notebooks/10_staged_qlora.py`, `docs/runbooks/staged_qlora_rtxpro6000.md`.
+  - Memory estimates: rank 64 with gradient checkpointing needs about 46 GiB at 8k tokens. GRPO with 8×8 samples × 4k tokens needs about 110 GiB, which does not fit; 4×8 fits at about 70 GiB.
+  - Not exercised: NF4/bitsandbytes, multi-GPU, sm_120 kernels.
+  - `plan` exits 2 until licence `verified_on` is filled in.
+
+**D. Real-model evaluation + own weights** (`docs/research/standalone.md`)
+- **`python -m vincent.benchmarks.realeval`:** suites for math, coding (sandbox), logic, planning, self-correction, long context and custom JSONL. It records Wilson CIs, latency p50/p95, tokens, accuracy per token and USD into resultsdb with reproducibility hashes, and resumes after interruption.
+  - Without `--allow-provider-calls` plus `--max-requests`, `--max-tokens` and `--max-usd` it only prints the plan and cost. Caps are checked before every call; keys are read from environment variables only.
+  - Tested only against a fake local server; **no hosted model has been evaluated**.
+- **Own weights, REAL tiny model:** `scripts/vincent_standalone.py demo` trains a 287k-param TinyLM, writes a SHA-256 manifest checkpoint, registers it (pinned hash) and serves the OpenAI-compatible API with auth, quotas, streaming and `/v1/agent/runs`, then evaluates it over HTTP: 81.7% held-out addition.
+  - The HF LoRA merge path is checked on a random tiny Llama; a vLLM config is generated but not launched.
+  - Opt-in chat quotas: `VINCENT_CHAT_QUOTAS=1`.
+
+**Merge fixes by Claude:** the new notebook crashed outside Databricks (`9139938`); a `code_checks` conflict between A and B was reconciled (`run_value` maps the `"ran"` status to `"ok"`).
+
+**Codex continuation (in order):**
+1. Fast-forward `dev/verified-coding-agent`.
+2. Owner fills licence `verified_on`; owner authorises a budgeted `realeval` baseline (hosted models and/or local vLLM).
+3. Calibrate probe-then-escalate per real model and wire it into the engine.
+4. Extend the independent verifier to workspace tasks and timeouts.
+5. With GPU authorisation: `staged_qlora.py smoke` on GPU, then the 32B SFT stage.
+6. Verify that GRPO helps at real scale before using it.
 
 ## Claude window 3 (from `b1fcadc`)
 
