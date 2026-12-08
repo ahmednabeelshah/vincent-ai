@@ -1,0 +1,28 @@
+# Real-model baseline plan (NOT executed). Operator fills <WORKSPACE> and verifies every price before running.
+# Prices are PLACEHOLDER UPPER BOUNDS chosen only so the harness can print a worst-case budget; they were NOT
+# read from Databricks pricing (that page was unreachable from the agent). Replace with the current list price.
+# Keys are read from the named environment variable only (never stored here).
+models:
+  - id: qwen3-32b-base-vllm          # the model we fine-tune: BEFORE baseline, served by our own vLLM on the GPU node
+    base_url: http://127.0.0.1:8000/v1
+    model: Qwen/Qwen3-32B
+    price_per_mtok: {input: 0, output: 0}   # cost is GPU time, accounted separately in docs/research/gpu_budget.md
+    temperature: 0.6
+    max_tokens: 4096
+    label: before
+  - id: databricks-gpt-oss-120b      # hosted reference
+    base_url: https://<WORKSPACE>.cloud.databricks.com/serving-endpoints
+    model: databricks-gpt-oss-120b
+    api_key_env: DATABRICKS_TOKEN
+    price_per_mtok: {input: 1.0, output: 4.0}     # PLACEHOLDER upper bound, verify
+    temperature: 0.6
+    max_tokens: 4096
+    label: reference
+  - id: databricks-qwen3-next-80b-a3b-instruct
+    base_url: https://<WORKSPACE>.cloud.databricks.com/serving-endpoints
+    model: databricks-qwen3-next-80b-a3b-instruct
+    api_key_env: DATABRICKS_TOKEN
+    price_per_mtok: {input: 1.0, output: 4.0}     # PLACEHOLDER upper bound, verify
+    temperature: 0.6
+    max_tokens: 4096
+    label: reference
