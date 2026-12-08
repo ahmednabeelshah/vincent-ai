@@ -1,0 +1,35 @@
+{
+  "source": "owner-pasted Databricks output",
+  "date": "2026-12-08",
+  "verdict": "STAGE_COMPLETED",
+  "selected_stage": "inference",
+  "model": "Qwen/Qwen3-32B",
+  "revision": "9216db5781bf21249d130ec9da846c4624c16137",
+  "gpu": "NVIDIA A10G",
+  "vram_gib": 22.06,
+  "logical_parameters": 32762123264,
+  "quantized_logical_parameters": 31205621760,
+  "all_parameters_on_cuda": true,
+  "load": {
+    "allocated_gib": 17.934185028076172,
+    "reserved_before_cache_release_gib": 21.6640625,
+    "reserved_after_cache_release_gib": 18.765625,
+    "free_after_cache_release_gib": 2.97796630859375,
+    "limit_gib": 19.854162597656252,
+    "transient_peak_exceeded_limit": true,
+    "steady_device_used_gib": 19.08221435546875
+  },
+  "inference": {
+    "reply": "132",
+    "expected": "132",
+    "allocated_gib": 17.934186458587646,
+    "peak_reserved_gib": 18.78515625,
+    "free_gib": 2.95843505859375,
+    "raw_nf4_only": true
+  },
+  "elapsed_minutes": 4.35,
+  "cpu_offload": false,
+  "training_tested": false,
+  "rtx_equivalence_verified": false,
+  "promotion_allowed": false
+}
