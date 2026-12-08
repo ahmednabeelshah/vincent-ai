@@ -96,13 +96,19 @@ class TransformersBackend(BackendBase):
         return self.tok(p, return_tensors="pt", add_special_tokens=False,
                         return_token_type_ids=False).to(self.model.device)
 
-    def stream(self, messages, max_tokens=256, temperature=0.7, stop=None):
+    def stream(self, messages, max_tokens=256, temperature=0.7, stop=None, cancel=None):
         import torch
-        from transformers import TextIteratorStreamer
+        from transformers import StoppingCriteria, StoppingCriteriaList, TextIteratorStreamer
         inp = self._inputs(messages)
         streamer = TextIteratorStreamer(self.tok, skip_prompt=True, skip_special_tokens=True)
+        halt = threading.Event() if cancel is None else cancel
+
+        class _Halt(StoppingCriteria):          # client gone / deadline / consumer closed: stop decoding
+            def __call__(self, input_ids, scores, **_):
+                return torch.full((input_ids.shape[0],), halt.is_set(), dtype=torch.bool, device=input_ids.device)
         kw = dict(**inp, max_new_tokens=max_tokens, streamer=streamer, do_sample=temperature > 0,
-                  pad_token_id=self.tok.pad_token_id or self.tok.eos_token_id)
+                  pad_token_id=self.tok.pad_token_id or self.tok.eos_token_id,
+                  stopping_criteria=StoppingCriteriaList([_Halt()]))
         if temperature > 0:
             kw["temperature"] = temperature
 
@@ -117,8 +123,11 @@ class TransformersBackend(BackendBase):
                 streamer.on_finalized_text("", stream_end=True)
         t = threading.Thread(target=run, daemon=True)
         t.start()
-        yield from streamer
-        t.join()
+        try:
+            yield from streamer
+        finally:
+            halt.set()              # GeneratorExit included: never leave model.generate running
+            t.join()
         if errors:
             raise errors[0]
 

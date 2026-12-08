@@ -1,39 +1,60 @@
 """Standalone OpenAI-compatible Vincent API (no external LLM API needed once local weights are registered).
 
 Endpoints: GET /health, GET /v1/models, GET /v1/models/{id}, POST /v1/chat/completions (stream=true -> real incremental SSE).
-Extensions: `reasoning_effort` in {none, low, medium, high, auto, early_stop} (non-streaming; drives adaptive self-consistency/verification via
-vincent.engine); `stop`; accurate `usage`; response `model` echoes the resolved `name@version`.
-Auth: fail-closed (see auth.py). Quotas (opt-in, VINCENT_CHAT_QUOTAS=1): chat completions share the per-key ledger of the
-agent API (usage.py; VINCENT_AGENT_USAGE_DB makes it persistent): the worst case (prompt bytes + max_tokens) is reserved
-atomically before generation (429 when it would exceed the token/byte quota) and settled to actual usage afterwards. Run: uvicorn "vincent.serve.app:app_from_env" --factory --host 0.0.0.0 --port 8080
+OpenAI compatibility: `messages`, `max_tokens` / `max_completion_tokens`, `temperature` [0, 2], `n` (non-streaming),
+`stop` (string or up to 4 strings), `finish_reason` stop|length, `usage`; errors use the OpenAI shape
+{"error": {"message", "type", "code"}} (plus the legacy "detail"); validation errors answer 400.
+Reasoning (opt-in per request and per deployment): the `vincent` extension object or legacy `reasoning_effort` runs
+decomposition, self-consistency with early stopping, operator-verifier-backed selection, self-correction and
+agreement-based confidence on ANY registry backend (vincent/serve/reasoning.py). With stream=true the internal work
+runs first and the final answer is then streamed. Every internal call is counted in `usage`.
+Guard rails (vincent/serve/governor.py): body/prompt/max_tokens/n limits, per-request deadline (504), admission control
+(429 + Retry-After), generation stopped on client disconnect, sanitized backend errors (502); model load failures such
+as a checkpoint hash mismatch answer 503 and are not cached.
+Auth: fail-closed, constant-time compare (http_auth.py). Quotas (opt-in, VINCENT_CHAT_QUOTAS=1): chat completions share
+the per-key ledger of the agent API (usage.py; VINCENT_AGENT_USAGE_DB makes it persistent): the worst case of the whole
+request (all choices / every internal reasoning call) is reserved atomically before generation (429 when it would
+exceed the token/byte quota) and settled to actual usage afterwards, also on timeout, backend error or disconnect.
+Run: uvicorn "vincent.serve.app:app_from_env" --factory --host 0.0.0.0 --port 8080
 """
 from __future__ import annotations
 
 import json
+import logging
 import os
 import time
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Union
 
-from fastapi import Depends, FastAPI, HTTPException
+import anyio
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 from ..code_checks import check_reply, load_contract
-from ..engine.engine import IntelligenceEngine
+from . import governor as G
+from . import reasoning as R
 from .auth import require_key
 from .backends import apply_stop
 from .registry import ModelRegistry, RegistryError
+
+log = logging.getLogger("vincent.serve")
+_NEXT_END = object()
 
 
 class ChatReq(BaseModel):
     model: str = "vincent-1"
     messages: List[Dict[str, Any]]
     stream: bool = False
-    max_tokens: Optional[int] = 512
+    max_tokens: Optional[int] = None
+    max_completion_tokens: Optional[int] = None
     temperature: Optional[float] = 0.7
-    stop: Optional[List[str]] | Optional[str] = None
+    top_p: Optional[float] = None
+    n: Optional[int] = 1
+    stop: Union[str, List[str], None] = None
     reasoning_effort: Optional[str] = None
+    vincent: Optional[Dict[str, Any]] = None
     model_config = {"extra": "allow"}
 
 
@@ -47,8 +68,115 @@ def _chat_quotas() -> bool:
     return os.environ.get("VINCENT_CHAT_QUOTAS", "").strip().lower() in ("1", "true", "yes")
 
 
+async def _send_error(send, status, message, code=None):
+    raw = json.dumps(G.error_body(status, message, code=code)).encode()
+    await send({"type": "http.response.start", "status": status,
+                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(raw)).encode())]})
+    await send({"type": "http.response.body", "body": raw})
+
+
+class _BodyLimit:
+    """Pure ASGI middleware: refuse request bodies over the limit (by Content-Length or as streamed) with 413."""
+
+    def __init__(self, app, limit: int):
+        self.app, self.limit = app, limit
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        for k, v in scope.get("headers", []):
+            if k == b"content-length":
+                try:
+                    too_big = int(v) > self.limit
+                except ValueError:
+                    too_big = True
+                if too_big:
+                    return await _send_error(send, 413, "request body too large", "request_too_large")
+        seen = [0]
+
+        async def limited():
+            msg = await receive()
+            if msg["type"] == "http.request":
+                seen[0] += len(msg.get("body", b""))
+                if seen[0] > self.limit:
+                    raise G.ApiError(413, "request body too large", code="request_too_large")
+            return msg
+        return await self.app(scope, limited, send)
+
+
+class _GuardedStream(StreamingResponse):
+    """StreamingResponse that always closes its body iterator and runs `cleanup`, client disconnect included."""
+
+    def __init__(self, content, cleanup: Callable[[], None], **kw):
+        super().__init__(content, **kw)
+        self._cleanup = cleanup
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            aclose = getattr(self.body_iterator, "aclose", None)
+            if aclose is not None:
+                with anyio.CancelScope(shield=True):
+                    await aclose()
+            self._cleanup()
+
+
+def _validate(req: ChatReq, lim: G.Limits):
+    if not req.messages or len(req.messages) > lim.max_messages:
+        raise G.ApiError(400, f"messages must hold 1..{lim.max_messages} items", code="invalid_messages")
+    msgs = []
+    for m in req.messages:
+        if not isinstance(m, dict) or m.get("role", "user") not in ("system", "developer", "user", "assistant", "tool"):
+            raise G.ApiError(400, "each message needs a valid role", code="invalid_messages")
+        role = "system" if m.get("role") == "developer" else m.get("role", "user")
+        msgs.append({"role": role, "content": _flatten(m.get("content"))})
+    if msgs[-1]["role"] != "user" or not msgs[-1]["content"].strip():
+        raise G.ApiError(400, "last message must be a non-empty user message", code="invalid_messages")
+    pbytes = sum(len(m["content"].encode()) for m in msgs)
+    if pbytes > lim.max_prompt_bytes:
+        raise G.ApiError(413, f"prompt exceeds {lim.max_prompt_bytes} bytes", code="request_too_large")
+    mt = req.max_completion_tokens if req.max_completion_tokens is not None else req.max_tokens
+    mt = 512 if mt is None else mt
+    if not 1 <= mt <= lim.max_tokens_cap:
+        raise G.ApiError(400, f"max_tokens must be in [1, {lim.max_tokens_cap}]", code="invalid_max_tokens")
+    temp = 0.7 if req.temperature is None else req.temperature
+    if not 0.0 <= temp <= 2.0 or (req.top_p is not None and not 0.0 <= req.top_p <= 1.0):
+        raise G.ApiError(400, "temperature must be in [0, 2] and top_p in [0, 1]", code="invalid_sampling")
+    n = 1 if req.n is None else req.n
+    if not 1 <= n <= lim.max_n:
+        raise G.ApiError(400, f"n must be in [1, {lim.max_n}]", code="invalid_n")
+    if n > 1 and req.stream:
+        raise G.ApiError(400, "n > 1 is not supported with stream=true", code="invalid_n")
+    stop = [req.stop] if isinstance(req.stop, str) else list(req.stop or [])
+    if len(stop) > 4 or any(not isinstance(x, str) or len(x) > 256 for x in stop):
+        raise G.ApiError(400, "stop must be a string or up to 4 strings", code="invalid_stop")
+    return msgs, pbytes, mt, temp, n, [x for x in stop if x]
+
+
 def create_app(registry: ModelRegistry) -> FastAPI:
-    app = FastAPI(title="Vincent", version="2.0.0")
+    lim = G.Limits.from_env()
+    app = FastAPI(title="Vincent", version="2.1.0")
+    app.state.limits = lim
+    app.state.limiter = G.Limiter(lim.max_concurrency, lim.max_concurrency_per_key)
+    app.add_middleware(_BodyLimit, limit=lim.max_body_bytes)
+
+    @app.exception_handler(G.ApiError)
+    async def _api_error(request: Request, exc: G.ApiError):
+        return JSONResponse(G.error_body(exc.status, exc.message, exc.type, exc.code), exc.status, headers=exc.headers)
+
+    @app.exception_handler(HTTPException)
+    async def _http_error(request: Request, exc: HTTPException):
+        msg = exc.detail if isinstance(exc.detail, str) else json.dumps(exc.detail, default=str)
+        return JSONResponse(G.error_body(exc.status_code, msg), exc.status_code, headers=getattr(exc, "headers", None))
+
+    @app.exception_handler(RequestValidationError)
+    async def _invalid(request: Request, exc: RequestValidationError):
+        if request.url.path != "/v1/chat/completions":          # other routes keep FastAPI's 422 contract
+            return JSONResponse({"detail": json.loads(json.dumps(exc.errors(), default=str))}, 422)
+        first = (exc.errors() or [{}])[0]
+        where = ".".join(str(x) for x in first.get("loc", ()) if x != "body")
+        return JSONResponse(G.error_body(400, f"invalid request: {where or 'body'}: {first.get('msg', 'invalid')}"), 400)
 
     @app.get("/health")
     def health():
@@ -61,97 +189,182 @@ def create_app(registry: ModelRegistry) -> FastAPI:
     @app.get("/v1/models/{model_id:path}", dependencies=[Depends(require_key)])
     def model(model_id: str):
         try:
-            rid, _, meta = registry.get(model_id)
+            rid, meta = registry.describe(model_id)
         except RegistryError as e:
-            raise HTTPException(404, str(e))
+            raise G.ApiError(404, str(e), code="model_not_found")
         return {"id": rid, "object": "model", "owned_by": "vincent", "metadata": {k: v for k, v in meta.items() if k in ("base", "eval", "promoted", "notes")}}
 
     from .agent_api import agent_key, mount_agent
     from .usage import QuotaExceeded
 
+    def load(model_id: str):
+        try:
+            return registry.get(model_id)
+        except RegistryError as e:
+            raise G.ApiError(404, str(e), code="model_not_found")
+        except Exception as e:  # noqa: BLE001 - integrity failure, missing weights, bad config: never cached
+            log.error("model %s failed to load: %s", model_id[:64], type(e).__name__)
+            raise G.ApiError(503, "model version is unavailable (failed to load or integrity check failed)",
+                             "service_unavailable", "model_unavailable")
+
     @app.post("/v1/chat/completions")
     def chat(req: ChatReq, kid: str = Depends(agent_key)):
-        msgs = [{"role": m.get("role", "user"), "content": _flatten(m.get("content"))} for m in req.messages if isinstance(m, dict)]
-        if not msgs or msgs[-1]["role"] != "user" or not msgs[-1]["content"].strip():
-            raise HTTPException(400, "last message must be a non-empty user message")
-        effort = req.reasoning_effort or "none"
-        if effort not in ("none", "low", "medium", "high", "auto", "early_stop"):
-            raise HTTPException(400, "reasoning_effort must be one of none|low|medium|high|auto|early_stop")
+        msgs, pbytes, mt, temp, n, stop = _validate(req, lim)
         try:
-            rid, backend, _ = registry.get(req.model)
+            meta = registry.describe(req.model)[1]
         except RegistryError as e:
-            raise HTTPException(404, str(e))
-        stop = [item for item in ([req.stop] if isinstance(req.stop, str) else req.stop or []) if item]
-        mt, temp = req.max_tokens or 512, 0.7 if req.temperature is None else req.temperature
-        cid, created = f"chatcmpl-{uuid.uuid4().hex[:24]}", int(time.time())
-        pt = sum(backend.count_tokens(m["content"]) for m in msgs)
-        ledger = app.state.agent.ledger if _chat_quotas() else None
-        pbytes = sum(len(m["content"].encode()) for m in msgs)
-        reserved = (pbytes + mt, pbytes + 4 * mt)
-        if ledger is not None:
-            try:
-                ledger.reserve(kid, *reserved)
-            except QuotaExceeded as e:
-                raise HTTPException(429, str(e))
+            raise G.ApiError(404, str(e), code="model_not_found")
+        opts = R.parse(req.vincent, req.reasoning_effort, R.deployment(meta))
+        if opts is not None and n > 1:
+            raise G.ApiError(400, "n > 1 cannot be combined with reasoning", code="invalid_n")
+        release = app.state.limiter.acquire(kid)
+        try:
+            rid, backend, meta = load(req.model)
+            verifier = R.find_verifier(msgs[-1]["content"], opts, R.deployment(meta)) if opts else None
+            ledger = app.state.agent.ledger if _chat_quotas() else None
+            pt_bound = pbytes + 4 * len(msgs)                 # tokens never exceed bytes (+ per-message overhead)
+            if opts is not None:
+                reserved = R.worst_case(opts, pt_bound, pbytes, mt)
+            else:
+                reserved = (n * (pt_bound + mt), n * (pbytes + 4 * mt))
+            if ledger is not None:
+                try:
+                    ledger.reserve(kid, *reserved)
+                except QuotaExceeded as e:
+                    raise G.ApiError(429, str(e), "rate_limit_error", "quota_exceeded")
+        except BaseException:
+            release()
+            raise
+        settled = [False]
 
-        def settle(prompt_tokens, completion_tokens, text):
+        def settle(prompt_tokens, completion_tokens, prompt_bytes, completion_bytes):
+            if settled[0]:
+                return
+            settled[0] = True
             if ledger is not None:
                 ledger.settle(kid, *reserved, prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
-                              prompt_bytes=pbytes, completion_bytes=len(text.encode()))
+                              prompt_bytes=prompt_bytes, completion_bytes=completion_bytes)
 
-        def chunk(delta, finish=None, usage=None):
+        call = G.Call(lim.timeout_s)
+        cid, created = f"chatcmpl-{uuid.uuid4().hex[:24]}", int(time.time())
+        prompt_tokens = sum(backend.count_tokens(m["content"]) for m in msgs)
+
+        def chunk(delta, finish=None, usage=None, extra=None):
             d = {"id": cid, "object": "chat.completion.chunk", "created": created, "model": rid,
                  "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
             if usage:
                 d["usage"] = usage
+            if extra:
+                d.update(extra)
             return "data: " + json.dumps(d) + "\n\n"
 
-        if req.stream:
-            def gen():
-                yield chunk({"role": "assistant", "content": ""})
-                hold = (max(len(x) for x in stop if x) - 1) if stop else 0     # a stop string may span two pieces
-                buf, emitted, stopped = "", 0, False
-                for piece in backend.stream(msgs, mt, temp, stop):
-                    buf += piece
-                    cut, hit = apply_stop(buf, stop)
-                    if hit:
-                        buf, stopped = cut, True
-                        if len(cut) > emitted:
-                            yield chunk({"content": cut[emitted:]})
-                            emitted = len(cut)
-                        break
-                    safe = len(buf) - hold
-                    if safe > emitted:
-                        yield chunk({"content": buf[emitted:safe]})
-                        emitted = safe
-                if not stopped and len(buf) > emitted:
-                    yield chunk({"content": buf[emitted:]})
-                ct = backend.count_tokens(buf)
-                settle(pt, ct, buf)
-                yield chunk({}, "stop" if stopped or ct < mt else "length", {"prompt_tokens": pt, "completion_tokens": ct, "total_tokens": pt + ct})
-                yield "data: [DONE]\n\n"
-            return StreamingResponse(gen(), media_type="text/event-stream")
+        def run_reasoning():
+            meter = R.Meter(call, backend, reserved[0], reserved[1], stop)
+            try:
+                out = R.run(meter, msgs, opts, verifier, mt, temp)
+            finally:
+                settle(meter.prompt_tokens, meter.completion_tokens, meter.prompt_bytes, meter.completion_bytes)
+            usage = {"prompt_tokens": meter.prompt_tokens, "completion_tokens": meter.completion_tokens,
+                     "total_tokens": meter.tokens}
+            out["meta"]["usage"] = dict(usage, calls=meter.calls, prompt_bytes=meter.prompt_bytes,
+                                        completion_bytes=meter.completion_bytes)
+            return out, usage
 
-        if effort != "none":
-            eng = IntelligenceEngine(backend, verifier=backend)
-            r = eng.solve(msgs[-1]["content"], effort=effort, system="\n".join(m["content"] for m in msgs if m["role"] == "system"))
-            text, usage = r.text, {"prompt_tokens": pt, "completion_tokens": max(0, r.tokens - pt), "total_tokens": r.tokens}
-            extra = {"vincent": {"effort": r.effort, "calls": r.calls, "confidence": round(r.confidence, 4), "verified": r.verified}}
-        else:
-            g = backend.generate(msgs, mt, temp, stop)
-            text, usage, extra = g["text"], {"prompt_tokens": g["prompt_tokens"], "completion_tokens": g["completion_tokens"],
-                                              "total_tokens": g["prompt_tokens"] + g["completion_tokens"]}, {}
-        settle(usage["prompt_tokens"], usage["completion_tokens"], text)
-        contract = load_contract(msgs[-1]["content"])
+        if req.stream:
+            async def agen():
+                text, it = "", None
+                try:
+                    yield chunk({"role": "assistant", "content": ""})
+                    if opts is not None:                      # internal work first, then stream the final answer
+                        out, usage = await anyio.to_thread.run_sync(run_reasoning)
+                        words = out["text"].split(" ")
+                        for i, w in enumerate(words):
+                            yield chunk({"content": w + (" " if i < len(words) - 1 else "")})
+                        yield chunk({}, out["finish_reason"], usage, {"vincent": out["meta"]})
+                        yield "data: [DONE]\n\n"
+                        return
+                    hold = (max(len(x) for x in stop) - 1) if stop else 0     # a stop string may span two pieces
+                    emitted, finish = 0, None
+                    it = G.pieces(call, backend, msgs, mt, temp, stop)
+                    while finish is None:
+                        piece = await anyio.to_thread.run_sync(next, it, _NEXT_END)
+                        if piece is _NEXT_END:
+                            break
+                        cut, hit = apply_stop(text + piece, stop)
+                        text = G.truncate_tokens(backend, cut, mt)
+                        if hit:
+                            finish = "stop"
+                        elif len(text) < len(cut) or backend.count_tokens(text) >= mt:
+                            finish = "length"
+                        safe = len(text) if finish else len(text) - hold
+                        if safe > emitted:
+                            yield chunk({"content": text[emitted:safe]})
+                            emitted = safe
+                    if len(text) > emitted:
+                        yield chunk({"content": text[emitted:]})
+                    ct = backend.count_tokens(text) if text else 0
+                    finish = finish or ("length" if ct >= mt else "stop")
+                    yield chunk({}, finish, {"prompt_tokens": prompt_tokens, "completion_tokens": ct,
+                                             "total_tokens": prompt_tokens + ct})
+                    yield "data: [DONE]\n\n"
+                except (G.DeadlineExceeded, G.BackendFailure, G.ApiError) as exc:
+                    if isinstance(exc, G.DeadlineExceeded):
+                        body = G.error_body(504, "request timed out", code="timeout")
+                    elif isinstance(exc, G.BackendFailure):
+                        body = G.error_body(502, "backend failed to generate a completion", code="backend_error")
+                    else:
+                        body = G.error_body(exc.status, exc.message, exc.type, exc.code)
+                    yield "data: " + json.dumps(body) + "\n\n"
+                    yield "data: [DONE]\n\n"
+                finally:
+                    call.cancel.set()                        # stop generation: finished, timed out or client gone
+                    if it is not None:
+                        try:
+                            it.close()
+                        except ValueError:                   # still running in a worker thread; the flag stops it
+                            pass
+                    if opts is None:
+                        settle(prompt_tokens, backend.count_tokens(text) if text else 0, pbytes, len(text.encode()))
+                    release()
+
+            return _GuardedStream(agen(), release, media_type="text/event-stream",
+                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+        try:
+            if opts is not None:
+                out, usage = run_reasoning()
+                choices = [{"index": 0, "message": {"role": "assistant", "content": out["text"]},
+                            "finish_reason": out["finish_reason"]}]
+                extra: Dict[str, Any] = {"vincent": out["meta"]}
+            else:
+                choices, ct, cb = [], 0, 0
+                try:
+                    for i in range(n):
+                        g = G.generate(call, backend, msgs, mt, temp, stop)
+                        ct, cb = ct + g["completion_tokens"], cb + len(g["text"].encode())
+                        choices.append({"index": i, "message": {"role": "assistant", "content": g["text"]},
+                                        "finish_reason": g["finish_reason"]})
+                finally:
+                    k = max(1, len(choices))
+                    settle(prompt_tokens * k, ct, pbytes * k, cb)
+                usage = {"prompt_tokens": prompt_tokens * n, "completion_tokens": ct, "total_tokens": prompt_tokens * n + ct}
+                extra = {}
+        except G.DeadlineExceeded:
+            raise G.ApiError(504, "request timed out", "timeout_error", "timeout")
+        except G.BackendFailure:
+            raise G.ApiError(502, "backend failed to generate a completion", "backend_error", "backend_error")
+        finally:
+            call.cancel.set()
+            release()
+        contract = load_contract(msgs[-1]["content"]) if opts is None else None
         if contract is not None:
-            checked = check_reply(text, contract, 5)
+            checked = check_reply(choices[0]["message"]["content"], contract, 5)
             extra.setdefault("vincent", {}).update(
                 verified=checked.status == "passed",
                 verification={"status": checked.status, "detail": checked.detail, "suite": checked.suite},
             )
         return JSONResponse({"id": cid, "object": "chat.completion", "created": created, "model": rid,
-                             "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}],
-                             "usage": usage, **extra})
+                             "choices": choices, "usage": usage, **extra})
 
     mount_agent(app, registry)              # opt-in: every route answers 404 unless VINCENT_AGENT_ENABLED=1
     return app
