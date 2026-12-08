@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import memory_store
+from vincent.providers import databricks as dbx
 from vincent.code_checks import Check, check_reply, load_contract
 from vincent.repo_context import repository_context
 from vincent.context_budget import (MAX_HISTORY_TURNS, configured_window, fit_messages,
@@ -266,6 +267,18 @@ class ConfigError(ModelError):
     """Invalid or missing configuration (e.g. a wrong DATABRICKS_HOST)."""
 
 
+class AuthError(ModelError):
+    """HTTP 401/403 from a provider. `failure` is a credential-free classification."""
+
+    def __init__(self, msg: str, failure: "dbx.AuthFailure"):
+        super().__init__(msg)
+        self.failure = failure
+
+
+DBX_CREDS = dbx.DatabricksCredentials()   # PAT or OAuth M2M; reads os.environ live, never logs values
+AUTH_BREAKER = dbx.BREAKER
+
+
 class QuotaExceeded(ModelError):
     """HTTP 429. `daily` is True when the provider says the *daily* quota is exhausted."""
 
@@ -306,15 +319,14 @@ def databricks_config_problem() -> Optional[str]:
     bare = bare[4:] if bare.startswith("www.") else bare
     if bare == "databricks.com":
         return f"DATABRICKS_HOST is '{host}', the Databricks marketing site. " + _HOST_HELP
-    return None
+    return dbx.host_problem(host)
 
 
 def _databricks_base() -> str:
     problem = databricks_config_problem()
     if problem:
         raise ConfigError(problem)
-    host = os.environ["DATABRICKS_HOST"].strip().rstrip("/")
-    return host if host.startswith("http") else "https://" + host
+    return dbx.base_url(os.environ["DATABRICKS_HOST"])
 
 
 def _http_post(url: str, headers: Dict[str, str], payload: Dict[str, Any], timeout: float) -> Dict[str, Any]:
@@ -335,6 +347,8 @@ def _http_post(url: str, headers: Dict[str, str], payload: Dict[str, Any], timeo
             msg = f"HTTP {e.code}: {' '.join(body.split())[:200]}" if body else f"HTTP {e.code}"
             if e.code == 429:
                 raise QuotaExceeded(msg, daily=bool(_DAILY_RX.search(body))) from None
+            if e.code in (401, 403):
+                raise AuthError(msg, dbx.classify_auth_error(e.code, body)) from None
             raise ModelError(msg) from None
         log.warning("HTTP %s from %s", e.code, url)
         raise ModelError(f"HTTP {e.code}") from None
@@ -370,8 +384,10 @@ def is_available(key: str) -> bool:
     spec = REGISTRY.get(key)
     if not spec:
         return False
+    if AUTH_BREAKER.blocked(spec["provider"], spec["id"]):
+        return False   # authorization failed recently: route around it instead of paying a round trip
     if spec["provider"] == "databricks":
-        return (bool(os.environ.get("DATABRICKS_TOKEN")) and databricks_config_problem() is None
+        return (DBX_CREDS.configured() and databricks_config_problem() is None
                 and not provider_cooling("databricks"))
     return bool(os.environ.get(PROVIDERS[spec["provider"]]["env"])) and not provider_cooling(spec["provider"])
 
@@ -403,6 +419,9 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
             raise ConfigError(problem)
     if spec["provider"] != "databricks" and provider_cooling(spec["provider"]):
         raise ModelError("provider cooling down (daily quota exhausted)")
+    blocked = AUTH_BREAKER.blocked(spec["provider"], spec["id"])
+    if blocked:
+        raise AuthError(f"HTTP {blocked.status}: authorization failed earlier ({blocked.reason}); skipped", blocked)
     if not is_available(key):
         raise ModelError("provider not configured")
     output_cap = min(int(max_tokens), max_output(key))
@@ -429,8 +448,11 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
         "temperature": temperature,
     }
     if spec["provider"] == "databricks":
-        url = f"{_databricks_base()}/serving-endpoints/{spec['id']}/invocations"
-        headers = {"Authorization": f"Bearer {os.environ['DATABRICKS_TOKEN']}"}
+        url = f"{_databricks_base()}/serving-endpoints/{{model_id}}/invocations"
+        try:
+            headers = {"Authorization": f"Bearer {DBX_CREDS.token(min(timeout, 10.0))}"}
+        except dbx.CredentialError as e:
+            raise ModelError(f"databricks credential: {e}") from None
     else:
         prov = PROVIDERS[spec["provider"]]
         url = prov["url"]
@@ -438,13 +460,38 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
         # Gemini's OpenAI-compat endpoint 400s on unsupported fields: send only the standard four.
     ids = [spec["id"]] + ([] if strict_max_tokens else list(spec.get("fallback_ids", [])))
     budget_end = time.monotonic() + min(timeout, PROVIDER_TIMEOUT.get(spec["provider"], timeout))
-    for i, model_id in enumerate(ids):
+    refreshed = False
+    i = 0
+    while i < len(ids):
+        model_id = ids[i]
         if spec["provider"] != "databricks":
             payload["model"] = model_id
         left = budget_end - time.monotonic()
         try:
-            data = _http_post(url, headers, payload, left)
+            data = _http_post(url.format(model_id=model_id) if spec["provider"] == "databricks" else url,
+                              headers, payload, left)
+            AUTH_BREAKER.success(spec["provider"], model_id)
             break
+        except AuthError as e:
+            f = e.failure
+            if (spec["provider"] == "databricks" and DBX_CREDS.source == "oauth_m2m" and not refreshed
+                    and f.reason in ("token_expired", "invalid_token", "unauthenticated")
+                    and budget_end - time.monotonic() >= 2):
+                refreshed = True   # OAuth token revoked/expired early: mint a fresh one once
+                DBX_CREDS.invalidate()
+                try:
+                    headers = {"Authorization": f"Bearer {DBX_CREDS.token(min(budget_end - time.monotonic(), 10.0))}"}
+                except dbx.CredentialError:
+                    pass
+                else:
+                    continue
+            scope = AUTH_BREAKER.record(spec["provider"], model_id, f)
+            log.warning("provider %s endpoint %s authorization failed: %s (%s scope)",
+                        spec["provider"], model_id, f.reason, scope)
+            if scope == "endpoint" and i + 1 < len(ids) and budget_end - time.monotonic() >= 2:
+                i += 1
+                continue
+            raise
         except ModelError as e:
             if _is_daily_quota(e):  # daily quota gone: every later call this run skips the provider instantly
                 trip_cooldown(spec["provider"])
@@ -452,6 +499,7 @@ def call_model(key: str, messages: List[Dict[str, str]], max_tokens: int = 1024,
             # model retired (404) or overloaded (503): try its sibling model if the provider budget allows
             if i + 1 < len(ids) and _model_unavailable(e) and budget_end - time.monotonic() >= 2:
                 log.warning("model %s unavailable (%s); retrying with %s", model_id, e, ids[i + 1])
+                i += 1
                 continue
             raise
     try:
@@ -493,15 +541,19 @@ def embed_text(text: str, timeout: float = 6.0) -> Optional[List[float]]:
     """Dense embedding via Databricks BGE-large. Returns None when unavailable, in which
     case memory_store falls back to keyword overlap."""
     global _EMBED_FAIL_UNTIL
-    token = os.environ.get("DATABRICKS_TOKEN", "")
-    if databricks_config_problem() or not token or not (text or "").strip() or time.monotonic() < _EMBED_FAIL_UNTIL:
+    if (databricks_config_problem() or not DBX_CREDS.configured() or not (text or "").strip()
+            or time.monotonic() < _EMBED_FAIL_UNTIL or AUTH_BREAKER.blocked("databricks", EMBED_ENDPOINT)):
         return None
     base = _databricks_base()
     try:
+        token = DBX_CREDS.token(min(timeout, 10.0))
         data = _http_post(f"{base}/serving-endpoints/{EMBED_ENDPOINT}/invocations",
                           {"Authorization": f"Bearer {token}"}, {"input": text[:2000]}, timeout)
         vec = _extract_embedding(data)
-    except ModelError:
+    except AuthError as e:
+        AUTH_BREAKER.record("databricks", EMBED_ENDPOINT, e.failure)
+        vec = None
+    except (ModelError, dbx.CredentialError):
         vec = None
     if vec is None:
         _EMBED_FAIL_UNTIL = time.monotonic() + 60
@@ -973,11 +1025,16 @@ def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: st
     history = _sanitize_history(history, query=message)
     system = SYSTEM_PROMPT + (f"\n\nAdditional instructions from the user:\n{extra_system[:4000]}" if extra_system else "")
     problem = databricks_config_problem()
-    if problem and os.environ.get("DATABRICKS_TOKEN"):
+    if problem and DBX_CREDS.configured():
         log.warning(problem)  # Databricks models are skipped until the host is fixed
     if not available_models():
-        if problem and os.environ.get("DATABRICKS_TOKEN"):
+        if problem and DBX_CREDS.configured():
             raise ConfigError(problem)
+        denied = AUTH_BREAKER.snapshot()["providers"]
+        if denied:
+            raise ModelError("Model provider authorization failed: " + ", ".join(
+                f"{p} ({d['reason']}, retry in {d['retry_in_s']}s)" for p, d in sorted(denied.items()))
+                + ". An operator must fix the credential; see provider diagnostics.")
         cooling = [p for p in _COOLDOWN_UNTIL if provider_cooling(p)]
         if cooling:
             raise ModelError("Daily quota exhausted for: " + ", ".join(cooling) + ". Try again later.")

@@ -62,11 +62,25 @@ def _run(**kw):
 
 @app.get("/health")
 def health():
-    problem = orchestrator.databricks_config_problem() if os.environ.get("DATABRICKS_TOKEN") else None
+    problem = orchestrator.databricks_config_problem() if orchestrator.DBX_CREDS.configured() else None
     warnings = ([problem] if problem else []) + (
         [] if auth_configured() or anonymous_allowed() else ["VINCENT_API_KEY not set: authenticated endpoints return 503"])
     return {"status": "ok", "name": "Vincent", "backends": len(orchestrator.available_models()),
             **({"warnings": warnings} if warnings else {})}
+
+
+@app.get("/api/diagnostics/providers", dependencies=[Depends(require_key)])
+def provider_diagnostics(probe: bool = False):
+    """Credential-free provider diagnostics. probe=true runs free Databricks management GETs only
+    (never a billed model invocation). Requires a configured VINCENT_API_KEY: refused in anonymous mode."""
+    if not auth_configured():
+        raise HTTPException(status_code=403, detail="diagnostics require VINCENT_API_KEY")
+    from vincent.providers.diagnostics import diagnose
+    endpoints = sorted({s["id"] for s in orchestrator.REGISTRY.values() if s["provider"] == "databricks"})
+    report = diagnose(os.environ, endpoints, probe=probe)
+    report["routing"] = {"available_models": orchestrator.available_models(),
+                         "authorization_breaker": orchestrator.AUTH_BREAKER.snapshot()}
+    return report
 
 
 @app.get("/api/models", dependencies=[Depends(require_key)])
