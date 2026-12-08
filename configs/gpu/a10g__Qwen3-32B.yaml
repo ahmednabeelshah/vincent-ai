@@ -1,3 +1,5 @@
+# SUPERSEDED: see docs/results/gpu_budget_a10g.json — 32B QLoRA training is NOT feasible on A10G
+# without CPU weight offload (est. >=20.5 GiB vs 19.7 GiB limit). Kept for history only.
 gpu: a10g
 model: Qwen3-32B
 status: ESTIMATE (not measured)
