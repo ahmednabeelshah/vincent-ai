@@ -1,0 +1,300 @@
+{
+ "build_seconds": 415.6,
+ "dedupe_and_contamination": {
+  "eval:exact_duplicate": 23,
+  "eval:near_duplicate": 247,
+  "train:eval_guard_answer": 261,
+  "train:eval_guard_ngram8": 251,
+  "train:exact_duplicate": 261,
+  "train:near_duplicate": 2322
+ },
+ "eval": {
+  "by_domain": {
+   "code": 191,
+   "instruction": 100,
+   "logic": 272,
+   "math": 300,
+   "planning": 141,
+   "science": 300
+  },
+  "by_family": {
+   "code.bugfix": 100,
+   "code.synthesis": 91,
+   "instruction.multi_constraint": 100,
+   "logic.knights_knaves": 100,
+   "logic.sudoku4": 72,
+   "logic.zebra": 100,
+   "math.algebra": 100,
+   "math.number_theory": 100,
+   "math.word": 100,
+   "planning.grid_path": 71,
+   "planning.water_jugs": 70,
+   "science.physics": 100,
+   "science.stoichiometry": 100,
+   "science.units": 100
+  },
+  "by_variant": {
+   "base": 1116,
+   "bugfix": 100,
+   "distractor": 77,
+   "unreachable": 11
+  },
+  "difficulty_histogram": {
+   "code.bugfix": {
+    "2": 4,
+    "3": 47,
+    "5": 49
+   },
+   "code.synthesis": {
+    "2": 66,
+    "3": 23,
+    "5": 2
+   },
+   "instruction.multi_constraint": {
+    "1": 57,
+    "2": 32,
+    "4": 10,
+    "5": 1
+   },
+   "logic.knights_knaves": {
+    "1": 100
+   },
+   "logic.sudoku4": {
+    "1": 17,
+    "2": 7,
+    "3": 19,
+    "4": 18,
+    "5": 11
+   },
+   "logic.zebra": {
+    "1": 100
+   },
+   "math.algebra": {
+    "1": 56,
+    "3": 44
+   },
+   "math.number_theory": {
+    "2": 1,
+    "3": 3,
+    "4": 8,
+    "5": 88
+   },
+   "math.word": {
+    "1": 45,
+    "5": 55
+   },
+   "planning.grid_path": {
+    "1": 25,
+    "2": 17,
+    "3": 12,
+    "4": 9,
+    "5": 8
+   },
+   "planning.water_jugs": {
+    "1": 17,
+    "2": 4,
+    "3": 21,
+    "4": 16,
+    "5": 12
+   },
+   "science.physics": {
+    "1": 100
+   },
+   "science.stoichiometry": {
+    "1": 100
+   },
+   "science.units": {
+    "1": 100
+   }
+  },
+  "difficulty_overall": {
+   "1": 717,
+   "2": 131,
+   "3": 169,
+   "4": 61,
+   "5": 226
+  },
+  "hidden_code_cases": 1224,
+  "items": 1304,
+  "majority_answer_rate": {
+   "logic.knights_knaves": 0.02,
+   "logic.sudoku4": 0.0417,
+   "logic.zebra": 0.02,
+   "math.algebra": 0.1,
+   "math.number_theory": 0.21,
+   "math.word": 0.02,
+   "planning.grid_path": 0.0704,
+   "planning.water_jugs": 0.0857,
+   "science.physics": 0.02,
+   "science.stoichiometry": 0.02,
+   "science.units": 0.01
+  },
+  "reference_reply_checked": 1304,
+  "verification_pass_rate": 1.0
+ },
+ "pipeline_counts": {
+  "eval:exact_duplicate": 23,
+  "eval:hackable:instruction.multi_constraint:empty": 15,
+  "eval:hackable:instruction.multi_constraint:prompt_echo": 3,
+  "eval:independent_check_failed:code.bugfix": 29,
+  "eval:near_duplicate": 247,
+  "eval:template_other_split": 5228,
+  "train:diagnostic_rows_sharing_any_8gram_with_eval": 7827,
+  "train:eval_guard_answer": 261,
+  "train:eval_guard_ngram8": 251,
+  "train:exact_duplicate": 261,
+  "train:hackable:instruction.multi_constraint:empty": 48,
+  "train:hackable:instruction.multi_constraint:empty+prompt_echo+prose_only+partial": 7,
+  "train:hackable:instruction.multi_constraint:empty+prose_only+partial": 12,
+  "train:hackable:instruction.multi_constraint:prompt_echo": 14,
+  "train:hackable:science.physics:approx": 9,
+  "train:independent_check_failed:code.bugfix": 150,
+  "train:near_duplicate": 2322,
+  "train:template_other_split": 7474
+ },
+ "rejections": {
+  "eval:hackable:instruction.multi_constraint:empty": 15,
+  "eval:hackable:instruction.multi_constraint:prompt_echo": 3,
+  "eval:independent_check_failed:code.bugfix": 29,
+  "train:hackable:instruction.multi_constraint:empty": 48,
+  "train:hackable:instruction.multi_constraint:empty+prompt_echo+prose_only+partial": 7,
+  "train:hackable:instruction.multi_constraint:empty+prose_only+partial": 12,
+  "train:hackable:instruction.multi_constraint:prompt_echo": 14,
+  "train:hackable:science.physics:approx": 9,
+  "train:independent_check_failed:code.bugfix": 150
+ },
+ "train": {
+  "by_domain": {
+   "code": 1680,
+   "instruction": 857,
+   "logic": 1874,
+   "math": 2571,
+   "planning": 753,
+   "science": 2571
+  },
+  "by_family": {
+   "code.bugfix": 858,
+   "code.synthesis": 822,
+   "instruction.multi_constraint": 857,
+   "logic.knights_knaves": 857,
+   "logic.sudoku4": 160,
+   "logic.zebra": 857,
+   "math.algebra": 857,
+   "math.number_theory": 857,
+   "math.word": 857,
+   "planning.grid_path": 463,
+   "planning.water_jugs": 290,
+   "science.physics": 857,
+   "science.stoichiometry": 857,
+   "science.units": 857
+  },
+  "by_variant": {
+   "base": 8222,
+   "bugfix": 858,
+   "distractor": 735,
+   "shuffled": 427,
+   "unreachable": 64
+  },
+  "difficulty_histogram": {
+   "code.bugfix": {
+    "1": 212,
+    "2": 159,
+    "3": 411,
+    "5": 76
+   },
+   "code.synthesis": {
+    "1": 185,
+    "2": 218,
+    "3": 237,
+    "4": 75,
+    "5": 107
+   },
+   "instruction.multi_constraint": {
+    "1": 278,
+    "2": 345,
+    "4": 216,
+    "5": 18
+   },
+   "logic.knights_knaves": {
+    "1": 430,
+    "3": 427
+   },
+   "logic.sudoku4": {
+    "1": 46,
+    "2": 20,
+    "3": 37,
+    "4": 32,
+    "5": 25
+   },
+   "logic.zebra": {
+    "1": 277,
+    "2": 121,
+    "3": 151,
+    "4": 137,
+    "5": 171
+   },
+   "math.algebra": {
+    "1": 429,
+    "3": 428
+   },
+   "math.number_theory": {
+    "1": 172,
+    "2": 176,
+    "3": 169,
+    "4": 169,
+    "5": 171
+   },
+   "math.word": {
+    "1": 361,
+    "3": 496
+   },
+   "planning.grid_path": {
+    "1": 111,
+    "2": 75,
+    "3": 96,
+    "4": 92,
+    "5": 89
+   },
+   "planning.water_jugs": {
+    "1": 88,
+    "2": 30,
+    "3": 74,
+    "4": 47,
+    "5": 51
+   },
+   "science.physics": {
+    "1": 857
+   },
+   "science.stoichiometry": {
+    "1": 857
+   },
+   "science.units": {
+    "1": 857
+   }
+  },
+  "difficulty_overall": {
+   "1": 5160,
+   "2": 1144,
+   "3": 2526,
+   "4": 768,
+   "5": 708
+  },
+  "hidden_code_cases": 10852,
+  "items": 10306,
+  "majority_answer_rate": {
+   "logic.knights_knaves": 0.0012,
+   "logic.sudoku4": 0.0437,
+   "logic.zebra": 0.0023,
+   "math.algebra": 0.0432,
+   "math.number_theory": 0.0187,
+   "math.word": 0.0245,
+   "planning.grid_path": 0.0367,
+   "planning.water_jugs": 0.1621,
+   "science.physics": 0.0058,
+   "science.stoichiometry": 0.007,
+   "science.units": 0.0047
+  },
+  "reference_reply_checked": 8796,
+  "verification_pass_rate": 1.0
+ }
+}

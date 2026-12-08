@@ -1,0 +1,446 @@
+{
+ "config": {
+  "families": [
+   "code.bugfix",
+   "code.synthesis",
+   "instruction.multi_constraint",
+   "logic.knights_knaves",
+   "logic.sudoku4",
+   "logic.zebra",
+   "math.algebra",
+   "math.number_theory",
+   "math.word",
+   "planning.grid_path",
+   "planning.water_jugs",
+   "science.physics",
+   "science.stoichiometry",
+   "science.units"
+  ],
+  "n_eval": 1400,
+  "n_train": 12000,
+  "near_dup_threshold": 0.9,
+  "source_check_every": 10,
+  "variant_every": 6
+ },
+ "corpus": "vincent-verified-corpus",
+ "dataset_sha256": "7e0788782cbe8c348be6f522b2bbba37827f28f1ed2db2d4f8c7e189a4e3a35f",
+ "difficulty_cuts": {
+  "code.bugfix": [
+   31.0,
+   34.0,
+   60.0,
+   60.0
+  ],
+  "code.synthesis": [
+   27.0,
+   40.0,
+   60.0,
+   63.0
+  ],
+  "instruction.multi_constraint": [
+   3.0,
+   4.0,
+   4.0,
+   5.0
+  ],
+  "logic.knights_knaves": [
+   64.0,
+   64.0,
+   160.0,
+   160.0
+  ],
+  "logic.sudoku4": [
+   9.0,
+   10.0,
+   12.0,
+   15.0
+  ],
+  "logic.zebra": [
+   1728.0,
+   1944.0,
+   2376.0,
+   2808.0
+  ],
+  "math.algebra": [
+   2.0,
+   2.0,
+   3.0,
+   3.0
+  ],
+  "math.number_theory": [
+   4.0,
+   5.426,
+   6.672,
+   7.775
+  ],
+  "math.word": [
+   2.0,
+   2.0,
+   3.0,
+   3.0
+  ],
+  "planning.grid_path": [
+   20.0,
+   27.0,
+   38.0,
+   52.0
+  ],
+  "planning.water_jugs": [
+   10.0,
+   12.0,
+   19.0,
+   27.0
+  ],
+  "science.physics": [
+   2.0,
+   2.0,
+   2.0,
+   2.0
+  ],
+  "science.stoichiometry": [
+   4.0,
+   4.0,
+   4.0,
+   4.0
+  ],
+  "science.units": [
+   2.0,
+   2.0,
+   2.0,
+   2.0
+  ]
+ },
+ "files": {
+  "eval.jsonl": {
+   "bytes": 1686738,
+   "items": 1304,
+   "sha256": "5d69d9c52b9caab9f080059cb23de388c3bc1b8585c682ae510478b0447a22c9"
+  },
+  "train.jsonl": {
+   "bytes": 12849140,
+   "items": 10306,
+   "sha256": "6c16cccfc7e899c36b3568d2ed763482562e5e9aa4a39a49f7812d63c5d6d449"
+  }
+ },
+ "generators": {
+  "agentic.fs_calc": "1.0.0",
+  "code.bugfix": "1.0.0",
+  "code.synthesis": "1.0.0",
+  "instruction.multi_constraint": "1.0.0",
+  "logic.knights_knaves": "1.0.0",
+  "logic.sudoku4": "1.0.0",
+  "logic.zebra": "1.0.0",
+  "long_context.ledger": "1.0.0",
+  "math.algebra": "1.0.0",
+  "math.number_theory": "1.0.0",
+  "math.word_problem": "1.0.0",
+  "multilingual.word_problem": "1.0.0",
+  "science.physics": "1.0.0",
+  "science.stoichiometry": "1.0.0",
+  "science.unit_conversion": "1.0.0",
+  "structured.json_schema": "1.0.0",
+  "tool_use.function_call": "1.0.0"
+ },
+ "guard": {
+  "boilerplate_df": 2,
+  "containment": 0.5,
+  "eval_seed_namespace": "corpus-v1:eval:*",
+  "ngram": 8,
+  "train_seed_namespace": "corpus-v1:train:*"
+ },
+ "item_set_sha256": {
+  "eval": "5f6700a96a7e4dbda1022512c32831461c572563dc12195a1c945122663b12db",
+  "train": "782ac0ed1b271df3f77424f2ee05f39f9a735ca6462d9444297a681b8932a721"
+ },
+ "regenerate": "python -m vincent.datafactory.corpus.build --out data/corpus/v1 --train 12000 --eval 1400 --seed 1",
+ "schema": 1,
+ "seed": 1,
+ "template_split": {
+  "code.bugfix": {
+   "eval": [
+    "code.bugfix.caesar.constant",
+    "code.bugfix.dedupe.",
+    "code.bugfix.fizz.operator",
+    "code.bugfix.interleave.comparison",
+    "code.bugfix.longest_run.operator",
+    "code.bugfix.prefix_sums.constant",
+    "code.bugfix.rotate.constant",
+    "code.bugfix.sum_multiples.comparison"
+   ],
+   "train": [
+    "code.bugfix.caesar.comparison",
+    "code.bugfix.caesar.operator",
+    "code.bugfix.chunk.constant",
+    "code.bugfix.chunk.operator",
+    "code.bugfix.clamp.comparison",
+    "code.bugfix.clamp.constant",
+    "code.bugfix.count_in_set.constant",
+    "code.bugfix.count_primes.constant",
+    "code.bugfix.count_primes.operator",
+    "code.bugfix.fizz.comparison",
+    "code.bugfix.fizz.constant",
+    "code.bugfix.longest_run.comparison",
+    "code.bugfix.longest_run.constant",
+    "code.bugfix.rle.comparison",
+    "code.bugfix.rle.constant",
+    "code.bugfix.rotate.operator",
+    "code.bugfix.second_largest.comparison",
+    "code.bugfix.second_largest.constant",
+    "code.bugfix.sum_multiples.constant",
+    "code.bugfix.sum_multiples.operator",
+    "code.bugfix.window_sum.constant",
+    "code.bugfix.window_sum.operator"
+   ]
+  },
+  "code.synthesis": {
+   "eval": [
+    "code.synth.chunk",
+    "code.synth.collatz",
+    "code.synth.fizz",
+    "code.synth.longest_run",
+    "code.synth.prefix_sums",
+    "code.synth.second_largest"
+   ],
+   "train": [
+    "code.synth.caesar",
+    "code.synth.clamp",
+    "code.synth.count_in_set",
+    "code.synth.count_primes",
+    "code.synth.dedupe",
+    "code.synth.digital_root",
+    "code.synth.interleave",
+    "code.synth.rle",
+    "code.synth.rotate",
+    "code.synth.sum_multiples",
+    "code.synth.window_sum"
+   ]
+  },
+  "instruction.multi_constraint": {
+   "eval": [
+    "if.bullets.lower.3",
+    "if.bullets.lower.4",
+    "if.bullets.none.3",
+    "if.paragraphs.none.3",
+    "if.paragraphs.upper.5",
+    "if.paragraphs.upper.6",
+    "if.plain.lower.2",
+    "if.plain.lower.5",
+    "if.plain.none.4",
+    "if.plain.upper.2",
+    "if.plain.upper.5"
+   ],
+   "train": [
+    "if.bullets.lower.5",
+    "if.bullets.lower.6",
+    "if.bullets.none.4",
+    "if.bullets.none.5",
+    "if.bullets.upper.3",
+    "if.bullets.upper.4",
+    "if.bullets.upper.5",
+    "if.bullets.upper.6",
+    "if.paragraphs.lower.3",
+    "if.paragraphs.lower.4",
+    "if.paragraphs.lower.5",
+    "if.paragraphs.lower.6",
+    "if.paragraphs.none.4",
+    "if.paragraphs.none.5",
+    "if.paragraphs.upper.2",
+    "if.paragraphs.upper.3",
+    "if.paragraphs.upper.4",
+    "if.plain.lower.3",
+    "if.plain.lower.4",
+    "if.plain.none.2",
+    "if.plain.none.3",
+    "if.plain.upper.3",
+    "if.plain.upper.4"
+   ]
+  },
+  "logic.knights_knaves": {
+   "eval": [
+    "logic.kk.n3"
+   ],
+   "train": [
+    "logic.kk.n4",
+    "logic.kk.n5"
+   ]
+  },
+  "logic.sudoku4": {
+   "eval": [],
+   "train": [
+    "logic.sudoku4"
+   ]
+  },
+  "logic.zebra": {
+   "eval": [
+    "logic.zebra.a2"
+   ],
+   "train": [
+    "logic.zebra.a3"
+   ]
+  },
+  "math.algebra": {
+   "eval": [
+    "math.algebra.expand",
+    "math.algebra.inequality"
+   ],
+   "train": [
+    "math.algebra.derivative",
+    "math.algebra.linear",
+    "math.algebra.quadratic",
+    "math.algebra.system"
+   ]
+  },
+  "math.number_theory": {
+   "eval": [
+    "math.nt.ndiv"
+   ],
+   "train": [
+    "math.nt.crt",
+    "math.nt.lastdigits",
+    "math.nt.lcm3",
+    "math.nt.modinv",
+    "math.nt.sigma",
+    "math.nt.totient"
+   ]
+  },
+  "math.word": {
+   "eval": [
+    "math.word.boxes",
+    "math.word.percent",
+    "math.word.savings",
+    "math.word.shop",
+    "math.word.speed"
+   ],
+   "train": [
+    "math.word.ages",
+    "math.word.inventory",
+    "math.word.ratio",
+    "math.word.recipe",
+    "math.word.tank"
+   ]
+  },
+  "planning.grid_path": {
+   "eval": [
+    "plan.grid.t0"
+   ],
+   "train": [
+    "plan.grid.t1"
+   ]
+  },
+  "planning.water_jugs": {
+   "eval": [
+    "plan.jugs.t1"
+   ],
+   "train": [
+    "plan.jugs.t0"
+   ]
+  },
+  "science.physics": {
+   "eval": [
+    "sci.physics.kinetic_energy"
+   ],
+   "train": [
+    "sci.physics.density",
+    "sci.physics.final_velocity",
+    "sci.physics.force",
+    "sci.physics.momentum",
+    "sci.physics.ohm_voltage",
+    "sci.physics.power_elec",
+    "sci.physics.pressure",
+    "sci.physics.work"
+   ]
+  },
+  "science.stoichiometry": {
+   "eval": [
+    "sci.stoich.CaCO3->CO2",
+    "sci.stoich.H2->NH3",
+    "sci.stoich.H2O->H2",
+    "sci.stoich.S->SO2"
+   ],
+   "train": [
+    "sci.stoich.Al->Al2O3",
+    "sci.stoich.C2H6->CO2",
+    "sci.stoich.C2H6->H2O",
+    "sci.stoich.C3H8->CO2",
+    "sci.stoich.C3H8->H2O",
+    "sci.stoich.CH4->CO2",
+    "sci.stoich.CH4->H2O",
+    "sci.stoich.CaCO3->CaO",
+    "sci.stoich.Cl2->NaCl",
+    "sci.stoich.Fe->Fe2O3",
+    "sci.stoich.H2->H2O",
+    "sci.stoich.H2O->KOH",
+    "sci.stoich.K->H2",
+    "sci.stoich.K->KOH",
+    "sci.stoich.Mg->MgO",
+    "sci.stoich.N2->NH3",
+    "sci.stoich.Na->NaCl",
+    "sci.stoich.O2->Al2O3",
+    "sci.stoich.O2->CO2",
+    "sci.stoich.O2->Fe2O3",
+    "sci.stoich.O2->H2O",
+    "sci.stoich.O2->MgO",
+    "sci.stoich.O2->SO2"
+   ]
+  },
+  "science.units": {
+   "eval": [
+    "sci.convert.L->mL",
+    "sci.convert.W->kW",
+    "sci.convert.g/cm^3->kg/m^3",
+    "sci.convert.in->m",
+    "sci.convert.kPa->Pa",
+    "sci.convert.kWh->kJ",
+    "sci.convert.kg/m^3->g/cm^3",
+    "sci.convert.mi->in",
+    "sci.convert.mm->cm",
+    "sci.convert.ms->min"
+   ],
+   "train": [
+    "sci.convert.A->mA",
+    "sci.convert.J->kJ",
+    "sci.convert.J->kWh",
+    "sci.convert.L->m^3",
+    "sci.convert.N->kN",
+    "sci.convert.Pa->kPa",
+    "sci.convert.cal->J",
+    "sci.convert.cal->kJ",
+    "sci.convert.cm->m",
+    "sci.convert.ft->cm",
+    "sci.convert.ft->m",
+    "sci.convert.ft->mm",
+    "sci.convert.g->kg",
+    "sci.convert.h->min",
+    "sci.convert.h->s",
+    "sci.convert.kJ->J",
+    "sci.convert.kN->N",
+    "sci.convert.kW->W",
+    "sci.convert.kWh->J",
+    "sci.convert.kg->g",
+    "sci.convert.kg->t",
+    "sci.convert.km->m",
+    "sci.convert.km/h->m/s",
+    "sci.convert.lb->g",
+    "sci.convert.m->cm",
+    "sci.convert.m->mm",
+    "sci.convert.m/s->km/h",
+    "sci.convert.mA->A",
+    "sci.convert.mL->L",
+    "sci.convert.mL->m^3",
+    "sci.convert.m^3->L",
+    "sci.convert.m^3->mL",
+    "sci.convert.mi->cm",
+    "sci.convert.mi->ft",
+    "sci.convert.mi->m",
+    "sci.convert.mi->mm",
+    "sci.convert.min->ms",
+    "sci.convert.min->s",
+    "sci.convert.ms->s",
+    "sci.convert.s->ms",
+    "sci.convert.t->g",
+    "sci.convert.t->kg"
+   ]
+  }
+ },
+ "version": "1.0.0"
+}

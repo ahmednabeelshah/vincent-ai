@@ -255,6 +255,10 @@ def _is_prime(n: int) -> bool:
     return True
 
 
+# Eval-reserved instances: the reasoning benchmark asks sigma(360); training must not contain it in any phrasing.
+EVAL_RESERVED_SIGMA = frozenset({360})
+
+
 def number_theory(rng: random.Random, lvl: int) -> Dict[str, Any]:
     kind = pick(rng, ["modinv", "crt", "totient", "ndiv", "lastdigits", "lcm3", "sigma"])
     if kind == "modinv":
@@ -300,8 +304,10 @@ def number_theory(rng: random.Random, lvl: int) -> Dict[str, Any]:
         gold, args = l2, [a, b, c]
     else:
         n = rng.randint(6, 500 * lvl)
+        while n in EVAL_RESERVED_SIGMA:          # never emit an eval item's exact number (reasoning_bench sum_divisors)
+            n += 1
         s = sum(k for k in range(1, n + 1) if n % k == 0)
-        q = f"What is the sum of all positive divisors of {n}?"
+        q = f"Compute sigma({n}): add up every positive integer that divides {n} exactly."
         steps = [f"Divisors of {n} summed: {s}."]
         gold, args = s, [n]
     return {"task": "number_theory", "template": f"math.nt.{kind}", "prompt": q,

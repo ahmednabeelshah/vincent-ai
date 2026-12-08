@@ -1,0 +1,311 @@
+{
+ "generators": {
+  "agentic.fs_calc": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 0,
+   "majority_answer_rate": null,
+   "n": 300
+  },
+  "code.bugfix": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {
+    "buggy version passes all tests (equivalent mutant)": 74
+   },
+   "checker_pass_rate": 0.7533,
+   "exact_duplicate_prompts": 0,
+   "majority_answer_rate": null,
+   "n": 300
+  },
+  "code.synthesis": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 7,
+   "majority_answer_rate": null,
+   "n": 300
+  },
+  "instruction.multi_constraint": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 0,
+   "majority_answer_rate": null,
+   "n": 300
+  },
+  "logic.knights_knaves": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 0,
+   "majority_answer_rate": 0.0033,
+   "n": 300
+  },
+  "logic.sudoku4": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 16,
+   "majority_answer_rate": 0.0233,
+   "n": 300
+  },
+  "logic.zebra": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 0,
+   "majority_answer_rate": 0.3567,
+   "n": 300
+  },
+  "long_context.ledger": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 0,
+   "majority_answer_rate": 0.03,
+   "n": 300
+  },
+  "math.algebra": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 1,
+   "majority_answer_rate": 0.0533,
+   "n": 300
+  },
+  "math.number_theory": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 4,
+   "majority_answer_rate": 0.0367,
+   "n": 300
+  },
+  "math.word_problem": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 0,
+   "majority_answer_rate": 0.0233,
+   "n": 300
+  },
+  "multilingual.word_problem": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 1,
+   "majority_answer_rate": 0.0167,
+   "n": 300
+  },
+  "science.physics": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 0,
+   "majority_answer_rate": 0.0133,
+   "n": 300
+  },
+  "science.stoichiometry": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 10,
+   "majority_answer_rate": 0.0133,
+   "n": 300
+  },
+  "science.unit_conversion": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 0,
+   "majority_answer_rate": 0.0067,
+   "n": 300
+  },
+  "structured.json_schema": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 0,
+   "majority_answer_rate": 0.0033,
+   "n": 300
+  },
+  "tool_use.function_call": {
+   "benchmark_8gram_overlap": {},
+   "checker_failures": {},
+   "checker_pass_rate": 1.0,
+   "exact_duplicate_prompts": 0,
+   "majority_answer_rate": null,
+   "n": 300
+  }
+ },
+ "reasoning_bench_math": {
+  "checked": 24,
+  "ok": true,
+  "problems": [],
+  "rows": [
+   {
+    "gold": "20/21",
+    "id": "telescoping_sum",
+    "ok": true,
+    "recomputed": "20/21"
+   },
+   {
+    "gold": "5/12",
+    "id": "dice_prime",
+    "ok": true,
+    "recomputed": "5/12"
+   },
+   {
+    "gold": "19",
+    "id": "root_squares",
+    "ok": true,
+    "recomputed": "19"
+   },
+   {
+    "gold": "23",
+    "id": "crt_small",
+    "ok": true,
+    "recomputed": "23"
+   },
+   {
+    "gold": "110",
+    "id": "lattice_avoid",
+    "ok": true,
+    "recomputed": "110"
+   },
+   {
+    "gold": "6",
+    "id": "expected_hh",
+    "ok": true,
+    "recomputed": "6"
+   },
+   {
+    "gold": "2",
+    "id": "arith_geom_series",
+    "ok": true,
+    "recomputed": "2"
+   },
+   {
+    "gold": "265",
+    "id": "derangements6",
+    "ok": true,
+    "recomputed": "265"
+   },
+   {
+    "gold": "1",
+    "id": "poly_remainder",
+    "ok": true,
+    "recomputed": "1"
+   },
+   {
+    "gold": "(sqrt(6)+sqrt(2))/4",
+    "id": "cos_pi_12",
+    "ok": true,
+    "recomputed": "sqrt(2)/4 + sqrt(6)/4"
+   },
+   {
+    "gold": "3",
+    "id": "modpow",
+    "ok": true,
+    "recomputed": "3"
+   },
+   {
+    "gold": "51/100",
+    "id": "telescoping_product",
+    "ok": true,
+    "recomputed": "51/100"
+   },
+   {
+    "gold": "1650",
+    "id": "floor_sum",
+    "ok": true,
+    "recomputed": "1650"
+   },
+   {
+    "gold": "2/13",
+    "id": "bayes_test",
+    "ok": true,
+    "recomputed": "2/13"
+   },
+   {
+    "gold": "{2/3}",
+    "id": "abs_equation",
+    "ok": true,
+    "recomputed": "{2/3}"
+   },
+   {
+    "gold": "35",
+    "id": "lcm_pairs",
+    "ok": true,
+    "recomputed": "35"
+   },
+   {
+    "gold": "e - 2",
+    "id": "integral_x2ex",
+    "ok": true,
+    "recomputed": "-2 + E"
+   },
+   {
+    "gold": "3*x^2*ln(x) + x^2",
+    "id": "derivative_xlnx",
+    "ok": true,
+    "recomputed": "3*x^2*log(x) + x^2"
+   },
+   {
+    "gold": "429",
+    "id": "catalan_paths",
+    "ok": true,
+    "recomputed": "429"
+   },
+   {
+    "gold": "1170",
+    "id": "sum_divisors",
+    "ok": true,
+    "recomputed": "1170"
+   },
+   {
+    "gold": "1/3 + 2*log(2)/9",
+    "id": "geometric_prob",
+    "ok": true,
+    "recomputed": "2*log(2)/9 + 1/3"
+   },
+   {
+    "gold": "1525",
+    "id": "recurrence",
+    "ok": true,
+    "recomputed": "1525"
+   },
+   {
+    "gold": "12",
+    "id": "max_area",
+    "ok": true,
+    "recomputed": "12"
+   },
+   {
+    "gold": "49/20",
+    "id": "harmonic_partial",
+    "ok": true,
+    "recomputed": "49/20"
+   }
+  ]
+ },
+ "reasoning_bench_sandbox": {
+  "discriminates": true,
+  "skipped": 0
+ },
+ "verify_math_exploits": {
+  "hedge_two_boxed": {
+   "strict_corpus_checker": false,
+   "verifiers.verify_math": true
+  },
+  "tolerance": {
+   "strict_corpus_checker": false,
+   "verifiers.verify_math": true
+  },
+  "unmarked": {
+   "strict_corpus_checker": false,
+   "verifiers.verify_math": true
+  }
+ }
+}
