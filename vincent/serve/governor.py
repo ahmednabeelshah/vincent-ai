@@ -162,6 +162,7 @@ def pieces(call: Call, backend: BackendBase, messages, max_tokens: int, temperat
     call.check()
     q: "queue.Queue" = queue.Queue(maxsize=256)
     local = threading.Event()                    # this generation only; the call's flag stops every generation
+    to_backend = threading.Event()               # handed to the backend: whatever it does with it cannot stall us
 
     def stopped() -> bool:
         return local.is_set() or call.cancel.is_set()
@@ -178,7 +179,7 @@ def pieces(call: Call, backend: BackendBase, messages, max_tokens: int, temperat
     def worker():
         gen = None
         try:
-            kw = {"cancel": local} if _accepts_cancel(backend) else {}
+            kw = {"cancel": to_backend} if _accepts_cancel(backend) else {}
             gen = backend.stream(messages, max_tokens, temperature, stop, **kw)
             for piece in gen:
                 if stopped() or not put(piece):
@@ -210,6 +211,7 @@ def pieces(call: Call, backend: BackendBase, messages, max_tokens: int, temperat
             yield item
     finally:
         local.set()
+        to_backend.set()
 
 
 def truncate_tokens(backend: BackendBase, text: str, max_tokens: int) -> str:

@@ -27,10 +27,11 @@ import uuid
 from typing import Any, Callable, Dict, List, Optional, Union
 
 import anyio
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException
 
 from ..code_checks import check_reply, load_contract
 from . import governor as G
@@ -92,16 +93,27 @@ class _BodyLimit:
                     too_big = True
                 if too_big:
                     return await _send_error(send, 413, "request body too large", "request_too_large")
-        seen = [0]
-
-        async def limited():
+        if scope.get("method") not in ("POST", "PUT", "PATCH"):
+            return await self.app(scope, receive, send)
+        chunks, size = [], 0                     # bodies are small (<= limit): buffer, so streamed ones are bounded too
+        while True:
             msg = await receive()
-            if msg["type"] == "http.request":
-                seen[0] += len(msg.get("body", b""))
-                if seen[0] > self.limit:
-                    raise G.ApiError(413, "request body too large", code="request_too_large")
-            return msg
-        return await self.app(scope, limited, send)
+            if msg["type"] != "http.request":
+                return await self.app(scope, receive, send)
+            chunks.append(msg.get("body", b""))
+            size += len(chunks[-1])
+            if size > self.limit:
+                return await _send_error(send, 413, "request body too large", "request_too_large")
+            if not msg.get("more_body"):
+                break
+        body, sent = b"".join(chunks), [False]
+
+        async def replay():
+            if not sent[0]:
+                sent[0] = True
+                return {"type": "http.request", "body": body, "more_body": False}
+            return await receive()
+        return await self.app(scope, replay, send)
 
 
 class _GuardedStream(StreamingResponse):

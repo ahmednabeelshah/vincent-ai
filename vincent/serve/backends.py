@@ -101,11 +101,12 @@ class TransformersBackend(BackendBase):
         from transformers import StoppingCriteria, StoppingCriteriaList, TextIteratorStreamer
         inp = self._inputs(messages)
         streamer = TextIteratorStreamer(self.tok, skip_prompt=True, skip_special_tokens=True)
-        halt = threading.Event() if cancel is None else cancel
+        halt = threading.Event()                 # ours; `cancel` is the caller's flag (never set it here)
 
         class _Halt(StoppingCriteria):          # client gone / deadline / consumer closed: stop decoding
             def __call__(self, input_ids, scores, **_):
-                return torch.full((input_ids.shape[0],), halt.is_set(), dtype=torch.bool, device=input_ids.device)
+                stop_now = halt.is_set() or (cancel is not None and cancel.is_set())
+                return torch.full((input_ids.shape[0],), stop_now, dtype=torch.bool, device=input_ids.device)
         kw = dict(**inp, max_new_tokens=max_tokens, streamer=streamer, do_sample=temperature > 0,
                   pad_token_id=self.tok.pad_token_id or self.tok.eos_token_id,
                   stopping_criteria=StoppingCriteriaList([_Halt()]))

@@ -268,3 +268,48 @@ def test_checkpoint_hash_mismatch_is_clean_503_and_not_cached(monkeypatch, tmp_p
     assert str(tmp_path) not in r.text
     ok = c.post("/v1/chat/completions", headers=H, json=_body(model="m@good", max_tokens=4))
     assert ok.status_code == 200 and ok.json()["model"] == "m@good"
+
+
+class CancelAware(Slow):
+    """Like TransformersBackend: takes the cancel flag and touches it itself when finishing."""
+
+    def stream(self, messages, max_tokens=256, temperature=0.7, stop=None, cancel=None):
+        self.cancel = cancel
+        try:
+            for _ in range(self.pieces):
+                if cancel.is_set():
+                    return
+                if self.delay:
+                    time.sleep(self.delay)
+                self.produced += 1
+                yield "word "
+        finally:
+            cancel.set()
+            self.closed.set()
+
+
+def test_cancel_aware_backend_completes_and_is_cancelled_on_timeout(monkeypatch):
+    be = CancelAware(pieces=3)
+    c = TestClient(_app(monkeypatch, be, VINCENT_REQUEST_TIMEOUT_S=3))
+    t0 = time.monotonic()
+    r = c.post("/v1/chat/completions", headers=H, json=_body())
+    assert r.status_code == 200 and r.json()["choices"][0]["message"]["content"].strip() == "word word word"
+    assert time.monotonic() - t0 < 2
+    slow = CancelAware(pieces=100, delay=0.05)
+    c2 = TestClient(_app(monkeypatch, slow, VINCENT_REQUEST_TIMEOUT_S=0.4))
+    assert c2.post("/v1/chat/completions", headers=H, json=_body(max_tokens=1000)).status_code == 504
+    assert slow.closed.wait(2) and slow.produced < 100
+
+
+def test_oversized_streamed_body_without_content_length(monkeypatch):
+    c = TestClient(_app(monkeypatch, Slow(3), VINCENT_MAX_BODY_BYTES=1000), raise_server_exceptions=False)
+
+    def chunks():
+        yield b'{"model":"m","messages":[{"role":"user","content":"'
+        for _ in range(50):
+            yield b"x" * 100
+        yield b'"}]}'
+    r = c.post("/v1/chat/completions", headers={**H, "content-type": "application/json"}, content=chunks())
+    assert r.status_code == 413 and r.json()["error"]["code"] == "request_too_large"
+    bad = c.post("/v1/chat/completions", headers={**H, "content-type": "application/json"}, content=b"{not json")
+    assert bad.status_code == 400 and "error" in bad.json()
