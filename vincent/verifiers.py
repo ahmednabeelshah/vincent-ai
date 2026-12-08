@@ -119,6 +119,16 @@ def math_equal(pred: Optional[str], gold: str, tol: Optional[float] = None) -> V
         return VerifyResult(False, detail=f"unparseable: {type(e).__name__}")
 
 
+def extract_strict_answer(text: str) -> Optional[str]:
+    """The ONE explicitly marked final answer (``\\\\boxed{}`` / ``Final answer:``) for reward use, or None when there is
+    no marker or the markers disagree (hedging). No last-number fallback."""
+    from .benchmarks.reasoning_bench import extract_answers
+    answers = extract_answers(text or "")
+    if not answers or len({re.sub(r"\s+", "", a) for a in answers}) != 1:
+        return None
+    return answers[-1]
+
+
 def _gold_kind(gold: str) -> str:
     g = str(gold).strip()
     return "set" if (g.startswith("{") or g.startswith("\\{")) and "," in g else "number"

@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any, Callable, Dict, Optional
 
-from ..verifiers import VerifyResult, extract_final_answer, verify_yesno
+from ..verifiers import VerifyResult, extract_final_answer, extract_strict_answer, verify_yesno
 from . import citations, consistency, logic, mathsolve, neurosym, units
 from .datalog import Datalog
 
@@ -86,7 +86,9 @@ def verify_knowledge(kind: str, output: str, task: Dict[str, Any]) -> VerifyResu
     unparsable task yields ok=False with detail 'abstain' (callers may treat it as no-reward / skip)."""
     try:
         if kind == "math_task":
-            ans = extract_final_answer(output) or output
+            ans = extract_strict_answer(output)       # reward use: one explicitly marked, unhedged answer
+            if ans is None:
+                return VerifyResult(False, 0.0, "no single marked final answer")
             t = mathsolve.MathTask(task["kind"], task["expr"], task.get("var", "x"))
             return VerifyResult(mathsolve.check_answer(t, ans), detail=f"pred={ans}")
         if kind == "word_problem":

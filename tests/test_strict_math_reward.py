@@ -58,3 +58,16 @@ def test_rl_reward_dispatch_is_strict():
 def test_audit_reports_no_exploit_left():
     report = verify_math_exploits()
     assert all(not row["verifiers.verify_math"] and not row["strict_corpus_checker"] for row in report.values()), report
+
+
+def test_knowledge_rlvr_rewards_are_strict():
+    from vincent.knowledge import neurosym
+    from vincent.knowledge.tools import verify_knowledge
+    task = {"kind": "solve", "expr": "2*x+3=11"}
+    assert verify_knowledge("math_task", "Final answer: 4", task).ok
+    assert not verify_knowledge("math_task", "x is 4", task).ok                       # unmarked
+    assert not verify_knowledge("math_task", "\\boxed{3} or \\boxed{4}", task).ok       # hedged
+    p = neurosym.make_word_problems(1, 0, "dev")[0]
+    assert verify_knowledge("word_problem", f"Final answer: {p.answer}", {"text": p.text}).ok
+    assert not verify_knowledge("word_problem", f"maybe 0, maybe {p.answer}", {"text": p.text}).ok
+    assert not verify_knowledge("word_problem", f"\\boxed{{0}} \\boxed{{{p.answer}}}", {"text": p.text}).ok
