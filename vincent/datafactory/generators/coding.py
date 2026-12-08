@@ -43,7 +43,6 @@ FAMILIES: Dict[str, Tuple[List[str], Callable[[random.Random], Dict[str, Any]], 
     "rle": (["rle", "run_length", "compress"], lambda r: {}, lambda r, p: ("".join(r.choice("aab") * r.randint(1, 3) for _ in range(r.randint(0, 5))),)),
     "fizz": (["fizz", "label_number", "classify"], lambda r: (lambda a: {"a": a, "b": a + r.randint(1, 5), "wa": r.choice(["Fizz", "Foo", "Ping"]), "wb": r.choice(["Buzz", "Bar", "Pong"])})(r.randint(2, 5)),
              lambda r, p: (r.randint(1, 60),)),
-    "balanced": (["balanced", "brackets_ok"], lambda r: {}, lambda r, p: ("".join(r.choice("()[]") for _ in range(r.randint(0, 8))),)),
     "prefix_sums": (["prefix_sums", "running_total"], lambda r: {}, lambda r, p: (_ints(r, r.randint(0, 7)),)),
     "chunk": (["chunk", "split_every", "batches"], lambda r: {"k": r.randint(2, 4)}, lambda r, p: (_ints(r, r.randint(0, 9)),)),
     "count_primes": (["count_primes", "primes_upto"], lambda r: {}, lambda r, p: (r.randint(0, 120),)),
@@ -64,7 +63,6 @@ DESC = {
     "dedupe": "returns xs with later duplicates removed, keeping first occurrences in order",
     "rle": "returns the run-length encoding of s as a list of [char, count] pairs",
     "fizz": "returns '{wa}{wb}' if n is divisible by {a} and {b}, '{wa}' if only by {a}, '{wb}' if only by {b}, else str(n)",
-    "balanced": "returns True iff the brackets '()' and '[]' in s are balanced and properly nested",
     "prefix_sums": "returns the list of running sums of xs",
     "chunk": "splits xs into consecutive lists of length {k} (the last may be shorter)",
     "count_primes": "returns the number of primes less than or equal to n",
@@ -85,7 +83,6 @@ SRC = {
     "dedupe": "def {f}(xs):\n    seen = set()\n    out = []\n    for x in xs:\n        if x not in seen:\n            seen.add(x)\n            out.append(x)\n    return out\n",
     "rle": "def {f}(s):\n    out = []\n    for c in s:\n        if out and out[-1][0] == c:\n            out[-1][1] += 1\n        else:\n            out.append([c, 1])\n    return out\n",
     "fizz": "def {f}(n):\n    if n % {a} == 0 and n % {b} == 0:\n        return '{wa}{wb}'\n    if n % {a} == 0:\n        return '{wa}'\n    if n % {b} == 0:\n        return '{wb}'\n    return str(n)\n",
-    "balanced": "def {f}(s):\n    pairs = {{')': '(', ']': '['}}\n    stack = []\n    for c in s:\n        if c in '([':\n            stack.append(c)\n        elif c in pairs:\n            if not stack or stack.pop() != pairs[c]:\n                return False\n    return len(stack) == 0\n",
     "prefix_sums": "def {f}(xs):\n    out = []\n    total = 0\n    for x in xs:\n        total += x\n        out.append(total)\n    return out\n",
     "chunk": "def {f}(xs):\n    return [xs[i:i + {k}] for i in range(0, len(xs), {k})]\n",
     "count_primes": "def {f}(n):\n    count = 0\n    for m in range(2, n + 1):\n        if all(m % d != 0 for d in range(2, int(m ** 0.5) + 1)):\n            count += 1\n    return count\n",
@@ -93,6 +90,9 @@ SRC = {
     "longest_run": "def {f}(xs):\n    best = 0\n    cur = 0\n    for i in range(len(xs)):\n        cur = cur + 1 if i > 0 and xs[i] == xs[i - 1] else 1\n        best = max(best, cur)\n    return best\n",
     "interleave": "def {f}(a, b):\n    out = []\n    for i in range(max(len(a), len(b))):\n        if i < len(a):\n            out.append(a[i])\n        if i < len(b):\n            out.append(b[i])\n    return out\n",
 }
+
+# "balanced" (bracket matching) was removed: it is an eval task in data/reasoning_bench (code/balanced) and its
+# reference shared 8-grams with the eval reference, i.e. it leaked the eval solution into training.
 
 # families whose mutants could loop forever are excluded from bug-fix (the sandbox would time out, wasting CPU)
 NO_MUTATE = {"digital_root", "collatz"}
