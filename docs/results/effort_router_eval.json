@@ -1,0 +1,120 @@
+{
+ "label": "simulated solver (engine.mocks.SimSolver); real NeuralRouter/DifficultyModel/engine code; measures routing POLICY, not model capability",
+ "n_tasks": 200,
+ "solver_seeds": [
+  0,
+  1,
+  2
+ ],
+ "heldout": "routing dataset test split texts",
+ "policies": {
+  "none": {
+   "accuracy": 0.79,
+   "wilson95": [
+    0.7556,
+    0.8207
+   ],
+   "mean_tokens": 79.4,
+   "correct_per_1k_tokens": 9.954
+  },
+  "low": {
+   "accuracy": 0.8383,
+   "wilson95": [
+    0.8067,
+    0.8656
+   ],
+   "mean_tokens": 187.6,
+   "correct_per_1k_tokens": 4.4685
+  },
+  "medium": {
+   "accuracy": 0.905,
+   "wilson95": [
+    0.8789,
+    0.926
+   ],
+   "mean_tokens": 367.8,
+   "correct_per_1k_tokens": 2.4604
+  },
+  "high": {
+   "accuracy": 0.94,
+   "wilson95": [
+    0.9181,
+    0.9563
+   ],
+   "mean_tokens": 794.1,
+   "correct_per_1k_tokens": 1.1837
+  },
+  "early_stop": {
+   "accuracy": 0.9533,
+   "wilson95": [
+    0.9334,
+    0.9675
+   ],
+   "mean_tokens": 514.1,
+   "correct_per_1k_tokens": 1.8544
+  },
+  "auto": {
+   "accuracy": 0.9183,
+   "wilson95": [
+    0.8937,
+    0.9377
+   ],
+   "mean_tokens": 421.3,
+   "correct_per_1k_tokens": 2.18,
+   "effort_mix": {
+    "high": 57,
+    "medium": 543
+   }
+  }
+ },
+ "auto_vs_fixed": {
+  "none": {
+   "acc_delta": 0.1283,
+   "ci95": [
+    0.0917,
+    0.165
+   ],
+   "token_ratio": 5.308
+  },
+  "low": {
+   "acc_delta": 0.08,
+   "ci95": [
+    0.0467,
+    0.1167
+   ],
+   "token_ratio": 2.245
+  },
+  "medium": {
+   "acc_delta": 0.0133,
+   "ci95": [
+    -0.0167,
+    0.045
+   ],
+   "token_ratio": 1.145
+  },
+  "high": {
+   "acc_delta": -0.0217,
+   "ci95": [
+    -0.05,
+    0.005
+   ],
+   "token_ratio": 0.53
+  },
+  "early_stop": {
+   "acc_delta": -0.035,
+   "ci95": [
+    -0.0633,
+    -0.0083
+   ],
+   "token_ratio": 0.819
+  }
+ },
+ "fixed_with_tokens_le_auto": [
+  "none",
+  "low",
+  "medium"
+ ],
+ "auto_dominated_by": [],
+ "justified": false,
+ "decision": "effort router NOT justified: 'auto' maps to 'early_stop' unless explicitly enabled (IntelligenceEngine(effort_router=True) or VINCENT_EFFORT_ROUTER=1)"
+}

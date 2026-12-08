@@ -8,11 +8,15 @@ answered with ONE backend call (effort 'none'); everything else escalates by eff
 `effort='early_stop'` (the default) skips difficulty routing and uses Beta-posterior early stopping up to 9 samples:
 on held-out tasks prompt-based difficulty routing never beat it (docs/research/efficiency.md); disagreement among
 the first samples is the useful difficulty signal, and early stopping already acts on it.
-`effort='auto'` (legacy) picks the tier from difficulty + router uncertainty. Every call is metered (calls, tokens).
+`effort='auto'` (legacy) picks the tier from difficulty + router uncertainty ONLY when the effort router is enabled
+(`effort_router=True` or env VINCENT_EFFORT_ROUTER=1); otherwise 'auto' runs as 'early_stop' and the router is not
+consulted. Independent held-out measurement (vincent/evalsuite/router_eval.py, docs/results/effort_router_eval.json)
+found it does not beat fixed-effort baselines. Every call is metered (calls, tokens).
 Backends are pluggable (Databricks API, local vLLM/transformers, mock) via the 3-method `Backend` protocol.
 """
 from __future__ import annotations
 
+import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -60,11 +64,13 @@ class _Meter:
 class IntelligenceEngine:
     def __init__(self, solver: Backend, verifier: Optional[Backend] = None, router: Optional[NeuralRouter] = None,
                  memory: Optional[HierarchicalMemory] = None, difficulty: Optional[DifficultyModel] = None,
-                 calibrator: Optional[Calibrator] = None, parallel: int = 1, easy_conf: float = 0.8, easy_diff: float = 0.35):
+                 calibrator: Optional[Calibrator] = None, parallel: int = 1, easy_conf: float = 0.8, easy_diff: float = 0.35,
+                 effort_router: Optional[bool] = None):
         self.solver, self.verifier = solver, verifier or solver
         self.router, self.memory = router, memory
         self.diff = difficulty or DifficultyModel()
         self.calib, self.parallel, self.easy_conf, self.easy_diff = calibrator, parallel, easy_conf, easy_diff
+        self.effort_router = (os.environ.get("VINCENT_EFFORT_ROUTER") == "1") if effort_router is None else effort_router
 
     def pick_effort(self, prompt: str, route: str, rconf: float) -> str:
         d = self.diff.predict(prompt)
@@ -76,12 +82,16 @@ class IntelligenceEngine:
 
     def solve(self, prompt: str, effort: str = "early_stop", system: str = "", verify_fn=None) -> EngineResult:
         t0 = time.perf_counter()
-        route, rconf = self.router.route(prompt) if self.router else ("general", 0.5)
+        note = []
+        if effort == "auto" and not self.effort_router:
+            effort, note = "early_stop", ["auto->early_stop (effort router disabled)"]
+        use_router = self.router is not None and self.effort_router
+        route, rconf = self.router.route(prompt) if use_router else ("general", 0.5)
         if effort == "auto":
             effort = self.pick_effort(prompt, route, rconf)
         cfg = EFFORT[effort]
         m = _Meter(self.solver)
-        trace = [f"route={route}({rconf:.2f}) effort={effort}"]
+        trace = [f"route={route}({rconf:.2f}) effort={effort}"] + note
         ctx = self.memory.build_context(prompt) if self.memory else ""
         base = ([{"role": "system", "content": system}] if system else []) + (
             [{"role": "system", "content": "Relevant verified memory:\n" + ctx}] if ctx else [])

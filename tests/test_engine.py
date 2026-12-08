@@ -139,11 +139,23 @@ def test_auto_effort_skips_compute_for_easy_chat():
     Xtr, ytr = _labelled(21, 60)
     r = NeuralRouter(CLS, hidden=16)
     r.fit(Xtr, ytr, epochs=30)
-    eng = IntelligenceEngine(SimSolver(), router=r, easy_conf=0.0)
+    eng = IntelligenceEngine(SimSolver(), router=r, easy_conf=0.0, effort_router=True)
     res = eng.solve("Where does Aldric live? Aldric lives in Vostra.", effort="auto")
     assert res.effort in ("none", "low") and res.calls <= 3
     res2 = eng.solve("Prove that for all n the sum of the first n odd numbers equals n^2, given induction, then optimize the probability integral.", effort="auto")
     assert res2.effort in ("medium", "high")
+
+
+def test_auto_effort_is_early_stop_unless_router_enabled(monkeypatch):
+    monkeypatch.delenv("VINCENT_EFFORT_ROUTER", raising=False)
+    Xtr, ytr = _labelled(21, 60)
+    r = NeuralRouter(CLS, hidden=16)
+    r.fit(Xtr, ytr, epochs=30)
+    res = IntelligenceEngine(SimSolver(), router=r, easy_conf=0.0).solve("Where does Aldric live? Aldric lives in Vostra.", effort="auto")
+    assert res.effort == "early_stop" and res.route == "general" and "effort router disabled" in " ".join(res.trace)
+    monkeypatch.setenv("VINCENT_EFFORT_ROUTER", "1")
+    res = IntelligenceEngine(SimSolver(), router=r, easy_conf=0.0).solve("Where does Aldric live? Aldric lives in Vostra.", effort="auto")
+    assert res.effort in ("none", "low")
 
 
 def test_memory_context_is_injected():

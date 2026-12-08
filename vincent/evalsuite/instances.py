@@ -309,6 +309,8 @@ def answer_key(inst: Instance, reply: str) -> Optional[str]:
 
 
 def score(inst: Instance, reply: str, *, seconds: float = 20.0) -> Verdict:
+    if inst.suite == "calibration":                     # the stated-confidence line is not part of the answer
+        reply = re.sub(r"(?im)^\s*confidence\s*[:=].*$", "", reply or "").rstrip()
     if inst.check == "corpus":
         from ..datafactory.corpus import verify as V
         ok, detail = V.check_reply(reply or "", {"verifier": inst.payload["verifier"], "hash": inst.payload["hash"]})
