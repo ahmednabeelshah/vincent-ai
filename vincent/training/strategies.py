@@ -103,7 +103,7 @@ def band_filter(prompts: Sequence[str], rates: Sequence[float], lo: float = 0.1,
 def grpo_rlvr(base, prompts: Sequence[str], reward_fn: Callable[[str, str], float], verify: Verify, iters: int, P: int = 8,
               G: int = 8, lr: float = 5e-4, beta: float = 0.02, clip: float = 0.2, band: Tuple[float, float] = (0.1, 0.8),
               probe_n: int = 8, refilter_every: int = 20, kl_stop: float = 0.5, seed: int = 0, max_new: int = 6,
-              adv_mode: str = "grpo", probe_cap: int = 256) -> Dict[str, object]:
+              adv_mode: str = "grpo", probe_cap: int = 256, temperature: float = 1.0) -> Dict[str, object]:
     """Returns {model, log, compute, band_stats}. Each iteration: sample P in-band prompts, G completions each,
     verified reward, one clipped step (the band is re-estimated every `refilter_every` iterations on a
     random probe of <= probe_cap prompts) of algos.grpo_loss with k3 KL to the frozen start policy."""
@@ -119,7 +119,7 @@ def grpo_rlvr(base, prompts: Sequence[str], reward_fn: Callable[[str, str], floa
     for it in range(iters):
         if it % refilter_every == 0:
             probe = prompts if len(prompts) <= probe_cap else random.Random(seed * 31 + it).sample(prompts, probe_cap)
-            rates = pass_rates(model, probe, verify, probe_n, 1.0, max_new, gen)
+            rates = pass_rates(model, probe, verify, probe_n, temperature, max_new, gen)
             sampled += len(probe) * probe_n
             pool = band_filter(probe, rates, *band)
             band_stats.append({"iter": it, "in_band": len(pool), "total": len(probe),
@@ -129,9 +129,10 @@ def grpo_rlvr(base, prompts: Sequence[str], reward_fn: Callable[[str, str], floa
             break
         rng = random.Random(seed * 104729 + it)
         ps = rng.sample(pool, P)
-        comps, R = algos.rollout(model, ps, G, reward_fn, 1.0, max_new, gen)
+        comps, R = algos.rollout(model, ps, G, reward_fn, temperature, max_new, gen)
         sampled += P * G
-        loss, met = algos.grpo_loss(model, ref, ps, comps, R, clip=clip, beta=beta, adv_mode=adv_mode)
+        loss, met = algos.grpo_loss(model, ref, ps, comps, R, clip=clip, beta=beta, adv_mode=adv_mode, max_new=max_new,
+                                    temperature=temperature)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)

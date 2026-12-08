@@ -1179,5 +1179,88 @@
     "trials_started": 60,
     "seconds": 530.68,
     "statistics": "seed-level Welch (one-sided, registered direction) + Holm across family; bootstrap CI of seed means"
+  },
+  "after_grpo_fixes": {
+    "see": "docs/results/training_strategies_sweep.json",
+    "fixes": [
+      "truncated rollouts no longer train an unsampled EOS (grpo_loss max_new)",
+      "log-probs under the sampling temperature",
+      "grpo lr 5e-4 -> 1e-4 (KL stop no longer fires)"
+    ],
+    "summary_by_arm": {
+      "g_lr1e-4_b0.02": {
+        "acc": 0.0893,
+        "cpu_s": 10.2838,
+        "grad_steps": 500.0,
+        "sampled_sequences": 16640.0,
+        "final_kl": 0.0312,
+        "kl_stopped": 0.0
+      },
+      "g_lr1e-4_b0.05_T0.7": {
+        "acc": 0.0927,
+        "cpu_s": 10.1581,
+        "grad_steps": 500.0,
+        "sampled_sequences": 16640.0,
+        "final_kl": 0.0799,
+        "kl_stopped": 0.0
+      },
+      "g_lr1e-4_b0.1": {
+        "acc": 0.0893,
+        "cpu_s": 10.2699,
+        "grad_steps": 500.0,
+        "sampled_sequences": 16640.0,
+        "final_kl": 0.0357,
+        "kl_stopped": 0.0
+      },
+      "grpo": {
+        "acc": 0.0853,
+        "cpu_s": 7.5624,
+        "grad_steps": 451.2,
+        "sampled_sequences": 9011.2,
+        "final_kl": 0.6377,
+        "kl_stopped": 1.0
+      },
+      "kd_strong": {
+        "acc": 0.12,
+        "cpu_s": 59.8544,
+        "grad_steps": 600.0,
+        "sampled_sequences": 0.0,
+        "teacher_acc": 0.1853
+      },
+      "rft2": {
+        "acc": 0.1273,
+        "cpu_s": 9.7875,
+        "grad_steps": 600.0,
+        "sampled_sequences": 13152.0
+      },
+      "sft": {
+        "acc": 0.0933,
+        "cpu_s": 6.6337,
+        "grad_steps": 600.0,
+        "sampled_sequences": 0.0
+      },
+      "sft400": {
+        "acc": 0.084,
+        "cpu_s": 5.1249,
+        "grad_steps": 400.0,
+        "sampled_sequences": 0.0
+      }
+    },
+    "p_holm": {
+      "g_lr1e-4_b0.02_gt_sft400": 1.0,
+      "g_lr1e-4_b0.1_gt_sft400": 1.0,
+      "g_lr1e-4_b0.05_T0.7_gt_sft400": 0.8657042810676301,
+      "grpo_old_gt_sft400": 1.0,
+      "kd_strong_gt_sft": 0.3442454050786379,
+      "rft2_gt_sft": 0.3318812812354911
+    },
+    "final": {
+      "g_lr1e-4_b0.02_gt_sft400": "not_supported",
+      "g_lr1e-4_b0.1_gt_sft400": "not_supported",
+      "g_lr1e-4_b0.05_T0.7_gt_sft400": "not_supported",
+      "grpo_old_gt_sft400": "not_supported",
+      "kd_strong_gt_sft": "not_supported",
+      "rft2_gt_sft": "not_supported"
+    }
   }
 }

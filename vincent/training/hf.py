@@ -35,6 +35,10 @@ class HFCodec:
         self.collate = self._collate
         self.generate = self._generate
 
+    def n_tokens(self, text: str) -> int:
+        """Completion length in tokens (re-encoded; used by grpo_loss to detect rollouts truncated at max_new)."""
+        return len(self.tok(text, add_special_tokens=False)["input_ids"])
+
     def _prompt_ids(self, prompt: str) -> List[int]:
         if self.chat and getattr(self.tok, "chat_template", None):
             msgs = ([{"role": "system", "content": self.system}] if self.system else []) + [{"role": "user", "content": prompt}]
