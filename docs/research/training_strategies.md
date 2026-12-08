@@ -38,3 +38,6 @@
 4. Sequence-level KD only from a licence-verified teacher that is clearly stronger than the student, filtered by the verifier.
 
 Dry-run plan: `configs/staged_recipe_qwen3_32b.yaml` + `scripts/databricks_bench.py staged-prep`. It writes `staged_plan.json` with gates for licence verification (strict), decontaminated data (`verify_prepared`), a regression gate (requires `--regression-evidence` with `pass: true`), human approval (`--approval-token`) and memory preflight. It currently stays `launchable: false` because `verified_on` is null.
+
+## Update: GRPO fixes and sweep
+Two GRPO bugs were fixed (an unsampled EOS was trained on truncated rollouts; log-probs ignored the sampling temperature). At lr 1e-4 the KL stop no longer fires (final KL 0.03-0.08 vs 0.52-0.93), but GRPO still does not beat its SFT(400) init on this tiny model (Holm p >= 0.87). A teacher trained longer (2000 steps) was no better (acc 0.185), and two RFT rounds matched one. See `docs/results/training_strategies.md`. The 32B pipeline is in `docs/runbooks/staged_qlora_rtxpro6000.md`.
