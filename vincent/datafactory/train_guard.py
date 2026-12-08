@@ -91,6 +91,18 @@ def reference_texts(*, adversarial: bool = True, public: bool = True,
     return texts
 
 
+def corpus_eval_violations(rows: list[dict], guard=None) -> dict:
+    """Rows that match the immutable corpus eval split (``data/corpus/v1/eval.jsonl``): exact prompt hash or
+    >= 50% 8-gram containment of an eval item (see ``corpus/guard.py``). Training on any of them is refused."""
+    from .corpus.guard import default_guard
+    guard = default_guard() if guard is None else guard
+    if guard is None:
+        return {"checked": False, "violations": [], "reason": "no corpus eval split present"}
+    rows = [{"prompt": r["prompt"], "response": r.get("response", "")} for r in rows]
+    bad = guard.violations(rows)
+    return {"checked": True, "eval_items": guard.n_eval, "violations": bad[:50], "count": len(bad)}
+
+
 def references_digest(references: list[tuple[str, str]]) -> str:
     return hashlib.sha256(json.dumps(sorted(references)).encode()).hexdigest()
 

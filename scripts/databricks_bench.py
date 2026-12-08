@@ -260,6 +260,10 @@ def verify_prepared(prepared: Path, references: Optional[list] = None) -> Dict[s
     for kind, n in contamination["counts"].items():
         if n:
             problems.append(f"contamination: {n} {kind.replace('_', ' ')} matches; refusing to train")
+    corpus_eval = train_guard.corpus_eval_violations(train + holdout)
+    if corpus_eval.get("count"):
+        problems.append(f"contamination: {corpus_eval['count']} rows match the corpus eval split; refusing to train")
+    contamination["corpus_eval"] = corpus_eval
     card_path = prepared / "dataset_card.json"
     card = json.loads(card_path.read_text(encoding="utf-8")) if card_path.exists() else None
     if card is None:
