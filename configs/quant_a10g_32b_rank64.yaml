@@ -1,0 +1,68 @@
+# Locked spec of the owner-validated A10G (22 GiB) full Qwen3-32B QLoRA disk-offload architecture (V2-V5, 2026-12-09).
+# Evidence: runs/gpu_smoke/quant_32b_a10_disk_v3_adapter_pass.json, runs/gpu_smoke/quant_32b_a10_v5_all_20261209.json.
+# The V3-V5 offload notebooks were owner-local attachments and are NOT in this repository; this file records the
+# documented architecture, not its implementation. vincent.quant.training.a10g_offload_spec validates every run config
+# against `locked` and REFUSES a config that changes it (no silent rank / target / precision / offload changes).
+# Editing `locked` here without editing LOCKED in a10g_offload_spec.py fails tests/test_quant_training.py on purpose.
+spec_version: a10g_32b_rank64_disk_offload_v5
+locked:
+  base_model: Qwen/Qwen3-32B
+  revision: 9216db5781bf21249d130ec9da846c4624c16137
+  logical_parameters: 32762123264
+  quantized_logical_parameters: 31205621760
+  architecture: {layers: 64, hidden: 5120, intermediate: 25600, heads: 64, kv_heads: 8, head_dim: 128, vocab: 151936}
+  quantization: {method: bitsandbytes_4bit, quant_type: nf4, double_quant: true, compute_dtype: bfloat16, base_dtype: bfloat16}
+  attn_implementation: sdpa
+  gradient_checkpointing: true
+  lora:
+    rank: 64
+    alpha: 128                       # 2 x rank, as in notebooks/vincent_quant_32b_a10_staged.ipynb
+    target_modules: all-linear       # q,k,v,o,gate,up,down in all 64 layers; lm_head excluded
+    target_count: 448
+    trainable_parameters: 536870912
+    adapter_dtype: float32
+  offload:
+    frozen_endpoints: [embed_tokens, lm_head]
+    frozen_endpoint_parameters: 1555824640
+    endpoint_storage: disk_fp32      # FP32 endpoint copies on local disk, not host RAM
+    endpoint_file_bytes: 3111649280  # per endpoint (embedding, output)
+    endpoint_write_chunk_bytes: 2097152   # bounded 2 MiB writes with SHA-256 readback
+    endpoint_mapping: mmap_private
+    endpoint_forward_device: cpu     # frozen endpoint CPU forward routes, differentiable transfer to/from GPU
+    gradient_offload: per_parameter_cpu
+    optimizer: adamw
+    optimizer_device: cpu
+    optimizer_state_dtype: float32
+  memory_guards:
+    vram_stop_fraction: 0.90         # of 22.06 GiB total: 19.854 GiB
+    host_inactive_file_cache_credit: 0.50
+    host_reserve_bytes: 536870912
+  batching: {micro_batch: 1}
+  sequence_limit_validated: 1024
+measured_v5:                          # owner-run; not reproduced by the assistant
+  gpu: NVIDIA A10G
+  vram_gib: 22.06
+  peak_training_reserved_gib: 19.224609375
+  adapter_allocated_gib: 18.535940170288086
+  transient_load_peak_reserved_gib: 21.6640625
+  input_tokens: 1444
+  steps: 24
+  lr: 0.0001
+  accumulation: 1
+  elapsed_minutes: 9.29
+  checkpoint_bytes: 2147605960
+  checkpoint_persisted: false
+  holdout: {before_correct: 6, after_correct: 6, n: 8, before_loss: 0.09713707778428216, after_loss: 0.2539126787924033}
+tunable:                              # quality knobs that do not change the validated architecture
+  lr: [1.0e-5, 2.0e-5, 5.0e-5]
+  warmup_fraction: 0.1
+  min_lr_fraction: 0.1
+  weight_decay: 0.01
+  lora_dropout: 0.05                  # non-zero dropout adds a small, UNMEASURED activation cost on A10G
+  grad_clip: 1.0
+  accumulation: 1                     # V5-validated; >1 needs the V5 CPU gradient-offload path to accumulate (unverified)
+  eval_every: 8
+  patience: 3
+  min_delta: 0.002
+  keep_last: 2
+  seed: 8401
