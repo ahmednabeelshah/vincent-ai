@@ -1,0 +1,17 @@
+{
+  "source": "owner-pasted V2 GPU result",
+  "verdict": "FAIL",
+  "stage": "adapter",
+  "reason": "insufficient raw host headroom for bounded transfer",
+  "full_model_inference_passed": true,
+  "cgroup_limit_bytes": 54760833024,
+  "post_inference_current_bytes": 54760800256,
+  "raw_headroom_bytes": 32768,
+  "inactive_file_bytes": 44540366848,
+  "host_memavailable_bytes": 54265790464,
+  "projected_fp32_endpoint_gib": 5.7958984375,
+  "estimated_headroom_with_half_cache_credit_bytes": 22270216192,
+  "offload_started": false,
+  "training_executed": false,
+  "rtx_equivalence_verified": false
+}
