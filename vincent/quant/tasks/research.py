@@ -94,11 +94,15 @@ class ResearchCostFlip(Variant):
         return {"scale": (60.0, 600.0)}
 
     def sample(self, rng, split):
-        n = rng.randint(8, 20)
-        scale = banded(rng, split, 60.0, 600.0, 0)
-        return {"n": n, "scale": scale, "trades": _cost_trades(rng, n, int(scale)), "cost": rng.choice((20, 20, 20, 10, 40)),
-                "mode": rng.choice(("simple", "rupaiyya")), "ask": rng.choice(("pf", "label")),
-                "thr": rng.choice([Fraction(1), Fraction(1), Fraction("1.2")])}
+        while True:
+            n = rng.randint(8, 20)
+            scale = banded(rng, split, 60.0, 600.0, 0)
+            p = {"n": n, "scale": scale, "trades": _cost_trades(rng, n, int(scale)), "cost": rng.choice((20, 20, 20, 10, 40)),
+                 "mode": rng.choice(("simple", "rupaiyya")), "ask": rng.choice(("pf", "label")),
+                 "thr": rng.choice([Fraction(1), Fraction(1), Fraction("1.2")])}
+            net, gross = self._net(p), [g for _, g in p["trades"]]
+            if all(any(f(x) for x in xs) for xs in (net, gross) for f in (lambda v: v > 0, lambda v: v < 0)):
+                return p
 
     def _net(self, p):
         c = p["cost"]
