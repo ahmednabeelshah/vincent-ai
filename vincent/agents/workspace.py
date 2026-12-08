@@ -25,7 +25,7 @@ from pathlib import Path, PurePosixPath
 from ..context_budget import excerpt, prompt_cost, search_terms
 from ..repo_context import repository_context
 from ..security.secret_scan import scan_text
-from .debugging import DEFAULT_PATIENCE, DebugTracker, structured_feedback
+from .debugging import DEFAULT_PATIENCE, DebugTracker, prompt_experience, structured_feedback
 from .package_checks import load_test_suite, run_hidden_tests
 from .repository import EditResult, MAX_ATTEMPTS, MAX_SOURCE, Provider, _git, reraise_control
 from .repository_batch import _apply, _json, _read, _save, _session
@@ -318,8 +318,11 @@ def _overlay(tree: dict, candidate: dict) -> dict:
 def edit_workspace(repository: Path, spec: WorkspaceSpec, request: str, provider: Provider, *,
                    tests_dir: Path, session_dir: Path, apply: bool = False, seconds: float = 60.0,
                    completion_budget: int = 12288, context_window: int | None = None,
-                   patience: int = DEFAULT_PATIENCE) -> WorkspaceResult:
-    """Repair an approved multi-package file set against hidden operator tests, durably and budgeted."""
+                   patience: int = DEFAULT_PATIENCE, experience: list | None = None) -> WorkspaceResult:
+    """Repair an approved multi-package file set against hidden operator tests, durably and budgeted.
+
+    ``experience``: optional verified past fixes, shown as data; under ``context_window`` they are
+    dropped (whole entries, last first) after read-only neighbours and before failing."""
     if not 1 <= completion_budget <= 12288 or len(request) > 8000:
         raise ValueError("Invalid request or completion budget")
     root = Path(_git(repository, "rev-parse", "--show-toplevel").decode().strip()).resolve()
@@ -399,6 +402,7 @@ def edit_workspace(repository: Path, spec: WorkspaceSpec, request: str, provider
                 return result("skipped", "Time budget exhausted; session checkpointed")
             allocation = min(ALLOCATION, state["remaining"])
             shown = dict(neighbours)
+            shown_experience = prompt_experience(experience)
             while True:
                 visible = set(approved) | set(shown)
                 prompt = _json({
@@ -413,13 +417,17 @@ def edit_workspace(repository: Path, spec: WorkspaceSpec, request: str, provider
                     "feedback": state["feedback"],
                     **({"debug": tracker.prompt_view(state.get("debug_feedback"))} if tracker.history else {}),
                     **({"repository_context": pinned} if pinned else {}),
+                    **({"verified_experience": shown_experience} if shown_experience else {}),
                 })
                 messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
                 if context_window is None or prompt_cost(messages) <= context_window - allocation - 256:
                     break
-                if not shown:
+                if shown:
+                    shown.pop(list(shown)[-1])
+                elif shown_experience:
+                    shown_experience.pop()
+                else:
                     return result("failed", "Approved files exceed the configured context window")
-                shown.pop(list(shown)[-1])
             state["calls"] += 1
             state["remaining"] -= allocation
             entry = {"call": state["calls"], "prompt_bytes": len(prompt.encode()),

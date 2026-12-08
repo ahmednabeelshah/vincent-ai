@@ -35,9 +35,17 @@ def task_fingerprint(task: dict) -> str:
 
 
 def experience_entries(messages: list[dict]) -> list[dict]:
-    """Entries of a VERIFIED_EXPERIENCE block in the prompt (empty if none or malformed)."""
+    """Verified-experience entries in the prompt: the editors' ``verified_experience`` prompt field
+    or a VERIFIED_EXPERIENCE block (empty if none or malformed)."""
     for message in messages:
         content = message.get("content")
+        if isinstance(content, str) and '"verified_experience"' in content:
+            try:
+                entries = json.loads(content).get("verified_experience")
+            except (ValueError, AttributeError):
+                entries = None
+            if isinstance(entries, list):
+                return [e for e in entries if isinstance(e, dict)]
         if isinstance(content, str) and EXPERIENCE_MARKER in content:
             try:
                 entries = json.loads(content.split(EXPERIENCE_MARKER, 1)[1].strip())

@@ -22,7 +22,7 @@ from pathlib import Path, PurePosixPath
 from ..code_checks import check_source, load_contract
 from ..repo_context import repository_context
 from ..security.secret_scan import scan_text
-from .debugging import DEFAULT_PATIENCE, DebugTracker, structured_feedback
+from .debugging import DEFAULT_PATIENCE, DebugTracker, prompt_experience, structured_feedback
 from .repository import (
     EditResult, MAX_ATTEMPTS, MAX_PATCH_LINES, MAX_SOURCE, Provider, _git, _target, _unified, reraise_control,
 )
@@ -152,8 +152,10 @@ def _apply(root: Path, commit: str, original: dict[str, str], patch: str) -> Non
 def edit_repository_batch(repository: Path, paths: list[str], entry: str, request: str,
                           provider: Provider, *, session_dir: Path, apply: bool = False,
                           seconds: float = 60.0, completion_budget: int = 12288,
-                          patience: int = DEFAULT_PATIENCE) -> EditResult:
+                          patience: int = DEFAULT_PATIENCE, experience: list | None = None) -> EditResult:
     """Repair approved sibling modules, with joint isolated checks and durable call budgets.
+
+    ``experience``: optional verified past fixes, shown as data within the experience budget.
 
     Use an exclusive operator checkout for staging. Session files are operator data;
     resuming rechecks any pending candidate before it can be applied. The deadline
@@ -174,6 +176,7 @@ def edit_repository_batch(repository: Path, paths: list[str], entry: str, reques
     identity = hashlib.sha256(_json([str(root), commit, question, contract[2], completion_budget]).encode()).hexdigest()
     deadline = time.monotonic() + min(90, max(0, seconds))
     context = repository_context(request, exclude_paths=paths, expected_commit=commit, max_chars=4000)
+    shown_experience = prompt_experience(experience)
     with _session(session_dir, root) as state_path:
         state = _read(state_path)
         if state is None:
@@ -239,6 +242,8 @@ def edit_repository_batch(repository: Path, paths: list[str], entry: str, reques
                            "feedback": state["feedback"]}
             if context:
                 prompt_data["repository_context"] = context
+            if shown_experience:
+                prompt_data["verified_experience"] = shown_experience
             if tracker.history:
                 prompt_data["debug"] = tracker.prompt_view(state.get("debug_feedback"))
             prompt = _json(prompt_data)

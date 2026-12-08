@@ -168,4 +168,43 @@ def test_reply_longer_than_allocation_is_counted_and_stops_calls():
     meter = MeteredProvider(inner, max_calls=5, max_tokens=2000)
     meter([{"role": "user", "content": "u"}], 10, 1)
     meter([{"role": "user", "content": "u"}], 10, 1)
-    assert meter.tokens <= 2000 and meter.calls == 2
+    assert meter.tokens <= 2000 and meter.calls == 2 and meter.clipped == 2
+
+
+# ------------------------------------------------------------------ experience in editors' prompts
+
+def _capture(reply):
+    seen = []
+
+    def provider(messages, max_tokens, timeout):
+        seen.append(messages)
+        return reply
+    return provider, seen
+
+
+@pytest.mark.parametrize("task_id", ["strict_port_parse", "exact_cents_multi_module", "order_validation_workspace"])
+def test_editors_put_bounded_experience_in_their_prompt(tmp_path, task_id):
+    from vincent.agents.debugging import MAX_EXPERIENCE_CHARS
+    task = TASKS[task_id]
+    small = {"fingerprint": "a" * 64, "task": "t", "failure": {"failure": "wrong_result"}, "fix": "print(1)",
+             "expected": "SECRET-not-in-view"}
+    huge = {"fingerprint": "b" * 64, "task": "t", "failure": {}, "fix": "x" * (MAX_EXPERIENCE_CHARS + 10)}
+    provider, seen = _capture(ref(task))
+    r = adv.run_task(task, provider, tmp_path / "with", experience=[huge, small])
+    assert r.status == "passed"
+    prompt = json.loads(seen[0][-1]["content"])
+    assert prompt["verified_experience"] == [{k: small[k] for k in ("fingerprint", "task", "failure", "fix")}]
+    assert "SECRET" not in seen[0][-1]["content"]
+    provider, seen = _capture(ref(task))
+    adv.run_task(task, provider, tmp_path / "none")
+    assert "verified_experience" not in json.loads(seen[0][-1]["content"])
+
+
+def test_planner_retrieval_reaches_editor_prompt(tmp_path):
+    store, r = ExperienceStore.for_suite(SUITE), _passed(tmp_path / "w", SINGLE)
+    store.add_verified(kind="trajectory", task=SINGLE, editor_result=r.editor_result, fix=r.passing_reply)
+    provider, seen = _capture(ref(SINGLE))
+    out = Planner(store=store).run(SINGLE, adv.materialize(SINGLE, tmp_path / "x"), provider)
+    assert out.status == "passed"
+    user = json.loads(seen[0][-1]["content"])
+    assert user["verified_experience"][0]["fingerprint"] == task_fingerprint(SINGLE)

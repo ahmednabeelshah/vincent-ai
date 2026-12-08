@@ -13,12 +13,40 @@ JSON so durable editors (batch, workspace) persist it in their session files.
 from __future__ import annotations
 
 import hashlib
+import json
 
 from ..code_checks import Check
 
 MAX_DEBUG_ROUNDS = 6
 DEFAULT_PATIENCE = 2
 _KEEP_HISTORY = 8
+
+
+MAX_EXPERIENCE_CHARS = 8000
+_EXPERIENCE_KEYS = {"fingerprint": str, "task": str, "failure": dict, "fix": str}
+
+
+def prompt_experience(entries, budget_chars: int = MAX_EXPERIENCE_CHARS) -> list[dict]:
+    """Verified-experience entries for an editor prompt, within a character budget.
+
+    Only the fixed retrieval view (fingerprint, task, failure signature, fix) is kept; whole
+    entries that do not fit the budget are dropped, never truncated. Callers pass entries from
+    ``ExperienceStore.retrieve`` (sandbox-verified, screened for hidden data); the editor marks
+    them as data in the prompt."""
+    out, used = [], 0
+    budget = max(0, min(int(budget_chars), MAX_EXPERIENCE_CHARS))
+    for entry in entries or []:
+        if not isinstance(entry, dict):
+            continue
+        view = {k: entry[k] for k, kind in _EXPERIENCE_KEYS.items() if isinstance(entry.get(k), kind)}
+        if "fix" not in view:
+            continue
+        size = len(json.dumps(view, ensure_ascii=False, sort_keys=True))
+        if used + size > budget:
+            continue
+        out.append(view)
+        used += size
+    return out
 
 
 def candidate_digest(candidate) -> str:
