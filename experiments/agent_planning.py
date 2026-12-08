@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from vincent.agents.experience import ExperienceStore, PoisonError, hidden_texts, suite_reverifier
+from vincent.agents.independent_verify import validate_suites
 from vincent.agents.planner import Planner, PlannerConfig, run_baseline
 from vincent.agents.simulated_policy import SimulatedCoder, task_fingerprint
 from vincent.benchmarks.adversarial_code import (
@@ -200,7 +201,17 @@ def main(argv=None) -> int:
                                                                              "pass")}
     experience["gates"] = gates
     experience["regression_set"] = {"items": len(regset["items"]), "sha256": regset["sha256"]}
+    experience["arm_notes"] = {
+        "planner_retrieval": "MEMORISATION, not learning: the store was collected on the same 7 tasks it is "
+                             "evaluated on, and SimulatedCoder reuses a same-task fix with probability adopt=0.9 "
+                             "chosen by the experimenter. Its gain is assumed, contaminated, and refused by the "
+                             "contamination gate.",
+        "planner_retrieval_leave_one_out": "Cross-task transfer test. SimulatedCoder only ever adopts a fix "
+                                           "whose task fingerprint equals its own, so transfer is zero BY "
+                                           "CONSTRUCTION: this arm only checks that retrieval costs nothing.",
+        "broken_budget_candidate": "Fabricated per-seed scores of 1.0; rejected by the frozen regression set."}
     report["experience"] = experience
+    report["independent_verifier"] = validate_suites()
     report["seconds"] = round(time.monotonic() - t0, 1)
     text = json.dumps(report, indent=1, default=float)
     args.out.write_text(text + "\n", encoding="utf-8")

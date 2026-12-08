@@ -242,9 +242,34 @@ def _sanitize_diagnostic(raw: bytes) -> dict:
 
 def _run_case(code: str, entry: str, case: dict, timeout: float, *,
               modules: dict[str, str] | None = None) -> tuple[str, str, dict]:
+    status, detail, diagnostic, value = _execute_case(code, entry, case, timeout, modules=modules)
+    if status != "ok":
+        return status, detail, diagnostic
+    if hmac.compare_digest(value, _canonical(case["expected"])):
+        return "passed", "", {}
+    return "failed", "Result differs from the independent expected value", {"failure": "wrong_result"}
+
+
+def run_value(code: str, entry: str, case: dict, timeout: float, *,
+              modules: dict[str, str] | None = None) -> tuple[str, str | None]:
+    """Run one case input in the sandbox and return ("ok", canonical JSON result) or (status, None).
+
+    Used to compute expected values from an operator REFERENCE implementation (differential
+    testing); candidates are still checked host-side by ``check_source``."""
+    if not _SANDBOX_SLOTS.acquire(timeout=30):
+        return "skipped", None
+    try:
+        status, _detail, _diagnostic, value = _execute_case(code, entry, case, timeout, modules=modules)
+    finally:
+        _SANDBOX_SLOTS.release()
+    return status, value
+
+
+def _execute_case(code: str, entry: str, case: dict, timeout: float, *,
+                  modules: dict[str, str] | None = None) -> tuple[str, str, dict, str | None]:
     python = _sandbox_python()
     if python is None:
-        return "skipped", "Isolation unavailable", {}
+        return "skipped", "Isolation unavailable", {}, None
     with tempfile.TemporaryDirectory(prefix="vincent-case-") as directory:
         root = Path(directory)
         (root / "candidate").write_text(code, encoding="utf-8")
@@ -270,22 +295,20 @@ def _run_case(code: str, entry: str, case: dict, timeout: float, *,
                 err.seek(0)
                 diagnostics = err.read(MAX_BYTES)
                 if diagnostics.startswith((b"bwrap:", b"prlimit:", b"unshare:", b"setpriv:")):
-                    return "skipped", "Isolation unavailable", {}
+                    return "skipped", "Isolation unavailable", {}, None
                 out.seek(0)
                 if run.returncode == 3:
-                    return "failed", "Candidate execution failed", _sanitize_diagnostic(out.read(4096))
+                    return "failed", "Candidate execution failed", _sanitize_diagnostic(out.read(4096)), None
                 if run.returncode:
-                    return "failed", "Candidate execution failed", {"failure": "crash"}
+                    return "failed", "Candidate execution failed", {"failure": "crash"}, None
                 value = _canonical(json.loads(out.read(MAX_BYTES)))
         except OSError:
-            return "skipped", "Isolation unavailable", {}
+            return "skipped", "Isolation unavailable", {}, None
         except subprocess.TimeoutExpired:
-            return "failed", "Execution timed out", {"failure": "timeout"}
+            return "failed", "Execution timed out", {"failure": "timeout"}, None
         except (ValueError, RecursionError):
-            return "failed", "Candidate did not return a JSON result", {"failure": "invalid_result"}
-    if hmac.compare_digest(value, _canonical(case["expected"])):
-        return "passed", "", {}
-    return "failed", "Result differs from the independent expected value", {"failure": "wrong_result"}
+            return "failed", "Candidate did not return a JSON result", {"failure": "invalid_result"}, None
+    return "ok", "", {}, value
 
 
 def check_reply(reply: str, contract: tuple | None, seconds: float) -> Check:
