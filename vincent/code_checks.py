@@ -34,7 +34,7 @@ resource.setrlimit(resource.RLIMIT_NPROC, (1, 1))
 sys.stderr.write('VINCENT_WORKER_READY\\n')
 sys.stderr.flush()
 sys.stdout = sys.stderr
-serialize, decode, read, close = json.dumps, json.JSONDecoder().decode, os.read, os.close
+serialize, decode, read, close, write_fd = json.dumps, json.JSONDecoder().decode, os.read, os.close, os.write
 write = sys.__stdout__.write
 sys.path.insert(0, '/modules')
 namespace = {'__name__': 'candidate'}
@@ -54,8 +54,10 @@ def diagnose(kind, error):
 
 try:
     exec(compile(Path('/candidate.py').read_bytes(), 'candidate.py', 'exec'), namespace)
-    # The hidden input exists in this process only from here on: it arrives on stdin after the
-    # candidate module is loaded and is never in a file, argv or the environment.
+    # The hidden input exists in this process only from here on: the host writes it to stdin only
+    # after this marker (i.e. after the candidate module is loaded); it is never in a file, argv or
+    # the environment.
+    write_fd(2, b'\\nVINCENT_INPUT_READY\\n')
     chunks = []
     while True:
         chunk = read(0, 65536)
@@ -278,6 +280,60 @@ def run_value(code: str, entry: str, case: dict, timeout: float, *,
     return ("ok" if status == "ran" else status), value
 
 
+_INPUT_READY = b"\nVINCENT_INPUT_READY\n"
+
+
+def _run_with_late_input(command: list, request: bytes, timeout: float, out, seccomp: int):
+    """Start the sandbox, wait until the worker reports (on stderr) that the candidate module is loaded, and only then
+    write the hidden input to its stdin. Returns (CompletedProcess, first MAX_BYTES of stderr).
+    Raises subprocess.TimeoutExpired (after killing the sandbox) when ``timeout`` elapses."""
+    import threading
+
+    deadline = time.monotonic() + timeout
+    proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=out, stderr=subprocess.PIPE, env={}, cwd="/",
+                            pass_fds=(seccomp,))
+    captured, ready = bytearray(), threading.Event()
+
+    def drain():
+        while True:
+            chunk = proc.stderr.read1(65536)
+            if not chunk:
+                break
+            if len(captured) < MAX_BYTES + len(_INPUT_READY):
+                captured.extend(chunk)
+                if _INPUT_READY in captured:
+                    ready.set()
+        ready.set()                                   # process gone: stop waiting
+
+    reader = threading.Thread(target=drain, daemon=True)
+    reader.start()
+    try:
+        ready.wait(max(0.0, deadline - time.monotonic()))
+        if not ready.is_set():
+            raise subprocess.TimeoutExpired(command, timeout)
+        def feed():                                   # a thread, so a worker that never reads cannot block us
+            try:
+                proc.stdin.write(request)
+            except (OSError, ValueError):
+                pass
+            finally:
+                try:
+                    proc.stdin.close()
+                except (OSError, ValueError):
+                    pass
+        threading.Thread(target=feed, daemon=True).start()
+        proc.wait(max(0.01, deadline - time.monotonic()))
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+        reader.join(1)
+        raise
+    reader.join(1)
+    proc.stderr.close()
+    diagnostics = bytes(captured[:MAX_BYTES])
+    return subprocess.CompletedProcess(command, proc.returncode), diagnostics
+
+
 def _execute_case(code: str, entry: str, case: dict, timeout: float, *,
                   modules: dict[str, str] | None = None) -> tuple[str, str, dict, str | None]:
     """Run one call in the sandbox. Returns (status, detail, diagnostic, canonical JSON result);
@@ -301,13 +357,9 @@ def _execute_case(code: str, entry: str, case: dict, timeout: float, *,
         if modules:
             binds.append((directory, "/modules"))
         try:
-            with filter_fd() as seccomp, tempfile.TemporaryFile() as out, \
-                    tempfile.TemporaryFile() as err:
+            with filter_fd() as seccomp, tempfile.TemporaryFile() as out:
                 command = isolated_command(python, binds, "/worker.py", seccomp_fd=seccomp)
-                run = subprocess.run(command, timeout=timeout, input=request,
-                                     stdout=out, stderr=err, env={}, cwd="/", pass_fds=(seccomp,))
-                err.seek(0)
-                diagnostics = err.read(MAX_BYTES)
+                run, diagnostics = _run_with_late_input(command, request, timeout, out, seccomp)
                 if diagnostics.startswith(ISOLATION_ERRORS):
                     return "skipped", "Isolation unavailable", {}, None
                 out.seek(0)
