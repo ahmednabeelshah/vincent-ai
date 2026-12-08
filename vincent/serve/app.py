@@ -3,7 +3,9 @@
 Endpoints: GET /health, GET /v1/models, GET /v1/models/{id}, POST /v1/chat/completions (stream=true -> real incremental SSE).
 Extensions: `reasoning_effort` in {none, low, medium, high} (non-streaming; drives adaptive self-consistency/verification via
 vincent.engine); `stop`; accurate `usage`; response `model` echoes the resolved `name@version`.
-Auth: fail-closed (see auth.py). Run: uvicorn "vincent.serve.app:app_from_env" --factory --host 0.0.0.0 --port 8080
+Auth: fail-closed (see auth.py). Quotas (opt-in, VINCENT_CHAT_QUOTAS=1): chat completions share the per-key ledger of the
+agent API (usage.py; VINCENT_AGENT_USAGE_DB makes it persistent): the worst case (prompt bytes + max_tokens) is reserved
+atomically before generation (429 when it would exceed the token/byte quota) and settled to actual usage afterwards. Run: uvicorn "vincent.serve.app:app_from_env" --factory --host 0.0.0.0 --port 8080
 """
 from __future__ import annotations
 
@@ -41,6 +43,10 @@ def _flatten(content: Any) -> str:
     return str(content or "")
 
 
+def _chat_quotas() -> bool:
+    return os.environ.get("VINCENT_CHAT_QUOTAS", "").strip().lower() in ("1", "true", "yes")
+
+
 def create_app(registry: ModelRegistry) -> FastAPI:
     app = FastAPI(title="Vincent", version="2.0.0")
 
@@ -60,8 +66,11 @@ def create_app(registry: ModelRegistry) -> FastAPI:
             raise HTTPException(404, str(e))
         return {"id": rid, "object": "model", "owned_by": "vincent", "metadata": {k: v for k, v in meta.items() if k in ("base", "eval", "promoted", "notes")}}
 
-    @app.post("/v1/chat/completions", dependencies=[Depends(require_key)])
-    def chat(req: ChatReq):
+    from .agent_api import agent_key, mount_agent
+    from .usage import QuotaExceeded
+
+    @app.post("/v1/chat/completions")
+    def chat(req: ChatReq, kid: str = Depends(agent_key)):
         msgs = [{"role": m.get("role", "user"), "content": _flatten(m.get("content"))} for m in req.messages if isinstance(m, dict)]
         if not msgs or msgs[-1]["role"] != "user" or not msgs[-1]["content"].strip():
             raise HTTPException(400, "last message must be a non-empty user message")
@@ -76,6 +85,19 @@ def create_app(registry: ModelRegistry) -> FastAPI:
         mt, temp = req.max_tokens or 512, 0.7 if req.temperature is None else req.temperature
         cid, created = f"chatcmpl-{uuid.uuid4().hex[:24]}", int(time.time())
         pt = sum(backend.count_tokens(m["content"]) for m in msgs)
+        ledger = app.state.agent.ledger if _chat_quotas() else None
+        pbytes = sum(len(m["content"].encode()) for m in msgs)
+        reserved = (pbytes + mt, pbytes + 4 * mt)
+        if ledger is not None:
+            try:
+                ledger.reserve(kid, *reserved)
+            except QuotaExceeded as e:
+                raise HTTPException(429, str(e))
+
+        def settle(prompt_tokens, completion_tokens, text):
+            if ledger is not None:
+                ledger.settle(kid, *reserved, prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
+                              prompt_bytes=pbytes, completion_bytes=len(text.encode()))
 
         def chunk(delta, finish=None, usage=None):
             d = {"id": cid, "object": "chat.completion.chunk", "created": created, "model": rid,
@@ -105,6 +127,7 @@ def create_app(registry: ModelRegistry) -> FastAPI:
                 if not stopped and len(buf) > emitted:
                     yield chunk({"content": buf[emitted:]})
                 ct = backend.count_tokens(buf)
+                settle(pt, ct, buf)
                 yield chunk({}, "stop" if stopped or ct < mt else "length", {"prompt_tokens": pt, "completion_tokens": ct, "total_tokens": pt + ct})
                 yield "data: [DONE]\n\n"
             return StreamingResponse(gen(), media_type="text/event-stream")
@@ -118,6 +141,7 @@ def create_app(registry: ModelRegistry) -> FastAPI:
             g = backend.generate(msgs, mt, temp, stop)
             text, usage, extra = g["text"], {"prompt_tokens": g["prompt_tokens"], "completion_tokens": g["completion_tokens"],
                                               "total_tokens": g["prompt_tokens"] + g["completion_tokens"]}, {}
+        settle(usage["prompt_tokens"], usage["completion_tokens"], text)
         contract = load_contract(msgs[-1]["content"])
         if contract is not None:
             checked = check_reply(text, contract, 5)
@@ -129,7 +153,6 @@ def create_app(registry: ModelRegistry) -> FastAPI:
                              "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}],
                              "usage": usage, **extra})
 
-    from .agent_api import mount_agent
     mount_agent(app, registry)              # opt-in: every route answers 404 unless VINCENT_AGENT_ENABLED=1
     return app
 

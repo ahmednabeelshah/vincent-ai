@@ -7,6 +7,8 @@ models.yaml:
       versions:
         v1: {backend: transformers, path: /dbfs/vincent/v1, base: Qwen/Qwen3-32B, eval: {macro_acc: 0.61}, promoted: true}
       aliases: {stable: v1, latest: v1}
+Own weights: {backend: tinylm, path: <checkpoint dir>, manifest_sha256: <sha>} or {backend: transformers, path, manifest_sha256}
+(see vincent/training/checkpoint.py); upstream keys come from `api_key_env` (an environment variable name).
 Client selects `vincent-1`, `vincent-1@v1`, or `vincent-1@latest`. Backends are built lazily and cached.
 `promote()` refuses to move `stable` unless the candidate's recorded eval passed the regression gate vs the current stable.
 For any NON-TEST promotion (a version not served by the in-process mock backend) it additionally requires a signed
@@ -15,17 +17,35 @@ For any NON-TEST promotion (a version not served by the in-process mock backend)
 """
 from __future__ import annotations
 
+import os
 import threading
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Tuple
 
 import yaml
 
-from .backends import BackendBase, MockBackend, TransformersBackend, UpstreamBackend
+from .backends import BackendBase, MockBackend, TinyLMBackend, TransformersBackend, UpstreamBackend
 
 
 class RegistryError(KeyError):
     pass
+
+
+def _tinylm(**kw) -> BackendBase:
+    """Vincent's own TinyLM weights; `manifest_sha256` pins the exact checkpoint (verified before loading)."""
+    from ..training.checkpoint import load_tinylm
+    if not kw.get("manifest_sha256"):
+        raise RegistryError("tinylm versions must pin manifest_sha256")
+    model, _ = load_tinylm(Path(kw["path"]), kw["manifest_sha256"])
+    return TinyLMBackend(model, max_new=int(kw.get("max_new", 16)))
+
+
+def _transformers(**kw) -> BackendBase:
+    """HF weights; with `manifest_sha256` every file is re-hashed against the pinned manifest before loading."""
+    if kw.get("manifest_sha256"):
+        from ..training.checkpoint import verify
+        verify(Path(kw["path"]), kw["manifest_sha256"], "hf")
+    return TransformersBackend(kw["path"], **{k: v for k, v in kw.items() if k in ("dtype", "device")})
 
 
 class ModelRegistry:
@@ -36,8 +56,10 @@ class ModelRegistry:
         self.spec = spec or {"models": {}}
         self.factories: Dict[str, Callable[..., BackendBase]] = {
             "mock": lambda **kw: MockBackend(**{k: v for k, v in kw.items() if k == "reply"}),
-            "transformers": lambda **kw: TransformersBackend(kw["path"], **{k: v for k, v in kw.items() if k in ("dtype", "device")}),
-            "upstream": lambda **kw: UpstreamBackend(kw["base_url"], kw["served_model"], kw.get("api_key", "")),
+            "transformers": _transformers,
+            "tinylm": _tinylm,
+            "upstream": lambda **kw: UpstreamBackend(kw["base_url"], kw["served_model"],
+                                                     kw.get("api_key") or os.environ.get(kw.get("api_key_env", ""), "")),
             **(factories or {})}
         self._cache: Dict[Tuple[str, str], BackendBase] = {}
         self._lock = threading.Lock()
