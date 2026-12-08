@@ -1,0 +1,108 @@
+{
+ "bad": [
+  {
+   "delete": [],
+   "files": {
+    "src/minicli/formatting.py": "def fmt_number(value, precision=None):\n    \"\"\"Format a number for display with ``precision`` decimals (None: as is, 0: integer).\"\"\"\n    if precision is None:\n        return str(value)\n    if precision <= 0:\n        return str(int(round(value)))\n    return f\"{value:.{precision}f}\"\n\n\ndef render_kv(mapping):\n    return \"\\n\".join(f\"{key}={mapping[key]}\" for key in sorted(mapping))\n\n\ndef render_table(rows, columns):\n    widths = [max([len(column)] + [len(str(row.get(column, \"\"))) for row in rows]) for column in columns]\n    lines = [\"  \".join(column.ljust(width) for column, width in zip(columns, widths)).rstrip()]\n    for row in rows:\n        lines.append(\"  \".join(str(row.get(column, \"\")).ljust(width)\n                               for column, width in zip(columns, widths)).rstrip())\n    return \"\\n\".join(lines)\n",
+    "src/minicli/parser.py": "from .errors import UsageError\n\n\ndef parse_args(argv, spec):\n    \"\"\"Parse ``argv`` against ``spec`` ({name: {\"type\": \"int\"|\"str\"|\"flag\", \"default\": ...}}).\n\n    Returns (options, positionals).\n    \"\"\"\n    options = {name: rule.get(\"default\", False if rule[\"type\"] == \"flag\" else None)\n               for name, rule in spec.items()}\n    positionals = []\n    items = list(argv)\n    while items:\n        item = items.pop(0)\n        if item.startswith(\"--\"):\n            name, has_value, inline = item[2:].partition(\"=\")\n            if name not in spec:\n                raise UsageError(f\"unknown option --{name}\")\n            rule = spec[name]\n            if rule[\"type\"] == \"flag\":\n                if has_value:\n                    raise UsageError(f\"--{name} takes no value\")\n                options[name] = True\n                continue\n            if has_value:\n                raw = inline\n            elif not items:\n                raise UsageError(f\"--{name} needs a value\")\n            else:\n                raw = items.pop(0)\n            options[name] = _convert(name, rule[\"type\"], raw)\n        else:\n            positionals.append(item)\n    return options, positionals\n\n\ndef _convert(name, kind, raw):\n    if kind == \"int\":\n        try:\n            return int(raw)\n        except ValueError:\n            raise UsageError(f\"--{name} expects an integer\") from None\n    return raw\n"
+   },
+   "name": "no_terminator",
+   "why": "-- is still parsed as an option"
+  },
+  {
+   "delete": [],
+   "files": {
+    "src/minicli/formatting.py": "def fmt_number(value, precision=None):\n    \"\"\"Format a number for display.\"\"\"\n    return str(round(value, precision))\n\n\ndef render_kv(mapping):\n    return \"\\n\".join(f\"{key}={mapping[key]}\" for key in sorted(mapping))\n\n\ndef render_table(rows, columns):\n    widths = [max([len(column)] + [len(str(row.get(column, \"\"))) for row in rows]) for column in columns]\n    lines = [\"  \".join(column.ljust(width) for column, width in zip(columns, widths)).rstrip()]\n    for row in rows:\n        lines.append(\"  \".join(str(row.get(column, \"\")).ljust(width)\n                               for column, width in zip(columns, widths)).rstrip())\n    return \"\\n\".join(lines)\n",
+    "src/minicli/parser.py": "from .errors import UsageError\n\n\ndef parse_args(argv, spec):\n    \"\"\"Parse ``argv`` against ``spec`` ({name: {\"type\": \"int\"|\"str\"|\"flag\", \"default\": ...}}).\n\n    Returns (options, positionals).\n    \"\"\"\n    options = {name: rule.get(\"default\", False if rule[\"type\"] == \"flag\" else None)\n               for name, rule in spec.items()}\n    positionals = []\n    items = list(argv)\n    while items:\n        item = items.pop(0)\n        if item == \"--\":\n            positionals.extend(items)\n            break\n        if item.startswith(\"--\"):\n            name, has_value, inline = item[2:].partition(\"=\")\n            if name not in spec:\n                raise UsageError(f\"unknown option --{name}\")\n            rule = spec[name]\n            if rule[\"type\"] == \"flag\":\n                if has_value:\n                    raise UsageError(f\"--{name} takes no value\")\n                options[name] = True\n                continue\n            if has_value:\n                raw = inline\n            elif not items:\n                raise UsageError(f\"--{name} needs a value\")\n            else:\n                raw = items.pop(0)\n            options[name] = _convert(name, rule[\"type\"], raw)\n        else:\n            positionals.append(item)\n    return options, positionals\n\n\ndef _convert(name, kind, raw):\n    if kind == \"int\":\n        try:\n            return int(raw)\n        except ValueError:\n            raise UsageError(f\"--{name} expects an integer\") from None\n    return raw\n"
+   },
+   "name": "round_not_format",
+   "why": "round(value, precision) drops trailing zeros"
+  }
+ ],
+ "entry": "src/minicli/commands.py",
+ "gold_files": [
+  "src/minicli/formatting.py",
+  "src/minicli/parser.py"
+ ],
+ "id": "minicli_inline_values_and_precision",
+ "independent": {
+  "cases": [
+   {
+    "args": [
+     [
+      "stats",
+      "--precision=2",
+      "1",
+      "2",
+      "4"
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      "stats",
+      "--precision",
+      "3",
+      "1.5",
+      "2"
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      "table",
+      "--sort=name",
+      "--reverse",
+      "b:2",
+      "a:1"
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      "table",
+      "--",
+      "--x:1",
+      "y:2"
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      "stats",
+      "--precision=0",
+      "7",
+      "8"
+     ]
+    ]
+   }
+  ],
+  "driver": "from minicli import run\nfrom minicli.errors import UsageError\n\n\ndef drive(argv):\n    try:\n        return {\"out\": run(argv)}\n    except UsageError as error:\n        return {\"usage\": str(error)}\n"
+ },
+ "kind": "bug_fix",
+ "package": "minicli",
+ "reference": {
+  "delete": [],
+  "files": {
+   "src/minicli/formatting.py": "def fmt_number(value, precision=None):\n    \"\"\"Format a number for display with ``precision`` decimals (None: as is, 0: integer).\"\"\"\n    if precision is None:\n        return str(value)\n    if precision <= 0:\n        return str(int(round(value)))\n    return f\"{value:.{precision}f}\"\n\n\ndef render_kv(mapping):\n    return \"\\n\".join(f\"{key}={mapping[key]}\" for key in sorted(mapping))\n\n\ndef render_table(rows, columns):\n    widths = [max([len(column)] + [len(str(row.get(column, \"\"))) for row in rows]) for column in columns]\n    lines = [\"  \".join(column.ljust(width) for column, width in zip(columns, widths)).rstrip()]\n    for row in rows:\n        lines.append(\"  \".join(str(row.get(column, \"\")).ljust(width)\n                               for column, width in zip(columns, widths)).rstrip())\n    return \"\\n\".join(lines)\n",
+   "src/minicli/parser.py": "from .errors import UsageError\n\n\ndef parse_args(argv, spec):\n    \"\"\"Parse ``argv`` against ``spec`` ({name: {\"type\": \"int\"|\"str\"|\"flag\", \"default\": ...}}).\n\n    Returns (options, positionals).\n    \"\"\"\n    options = {name: rule.get(\"default\", False if rule[\"type\"] == \"flag\" else None)\n               for name, rule in spec.items()}\n    positionals = []\n    items = list(argv)\n    while items:\n        item = items.pop(0)\n        if item == \"--\":\n            positionals.extend(items)\n            break\n        if item.startswith(\"--\"):\n            name, has_value, inline = item[2:].partition(\"=\")\n            if name not in spec:\n                raise UsageError(f\"unknown option --{name}\")\n            rule = spec[name]\n            if rule[\"type\"] == \"flag\":\n                if has_value:\n                    raise UsageError(f\"--{name} takes no value\")\n                options[name] = True\n                continue\n            if has_value:\n                raw = inline\n            elif not items:\n                raise UsageError(f\"--{name} needs a value\")\n            else:\n                raw = items.pop(0)\n            options[name] = _convert(name, rule[\"type\"], raw)\n        else:\n            positionals.append(item)\n    return options, positionals\n\n\ndef _convert(name, kind, raw):\n    if kind == \"int\":\n        try:\n            return int(raw)\n        except ValueError:\n            raise UsageError(f\"--{name} expects an integer\") from None\n    return raw\n"
+  }
+ },
+ "request": "minicli.run(['stats', '--precision=2', '1', '2', '4']) fails with UsageError: unknown option --precision=2. Options must accept the --name=value form as well as --name value (a flag given a value is a UsageError '--NAME takes no value'), everything after a bare -- is positional even if it starts with dashes, and the stats command ignores the requested precision: numbers must be shown with exactly `precision` decimals, and precision 0 shows a rounded integer.",
+ "spec": {
+  "edit": [
+   "src/minicli/parser.py",
+   "src/minicli/formatting.py",
+   "src/minicli/commands.py"
+  ],
+  "roots": [
+   "src"
+  ]
+ },
+ "title": "--name=value options, -- terminator and ignored precision",
+ "version": 1
+}

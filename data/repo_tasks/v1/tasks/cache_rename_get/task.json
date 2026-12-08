@@ -1,0 +1,141 @@
+{
+ "bad": [
+  {
+   "delete": [],
+   "files": {
+    "src/cachelib/lru.py": "from collections import OrderedDict\n\nfrom .stats import Stats\n\n\nclass LRUCache:\n    def __init__(self, capacity):\n        if capacity < 1:\n            raise ValueError(\"capacity must be positive\")\n        self.capacity = capacity\n        self._data = OrderedDict()\n        self.stats = Stats()\n\n    def get_item(self, key, default=None):\n        if key in self._data:\n            self._data.move_to_end(key)\n            self.stats.record_hit()\n            return self._data[key]\n        self.stats.record_miss()\n        return default\n\n    get = get_item\n\n    def put(self, key, value):\n        if key in self._data:\n            self._data.move_to_end(key)\n        self._data[key] = value\n        if len(self._data) > self.capacity:\n            self._data.popitem(last=False)\n            self.stats.record_eviction()\n\n    def keys(self):\n        return list(self._data)\n\n    def __len__(self):\n        return len(self._data)\n",
+    "src/cachelib/ttl.py": "from .clock import monotonic\nfrom .lru import LRUCache\n\n\nclass TTLCache:\n    \"\"\"LRU cache whose entries expire ``ttl`` seconds after they were written.\"\"\"\n\n    def __init__(self, capacity, ttl, clock=monotonic):\n        if ttl <= 0:\n            raise ValueError(\"ttl must be positive\")\n        self.ttl = ttl\n        self._clock = clock\n        self._lru = LRUCache(capacity)\n        self.stats = self._lru.stats\n\n    def put(self, key, value):\n        self._lru.put(key, (self._clock() + self.ttl, value))\n\n    def get_item(self, key, default=None):\n        entry = self._lru.get_item(key)\n        if entry is None:\n            return default\n        expires, value = entry\n        if self._clock() > expires:\n            return default\n        return value\n\n    get = get_item\n\n    def __len__(self):\n        return len(self._lru)\n"
+   },
+   "name": "alias_keeps_old_name",
+   "why": "adds get = get_item; old name still exists"
+  },
+  {
+   "delete": [],
+   "files": {
+    "src/cachelib/lru.py": "from collections import OrderedDict\n\nfrom .stats import Stats\n\n\nclass LRUCache:\n    def __init__(self, capacity):\n        if capacity < 1:\n            raise ValueError(\"capacity must be positive\")\n        self.capacity = capacity\n        self._data = OrderedDict()\n        self.stats = Stats()\n\n    def get(self, key, default=None):\n        if key in self._data:\n            self._data.move_to_end(key)\n            self.stats.record_hit()\n            return self._data[key]\n        self.stats.record_miss()\n        return default\n\n    def put(self, key, value):\n        if key in self._data:\n            self._data.move_to_end(key)\n        self._data[key] = value\n        if len(self._data) > self.capacity:\n            self._data.popitem(last=False)\n            self.stats.record_eviction()\n\n    def keys(self):\n        return list(self._data)\n\n    def __len__(self):\n        return len(self._data)\n"
+   },
+   "name": "rename_lru_only",
+   "why": "TTLCache and memoize still call get_item"
+  }
+ ],
+ "entry": "src/cachelib/lru.py",
+ "gold_files": [
+  "src/cachelib/lru.py",
+  "src/cachelib/memo.py",
+  "src/cachelib/ttl.py"
+ ],
+ "id": "cache_rename_get",
+ "independent": {
+  "cases": [
+   {
+    "args": [
+     2,
+     [
+      [
+       "put",
+       "a",
+       1
+      ],
+      [
+       "put",
+       "b",
+       2
+      ],
+      [
+       "get",
+       "a"
+      ],
+      [
+       "put",
+       "c",
+       3
+      ],
+      [
+       "get",
+       "b"
+      ]
+     ]
+    ]
+   },
+   {
+    "args": [
+     1,
+     [
+      [
+       "put",
+       1,
+       "x"
+      ],
+      [
+       "get",
+       1
+      ],
+      [
+       "put",
+       2,
+       "y"
+      ],
+      [
+       "get",
+       1
+      ],
+      [
+       "get",
+       2
+      ]
+     ]
+    ]
+   },
+   {
+    "args": [
+     3,
+     [
+      [
+       "get",
+       "q"
+      ],
+      [
+       "put",
+       "q",
+       0
+      ],
+      [
+       "get",
+       "q"
+      ],
+      [
+       "get",
+       "q"
+      ]
+     ]
+    ]
+   }
+  ],
+  "driver": "from cachelib import LRUCache, memoize\n\n\ndef drive(capacity, ops):\n    cache = LRUCache(capacity)\n    out = []\n    for op in ops:\n        if op[0] == \"put\":\n            cache.put(op[1], op[2])\n        else:\n            out.append(cache.get(op[1], \"-\"))\n    calls = []\n\n    @memoize(LRUCache(capacity))\n    def double(x):\n        calls.append(x)\n        return [x, x]\n    memo = [double(op[1]) for op in ops]\n    return {\"out\": out, \"keys\": cache.keys(), \"stats\": cache.stats.snapshot(), \"memo\": memo, \"calls\": calls}\n"
+ },
+ "kind": "refactor",
+ "package": "cachelib",
+ "reference": {
+  "delete": [],
+  "files": {
+   "src/cachelib/lru.py": "from collections import OrderedDict\n\nfrom .stats import Stats\n\n\nclass LRUCache:\n    def __init__(self, capacity):\n        if capacity < 1:\n            raise ValueError(\"capacity must be positive\")\n        self.capacity = capacity\n        self._data = OrderedDict()\n        self.stats = Stats()\n\n    def get(self, key, default=None):\n        if key in self._data:\n            self._data.move_to_end(key)\n            self.stats.record_hit()\n            return self._data[key]\n        self.stats.record_miss()\n        return default\n\n    def put(self, key, value):\n        if key in self._data:\n            self._data.move_to_end(key)\n        self._data[key] = value\n        if len(self._data) > self.capacity:\n            self._data.popitem(last=False)\n            self.stats.record_eviction()\n\n    def keys(self):\n        return list(self._data)\n\n    def __len__(self):\n        return len(self._data)\n",
+   "src/cachelib/memo.py": "import functools\n\n_MISSING = object()\n\n\ndef memoize(cache):\n    \"\"\"Cache a function's results in ``cache`` keyed by its positional arguments.\"\"\"\n    def decorate(function):\n        @functools.wraps(function)\n        def wrapper(*args):\n            value = cache.get(args, _MISSING)\n            if value is _MISSING:\n                value = function(*args)\n                cache.put(args, value)\n            return value\n        wrapper.cache = cache\n        return wrapper\n    return decorate\n",
+   "src/cachelib/ttl.py": "from .clock import monotonic\nfrom .lru import LRUCache\n\n\nclass TTLCache:\n    \"\"\"LRU cache whose entries expire ``ttl`` seconds after they were written.\"\"\"\n\n    def __init__(self, capacity, ttl, clock=monotonic):\n        if ttl <= 0:\n            raise ValueError(\"ttl must be positive\")\n        self.ttl = ttl\n        self._clock = clock\n        self._lru = LRUCache(capacity)\n        self.stats = self._lru.stats\n\n    def put(self, key, value):\n        self._lru.put(key, (self._clock() + self.ttl, value))\n\n    def get(self, key, default=None):\n        entry = self._lru.get(key)\n        if entry is None:\n            return default\n        expires, value = entry\n        if self._clock() > expires:\n            return default\n        return value\n\n    def __len__(self):\n        return len(self._lru)\n"
+  }
+ },
+ "request": "Refactor: rename the lookup method get_item to get on both LRUCache and TTLCache and update every caller in the package, including the memoize decorator. Behaviour (recency, statistics, expiry) must be unchanged and the old name get_item must no longer exist on either class.",
+ "spec": {
+  "edit": [
+   "src/cachelib/lru.py",
+   "src/cachelib/ttl.py",
+   "src/cachelib/memo.py",
+   "src/cachelib/__init__.py",
+   "src/cachelib/serialize.py"
+  ],
+  "roots": [
+   "src"
+  ]
+ },
+ "title": "Rename get_item to get across the cache package",
+ "version": 1
+}

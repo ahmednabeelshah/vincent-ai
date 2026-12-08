@@ -25,10 +25,13 @@ from pathlib import Path, PurePosixPath
 from ..context_budget import excerpt, prompt_cost, search_terms
 from ..repo_context import repository_context
 from ..security.secret_scan import scan_text
+from ..code_checks import Check
 from .debugging import DEFAULT_PATIENCE, DebugTracker, prompt_experience, structured_feedback
 from .package_checks import load_test_suite, run_hidden_tests
 from .repository import EditResult, MAX_ATTEMPTS, MAX_SOURCE, Provider, _git, reraise_control
 from .repository_batch import _apply, _json, _read, _save, _session
+from .symbols import SymbolIndex, call_sites, retrieve
+from .workspace_session import rollback, snapshot
 
 MAX_APPROVED = 24
 MAX_PATCH_LINES = 400
@@ -212,9 +215,31 @@ def import_graph(tree: dict[str, str], roots: tuple[str, ...]) -> dict[str, set[
     return graph
 
 
-def select_context(task: str, tree: dict[str, str], approved: list[str], graph: dict[str, set[str]],
-                   budget: int = MAX_CONTEXT_CHARS) -> dict[str, str]:
-    """Read-only neighbours of the approved files, ranked by graph distance then task relevance."""
+def select_context(task: str, tree: dict[str, str], approved: list[str], graph: dict[str, set[str]] | None = None,
+                   budget: int = MAX_CONTEXT_CHARS, *, roots: tuple[str, ...] = ("",),
+                   index: SymbolIndex | None = None) -> dict[str, str]:
+    """Read-only context ranked by ``symbols.retrieve``: BM25 over identifiers combined with
+    call-graph proximity to the approved files and to files/symbols the task names (tracebacks).
+    ``graph`` is accepted for backward compatibility and unused."""
+    ranked = [p for p, score in retrieve(task, tree, roots, seeds=approved, index=index)
+              if score > 0 and p not in approved]
+    return _fill(task, tree, ranked, budget)
+
+
+def _fill(task: str, tree: dict[str, str], ranked: list[str], budget: int) -> dict[str, str]:
+    chosen, used = {}, 0
+    for path in ranked:
+        room = min(budget - used, 4000)
+        text = excerpt(tree[path], task, room) if room > 64 else ""
+        if text:
+            chosen[path] = text
+            used += len(text)
+    return chosen
+
+
+def select_context_import_graph(task: str, tree: dict[str, str], approved: list[str],
+                                graph: dict[str, set[str]], budget: int = MAX_CONTEXT_CHARS) -> dict[str, str]:
+    """Previous selector (kept as a retrieval baseline): import-graph distance, then term overlap."""
     undirected: dict[str, set[str]] = {p: set(e) for p, e in graph.items()}
     for p, edges in graph.items():
         for q in edges:
@@ -228,14 +253,7 @@ def select_context(task: str, tree: dict[str, str], approved: list[str], graph: 
     terms = search_terms(task[:8000])
     ranked = sorted((p for p, d in distance.items() if d), key=lambda p: (
         distance[p], -len(terms & search_terms(p + " " + tree[p][:20000])), p))
-    chosen, used = {}, 0
-    for path in ranked:
-        room = min(budget - used, 4000)
-        text = excerpt(tree[path], task, room) if room > 64 else ""
-        if text:
-            chosen[path] = text
-            used += len(text)
-    return chosen
+    return _fill(task, tree, ranked, budget)
 
 
 # ---------------------------------------------------------------- patches
@@ -318,145 +336,223 @@ def _overlay(tree: dict, candidate: dict) -> dict:
 def edit_workspace(repository: Path, spec: WorkspaceSpec, request: str, provider: Provider, *,
                    tests_dir: Path, session_dir: Path, apply: bool = False, seconds: float = 60.0,
                    completion_budget: int = 12288, context_window: int | None = None,
-                   patience: int = DEFAULT_PATIENCE, experience: list | None = None) -> WorkspaceResult:
+                   patience: int = DEFAULT_PATIENCE, experience: list | None = None,
+                   independent=None) -> WorkspaceResult:
     """Repair an approved multi-package file set against hidden operator tests, durably and budgeted.
 
     ``experience``: optional verified past fixes, shown as data; under ``context_window`` they are
-    dropped (whole entries, last first) after read-only neighbours and before failing."""
+    dropped (whole entries, last first) after read-only neighbours and before failing.
+
+    ``independent``: optional ``independent_verify.WorkspaceOracle``. Probe inputs are generated
+    from the operator's cases and labelled by the operator's reference implementation in the
+    sandbox; a candidate must pass them as well as the hidden suite, and failures feed the debug
+    loop like hidden-test failures (counts and exception kinds only).
+
+    The session records an exact snapshot (HEAD, index tree, working-tree tree, approved files)
+    before its first model call; ``rollback_workspace`` restores it. A staging step interrupted
+    mid-way is rolled back and redone on resume; a completed one is reported without reapplying."""
     if not 1 <= completion_budget <= 12288 or len(request) > 8000:
         raise ValueError("Invalid request or completion budget")
     root = Path(_git(repository, "rev-parse", "--show-toplevel").decode().strip()).resolve()
     commit = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+    with _session(session_dir, root) as state_path:
+        return _edit_session(root, commit, spec, request, provider, state_path, tests_dir=tests_dir,
+                             apply=apply, seconds=seconds, completion_budget=completion_budget,
+                             context_window=context_window, patience=patience, experience=experience,
+                             independent=independent)
+
+
+def _edit_session(root, commit, spec, request, provider, state_path, *, tests_dir, apply, seconds,
+                  completion_budget, context_window, patience, experience, independent) -> WorkspaceResult:
+    state = _read(state_path)
+    if state is not None and state.get("rolled_back"):
+        raise ValueError("Session was rolled back; start a new session directory")
+    if state is not None and state.get("staging") and isinstance(state.get("baseline"), dict):
+        # Interrupted between "staging started" and "staged": restore the exact baseline first.
+        rollback(root, state["baseline"])
+        state["staging"] = False
+        _save(state_path, state)
+    if state is not None and isinstance(state.get("staged"), str):
+        return WorkspaceResult("passed", "Verified patch already staged by this session", state["staged"],
+                               state.get("calls", 0), state.get("suite", ""),
+                               telemetry=list(state.get("telemetry", [])))
     tree, original = load_workspace(root, commit, spec)
     suite = load_test_suite(tests_dir, root)
     roots = list(spec.roots)
+    oracle_digest = independent.digest() if independent is not None else None
     identity = hashlib.sha256(_json([str(root), commit, spec.as_dict(), request, suite.digest,
-                                     completion_budget]).encode()).hexdigest()
+                                     completion_budget] + ([oracle_digest] if oracle_digest else [])
+                                    ).encode()).hexdigest()
     deadline = time.monotonic() + min(120, max(0, seconds))
     graph = import_graph(tree, spec.roots)
+    index = SymbolIndex(tree, spec.roots)
     approved = sorted(original)
-    neighbours = select_context(request, tree, approved, graph)
+    neighbours = select_context(request, tree, approved, roots=spec.roots, index=index)
+    sites = call_sites(index, approved)
     pinned = repository_context(request, exclude_paths=[*approved, *neighbours],
                                 expected_commit=commit, max_chars=4000)
-    with _session(session_dir, root) as state_path:
-        state = _read(state_path)
-        if state is None:
-            state = {"identity": identity, "calls": 0, "remaining": completion_budget, "candidate": original,
-                     "pending": False, "feedback": "First revision", "telemetry": []}
-            _save(state_path, state)
-        if (state.get("identity") != identity or type(state.get("calls")) is not int
-                or not 0 <= state["calls"] <= MAX_ATTEMPTS
-                or state.get("remaining") != max(0, completion_budget - state["calls"] * ALLOCATION)
-                or type(state.get("pending")) is not bool or not isinstance(state.get("telemetry"), list)
-                or not isinstance(state.get("feedback"), str) or len(state["feedback"]) > 256):
-            raise ValueError("Session identity or budget mismatch")
-        if state["candidate"] != original:
-            candidate_patch(original, state["candidate"], spec)
-        elif state["pending"]:
-            raise ValueError("Invalid pending candidate")
+    if state is None:
+        state = {"identity": identity, "calls": 0, "remaining": completion_budget, "candidate": original,
+                 "pending": False, "feedback": "First revision", "telemetry": [],
+                 "baseline": snapshot(root, approved), "suite": suite.digest}
+        _save(state_path, state)
+    if (state.get("identity") != identity or type(state.get("calls")) is not int
+            or not 0 <= state["calls"] <= MAX_ATTEMPTS
+            or state.get("remaining") != max(0, completion_budget - state["calls"] * ALLOCATION)
+            or type(state.get("pending")) is not bool or not isinstance(state.get("telemetry"), list)
+            or not isinstance(state.get("feedback"), str) or len(state["feedback"]) > 256):
+        raise ValueError("Session identity or budget mismatch")
+    if state["candidate"] != original:
+        candidate_patch(original, state["candidate"], spec)
+    elif state["pending"]:
+        raise ValueError("Invalid pending candidate")
 
-        tracker = DebugTracker(patience, state.get("debug"))
+    tracker = DebugTracker(patience, state.get("debug"))
+    generated = None
+    if independent is not None:
+        generated = independent.suite(tree, roots)
+        if generated is None:
+            return WorkspaceResult("skipped", "Independent probes unavailable (isolation or reference domain)",
+                                   "", state["calls"], suite.digest, telemetry=list(state["telemetry"]))
 
-        def result(status, detail, patch=""):
-            return WorkspaceResult(status, detail, patch, state["calls"], suite.digest,
-                                   debug=tracker.history, stop_reason=tracker.stop_reason,
-                                   telemetry=list(state["telemetry"]))
+    def result(status, detail, patch=""):
+        return WorkspaceResult(status, detail, patch, state["calls"], suite.digest,
+                               debug=tracker.history, stop_reason=tracker.stop_reason,
+                               telemetry=list(state["telemetry"]))
 
-        def stop():
+    def stop():
+        state["debug"] = tracker.as_dict()
+        _save(state_path, state)
+        return result("failed", state["feedback"])
+
+    while True:
+        remaining = deadline - time.monotonic()
+        if state["pending"]:
+            if remaining < 0.1:
+                return result("skipped", "Execution budget exhausted; candidate checkpointed")
+            candidate = state["candidate"]
+            patch = candidate_patch(original, candidate, spec)
+            check = run_hidden_tests(_overlay(tree, candidate), roots, suite, remaining)
+            if check.status == "passed" and generated is not None:
+                extra = run_hidden_tests(_overlay(tree, candidate), roots, generated,
+                                         max(0.1, deadline - time.monotonic()))
+                if extra.status != "passed":
+                    check = Check(extra.status, ("Independent generated probes: " + extra.detail)[:256],
+                                  suite.digest, extra.diagnostic)
+                else:
+                    check = Check("passed", f"{check.detail}; {extra.detail.replace('hidden', 'generated')}",
+                                  suite.digest)
+            decision = tracker.observe(candidate, check) if check.status != "skipped" else "skipped"
+            if check.status == "passed":
+                if apply:
+                    state["staging"] = True
+                    _save(state_path, state)
+                    try:
+                        for path, before in original.items():
+                            if before is None and os.path.lexists(root / path):
+                                raise ValueError("New path appeared since the baseline")
+                        _apply(root, commit, {p: s for p, s in original.items() if s is not None}, patch)
+                    except (ValueError, OSError, subprocess.SubprocessError):
+                        # git apply is all-or-nothing; still restore exactly in case anything moved.
+                        try:
+                            rollback(root, state["baseline"])
+                            state["staging"] = False
+                        except (ValueError, OSError, subprocess.SubprocessError):
+                            pass  # "staging" stays set: resume or rollback_workspace retries
+                        _save(state_path, state)
+                        return result("failed", "Verified patch could not be staged safely")
+                    state["staging"] = False
+                    state["staged"] = patch
+                    _save(state_path, state)
+                return result("passed", check.detail, patch)
+            if check.status == "skipped":
+                return result("skipped", check.detail)
+            state["pending"] = False
+            state["feedback"] = check.detail[:256]
+            state["debug_feedback"] = structured_feedback(check)
             state["debug"] = tracker.as_dict()
             _save(state_path, state)
-            return result("failed", state["feedback"])
-
-        while True:
-            remaining = deadline - time.monotonic()
-            if state["pending"]:
-                if remaining < 0.1:
-                    return result("skipped", "Execution budget exhausted; candidate checkpointed")
-                candidate = state["candidate"]
-                patch = candidate_patch(original, candidate, spec)
-                check = run_hidden_tests(_overlay(tree, candidate), roots, suite, remaining)
-                decision = tracker.observe(candidate, check) if check.status != "skipped" else "skipped"
-                if check.status == "passed":
-                    if apply:
-                        try:
-                            for path, before in original.items():
-                                if before is None and os.path.lexists(root / path):
-                                    raise ValueError("New path appeared since the baseline")
-                            _apply(root, commit, {p: s for p, s in original.items() if s is not None}, patch)
-                        except (ValueError, OSError, subprocess.SubprocessError):
-                            return result("failed", "Verified patch could not be staged safely")
-                    return result("passed", check.detail, patch)
-                if check.status == "skipped":
-                    return result("skipped", check.detail)
-                state["pending"] = False
-                state["feedback"] = check.detail[:256]
-                state["debug_feedback"] = structured_feedback(check)
-                state["debug"] = tracker.as_dict()
-                _save(state_path, state)
-                if decision == "no_progress":
-                    return stop()
-            if state["calls"] >= MAX_ATTEMPTS or state["remaining"] <= 0:
-                return result("failed", state["feedback"])
-            remaining = deadline - time.monotonic()
-            if remaining < 3:
-                return result("skipped", "Time budget exhausted; session checkpointed")
-            allocation = min(ALLOCATION, state["remaining"])
-            shown = dict(neighbours)
-            shown_experience = prompt_experience(experience)
-            while True:
-                visible = set(approved) | set(shown)
-                prompt = _json({
-                    "task": request,
-                    "editable": {p: s for p, s in state["candidate"].items()
-                                 if s is not None and p not in spec.delete},
-                    "creatable": sorted(p for p in spec.create if state["candidate"][p] is None),
-                    "deletable": sorted(p for p in spec.delete if state["candidate"][p] is not None),
-                    "read_only_context": shown,
-                    "module_graph": {p: sorted(e & visible) for p, e in graph.items() if p in visible and e & visible},
-                    "package_roots": roots,
-                    "feedback": state["feedback"],
-                    **({"debug": tracker.prompt_view(state.get("debug_feedback"))} if tracker.history else {}),
-                    **({"repository_context": pinned} if pinned else {}),
-                    **({"verified_experience": shown_experience} if shown_experience else {}),
-                })
-                messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
-                if context_window is None or prompt_cost(messages) <= context_window - allocation - 256:
-                    break
-                if shown:
-                    shown.pop(list(shown)[-1])
-                elif shown_experience:
-                    shown_experience.pop()
-                else:
-                    return result("failed", "Approved files exceed the configured context window")
-            state["calls"] += 1
-            state["remaining"] -= allocation
-            entry = {"call": state["calls"], "prompt_bytes": len(prompt.encode()),
-                     "prompt_tokens_est": prompt_cost(messages), "allocation": allocation,
-                     "context_files": sorted(shown), "completion_bytes": None, "completion_tokens_est": None}
-            state["telemetry"].append(entry)
-            # Charge before contacting the provider: a crash cannot replenish the budget.
-            _save(state_path, state)
-            try:
-                reply = provider(messages, allocation, min(20, remaining - 2))
-            except Exception as error:
-                reraise_control(error)
-                return result("failed", "Provider call failed; allocation recorded")
-            size = len(reply.encode()) if isinstance(reply, str) else 0
-            entry.update(completion_bytes=size, completion_tokens_est=math.ceil(size / 4))
-            try:
-                if not isinstance(reply, str) or size > 512 * 1024:
-                    raise ValueError("Invalid provider reply")
-                candidate = parse_reply(reply, original, state["candidate"], spec)
-                candidate_patch(original, candidate, spec)
-            except (ValueError, TypeError, RecursionError) as error:
-                state["feedback"] = ("Rejected: " + str(error))[:256]
-                _save(state_path, state)
-                continue
-            if tracker.repeated(candidate):
+            if decision == "no_progress":
                 return stop()
-            state["candidate"] = candidate
-            state["pending"] = True
+        if state["calls"] >= MAX_ATTEMPTS or state["remaining"] <= 0:
+            return result("failed", state["feedback"])
+        remaining = deadline - time.monotonic()
+        if remaining < 3:
+            return result("skipped", "Time budget exhausted; session checkpointed")
+        allocation = min(ALLOCATION, state["remaining"])
+        shown = dict(neighbours)
+        shown_experience = prompt_experience(experience)
+        while True:
+            visible = set(approved) | set(shown)
+            prompt = _json({
+                "task": request,
+                "editable": {p: s for p, s in state["candidate"].items()
+                             if s is not None and p not in spec.delete},
+                "creatable": sorted(p for p in spec.create if state["candidate"][p] is None),
+                "deletable": sorted(p for p in spec.delete if state["candidate"][p] is not None),
+                "read_only_context": shown,
+                "module_graph": {p: sorted(e & visible) for p, e in graph.items() if p in visible and e & visible},
+                **({"call_sites": sites} if sites else {}),
+                "package_roots": roots,
+                "feedback": state["feedback"],
+                **({"debug": tracker.prompt_view(state.get("debug_feedback"))} if tracker.history else {}),
+                **({"repository_context": pinned} if pinned else {}),
+                **({"verified_experience": shown_experience} if shown_experience else {}),
+            })
+            messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
+            if context_window is None or prompt_cost(messages) <= context_window - allocation - 256:
+                break
+            if shown:
+                shown.pop(list(shown)[-1])
+            elif shown_experience:
+                shown_experience.pop()
+            else:
+                return result("failed", "Approved files exceed the configured context window")
+        state["calls"] += 1
+        state["remaining"] -= allocation
+        entry = {"call": state["calls"], "prompt_bytes": len(prompt.encode()),
+                 "prompt_tokens_est": prompt_cost(messages), "allocation": allocation,
+                 "context_files": sorted(shown), "completion_bytes": None, "completion_tokens_est": None}
+        state["telemetry"].append(entry)
+        # Charge before contacting the provider: a crash cannot replenish the budget.
+        _save(state_path, state)
+        try:
+            reply = provider(messages, allocation, min(20, remaining - 2))
+        except Exception as error:
+            reraise_control(error)
+            return result("failed", "Provider call failed; allocation recorded")
+        size = len(reply.encode()) if isinstance(reply, str) else 0
+        entry.update(completion_bytes=size, completion_tokens_est=math.ceil(size / 4))
+        try:
+            if not isinstance(reply, str) or size > 512 * 1024:
+                raise ValueError("Invalid provider reply")
+            candidate = parse_reply(reply, original, state["candidate"], spec)
+            candidate_patch(original, candidate, spec)
+        except (ValueError, TypeError, RecursionError) as error:
+            state["feedback"] = ("Rejected: " + str(error))[:256]
             _save(state_path, state)
+            continue
+        if tracker.repeated(candidate):
+            return stop()
+        state["candidate"] = candidate
+        state["pending"] = True
+        _save(state_path, state)
+
+
+def rollback_workspace(repository: Path, session_dir: Path) -> dict:
+    """Restore the exact pre-session index and approved files; verified by git tree hashes.
+
+    The session is then closed (budget counters are kept so a crash cannot replenish them)."""
+    root = Path(_git(repository, "rev-parse", "--show-toplevel").decode().strip()).resolve()
+    with _session(session_dir, root) as state_path:
+        state = _read(state_path)
+        if state is None or not isinstance(state.get("baseline"), dict):
+            raise ValueError("No session snapshot to roll back to")
+        report = rollback(root, state["baseline"])
+        state.update(rolled_back=True, staging=False, pending=False)
+        state.pop("staged", None)
+        _save(state_path, state)
+        return report
 
 
 def replay_provider(replies: list[str]) -> Provider:
@@ -473,9 +569,9 @@ def replay_provider(replies: list[str]) -> Provider:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, required=True)
-    parser.add_argument("--spec", type=Path, required=True, help="Operator JSON: edit/create/delete/roots")
-    parser.add_argument("--tests", type=Path, required=True, help="Hidden test directory outside the repo")
-    parser.add_argument("--task-file", type=Path, required=True)
+    parser.add_argument("--spec", type=Path, help="Operator JSON: edit/create/delete/roots")
+    parser.add_argument("--tests", type=Path, help="Hidden test directory outside the repo")
+    parser.add_argument("--task-file", type=Path)
     parser.add_argument("--session-dir", type=Path, required=True)
     parser.add_argument("--model")
     parser.add_argument("--replay", type=Path, help="JSON list of scripted replies (no provider calls)")
@@ -483,7 +579,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--context-window", type=int)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--allow-provider-calls", action="store_true")
+    parser.add_argument("--rollback", action="store_true",
+                        help="Restore the session's pre-session tree and index, then close the session")
     args = parser.parse_args(argv)
+    if args.rollback:
+        print(json.dumps(rollback_workspace(args.repo, args.session_dir)))
+        return 0
+    if not (args.spec and args.tests and args.task_file):
+        parser.error("--spec, --tests and --task-file are required unless --rollback")
     if args.replay is not None:
         provider = replay_provider(json.loads(args.replay.read_text(encoding="utf-8")))
     else:

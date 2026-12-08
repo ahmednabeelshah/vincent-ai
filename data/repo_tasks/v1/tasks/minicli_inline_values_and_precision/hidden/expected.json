@@ -1,0 +1,25 @@
+{
+ "test_minicli_inline_values_and_precision.py::test_errors": [
+  "usage:--precision expects an integer",
+  "usage:unknown option --bogus",
+  "usage:--reverse takes no value"
+ ],
+ "test_minicli_inline_values_and_precision.py::test_inline_values_and_precision": [
+  "count=3\nmax=4.00\nmean=2.33",
+  "count=3\nmax=4\nmean=2",
+  "count=2\nmax=4.0\nmean=3.5"
+ ],
+ "test_minicli_inline_values_and_precision.py::test_terminator": [
+  [
+   {
+    "reverse": false,
+    "sort": "name"
+   },
+   [
+    "--reverse",
+    "-x"
+   ]
+  ],
+  "name  value\na     1\nb     2"
+ ]
+}

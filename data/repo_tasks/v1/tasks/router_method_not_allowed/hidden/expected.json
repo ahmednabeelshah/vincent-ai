@@ -1,0 +1,42 @@
+{
+ "test_router_method_not_allowed.py::test_head_fallback": [
+  "list",
+  "get-9",
+  "head-ping"
+ ],
+ "test_router_method_not_allowed.py::test_hierarchy": [
+  "MethodNotAllowed",
+  "RoutingError",
+  "Exception",
+  "same"
+ ],
+ "test_router_method_not_allowed.py::test_method_not_allowed": [
+  [
+   "405",
+   "/users",
+   [
+    "GET",
+    "POST"
+   ]
+  ],
+  [
+   "405",
+   "/users/3",
+   [
+    "DELETE",
+    "GET"
+   ]
+  ]
+ ],
+ "test_router_method_not_allowed.py::test_not_found_unchanged": [
+  [
+   "404",
+   "/nope"
+  ],
+  "create",
+  [
+   "404",
+   "/users/x"
+  ]
+ ]
+}

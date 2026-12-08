@@ -1,0 +1,40 @@
+{
+ "test_tabular_quoted_fields.py::test_other_delimiters": [
+  [
+   "1",
+   "2\t3",
+   ""
+  ],
+  [
+   "plain",
+   "fields"
+  ]
+ ],
+ "test_tabular_quoted_fields.py::test_quoted_delimiters": [
+  [
+   "a",
+   "b,c",
+   "d"
+  ],
+  [
+   "x",
+   "y",
+   "  padded  "
+  ],
+  [
+   "say \"hi\"",
+   "2"
+  ]
+ ],
+ "test_tabular_quoted_fields.py::test_rows": [
+  {
+   "name": "ann",
+   "quote": "hello, world"
+  },
+  {
+   "name": "bob",
+   "quote": "a \"b\""
+  }
+ ],
+ "test_tabular_quoted_fields.py::test_unterminated": "ValueError"
+}

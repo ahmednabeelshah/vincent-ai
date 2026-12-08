@@ -1,0 +1,157 @@
+{
+ "bad": [
+  {
+   "delete": [],
+   "files": {
+    "src/router/__init__.py": "\"\"\"Tiny HTTP-free request router.\"\"\"\nfrom .app import Router\nfrom .errors import MethodNotAllowed, NotFound\n\n__all__ = [\"Router\", \"NotFound\", \"MethodNotAllowed\"]\n",
+    "src/router/app.py": "from .errors import MethodNotAllowed, NotFound\nfrom .pattern import compile_pattern\n\n\ndef normalize(path):\n    if not path.startswith(\"/\"):\n        path = \"/\" + path\n    return path\n\n\nclass Router:\n    def __init__(self):\n        self._routes = []\n\n    def add(self, method, template, handler):\n        regex, params = compile_pattern(template)\n        self._routes.append((method.upper(), regex, params, handler))\n\n    def route(self, method, template):\n        def register(handler):\n            self.add(method, template, handler)\n            return handler\n        return register\n\n    def match(self, method, path):\n        path = normalize(path)\n        method = method.upper()\n        allowed, fallback = [], None\n        for verb, regex, params, handler in self._routes:\n            found = regex.match(path)\n            if not found:\n                continue\n            kwargs = {name: convert(value) for (name, convert), value in zip(params, found.groups())}\n            if verb == method:\n                return handler, kwargs\n            allowed.append(verb)\n            if method == \"HEAD\" and verb == \"GET\" and fallback is None:\n                fallback = (handler, kwargs)\n        if fallback is not None:\n            return fallback\n        if allowed:\n            raise MethodNotAllowed(path, allowed)\n        raise NotFound(path)\n\n    def dispatch(self, method, path):\n        handler, kwargs = self.match(method, path)\n        return handler(**kwargs)\n",
+    "src/router/errors.py": "class RoutingError(Exception):\n    \"\"\"Base class for routing failures.\"\"\"\n\n\nclass NotFound(RoutingError):\n    def __init__(self, path):\n        super().__init__(f\"no route for {path}\")\n        self.path = path\n\n\nclass MethodNotAllowed(RoutingError):\n    def __init__(self, path, allowed):\n        super().__init__(f\"{path} allows {', '.join(allowed)}\")\n        self.path = path\n        self.allowed = list(allowed)\n"
+   },
+   "name": "unsorted_allowed",
+   "why": "allowed in registration order"
+  },
+  {
+   "delete": [],
+   "files": {
+    "src/router/__init__.py": "\"\"\"Tiny HTTP-free request router.\"\"\"\nfrom .app import Router\nfrom .errors import MethodNotAllowed, NotFound\n\n__all__ = [\"Router\", \"NotFound\", \"MethodNotAllowed\"]\n",
+    "src/router/app.py": "from .errors import MethodNotAllowed, NotFound\nfrom .pattern import compile_pattern\n\n\ndef normalize(path):\n    if not path.startswith(\"/\"):\n        path = \"/\" + path\n    return path\n\n\nclass Router:\n    def __init__(self):\n        self._routes = []\n\n    def add(self, method, template, handler):\n        regex, params = compile_pattern(template)\n        self._routes.append((method.upper(), regex, params, handler))\n\n    def route(self, method, template):\n        def register(handler):\n            self.add(method, template, handler)\n            return handler\n        return register\n\n    def match(self, method, path):\n        path = normalize(path)\n        method = method.upper()\n        allowed, fallback = set(), None\n        for verb, regex, params, handler in self._routes:\n            found = regex.match(path)\n            if not found:\n                continue\n            kwargs = {name: convert(value) for (name, convert), value in zip(params, found.groups())}\n            if verb == method:\n                return handler, kwargs\n            allowed.add(verb)\n        if fallback is not None:\n            return fallback\n        if allowed:\n            raise MethodNotAllowed(path, sorted(allowed))\n        raise NotFound(path)\n\n    def dispatch(self, method, path):\n        handler, kwargs = self.match(method, path)\n        return handler(**kwargs)\n",
+    "src/router/errors.py": "class RoutingError(Exception):\n    \"\"\"Base class for routing failures.\"\"\"\n\n\nclass NotFound(RoutingError):\n    def __init__(self, path):\n        super().__init__(f\"no route for {path}\")\n        self.path = path\n\n\nclass MethodNotAllowed(RoutingError):\n    def __init__(self, path, allowed):\n        super().__init__(f\"{path} allows {', '.join(allowed)}\")\n        self.path = path\n        self.allowed = list(allowed)\n"
+   },
+   "name": "no_head_fallback",
+   "why": "HEAD on a GET-only path raises 405"
+  },
+  {
+   "delete": [],
+   "files": {
+    "src/router/__init__.py": "\"\"\"Tiny HTTP-free request router.\"\"\"\nfrom .app import Router\nfrom .errors import MethodNotAllowed, NotFound\n\n__all__ = [\"Router\", \"NotFound\", \"MethodNotAllowed\"]\n",
+    "src/router/app.py": "from .errors import MethodNotAllowed, NotFound\nfrom .pattern import compile_pattern\n\n\ndef normalize(path):\n    if not path.startswith(\"/\"):\n        path = \"/\" + path\n    return path\n\n\nclass Router:\n    def __init__(self):\n        self._routes = []\n\n    def add(self, method, template, handler):\n        regex, params = compile_pattern(template)\n        self._routes.append((method.upper(), regex, params, handler))\n\n    def route(self, method, template):\n        def register(handler):\n            self.add(method, template, handler)\n            return handler\n        return register\n\n    def match(self, method, path):\n        path = normalize(path)\n        method = method.upper()\n        allowed, fallback = set(), None\n        for verb, regex, params, handler in self._routes:\n            found = regex.match(path)\n            if not found:\n                continue\n            kwargs = {name: convert(value) for (name, convert), value in zip(params, found.groups())}\n            if verb == method:\n                return handler, kwargs\n            allowed.add(verb)\n            if method == \"HEAD\" and verb == \"GET\" and fallback is None:\n                fallback = (handler, kwargs)\n        if fallback is not None:\n            return fallback\n        if allowed:\n            raise MethodNotAllowed(path, sorted(allowed))\n        raise NotFound(path)\n\n    def dispatch(self, method, path):\n        handler, kwargs = self.match(method, path)\n        return handler(**kwargs)\n",
+    "src/router/errors.py": "class RoutingError(Exception):\n    \"\"\"Base class for routing failures.\"\"\"\n\n\nclass NotFound(RoutingError):\n    def __init__(self, path):\n        super().__init__(f\"no route for {path}\")\n        self.path = path\n\n\nclass MethodNotAllowed(Exception):\n    def __init__(self, path, allowed):\n        super().__init__(f\"{path} allows {', '.join(allowed)}\")\n        self.path = path\n        self.allowed = list(allowed)\n"
+   },
+   "name": "wrong_base_class",
+   "why": "MethodNotAllowed subclasses Exception, not RoutingError"
+  }
+ ],
+ "entry": "src/router/app.py",
+ "gold_files": [
+  "src/router/__init__.py",
+  "src/router/app.py",
+  "src/router/errors.py"
+ ],
+ "id": "router_method_not_allowed",
+ "independent": {
+  "cases": [
+   {
+    "args": [
+     [
+      [
+       "POST",
+       "/users"
+      ],
+      [
+       "GET",
+       "/users"
+      ],
+      [
+       "DELETE",
+       "/users/<int:uid>"
+      ]
+     ],
+     "PUT",
+     "/users"
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       "GET",
+       "/a"
+      ],
+      [
+       "PUT",
+       "/a"
+      ],
+      [
+       "GET",
+       "/b/<x>"
+      ]
+     ],
+     "HEAD",
+     "/b/zz"
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       "HEAD",
+       "/p"
+      ],
+      [
+       "GET",
+       "/p"
+      ],
+      [
+       "PATCH",
+       "/p"
+      ]
+     ],
+     "HEAD",
+     "/p"
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       "GET",
+       "/x"
+      ],
+      [
+       "POST",
+       "/y"
+      ]
+     ],
+     "DELETE",
+     "/y"
+    ]
+   },
+   {
+    "args": [
+     [
+      [
+       "GET",
+       "/x"
+      ]
+     ],
+     "GET",
+     "/q"
+    ]
+   }
+  ],
+  "driver": "import router\nfrom router import NotFound, Router\n\n\ndef drive(routes, method, path):\n    r = Router()\n    for index, (verb, template) in enumerate(routes):\n        r.add(verb, template, lambda _index=index, **kw: [_index, sorted(kw.items())])\n    try:\n        return {\"r\": r.dispatch(method, path)}\n    except router.MethodNotAllowed as error:\n        return {\"r\": [\"405\", error.path, error.allowed]}\n    except NotFound as error:\n        return {\"r\": [\"404\", error.path]}\n"
+ },
+ "kind": "feature",
+ "package": "router",
+ "reference": {
+  "delete": [],
+  "files": {
+   "src/router/__init__.py": "\"\"\"Tiny HTTP-free request router.\"\"\"\nfrom .app import Router\nfrom .errors import MethodNotAllowed, NotFound\n\n__all__ = [\"Router\", \"NotFound\", \"MethodNotAllowed\"]\n",
+   "src/router/app.py": "from .errors import MethodNotAllowed, NotFound\nfrom .pattern import compile_pattern\n\n\ndef normalize(path):\n    if not path.startswith(\"/\"):\n        path = \"/\" + path\n    return path\n\n\nclass Router:\n    def __init__(self):\n        self._routes = []\n\n    def add(self, method, template, handler):\n        regex, params = compile_pattern(template)\n        self._routes.append((method.upper(), regex, params, handler))\n\n    def route(self, method, template):\n        def register(handler):\n            self.add(method, template, handler)\n            return handler\n        return register\n\n    def match(self, method, path):\n        path = normalize(path)\n        method = method.upper()\n        allowed, fallback = set(), None\n        for verb, regex, params, handler in self._routes:\n            found = regex.match(path)\n            if not found:\n                continue\n            kwargs = {name: convert(value) for (name, convert), value in zip(params, found.groups())}\n            if verb == method:\n                return handler, kwargs\n            allowed.add(verb)\n            if method == \"HEAD\" and verb == \"GET\" and fallback is None:\n                fallback = (handler, kwargs)\n        if fallback is not None:\n            return fallback\n        if allowed:\n            raise MethodNotAllowed(path, sorted(allowed))\n        raise NotFound(path)\n\n    def dispatch(self, method, path):\n        handler, kwargs = self.match(method, path)\n        return handler(**kwargs)\n",
+   "src/router/errors.py": "class RoutingError(Exception):\n    \"\"\"Base class for routing failures.\"\"\"\n\n\nclass NotFound(RoutingError):\n    def __init__(self, path):\n        super().__init__(f\"no route for {path}\")\n        self.path = path\n\n\nclass MethodNotAllowed(RoutingError):\n    def __init__(self, path, allowed):\n        super().__init__(f\"{path} allows {', '.join(allowed)}\")\n        self.path = path\n        self.allowed = list(allowed)\n"
+  }
+ },
+ "request": "Feature: when a request path matches a registered route but not for the requested method, Router.dispatch/match must raise MethodNotAllowed instead of NotFound. Define MethodNotAllowed in router.errors as a subclass of RoutingError, export it from the router package, and give it the attributes path (the normalized path) and allowed (the sorted list of methods registered for that path). HEAD requests must be served by the matching GET route when no explicit HEAD route exists. Paths that match no route still raise NotFound.",
+ "spec": {
+  "edit": [
+   "src/router/app.py",
+   "src/router/errors.py",
+   "src/router/__init__.py"
+  ],
+  "roots": [
+   "src"
+  ]
+ },
+ "title": "405 Method Not Allowed and HEAD fallback",
+ "version": 1
+}

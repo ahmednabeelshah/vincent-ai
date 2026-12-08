@@ -1,0 +1,190 @@
+{
+ "bad": [
+  {
+   "delete": [],
+   "files": {
+    "src/cachelib/ttl.py": "from .clock import monotonic\nfrom .lru import LRUCache\n\n\nclass TTLCache:\n    \"\"\"LRU cache whose entries expire ``ttl`` seconds after they were written.\"\"\"\n\n    def __init__(self, capacity, ttl, clock=monotonic):\n        if ttl <= 0:\n            raise ValueError(\"ttl must be positive\")\n        self.ttl = ttl\n        self._clock = clock\n        self._lru = LRUCache(capacity)\n        self.stats = self._lru.stats\n\n    def put(self, key, value):\n        self._lru.put(key, (self._clock() + self.ttl, value))\n\n    def get_item(self, key, default=None):\n        entry = self._lru.get_item(key)\n        if entry is None:\n            return default\n        expires, value = entry\n        if self._clock() >= expires:\n            return default\n        return value\n\n    def __len__(self):\n        return len(self._lru)\n"
+   },
+   "name": "boundary_only",
+   "why": "expired entries stay in the cache and count as hits"
+  },
+  {
+   "delete": [],
+   "files": {
+    "src/cachelib/lru.py": "from collections import OrderedDict\n\nfrom .stats import Stats\n\n\nclass LRUCache:\n    def __init__(self, capacity):\n        if capacity < 1:\n            raise ValueError(\"capacity must be positive\")\n        self.capacity = capacity\n        self._data = OrderedDict()\n        self.stats = Stats()\n\n    def get_item(self, key, default=None):\n        if key in self._data:\n            self._data.move_to_end(key)\n            self.stats.record_hit()\n            return self._data[key]\n        self.stats.record_miss()\n        return default\n\n    def peek(self, key, default=None):\n        \"\"\"Return the stored value without touching recency or statistics.\"\"\"\n        return self._data.get(key, default)\n\n    def discard(self, key):\n        self._data.pop(key, None)\n\n    def put(self, key, value):\n        if key in self._data:\n            self._data.move_to_end(key)\n        self._data[key] = value\n        if len(self._data) > self.capacity:\n            self._data.popitem(last=False)\n            self.stats.record_eviction()\n\n    def keys(self):\n        return list(self._data)\n\n    def __len__(self):\n        return len(self._data)\n",
+    "src/cachelib/ttl.py": "from .clock import monotonic\nfrom .lru import LRUCache\n\n\nclass TTLCache:\n    \"\"\"LRU cache whose entries expire ``ttl`` seconds after they were written.\"\"\"\n\n    def __init__(self, capacity, ttl, clock=monotonic):\n        if ttl <= 0:\n            raise ValueError(\"ttl must be positive\")\n        self.ttl = ttl\n        self._clock = clock\n        self._lru = LRUCache(capacity)\n        self.stats = self._lru.stats\n\n    def put(self, key, value):\n        self._lru.put(key, (self._clock() + self.ttl, value))\n\n    def get_item(self, key, default=None):\n        entry = self._lru.get_item(key)\n        if entry is None:\n            return default\n        expires, value = entry\n        if self._clock() >= expires:\n            self._lru.discard(key)\n            return default\n        return value\n\n    def __len__(self):\n        return len(self._lru)\n"
+   },
+   "name": "removes_but_counts_hit",
+   "why": "uses get_item (records a hit) before discarding"
+  }
+ ],
+ "entry": "src/cachelib/ttl.py",
+ "gold_files": [
+  "src/cachelib/lru.py",
+  "src/cachelib/ttl.py"
+ ],
+ "id": "cache_ttl_expiry",
+ "independent": {
+  "cases": [
+   {
+    "args": [
+     2,
+     5,
+     [
+      [
+       "put",
+       "a",
+       1
+      ],
+      [
+       "tick",
+       4
+      ],
+      [
+       "get",
+       "a"
+      ],
+      [
+       "tick",
+       1
+      ],
+      [
+       "get",
+       "a"
+      ],
+      [
+       "put",
+       "b",
+       2
+      ],
+      [
+       "put",
+       "c",
+       3
+      ],
+      [
+       "get",
+       "b"
+      ]
+     ]
+    ]
+   },
+   {
+    "args": [
+     3,
+     10,
+     [
+      [
+       "put",
+       "k",
+       "v"
+      ],
+      [
+       "tick",
+       10
+      ],
+      [
+       "get",
+       "k"
+      ],
+      [
+       "put",
+       "k",
+       "w"
+      ],
+      [
+       "get",
+       "k"
+      ]
+     ]
+    ]
+   },
+   {
+    "args": [
+     1,
+     2,
+     [
+      [
+       "put",
+       1,
+       1
+      ],
+      [
+       "put",
+       2,
+       2
+      ],
+      [
+       "get",
+       1
+      ],
+      [
+       "tick",
+       3
+      ],
+      [
+       "get",
+       2
+      ]
+     ]
+    ]
+   },
+   {
+    "args": [
+     4,
+     7,
+     [
+      [
+       "put",
+       "x",
+       0
+      ],
+      [
+       "tick",
+       6
+      ],
+      [
+       "get",
+       "x"
+      ],
+      [
+       "tick",
+       2
+      ],
+      [
+       "get",
+       "x"
+      ],
+      [
+       "get",
+       "y"
+      ]
+     ]
+    ]
+   }
+  ],
+  "driver": "from cachelib import ManualClock, TTLCache\n\n\ndef drive(capacity, ttl, ops):\n    clock = ManualClock()\n    cache = TTLCache(capacity, ttl, clock=clock)\n    out = []\n    for op in ops:\n        if op[0] == \"tick\":\n            clock.advance(op[1])\n        elif op[0] == \"put\":\n            cache.put(op[1], op[2])\n        else:\n            out.append(cache.get_item(op[1], \"-\"))\n    return {\"out\": out, \"len\": len(cache), \"stats\": cache.stats.snapshot()}\n"
+ },
+ "kind": "bug_fix",
+ "package": "cachelib",
+ "reference": {
+  "delete": [],
+  "files": {
+   "src/cachelib/lru.py": "from collections import OrderedDict\n\nfrom .stats import Stats\n\n\nclass LRUCache:\n    def __init__(self, capacity):\n        if capacity < 1:\n            raise ValueError(\"capacity must be positive\")\n        self.capacity = capacity\n        self._data = OrderedDict()\n        self.stats = Stats()\n\n    def get_item(self, key, default=None):\n        if key in self._data:\n            self._data.move_to_end(key)\n            self.stats.record_hit()\n            return self._data[key]\n        self.stats.record_miss()\n        return default\n\n    def peek(self, key, default=None):\n        \"\"\"Return the stored value without touching recency or statistics.\"\"\"\n        return self._data.get(key, default)\n\n    def discard(self, key):\n        self._data.pop(key, None)\n\n    def put(self, key, value):\n        if key in self._data:\n            self._data.move_to_end(key)\n        self._data[key] = value\n        if len(self._data) > self.capacity:\n            self._data.popitem(last=False)\n            self.stats.record_eviction()\n\n    def keys(self):\n        return list(self._data)\n\n    def __len__(self):\n        return len(self._data)\n",
+   "src/cachelib/ttl.py": "from .clock import monotonic\nfrom .lru import LRUCache\n\n\nclass TTLCache:\n    \"\"\"LRU cache whose entries expire ``ttl`` seconds after they were written.\"\"\"\n\n    def __init__(self, capacity, ttl, clock=monotonic):\n        if ttl <= 0:\n            raise ValueError(\"ttl must be positive\")\n        self.ttl = ttl\n        self._clock = clock\n        self._lru = LRUCache(capacity)\n        self.stats = self._lru.stats\n\n    def put(self, key, value):\n        self._lru.put(key, (self._clock() + self.ttl, value))\n\n    def get_item(self, key, default=None):\n        entry = self._lru.peek(key)\n        if entry is not None and self._clock() >= entry[0]:\n            self._lru.discard(key)\n            entry = None\n        if entry is None:\n            self.stats.record_miss()\n            return default\n        return self._lru.get_item(key)[1]\n\n    def __len__(self):\n        return len(self._lru)\n"
+  }
+ },
+ "request": "TTLCache bugs: an entry must count as expired once ttl seconds have elapsed since it was written (at exactly ttl it is already expired). Expired entries must be removed from the cache (len() drops), and looking up an expired entry must be recorded as a miss, not a hit, in the cache stats. LRU eviction and statistics for live entries must stay as they are.",
+ "spec": {
+  "edit": [
+   "src/cachelib/ttl.py",
+   "src/cachelib/lru.py",
+   "src/cachelib/stats.py"
+  ],
+  "roots": [
+   "src"
+  ]
+ },
+ "title": "TTL boundary, removal of expired entries and miss accounting",
+ "version": 1
+}

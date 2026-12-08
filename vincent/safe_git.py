@@ -50,8 +50,14 @@ def check_config(root: Path) -> None:
             raise UnsafeRepository(f"Repository configuration key not allowed: {key[:64]}")
 
 
-def git(root: Path, *args: str, data: bytes | None = None, timeout: float = 8) -> bytes:
+def git(root: Path, *args: str, data: bytes | None = None, timeout: float = 8,
+        index_file: str | None = None) -> bytes:
+    """``index_file``: use an alternate index (e.g. to hash the working tree without touching
+    the real index); only ``GIT_INDEX_FILE`` may be added to the scrubbed environment."""
     check_config(root)
+    env = git_env()
+    if index_file is not None:
+        env["GIT_INDEX_FILE"] = index_file
     return subprocess.run(["git", "-C", str(root), "--no-replace-objects", *_OVERRIDES, *args],
                           input=data, capture_output=True, check=True, timeout=timeout,
-                          env=git_env()).stdout
+                          env=env).stdout
