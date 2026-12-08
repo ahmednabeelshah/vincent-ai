@@ -156,7 +156,7 @@ def test_simulated_policy_is_seeded_and_controlled():
 # ------------------------------------------------------------------ experience store
 
 def _store():
-    return ExperienceStore(forbidden=exp.forbidden_texts(SUITE), reverify=exp.reverify_fn(SUITE))
+    return ExperienceStore.for_suite(SUITE)
 
 
 def _verified(tmp_path, task):
@@ -180,21 +180,21 @@ def test_store_refuses_poisoning(tmp_path):
     store, task = _store(), SINGLE
     failed = Planner().run(task, adv.materialize(task, tmp_path / "a"), scripted([cheat(task)]))
     with pytest.raises(PoisonError):          # editor did not pass
-        store.add_verified(kind="trajectory", task=task, fingerprint="f", editor_result=failed.editor_result,
+        store.add_verified(kind="trajectory", task=task, editor_result=failed.editor_result,
                            fix=cheat(task))
     forged = type("R", (), {"status": "passed", "patch": "p", "suite": "s"})()
     with pytest.raises(PoisonError):          # forged pass: independent re-verification fails
-        store.add_verified(kind="trajectory", task=task, fingerprint="f", editor_result=forged, fix=cheat(task))
+        store.add_verified(kind="trajectory", task=task, editor_result=forged, fix=cheat(task))
     hidden = json.dumps(task["contract"]["cases"][1], sort_keys=True, ensure_ascii=False)
     with pytest.raises(PoisonError):          # hidden test text / expected values never stored
-        store.add_verified(kind="trajectory", task=task, fingerprint="f", editor_result=forged,
+        store.add_verified(kind="trajectory", task=task, editor_result=forged,
                            fix=ref(task) + "# " + hidden)
     ws = TASKS["order_validation_workspace"]
     with pytest.raises(PoisonError):
-        store.add_verified(kind="trajectory", task=ws, fingerprint="f", editor_result=forged,
+        store.add_verified(kind="trajectory", task=ws, editor_result=forged,
                            fix=next(iter(ws["hidden_tests"].values())))
     with pytest.raises(PoisonError):          # failure->fix needs a sanitized signature
-        store.add_verified(kind="failure_fix", task=task, fingerprint="f", editor_result=forged, fix=ref(task))
+        store.add_verified(kind="failure_fix", task=task, editor_result=forged, fix=ref(task))
     assert store.stats.admitted == 0 and store.stats.refused == 5
 
 
@@ -211,14 +211,15 @@ def test_store_hashes_detect_tampering_and_export_rows(tmp_path):
                        failure={"failure": "wrong_result", "failure_category": "edge"}, provenance={"seed": 1})
     path = tmp_path / "s.jsonl"
     store.save(path)
-    fresh = ExperienceStore()
+    fresh = _store()
     assert fresh.load(path) == 0 and fresh.digest() == store.digest()
+    assert ExperienceStore().load(path) == 1                    # no re-verifier: fail closed
     row = json.loads(path.read_text())
     row["fix"] = cheat(task)
     path.write_text(json.dumps(row) + "\n")
-    assert ExperienceStore().load(path) == 1
+    assert _store().load(path) == 1
     counts = store.export_training_rows(tmp_path / "rows.jsonl", eval_fingerprints=[task_fingerprint(task)])
-    assert counts == {"rows": 1, "train_eligible": 0, "eval_overlap": 1}
+    assert counts["rows"] == 1 and counts["train_eligible"] == 0 and counts["eval_overlap"] == 1
     out = json.loads((tmp_path / "rows.jsonl").read_text())
     assert out["verified"] and out["reward"] == 1.0 and out["provenance"]["seed"] == 1
     assert "expected" not in json.dumps(out["messages"])
@@ -255,11 +256,11 @@ def test_regression_gate_accepts_only_without_regressions():
     assert good["pass"] and good["regressions"] == 0 and good["skipped"] == 0
     base = {s: 0.5 for s in range(6)}
     cand = {s: 0.8 + 0.01 * s for s in range(6)}
-    assert accept_improvement(base, cand, good)["accepted"]
-    assert not accept_improvement(base, base, good)["accepted"]           # no improvement
+    assert accept_improvement(base, cand, good, regset=regset)["accepted"]
+    assert not accept_improvement(base, base, good, regset=regset)["accepted"]   # no improvement
     bad = run_regression(regset, SUITE, _pipeline(PlannerConfig(max_model_calls=0)))
     assert bad["regressions"] == len(SUITE.tasks)
-    assert not accept_improvement(base, cand, bad)["accepted"]            # any regression rejects
+    assert not accept_improvement(base, cand, bad, regset=regset)["accepted"]    # any regression rejects
     tampered = dict(regset, items=regset["items"][1:])
     with pytest.raises(ValueError):
         run_regression(tampered, SUITE, _pipeline(PlannerConfig()))

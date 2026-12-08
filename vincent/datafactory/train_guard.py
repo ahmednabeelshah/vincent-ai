@@ -68,8 +68,21 @@ def fixture_texts(directory: Path = FIXTURES) -> list[tuple[str, str]]:
     return out
 
 
-def reference_texts(*, adversarial: bool = True, public: bool = True) -> list[tuple[str, str]]:
+def reasoning_texts() -> list[tuple[str, str]]:
+    """(id, text) of the reasoning benchmark: questions, answers, references, cheats, cases."""
+    from ..benchmarks.reasoning_bench import load_suite as load_reasoning
+    out = []
+    for task in load_reasoning().tasks:
+        tid = f"reasoning:{task['id']}"
+        out += [(tid, s) for s in _strings(task) if len(s.split()) >= MIN_REFERENCE_WORDS]
+    return out
+
+
+def reference_texts(*, adversarial: bool = True, public: bool = True,
+                    reasoning: bool = False) -> list[tuple[str, str]]:
     texts = []
+    if reasoning:
+        texts += reasoning_texts()
     if adversarial:
         from ..benchmarks.adversarial_code import load_suite, suite_texts
         texts += [(i, t) for i, t in suite_texts(load_suite()) if len(t.split()) >= MIN_REFERENCE_WORDS]

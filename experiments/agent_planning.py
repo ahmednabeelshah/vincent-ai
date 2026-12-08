@@ -20,7 +20,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from vincent.agents.experience import ExperienceStore, PoisonError
+from vincent.agents.experience import ExperienceStore, PoisonError, hidden_texts, suite_reverifier
 from vincent.agents.planner import Planner, PlannerConfig, run_baseline
 from vincent.agents.simulated_policy import SimulatedCoder, task_fingerprint
 from vincent.benchmarks.adversarial_code import (
@@ -42,23 +42,11 @@ LABEL = ("SIMULATED: policy = SimulatedCoder replaying reference fixes / known c
 
 
 def forbidden_texts(suite) -> list[str]:
-    out = []
-    for task in suite.tasks:
-        out += list(task.get("hidden_tests", {}).values())
-        if task.get("hidden_expected"):
-            out.append(json.dumps(task["hidden_expected"], sort_keys=True))
-        for case in (task.get("contract") or {}).get("cases", []):
-            out.append(json.dumps(case, sort_keys=True, ensure_ascii=False))
-    return out
+    return [t for task in suite.tasks for t in hidden_texts(task)]
 
 
 def reverify_fn(suite):
-    tasks = {t["id"]: t for t in suite.tasks}
-
-    def reverify(entry: dict) -> bool:
-        with tempfile.TemporaryDirectory(prefix="vincent-reverify-") as d:
-            return run_task(tasks[entry["task_id"]], replay([entry["fix"]]), Path(d)).status == "passed"
-    return reverify
+    return suite_reverifier(suite)
 
 
 def run_arm(task, arm: str, seed: int, error_rate: float, store=None, cfg=None, sticky=0.5):
@@ -130,7 +118,7 @@ def main(argv=None) -> int:
 
     # ---------------- Task 2: verified experience
     error_rate = 0.6
-    store = ExperienceStore(forbidden=forbidden_texts(suite), reverify=reverify_fn(suite))
+    store = ExperienceStore.for_suite(suite)
     collect = {"seeds": list(range(100, 105)), "runs": 0, "passed": 0, "admitted": 0, "refused": 0}
     for seed in collect["seeds"]:
         for task in suite.tasks:
@@ -165,7 +153,7 @@ def main(argv=None) -> int:
         tampered = json.loads(lines[0])
         tampered["fix"] = tampered["fix"].replace("return", "return None  #", 1)
         path.write_text("\n".join([json.dumps(tampered)] + lines[1:]) + "\n")
-        collect["tampered_entries_dropped_on_load"] = ExperienceStore().load(path)
+        collect["tampered_entries_dropped_on_load"] = ExperienceStore.for_suite(suite).load(path)
         collect["export"] = store.export_training_rows(Path(d) / "rows.jsonl",
                                                        eval_fingerprints=[task_fingerprint(t) for t in suite.tasks])
     eval_seeds = list(range(200, 200 + args.seeds))
@@ -189,18 +177,25 @@ def main(argv=None) -> int:
                 return Planner(cfg, st).run(task, materialize(task, Path(d)), replay([reply])).status
         return run
 
+    eval_fps = [task_fingerprint(t) for t in suite.tasks]
+
+    def train_fps(st, cfg):
+        # with leave-one-out, a task never sees its own entries: the effective training data is disjoint
+        return [] if cfg.leave_one_out else sorted({e["fingerprint"] for e in st.entries.values()})
+
     gates = {}
     for name, (st, cfg) in {"retrieval": (store, PlannerConfig()),
                             "retrieval_leave_one_out": (store, PlannerConfig(leave_one_out=True))}.items():
         reg = run_regression(regset, suite, pipeline(cfg, st))
         cand = exp_results["planner_" + name]
         gates[name] = accept_improvement({s: base[s]["pass_rate"] for s in base},
-                                         {s: cand[s]["pass_rate"] for s in cand}, reg)
+                                         {s: cand[s]["pass_rate"] for s in cand}, reg, regset=regset,
+                                         train_fingerprints=train_fps(st, cfg), eval_fingerprints=eval_fps)
         gates[name]["regression"] = {k: reg[k] for k in ("items", "regressions", "skipped", "pass")}
     # a candidate that breaks the pipeline (zero-call budget) must be rejected by the regression set
     broken = run_regression(regset, suite, pipeline(PlannerConfig(max_model_calls=0), store))
     gates["broken_budget_candidate"] = accept_improvement({s: base[s]["pass_rate"] for s in base},
-                                                          {s: 1.0 for s in base}, broken)
+                                                          {s: 1.0 for s in base}, broken, regset=regset)
     gates["broken_budget_candidate"]["regression"] = {k: broken[k] for k in ("items", "regressions", "skipped",
                                                                              "pass")}
     experience["gates"] = gates
