@@ -363,3 +363,317 @@ def test_regularisation_param_groups_and_dropout(tiny):
     p.grad = torch.zeros_like(p)
     opt.step()
     assert torch.allclose(p, torch.full_like(p, 1 - 1e-3 * 0.01))        # decoupled decay with zero gradient
+
+
+# ================================================================== 4. persistent adapter checkpoints
+def test_streaming_safetensors_writer_bounded_chunks(tmp_path):
+    from safetensors.torch import load_file
+    g = torch.Generator().manual_seed(0)
+    base = torch.randn(40, 30, generator=g)
+    tensors = [("a.fp32", torch.randn(17, 13, generator=g)), ("b.bf16", torch.randn(9, 33, generator=g).bfloat16()),
+               ("c.noncontig", base.t()), ("d.scalar", torch.tensor(3.0)), ("e.int", torch.arange(7))]
+    st = AS.StreamStats()
+    info = AS.write_safetensors_streaming(tmp_path / "x.safetensors", tensors, chunk_bytes=64, stats=st)
+    back = load_file(str(tmp_path / "x.safetensors"))
+    for n, t in tensors:
+        assert back[n].dtype == t.dtype and torch.equal(back[n], t), n
+    assert st.max_chunk_bytes <= 64 and st.chunks > 50               # bounded, also for the non-contiguous tensor
+    assert info["sha256"] == AS._sha_file(tmp_path / "x.safetensors")[0]
+    assert info["bytes"] == (tmp_path / "x.safetensors").stat().st_size
+    assert AS.plan_shards([5, 5, 5, 20, 1], 10) == [[0, 1], [2], [3], [4]]
+
+
+def test_resolve_destination_paths():
+    assert str(AS.resolve_destination("dbfs:/Volumes/main/quant/ckpt/v6")) == "/Volumes/main/quant/ckpt/v6"
+    assert str(AS.resolve_destination("dbfs:/FileStore/vincent")) == "/dbfs/FileStore/vincent"
+    assert str(AS.resolve_destination("/Volumes/c/s/v/x")) == "/Volumes/c/s/v/x"
+    assert str(AS.resolve_destination("/local/ckpt")) == "/local/ckpt"
+
+
+def _train_steps(model, opt, rows, start, stop, sched=None):
+    model.train()
+    for s in range(start, stop):
+        if sched:
+            sched.apply(opt, s)
+        ids, labels = rows[s % len(rows)]
+        loss = model(input_ids=torch.tensor([ids]), labels=torch.tensor([labels])).loss
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
+        opt.step()
+
+
+def test_save_load_roundtrip_sharded_manifest_lineage(tiny, tmp_path):
+    from peft import get_peft_model_state_dict
+    from safetensors import safe_open
+
+    from vincent.improve.lineage import LineageLedger
+    model, tok = _peft(tiny)
+    store = AS.AdapterCheckpointStore(tmp_path / "ckpt", shard_bytes=4096, chunk_bytes=256)
+    e = store.save(model, step=3, config_hash="c" * 64, dataset_sha256="d" * 64, metrics={"validation_loss": 1.5},
+                   spec_sha256=S.LOCKED_SHA256, lineage={"base_model": "tiny"})
+    m = store.verify(e["path"])
+    assert len(m["adapter"]["shards"]) > 1 and m["adapter"]["parameters"] == sum(
+        p.numel() for p in model.parameters() if p.requires_grad)
+    stored_keys = set()
+    for sh in m["adapter"]["shards"]:
+        assert m["files"][sh]["sha256"] == AS._sha_file(Path(e["path"]) / sh)[0]
+        with safe_open(str(Path(e["path"]) / sh), framework="pt") as f:
+            stored_keys |= set(f.keys())
+    assert stored_keys == set(get_peft_model_state_dict(model))           # PEFT-compatible key names
+    assert (Path(e["path"]) / "COMMITTED").read_text() == e["manifest_sha256"] and m["config_hash"] == "c" * 64
+    assert store.stats.max_chunk_bytes <= 256 and not list((tmp_path / "ckpt").glob(".tmp-*"))
+    fresh, _ = _peft(tiny, seed=1)
+    x = torch.tensor([[5, 6, 7, 8]])
+    assert not torch.allclose(fresh(input_ids=x).logits, model(input_ids=x).logits)
+    store.load_adapter(store.latest_valid(), fresh)
+    assert torch.equal(fresh(input_ids=x).logits, model(input_ids=x).logits)
+    led = LineageLedger()
+    row = led.append("candidate", "vincent-quant", "v6-test", evidence_sha256="e" * 64,
+                     **AS.AdapterCheckpointStore.lineage_fields(m))
+    assert row["manifest_sha256"] == e["manifest_sha256"] and led.verify_chain() == 1
+
+
+def test_consolidated_export_loads_with_peft(tiny, tmp_path):
+    from peft import PeftModel
+    from transformers import AutoModelForCausalLM
+    model, _ = _peft(tiny)
+    store = AS.AdapterCheckpointStore(tmp_path / "ckpt", shard_bytes=2048, chunk_bytes=128)
+    cfg = json.loads(json.dumps(model.peft_config["default"].to_dict(),
+                                default=lambda o: sorted(o) if isinstance(o, set) else str(o)))
+    e = store.save(model, step=1, config_hash="c" * 64, dataset_sha256="d" * 64, adapter_config=cfg)
+    out = store.consolidate_to_peft(store.get(e["id"]), tmp_path / "export")
+    loaded = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(tiny, attn_implementation="eager"), str(out))
+    x = torch.tensor([[1, 2, 3, 9, 10]])
+    model.eval()
+    loaded.eval()
+    assert torch.allclose(loaded(input_ids=x).logits, model(input_ids=x).logits, atol=1e-6)
+
+
+def test_resume_with_optimizer_and_rng_is_bit_identical(tiny, tmp_path):
+    rows_src = _rows(10)
+    total, cut = 8, 3
+
+    def setup(seed=0):
+        m, tok = _peft(tiny, dropout=0.2, seed=seed)                   # dropout makes RNG restore matter
+        rows = [D.encode_chat(tok, r["messages"]) for r in rows_src]
+        opt = Q.make_adamw(m, 5e-3, 0.01)
+        return m, opt, rows
+    sched = Q.LRSchedule.from_fraction(5e-3, total, 0.25, 0.1)
+    ref, ropt, rows = setup()
+    torch.manual_seed(123)
+    _train_steps(ref, ropt, rows, 0, total, sched)
+
+    a, aopt, rows = setup()
+    torch.manual_seed(123)
+    _train_steps(a, aopt, rows, 0, cut, sched)
+    store = AS.AdapterCheckpointStore(tmp_path / "ckpt", chunk_bytes=512)
+    e = store.save(a, step=cut, config_hash="h" * 64, dataset_sha256="d" * 64, optimizer=aopt,
+                   trainer_state={"data_position": cut})
+    m = store.verify(e["path"])
+    assert m["optimizer"]["parameters_with_state"] == sum(1 for p in a.parameters() if p.requires_grad)
+    assert m["optimizer"]["state_bytes"] >= 8 * sum(p.numel() for p in a.parameters() if p.requires_grad)
+    random.random()
+    torch.rand(5)                                                       # disturb RNG: resume must restore it
+
+    b, bopt, rows = setup(seed=99)                                      # different init: everything comes from disk
+    ts = store.resume(b, bopt, expect_config_hash="h" * 64)
+    assert ts["step"] == cut and ts["data_position"] == cut and ts["checkpoint"]["optimizer_restored"]
+    _train_steps(b, bopt, rows, ts["step"], total, sched)
+    for (n1, p1), (n2, p2) in zip(ref.named_parameters(), b.named_parameters()):
+        if p1.requires_grad:
+            assert torch.equal(p1, p2), n1
+    with pytest.raises(AS.CheckpointCorrupt, match="config_hash"):
+        store.resume(b, bopt, expect_config_hash="x" * 64)
+
+
+def test_corruption_fallback_retention_and_selected_restore(tiny, tmp_path):
+    model, _ = _peft(tiny)
+    store = AS.AdapterCheckpointStore(tmp_path / "ckpt", keep_last=2, chunk_bytes=1024)
+    vals = {1: 0.9, 2: 0.5, 3: 0.7, 4: 0.8, 5: 0.75}
+    snaps = {}
+    for step, v in vals.items():
+        with torch.no_grad():
+            for p in model.parameters():
+                if p.requires_grad:
+                    p.add_(0.01)
+        snaps[step] = {n: p.detach().clone() for n, p in model.named_parameters() if p.requires_grad}
+        store.save(model, step=step, config_hash="c" * 64, dataset_sha256="d" * 64, metrics={"validation_loss": v})
+    assert [m["step"] for m in store.entries()] == [2, 4, 5]          # best (step 2) + last 2
+    newest = store.entries()[-1]                                      # corrupt the newest shard: fall back
+    shard = Path(newest["_path"]) / newest["adapter"]["shards"][0]
+    raw = bytearray(shard.read_bytes())
+    raw[-1] ^= 0xFF
+    shard.write_bytes(bytes(raw))
+    assert store.latest_valid()["step"] == 4 and store.skipped[-1]["id"] == newest["id"]
+    torn = tmp_path / "ckpt" / "ckpt-00000009-deadbeef0000"            # uncommitted (torn) directory: ignored
+    torn.mkdir()
+    (torn / "manifest.json").write_text("{}")
+    assert all(m["step"] != 9 for m in store.entries())
+    best = [m for m in store.entries() if m["step"] == 2][0]           # corrupt the best: next best valid is step 4
+    (Path(best["_path"]) / "trainer_state.json").write_text("{}")
+    assert store.best_valid()["step"] == 4
+    fresh, _ = _peft(tiny, seed=3)
+    got = store.restore_selected(best["id"], fresh)
+    assert got["fallback"] and got["step"] == 4
+    for n, p in fresh.named_parameters():
+        if p.requires_grad:
+            assert torch.equal(p, snaps[4][n])
+    store.protected = {store.entries()[0]["id"]}                       # protected ids survive retention
+    for step in (6, 7, 8):
+        store.save(model, step=step, config_hash="c" * 64, dataset_sha256="d" * 64, metrics={"validation_loss": 1.0})
+    assert best["id"] in {m["id"] for m in store.entries()}
+
+
+def test_early_stopping_restores_best_adapter_end_to_end(tiny, tmp_path):
+    model, tok = _peft(tiny)
+    sp = D.make_splits(_rows(40), 0.2, 0.2, seed=3)
+    guard = D.SplitGuard(sp["train"], sp["validation"], sp["test"])
+    enc_train = [D.encode_chat(tok, r["messages"]) for r in D.curriculum_order(guard.train, seed=3)]
+    enc_val = [D.encode_chat(tok, r["messages"]) for r in guard.validation]
+    opt = Q.make_adamw(model, 0.3, 0.0)                                  # deliberately aggressive
+    sched = Q.LRSchedule.from_fraction(0.3, 40, 0.1, 0.1)
+    store = AS.AdapterCheckpointStore(tmp_path / "v6", keep_last=1)
+    stopper = Q.EarlyStopper(patience=2, min_delta=0.0)
+    log = Q.SelectionLog(guard, run={"lr": 0.3})
+
+    def val_loss():
+        model.eval()
+        with torch.no_grad():
+            v = [float(model(input_ids=torch.tensor([i]), labels=torch.tensor([l])).loss) for i, l in enc_val]
+        model.train()
+        return sum(v) / len(v)
+    vl = val_loss()
+    e = store.save(model, step=0, config_hash="c" * 64, dataset_sha256=guard.train_sha256, metrics={"validation_loss": vl})
+    log.consider(0, vl, {"id": e["id"]})
+    stopper.update(0, vl, e["id"])
+    store.protected = {stopper.best_ref}
+    for step in range(40):
+        _train_steps(model, opt, enc_train, step, step + 1, sched)
+        if (step + 1) % 4 == 0:
+            vl = val_loss()
+            e = store.save(model, step=step + 1, config_hash="c" * 64, dataset_sha256=guard.train_sha256,
+                           metrics={"validation_loss": vl})
+            log.consider(step + 1, vl, {"id": e["id"]})
+            halt = stopper.update(step + 1, vl, e["id"])
+            store.protected = {stopper.best_ref}
+            if halt:
+                break
+    store.restore_selected(stopper.best_ref, model)
+    assert val_loss() == pytest.approx(stopper.best, abs=1e-6)          # the restored adapter IS the selected one
+    sel = log.write(tmp_path / "v6" / "selection_log.json", stopper)
+    assert sel["test_accessed"] is False and sel["split_used_for_selection"] == "validation"
+    assert sel["chosen"]["checkpoint"]["id"] == stopper.best_ref
+    assert len(sel["checkpoints_considered"]) >= 2 and sel["validation_sha256"] == guard.validation_sha256
+    assert any(m["id"] == stopper.best_ref for m in store.entries())
+
+
+# ================================================================== 5. long context
+def test_memory_projection_is_labelled_estimate_and_monotone():
+    ps = [LC.memory_projection(s) for s in LC.LADDER]
+    assert all(p["ESTIMATE"] for p in ps)
+    hi = [p["gpu"]["high"]["reserved_gib"] for p in ps]
+    lo = [p["gpu"]["low"]["reserved_gib"] for p in ps]
+    assert hi == sorted(hi) and lo == sorted(lo) and all(a <= b for a, b in zip(lo, hi))
+    assert lo[0] >= 19.224609375 and ps[0]["guard_limit_gib"] == pytest.approx(0.9 * 22.06, abs=1e-3)
+    assert ps[0]["verdict"] in ("uncertain_straddles_guard", "projected_within_guard", "projected_exceeds_guard")
+    assert ps[-1]["verdict"] in ("projected_exceeds_guard", "projected_exceeds_device")
+    pt = LC.per_token_bytes()
+    assert pt["checkpoint_bytes"] == 64 * 5120 * 2
+    assert ps[1]["host_logits_and_grad_gib"] == pytest.approx(2 * 4 * 151936 * 2048 / 2 ** 30, rel=1e-3)
+    assert LC.memory_projection(1024, sdpa_math_fallback=True)["gpu"]["low"]["allocated_gib"] > lo[0]
+
+
+def test_rung_evaluation_and_ladder_stop():
+    ok = {"peak_reserved_gib": 19.5, "tokens": 1000, "loss_finite": True, "grad_finite": True, "step_seconds": 30,
+          "step_timeout_s": 180, "host_headroom_gib": 4.0}
+    assert LC.evaluate_rung_result(1024, ok)["pass"]
+    r = LC.evaluate_rung_result(2048, {**ok, "tokens": 1500, "peak_reserved_gib": 20.1})
+    assert not r["pass"] and len(r["reasons"]) == 2
+    assert not LC.evaluate_rung_result(1024, {"tokens": 1024})["pass"]          # missing measurements fail closed
+    assert LC.next_rung([]) == 1024
+    assert LC.next_rung([{"seq_len": 1024, "pass": True}]) == 2048
+    assert LC.next_rung([{"seq_len": 1024, "pass": True}, {"seq_len": 2048, "pass": False}]) is None
+    plan = LC.plan()
+    assert plan["ladder"] == [1024, 2048, 4096] and len(plan["stop_conditions"]) >= 6
+
+
+def test_long_inputs_flow_through_masking_and_packing(tiny):
+    from vincent.training import efficiency as E
+    model, tok = _peft(tiny, max_pos=4096)
+    model.eval()
+    words = "hello world this is a tiny tokenizer".split()
+    docs = []
+    for i in range(6):
+        body = " ".join(words[(i + k) % len(words)] for k in range(300 + 40 * i))
+        docs.append(LC.long_document_row(body, f"{i}+{i}=", f"{2 * i} hello", doc_id=f"doc{i}"))
+    enc = [D.encode_chat(tok, d["messages"]) for d in docs]
+    lengths = [len(i) for i, _ in enc]
+    assert min(lengths) > 300
+    packed, rep = LC.build_rung(enc, 2048, tok.pad_token_id, mode="packed", min_fill=0.9)
+    assert rep["windows"] >= 1 and all(t >= 0.9 * 2048 for t in rep["tokens_per_window"])
+    assert packed.input_ids.shape[1] == 2048
+    used = [k for b in packed.doc_index for k in b]
+    assert rep["tokens_per_window"] == [sum(lengths[k] for k in b) for b in packed.doc_index]
+    for b, members in enumerate(packed.doc_index):          # only assistant tokens are targets; first token never
+        o = 0
+        for j, k in enumerate(members):
+            ids, labels = enc[k]
+            m = packed.loss_mask[b, o:o + len(ids)]
+            assert [bool(x) for x in m] == [l != D.IGNORE for l in labels]
+            o += len(ids)
+    assert rep["target_tokens"] == sum(sum(1 for l in enc[k][1] if l != D.IGNORE) for k in used)
+    with torch.no_grad():                                    # packed per-document loss == the document alone
+        per = E.packed_per_example_losses(model, packed)
+        for k in used[:3]:
+            ids, labels = enc[k]
+            alone = float(model(input_ids=torch.tensor([ids]), labels=torch.tensor([labels])).loss)
+            assert per[k] == pytest.approx(alone, rel=1e-4, abs=1e-5)
+    longest = max(lengths)
+    _, rep1 = LC.build_rung(enc, longest, tok.pad_token_id, mode="long", min_fill=0.9)
+    assert rep1["windows"] >= 1 and all(t >= 0.9 * longest for t in rep1["tokens_per_window"])
+    assert rep1["dropped_rows"] == [k for k, n in enumerate(lengths) if n < 0.9 * longest]
+    with pytest.raises(ValueError, match="exceed"):
+        LC.build_rung(enc, 256, tok.pad_token_id)
+    with pytest.raises(ValueError, match="no packed window"):
+        LC.build_rung(enc[:1], 4096, tok.pad_token_id)
+
+
+# ================================================================== 6. reproducibility, plan CLI
+def test_run_manifest_and_deterministic_order():
+    rows = _rows(20)
+    o1 = D.deterministic_order(rows, 7)
+    o2 = D.deterministic_order(list(reversed(rows)), 7)
+    assert [r["id"] for r in o1] == [r["id"] for r in o2] != [r["id"] for r in D.deterministic_order(rows, 8)]
+    cfg = S.default_run_config()
+    m = MF.run_manifest(cfg, splits={"train": rows}, train_order=o1, include_environment=False)
+    assert m["config_hash"] == MF.config_hash(S.default_run_config()) and m["spec_sha256"] == S.LOCKED_SHA256
+    assert m["model"]["revision"] == S.LOCKED["revision"] and m["seeds"]["training"] == 8401
+    assert m["datasets"]["train"]["sha256"] == D.dataset_sha256(rows)
+    assert m["data_order_sha256"] == MF.data_order_sha256(o2)
+    assert len(m["git"]["commit"]) == 40 or m["git"]["commit"] == "unknown"
+    assert m["lockfile"]["ok"] is False and m["lockfile"]["unpinned"]       # template lock file fails closed
+    assert MF.config_hash(S.default_run_config(lr=1e-5)) != m["config_hash"]
+
+
+def _cli(*args):
+    return subprocess.run([sys.executable, "-m", "vincent.quant.training", *args], capture_output=True, text=True,
+                          cwd=ROOT, timeout=120, env={**os.environ, "PYTHONPATH": str(ROOT)})
+
+
+def test_plan_cli_prints_plan_and_refuses_deviation(tmp_path):
+    r = _cli("plan")
+    assert r.returncode == 0, r.stderr
+    assert "NOT executed" in r.stdout and "PASS" in r.stdout and "ESTIMATE" in r.stdout
+    r = _cli("plan", "--json", "--config", str(S.SPEC_YAML), "--data", str(ROOT / "data/quant/rupaiyya_seed_v1/draft.jsonl"))
+    assert r.returncode == 0, r.stderr
+    plan = json.loads(r.stdout)
+    assert plan["executes"] is False and plan["spec_check"]["ok"]
+    assert plan["training"]["lr_grid"] == [1e-5, 2e-5, 5e-5] and plan["small_data_guard"]["verdict"] == "refused"
+    assert plan["checkpoints"]["optimizer_state_bytes"] == 4_294_967_296
+    bad = S.default_run_config()
+    bad["locked"]["lora"]["rank"] = 16
+    p = tmp_path / "bad.yaml"
+    p.write_text(yaml.safe_dump(bad))
+    r = _cli("plan", "--config", str(p))
+    assert r.returncode == 2 and "REFUSED" in r.stdout and "lora.rank" in r.stdout

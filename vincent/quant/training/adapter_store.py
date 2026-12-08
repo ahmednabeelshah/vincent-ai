@@ -133,14 +133,7 @@ def write_safetensors_streaming(path: Path, tensors: Sequence[Tuple[str, torch.T
             t = t.detach()
             if t.numel() == 0:
                 continue
-            rows = t.reshape(-1) if t.is_contiguous() else None
-            per = max(1, chunk_bytes // t.element_size())
-            if rows is not None:
-                pieces: Iterable[torch.Tensor] = (rows[s:s + per] for s in range(0, rows.numel(), per))
-            else:                                   # non-contiguous: copy at most `per` elements' worth of rows at a time
-                step = max(1, per // max(1, t[0].numel())) if t.dim() > 0 else 1
-                pieces = (t[s:s + step].contiguous().reshape(-1) for s in range(0, t.shape[0], step))
-            for piece in pieces:
+            for piece in _pieces(t, max(1, chunk_bytes // t.element_size())):
                 cpu = piece.to("cpu", copy=True).contiguous()
                 mv = memoryview(cpu.view(torch.uint8).numpy()) if cpu.dtype != torch.uint8 else memoryview(cpu.numpy())
                 f.write(mv)
@@ -153,6 +146,29 @@ def write_safetensors_streaming(path: Path, tensors: Sequence[Tuple[str, torch.T
         f.flush()
         os.fsync(f.fileno())
     return {"sha256": h.hexdigest(), "bytes": total, "tensors": [n for n, _ in tensors]}
+
+
+def _pieces(t: torch.Tensor, per: int) -> Iterable[torch.Tensor]:
+    """Row-major pieces of at most `per` elements. Contiguous tensors are sliced as views; non-contiguous ones copy at
+    most `per` elements at a time (rows grouped when they fit, otherwise split recursively)."""
+    if t.dim() == 0:
+        yield t.reshape(1)
+    elif t.is_contiguous():
+        flat = t.reshape(-1)
+        for s in range(0, flat.numel(), per):
+            yield flat[s:s + per]
+    elif t.dim() == 1:
+        for s in range(0, t.numel(), per):
+            yield t[s:s + per].contiguous()
+    else:
+        row = t[0].numel()
+        if row <= per:
+            step = per // max(1, row)
+            for s in range(0, t.shape[0], step):
+                yield t[s:s + step].contiguous().reshape(-1)
+        else:
+            for r in range(t.shape[0]):
+                yield from _pieces(t[r], per)
 
 
 def plan_shards(sizes: Sequence[int], max_shard_bytes: int) -> List[List[int]]:
