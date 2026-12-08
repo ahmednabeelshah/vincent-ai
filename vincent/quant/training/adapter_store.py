@@ -230,6 +230,7 @@ class AdapterCheckpointStore:
         self.adapter_name = adapter_name
         self.stats = StreamStats()
         self.skipped: List[Dict[str, str]] = []
+        self.protected: set = set()      # ids retention must keep (e.g. the early stopper's best, which uses min_delta)
 
     # -------------------------------------------------- save
     def _write_shards(self, d: Path, prefix: str, tensors: List[Tuple[str, torch.Tensor]],
@@ -374,6 +375,27 @@ class AdapterCheckpointStore:
         return sorted(scored, key=lambda m: (m["metrics"][self.metric] if self.mode == "min" else -m["metrics"][self.metric],
                                              m["step"]))
 
+    def get(self, ckpt_id: str, verify: bool = True) -> Dict[str, Any]:
+        m = self._manifest(self.root / ckpt_id)
+        if m is None:
+            raise CheckpointCorrupt(f"{ckpt_id}: not a committed checkpoint")
+        return self.verify(m) if verify else m
+
+    def restore_selected(self, ckpt_id: Optional[str], model) -> Dict[str, Any]:
+        """Load the selected checkpoint; if it is corrupt fall back to best_valid() and record the fallback."""
+        if ckpt_id is not None:
+            try:
+                m = self.get(ckpt_id)
+                self.load_adapter(m, model, verify=False)
+                return {**m, "fallback": False}
+            except CheckpointCorrupt as e:
+                self.skipped.append({"id": ckpt_id, "reason": str(e)})
+        m = self.best_valid()
+        if m is None:
+            raise CheckpointCorrupt("no valid checkpoint to restore")
+        self.load_adapter(m, model, verify=False)
+        return {**m, "fallback": True}
+
     def best_valid(self) -> Optional[Dict[str, Any]]:
         """Best checkpoint by the selection metric; falls back to the next best if it is corrupt."""
         return self._first_valid(self._metric_order(self.entries()))
@@ -381,7 +403,7 @@ class AdapterCheckpointStore:
     # -------------------------------------------------- retention
     def apply_retention(self) -> List[str]:
         ms = self.entries()
-        keep = {m["id"] for m in ms[-self.keep_last:]}
+        keep = {m["id"] for m in ms[-self.keep_last:]} | set(self.protected)
         best = self._metric_order(ms)
         if best:
             keep.add(best[0]["id"])
@@ -459,7 +481,8 @@ class AdapterCheckpointStore:
             self.load_optimizer(m, optimizer, model, param_keys)
         ts = json.loads((Path(m["_path"]) / "trainer_state.json").read_text())
         _set_rng_state(ts["rng"])
-        ts["checkpoint"] = {"id": m["id"], "manifest_sha256": m["_manifest_sha256"]}
+        ts["checkpoint"] = {"id": m["id"], "manifest_sha256": m["_manifest_sha256"], "metrics": m["metrics"],
+                            "optimizer_restored": optimizer is not None}
         return ts
 
     # -------------------------------------------------- export / lineage
