@@ -64,6 +64,7 @@ class FileSymbols:
     names: list = field(default_factory=list)       # all identifiers used (for BM25 / refs)
     refs: dict = field(default_factory=dict)        # symbol id -> count (resolved, in-tree)
     text: list = field(default_factory=list)        # docstring / string literal tokens
+    exceptions: set = field(default_factory=set)    # qualnames of exception classes
 
 
 class SymbolIndex:
@@ -101,6 +102,11 @@ class SymbolIndex:
             for node in body:
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                     info.defs[prefix + node.name] = node.lineno
+                    if isinstance(node, ast.ClassDef) and any(
+                            (b.id if isinstance(b, ast.Name) else getattr(b, "attr", "")).endswith(
+                                ("Error", "Exception", "Warning")) or getattr(b, "id", None) in info.exceptions
+                            for b in node.bases):
+                        info.exceptions.add(prefix + node.name)
                     if isinstance(node, ast.ClassDef):
                         visit_defs(node.body, prefix + node.name + ".")
                 elif isinstance(node, ast.Assign) and not prefix:
@@ -194,6 +200,10 @@ class SymbolIndex:
                                 break
                 if target:
                     info.refs[target] = info.refs.get(target, 0) + 1
+            for mod, attr in info.imports.values():  # `from x import name` references name
+                target = self._symbol(self._resolve_module(mod) or mod, attr) if attr else None
+                if target:
+                    info.refs[target] = info.refs.get(target, 0) + 1
         self._calls_raw = {}
 
     # ------------------------------------------------------------ queries
@@ -259,29 +269,33 @@ def bm25(query: list[str], docs: dict[str, list[str]], k1: float = 1.2, b: float
     return scores
 
 
-def task_seeds(task: str, index: SymbolIndex) -> set[str]:
-    """Files the task names directly: traceback frames, paths, module names or defined symbols."""
-    seeds = set()
+def task_seeds(task: str, index: SymbolIndex) -> dict[str, float]:
+    """Files the task names, with a strength: traceback frames, paths and dotted module names 1.0;
+    a mentioned (non-exception) symbol definition 0.6. Exception classes named in a symptom
+    ("fails with UsageError") say where an error surfaced, not where the fix belongs."""
+    seeds: dict[str, float] = {}
     for match in _TRACE_FILE.finditer(task):
         frame = match.group(1)
         for path in index.files:
             if frame == path or frame.endswith("/" + path) or path.endswith("/" + frame.lstrip("./")):
-                seeds.add(path)
+                seeds[path] = 1.0
     for path, info in index.files.items():
         if path in task or (info.module and "." in info.module and info.module in task):
-            seeds.add(path)
+            seeds[path] = 1.0
     words = set(_IDENT.findall(task))
     for path, info in index.files.items():
         for qual in info.defs:
             last = qual.rsplit(".", 1)[-1]
-            if last in words and (len(last) > 5 or "_" in last):
-                seeds.add(path)
+            if (last in words and (len(last) > 5 or "_" in last) and qual not in info.exceptions
+                    and path not in seeds):
+                seeds[path] = 0.6
     return seeds
 
 
 def proximity(graph: dict[str, dict[str, float]], seeds, hops: int = 3) -> dict[str, float]:
     """Best-path proximity in (0, 1]: product of per-edge strengths w/(1+w) times hop decay."""
-    best = {s: 1.0 for s in seeds if s in graph}
+    weights = seeds if isinstance(seeds, dict) else {s: 1.0 for s in seeds}
+    best = {s: w for s, w in weights.items() if s in graph}
     frontier = dict(best)
     for _ in range(hops):
         nxt = {}
@@ -303,9 +317,13 @@ def retrieve(task: str, tree: dict[str, str], roots=("",), seeds=(), *, mode: st
     lexical = bm25(tokens(task), docs)
     top = max(lexical.values(), default=0.0) or 1.0
     named = task_seeds(task, index)
-    start = set(seeds) | named
+    start = dict(named)
+    start.update({s: 1.0 for s in seeds})
     if not start and lexical:
-        start = {max(lexical, key=lambda p: (lexical[p], p))}
+        # No named files: seed from the three best lexical matches, weighted by their score.
+        for path in sorted(lexical, key=lambda p: (-lexical[p], p))[:3]:
+            if lexical[path] > 0:
+                start[path] = lexical[path] / top
     near = proximity(index.call_graph(), start)
     scores = {}
     for path in index.files:
@@ -315,7 +333,7 @@ def retrieve(task: str, tree: dict[str, str], roots=("",), seeds=(), *, mode: st
         elif mode == "graph":
             scores[path] = near.get(path, 0.0)
         else:
-            scores[path] = 0.55 * lex + 0.45 * near.get(path, 0.0) + (0.3 if path in named else 0.0)
+            scores[path] = 0.55 * lex + 0.45 * near.get(path, 0.0) + 0.3 * named.get(path, 0.0)
     return sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
 
 

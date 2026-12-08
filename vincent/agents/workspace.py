@@ -440,7 +440,7 @@ def _edit_session(root, commit, spec, request, provider, state_path, *, tests_di
                     check = Check(extra.status, ("Independent generated probes: " + extra.detail)[:256],
                                   suite.digest, extra.diagnostic)
                 else:
-                    check = Check("passed", f"{check.detail}; {extra.detail.replace('hidden', 'generated')}",
+                    check = Check("passed", f"{check.detail}; {extra.detail.replace('hidden tests', 'independently generated probes')}",
                                   suite.digest)
             decision = tracker.observe(candidate, check) if check.status != "skipped" else "skipped"
             if check.status == "passed":
