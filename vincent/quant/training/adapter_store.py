@@ -129,7 +129,7 @@ def write_safetensors_streaming(path: Path, tensors: Sequence[Tuple[str, torch.T
             f.write(b)
             h.update(b)
             total += len(b)
-        for name, t in tensors:
+        for _name, t in tensors:
             t = t.detach()
             if t.numel() == 0:
                 continue

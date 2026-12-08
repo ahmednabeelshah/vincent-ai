@@ -2,7 +2,6 @@
 long-context harness, reproducible plan and the V6 notebook. CPU only, tiny random-init Qwen3 + peft, no downloads."""
 import copy
 import json
-import math
 import os
 import random
 import subprocess
@@ -480,7 +479,7 @@ def test_resume_with_optimizer_and_rng_is_bit_identical(tiny, tmp_path):
     ts = store.resume(b, bopt, expect_config_hash="h" * 64)
     assert ts["step"] == cut and ts["data_position"] == cut and ts["checkpoint"]["optimizer_restored"]
     _train_steps(b, bopt, rows, ts["step"], total, sched)
-    for (n1, p1), (n2, p2) in zip(ref.named_parameters(), b.named_parameters()):
+    for (n1, p1), (_, p2) in zip(ref.named_parameters(), b.named_parameters()):
         if p1.requires_grad:
             assert torch.equal(p1, p2), n1
     with pytest.raises(AS.CheckpointCorrupt, match="config_hash"):
@@ -617,7 +616,7 @@ def test_long_inputs_flow_through_masking_and_packing(tiny):
     assert rep["tokens_per_window"] == [sum(lengths[k] for k in b) for b in packed.doc_index]
     for b, members in enumerate(packed.doc_index):          # only assistant tokens are targets; first token never
         o = 0
-        for j, k in enumerate(members):
+        for k in members:
             ids, labels = enc[k]
             m = packed.loss_mask[b, o:o + len(ids)]
             assert [bool(x) for x in m] == [l != D.IGNORE for l in labels]
@@ -677,3 +676,145 @@ def test_plan_cli_prints_plan_and_refuses_deviation(tmp_path):
     p.write_text(yaml.safe_dump(bad))
     r = _cli("plan", "--config", str(p))
     assert r.returncode == 2 and "REFUSED" in r.stdout and "lora.rank" in r.stdout
+
+
+# ================================================================== 7. V6 notebook (owner-run; dry run + CPU wiring)
+FAKE_V5 = '''
+# TEST-ONLY CPU stand-in for the owner's V5 offload cells (NOT the V5 offload: no disk endpoints, no CPU routes,
+# no gradient offload). It exercises the V6 wiring (schedule, early stopping, checkpoints, selection log) on a tiny model.
+import os, torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+from peft import get_peft_model
+from vincent.quant.training import a10g_offload_spec as _S, quality as _Q
+_TINY = os.environ["TINY_PATH"]
+_ARCH = {"layers": 2, "hidden": 32, "intermediate": 64, "heads": 2, "kv_heads": 1, "head_dim": 16, "vocab": 0}
+_orig = _S.validate_peft_model
+_S.validate_peft_model = lambda m: _orig(m, arch=_ARCH, rank=4, alpha=8)
+def v5_load_tokenizer(spec):
+    return AutoTokenizer.from_pretrained(_TINY)
+def v5_load_model(spec, lora_dropout):
+    torch.manual_seed(0)
+    m = AutoModelForCausalLM.from_pretrained(_TINY, attn_implementation="eager")
+    return get_peft_model(m, _Q.lora_config(rank=4, alpha=8, dropout=lora_dropout)), v5_load_tokenizer(spec)
+def v5_make_optimizer(model, lr, weight_decay):
+    return _Q.make_adamw(model, lr, weight_decay)
+def v5_train_step(model, optimizer, input_ids, labels):
+    model.train()
+    loss = model(input_ids=torch.tensor([input_ids]), labels=torch.tensor([labels])).loss
+    optimizer.zero_grad(set_to_none=True)
+    loss.backward()
+    torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
+    optimizer.step()
+    return float(loss.detach())
+def v5_eval_loss(model, input_ids, labels):
+    model.eval()
+    with torch.no_grad():
+        return float(model(input_ids=torch.tensor([input_ids]), labels=torch.tensor([labels])).loss)
+def v5_generate(model, tokenizer, messages, max_new_tokens):
+    return "0"
+'''
+
+
+def _nb_code():
+    nb = json.loads(NB.read_text())
+    out = []
+    for c in nb["cells"]:
+        if c["cell_type"] == "code":
+            src = "".join(c["source"])
+            out.append("\n".join(l for l in src.splitlines()
+                                 if not l.startswith("%") and "dbutils.library.restartPython" not in l))
+    return nb, out
+
+
+def _run_nb(tmp_path, env):
+    _, cells = _nb_code()
+    script = tmp_path / "v6.py"
+    script.write_text("\n\n".join(cells) + "\nprint('REPORT=' + json.dumps(REPORT, default=str))\n")
+    p = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=600, cwd=tmp_path,
+                       env={**os.environ, "CUDA_VISIBLE_DEVICES": "", "REPO_ROOT": str(ROOT), "PYTHONPATH": str(ROOT),
+                            **env})
+    assert p.returncode == 0, p.stderr[-3000:]
+    line = [l for l in p.stdout.splitlines() if l.startswith("REPORT=")][-1]
+    return json.loads(line[len("REPORT="):]), p.stdout
+
+
+def test_v6_notebook_valid_current_and_marked():
+    nb, cells = _nb_code()
+    assert nb["nbformat"] == 4 and "application/vnd.databricks.v1+notebook" in nb["metadata"]
+    for src in cells:
+        compile(src, "cell", "exec")
+    assert subprocess.run([sys.executable, str(ROOT / "scripts/build_quant_v6_notebook.py"), "--check"]).returncode == 0
+    text = NB.read_text()
+    assert "PASTE VALIDATED V5 OFFLOAD CELLS HERE" in text and 'widget(\\"RUN\\", \\"no\\")' in text
+    assert "vincent.quant.evaluation" in text and "selection_log.json" in text
+    for forbidden in ("mmap(", "np.memmap", "register_hook", "os.posix_fadvise"):   # no fabricated offload internals
+        assert forbidden not in text
+
+
+def test_v6_notebook_default_dry_run_touches_nothing(tmp_path):
+    report, out = _run_nb(tmp_path, {})
+    assert report["verdict"] == "DRY_RUN" and "RUN is not 'yes'" in report["stopped_reason"]
+    assert report["spec_check"]["ok"] and report["stages"] == {} and report["promotion_allowed"] is False
+    assert "skip v5_offload" in out and "skip train" in out and not report["quality_claim_allowed"]
+
+
+def _write_splits(tmp_path, n=36):
+    sp = D.make_splits(_rows(n), 0.2, 0.2, seed=4)
+    paths = {}
+    for k, v in sp.items():
+        p = tmp_path / f"{k}.jsonl"
+        p.write_text("".join(json.dumps(r) + "\n" for r in v))
+        paths[k] = str(p)
+    return paths
+
+
+def test_v6_notebook_refuses_without_v5_offload_code(tmp_path):
+    d = _write_splits(tmp_path)
+    report, _ = _run_nb(tmp_path, {"RUN": "yes", "LICENSE_ACK": "Test Owner 2026-12-09", "TRAIN_JSONL": d["train"],
+                                   "VALIDATION_JSONL": d["validation"], "TEST_JSONL": d["test"],
+                                   "CKPT_DEST": str(tmp_path / "ck")})
+    assert report["verdict"] == "FAIL" and "V5 offload interface missing" in report["stopped_reason"]
+    assert "training" not in report["stages"] and not (tmp_path / "ck").exists()
+    fake = tmp_path / "v5.py"
+    fake.write_text(FAKE_V5)
+    report, _ = _run_nb(tmp_path, {"RUN": "yes", "LICENSE_ACK": "Test Owner 2026-12-09", "TRAIN_JSONL": d["train"],
+                                   "VALIDATION_JSONL": d["validation"], "TEST_JSONL": d["test"],
+                                   "V5_OFFLOAD_PATH": str(fake), "V5_OFFLOAD_SHA256": "0" * 64})
+    assert "does not match the pinned" in report["stopped_reason"]
+
+
+def test_v6_notebook_cpu_wiring_with_test_stand_in(tiny, tmp_path):
+    d = _write_splits(tmp_path)
+    fake = tmp_path / "v5.py"
+    fake.write_text(FAKE_V5)
+    sha = __import__("hashlib").sha256(fake.read_bytes()).hexdigest()
+    base = {"RUN": "yes", "LICENSE_ACK": "Test Owner 2026-12-09", "TRAIN_JSONL": d["train"], "VALIDATION_JSONL":
+            d["validation"], "TEST_JSONL": d["test"], "V5_OFFLOAD_PATH": str(fake), "V5_OFFLOAD_SHA256": sha,
+            "TINY_PATH": tiny, "CKPT_DEST": str(tmp_path / "ck"), "LR": "1e-3", "MAX_STEPS": "12", "EVAL_EVERY": "4",
+            "PATIENCE": "5", "SAVE_OPTIMIZER": "yes", "LORA_DROPOUT": "0.0"}
+    report, _ = _run_nb(tmp_path, base)                                  # small-data guard refuses first
+    assert report["verdict"] == "FAIL" and "small-data guard refused" in report["stopped_reason"]
+    assert "training" not in report["stages"]
+    report, out = _run_nb(tmp_path, {**base, "ALLOW_SMALL_DATA_FEASIBILITY": "yes"})
+    assert report["verdict"] == "TRAINING_COMPLETED", report["stopped_reason"]
+    tr = report["stages"]["training"]
+    assert tr["steps_run"] == 12 and tr["lrs"][0] < tr["lrs"][1] and tr["lrs"][-1] < max(tr["lrs"])
+    sel = json.loads((tmp_path / "ck" / "selection_log.json").read_text())
+    assert sel["split_used_for_selection"] == "validation" and sel["test_accessed"] is False
+    assert [c["step"] for c in sel["checkpoints_considered"]] == [0, 4, 8, 12]
+    assert tr["restored"]["id"] == sel["chosen"]["checkpoint"]["id"] and not tr["restored"]["fallback"]
+    assert report["quality_gate"]["status"] in ("unavailable", "signature_mismatch", "ran", "error")
+    assert report["quality_claim_allowed"] is False                       # feasibility-only data never claims quality
+    assert report["stages"]["data"]["small_data"]["verdict"] == "feasibility_only"
+    store = AS.AdapterCheckpointStore(tmp_path / "ck")
+    assert store.latest_valid()["step"] == 12 and store.latest_valid()["optimizer"] is not None
+    # resume the same run config from the newest valid checkpoint (adapter + optimizer + RNG + selection state)
+    report2, _ = _run_nb(tmp_path, {**base, "ALLOW_SMALL_DATA_FEASIBILITY": "yes", "RESUME": "yes"})
+    assert report2["verdict"] == "TRAINING_COMPLETED", report2["stopped_reason"]
+    assert report2["stages"]["resumed_from"]["optimizer_state_restored"] and report2["stages"]["training"]["steps_run"] == 0
+    sel2 = json.loads((tmp_path / "ck" / "selection_log.json").read_text())
+    assert [c["step"] for c in sel2["checkpoints_considered"]] == [0, 4, 8, 12] and sel2["test_accessed"] is False
+    assert report2["selection"]["chosen"]["step"] == sel["chosen"]["step"] == sel2["chosen"]["step"]
+    # a different run config (MAX_STEPS changes the config hash) must not resume from these checkpoints
+    report3, _ = _run_nb(tmp_path, {**base, "ALLOW_SMALL_DATA_FEASIBILITY": "yes", "RESUME": "yes", "MAX_STEPS": "16"})
+    assert report3["verdict"] == "FAIL" and "config_hash" in report3["stopped_reason"]

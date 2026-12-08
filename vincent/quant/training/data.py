@@ -166,7 +166,7 @@ def make_splits(rows: Sequence[Dict[str, Any]], val_frac: float = 0.15, test_fra
             out[name].extend(members)
             continue
         by_family.setdefault(str(members[0].get(family_key, "_")), []).append((ck, members))
-    for fam, items in sorted(by_family.items()):
+    for _fam, items in sorted(by_family.items()):
         items.sort(key=lambda x: _key(seed, x[0], "split"))
         n = len(items)
         n_test = round(n * test_frac)

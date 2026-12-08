@@ -20,14 +20,13 @@ same data; the chosen value is whichever grid point gives the best VALIDATION lo
 """
 from __future__ import annotations
 
-import copy
 import json
 import math
 import os
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 LR_GRID = (1e-5, 2e-5, 5e-5)
 LR_GRID_JUSTIFICATION = ("V5 used constant 1e-4 (no warmup) with batch 1 and holdout loss rose 0.097 -> 0.254; grid spans "
@@ -287,7 +286,7 @@ def lora_config(rank: int = 64, alpha: int = 128, dropout: float = 0.05, target_
 def param_groups(model, weight_decay: float) -> List[Dict[str, Any]]:
     """Decoupled weight decay on LoRA matrices; none on any 1-D trainable tensor (biases / norms, if trainable)."""
     decay, no_decay = [], []
-    for n, p in model.named_parameters():
+    for p in model.parameters():
         if p.requires_grad:
             (decay if p.ndim >= 2 else no_decay).append(p)
     groups = [{"params": decay, "weight_decay": weight_decay}]
@@ -300,11 +299,3 @@ def make_adamw(model, lr: float, weight_decay: float, betas=(0.9, 0.95)):
     """CPU-test stand-in for the V5 CPU AdamW (same torch.optim.AdamW algorithm; V5's device placement is not here)."""
     import torch
     return torch.optim.AdamW(param_groups(model, weight_decay), lr=lr, betas=betas)
-
-
-def clone_trainable(model) -> Dict[str, Any]:
-    return {n: p.detach().clone() for n, p in model.named_parameters() if p.requires_grad}
-
-
-def deepcopy_state(obj: Any) -> Any:
-    return copy.deepcopy(obj)

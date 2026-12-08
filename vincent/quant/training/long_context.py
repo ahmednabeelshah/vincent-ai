@@ -18,14 +18,16 @@ in the allocator slack. Bytes per token (bf16, micro-batch 1, gradient checkpoin
                                                        k/v-sized and four MLP intermediates, x2 for their gradients
   allocated(S) ~= A0 + (S - S0) * (ckpt + layer) * (1 + margin)
   reserved(S)  ~= max(R0, allocated(S) * (1 + fragmentation))
-low/high bands use margin 0 / 0.5 and fragmentation 0 / 0.08 (Q = heads*head_dim, KV = kv_heads*head_dim). SDPA memory-efficient attention is assumed (no S^2
-score matrix); the math fallback would add 2 * heads * S^2 bytes. The frozen lm_head runs on CPU in this architecture,
+(Q = heads*head_dim, KV = kv_heads*head_dim). low/high bands use margin 0 / 0.5 and fragmentation 0 / 0.08.
+SDPA memory-efficient attention is assumed (no S^2 score matrix); the math fallback would add 2 * heads * S^2 bytes.
+With these numbers the ESTIMATE says: full 1024-token steps straddle the 19.854 GiB guard, 2048 exceeds it and 4096
+exceeds the 22.06 GiB device, unless the owner's offload frees more than the analytic terms assume. Measure, don't trust. The frozen lm_head runs on CPU in this architecture,
 so logits (S x vocab FP32, plus their gradient) are a HOST term: 2 * 4 * V * S bytes. NF4 dequantisation buffers are
 sequence-independent and already inside A0.
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .a10g_offload_spec import GiB, LOCKED
 
