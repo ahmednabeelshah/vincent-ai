@@ -1,0 +1,20 @@
+{
+  "source": "owner-pasted Databricks output",
+  "date": "2026-12-08",
+  "adapter_gpu_only": {
+    "verdict": "FAIL",
+    "error": "CUDA OOM; requested 2.90 GiB",
+    "inference_passed": true
+  },
+  "adapter_cpu_offload": {
+    "verdict": "FAIL",
+    "error": "insufficient available CPU RAM for frozen FP32 weights",
+    "available_cpu_gib": 0.10126495361328125,
+    "projected_fp32_weight_gib": 5.7958984375,
+    "frozen_parameters": 1555824640,
+    "local_disk_free_gib": 527.68,
+    "inference_passed": true,
+    "offload_executed": false
+  },
+  "next": "local disk-backed FP32 endpoint initialization only; bounded writes and readback integrity tested on small CPU tensor; real GPU test, forward/backward and RTX equivalence pending"
+}
