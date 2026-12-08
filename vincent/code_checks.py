@@ -250,6 +250,21 @@ def _run_case(code: str, entry: str, case: dict, timeout: float, *,
     return "failed", "Result differs from the independent expected value", {"failure": "wrong_result"}
 
 
+def run_value(code: str, entry: str, case: dict, timeout: float, *,
+              modules: dict[str, str] | None = None) -> tuple[str, str | None]:
+    """Run one case input in the sandbox and return ("ok", canonical JSON result) or (status, None).
+
+    Used to compute expected values from an operator REFERENCE implementation (differential
+    testing); candidates are still checked host-side by ``check_source``."""
+    if not _SANDBOX_SLOTS.acquire(timeout=30):
+        return "skipped", None
+    try:
+        status, _detail, _diagnostic, value = _execute_case(code, entry, case, timeout, modules=modules)
+    finally:
+        _SANDBOX_SLOTS.release()
+    return ("ok" if status == "ran" else status), value
+
+
 def _execute_case(code: str, entry: str, case: dict, timeout: float, *,
                   modules: dict[str, str] | None = None) -> tuple[str, str, dict, str | None]:
     """Run one call in the sandbox. Returns (status, detail, diagnostic, canonical JSON result);
