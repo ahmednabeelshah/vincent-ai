@@ -166,6 +166,17 @@ class PnlSlippage(Variant):
         return _ledger(p["side"], p["qty"], [Fraction(e), Fraction(x)], [p["fee"], p["fee"]])
 
 
+# The optional funding clause is a long shared phrase; it is split-disjoint like the templates so
+# short prompts do not share 8-grams across splits through it.
+_FUND_PHRASES = {
+    "train": (", and one funding settlement of {rate} bps of notional applies ({who})",
+              "; a single funding payment at a rate of {rate} bps is also settled ({who})",
+              ", plus one funding print of {rate} bps on notional ({who})"),
+    "validation": (". Also include one {rate} bps funding exchange, where {who}",),
+    "test": (" — funding settled once during the hold at {rate} bps; {who}",),
+}
+
+
 class PnlReturnBps(Variant):
     """Pilot-notebook shape (net return in bps of initial notional), extended with an optional funding leg."""
     name = "pnl.return_bps"
@@ -185,13 +196,14 @@ class PnlReturnBps(Variant):
         fund = None
         if rng.random() < 0.35:
             fund = rng.choice((1, -1)) * rng.randint(1, 12)
-        return {"side": rng.choice((1, -1)), "mv": mv, "dir": rng.choice((1, -1)), "cost": rng.randint(1, 25), "fund": fund}
+        return {"side": rng.choice((1, -1)), "mv": mv, "dir": rng.choice((1, -1)), "cost": rng.randint(1, 25), "fund": fund,
+                "_fund_phrase": rng.choice(_FUND_PHRASES[split])}
 
     def fields(self, p):
         f = ""
         if p["fund"] is not None:
-            f = (f", and one funding settlement of {'+' if p['fund'] > 0 else '-'}{abs(p['fund'])} bps of notional applies"
-                 f" ({'longs pay shorts' if p['fund'] > 0 else 'shorts pay longs'})")
+            f = p["_fund_phrase"].format(rate=f"{'+' if p['fund'] > 0 else '-'}{abs(p['fund'])}",
+                                         who="longs pay shorts" if p["fund"] > 0 else "shorts pay longs")
         return {"side": side_name(p["side"]), "dir": "rise" if p["dir"] > 0 else "fall", "dir_past": "rose" if p["dir"] > 0 else "fell",
                 "mv": fmt(p["mv"]), "cost": p["cost"], "fund": f}
 

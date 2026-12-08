@@ -1,0 +1,862 @@
+{
+ "approved_rows": 0,
+ "clone_available": true,
+ "commit": "c896a58",
+ "counts": {
+  "not_checkable_offline": 14,
+  "source_consistent": 16
+ },
+ "policy": "Verification status is evidence for a human reviewer, not approval. No row is approved or trainable.",
+ "repository": "ahmednabeelshah/Rupaiyya",
+ "rows": [
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "exactly 24 rows required",
+     "holds": true
+    },
+    {
+     "claim": "only finalized bars (open + 5m <= now)",
+     "holds": true
+    },
+    {
+     "claim": "window ends at the immediately preceding closed bucket",
+     "holds": true
+    },
+    {
+     "claim": "contiguous bucket sequence",
+     "holds": true
+    },
+    {
+     "claim": "finite close/volume/taker, close > 0, 0 <= taker <= volume",
+     "holds": true
+    },
+    {
+     "claim": "close timestamp = open + 5m - 1",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-001",
+   "pinned_blob_sha": "1e0e924755390dac46624062eda9d1f5e6e9fe31",
+   "provenance": {
+    "blob_sha": "1e0e924755390dac46624062eda9d1f5e6e9fe31",
+    "kind": "github",
+    "path": "scanner_5m.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "c8b8d6ae2d09e47c5e20b9ba368e32522bbae052c46ff8d0fd598f59242cf894",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "default vol_z_min 1.5",
+     "holds": true
+    },
+    {
+     "claim": "default tbr_long_min 0.56",
+     "holds": true
+    },
+    {
+     "claim": "default tbr_short_max 0.44",
+     "holds": true
+    },
+    {
+     "claim": "z below minimum rejects volume",
+     "holds": true
+    },
+    {
+     "claim": "ratio >= long min is LONG",
+     "holds": true
+    },
+    {
+     "claim": "ratio <= short max is SHORT",
+     "holds": true
+    },
+    {
+     "claim": "otherwise taker ratio rejected",
+     "holds": true
+    },
+    {
+     "claim": "valid levels required",
+     "holds": true
+    },
+    {
+     "claim": "volume checked before ratio",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-002",
+   "pinned_blob_sha": "1e0e924755390dac46624062eda9d1f5e6e9fe31",
+   "provenance": {
+    "blob_sha": "1e0e924755390dac46624062eda9d1f5e6e9fe31",
+    "kind": "github",
+    "path": "scanner_5m.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "2924132054ffbde9dfbd792e87d2d795082e804c9831e2a7de79e0bd9f8fae34",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "publish defaults to False",
+     "holds": true
+    },
+    {
+     "claim": "diagnostic mode continues after recording the side",
+     "holds": true
+    },
+    {
+     "claim": "live gate from SCALP_5M_LIVE",
+     "holds": true
+    },
+    {
+     "claim": "publish follows the live gate",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-003",
+   "pinned_blob_sha": "1e0e924755390dac46624062eda9d1f5e6e9fe31",
+   "provenance": {
+    "blob_sha": "1e0e924755390dac46624062eda9d1f5e6e9fe31",
+    "kind": "github",
+    "path": "scanner_5m.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "db508cda607e0c01c5fa5283d4c64bfd259027b4bef0530474b5a6b16ee4470a",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "bucket re-checked before publishing",
+     "holds": true
+    },
+    {
+     "claim": "delayed publication refused",
+     "holds": true
+    },
+    {
+     "claim": "check precedes the write",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-004",
+   "pinned_blob_sha": "1e0e924755390dac46624062eda9d1f5e6e9fe31",
+   "provenance": {
+    "blob_sha": "1e0e924755390dac46624062eda9d1f5e6e9fe31",
+    "kind": "github",
+    "path": "scanner_5m.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "23e053630257380b79890d4842817683a214b048124562e7894b82e365a315c7",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "Supabase readback",
+     "holds": true
+    },
+    {
+     "claim": "ID and OPEN status must match",
+     "holds": true
+    },
+    {
+     "claim": "readback precedes notifications",
+     "holds": true
+    },
+    {
+     "claim": "readback precedes Telegram",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-005",
+   "pinned_blob_sha": "1e0e924755390dac46624062eda9d1f5e6e9fe31",
+   "provenance": {
+    "blob_sha": "1e0e924755390dac46624062eda9d1f5e6e9fe31",
+    "kind": "github",
+    "path": "scanner_5m.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "c6ae61388376ab90df60d95d5c9deefb817de63e8ed6b347ad6731733ec364ee",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "bars closing at/after now are skipped",
+     "holds": true
+    },
+    {
+     "claim": "finite OHLCV required",
+     "holds": true
+    },
+    {
+     "claim": "positive low, open/close within range, volume >= 0",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-006",
+   "pinned_blob_sha": "0128c0df49d9869a278a776c60781dd181a4d681",
+   "provenance": {
+    "blob_sha": "0128c0df49d9869a278a776c60781dd181a4d681",
+    "kind": "github",
+    "path": "scanner_1h.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "7dfd4d1d0f59e633a439bc80581299e94b88de1a82656e41c671d2601612ceef",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "720 BTC bars and 721 symbol bars",
+     "holds": true
+    },
+    {
+     "claim": "BTC close above 168h and 720h means",
+     "holds": true
+    },
+    {
+     "claim": "close above previous 720-bar max high",
+     "holds": true
+    },
+    {
+     "claim": "entry at close, 15% risk",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-007",
+   "pinned_blob_sha": "0128c0df49d9869a278a776c60781dd181a4d681",
+   "provenance": {
+    "blob_sha": "0128c0df49d9869a278a776c60781dd181a4d681",
+    "kind": "github",
+    "path": "scanner_1h.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "b6b7f6eaa955aecfbd3470e741cbbad9b8a3e936f2d6b62099765291e3514e9f",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "fewer than 528 bars returns (0, False)",
+     "holds": true
+    },
+    {
+     "claim": "168 one-hour returns",
+     "holds": true
+    },
+    {
+     "claim": "168 24-hour returns",
+     "holds": true
+    },
+    {
+     "claim": "VR = var24 / (24 var1)",
+     "holds": true
+    },
+    {
+     "claim": "24h Amihud vs twice the rolling 336h median",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-008",
+   "pinned_blob_sha": "0128c0df49d9869a278a776c60781dd181a4d681",
+   "provenance": {
+    "blob_sha": "0128c0df49d9869a278a776c60781dd181a4d681",
+    "kind": "github",
+    "path": "scanner_1h.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "054cdbcb8011d2ba8b4e512de1b264fab5be79c068100dea85bd1eee842fbf6b",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "Supabase write first",
+     "holds": true
+    },
+    {
+     "claim": "returns without Firestore when absent",
+     "holds": true
+    },
+    {
+     "claim": "write precedes the early return",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-009",
+   "pinned_blob_sha": "5ec3bd60eccd3985b37ef6bd484545b0b46c97bd",
+   "provenance": {
+    "blob_sha": "5ec3bd60eccd3985b37ef6bd484545b0b46c97bd",
+    "kind": "github",
+    "path": "signal_store.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "28ddbd9c3877f482e09655ccbc76d07885a4511db012c78cd24601abc95ac7d2",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "fs_pending set when mirroring is configured",
+     "holds": true
+    },
+    {
+     "claim": "successful mirror clears the flag",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-010",
+   "pinned_blob_sha": "5ec3bd60eccd3985b37ef6bd484545b0b46c97bd",
+   "provenance": {
+    "blob_sha": "5ec3bd60eccd3985b37ef6bd484545b0b46c97bd",
+    "kind": "github",
+    "path": "signal_store.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "bff9397fc4e4c7594fdc04ee8fb3c2767ea31338e5cc5749e4f3734ed543e4fb",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "quote for the plan symbol with FUTURES type",
+     "holds": true
+    },
+    {
+     "claim": "positive finite price",
+     "holds": true
+    },
+    {
+     "claim": "non-future and fresh timestamp",
+     "holds": true
+    },
+    {
+     "claim": "at least three distinct venues",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-011",
+   "pinned_blob_sha": "7b04dd44df923fb509123b9545847f85ee9feb52",
+   "provenance": {
+    "blob_sha": "7b04dd44df923fb509123b9545847f85ee9feb52",
+    "kind": "github",
+    "path": "paper_trade_simulator.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "54285f7ae54b7a316e617a4b920671813072ebc0fc9ce2d7919063d136d7a64a",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "expiry checked before entry",
+     "holds": true
+    },
+    {
+     "claim": "first quote after the arm event",
+     "holds": true
+    },
+    {
+     "claim": "paper fill assumption recorded",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-012",
+   "pinned_blob_sha": "7b04dd44df923fb509123b9545847f85ee9feb52",
+   "provenance": {
+    "blob_sha": "7b04dd44df923fb509123b9545847f85ee9feb52",
+    "kind": "github",
+    "path": "paper_trade_simulator.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "6001bfe478ea611e085c1cce77a45ddb9f8fb44a516bc948d5472ceeb2c1658a",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "TP1 closes half",
+     "holds": true
+    },
+    {
+     "claim": "entry and weighted exit costs subtracted",
+     "holds": true
+    },
+    {
+     "claim": "R uses planned entry-to-stop risk",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-013",
+   "pinned_blob_sha": "7b04dd44df923fb509123b9545847f85ee9feb52",
+   "provenance": {
+    "blob_sha": "7b04dd44df923fb509123b9545847f85ee9feb52",
+    "kind": "github",
+    "path": "paper_trade_simulator.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "e60900e1a5eefe457fa3ecef3f7fe22ee34b6a6226f3dfa966210d31071474bd",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "open position requires a quote",
+     "holds": true
+    },
+    {
+     "claim": "quote must be newer than previous events",
+     "holds": true
+    },
+    {
+     "claim": "expiry close only if no price exit",
+     "holds": true
+    },
+    {
+     "claim": "freshness checks precede expiry close",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-014",
+   "pinned_blob_sha": "7b04dd44df923fb509123b9545847f85ee9feb52",
+   "provenance": {
+    "blob_sha": "7b04dd44df923fb509123b9545847f85ee9feb52",
+    "kind": "github",
+    "path": "paper_trade_simulator.py",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "075f857dca06bceac277eb9bd214e217c8543cc98f62c6cb4ff0bab1a5a954a7",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "cron minutes 2,7,...,57",
+     "holds": true
+    },
+    {
+     "claim": "runs scanner_5m.py",
+     "holds": true
+    },
+    {
+     "claim": "SCALP_5M_LIVE from repository variable",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-015",
+   "pinned_blob_sha": "0e6514b651fd1b9d992cb8eef2220b4a58346295",
+   "provenance": {
+    "blob_sha": "0e6514b651fd1b9d992cb8eef2220b4a58346295",
+    "kind": "github",
+    "path": ".github/workflows/scalp_5m.yml",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "68ed0aa50f295959d9d2b304ecfbbce8210faef07e3d68ab1f8aaafb907318fd",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "blob_matches_pin": true,
+   "claims": [
+    {
+     "claim": "cron minute 2 hourly",
+     "holds": true
+    },
+    {
+     "claim": "push or dispatch dry_run selects DRY_RUN",
+     "holds": true
+    },
+    {
+     "claim": "compiles the scanner",
+     "holds": true
+    },
+    {
+     "claim": "dry-run vs normal execution",
+     "holds": true
+    }
+   ],
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-016",
+   "pinned_blob_sha": "514c087d2c43bb98122286970daae2bfac5dddf1",
+   "provenance": {
+    "blob_sha": "514c087d2c43bb98122286970daae2bfac5dddf1",
+    "kind": "github",
+    "path": ".github/workflows/scanner_1h.yml",
+    "repository": "ahmednabeelshah/Rupaiyya",
+    "retrieved_on": "2026-12-08"
+   },
+   "residual_unverified": "Rights/licence review, human answer review and wording of interpretive caveats are not mechanically verified; source consistency at the pinned blob does not prove current production behaviour.",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "d4116cb70c45b38819fdac84ec47e1f0c83857a7a8c1a6c6eab3ea542dec1c27",
+   "status": "source_consistent",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-017",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/engine_batch06_v1/integration_contract.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "cfd117888dbbd051cafda5a3ffb655318dea33c665e288773f4e1d15c77c8c9e",
+   "status": "not_checkable_offline",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-018",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/engine_batch06_v1/integration_contract.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "54095aa8ca2626bb1501ca10a4c023cd719842d3f2ea65e3bd6540fb70eaaff9",
+   "status": "not_checkable_offline",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-019",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/engine_batch06_v1/paper_state.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "2137d52fc039bf15443c60252aeaf2e5feefbb0f26803ca73613e58476ee7294",
+   "status": "not_checkable_offline",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-020",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/engine_batch06_v1/manifest.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "0e4ade5db5f437890a497cbd8448cb30453f69ef18caaade520e9328840f2fad",
+   "status": "not_checkable_offline",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-021",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/research_universe_v1/5m_binance_perpetual.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "3fb0013c072aa6ca80bc2a706f32e7013af6517a4a1a4731a7ced676d56b3f8f",
+   "status": "not_checkable_offline",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "draft.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-022",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/robustness_v1/5m_binance_perpetual.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "50afc5d662957f44ee22c39274181ecae6d49e004dc08751c229335cea7f977b",
+   "status": "not_checkable_offline",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "databricks_extension.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-023",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/engine_batch05_v1/manifest.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "c7fd277e8bd8cdf6f4c0f46db874b2916a1098acb2f9496a94dcce3cfd7dbad7",
+   "status": "not_checkable_offline",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "databricks_extension.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-024",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/engine_batch05_v1/weekly_policy.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "cacae50a4c173218c3dcd44b59e8bf66510503a56cb9cfa71688f7b6cc43aff9",
+   "status": "not_checkable_offline",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "databricks_extension.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-025",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/engine_batch04_v1/policy.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "d4e2c387403957017de9ba89ae19bf4d80465a433ed4d20ea217d26ceae3d57b",
+   "status": "not_checkable_offline",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "databricks_extension.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-026",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/engine_batch04_v1/portfolio.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "ef9896e3416daf1a38dc800f081d7281a755a2b7f80154afda9f561a83e782eb",
+   "status": "not_checkable_offline",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "databricks_extension.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-027",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/engine_batch03_v1/5m_binance_perpetual.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "4276fd48c3d895377753c9eea7b8e0860d305a83aa886719fd1d5c78f39332a7",
+   "status": "not_checkable_offline",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "databricks_extension.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-028",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/engine_batch03_v1/5m_binance_perpetual.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "709c3c6613e82d07830196207e502e572ecca0b4e9c6c6d529efe4d3e7c366c3",
+   "status": "not_checkable_offline",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "databricks_extension.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-029",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/flow_recovery_v2/flow_0000.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "c952f2986ba1fb723d2661f375a365107e5b0e35f54e097f55e771a18cc31900",
+   "status": "not_checkable_offline",
+   "trainable": false
+  },
+  {
+   "approved": false,
+   "file": "databricks_extension.jsonl",
+   "human_review_required": true,
+   "id": "rupaiyya-seed-030",
+   "provenance": {
+    "account": "secondary",
+    "kind": "databricks",
+    "path": "exports/flow_recovery_v2/flow_0001.json",
+    "retrieved_on": "2026-12-08"
+   },
+   "reason": "cites a mutable Databricks export path; no Databricks access in this workstream",
+   "review_status": "pending_human_and_license_review",
+   "row_sha256": "8a0cb36c8ed4050f4d9099a838fe09f1d255ea72498a3f893d29bb9c63930b47",
+   "status": "not_checkable_offline",
+   "trainable": false
+  }
+ ],
+ "seed": "rupaiyya_seed_v1",
+ "trainable_rows": 0,
+ "verifier": "vincent.quant.tasks.seed_verify"
+}

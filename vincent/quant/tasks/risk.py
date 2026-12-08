@@ -126,12 +126,15 @@ class RiskMaxDrawdown(Variant):
 
 
 def _trades(rng, scale, n):
-    out = []
-    for _ in range(n):
-        win = rng.random() < 0.5
-        v = Fraction(round(rng.uniform(0.1, 1.0) * scale * (1.6 if win else 1.0) * 100)) / 100
-        out.append(v if win else -v)
-    return out
+    """n non-zero trade PnLs containing at least one win and one loss."""
+    while True:
+        out = []
+        for _ in range(n):
+            win = rng.random() < 0.5
+            v = Fraction(round(rng.uniform(0.1, 1.0) * scale * (1.6 if win else 1.0) * 100)) / 100
+            out.append(v if win else -v)
+        if any(x > 0 for x in out) and any(x < 0 for x in out):
+            return out
 
 
 class RiskProfitFactor(Variant):
