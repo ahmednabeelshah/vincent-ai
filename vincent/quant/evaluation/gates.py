@@ -38,8 +38,8 @@ from ...improve import lineage as L
 from ...improve import promotion as P
 from . import contamination as QC
 from .backends import MODEL_KINDS
-from .datasets import EvalSet
-from .protocol import ERROR_CLASSES, fallback_numeric_verdict, sha256_json
+from .datasets import EvalSet, compute_set_id
+from .protocol import ERROR_CLASSES, EvalItem, fallback_numeric_verdict, sha256_json
 from .stats import mcnemar_exact, paired_bootstrap, wilson
 
 SCHEMA = "vincent.quant.gate/v1"
@@ -196,6 +196,11 @@ def evaluate(base: Dict[str, Any], candidate: Dict[str, Any], *, eval_set: Optio
                     problems.append(f"{name} journal rows do not match its report summary (edited?)")
         if br.get("checker_sha256") != cr.get("checker_sha256"):
             problems.append("base and candidate were scored by different checker sources")
+        if br.get("system_prompt_sha256") != cr.get("system_prompt_sha256"):
+            problems.append("base and candidate were prompted with different system prompts")
+        if any(EvalItem(**r["item"]).content_sha256() != r["sha256"] for r in eval_set.records) or \
+                compute_set_id(eval_set.manifest.get("split"), eval_set.item_hashes()) != eval_set.set_id:
+            problems.append("eval set items do not match their content hashes / set id")
     checks["frozen_test_set"] = _check(not problems, problems=problems,
                                        set_id=eval_set.set_id if eval_set else None)
 

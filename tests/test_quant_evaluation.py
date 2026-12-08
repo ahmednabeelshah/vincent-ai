@@ -504,6 +504,10 @@ def test_gate_fails_each_independent_condition(gate_world):
     # fresh (non-frozen) set / not the scored set
     fresh = D.build_eval_set(FAMILIES, D.HoldoutSpec(), kind="fresh", seed=5, n_per_family=20)
     assert "frozen_test_set" in ev(eval_set=fresh)["failed"]
+    import copy
+    tampered = copy.deepcopy(w["test"])
+    tampered.records[0]["item"]["answer"] = 0                                    # answer key edited in memory
+    assert "frozen_test_set" in ev(eval_set=tampered)["failed"]
     # executed evidence only: scripted harness and judge-scored rows refused
     R.run(B.ScriptedQuantBackend(0.99, seed=3), w["test"], w["tmp"] / "scr", families=FAMILIES, contamination=w["cont"],
           losses={it.id: 0.3 for it in w["test"].items()})
