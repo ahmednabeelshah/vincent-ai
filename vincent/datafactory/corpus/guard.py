@@ -113,7 +113,7 @@ class EvalGuard:
         for g in grams(item_text(row)):
             for k in self.index.get(g, ()):
                 hits[k] += 1
-        for k, c in hits.most_common(3):
+        for k, c in sorted(hits.items(), key=lambda kc: (-kc[1] / max(1, self.sizes[kc[0]]), kc[0])):
             if self.sizes[k] and c / self.sizes[k] >= CONTAINMENT:
                 return {"reason": "ngram8", "eval_id": self.ids[k], "containment": round(c / self.sizes[k], 3)}
         return None
