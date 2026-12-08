@@ -1,0 +1,23 @@
+{
+  "source": "owner-pasted Databricks result",
+  "date": "2026-12-08",
+  "verdict": "FAIL",
+  "selected_stage": "load",
+  "reason": "reserved VRAM exceeds stop fraction",
+  "hardware": "NVIDIA A10G",
+  "vram_gib": 22.06,
+  "elapsed_minutes": 4.42,
+  "logical_parameters": 32762123264,
+  "quantized_logical_parameters": 31205621760,
+  "all_parameters_on_cuda": true,
+  "allocated_gib": 17.934185028076172,
+  "reserved_gib": 21.6640625,
+  "peak_reserved_gib": 21.6640625,
+  "free_gib": 0.07952880859375,
+  "stop_fraction": 0.9,
+  "load_integrity_check_passed": true,
+  "load_memory_gate_passed": false,
+  "inference_tested": false,
+  "training_tested": false,
+  "rtx_equivalence_verified": false
+}
