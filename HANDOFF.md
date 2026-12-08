@@ -8,6 +8,15 @@
 - Added three regressions for existing staged changes, staging during verification, and malformed rows alongside valid train/holdout examples. No paid provider calls, Databricks jobs, GPU execution or production merge.
 - Next priorities: ensure package tests cannot be forged by candidate code; integrate workspace editor into the serving API; persist quotas and approval-token consumption across restarts; add stronger sandbox syscall isolation; run a real served model only with owner authorization. License verification and actual training remain open.
 
+## Claude window 4 (from `370e73f`, in progress)
+
+- **Recovery:** no Codex/ChatGPT commits after `370e73f` on any branch. `dev/verified-coding-agent` is at `b1fcadc`, 8 commits behind; fast-forward it with `git merge --ff-only origin/claude/admiring-hypatia-iloc4j`. Baseline: 841 passed.
+- **Parallel workstreams (each merged here when done; if this section is still "in progress", the unfinished ones may exist only as local worktree branches):**
+  - (A) audit planner/experience WIP + verified learning loop + independent adversarial test-input verification
+  - (B) router replacement, code-sample selection, safe compression, latency
+  - (C) GRPO divergence root cause + 32B QLoRA pipeline for RTX PRO 6000 (dry-run)
+  - (D) real-model eval harness (refuses without `--allow-provider-calls` + budget) + standalone own-weights train→serve→API path
+
 ## Claude window 3 (from `b1fcadc`)
 
 Pushed to `claude/admiring-hypatia-iloc4j` (fast-forward of `dev/verified-coding-agent@b1fcadc`). Resume: `git fetch origin && git merge --ff-only origin/claude/admiring-hypatia-iloc4j`. Ended by the 5-hour usage limit; the last workstream is merged as unreviewed WIP (see below).
