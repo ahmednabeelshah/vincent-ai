@@ -1,5 +1,12 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## 32B A10G load result and cache policy correction — 2026-12-08
+
+Owner run loaded all 32,762,123,264 logical parameters on CUDA, 31,205,621,760 quantized; load integrity passed but memory gate failed (17.934 GiB allocated, 21.664 GiB reserved/peak, 0.080 GiB device free; 22.06 GiB total, 90% threshold). Normalized owner report `runs/gpu_smoke/quant_32b_a10_load_20261208.json`; inference/training untested.
+
+Notebook commit e608e9b retains transient loading peak, releases unused allocator cache and verifies both current reserved and total device usage against unchanged 90% limit before resetting peak counters for later-stage tests. The transient load phase exceeded the limit and is explicitly reported; this changes the load-phase guard semantics, not the model or training recipe. Subsequent inference/training peak guard remains unchanged. A loading OOM is still possible. No GPU rerun by assistant. Next owner test TEST_STAGE=inference using updated notebook; repeats full load and only proceeds if steady state passes. If blocked, design recipe-preserving offload separately, no rank or precision reduction. RTX equivalence remains unverified.
+
+
 ## A10G-only 32B staged feasibility — owner direction (2026-12-08)
 
 Owner reports RTX PRO 6000 unavailable, expects A10G as recurring GPU, wants full 32B and recipe-matched results, not smaller model substitution. Added `notebooks/vincent_quant_32b_a10_staged.ipynb` (commit 1536271): selected stage load -> inference -> adapter -> backward -> optimizer -> pilot. Independent runs repeat prerequisites with pinned model, NF4/BF16, all-linear rank64, sequence limit1024, original 24-step synthetic curriculum, original AdamW/lr and seeds. Load compares logical shapes to empty-weight model and checks 32,762,123,264 logical parameters, quantized count, GPU placement and memory. Inference is preliminary raw NF4, not recipe-matched baseline. No CPU offload or silent rank/length/optimizer fallback. If memory blocks a stage, investigate equivalent offloading separately; splitting stages does not reduce memory within each stage. Notebook JSON and stage references inspected; no Python execution/GPU validation yet. Initial test TEST_STAGE=load; owner manually runs. No adapter saved, no real data used, no RTX comparison, no guarantee of equivalence. No jobs launched or production changes.
