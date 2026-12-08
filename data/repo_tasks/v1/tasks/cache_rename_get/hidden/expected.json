@@ -1,0 +1,42 @@
+{
+ "test_cache_rename_get.py::test_lru_behaviour": [
+  [
+   "a",
+   "c"
+  ],
+  "none",
+  1,
+  {
+   "evictions": 1,
+   "hit_ratio": 0.6667,
+   "hits": 2,
+   "misses": 1
+  }
+ ],
+ "test_cache_rename_get.py::test_names": [
+  [
+   "get"
+  ],
+  [
+   "get"
+  ]
+ ],
+ "test_cache_rename_get.py::test_ttl_and_memoize": [
+  "v",
+  [
+   9,
+   16,
+   9
+  ],
+  [
+   3,
+   4
+  ],
+  {
+   "evictions": 0,
+   "hit_ratio": 0.3333,
+   "hits": 1,
+   "misses": 2
+  }
+ ]
+}

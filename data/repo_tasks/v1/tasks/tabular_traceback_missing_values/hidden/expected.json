@@ -1,0 +1,33 @@
+{
+ "test_tabular_traceback_missing_values.py::test_all_missing": {
+  "count": 0,
+  "max": null,
+  "mean": null,
+  "min": null,
+  "missing": 2
+ },
+ "test_tabular_traceback_missing_values.py::test_clean_column": {
+  "count": 3,
+  "max": 4,
+  "mean": 2.3333,
+  "min": 1,
+  "missing": 0
+ },
+ "test_tabular_traceback_missing_values.py::test_infer": [
+  12,
+  3.5,
+  null,
+  null,
+  null,
+  null,
+  "abc",
+  -4
+ ],
+ "test_tabular_traceback_missing_values.py::test_mixed_missing": {
+  "count": 3,
+  "max": 10,
+  "mean": 6.5,
+  "min": 2.5,
+  "missing": 4
+ }
+}

@@ -17,7 +17,11 @@ independently of the candidate and checks the candidate against an operator orac
 * check: the candidate runs through ``code_checks.check_source`` with the generated cases as a
   host-side contract (same sandbox, seccomp, host-side comparison as the normal contracts).
 
-Workspace tasks (hidden probe functions, no function contract) are ``unsupported``.
+Workspace tasks: ``WorkspaceOracle`` / ``verify_workspace`` mutate seed inputs of an operator driver
+(``drive(*args)`` exercising the package), label them by running the operator's REFERENCE package
+tree in the sandbox (inputs where it raises are dropped), and run them against the candidate tree
+with host-side comparison (``package_checks``). Adversarial-suite workspace tasks without such an
+oracle remain ``unsupported``.
 Limitation: differential testing only finds disagreements with the reference on the generated
 distribution; a wrong candidate that agrees on all generated inputs passes.
 """
@@ -342,3 +346,97 @@ def validate_suites(seed: int = 0) -> dict:
             "seed": seed, "cases_per_check": DEFAULT_CASES,
             "as_expected": sum(r["status"] == r["want"] for r in judged), "judged": len(judged),
             "misses": [r for r in judged if r["status"] != r["want"]], "rows": rows}
+
+
+# ------------------------------------------------------------------ workspace (package) tasks
+
+GENERATED_PROBES = "test_generated.py"
+DRIVER = "drive_fixture.py"
+
+
+@dataclass
+class WorkspaceOracle:
+    """Operator-side oracle for a workspace task.
+
+    ``reference``: path -> source (``None`` = deleted) overlaid on the baseline tree; ``driver``:
+    operator module source defining ``drive(*args)`` that exercises the package and returns JSON;
+    ``cases``: ``[{"args": [...]}, ...]`` seed inputs. Inputs are mutated from the seeds (seeded by
+    ``seed`` only), labelled by running the REFERENCE tree in the sandbox; inputs on which the
+    reference raises are dropped. The model never sees the driver, the inputs or the values."""
+    reference: dict
+    driver: str
+    cases: list
+    seed: str
+    n: int = DEFAULT_CASES
+
+    def digest(self) -> str:
+        return hashlib.sha256(_canonical(["workspace-oracle", self.reference, self.driver, self.cases,
+                                          self.seed, self.n]).encode()).hexdigest()
+
+    def suite(self, baseline: dict, roots: list, seconds: float = 30.0):
+        """Generated ``TestSuite`` (probe sources + host-side expected values), or ``None``."""
+        return generate_workspace_suite(_overlay(baseline, self.reference), roots, self.driver, self.cases,
+                                        seed=self.seed, n=self.n, seconds=seconds)
+
+
+def _overlay(tree: dict, changes: dict) -> dict:
+    out = dict(tree)
+    for path, source in changes.items():
+        if source is None:
+            out.pop(path, None)
+        else:
+            out[path] = source
+    return out
+
+
+def _probe_source(inputs: list) -> str:
+    lines = ["import json", "", "from drive_fixture import drive", ""]
+    for i, case in enumerate(inputs):
+        lines += ["", f"def test_g{i}():",
+                  f"    return {{'r': drive(*json.loads({json.dumps(json.dumps(case['args']))}))}}", ""]
+    return "\n".join(lines)
+
+
+def generate_workspace_suite(reference_tree: dict, roots: list, driver: str, cases: list, *, seed: str,
+                             n: int = DEFAULT_CASES, seconds: float = 30.0):
+    """Probe suite of generated inputs labelled by the reference tree; ``None`` if under 2 usable."""
+    from .package_checks import TestSuite, probe_values
+
+    inputs = generate_inputs(cases, seed=seed, n=n)
+    if not inputs:
+        return None
+    files = {GENERATED_PROBES: _probe_source(inputs), DRIVER: driver}
+    ids = [f"{GENERATED_PROBES}::test_g{i}" for i in range(len(inputs))]
+    values = probe_values(reference_tree, roots, files, ids, seconds)
+    if values is None:
+        return None
+    kept = []
+    for i, case in enumerate(inputs):
+        entry = values.get(ids[i])
+        if isinstance(entry, list) and len(entry) == 2 and entry[0] == "value":
+            kept.append((case, entry[1]))
+    if len(kept) < 2:
+        return None
+    files = {GENERATED_PROBES: _probe_source([c for c, _ in kept]), DRIVER: driver}
+    expected = {f"{GENERATED_PROBES}::test_g{i}": value for i, (_, value) in enumerate(kept)}
+    digest = hashlib.sha256(_canonical(["generated", seed, files, expected]).encode()).hexdigest()
+    return TestSuite(files, digest, expected)
+
+
+def verify_workspace(baseline: dict, candidate: dict, roots: list, oracle: WorkspaceOracle,
+                     seconds: float = 30.0) -> IndependentVerdict:
+    """Run independently generated probes (labelled by the reference) against ``candidate``
+    (path -> source or ``None`` for deleted, overlaid on ``baseline``)."""
+    from .package_checks import run_hidden_tests
+
+    suite = oracle.suite(baseline, roots, seconds)
+    if suite is None:
+        return IndependentVerdict("unsupported", "Fewer than two generated inputs inside the reference's "
+                                                 "domain, or isolation unavailable")
+    check = run_hidden_tests(_overlay(baseline, candidate), roots, suite, seconds)
+    total = len(suite.expected)
+    if check.status == "passed":
+        return IndependentVerdict("passed", f"{total} independently generated probes agree with the reference",
+                                  total)
+    index = ((check.diagnostic or {}).get("failing_indices") or [None])[0]
+    return IndependentVerdict(check.status, check.detail, total, index)

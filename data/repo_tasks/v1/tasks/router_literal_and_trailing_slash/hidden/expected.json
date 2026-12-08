@@ -1,0 +1,18 @@
+{
+ "test_router_literal_and_trailing_slash.py::test_literal_dots": [
+  "items",
+  "404:/v1x0/items",
+  "item-7"
+ ],
+ "test_router_literal_and_trailing_slash.py::test_special_literals": [
+  "plus",
+  "404:/aab",
+  "file:x/y.txt"
+ ],
+ "test_router_literal_and_trailing_slash.py::test_trailing_slash": [
+  "items",
+  "item-7",
+  "root",
+  "items"
+ ]
+}

@@ -1,0 +1,96 @@
+{
+ "bad": [
+  {
+   "delete": [],
+   "files": {
+    "src/tabular/summary.py": "from .reader import read_rows\nfrom .types import infer\n\n\ndef column(rows, name):\n    return [infer(row[name]) for row in rows]\n\n\ndef column_stats(text, name, delimiter=\",\"):\n    \"\"\"Count, missing, min, max and mean of a numeric column (missing markers are skipped).\"\"\"\n    values = column(read_rows(text, delimiter), name)\n    numbers = [value for value in values if isinstance(value, (int, float))]\n    result = {\"count\": len(numbers), \"missing\": len(values) - len(numbers)}\n    if not numbers:\n        return dict(result, min=None, max=None, mean=None)\n    return dict(result, min=min(numbers), max=max(numbers), mean=round(sum(numbers) / len(numbers), 4))\n"
+   },
+   "name": "filter_strings_in_summary",
+   "why": "summary drops non-numbers but infer still returns 'n/a'"
+  },
+  {
+   "delete": [],
+   "files": {
+    "src/tabular/types.py": "MISSING = {\"\", \"n/a\", \"na\", \"-\"}\n\n\ndef is_missing(value):\n    return value.strip().lower() in MISSING\n\n\ndef infer(value):\n    \"\"\"Convert a field to int or float when it looks numeric; None when missing; else the string.\"\"\"\n    text = value.strip()\n    if is_missing(text):\n        return None\n    for convert in (int, float):\n        try:\n            return convert(text)\n        except ValueError:\n            pass\n    return text\n"
+   },
+   "name": "types_only",
+   "why": "infer fixed but min() over None still crashes"
+  }
+ ],
+ "entry": "src/tabular/summary.py",
+ "gold_files": [
+  "src/tabular/summary.py",
+  "src/tabular/types.py"
+ ],
+ "id": "tabular_traceback_missing_values",
+ "independent": {
+  "cases": [
+   {
+    "args": [
+     [
+      "10",
+      "n/a",
+      "2.5",
+      "-",
+      "7"
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      "1",
+      "NA",
+      "",
+      "3"
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      "-1",
+      "-",
+      "5.5",
+      "N/a"
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      "4",
+      "8",
+      "15",
+      "16",
+      "23",
+      "42"
+     ]
+    ]
+   }
+  ],
+  "driver": "from tabular import column_stats\n\n\ndef drive(values):\n    cells = [str(value).replace(\",\", \"\").replace(\"\\n\", \"\").replace(\"\\r\", \"\") for value in values]\n    return {\"r\": column_stats(\"v\\n\" + \"\\n\".join(cells) + \"\\n\", \"v\")}\n"
+ },
+ "kind": "debug_traceback",
+ "package": "tabular",
+ "reference": {
+  "delete": [],
+  "files": {
+   "src/tabular/summary.py": "from .reader import read_rows\nfrom .types import infer\n\n\ndef column(rows, name):\n    return [infer(row[name]) for row in rows]\n\n\ndef column_stats(text, name, delimiter=\",\"):\n    \"\"\"Count, missing, min, max and mean of a numeric column (missing markers are skipped).\"\"\"\n    values = column(read_rows(text, delimiter), name)\n    numbers = [value for value in values if value is not None]\n    result = {\"count\": len(numbers), \"missing\": len(values) - len(numbers)}\n    if not numbers:\n        return dict(result, min=None, max=None, mean=None)\n    return dict(result, min=min(numbers), max=max(numbers), mean=round(sum(numbers) / len(numbers), 4))\n",
+   "src/tabular/types.py": "MISSING = {\"\", \"n/a\", \"na\", \"-\"}\n\n\ndef is_missing(value):\n    return value.strip().lower() in MISSING\n\n\ndef infer(value):\n    \"\"\"Convert a field to int or float when it looks numeric; None when missing; else the string.\"\"\"\n    text = value.strip()\n    if is_missing(text):\n        return None\n    for convert in (int, float):\n        try:\n            return convert(text)\n        except ValueError:\n            pass\n    return text\n"
+  }
+ },
+ "request": "column_stats crashes on real exports that contain missing values. Missing values are empty fields and the markers n/a, NA and - (case-insensitive); infer() must return None for them, column_stats must skip them and report how many there were under a new \"missing\" key, and when a column has no numeric values min, max and mean are None.\n\nTraceback (most recent call last):\n  File \"report.py\", line 12, in <module>\n    print(column_stats(open(\"sales.csv\").read(), \"amount\"))\n  File \"src/tabular/summary.py\", line 11, in column_stats\n    lowest = min(values)\nTypeError: '<' not supported between instances of 'str' and 'int'\n",
+ "spec": {
+  "edit": [
+   "src/tabular/summary.py",
+   "src/tabular/types.py",
+   "src/tabular/reader.py"
+  ],
+  "roots": [
+   "src"
+  ]
+ },
+ "title": "Debug a TypeError from column_stats on exports with missing values",
+ "version": 1
+}

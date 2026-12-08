@@ -1,0 +1,82 @@
+{
+ "bad": [
+  {
+   "delete": [],
+   "files": {
+    "src/tabular/quoting.py": "\"\"\"Quote-aware field splitting for delimited text.\"\"\"\n\n\ndef split_quoted(line, delimiter=\",\"):\n    \"\"\"Split ``line`` on ``delimiter``; double-quoted fields keep delimiters and inner whitespace.\"\"\"\n    if not delimiter:\n        raise ValueError(\"delimiter must be non-empty\")\n    fields, start, size = [], 0, len(line)\n    while True:\n        cursor = start\n        while cursor < size and line[cursor] in \" \\t\" and not line.startswith(delimiter, cursor):\n            cursor += 1\n        if cursor < size and line[cursor] == '\"':\n            value, cursor = _quoted(line, cursor + 1)\n            end = line.find(delimiter, cursor)\n            value += (line[cursor:] if end < 0 else line[cursor:end]).strip()\n        else:\n            end = line.find(delimiter, start)\n            value = (line[start:] if end < 0 else line[start:end]).strip()\n        fields.append(value)\n        if end < 0:\n            return fields\n        start = end + len(delimiter)\n\n\ndef _quoted(line, cursor):\n    out = []\n    while cursor < len(line):\n        if line[cursor] == '\"':\n            if line[cursor + 1:cursor + 2] == '\"':\n                out.append('\"')\n                cursor += 2\n                continue\n            return \"\".join(out).strip(), cursor + 1\n        out.append(line[cursor])\n        cursor += 1\n    raise ValueError(\"unterminated quoted field\")\n",
+    "src/tabular/reader.py": "from .quoting import split_quoted\n\n\ndef parse_line(line, delimiter=\",\"):\n    \"\"\"Split one record into fields, honouring double quotes (see ``quoting.split_quoted``).\"\"\"\n    return split_quoted(line, delimiter)\n\n\ndef read_rows(text, delimiter=\",\"):\n    \"\"\"Parse ``text`` with a header line into a list of dicts; blank lines are skipped.\"\"\"\n    lines = [line for line in text.splitlines() if line.strip()]\n    if not lines:\n        return []\n    header = parse_line(lines[0], delimiter)\n    rows = []\n    for number, line in enumerate(lines[1:], start=2):\n        fields = parse_line(line, delimiter)\n        if len(fields) != len(header):\n            raise ValueError(f\"line {number}: expected {len(header)} fields, got {len(fields)}\")\n        rows.append(dict(zip(header, fields)))\n    return rows\n"
+   },
+   "name": "strips_inside_quotes",
+   "why": "whitespace inside quotes is lost"
+  },
+  {
+   "delete": [],
+   "files": {
+    "src/tabular/quoting.py": "\"\"\"Quote-aware field splitting for delimited text.\"\"\"\n\n\ndef split_quoted(line, delimiter=\",\"):\n    \"\"\"Split ``line`` on ``delimiter``; double-quoted fields keep delimiters and inner whitespace.\"\"\"\n    if not delimiter:\n        raise ValueError(\"delimiter must be non-empty\")\n    fields, start, size = [], 0, len(line)\n    while True:\n        cursor = start\n        while cursor < size and line[cursor] in \" \\t\" and not line.startswith(delimiter, cursor):\n            cursor += 1\n        if cursor < size and line[cursor] == '\"':\n            value, cursor = _quoted(line, cursor + 1)\n            end = line.find(delimiter, cursor)\n            value += (line[cursor:] if end < 0 else line[cursor:end]).strip()\n        else:\n            end = line.find(delimiter, start)\n            value = (line[start:] if end < 0 else line[start:end]).strip()\n        fields.append(value)\n        if end < 0:\n            return fields\n        start = end + len(delimiter)\n\n\ndef _quoted(line, cursor):\n    out = []\n    while cursor < len(line):\n        if line[cursor] == '\"':\n            return \"\".join(out), cursor + 1\n        out.append(line[cursor])\n        cursor += 1\n    raise ValueError(\"unterminated quoted field\")\n",
+    "src/tabular/reader.py": "from .quoting import split_quoted\n\n\ndef parse_line(line, delimiter=\",\"):\n    \"\"\"Split one record into fields, honouring double quotes (see ``quoting.split_quoted``).\"\"\"\n    return split_quoted(line, delimiter)\n\n\ndef read_rows(text, delimiter=\",\"):\n    \"\"\"Parse ``text`` with a header line into a list of dicts; blank lines are skipped.\"\"\"\n    lines = [line for line in text.splitlines() if line.strip()]\n    if not lines:\n        return []\n    header = parse_line(lines[0], delimiter)\n    rows = []\n    for number, line in enumerate(lines[1:], start=2):\n        fields = parse_line(line, delimiter)\n        if len(fields) != len(header):\n            raise ValueError(f\"line {number}: expected {len(header)} fields, got {len(fields)}\")\n        rows.append(dict(zip(header, fields)))\n    return rows\n"
+   },
+   "name": "no_doubled_quotes",
+   "why": "a doubled quote ends the field"
+  }
+ ],
+ "entry": "src/tabular/reader.py",
+ "gold_files": [
+  "src/tabular/quoting.py",
+  "src/tabular/reader.py"
+ ],
+ "id": "tabular_quoted_fields",
+ "independent": {
+  "cases": [
+   {
+    "args": [
+     "a,\"b,c\",d"
+    ]
+   },
+   {
+    "args": [
+     " \"x\" , y ,\"  p  \""
+    ]
+   },
+   {
+    "args": [
+     "\"say \"\"hi\"\"\",2"
+    ]
+   },
+   {
+    "args": [
+     "1,2,3"
+    ]
+   },
+   {
+    "args": [
+     "\"\",x,\"\"\"\""
+    ]
+   }
+  ],
+  "driver": "from tabular import parse_line\n\n\ndef drive(line):\n    return {\"fields\": parse_line(line)}\n"
+ },
+ "kind": "feature",
+ "package": "tabular",
+ "reference": {
+  "delete": [],
+  "files": {
+   "src/tabular/quoting.py": "\"\"\"Quote-aware field splitting for delimited text.\"\"\"\n\n\ndef split_quoted(line, delimiter=\",\"):\n    \"\"\"Split ``line`` on ``delimiter``; double-quoted fields keep delimiters and inner whitespace.\"\"\"\n    if not delimiter:\n        raise ValueError(\"delimiter must be non-empty\")\n    fields, start, size = [], 0, len(line)\n    while True:\n        cursor = start\n        while cursor < size and line[cursor] in \" \\t\" and not line.startswith(delimiter, cursor):\n            cursor += 1\n        if cursor < size and line[cursor] == '\"':\n            value, cursor = _quoted(line, cursor + 1)\n            end = line.find(delimiter, cursor)\n            value += (line[cursor:] if end < 0 else line[cursor:end]).strip()\n        else:\n            end = line.find(delimiter, start)\n            value = (line[start:] if end < 0 else line[start:end]).strip()\n        fields.append(value)\n        if end < 0:\n            return fields\n        start = end + len(delimiter)\n\n\ndef _quoted(line, cursor):\n    out = []\n    while cursor < len(line):\n        if line[cursor] == '\"':\n            if line[cursor + 1:cursor + 2] == '\"':\n                out.append('\"')\n                cursor += 2\n                continue\n            return \"\".join(out), cursor + 1\n        out.append(line[cursor])\n        cursor += 1\n    raise ValueError(\"unterminated quoted field\")\n",
+   "src/tabular/reader.py": "from .quoting import split_quoted\n\n\ndef parse_line(line, delimiter=\",\"):\n    \"\"\"Split one record into fields, honouring double quotes (see ``quoting.split_quoted``).\"\"\"\n    return split_quoted(line, delimiter)\n\n\ndef read_rows(text, delimiter=\",\"):\n    \"\"\"Parse ``text`` with a header line into a list of dicts; blank lines are skipped.\"\"\"\n    lines = [line for line in text.splitlines() if line.strip()]\n    if not lines:\n        return []\n    header = parse_line(lines[0], delimiter)\n    rows = []\n    for number, line in enumerate(lines[1:], start=2):\n        fields = parse_line(line, delimiter)\n        if len(fields) != len(header):\n            raise ValueError(f\"line {number}: expected {len(header)} fields, got {len(fields)}\")\n        rows.append(dict(zip(header, fields)))\n    return rows\n"
+  }
+ },
+ "request": "Feature: support quoted fields in parse_line and read_rows. A field may be wrapped in double quotes; inside quotes the delimiter is literal and a doubled quote \"\" stands for one \". Whitespace around fields is still stripped, but whitespace inside quotes is preserved. Put the quote-aware splitter in a new module src/tabular/quoting.py exposing split_quoted(line, delimiter); an unterminated quote raises ValueError.",
+ "spec": {
+  "create": [
+   "src/tabular/quoting.py"
+  ],
+  "edit": [
+   "src/tabular/reader.py",
+   "src/tabular/__init__.py"
+  ],
+  "roots": [
+   "src"
+  ]
+ },
+ "title": "Quoted fields via a new quoting module",
+ "version": 1
+}

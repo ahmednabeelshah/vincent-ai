@@ -1,0 +1,13 @@
+{
+ "test_minicli_move_formatting_to_render.py::test_behaviour_preserved": [
+  "name  value\nx     1\nyy    22",
+  "name  value\na",
+  "a=2\nb=1",
+  "3",
+  "count=2\nmax=2\nmean=2"
+ ],
+ "test_minicli_move_formatting_to_render.py::test_modules": [
+  "minicli.render:ok",
+  "minicli.formatting:ModuleNotFoundError"
+ ]
+}

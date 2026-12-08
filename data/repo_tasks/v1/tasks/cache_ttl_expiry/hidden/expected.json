@@ -1,0 +1,31 @@
+{
+ "test_cache_ttl_expiry.py::test_boundary": [
+  1,
+  "gone",
+  "gone"
+ ],
+ "test_cache_ttl_expiry.py::test_lru_eviction_unchanged": [
+  "evicted",
+  "one",
+  "three",
+  {
+   "evictions": 1,
+   "hit_ratio": 0.75,
+   "hits": 3,
+   "misses": 1
+  }
+ ],
+ "test_cache_ttl_expiry.py::test_removed_and_counted_as_miss": [
+  "-",
+  1,
+  "-",
+  0,
+  "z",
+  {
+   "evictions": 0,
+   "hit_ratio": 0.5,
+   "hits": 2,
+   "misses": 2
+  }
+ ]
+}

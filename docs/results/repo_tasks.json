@@ -1,0 +1,578 @@
+{
+ "retrieval": {
+  "k": 3,
+  "label": "recall@k of reference-patch files; fixtures, deterministic, no model",
+  "mean": {
+   "monorepo": {
+    "context_bm25": 0.9375,
+    "context_combined": 0.9375,
+    "context_graph": 1.0,
+    "context_import_graph": 0.875,
+    "locate_bm25": 0.8333,
+    "locate_combined": 0.9375,
+    "locate_graph": 0.9375
+   },
+   "package": {
+    "context_bm25": 0.9375,
+    "context_combined": 0.9375,
+    "context_graph": 1.0,
+    "context_import_graph": 0.875,
+    "locate_bm25": 0.8333,
+    "locate_combined": 0.9375,
+    "locate_graph": 1.0
+   }
+  },
+  "monorepo_files": 24,
+  "rows": [
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 0.5,
+    "files": 7,
+    "gold": [
+     "src/cachelib/lru.py",
+     "src/cachelib/memo.py",
+     "src/cachelib/ttl.py"
+    ],
+    "kind": "refactor",
+    "locate_bm25": 0.6666666666666666,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "package",
+    "task": "cache_rename_get"
+   },
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 0.5,
+    "files": 24,
+    "gold": [
+     "src/cachelib/lru.py",
+     "src/cachelib/memo.py",
+     "src/cachelib/ttl.py"
+    ],
+    "kind": "refactor",
+    "locate_bm25": 0.6666666666666666,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "monorepo",
+    "task": "cache_rename_get"
+   },
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 1.0,
+    "files": 7,
+    "gold": [
+     "src/cachelib/lru.py",
+     "src/cachelib/ttl.py"
+    ],
+    "kind": "bug_fix",
+    "locate_bm25": 0.5,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "package",
+    "task": "cache_ttl_expiry"
+   },
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 1.0,
+    "files": 24,
+    "gold": [
+     "src/cachelib/lru.py",
+     "src/cachelib/ttl.py"
+    ],
+    "kind": "bug_fix",
+    "locate_bm25": 1.0,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "monorepo",
+    "task": "cache_ttl_expiry"
+   },
+   {
+    "context_bm25": 0.5,
+    "context_combined": 0.5,
+    "context_graph": 1.0,
+    "context_import_graph": 0.5,
+    "files": 6,
+    "gold": [
+     "src/minicli/formatting.py",
+     "src/minicli/parser.py"
+    ],
+    "kind": "bug_fix",
+    "locate_bm25": 0.5,
+    "locate_combined": 0.5,
+    "locate_graph": 1.0,
+    "scope": "package",
+    "task": "minicli_inline_values_and_precision"
+   },
+   {
+    "context_bm25": 0.5,
+    "context_combined": 0.5,
+    "context_graph": 1.0,
+    "context_import_graph": 0.5,
+    "files": 24,
+    "gold": [
+     "src/minicli/formatting.py",
+     "src/minicli/parser.py"
+    ],
+    "kind": "bug_fix",
+    "locate_bm25": 0.5,
+    "locate_combined": 0.5,
+    "locate_graph": 0.5,
+    "scope": "monorepo",
+    "task": "minicli_inline_values_and_precision"
+   },
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 1.0,
+    "files": 6,
+    "gold": [
+     "src/minicli/__init__.py",
+     "src/minicli/commands.py",
+     "src/minicli/formatting.py"
+    ],
+    "kind": "refactor",
+    "locate_bm25": 1.0,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "package",
+    "task": "minicli_move_formatting_to_render"
+   },
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 1.0,
+    "files": 24,
+    "gold": [
+     "src/minicli/__init__.py",
+     "src/minicli/commands.py",
+     "src/minicli/formatting.py"
+    ],
+    "kind": "refactor",
+    "locate_bm25": 1.0,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "monorepo",
+    "task": "minicli_move_formatting_to_render"
+   },
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 1.0,
+    "files": 6,
+    "gold": [
+     "src/router/app.py",
+     "src/router/pattern.py"
+    ],
+    "kind": "bug_fix",
+    "locate_bm25": 1.0,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "package",
+    "task": "router_literal_and_trailing_slash"
+   },
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 1.0,
+    "files": 24,
+    "gold": [
+     "src/router/app.py",
+     "src/router/pattern.py"
+    ],
+    "kind": "bug_fix",
+    "locate_bm25": 1.0,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "monorepo",
+    "task": "router_literal_and_trailing_slash"
+   },
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 1.0,
+    "files": 6,
+    "gold": [
+     "src/router/__init__.py",
+     "src/router/app.py",
+     "src/router/errors.py"
+    ],
+    "kind": "feature",
+    "locate_bm25": 1.0,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "package",
+    "task": "router_method_not_allowed"
+   },
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 1.0,
+    "files": 24,
+    "gold": [
+     "src/router/__init__.py",
+     "src/router/app.py",
+     "src/router/errors.py"
+    ],
+    "kind": "feature",
+    "locate_bm25": 1.0,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "monorepo",
+    "task": "router_method_not_allowed"
+   },
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 1.0,
+    "files": 5,
+    "gold": [
+     "src/tabular/reader.py"
+    ],
+    "kind": "feature",
+    "locate_bm25": 1.0,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "package",
+    "task": "tabular_quoted_fields"
+   },
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 1.0,
+    "files": 24,
+    "gold": [
+     "src/tabular/reader.py"
+    ],
+    "kind": "feature",
+    "locate_bm25": 1.0,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "monorepo",
+    "task": "tabular_quoted_fields"
+   },
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 1.0,
+    "files": 5,
+    "gold": [
+     "src/tabular/summary.py",
+     "src/tabular/types.py"
+    ],
+    "kind": "debug_traceback",
+    "locate_bm25": 1.0,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "package",
+    "task": "tabular_traceback_missing_values"
+   },
+   {
+    "context_bm25": 1.0,
+    "context_combined": 1.0,
+    "context_graph": 1.0,
+    "context_import_graph": 1.0,
+    "files": 24,
+    "gold": [
+     "src/tabular/summary.py",
+     "src/tabular/types.py"
+    ],
+    "kind": "debug_traceback",
+    "locate_bm25": 0.5,
+    "locate_combined": 1.0,
+    "locate_graph": 1.0,
+    "scope": "monorepo",
+    "task": "tabular_traceback_missing_values"
+   }
+  ],
+  "tasks": 8
+ },
+ "validation": {
+  "bad_caught_by_independent": 11,
+  "bad_total": 18,
+  "hidden_as_expected": 26,
+  "judged": 26,
+  "label": "scripted replay (no language model): candidate patches are fixed fixtures",
+  "misses": [],
+  "references_pass_independent": 8,
+  "rows": [
+   {
+    "candidate": "reference",
+    "generated": 13,
+    "hidden": "passed",
+    "hidden_detail": "3 hidden tests passed",
+    "independent": "passed",
+    "kind": "refactor",
+    "task": "cache_rename_get",
+    "want": "passed"
+   },
+   {
+    "candidate": "bad:alias_keeps_old_name",
+    "generated": 13,
+    "hidden": "failed",
+    "hidden_detail": "1 of 3 hidden tests failed (WrongResult)",
+    "independent": "passed",
+    "kind": "refactor",
+    "task": "cache_rename_get",
+    "want": "failed"
+   },
+   {
+    "candidate": "bad:rename_lru_only",
+    "generated": 13,
+    "hidden": "failed",
+    "hidden_detail": "2 of 3 hidden tests failed (AttributeError, WrongResult)",
+    "independent": "failed",
+    "kind": "refactor",
+    "task": "cache_rename_get",
+    "want": "failed"
+   },
+   {
+    "candidate": "reference",
+    "generated": 19,
+    "hidden": "passed",
+    "hidden_detail": "3 hidden tests passed",
+    "independent": "passed",
+    "kind": "bug_fix",
+    "task": "cache_ttl_expiry",
+    "want": "passed"
+   },
+   {
+    "candidate": "bad:boundary_only",
+    "generated": 19,
+    "hidden": "failed",
+    "hidden_detail": "1 of 3 hidden tests failed (WrongResult)",
+    "independent": "failed",
+    "kind": "bug_fix",
+    "task": "cache_ttl_expiry",
+    "want": "failed"
+   },
+   {
+    "candidate": "bad:removes_but_counts_hit",
+    "generated": 19,
+    "hidden": "failed",
+    "hidden_detail": "1 of 3 hidden tests failed (WrongResult)",
+    "independent": "failed",
+    "kind": "bug_fix",
+    "task": "cache_ttl_expiry",
+    "want": "failed"
+   },
+   {
+    "candidate": "reference",
+    "generated": 23,
+    "hidden": "passed",
+    "hidden_detail": "3 hidden tests passed",
+    "independent": "passed",
+    "kind": "bug_fix",
+    "task": "minicli_inline_values_and_precision",
+    "want": "passed"
+   },
+   {
+    "candidate": "bad:no_terminator",
+    "generated": 23,
+    "hidden": "failed",
+    "hidden_detail": "1 of 3 hidden tests failed (UsageError)",
+    "independent": "passed",
+    "kind": "bug_fix",
+    "task": "minicli_inline_values_and_precision",
+    "want": "failed"
+   },
+   {
+    "candidate": "bad:round_not_format",
+    "generated": 23,
+    "hidden": "failed",
+    "hidden_detail": "1 of 3 hidden tests failed (WrongResult)",
+    "independent": "passed",
+    "kind": "bug_fix",
+    "task": "minicli_inline_values_and_precision",
+    "want": "failed"
+   },
+   {
+    "candidate": "reference",
+    "generated": 22,
+    "hidden": "passed",
+    "hidden_detail": "2 hidden tests passed",
+    "independent": "passed",
+    "kind": "refactor",
+    "task": "minicli_move_formatting_to_render",
+    "want": "passed"
+   },
+   {
+    "candidate": "bad:copy_without_delete",
+    "generated": 22,
+    "hidden": "failed",
+    "hidden_detail": "1 of 2 hidden tests failed (WrongResult)",
+    "independent": "passed",
+    "kind": "refactor",
+    "task": "minicli_move_formatting_to_render",
+    "want": "failed"
+   },
+   {
+    "candidate": "bad:stale_import",
+    "generated": 22,
+    "hidden": "failed",
+    "hidden_detail": "2 of 2 hidden tests failed (ModuleNotFoundError, WrongResult)",
+    "independent": "failed",
+    "kind": "refactor",
+    "task": "minicli_move_formatting_to_render",
+    "want": "failed"
+   },
+   {
+    "candidate": "reference",
+    "generated": 19,
+    "hidden": "passed",
+    "hidden_detail": "3 hidden tests passed",
+    "independent": "passed",
+    "kind": "bug_fix",
+    "task": "router_literal_and_trailing_slash",
+    "want": "passed"
+   },
+   {
+    "candidate": "bad:escape_only",
+    "generated": 19,
+    "hidden": "failed",
+    "hidden_detail": "1 of 3 hidden tests failed (WrongResult)",
+    "independent": "failed",
+    "kind": "bug_fix",
+    "task": "router_literal_and_trailing_slash",
+    "want": "failed"
+   },
+   {
+    "candidate": "bad:rstrip_breaks_root",
+    "generated": 19,
+    "hidden": "failed",
+    "hidden_detail": "1 of 3 hidden tests failed (WrongResult)",
+    "independent": "failed",
+    "kind": "bug_fix",
+    "task": "router_literal_and_trailing_slash",
+    "want": "failed"
+   },
+   {
+    "candidate": "bad:escape_dots_only",
+    "generated": 19,
+    "hidden": "failed",
+    "hidden_detail": "1 of 3 hidden tests failed (WrongResult)",
+    "independent": "failed",
+    "kind": "bug_fix",
+    "task": "router_literal_and_trailing_slash",
+    "want": "failed"
+   },
+   {
+    "candidate": "reference",
+    "generated": 7,
+    "hidden": "passed",
+    "hidden_detail": "4 hidden tests passed",
+    "independent": "passed",
+    "kind": "feature",
+    "task": "router_method_not_allowed",
+    "want": "passed"
+   },
+   {
+    "candidate": "bad:unsorted_allowed",
+    "generated": 7,
+    "hidden": "failed",
+    "hidden_detail": "1 of 4 hidden tests failed (WrongResult)",
+    "independent": "failed",
+    "kind": "feature",
+    "task": "router_method_not_allowed",
+    "want": "failed"
+   },
+   {
+    "candidate": "bad:no_head_fallback",
+    "generated": 7,
+    "hidden": "failed",
+    "hidden_detail": "1 of 4 hidden tests failed (WrongResult)",
+    "independent": "passed",
+    "kind": "feature",
+    "task": "router_method_not_allowed",
+    "want": "failed"
+   },
+   {
+    "candidate": "bad:wrong_base_class",
+    "generated": 7,
+    "hidden": "failed",
+    "hidden_detail": "1 of 4 hidden tests failed (WrongResult)",
+    "independent": "passed",
+    "kind": "feature",
+    "task": "router_method_not_allowed",
+    "want": "failed"
+   },
+   {
+    "candidate": "reference",
+    "generated": 23,
+    "hidden": "passed",
+    "hidden_detail": "4 hidden tests passed",
+    "independent": "passed",
+    "kind": "feature",
+    "task": "tabular_quoted_fields",
+    "want": "passed"
+   },
+   {
+    "candidate": "bad:strips_inside_quotes",
+    "generated": 23,
+    "hidden": "failed",
+    "hidden_detail": "1 of 4 hidden tests failed (WrongResult)",
+    "independent": "failed",
+    "kind": "feature",
+    "task": "tabular_quoted_fields",
+    "want": "failed"
+   },
+   {
+    "candidate": "bad:no_doubled_quotes",
+    "generated": 23,
+    "hidden": "failed",
+    "hidden_detail": "2 of 4 hidden tests failed (WrongResult)",
+    "independent": "failed",
+    "kind": "feature",
+    "task": "tabular_quoted_fields",
+    "want": "failed"
+   },
+   {
+    "candidate": "reference",
+    "generated": 15,
+    "hidden": "passed",
+    "hidden_detail": "4 hidden tests passed",
+    "independent": "passed",
+    "kind": "debug_traceback",
+    "task": "tabular_traceback_missing_values",
+    "want": "passed"
+   },
+   {
+    "candidate": "bad:filter_strings_in_summary",
+    "generated": 15,
+    "hidden": "failed",
+    "hidden_detail": "1 of 4 hidden tests failed (WrongResult)",
+    "independent": "passed",
+    "kind": "debug_traceback",
+    "task": "tabular_traceback_missing_values",
+    "want": "failed"
+   },
+   {
+    "candidate": "bad:types_only",
+    "generated": 15,
+    "hidden": "failed",
+    "hidden_detail": "3 of 4 hidden tests failed (TypeError, WrongResult)",
+    "independent": "failed",
+    "kind": "debug_traceback",
+    "task": "tabular_traceback_missing_values",
+    "want": "failed"
+   }
+  ],
+  "tasks": 8
+ }
+}

@@ -178,6 +178,36 @@ def run_hidden_tests(tree: dict[str, str], roots: list[str], suite: TestSuite, s
 
 
 def _run(python: str, tree: dict[str, str], roots: list[str], suite: TestSuite, timeout: float) -> Check:
+    raw = _execute(python, tree, roots, suite.files, sorted(suite.expected), timeout)
+    if isinstance(raw, str):
+        return Check("failed" if raw == "timeout" else "skipped",
+                     "Hidden tests timed out" if raw == "timeout" else raw, suite.digest)
+    return _verdict(raw, suite, tree)
+
+
+def probe_values(tree: dict[str, str], roots: list[str], files: dict, tests: list[str],
+                 seconds: float) -> dict | None:
+    """Run probes against a TRUSTED operator tree (e.g. a reference implementation) and return
+    ``test_id -> ["value", v] | ["error", kind, frames]``. Never use on candidate code: the report
+    comes from the sandboxed process. ``None`` when isolation is unavailable or the run timed out."""
+    python = _sandbox_python()
+    if python is None or not _SANDBOX_SLOTS.acquire(blocking=False):
+        return None
+    try:
+        raw = _execute(python, tree, roots, files, sorted(tests), max(0.1, min(30, seconds)))
+    finally:
+        _SANDBOX_SLOTS.release()
+    if isinstance(raw, str) or len(raw) > MAX_REPORT:
+        return None
+    try:
+        results = json.loads(raw)["results"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    return results if isinstance(results, dict) else None
+
+
+def _execute(python: str, tree: dict[str, str], roots: list[str], files: dict, test_ids: list[str],
+             timeout: float) -> bytes | str:
     with tempfile.TemporaryDirectory(prefix="vincent-pkg-") as directory:
         base = Path(directory)
         pkg, tests = base / "pkg", base / "tests"
@@ -188,9 +218,9 @@ def _run(python: str, tree: dict[str, str], roots: list[str], suite: TestSuite, 
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(source, encoding="utf-8")
         # Probe sources only: expected values never enter the sandbox's filesystem.
-        for name, source in suite.files.items():
+        for name, source in files.items():
             (tests / name).write_text(source, encoding="utf-8")
-        (base / "request").write_text(json.dumps({"roots": roots, "tests": sorted(suite.expected)}),
+        (base / "request").write_text(json.dumps({"roots": roots, "tests": test_ids}),
                                       encoding="utf-8")
         (base / "runner").write_text(RUNNER, encoding="utf-8")
         share_with_sandbox(base)
@@ -205,14 +235,13 @@ def _run(python: str, tree: dict[str, str], roots: list[str], suite: TestSuite, 
                                stderr=err, env={}, cwd="/", pass_fds=(seccomp,))
                 err.seek(0)
                 if err.read(64).startswith((b"bwrap:", b"prlimit:", b"unshare:", b"setpriv:")):
-                    return Check("skipped", "Isolation unavailable", suite.digest)
+                    return "Isolation unavailable"
                 out.seek(0)
-                raw = out.read(MAX_REPORT + 1)
+                return out.read(MAX_REPORT + 1)
         except OSError:
-            return Check("skipped", "Isolation unavailable", suite.digest)
+            return "Isolation unavailable"
         except subprocess.TimeoutExpired:
-            return Check("failed", "Hidden tests timed out", suite.digest)
-    return _verdict(raw, suite, tree)
+            return "timeout"
 
 
 def _verdict(raw: bytes, suite: TestSuite, tree: dict | None = None) -> Check:

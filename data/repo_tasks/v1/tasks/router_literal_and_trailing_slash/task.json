@@ -1,0 +1,122 @@
+{
+ "bad": [
+  {
+   "delete": [],
+   "files": {
+    "src/router/pattern.py": "import re\n\nfrom .converters import get_converter\n\n_PARAM = re.compile(r\"<(?:(\\w+):)?(\\w+)>\")\n\n\ndef compile_pattern(template):\n    \"\"\"Compile a route template such as ``/users/<int:uid>`` to (regex, [(name, convert)]).\"\"\"\n    if not template.startswith(\"/\"):\n        raise ValueError(\"route templates must start with '/'\")\n    parts, params, pos = [], [], 0\n    for match in _PARAM.finditer(template):\n        parts.append(re.escape(template[pos:match.start()]))\n        regex, convert = get_converter(match.group(1) or \"str\")\n        parts.append(f\"({regex})\")\n        params.append((match.group(2), convert))\n        pos = match.end()\n    parts.append(re.escape(template[pos:]))\n    return re.compile(\"^\" + \"\".join(parts) + \"$\"), params\n"
+   },
+   "name": "escape_only",
+   "why": "trailing slash still 404s"
+  },
+  {
+   "delete": [],
+   "files": {
+    "src/router/app.py": "from .errors import NotFound\nfrom .pattern import compile_pattern\n\n\ndef normalize(path):\n    if not path.startswith(\"/\"):\n        path = \"/\" + path\n    return path.rstrip(\"/\")\n\n\nclass Router:\n    def __init__(self):\n        self._routes = []\n\n    def add(self, method, template, handler):\n        regex, params = compile_pattern(template)\n        self._routes.append((method.upper(), regex, params, handler))\n\n    def route(self, method, template):\n        def register(handler):\n            self.add(method, template, handler)\n            return handler\n        return register\n\n    def match(self, method, path):\n        path = normalize(path)\n        for verb, regex, params, handler in self._routes:\n            found = regex.match(path)\n            if found and verb == method.upper():\n                kwargs = {name: convert(value) for (name, convert), value in zip(params, found.groups())}\n                return handler, kwargs\n        raise NotFound(path)\n\n    def dispatch(self, method, path):\n        handler, kwargs = self.match(method, path)\n        return handler(**kwargs)\n",
+    "src/router/pattern.py": "import re\n\nfrom .converters import get_converter\n\n_PARAM = re.compile(r\"<(?:(\\w+):)?(\\w+)>\")\n\n\ndef compile_pattern(template):\n    \"\"\"Compile a route template such as ``/users/<int:uid>`` to (regex, [(name, convert)]).\"\"\"\n    if not template.startswith(\"/\"):\n        raise ValueError(\"route templates must start with '/'\")\n    parts, params, pos = [], [], 0\n    for match in _PARAM.finditer(template):\n        parts.append(re.escape(template[pos:match.start()]))\n        regex, convert = get_converter(match.group(1) or \"str\")\n        parts.append(f\"({regex})\")\n        params.append((match.group(2), convert))\n        pos = match.end()\n    parts.append(re.escape(template[pos:]))\n    return re.compile(\"^\" + \"\".join(parts) + \"$\"), params\n"
+   },
+   "name": "rstrip_breaks_root",
+   "why": "'/' normalizes to '' and the root route 404s"
+  },
+  {
+   "delete": [],
+   "files": {
+    "src/router/app.py": "from .errors import NotFound\nfrom .pattern import compile_pattern\n\n\ndef normalize(path):\n    if not path.startswith(\"/\"):\n        path = \"/\" + path\n    if len(path) > 1 and path.endswith(\"/\"):\n        path = path.rstrip(\"/\") or \"/\"\n    return path\n\n\nclass Router:\n    def __init__(self):\n        self._routes = []\n\n    def add(self, method, template, handler):\n        regex, params = compile_pattern(template)\n        self._routes.append((method.upper(), regex, params, handler))\n\n    def route(self, method, template):\n        def register(handler):\n            self.add(method, template, handler)\n            return handler\n        return register\n\n    def match(self, method, path):\n        path = normalize(path)\n        for verb, regex, params, handler in self._routes:\n            found = regex.match(path)\n            if found and verb == method.upper():\n                kwargs = {name: convert(value) for (name, convert), value in zip(params, found.groups())}\n                return handler, kwargs\n        raise NotFound(path)\n\n    def dispatch(self, method, path):\n        handler, kwargs = self.match(method, path)\n        return handler(**kwargs)\n",
+    "src/router/pattern.py": "import re\n\nfrom .converters import get_converter\n\n_PARAM = re.compile(r\"<(?:(\\w+):)?(\\w+)>\")\n\n\ndef compile_pattern(template):\n    \"\"\"Compile a route template such as ``/users/<int:uid>`` to (regex, [(name, convert)]).\"\"\"\n    if not template.startswith(\"/\"):\n        raise ValueError(\"route templates must start with '/'\")\n    parts, params, pos = [], [], 0\n    for match in _PARAM.finditer(template):\n        parts.append(template[pos:match.start()].replace('.', '\\\\.'))\n        regex, convert = get_converter(match.group(1) or \"str\")\n        parts.append(f\"({regex})\")\n        params.append((match.group(2), convert))\n        pos = match.end()\n    parts.append(template[pos:].replace('.', '\\\\.'))\n    return re.compile(\"^\" + \"\".join(parts) + \"$\"), params\n"
+   },
+   "name": "escape_dots_only",
+   "why": "special-cases '.', other regex metacharacters still leak"
+  }
+ ],
+ "entry": "src/router/app.py",
+ "gold_files": [
+  "src/router/app.py",
+  "src/router/pattern.py"
+ ],
+ "id": "router_literal_and_trailing_slash",
+ "independent": {
+  "cases": [
+   {
+    "args": [
+     [
+      "/v1.0/items",
+      "/v1.0/items/<int:id>",
+      "/a+b",
+      "/"
+     ],
+     "/v1.0/items/"
+    ]
+   },
+   {
+    "args": [
+     [
+      "/v1.0/items",
+      "/v1.0/items/<int:id>",
+      "/a+b",
+      "/"
+     ],
+     "/v1x0/items"
+    ]
+   },
+   {
+    "args": [
+     [
+      "/x.y/<name>",
+      "/(a)",
+      "/"
+     ],
+     "/x.y/abc/"
+    ]
+   },
+   {
+    "args": [
+     [
+      "/files/<path:p>",
+      "/q?"
+     ],
+     "/files/a/b"
+    ]
+   },
+   {
+    "args": [
+     [
+      "/a+b",
+      "/c*d/<int:n>"
+     ],
+     "/c*d/12/"
+    ]
+   },
+   {
+    "args": [
+     [
+      "/",
+      "/home"
+     ],
+     "/"
+    ]
+   }
+  ],
+  "driver": "from router import NotFound, Router\n\n\ndef drive(templates, path):\n    router = Router()\n    for index, template in enumerate(templates):\n        router.add(\"GET\", template, lambda _index=index, **kw: [_index, sorted(kw.items())])\n    try:\n        return {\"r\": router.dispatch(\"GET\", path)}\n    except NotFound:\n        return {\"r\": \"404\"}\n"
+ },
+ "kind": "bug_fix",
+ "package": "router",
+ "reference": {
+  "delete": [],
+  "files": {
+   "src/router/app.py": "from .errors import NotFound\nfrom .pattern import compile_pattern\n\n\ndef normalize(path):\n    if not path.startswith(\"/\"):\n        path = \"/\" + path\n    if len(path) > 1 and path.endswith(\"/\"):\n        path = path.rstrip(\"/\") or \"/\"\n    return path\n\n\nclass Router:\n    def __init__(self):\n        self._routes = []\n\n    def add(self, method, template, handler):\n        regex, params = compile_pattern(template)\n        self._routes.append((method.upper(), regex, params, handler))\n\n    def route(self, method, template):\n        def register(handler):\n            self.add(method, template, handler)\n            return handler\n        return register\n\n    def match(self, method, path):\n        path = normalize(path)\n        for verb, regex, params, handler in self._routes:\n            found = regex.match(path)\n            if found and verb == method.upper():\n                kwargs = {name: convert(value) for (name, convert), value in zip(params, found.groups())}\n                return handler, kwargs\n        raise NotFound(path)\n\n    def dispatch(self, method, path):\n        handler, kwargs = self.match(method, path)\n        return handler(**kwargs)\n",
+   "src/router/pattern.py": "import re\n\nfrom .converters import get_converter\n\n_PARAM = re.compile(r\"<(?:(\\w+):)?(\\w+)>\")\n\n\ndef compile_pattern(template):\n    \"\"\"Compile a route template such as ``/users/<int:uid>`` to (regex, [(name, convert)]).\"\"\"\n    if not template.startswith(\"/\"):\n        raise ValueError(\"route templates must start with '/'\")\n    parts, params, pos = [], [], 0\n    for match in _PARAM.finditer(template):\n        parts.append(re.escape(template[pos:match.start()]))\n        regex, convert = get_converter(match.group(1) or \"str\")\n        parts.append(f\"({regex})\")\n        params.append((match.group(2), convert))\n        pos = match.end()\n    parts.append(re.escape(template[pos:]))\n    return re.compile(\"^\" + \"\".join(parts) + \"$\"), params\n"
+  }
+ },
+ "request": "Routing bugs in the router package: literal characters in route templates are interpreted as regular-expression syntax (the route /v1.0/items also matches /v1x0/items, and /a+b matches /aab), and a request path with a trailing slash such as /v1.0/items/ raises NotFound although it should match the same route. The root path / must keep working.",
+ "spec": {
+  "edit": [
+   "src/router/pattern.py",
+   "src/router/app.py",
+   "src/router/converters.py"
+  ],
+  "roots": [
+   "src"
+  ]
+ },
+ "title": "Route literals are treated as regex; trailing slashes 404",
+ "version": 1
+}

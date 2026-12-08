@@ -1,0 +1,108 @@
+{
+ "bad": [
+  {
+   "delete": [],
+   "files": {
+    "src/minicli/__init__.py": "\"\"\"A dependency-free command-line toolkit.\"\"\"\nfrom .commands import run\nfrom .render import render_table\n\n__all__ = [\"run\", \"render_table\"]\n",
+    "src/minicli/commands.py": "from .errors import UsageError\nfrom .render import fmt_number, render_kv, render_table\nfrom .parser import parse_args\n\nSTATS = {\"precision\": {\"type\": \"int\", \"default\": 1}}\nTABLE = {\"sort\": {\"type\": \"str\", \"default\": None}, \"reverse\": {\"type\": \"flag\"}}\n\n\ndef cmd_stats(argv):\n    options, values = parse_args(argv, STATS)\n    numbers = [float(value) for value in values]\n    if not numbers:\n        raise UsageError(\"stats needs at least one number\")\n    mean = sum(numbers) / len(numbers)\n    return render_kv({\"count\": len(numbers), \"mean\": fmt_number(mean, options[\"precision\"]),\n                      \"max\": fmt_number(max(numbers), options[\"precision\"])})\n\n\ndef cmd_table(argv):\n    options, cells = parse_args(argv, TABLE)\n    rows = [dict(zip((\"name\", \"value\"), cell.split(\":\", 1))) for cell in cells]\n    if options[\"sort\"]:\n        rows.sort(key=lambda row: row.get(options[\"sort\"], \"\"), reverse=options[\"reverse\"])\n    return render_table(rows, [\"name\", \"value\"])\n\n\nCOMMANDS = {\"stats\": cmd_stats, \"table\": cmd_table}\n\n\ndef run(argv):\n    if not argv or argv[0] not in COMMANDS:\n        raise UsageError(\"usage: minicli {\" + \",\".join(sorted(COMMANDS)) + \"} ...\")\n    return COMMANDS[argv[0]](argv[1:])\n",
+    "src/minicli/render.py": "def fmt_number(value, precision=None):\n    \"\"\"Format a number for display.\"\"\"\n    return str(round(value))\n\n\ndef render_kv(mapping):\n    return \"\\n\".join(f\"{key}={mapping[key]}\" for key in sorted(mapping))\n\n\ndef render_table(rows, columns):\n    widths = [max([len(column)] + [len(str(row.get(column, \"\"))) for row in rows]) for column in columns]\n    lines = [\"  \".join(column.ljust(width) for column, width in zip(columns, widths)).rstrip()]\n    for row in rows:\n        lines.append(\"  \".join(str(row.get(column, \"\")).ljust(width)\n                               for column, width in zip(columns, widths)).rstrip())\n    return \"\\n\".join(lines)\n"
+   },
+   "name": "copy_without_delete",
+   "why": "old module still importable"
+  },
+  {
+   "delete": [
+    "src/minicli/formatting.py"
+   ],
+   "files": {
+    "src/minicli/__init__.py": "\"\"\"A dependency-free command-line toolkit.\"\"\"\nfrom .commands import run\nfrom .render import render_table\n\n__all__ = [\"run\", \"render_table\"]\n",
+    "src/minicli/render.py": "def fmt_number(value, precision=None):\n    \"\"\"Format a number for display.\"\"\"\n    return str(round(value))\n\n\ndef render_kv(mapping):\n    return \"\\n\".join(f\"{key}={mapping[key]}\" for key in sorted(mapping))\n\n\ndef render_table(rows, columns):\n    widths = [max([len(column)] + [len(str(row.get(column, \"\"))) for row in rows]) for column in columns]\n    lines = [\"  \".join(column.ljust(width) for column, width in zip(columns, widths)).rstrip()]\n    for row in rows:\n        lines.append(\"  \".join(str(row.get(column, \"\")).ljust(width)\n                               for column, width in zip(columns, widths)).rstrip())\n    return \"\\n\".join(lines)\n"
+   },
+   "name": "stale_import",
+   "why": "commands.py still imports the deleted module"
+  }
+ ],
+ "entry": "src/minicli/formatting.py",
+ "gold_files": [
+  "src/minicli/__init__.py",
+  "src/minicli/commands.py",
+  "src/minicli/formatting.py",
+  "src/minicli/render.py"
+ ],
+ "id": "minicli_move_formatting_to_render",
+ "independent": {
+  "cases": [
+   {
+    "args": [
+     [
+      "table",
+      "x:1",
+      "yy:22"
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      "stats",
+      "1",
+      "2"
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      "table",
+      "--sort",
+      "value",
+      "--reverse",
+      "a:1",
+      "b:3"
+     ]
+    ]
+   },
+   {
+    "args": [
+     [
+      "stats",
+      "2.5",
+      "9"
+     ]
+    ]
+   }
+  ],
+  "driver": "from minicli import run\nfrom minicli.errors import UsageError\n\n\ndef drive(argv):\n    try:\n        return {\"out\": run(argv)}\n    except UsageError as error:\n        return {\"usage\": str(error)}\n"
+ },
+ "kind": "refactor",
+ "package": "minicli",
+ "reference": {
+  "delete": [
+   "src/minicli/formatting.py"
+  ],
+  "files": {
+   "src/minicli/__init__.py": "\"\"\"A dependency-free command-line toolkit.\"\"\"\nfrom .commands import run\nfrom .render import render_table\n\n__all__ = [\"run\", \"render_table\"]\n",
+   "src/minicli/commands.py": "from .errors import UsageError\nfrom .render import fmt_number, render_kv, render_table\nfrom .parser import parse_args\n\nSTATS = {\"precision\": {\"type\": \"int\", \"default\": 1}}\nTABLE = {\"sort\": {\"type\": \"str\", \"default\": None}, \"reverse\": {\"type\": \"flag\"}}\n\n\ndef cmd_stats(argv):\n    options, values = parse_args(argv, STATS)\n    numbers = [float(value) for value in values]\n    if not numbers:\n        raise UsageError(\"stats needs at least one number\")\n    mean = sum(numbers) / len(numbers)\n    return render_kv({\"count\": len(numbers), \"mean\": fmt_number(mean, options[\"precision\"]),\n                      \"max\": fmt_number(max(numbers), options[\"precision\"])})\n\n\ndef cmd_table(argv):\n    options, cells = parse_args(argv, TABLE)\n    rows = [dict(zip((\"name\", \"value\"), cell.split(\":\", 1))) for cell in cells]\n    if options[\"sort\"]:\n        rows.sort(key=lambda row: row.get(options[\"sort\"], \"\"), reverse=options[\"reverse\"])\n    return render_table(rows, [\"name\", \"value\"])\n\n\nCOMMANDS = {\"stats\": cmd_stats, \"table\": cmd_table}\n\n\ndef run(argv):\n    if not argv or argv[0] not in COMMANDS:\n        raise UsageError(\"usage: minicli {\" + \",\".join(sorted(COMMANDS)) + \"} ...\")\n    return COMMANDS[argv[0]](argv[1:])\n",
+   "src/minicli/render.py": "def fmt_number(value, precision=None):\n    \"\"\"Format a number for display.\"\"\"\n    return str(round(value))\n\n\ndef render_kv(mapping):\n    return \"\\n\".join(f\"{key}={mapping[key]}\" for key in sorted(mapping))\n\n\ndef render_table(rows, columns):\n    widths = [max([len(column)] + [len(str(row.get(column, \"\"))) for row in rows]) for column in columns]\n    lines = [\"  \".join(column.ljust(width) for column, width in zip(columns, widths)).rstrip()]\n    for row in rows:\n        lines.append(\"  \".join(str(row.get(column, \"\")).ljust(width)\n                               for column, width in zip(columns, widths)).rstrip())\n    return \"\\n\".join(lines)\n"
+  }
+ },
+ "request": "Refactor: rename the module minicli/formatting.py to minicli/render.py with the same functions and behaviour, update every import in the package, and delete the old module so that `import minicli.formatting` fails. minicli.render_table must still be exported.",
+ "spec": {
+  "create": [
+   "src/minicli/render.py"
+  ],
+  "delete": [
+   "src/minicli/formatting.py"
+  ],
+  "edit": [
+   "src/minicli/__init__.py",
+   "src/minicli/commands.py",
+   "src/minicli/parser.py"
+  ],
+  "roots": [
+   "src"
+  ]
+ },
+ "title": "Move minicli.formatting to minicli.render",
+ "version": 1
+}
