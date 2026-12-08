@@ -57,14 +57,15 @@ def difficulty(prompt: str) -> float:
 _TEACHERS, _LOCK = {}, threading.Lock()
 
 
-def teacher(seed: int, train):
+def teacher(seed: int, train, steps: int = 800):
+    """steps=800 is the original (weak, ~19% acc) teacher; the sweep's kd_strong arm trains it longer."""
     with _LOCK:
-        if seed not in _TEACHERS:
+        if (seed, steps) not in _TEACHERS:
             t0 = time.process_time()
             m = fresh(seed + 5000, **TEACHER)
-            sft_on(m, train, 800, lr=2e-3, seed=seed + 5000)
-            _TEACHERS[seed] = (m, time.process_time() - t0, evaluate(m, split(seed)[2])["acc"])
-        return _TEACHERS[seed]
+            sft_on(m, train, steps, lr=2e-3, seed=seed + 5000)
+            _TEACHERS[(seed, steps)] = (m, time.process_time() - t0, evaluate(m, split(seed)[2])["acc"])
+        return _TEACHERS[(seed, steps)]
 
 
 def trial(cfg, seed):
@@ -80,6 +81,29 @@ def trial(cfg, seed):
         t, tcpu, tacc = teacher(seed, train)
         S.logit_kd(m, t, train, TOTAL_STEPS, seed=seed, T=2.0, alpha=0.5)
         out.update(teacher_cpu_s=tcpu, teacher_acc=tacc)
+    elif arm == "kd_strong":                                # better teacher (2.5x steps), same student budget
+        t, tcpu, tacc = teacher(seed, train, cfg.get("teacher_steps", 2000))
+        S.logit_kd(m, t, train, TOTAL_STEPS, seed=seed, T=2.0, alpha=0.5)
+        out.update(teacher_cpu_s=tcpu, teacher_acc=tacc)
+    elif arm == "sft400":                                   # the GRPO/RFT starting point, for "did RL improve its init"
+        sft_on(m, train, 400, seed=seed)
+        out["grad_steps"] = 400
+    elif arm == "rft2":                                     # two rejection-sampling rounds of 100 steps each
+        sft_on(m, train, 400, seed=seed)
+        acc_n, ss = 0, 0
+        for k in range(2):
+            r = S.rft(m, train, pool, tasks.correct, 100, n=8, seed=seed + 7 * k)
+            acc_n, ss = acc_n + r["accepted"], ss + r["compute"]["sampled_sequences"]
+        out.update(sampled_sequences=ss, rft_accepted=acc_n)
+    elif arm == "grpo_tuned":
+        sft_on(m, train, 400, seed=seed)
+        r = S.grpo_rlvr(m, [p for p, _ in train] + pool, tasks.reward, tasks.correct, iters=100, seed=seed,
+                        lr=cfg["lr"], beta=cfg["beta"], temperature=cfg.get("T", 1.0))
+        m = r["model"]
+        lg = r["log"] or [{"kl": 0.0, "frac_pos": 0.0}]
+        out.update(sampled_sequences=r["compute"]["sampled_sequences"], grad_steps=400 + r["compute"]["grad_steps"],
+                   final_kl=lg[-1]["kl"], kl_stopped=float(bool(r["stopped"] and "kl" in r["stopped"])),
+                   mean_frac_pos=sum(x["frac_pos"] for x in lg) / len(lg))
     elif arm == "seqkd":
         t, tcpu, tacc = teacher(seed, train)
         r = S.seq_kd_data(t, pool, tasks.correct, "tiny-local-test", registry=REGISTRY, strict=True)
@@ -97,7 +121,7 @@ def trial(cfg, seed):
         m = r["model"]
         lg = r["log"] or [{"kl": 0.0, "frac_pos": 0.0}]
         out.update(sampled_sequences=r["compute"]["sampled_sequences"], grad_steps=400 + r["compute"]["grad_steps"],
-                   final_kl=lg[-1]["kl"], mean_frac_pos=sum(x["frac_pos"] for x in lg) / len(lg),
+                   final_kl=lg[-1]["kl"], kl_stopped=float(bool(r["stopped"] and "kl" in r["stopped"])), mean_frac_pos=sum(x["frac_pos"] for x in lg) / len(lg),
                    in_band_frac=r["band_stats"][0]["in_band"] / r["band_stats"][0]["total"])
     elif arm == "staged":                                   # curriculum SFT -> RFT -> GRPO (band filtered)
         S.competence_curriculum(m, train, [difficulty(p) for p, _ in train], tasks.correct, 300, seed=seed)
@@ -127,12 +151,30 @@ def hyps(quick: bool):
     ]
 
 
+GRPO_GRID = {"g_lr1e-4_b0.02": dict(lr=1e-4, beta=0.02), "g_lr1e-4_b0.1": dict(lr=1e-4, beta=0.1),
+             "g_lr1e-4_b0.05_T0.7": dict(lr=1e-4, beta=0.05, T=0.7)}
+
+
+def sweep_hyps():
+    """Post-fix targeted sweep (pre-registered here, before running). GRPO grid chosen from a single-seed probe
+    (seed 0) of lr {5e-4,1e-4,5e-5} x beta {0.02,0.05,0.1} x T {1,0.7}; seed 0 is reused below (disclosed)."""
+    seeds, rep = (0, 1, 2, 3, 4), (100, 101, 102, 103, 104)
+    H = lambda name, st, t, b: crossseed.Hypothesis(  # noqa: E731
+        name, st, "acc", b, t, seeds, rep, min_effect=0.02, secondary=("cpu_s", "sampled_sequences"))
+    out = [H(f"{k}_gt_sft400", f"GRPO ({k}) improves on its own SFT(400) init", {"arm": "grpo_tuned", "key": k, **v}, {"arm": "sft400"})
+           for k, v in GRPO_GRID.items()]
+    out += [H("grpo_old_gt_sft400", "Original GRPO (lr 5e-4, beta 0.02) improves on its SFT(400) init", {"arm": "grpo"}, {"arm": "sft400"}),
+            H("kd_strong_gt_sft", "Logit KD from a 2000-step teacher beats SFT(600)", {"arm": "kd_strong"}, {"arm": "sft"}),
+            H("rft2_gt_sft", "SFT(400) + two RFT rounds (100+100) beats SFT(600)", {"arm": "rft2"}, {"arm": "sft"})]
+    return out
+
+
 _CACHE, _CL = {}, threading.Lock()
 
 
 def cached(cfg, seed):
     """Baseline arms are shared across hypotheses: run each (arm, seed) once."""
-    k = (cfg["arm"], seed)
+    k = (cfg.get("key", cfg["arm"]), seed)
     with _CL:
         if k in _CACHE:
             return _CACHE[k]
@@ -146,8 +188,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "docs/results/training_strategies.json"))
     ap.add_argument("--one", help="run a single arm on seed 0 (calibration)")
+    ap.add_argument("--sweep", action="store_true", help="post-fix GRPO/KD/RFT sweep -> training_strategies_sweep.json")
     a = ap.parse_args()
     torch.set_num_threads(1)
+    if a.sweep:
+        return sweep(a)
     if a.one:
         print(json.dumps(trial({"arm": a.one}, 0)))
         return
@@ -166,6 +211,24 @@ def main():
            "teacher_cpu_s_per_seed_note": "teacher training CPU is counted in teacher_cpu_s for kd/seqkd arms (once per seed, shared)",
            "crossseed": res}
     Path(a.out).write_text(json.dumps(doc, indent=2, default=str))
+    print(json.dumps({"summary": summary, "final": {k: v.get("final") for k, v in res["results"].items()},
+                      "p_holm": {k: v.get("p_holm") for k, v in res["results"].items()}, "wall_s": doc["wall_s"]}, indent=2))
+
+
+def sweep(a):
+    t0 = time.time()
+    res = crossseed.run_family(sweep_hyps(), cached, crossseed.BoundedExecutor(max_trials=200, wall_budget_s=840, trial_timeout_s=200))
+    per_arm = {}
+    for (arm, seed), r in sorted(_CACHE.items()):
+        per_arm.setdefault(arm, []).append({"seed": seed, **{k: round(v, 4) for k, v in r.items()}})
+    keys = ("acc", "cpu_s", "grad_steps", "sampled_sequences", "final_kl", "kl_stopped", "teacher_acc")
+    summary = {arm: {k: round(sum(x[k] for x in rows) / len(rows), 4) for k in keys if all(k in x for x in rows)}
+               for arm, rows in per_arm.items()}
+    doc = {"label": "TINY-MODEL CPU RESULTS (81k-param student, +/- arithmetic, exact verifier), AFTER the GRPO fixes. "
+                    "NOT evidence for large models.", "grpo_grid": GRPO_GRID, "wall_s": round(time.time() - t0, 1),
+           "summary_by_arm": summary, "per_seed": per_arm, "crossseed": res}
+    out = Path(a.out).with_name("training_strategies_sweep.json")
+    out.write_text(json.dumps(doc, indent=2, default=str))
     print(json.dumps({"summary": summary, "final": {k: v.get("final") for k, v in res["results"].items()},
                       "p_holm": {k: v.get("p_holm") for k, v in res["results"].items()}, "wall_s": doc["wall_s"]}, indent=2))
 

@@ -1,0 +1,28 @@
+# Staged QLoRA pipeline for Qwen/Qwen3-32B on NVIDIA RTX PRO 6000 Blackwell (96 GB). DRY-RUN PLAN: nothing here launches.
+# Code path: vincent/training/staged_qlora.py (run_staged); CPU smoke of the same path: scripts/staged_qlora.py smoke.
+# Hyper-parameters for 32B are starting points, NOT tuned at scale. Tiny-model finding: GRPO at lr 5e-4 hit the KL stop
+# in every seed while 1e-4 did not; for 32B LoRA a conventional 1e-6..1e-5 GRPO lr is used.
+student: Qwen/Qwen3-32B
+spec: Qwen3-32B
+teachers: []                      # self-generated RFT data only; add a licensed teacher only with verified_on set
+gpu: rtx_pro_6000_blackwell
+method: qlora                     # NF4 double-quant base, bf16 compute, fp32 LoRA adapters
+lora_r: 64
+lora_alpha: 128
+lora_targets: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+max_len: 4096
+grad_ckpt: true
+seed: 0
+data:                             # Unity Catalog volume paths; staging manifest written by `scripts/staged_qlora.py plan`
+  root: /Volumes/main/vincent/data/staged
+  train: train.jsonl              # rows: prompt, response, verifier, gold|tests, source (licence provenance)
+  rl_prompts: rl_prompts.jsonl
+  holdout: holdout.jsonl          # evaluation only; never passed to a stage
+checkpoint_dir: /Volumes/main/vincent/runs/staged_qlora/ckpt
+gates: [licence_verified, decontaminated_data, regression_gate, human_approval]
+regression_tol: 0.01              # pipeline stops if holdout acc drops more than this vs the previous stage
+stages:
+  sft:  {steps: 3000, lr: 2.0e-4, bs: 16, ckpt_every: 100}
+  rft:  {steps: 1000, lr: 1.0e-4, bs: 16, n: 8, temperature: 1.0, max_new: 1024, ckpt_every: 100}
+  grpo: {iters: 300, lr: 2.0e-6, beta: 0.05, P: 8, G: 8, temperature: 1.0, max_new: 1024, band: [0.1, 0.8],
+         refilter_every: 25, kl_stop: 0.5, ckpt_every: 10}
