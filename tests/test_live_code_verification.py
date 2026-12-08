@@ -91,6 +91,7 @@ def test_missing_isolation_fails_closed(contract, monkeypatch):
         raise FileNotFoundError("bwrap")
 
     monkeypatch.setattr(code_checks.subprocess, "run", unavailable)
+    monkeypatch.setattr(code_checks.subprocess, "Popen", unavailable)   # stdin-delivered probes use Popen
     assert code_checks.check_reply(RIGHT, contract, 5).status == "skipped"
 
 
