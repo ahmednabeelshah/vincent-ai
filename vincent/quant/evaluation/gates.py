@@ -136,6 +136,8 @@ def check_selection_log(log: Optional[Mapping[str, Any]], test: Optional[EvalSet
         return _check(False, reason="selection log has no decisions list")
     if not decisions and not log.get("no_selection"):
         return _check(False, reason="empty decisions without an explicit no_selection declaration")
+    if log.get("test_accessed") is True:
+        return _check(False, reason="training split guard recorded a TEST read before selection was final")
     if test is None:
         return _check(False, reason="no frozen test set to check independence against")
     test_ids = {test.set_id, test.manifest.get("items_sha256")}

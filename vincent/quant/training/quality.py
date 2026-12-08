@@ -216,8 +216,30 @@ class SelectionLog:
         self.considered.append({"step": step, self.metric: value, "checkpoint": checkpoint or {}, **metrics})
 
     def to_dict(self, stopper: EarlyStopper) -> Dict[str, Any]:
+        """Training-side fields plus the quality-gate schema (vincent.quant.evaluation.gates): every selection
+        decision names the dataset it used (the validation split), validation prompt hashes let the gate prove
+        disjointness from the frozen test set, and log_sha256 makes edits detectable."""
+        from vincent.datafactory.corpus.guard import prompt_hash
+        from vincent.quant.evaluation.gates import SELECTION_SCHEMA
+        from vincent.quant.evaluation.protocol import sha256_json
         chosen = next((c for c in self.considered if c["step"] == stopper.best_step), None)
-        return {"split_used_for_selection": "validation", "test_accessed": bool(self.guard.test_accessed_before_selection),
+        val_id = self.guard.validation_sha256
+        decisions = [{"kind": "early_stopping", "dataset_sha256": val_id, "split": "validation",
+                      "step": c["step"], "metric": self.metric, "value": c.get(self.metric)} for c in self.considered]
+        if chosen is not None:
+            decisions.append({"kind": "checkpoint_selection", "dataset_sha256": val_id, "split": "validation",
+                              "step": chosen["step"], "metric": self.metric, "value": chosen.get(self.metric)})
+        for extra in self.run.get("selection_decisions", []):   # e.g. LR grid choice, also made on validation
+            decisions.append({"dataset_sha256": val_id, "split": "validation", **extra})
+        val_prompts = []
+        for row in self.guard.validation:
+            users = [m["content"] for m in row.get("messages", []) if m.get("role") == "user"]
+            text = row.get("prompt") or (users[-1] if users else "")
+            if text:
+                val_prompts.append(prompt_hash(text))
+        d = {"schema": SELECTION_SCHEMA, "validation_set_id": val_id, "validation_prompt_hashes": val_prompts,
+             "validation_item_hashes": [], "decisions": decisions,
+             "split_used_for_selection": "validation", "test_accessed": bool(self.guard.test_accessed_before_selection),
                 "test_accesses_after_selection": sum(1 for a in self.guard.test_access_log if a["after_selection"]),
                 "selection_metric": self.metric, "mode": self.mode, "patience": stopper.patience,
                 "min_delta": stopper.min_delta, "stopped_early": stopper.stopped,
@@ -225,6 +247,9 @@ class SelectionLog:
                 "validation_sha256": self.guard.validation_sha256, "train_sha256": self.guard.train_sha256,
                 "test_sha256_commitment": self.guard.test_sha256, "split_sizes": self.guard.sizes(),
                 "run": self.run, "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        d = json.loads(json.dumps(d, sort_keys=True, default=str))   # hash exactly what is written
+        d["log_sha256"] = sha256_json(d)
+        return d
 
     def write(self, path: Path | str, stopper: EarlyStopper) -> Dict[str, Any]:
         """Atomic write. Finalizes the guard: from now on test reads are post-selection (final evaluation only)."""

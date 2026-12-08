@@ -590,3 +590,94 @@ def test_cli_build_contaminate_run_compare_gate(tmp_path, capsys):
         main(["run", "--families", FAMILY_SPEC, "--set", str(s), "--train", str(train), "--models", str(models),
               "--out", str(tmp_path / "nocalls")])
     assert e.value.code == 2
+
+
+def _chat(es_items):
+    return [{"messages": [{"role": "user", "content": it.prompt}, {"role": "assistant", "content": f"ANSWER: {it.answer}"}],
+             "family": it.family} for it in es_items]
+
+
+def test_training_selection_log_is_accepted_by_gate_and_test_misuse_is_refused(tmp_path):
+    """Integration: vincent.quant.training writes the log, vincent.quant.evaluation.gates checks it."""
+    from vincent.quant.training import data as TD, quality as Q
+    test = frozen(n=10, seed=7)
+    val_items = [r["item"] for r in frozen(n=10, seed=11, split="validation").records]
+    tr_items = [r["item"] for r in frozen(n=10, seed=23, split="train").records]
+    to_item = lambda d: type("I", (), {"prompt": d["prompt"], "answer": d["answer"], "family": d["family"]})
+    test_rows = _chat([to_item(r["item"]) for r in test.records])
+    val_rows, tr_rows = _chat([to_item(d) for d in val_items]), _chat([to_item(d) for d in tr_items])
+
+    def run(read_test_early):
+        g = TD.SplitGuard(tr_rows, val_rows, test_rows)
+        st, log = Q.EarlyStopper(patience=1), Q.SelectionLog(g)
+        if read_test_early:
+            _ = g.test
+        for step, v in [(1, 0.5), (2, 0.4), (3, 0.45)]:
+            log.consider(step, v)
+            if st.update(step, v):
+                break
+        return log.write(tmp_path / f"sel_{read_test_early}.json", st)
+
+    written = run(False)
+    ok = G.check_selection_log(json.loads((tmp_path / "sel_False.json").read_text()), test)
+    assert ok["passed"], ok
+    assert written["decisions"] and all(d["dataset_sha256"] == written["validation_set_id"] for d in written["decisions"])
+    bad = G.check_selection_log(run(True), test)
+    assert not bad["passed"] and "TEST read" in bad["reason"]
+    leaked = run(False)
+    leaked["validation_prompt_hashes"] = leaked["validation_prompt_hashes"] + test.prompt_hashes()[:1]
+    from vincent.quant.evaluation.protocol import sha256_json
+    leaked["log_sha256"] = sha256_json({k: v for k, v in leaked.items() if k != "log_sha256"})
+    assert not G.check_selection_log(leaked, test)["passed"]
+    edited = run(False)
+    edited["decisions"][0]["dataset_sha256"] = test.set_id
+    assert "digest mismatch" in G.check_selection_log(edited, test)["reason"]
+
+
+def test_notebook_api_records_replays_and_gates(tmp_path):
+    """V6 notebook path: record base/candidate replies with a generate() callable, then gate via replay scoring."""
+    from vincent.quant.evaluation import notebook_api as NB
+    test = frozen(n=25)
+    D.write_eval_set(test, tmp_path / "test_set")
+    es = D.load_eval_set(tmp_path / "test_set")
+    train = tmp_path / "train.jsonl"
+    write_jsonl(train, train_rows(n=40, seed=5))
+    val = frozen(n=10, seed=1234, split="validation")
+    (tmp_path / "sel.json").write_text(json.dumps(G.make_selection_log(val, [{"kind": "early_stopping"}])))
+    answers = {it.prompt: it.answer for it in es.items()}
+    flip = {it.prompt for i, it in enumerate(es.items()) if i % 3}
+
+    def base_gen(messages):            # wrong on 2/3 of items (sign), right otherwise
+        p = messages[-1]["content"]
+        return f"ANSWER: -{answers[p]}" if p in flip else f"ANSWER: {answers[p]}"
+
+    calls = []
+
+    def cand_gen(messages):
+        calls.append(1)
+        return f"<think>w</think>\nANSWER: {answers[messages[-1]['content']]}"
+
+    NB.record_replies(base_gen, es, tmp_path / "base.jsonl")
+    r = NB.record_replies(cand_gen, es, tmp_path / "cand.jsonl")
+    NB.record_replies(cand_gen, es, tmp_path / "cand.jsonl")          # resumable: no regeneration
+    assert r["n"] == len(es.records) and len(calls) == len(es.records)
+    rep = NB.evaluate_candidate(eval_set_dir=tmp_path / "test_set", train_paths=[train],
+                                selection_log_path=tmp_path / "sel.json", base_replies=tmp_path / "base.jsonl",
+                                candidate_replies=tmp_path / "cand.jsonl", out_dir=tmp_path / "runs",
+                                model="qwen3-32b", revision="r", families=FAMILIES,
+                                losses_base={it.id: 0.5 for it in es.items()},
+                                losses_candidate={it.id: 0.4 for it in es.items()})
+    assert rep["promotable"], rep["failed"]
+    # same candidate, but the training log says the test set was read before selection
+    bad = json.loads((tmp_path / "sel.json").read_text())
+    bad["test_accessed"] = True
+    bad["log_sha256"] = __import__("vincent.quant.evaluation.protocol", fromlist=["x"]).sha256_json(
+        {k: v for k, v in bad.items() if k != "log_sha256"})
+    (tmp_path / "sel_bad.json").write_text(json.dumps(bad))
+    rep2 = NB.evaluate_candidate(eval_set_dir=tmp_path / "test_set", train_paths=[train],
+                                 selection_log_path=tmp_path / "sel_bad.json", base_replies=tmp_path / "base.jsonl",
+                                 candidate_replies=tmp_path / "cand.jsonl", out_dir=tmp_path / "runs2",
+                                 model="qwen3-32b", revision="r", families=FAMILIES,
+                                 losses_base={it.id: 0.5 for it in es.items()},
+                                 losses_candidate={it.id: 0.4 for it in es.items()})
+    assert not rep2["promotable"]

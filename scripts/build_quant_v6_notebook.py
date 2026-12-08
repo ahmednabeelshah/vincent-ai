@@ -89,6 +89,8 @@ V5_OFFLOAD_SHA256 = widget("V5_OFFLOAD_SHA256", "")                       # requ
 TRAIN_JSONL = widget("TRAIN_JSONL", "")                                   # approved chat JSONL {messages}
 VALIDATION_JSONL = widget("VALIDATION_JSONL", "")                         # selection split (distinct from test)
 TEST_JSONL = widget("TEST_JSONL", "")                                     # final evaluation only, after selection
+EVAL_SET_DIR = widget("EVAL_SET_DIR", "")                                 # frozen test eval set (vincent.quant.evaluation)
+BASE_REPLIES = widget("BASE_REPLIES", "")                                 # optional recorded base replies on EVAL_SET_DIR
 CKPT_DEST = widget("CKPT_DEST", "/Volumes/<catalog>/<schema>/<volume>/vincent/quant_v6")
 LR = float(widget("LR", "2e-5"))                                          # grid: 1e-5, 2e-5, 5e-5 (one run per value)
 MAX_STEPS = int(widget("MAX_STEPS", "200"))
@@ -335,37 +337,41 @@ if go("train", need_minutes=15):
 """)
 md("""
 ## 6. Quality-gate evaluation (after selection; guarded import)
-`vincent.quant.evaluation` is being built separately. The test split is read only now, after `selection_log.json`
-was written. If the module or a known entry point is missing, the run records `quality_gate.status = unavailable`
-and cannot claim a quality improvement.
+Uses `vincent.quant.evaluation.notebook_api`: candidate and base (adapter disabled, or a `BASE_REPLIES` recording)
+replies on the frozen test set `EVAL_SET_DIR` are recorded, replay-scored by executed checkers, and gated (paired gain,
+family/funding/risk non-regression, loss, format errors, contamination, selection log). Read only after
+`selection_log.json` was written; without `EVAL_SET_DIR` the run records `unavailable` and cannot claim quality.
 """)
 code("""
 if go("quality_gate"):
     try:
-        import importlib
-        try:
-            QE = importlib.import_module("vincent.quant.evaluation")
-        except ImportError as e:
-            QE = None
-            STATE["quality_gate"] = {"status": "unavailable", "reason": f"vincent.quant.evaluation not importable: {e}"}
-        if QE is not None:
-            _entry = next((n for n in ("run_quality_gates", "evaluate_candidate", "evaluate")
-                           if callable(getattr(QE, n, None))), None)
-            if _entry is None:
-                STATE["quality_gate"] = {"status": "unavailable", "reason": "no known entry point in vincent.quant.evaluation"}
-            else:
-                _kwargs = dict(generate=lambda messages: v5_generate(MODEL, TOK, messages, 256),   # noqa: F821
-                               test_rows=GUARD.test, selection_log_path=SEL_PATH,
-                               candidate={"checkpoint": STATE["stages"]["training"]["restored"],
-                                          "config_hash": CFG_HASH, "spec_sha256": SPEC.LOCKED_SHA256})
-                try:
-                    STATE["quality_gate"] = {"status": "ran", "entry_point": _entry,
-                                             "result": getattr(QE, _entry)(**_kwargs)}
-                except TypeError as e:
-                    STATE["quality_gate"] = {"status": "signature_mismatch", "entry_point": _entry, "reason": str(e)[:300]}
+        if not EVAL_SET_DIR:
+            STATE["quality_gate"] = {"status": "unavailable", "reason": "EVAL_SET_DIR (frozen test eval set) not set"}
+        else:
+            from vincent.quant.evaluation import notebook_api as NBA
+            from vincent.quant.evaluation import datasets as QD
+            _es = QD.load_eval_set(EVAL_SET_DIR)                       # integrity-checked, read only after selection
+            _gen = lambda messages: v5_generate(MODEL, TOK, messages, 256)   # noqa: F821
+            _out = os.path.join(str(AS.resolve_destination(CKPT_DEST)), "quality_gate")
+            os.makedirs(_out, exist_ok=True)
+            _cand = os.path.join(_out, "candidate_replies.jsonl")
+            NBA.record_replies(_gen, _es, _cand)
+            _base = BASE_REPLIES or os.path.join(_out, "base_replies.jsonl")
+            if not BASE_REPLIES:
+                if not hasattr(MODEL, "disable_adapter"):
+                    raise RuntimeError("base replies need MODEL.disable_adapter() or a BASE_REPLIES recording")
+                with MODEL.disable_adapter():
+                    NBA.record_replies(_gen, _es, _base)
+            _rep = NBA.evaluate_candidate(eval_set_dir=EVAL_SET_DIR, train_paths=[TRAIN_JSONL],
+                                          selection_log_path=SEL_PATH, base_replies=_base, candidate_replies=_cand,
+                                          out_dir=_out, model=SPEC.LOCKED["base_model"],
+                                          revision=CFG_HASH)
+            STATE["quality_gate"] = {"status": "ran", "entry_point": "notebook_api.evaluate_candidate", "result": _rep}
     except Exception as e:
         STATE["quality_gate"] = {"status": "error", "reason": f"{type(e).__name__}: {str(e)[:300]}"}
-    print(json.dumps(STATE.get("quality_gate"), indent=1, default=str))
+    print(json.dumps({k: v for k, v in (STATE.get("quality_gate") or {}).items() if k != "result"}, indent=1, default=str))
+    _r = (STATE.get("quality_gate") or {}).get("result") or {}
+    print("promotable:", _r.get("promotable"), "failed checks:", _r.get("failed"))
 """)
 md("## 7. Consolidated report (always runs)")
 code("""
@@ -378,7 +384,7 @@ REPORT = {"verdict": "DRY_RUN" if not RUN else ("TRAINING_COMPLETED" if _tr and 
           "selection": {k: _sel.get(k) for k in ("split_used_for_selection", "test_accessed", "chosen", "stopped_early")},
           "quality_gate": _qg,
           "quality_claim_allowed": bool(_qg.get("status") == "ran" and isinstance(_qg.get("result"), dict)
-                                        and _qg["result"].get("pass") is True and not _sel.get("test_accessed", True)
+                                        and _qg["result"].get("promotable") is True and not _sel.get("test_accessed", True)
                                         and (STATE["stages"].get("data", {}).get("small_data", {}).get("quality_claim_allowed"))),
           "v5_offload_reimplemented_here": False, "rtx_equivalence_verified": False, "promotion_allowed": False,
           "elapsed_minutes": round((time.time() - T0) / 60, 2)}
