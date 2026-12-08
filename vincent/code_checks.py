@@ -235,7 +235,8 @@ def _sanitize_diagnostic(raw: bytes) -> dict:
                 or any(not _DIAG_FILE.fullmatch(f) or not 0 < n < 10 ** 6 for f, n in frames)):
             raise ValueError
     except (ValueError, KeyError, TypeError, RecursionError):
-        return {"failure": "crash"}
+        # Exit code 3 is reserved for the worker's own diagnostic; a malformed one means the candidate wrote it.
+        return {"failure": "forged_diagnostic"}
     return {"failure": failure, "exception": exception,
             "frames": [[f.removeprefix("/modules/"), n] for f, n in frames]}
 
@@ -302,7 +303,12 @@ def _execute_case(code: str, entry: str, case: dict, timeout: float, *,
                 if run.returncode == 3:
                     return "failed", "Candidate execution failed", _sanitize_diagnostic(out.read(4096)), None
                 if run.returncode:
-                    return "failed", "Candidate execution failed", {"failure": "crash"}, None
+                    diagnostic = {"failure": "crash"}
+                    # Killed by a signal (rlimit CPU/file size, OOM kill, ...): negative directly, 128+N via
+                    # bwrap. Advisory only (the candidate can choose its own exit code); never used for gating.
+                    if run.returncode < 0 or 128 < run.returncode < 160:
+                        diagnostic["signal"] = -run.returncode if run.returncode < 0 else run.returncode - 128
+                    return "failed", "Candidate execution failed", diagnostic, None
                 value = _canonical(json.loads(out.read(MAX_BYTES)))
         except OSError:
             return "skipped", "Isolation unavailable", {}, None

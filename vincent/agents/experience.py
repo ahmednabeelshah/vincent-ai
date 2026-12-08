@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..memory.procedural import ProceduralMemory
+from .failure_taxonomy import classify_failure_dict
 from ..memory.records import Provenance
 from ..memory.security import WriteGuard
 from .simulated_policy import EXPERIENCE_MARKER, task_fingerprint
@@ -50,13 +51,16 @@ def entry_hash(entry: dict) -> str:
 
 
 def sanitize_failure(failure: dict | None) -> dict:
-    """Keep only non-leaking failure facts (kind/category/exception type/case ordinal)."""
+    """Keep only non-leaking failure facts (kind/category/exception type/case ordinal) plus the
+    taxonomy class (``failure_taxonomy.CLASSES``) recomputed from them."""
     failure = failure or {}
     out = {}
     for key in FAILURE_KEYS:
         value = failure.get(key)
         if isinstance(value, (str, int)) and not isinstance(value, bool) and len(str(value)) <= 64:
             out[key] = value
+    if out:   # recomputed from the sanitised fields only; a caller-supplied class is never trusted
+        out["failure_class"] = classify_failure_dict(out).cls
     return out
 
 
@@ -140,6 +144,27 @@ def leaked_literals(task: dict, fix: str) -> list[str]:
         elif literal in text:
             hits.append(literal)
     return hits
+
+
+def _well_formed(entry: dict, task: dict | None) -> bool:
+    """A stored entry only carries what ``add_verified`` would have produced: the content hash is not a MAC, so a
+    hand-edited file with a recomputed hash must not smuggle free text (e.g. instructions) into the failure
+    signature or provenance, a different task text, or an oversized fix."""
+    failure = entry["failure"]
+    if not isinstance(failure, dict) or not isinstance(entry["fix"], str) or not 0 < len(entry["fix"]) <= MAX_FIX:
+        return False
+    strip = lambda d: {k: v for k, v in d.items() if k != "failure_class"}       # noqa: E731
+    clean = sanitize_failure(strip(failure))
+    if strip(clean) != strip(failure) or failure.get("failure_class") not in (None, clean.get("failure_class")):
+        return False
+    prov = entry["provenance"]
+    if not isinstance(prov, dict) or any(not isinstance(v, (str, int, float, bool)) or len(str(v)) > 200
+                                         for v in prov.values()):
+        return False
+    if task is not None and (entry["task"] != task["task"] or entry["editor"] != task["kind"]
+                             or entry["fingerprint"] != task_fingerprint(task)):
+        return False
+    return True
 
 
 class PoisonError(ValueError):
@@ -278,6 +303,8 @@ class ExperienceStore:
                 if ok:
                     if self.tasks and entry["task_id"] not in self.tasks:
                         raise PoisonError("unknown task")
+                    if not _well_formed(entry, self.tasks.get(entry["task_id"])):
+                        raise PoisonError("entry fields are not in sanitised form")
                     self._screen(entry)
                     ok = self.reverify is not None and bool(self.reverify({k: entry[k] for k in FIELDS}))
             except (ValueError, KeyError, TypeError, PoisonError):

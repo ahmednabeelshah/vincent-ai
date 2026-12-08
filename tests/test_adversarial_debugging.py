@@ -151,7 +151,7 @@ def test_exception_diagnostics_carry_types_and_candidate_lines_only():
               "    sys.__stdout__.flush()\n"
               "    os._exit(3)\n")
     assert check_source(forged, contract, 5).diagnostic == {"case_index": 0, "cases": 2, "category": "basic",
-                                                            "failure": "crash"}
+                                                            "failure": "forged_diagnostic"}
     batch = check_source("import helper\ndef f(x):\n    return helper.g(x)\n", contract, 5,
                          modules={"helper.py": "def g(x):\n    return x[5]\n"})
     feedback = structured_feedback(batch, {"candidate.py": "pkg/entry.py", "helper.py": "pkg/helper.py"})
