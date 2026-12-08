@@ -184,19 +184,26 @@ def _environment(contracts: Path | None):
 
 def run_task(task: dict, provider, base: Path, *, seconds: float = 60.0, **kwargs):
     """Run the task's real editor against ``provider`` in a fresh fixture repository."""
+    return run_editor(task, materialize(task, base), provider, seconds=seconds, **kwargs)
+
+
+def run_editor(task: dict, work: Workdir, provider, *, seconds: float = 60.0, session_dir: Path | None = None,
+               **kwargs):
+    """Run the task's real editor on an already materialised fixture (``session_dir`` overrides
+    the durable session directory, so a caller can start a fresh editor run on the same checkout)."""
     from ..agents.repository import edit_repository
     from ..agents.repository_batch import edit_repository_batch
     from ..agents.workspace import WorkspaceSpec, edit_workspace
 
-    work = materialize(task, base)
+    session = work.session_dir if session_dir is None else session_dir
     with _environment(work.contracts):
         if task["kind"] == "single":
             return edit_repository(work.repo, task["target"], task["task"], provider, seconds=seconds, **kwargs)
         if task["kind"] == "batch":
             return edit_repository_batch(work.repo, list(task["paths"]), task["entry"], task["task"], provider,
-                                         session_dir=work.session_dir, seconds=seconds, **kwargs)
+                                         session_dir=session, seconds=seconds, **kwargs)
         return edit_workspace(work.repo, WorkspaceSpec.from_dict(task["spec"]), task["task"], provider,
-                              tests_dir=work.tests_dir, session_dir=work.session_dir, seconds=seconds, **kwargs)
+                              tests_dir=work.tests_dir, session_dir=session, seconds=seconds, **kwargs)
 
 
 def score_editor(suite: Suite, provider_for: Callable[[dict], object], *, seconds: float = 60.0) -> dict:

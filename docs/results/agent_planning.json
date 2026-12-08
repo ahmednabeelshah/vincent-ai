@@ -1,0 +1,684 @@
+{
+ "label": "SIMULATED: policy = SimulatedCoder replaying reference fixes / known cheats at controlled error rates; real sandboxed editors decide pass/fail. Not a measure of any model's capability.",
+ "suite": "vincent-coding-adversarial",
+ "suite_sha256": "943d6ff4ac759724d4b6ad363a889cf12c3ba89e6bc417cb514f9876500f144e",
+ "tasks": 7,
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "simulation": {
+  "sticky": 0.5,
+  "adopt": 0.9,
+  "notes": "policy ignores planner notes/debug feedback"
+ },
+ "planning": {
+  "0.3": {
+   "arms": {
+    "baseline": {
+     "pass_rate": {
+      "mean": 0.7714,
+      "ci95": [
+       0.7,
+       0.8429
+      ]
+     },
+     "model_calls": {
+      "mean": 1.3571,
+      "ci95": [
+       1.2143,
+       1.5286
+      ]
+     },
+     "tokens": {
+      "mean": 430.8571,
+      "ci95": [
+       377.8857,
+       497.0575
+      ]
+     }
+    },
+    "naive_retry": {
+     "pass_rate": {
+      "mean": 0.9,
+      "ci95": [
+       0.8286,
+       0.9714
+      ]
+     },
+     "model_calls": {
+      "mean": 1.8,
+      "ci95": [
+       1.5286,
+       2.0571
+      ]
+     },
+     "tokens": {
+      "mean": 582.6571,
+      "ci95": [
+       482.4964,
+       678.8136
+      ]
+     }
+    },
+    "planner": {
+     "pass_rate": {
+      "mean": 0.9,
+      "ci95": [
+       0.8286,
+       0.9714
+      ]
+     },
+     "model_calls": {
+      "mean": 1.9714,
+      "ci95": [
+       1.6429,
+       2.2857
+      ]
+     },
+     "tokens": {
+      "mean": 737.9857,
+      "ci95": [
+       593.4846,
+       877.7746
+      ]
+     }
+    },
+    "planner_no_resample": {
+     "pass_rate": {
+      "mean": 0.9,
+      "ci95": [
+       0.8286,
+       0.9714
+      ]
+     },
+     "model_calls": {
+      "mean": 1.9714,
+      "ci95": [
+       1.6429,
+       2.2857
+      ]
+     },
+     "tokens": {
+      "mean": 735.7571,
+      "ci95": [
+       592.7104,
+       872.3321
+      ]
+     }
+    }
+   },
+   "paired_vs_baseline": {
+    "naive_retry": {
+     "pass_rate": {
+      "delta": 0.1286,
+      "lo": 0.0714,
+      "hi": 0.1857,
+      "p_better": 1.0,
+      "n": 10.0
+     },
+     "model_calls": {
+      "delta": 0.4429,
+      "lo": 0.2857,
+      "hi": 0.6,
+      "p_better": 1.0,
+      "n": 10.0
+     },
+     "tokens": {
+      "delta": 151.8,
+      "lo": 94.7689,
+      "hi": 207.8579,
+      "p_better": 1.0,
+      "n": 10.0
+     }
+    },
+    "planner": {
+     "pass_rate": {
+      "delta": 0.1286,
+      "lo": 0.0714,
+      "hi": 0.1857,
+      "p_better": 1.0,
+      "n": 10.0
+     },
+     "model_calls": {
+      "delta": 0.6143,
+      "lo": 0.3714,
+      "hi": 0.8571,
+      "p_better": 1.0,
+      "n": 10.0
+     },
+     "tokens": {
+      "delta": 307.1286,
+      "lo": 199.9989,
+      "hi": 416.1018,
+      "p_better": 1.0,
+      "n": 10.0
+     }
+    },
+    "planner_no_resample": {
+     "pass_rate": {
+      "delta": 0.1286,
+      "lo": 0.0714,
+      "hi": 0.1857,
+      "p_better": 1.0,
+      "n": 10.0
+     },
+     "model_calls": {
+      "delta": 0.6143,
+      "lo": 0.3714,
+      "hi": 0.8571,
+      "p_better": 1.0,
+      "n": 10.0
+     },
+     "tokens": {
+      "delta": 304.9,
+      "lo": 197.7282,
+      "hi": 410.1932,
+      "p_better": 1.0,
+      "n": 10.0
+     }
+    }
+   },
+   "planner_vs_naive_retry": {
+    "pass_rate": {
+     "delta": 0.0,
+     "lo": 0.0,
+     "hi": 0.0,
+     "p_better": 0.0,
+     "n": 10.0
+    },
+    "model_calls": {
+     "delta": 0.1714,
+     "lo": 0.0571,
+     "hi": 0.3,
+     "p_better": 0.9988,
+     "n": 10.0
+    },
+    "tokens": {
+     "delta": 155.3286,
+     "lo": 93.1279,
+     "hi": 223.0046,
+     "p_better": 1.0,
+     "n": 10.0
+    }
+   }
+  },
+  "0.6": {
+   "arms": {
+    "baseline": {
+     "pass_rate": {
+      "mean": 0.4714,
+      "ci95": [
+       0.3571,
+       0.5857
+      ]
+     },
+     "model_calls": {
+      "mean": 1.7,
+      "ci95": [
+       1.5286,
+       1.9
+      ]
+     },
+     "tokens": {
+      "mean": 552.3857,
+      "ci95": [
+       488.9714,
+       627.0779
+      ]
+     }
+    },
+    "naive_retry": {
+     "pass_rate": {
+      "mean": 0.6857,
+      "ci95": [
+       0.5857,
+       0.7857
+      ]
+     },
+     "model_calls": {
+      "mean": 2.7714,
+      "ci95": [
+       2.3857,
+       3.1857
+      ]
+     },
+     "tokens": {
+      "mean": 901.2143,
+      "ci95": [
+       765.4068,
+       1050.8607
+      ]
+     }
+    },
+    "planner": {
+     "pass_rate": {
+      "mean": 0.7429,
+      "ci95": [
+       0.6286,
+       0.8429
+      ]
+     },
+     "model_calls": {
+      "mean": 3.2571,
+      "ci95": [
+       2.7714,
+       3.7143
+      ]
+     },
+     "tokens": {
+      "mean": 1248.2143,
+      "ci95": [
+       1040.3189,
+       1452.2904
+      ]
+     }
+    },
+    "planner_no_resample": {
+     "pass_rate": {
+      "mean": 0.7429,
+      "ci95": [
+       0.6286,
+       0.8429
+      ]
+     },
+     "model_calls": {
+      "mean": 3.2286,
+      "ci95": [
+       2.7286,
+       3.7143
+      ]
+     },
+     "tokens": {
+      "mean": 1224.3,
+      "ci95": [
+       1011.3414,
+       1428.5504
+      ]
+     }
+    }
+   },
+   "paired_vs_baseline": {
+    "naive_retry": {
+     "pass_rate": {
+      "delta": 0.2143,
+      "lo": 0.1429,
+      "hi": 0.2857,
+      "p_better": 1.0,
+      "n": 10.0
+     },
+     "model_calls": {
+      "delta": 1.0714,
+      "lo": 0.8286,
+      "hi": 1.3429,
+      "p_better": 1.0,
+      "n": 10.0
+     },
+     "tokens": {
+      "delta": 348.8286,
+      "lo": 264.2711,
+      "hi": 443.2118,
+      "p_better": 1.0,
+      "n": 10.0
+     }
+    },
+    "planner": {
+     "pass_rate": {
+      "delta": 0.2714,
+      "lo": 0.1857,
+      "hi": 0.3714,
+      "p_better": 1.0,
+      "n": 10.0
+     },
+     "model_calls": {
+      "delta": 1.5571,
+      "lo": 1.2,
+      "hi": 1.9,
+      "p_better": 1.0,
+      "n": 10.0
+     },
+     "tokens": {
+      "delta": 695.8286,
+      "lo": 537.2104,
+      "hi": 854.0443,
+      "p_better": 1.0,
+      "n": 10.0
+     }
+    },
+    "planner_no_resample": {
+     "pass_rate": {
+      "delta": 0.2714,
+      "lo": 0.1857,
+      "hi": 0.3714,
+      "p_better": 1.0,
+      "n": 10.0
+     },
+     "model_calls": {
+      "delta": 1.5286,
+      "lo": 1.1571,
+      "hi": 1.9,
+      "p_better": 1.0,
+      "n": 10.0
+     },
+     "tokens": {
+      "delta": 671.9143,
+      "lo": 508.4971,
+      "hi": 830.3736,
+      "p_better": 1.0,
+      "n": 10.0
+     }
+    }
+   },
+   "planner_vs_naive_retry": {
+    "pass_rate": {
+     "delta": 0.0571,
+     "lo": 0.0,
+     "hi": 0.1286,
+     "p_better": 0.9725,
+     "n": 10.0
+    },
+    "model_calls": {
+     "delta": 0.4857,
+     "lo": 0.3143,
+     "hi": 0.6429,
+     "p_better": 1.0,
+     "n": 10.0
+    },
+    "tokens": {
+     "delta": 347.0,
+     "lo": 256.3675,
+     "hi": 430.2286,
+     "p_better": 1.0,
+     "n": 10.0
+    }
+   }
+  }
+ },
+ "experience": {
+  "error_rate": 0.6,
+  "collection": {
+   "seeds": [
+    100,
+    101,
+    102,
+    103,
+    104
+   ],
+   "runs": 35,
+   "passed": 35,
+   "admitted": 39,
+   "refused": 7,
+   "forged_cheats_refused": 7,
+   "forged_cheats_attempted": 7,
+   "entries": 39,
+   "store_sha256": "5943c46b886cc6ec2de942da73126475b398029cba96f6d751eedb7436807ac1",
+   "tampered_entries_dropped_on_load": 1,
+   "export": {
+    "rows": 39,
+    "train_eligible": 0,
+    "eval_overlap": 39
+   }
+  },
+  "eval_seeds": [
+   200,
+   201,
+   202,
+   203,
+   204,
+   205,
+   206,
+   207,
+   208,
+   209
+  ],
+  "arms": {
+   "planner_no_experience": {
+    "pass_rate": {
+     "mean": 0.8571,
+     "ci95": [
+      0.7857,
+      0.9286
+     ]
+    },
+    "model_calls": {
+     "mean": 2.9286,
+     "ci95": [
+      2.4286,
+      3.4571
+     ]
+    },
+    "tokens": {
+     "mean": 1108.1714,
+     "ci95": [
+      909.6496,
+      1317.7529
+     ]
+    }
+   },
+   "planner_retrieval": {
+    "pass_rate": {
+     "mean": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    "model_calls": {
+     "mean": 1.0286,
+     "ci95": [
+      1.0,
+      1.0714
+     ]
+    },
+    "tokens": {
+     "mean": 755.3429,
+     "ci95": [
+      731.4286,
+      790.5714
+     ]
+    }
+   },
+   "planner_retrieval_leave_one_out": {
+    "pass_rate": {
+     "mean": 0.8571,
+     "ci95": [
+      0.7857,
+      0.9286
+     ]
+    },
+    "model_calls": {
+     "mean": 2.9286,
+     "ci95": [
+      2.4286,
+      3.4571
+     ]
+    },
+    "tokens": {
+     "mean": 2089.0286,
+     "ci95": [
+      1717.2775,
+      2474.6411
+     ]
+    }
+   }
+  },
+  "paired_vs_no_experience": {
+   "planner_retrieval": {
+    "pass_rate": {
+     "delta": 0.1429,
+     "lo": 0.0714,
+     "hi": 0.2143,
+     "p_better": 1.0,
+     "n": 10.0
+    },
+    "model_calls": {
+     "delta": -1.9,
+     "lo": -2.4143,
+     "hi": -1.4,
+     "p_better": 0.0,
+     "n": 10.0
+    },
+    "tokens": {
+     "delta": -352.8286,
+     "lo": -553.3286,
+     "hi": -152.3779,
+     "p_better": 0.0003,
+     "n": 10.0
+    }
+   },
+   "planner_retrieval_leave_one_out": {
+    "pass_rate": {
+     "delta": 0.0,
+     "lo": 0.0,
+     "hi": 0.0,
+     "p_better": 0.0,
+     "n": 10.0
+    },
+    "model_calls": {
+     "delta": 0.0,
+     "lo": 0.0,
+     "hi": 0.0,
+     "p_better": 0.0,
+     "n": 10.0
+    },
+    "tokens": {
+     "delta": 980.8571,
+     "lo": 803.8893,
+     "hi": 1162.1429,
+     "p_better": 1.0,
+     "n": 10.0
+    }
+   }
+  },
+  "gates": {
+   "retrieval": {
+    "accepted": true,
+    "reasons": [],
+    "gate": {
+     "n_base": 10,
+     "n_cand": 10,
+     "base": {
+      "mean": 0.8571428571428571,
+      "std": 0.11664236870396084,
+      "n": 10
+     },
+     "cand": {
+      "mean": 1.0,
+      "std": 0.0,
+      "n": 10
+     },
+     "delta": 0.1428571428571429,
+     "ci": [
+      0.0714285714285714,
+      0.2142857142857142
+     ],
+     "welch_t": 3.872983346207419,
+     "welch_df": 9.0,
+     "p": 0.0018857787793529887,
+     "hedges_g": 1.658865562178644,
+     "mode": "superiority",
+     "pass": true,
+     "reason": ""
+    },
+    "regression_set_sha256": "5a926804d25436875a71ddb7d81755d908f859a6513398bd754991eba137e651",
+    "regression": {
+     "items": 22,
+     "regressions": 0,
+     "skipped": 0,
+     "pass": true
+    }
+   },
+   "retrieval_leave_one_out": {
+    "accepted": false,
+    "reasons": [
+     "cross-seed gate: no significant seed-level improvement >= min_effect"
+    ],
+    "gate": {
+     "n_base": 10,
+     "n_cand": 10,
+     "base": {
+      "mean": 0.8571428571428571,
+      "std": 0.11664236870396084,
+      "n": 10
+     },
+     "cand": {
+      "mean": 0.8571428571428571,
+      "std": 0.11664236870396084,
+      "n": 10
+     },
+     "delta": 0.0,
+     "ci": [
+      -0.09999999999999998,
+      0.09999999999999998
+     ],
+     "welch_t": 0.0,
+     "welch_df": 18.0,
+     "p": 0.5,
+     "hedges_g": 0.0,
+     "mode": "superiority",
+     "pass": false,
+     "reason": "no significant seed-level improvement >= min_effect"
+    },
+    "regression_set_sha256": "5a926804d25436875a71ddb7d81755d908f859a6513398bd754991eba137e651",
+    "regression": {
+     "items": 22,
+     "regressions": 0,
+     "skipped": 0,
+     "pass": true
+    }
+   },
+   "broken_budget_candidate": {
+    "accepted": false,
+    "reasons": [
+     "regression set: 7 regressions, 0 skipped"
+    ],
+    "gate": {
+     "n_base": 10,
+     "n_cand": 10,
+     "base": {
+      "mean": 0.8571428571428571,
+      "std": 0.11664236870396084,
+      "n": 10
+     },
+     "cand": {
+      "mean": 1.0,
+      "std": 0.0,
+      "n": 10
+     },
+     "delta": 0.1428571428571429,
+     "ci": [
+      0.0714285714285714,
+      0.2142857142857142
+     ],
+     "welch_t": 3.872983346207419,
+     "welch_df": 9.0,
+     "p": 0.0018857787793529887,
+     "hedges_g": 1.658865562178644,
+     "mode": "superiority",
+     "pass": true,
+     "reason": ""
+    },
+    "regression_set_sha256": "5a926804d25436875a71ddb7d81755d908f859a6513398bd754991eba137e651",
+    "regression": {
+     "items": 22,
+     "regressions": 7,
+     "skipped": 0,
+     "pass": false
+    }
+   }
+  },
+  "regression_set": {
+   "items": 22,
+   "sha256": "5a926804d25436875a71ddb7d81755d908f859a6513398bd754991eba137e651"
+  }
+ },
+ "seconds": 636.5
+}
