@@ -226,7 +226,8 @@ def plan(cfg: Dict[str, Any]) -> Dict[str, Any]:
 def run_staged(cfg: Dict[str, Any], model, codec, gold: Sequence[Pair], prompts: Sequence[str], verify: Callable[[str, str], bool],
                eval_fn: Callable[[Any], Dict[str, float]], ckpt_dir: Path, gates: Optional[Dict[str, Any]] = None,
                dry_run: bool = True, regression_tol: float = 0.02, only: Optional[str] = None,
-               _stop_after: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
+               _stop_after: Optional[Dict[str, int]] = None, holdout_rows: Optional[List[dict]] = None,
+               references: Optional[List[Tuple[str, str]]] = None) -> Dict[str, Any]:
     """Run sft -> rft -> grpo (cfg['stages'][name] hyper-parameters). Refuses unless dry_run is False AND gates['all_pass'].
     After each stage eval_fn(model) is logged; if the primary metric ('acc') drops by more than regression_tol versus the
     previous stage, the pipeline stops and the regressed stage is NOT marked done (its checkpoint is kept for analysis).
@@ -236,6 +237,11 @@ def run_staged(cfg: Dict[str, Any], model, codec, gold: Sequence[Pair], prompts:
         return plan(cfg)
     if not (gates and gates.get("all_pass")):
         raise DryRunError(f"gates not passed: {json.dumps({k: v for k, v in (gates or {}).items() if k != 'all_pass'}, default=str)[:400]}")
+    from ..datafactory import train_guard
+    # contamination guard on the data actually passed to the stages (the gates dict alone is caller-supplied):
+    # gold SFT rows and RL prompts must not match holdout prompts or evaluation reference texts. Raises before any step.
+    train_guard.guard_training_rows([{"prompt": p, "response": c} for p, c in gold] + [{"prompt": p} for p in prompts],
+                                    holdout=holdout_rows, references=references)
     ck, st, seed = Checkpointer(Path(ckpt_dir)), cfg["stages"], cfg.get("seed", 0)
     stop = _stop_after or {}
     report: Dict[str, Any] = {"stages": {}, "evals": {"base": eval_fn(model)}}
@@ -266,6 +272,8 @@ def run_staged(cfg: Dict[str, Any], model, codec, gold: Sequence[Pair], prompts:
                 acc = algos.rejection_sample(model, list(prompts), verify, hp["n"], hp.get("temperature", 1.0), hp["max_new"],
                                              torch.Generator().manual_seed(seed + 17), codec=codec)
                 data = [list(x) for x in list(gold) + acc]
+                train_guard.guard_training_rows([{"prompt": p, "response": c} for p, c in acc], holdout=holdout_rows,
+                                                references=references)      # self-generated rows can echo eval text
                 dpath.parent.mkdir(parents=True, exist_ok=True)
                 tmp = dpath.with_suffix(".tmp")
                 tmp.write_text(json.dumps(data))
@@ -290,13 +298,20 @@ def _grpo(name, model, prompts, verify, codec, ck, hp, seed, stop_after):
     ref = _AdapterOff(model)
     opt = _opt(model, hp["lr"])
     start = ck.restore(name, model, opt)
-    gen = torch.Generator().manual_seed(seed * 7919 + start)
+    gen = torch.Generator().manual_seed(seed * 7919)
+    rates = None
+    if start:                    # resume the rollout sampler and the band filter exactly where the checkpoint left them
+        extra = (ck.latest(name) or {}).get("extra", {})
+        if "gen" in extra:
+            gen.set_state(extra["gen"])
+        rates = extra.get("rates")
     T, max_new, lo, hi = hp.get("temperature", 1.0), hp["max_new"], *hp.get("band", (0.1, 0.8))
     log, stopped = [], None
     model.train()
     for it in range(start, hp["iters"]):
-        rates = [sum(verify(p, c) for c in cs) / hp["G"] for p, cs in
-                 zip(prompts, codec.generate(model, list(prompts), max_new, T, hp["G"], gen))] if it % hp.get("refilter_every", 10) == 0 or it == start else rates
+        if it % hp.get("refilter_every", 10) == 0 or rates is None:
+            rates = [sum(verify(p, c) for c in cs) / hp["G"] for p, cs in
+                     zip(prompts, codec.generate(model, list(prompts), max_new, T, hp["G"], gen))]
         pool = [p for p, r in zip(prompts, rates) if lo <= r <= hi]
         if len(pool) < hp["P"]:
             stopped = f"band pool {len(pool)} < P at iter {it}"
@@ -310,13 +325,13 @@ def _grpo(name, model, prompts, verify, codec, ck, hp, seed, stop_after):
         opt.step()
         log.append({"it": it, **met})
         if (it + 1) % hp.get("ckpt_every", 5) == 0:
-            ck.save(name, it + 1, model, opt)
+            ck.save(name, it + 1, model, opt, {"gen": gen.get_state(), "rates": rates})
         if met["kl"] > hp.get("kl_stop", 0.5):
             stopped = f"kl {met['kl']:.3f} > kl_stop at iter {it}"
             break
         if stop_after is not None and it + 1 >= stop_after:
             raise KeyboardInterrupt(f"simulated preemption after iter {it + 1}")
-    ck.save(name, len(log) + start, model, opt)
+    ck.save(name, len(log) + start, model, opt, {"gen": gen.get_state(), "rates": rates})
     return {"resumed_from": start, "iters_run": len(log), "stopped": stopped, "log": log}
 
 

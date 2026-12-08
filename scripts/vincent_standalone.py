@@ -275,6 +275,7 @@ def main(argv=None) -> int:
     v.add_argument("--name", required=True)
     v.add_argument("--adapter")
     v.add_argument("--tp", type=int, default=1)
+    v.add_argument("--lora-rank", type=int, default=None, help="adapter rank (default: read adapter_config.json)")
     a = p.parse_args(argv)
     if a.cmd == "demo":
         r = demo(a.out, a.steps)
@@ -289,7 +290,7 @@ def main(argv=None) -> int:
         print(json.dumps({"out": str(a.out), "manifest_sha256": merge_lora_hf(a.base, a.adapter, a.out, dtype=a.dtype)}))
     else:
         from vincent.training.checkpoint import vllm_serving
-        print(json.dumps(vllm_serving(a.model, a.name, adapter_dir=a.adapter, tensor_parallel=a.tp), indent=2))
+        print(json.dumps(vllm_serving(a.model, a.name, adapter_dir=a.adapter, tensor_parallel=a.tp, lora_rank=a.lora_rank), indent=2))
     return 0
 
 
