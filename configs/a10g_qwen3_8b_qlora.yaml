@@ -1,0 +1,32 @@
+# Qwen3-8B QLoRA on ONE NVIDIA A10G (24 GB, sm86). DRY-RUN PLAN: nothing here launches.
+# Numbers: docs/results/gpu_budget_a10g.json (python scripts/gpu_budget.py --a10g).
+# MEASURED (owner, A10G): Qwen3-0.6B QLoRA r64, seq 1024, mb 1, ckpt, fp32 AdamW -> 1,992 tok/s, 4.25 GiB peak reserved.
+# Everything below for 8B is a DERIVED ESTIMATE from that point + formulas, pending notebooks/vincent_gpu_smoke_qwen3_8b_a10.ipynb:
+#   est. peak reserved ~13.6 GiB (unchunked loss, fp32-upcast embeddings) vs 19.7 GiB stop limit (0.90 x 22.3 GiB)
+#   est. throughput ~145-360 real tok/s (low = the 0.6B run's 7.1 achieved TFLOPS; high = 2.5x that)
+# Qwen3-32B is NOT feasible on a single A10G: NF4 base + bf16 embeddings ~17.9 GiB; smallest training config ~20.5 GiB
+# > 19.7 GiB budget. Use configs/staged_qlora_rtxpro6000.yaml (96 GB) for 32B.
+student: Qwen/Qwen3-8B
+spec: Qwen3-8B
+gpu: a10g
+method: qlora
+lora_r: 32
+lora_alpha: 64
+lora_targets: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+max_len: 2048
+grad_ckpt: true
+seed: 0
+efficiency:
+  packing: {enabled: true, algorithm: ffd, max_len: 2048, attention: block_causal_mask, position_ids: reset}
+  attn_impl: sdpa
+  precision: {compute: bf16, master: fp32, loss_scaling: false}   # sm86 has bf16 tensor cores
+  optimizer: paged_adamw_8bit     # 2 B/param Adam state instead of 8; pages to host under transient pressure
+  grad_ckpt: true
+  micro_batch: 1                  # one packed 2048-token row (~13 corpus examples); est. mb 2 ~16.7 GiB also fits
+  accum: 16                       # ~32k tokens per optimizer step
+  token_budget: 2048
+  early_stopping: {metric: holdout_verifier_score, mode: max, eval_every: 100, patience: 3, min_delta: 0.005}
+  fallbacks:                      # in order, if the measured 8B peak exceeds the estimate
+    - {lora_r: 16}
+    - {max_len: 1024}
+    - {chunked_loss: true}

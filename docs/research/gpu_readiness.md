@@ -91,3 +91,27 @@ Hosted reference models in the baseline plan: worst case $16.89 (861 requests, 1
 | A2 | BEFORE baseline: vLLM Qwen3-32B + hosted references, with caps such as `--max-usd 20` | ~1–2 GPU-h + ≤ $17 hosted | owner approval + verified prices |
 | A3 | SFT stage of the staged QLoRA run | 22–35 GPU-h (1 GPU) | owner approval after A1/A2 + all gates |
 | A4 | AFTER evaluation + comparison | ~1–2 GPU-h | after A3 |
+
+## 8. A10G calibration and training-efficiency policy (Workstream 4)
+
+**MEASURED (owner, A10G 24 GB):** Qwen3-0.6B NF4 QLoRA, r64, seq 1024, micro-batch 1, gradient checkpointing,
+fp32 AdamW: **1,992 tok/s, 4.25 GiB peak reserved**. 8B and 32B A10G runs are still pending.
+
+**DERIVED from that point (`python scripts/gpu_budget.py --a10g` -> `docs/results/gpu_budget_a10g.json`):**
+- The formula (with peft's fp32 upcast of embeddings/norms) gives 2.6 GiB for the measured setting; the remaining
+  1.65 GiB is applied as an additive allocator/workspace overhead to larger models.
+- Achieved compute 7.1 TFLOPS (6N FLOPs/token), i.e. ~10% of the assumed 70 TFLOPS A10G peak.
+- Qwen3-8B (`configs/a10g_qwen3_8b_qlora.yaml`): r32, seq 2048 packed, micro-batch 1 x accum 16, checkpointing, SDPA,
+  bf16 autocast + fp32 LoRA master, paged 8-bit AdamW: est. ~13.6 GiB vs a 19.7 GiB stop limit; est. 145-360 tok/s.
+- Qwen3-32B is **not feasible** on one A10G: NF4 base + bf16 embeddings ~17.9 GiB, smallest training config ~20.5 GiB.
+
+**CPU-verified on tiny random Qwen3 (`tests/test_training_efficiency.py`, `vincent/training/efficiency.py`):**
+packing with block-causal mask + reset position_ids gives per-example losses and gradients equal to unpacked training
+(without the block mask, documents attend to each other on eager/SDPA); gradient checkpointing gives identical
+gradients; bf16 autocast keeps LoRA params and Adam state fp32; token-weighted accumulation over packed micro-batches
+equals the full batch; OOM-backoff search and runtime halving; packed resume is bit-identical; early stopping on
+eval loss / verifier score restores the best adapter; merged export after packed training matches the adapter.
+
+**Packing (`docs/results/packing_efficiency.json`):** on `data/corpus/v1` ESTIMATED token lengths (mean 152),
+padding to 4096 wastes 96.3% of slots, random micro-batches of 8 waste 46.9%, FFD packing 0.46%. MEASURED on this CPU
+(tiny model, fwd+bwd): packed 2.15x real tokens/s vs random padded batches, 1.25x vs length-sorted. CPU ratio only.

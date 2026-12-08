@@ -26,3 +26,15 @@ stages:
   rft:  {steps: 1000, lr: 1.0e-4, bs: 16, n: 8, temperature: 1.0, max_new: 1024, ckpt_every: 100}
   grpo: {iters: 300, lr: 2.0e-6, beta: 0.05, P: 8, G: 8, temperature: 1.0, max_new: 1024, band: [0.1, 0.8],
          refilter_every: 25, kl_stop: 0.5, ckpt_every: 10}
+# Training-efficiency policy (vincent/training/efficiency.py; CPU-verified on tiny Qwen3, NOT yet measured on this GPU).
+# Packing: data/corpus/v1 estimated lengths (mean ~152 tokens) waste 96% of slots when padded to 4096 and 47% in random
+# micro-batches of 8; FFD packing wastes <0.5% (docs/results/packing_efficiency.json). Applies to SFT/RFT (not GRPO rollouts).
+efficiency:
+  packing: {enabled: true, algorithm: ffd, max_len: 4096, attention: block_causal_mask, position_ids: reset}
+  attn_impl: sdpa                 # flash-attn has no sm_120 wheels; SDPA picks its flash / mem-efficient kernel
+  precision: {compute: bf16, master: fp32, loss_scaling: false}
+  optimizer: adamw                # 96 GB: fp32 AdamW state for r64 32B LoRA is affordable; paged_adamw_8bit if tight
+  grad_ckpt: true
+  micro_batch: auto               # find_max_micro_batch at startup, OOMBackoff at runtime (global batch kept constant)
+  token_budget: 16384             # packed tokens per micro-batch upper bound
+  early_stopping: {metric: holdout_verifier_score, mode: max, eval_every: 100, patience: 3, min_delta: 0.005}
