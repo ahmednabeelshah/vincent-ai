@@ -1,0 +1,81 @@
+{
+  "source": "owner-pasted Databricks notebook output",
+  "date": "2026-12-08",
+  "verdict": "PILOT_COMPLETED",
+  "model": "Qwen/Qwen3-8B",
+  "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+  "hardware": {
+    "gpu": "NVIDIA A10G",
+    "vram_gib": 22.06,
+    "free_vram_gib": 21.81,
+    "capability": [
+      8,
+      6
+    ],
+    "torch": "2.11.0+cu130",
+    "bf16_matmul_tflops": 67.6,
+    "nf4_forward_max_rel_err": 0.00321,
+    "nf4_backward_grad_finite": true,
+    "sdpa_flash": "ok",
+    "sdpa_efficient": "ok"
+  },
+  "dataset": {
+    "kind": "synthetic_quantitative_pilot",
+    "pool": 32,
+    "holdout": 8,
+    "sha256": "c34a51ca83ecb380b9fd371c2e530098f30863e67005d223300f5556b31febda",
+    "family_overlap": true
+  },
+  "training": {
+    "steps": 24,
+    "rank": 16,
+    "seq_limit": 512,
+    "trainable_params": 43646976,
+    "tokens_per_second": 100.43909535239915,
+    "peak_reserved_gib": 11.259765625,
+    "elapsed_minutes": 1.66
+  },
+  "before": {
+    "correct": 1,
+    "n": 8,
+    "mean_example_loss": 2.9779835613844625
+  },
+  "after": {
+    "correct": 4,
+    "n": 8,
+    "mean_example_loss": 0.6713228247372172
+  },
+  "paired": {
+    "improved": 3,
+    "regressed": 0,
+    "unchanged_correct": 1,
+    "unchanged_wrong": 4,
+    "exact_mcnemar_two_sided_p": 0.25
+  },
+  "families": {
+    "net_return": {
+      "before": 0,
+      "after": 0,
+      "n": 2
+    },
+    "risk_sizing": {
+      "before": 0,
+      "after": 2,
+      "n": 2
+    },
+    "funding": {
+      "before": 0,
+      "after": 0,
+      "n": 2
+    },
+    "baseline_comparison": {
+      "before": 1,
+      "after": 2,
+      "n": 2
+    }
+  },
+  "real_market_training": false,
+  "adapter_saved": false,
+  "promotion_allowed": false,
+  "limitations": "Single run, eight same-family holdout items, strict integer output scoring without raw generated replies, no independent replication or real market competence established. Owner-reported result, not independently rerun. 32B/Blackwell untested."
+}
