@@ -135,7 +135,7 @@ class Checkpointer:
             h = path.with_suffix(".sha256")
             data = path.read_bytes()
             if h.exists() and h.read_text().strip() == hashlib.sha256(data).hexdigest():
-                return torch.load(io.BytesIO(data), weights_only=False)
+                return torch.load(io.BytesIO(data), weights_only=True)   # no arbitrary unpickling
         return None
 
     def restore(self, stage: str, model, opt) -> int:
