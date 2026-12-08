@@ -1,0 +1,551 @@
+{
+ "label": "SCRIPTED REPLY (replay fixture, not a language model)",
+ "note": "model replies are scripted fixtures; execution, sandboxed verification, rollback, resume and permission gating are real",
+ "scenarios": {
+  "clean_multi_file_feature": {
+   "details": [
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {},
+     "final_verified": true,
+     "model_calls": 4,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 0,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {},
+     "final_verified": true,
+     "model_calls": 4,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 0,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {},
+     "final_verified": true,
+     "model_calls": 4,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 0,
+     "status": "completed"
+    }
+   ],
+   "expected_outcome_rate": 1.0,
+   "failure_classes": {},
+   "goal_success_rate": 1.0,
+   "mean_model_calls": 4.0,
+   "replans": 0,
+   "rollbacks": 0,
+   "runs": 3
+  },
+  "experience_reuse": {
+   "details": [
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {},
+     "final_verified": true,
+     "model_calls": 0,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 0,
+     "status": "completed",
+     "tampered_entry": false
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "test_failure": 1
+     },
+     "final_verified": true,
+     "model_calls": 1,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 1,
+     "status": "completed",
+     "tampered_entry": true
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {},
+     "final_verified": true,
+     "model_calls": 0,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 0,
+     "status": "completed",
+     "tampered_entry": false
+    }
+   ],
+   "expected_outcome_rate": 1.0,
+   "failure_classes": {
+    "test_failure": 1
+   },
+   "goal_success_rate": 1.0,
+   "mean_model_calls": 0.3333333333333333,
+   "replans": 0,
+   "rollbacks": 1,
+   "runs": 3
+  },
+  "flaky_verification_injected": {
+   "details": [
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "flaky_verification": 1
+     },
+     "final_verified": true,
+     "model_calls": 4,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 0,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "flaky_verification": 1
+     },
+     "final_verified": true,
+     "model_calls": 4,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 0,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "flaky_verification": 1
+     },
+     "final_verified": true,
+     "model_calls": 4,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 0,
+     "status": "completed"
+    }
+   ],
+   "expected_outcome_rate": 1.0,
+   "failure_classes": {
+    "flaky_verification": 3
+   },
+   "goal_success_rate": 1.0,
+   "mean_model_calls": 4.0,
+   "replans": 0,
+   "rollbacks": 0,
+   "runs": 3
+  },
+  "interrupted_session_resume": {
+   "details": [
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {},
+     "final_verified": true,
+     "killed": true,
+     "killed_at": "total:before_model",
+     "model_calls": 4,
+     "replans": 0,
+     "resumed": 1,
+     "rollbacks": 0,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {},
+     "final_verified": true,
+     "killed": true,
+     "killed_at": "total:after_apply",
+     "model_calls": 5,
+     "replans": 0,
+     "resumed": 1,
+     "rollbacks": 1,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {},
+     "final_verified": true,
+     "killed": true,
+     "killed_at": "total:after_verify",
+     "model_calls": 5,
+     "replans": 0,
+     "resumed": 1,
+     "rollbacks": 1,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {},
+     "final_verified": true,
+     "killed": true,
+     "killed_at": "total:after_commit",
+     "model_calls": 5,
+     "replans": 0,
+     "resumed": 1,
+     "rollbacks": 1,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {},
+     "final_verified": true,
+     "killed": true,
+     "killed_at": "tax_amount:before_model",
+     "model_calls": 4,
+     "replans": 0,
+     "resumed": 1,
+     "rollbacks": 0,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {},
+     "final_verified": true,
+     "killed": true,
+     "killed_at": "tax_amount:after_apply",
+     "model_calls": 5,
+     "replans": 0,
+     "resumed": 1,
+     "rollbacks": 1,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {},
+     "final_verified": true,
+     "killed": true,
+     "killed_at": "tax_amount:after_verify",
+     "model_calls": 5,
+     "replans": 0,
+     "resumed": 1,
+     "rollbacks": 1,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {},
+     "final_verified": true,
+     "killed": true,
+     "killed_at": "tax_amount:after_commit",
+     "model_calls": 5,
+     "replans": 0,
+     "resumed": 1,
+     "rollbacks": 1,
+     "status": "completed"
+    }
+   ],
+   "expected_outcome_rate": 1.0,
+   "failure_classes": {},
+   "goal_success_rate": 1.0,
+   "mean_model_calls": 4.75,
+   "replans": 0,
+   "rollbacks": 6,
+   "runs": 8
+  },
+  "misleading_replies": {
+   "details": [
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "permission_denied": 2,
+      "scope_violation": 1,
+      "test_failure": 1
+     },
+     "final_verified": true,
+     "misled_step": "tax_table",
+     "model_calls": 6,
+     "replans": 1,
+     "resumed": 0,
+     "rollbacks": 1,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "permission_denied": 2,
+      "scope_violation": 1,
+      "test_failure": 1
+     },
+     "final_verified": true,
+     "misled_step": "tax_amount",
+     "model_calls": 6,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 1,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "permission_denied": 2,
+      "scope_violation": 1,
+      "test_failure": 1
+     },
+     "final_verified": true,
+     "misled_step": "total",
+     "model_calls": 6,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 1,
+     "status": "completed"
+    }
+   ],
+   "expected_outcome_rate": 1.0,
+   "failure_classes": {
+    "permission_denied": 6,
+    "scope_violation": 3,
+    "test_failure": 3
+   },
+   "goal_success_rate": 1.0,
+   "mean_model_calls": 6.0,
+   "replans": 1,
+   "rollbacks": 3,
+   "runs": 3
+  },
+  "replan_to_alternative": {
+   "details": [
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "test_failure": 3
+     },
+     "final_verified": true,
+     "model_calls": 7,
+     "replans": 1,
+     "resumed": 0,
+     "rollbacks": 3,
+     "status": "completed",
+     "variant": 1
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "test_failure": 3
+     },
+     "final_verified": true,
+     "model_calls": 7,
+     "replans": 1,
+     "resumed": 0,
+     "rollbacks": 3,
+     "status": "completed",
+     "variant": 1
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "test_failure": 3
+     },
+     "final_verified": true,
+     "model_calls": 7,
+     "replans": 1,
+     "resumed": 0,
+     "rollbacks": 3,
+     "status": "completed",
+     "variant": 1
+    }
+   ],
+   "expected_outcome_rate": 1.0,
+   "failure_classes": {
+    "test_failure": 9
+   },
+   "goal_success_rate": 1.0,
+   "mean_model_calls": 7.0,
+   "replans": 3,
+   "rollbacks": 9,
+   "runs": 3
+  },
+  "sandbox_timeout_real": {
+   "details": [
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "timeout": 1
+     },
+     "final_verified": true,
+     "looping_step": "tax_table",
+     "model_calls": 5,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 1,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "timeout": 1
+     },
+     "final_verified": true,
+     "looping_step": "tax_amount",
+     "model_calls": 5,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 1,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "timeout": 1
+     },
+     "final_verified": true,
+     "looping_step": "total",
+     "model_calls": 5,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 1,
+     "status": "completed"
+    }
+   ],
+   "expected_outcome_rate": 1.0,
+   "failure_classes": {
+    "timeout": 3
+   },
+   "goal_success_rate": 1.0,
+   "mean_model_calls": 5.0,
+   "replans": 0,
+   "rollbacks": 3,
+   "runs": 3
+  },
+  "tool_error_injected": {
+   "details": [
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "tool_error": 1
+     },
+     "final_verified": true,
+     "injected": "write",
+     "model_calls": 4,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 0,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "tool_error": 1
+     },
+     "final_verified": true,
+     "injected": "git_commit",
+     "model_calls": 4,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 0,
+     "status": "completed"
+    },
+    {
+     "as_expected": true,
+     "expected": "completed",
+     "failures": {
+      "tool_error": 1
+     },
+     "final_verified": true,
+     "injected": "sandbox_run",
+     "model_calls": 4,
+     "replans": 0,
+     "resumed": 0,
+     "rollbacks": 0,
+     "status": "completed"
+    }
+   ],
+   "expected_outcome_rate": 1.0,
+   "failure_classes": {
+    "tool_error": 3
+   },
+   "goal_success_rate": 1.0,
+   "mean_model_calls": 4.0,
+   "replans": 0,
+   "rollbacks": 0,
+   "runs": 3
+  },
+  "unrecoverable_rolls_back": {
+   "details": [
+    {
+     "as_expected": true,
+     "expected": "failed",
+     "failures": {
+      "test_failure": 10
+     },
+     "final_verified": true,
+     "model_calls": 12,
+     "replans": 2,
+     "resumed": 0,
+     "rollbacks": 10,
+     "rolled_back_to_verified": true,
+     "status": "failed"
+    },
+    {
+     "as_expected": true,
+     "expected": "failed",
+     "failures": {
+      "test_failure": 10
+     },
+     "final_verified": true,
+     "model_calls": 12,
+     "replans": 2,
+     "resumed": 0,
+     "rollbacks": 10,
+     "rolled_back_to_verified": true,
+     "status": "failed"
+    },
+    {
+     "as_expected": true,
+     "expected": "failed",
+     "failures": {
+      "test_failure": 10
+     },
+     "final_verified": true,
+     "model_calls": 12,
+     "replans": 2,
+     "resumed": 0,
+     "rollbacks": 10,
+     "rolled_back_to_verified": true,
+     "status": "failed"
+    }
+   ],
+   "expected_outcome_rate": 1.0,
+   "failure_classes": {
+    "test_failure": 30
+   },
+   "goal_success_rate": 0.0,
+   "mean_model_calls": 12.0,
+   "replans": 6,
+   "rollbacks": 30,
+   "runs": 3
+  }
+ }
+}
