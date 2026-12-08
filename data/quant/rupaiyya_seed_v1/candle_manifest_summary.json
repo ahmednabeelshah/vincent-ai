@@ -1,0 +1,58 @@
+{
+  "source": {
+    "account": "secondary",
+    "path": "exports/candle_store_v1/manifest.json",
+    "retrieved_on": "2026-12-08"
+  },
+  "status": "STORE_COMPLETE",
+  "partition_count": 45,
+  "all_complete": true,
+  "totals": {
+    "raw_rows": 2535466230,
+    "key_groups": 2467449949,
+    "extra_rows": 68016281,
+    "conflict_keys": 75112,
+    "bad_key_rows": 0,
+    "bad_value_rows": 0,
+    "clean_keys": 2467374837
+  },
+  "partition_totals_match_manifest": true,
+  "clean_keys_by_venue": {
+    "binance": 1637774512,
+    "mexc": 784985,
+    "bitget": 17980875,
+    "gate": 280097490,
+    "kucoin": 477707190,
+    "okx": 53029785
+  },
+  "clean_keys_by_timeframe": {
+    "5m": 1657961817,
+    "15m": 541485898,
+    "30m": 267927122
+  },
+  "clean_keys_by_market_type": {
+    "inverse_future": 15495948,
+    "perpetual": 545934406,
+    "spot": 1869262835,
+    "future": 3027900,
+    "inverse_perpetual": 33653748
+  },
+  "source_table_versions": {
+    "account1_data.default.rupaiyya_binance_perpetual_5m_stage": 90,
+    "account1_data.default.rupaiyya_candles_bitget": 126,
+    "account1_data.default.rupaiyya_candles_gate": 202,
+    "account1_data.default.rupaiyya_candles_kucoin": 780,
+    "account1_data.default.rupaiyya_candles_mexc": 0,
+    "account1_data.default.rupaiyya_candles_okx": 306,
+    "account1_data.default.rupaiyya_historical_candles": 1040,
+    "account1_data.default.rupaiyya_multivenue_candles": 22
+  },
+  "limitations": [
+    "5m/15m/30m only",
+    "Quarantine stores min/max variants and counts; original sources retain full records",
+    "Hourly and legacy sources pending",
+    "Gap, freshness and contract identity checks pending"
+  ],
+  "verification_scope": "Manifest arithmetic only; no underlying candle rows independently read. No cross-account deduplication or current-state claim.",
+  "trainable": false
+}
