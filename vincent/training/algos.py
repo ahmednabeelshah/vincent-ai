@@ -125,11 +125,23 @@ def rollout(model, prompts: Sequence[str], G: int, reward_fn: Callable[[str, str
 
 
 def grpo_loss(model, ref, prompts, comps, rewards, old_logp: Optional[torch.Tensor] = None, clip: float = 0.2, beta: float = 0.02,
-              adv_mode: str = "grpo", codec=DEFAULT_CODEC):
+              adv_mode: str = "grpo", codec=DEFAULT_CODEC, max_new: Optional[int] = None,
+              temperature: float = 1.0):
+    """max_new: the rollout's generation budget. A completion that used all of it was TRUNCATED (no EOS was sampled), so
+    the EOS that collate appends is not an action the policy took: its target is masked out of both the PG and KL terms
+    (otherwise every truncated rollout trains/penalises an unsampled EOS). Needs codec.n_tokens; ignored without it.
+    temperature: the SAMPLING temperature of the rollout; policy and reference log-probs are taken under
+    softmax(z / temperature) so the importance ratio and the KL refer to the distribution that produced the samples."""
     pairs = [(p, c) for p, cs in zip(prompts, comps) for c in cs]
     ids, mask = codec.collate(pairs)
-    lp = token_logprobs(model, ids)
-    m = mask[:, 1:]
+    lp = token_logprobs(model, ids, temperature)
+    m = mask[:, 1:].clone()
+    n_tok = getattr(codec, "n_tokens", None)
+    if max_new is not None and n_tok is not None:
+        last = (m * torch.arange(m.shape[1], dtype=m.dtype)).argmax(1)      # final target = appended EOS
+        for r, (_, c) in enumerate(pairs):
+            if n_tok(c) >= max_new and m[r].sum() > 0:
+                m[r, last[r]] = 0
     adv = group_advantages(rewards, adv_mode).reshape(-1, 1)
     old = lp.detach() if old_logp is None else old_logp
     ratio = torch.exp(lp - old)
@@ -137,12 +149,12 @@ def grpo_loss(model, ref, prompts, comps, rewards, old_logp: Optional[torch.Tens
     kl = torch.zeros(())
     if ref is not None and beta:
         with torch.no_grad():
-            rlp = token_logprobs(ref, ids)
+            rlp = token_logprobs(ref, ids, temperature)
         d = rlp - lp
         k3 = torch.exp(d) - d - 1
         kl = (k3 * m).sum() / m.sum().clamp_min(1)
     loss = (pg * m).sum() / m.sum().clamp_min(1) + beta * kl
-    return loss, {"reward": float(rewards.mean()), "kl": float(kl.detach()), "frac_pos": float((rewards.max(1).values > rewards.min(1).values).float().mean())}
+    return loss, {"reward": float(rewards.mean()), "kl": float(kl.detach()), "tokens": float(m.sum()), "frac_pos": float((rewards.max(1).values > rewards.min(1).values).float().mean())}
 
 
 def rejection_sample(model, prompts: Sequence[str], verify: Callable[[str, str], bool], n: int = 8, temperature: float = 1.0,

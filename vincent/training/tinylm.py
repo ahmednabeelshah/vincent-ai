@@ -159,9 +159,13 @@ def seq_logprob(model, ids, mask) -> torch.Tensor:
     return (lp * mask[:, 1:]).sum(-1)
 
 
-def token_logprobs(model, ids) -> torch.Tensor:
-    logits = model(ids)[:, :-1]
-    return torch.log_softmax(upcast(logits), -1).gather(-1, ids[:, 1:, None]).squeeze(-1)
+def token_logprobs(model, ids, temperature: float = 1.0) -> torch.Tensor:
+    logits = upcast(model(ids)[:, :-1])
+    if temperature != 1.0:
+        if temperature <= 0:
+            raise ValueError("temperature must be > 0 for log-probs")
+        logits = logits / temperature
+    return torch.log_softmax(logits, -1).gather(-1, ids[:, 1:, None]).squeeze(-1)
 
 
 @torch.no_grad()
@@ -205,6 +209,7 @@ class TinyCodec:
     """Codec = how text <-> tensors for a model family. algos take a codec so the same objectives run on TinyLM or HF models."""
     collate = staticmethod(collate)
     generate = staticmethod(generate)
+    n_tokens = staticmethod(lambda s: len(TOK.encode(s)))
 
 
 DEFAULT_CODEC = TinyCodec()
