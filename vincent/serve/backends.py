@@ -66,6 +66,10 @@ class TinyLMBackend(BackendBase):
         m.load_state_dict(sd["model"] if "model" in sd else sd, strict=False)
         return cls(m.eval())
 
+    def count_tokens(self, text):
+        from ..training.tinylm import TOK
+        return len(TOK.encode(text))          # byte-level tokenizer: exact
+
     def stream(self, messages, max_tokens=256, temperature=0.0, stop=None):
         from ..training.tinylm import generate
         out = generate(self.model, [messages[-1]["content"]], min(max_tokens, self.max_new), temperature, 1)[0][0]
