@@ -1,5 +1,15 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Owner scope clarification — training only (2026-12-08)
+
+Rupaiyya research, strategy discovery, backtesting and operational audits are handled separately by the owner in another chat. Vincent's workstream must consume existing results and code read-only to develop the trading-specialized model, not duplicate those activities. Do not run scanner audits against production, launch research, alter Rupaiyya, or trigger jobs. Existing auditor remains an offline learning/verification utility.
+
+- Inspected main Rupaiyya repository file/workflow listings and selected scanner_5m, scanner_1h, signal_store, paper_trade_simulator, scalp_5m and scanner_1h workflow source. Read five existing approved secondary Databricks JSON artifacts. Primary exports listing empty; secondary exports available. Connector only exposes approved directory listings and JSON reads up to 192 KiB; arbitrary catalog/table/Parquet access not available.
+- Created `data/quant/rupaiyya_seed_v1/draft.jsonl` (22 instruction drafts, 11 source artifacts) and README. GitHub source blobs pinned, Databricks artifact paths and retrieval date recorded. All rows explicitly non-trainable pending human source/rights and answer verification; no weights updated. Do not bypass license gates. No private keys, raw candle records or full source code copied.
+- Next: build a reproducible approved-source ingestion and verification pipeline, source-family and chronological train/eval separation, deduplication/contamination gates, versioned retrieval for changing backend facts, and targeted SFT of the approved corpus once GPU availability and authorization permit. Benchmark model ability using held-out reasoning cases; no claim of model intelligence improvement from ingestion alone.
+- Keep the training pipeline in Vincent, with a read-only integration contract for Rupaiyya. No upstream changes or compute jobs. Previous local test claim for the scanner auditor is not independently rerun during this session.
+
+
 ## Trading specialization — ChatGPT continuation (2026-12-08)
 
 Owner decision: Vincent's primary objective is now quantitative trading research, operational auditing and evidence-driven improvement for Rupaiyya. Preserve the general reasoning/coding/memory/serving infrastructure; stop spending effort on general-purpose benchmark expansion unless it directly serves this objective.
