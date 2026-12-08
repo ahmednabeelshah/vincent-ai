@@ -109,19 +109,31 @@ def _trainable_state(model) -> Dict[str, torch.Tensor]:
 class Checkpointer:
     """<root>/<stage>/step_<k>.pt + .sha256 (atomic rename); <root>/<stage>/DONE when the stage finished."""
 
-    def __init__(self, root: Path, keep_last: int = 2):
-        self.root, self.keep_last = Path(root), keep_last
+    def __init__(self, root: Path, keep_last: int = 2, config_hash: Optional[str] = None):
+        """config_hash: hash of the run config; stored in every checkpoint and DONE marker. Restoring a checkpoint or
+        skipping a DONE stage written under a different hash raises ConfigMismatch (no silent mixing of runs)."""
+        self.root, self.keep_last, self.config_hash = Path(root), keep_last, config_hash
+
+    def _check_hash(self, found: Optional[str], what: str) -> None:
+        if self.config_hash is not None and found != self.config_hash:
+            from .trainer import ConfigMismatch
+            raise ConfigMismatch(f"{what} was written under config_hash {str(found)[:12]}, current run is "
+                                 f"{self.config_hash[:12]}; use a fresh checkpoint_dir for a changed config")
 
     def save(self, stage: str, step: int, model, opt, extra: Optional[dict] = None) -> Path:
         d = self.root / stage
         d.mkdir(parents=True, exist_ok=True)
         buf = io.BytesIO()
         torch.save({"step": step, "trainable": _trainable_state(model), "optim": opt.state_dict() if opt else None,
-                    "py_rng": random.getstate(), "torch_rng": torch.get_rng_state(), "extra": extra or {}}, buf)
+                    "py_rng": random.getstate(), "torch_rng": torch.get_rng_state(), "extra": extra or {},
+                    "config_hash": self.config_hash}, buf)
         data = buf.getvalue()
         path = d / f"step_{step:08d}.pt"
         tmp = path.with_suffix(".tmp")
-        tmp.write_bytes(data)
+        with open(tmp, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp, path)
         path.with_suffix(".sha256").write_text(hashlib.sha256(data).hexdigest())
         for old in sorted(d.glob("step_*.pt"))[:-self.keep_last]:
@@ -142,6 +154,7 @@ class Checkpointer:
         ck = self.latest(stage)
         if ck is None:
             return 0
+        self._check_hash(ck.get("config_hash"), f"checkpoint {stage}/step_{int(ck['step']):08d}")
         params = dict(model.named_parameters())
         with torch.no_grad():
             for n, t in ck["trainable"].items():
@@ -154,11 +167,17 @@ class Checkpointer:
 
     def mark_done(self, stage: str, summary: dict) -> None:
         (self.root / stage).mkdir(parents=True, exist_ok=True)
-        (self.root / stage / "DONE").write_text(json.dumps(summary, default=str))
+        tmp = self.root / stage / "DONE.tmp"
+        tmp.write_text(json.dumps({**summary, "config_hash": self.config_hash}, default=str))
+        os.replace(tmp, self.root / stage / "DONE")
 
     def done(self, stage: str) -> Optional[dict]:
         p = self.root / stage / "DONE"
-        return json.loads(p.read_text()) if p.exists() else None
+        if not p.exists():
+            return None
+        d = json.loads(p.read_text())
+        self._check_hash(d.get("config_hash"), f"DONE marker of stage {stage}")
+        return d
 
 
 # ------------------------------------------------------------------ runner
@@ -226,7 +245,8 @@ def plan(cfg: Dict[str, Any]) -> Dict[str, Any]:
 def run_staged(cfg: Dict[str, Any], model, codec, gold: Sequence[Pair], prompts: Sequence[str], verify: Callable[[str, str], bool],
                eval_fn: Callable[[Any], Dict[str, float]], ckpt_dir: Path, gates: Optional[Dict[str, Any]] = None,
                dry_run: bool = True, regression_tol: float = 0.02, only: Optional[str] = None,
-               _stop_after: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
+               _stop_after: Optional[Dict[str, int]] = None, holdout_rows: Optional[List[dict]] = None,
+               references: Optional[List[Tuple[str, str]]] = None) -> Dict[str, Any]:
     """Run sft -> rft -> grpo (cfg['stages'][name] hyper-parameters). Refuses unless dry_run is False AND gates['all_pass'].
     After each stage eval_fn(model) is logged; if the primary metric ('acc') drops by more than regression_tol versus the
     previous stage, the pipeline stops and the regressed stage is NOT marked done (its checkpoint is kept for analysis).
@@ -236,9 +256,18 @@ def run_staged(cfg: Dict[str, Any], model, codec, gold: Sequence[Pair], prompts:
         return plan(cfg)
     if not (gates and gates.get("all_pass")):
         raise DryRunError(f"gates not passed: {json.dumps({k: v for k, v in (gates or {}).items() if k != 'all_pass'}, default=str)[:400]}")
-    ck, st, seed = Checkpointer(Path(ckpt_dir)), cfg["stages"], cfg.get("seed", 0)
+    from ..datafactory import train_guard
+    # contamination guard on the data actually passed to the stages (the gates dict alone is caller-supplied):
+    # gold SFT rows and RL prompts must not match holdout prompts or evaluation reference texts. Raises before any step.
+    train_guard.guard_training_rows([{"prompt": p, "response": c} for p, c in gold] + [{"prompt": p} for p in prompts],
+                                    holdout=holdout_rows, references=references)
+    from .trainer import config_hash
+    chash = config_hash(cfg)
+    ck, st, seed = Checkpointer(Path(ckpt_dir), config_hash=chash), cfg["stages"], cfg.get("seed", 0)
     stop = _stop_after or {}
-    report: Dict[str, Any] = {"stages": {}, "evals": {"base": eval_fn(model)}}
+    from .lockfile import fingerprint
+    report: Dict[str, Any] = {"stages": {}, "evals": {"base": eval_fn(model)}, "config_hash": chash,
+                              "environment": fingerprint()}
     prev = report["evals"]["base"]["acc"]
     for name in ("sft", "rft", "grpo"):
         if name not in st:
@@ -266,6 +295,8 @@ def run_staged(cfg: Dict[str, Any], model, codec, gold: Sequence[Pair], prompts:
                 acc = algos.rejection_sample(model, list(prompts), verify, hp["n"], hp.get("temperature", 1.0), hp["max_new"],
                                              torch.Generator().manual_seed(seed + 17), codec=codec)
                 data = [list(x) for x in list(gold) + acc]
+                train_guard.guard_training_rows([{"prompt": p, "response": c} for p, c in acc], holdout=holdout_rows,
+                                                references=references)      # self-generated rows can echo eval text
                 dpath.parent.mkdir(parents=True, exist_ok=True)
                 tmp = dpath.with_suffix(".tmp")
                 tmp.write_text(json.dumps(data))
@@ -290,13 +321,20 @@ def _grpo(name, model, prompts, verify, codec, ck, hp, seed, stop_after):
     ref = _AdapterOff(model)
     opt = _opt(model, hp["lr"])
     start = ck.restore(name, model, opt)
-    gen = torch.Generator().manual_seed(seed * 7919 + start)
+    gen = torch.Generator().manual_seed(seed * 7919)
+    rates = None
+    if start:                    # resume the rollout sampler and the band filter exactly where the checkpoint left them
+        extra = (ck.latest(name) or {}).get("extra", {})
+        if "gen" in extra:
+            gen.set_state(extra["gen"])
+        rates = extra.get("rates")
     T, max_new, lo, hi = hp.get("temperature", 1.0), hp["max_new"], *hp.get("band", (0.1, 0.8))
     log, stopped = [], None
     model.train()
     for it in range(start, hp["iters"]):
-        rates = [sum(verify(p, c) for c in cs) / hp["G"] for p, cs in
-                 zip(prompts, codec.generate(model, list(prompts), max_new, T, hp["G"], gen))] if it % hp.get("refilter_every", 10) == 0 or it == start else rates
+        if it % hp.get("refilter_every", 10) == 0 or rates is None:
+            rates = [sum(verify(p, c) for c in cs) / hp["G"] for p, cs in
+                     zip(prompts, codec.generate(model, list(prompts), max_new, T, hp["G"], gen))]
         pool = [p for p, r in zip(prompts, rates) if lo <= r <= hi]
         if len(pool) < hp["P"]:
             stopped = f"band pool {len(pool)} < P at iter {it}"
@@ -310,13 +348,13 @@ def _grpo(name, model, prompts, verify, codec, ck, hp, seed, stop_after):
         opt.step()
         log.append({"it": it, **met})
         if (it + 1) % hp.get("ckpt_every", 5) == 0:
-            ck.save(name, it + 1, model, opt)
+            ck.save(name, it + 1, model, opt, {"gen": gen.get_state(), "rates": rates})
         if met["kl"] > hp.get("kl_stop", 0.5):
             stopped = f"kl {met['kl']:.3f} > kl_stop at iter {it}"
             break
         if stop_after is not None and it + 1 >= stop_after:
             raise KeyboardInterrupt(f"simulated preemption after iter {it + 1}")
-    ck.save(name, len(log) + start, model, opt)
+    ck.save(name, len(log) + start, model, opt, {"gen": gen.get_state(), "rates": rates})
     return {"resumed_from": start, "iters_run": len(log), "stopped": stopped, "log": log}
 
 
@@ -329,7 +367,10 @@ def databricks_job(cfg: Dict[str, Any], node_type: str = "<OPERATOR: RTX PRO 600
         t = {"task_key": f"stage_{name}", "notebook_task": {"notebook_path": notebook, "base_parameters": {
                 "DRY_RUN": "true", "STAGE": name, "CONFIG": cfg.get("config_path", "configs/staged_qlora_rtxpro6000.yaml"),
                 "APPROVAL_TOKEN": "<OPERATOR>", "REGRESSION_EVIDENCE": "<OPERATOR: path to passing gate JSON>"}},
-             "job_cluster_key": "gpu", "max_retries": 2, "min_retry_interval_millis": 60000, "retry_on_timeout": True}
+             "job_cluster_key": "gpu", "max_retries": 2, "min_retry_interval_millis": 60000, "retry_on_timeout": True,
+             # a retry re-runs the notebook: the stage is idempotent (DONE marker skip, mid-stage resume from the newest
+             # SHA-verified checkpoint, config_hash mismatch refuses to mix runs), so retries never restart from step 0
+             "timeout_seconds": 36 * 3600}
         if prev:
             t["depends_on"] = [{"task_key": prev}]
         tasks.append(t)

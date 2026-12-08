@@ -152,6 +152,28 @@ def contamination(train: list[dict], holdout: list[dict], references: list[tuple
                        "references": len(references), "references_sha256": references_digest(references)}}
 
 
+class ContaminationError(RuntimeError):
+    pass
+
+
+def guard_training_rows(train: list[dict], *, holdout: list[dict] | None = None,
+                        references: list[tuple[str, str]] | None = None, reasoning: bool = True) -> dict:
+    """Fail closed on the TRAINING data path: raise ContaminationError if any training row (prompt + response) matches a
+    holdout prompt (exact / near duplicate) or shares an n-gram with an evaluation reference text. Rows need
+    'prompt' and 'response' (a missing response is treated as ''). Returns the contamination report when clean."""
+    rows = [{"prompt": str(r["prompt"]), "response": str(r.get("response") or "")} for r in train]
+    held = [{"prompt": str(r["prompt"]), "response": str(r.get("response") or "")} for r in (holdout or [])]
+    refs = references if references is not None else reference_texts(reasoning=reasoning)
+    rep = contamination(rows, held, refs)
+    bad = rep["counts"]["train_holdout_exact"] + rep["counts"]["train_holdout_near"] + \
+        sum(1 for b in rep["benchmark_overlap"] if b["split"] == "train")
+    if bad:
+        first = (rep["train_holdout_exact"] + rep["train_holdout_near"] +
+                 [b for b in rep["benchmark_overlap"] if b["split"] == "train"])[:3]
+        raise ContaminationError(f"{bad} training row(s) match evaluation data; refusing to train: {first}")
+    return rep
+
+
 def provenance(rows: Iterable[dict], *, strict: bool, registry: dict | None = None) -> dict:
     counts: dict[str, int] = {}
     for row in rows:

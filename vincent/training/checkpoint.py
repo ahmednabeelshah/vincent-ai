@@ -110,13 +110,25 @@ def merge_lora_hf(base_dir: Path, adapter_dir: Path, out_dir: Path, training: Op
 
 
 def vllm_serving(model_dir: str, served_name: str, *, adapter_dir: Optional[str] = None, port: int = 8000,
-                 tensor_parallel: int = 1, max_model_len: int = 32768, api_key_env: str = "VLLM_API_KEY") -> Dict[str, Any]:
-    """Command + registry version entry for serving through vLLM (UpstreamBackend). Nothing is launched here."""
+                 tensor_parallel: int = 1, max_model_len: int = 32768, api_key_env: str = "VLLM_API_KEY",
+                 lora_rank: Optional[int] = None) -> Dict[str, Any]:
+    """Command + registry version entry for serving through vLLM (UpstreamBackend). Nothing is launched here.
+    With an adapter, `--max-lora-rank` is set from the adapter's rank (read from adapter_config.json when lora_rank is
+    None): vLLM's default max is 16, so an r=64 adapter would otherwise be rejected at load time."""
     cmd = ["vllm", "serve", model_dir, "--port", str(port), "--tensor-parallel-size", str(tensor_parallel),
            "--max-model-len", str(max_model_len), "--api-key", f"${api_key_env}"]
     served = served_name
     if adapter_dir:
-        cmd += ["--enable-lora", "--lora-modules", f"{served_name}-lora={adapter_dir}"]
+        if lora_rank is None:
+            cfg_path = Path(adapter_dir) / "adapter_config.json"
+            if not cfg_path.is_file():
+                raise CheckpointError(f"{adapter_dir}: no adapter_config.json; pass lora_rank explicitly")
+            lora_rank = int(json.loads(cfg_path.read_text())["r"])
+        allowed = (1, 8, 16, 32, 64, 128, 256, 320, 512)
+        if lora_rank > allowed[-1]:
+            raise CheckpointError(f"LoRA rank {lora_rank} exceeds vLLM's maximum {allowed[-1]}")
+        max_rank = next(a for a in allowed if a >= lora_rank)
+        cmd += ["--enable-lora", "--max-lora-rank", str(max_rank), "--lora-modules", f"{served_name}-lora={adapter_dir}"]
         served = f"{served_name}-lora"
     else:
         cmd += ["--served-model-name", served_name]
