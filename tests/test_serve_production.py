@@ -348,3 +348,25 @@ def test_random_disconnects_release_everything(monkeypatch):
     assert snap["calls"] == 12 and snap["prompt_bytes"] < 12 * 100       # every worst-case reservation released
     assert app.state.limiter.active == 0
     assert all(v["refs"] == 0 for v in app.state.registry.loaded().values())
+
+
+def test_batching_tinylm_matches_unbatched_and_actually_batches():
+    import torch
+    from vincent.serve.backends import BatchingTinyLMBackend, TinyLMBackend
+    from vincent.training.tinylm import TinyConfig, TinyLM
+    torch.manual_seed(0)
+    m = TinyLM(TinyConfig(d=32, layers=1, heads=2, ff=64, max_len=48)).eval()
+    plain, batched = TinyLMBackend(m, 12), BatchingTinyLMBackend(m, 12, max_batch=8, window_s=0.02)
+    prompts = [f"{i}+{i * 3}=" * (1 + i % 3) for i in range(12)]
+    want = ["".join(plain.stream([{"role": "user", "content": p}], 12, 0.0)) for p in prompts]
+    got = [None] * len(prompts)
+
+    def one(i):
+        got[i] = "".join(batched.stream([{"role": "user", "content": prompts[i]}], 12 - i % 4, 0.0))
+    ts = [threading.Thread(target=one, args=(i,)) for i in range(len(prompts))]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join(30)
+    assert got == [w[:12 - i % 4] for i, w in enumerate(want)]
+    assert max(batched.batches) > 1 and max(batched.batches) <= 8 and sum(batched.batches) == 12

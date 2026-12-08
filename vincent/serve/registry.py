@@ -92,6 +92,10 @@ def _tinylm(**kw) -> BackendBase:
     from .weights import check_weights_dir
     check_weights_dir(kw["path"], kw["manifest_sha256"], "vincent-tinylm")
     model, _ = load_tinylm(Path(kw["path"]), kw["manifest_sha256"])
+    if int(kw.get("max_batch", 1)) > 1:
+        from .backends import BatchingTinyLMBackend
+        return BatchingTinyLMBackend(model, max_new=int(kw.get("max_new", 16)), max_batch=int(kw["max_batch"]),
+                                     window_s=float(kw.get("batch_window_ms", 3)) / 1000)
     return TinyLMBackend(model, max_new=int(kw.get("max_new", 16)))
 
 

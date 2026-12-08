@@ -77,6 +77,61 @@ class TinyLMBackend(BackendBase):
             yield ch
 
 
+class BatchingTinyLMBackend(TinyLMBackend):
+    """Dynamic batching hook for TinyLM: greedy requests arriving while a batch is forming (window `window_s`) or
+    running are decoded together in ONE batched forward per step (`tinylm.generate` over many prompts; right padding
+    under a causal mask leaves each row's logits unchanged, so outputs equal unbatched decoding). One batch runs at a
+    time; requests that arrive meanwhile form the next batch. Sampled requests (temperature > 0) bypass batching."""
+    name = "tinylm"
+
+    def __init__(self, model, max_new: int = 16, max_batch: int = 16, window_s: float = 0.003):
+        super().__init__(model, max_new)
+        self.max_batch, self.window_s = max(1, int(max_batch)), float(window_s)
+        self._cv = threading.Condition()
+        self._pending: List[Dict[str, Any]] = []
+        self._running = False
+        self.batches: List[int] = []                 # sizes of executed batches (diagnostics)
+
+    def _run_batch(self) -> None:
+        from ..training.tinylm import generate
+        while True:
+            with self._cv:
+                if self.window_s:
+                    self._cv.wait(self.window_s)
+                batch, self._pending = self._pending[:self.max_batch], self._pending[self.max_batch:]
+                if not batch:
+                    self._running = False
+                    return
+            try:
+                n_new = max(b["max_new"] for b in batch)
+                outs = generate(self.model, [b["prompt"] for b in batch], n_new, 0.0, 1)
+                for b, o in zip(batch, outs):
+                    b["out"] = o[0][:b["max_new"]]
+            except BaseException as e:  # noqa: BLE001
+                for b in batch:
+                    b["err"] = e
+            self.batches.append(len(batch))
+            for b in batch:
+                b["done"].set()
+
+    def stream(self, messages, max_tokens=256, temperature=0.0, stop=None):
+        if temperature > 0:
+            yield from super().stream(messages, max_tokens, temperature, stop)
+            return
+        item = {"prompt": messages[-1]["content"], "max_new": min(max_tokens, self.max_new), "done": threading.Event()}
+        with self._cv:
+            self._pending.append(item)
+            leader = not self._running
+            self._running = True
+            self._cv.notify_all()
+        if leader:                                   # a short-lived driver thread runs batches until the queue drains
+            threading.Thread(target=self._run_batch, daemon=True, name="vincent-batcher").start()
+        item["done"].wait()
+        if "err" in item:
+            raise item["err"]
+        yield from item["out"]
+
+
 class TransformersBackend(BackendBase):
     name = "transformers"
 
