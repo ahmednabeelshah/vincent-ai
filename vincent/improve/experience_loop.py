@@ -61,7 +61,7 @@ def verifier_pass_rate(store) -> float:
 def build_evidence(*, store, base: Optional[str], decision: dict, base_by_seed: Dict[int, float],
                    cand_by_seed: Dict[int, float], eval_fingerprints: Iterable[str], suite, regset: dict,
                    export_path: Path, gate: Optional[dict] = None,
-                   signing_key: Optional[bytes] = None) -> P.PromotionEvidence:
+                   signing_key=None) -> P.PromotionEvidence:
     """Signed evidence for promoting ``store`` (recomputable parts are recomputed by the verifier)."""
     from ..datafactory.train_guard import sha256_file
 

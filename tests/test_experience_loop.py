@@ -13,6 +13,7 @@ from vincent.agents.planner import Planner, PlannerConfig
 from vincent.agents.simulated_policy import task_fingerprint
 from vincent.benchmarks import adversarial_code as adv
 from vincent.code_checks import check_source
+from vincent.security.signing import SigningKey
 from vincent.improve import promotion as P
 from vincent.improve.experience_loop import (
     build_evidence,
@@ -27,7 +28,7 @@ SUITE = adv.load_suite()
 TRAIN_IDS = ("strict_port_parse", "unicode_name_key")
 TRAIN = [t for t in SUITE.tasks if t["id"] in TRAIN_IDS]
 EVAL = [t for t in SUITE.tasks if t["id"] not in TRAIN_IDS]
-SIGN, APPROVE = b"s" * 32, b"a" * 32
+SIGN, APPROVE = SigningKey.generate("evidence"), SigningKey.generate("approval")
 
 
 @pytest.fixture(autouse=True)
@@ -61,7 +62,7 @@ def _pipeline(store):
 
 
 def _policy():
-    return P.PromotionPolicy(signing_key=SIGN, approval_key=APPROVE, memory_ledger=True, min_seeds=5)
+    return P.PromotionPolicy(evidence_public_key=SIGN.public, approval_public_key=APPROVE.public, memory_ledger=True, min_seeds=5)
 
 
 def _evidence(tmp_path, store, base=None):
