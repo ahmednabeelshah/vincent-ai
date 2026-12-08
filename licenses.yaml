@@ -28,6 +28,17 @@ models:
     reviewed_by_agent_on: 2026-12-08
     agent_summary: "FETCHED 2026-12-08 from Hugging Face API: cardData.license=apache-2.0, ungated, repo commit 9216db5781bf (lastModified 2025-07-26); LICENSE sha256 832dd9e00a68dd83 = Apache-2.0 text verbatim except copyright line 'Copyright 2024 Alibaba Cloud'. Agent evidence only; a human must still read the terms and set verified_on."
     notes: Initial student target. Verify LICENSE file in the model repo.
+  Qwen/Qwen3-0.6B:
+    kind: open_weights
+    license: Apache-2.0
+    training_use: allowed
+    output_distillation: allowed
+    source: https://huggingface.co/Qwen/Qwen3-0.6B
+    verified_on: null
+    revision: c1899de289a04d12100db370d81485cdf75e47ca          # pin training/serving to this commit
+    reviewed_by_agent_on: 2026-12-08
+    agent_summary: "FETCHED 2026-12-08 from Hugging Face API: cardData.license=apache-2.0, ungated, repo commit c1899de289a0. Agent evidence only; a human must still read the terms and set verified_on."
+    notes: GPU smoke-test model (notebooks/11_gpu_smoke.py).
   Qwen/Qwen3-30B-A3B:
     kind: open_weights_moe
     license: Apache-2.0

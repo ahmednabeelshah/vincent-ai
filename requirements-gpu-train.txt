@@ -1,0 +1,12 @@
+# Training stack for RTX PRO 6000 Blackwell (sm_120). Keep vLLM in a SEPARATE environment: vllm 0.34.0 pins torch==2.14.0.
+# Floors below are the versions inspected on 2026-12-08 (see docs/research/gpu_readiness.md); pin exact versions after the smoke run.
+torch>=2.14            # PyPI Linux wheels depend on nvidia-*-cu13 (CUDA 13) runtime libraries
+bitsandbytes>=0.50.2   # wheel verified to contain sm_120 kernels in libbitsandbytes_cuda128/130/132.so
+transformers>=5.0
+peft>=0.22
+accelerate
+datasets
+pyyaml
+sympy
+numpy
+# flash-attn: source-only (2.8.3.post2 sdist); use torch SDPA unless a sm_120 build is verified

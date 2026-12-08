@@ -8,6 +8,43 @@
 - Added three regressions for existing staged changes, staging during verification, and malformed rows alongside valid train/holdout examples. No paid provider calls, Databricks jobs, GPU execution or production merge.
 - Next priorities: ensure package tests cannot be forged by candidate code; integrate workspace editor into the serving API; persist quotas and approval-token consumption across restarts; add stronger sandbox syscall isolation; run a real served model only with owner authorization. License verification and actual training remain open.
 
+## Claude window 5 (from `cda5cac`): real-model readiness, NO simulations, NOTHING launched
+
+Branch `claude/admiring-hypatia-iloc4j`. `dev/verified-coding-agent` is still behind; fast-forward it with `git merge --ff-only origin/claude/admiring-hypatia-iloc4j`. Full write-up: `docs/research/gpu_readiness.md`.
+
+- **Licences:** this session now runs in the personal environment `vincent-ai`, which also allows huggingface.co, www.llama.com and ai.google.dev.
+  - Verified from the Hugging Face API and files: Qwen3-32B/8B/30B-A3B/0.6B and gpt-oss-120b/20b are apache-2.0 and ungated. The Qwen3-32B LICENSE is the verbatim Apache-2.0 text with copyright Alibaba Cloud. gpt-oss adds a one-sentence usage policy.
+  - `licenses.yaml` records the evidence and pins `revision` per model.
+  - **`verified_on` is deliberately left null: a human must set it**; the strict gate blocks until then.
+  - Llama, Gemma and Gemini pages redirect to blocked hosts; those models stay blocked and are not in the recipe.
+- **Blackwell compatibility (verified from package metadata and binaries):**
+  - bitsandbytes 0.50.2 wheel contains `sm_120` kernels (CUDA 12.8/13.0/13.2).
+  - torch 2.15 wheels use the CUDA 13 runtime; sm_120 in its arch list is checked by the smoke test.
+  - vLLM 0.34 pins torch 2.14, so training and serving need separate environments (`requirements-gpu-train.txt`).
+  - flash-attn is source-only; use SDPA.
+- **VRAM, time and cost:** `scripts/gpu_budget.py` computes from the real config (`configs/models/qwen3_32b_config.json`). The parameter count equals HF's exactly (32,762,123,264), and it agrees with the repo estimator within 2.5 GiB. Output: `docs/results/gpu_budget.json`.
+  - r64 at 8k tokens with checkpointing: about 35–46 GiB, which fits 96 GB.
+  - SFT of 80M tokens: 22–35 h on 1 GPU. TFLOPS and $/GPU-hour are ASSUMED operator inputs; the smoke test measures TFLOPS.
+- **GPU smoke notebook:** `notebooks/11_gpu_smoke.py` (DRY_RUN by default). It runs:
+  - licence gate (strict);
+  - torch arch list / sm_120 check;
+  - measured bf16 TFLOPS;
+  - SDPA flash/efficient attention;
+  - a bnb NF4 forward/backward error check;
+  - Qwen3-0.6B QLoRA for 30 steps (loss decrease, tokens/s, peak VRAM);
+  - optional `LOAD_32B` 4-bit training steps against the estimate.
+
+  Output goes to `runs/gpu_smoke/gpu_smoke.json`.
+- **Benchmarking:** `configs/realeval/baseline_models.yaml` covers local vLLM Qwen3-32B (BEFORE) plus 2 Databricks-hosted references. Worst-case plan: 861 requests, 14.75M tokens, $16.89 at PLACEHOLDER prices; the harness refuses to call anything without caps.
+- **Before/after:** `scripts/compare_before_after.py` pairs items, reports a paired bootstrap CI and exact McNemar, and returns `improved` only if the CI lower bound is above 0 and no suite regresses.
+- **Owner approvals needed (section 7 of gpu_readiness.md):**
+  - A0: set `verified_on`.
+  - A1: GPU smoke, about 0.5–0.75 GPU-h.
+  - A2: BEFORE baseline, about 1–2 GPU-h plus ≤ $17 hosted.
+  - A3: SFT, 22–35 GPU-h.
+  - A4: AFTER evaluation.
+- **Codex continuation:** do not run anything that costs money. After the owner approves A1, run `11_gpu_smoke` and replace the assumed TFLOPS with the measured value: `python scripts/gpu_budget.py --tflops <measured> --usd-per-gpu-hour <rate> --out docs/results/gpu_budget.json`.
+
 ## Claude window 4 (from `370e73f`, complete)
 
 **Branch:** `claude/admiring-hypatia-iloc4j`. `dev/verified-coding-agent` is still at `b1fcadc`; fast-forward it: `git fetch origin && git checkout dev/verified-coding-agent && git merge --ff-only origin/claude/admiring-hypatia-iloc4j`. No Codex commits existed after `370e73f`. Tests: see the final commit message (full suite with `VINCENT_REQUIRE_NAMESPACE_TEST=1 VINCENT_STRESS=1`, 0 skipped). Result labels: **REAL** = actually executed code paths or a tiny model actually trained; **SIMULATED** = hand-set noisy solver/policy; no hosted or large model was run.
