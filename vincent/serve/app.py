@@ -1,7 +1,7 @@
 """Standalone OpenAI-compatible Vincent API (no external LLM API needed once local weights are registered).
 
 Endpoints: GET /health, GET /v1/models, GET /v1/models/{id}, POST /v1/chat/completions (stream=true -> real incremental SSE).
-Extensions: `reasoning_effort` in {none, low, medium, high} (non-streaming; drives adaptive self-consistency/verification via
+Extensions: `reasoning_effort` in {none, low, medium, high, auto, early_stop} (non-streaming; drives adaptive self-consistency/verification via
 vincent.engine); `stop`; accurate `usage`; response `model` echoes the resolved `name@version`.
 Auth: fail-closed (see auth.py). Run: uvicorn "vincent.serve.app:app_from_env" --factory --host 0.0.0.0 --port 8080
 """
@@ -66,8 +66,8 @@ def create_app(registry: ModelRegistry) -> FastAPI:
         if not msgs or msgs[-1]["role"] != "user" or not msgs[-1]["content"].strip():
             raise HTTPException(400, "last message must be a non-empty user message")
         effort = req.reasoning_effort or "none"
-        if effort not in ("none", "low", "medium", "high", "auto"):
-            raise HTTPException(400, "reasoning_effort must be one of none|low|medium|high|auto")
+        if effort not in ("none", "low", "medium", "high", "auto", "early_stop"):
+            raise HTTPException(400, "reasoning_effort must be one of none|low|medium|high|auto|early_stop")
         try:
             rid, backend, _ = registry.get(req.model)
         except RegistryError as e:

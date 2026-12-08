@@ -5,7 +5,10 @@ answered with ONE backend call (effort 'none'); everything else escalates by eff
   low    : adaptive self-consistency up to 3 samples (+ tool calls)
   medium : up to 5 samples, independent verification, 1 self-correction round
   high   : up to 9 samples, planner decomposition, verification, 2 correction rounds, multi-agent debate on disagreement
-`effort='auto'` picks the tier from difficulty + router uncertainty. Every call is metered (calls, tokens).
+`effort='early_stop'` (the default) skips difficulty routing and uses Beta-posterior early stopping up to 9 samples:
+on held-out tasks prompt-based difficulty routing never beat it (docs/research/efficiency.md); disagreement among
+the first samples is the useful difficulty signal, and early stopping already acts on it.
+`effort='auto'` (legacy) picks the tier from difficulty + router uncertainty. Every call is metered (calls, tokens).
 Backends are pluggable (Databricks API, local vLLM/transformers, mock) via the 3-method `Backend` protocol.
 """
 from __future__ import annotations
@@ -71,7 +74,7 @@ class IntelligenceEngine:
             return "low"
         return "medium" if d < 0.7 else "high"
 
-    def solve(self, prompt: str, effort: str = "auto", system: str = "", verify_fn=None) -> EngineResult:
+    def solve(self, prompt: str, effort: str = "early_stop", system: str = "", verify_fn=None) -> EngineResult:
         t0 = time.perf_counter()
         route, rconf = self.router.route(prompt) if self.router else ("general", 0.5)
         if effort == "auto":

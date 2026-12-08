@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from vincent.benchmarks.reasoning_adaptive import evaluate  # noqa: E402
+from vincent.benchmarks.reasoning_adaptive import POLICIES, SELECT_POLICIES, evaluate  # noqa: E402
 from vincent.benchmarks.reasoning_bench import load_suite, validate_suite  # noqa: E402
 
 LABEL = ("SIMULATED solvers with stated, uncalibrated noise parameters - not a language model. Numbers measure "
@@ -28,7 +28,7 @@ def main() -> int:
     started = time.time()
     suite = load_suite()
     validation = validate_suite(suite)
-    report = evaluate(suite, seeds=(0, 1, 2, 3, 4))
+    report = evaluate(suite, seeds=(0, 1, 2, 3, 4), policies=POLICIES + SELECT_POLICIES)
     out = {"label": LABEL, "suite": suite.name, "suite_version": suite.version, "suite_sha256": suite.digest,
            "suite_validation": {"discriminates": validation["discriminates"], "skipped": validation["skipped"],
                                 "must_pass": sum(len(t["must_pass"]) for t in validation["tasks"]),

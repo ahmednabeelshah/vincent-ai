@@ -23,6 +23,9 @@ EFFORT = {  # reasoning_effort -> budget
     "low": {"max_samples": 3, "verify": False, "decompose": False, "correct_rounds": 0, "tool": True},
     "medium": {"max_samples": 5, "verify": True, "decompose": False, "correct_rounds": 1, "tool": True},
     "high": {"max_samples": 9, "verify": True, "decompose": True, "correct_rounds": 2, "tool": True},
+    # Default (docs/research/efficiency.md): no prompt-based difficulty routing; Beta-posterior early stopping
+    # up to 9 samples. The prompt router never beat this on held-out tasks (it only traded accuracy for tokens).
+    "early_stop": {"max_samples": 9, "verify": False, "decompose": False, "correct_rounds": 0, "tool": True},
 }
 
 
