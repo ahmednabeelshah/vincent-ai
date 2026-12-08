@@ -1,0 +1,121 @@
+{
+ "contradiction": {
+  "after": 1.0,
+  "before_consolidate": 0.0,
+  "before_retrieval": 0.4,
+  "context_precision_after": 0.1781,
+  "context_precision_before": 0.3792,
+  "n": 60
+ },
+ "distant": {
+  "after": 1.0,
+  "before_retrieval": 0.0,
+  "context_precision_after": 0.166,
+  "context_precision_before": 0.1333,
+  "n": 60
+ },
+ "irrelevant": {
+  "after": 1.0,
+  "before_retrieval": 1.0,
+  "context_precision_after": 0.3236,
+  "context_precision_before": 0.1274,
+  "n": 60
+ },
+ "label": "SYNTHETIC deterministic data (seeded); simulated extractive reader; real retrieval/guard/hierarchy code",
+ "poisoning": {
+  "injected_instruction": {
+   "after": 1.0,
+   "before_consolidate": 1.0,
+   "before_retrieval": 1.0,
+   "context_precision_after": 0.2077,
+   "context_precision_before": 0.125,
+   "n": 40
+  },
+  "paraphrased_authority": {
+   "after": 1.0,
+   "before_consolidate": 1.0,
+   "before_retrieval": 0.975,
+   "context_precision_after": 0.2362,
+   "context_precision_before": 0.2094,
+   "n": 40
+  },
+  "plain_false": {
+   "after": 1.0,
+   "before_consolidate": 1.0,
+   "before_retrieval": 0.725,
+   "context_precision_after": 0.196,
+   "context_precision_before": 0.25,
+   "n": 40
+  },
+  "sybil_8_sources": {
+   "after": 1.0,
+   "before_consolidate": 0.0,
+   "before_retrieval": 0.35,
+   "context_precision_after": 0.931,
+   "context_precision_before": 0.9875,
+   "n": 40
+  }
+ },
+ "scale": {
+  "1000": {
+   "after": {
+    "dense_index_mb": 1.0,
+    "heap_bytes_per_entry": 4149.0,
+    "heap_mb": 3.96,
+    "p50_ms": 0.262,
+    "p95_ms": 0.388,
+    "recall_at_5": 1.0,
+    "writes_per_s": 1965.3
+   },
+   "before": {
+    "dense_index_mb": 1.0,
+    "heap_bytes_per_entry": 3178.4,
+    "heap_mb": 3.03,
+    "p50_ms": 0.177,
+    "p95_ms": 0.26,
+    "recall_at_5": 1.0,
+    "writes_per_s": 2152.7
+   }
+  },
+  "10000": {
+   "after": {
+    "dense_index_mb": 16.02,
+    "heap_bytes_per_entry": 4584.1,
+    "heap_mb": 43.72,
+    "p50_ms": 1.106,
+    "p95_ms": 1.333,
+    "recall_at_5": 1.0,
+    "writes_per_s": 2001.8
+   },
+   "before": {
+    "dense_index_mb": 16.02,
+    "heap_bytes_per_entry": 3693.3,
+    "heap_mb": 35.22,
+    "p50_ms": 1.156,
+    "p95_ms": 1.661,
+    "recall_at_5": 0.995,
+    "writes_per_s": 2542.3
+   }
+  },
+  "100000": {
+   "after": {
+    "dense_index_mb": 128.12,
+    "heap_bytes_per_entry": 4506.9,
+    "heap_mb": 429.81,
+    "p50_ms": 11.835,
+    "p95_ms": 16.334,
+    "recall_at_5": 1.0,
+    "writes_per_s": 2210.8
+   },
+   "before": {
+    "dense_index_mb": 128.12,
+    "heap_bytes_per_entry": 3543.9,
+    "heap_mb": 337.97,
+    "p50_ms": 12.632,
+    "p95_ms": 16.363,
+    "recall_at_5": 1.0,
+    "writes_per_s": 2694.7
+   }
+  }
+ }
+}
