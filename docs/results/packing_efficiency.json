@@ -1,0 +1,111 @@
+{
+ "label": "corpus_padding: ESTIMATED token lengths (exact waste % for those lengths); cpu_throughput: MEASURED on this CPU with a tiny random model (ratio only, not a GPU speed-up)",
+ "corpus_padding": {
+  "lengths": {
+   "n": 10306,
+   "mean": 151.5,
+   "median": 128.0,
+   "p95": 302,
+   "max": 598
+  },
+  "grid": [
+   {
+    "max_len": 2048,
+    "micro_batch": 1,
+    "pad_to_max_len": 92.6,
+    "padded_random": 0.0,
+    "padded_sorted": 0.0,
+    "packed_ffd": 0.59,
+    "packed_rows": 767,
+    "examples_per_packed_row": 13.44
+   },
+   {
+    "max_len": 2048,
+    "micro_batch": 4,
+    "pad_to_max_len": 92.6,
+    "padded_random": 37.57,
+    "padded_sorted": 0.05,
+    "packed_ffd": 0.59,
+    "packed_rows": 767,
+    "examples_per_packed_row": 13.44
+   },
+   {
+    "max_len": 2048,
+    "micro_batch": 8,
+    "pad_to_max_len": 92.6,
+    "padded_random": 46.92,
+    "padded_sorted": 0.11,
+    "packed_ffd": 0.59,
+    "packed_rows": 767,
+    "examples_per_packed_row": 13.44
+   },
+   {
+    "max_len": 4096,
+    "micro_batch": 1,
+    "pad_to_max_len": 96.3,
+    "padded_random": 0.0,
+    "padded_sorted": 0.0,
+    "packed_ffd": 0.46,
+    "packed_rows": 383,
+    "examples_per_packed_row": 26.91
+   },
+   {
+    "max_len": 4096,
+    "micro_batch": 4,
+    "pad_to_max_len": 96.3,
+    "padded_random": 37.57,
+    "padded_sorted": 0.05,
+    "packed_ffd": 0.46,
+    "packed_rows": 383,
+    "examples_per_packed_row": 26.91
+   },
+   {
+    "max_len": 4096,
+    "micro_batch": 8,
+    "pad_to_max_len": 96.3,
+    "padded_random": 46.92,
+    "padded_sorted": 0.11,
+    "packed_ffd": 0.46,
+    "packed_rows": 383,
+    "examples_per_packed_row": 26.91
+   }
+  ]
+ },
+ "cpu_throughput": {
+  "padded_random": {
+   "seconds_best_of": 0.922,
+   "real_tokens_per_s": 3738.1,
+   "slots": 7320,
+   "padding_waste_pct": 52.92,
+   "batches": 12
+  },
+  "padded_sorted": {
+   "seconds_best_of": 0.537,
+   "real_tokens_per_s": 6422.1,
+   "slots": 4000,
+   "padding_waste_pct": 13.85,
+   "batches": 12
+  },
+  "packed_ffd": {
+   "seconds_best_of": 0.428,
+   "real_tokens_per_s": 8045.0,
+   "slots": 3448,
+   "padding_waste_pct": 0.06,
+   "batches": 4
+  },
+  "packed_speedup_vs_padded_random": 2.15,
+  "packed_speedup_vs_padded_sorted": 1.25,
+  "setup": {
+   "model": "random Qwen3 h128 L4 (LoRA r8, sdpa, fp32, CPU)",
+   "examples": 96,
+   "real_tokens": 3446,
+   "length_source": "corpus v1 estimated lengths x 0.25, capped at 512",
+   "max_len": 512,
+   "micro_batch_padded": 8,
+   "packed_rows_per_batch": 2,
+   "threads": 1,
+   "repeats": 3,
+   "timing": "best of repeats, forward+backward"
+  }
+ }
+}

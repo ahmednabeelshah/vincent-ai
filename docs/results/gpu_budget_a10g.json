@@ -1,0 +1,778 @@
+{
+ "label": "A10G: 'measured' = owner GPU run; everything under 'derived'/'estimates' is computed from it + formulas",
+ "vram_limit_gib": 19.71,
+ "calibration": {
+  "measured": {
+   "model": "Qwen3-0.6B",
+   "seq": 1024,
+   "micro_batch": 1,
+   "rank": 64,
+   "grad_ckpt": true,
+   "optimizer": "adamw",
+   "tokens_per_s": 1992.0,
+   "peak_reserved_gib": 4.25,
+   "source": "owner run of notebooks/vincent_gpu_smoke_a10.ipynb"
+  },
+  "derived": {
+   "formula_gib_excl_context": 2.6,
+   "additive_overhead_gib": 1.65,
+   "flops_per_token_6N": 3576299520,
+   "achieved_tflops": 7.12,
+   "mfu_vs_assumed_peak": 0.102,
+   "note": "overhead = measured reserved - formula; applied additively to larger models (it is dominated by fixed allocator/workspace cost). Achieved TFLOPS on a 0.6B model is a lower bound for 8B (larger GEMMs run closer to peak)."
+  }
+ },
+ "qwen3_8b": {
+  "params": 8190735360,
+  "grid": [
+   {
+    "rank": 16,
+    "seq": 512,
+    "micro_batch": 1,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 11.05,
+    "est_reserved_gib_chunked": 10.45,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 512,
+    "micro_batch": 2,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 11.85,
+    "est_reserved_gib_chunked": 10.65,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 512,
+    "micro_batch": 4,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 13.35,
+    "est_reserved_gib_chunked": 11.15,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 1024,
+    "micro_batch": 1,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 11.85,
+    "est_reserved_gib_chunked": 10.65,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 1024,
+    "micro_batch": 2,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 13.35,
+    "est_reserved_gib_chunked": 11.15,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 1024,
+    "micro_batch": 4,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 16.45,
+    "est_reserved_gib_chunked": 11.95,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 2048,
+    "micro_batch": 1,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 13.35,
+    "est_reserved_gib_chunked": 11.15,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 2048,
+    "micro_batch": 2,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 16.45,
+    "est_reserved_gib_chunked": 11.95,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 2048,
+    "micro_batch": 4,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 22.65,
+    "est_reserved_gib_chunked": 13.55,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 4096,
+    "micro_batch": 1,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 16.45,
+    "est_reserved_gib_chunked": 11.95,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 4096,
+    "micro_batch": 2,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 22.65,
+    "est_reserved_gib_chunked": 13.55,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 4096,
+    "micro_batch": 4,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 34.95,
+    "est_reserved_gib_chunked": 16.95,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 512,
+    "micro_batch": 1,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 11.65,
+    "est_reserved_gib_chunked": 11.15,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 512,
+    "micro_batch": 2,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 12.45,
+    "est_reserved_gib_chunked": 11.35,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 512,
+    "micro_batch": 4,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 14.05,
+    "est_reserved_gib_chunked": 11.75,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 1024,
+    "micro_batch": 1,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 12.45,
+    "est_reserved_gib_chunked": 11.35,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 1024,
+    "micro_batch": 2,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 14.05,
+    "est_reserved_gib_chunked": 11.75,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 1024,
+    "micro_batch": 4,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 17.05,
+    "est_reserved_gib_chunked": 12.55,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 2048,
+    "micro_batch": 1,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 14.05,
+    "est_reserved_gib_chunked": 11.75,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 2048,
+    "micro_batch": 2,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 17.05,
+    "est_reserved_gib_chunked": 12.55,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 2048,
+    "micro_batch": 4,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 23.25,
+    "est_reserved_gib_chunked": 14.25,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 4096,
+    "micro_batch": 1,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 17.05,
+    "est_reserved_gib_chunked": 12.55,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 4096,
+    "micro_batch": 2,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 23.25,
+    "est_reserved_gib_chunked": 14.25,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 4096,
+    "micro_batch": 4,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 35.55,
+    "est_reserved_gib_chunked": 17.55,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 512,
+    "micro_batch": 1,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 12.95,
+    "est_reserved_gib_chunked": 12.45,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 512,
+    "micro_batch": 2,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 13.75,
+    "est_reserved_gib_chunked": 12.65,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 512,
+    "micro_batch": 4,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 15.35,
+    "est_reserved_gib_chunked": 13.05,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 1024,
+    "micro_batch": 1,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 13.75,
+    "est_reserved_gib_chunked": 12.65,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 1024,
+    "micro_batch": 2,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 15.35,
+    "est_reserved_gib_chunked": 13.05,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 1024,
+    "micro_batch": 4,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 18.35,
+    "est_reserved_gib_chunked": 13.85,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 2048,
+    "micro_batch": 1,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 15.35,
+    "est_reserved_gib_chunked": 13.05,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 2048,
+    "micro_batch": 2,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 18.35,
+    "est_reserved_gib_chunked": 13.85,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 2048,
+    "micro_batch": 4,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 24.55,
+    "est_reserved_gib_chunked": 15.55,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 4096,
+    "micro_batch": 1,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 18.35,
+    "est_reserved_gib_chunked": 13.85,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 4096,
+    "micro_batch": 2,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 24.55,
+    "est_reserved_gib_chunked": 15.55,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 4096,
+    "micro_batch": 4,
+    "optimizer": "adamw",
+    "est_reserved_gib_unchunked": 36.85,
+    "est_reserved_gib_chunked": 18.85,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 512,
+    "micro_batch": 1,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 10.85,
+    "est_reserved_gib_chunked": 10.25,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 512,
+    "micro_batch": 2,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 11.55,
+    "est_reserved_gib_chunked": 10.45,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 512,
+    "micro_batch": 4,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 13.15,
+    "est_reserved_gib_chunked": 10.85,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 1024,
+    "micro_batch": 1,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 11.55,
+    "est_reserved_gib_chunked": 10.45,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 1024,
+    "micro_batch": 2,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 13.15,
+    "est_reserved_gib_chunked": 10.85,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 1024,
+    "micro_batch": 4,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 16.15,
+    "est_reserved_gib_chunked": 11.65,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 2048,
+    "micro_batch": 1,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 13.15,
+    "est_reserved_gib_chunked": 10.85,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 2048,
+    "micro_batch": 2,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 16.15,
+    "est_reserved_gib_chunked": 11.65,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 2048,
+    "micro_batch": 4,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 22.35,
+    "est_reserved_gib_chunked": 13.35,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 4096,
+    "micro_batch": 1,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 16.15,
+    "est_reserved_gib_chunked": 11.65,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 4096,
+    "micro_batch": 2,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 22.35,
+    "est_reserved_gib_chunked": 13.35,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 16,
+    "seq": 4096,
+    "micro_batch": 4,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 34.75,
+    "est_reserved_gib_chunked": 16.65,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 512,
+    "micro_batch": 1,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 11.25,
+    "est_reserved_gib_chunked": 10.65,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 512,
+    "micro_batch": 2,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 11.95,
+    "est_reserved_gib_chunked": 10.85,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 512,
+    "micro_batch": 4,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 13.55,
+    "est_reserved_gib_chunked": 11.25,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 1024,
+    "micro_batch": 1,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 11.95,
+    "est_reserved_gib_chunked": 10.85,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 1024,
+    "micro_batch": 2,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 13.55,
+    "est_reserved_gib_chunked": 11.25,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 1024,
+    "micro_batch": 4,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 16.65,
+    "est_reserved_gib_chunked": 12.05,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 2048,
+    "micro_batch": 1,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 13.55,
+    "est_reserved_gib_chunked": 11.25,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 2048,
+    "micro_batch": 2,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 16.65,
+    "est_reserved_gib_chunked": 12.05,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 2048,
+    "micro_batch": 4,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 22.75,
+    "est_reserved_gib_chunked": 13.75,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 4096,
+    "micro_batch": 1,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 16.65,
+    "est_reserved_gib_chunked": 12.05,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 4096,
+    "micro_batch": 2,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 22.75,
+    "est_reserved_gib_chunked": 13.75,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 32,
+    "seq": 4096,
+    "micro_batch": 4,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 35.15,
+    "est_reserved_gib_chunked": 17.05,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 512,
+    "micro_batch": 1,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 12.05,
+    "est_reserved_gib_chunked": 11.45,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 512,
+    "micro_batch": 2,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 12.75,
+    "est_reserved_gib_chunked": 11.65,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 512,
+    "micro_batch": 4,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 14.35,
+    "est_reserved_gib_chunked": 12.05,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 1024,
+    "micro_batch": 1,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 12.75,
+    "est_reserved_gib_chunked": 11.65,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 1024,
+    "micro_batch": 2,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 14.35,
+    "est_reserved_gib_chunked": 12.05,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 1024,
+    "micro_batch": 4,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 17.45,
+    "est_reserved_gib_chunked": 12.95,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 2048,
+    "micro_batch": 1,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 14.35,
+    "est_reserved_gib_chunked": 12.05,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 2048,
+    "micro_batch": 2,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 17.45,
+    "est_reserved_gib_chunked": 12.95,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 2048,
+    "micro_batch": 4,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 23.55,
+    "est_reserved_gib_chunked": 14.55,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 4096,
+    "micro_batch": 1,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 17.45,
+    "est_reserved_gib_chunked": 12.95,
+    "fits_unchunked": true,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 4096,
+    "micro_batch": 2,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 23.55,
+    "est_reserved_gib_chunked": 14.55,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   },
+   {
+    "rank": 64,
+    "seq": 4096,
+    "micro_batch": 4,
+    "optimizer": "paged_adamw_8bit",
+    "est_reserved_gib_unchunked": 35.95,
+    "est_reserved_gib_chunked": 17.85,
+    "fits_unchunked": false,
+    "fits_chunked": true
+   }
+  ],
+  "recommended": {
+   "model": "Qwen/Qwen3-8B",
+   "method": "qlora",
+   "rank": 32,
+   "lora_alpha": 64,
+   "seq": 2048,
+   "micro_batch": 1,
+   "grad_ckpt": true,
+   "packing": true,
+   "attn_impl": "sdpa",
+   "precision": "bf16 autocast, fp32 LoRA master",
+   "optimizer": "paged_adamw_8bit",
+   "chunked_loss": false,
+   "est_reserved_gib": 13.55,
+   "est_tokens_per_s_range": [
+    145,
+    362
+   ],
+   "status": "ESTIMATE pending the owner's 8B A10G run (notebooks/vincent_gpu_smoke_qwen3_8b_a10.ipynb)"
+  }
+ },
+ "qwen3_32b": {
+  "feasible": false,
+  "min_config": "r8, seq 512, micro 1, ckpt, 8-bit optimizer, chunked loss",
+  "est_base_weights_gib": 17.89,
+  "est_min_reserved_gib": 20.55,
+  "limit_gib": 19.71,
+  "statement": "Qwen3-32B QLoRA is NOT feasible on a single A10G (24 GB): the NF4 base plus bf16 embeddings/lm_head alone take about 17.9 GiB and the smallest training config about 20.5 GiB vs a 19.7 GiB budget. Use the RTX PRO 6000 (96 GB) config; CPU weight offload would make it run but at an impractical speed."
+ }
+}
