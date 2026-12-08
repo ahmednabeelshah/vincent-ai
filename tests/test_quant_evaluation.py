@@ -61,8 +61,12 @@ class Funding:
         bps = rng.choice([b for b in range(-40, 41) if b])
         periods = rng.randint(1, 3)
         tpl = rng.choice(["t0", "t1"])
+        if split == "test" and rng.random() < 0.3:
+            tpl = "t2"                                     # test-only phrasing (template holdout by construction)
         variant = "long_pays" if bps > 0 else "long_receives"
-        if tpl == "t0":
+        if tpl == "t2":
+            p = f"Over {periods} funding periods at {bps} bps each, what does a {notional} USDT long collect (negative = pays)?"
+        elif tpl == "t0":
             p = f"A long perpetual position with notional {notional} USDT faces a funding rate of {bps} bps per period for {periods} periods. What is the net funding cash flow to the long in USDT?"
         else:
             p = f"Funding is {bps} basis points each interval. Over {periods} intervals, how many USDT does a long holder of {notional} USDT notional receive (negative if paying)?"
@@ -208,6 +212,44 @@ def test_holdout_axes_and_training_filter():
     es2 = frozen(n=10, spec=strict)
     assert all(r["axes"] for r in es2.records) and "in_distribution" not in es2.manifest["axes"]
     assert any(not r["axes"] for r in by.values())                               # non-strict keeps in-distribution stratum
+
+
+class TrainHeldOut:
+    """A family the generator never emits for train (whole-family holdout by construction)."""
+    name = "liquidation"
+
+    def generate(self, rng, split):
+        if split == "train":
+            raise ValueError("liquidation is held out of train")
+        px = rng.randrange(100, 1000)
+        return Item(f"liq-{px}", self.name, split, f"Liquidation price for entry {px} at 10x?" + TAIL, px * 0.9, "number",
+                    0.01, {"variant": "isolated", "template": 0, "holdout_variant": True,
+                           "params": {"entry": str(px)}, "band_params": {"entry": [100, 1000]}})
+
+    def check(self, item, reply):
+        return Funding.check(self, item, reply)
+
+
+def test_train_support_probe_tags_generator_holdouts():
+    fams = dict(FAMILIES, liquidation=TrainHeldOut())
+    probe = D.probe_train_support(fams, n_per_family=100)
+    assert probe["liquidation"]["n"] == 0 and "held out" in probe["liquidation"]["error"]
+    assert "funding_rate::t2" not in probe["funding_rate"]["templates"] and probe["funding_rate"]["n"] == 100
+    es = D.build_eval_set(fams, D.HoldoutSpec(param_ranges={"liquidation": {"entry": [100, 500]}}), seed=4,
+                          n_per_family=20, probe=probe)
+    assert es.manifest["train_probe"]["liquidation"]["n"] == 0
+    for r in es.records:
+        it = r["item"]
+        if it["family"] == "liquidation":
+            assert {"family", "variant", "declared_param_band"} <= set(r["axes"])
+            assert ("param_range" in r["axes"]) == (float(it["meta"]["params"]["entry"]) <= 500)   # numeric strings
+        if it["meta"].get("template") == "t2":
+            assert "template" in r["axes"]
+        if it["family"] == "risk_sizing":
+            assert r["axes"] == []                       # inside the empirical train support: in-distribution
+    assert any(r["item"]["meta"].get("template") == "t2" for r in es.records)
+    # a training file containing a generator-declared holdout variant is a holdout violation
+    assert not D.HoldoutSpec().trainable("liquidation", {"holdout_variant": True})
 
 
 def test_eval_sets_are_immutable_and_tamper_evident(tmp_path):

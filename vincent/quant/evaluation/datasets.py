@@ -9,6 +9,12 @@ filter (and ``contamination.holdout_violations`` refuses a training file that br
   param_range  generating-parameter ranges reserved for evaluation (``meta.params[name]`` inside ``[lo, hi]``)
   temporal     source-grounded items whose provenance snapshot date is AFTER the training cutoff. Grounded items dated
                on/before the cutoff could have been trained on and are DROPPED from eval sets.
+  declared_param_band  non-train item whose generator declares split-disjoint parameter bands (``meta.band_params``)
+
+Train-support probe (``probe_train_support``): the builder does not take the generator's word for its own split
+discipline. It samples the ``train`` split of every family and records which families / variants / (variant, template)
+pairs training can emit; eval items outside that empirical support get the ``family`` / ``variant`` / ``template``
+axis, and the probe is stored in the manifest as evidence.
 
 Items on no axis are recorded as stratum ``in_distribution`` (same-family fresh numbers, the V5/8B pilot design); the
 runner reports them separately and ``require_holdout_axis`` drops them.
@@ -38,11 +44,11 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
 from ...datafactory.corpus.guard import prompt_hash
 from ...evalsuite.contamination import CANARY
-from .protocol import EvalItem, FamilyLike, family_source_sha256, get_path, sha256_json
+from .protocol import EvalItem, FamilyLike, family_source_sha256, get_path, sha256_json, to_float
 
 SCHEMA = "vincent.quant.evalset/v1"
 KINDS = ("frozen", "fresh")
-AXES = ("family", "variant", "template", "param_range", "temporal")
+AXES = ("family", "variant", "template", "param_range", "temporal", "declared_param_band")
 
 
 class EvalSetIntegrityError(RuntimeError):
@@ -69,6 +75,8 @@ class HoldoutSpec:
     variant_key: str = "variant"
     template_key: str = "template"
     params_key: str = "params"
+    holdout_variant_flag: str = "holdout_variant"
+    band_key: str = "band_params"
     date_keys: List[str] = field(default_factory=lambda: ["provenance.snapshot_date", "snapshot_date"])
 
     @classmethod
@@ -89,23 +97,28 @@ class HoldoutSpec:
                 return d
         return None
 
-    def axes_of(self, family: str, meta: Optional[Mapping[str, Any]]) -> List[str]:
+    def axes_of(self, family: str, meta: Optional[Mapping[str, Any]], split: Optional[str] = None,
+                probe: Optional[Mapping[str, Any]] = None) -> List[str]:
         meta = meta or {}
         out = []
-        if family in self.families:
+        sup = (probe or {}).get(family)
+        if family in self.families or (sup is not None and not sup.get("n")):
             out.append("family")
         var = meta.get(self.variant_key)
-        if var is not None and (str(var) in self.variants.get(family, []) or str(var) in self.variants.get("*", [])):
+        if (var is not None and (str(var) in self.variants.get(family, []) or str(var) in self.variants.get("*", []))) \
+                or meta.get(self.holdout_variant_flag) is True \
+                or (sup and sup.get("n") and var is not None and str(var) not in sup.get("variants", [])):
             out.append("variant")
         tpl = meta.get(self.template_key)
-        if tpl is not None and (str(tpl) in self.templates or f"{family}:{tpl}" in self.templates):
+        if tpl is not None and (str(tpl) in self.templates or f"{family}:{tpl}" in self.templates
+                                or (sup and sup.get("n") and template_key(var, tpl) not in sup.get("templates", []))):
             out.append("template")
         params = meta.get(self.params_key) or {}
         if isinstance(params, Mapping):
             for scope in (family, "*"):
                 for name, (lo, hi) in (self.param_ranges.get(scope) or {}).items():
-                    v = params.get(name)
-                    if isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi:
+                    v = to_float(params.get(name))
+                    if v is not None and lo <= v <= hi:
                         out.append("param_range")
                         break
                 if "param_range" in out:
@@ -113,6 +126,8 @@ class HoldoutSpec:
         cutoff, d = _date(self.training_cutoff), self.snapshot_date(meta)
         if cutoff and d and d > cutoff:
             out.append("temporal")
+        if split not in (None, "train") and meta.get(self.band_key):
+            out.append("declared_param_band")
         return out
 
     def pre_cutoff_grounded(self, meta: Optional[Mapping[str, Any]]) -> bool:
@@ -120,8 +135,36 @@ class HoldoutSpec:
         return bool(cutoff and d and d <= cutoff)
 
     def trainable(self, family: str, meta: Optional[Mapping[str, Any]]) -> bool:
-        """Training-side filter: False for anything on a holdout axis."""
+        """Training-side filter: False for anything on a configured holdout axis."""
         return not self.axes_of(family, meta)
+
+
+def template_key(variant: Any, template: Any) -> str:
+    return f"{variant}::{template}"
+
+
+def probe_train_support(families: Mapping[str, FamilyLike], n_per_family: int = 300, seed: int = 0,
+                        split: str = "train") -> Dict[str, Dict[str, Any]]:
+    """Empirical training support: what ``generate(rng, "train")`` emits per family (variants, variant::template).
+    A family whose train generation fails or yields nothing has ``n == 0`` (entirely held out)."""
+    out: Dict[str, Dict[str, Any]] = {}
+    for name in sorted(families):
+        rng = random.Random(f"probe|{seed}|{split}|{name}")
+        variants, templates, n, err = set(), set(), 0, None
+        for _ in range(n_per_family):
+            try:
+                it = families[name].generate(rng, split)
+            except Exception as e:                                    # e.g. every variant held out of train
+                err = f"{type(e).__name__}: {str(e)[:120]}"
+                break
+            meta = dict(getattr(it, "meta", {}) or {})
+            v, t = meta.get("variant"), meta.get("template")
+            variants.add(str(v))
+            templates.add(template_key(v, t))
+            n += 1
+        out[name] = {"n": n, "variants": sorted(variants), "templates": sorted(templates), "error": err,
+                     "split": split, "seed": seed}
+    return out
 
 
 @dataclass
@@ -152,7 +195,8 @@ def compute_set_id(split: str, item_hashes: Sequence[str]) -> str:
 
 def build_eval_set(families: Mapping[str, FamilyLike], spec: HoldoutSpec, *, kind: str = "frozen", split: str = "test",
                    seed: Optional[int] = None, n_per_family: int = 16, only: Optional[Iterable[str]] = None,
-                   attempts_per_item: int = 50) -> EvalSet:
+                   attempts_per_item: int = 50, probe: Optional[Mapping[str, Any]] = None) -> EvalSet:
+    """``probe``: ``probe_train_support(...)`` output; items outside the empirical train support get holdout axes."""
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {KINDS}")
     if seed is None:
@@ -181,7 +225,7 @@ def build_eval_set(families: Mapping[str, FamilyLike], spec: HoldoutSpec, *, kin
             if ph in seen_prompts:
                 dropped["duplicate_prompt"] += 1
                 continue
-            axes = spec.axes_of(it.family, it.meta)
+            axes = spec.axes_of(it.family, it.meta, split, probe)
             if spec.require_holdout_axis and not axes:
                 dropped["not_held_out"] += 1
                 continue
@@ -204,7 +248,8 @@ def build_eval_set(families: Mapping[str, FamilyLike], spec: HoldoutSpec, *, kin
            "families": dict(sorted(per_family.items())), "axes": dict(sorted(per_axis.items())),
            "holdout_spec": spec.to_json(), "holdout_spec_sha256": spec.digest(),
            "family_sources": {n: family_source_sha256(families[n]) for n in names},
-           "dropped": dict(sorted(dropped.items())), "attempts": attempts, "created": time.time(), "canary": CANARY}
+           "dropped": dict(sorted(dropped.items())), "attempts": attempts, "created": time.time(), "canary": CANARY,
+           "train_probe": dict(probe) if probe else None}
     man["items_sha256"] = hashlib.sha256(_items_bytes(records)).hexdigest()
     return EvalSet(man, records)
 

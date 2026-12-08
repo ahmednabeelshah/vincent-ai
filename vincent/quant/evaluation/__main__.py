@@ -59,12 +59,15 @@ def _set_args(p) -> None:
     p.add_argument("--holdout-families")
     p.add_argument("--training-cutoff", help="ISO date; grounded items dated later are temporal holdout")
     p.add_argument("--require-holdout-axis", action="store_true")
+    p.add_argument("--probe-train", type=int, default=200,
+                   help="items per family sampled from the train split to measure empirical train support (0 = off)")
 
 
 def _build(a, fams):
     only = [x.strip() for x in a.only.split(",")] if a.only else None
+    probe = D.probe_train_support(fams, a.probe_train) if a.probe_train > 0 else None
     return D.build_eval_set(fams, _spec(a), kind=a.kind, split=a.split, seed=a.seed, n_per_family=a.n_per_family,
-                            only=only)
+                            only=only, probe=probe)
 
 
 def _backend(a):

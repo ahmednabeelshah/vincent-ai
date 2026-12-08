@@ -6,9 +6,12 @@ registry ``FAMILIES`` (name -> Family). Everything here is coded against these P
 independent of (and testable without) the task implementation.
 
 Meta conventions read by the holdout builders (all optional; key paths are configurable in ``HoldoutSpec``):
-  ``meta["variant"]``    sub-variant of a family (e.g. funding "short_pays")
+  ``meta["variant"]``    sub-variant of a family (e.g. funding "short_pays"); ``meta["holdout_variant"] is True`` marks a
+                         sub-variant the generator itself never emits for train/validation
   ``meta["template"]``   prompt-template id
-  ``meta["params"]``     {name: number} generating parameters (parameter-range holdout and numeric-tuple contamination)
+  ``meta["params"]``     {name: number or numeric string} generating parameters (parameter-range holdout and
+                         parameter-tuple contamination)
+  ``meta["band_params"]`` {name: [lo, hi]} parameters the generator draws from split-disjoint bands (declared)
   ``meta["provenance"]["snapshot_date"]`` (or ``meta["snapshot_date"]``) ISO date of a source-grounded item's snapshot
 """
 from __future__ import annotations
@@ -66,12 +69,14 @@ class EvalItem:
     answer_kind: str = "number"
     tolerance: Any = 0
     meta: Dict[str, Any] = field(default_factory=dict)
+    reference: str = ""                     # optional solver working (``Item.reference`` when the tasks provide it)
 
     @classmethod
     def from_item(cls, it: ItemLike) -> "EvalItem":
         return cls(id=str(it.id), family=str(it.family), split=str(it.split), prompt=str(it.prompt),
                    answer=_jsonable(it.answer), answer_kind=str(getattr(it, "answer_kind", "number")),
-                   tolerance=_jsonable(getattr(it, "tolerance", 0)), meta=_jsonable(dict(getattr(it, "meta", {}) or {})))
+                   tolerance=_jsonable(getattr(it, "tolerance", 0)), meta=_jsonable(dict(getattr(it, "meta", {}) or {})),
+                   reference=str(getattr(it, "reference", "") or ""))
 
     def to_json(self) -> Dict[str, Any]:
         return asdict(self)
@@ -121,6 +126,21 @@ def family_source_sha256(fam: Any) -> str:
     except (OSError, TypeError):
         src = repr(type(fam))
     return hashlib.sha256(src.encode()).hexdigest()
+
+
+def to_float(v: Any) -> Optional[float]:
+    """int/float or a numeric string ("12.5", "1/3"); None otherwise (bools excluded)."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    if isinstance(v, str):
+        from fractions import Fraction
+        try:
+            return float(Fraction(v.strip().replace(",", "")))
+        except (ValueError, ZeroDivisionError):
+            return None
+    return None
 
 
 def get_path(d: Mapping[str, Any], path: str) -> Any:

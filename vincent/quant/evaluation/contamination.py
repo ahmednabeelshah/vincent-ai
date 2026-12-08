@@ -2,7 +2,7 @@
 
 Per eval item (any hit flags the item):
   exact          normalized prompt hash (``corpus.guard.prompt_hash``) equals a training prompt's hash
-  ngram8         >= ``ngram_containment`` of the item's word 8-grams (prompt + reference answer) occur in ONE training
+  ngram8         >= ``ngram_containment`` of the item's word 8-grams (prompt + answer + reference working) occur in ONE training
                  row, after discarding boilerplate 8-grams: those shared by >= 2 eval items (same rule as
                  ``corpus.guard`` / ``evalsuite.contamination``) or occurring in >= ``train_boilerplate_df`` training
                  rows (template wording repeated across many training instances). What remains is instance content
@@ -110,7 +110,8 @@ def check(eval_set: EvalSet, training: Iterable[Path], thresholds: Optional[Thre
     paths = [Path(p) for p in training]
     files = [{"path": str(p), "sha256": _file_sha(p), "rows": 0} for p in paths]
     items = eval_set.items()
-    item_grams = [grams(it.prompt + "\n" + str(it.answer)) for it in items]
+    item_grams = [grams(it.prompt + "\n" + str(it.answer) + ("\n" + it.reference if it.reference else ""))
+                  for it in items]
     df: Counter = Counter()
     for g in item_grams:
         df.update(g)
