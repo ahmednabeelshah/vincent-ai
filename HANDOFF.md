@@ -1,5 +1,12 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Databricks training source roles — owner clarification (2026-12-08)
+
+The owner identifies primary Databricks as the source of backtest validation and audit files, and secondary Databricks as the source of parameter engines and large historical market datasets. Both accounts may be read for Vincent training preparation. The reported candle count (~2.5 million) is an unverified owner estimate; reconcile counts, partitions, duplicates and provenance from actual manifests before reporting a total.
+
+Use primary research outcomes to create evidence-based reasoning and failure-analysis supervision. Use secondary engines to teach strategy definitions, parameter semantics and reproducible quantitative methods. Use timestamped OHLCV, funding and flow records for bounded numerical features, point-in-time reasoning examples and specialized time-series experiments only after separate compute approval. Do not dump raw candles into language-model SFT. Keep dynamic market and backend facts in retrieval, immutable artifact references and read-only tool interfaces. Hold out whole strategy families and future time periods with purging/embargo where needed. No duplicate backtests, strategy discovery, production audits, live changes or Databricks jobs in this workstream. Existing connector access remains limited to approved artifact directories/JSON; larger files and table rows require a reviewed bounded private export path. Do not expose data through public Rupaiyya issues/logs. No weights trained yet.
+
+
 ## Owner scope clarification — training only (2026-12-08)
 
 Rupaiyya research, strategy discovery, backtesting and operational audits are handled separately by the owner in another chat. Vincent's workstream must consume existing results and code read-only to develop the trading-specialized model, not duplicate those activities. Do not run scanner audits against production, launch research, alter Rupaiyya, or trigger jobs. Existing auditor remains an offline learning/verification utility.
