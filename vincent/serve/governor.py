@@ -10,6 +10,10 @@ Env (read when the app is created):
   VINCENT_MAX_CONCURRENCY (16), VINCENT_MAX_CONCURRENCY_PER_KEY (4)
                                        admission control: excess requests answer 429 + Retry-After immediately
                                        (no unbounded queue: a slow backend cannot pile up waiting requests)
+  VINCENT_MAX_QUEUE (0), VINCENT_QUEUE_TIMEOUT_S (30)
+                                       bounded fair queue (Scheduler): up to MAX_QUEUE requests wait for a slot,
+                                       ordered by priority (VINCENT_KEY_PRIORITIES) then least-recently-served key;
+                                       queue full or waited too long -> 429 + Retry-After
 
 Generation always runs in a worker thread that feeds a bounded queue; the request side pulls with a deadline and a
 cancel flag. On timeout or client disconnect the flag is set, the worker closes the backend generator (backends
@@ -51,13 +55,16 @@ class Limits:
     timeout_s: float = 120.0
     max_concurrency: int = 16
     max_concurrency_per_key: int = 4
+    max_queue: int = 0
+    queue_timeout_s: float = 30.0
 
     @classmethod
     def from_env(cls) -> "Limits":
         return cls(_num("VINCENT_MAX_BODY_BYTES", 1 << 20), _num("VINCENT_MAX_PROMPT_BYTES", 256 << 10),
                    _num("VINCENT_MAX_MESSAGES", 256), _num("VINCENT_MAX_TOKENS_CAP", 4096), _num("VINCENT_MAX_N", 8),
                    _num("VINCENT_REQUEST_TIMEOUT_S", 120.0, float), _num("VINCENT_MAX_CONCURRENCY", 16),
-                   _num("VINCENT_MAX_CONCURRENCY_PER_KEY", 4))
+                   _num("VINCENT_MAX_CONCURRENCY_PER_KEY", 4), _num("VINCENT_MAX_QUEUE", 0),
+                   _num("VINCENT_QUEUE_TIMEOUT_S", 30.0, float))
 
 
 class ApiError(Exception):
@@ -121,6 +128,123 @@ class Limiter:
                 else:
                     self._by_key.pop(kid, None)
         return release
+
+
+class _Ticket:
+    __slots__ = ("kid", "priority", "seq", "granted")
+
+    def __init__(self, kid: str, priority: int, seq: int):
+        self.kid, self.priority, self.seq, self.granted = kid, priority, seq, False
+
+
+class Scheduler(Limiter):
+    """Admission control with a bounded, fair, prioritised wait queue.
+
+    Capacity: `total` running requests, at most `per_key` per API key. A request that cannot run now waits in a queue
+    of at most `max_queue` entries (queue full -> 429 queue_full) for at most `queue_timeout_s` (-> 429 queue_timeout,
+    both with Retry-After). When a slot frees, the next request is chosen by (1) highest priority, then (2) the key
+    that was granted least recently (round-robin across keys: one busy key cannot starve the others), then (3) FIFO.
+    `max_queue=0` keeps the old behaviour: reject immediately when full."""
+
+    def __init__(self, total: int, per_key: int, max_queue: int = 0, queue_timeout_s: float = 30.0):
+        super().__init__(total, per_key)
+        self.max_queue, self.queue_timeout_s = max(0, int(max_queue)), float(queue_timeout_s)
+        self._cond = threading.Condition(self._lock)
+        self._waiting: List[_Ticket] = []
+        self._seq = 0
+        self._grants = 0
+        self._last: Dict[str, int] = {}
+        self.stats = {"admitted": 0, "queued": 0, "rejected_full": 0, "rejected_timeout": 0}
+        self.grant_log: List[str] = []           # kid order of grants after queueing (tests / diagnostics; bounded)
+
+    @property
+    def queue_depth(self) -> int:
+        return len(self._waiting)
+
+    def _eligible(self, kid: str) -> bool:
+        return self.active < self.total and self._by_key.get(kid, 0) < self.per_key
+
+    def _grant(self, kid: str) -> None:
+        self.active += 1
+        self._by_key[kid] = self._by_key.get(kid, 0) + 1
+        self._grants += 1
+        self._last[kid] = self._grants
+        self.stats["admitted"] += 1
+
+    def _dispatch(self) -> None:
+        while self._waiting and self.active < self.total:
+            cands = [t for t in self._waiting if self._by_key.get(t.kid, 0) < self.per_key]
+            if not cands:
+                return
+            t = min(cands, key=lambda t: (-t.priority, self._last.get(t.kid, 0), t.seq))
+            self._waiting.remove(t)
+            self._grant(t.kid)
+            t.granted = True
+            self.grant_log.append(t.kid)
+            del self.grant_log[:-1000]
+        self._cond.notify_all()
+
+    def _release_fn(self, kid: str) -> Callable[[], None]:
+        done = [False]
+
+        def release():
+            with self._cond:
+                if done[0]:
+                    return
+                done[0] = True
+                self.active -= 1
+                n = self._by_key.get(kid, 1) - 1
+                if n:
+                    self._by_key[kid] = n
+                else:
+                    self._by_key.pop(kid, None)
+                self._dispatch()
+        return release
+
+    def acquire(self, kid: str, priority: int = 0, timeout: Optional[float] = None,
+                cancel: Optional[threading.Event] = None) -> Callable[[], None]:
+        with self._cond:
+            if not self._waiting and self._eligible(kid):
+                self._grant(kid)
+                return self._release_fn(kid)
+            if len(self._waiting) >= self.max_queue:
+                self.stats["rejected_full"] += 1
+                raise ApiError(429, "Too many concurrent requests; retry later", "rate_limit_error",
+                               "concurrency_limit" if self.max_queue == 0 else "queue_full", {"Retry-After": "1"})
+            self._seq += 1
+            t = _Ticket(kid, int(priority), self._seq)
+            self._waiting.append(t)
+            self.stats["queued"] += 1
+            self._dispatch()
+            end = time.monotonic() + (self.queue_timeout_s if timeout is None else timeout)
+            while not t.granted:
+                left = end - time.monotonic()
+                if left <= 0 or (cancel is not None and cancel.is_set()):
+                    self._waiting.remove(t)
+                    self.stats["rejected_timeout"] += 1
+                    self._dispatch()
+                    raise ApiError(429, "Request waited too long in the queue; retry later", "rate_limit_error",
+                                   "queue_timeout", {"Retry-After": "2"})
+                self._cond.wait(min(left, 0.1))
+            return self._release_fn(kid)
+
+
+def priority_for(kid: str, requested: Optional[str]) -> int:
+    """Per-key priority from VINCENT_KEY_PRIORITIES ("kid:5,kid2:-2"; default 0). A request may LOWER its own
+    priority with the X-Vincent-Priority header, never raise it above the operator-assigned value."""
+    base = 0
+    for item in os.environ.get("VINCENT_KEY_PRIORITIES", "").split(","):
+        k, _, v = item.strip().rpartition(":")
+        if k == kid:
+            try:
+                base = int(v)
+            except ValueError:
+                pass
+    try:
+        req = int(requested) if requested is not None else base
+    except ValueError:
+        req = base
+    return max(-100, min(base, req))
 
 
 _END = object()

@@ -15,6 +15,9 @@ Auth: fail-closed, constant-time compare (http_auth.py). Quotas (opt-in, VINCENT
 the per-key ledger of the agent API (usage.py; VINCENT_AGENT_USAGE_DB makes it persistent): the worst case of the whole
 request (all choices / every internal reasoning call) is reserved atomically before generation (429 when it would
 exceed the token/byte quota) and settled to actual usage afterwards, also on timeout, backend error or disconnect.
+Scheduling: G.Scheduler (bounded fair per-key queue, priority, 429 when full). Hot reload: POST /admin/registry/reload
+(separate VINCENT_ADMIN_KEY) atomically swaps models.yaml; every request holds a registry Lease so in-flight requests
+finish on the version they started on. Observability (obs.py): X-Request-ID, JSON logs, GET /metrics.
 Run: uvicorn "vincent.serve.app:app_from_env" --factory --host 0.0.0.0 --port 8080
 """
 from __future__ import annotations
@@ -36,9 +39,10 @@ from starlette.exceptions import HTTPException
 from ..code_checks import check_reply, load_contract
 from . import governor as G
 from . import reasoning as R
+from . import obs
 from .auth import require_key
 from .backends import apply_stop
-from .registry import ModelRegistry, RegistryError
+from .registry import ModelRegistry, RegistryError, ReloadError
 
 log = logging.getLogger("vincent.serve")
 _NEXT_END = object()
@@ -166,19 +170,54 @@ def _validate(req: ChatReq, lim: G.Limits):
     return msgs, pbytes, mt, temp, n, [x for x in stop if x]
 
 
-def create_app(registry: ModelRegistry) -> FastAPI:
+def _admin(request: Request) -> str:
+    """Admin auth: VINCENT_ADMIN_KEY, distinct from the API key; admin routes answer 404 when it is not configured."""
+    import hmac
+    expected = os.environ.get("VINCENT_ADMIN_KEY", "")
+    if not expected or len(expected) < 16 or expected == os.environ.get("VINCENT_API_KEY", ""):
+        raise G.ApiError(404, "Not Found", code="not_found")
+    supplied = request.headers.get("x-vincent-admin-key", "")
+    if not hmac.compare_digest(supplied.encode(), expected.encode()):
+        raise G.ApiError(401, "invalid admin key", "authentication_error", "invalid_admin_key")
+    return "admin"
+
+
+def create_app(registry: ModelRegistry, models_file: Optional[str] = None) -> FastAPI:
     lim = G.Limits.from_env()
-    app = FastAPI(title="Vincent", version="2.1.0")
+    app = FastAPI(title="Vincent", version="2.2.0")
     app.state.limits = lim
-    app.state.limiter = G.Limiter(lim.max_concurrency, lim.max_concurrency_per_key)
+    app.state.limiter = G.Scheduler(lim.max_concurrency, lim.max_concurrency_per_key, lim.max_queue, lim.queue_timeout_s)
+    app.state.registry = registry
+    metrics = app.state.metrics = obs.Metrics()
+    sched = app.state.limiter
+    metrics.gauge("vincent_queue_depth", lambda: sched.queue_depth, "Requests waiting for a slot")
+    metrics.gauge("vincent_inflight_requests", lambda: sched.active, "Requests holding a slot")
+    metrics.gauge("vincent_registry_generation", lambda: registry.generation, "Successful hot reloads")
+    metrics.gauge("vincent_scheduler_rejected_total", lambda: sched.stats["rejected_full"] + sched.stats["rejected_timeout"],
+                  "Requests rejected by admission control (429)")
+
+    def _worker_stat(key):
+        tot = 0
+        for b in list(getattr(registry, "_cache", {}).values()):
+            tot += getattr(b, "stats", {}).get(key, 0) if isinstance(getattr(b, "stats", None), dict) else 0
+        return tot
+    metrics.gauge("vincent_worker_kills", lambda: _worker_stat("killed"), "Generation workers hard-killed (loaded versions)")
+    metrics.gauge("vincent_worker_cooperative_stops", lambda: _worker_stat("cooperative_stops"),
+                  "Generations stopped cooperatively (loaded versions)")
     app.add_middleware(_BodyLimit, limit=lim.max_body_bytes)
+    app.add_middleware(obs.RequestContext, metrics=metrics)
+
+    def count_error(status: int, code: Optional[str]):
+        metrics.inc("vincent_errors_total", help_="Error responses by status and code", status=status, code=code or "none")
 
     @app.exception_handler(G.ApiError)
     async def _api_error(request: Request, exc: G.ApiError):
+        count_error(exc.status, exc.code)
         return JSONResponse(G.error_body(exc.status, exc.message, exc.type, exc.code), exc.status, headers=exc.headers)
 
     @app.exception_handler(HTTPException)
     async def _http_error(request: Request, exc: HTTPException):
+        count_error(exc.status_code, None)
         msg = exc.detail if isinstance(exc.detail, str) else json.dumps(exc.detail, default=str)
         return JSONResponse(G.error_body(exc.status_code, msg), exc.status_code, headers=getattr(exc, "headers", None))
 
@@ -206,12 +245,43 @@ def create_app(registry: ModelRegistry) -> FastAPI:
             raise G.ApiError(404, str(e), code="model_not_found")
         return {"id": rid, "object": "model", "owned_by": "vincent", "metadata": {k: v for k, v in meta.items() if k in ("base", "eval", "promoted", "notes")}}
 
+    @app.get("/metrics", dependencies=[Depends(require_key)])
+    def prometheus():
+        from fastapi.responses import PlainTextResponse
+        return PlainTextResponse(metrics.render(), media_type="text/plain; version=0.0.4")
+
+    @app.get("/admin/registry", dependencies=[Depends(_admin)])
+    def admin_state():
+        return {"generation": registry.generation, "loaded": registry.loaded() if hasattr(registry, "loaded") else {},
+                "reloads": list(getattr(registry, "reload_log", []))[-20:], "scheduler": dict(sched.stats),
+                "queue_depth": sched.queue_depth, "inflight": sched.active}
+
+    def _admin_op(fn):
+        try:
+            row = fn()
+        except ReloadError as e:
+            metrics.inc("vincent_registry_reloads_total", help_="Hot reload attempts", outcome="refused")
+            raise G.ApiError(409, str(e).strip("'\""), "invalid_request_error", "reload_refused")
+        metrics.inc("vincent_registry_reloads_total", help_="Hot reload attempts", outcome="ok")
+        return row
+
+    @app.post("/admin/registry/reload", dependencies=[Depends(_admin)])
+    def admin_reload():
+        path = models_file or os.environ.get("VINCENT_MODELS_FILE")
+        if not path:
+            raise G.ApiError(409, "no models file configured", code="reload_refused")
+        return _admin_op(lambda: registry.reload_file(path, actor="admin-api"))
+
+    @app.post("/admin/registry/rollback", dependencies=[Depends(_admin)])
+    def admin_rollback():
+        return _admin_op(lambda: registry.rollback_reload(actor="admin-api"))
+
     from .agent_api import agent_key, mount_agent
     from .usage import QuotaExceeded
 
     def load(model_id: str):
         try:
-            return registry.get(model_id)
+            return registry.acquire(model_id)
         except RegistryError as e:
             raise G.ApiError(404, str(e), code="model_not_found")
         except Exception as e:  # noqa: BLE001 - integrity failure, missing weights, bad config: never cached
@@ -220,7 +290,7 @@ def create_app(registry: ModelRegistry) -> FastAPI:
                              "service_unavailable", "model_unavailable")
 
     @app.post("/v1/chat/completions")
-    def chat(req: ChatReq, kid: str = Depends(agent_key)):
+    def chat(req: ChatReq, request: Request, kid: str = Depends(agent_key)):
         msgs, pbytes, mt, temp, n, stop = _validate(req, lim)
         try:
             meta = registry.describe(req.model)[1]
@@ -229,9 +299,19 @@ def create_app(registry: ModelRegistry) -> FastAPI:
         opts = R.parse(req.vincent, req.reasoning_effort, R.deployment(meta))
         if opts is not None and n > 1:
             raise G.ApiError(400, "n > 1 cannot be combined with reasoning", code="invalid_n")
-        release = app.state.limiter.acquire(kid)
+        t_start = time.perf_counter()
+        release_slot = sched.acquire(kid, G.priority_for(kid, request.headers.get("x-vincent-priority")))
+        metrics.observe("vincent_queue_wait_seconds", time.perf_counter() - t_start, help_="Time waiting for a slot")
+        lease_box: List[Any] = []
+
+        def release():
+            if lease_box:
+                lease_box[0].release()
+            release_slot()
         try:
-            rid, backend, meta = load(req.model)
+            lease = load(req.model)
+            lease_box.append(lease)
+            rid, backend, meta = lease.rid, lease.backend, lease.meta
             verifier = R.find_verifier(msgs[-1]["content"], opts, R.deployment(meta)) if opts else None
             ledger = app.state.agent.ledger if _chat_quotas() else None
             pt_bound = pbytes + 4 * len(msgs)                 # tokens never exceed bytes (+ per-message overhead)
@@ -253,6 +333,12 @@ def create_app(registry: ModelRegistry) -> FastAPI:
             if settled[0]:
                 return
             settled[0] = True
+            metrics.inc("vincent_tokens_total", prompt_tokens, help_="Tokens processed", kind="prompt", model=rid)
+            metrics.inc("vincent_tokens_total", completion_tokens, help_="Tokens processed", kind="completion", model=rid)
+            metrics.observe("vincent_generation_seconds", time.perf_counter() - t_start,
+                            help_="Request wall time from admission to settlement", model=rid)
+            log.info("completion", extra={"event": "completion", "model": rid, "prompt_tokens": prompt_tokens,
+                                          "completion_tokens": completion_tokens})
             if ledger is not None:
                 ledger.settle(kid, *reserved, prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
                               prompt_bytes=prompt_bytes, completion_bytes=completion_bytes)
@@ -321,11 +407,12 @@ def create_app(registry: ModelRegistry) -> FastAPI:
                     yield "data: [DONE]\n\n"
                 except (G.DeadlineExceeded, G.BackendFailure, G.ApiError) as exc:
                     if isinstance(exc, G.DeadlineExceeded):
-                        body = G.error_body(504, "request timed out", code="timeout")
+                        status, body = 504, G.error_body(504, "request timed out", code="timeout")
                     elif isinstance(exc, G.BackendFailure):
-                        body = G.error_body(502, "backend failed to generate a completion", code="backend_error")
+                        status, body = 502, G.error_body(502, "backend failed to generate a completion", code="backend_error")
                     else:
-                        body = G.error_body(exc.status, exc.message, exc.type, exc.code)
+                        status, body = exc.status, G.error_body(exc.status, exc.message, exc.type, exc.code)
+                    count_error(status, body["error"]["code"])
                     yield "data: " + json.dumps(body) + "\n\n"
                     yield "data: [DONE]\n\n"
                 finally:
@@ -383,5 +470,7 @@ def create_app(registry: ModelRegistry) -> FastAPI:
 
 
 def app_from_env() -> FastAPI:
+    if os.environ.get("VINCENT_JSON_LOGS", "").strip().lower() in ("1", "true", "yes"):
+        obs.configure_json_logging()
     path = os.environ.get("VINCENT_MODELS_FILE", "models.yaml")
-    return create_app(ModelRegistry.from_file(path))
+    return create_app(ModelRegistry.from_file(path), models_file=path)
