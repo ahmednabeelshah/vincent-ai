@@ -8,6 +8,34 @@
 - Added three regressions for existing staged changes, staging during verification, and malformed rows alongside valid train/holdout examples. No paid provider calls, Databricks jobs, GPU execution or production merge.
 - Next priorities: ensure package tests cannot be forged by candidate code; integrate workspace editor into the serving API; persist quotas and approval-token consumption across restarts; add stronger sandbox syscall isolation; run a real served model only with owner authorization. License verification and actual training remain open.
 
+## Claude window 3 (from `b1fcadc`)
+
+Pushed to `claude/admiring-hypatia-iloc4j` (fast-forward of `dev/verified-coding-agent@b1fcadc`). Resume: `git fetch origin && git merge --ff-only origin/claude/admiring-hypatia-iloc4j`. Ended by the 5-hour usage limit; the last workstream is merged as unreviewed WIP (see below).
+
+- **`a242e76` fixes (item 5):**
+  - Editors re-raise `ProviderTimeout`/`QuotaExceeded` (`repository.reraise_control`); workspace runs now report `timeout`/`quota_exhausted` instead of `failed`. Session state is saved before each call, so this is resume-safe.
+  - Stored runs left `running` by a dead worker past deadline + `VINCENT_AGENT_REAP_GRACE` (60 s) are marked `abandoned` on lookup.
+  - **Intermittent failure root cause:** concurrent first opens of a SQLite ledger raced on `PRAGMA journal_mode=WAL` (SQLite's busy handler does not cover it), so a racing process failed with "ledger unavailable" instead of "already used". New `vincent/sqlite_wal.connect_wal` retries within the busy timeout; used by `SqliteUsageLedger` and `ApprovalLedger`. Before: ~1/12 runs of `test_two_processes_racing_same_token_exactly_one_wins` failed; after: 0/40 under CPU load. Three new regression tests fail before the fix.
+- **Reasoning benchmark** `data/reasoning_bench/v1` (32 tasks: 24 math, 8 coding; SHA-256 manifest; `scripts/build_reasoning_bench.py --check` recomputes every answer a second way) + `vincent/benchmarks/reasoning_bench.py`: exact sympy checking, only explicitly marked answers, no tolerance, sandboxed coding cases. All 52 references pass; all 264 wrong answers/traps fail.
+- **Adaptive compute** `vincent/benchmarks/reasoning_adaptive.py`, results `docs/results/reasoning_adaptive.json` — **SIMULATED solver with hand-set noise, not a model**:
+  - Adaptive (early-stop self-consistency + compression) matched best-of-9 within noise at about 27% of the tokens.
+  - Single sample still has the best accuracy per token.
+  - The router barely beats chance (41% vs 33%), so the gains come from early stopping and compression.
+  - Code-sample selection adds nothing, because wrong programs also pass the visible example.
+- **Training strategies** `vincent/training/strategies.py` (logit/sequence KD with licence gate, RLVR GRPO with 10–80% band and KL stop, competence curriculum with replay, RFT), study `docs/results/training_strategies.json` — **tiny 81k-param CPU model, 5 seeds**:
+  - **No hypothesis survived Holm correction.** RFT (+0.035, raw p 0.03) and curriculum (+0.039) point positive.
+  - GRPO hit its KL stop in every seed and erased the staged recipe's gains.
+  - Dry-run `configs/staged_recipe_qwen3_32b.yaml` + `databricks_bench.py staged-prep` with five gates; `launchable: false` until licences are verified.
+- **WIP, unreviewed (agent stopped by the usage limit):** `vincent/agents/planner.py`, `experience.py`, `simulated_policy.py`, `vincent/improve/regression.py`, `experiments/agent_planning.py`, `docs/results/agent_planning.json` (SIMULATED policy). Its 30 tests pass; `docs/research/agent_planning.md` was not written and I have not audited this code — review before relying on it.
+- **Tests:** see the final commit message for the count; all green with `VINCENT_REQUIRE_NAMESPACE_TEST=1 VINCENT_STRESS=1`.
+- **Next:**
+  - Audit the planner/experience WIP and write it up.
+  - Improve the router (or drop it in favour of early stopping).
+  - Generate independent test inputs so code samples can actually be selected between.
+  - Tune GRPO KL/learning rate before trusting RL.
+  - A human must fill licence `verified_on`.
+  - A real served-model baseline needs owner authorization.
+
 ## Claude window 2 (from `37dd1ce`, complete)
 
 Pushed to `claude/admiring-hypatia-iloc4j`; fast-forward of `dev/verified-coding-agent@37dd1ce`. Resume: `git fetch origin && git merge --ff-only origin/claude/admiring-hypatia-iloc4j`.
