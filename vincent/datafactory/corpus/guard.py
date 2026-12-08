@@ -174,7 +174,7 @@ class MultiGuard:
 
 def load_all(dirs: Iterable[Path] = EVAL_DIRS) -> Optional[MultiGuard]:
     """Guard over every committed eval split under ``dirs`` (hash-checked against each manifest)."""
-    found = [Path(d) for d in dirs if (Path(d) / "eval.jsonl").exists()]
+    found = [Path(d) for d in dirs if (Path(d) / "eval.jsonl").exists() and (Path(d) / "manifest.json").exists()]
     if not found:
         return None
     return MultiGuard([EvalGuard.load(d) for d in found], [d.name for d in found])

@@ -1,0 +1,1218 @@
+{
+ "build_seconds": 2229.6,
+ "eval": {
+  "by_domain": {
+   "code": 269,
+   "instruction": 140,
+   "logic": 485,
+   "math": 528,
+   "multistep": 139,
+   "planning": 180,
+   "science": 136,
+   "selfcorrect": 134
+  },
+  "by_family": {
+   "algo.code": 29,
+   "code.bugfix": 138,
+   "code.synthesis": 85,
+   "instruction.multi_constraint": 140,
+   "logic.knights_knaves": 139,
+   "logic.sudoku4": 45,
+   "logic.zebra": 140,
+   "logic2.sat": 21,
+   "logic2.seating": 140,
+   "math.algebra": 140,
+   "math.number_theory": 6,
+   "math.word": 139,
+   "math2.calculus": 77,
+   "math2.combinatorics": 117,
+   "math2.linear_algebra": 12,
+   "math2.number_theory": 18,
+   "math2.probability": 19,
+   "multistep.compose": 139,
+   "planning.grid_path": 51,
+   "planning.water_jugs": 18,
+   "planning2.hanoi": 63,
+   "planning2.lights": 20,
+   "planning2.sliding": 28,
+   "science.physics": 24,
+   "science.stoichiometry": 35,
+   "science.units": 32,
+   "science2.chemistry": 42,
+   "science2.physics": 3,
+   "selfcorrect.mixed": 134,
+   "swe.module": 17
+  },
+  "by_variant": {
+   "base": 1707,
+   "bugfix": 138,
+   "distractor": 132,
+   "shuffled": 22,
+   "unreachable": 5,
+   "unsat": 7
+  },
+  "difficulty_histogram": {
+   "algo.code": {
+    "2": 14,
+    "3": 5,
+    "4": 5,
+    "5": 5
+   },
+   "code.bugfix": {
+    "2": 9,
+    "3": 66,
+    "5": 63
+   },
+   "code.synthesis": {
+    "2": 71,
+    "3": 11,
+    "5": 3
+   },
+   "instruction.multi_constraint": {
+    "1": 81,
+    "2": 40,
+    "4": 19
+   },
+   "logic.knights_knaves": {
+    "1": 139
+   },
+   "logic.sudoku4": {
+    "1": 13,
+    "2": 4,
+    "3": 5,
+    "4": 8,
+    "5": 15
+   },
+   "logic.zebra": {
+    "1": 140
+   },
+   "logic2.sat": {
+    "1": 7,
+    "2": 3,
+    "3": 7,
+    "4": 2,
+    "5": 2
+   },
+   "logic2.seating": {
+    "1": 30,
+    "2": 31,
+    "3": 20,
+    "4": 29,
+    "5": 30
+   },
+   "math.algebra": {
+    "1": 24,
+    "3": 116
+   },
+   "math.number_theory": {
+    "4": 1,
+    "5": 5
+   },
+   "math.word": {
+    "1": 68,
+    "5": 71
+   },
+   "math2.calculus": {
+    "1": 3,
+    "2": 15,
+    "3": 27,
+    "4": 16,
+    "5": 16
+   },
+   "math2.combinatorics": {
+    "1": 43,
+    "2": 28,
+    "3": 27,
+    "4": 4,
+    "5": 15
+   },
+   "math2.linear_algebra": {
+    "1": 3,
+    "2": 3,
+    "3": 3,
+    "4": 3
+   },
+   "math2.number_theory": {
+    "1": 9,
+    "2": 3,
+    "5": 6
+   },
+   "math2.probability": {
+    "2": 6,
+    "3": 10,
+    "4": 2,
+    "5": 1
+   },
+   "multistep.compose": {
+    "1": 27,
+    "2": 28,
+    "3": 24,
+    "4": 27,
+    "5": 33
+   },
+   "planning.grid_path": {
+    "1": 12,
+    "2": 10,
+    "3": 12,
+    "4": 6,
+    "5": 11
+   },
+   "planning.water_jugs": {
+    "1": 3,
+    "3": 4,
+    "4": 5,
+    "5": 6
+   },
+   "planning2.hanoi": {
+    "1": 20,
+    "2": 10,
+    "3": 10,
+    "4": 12,
+    "5": 11
+   },
+   "planning2.lights": {
+    "1": 4,
+    "2": 4,
+    "3": 8,
+    "4": 1,
+    "5": 3
+   },
+   "planning2.sliding": {
+    "1": 12,
+    "2": 6,
+    "3": 3,
+    "4": 4,
+    "5": 3
+   },
+   "science.physics": {
+    "1": 24
+   },
+   "science.stoichiometry": {
+    "1": 35
+   },
+   "science.units": {
+    "1": 32
+   },
+   "science2.chemistry": {
+    "5": 42
+   },
+   "science2.physics": {
+    "1": 3
+   },
+   "selfcorrect.mixed": {
+    "1": 30,
+    "2": 27,
+    "3": 28,
+    "4": 31,
+    "5": 18
+   },
+   "swe.module": {
+    "2": 3,
+    "3": 3,
+    "4": 5,
+    "5": 6
+   }
+  },
+  "difficulty_overall": {
+   "1": 762,
+   "2": 315,
+   "3": 389,
+   "4": 180,
+   "5": 365
+  },
+  "effective_diversity": {
+   "distinct_signatures": 1370,
+   "items": 2011,
+   "per_family": {
+    "algo.code": {
+     "max_per_signature": 3,
+     "n": 29,
+     "signatures": 11,
+     "template_inflation": 2.64
+    },
+    "code.bugfix": {
+     "max_per_signature": 3,
+     "n": 138,
+     "signatures": 124,
+     "template_inflation": 1.11
+    },
+    "code.synthesis": {
+     "max_per_signature": 3,
+     "n": 85,
+     "signatures": 65,
+     "template_inflation": 1.31
+    },
+    "instruction.multi_constraint": {
+     "max_per_signature": 2,
+     "n": 140,
+     "signatures": 138,
+     "template_inflation": 1.01
+    },
+    "logic.knights_knaves": {
+     "max_per_signature": 3,
+     "n": 139,
+     "signatures": 102,
+     "template_inflation": 1.36
+    },
+    "logic.sudoku4": {
+     "max_per_signature": 1,
+     "n": 45,
+     "signatures": 45,
+     "template_inflation": 1.0
+    },
+    "logic.zebra": {
+     "max_per_signature": 1,
+     "n": 140,
+     "signatures": 140,
+     "template_inflation": 1.0
+    },
+    "logic2.sat": {
+     "max_per_signature": 2,
+     "n": 21,
+     "signatures": 18,
+     "template_inflation": 1.17
+    },
+    "logic2.seating": {
+     "max_per_signature": 3,
+     "n": 140,
+     "signatures": 102,
+     "template_inflation": 1.37
+    },
+    "math.algebra": {
+     "max_per_signature": 3,
+     "n": 140,
+     "signatures": 75,
+     "template_inflation": 1.87
+    },
+    "math.number_theory": {
+     "max_per_signature": 3,
+     "n": 6,
+     "signatures": 2,
+     "template_inflation": 3.0
+    },
+    "math.word": {
+     "max_per_signature": 3,
+     "n": 139,
+     "signatures": 74,
+     "template_inflation": 1.88
+    },
+    "math2.calculus": {
+     "max_per_signature": 3,
+     "n": 77,
+     "signatures": 27,
+     "template_inflation": 2.85
+    },
+    "math2.combinatorics": {
+     "max_per_signature": 3,
+     "n": 117,
+     "signatures": 46,
+     "template_inflation": 2.54
+    },
+    "math2.linear_algebra": {
+     "max_per_signature": 3,
+     "n": 12,
+     "signatures": 4,
+     "template_inflation": 3.0
+    },
+    "math2.number_theory": {
+     "max_per_signature": 3,
+     "n": 18,
+     "signatures": 6,
+     "template_inflation": 3.0
+    },
+    "math2.probability": {
+     "max_per_signature": 3,
+     "n": 19,
+     "signatures": 7,
+     "template_inflation": 2.71
+    },
+    "multistep.compose": {
+     "max_per_signature": 3,
+     "n": 139,
+     "signatures": 126,
+     "template_inflation": 1.1
+    },
+    "planning.grid_path": {
+     "max_per_signature": 3,
+     "n": 51,
+     "signatures": 34,
+     "template_inflation": 1.5
+    },
+    "planning.water_jugs": {
+     "max_per_signature": 3,
+     "n": 18,
+     "signatures": 12,
+     "template_inflation": 1.5
+    },
+    "planning2.hanoi": {
+     "max_per_signature": 3,
+     "n": 63,
+     "signatures": 24,
+     "template_inflation": 2.62
+    },
+    "planning2.lights": {
+     "max_per_signature": 3,
+     "n": 20,
+     "signatures": 11,
+     "template_inflation": 1.82
+    },
+    "planning2.sliding": {
+     "max_per_signature": 3,
+     "n": 28,
+     "signatures": 13,
+     "template_inflation": 2.15
+    },
+    "science.physics": {
+     "max_per_signature": 3,
+     "n": 24,
+     "signatures": 8,
+     "template_inflation": 3.0
+    },
+    "science.stoichiometry": {
+     "max_per_signature": 3,
+     "n": 35,
+     "signatures": 14,
+     "template_inflation": 2.5
+    },
+    "science.units": {
+     "max_per_signature": 3,
+     "n": 32,
+     "signatures": 11,
+     "template_inflation": 2.91
+    },
+    "science2.chemistry": {
+     "max_per_signature": 3,
+     "n": 42,
+     "signatures": 14,
+     "template_inflation": 3.0
+    },
+    "science2.physics": {
+     "max_per_signature": 3,
+     "n": 3,
+     "signatures": 1,
+     "template_inflation": 3.0
+    },
+    "selfcorrect.mixed": {
+     "max_per_signature": 3,
+     "n": 134,
+     "signatures": 110,
+     "template_inflation": 1.22
+    },
+    "swe.module": {
+     "max_per_signature": 3,
+     "n": 17,
+     "signatures": 6,
+     "template_inflation": 2.83
+    }
+   },
+   "template_inflation": 1.47
+  },
+  "hidden_code_cases": 1729,
+  "items": 2011,
+  "majority_answer_rate": {
+   "logic.knights_knaves": 0.0072,
+   "logic.sudoku4": 0.0667,
+   "logic.zebra": 0.0143,
+   "logic2.sat": 0.3333,
+   "logic2.seating": 0.0071,
+   "math.algebra": 0.0214,
+   "math.number_theory": 0.3333,
+   "math.word": 0.0144,
+   "math2.calculus": 0.1558,
+   "math2.combinatorics": 0.0598,
+   "math2.linear_algebra": 0.0833,
+   "math2.number_theory": 0.2222,
+   "math2.probability": 0.1053,
+   "multistep.compose": 0.1367,
+   "planning.grid_path": 0.0392,
+   "planning.water_jugs": 0.1111,
+   "planning2.hanoi": 0.0317,
+   "planning2.lights": 0.05,
+   "planning2.sliding": 0.0714,
+   "science.physics": 0.0417,
+   "science.stoichiometry": 0.0286,
+   "science.units": 0.0312,
+   "science2.chemistry": 0.0238,
+   "science2.physics": 0.3333,
+   "selfcorrect.mixed": 0.0299
+  },
+  "reference_reply_checked": 2011,
+  "verification_pass_rate": 1.0
+ },
+ "pipeline_counts": {
+  "eval:benchmark_overlap": 12,
+  "eval:drawn:algo.code": 1930,
+  "eval:drawn:logic2.sat": 2800,
+  "eval:drawn:logic2.seating": 260,
+  "eval:drawn:math2.calculus": 2800,
+  "eval:drawn:math2.combinatorics": 2800,
+  "eval:drawn:math2.linear_algebra": 2216,
+  "eval:drawn:math2.number_theory": 2083,
+  "eval:drawn:math2.probability": 1485,
+  "eval:drawn:multistep.compose": 264,
+  "eval:drawn:planning2.hanoi": 2609,
+  "eval:drawn:planning2.lights": 1419,
+  "eval:drawn:planning2.sliding": 2299,
+  "eval:drawn:science2.chemistry": 1577,
+  "eval:drawn:science2.physics": 2790,
+  "eval:drawn:selfcorrect.mixed": 331,
+  "eval:drawn:swe.module": 2800,
+  "eval:dropped_matching_v1_train": 61,
+  "eval:exact_duplicate": 20,
+  "eval:exact_duplicate_of_v1": 13,
+  "eval:near_duplicate": 270,
+  "eval:sandbox_failed:algo.code:buggy version passes all tests (equivale": 3,
+  "eval:signature_cap:algo.code": 433,
+  "eval:signature_cap:code.bugfix": 3,
+  "eval:signature_cap:code.synthesis": 53,
+  "eval:signature_cap:logic.knights_knaves": 2,
+  "eval:signature_cap:logic2.sat": 1342,
+  "eval:signature_cap:math.algebra": 196,
+  "eval:signature_cap:math.number_theory": 405,
+  "eval:signature_cap:math.word": 127,
+  "eval:signature_cap:math2.calculus": 603,
+  "eval:signature_cap:math2.combinatorics": 982,
+  "eval:signature_cap:math2.linear_algebra": 425,
+  "eval:signature_cap:math2.number_theory": 431,
+  "eval:signature_cap:math2.probability": 443,
+  "eval:signature_cap:multistep.compose": 1,
+  "eval:signature_cap:planning.grid_path": 315,
+  "eval:signature_cap:planning.water_jugs": 380,
+  "eval:signature_cap:planning2.hanoi": 1206,
+  "eval:signature_cap:planning2.lights": 666,
+  "eval:signature_cap:planning2.sliding": 1095,
+  "eval:signature_cap:science.physics": 396,
+  "eval:signature_cap:science.stoichiometry": 372,
+  "eval:signature_cap:science.units": 388,
+  "eval:signature_cap:science2.chemistry": 456,
+  "eval:signature_cap:science2.physics": 400,
+  "eval:signature_cap:selfcorrect.mixed": 4,
+  "eval:signature_cap:swe.module": 324,
+  "eval:template_other_split": 20637,
+  "eval:v1:hackable:instruction.multi_constraint:empty": 38,
+  "eval:v1:hackable:instruction.multi_constraint:empty+prose_only+partial": 1,
+  "eval:v1:hackable:instruction.multi_constraint:prompt_echo": 6,
+  "eval:v1:independent_check_failed:code.bugfix": 107,
+  "eval:v1:template_other_split": 15787,
+  "train:benchmark_overlap": 328,
+  "train:drawn:algo.code": 3550,
+  "train:drawn:logic2.sat": 26352,
+  "train:drawn:logic2.seating": 3558,
+  "train:drawn:math2.calculus": 10817,
+  "train:drawn:math2.combinatorics": 11710,
+  "train:drawn:math2.linear_algebra": 5800,
+  "train:drawn:math2.number_theory": 2350,
+  "train:drawn:math2.probability": 10381,
+  "train:drawn:multistep.compose": 3574,
+  "train:drawn:planning2.hanoi": 10700,
+  "train:drawn:planning2.lights": 7957,
+  "train:drawn:planning2.sliding": 23007,
+  "train:drawn:science2.chemistry": 876,
+  "train:drawn:science2.physics": 2209,
+  "train:drawn:selfcorrect.mixed": 3591,
+  "train:drawn:swe.module": 5312,
+  "train:eval_guard_v1:answer": 328,
+  "train:eval_guard_v1:ngram8": 221,
+  "train:eval_guard_v2:ngram8": 781,
+  "train:exact_duplicate": 822,
+  "train:exact_duplicate_of_v1": 273,
+  "train:hackable:math2.calculus:approx": 2,
+  "train:hackable:science2.physics:unit_slip_x10+unit_slip_x1000+off_1pct": 2,
+  "train:near_duplicate": 6062,
+  "train:sandbox_failed:algo.code:buggy version passes all tests (equivale": 102,
+  "train:sandbox_failed:algo.code:hard-coded cheat passes": 1,
+  "train:signature_cap:algo.code": 1433,
+  "train:signature_cap:code.synthesis": 615,
+  "train:signature_cap:logic2.sat": 12042,
+  "train:signature_cap:logic2.seating": 6,
+  "train:signature_cap:math.algebra": 254,
+  "train:signature_cap:math.number_theory": 1685,
+  "train:signature_cap:math.word": 3792,
+  "train:signature_cap:math2.calculus": 6896,
+  "train:signature_cap:math2.combinatorics": 5205,
+  "train:signature_cap:math2.linear_algebra": 3883,
+  "train:signature_cap:math2.number_theory": 1189,
+  "train:signature_cap:math2.probability": 6797,
+  "train:signature_cap:planning.grid_path": 3946,
+  "train:signature_cap:planning.water_jugs": 4871,
+  "train:signature_cap:planning2.hanoi": 4418,
+  "train:signature_cap:planning2.lights": 3521,
+  "train:signature_cap:planning2.sliding": 10928,
+  "train:signature_cap:science.physics": 3562,
+  "train:signature_cap:science.stoichiometry": 31,
+  "train:signature_cap:science.units": 3617,
+  "train:signature_cap:science2.chemistry": 456,
+  "train:signature_cap:science2.physics": 1493,
+  "train:signature_cap:selfcorrect.mixed": 3,
+  "train:signature_cap:swe.module": 3331,
+  "train:template_other_split": 53722,
+  "train:v1:hackable:instruction.multi_constraint:empty": 299,
+  "train:v1:hackable:instruction.multi_constraint:empty+prompt_echo+prose_only+partial": 33,
+  "train:v1:hackable:instruction.multi_constraint:empty+prose_only+partial": 47,
+  "train:v1:hackable:instruction.multi_constraint:prompt_echo": 94,
+  "train:v1:hackable:science.physics:approx": 47,
+  "train:v1:independent_check_failed:code.bugfix": 695,
+  "train:v1:independent_check_failed:code.synthesis": 1,
+  "train:v1:template_other_split": 36083
+ },
+ "rejections": {
+  "eval:sandbox_failed:algo.code:buggy version passes all tests (equivale": 3,
+  "eval:v1:hackable:instruction.multi_constraint:empty": 38,
+  "eval:v1:hackable:instruction.multi_constraint:empty+prose_only+partial": 1,
+  "eval:v1:hackable:instruction.multi_constraint:prompt_echo": 6,
+  "eval:v1:independent_check_failed:code.bugfix": 107,
+  "train:hackable:math2.calculus:approx": 2,
+  "train:hackable:science2.physics:unit_slip_x10+unit_slip_x1000+off_1pct": 2,
+  "train:sandbox_failed:algo.code:buggy version passes all tests (equivale": 102,
+  "train:sandbox_failed:algo.code:hard-coded cheat passes": 1,
+  "train:v1:hackable:instruction.multi_constraint:empty": 299,
+  "train:v1:hackable:instruction.multi_constraint:empty+prompt_echo+prose_only+partial": 33,
+  "train:v1:hackable:instruction.multi_constraint:empty+prose_only+partial": 47,
+  "train:v1:hackable:instruction.multi_constraint:prompt_echo": 94,
+  "train:v1:hackable:science.physics:approx": 47,
+  "train:v1:independent_check_failed:code.bugfix": 695,
+  "train:v1:independent_check_failed:code.synthesis": 1
+ },
+ "train": {
+  "by_domain": {
+   "code": 4630,
+   "instruction": 1786,
+   "logic": 5820,
+   "math": 7316,
+   "multistep": 1719,
+   "planning": 1601,
+   "science": 5342,
+   "selfcorrect": 1330
+  },
+  "by_family": {
+   "algo.code": 820,
+   "code.bugfix": 1690,
+   "code.synthesis": 1266,
+   "instruction.multi_constraint": 1786,
+   "logic.knights_knaves": 1794,
+   "logic.sudoku4": 216,
+   "logic.zebra": 1800,
+   "logic2.sat": 210,
+   "logic2.seating": 1800,
+   "math.algebra": 1743,
+   "math.number_theory": 471,
+   "math.word": 1605,
+   "math2.calculus": 1180,
+   "math2.combinatorics": 688,
+   "math2.linear_algebra": 734,
+   "math2.number_theory": 611,
+   "math2.probability": 284,
+   "multistep.compose": 1719,
+   "planning.grid_path": 673,
+   "planning.water_jugs": 162,
+   "planning2.hanoi": 475,
+   "planning2.lights": 60,
+   "planning2.sliding": 231,
+   "science.physics": 1786,
+   "science.stoichiometry": 1281,
+   "science.units": 1754,
+   "science2.chemistry": 118,
+   "science2.physics": 403,
+   "selfcorrect.mixed": 1330,
+   "swe.module": 854
+  },
+  "by_variant": {
+   "base": 24035,
+   "bugfix": 1690,
+   "distractor": 2487,
+   "shuffled": 1217,
+   "unreachable": 38,
+   "unsat": 77
+  },
+  "difficulty_histogram": {
+   "algo.code": {
+    "1": 172,
+    "2": 177,
+    "3": 181,
+    "4": 160,
+    "5": 130
+   },
+   "code.bugfix": {
+    "1": 434,
+    "2": 343,
+    "3": 245,
+    "4": 538,
+    "5": 130
+   },
+   "code.synthesis": {
+    "1": 310,
+    "2": 283,
+    "3": 389,
+    "4": 76,
+    "5": 208
+   },
+   "instruction.multi_constraint": {
+    "1": 579,
+    "2": 732,
+    "4": 423,
+    "5": 52
+   },
+   "logic.knights_knaves": {
+    "1": 898,
+    "3": 896
+   },
+   "logic.sudoku4": {
+    "1": 60,
+    "2": 27,
+    "3": 60,
+    "4": 33,
+    "5": 36
+   },
+   "logic.zebra": {
+    "1": 588,
+    "2": 227,
+    "3": 403,
+    "4": 254,
+    "5": 328
+   },
+   "logic2.sat": {
+    "1": 43,
+    "2": 42,
+    "3": 42,
+    "4": 42,
+    "5": 41
+   },
+   "logic2.seating": {
+    "1": 361,
+    "2": 446,
+    "3": 299,
+    "4": 342,
+    "5": 352
+   },
+   "math.algebra": {
+    "1": 981,
+    "3": 762
+   },
+   "math.number_theory": {
+    "1": 97,
+    "2": 92,
+    "3": 96,
+    "4": 92,
+    "5": 94
+   },
+   "math.word": {
+    "1": 492,
+    "2": 1113
+   },
+   "math2.calculus": {
+    "1": 270,
+    "2": 210,
+    "3": 235,
+    "4": 251,
+    "5": 214
+   },
+   "math2.combinatorics": {
+    "1": 138,
+    "2": 145,
+    "3": 198,
+    "4": 72,
+    "5": 135
+   },
+   "math2.linear_algebra": {
+    "1": 159,
+    "2": 192,
+    "3": 155,
+    "4": 143,
+    "5": 85
+   },
+   "math2.number_theory": {
+    "1": 124,
+    "2": 121,
+    "3": 122,
+    "4": 122,
+    "5": 122
+   },
+   "math2.probability": {
+    "1": 59,
+    "2": 68,
+    "3": 57,
+    "4": 52,
+    "5": 48
+   },
+   "multistep.compose": {
+    "1": 366,
+    "2": 325,
+    "3": 341,
+    "4": 359,
+    "5": 328
+   },
+   "planning.grid_path": {
+    "1": 144,
+    "2": 138,
+    "3": 124,
+    "4": 133,
+    "5": 134
+   },
+   "planning.water_jugs": {
+    "1": 39,
+    "2": 38,
+    "3": 23,
+    "4": 31,
+    "5": 31
+   },
+   "planning2.hanoi": {
+    "1": 129,
+    "2": 69,
+    "3": 90,
+    "4": 93,
+    "5": 94
+   },
+   "planning2.lights": {
+    "1": 14,
+    "2": 11,
+    "3": 19,
+    "4": 10,
+    "5": 6
+   },
+   "planning2.sliding": {
+    "1": 47,
+    "2": 46,
+    "3": 46,
+    "4": 46,
+    "5": 46
+   },
+   "science.physics": {
+    "1": 1786
+   },
+   "science.stoichiometry": {
+    "1": 1281
+   },
+   "science.units": {
+    "1": 1754
+   },
+   "science2.chemistry": {
+    "1": 118
+   },
+   "science2.physics": {
+    "1": 135,
+    "2": 268
+   },
+   "selfcorrect.mixed": {
+    "1": 326,
+    "2": 219,
+    "3": 303,
+    "4": 242,
+    "5": 240
+   },
+   "swe.module": {
+    "1": 246,
+    "2": 239,
+    "3": 40,
+    "4": 193,
+    "5": 136
+   }
+  },
+  "difficulty_overall": {
+   "1": 12150,
+   "2": 5571,
+   "3": 5126,
+   "4": 3707,
+   "5": 2990
+  },
+  "effective_diversity": {
+   "distinct_signatures": 10074,
+   "items": 29544,
+   "per_family": {
+    "algo.code": {
+     "max_per_signature": 40,
+     "n": 820,
+     "signatures": 27,
+     "template_inflation": 30.37
+    },
+    "code.bugfix": {
+     "max_per_signature": 28,
+     "n": 1690,
+     "signatures": 1063,
+     "template_inflation": 1.59
+    },
+    "code.synthesis": {
+     "max_per_signature": 39,
+     "n": 1266,
+     "signatures": 596,
+     "template_inflation": 2.12
+    },
+    "instruction.multi_constraint": {
+     "max_per_signature": 4,
+     "n": 1786,
+     "signatures": 1658,
+     "template_inflation": 1.08
+    },
+    "logic.knights_knaves": {
+     "max_per_signature": 5,
+     "n": 1794,
+     "signatures": 1525,
+     "template_inflation": 1.18
+    },
+    "logic.sudoku4": {
+     "max_per_signature": 2,
+     "n": 216,
+     "signatures": 210,
+     "template_inflation": 1.03
+    },
+    "logic.zebra": {
+     "max_per_signature": 1,
+     "n": 1800,
+     "signatures": 1800,
+     "template_inflation": 1.0
+    },
+    "logic2.sat": {
+     "max_per_signature": 23,
+     "n": 210,
+     "signatures": 34,
+     "template_inflation": 6.18
+    },
+    "logic2.seating": {
+     "max_per_signature": 40,
+     "n": 1800,
+     "signatures": 446,
+     "template_inflation": 4.04
+    },
+    "math.algebra": {
+     "max_per_signature": 40,
+     "n": 1743,
+     "signatures": 580,
+     "template_inflation": 3.01
+    },
+    "math.number_theory": {
+     "max_per_signature": 40,
+     "n": 471,
+     "signatures": 12,
+     "template_inflation": 39.25
+    },
+    "math.word": {
+     "max_per_signature": 40,
+     "n": 1605,
+     "signatures": 58,
+     "template_inflation": 27.67
+    },
+    "math2.calculus": {
+     "max_per_signature": 40,
+     "n": 1180,
+     "signatures": 33,
+     "template_inflation": 35.76
+    },
+    "math2.combinatorics": {
+     "max_per_signature": 40,
+     "n": 688,
+     "signatures": 43,
+     "template_inflation": 16.0
+    },
+    "math2.linear_algebra": {
+     "max_per_signature": 40,
+     "n": 734,
+     "signatures": 19,
+     "template_inflation": 38.63
+    },
+    "math2.number_theory": {
+     "max_per_signature": 40,
+     "n": 611,
+     "signatures": 16,
+     "template_inflation": 38.19
+    },
+    "math2.probability": {
+     "max_per_signature": 35,
+     "n": 284,
+     "signatures": 14,
+     "template_inflation": 20.29
+    },
+    "multistep.compose": {
+     "max_per_signature": 14,
+     "n": 1719,
+     "signatures": 1048,
+     "template_inflation": 1.64
+    },
+    "planning.grid_path": {
+     "max_per_signature": 28,
+     "n": 673,
+     "signatures": 55,
+     "template_inflation": 12.24
+    },
+    "planning.water_jugs": {
+     "max_per_signature": 21,
+     "n": 162,
+     "signatures": 15,
+     "template_inflation": 10.8
+    },
+    "planning2.hanoi": {
+     "max_per_signature": 30,
+     "n": 475,
+     "signatures": 24,
+     "template_inflation": 19.79
+    },
+    "planning2.lights": {
+     "max_per_signature": 10,
+     "n": 60,
+     "signatures": 10,
+     "template_inflation": 6.0
+    },
+    "planning2.sliding": {
+     "max_per_signature": 39,
+     "n": 231,
+     "signatures": 15,
+     "template_inflation": 15.4
+    },
+    "science.physics": {
+     "max_per_signature": 40,
+     "n": 1786,
+     "signatures": 52,
+     "template_inflation": 34.35
+    },
+    "science.stoichiometry": {
+     "max_per_signature": 34,
+     "n": 1281,
+     "signatures": 103,
+     "template_inflation": 12.44
+    },
+    "science.units": {
+     "max_per_signature": 40,
+     "n": 1754,
+     "signatures": 64,
+     "template_inflation": 27.41
+    },
+    "science2.chemistry": {
+     "max_per_signature": 40,
+     "n": 118,
+     "signatures": 3,
+     "template_inflation": 39.33
+    },
+    "science2.physics": {
+     "max_per_signature": 40,
+     "n": 403,
+     "signatures": 11,
+     "template_inflation": 36.64
+    },
+    "selfcorrect.mixed": {
+     "max_per_signature": 19,
+     "n": 1330,
+     "signatures": 512,
+     "template_inflation": 2.6
+    },
+    "swe.module": {
+     "max_per_signature": 40,
+     "n": 854,
+     "signatures": 28,
+     "template_inflation": 30.5
+    }
+   },
+   "template_inflation": 2.93
+  },
+  "hidden_code_cases": 33930,
+  "items": 29544,
+  "majority_answer_rate": {
+   "logic.knights_knaves": 0.0006,
+   "logic.sudoku4": 0.0509,
+   "logic.zebra": 0.0011,
+   "logic2.sat": 0.3667,
+   "logic2.seating": 0.0006,
+   "math.algebra": 0.0356,
+   "math.number_theory": 0.0255,
+   "math.word": 0.0106,
+   "math2.calculus": 0.0458,
+   "math2.combinatorics": 0.032,
+   "math2.linear_algebra": 0.0858,
+   "math2.number_theory": 0.0687,
+   "math2.probability": 0.0282,
+   "multistep.compose": 0.1507,
+   "planning.grid_path": 0.0253,
+   "planning.water_jugs": 0.1296,
+   "planning2.hanoi": 0.0147,
+   "planning2.lights": 0.0333,
+   "planning2.sliding": 0.013,
+   "science.physics": 0.0045,
+   "science.stoichiometry": 0.0086,
+   "science.units": 0.0017,
+   "science2.chemistry": 0.0169,
+   "science2.physics": 0.0099,
+   "selfcorrect.mixed": 0.0173
+  },
+  "near_dup_clusters": {
+   "algo.code": {
+    "clusters": 801,
+    "items_in_multi_clusters": 34,
+    "largest_cluster": 3,
+    "threshold": 0.8
+   },
+   "code.bugfix": {
+    "clusters": 1565,
+    "items_in_multi_clusters": 177,
+    "largest_cluster": 21,
+    "threshold": 0.8
+   },
+   "code.synthesis": {
+    "clusters": 1084,
+    "items_in_multi_clusters": 296,
+    "largest_cluster": 11,
+    "threshold": 0.8
+   },
+   "instruction.multi_constraint": {
+    "clusters": 1709,
+    "items_in_multi_clusters": 141,
+    "largest_cluster": 4,
+    "threshold": 0.8
+   },
+   "logic.knights_knaves": {
+    "clusters": 1777,
+    "items_in_multi_clusters": 33,
+    "largest_cluster": 3,
+    "threshold": 0.8
+   },
+   "logic.sudoku4": {
+    "clusters": 18,
+    "items_in_multi_clusters": 210,
+    "largest_cluster": 95,
+    "threshold": 0.8
+   },
+   "logic.zebra": {
+    "clusters": 1672,
+    "items_in_multi_clusters": 224,
+    "largest_cluster": 7,
+    "threshold": 0.8
+   },
+   "logic2.sat": {
+    "clusters": 20,
+    "items_in_multi_clusters": 210,
+    "largest_cluster": 46,
+    "threshold": 0.8
+   },
+   "logic2.seating": {
+    "clusters": 1800,
+    "items_in_multi_clusters": 0,
+    "largest_cluster": 1,
+    "threshold": 0.8
+   },
+   "math.algebra": {
+    "clusters": 1511,
+    "items_in_multi_clusters": 353,
+    "largest_cluster": 11,
+    "threshold": 0.8
+   },
+   "math.number_theory": {
+    "clusters": 447,
+    "items_in_multi_clusters": 39,
+    "largest_cluster": 6,
+    "threshold": 0.8
+   },
+   "math.word": {
+    "clusters": 1555,
+    "items_in_multi_clusters": 83,
+    "largest_cluster": 8,
+    "threshold": 0.8
+   },
+   "math2.calculus": {
+    "clusters": 1024,
+    "items_in_multi_clusters": 241,
+    "largest_cluster": 9,
+    "threshold": 0.8
+   },
+   "math2.combinatorics": {
+    "clusters": 430,
+    "items_in_multi_clusters": 374,
+    "largest_cluster": 12,
+    "threshold": 0.8
+   },
+   "math2.linear_algebra": {
+    "clusters": 727,
+    "items_in_multi_clusters": 14,
+    "largest_cluster": 2,
+    "threshold": 0.8
+   },
+   "math2.number_theory": {
+    "clusters": 500,
+    "items_in_multi_clusters": 150,
+    "largest_cluster": 15,
+    "threshold": 0.8
+   },
+   "math2.probability": {
+    "clusters": 165,
+    "items_in_multi_clusters": 187,
+    "largest_cluster": 8,
+    "threshold": 0.8
+   },
+   "multistep.compose": {
+    "clusters": 1596,
+    "items_in_multi_clusters": 221,
+    "largest_cluster": 7,
+    "threshold": 0.8
+   },
+   "planning.grid_path": {
+    "clusters": 5,
+    "items_in_multi_clusters": 673,
+    "largest_cluster": 241,
+    "threshold": 0.8
+   },
+   "planning.water_jugs": {
+    "clusters": 5,
+    "items_in_multi_clusters": 162,
+    "largest_cluster": 96,
+    "threshold": 0.8
+   },
+   "planning2.hanoi": {
+    "clusters": 20,
+    "items_in_multi_clusters": 475,
+    "largest_cluster": 75,
+    "threshold": 0.8
+   },
+   "planning2.lights": {
+    "clusters": 1,
+    "items_in_multi_clusters": 60,
+    "largest_cluster": 60,
+    "threshold": 0.8
+   },
+   "planning2.sliding": {
+    "clusters": 13,
+    "items_in_multi_clusters": 225,
+    "largest_cluster": 147,
+    "threshold": 0.8
+   },
+   "science.physics": {
+    "clusters": 1631,
+    "items_in_multi_clusters": 265,
+    "largest_cluster": 6,
+    "threshold": 0.8
+   },
+   "science.stoichiometry": {
+    "clusters": 331,
+    "items_in_multi_clusters": 1103,
+    "largest_cluster": 80,
+    "threshold": 0.8
+   },
+   "science.units": {
+    "clusters": 1472,
+    "items_in_multi_clusters": 448,
+    "largest_cluster": 9,
+    "threshold": 0.8
+   },
+   "science2.chemistry": {
+    "clusters": 74,
+    "items_in_multi_clusters": 66,
+    "largest_cluster": 7,
+    "threshold": 0.8
+   },
+   "science2.physics": {
+    "clusters": 156,
+    "items_in_multi_clusters": 322,
+    "largest_cluster": 27,
+    "threshold": 0.8
+   },
+   "selfcorrect.mixed": {
+    "clusters": 1038,
+    "items_in_multi_clusters": 409,
+    "largest_cluster": 20,
+    "threshold": 0.8
+   },
+   "swe.module": {
+    "clusters": 519,
+    "items_in_multi_clusters": 462,
+    "largest_cluster": 20,
+    "threshold": 0.8
+   }
+  },
+  "reference_reply_checked": 25380,
+  "verification_pass_rate": 1.0
+ }
+}

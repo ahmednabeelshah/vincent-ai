@@ -2,190 +2,22 @@
  "corpus": "data/corpus/v1",
  "correctness": {
   "eval": {
-   "by_family_fail": {
-    "code.bugfix": 98,
-    "code.synthesis": 91
-   },
+   "by_family_fail": {},
    "hack_leaks": [],
    "items": 1304,
    "n_hack_leaks": 0,
-   "n_reference_failures": 189,
-   "reference_failures": [
-    {
-     "id": "code.bugfix:eval:6c5c015804d7e8e7",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:956b5e12b75e37d9",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:372fdc78a6616986",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:5911429f8b2d77a4",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:7a4d69d93eab6bbc",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:6e172711b6276a53",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:124760196182076c",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:9ca938fb00297287",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:bd451eec0b48fb3f",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:ce8ef6297b3b90cb",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:5a1cec8d4364bce6",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:e4457bf4151c03a7",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:517f204b052c819e",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:3b2e2e8ec0417e2f",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:d502faab31ff9204",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:304de08c5fb5d4bd",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:c7a6976be6cb7e94",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:c78db1123cd9f5a7",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:69f1e94478346407",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:eval:db0dd12213c95c88",
-     "why": "skipped: Sandbox capacity exhausted"
-    }
-   ],
-   "reference_pass": 1115
+   "n_reference_failures": 0,
+   "reference_failures": [],
+   "reference_pass": 1304
   },
   "train": {
-   "by_family_fail": {
-    "code.bugfix": 856,
-    "code.synthesis": 822
-   },
+   "by_family_fail": {},
    "hack_leaks": [],
    "items": 10306,
    "n_hack_leaks": 0,
-   "n_reference_failures": 1678,
-   "reference_failures": [
-    {
-     "id": "code.bugfix:train:4229d533ed67fe57",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:665293680ff2cf14",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:562bb9ccbfe72660",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:f69742b67ed94262",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:9e3d3dd5b2165aa1",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:58ca131cb4146058",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:a120f2dfa193682e",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:eb42591a5db558db",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:93fccd98e29957d3",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:18e63f85cae64e59",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:d2464b6903b3838b",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:405185c53f51e3bc",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:4815447b530c73b9",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:24b2e91103856508",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:e3150e9a4fa8c76d",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:61009a012d97e4ab",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:0c16594cd3f7b7ed",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:b4d5808d0d1ede3d",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:967ccd878720c763",
-     "why": "skipped: Sandbox capacity exhausted"
-    },
-    {
-     "id": "code.bugfix:train:61c2c8ec0294b282",
-     "why": "skipped: Sandbox capacity exhausted"
-    }
-   ],
-   "reference_pass": 8628
+   "n_reference_failures": 0,
+   "reference_failures": [],
+   "reference_pass": 10306
   }
  },
  "difficulty_findings": {
@@ -667,8 +499,8 @@
    "n": 858,
    "near_dup": {
     "clusters": 797,
-    "items_in_multi_clusters": 95,
-    "largest_cluster": 6,
+    "items_in_multi_clusters": 89,
+    "largest_cluster": 10,
     "threshold": 0.8
    },
    "signatures": 556,
@@ -682,8 +514,8 @@
    "n": 822,
    "near_dup": {
     "clusters": 699,
-    "items_in_multi_clusters": 213,
-    "largest_cluster": 5,
+    "items_in_multi_clusters": 218,
+    "largest_cluster": 4,
     "threshold": 0.8
    },
    "signatures": 376,
@@ -697,8 +529,8 @@
    "n": 857,
    "near_dup": {
     "clusters": 839,
-    "items_in_multi_clusters": 35,
-    "largest_cluster": 3,
+    "items_in_multi_clusters": 36,
+    "largest_cluster": 2,
     "threshold": 0.8
    },
    "signatures": 825,
@@ -727,8 +559,8 @@
    "n": 160,
    "near_dup": {
     "clusters": 13,
-    "items_in_multi_clusters": 160,
-    "largest_cluster": 43,
+    "items_in_multi_clusters": 159,
+    "largest_cluster": 30,
     "threshold": 0.8
    },
    "signatures": 156,
@@ -742,8 +574,8 @@
    "n": 857,
    "near_dup": {
     "clusters": 822,
-    "items_in_multi_clusters": 64,
-    "largest_cluster": 3,
+    "items_in_multi_clusters": 63,
+    "largest_cluster": 4,
     "threshold": 0.8
    },
    "signatures": 857,
@@ -757,7 +589,7 @@
    "n": 857,
    "near_dup": {
     "clusters": 792,
-    "items_in_multi_clusters": 103,
+    "items_in_multi_clusters": 102,
     "largest_cluster": 12,
     "threshold": 0.8
    },
@@ -773,7 +605,7 @@
    "near_dup": {
     "clusters": 719,
     "items_in_multi_clusters": 218,
-    "largest_cluster": 11,
+    "largest_cluster": 20,
     "threshold": 0.8
    },
    "signatures": 12,
@@ -787,8 +619,8 @@
    "n": 857,
    "near_dup": {
     "clusters": 736,
-    "items_in_multi_clusters": 171,
-    "largest_cluster": 15,
+    "items_in_multi_clusters": 170,
+    "largest_cluster": 19,
     "threshold": 0.8
    },
    "signatures": 52,
@@ -803,7 +635,7 @@
    "near_dup": {
     "clusters": 5,
     "items_in_multi_clusters": 463,
-    "largest_cluster": 218,
+    "largest_cluster": 288,
     "threshold": 0.8
    },
    "signatures": 46,
@@ -817,8 +649,8 @@
    "n": 290,
    "near_dup": {
     "clusters": 4,
-    "items_in_multi_clusters": 289,
-    "largest_cluster": 210,
+    "items_in_multi_clusters": 290,
+    "largest_cluster": 152,
     "threshold": 0.8
    },
    "signatures": 15,
@@ -833,7 +665,7 @@
    "near_dup": {
     "clusters": 754,
     "items_in_multi_clusters": 178,
-    "largest_cluster": 6,
+    "largest_cluster": 5,
     "threshold": 0.8
    },
    "signatures": 50,
@@ -847,8 +679,8 @@
    "n": 857,
    "near_dup": {
     "clusters": 228,
-    "items_in_multi_clusters": 738,
-    "largest_cluster": 44,
+    "items_in_multi_clusters": 734,
+    "largest_cluster": 47,
     "threshold": 0.8
    },
    "signatures": 100,
@@ -862,8 +694,8 @@
    "n": 857,
    "near_dup": {
     "clusters": 722,
-    "items_in_multi_clusters": 214,
-    "largest_cluster": 12,
+    "items_in_multi_clusters": 216,
+    "largest_cluster": 8,
     "threshold": 0.8
    },
    "signatures": 59,
