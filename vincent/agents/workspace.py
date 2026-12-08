@@ -29,9 +29,10 @@ from ..code_checks import Check
 from .debugging import DEFAULT_PATIENCE, DebugTracker, prompt_experience, structured_feedback
 from .package_checks import load_test_suite, run_hidden_tests
 from .repository import EditResult, MAX_ATTEMPTS, MAX_SOURCE, Provider, _git, reraise_control
-from .repository_batch import _apply, _json, _read, _save, _session
+from .repository_batch import _json, _read, _save, _session
 from .symbols import SymbolIndex, call_sites, retrieve
 from .workspace_session import rollback, snapshot
+from .workspace_session import stage as _apply
 
 MAX_APPROVED = 24
 MAX_PATCH_LINES = 400
@@ -451,7 +452,7 @@ def _edit_session(root, commit, spec, request, provider, state_path, *, tests_di
                         for path, before in original.items():
                             if before is None and os.path.lexists(root / path):
                                 raise ValueError("New path appeared since the baseline")
-                        _apply(root, commit, {p: s for p, s in original.items() if s is not None}, patch)
+                        _apply(root, commit, original, candidate, patch)
                     except (ValueError, OSError, subprocess.SubprocessError):
                         # git apply is all-or-nothing; still restore exactly in case anything moved.
                         try:
