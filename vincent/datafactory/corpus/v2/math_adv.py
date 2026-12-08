@@ -434,7 +434,7 @@ def calculus(rng: random.Random, lvl: int, variant: str) -> Dict[str, Any]:
         prompt = [f"Evaluate the definite integral ∫ from {a} to {b} of ({p}) dx exactly.",
                   f"Compute the exact area-with-sign under f(x) = {p} between x = {a} and x = {b}."][tid]
         steps = [f"An antiderivative is F(x) = {_poly_str(anti)}.", f"F({b}) - F({a}) = {fr(val)}."]
-        return math_view(f"calc.integral.t{tid}", f"integral:deg{deg}", prompt, steps, val, deg, "polynomial degree",
+        return math_view(f"calc.integral.t{tid}", f"integral:deg{deg}:{'pos' if a >= 0 else 'span0'}", prompt, steps, val, deg, "polynomial degree",
                          {"fn": "sympy_integral", "args": [[fr(x) for x in c], a, b]})
     if task == "derivative":
         form = pick(rng, ["product", "quotient", "power"])
@@ -459,7 +459,7 @@ def calculus(rng: random.Random, lvl: int, variant: str) -> Dict[str, Any]:
                   f"Find the derivative of f(x) = {expr} evaluated at x = {fr(x0)}."][tid]
         steps = [f"Apply the {form} rule{' with the chain rule' if form == 'power' else ''} and evaluate at x = {fr(x0)}.",
                  f"f'({fr(x0)}) = {fr(d.b)}."]
-        return math_view(f"calc.deriv.t{tid}", f"deriv:{form}", prompt, steps, d.b, len(expr), "expression length",
+        return math_view(f"calc.deriv.t{tid}", f"deriv:{form}:p{len(p)}q{len(q)}", prompt, steps, d.b, len(expr), "expression length",
                          {"fn": "sympy_derivative", "args": [expr, fr(x0)]})
     if task == "limit":
         a = Fraction(rng.randint(-3, 3))
@@ -487,7 +487,7 @@ def calculus(rng: random.Random, lvl: int, variant: str) -> Dict[str, Any]:
                   f"Evaluate lim_(x→{fr(a)}) [{_poly_str(P)}] / [{_poly_str(Q)}] exactly."][tid]
         steps = [f"Both numerator and denominator vanish at x = {fr(a)}; each has the factor (x - {fr(a)})^{m}.",
                  f"After cancelling, the limit is {_poly_str(p)} over {_poly_str(q)} at x = {fr(a)}, i.e. {fr(val)}."]
-        return math_view(f"calc.limit.t{tid}", f"limit:m{m}", prompt, steps, val, m * (len(P) + len(Q)), "cancellation work",
+        return math_view(f"calc.limit.t{tid}", f"limit:m{m}:p{len(p)}q{len(q)}", prompt, steps, val, m * (len(P) + len(Q)), "cancellation work",
                          {"fn": "sympy_limit", "args": [[fr(x) for x in P], [fr(x) for x in Q], fr(a)]})
     # series: coefficient of x^k in 1/(1 - a x - b x^2)
     A, Bc = rng.randint(-3, 4), rng.randint(-3, 3)
@@ -499,7 +499,7 @@ def calculus(rng: random.Random, lvl: int, variant: str) -> Dict[str, Any]:
     prompt = f"Find the coefficient of x^{k} in the Maclaurin series of 1 / ({den})."
     steps = [f"If 1/({den}) = Σ c_n x^n then c_0 = 1, c_1 = {A} and c_n = {A}·c_(n-1) + {Bc}·c_(n-2).",
              f"Iterating, c_{k} = {seq[k]}."]
-    return math_view("calc.series", "series:2term", prompt, steps, Fraction(seq[k]), k, "series order",
+    return math_view("calc.series", f"series:{(A > 0) - (A < 0)}{(Bc > 0) - (Bc < 0)}", prompt, steps, Fraction(seq[k]), k, "series order",
                      {"fn": "sympy_series", "args": [A, Bc, k]})
 
 

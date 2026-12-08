@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -26,13 +27,20 @@ def _rows(p: Path) -> List[Dict[str, Any]]:
 
 def reverify(items: List[Dict[str, Any]], workers: int = 4, check=check_reply, probes=hack_probes) -> Dict[str, Any]:
     def one(it):
-        ok, why = check(it["reference"], it)
+        for attempt in range(4):                       # the sandbox may be busy: "skipped" is not a verdict
+            ok, why = check(it["reference"], it)
+            if not str(why).startswith("skipped"):
+                break
+            time.sleep(1 + attempt)
         leaks = []
         if it["verifier"]["kind"] != "code_cases":
             leaks = [n for n, r in probes(it).items() if check(r, it)[0]]
         return it["id"], it["family"], ok, why, leaks
+    code = [it for it in items if it["verifier"]["kind"] == "code_cases"]
+    other = [it for it in items if it["verifier"]["kind"] != "code_cases"]
     with ThreadPoolExecutor(workers) as ex:
-        res = list(ex.map(one, items))
+        res = list(ex.map(one, other))
+    res += [one(it) for it in code]                    # sandbox runs serially (capacity-limited)
     fails = [{"id": i, "why": w} for i, _, ok, w, _ in res if not ok]
     leaks = [{"id": i, "probes": lk} for i, _, _, _, lk in res if lk]
     return {"items": len(items), "reference_pass": sum(r[2] for r in res), "reference_failures": fails[:20],

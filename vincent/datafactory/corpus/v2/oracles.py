@@ -754,6 +754,45 @@ def swe_spec_all(name, pairs):
     return all(fn(*args) == exp for args, exp in pairs)
 
 
+# ------------------------------------------------------------------ composed problems
+def _op_apply(k, params, x):
+    if k == "powmod":
+        e, m = params
+        r = 1
+        for _ in range(e):
+            r = r * x % m
+        return r
+    if k == "ndiv":
+        n = abs(x) + params[0]
+        return sum(1 for d in range(1, n + 1) if n % d == 0)
+    if k == "digitsum":
+        n, t = abs(x) * params[0], 0
+        while n:
+            n, d = divmod(n, 10)
+            t += d
+        return t
+    if k == "coprime":
+        c, m = params
+        n = abs(x) % 200 + c
+        return sum(1 for i in range(1, n + 1) if all(not (i % p == 0 and m % p == 0) for p in range(2, m + 1)))
+    if k == "tri":
+        return sum(range(x + 1)) % params[0] if x >= 0 else (x * (x + 1) // 2) % params[0]
+    if k == "gcd":
+        a, b = abs(x), params[0]
+        return max(d for d in range(1, b + 1) if b % d == 0 and a % d == 0)
+    raise KeyError(k)
+
+
+def compose_chain(stage1, ops):
+    a = Fraction(run(stage1))
+    if a.denominator != 1:
+        return {"_noninteger": str(a)}
+    x = int(a)
+    for k, params in ops:
+        x = _op_apply(k, params, x)
+    return Fraction(x)
+
+
 ORACLES: Dict[str, Callable[..., Any]] = {k: v for k, v in dict(globals()).items()
                                           if callable(v) and not k.startswith("_") and k not in ("F",)
                                           and getattr(v, "__module__", "") == __name__}
