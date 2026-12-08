@@ -53,6 +53,10 @@ async def _fire(app, n, body=BODY, ip_of=lambda i: "10.0.0.1", headers=None):
 def test_concurrent_api_requests(monkeypatch, stress_record):
     monkeypatch.setenv("VINCENT_ALLOW_ANONYMOUS", "1")
     monkeypatch.delenv("VINCENT_API_KEY", raising=False)
+    # this test measures the outer APIGuard; lift the app's own admission control (default 16 / 4 per key,
+    # vincent/serve/governor.py) so it does not shed the deliberately concurrent load
+    monkeypatch.setenv("VINCENT_MAX_CONCURRENCY", "1000")
+    monkeypatch.setenv("VINCENT_MAX_CONCURRENCY_PER_KEY", "1000")
     n = 400
     t = time.perf_counter()
     codes, lat = asyncio.run(_fire(_app(GuardConfig(burst=10_000, rate_per_s=1e6, max_concurrency=1000, max_concurrency_per_client=1000)), n))

@@ -90,12 +90,19 @@ class ModelRegistry:
             raise RegistryError(f"unknown version '{ver}' for '{name}'")
         return name, ver
 
+    def describe(self, model_id: str) -> Tuple[str, Dict[str, Any]]:
+        """Resolve to `name@version` and its metadata WITHOUT loading the backend."""
+        name, ver = self.resolve(model_id)
+        return f"{name}@{ver}", self.spec["models"][name]["versions"][ver]
+
     def get(self, model_id: str) -> Tuple[str, BackendBase, Dict[str, Any]]:
+        """Load (once) and return the backend. A failed load (e.g. manifest hash mismatch) raises and is not cached."""
         name, ver = self.resolve(model_id)
         meta = self.spec["models"][name]["versions"][ver]
         with self._lock:
             if (name, ver) not in self._cache:
-                cfg = {k: v for k, v in meta.items() if k not in ("eval", "promoted", "base", "notes")}
+                cfg = {k: v for k, v in meta.items() if k not in ("eval", "promoted", "base", "notes", "reasoning",
+                                                                   "promotion_evidence_digest", "approved_by")}
                 self._cache[(name, ver)] = self.factories[meta["backend"]](**{k: v for k, v in cfg.items() if k != "backend"})
             return f"{name}@{ver}", self._cache[(name, ver)], meta
 

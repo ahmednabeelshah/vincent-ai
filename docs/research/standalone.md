@@ -63,3 +63,38 @@ python scripts/vincent_standalone.py vllm-config --model /ckpt/merged --name vin
 ```
 
 The suites are small (8 to 32 items each), so read the Wilson intervals, not the point estimates.
+
+## Serving: reasoning in chat completions and guard rails (2026-12-08)
+
+- **Reasoning is opt-in** per request (`"vincent": {"effort": "none|low|medium|high|auto|early_stop", "verify": true,
+  "max_samples": N, "decompose": bool, "task_id": "..."}`, or the legacy `reasoning_effort`) and per deployment (a
+  version's `reasoning:` block in models.yaml: `enabled`, `default_effort`, `max_samples`, `verify_by_default`, `suite`,
+  `code_execution`, `code_seconds`; env `VINCENT_REASONING=0` turns it off). Code: `vincent/serve/reasoning.py`.
+- It works on every registry backend. It covers decomposition, self-consistency with Beta early stopping, exact
+  symbolic answer grouping, and `auto` = probe-then-escalate.
+- **Operator verifiers only:**
+  - the exact-prompt code contracts in `VINCENT_CODE_CONTRACTS`, run in the sandbox;
+  - the reasoning_bench suite by exact question text or `task_id`: math through the exact sympy checker, code through
+    the sandboxed hidden cases, with code_selection ranking unverified candidates.
+- A verified candidate beats any plurality. If no candidate verifies, self-correction sends the verdict back; the
+  verdict never contains the gold answer, and a correction is adopted only if it verifies. Prompts with no verifier
+  answer `verified: null, verification.status: "unverifiable"`.
+- **Response metadata** (`vincent`): samples, calls, selection rule, agreement k/n, confidence (k+1)/(n+2) (halved
+  when verification failed), trace, and internal usage.
+- **Accounting:** `usage` counts every internal call. With `VINCENT_CHAT_QUOTAS=1` the worst case of all internal
+  calls is reserved before any work. The meter refuses a call that could exceed the reservation, so the settled
+  usage is never more than what was reserved.
+- **Streaming:** with `stream=true`, the internal work runs first and the final answer is then streamed. The last
+  chunk carries `usage` and `vincent`.
+- **Guard rails** (`vincent/serve/governor.py`):
+  - OpenAI error shape; validation errors answer 400; `n`, `max_completion_tokens` and `finish_reason: length` work.
+  - Limits: body size 413, prompt bytes 413, `max_tokens` cap 400.
+  - Per-request deadline (`VINCENT_REQUEST_TIMEOUT_S`) answers 504, or an SSE error event when streaming.
+  - Admission control answers 429 + Retry-After (`VINCENT_MAX_CONCURRENCY`, `..._PER_KEY`).
+  - When the client disconnects, generation is cancelled (TransformersBackend through a StoppingCriteria) and the
+    quota reservation is settled.
+  - Backend errors are sanitized to a 502.
+  - A model that fails to load (for example a manifest hash mismatch) answers 503 and is not cached.
+- **Tests:** `tests/test_serve_robustness.py` (all 20 failed on f592edb) and `tests/test_serve_reasoning.py`.
+- **Limitation:** a backend blocked inside one call cannot be pre-empted from Python. It is abandoned in a daemon
+  thread, while the request's admission slot is released at the deadline.
