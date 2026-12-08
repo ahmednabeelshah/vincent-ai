@@ -1,0 +1,456 @@
+{
+ "config": {
+  "budget": 1800,
+  "cap": 40,
+  "eval_budget": 140,
+  "eval_cap": 3,
+  "families": [
+   "code.bugfix",
+   "code.synthesis",
+   "instruction.multi_constraint",
+   "logic.knights_knaves",
+   "logic.sudoku4",
+   "logic.zebra",
+   "math.algebra",
+   "math.number_theory",
+   "math.word",
+   "planning.grid_path",
+   "planning.water_jugs",
+   "science.physics",
+   "science.stoichiometry",
+   "science.units",
+   "algo.code",
+   "logic2.sat",
+   "logic2.seating",
+   "math2.calculus",
+   "math2.combinatorics",
+   "math2.linear_algebra",
+   "math2.number_theory",
+   "math2.probability",
+   "multistep.compose",
+   "planning2.hanoi",
+   "planning2.lights",
+   "planning2.sliding",
+   "science2.chemistry",
+   "science2.physics",
+   "selfcorrect.mixed",
+   "swe.module"
+  ],
+  "near_dup_threshold": 0.9,
+  "patience": 400,
+  "source_check_every": 10
+ },
+ "corpus": "vincent-verified-corpus",
+ "curricula": {
+  "balanced": {
+   "file": "curricula/balanced.json",
+   "sha256": "65e762f8835181aae3547e1d332ce5643e70ee68d9191f0b43eb619c54611511",
+   "stats": {
+    "all": {
+     "by_bucket": {
+      "1": 12150,
+      "2": 5571,
+      "3": 5126,
+      "4": 3707,
+      "5": 2990
+     },
+     "by_domain": {
+      "code": 4630,
+      "instruction": 1786,
+      "logic": 5820,
+      "math": 7316,
+      "multistep": 1719,
+      "planning": 1601,
+      "science": 5342,
+      "selfcorrect": 1330
+     },
+     "items": 29544
+    }
+   }
+  },
+  "easy_to_hard": {
+   "file": "curricula/easy_to_hard.json",
+   "sha256": "827ee325c23f49e944eb0711a4aa6cb48a2ad5102df06eb258e33a2653fab4e0",
+   "stats": {
+    "all": {
+     "by_bucket": {
+      "1": 12150,
+      "2": 5571,
+      "3": 5126,
+      "4": 3707,
+      "5": 2990
+     },
+     "by_domain": {
+      "code": 4630,
+      "instruction": 1786,
+      "logic": 5820,
+      "math": 7316,
+      "multistep": 1719,
+      "planning": 1601,
+      "science": 5342,
+      "selfcorrect": 1330
+     },
+     "items": 29544
+    }
+   }
+  },
+  "staged": {
+   "file": "curricula/staged.json",
+   "sha256": "ed3d51154e93e70c2fa42ce9006af9d9bea2315522c959214b11fcf0c81c88f5",
+   "stats": {
+    "grpo": {
+     "by_bucket": {
+      "4": 1871,
+      "5": 2990
+     },
+     "by_domain": {
+      "code": 1073,
+      "instruction": 254,
+      "logic": 1101,
+      "math": 1073,
+      "multistep": 509,
+      "planning": 479,
+      "selfcorrect": 372
+     },
+     "items": 4861
+    },
+    "rft": {
+     "by_bucket": {
+      "3": 2523,
+      "4": 1836
+     },
+     "by_domain": {
+      "code": 938,
+      "instruction": 221,
+      "logic": 1166,
+      "math": 1141,
+      "multistep": 362,
+      "planning": 276,
+      "selfcorrect": 255
+     },
+     "items": 4359
+    },
+    "sft": {
+     "by_bucket": {
+      "1": 12150,
+      "2": 5571,
+      "3": 2603
+     },
+     "by_domain": {
+      "code": 2619,
+      "instruction": 1311,
+      "logic": 3553,
+      "math": 5102,
+      "multistep": 848,
+      "planning": 846,
+      "science": 5342,
+      "selfcorrect": 703
+     },
+     "items": 20324
+    }
+   }
+  }
+ },
+ "dataset_sha256": "c371218244cd44e213418341211beba462573ad11edf4caf7c1b19e9fe9dcdf8",
+ "difficulty_cuts": {
+  "algo.code": [
+   56.0,
+   78.0,
+   92.0,
+   118.0
+  ],
+  "code.bugfix": [
+   31.0,
+   34.0,
+   53.0,
+   60.0
+  ],
+  "code.synthesis": [
+   27.0,
+   40.0,
+   60.0,
+   63.0
+  ],
+  "instruction.multi_constraint": [
+   3.0,
+   4.0,
+   4.0,
+   5.0
+  ],
+  "logic.knights_knaves": [
+   64.0,
+   64.0,
+   160.0,
+   160.0
+  ],
+  "logic.sudoku4": [
+   9.0,
+   10.0,
+   12.0,
+   14.0
+  ],
+  "logic.zebra": [
+   1728.0,
+   1944.0,
+   2376.0,
+   2808.0
+  ],
+  "logic2.sat": [
+   224.0,
+   1280.0,
+   5376.0,
+   17664.0
+  ],
+  "logic2.seating": [
+   24.0,
+   35.0,
+   45.0,
+   60.0
+  ],
+  "math.algebra": [
+   2.0,
+   2.0,
+   3.0,
+   3.0
+  ],
+  "math.number_theory": [
+   4.087,
+   5.426,
+   7.011,
+   8.516
+  ],
+  "math.word": [
+   2.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "math2.calculus": [
+   4.0,
+   6.0,
+   16.0,
+   28.0
+  ],
+  "math2.combinatorics": [
+   66.0,
+   210.0,
+   720.0,
+   3125.0
+  ],
+  "math2.linear_algebra": [
+   8.0,
+   27.0,
+   64.0,
+   125.0
+  ],
+  "math2.number_theory": [
+   5.285402218862249,
+   7.294620748891627,
+   9.090112419664289,
+   12.932952892194715
+  ],
+  "math2.probability": [
+   7.0,
+   36.0,
+   256.0,
+   1296.0
+  ],
+  "multistep.compose": [
+   16.0,
+   40.0,
+   91.96963617699606,
+   375.0
+  ],
+  "planning.grid_path": [
+   22.0,
+   29.0,
+   41.0,
+   54.0
+  ],
+  "planning.water_jugs": [
+   10.0,
+   18.0,
+   27.0,
+   39.0
+  ],
+  "planning2.hanoi": [
+   5.0,
+   7.0,
+   11.0,
+   16.0
+  ],
+  "planning2.lights": [
+   27.0,
+   45.0,
+   64.0,
+   80.0
+  ],
+  "planning2.sliding": [
+   62.0,
+   139.0,
+   304.0,
+   1896.0
+  ],
+  "science.physics": [
+   2.0,
+   2.0,
+   2.0,
+   2.0
+  ],
+  "science.stoichiometry": [
+   4.0,
+   4.0,
+   4.0,
+   4.0
+  ],
+  "science.units": [
+   2.0,
+   2.0,
+   2.0,
+   2.0
+  ],
+  "science2.chemistry": [
+   2.0,
+   2.0,
+   2.0,
+   2.0
+  ],
+  "science2.physics": [
+   2.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "selfcorrect.mixed": [
+   3.0,
+   8.0,
+   27.0,
+   64.0
+  ],
+  "swe.module": [
+   13.0,
+   16.0,
+   18.0,
+   23.0
+  ]
+ },
+ "files": {
+  "eval.jsonl": {
+   "bytes": 3768459,
+   "items": 2011,
+   "sha256": "232e85197ca994a4f8dc6325e0838455da995830b3bf997269b4fb8d137080f4"
+  },
+  "train.jsonl": {
+   "bytes": 53134173,
+   "items": 29544,
+   "sha256": "babdf2bdc607f4d9226c7a0cba6889c8837e4ae9b1378680b17ada507d4ee831"
+  }
+ },
+ "generators": {
+  "algo.code": "vincent.datafactory.corpus.v2.algos:algo",
+  "logic2.sat": "vincent.datafactory.corpus.v2.logic:sat",
+  "logic2.seating": "vincent.datafactory.corpus.v2.logic:seating",
+  "math2.calculus": "vincent.datafactory.corpus.v2.math_adv:calculus",
+  "math2.combinatorics": "vincent.datafactory.corpus.v2.math_adv:combinatorics+distractor",
+  "math2.linear_algebra": "vincent.datafactory.corpus.v2.math_adv:linear_algebra",
+  "math2.number_theory": "vincent.datafactory.corpus.v2.math_adv:number_theory+distractor",
+  "math2.probability": "vincent.datafactory.corpus.v2.math_adv:probability+distractor",
+  "multistep.compose": "vincent.datafactory.corpus.v2.compose:multistep",
+  "planning2.hanoi": "vincent.datafactory.corpus.v2.planning:hanoi",
+  "planning2.lights": "vincent.datafactory.corpus.v2.planning:lights",
+  "planning2.sliding": "vincent.datafactory.corpus.v2.planning:sliding",
+  "science2.chemistry": "vincent.datafactory.corpus.v2.science:chemistry",
+  "science2.physics": "vincent.datafactory.corpus.v2.science:physics",
+  "selfcorrect.mixed": "vincent.datafactory.corpus.v2.selfcorrect:selfcorrect",
+  "swe.module": "vincent.datafactory.corpus.v2.swe:swe"
+ },
+ "guard": {
+  "also_guarded_by": "data/corpus/v1 eval split",
+  "boilerplate_df": 2,
+  "containment": 0.5,
+  "eval_seed_namespace": "corpus-v2:eval:* / corpus-v1:eval:<seed>:*",
+  "ngram": 8,
+  "train_seed_namespace": "corpus-v2:train:* / corpus-v1:train:<seed>:*"
+ },
+ "item_set_sha256": {
+  "eval": "cc38b8cd14acb5132e6d0be63c32b186257fb9ccf2192329ce84de370d074dd4",
+  "train": "b0e671deaa54470d56b11f23fba9a4be49f72d78ca8a6b7a3e4ae53d62efcc34"
+ },
+ "license": {
+  "external_text": false,
+  "id": "repo:vincent-ai",
+  "licenses_yaml_dataset": "vincent-operator-authored",
+  "source": "synthetic:vincent-generators",
+  "terms": "proprietary-internal (same terms as the repository; the repo has no LICENSE file)"
+ },
+ "regenerate": "python -m vincent.datafactory.corpus.v2.build --out data/corpus/v2 --seed 2 --budget 1800 --eval-budget 140 --cap 40 --eval-cap 3 --patience 400",
+ "schema": 2,
+ "seed": 2,
+ "template_split_v2": {
+  "algo.code": [
+   "algo.coins.t1",
+   "algo.common.t1",
+   "algo.intervals.t0",
+   "algo.intervals.t1",
+   "algo.islands.t0",
+   "algo.knapsack.t0",
+   "algo.lis.t0",
+   "algo.shortest_path.t1"
+  ],
+  "logic2.sat": [
+   "logic.sat.t0"
+  ],
+  "logic2.seating": [
+   "logic.seating.t1"
+  ],
+  "math2.calculus": [
+   "calc.limit.t0",
+   "calc.limit.t1"
+  ],
+  "math2.combinatorics": [
+   "comb.avoid.t0",
+   "comb.avoid.t1",
+   "comb.rook.t0",
+   "comb.subsetmod.t0"
+  ],
+  "math2.linear_algebra": [
+   "la.det.t0",
+   "la.det.t1"
+  ],
+  "math2.number_theory": [
+   "nt.counterex.t0",
+   "nt.order.t1",
+   "nt.powmod.digits"
+  ],
+  "math2.probability": [
+   "prob.expect.max",
+   "prob.urn.t0",
+   "prob.urn.t1"
+  ],
+  "multistep.compose": [
+   "compose.t0"
+  ],
+  "planning2.hanoi": [
+   "plan.hanoi.t1"
+  ],
+  "planning2.lights": [
+   "plan.lights.t1"
+  ],
+  "planning2.sliding": [
+   "plan.slide.t1"
+  ],
+  "science2.chemistry": [
+   "sci.limiting"
+  ],
+  "science2.physics": [
+   "sci.skid"
+  ],
+  "selfcorrect.mixed": [
+   "selfcorrect.t0"
+  ],
+  "swe.module": [
+   "swe.refactor.t0"
+  ]
+ },
+ "version": "2.0.0"
+}

@@ -25,7 +25,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Sequence, Tuple
 
-from .guard import EvalGuard
+from .guard import EVAL_DIRS, EvalGuard, MultiGuard
 
 CHAT_OVERHEAD = 16
 
@@ -73,9 +73,15 @@ def domain_pools(rows: Sequence[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any
     return dict(pools)
 
 
-def export(corpus: Path, out: Path, *, max_tokens: int = 4096) -> Dict[str, Any]:
+def export(corpus: Path, out: Path, *, max_tokens: int = 4096, guard_dirs=None) -> Dict[str, Any]:
+    """``guard_dirs``: other eval splits to guard against; default = every committed split (v1, v2) when ``corpus``
+    is itself a committed corpus under ``data/corpus`` (a scratch build in another directory only guards its own)."""
     items = load_train(corpus)
-    EvalGuard.load(corpus).assert_trainable(items)
+    if guard_dirs is None:
+        committed = EVAL_DIRS[0].parent.resolve()
+        guard_dirs = EVAL_DIRS if committed in Path(corpus).resolve().parents else ()
+    dirs = [Path(d) for d in guard_dirs if (Path(d) / "manifest.json").exists() and Path(d).resolve() != Path(corpus).resolve()]
+    MultiGuard([EvalGuard.load(corpus)] + [EvalGuard.load(d) for d in dirs]).assert_trainable(items)   # every eval split
     rows = curriculum_order([to_chat(it) for it in items])
     too_long = [r["id"] for r in rows if r["est_tokens"] > max_tokens]
     if too_long:

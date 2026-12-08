@@ -1,0 +1,709 @@
+{
+ "corpus": "data/corpus/v1",
+ "correctness": {
+  "eval": {
+   "by_family_fail": {},
+   "hack_leaks": [],
+   "items": 1304,
+   "n_hack_leaks": 0,
+   "n_reference_failures": 0,
+   "reference_failures": [],
+   "reference_pass": 1304
+  },
+  "train": {
+   "by_family_fail": {},
+   "hack_leaks": [],
+   "items": 10306,
+   "n_hack_leaks": 0,
+   "n_reference_failures": 0,
+   "reference_failures": [],
+   "reference_pass": 10306
+  }
+ },
+ "difficulty_findings": {
+  "families_with_<3_buckets": [
+   "logic.knights_knaves",
+   "math.algebra",
+   "math.word",
+   "science.physics",
+   "science.stoichiometry",
+   "science.units"
+  ],
+  "families_with_<=3_distinct_costs": {
+   "logic.knights_knaves": 64.0,
+   "math.algebra": 2.0,
+   "math.word": 2.0,
+   "science.physics": 2.0,
+   "science.stoichiometry": 4.0,
+   "science.units": 2.0
+  }
+ },
+ "difficulty_train": {
+  "code.bugfix": {
+   "buckets": {
+    "1": {
+     "median_cost": 27.0,
+     "n": 212
+    },
+    "2": {
+     "median_cost": 34.0,
+     "n": 159
+    },
+    "3": {
+     "median_cost": 60.0,
+     "n": 411
+    },
+    "5": {
+     "median_cost": 63.0,
+     "n": 76
+    }
+   },
+   "cost_max": 70.0,
+   "cost_median": 40.0,
+   "cost_min": 23.0,
+   "distinct_costs": 9,
+   "measure": "reference AST nodes"
+  },
+  "code.synthesis": {
+   "buckets": {
+    "1": {
+     "median_cost": 27.0,
+     "n": 185
+    },
+    "2": {
+     "median_cost": 40.0,
+     "n": 218
+    },
+    "3": {
+     "median_cost": 60.0,
+     "n": 237
+    },
+    "4": {
+     "median_cost": 63.0,
+     "n": 75
+    },
+    "5": {
+     "median_cost": 76.0,
+     "n": 107
+    }
+   },
+   "cost_max": 76.0,
+   "cost_median": 46.0,
+   "cost_min": 23.0,
+   "distinct_costs": 10,
+   "measure": "reference AST nodes"
+  },
+  "instruction.multi_constraint": {
+   "buckets": {
+    "1": {
+     "median_cost": 3.0,
+     "n": 278
+    },
+    "2": {
+     "median_cost": 4.0,
+     "n": 345
+    },
+    "4": {
+     "median_cost": 5.0,
+     "n": 216
+    },
+    "5": {
+     "median_cost": 6.0,
+     "n": 18
+    }
+   },
+   "cost_max": 6.0,
+   "cost_median": 4.0,
+   "cost_min": 1.0,
+   "distinct_costs": 6,
+   "measure": "constraints"
+  },
+  "logic.knights_knaves": {
+   "buckets": {
+    "1": {
+     "median_cost": 64.0,
+     "n": 430
+    },
+    "3": {
+     "median_cost": 160.0,
+     "n": 427
+    }
+   },
+   "cost_max": 160.0,
+   "cost_median": 64.0,
+   "cost_min": 64.0,
+   "distinct_costs": 2,
+   "measure": "brute-force assignments x statements"
+  },
+  "logic.sudoku4": {
+   "buckets": {
+    "1": {
+     "median_cost": 9.0,
+     "n": 46
+    },
+    "2": {
+     "median_cost": 10.0,
+     "n": 20
+    },
+    "3": {
+     "median_cost": 12.0,
+     "n": 37
+    },
+    "4": {
+     "median_cost": 14.0,
+     "n": 32
+    },
+    "5": {
+     "median_cost": 20.0,
+     "n": 25
+    }
+   },
+   "cost_max": 31.0,
+   "cost_median": 11.0,
+   "cost_min": 9.0,
+   "distinct_costs": 18,
+   "measure": "backtracking nodes"
+  },
+  "logic.zebra": {
+   "buckets": {
+    "1": {
+     "median_cost": 1512.0,
+     "n": 277
+    },
+    "2": {
+     "median_cost": 1944.0,
+     "n": 121
+    },
+    "3": {
+     "median_cost": 2160.0,
+     "n": 151
+    },
+    "4": {
+     "median_cost": 2592.0,
+     "n": 137
+    },
+    "5": {
+     "median_cost": 3456.0,
+     "n": 171
+    }
+   },
+   "cost_max": 6696.0,
+   "cost_median": 2160.0,
+   "cost_min": 864.0,
+   "distinct_costs": 24,
+   "measure": "arrangements x clues"
+  },
+  "math.algebra": {
+   "buckets": {
+    "1": {
+     "median_cost": 2.0,
+     "n": 429
+    },
+    "3": {
+     "median_cost": 3.0,
+     "n": 428
+    }
+   },
+   "cost_max": 3.0,
+   "cost_median": 2.0,
+   "cost_min": 1.0,
+   "distinct_costs": 3,
+   "measure": "solution steps"
+  },
+  "math.number_theory": {
+   "buckets": {
+    "1": {
+     "median_cost": 3.7,
+     "n": 172
+    },
+    "2": {
+     "median_cost": 4.807,
+     "n": 176
+    },
+    "3": {
+     "median_cost": 6.267,
+     "n": 169
+    },
+    "4": {
+     "median_cost": 7.238,
+     "n": 169
+    },
+    "5": {
+     "median_cost": 8.994,
+     "n": 171
+    }
+   },
+   "cost_max": 10.507,
+   "cost_median": 6.229,
+   "cost_min": 2.585,
+   "distinct_costs": 327,
+   "measure": "log2(search size)"
+  },
+  "math.word": {
+   "buckets": {
+    "1": {
+     "median_cost": 2.0,
+     "n": 361
+    },
+    "3": {
+     "median_cost": 3.0,
+     "n": 496
+    }
+   },
+   "cost_max": 3.0,
+   "cost_median": 3.0,
+   "cost_min": 2.0,
+   "distinct_costs": 2,
+   "measure": "solution steps"
+  },
+  "planning.grid_path": {
+   "buckets": {
+    "1": {
+     "median_cost": 16.0,
+     "n": 111
+    },
+    "2": {
+     "median_cost": 23.0,
+     "n": 75
+    },
+    "3": {
+     "median_cost": 34.0,
+     "n": 96
+    },
+    "4": {
+     "median_cost": 44.0,
+     "n": 92
+    },
+    "5": {
+     "median_cost": 64.0,
+     "n": 89
+    }
+   },
+   "cost_max": 79.0,
+   "cost_median": 34.0,
+   "cost_min": 1.0,
+   "distinct_costs": 75,
+   "measure": "BFS states"
+  },
+  "planning.water_jugs": {
+   "buckets": {
+    "1": {
+     "median_cost": 7.0,
+     "n": 88
+    },
+    "2": {
+     "median_cost": 11.0,
+     "n": 30
+    },
+    "3": {
+     "median_cost": 18.0,
+     "n": 74
+    },
+    "4": {
+     "median_cost": 23.0,
+     "n": 47
+    },
+    "5": {
+     "median_cost": 35.0,
+     "n": 51
+    }
+   },
+   "cost_max": 59.0,
+   "cost_median": 15.0,
+   "cost_min": 6.0,
+   "distinct_costs": 31,
+   "measure": "BFS states"
+  },
+  "science.physics": {
+   "buckets": {
+    "1": {
+     "median_cost": 2.0,
+     "n": 857
+    }
+   },
+   "cost_max": 2.0,
+   "cost_median": 2.0,
+   "cost_min": 2.0,
+   "distinct_costs": 1,
+   "measure": "solution steps"
+  },
+  "science.stoichiometry": {
+   "buckets": {
+    "1": {
+     "median_cost": 4.0,
+     "n": 857
+    }
+   },
+   "cost_max": 4.0,
+   "cost_median": 4.0,
+   "cost_min": 4.0,
+   "distinct_costs": 1,
+   "measure": "solution steps"
+  },
+  "science.units": {
+   "buckets": {
+    "1": {
+     "median_cost": 2.0,
+     "n": 857
+    }
+   },
+   "cost_max": 2.0,
+   "cost_median": 2.0,
+   "cost_min": 1.0,
+   "distinct_costs": 2,
+   "measure": "solution steps"
+  }
+ },
+ "diversity_eval": {
+  "_total": {
+   "n": 1304,
+   "signatures": 658,
+   "template_inflation": 1.98
+  },
+  "code.bugfix": {
+   "answer_shapes": 7,
+   "max_per_signature": 5,
+   "n": 100,
+   "signatures": 87,
+   "skeletons": 87,
+   "template_inflation": 1.15,
+   "templates": 7
+  },
+  "code.synthesis": {
+   "answer_shapes": 6,
+   "max_per_signature": 6,
+   "n": 91,
+   "signatures": 59,
+   "skeletons": 59,
+   "template_inflation": 1.54,
+   "templates": 6
+  },
+  "instruction.multi_constraint": {
+   "answer_shapes": 81,
+   "max_per_signature": 1,
+   "n": 100,
+   "signatures": 100,
+   "skeletons": 100,
+   "template_inflation": 1.0,
+   "templates": 11
+  },
+  "logic.knights_knaves": {
+   "answer_shapes": 1,
+   "max_per_signature": 3,
+   "n": 100,
+   "signatures": 80,
+   "skeletons": 80,
+   "template_inflation": 1.25,
+   "templates": 1
+  },
+  "logic.sudoku4": {
+   "answer_shapes": 1,
+   "max_per_signature": 1,
+   "n": 72,
+   "signatures": 72,
+   "skeletons": 72,
+   "template_inflation": 1.0,
+   "templates": 1
+  },
+  "logic.zebra": {
+   "answer_shapes": 1,
+   "max_per_signature": 1,
+   "n": 100,
+   "signatures": 100,
+   "skeletons": 100,
+   "template_inflation": 1.0,
+   "templates": 1
+  },
+  "math.algebra": {
+   "answer_shapes": 10,
+   "max_per_signature": 20,
+   "n": 100,
+   "signatures": 37,
+   "skeletons": 33,
+   "template_inflation": 2.7,
+   "templates": 2
+  },
+  "math.number_theory": {
+   "answer_shapes": 1,
+   "max_per_signature": 82,
+   "n": 100,
+   "signatures": 2,
+   "skeletons": 2,
+   "template_inflation": 50.0,
+   "templates": 1
+  },
+  "math.word": {
+   "answer_shapes": 1,
+   "max_per_signature": 20,
+   "n": 100,
+   "signatures": 49,
+   "skeletons": 49,
+   "template_inflation": 2.04,
+   "templates": 5
+  },
+  "planning.grid_path": {
+   "answer_shapes": 13,
+   "max_per_signature": 5,
+   "n": 71,
+   "signatures": 30,
+   "skeletons": 3,
+   "template_inflation": 2.37,
+   "templates": 1
+  },
+  "planning.water_jugs": {
+   "answer_shapes": 11,
+   "max_per_signature": 11,
+   "n": 70,
+   "signatures": 11,
+   "skeletons": 1,
+   "template_inflation": 6.36,
+   "templates": 1
+  },
+  "science.physics": {
+   "answer_shapes": 1,
+   "max_per_signature": 26,
+   "n": 100,
+   "signatures": 7,
+   "skeletons": 7,
+   "template_inflation": 14.29,
+   "templates": 1
+  },
+  "science.stoichiometry": {
+   "answer_shapes": 1,
+   "max_per_signature": 13,
+   "n": 100,
+   "signatures": 15,
+   "skeletons": 15,
+   "template_inflation": 6.67,
+   "templates": 4
+  },
+  "science.units": {
+   "answer_shapes": 1,
+   "max_per_signature": 24,
+   "n": 100,
+   "signatures": 9,
+   "skeletons": 9,
+   "template_inflation": 11.11,
+   "templates": 9
+  }
+ },
+ "diversity_train": {
+  "_total": {
+   "n": 10306,
+   "signatures": 4264,
+   "template_inflation": 2.42
+  },
+  "code.bugfix": {
+   "answer_shapes": 14,
+   "max_per_signature": 20,
+   "n": 858,
+   "near_dup": {
+    "clusters": 797,
+    "items_in_multi_clusters": 89,
+    "largest_cluster": 10,
+    "threshold": 0.8
+   },
+   "signatures": 556,
+   "skeletons": 556,
+   "template_inflation": 1.54,
+   "templates": 22
+  },
+  "code.synthesis": {
+   "answer_shapes": 13,
+   "max_per_signature": 40,
+   "n": 822,
+   "near_dup": {
+    "clusters": 699,
+    "items_in_multi_clusters": 218,
+    "largest_cluster": 4,
+    "threshold": 0.8
+   },
+   "signatures": 376,
+   "skeletons": 376,
+   "template_inflation": 2.19,
+   "templates": 11
+  },
+  "instruction.multi_constraint": {
+   "answer_shapes": 527,
+   "max_per_signature": 3,
+   "n": 857,
+   "near_dup": {
+    "clusters": 839,
+    "items_in_multi_clusters": 36,
+    "largest_cluster": 2,
+    "threshold": 0.8
+   },
+   "signatures": 825,
+   "skeletons": 825,
+   "template_inflation": 1.04,
+   "templates": 29
+  },
+  "logic.knights_knaves": {
+   "answer_shapes": 2,
+   "max_per_signature": 3,
+   "n": 857,
+   "near_dup": {
+    "clusters": 855,
+    "items_in_multi_clusters": 4,
+    "largest_cluster": 2,
+    "threshold": 0.8
+   },
+   "signatures": 789,
+   "skeletons": 789,
+   "template_inflation": 1.09,
+   "templates": 2
+  },
+  "logic.sudoku4": {
+   "answer_shapes": 1,
+   "max_per_signature": 3,
+   "n": 160,
+   "near_dup": {
+    "clusters": 13,
+    "items_in_multi_clusters": 159,
+    "largest_cluster": 30,
+    "threshold": 0.8
+   },
+   "signatures": 156,
+   "skeletons": 156,
+   "template_inflation": 1.03,
+   "templates": 1
+  },
+  "logic.zebra": {
+   "answer_shapes": 1,
+   "max_per_signature": 1,
+   "n": 857,
+   "near_dup": {
+    "clusters": 822,
+    "items_in_multi_clusters": 63,
+    "largest_cluster": 4,
+    "threshold": 0.8
+   },
+   "signatures": 857,
+   "skeletons": 857,
+   "template_inflation": 1.0,
+   "templates": 1
+  },
+  "math.algebra": {
+   "answer_shapes": 1,
+   "max_per_signature": 64,
+   "n": 857,
+   "near_dup": {
+    "clusters": 792,
+    "items_in_multi_clusters": 102,
+    "largest_cluster": 12,
+    "threshold": 0.8
+   },
+   "signatures": 371,
+   "skeletons": 371,
+   "template_inflation": 2.31,
+   "templates": 4
+  },
+  "math.number_theory": {
+   "answer_shapes": 1,
+   "max_per_signature": 130,
+   "n": 857,
+   "near_dup": {
+    "clusters": 719,
+    "items_in_multi_clusters": 218,
+    "largest_cluster": 20,
+    "threshold": 0.8
+   },
+   "signatures": 12,
+   "skeletons": 12,
+   "template_inflation": 71.42,
+   "templates": 6
+  },
+  "math.word": {
+   "answer_shapes": 1,
+   "max_per_signature": 156,
+   "n": 857,
+   "near_dup": {
+    "clusters": 736,
+    "items_in_multi_clusters": 170,
+    "largest_cluster": 19,
+    "threshold": 0.8
+   },
+   "signatures": 52,
+   "skeletons": 52,
+   "template_inflation": 16.48,
+   "templates": 5
+  },
+  "planning.grid_path": {
+   "answer_shapes": 21,
+   "max_per_signature": 26,
+   "n": 463,
+   "near_dup": {
+    "clusters": 5,
+    "items_in_multi_clusters": 463,
+    "largest_cluster": 288,
+    "threshold": 0.8
+   },
+   "signatures": 46,
+   "skeletons": 3,
+   "template_inflation": 10.07,
+   "templates": 1
+  },
+  "planning.water_jugs": {
+   "answer_shapes": 15,
+   "max_per_signature": 50,
+   "n": 290,
+   "near_dup": {
+    "clusters": 4,
+    "items_in_multi_clusters": 290,
+    "largest_cluster": 152,
+    "threshold": 0.8
+   },
+   "signatures": 15,
+   "skeletons": 1,
+   "template_inflation": 19.33,
+   "templates": 1
+  },
+  "science.physics": {
+   "answer_shapes": 1,
+   "max_per_signature": 55,
+   "n": 857,
+   "near_dup": {
+    "clusters": 754,
+    "items_in_multi_clusters": 178,
+    "largest_cluster": 5,
+    "threshold": 0.8
+   },
+   "signatures": 50,
+   "skeletons": 50,
+   "template_inflation": 17.14,
+   "templates": 8
+  },
+  "science.stoichiometry": {
+   "answer_shapes": 1,
+   "max_per_signature": 26,
+   "n": 857,
+   "near_dup": {
+    "clusters": 228,
+    "items_in_multi_clusters": 734,
+    "largest_cluster": 47,
+    "threshold": 0.8
+   },
+   "signatures": 100,
+   "skeletons": 92,
+   "template_inflation": 8.57,
+   "templates": 23
+  },
+  "science.units": {
+   "answer_shapes": 1,
+   "max_per_signature": 77,
+   "n": 857,
+   "near_dup": {
+    "clusters": 722,
+    "items_in_multi_clusters": 216,
+    "largest_cluster": 8,
+    "threshold": 0.8
+   },
+   "signatures": 59,
+   "skeletons": 59,
+   "template_inflation": 14.53,
+   "templates": 59
+  }
+ },
+ "eval": 1304,
+ "train": 10306
+}

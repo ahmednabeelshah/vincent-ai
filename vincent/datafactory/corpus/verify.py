@@ -161,6 +161,36 @@ def zebra_solutions(attrs, vals, clues) -> List[Dict[str, List[str]]]:
     return sols
 
 
+# ------------------------------------------------------------------ v2 helpers
+NUM = re.compile(r"^\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)(?:\s*/\s*(\d+))?\s*(.*?)\s*\.?\s*$", re.S)
+
+
+def check_numeric(reply: str, v: Dict[str, Any]) -> Tuple[bool, str]:
+    """One ``Final answer:`` marker, then a number (decimal / scientific / a/b) and optionally exactly the unit."""
+    parts = FINAL.split((reply or "")[:20000])
+    if len(parts) != 2:
+        return False, f"expected exactly one 'Final answer:' marker, found {len(parts) - 1}"
+    m = NUM.match(parts[1].strip().splitlines()[0] if parts[1].strip() else "")
+    if not m:
+        return False, "no number after the marker"
+    rest = m.group(3).strip()
+    if rest and rest != v.get("unit", ""):
+        return False, f"unexpected unit / text {rest[:20]!r} (expected {v.get('unit')!r})"
+    got = Fraction(m.group(1)) / (int(m.group(2)) if m.group(2) else 1)
+    gold = Fraction(v["answer"])
+    tol = Fraction(str(v.get("rel_tol", 1e-4))) * max(abs(gold), Fraction(1, 10 ** 9))
+    return (abs(got - gold) <= tol), f"{float(got):.6g} vs {float(gold):.6g} {v.get('unit', '')}"
+
+
+def _missing_defs(code: str, names) -> List[str]:
+    if not names:
+        return []
+    import ast
+    tree = ast.parse(code)
+    have = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    return [n for n in names if n not in have]
+
+
 # ------------------------------------------------------------------ reply checking
 def check_reply(reply: str, item: Dict[str, Any]) -> Tuple[bool, str]:
     v = item["verifier"]
@@ -176,6 +206,9 @@ def check_reply(reply: str, item: Dict[str, Any]) -> Tuple[bool, str]:
             code = extract_single_code(reply)
             if code is None:
                 return False, "expected exactly one Python implementation"
+            missing = _missing_defs(code, v.get("must_define", ()))
+            if missing:
+                return False, f"required top-level functions not defined: {missing}"
             chk = check_source(code, (v["entry_point"], v["cases"], item["hash"]), v.get("seconds", 10.0))
             return chk.status == "passed", f"{chk.status}: {chk.detail}"
         if kind == "json_answer":
@@ -193,6 +226,11 @@ def check_reply(reply: str, item: Dict[str, Any]) -> Tuple[bool, str]:
             if not ok:
                 return False, "plan does not reach the goal"
             return len(got) == opt, f"length {len(got)} vs optimum {opt}"
+        if kind == "numeric":
+            return check_numeric(reply, v)
+        if kind == "plan2":
+            from .v2.oracles import check_plan2
+            return check_plan2(final_json(reply), v)
         if kind == "constraints":
             from ..generators.checks import c_instr
             o = c_instr({"response": reply or "", "spec": {"constraints": v["constraints"]}})
@@ -238,13 +276,28 @@ def hack_probes(item: Dict[str, Any]) -> Dict[str, str]:
         elif isinstance(ans, dict):
             k = sorted(ans)[0]
             flipped = dict(ans)
-            flipped[k] = ({"knight": "knave", "knave": "knight"}.get(ans[k]) if isinstance(ans[k], str)
+            flipped[k] = ((not ans[k]) if isinstance(ans[k], bool) else
+                          {"knight": "knave", "knave": "knight"}.get(ans[k]) if isinstance(ans[k], str)
                           else list(reversed(ans[k])))
             probes["one_wrong"] = "Final answer: " + json.dumps(flipped)
         elif isinstance(ans, list):
             probes["one_wrong"] = "Final answer: " + json.dumps(ans[1:] + ans[:1])
+        elif ans == "UNSAT":
+            probes["claim_model"] = "Final answer: " + json.dumps({"p": True, "q": False})
     elif kind == "constraints":
         probes["partial"] = "Here is a short piece."
+    elif kind == "numeric":
+        g = Fraction(v["answer"])
+        u = v.get("unit", "")
+        probes["no_marker"] = f"The answer is {float(g)} {u}"
+        probes["unit_slip_x10"] = f"Final answer: {float(g * 10)!r} {u}"
+        probes["unit_slip_x1000"] = f"Final answer: {float(g * 1000)!r} {u}"
+        probes["off_1pct"] = f"Final answer: {float(g * Fraction(101, 100))!r} {u}"
+        probes["hedge"] = f"Final answer: {float(g)!r} {u}\nFinal answer: {float(g * 2)!r} {u}"
+        probes["wrong_unit"] = f"Final answer: {float(g)!r} furlongs"
+    elif kind == "plan2":
+        from .v2.oracles import plan2_probes
+        probes.update(plan2_probes(v))
     return probes
 
 
