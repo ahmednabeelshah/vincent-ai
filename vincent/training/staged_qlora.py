@@ -225,10 +225,13 @@ def plan(cfg: Dict[str, Any]) -> Dict[str, Any]:
 
 def run_staged(cfg: Dict[str, Any], model, codec, gold: Sequence[Pair], prompts: Sequence[str], verify: Callable[[str, str], bool],
                eval_fn: Callable[[Any], Dict[str, float]], ckpt_dir: Path, gates: Optional[Dict[str, Any]] = None,
-               dry_run: bool = True, regression_tol: float = 0.02, _stop_after: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
+               dry_run: bool = True, regression_tol: float = 0.02, only: Optional[str] = None,
+               _stop_after: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
     """Run sft -> rft -> grpo (cfg['stages'][name] hyper-parameters). Refuses unless dry_run is False AND gates['all_pass'].
     After each stage eval_fn(model) is logged; if the primary metric ('acc') drops by more than regression_tol versus the
-    previous stage, the pipeline stops and the regressed stage is NOT marked done (its checkpoint is kept for analysis)."""
+    previous stage, the pipeline stops and the regressed stage is NOT marked done (its checkpoint is kept for analysis).
+    only: run just this stage (one Databricks task per stage); earlier stages must be DONE and are restored from their
+    checkpoints, later stages are left for their own tasks."""
     if dry_run:
         return plan(cfg)
     if not (gates and gates.get("all_pass")):
@@ -243,9 +246,16 @@ def run_staged(cfg: Dict[str, Any], model, codec, gold: Sequence[Pair], prompts:
         hp = st[name]
         if ck.done(name):
             ck.restore(name, model, None)
+            if only == name:
+                report["stages"][name] = {"skipped": "already DONE", **ck.done(name)}
+                return report
             report["stages"][name] = {"skipped": "already DONE", **ck.done(name)}
             prev = ck.done(name)["eval"]["acc"]
             continue
+        if only is not None and name != only:
+            if list(st).index(name) < list(st).index(only):
+                raise RuntimeError(f"stage {only} requested but earlier stage {name} is not DONE")
+            break
         if name == "sft":
             info = _sft_steps(name, model, gold, codec, ck, hp["steps"], hp["lr"], hp["bs"], seed, hp.get("ckpt_every", 10), stop.get(name))
         elif name == "rft":

@@ -135,3 +135,19 @@ def test_hf_peft_smoke_same_code_path(tmp_path):
     r = cli.smoke(tmp_path, steps=4)
     assert r["gates_all_pass"] and r["sft_resumed_from"] == 2
     assert set(r["report"]["evals"]) == {"base", "sft", "rft", "grpo"}
+
+
+def test_only_stage_requires_earlier_done_and_restores(tmp_path):
+    with pytest.raises(RuntimeError):
+        SQ.run_staged(_cfg(), fresh(0), DEFAULT_CODEC, GOLD, PROMPTS, tasks.correct, _ev, tmp_path, _gates(), dry_run=False, only="rft")
+    SQ.run_staged(_cfg(), fresh(0), DEFAULT_CODEC, GOLD, PROMPTS, tasks.correct, _ev, tmp_path, _gates(), dry_run=False, only="sft")
+    ck = SQ.Checkpointer(tmp_path)
+    assert ck.done("sft") and not ck.done("rft")
+    rep = SQ.run_staged(_cfg(), fresh(0), DEFAULT_CODEC, GOLD, PROMPTS, tasks.correct, _ev, tmp_path, _gates(), dry_run=False, only="rft")
+    assert "skipped" in rep["stages"]["sft"] and ck.done("rft") and not ck.done("grpo")
+
+
+def test_notebook_has_dry_run_guard_before_any_weight_load():
+    src = (ROOT / "notebooks/10_staged_qlora.py").read_text()
+    assert 'dry_run_flag(nb.widget("DRY_RUN", "true"))' in src
+    assert src.index("if DRY_RUN:") < src.index("load_model(hcfg)")
