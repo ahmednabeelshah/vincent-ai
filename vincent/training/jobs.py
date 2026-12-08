@@ -118,7 +118,8 @@ def run_grpo(cfg: Dict[str, Any], dry_run: bool = True) -> Dict[str, Any]:
         batch = random.Random(it).sample(rows, min(P, len(rows)))
         comps = codec.generate(model, [r["prompt"] for r in batch], cfg.get("max_new", 512), 1.0, G)
         Rw = torch.tensor([[reward(r, c) for c in cs] for r, cs in zip(batch, comps)])
-        loss, m = algos.grpo_loss(model, _AdapterOffRef(model), [r["prompt"] for r in batch], comps, Rw, beta=cfg.get("beta", 0.02), codec=codec)
+        loss, m = algos.grpo_loss(model, _AdapterOffRef(model), [r["prompt"] for r in batch], comps, Rw, beta=cfg.get("beta", 0.02), codec=codec,
+                                  max_new=cfg.get("max_new", 512))
         opt.zero_grad()
         loss.backward()
         torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
