@@ -1,0 +1,74 @@
+{
+  "source": "owner-provided V5 Databricks report",
+  "notebook_build": "DISK_ADAPTER_V5_ALL_REMAINING",
+  "date": "2026-12-09",
+  "verdict": "ALL_TESTS_COMPLETED",
+  "scope": "synthetic quantitative QLoRA feasibility",
+  "gpu": "NVIDIA A10G",
+  "vram_gib": 22.06,
+  "base_model": "Qwen/Qwen3-32B",
+  "revision": "9216db5781bf21249d130ec9da846c4624c16137",
+  "base_parameters": 32762123264,
+  "quantized_logical_parameters": 31205621760,
+  "rank": 64,
+  "target_modules": 448,
+  "trainable_parameters": 536870912,
+  "peak_training_reserved_gib": 19.224609375,
+  "transient_load_peak_reserved_gib": 21.6640625,
+  "elapsed_minutes": 9.29,
+  "gradient": {
+    "tensors": 896,
+    "parameters": 536870912,
+    "finite": true,
+    "first_nonzero_tensors": 448,
+    "subsequent_nonzero_tensors": 896
+  },
+  "optimizer": {
+    "algorithm": "AdamW",
+    "device": "cpu",
+    "lr": 0.0001,
+    "updates": 24,
+    "micro_batch": 1,
+    "accumulation": 1
+  },
+  "training": {
+    "steps": 24,
+    "input_tokens": 1444,
+    "dataset_sha256": "c34a51ca83ecb380b9fd371c2e530098f30863e67005d223300f5556b31febda",
+    "synthetic_pool": 32,
+    "holdout_n": 8,
+    "remaining_steps_seconds": 176.33823372200015
+  },
+  "before": {
+    "correct": 6,
+    "n": 8,
+    "loss": 0.09713707778428216
+  },
+  "after": {
+    "correct": 6,
+    "n": 8,
+    "loss": 0.2539126787924033
+  },
+  "funding": {
+    "before": [
+      "-40660",
+      "-36000"
+    ],
+    "after": [
+      "-4066\n</think>\n\n-4066",
+      "360"
+    ],
+    "expected": [
+      "-4066",
+      "3600"
+    ]
+  },
+  "checkpoint": {
+    "bytes": 2147605960,
+    "sha256": "97cb621f0b3e6b1c60ebb4f8b5a9fc1d0b7ba24d61026d9cc5ab1c4b9571cd02",
+    "reload_verified": true,
+    "persistent": false
+  },
+  "interpretation": "Hardware/training feasibility passed, quality improvement not demonstrated; holdout loss worsened, exact accuracy unchanged. No full 1024-token stress test (sequence ceiling, actual short inputs). No persisted adapter, real market training or RTX parity. Owner-reported run, not independently reproduced.",
+  "promotion_allowed": false
+}
