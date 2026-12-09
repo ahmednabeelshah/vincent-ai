@@ -1,0 +1,239 @@
+{
+ "as_of": "2026-12-09T06:10:00Z",
+ "tracks": {
+  "composite_shadow_h1": {
+   "name": "composite_shadow_h1",
+   "stage": "shadow",
+   "source": "paper_composite_outcome_batches: candidate side, 1h, venue-averaged, Rupaiyya cost model",
+   "window": [
+    1796367600,
+    1796788800
+   ],
+   "cost_round_trip": null,
+   "funding_included": false,
+   "notes": [
+    "counterfactual next-open to 1h close; not a tradeable fill",
+    "decisions sharing a bar are clustered (market-wide moves)"
+   ],
+   "basis": "per_trade",
+   "n": 2235,
+   "mean": -0.001636820673691275,
+   "sd": 0.010731794522916614,
+   "se_hac": 0.000814653925289028,
+   "lags": 7,
+   "t": -2.009222103865213,
+   "n_eff": 135.56788907877413,
+   "n_eff_by": {
+    "autocorr_geyer": 135.56788907877413,
+    "clusters": 173.46187244371174
+   },
+   "ci": [
+    -0.0032335130271219535,
+    -4.012832026059642e-05
+   ],
+   "ci_bootstrap": [
+    -0.002539231665771812,
+    -0.0006809224870246085
+   ],
+   "bootstrap_block": 13,
+   "win_rate": 0.3789709172259508,
+   "uncertainty": "95% HAC interval (cluster-inflated when clusters given)",
+   "profit_factor": 0.6450228603918131,
+   "verdict": "NEGATIVE_EDGE"
+  },
+  "composite_shadow_h1_traded_subset": {
+   "name": "composite_shadow_h1_traded_subset",
+   "stage": "shadow",
+   "source": "same, restricted to decisions that became filled paper trades",
+   "window": null,
+   "cost_round_trip": null,
+   "funding_included": false,
+   "notes": [],
+   "basis": "per_trade",
+   "n": 52,
+   "mean": 0.0017308746480769232,
+   "sd": 0.013694183260870175,
+   "se_hac": 0.0024362010659313878,
+   "lags": 3,
+   "t": 0.7104810322440237,
+   "n_eff": 30.989377015879374,
+   "n_eff_by": {
+    "autocorr_geyer": 46.19391473323892,
+    "clusters": 30.989377015879374
+   },
+   "ci": [
+    -0.0030439917002466855,
+    0.006505740996400532
+   ],
+   "ci_bootstrap": [
+    -0.0017438602615384613,
+    0.005514452003846154
+   ],
+   "bootstrap_block": 4,
+   "win_rate": 0.5576923076923077,
+   "uncertainty": "95% HAC interval (cluster-inflated when clusters given)",
+   "profit_factor": 1.4432381196827129,
+   "verdict": "NO_EDGE_DETECTABLE"
+  },
+  "paper_ledger": {
+   "name": "paper_ledger",
+   "stage": "paper",
+   "source": "rupaiyya_paper_outcomes via md5-pinned export (232 closed)",
+   "window": [
+    1796438755,
+    1796558491
+   ],
+   "cost_round_trip": 0.0021,
+   "funding_included": false,
+   "notes": [
+    "simulated fills (first fresh quote), TP/SL/expiry exits; see RUPAIYYA_FIX_HANDOFF D1/D2"
+   ],
+   "basis": "per_trade",
+   "n": 232,
+   "mean": -0.001844400772413793,
+   "sd": 0.007271157768946852,
+   "se_hac": 0.0008230090417128784,
+   "lags": 4,
+   "t": -2.2410455765773296,
+   "n_eff": 67.38636007728005,
+   "n_eff_by": {
+    "autocorr_geyer": 67.38636007728005,
+    "clusters": 77.71805408175995
+   },
+   "ci": [
+    -0.003457468853121857,
+    -0.00023133269170572883
+   ],
+   "ci_bootstrap": [
+    -0.0030972349375,
+    -0.0005642674698275861
+   ],
+   "bootstrap_block": 6,
+   "win_rate": 0.33189655172413796,
+   "uncertainty": "95% HAC interval (cluster-inflated when clusters given)",
+   "profit_factor": 0.49786465396748086,
+   "verdict": "NEGATIVE_EDGE"
+  }
+ },
+ "comparisons": [
+  {
+   "from": "composite_shadow_h1",
+   "to": "paper_ledger",
+   "diff_mean": -0.00020758009872251797,
+   "ci": [
+    -0.0024772530056637798,
+    0.0020620928082187434
+   ],
+   "z": -0.17925469179243858,
+   "status": "NOT_DISTINGUISHABLE",
+   "se": 0.0011580176599387299,
+   "explanations": [
+    {
+     "driver": "sampling_noise",
+     "evidence": "difference CI [-0.0024772530056637798, 0.0020620928082187434] includes 0",
+     "conclusion": "the stages are not statistically different at this sample size"
+    },
+    {
+     "driver": "out_of_plan_fills",
+     "magnitude": -0.11004310344827585,
+     "unit": "R",
+     "evidence": "47.8% of fills outside plan; mean -0.4300 vs -0.2000 inside"
+    },
+    {
+     "driver": "publication_delay",
+     "magnitude": 1946.0,
+     "unit": "s",
+     "evidence": "median plan creation 1946 s after the decision; shadow prices at the decision bar"
+    }
+   ]
+  },
+  {
+   "from": "composite_shadow_h1_traded_subset",
+   "to": "paper_ledger",
+   "diff_mean": -0.003575275420490716,
+   "ci": [
+    -0.008615249356668605,
+    0.0014646985156871722
+   ],
+   "z": -1.3903665272299477,
+   "status": "NOT_DISTINGUISHABLE",
+   "se": 0.002571462524787476,
+   "explanations": [
+    {
+     "driver": "sampling_noise",
+     "evidence": "difference CI [-0.008615249356668605, 0.0014646985156871722] includes 0",
+     "conclusion": "the stages are not statistically different at this sample size"
+    }
+   ]
+  }
+ ],
+ "paired": [
+  {
+   "name": "paper_minus_shadow_same_decision",
+   "stage": "paper",
+   "source": "",
+   "window": null,
+   "cost_round_trip": null,
+   "funding_included": null,
+   "notes": [],
+   "basis": "per_trade",
+   "n": 52,
+   "mean": -0.0034227199692307693,
+   "sd": 0.011528749885881203,
+   "se_hac": 0.0016251750016550313,
+   "lags": 3,
+   "t": -2.1060624029690156,
+   "n_eff": 41.92582277867243,
+   "n_eff_by": {
+    "autocorr_geyer": 41.92582277867243,
+    "clusters": 52.0
+   },
+   "ci": [
+    -0.006608004441049453,
+    -0.00023743549741208573
+   ],
+   "ci_bootstrap": [
+    -0.00670783768076923,
+    -0.0003425778788461537
+   ],
+   "bootstrap_block": 4,
+   "win_rate": 0.40384615384615385,
+   "uncertainty": "95% HAC interval (cluster-inflated when clusters given)",
+   "profit_factor": 0.3848540533796583,
+   "status": "DIFFERENT",
+   "n_pairs": 52,
+   "interpretation": "execution gap for identical decisions: paper realised return minus the 1h counterfactual of the same decision (different exit rules, so a gap is expected; its sign and size are the finding)"
+  }
+ ],
+ "profitability_supported_by": [],
+ "claim_policy": "A positive edge is reported as supported only when a paper/live track's HAC lower bound is > 0 with n_eff >= 30. Historical and shadow tracks never support a claim alone.",
+ "historical_stage": "ABSENT: no historical backtest artifact for composite_shadow_v1 exists in Rupaiyya at 5cf084a (searched research/ and databricks/); the family went to shadow and paper without one",
+ "drift": {
+  "composite_shadow_h1": {
+   "from": "composite_shadow_h1:early",
+   "to": "composite_shadow_h1:late",
+   "diff_mean": -0.0011163738186795223,
+   "ci": [
+    -0.004431305780886619,
+    0.002198558143527574
+   ],
+   "z": -0.660059543556513,
+   "status": "NOT_DISTINGUISHABLE",
+   "se": 0.0016913228959077094,
+   "deteriorating": false
+  },
+  "paper_ledger": {
+   "from": "paper_ledger:early",
+   "to": "paper_ledger:late",
+   "diff_mean": -0.0018726230206896552,
+   "ci": [
+    -0.005006807239550936,
+    0.0012615611981716254
+   ],
+   "z": -1.171045931213903,
+   "status": "NOT_DISTINGUISHABLE",
+   "se": 0.0015991029649439106,
+   "deteriorating": false
+  }
+ }
+}
