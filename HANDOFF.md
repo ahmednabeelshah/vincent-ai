@@ -1,5 +1,79 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Real Rupaiyya data: supervision, defects, reconciliation, app contract, grounded items — 2026-12-09 (10:30–11:00 IST)
+All Supabase access in this window was **read-only SELECTs** through the Supabase connector (project `tzdttlynhakorlvremwt`). There were no writes, no credentials and no Rupaiyya changes. Rupaiyya `main` is now `5cf084a`; it is one commit past the pinned `c896a58` and adds the institutional paper book. The paper simulator is unchanged.
+
+**What the live database holds (public schema)**
+- `rupaiyya_paper_*`: 1,088 plans, 311 decisions, 296 positions, 877 events and 232 outcomes, from a single user.
+- `rupaiyya_documents` holds 31k JSON docs:
+  - `paper_composite_{decisions,outcomes}`: 7,128 / 14,390;
+  - `okx_5m_shadow_{features,decisions,outcomes}`: 936 / 8,403 / 616;
+  - `paper_market_snapshots` (SPOT reference prices): 1,207;
+  - `signals`: 206;
+  - `app_state`: 15.
+- `rupaiyya_institutional_paper_{book,ticks}`: 1 / 2 rows, with no positions yet.
+- `user_settings`, `user_trades`, `manual_trades` and `price_alerts` are empty.
+
+**Ingestion** — `vincent/quant/supervision/ingest.py`
+- `EXPORT_SQL_V1` is one SELECT. It hashes `firebase_uid` *inside Postgres*, then returns a row count, an md5 and one `|` line per position.
+- `load_export` checks that manifest, validates the fixed 33-field schema and deduplicates.
+- `incremental()` diffs two exports and flags rewritten terminal rows.
+- Exported: `data/rupaiyya_real/paper_export_20261209.txt` plus its manifest (296 rows, md5 `9e3e0726…`). The MCP result file was parsed directly with no transcription, and the md5 was verified locally.
+- To refresh: run `EXPORT_SQL_V1` via the connector, save `blob` / `n` / `md5`, then `load_export_file`.
+
+**Supervision on real data**
+- Run: `supervise(load_export_file(...), cross_check=True)`.
+- 1,271 figures, all dual-verified.
+- All 232 stored outcomes reproduced exactly, and the replay through the pinned simulator matched 232/232.
+- Portfolio: 232 trades, expectancy −0.3074 R (t = −3.86), total −71.3 R, win rate 33.2%, PF 0.498, max drawdown 74.5 R.
+- Costs total 81.1 R, against a gross result of +9.8 R before costs.
+- Stops fill on average 78.8 bps beyond the level (the stop distance is 60 bps). Fill rate 78.4%.
+
+**CONFIRMED DEFECT** in Rupaiyya's paper simulator (pinned code, reproduced on live data; regression tests in `tests/test_quant_supervision_real.py`)
+- `advance()` fills at the first fresh quote after arming without checking it against the plan levels.
+- Result: 64/232 entries filled at or through the stop, and 47/232 at or through TP1.
+- 24 exits are labelled against plan levels but have the opposite sign of P&L (profitable `sl` exits, losing `tp2` exits).
+- Root-cause evidence: the median approval delay is 13.6 min for out-of-plan fills vs 6.7 min inside the plan. Expectancy is −0.43 R vs −0.20 R.
+- Inside-plan trades are **still negative**, so the fill defect does not explain the losses.
+- New checks: `entry_beyond_stop`, `entry_beyond_tp1`, `exit_label_sign_mismatch`.
+- New recommendations: `EXECUTION-FILL-OUTSIDE-PLAN` (high) and `EXECUTION-EXIT-LABELS`.
+- The fix belongs to Rupaiyya's owners (Rupaiyya is read-only to Vincent). Suggested fix: reject or expire a plan whose first fresh quote is beyond SL/TP1, and cap the approval delay.
+
+**Evidence reconciliation** — `data/rupaiyya_real/reconciliation_20261209.json`
+- `okx_5m_shadow_outcomes`:
+  - 616/616 satisfy net = gross − 0.0021 and gross = side × price return;
+  - fixed 55-min horizon, no funding;
+  - mean gross −6.0 bps before costs.
+- `paper_composite_outcomes`:
+  - no look-ahead at entry: the entry bar is after the signal bar in 14,390/14,390 rows;
+  - exit-bar arithmetic is exact;
+  - the implied cost is not constant (0.19–0.32% per side);
+  - **the whole sample is one 24 h window, replicated across 5 venues.** That is pseudo-replication: the effective n is about 1,800 decisions, and there is no out-of-sample period. Funding is omitted on 12/24 h horizons.
+
+**Android contract** — `supervision/contract.py` + `supervision/app_api.py`; tests in `tests/test_quant_app_contract.py`
+- `vincent.rupaiyya.advisory/v1` has these sections: meta, portfolio, signal_quality, execution_quality, risk_warnings and strategy_audit.
+- `assert_advisory` forbids order, sizing, parameter and identity keys.
+- Bearer token checked against the server-side `VINCENT_APP_TOKEN_SHA256` (constant time).
+- `GET /v1/rupaiyya/advisory` returns 200, 304 (ETag), 401 or 503. Every write method returns 405.
+- Responses use `private` caching and carry `X-Vincent-Stale`; a report is stale 15 min after its `as_of`.
+- The router is **not mounted** in `api/index.py`, and nothing is deployed. It mirrors the GET-only, hashed-token design in Rupaiyya's `research/INSTITUTIONAL_PAPER_HANDOFF.md`.
+
+**Grounded items** — `vincent/quant/training/real_examples.py`, `scripts/build_real_paper_items.py` → `data/quant/real_v1/`
+- 436 items in total: 322 train / 44 validation / 70 test.
+- Two kinds: `real.paper_realized_r` (4 dp) and `real.fill_vs_plan` (label).
+- Only verified trades are used. The split is chronological with an embargo (14 trades dropped), and signal ids are disjoint across splits.
+- Every item carries its provenance: the export md5, the signal, the stored values and the verifiers that checked it.
+- The corpus verifier accepts every reference solution and rejects wrong answers.
+- The label mix shifts over time (most BEYOND_STOP trades fall in train). Weight or stratify accordingly.
+
+**GPU (item 6)**: already in V6 — 1,024-token block-diagonal packing (boolean 4D mask plus per-document positions), `sdpa`, CPU FP32 AdamW and the locked rank-64 spec (536,870,912 params), all in `training/v5_offload.py` and `scripts/build_quant_v6_notebook.py`. Nothing was executed. Next step: add `data/quant/real_v1` as a small, separately reported eval/finetune family, keeping its test split out of LR selection.
+
+**Not done**
+- The institutional book is not supervised yet (no positions).
+- `signals`, `okx_5m_shadow_decisions` and `paper_composite_decisions` are not reconciled with the paper plans.
+- `rupaiyya-mcp` was not inspected.
+- The research-artifact audit engine is a parallel workstream (see the next section if merged).
+
 ## Paper-trading supervision layer (advisory only) — `vincent/quant/supervision/`
 What it is: Vincent reads a Rupaiyya paper-trading snapshot and gives a human operator structured recommendations. Every figure behind them is computed twice, independently. **It never places, cancels or amends orders, never approves or rejects plans, never edits scanner or simulator parameters, and never writes to Rupaiyya.** Reports always carry `boundary: advisory_only` and `automated_actions: []`, and every capability flag is false.
 
