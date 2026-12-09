@@ -483,7 +483,7 @@ def multiple_testing(m: int, alpha: Fraction = Fraction("0.05")) -> Dict[str, An
     alpha = Fraction(alpha)
     efp = _dual(v, {"m": m, "alpha": alpha, "mode": "expected_fp"})
     bon = _dual(v, {"m": m, "alpha": alpha, "mode": "bonferroni"})
-    out = {"m": m, "alpha": str(alpha), "expected_false_positives": efp.answer, "bonferroni": bon.answer,
+    out = {"m": m, "alpha": f"{float(alpha):g}", "expected_false_positives": efp.answer, "bonferroni": bon.answer,
            "dual_verified": True}
     if m <= 5000:                                       # independent solver loops m times at 80 digits
         out["fwer"] = _dual(v, {"m": m, "alpha": alpha, "mode": "fwer"}).answer
@@ -496,7 +496,7 @@ def multiple_testing(m: int, alpha: Fraction = Fraction("0.05")) -> Dict[str, An
 def holm(pvalues: Sequence[Any], alpha: Fraction = Fraction("0.05")) -> Dict[str, Any]:
     ps = [Fraction(str(p)) for p in pvalues]
     sol = _dual(ResearchHolm(), {"m": len(ps), "alpha": Fraction(alpha), "ps": ps})
-    return {"m": len(ps), "alpha": str(alpha), "rejections": int(sol.answer), "dual_verified": True}
+    return {"m": len(ps), "alpha": f"{float(alpha):g}", "rejections": int(sol.answer), "dual_verified": True}
 
 
 def deflated_sharpe(sr: Any, n: int, trials: int, alpha: Fraction = Fraction("0.05")) -> Dict[str, Any]:
@@ -505,7 +505,7 @@ def deflated_sharpe(sr: Any, n: int, trials: int, alpha: Fraction = Fraction("0.
     z = Fraction(f"{NormalDist().inv_cdf(1 - float(alpha) / trials):.4f}")
     p = {"n": n, "trials": trials, "z": z, "sr": Fraction(str(sr))}
     sol = _dual(ResearchSharpeT(), p)
-    return {"sr": str(sr), "n": n, "trials": trials, "critical_z": str(z), "t": f"{float(sr) * math.sqrt(n):.4f}",
+    return {"sr": str(sr), "n": n, "trials": trials, "critical_z": f"{float(z):.4f}", "t": f"{float(sr) * math.sqrt(n):.4f}",
             "verdict": sol.answer, "dual_verified": True}
 
 

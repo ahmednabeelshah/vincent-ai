@@ -91,7 +91,7 @@
       "configs": 8,
       "numeric": {
         "m": 8,
-        "alpha": "1/20",
+        "alpha": "0.05",
         "expected_false_positives": "0.4",
         "bonferroni": "0.00625000",
         "dual_verified": true,
@@ -232,7 +232,7 @@
       "configs": 6,
       "numeric": {
         "m": 6,
-        "alpha": "1/20",
+        "alpha": "0.05",
         "expected_false_positives": "0.3",
         "bonferroni": "0.00833333",
         "dual_verified": true,
@@ -253,7 +253,7 @@
       "configs": 5,
       "numeric": {
         "m": 5,
-        "alpha": "1/20",
+        "alpha": "0.05",
         "expected_false_positives": "0.25",
         "bonferroni": "0.01000000",
         "dual_verified": true,
@@ -304,7 +304,7 @@
       "configs": 36,
       "numeric": {
         "m": 36,
-        "alpha": "1/20",
+        "alpha": "0.05",
         "expected_false_positives": "1.8",
         "bonferroni": "0.00138889",
         "dual_verified": true,
@@ -340,7 +340,7 @@
       "configs": 4,
       "numeric": {
         "m": 4,
-        "alpha": "1/20",
+        "alpha": "0.05",
         "expected_false_positives": "0.2",
         "bonferroni": "0.01250000",
         "dual_verified": true,
@@ -361,7 +361,7 @@
       "configs": 4,
       "numeric": {
         "m": 4,
-        "alpha": "1/20",
+        "alpha": "0.05",
         "expected_false_positives": "0.2",
         "bonferroni": "0.01250000",
         "dual_verified": true,
@@ -382,7 +382,7 @@
       "configs": 4,
       "numeric": {
         "m": 4,
-        "alpha": "1/20",
+        "alpha": "0.05",
         "expected_false_positives": "0.2",
         "bonferroni": "0.01250000",
         "dual_verified": true,
@@ -428,7 +428,7 @@
       "disposition": "confirmed",
       "numeric": {
         "m": 402523,
-        "alpha": "1/20",
+        "alpha": "0.05",
         "expected_false_positives": "20126.15",
         "bonferroni": "0.00000012",
         "dual_verified": true,
@@ -490,7 +490,7 @@
         "min_trades_used": 30,
         "multiple_testing": {
           "m": 131,
-          "alpha": "1/20",
+          "alpha": "0.05",
           "expected_false_positives": "6.55",
           "bonferroni": "0.00038168",
           "dual_verified": true,
