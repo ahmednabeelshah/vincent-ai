@@ -398,7 +398,8 @@ def audit_real_evidence() -> Dict[str, Any]:
     mom = stats.moments(rs)
     n_pl = ref.add("trades", len(rs), src)
     mean_r = ref.add("expectancy_r", float(sum(rs, Fraction(0)) / len(rs)), src)
-    ref.add("expectancy_r_reported", "-0.3074", "HANDOFF.md:29 (vincent-ai)")
+    _ln = _line((ROOT / "HANDOFF.md").read_text(), "232 trades, expectancy −0.3074 R (t = ")      # located by content, not a fixed line
+    ref.add("expectancy_r_reported", "-0.3074", f"HANDOFF.md:{_ln} (vincent-ai)")
     ref.add("t_stat_reported", "-3.864", "tests/test_quant_supervision_real.py:89 (vincent-ai)")
     J("$.paper_ledger.closed")
     acf = stats.neff_autocorr([float(r) for r in rs], "geyer")

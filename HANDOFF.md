@@ -1,5 +1,80 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## V7: memory-hardened 32B A10G path, based on the owner-run V6 stress failure — 2026-12-09 (from `749c83c`)
+Branch `dev/quant-intelligence`. CPU only: **no GPU was launched and nothing V7 adds has run on a GPU.** Whether one 1024-token step fits under 0.90 is decided by the V7 stress run, not by this text.
+
+### V6 failure: what the exit JSON shows
+The record is `runs/gpu_smoke/quant_32b_a10_v6_stress_fail_20261209.json` (the owner's exit JSON, with workspace user paths redacted). The figures come from `v7_memory.diagnose_v6_failure`, which is tested.
+- **The stop.** V6 stopped in the 1024-token stress test with `RuntimeError: reserved VRAM exceeds stop fraction`. It recorded **no stress measurement**: the guard raised inside `RT.stress` before anything was written.
+- **The endpoint offload returned nothing.** Moving `embed_tokens` and `lm_head` to CPU FP32 freed **2.898 GiB** of allocations, exactly the two BF16 endpoints. Reserved memory stayed at **18.695 GiB**, and device free memory changed by **0.000 GiB**, even though `empty_cache()` ran after each endpoint. The freed blocks were inside segments that still held live weights.
+- **Likely cause (hypothesis).** transformers' `caching_allocator_warmup` reserves one allocation of about the model's size before loading. That would pack the weights into a few large segments. The figures fit this, but the segment layout itself was not recorded.
+- **After the adapter.** Allocated was 17.068 GiB and reserved 19.154 GiB: **2.086 GiB cached but unused**, leaving **0.700 GiB** of reservation below the 19.854 GiB limit.
+- **Estimated cost of one step** (analytic, `activation_memory_estimate`): about **1.74 GiB** above the adapter state. That breaks down as 0.625 GiB of checkpointed layer inputs, about 0.69 GiB for one layer's recompute, and about 0.42 GiB of dequantisation and gradient transients.
+- **Conclusion.** Allocations alone peak at an estimated 18.80 GiB, under the limit. With the V6 cache gap the reservation reaches an estimated 20.89 GiB, over it. The best-supported cause is therefore **allocator fragmentation, not the model's size**. This is an estimate, not a measurement.
+- **Ruled out: a stale peak.** The guard's cumulative `max_memory_reserved` (the load peak was 21.59 GiB) is not the cause. V5 resets the peak after the load, and `stress()` resets it again.
+
+### Changes
+- **`vincent/quant/training/v7_memory.py`**: `V7MemoryRuntime(V5OffloadRuntime)`. The V5 functions are still called through `super()`; `v5_offload.py` is unchanged and still matches the pinned V5 notebook. The changes:
+  1. **Allocator.** `configure_allocator` sets `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` before CUDA initialises. It refuses a conflicting preset, and `allocator_state` reads the expandable segment count back from `memory_snapshot()`.
+  2. **Cache release.** `gc` + `empty_cache` run after `prepare` and before the stress test.
+  3. **Hard cap.** `set_per_process_memory_fraction(VRAM_STOP_FRACTION)` applies from `prepare` onward. The allocator frees cached blocks before it would cross 0.90, and a step that still does not fit raises an OOM with the allocator's own numbers. The 0.90 limit is unchanged; the V5 guard still runs on the true peak.
+  4. **Activation offload (`OffloadedCheckpoint`, `ACT_OFFLOAD=yes`).** Checkpointed decoder-layer inputs are kept in host memory, saving 0.625 GiB at 1024 tokens with bitwise copies. A zero-size device tensor is passed as an **RNG anchor**: `torch.utils.checkpoint` only saves and restores the CUDA RNG of devices among its tensor arguments (checked in the torch source). Without the anchor, LoRA-dropout masks in the recompute would differ from the forward pass and the gradients would be silently wrong.
+  5. **Measurement.**
+     - `cuda_memory_probe` takes exact byte counts at every phase: allocated, reserved, peaks, device free and used, cached-unused, fragmentation, inactive split bytes, alloc retries, OOMs, and from the segment summary the segment count, expandable count and largest free block.
+     - `LayerMemoryProfiler` records per-decoder-layer forward, backward and recompute peaks. It uses interval peaks, and `PeakTracker` keeps the true overall peak across counter resets.
+     - Optional allocator history is dumped to `<CKPT_DEST>/memory/memory_history_*.pickle`.
+     - `capture_failure` runs on every runtime failure path: load, prepare, guard, train step, evaluation, generation, the equivalence check and stress. It records the state at the failure, while the failing frames are still alive. The allocator OOM message is parsed into bytes, and each capture is written to the exit JSON and to `<CKPT_DEST>/memory/memory_failure_*.json`.
+  6. **Equivalence check.** `activation_offload_equivalence` compares three runs on the GPU: no offload (reference), no offload again (a control that measures the GPU's own nondeterminism), and offload. It passes if the gradients are bitwise equal, or within 4× the control's difference.
+- **`vincent/quant/training/v7_data.py`**:
+  - **Dataset repair (kept from the owner's V6 run).** Whole over-length rows are filtered and never truncated. The filter runs on the full splits **before** subsetting, so `TRAIN_ROWS` and `VAL_ROWS` stay full. Full training refuses the repair if more than 10 % of a split, or more than 25 % of any family, is dropped, or if a family would be emptied; `STAGES=stress` records the figures and never refuses. The frozen test set is not filtered, and disjointness is still checked on the unfiltered splits.
+  - **Checkpoint permissions.** `write_probe` exercises the store's own operations in `CKPT_DEST` before the load: mkdir, write + fsync, read back, rename a file, rename a directory, list, delete. It is skipped in a dry run, and its result is recorded as `write_probe_passed`.
+- **The rejected option.** BF16 GPU LoRA copies with FP32 CPU masters would save about 1 GiB, but they are not gradient-equivalent and would change the checkpoint format. With the exact changes the analytic budget fits, so the recipe stays FP32 LoRA. Qwen3-32B NF4, rank 64 / alpha 128 on 448 targets, 1024 tokens and the 0.90 limit are all unchanged.
+- **Notebook.** `notebooks/vincent_quant_32b_a10_v7_memory.ipynb` is built by `scripts/build_quant_v7_notebook.py`; `--check` confirms the committed file is current. It is V6's flow on the V7 runtime:
+  - new widgets: `ALLOC_CONF`, `ACT_OFFLOAD`, `PROFILE_LAYERS`, `MEMORY_HISTORY`, `MAX_OVERLENGTH_FRACTION`, `MAX_FAMILY_OVERLENGTH_FRACTION`;
+  - the allocator is configured in cell 2, and the notebook stops if CUDA had already initialised;
+  - the write probe runs in the resume cell;
+  - cell 6b runs the live offload-equivalence check before any step and stops if it fails;
+  - every stage's `except` captures memory;
+  - a failed stress run is written to `grid_state.json`;
+  - the full report goes to `<CKPT_DEST>/reports/`, and `dbutils.notebook.exit(report)` returns a compact version if the report is over 900 kB.
+  - The default `CKPT_DEST` is `.../vincent/quant_v7`. V6 checkpoints have a different config hash and are never resumed.
+  - Pinned sources now include `v7_memory.py` and `v7_data.py`.
+  - The quality safeguards are unchanged: validation-only selection, the split guard and test commitment, the small-data guard, one frozen-test gate with its lock file, `quality_claim_allowed` only when the gate passes, and `promotion_allowed: false`.
+- **Termux controller** (`scripts/termux/`: `vincent_v7.sh` → `v7_controller.py`, `v7.env.example`, `README.md`):
+  - **Credentials.** It uses only the Databricks CLI profile saved on the phone (`--profile`). It never prompts for, reads, prints or stores a token, and the settings file refuses anything that looks like a credential. It does not accept `RUN` or `CONFIRM_GPU` as settings.
+  - **Commands.** `doctor`, `sync` (local clone + workspace Git folder), `import`, and `plan`, which prints the request and sends nothing.
+  - **`launch`** needs a TTY and the GPU phrase typed by hand. It uses `jobs run-now` on `VINCENT_JOB_ID`, or `jobs submit` on `VINCENT_CLUSTER_ID`. `REPO_COMMIT` defaults to the local HEAD.
+  - **Follow-up.** `wait`, `status`, `result` (fetches the exit JSON and prints every phase's memory and every failure's numbers), `cancel`, `last`, `summary FILE`.
+
+### Tests
+- `tests/test_quant_v7_memory.py`, 17 tests. Gradients are **bitwise equal** to the V5 path with LoRA dropout 0.1 and block packing. Also covered:
+  - checkpoint recompute preserves dropout RNG;
+  - the offload wrapper passes a host copy and the anchor;
+  - the equivalence check passes, and fails on a recompute-only perturbation;
+  - V7 stress steps equal V5 stress steps;
+  - failure capture and its file, including an unwritable dump directory;
+  - OOM-message parsing, the segment summary and the profiler arithmetic on synthetic GPU events;
+  - the V6 diagnosis figures, and the length repair and write probe.
+- `tests/test_quant_v7_notebook.py`, 7 tests. The committed notebook runs on CPU with only the hardware and NF4-load cells replaced. Covered:
+  - the dry run writes nothing and configures the allocator;
+  - unsafe `ALLOC_CONF` values are refused;
+  - a stress run with the length repair, write probe, equivalence check and layer profile;
+  - an injected OOM inside the step, captured with numbers and a file and recorded as a failed stress in `grid_state.json`;
+  - full training refuses a repair that drops half of one family, while stress records it;
+  - a full grid → selection → gate → resume.
+- `tests/test_termux_v7_controller.py`, 6 tests: the controller's parameters are exactly the notebook's widgets; secrets are refused; `launch` without a TTY makes no CLI call; `result` uses a stub CLI and the saved profile only.
+- Full suite (`python -m pytest tests -q -p no:cacheprovider`, 18.4 min) at `ae2afe8`: **1,838 passed, 10 skipped, 1 failed**. The failure was `test_quant_research_integrity.py::test_real_evidence_inputs_traceable`. It was already present from `749c83c` on: `claims.py` cited `HANDOFF.md:29` by fixed line number, and that HANDOFF commit moved the line. The fix locates the reported paper-ledger expectancy line by its text, and `data/rupaiyya_real/claims_audit_20261209.json` was regenerated to match. The research-integrity file and the V7 suites were re-run after the fix : **151 passed** (research integrity, adversarial integrity, V5 offload, V7 memory, V7 notebook, Termux controller).
+
+### Next steps (owner)
+1. `scripts/termux/vincent_v7.sh sync && ... import && ... launch STAGES=stress` (A10G, `RUN=yes`, typed phrase).
+2. **Read in the exit JSON:**
+   - `stages.memory_v7.allocator.after_prepare.expandable_segments` should be greater than 0. If it is 0, the expandable allocator did not take effect.
+   - The `after_load_cache_release` → `after_prepare_cache_release` probes should show reserved close to allocated.
+   - `stages.activation_offload_equivalence.passed` must be true.
+   - `stages.stress_1024`: `passed`, `peak_reserved_gib`, `headroom_to_limit_gib`, and `layer_profile.overall_peak_interval`.
+   - On a failure: `memory_failures[*]` and the capture file under `<CKPT_DEST>/memory/`.
+3. **Only after a passing stress run:** `launch STAGES=all` (resumes automatically). Report results only from that run's exit JSON.
+
 ## Corrective handoff, audit rules, track comparison, research integrity, Android API, 32B readiness — 2026-12-09 (11:20–19:09 IST)
 Branch `dev/quant-intelligence`, HEAD `4715aa7` (code; this HANDOFF commit follows it). CPU only; no GPU, no paid APIs, no deploys, no merges to main. Supabase and Rupaiyya were read-only throughout: SELECTs only through the connector, and Rupaiyya and rupaiyya-mcp were only read from clones.
 
