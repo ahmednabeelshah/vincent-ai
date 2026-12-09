@@ -5,8 +5,9 @@ GPU run and the CPU smoke run.
                   plus the GRPO rollout KV cache that the training estimator does not include. ESTIMATES, not measurements.
   check_gates     licence (strict, human verified_on), decontamination (train_guard.contamination), regression evidence
                   (pass: true), human approval token. Fail closed: any missing input = gate fails.
-  Checkpointer    adapter-only (trainable params) + optimizer + step + RNG, atomic write, SHA-256 verified on resume,
-                  per-stage `DONE` marker so a restarted job skips finished stages and resumes the current one mid-stage.
+  Checkpointer    zero-pickle safetensors + canonical JSON checkpointing (trainable params, optimizer state, Python/PyTorch
+                  RNG states, extra tensors/metadata), atomic fsynced writes, SHA-256 + optional HMAC-SHA256 integrity
+                  verification, strict schema/shape/type/bounds validation before mutation, and tamper-evident DONE markers.
   run_staged      runs the stages through vincent.training.algos (sft_loss / rejection_sample / grpo_loss) with any
                   codec (TinyCodec or HFCodec), eval hook after every stage, stage-level regression stop, GRPO KL stop.
                   dry_run=True (the default) returns the plan and never touches weights; real execution additionally
@@ -17,22 +18,43 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import io
+import hmac
 import json
+import math
 import os
 import random
+import re
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 import torch
 
 from .. import licensing
 from . import algos
+from .checkpoint import CheckpointError
 from .gpu.hw import GPUS
 from .gpu.model import ALL_SPECS, Plan, train_memory, train_time
 
 GiB = 2.0 ** 30
 Pair = Tuple[str, str]
+
+CHECKPOINT_FORMAT = "vincent.staged_qlora.checkpoint/v2"
+PICKLE_SUFFIXES = (".pt", ".pth", ".bin", ".pkl", ".pickle", ".ckpt", ".joblib", ".npy", ".npz")
+MAX_HEADER_BYTES = 16 * 1024 * 1024
+MAX_MANIFEST_BYTES = 64 * 1024
+MAX_CHECKPOINT_BYTES = 16 * 1024 * 1024 * 1024
+MAX_META_DEPTH = 16
+_STAGE_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
+_STEP_FILE_RE = re.compile(r"^step_(\d{8})\.safetensors$")
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+class CheckpointSecurityError(CheckpointError):
+    """Raised when a checkpoint violates security policy (pickle file, symlink, forged/tampered payload, bad schema)."""
+
+
+class CheckpointCorruptionError(CheckpointError):
+    """Raised when a checkpoint fails torn-write / bit-flip integrity checks (hash mismatch or missing manifest)."""
 
 
 # ------------------------------------------------------------------ memory estimates
@@ -101,18 +123,306 @@ def check_gates(cfg: Dict[str, Any], *, train_rows: Optional[List[dict]] = None,
     return g
 
 
-# ------------------------------------------------------------------ checkpointing
+# ------------------------------------------------------------------ secure checkpointing (zero-pickle)
 def _trainable_state(model) -> Dict[str, torch.Tensor]:
-    return {n: p.detach().cpu().clone() for n, p in model.named_parameters() if p.requires_grad}
+    return {n: p.detach().cpu().contiguous().clone() for n, p in model.named_parameters() if p.requires_grad}
+
+
+def _reject_nonfinite(token: str) -> Any:
+    raise CheckpointSecurityError(f"non-finite JSON constant rejected: {token!r}")
+
+
+def _manifest_path(ckpt_path: Path) -> Path:
+    return ckpt_path.with_name(f"{ckpt_path.stem}.manifest.json")
+
+
+def _atomic_write_bytes(path: Path, data: bytes) -> None:
+    tmp = path.with_name(f".{path.name}.tmp")
+    with open(tmp, "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def _fsync_dir(directory: Path) -> None:
+    try:
+        fd = os.open(str(directory), os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except OSError:
+        pass
+
+
+def _canonical_json(obj: Any) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def _manifest_hmac(manifest: Dict[str, Any], key: bytes) -> str:
+    body = {k: v for k, v in manifest.items() if k != "hmac_sha256"}
+    return hmac.new(key, _canonical_json(body), hashlib.sha256).hexdigest()
+
+
+def _validate_stage_name(stage: str) -> str:
+    if not isinstance(stage, str) or stage in (".", "..") or not _STAGE_RE.fullmatch(stage):
+        raise CheckpointSecurityError(f"invalid checkpoint stage name: {stage!r}")
+    return stage
+
+
+def _encode_value(val: Any, tensors: Dict[str, torch.Tensor], counter: List[int], *,
+                  allow_tensors: bool, depth: int = 0) -> Any:
+    if depth > MAX_META_DEPTH:
+        raise CheckpointSecurityError("checkpoint metadata exceeds maximum nesting depth")
+    if val is None or isinstance(val, (bool, int, str)):
+        return val
+    if isinstance(val, float):
+        if not math.isfinite(val):
+            raise CheckpointSecurityError("non-finite float in checkpoint metadata")
+        return val
+    if isinstance(val, torch.Tensor):
+        if not allow_tensors:
+            raise CheckpointSecurityError("unexpected tensor in primitive checkpoint metadata")
+        key = f"extra::t{counter[0]}"
+        counter[0] += 1
+        tensors[key] = val.detach().cpu().contiguous().clone()
+        return {"__tensor__": key}
+    if isinstance(val, tuple):
+        return {"__tuple__": [_encode_value(x, tensors, counter, allow_tensors=allow_tensors, depth=depth + 1) for x in val]}
+    if isinstance(val, list):
+        return [_encode_value(x, tensors, counter, allow_tensors=allow_tensors, depth=depth + 1) for x in val]
+    if isinstance(val, dict):
+        out: Dict[str, Any] = {}
+        for k, v in val.items():
+            if not isinstance(k, str) or k in ("__tensor__", "__tuple__"):
+                raise CheckpointSecurityError(f"unsupported metadata key: {k!r}")
+            out[k] = _encode_value(v, tensors, counter, allow_tensors=allow_tensors, depth=depth + 1)
+        return out
+    raise CheckpointSecurityError(f"unsupported type in secure checkpoint metadata: {type(val).__name__}")
+
+
+def _decode_value(val: Any, tensors: Dict[str, torch.Tensor], used: Set[str], *,
+                  allow_tensors: bool, tensor_prefix: str = "extra::", depth: int = 0) -> Any:
+    if depth > MAX_META_DEPTH:
+        raise CheckpointSecurityError("checkpoint metadata exceeds maximum nesting depth")
+    if val is None or isinstance(val, (bool, int, str)):
+        return val
+    if isinstance(val, float):
+        if not math.isfinite(val):
+            raise CheckpointSecurityError("non-finite float in checkpoint metadata")
+        return val
+    if isinstance(val, list):
+        return [_decode_value(x, tensors, used, allow_tensors=allow_tensors, tensor_prefix=tensor_prefix, depth=depth + 1)
+                for x in val]
+    if isinstance(val, dict):
+        keys = set(val.keys())
+        if keys == {"__tensor__"}:
+            if not allow_tensors:
+                raise CheckpointSecurityError("unexpected tensor reference in primitive metadata")
+            tkey = val["__tensor__"]
+            if not isinstance(tkey, str) or not tkey.startswith(tensor_prefix) or tkey not in tensors:
+                raise CheckpointSecurityError(f"invalid or missing tensor reference: {tkey!r}")
+            used.add(tkey)
+            return tensors[tkey]
+        if keys == {"__tuple__"}:
+            items = val["__tuple__"]
+            if not isinstance(items, list):
+                raise CheckpointSecurityError("malformed tuple wrapper in checkpoint metadata")
+            return tuple(_decode_value(x, tensors, used, allow_tensors=allow_tensors, tensor_prefix=tensor_prefix, depth=depth + 1)
+                         for x in items)
+        if "__tensor__" in keys or "__tuple__" in keys:
+            raise CheckpointSecurityError("reserved sentinel key mixed into checkpoint metadata dict")
+        return {k: _decode_value(v, tensors, used, allow_tensors=allow_tensors, tensor_prefix=tensor_prefix, depth=depth + 1)
+                for k, v in val.items()}
+    raise CheckpointSecurityError(f"unsupported value type in checkpoint metadata: {type(val).__name__}")
+
+
+def _encode_optim(opt_sd: Dict[str, Any], tensors: Dict[str, torch.Tensor]) -> Dict[str, Any]:
+    if not isinstance(opt_sd, dict) or "param_groups" not in opt_sd or "state" not in opt_sd:
+        raise CheckpointSecurityError("invalid optimizer state_dict structure")
+    groups = [_encode_value(g, tensors, [0], allow_tensors=False) for g in opt_sd["param_groups"]]
+    state_out: Dict[str, Dict[str, Any]] = {}
+    for pid, sdict in opt_sd["state"].items():
+        if isinstance(pid, bool) or not isinstance(pid, int) or pid < 0:
+            raise CheckpointSecurityError(f"invalid optimizer state param index: {pid!r}")
+        if not isinstance(sdict, dict):
+            raise CheckpointSecurityError("invalid optimizer state entry")
+        enc_entry: Dict[str, Any] = {}
+        for sk, sv in sdict.items():
+            if not isinstance(sk, str) or sk in ("__tensor__", "__tuple__"):
+                raise CheckpointSecurityError(f"invalid optimizer state key: {sk!r}")
+            if isinstance(sv, torch.Tensor):
+                tkey = f"opt::{pid}::{sk}"
+                tensors[tkey] = sv.detach().cpu().contiguous().clone()
+                enc_entry[sk] = {"__tensor__": tkey}
+            else:
+                enc_entry[sk] = _encode_value(sv, tensors, [0], allow_tensors=False)
+        state_out[str(pid)] = enc_entry
+    return {"param_groups": groups, "state": state_out}
+
+
+def _decode_optim(opt_meta: Any, tensors: Dict[str, torch.Tensor], used: Set[str]) -> Dict[str, Any]:
+    if not isinstance(opt_meta, dict) or set(opt_meta.keys()) != {"param_groups", "state"}:
+        raise CheckpointSecurityError("malformed optimizer metadata in checkpoint")
+    raw_groups = opt_meta["param_groups"]
+    raw_state = opt_meta["state"]
+    if not isinstance(raw_groups, list) or not isinstance(raw_state, dict):
+        raise CheckpointSecurityError("malformed optimizer param_groups or state")
+    groups: List[Dict[str, Any]] = []
+    valid_pids: Set[int] = set()
+    for g in raw_groups:
+        if not isinstance(g, dict) or "params" not in g or not isinstance(g["params"], list):
+            raise CheckpointSecurityError("malformed optimizer param_group")
+        dg = _decode_value(g, tensors, used, allow_tensors=False)
+        for pid in dg["params"]:
+            if isinstance(pid, bool) or not isinstance(pid, int) or pid < 0:
+                raise CheckpointSecurityError(f"invalid optimizer param index: {pid!r}")
+            if pid in valid_pids:
+                raise CheckpointSecurityError(f"duplicate optimizer param index: {pid}")
+            valid_pids.add(pid)
+        groups.append(dg)
+    state: Dict[int, Dict[str, Any]] = {}
+    for pid_str, sdict in raw_state.items():
+        if not isinstance(pid_str, str) or not pid_str.isdigit():
+            raise CheckpointSecurityError(f"invalid optimizer state key: {pid_str!r}")
+        pid = int(pid_str)
+        if pid not in valid_pids:
+            raise CheckpointSecurityError(f"optimizer state references unknown param index {pid}")
+        if not isinstance(sdict, dict):
+            raise CheckpointSecurityError("malformed optimizer state entry")
+        prefix = f"opt::{pid}::"
+        decoded_entry: Dict[str, Any] = {}
+        for sk, sv in sdict.items():
+            if not isinstance(sk, str):
+                raise CheckpointSecurityError("non-string key in optimizer state entry")
+            if isinstance(sv, dict) and set(sv.keys()) == {"__tensor__"}:
+                tkey = sv["__tensor__"]
+                if not isinstance(tkey, str) or not tkey.startswith(prefix) or tkey not in tensors:
+                    raise CheckpointSecurityError(f"invalid optimizer tensor reference: {tkey!r}")
+                used.add(tkey)
+                decoded_entry[sk] = tensors[tkey]
+            else:
+                decoded_entry[sk] = _decode_value(sv, tensors, used, allow_tensors=False)
+        state[pid] = decoded_entry
+    return {"param_groups": groups, "state": state}
+
+
+def _validate_optim_for_target(ck_optim: Dict[str, Any], opt) -> None:
+    saved_groups = ck_optim["param_groups"]
+    target_groups = opt.param_groups
+    if len(saved_groups) != len(target_groups):
+        raise CheckpointSecurityError(
+            f"optimizer param_groups count mismatch: {len(saved_groups)} vs {len(target_groups)}"
+        )
+    id_to_param: Dict[int, torch.nn.Parameter] = {}
+    for sg, tg in zip(saved_groups, target_groups):
+        if len(sg["params"]) != len(tg["params"]):
+            raise CheckpointSecurityError(
+                f"optimizer group param count mismatch: {len(sg['params'])} vs {len(tg['params'])}"
+            )
+        for pid, p in zip(sg["params"], tg["params"]):
+            id_to_param[pid] = p
+    for pid, st in ck_optim["state"].items():
+        if pid not in id_to_param:
+            raise CheckpointSecurityError(f"optimizer state references unknown param index {pid}")
+        p = id_to_param[pid]
+        for k, v in st.items():
+            if isinstance(v, torch.Tensor):
+                if v.ndim > 0 and v.shape != p.shape:
+                    raise CheckpointSecurityError(
+                        f"optimizer state {k!r} for param {pid} shape mismatch: {tuple(v.shape)} vs {tuple(p.shape)}"
+                    )
+
+
+def _encode_py_rng(state: Any) -> Dict[str, Any]:
+    _validate_py_rng_tuple(state)
+    ver, internal, gauss = state
+    return {"version": ver, "state": list(internal), "gauss_next": gauss}
+
+
+def _validate_py_rng_tuple(state: Any) -> Tuple[int, Tuple[int, ...], Optional[float]]:
+    if not isinstance(state, tuple) or len(state) != 3:
+        raise CheckpointSecurityError("invalid Python RNG state tuple")
+    ver, internal, gauss = state
+    if isinstance(ver, bool) or ver != 3:
+        raise CheckpointSecurityError(f"unsupported Python RNG version: {ver!r}")
+    if not isinstance(internal, tuple) or len(internal) != 625:
+        raise CheckpointSecurityError("invalid Python MT19937 state length")
+    for i, x in enumerate(internal):
+        if isinstance(x, bool) or not isinstance(x, int):
+            raise CheckpointSecurityError("non-integer in Python RNG state")
+        limit = 624 if i == 624 else (1 << 32) - 1
+        if not 0 <= x <= limit:
+            raise CheckpointSecurityError(f"Python RNG state value out of range at index {i}")
+    if gauss is not None:
+        if isinstance(gauss, bool) or not isinstance(gauss, (int, float)) or not math.isfinite(gauss):
+            raise CheckpointSecurityError("invalid Python RNG gauss_next value")
+        gauss = float(gauss)
+    return (3, internal, gauss)
+
+
+def _decode_py_rng(raw: Any) -> Tuple[int, Tuple[int, ...], Optional[float]]:
+    if not isinstance(raw, dict) or set(raw.keys()) != {"version", "state", "gauss_next"}:
+        raise CheckpointSecurityError("malformed Python RNG metadata in checkpoint")
+    if not isinstance(raw["state"], list):
+        raise CheckpointSecurityError("Python RNG state must be a list")
+    return _validate_py_rng_tuple((raw["version"], tuple(raw["state"]), raw["gauss_next"]))
+
+
+def _validate_torch_rng(t: Any, expected_len: int, label: str = "torch_rng") -> torch.Tensor:
+    if (not isinstance(t, torch.Tensor) or t.dtype != torch.uint8 or t.ndim != 1
+            or t.numel() != expected_len or t.device.type != "cpu"):
+        raise CheckpointSecurityError(f"invalid {label} tensor")
+    return t
 
 
 class Checkpointer:
-    """<root>/<stage>/step_<k>.pt + .sha256 (atomic rename); <root>/<stage>/DONE when the stage finished."""
+    """Zero-pickle checkpoint manager: <root>/<stage>/step_<k>.safetensors + step_<k>.manifest.json (atomic fsynced
+    writes), plus tamper-evident <root>/<stage>/DONE when a stage completes."""
 
-    def __init__(self, root: Path, keep_last: int = 2, config_hash: Optional[str] = None):
+    def __init__(self, root: Path, keep_last: int = 2, config_hash: Optional[str] = None, *,
+                 hmac_key: Optional[bytes] = None, max_bytes: int = MAX_CHECKPOINT_BYTES):
         """config_hash: hash of the run config; stored in every checkpoint and DONE marker. Restoring a checkpoint or
-        skipping a DONE stage written under a different hash raises ConfigMismatch (no silent mixing of runs)."""
-        self.root, self.keep_last, self.config_hash = Path(root), keep_last, config_hash
+        skipping a DONE stage written under a different hash raises ConfigMismatch (no silent mixing of runs).
+        hmac_key: optional HMAC-SHA256 key (or env VINCENT_CHECKPOINT_HMAC_KEY) authenticating manifests and DONE."""
+        if hmac_key is not None and (not isinstance(hmac_key, (bytes, bytearray)) or len(hmac_key) == 0):
+            raise ValueError("hmac_key must be non-empty bytes")
+        self.root = Path(root)
+        self.keep_last = max(1, int(keep_last))
+        self.config_hash = config_hash
+        self._hmac_key_explicit = bytes(hmac_key) if hmac_key is not None else None
+        self.max_bytes = max(1024, int(max_bytes))
+
+    def _hmac_key(self) -> Optional[bytes]:
+        if self._hmac_key_explicit is not None:
+            return self._hmac_key_explicit
+        env = os.environ.get("VINCENT_CHECKPOINT_HMAC_KEY", "").strip()
+        return env.encode("utf-8") if env else None
+
+    def _stage_dir(self, stage: str, *, create: bool) -> Path:
+        _validate_stage_name(stage)
+        root_resolved = self.root.resolve()
+        d = self.root / stage
+        if d.is_symlink():
+            raise CheckpointSecurityError(f"stage directory symlink refused: {stage!r}")
+        if create:
+            d.mkdir(parents=True, exist_ok=True)
+        if d.exists() and d.resolve().parent != root_resolved:
+            raise CheckpointSecurityError(f"stage directory escapes checkpoint root: {stage!r}")
+        return d
+
+    def _scan_stage_security(self, d: Path) -> None:
+        if not d.exists():
+            return
+        root_resolved = self.root.resolve()
+        if d.is_symlink() or d.resolve().parent != root_resolved:
+            raise CheckpointSecurityError(f"checkpoint directory escapes root: {d.name}")
+        for p in d.iterdir():
+            if p.is_symlink():
+                raise CheckpointSecurityError(f"symlink refused in checkpoint directory: {p.name}")
+            if p.is_file() and p.suffix.lower() in PICKLE_SUFFIXES:
+                raise CheckpointSecurityError(f"pickle-capable checkpoint file refused: {p.name}")
 
     def _check_hash(self, found: Optional[str], what: str) -> None:
         if self.config_hash is not None and found != self.config_hash:
@@ -121,63 +431,320 @@ class Checkpointer:
                                  f"{self.config_hash[:12]}; use a fresh checkpoint_dir for a changed config")
 
     def save(self, stage: str, step: int, model, opt, extra: Optional[dict] = None) -> Path:
-        d = self.root / stage
-        d.mkdir(parents=True, exist_ok=True)
-        buf = io.BytesIO()
-        torch.save({"step": step, "trainable": _trainable_state(model), "optim": opt.state_dict() if opt else None,
-                    "py_rng": random.getstate(), "torch_rng": torch.get_rng_state(), "extra": extra or {},
-                    "config_hash": self.config_hash}, buf)
-        data = buf.getvalue()
-        path = d / f"step_{step:08d}.pt"
-        tmp = path.with_suffix(".tmp")
-        with open(tmp, "wb") as f:
-            f.write(data)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-        path.with_suffix(".sha256").write_text(hashlib.sha256(data).hexdigest())
-        for old in sorted(d.glob("step_*.pt"))[:-self.keep_last]:
-            old.unlink()
-            old.with_suffix(".sha256").unlink(missing_ok=True)
+        if isinstance(step, bool) or not isinstance(step, int) or step < 0:
+            raise ValueError(f"step must be a non-negative integer, got {step!r}")
+        d = self._stage_dir(stage, create=True)
+        self._scan_stage_security(d)
+        from safetensors.torch import save as st_save
+        tensors: Dict[str, torch.Tensor] = {}
+        trainable = _trainable_state(model)
+        for n, t in trainable.items():
+            tensors[f"param::{n}"] = t
+        optim_meta = _encode_optim(opt.state_dict(), tensors) if opt is not None else None
+        py_rng_meta = _encode_py_rng(random.getstate())
+        tensors["rng::torch_cpu"] = torch.get_rng_state().detach().cpu().contiguous().clone()
+        cuda_rng_keys: List[str] = []
+        if torch.cuda.is_available() and torch.cuda.is_initialized():
+            for idx, st in enumerate(torch.cuda.get_rng_state_all()):
+                ck = f"rng::torch_cuda::{idx}"
+                tensors[ck] = st.detach().cpu().contiguous().clone()
+                cuda_rng_keys.append(ck)
+        if extra is not None and not isinstance(extra, dict):
+            raise CheckpointSecurityError("extra checkpoint payload must be a dict")
+        extra_meta = _encode_value(extra or {}, tensors, [0], allow_tensors=True)
+        meta = {
+            "format": CHECKPOINT_FORMAT,
+            "stage": stage,
+            "step": int(step),
+            "config_hash": self.config_hash,
+            "trainable_keys": list(trainable.keys()),
+            "optim": optim_meta,
+            "py_rng": py_rng_meta,
+            "torch_rng": "rng::torch_cpu",
+            "cuda_rng": cuda_rng_keys,
+            "extra": extra_meta,
+        }
+        meta_json = _canonical_json(meta).decode("utf-8")
+        data = st_save(tensors, metadata={"vincent_checkpoint": meta_json})
+        if len(data) > self.max_bytes:
+            raise CheckpointSecurityError(f"checkpoint exceeds max_bytes ({len(data)} > {self.max_bytes})")
+        path = d / f"step_{step:08d}.safetensors"
+        manifest: Dict[str, Any] = {
+            "format": CHECKPOINT_FORMAT,
+            "filename": path.name,
+            "stage": stage,
+            "step": int(step),
+            "size": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "config_hash": self.config_hash,
+        }
+        key = self._hmac_key()
+        if key is not None:
+            manifest["hmac_sha256"] = _manifest_hmac(manifest, key)
+        _atomic_write_bytes(path, data)
+        _atomic_write_bytes(_manifest_path(path), json.dumps(manifest, sort_keys=True, indent=2, allow_nan=False).encode("utf-8"))
+        _fsync_dir(d)
+        for old in sorted(d.glob("step_*.safetensors"))[:-self.keep_last]:
+            old.unlink(missing_ok=True)
+            _manifest_path(old).unlink(missing_ok=True)
         return path
 
+    def load_file(self, path: Path, expected_stage: Optional[str] = None) -> dict:
+        """Verify and deserialize one checkpoint file without pickle. Raises CheckpointCorruptionError on torn writes
+        or bit-flips and CheckpointSecurityError on pickle files, symlinks, HMAC failures, or schema violations."""
+        p = Path(path)
+        if p.is_symlink():
+            raise CheckpointSecurityError(f"checkpoint symlink refused: {p.name}")
+        if p.suffix.lower() in PICKLE_SUFFIXES:
+            raise CheckpointSecurityError(f"pickle-capable checkpoint file refused: {p.name}")
+        if p.suffix.lower() != ".safetensors":
+            raise CheckpointSecurityError(f"unsupported checkpoint format: {p.name}")
+        root_resolved = self.root.resolve()
+        if not p.exists():
+            raise CheckpointCorruptionError(f"checkpoint file missing: {p.name}")
+        if root_resolved not in p.resolve().parents:
+            raise CheckpointSecurityError(f"checkpoint path escapes root: {p.name}")
+        sidecar = _manifest_path(p)
+        if sidecar.is_symlink():
+            raise CheckpointSecurityError(f"manifest symlink refused: {sidecar.name}")
+        if not sidecar.exists():
+            raise CheckpointCorruptionError(f"missing integrity manifest for {p.name}")
+        if sidecar.stat().st_size > MAX_MANIFEST_BYTES:
+            raise CheckpointSecurityError(f"manifest exceeds size limit: {sidecar.name}")
+        try:
+            manifest = json.loads(sidecar.read_bytes().decode("utf-8"), parse_constant=_reject_nonfinite)
+        except CheckpointSecurityError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise CheckpointCorruptionError(f"corrupt manifest {sidecar.name}: {type(exc).__name__}") from None
+        if not isinstance(manifest, dict):
+            raise CheckpointCorruptionError(f"manifest {sidecar.name} is not a JSON object")
+        if manifest.get("format") != CHECKPOINT_FORMAT:
+            raise CheckpointSecurityError(f"unsupported manifest format: {manifest.get('format')!r}")
+        if manifest.get("filename") != p.name:
+            raise CheckpointSecurityError("manifest filename mismatch")
+        stage = manifest.get("stage")
+        _validate_stage_name(stage)
+        if expected_stage is not None and stage != expected_stage:
+            raise CheckpointSecurityError(f"checkpoint stage mismatch: {stage!r} != {expected_stage!r}")
+        step = manifest.get("step")
+        if isinstance(step, bool) or not isinstance(step, int) or step < 0:
+            raise CheckpointSecurityError("invalid step in checkpoint manifest")
+        m = _STEP_FILE_RE.fullmatch(p.name)
+        if m and int(m.group(1)) != step:
+            raise CheckpointSecurityError(f"checkpoint filename step mismatch: {p.name} vs {step}")
+        key = self._hmac_key()
+        if key is not None:
+            supplied_hmac = manifest.get("hmac_sha256")
+            expected_hmac = _manifest_hmac(manifest, key)
+            if not isinstance(supplied_hmac, str) or not hmac.compare_digest(supplied_hmac, expected_hmac):
+                raise CheckpointSecurityError(f"HMAC verification failed for {p.name}")
+        expected_sha = manifest.get("sha256")
+        expected_size = manifest.get("size")
+        if not isinstance(expected_sha, str) or not _HEX64_RE.fullmatch(expected_sha):
+            raise CheckpointSecurityError("invalid sha256 in checkpoint manifest")
+        if isinstance(expected_size, bool) or not isinstance(expected_size, int) or not 0 < expected_size <= self.max_bytes:
+            raise CheckpointSecurityError("invalid size in checkpoint manifest")
+        actual_size = p.stat().st_size
+        if actual_size > self.max_bytes:
+            raise CheckpointSecurityError(f"checkpoint file exceeds max_bytes: {actual_size}")
+        data = p.read_bytes()
+        if len(data) != expected_size or not hmac.compare_digest(hashlib.sha256(data).hexdigest(), expected_sha):
+            raise CheckpointCorruptionError(f"integrity check failed for {p.name}")
+        # SHA-256 (and optional HMAC) verified; any structural/schema failure from here is a forged/malicious file.
+        if len(data) < 8:
+            raise CheckpointSecurityError("truncated safetensors header")
+        header_len = int.from_bytes(data[:8], "little")
+        if header_len == 0 or header_len > MAX_HEADER_BYTES or 8 + header_len > len(data):
+            raise CheckpointSecurityError("invalid safetensors header length")
+        try:
+            header = json.loads(data[8:8 + header_len].decode("utf-8"), parse_constant=_reject_nonfinite)
+        except CheckpointSecurityError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise CheckpointSecurityError(f"invalid safetensors JSON header: {type(exc).__name__}") from None
+        if not isinstance(header, dict) or not isinstance(header.get("__metadata__"), dict):
+            raise CheckpointSecurityError("safetensors header missing __metadata__")
+        meta_raw = header["__metadata__"].get("vincent_checkpoint")
+        if not isinstance(meta_raw, str):
+            raise CheckpointSecurityError("safetensors metadata missing vincent_checkpoint")
+        try:
+            meta = json.loads(meta_raw, parse_constant=_reject_nonfinite)
+        except CheckpointSecurityError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise CheckpointSecurityError(f"invalid checkpoint metadata JSON: {type(exc).__name__}") from None
+        if not isinstance(meta, dict) or meta.get("format") != CHECKPOINT_FORMAT:
+            raise CheckpointSecurityError("invalid checkpoint metadata format")
+        if meta.get("stage") != stage or meta.get("step") != step or meta.get("config_hash") != manifest.get("config_hash"):
+            raise CheckpointSecurityError("checkpoint metadata disagrees with manifest")
+        from safetensors.torch import load as st_load
+        try:
+            tensors = st_load(data)
+        except Exception as exc:  # noqa: BLE001
+            raise CheckpointSecurityError(f"safetensors deserialization failed: {type(exc).__name__}") from None
+        used: Set[str] = set()
+        tkeys = meta.get("trainable_keys")
+        if not isinstance(tkeys, list) or len(tkeys) != len(set(tkeys)) or not all(isinstance(k, str) for k in tkeys):
+            raise CheckpointSecurityError("invalid trainable_keys in checkpoint metadata")
+        trainable: Dict[str, torch.Tensor] = {}
+        for name in tkeys:
+            tk = f"param::{name}"
+            if tk not in tensors:
+                raise CheckpointSecurityError(f"missing trainable tensor {tk!r}")
+            used.add(tk)
+            trainable[name] = tensors[tk]
+        optim_raw = meta.get("optim")
+        optim = None if optim_raw is None else _decode_optim(optim_raw, tensors, used)
+        py_rng = _decode_py_rng(meta.get("py_rng"))
+        rng_key = meta.get("torch_rng")
+        if rng_key != "rng::torch_cpu" or rng_key not in tensors:
+            raise CheckpointSecurityError("missing torch CPU RNG state tensor")
+        used.add(rng_key)
+        torch_rng = _validate_torch_rng(tensors[rng_key], int(torch.get_rng_state().numel()), "torch_rng")
+        cuda_keys = meta.get("cuda_rng", [])
+        if not isinstance(cuda_keys, list) or not all(isinstance(k, str) and k.startswith("rng::torch_cuda::") for k in cuda_keys):
+            raise CheckpointSecurityError("invalid cuda_rng keys in checkpoint metadata")
+        cuda_rng: List[torch.Tensor] = []
+        for ck in cuda_keys:
+            if ck not in tensors:
+                raise CheckpointSecurityError(f"missing CUDA RNG tensor {ck!r}")
+            t = tensors[ck]
+            if not isinstance(t, torch.Tensor) or t.dtype != torch.uint8 or t.ndim != 1:
+                raise CheckpointSecurityError(f"invalid CUDA RNG tensor {ck!r}")
+            used.add(ck)
+            cuda_rng.append(t)
+        extra = _decode_value(meta.get("extra", {}), tensors, used, allow_tensors=True, tensor_prefix="extra::")
+        if not isinstance(extra, dict):
+            raise CheckpointSecurityError("checkpoint extra payload must be a dict")
+        if used != set(tensors.keys()):
+            unexpected = sorted(set(tensors.keys()) - used)
+            raise CheckpointSecurityError(f"unreferenced tensors in checkpoint: {unexpected[:4]}")
+        return {
+            "step": int(step),
+            "stage": stage,
+            "trainable": trainable,
+            "optim": optim,
+            "py_rng": py_rng,
+            "torch_rng": torch_rng,
+            "cuda_rng": cuda_rng,
+            "extra": extra,
+            "config_hash": meta.get("config_hash"),
+        }
+
     def latest(self, stage: str) -> Optional[dict]:
-        """Newest checkpoint whose SHA-256 matches (a torn/corrupt newest file falls back to the previous one)."""
-        for path in sorted((self.root / stage).glob("step_*.pt"), reverse=True):
-            h = path.with_suffix(".sha256")
-            data = path.read_bytes()
-            if h.exists() and h.read_text().strip() == hashlib.sha256(data).hexdigest():
-                return torch.load(io.BytesIO(data), weights_only=True)   # no arbitrary unpickling
+        """Newest verified checkpoint for `stage`. Torn/corrupt newest files fall back to the previous valid one;
+        security violations (pickle files, symlinks, HMAC failures, forged payloads) fail closed."""
+        d = self._stage_dir(stage, create=False)
+        if not d.exists():
+            return None
+        self._scan_stage_security(d)
+        for path in sorted(d.glob("step_*.safetensors"), reverse=True):
+            try:
+                return self.load_file(path, expected_stage=stage)
+            except CheckpointCorruptionError:
+                continue
         return None
 
-    def restore(self, stage: str, model, opt) -> int:
+    def restore(self, stage: str, model, opt, *, require_exists: bool = False) -> int:
         ck = self.latest(stage)
         if ck is None:
+            if require_exists:
+                raise CheckpointCorruptionError(f"stage {stage} has no valid checkpoint to restore")
             return 0
         self._check_hash(ck.get("config_hash"), f"checkpoint {stage}/step_{int(ck['step']):08d}")
         params = dict(model.named_parameters())
-        with torch.no_grad():
-            for n, t in ck["trainable"].items():
-                params[n].copy_(t)
+        expected_trainable = {n for n, p in model.named_parameters() if p.requires_grad}
+        saved_trainable = ck["trainable"]
+        if set(saved_trainable.keys()) != expected_trainable:
+            extra_k = sorted(set(saved_trainable.keys()) - expected_trainable)
+            missing_k = sorted(expected_trainable - set(saved_trainable.keys()))
+            raise CheckpointSecurityError(
+                f"checkpoint trainable parameter mismatch (extra={extra_k[:4]}, missing={missing_k[:4]})"
+            )
+        for n, t in saved_trainable.items():
+            p = params[n]
+            if not p.requires_grad:
+                raise CheckpointSecurityError(f"checkpoint attempted to overwrite frozen parameter {n!r}")
+            if t.shape != p.shape or t.dtype != p.dtype:
+                raise CheckpointSecurityError(
+                    f"parameter {n!r} shape/dtype mismatch: checkpoint ({tuple(t.shape)}, {t.dtype}) "
+                    f"vs model ({tuple(p.shape)}, {p.dtype})"
+                )
         if opt is not None and ck["optim"] is not None:
-            opt.load_state_dict(ck["optim"])
+            _validate_optim_for_target(ck["optim"], opt)
+        # Apply mutations only after every check succeeds so rejected checkpoints leave state untouched.
+        with torch.no_grad():
+            for n, t in saved_trainable.items():
+                params[n].copy_(t.to(device=params[n].device))
+        if opt is not None and ck["optim"] is not None:
+            opt.load_state_dict(copy.deepcopy(ck["optim"]))
         random.setstate(ck["py_rng"])
         torch.set_rng_state(ck["torch_rng"])
+        if ck.get("cuda_rng") and torch.cuda.is_available() and torch.cuda.is_initialized():
+            if len(ck["cuda_rng"]) == torch.cuda.device_count():
+                torch.cuda.set_rng_state_all(ck["cuda_rng"])
         return int(ck["step"])
 
     def mark_done(self, stage: str, summary: dict) -> None:
-        (self.root / stage).mkdir(parents=True, exist_ok=True)
-        tmp = self.root / stage / "DONE.tmp"
-        tmp.write_text(json.dumps({**summary, "config_hash": self.config_hash}, default=str))
-        os.replace(tmp, self.root / stage / "DONE")
+        d = self._stage_dir(stage, create=True)
+        self._scan_stage_security(d)
+        clean_summary = json.loads(json.dumps(summary, default=str), parse_constant=_reject_nonfinite)
+        if not isinstance(clean_summary, dict):
+            raise CheckpointSecurityError("DONE summary must be a dict")
+        core = {
+            "format": CHECKPOINT_FORMAT,
+            "stage": stage,
+            "config_hash": self.config_hash,
+            "summary": clean_summary,
+        }
+        raw_core = _canonical_json(core)
+        doc: Dict[str, Any] = {**core, "sha256": hashlib.sha256(raw_core).hexdigest()}
+        key = self._hmac_key()
+        if key is not None:
+            doc["hmac_sha256"] = hmac.new(key, raw_core, hashlib.sha256).hexdigest()
+        _atomic_write_bytes(d / "DONE", json.dumps(doc, sort_keys=True, indent=2, allow_nan=False).encode("utf-8"))
+        _fsync_dir(d)
 
     def done(self, stage: str) -> Optional[dict]:
-        p = self.root / stage / "DONE"
+        d = self._stage_dir(stage, create=False)
+        p = d / "DONE"
+        if p.is_symlink():
+            raise CheckpointSecurityError(f"DONE marker symlink refused for stage {stage!r}")
         if not p.exists():
             return None
-        d = json.loads(p.read_text())
-        self._check_hash(d.get("config_hash"), f"DONE marker of stage {stage}")
-        return d
+        self._scan_stage_security(d)
+        if p.stat().st_size > MAX_MANIFEST_BYTES:
+            raise CheckpointSecurityError(f"DONE marker exceeds size limit for stage {stage!r}")
+        try:
+            doc = json.loads(p.read_bytes().decode("utf-8"), parse_constant=_reject_nonfinite)
+        except CheckpointSecurityError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise CheckpointCorruptionError(f"corrupt DONE marker for stage {stage!r}: {type(exc).__name__}") from None
+        if not isinstance(doc, dict) or doc.get("format") != CHECKPOINT_FORMAT:
+            raise CheckpointSecurityError(f"invalid DONE marker format for stage {stage!r}")
+        if doc.get("stage") != stage or not isinstance(doc.get("summary"), dict):
+            raise CheckpointSecurityError(f"invalid DONE marker stage or summary for {stage!r}")
+        core = {
+            "format": CHECKPOINT_FORMAT,
+            "stage": stage,
+            "config_hash": doc.get("config_hash"),
+            "summary": doc["summary"],
+        }
+        raw_core = _canonical_json(core)
+        expected_sha = hashlib.sha256(raw_core).hexdigest()
+        supplied_sha = doc.get("sha256")
+        if not isinstance(supplied_sha, str) or not hmac.compare_digest(supplied_sha, expected_sha):
+            raise CheckpointSecurityError(f"DONE marker integrity mismatch for stage {stage!r}")
+        key = self._hmac_key()
+        if key is not None:
+            supplied_hmac = doc.get("hmac_sha256")
+            expected_hmac = hmac.new(key, raw_core, hashlib.sha256).hexdigest()
+            if not isinstance(supplied_hmac, str) or not hmac.compare_digest(supplied_hmac, expected_hmac):
+                raise CheckpointSecurityError(f"DONE marker HMAC mismatch for stage {stage!r}")
+        self._check_hash(doc.get("config_hash"), f"DONE marker of stage {stage}")
+        return {**doc["summary"], "config_hash": doc.get("config_hash")}
 
 
 # ------------------------------------------------------------------ runner
@@ -273,13 +840,14 @@ def run_staged(cfg: Dict[str, Any], model, codec, gold: Sequence[Pair], prompts:
         if name not in st:
             continue
         hp = st[name]
-        if ck.done(name):
-            ck.restore(name, model, None)
+        done_rec = ck.done(name)
+        if done_rec:
+            ck.restore(name, model, None, require_exists=True)
             if only == name:
-                report["stages"][name] = {"skipped": "already DONE", **ck.done(name)}
+                report["stages"][name] = {"skipped": "already DONE", **done_rec}
                 return report
-            report["stages"][name] = {"skipped": "already DONE", **ck.done(name)}
-            prev = ck.done(name)["eval"]["acc"]
+            report["stages"][name] = {"skipped": "already DONE", **done_rec}
+            prev = done_rec["eval"]["acc"]
             continue
         if only is not None and name != only:
             if list(st).index(name) < list(st).index(only):
@@ -288,19 +856,24 @@ def run_staged(cfg: Dict[str, Any], model, codec, gold: Sequence[Pair], prompts:
         if name == "sft":
             info = _sft_steps(name, model, gold, codec, ck, hp["steps"], hp["lr"], hp["bs"], seed, hp.get("ckpt_every", 10), stop.get(name))
         elif name == "rft":
-            dpath = ck.root / name / "rft_data.json"          # sampled once; a resumed stage reuses the same self-data
+            dpath = ck._stage_dir(name, create=True) / "rft_data.json"   # sampled once; resumed stage reuses same self-data
+            if dpath.is_symlink():
+                raise CheckpointSecurityError("rft_data.json symlink refused")
             if dpath.exists():
-                data = json.loads(dpath.read_text())
+                raw = json.loads(dpath.read_text(encoding="utf-8"), parse_constant=_reject_nonfinite)
+                if not isinstance(raw, list) or not all(
+                    isinstance(row, list) and len(row) == 2 and all(isinstance(x, str) for x in row) for row in raw
+                ):
+                    raise CheckpointCorruptionError("corrupt rft_data.json")
+                data = raw
             else:
                 acc = algos.rejection_sample(model, list(prompts), verify, hp["n"], hp.get("temperature", 1.0), hp["max_new"],
                                              torch.Generator().manual_seed(seed + 17), codec=codec)
                 data = [list(x) for x in list(gold) + acc]
                 train_guard.guard_training_rows([{"prompt": p, "response": c} for p, c in acc], holdout=holdout_rows,
                                                 references=references)      # self-generated rows can echo eval text
-                dpath.parent.mkdir(parents=True, exist_ok=True)
-                tmp = dpath.with_suffix(".tmp")
-                tmp.write_text(json.dumps(data))
-                os.replace(tmp, dpath)
+                _atomic_write_bytes(dpath, json.dumps(data, allow_nan=False).encode("utf-8"))
+                _fsync_dir(dpath.parent)
             info = _sft_steps(name, model, [tuple(x) for x in data], codec, ck, hp["steps"], hp["lr"], hp["bs"], seed + 1,
                               hp.get("ckpt_every", 10), stop.get(name))
             info["accepted"] = len(data) - len(gold)
@@ -326,8 +899,14 @@ def _grpo(name, model, prompts, verify, codec, ck, hp, seed, stop_after):
     if start:                    # resume the rollout sampler and the band filter exactly where the checkpoint left them
         extra = (ck.latest(name) or {}).get("extra", {})
         if "gen" in extra:
+            _validate_torch_rng(extra["gen"], expected_len=int(gen.get_state().numel()), label="extra.gen")
             gen.set_state(extra["gen"])
-        rates = extra.get("rates")
+        if "rates" in extra and extra["rates"] is not None:
+            raw_rates = extra["rates"]
+            if (not isinstance(raw_rates, list) or len(raw_rates) != len(prompts)
+                    or not all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in raw_rates)):
+                raise CheckpointSecurityError("invalid GRPO band rates in checkpoint")
+            rates = [float(x) for x in raw_rates]
     T, max_new, lo, hi = hp.get("temperature", 1.0), hp["max_new"], *hp.get("band", (0.1, 0.8))
     log, stopped = [], None
     model.train()
