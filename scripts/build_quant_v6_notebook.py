@@ -13,12 +13,26 @@ RUN defaults to "no": nothing downloads, nothing touches the GPU.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parents[1] / "notebooks" / "vincent_quant_32b_a10_v6_quality.ipynb"
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "notebooks" / "vincent_quant_32b_a10_v6_quality.ipynb"
 CELLS = []
+# Code the notebook executes from the repository checkout. Their SHA-256 are embedded in the notebook and re-checked
+# before anything runs, so the notebook only ever executes the exact code it was generated (and CPU-tested) against,
+# whichever way the checkout was obtained (Databricks Git folder or git clone of the pinned commit).
+PINNED_SOURCES = ("vincent/quant/training/v5_offload.py", "vincent/quant/training/persistence.py",
+                  "vincent/quant/training/adapter_store.py", "vincent/quant/training/quality.py",
+                  "vincent/quant/training/data.py", "vincent/quant/training/a10g_offload_spec.py",
+                  "vincent/quant/training/manifest.py", "configs/quant_a10g_32b_rank64.yaml")
+GPU_CONFIRM_PHRASE = "I-RUN-THIS-ON-ONE-A10G"
+
+
+def pinned_hashes() -> dict:
+    return {rel: hashlib.sha256((ROOT / rel).read_bytes()).hexdigest() for rel in PINNED_SOURCES}
 
 
 def md(text):
@@ -61,11 +75,29 @@ decay / LoRA dropout come from V6; block packing adds a 4D attention mask and pe
 generation is truncated and counted. Everything after the GPU load is CPU-tested against plain PEFT training; the
 wiring has NOT been executed on a GPU.
 
-**Setup.** Check out branch `dev/quant-intelligence` of the repository as a Databricks Repo and set `REPO_ROOT`; set
-`CKPT_DEST` to a Unity Catalog Volume path; accept the pinned Qwen3-32B license (`LICENSE_ACK`); `RUN=yes`.
-`STAGES=stress` runs only the stress test. A job interrupted by its time budget continues with `RESUME=yes` (finished
-LR candidates and the frozen-test replies already recorded are reused; an unfinished candidate restarts from the
-initial adapter). Set a Databricks job timeout and auto-termination: time and VRAM guards are cooperative.
+**Setup (manual, owner only).** Nothing in this notebook needs local tooling or credentials:
+1. Import this `.ipynb` into the workspace: the Databricks UI (Workspace > Import), or from any shell, e.g. Termux on a
+   phone, with the Databricks CLI authenticated through its own profile (`databricks auth login`; never paste a token
+   into the notebook): `databricks workspace import --format JUPYTER --file vincent_quant_32b_a10_v6_quality.ipynb
+   /Users/<you>/vincent_quant_v6_quality`. (This repository holds no Termux-specific notes; these are the generic
+   CLI steps.)
+2. Code: make the repository available at `REPO_ROOT` (a Databricks Git folder of branch `dev/quant-intelligence`, or a
+   `git clone` + `git checkout <commit>`); optionally set `REPO_COMMIT` to the commit to require. Before anything runs,
+   the notebook re-hashes the training modules it imports and refuses to run if any differs from the SHA-256 pinned
+   into this notebook when it was generated (`PINNED_SOURCES`).
+3. Set `CKPT_DEST` to a Unity Catalog Volume (`/Volumes/<catalog>/<schema>/<volume>/...` or `dbfs:/Volumes/...`) so
+   checkpoints survive cluster restarts; accept the pinned Qwen3-32B license (`LICENSE_ACK`).
+4. GPU guard: the GPU is touched only if `RUN=yes` AND `CONFIRM_GPU` equals the phrase shown in cell 1, typed by hand.
+   `STAGES=stress` runs only the stress test.
+
+**Interruptions / restarts.** Every validation step (and a time-budget stop) writes an atomic, SHA-256-manifested
+checkpoint of the adapter, the CPU AdamW state (exp_avg, exp_avg_sq, step), RNG states, the data cursor, the LR
+schedule and the early-stopping / selection decisions (`vincent.quant.training.persistence`). After a restart, Run All
+again with the same parameters (`RESUME=auto`, the default): finished LR candidates are reused, an unfinished one
+continues from its newest valid checkpoint exactly as if it had not stopped (CPU-tested bit-for-bit), and frozen-test
+replies already recorded are reused. A destination holding a run with a different config is refused. Set a Databricks
+job timeout and auto-termination: time and VRAM guards are cooperative. Checkpoint size: ~6.44 GB each (adapter
+2.15 GB + AdamW moments 4.29 GB); at most 2-3 per LR candidate are kept (last + best).
 
 Rough, unmeasured planning figures: ~10-30 s per 1024-token step, ~200 steps per LR candidate, several hours for the
 grid; the frozen-test gate generates up to 2 x 480 replies (hours). The stress stage prints a projection from measured
@@ -96,9 +128,12 @@ def flag(name, default="no"):
     return widget(name, default).lower() in ("yes", "true", "1")
 
 RUN = flag("RUN")                                                         # must be set explicitly
+CONFIRM_GPU = widget("CONFIRM_GPU", "")         # GPU guard: type GPU_CONFIRM_PHRASE by hand, in addition to RUN=yes
+GPU_CONFIRM_PHRASE = "@@GPU_CONFIRM_PHRASE@@"
 LICENSE_ACK = widget("LICENSE_ACK", "")                                   # "<name> <YYYY-MM-DD>"
 STAGES = widget("STAGES", "all").lower()                                  # all | stress
 REPO_ROOT = widget("REPO_ROOT", "/Workspace/Repos/<user>/vincent-ai")     # checkout of branch dev/quant-intelligence
+REPO_COMMIT = widget("REPO_COMMIT", "")          # optional: require this git commit at REPO_ROOT (full or short sha)
 TRAIN_JSONL = widget("TRAIN_JSONL", "")          # blank: <REPO_ROOT>/data/quant/corpus_v1/train_chat.jsonl.gz
 VALIDATION_JSONL = widget("VALIDATION_JSONL", "")  # blank: <REPO_ROOT>/data/quant/corpus_v1/validation_chat.jsonl.gz
 EVAL_SET_DIR = widget("EVAL_SET_DIR", "")        # frozen TEST eval set; blank: <REPO_ROOT>/data/quant/eval/frozen_test_v1
@@ -120,7 +155,9 @@ LORA_DROPOUT = float(widget("LORA_DROPOUT", "0.05"))
 STRESS_STEPS = int(widget("STRESS_STEPS", "2"))
 GEN_MAX_NEW_TOKENS = int(widget("GEN_MAX_NEW_TOKENS", "256"))
 KEEP_LAST = int(widget("KEEP_LAST", "1"))
-RESUME = flag("RESUME")
+RESUME_MODE = widget("RESUME", "auto").lower()  # auto: continue a matching run in CKPT_DEST | yes | no
+RESUME = RESUME_MODE in ("auto", "yes", "true", "1")
+LOSS_IMPL = widget("LOSS_IMPL", "chunked").lower()  # chunked: supervised-token head+CE in chunks | full: V5 full logits
 ALLOW_SMALL_DATA_FEASIBILITY = flag("ALLOW_SMALL_DATA_FEASIBILITY")
 SEED = int(widget("SEED", "8401"))
 MAX_MINUTES = float(widget("MAX_MINUTES", "600"))
@@ -132,7 +169,8 @@ STATE = {"stop": None, "stages": {}, "params": dict(RUN=RUN, license_ack_present
          PACKING=PACKING, MAX_STEPS=MAX_STEPS, WARMUP_FRACTION=WARMUP_FRACTION, MIN_LR_FRACTION=MIN_LR_FRACTION,
          EVAL_EVERY=EVAL_EVERY, PATIENCE=PATIENCE, MIN_DELTA=MIN_DELTA, WEIGHT_DECAY=WEIGHT_DECAY,
          LORA_DROPOUT=LORA_DROPOUT, STRESS_STEPS=STRESS_STEPS, GEN_MAX_NEW_TOKENS=GEN_MAX_NEW_TOKENS,
-         KEEP_LAST=KEEP_LAST, RESUME=RESUME, ALLOW_SMALL_DATA_FEASIBILITY=ALLOW_SMALL_DATA_FEASIBILITY, SEED=SEED,
+         KEEP_LAST=KEEP_LAST, RESUME=RESUME_MODE, LOSS_IMPL=LOSS_IMPL, REPO_COMMIT=REPO_COMMIT,
+         gpu_confirmed=CONFIRM_GPU == GPU_CONFIRM_PHRASE, ALLOW_SMALL_DATA_FEASIBILITY=ALLOW_SMALL_DATA_FEASIBILITY, SEED=SEED,
          MAX_MINUTES=MAX_MINUTES, STEP_TIMEOUT_S=STEP_TIMEOUT_S, VRAM_STOP_FRACTION=VRAM_STOP_FRACTION, SEQ_LEN=SEQ_LEN)}
 
 def stop(reason, resumable=False):
@@ -156,10 +194,15 @@ def go(stage, need_minutes=0.0):
 
 if not RUN:
     stop("RUN is not 'yes' (dry run: nothing executed on the GPU)")
+elif CONFIRM_GPU != GPU_CONFIRM_PHRASE:
+    stop(f"GPU guard: RUN=yes but CONFIRM_GPU is not the manual confirmation phrase '{GPU_CONFIRM_PHRASE}' "
+         "(nothing executed on the GPU)")
 elif len(LICENSE_ACK) < 8:
     stop("LICENSE_ACK empty: accept the pinned Qwen3-32B license and enter '<your name> <YYYY-MM-DD>'")
-elif STAGES not in ("all", "stress") or PACKING not in ("block", "none"):
-    stop("STAGES must be all|stress and PACKING block|none")
+elif STAGES not in ("all", "stress") or PACKING not in ("block", "none") or LOSS_IMPL not in ("chunked", "full"):
+    stop("STAGES must be all|stress, PACKING block|none and LOSS_IMPL chunked|full")
+elif RESUME_MODE not in ("auto", "yes", "no", "true", "false", "1", "0"):
+    stop("RESUME must be auto|yes|no")
 elif not LR_GRID or any(not 0 < lr <= 1e-3 for lr in LR_GRID) or len(set(LR_GRID)) != len(LR_GRID):
     stop("LR_GRID must list distinct learning rates in (0, 1e-3]")
 elif not (0 < MAX_MINUTES <= 720 and 0 < STEP_TIMEOUT_S <= 900 and 0.5 <= VRAM_STOP_FRACTION <= 0.90
@@ -175,11 +218,33 @@ The V5 functions in `vincent.quant.training.v5_offload` are compared with the pi
 """)
 code("""
 SPEC_OK = False
+PINNED_SOURCES = @@PINNED_SOURCES@@
 try:
-    if os.path.isdir(REPO_ROOT) and REPO_ROOT not in sys.path:
+    import subprocess
+    if not os.path.isdir(REPO_ROOT):
+        raise RuntimeError(f"REPO_ROOT {REPO_ROOT} is not a directory: add the repository as a Databricks Git folder "
+                           "(or git clone it) and set REPO_ROOT")
+    if REPO_COMMIT:
+        _head = subprocess.run(["git", "-C", REPO_ROOT, "rev-parse", "HEAD"], capture_output=True, text=True,
+                               timeout=60).stdout.strip()
+        if not _head or not _head.startswith(REPO_COMMIT.lower()):
+            raise RuntimeError(f"REPO_ROOT is at commit {_head or '?'}, not the required REPO_COMMIT {REPO_COMMIT}")
+    _drift = {}
+    for _rel, _sha in PINNED_SOURCES.items():
+        _p = os.path.join(REPO_ROOT, _rel)
+        _got = hashlib.sha256(open(_p, "rb").read()).hexdigest() if os.path.isfile(_p) else "missing"
+        if _got != _sha:
+            _drift[_rel] = _got
+    STATE["pinned_sources"] = {"ok": not _drift, "files": len(PINNED_SOURCES), "drift": _drift}
+    if _drift:
+        raise RuntimeError("code at REPO_ROOT differs from the code this notebook was generated against: "
+                           f"{sorted(_drift)}; check out the matching commit or regenerate the notebook")
+    if REPO_ROOT not in sys.path:
         sys.path.insert(0, REPO_ROOT)
     from vincent.quant.training import a10g_offload_spec as SPEC, quality as Q, data as D
-    from vincent.quant.training import adapter_store as AS, manifest as MF, v5_offload as V5
+    from vincent.quant.training import adapter_store as AS, manifest as MF, v5_offload as V5, persistence as P
+    if os.path.realpath(str(SPEC.ROOT)) != os.path.realpath(REPO_ROOT):
+        raise RuntimeError(f"vincent was imported from {SPEC.ROOT}, not from REPO_ROOT {REPO_ROOT}")
     _root = str(SPEC.ROOT)
     TRAIN_JSONL = TRAIN_JSONL or os.path.join(_root, "data/quant/corpus_v1/train_chat.jsonl.gz")
     VALIDATION_JSONL = VALIDATION_JSONL or os.path.join(_root, "data/quant/corpus_v1/validation_chat.jsonl.gz")
@@ -191,7 +256,7 @@ try:
         small_data={"refuse_ratio": 1e-4, "warn_ratio": 1e-3, "allow_feasibility_only": ALLOW_SMALL_DATA_FEASIBILITY})
     STATE["spec_check"] = SPEC.validate_run_config(RUN_CFG)
     CFG_HASH = MF.config_hash({"run": RUN_CFG, "v6": {"train_rows": TRAIN_ROWS, "val_rows": VAL_ROWS,
-                               "packing": PACKING, "notebook_build": NOTEBOOK_BUILD}})
+                               "packing": PACKING, "notebook_build": NOTEBOOK_BUILD, "loss_impl": LOSS_IMPL}})
     STATE["config_hash"] = CFG_HASH
     STATE["v5_verbatim"] = V5.verbatim_check()
     if not STATE["v5_verbatim"]["ok"]:
@@ -199,11 +264,51 @@ try:
     STATE["v5_diagnosis"] = Q.diagnose_v5(os.path.join(_root, "runs/gpu_smoke/quant_32b_a10_v5_all_20261209.json"))["findings"]
     STATE["paths"] = {"train": TRAIN_JSONL, "validation": VALIDATION_JSONL, "eval_set_dir": EVAL_SET_DIR,
                       "test_jsonl": TEST_JSONL or None}
+    STATE["loss_memory_estimate"] = V5.loss_memory_estimate(SEQ_LEN)    # analytic, Qwen3-32B vocab/hidden
     SPEC_OK = True
-    print(json.dumps({"spec_check": STATE["spec_check"], "v5_verbatim_ok": True, "paths": STATE["paths"]}, indent=1))
+    print(json.dumps({"spec_check": STATE["spec_check"], "v5_verbatim_ok": True, "paths": STATE["paths"],
+                      "pinned_sources": STATE["pinned_sources"]}, indent=1))
 except Exception as e:
     STATE["spec_check"] = STATE.get("spec_check") or {"ok": False, "error": f"{type(e).__name__}: {str(e)[:600]}"}
     stop(f"repository import / locked-spec / V5 verbatim validation failed: {type(e).__name__}: {str(e)[:300]}")
+""")
+md("""
+## 2b. Resume on restart (CPU only; also runs in dry run)
+Reads `CKPT_DEST` and reports what Run All will reuse: the run's config hash, finished LR candidates, and for an
+unfinished candidate its newest committed checkpoint (step, kind). `RESUME=auto` continues a matching run;
+`RESUME=no` refuses a destination that already holds one; a different config hash is always refused.
+""")
+code("""
+RESUME_PLAN = {"destination": CKPT_DEST, "mode": RESUME_MODE, "existing_run": False}
+if SPEC_OK:
+    try:
+        _ck = AS.resolve_destination(CKPT_DEST)
+        _gp = _ck / "grid_state.json"
+        if _gp.is_file():
+            _g = json.loads(_gp.read_text())
+            RESUME_PLAN.update(existing_run=True, config_hash_matches=_g.get("config_hash") == CFG_HASH,
+                               completed=sorted(_g.get("completed", {})), init=(_g.get("init") or {}).get("id"),
+                               stress=(_g.get("stress") or {}).get("passed"))
+            _inprog = {}
+            for _d in sorted((_ck / "checkpoints").glob("lr_*")) if (_ck / "checkpoints").is_dir() else []:
+                _key = _d.name[3:]
+                if _key in _g.get("completed", {}):
+                    continue
+                _ents = AS.AdapterCheckpointStore(_d).entries()            # committed (manifest + marker) only
+                if _ents:
+                    _ts = json.loads((Path(_ents[-1]["_path"]) / "trainer_state.json").read_text())
+                    _inprog[_key] = {"latest": _ents[-1]["id"], "step": _ents[-1]["step"],
+                                     "kind": (_ts.get("candidate") or {}).get("kind"),
+                                     "has_optimizer_state": bool(_ents[-1].get("optimizer"))}
+            RESUME_PLAN["in_progress"] = _inprog
+            if not RESUME:
+                stop("CKPT_DEST holds a previous V6 run and RESUME=no: use RESUME=auto to continue it, or a new CKPT_DEST")
+            elif not RESUME_PLAN["config_hash_matches"]:
+                stop("CKPT_DEST holds a run with a different config_hash: use a fresh CKPT_DEST")
+    except Exception as e:
+        RESUME_PLAN["error"] = f"{type(e).__name__}: {str(e)[:300]}"
+STATE["resume_plan"] = RESUME_PLAN
+print(json.dumps(RESUME_PLAN, indent=1, default=str))
 """)
 md("## 3. Hardware (same checks as V5: one A10, >= 20 GiB free VRAM, >= 85 GiB model-cache disk)")
 code("""
@@ -257,7 +362,8 @@ if go("runtime"):
     try:
         RT = V5.V5OffloadRuntime(SPEC.LOCKED, vram_stop_fraction=VRAM_STOP_FRACTION, minutes_left=minutes_left,
                                  step_timeout_s=STEP_TIMEOUT_S, seed=SEED, record=STATE["stages"], max_seq=SEQ_LEN,
-                                 max_gen_seq=2 * SEQ_LEN)   # no-grad eval/generation only; training stays <= 1024
+                                 max_gen_seq=2 * SEQ_LEN,   # no-grad eval/generation only; training stays <= 1024
+                                 loss_impl=LOSS_IMPL)        # chunked supervised-token loss (default) | V5 full logits
         v5_load_tokenizer = RT.v5_load_tokenizer
         v5_load_model = RT.v5_load_model
         v5_make_optimizer = RT.v5_make_optimizer
@@ -359,10 +465,8 @@ if go("load", need_minutes=20):
         def ckpt_store(name):
             return AS.AdapterCheckpointStore(CK_ROOT / "checkpoints" / name, keep_last=KEEP_LAST)
 
-        def write_json(path, obj):
-            tmp = Path(str(path) + ".tmp")
-            tmp.write_text(json.dumps(obj, indent=1, sort_keys=True, default=str))
-            os.replace(tmp, path)
+        def write_json(path, obj):                       # tmp + fsync + rename + directory fsync
+            P.atomic_write_json(path, obj)
 
         def val_loss():                                   # token-weighted over the packed validation sequences
             num = den = 0.0
@@ -375,7 +479,7 @@ if go("load", need_minutes=20):
         INIT_STORE = ckpt_store("init")
         if GRID_PATH.exists():
             if not RESUME:
-                raise RuntimeError("CKPT_DEST holds a previous V6 run: set RESUME=yes to continue it, or use a new CKPT_DEST")
+                raise RuntimeError("CKPT_DEST holds a previous V6 run: set RESUME=auto to continue it, or use a new CKPT_DEST")
             GRID = json.loads(GRID_PATH.read_text())
             if (GRID.get("config_hash"), GRID.get("train_sha256"), GRID.get("validation_sha256")) != (
                     CFG_HASH, GUARD.train_sha256, GUARD.validation_sha256):
@@ -407,7 +511,7 @@ md("""
 ## 7. 1024-token stress test (memory + timing gate before any training)
 `STRESS_STEPS` full optimizer steps on an exactly 1024-token packed training sequence, then one evaluation forward; the
 peak reserved VRAM must stay within `VRAM_STOP_FRACTION`. The adapter is then reloaded from the initial checkpoint and
-the reset is verified on a validation sequence. Skipped on a resume whose LR grid is already complete.
+the reset is verified on a validation sequence. Skipped on a resume (STAGES=all) once it passed in this destination, or when the LR grid is complete.
 """)
 code("""
 GRID_DONE = False
@@ -415,6 +519,9 @@ if go("stress_1024", need_minutes=10):
     GRID_DONE = all(f"{lr:g}" in GRID["completed"] for lr in LR_GRID)
     if GRID_DONE:
         STATE["stages"]["stress_1024"] = {"skipped": "LR grid already complete (resume)", "previous": GRID.get("stress")}
+    elif STAGES == "all" and (GRID.get("stress") or {}).get("passed") is True:
+        STATE["stages"]["stress_1024"] = {"skipped": "passed earlier in this destination (resume)",
+                                          "previous": GRID["stress"], "passed": True}
     else:
         try:
             ST = RT.stress(MODEL, STRESS_SEQ, steps=STRESS_STEPS, lr=min(LR_GRID), weight_decay=WEIGHT_DECAY)
@@ -443,9 +550,11 @@ if STAGES == "stress" and not STATE["stop"]:
     stop("STAGES=stress: stress test finished, quality training not requested")
 """)
 md("""
-## 8. Quality training: LR grid, warmup + cosine, validation early stopping, persistent checkpoints
-Each LR candidate restarts from the initial adapter with a fresh CPU AdamW. Checkpoints (and the early-stopping
-decisions) use the validation split only. Finished candidates are recorded in `grid_state.json` for `RESUME=yes`.
+## 8. Quality training: LR grid, warmup + cosine, validation early stopping, persistent resumable checkpoints
+Each LR candidate starts from the initial adapter with a fresh CPU AdamW and its own seed. Every validation step writes a
+checkpoint holding the adapter, the CPU AdamW state, RNG, the data cursor and the stopper / selection decisions; a
+time-budget stop writes one at the stopping step. An interrupted candidate continues from its newest valid checkpoint
+(`vincent.quant.training.persistence.train_candidate`). Finished candidates are recorded in `grid_state.json`.
 """)
 code("""
 if go("lr_grid", need_minutes=15):
@@ -457,55 +566,33 @@ if go("lr_grid", need_minutes=15):
             if not go(f"train lr={key}", need_minutes=10):
                 break
             STORE = ckpt_store(f"lr_{key}")
-            if STORE.root.exists():                    # an interrupted attempt of this candidate: start it again
-                shutil.rmtree(STORE.root)
-                STORE = ckpt_store(f"lr_{key}")
-            INIT_STORE.load_adapter(INIT, MODEL, verify=False)
-            OPT = v5_make_optimizer(MODEL, lr, WEIGHT_DECAY)
-            PARAM_KEYS = v5_optimizer_param_keys(MODEL, OPT)
-            SCHED = Q.LRSchedule.from_fraction(lr, STEPS, WARMUP_FRACTION, MIN_LR_FRACTION)
-            STOPPER = Q.EarlyStopper(patience=PATIENCE, min_delta=MIN_DELTA)
-            STOPPER.update(0, VL0, INIT["id"])
-            considered, losses, lrs, finished = [], [], [], True
-            for step in range(STEPS):
-                if minutes_left() < 3:
-                    stop(f"time budget reached during lr {key} (rerun with RESUME=yes)", resumable=True)
-                    finished = False; break
-                cur = SCHED.apply(OPT, step)
-                ids, labels, seg = TRAIN_PACKS[step % len(TRAIN_PACKS)]
-                loss = float(v5_train_step(MODEL, OPT, ids, labels, seg))
-                if not math.isfinite(loss):
-                    raise RuntimeError(f"non-finite training loss at step {step}")
-                losses.append(loss); lrs.append(cur)
-                if (step + 1) % EVAL_EVERY == 0 or step + 1 == STEPS:
-                    vl = val_loss()
-                    e = STORE.save(MODEL, step=step + 1, metrics={"validation_loss": vl}, config_hash=CFG_HASH,
-                                   dataset_sha256=GUARD.train_sha256, spec_sha256=SPEC.LOCKED_SHA256, lineage=LINEAGE,
-                                   adapter_config=PEFT_CFG, tag=f"lr={key}",
-                                   trainer_state={"lr": lr, "stopper": STOPPER.state(), "config_hash": CFG_HASH})
-                    considered.append({"step": step + 1, "validation_loss": vl, "lr": lr,
-                                       "checkpoint": {"id": e["id"], "manifest_sha256": e["manifest_sha256"]}})
-                    halt = STOPPER.update(step + 1, vl, e["id"])
-                    STORE.protected = {STOPPER.best_ref}
-                    print(f"lr {key} step {step + 1}: lr_now {cur:.2e} train {loss:.4f} validation {vl:.4f} "
-                          f"best@{STOPPER.best_step} ({RT.last_step['step_seconds']:.1f} s/step)")
-                    if halt:
-                        break
-            RT.release_optimizer(); OPT = None; gc.collect()
-            if not finished:
+            REC = P.train_candidate(
+                RT, MODEL, store=STORE, init_store=INIT_STORE, init_entry=INIT, init_validation_loss=VL0, lr=lr,
+                weight_decay=WEIGHT_DECAY, packs=TRAIN_PACKS, steps=STEPS,
+                schedule=Q.LRSchedule.from_fraction(lr, STEPS, WARMUP_FRACTION, MIN_LR_FRACTION), val_loss=val_loss,
+                eval_every=EVAL_EVERY, patience=PATIENCE, min_delta=MIN_DELTA, tag=f"lr_{key}", seed=SEED,
+                save_meta={"config_hash": CFG_HASH, "dataset_sha256": GUARD.train_sha256,
+                           "spec_sha256": SPEC.LOCKED_SHA256, "lineage": LINEAGE, "adapter_config": PEFT_CFG},
+                resume=RESUME, minutes_left=minutes_left, reserve_minutes=3.0)
+            gc.collect()
+            STATE["stages"].setdefault("candidates", {})[key] = {f: REC[f] for f in (
+                "finished", "reason", "resumed_from", "steps_run", "next_step", "save_seconds", "restore_seconds")}
+            if not REC["finished"]:
+                stop(f"time budget reached during lr {key} at step {REC['next_step']} (rerun: RESUME=auto continues "
+                     "from the saved step)", resumable=True)
                 break
-            STORE.keep_last = 1
-            STORE.apply_retention()                     # keep this candidate's best + its last checkpoint
-            GRID["completed"][key] = {"lr": lr, "best_step": STOPPER.best_step, "best_validation_loss": STOPPER.best,
-                "best_ref": STOPPER.best_ref, "best_store": "init" if STOPPER.best_step == 0 else f"lr_{key}",
-                "stopped_early": STOPPER.stopped, "steps_run": len(losses), "losses": losses, "lrs": lrs,
-                "considered": considered, "stopper": STOPPER.state(), "last_step": RT.last_step}
+            GRID["completed"][key] = {"lr": lr, "best_step": REC["best_step"],
+                "best_validation_loss": REC["best_validation_loss"], "best_ref": REC["best_ref"],
+                "best_store": "init" if REC["best_step"] == 0 else f"lr_{key}", "stopped_early": REC["stopped_early"],
+                "steps_run": REC["steps_run"], "losses": REC["losses"], "lrs": REC["lrs"],
+                "considered": REC["considered"], "stopper": REC["stopper"], "last_step": REC["last_step"],
+                "resumed_from": REC["resumed_from"]}
             write_json(GRID_PATH, GRID)
         STATE["stages"]["lr_grid"] = {k: {f: v[f] for f in ("best_step", "best_validation_loss", "stopped_early",
                                                              "steps_run")} for k, v in GRID["completed"].items()}
         print(json.dumps(STATE["stages"]["lr_grid"], indent=1))
     except Exception as e:
-        stop(f"training failed: {type(e).__name__}: {str(e)[:300]}")
+        stop(f"training failed: {type(e).__name__}: {str(e)[:300]} (checkpoints persist: rerun to resume)")
         traceback.print_exc()
 """)
 md("""
@@ -621,6 +708,8 @@ else:
 REPORT = {"verdict": _verdict, "notebook_build": NOTEBOOK_BUILD, "stopped_reason": STATE["stop"],
           "spec_check": STATE.get("spec_check"), "v5_verbatim": STATE.get("v5_verbatim"),
           "config_hash": STATE.get("config_hash"), "params": STATE["params"], "stages": STATE["stages"],
+          "pinned_sources": STATE.get("pinned_sources"), "resume_plan": STATE.get("resume_plan"),
+          "loss_memory_estimate": STATE.get("loss_memory_estimate"),
           "stress_1024_passed": _st.get("passed"),
           "selection": {k: _sel.get(k) for k in ("split_used_for_selection", "test_accessed", "chosen", "stopped_early",
                                                  "log_sha256")},
@@ -652,7 +741,10 @@ NOTEBOOK = {
 def render() -> str:
     for i, c in enumerate(NOTEBOOK["cells"]):
         c["id"] = f"cell-{i:02d}"
-    return json.dumps(NOTEBOOK, indent=1, ensure_ascii=False) + "\n"
+    text = json.dumps(NOTEBOOK, indent=1, ensure_ascii=False) + "\n"
+    pins = "{" + ", ".join(f'"{k}": "{v}"' for k, v in pinned_hashes().items()) + "}"
+    return (text.replace("@@PINNED_SOURCES@@", json.dumps(pins)[1:-1])
+            .replace("@@GPU_CONFIRM_PHRASE@@", GPU_CONFIRM_PHRASE))
 
 
 if __name__ == "__main__":

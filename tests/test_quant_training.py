@@ -736,6 +736,15 @@ if go("runtime"):
     v5_train_step = RT.v5_train_step
     v5_eval_loss = RT.v5_eval_loss
     v5_generate = RT.v5_generate
+    _CRASH = int(os.environ.get("CRASH_AFTER_TRAIN_STEPS", "0"))     # TEST-ONLY: simulated cluster loss
+    if _CRASH:
+        _orig_step, _calls = RT.v5_train_step, [0]
+        def _crashing_step(*a, **k):
+            _calls[0] += 1
+            if _calls[0] > _CRASH:
+                raise RuntimeError("simulated cluster loss")
+            return _orig_step(*a, **k)
+        RT.v5_train_step = _crashing_step
 '''
 
 
@@ -765,6 +774,9 @@ def _run_nb(tmp_path, env, cpu=False):
     assert p.returncode == 0, p.stderr[-3000:]
     line = [l for l in p.stdout.splitlines() if l.startswith("REPORT=")][-1]
     return json.loads(line[len("REPORT="):]), p.stdout
+
+
+GPU_PHRASE = "I-RUN-THIS-ON-ONE-A10G"
 
 
 def test_v6_notebook_valid_current_and_self_contained():
@@ -807,7 +819,7 @@ def _write_splits(tmp_path, n=150):
 def test_v6_notebook_cpu_end_to_end_stress_grid_selection_gate(tiny, tmp_path):
     d = _write_splits(tmp_path)
     ck = tmp_path / "ck"
-    base = {"RUN": "yes", "LICENSE_ACK": "Test Owner 2026-12-09", "TRAIN_JSONL": d["train"],
+    base = {"RUN": "yes", "CONFIRM_GPU": GPU_PHRASE, "LICENSE_ACK": "Test Owner 2026-12-09", "TRAIN_JSONL": d["train"],
             "VALIDATION_JSONL": d["validation"], "TEST_JSONL": d["test"], "TINY_PATH": tiny, "CKPT_DEST": str(ck),
             "TRAIN_ROWS": "0", "VAL_ROWS": "0", "LR_GRID": "5e-4,1e-3", "MAX_STEPS": "4", "EVAL_EVERY": "2",
             "PATIENCE": "5", "LORA_DROPOUT": "0.0", "GEN_MAX_NEW_TOKENS": "2", "STRESS_STEPS": "1"}
@@ -824,9 +836,10 @@ def test_v6_notebook_cpu_end_to_end_stress_grid_selection_gate(tiny, tmp_path):
     assert st["steps"][0]["changed_tensors"] > 0 and report["stages"]["offloaded"]["files"][0]["readback_verified"]
     assert "lr_grid" not in report["stages"] and json.loads((ck / "grid_state.json").read_text())["completed"] == {}
 
-    # 2) the destination now holds a run: without RESUME it is refused, never overwritten
-    report, _ = _run_nb(tmp_path, feas, cpu=True)
-    assert report["verdict"] == "FAIL" and "RESUME=yes" in report["stopped_reason"]
+    # 2) the destination now holds a run: with RESUME=no it is refused, never overwritten
+    report, _ = _run_nb(tmp_path, {**feas, "RESUME": "no"}, cpu=True)
+    assert report["verdict"] == "FAIL" and "RESUME=auto" in report["stopped_reason"]
+    assert report["resume_plan"]["existing_run"] and report["resume_plan"]["config_hash_matches"]
 
     # 3) full run (resuming the stress-only run's initial adapter): grid -> validation selection -> one test gate
     report, _ = _run_nb(tmp_path, {**feas, "RESUME": "yes"}, cpu=True)

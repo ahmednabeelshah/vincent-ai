@@ -264,9 +264,16 @@ class AdapterCheckpointStore:
     def save(self, model, *, step: int, config_hash: str, dataset_sha256: str, metrics: Optional[Dict[str, float]] = None,
              lineage: Optional[Dict[str, Any]] = None, spec_sha256: str = "", optimizer=None,
              param_keys: Optional[Sequence[str]] = None, trainer_state: Optional[Dict[str, Any]] = None,
-             adapter_config: Optional[Dict[str, Any]] = None, tag: str = "") -> Dict[str, Any]:
+             adapter_config: Optional[Dict[str, Any]] = None, tag: str = "", cid: Optional[str] = None) -> Dict[str, Any]:
+        """`cid` (12 lowercase hex) fixes the checkpoint id `ckpt-<step>-<cid>` in advance, so a caller can record the id
+        inside the checkpoint's own trainer_state (e.g. the early stopper's best_ref) and a resumed run re-creates the
+        same ids. A committed directory already holding that id (only possible after an interrupted run whose newer
+        checkpoints were discarded) is replaced atomically."""
         self.root.mkdir(parents=True, exist_ok=True)
-        cid = uuid.uuid4().hex[:12]
+        if cid is None:
+            cid = uuid.uuid4().hex[:12]
+        elif len(cid) != 12 or any(ch not in "0123456789abcdef" for ch in cid):
+            raise ValueError("cid must be 12 lowercase hex characters")
         tmp = self.root / f".tmp-{cid}"
         tmp.mkdir()
         try:
@@ -325,6 +332,10 @@ class AdapterCheckpointStore:
                 os.fsync(f.fileno())
             _fsync_dir(tmp)
             final = self.root / final_name
+            if final.exists():               # same fixed id from an abandoned branch of an interrupted run
+                stale = self.root / f".stale-{cid}-{uuid.uuid4().hex[:6]}"
+                os.replace(final, stale)
+                shutil.rmtree(stale, ignore_errors=True)
             os.replace(tmp, final)
             _fsync_dir(self.root)
         except BaseException:
@@ -428,6 +439,8 @@ class AdapterCheckpointStore:
             if m["id"] not in keep:
                 shutil.rmtree(m["_path"], ignore_errors=True)
                 deleted.append(m["id"])
+        for d in self.root.glob(".stale-*"):
+            shutil.rmtree(d, ignore_errors=True)
         for d in self.root.glob(".tmp-*"):     # interrupted saves (only one writer per root is supported)
             if d.is_dir() and time.time() - d.stat().st_mtime > 3600:
                 shutil.rmtree(d, ignore_errors=True)

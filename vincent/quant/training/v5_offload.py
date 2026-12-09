@@ -18,7 +18,11 @@ checks with a 512 MiB reserve, explicit KV-cache greedy decoding (the head is CP
 Changes from V5, all explicit: learning rate and weight decay come from the V6 schedule/grid (V5: constant 1e-4,
 0.01); LoRA dropout is a V6 knob (V5: 0.0); optional block-diagonal packing passes a 4D attention mask and per-document
 position ids (V5 passed input_ids only) so several conversations share one <= 1024-token sequence without attending to
-each other; a generation that exceeds its time budget is truncated and counted instead of aborting the run.
+each other (a BOOLEAN mask under sdpa, additive only for eager); a generation that exceeds its time budget is truncated
+and counted instead of aborting the run; the loss defaults to loss_impl="chunked" (supervised_head_loss: hidden states
+gathered at the supervised positions, frozen head + cross-entropy in 128-row chunks, numerically equal to V5's
+assistant_causal_loss, which stays selectable as loss_impl="full") so no full-vocabulary logits are built for prompt
+positions (see loss_memory_estimate).
 
 `v5_load_model` (the GPU load) needs CUDA + bitsandbytes and has NOT been executed by this repository. Everything after
 the load (`prepare` onward) is exercised on CPU by tests/test_quant_v5_offload.py with a tiny Qwen3, where it matches
@@ -313,12 +317,20 @@ def supervised_tokens(labels: Sequence[int]) -> int:
 
 
 def block_inputs(segments: Sequence[int], device, dtype) -> Dict[str, torch.Tensor]:
-    """4D additive mask [1,1,L,L] (causal within a segment) + per-segment position ids, for one packed sequence."""
+    """4D mask [1,1,L,L] (causal within a segment) + per-segment position ids, for one packed sequence.
+
+    dtype=torch.bool gives a BOOLEAN mask (True = may attend): the form the runtime passes under attn_implementation
+    "sdpa" (transformers hands a ready 4D mask to F.scaled_dot_product_attention unchanged; one bool byte per entry,
+    no additive -inf tensor is built here). Any floating dtype gives the additive form (0 / finfo.min) that the "eager"
+    attention needs (eager ADDS the mask, so a bool mask would be wrong there)."""
     seg = torch.tensor([list(segments)], dtype=torch.long, device=device)
     L = seg.shape[1]
     causal = torch.tril(torch.ones(L, L, dtype=torch.bool, device=device))
     ok = (seg[:, :, None] == seg[:, None, :]) & causal[None]
-    mask = torch.zeros(1, 1, L, L, dtype=dtype, device=device).masked_fill(~ok[:, None], torch.finfo(dtype).min)
+    if dtype == torch.bool:
+        mask = ok[:, None]
+    else:
+        mask = torch.zeros(1, 1, L, L, dtype=dtype, device=device).masked_fill(~ok[:, None], torch.finfo(dtype).min)
     pos = torch.zeros(1, L, dtype=torch.long, device=device)
     start = 0
     for t in range(1, L + 1):
@@ -326,6 +338,104 @@ def block_inputs(segments: Sequence[int], device, dtype) -> Dict[str, torch.Tens
             pos[0, start:t] = torch.arange(t - start, device=device)
             start = t
     return {"attention_mask": mask, "position_ids": pos}
+
+
+# ====================================================================================================================
+# 2b. Memory-efficient supervised-token loss (no full-vocabulary logits for unsupervised positions)
+# ====================================================================================================================
+# V5's assistant_causal_loss (section 1, kept verbatim and still selectable with loss_impl="full") receives logits for
+# EVERY position: [1, L, V] FP32 on the CPU (the head is CPU-resident), then a log-softmax of the same size, and in the
+# backward pass two more [L-1, V] gradients plus the slice-backward [L, V] buffer. For Qwen3-32B (V = 151,936) at
+# L = 1,024 each such tensor is 622,329,856 bytes (593.5 MiB), most of it for prompt / padding positions whose loss is
+# masked out anyway. The chunked path instead gathers the hidden states at the supervised positions only, then applies
+# the frozen head and the cross-entropy `chunk` rows at a time; the gradient w.r.t. those hidden states is formed in the
+# same pass (softmax - onehot) @ W, so no [*, V] tensor outlives its chunk and none is kept for backward.
+LOSS_CHUNK_TOKENS = 128
+
+
+class _SupervisedHeadCE(torch.autograd.Function):
+    """mean_i CE(h_i @ W^T, y_i) over the N supervised rows of `h` [N, H], W [V, H] frozen. Forward computes the loss and
+    (if h needs a gradient) dL/dh chunk by chunk; backward only scales the stored [N, H] gradient."""
+
+    @staticmethod
+    def forward(ctx, h, weight, targets, chunk):
+        n = h.shape[0]
+        need = ctx.needs_input_grad[0]
+        total = torch.zeros((), dtype=torch.float64, device=h.device)
+        grad = torch.empty_like(h) if need else None
+        for s in range(0, n, chunk):
+            hc, tc = h[s:s + chunk], targets[s:s + chunk]
+            logits = torch.nn.functional.linear(hc, weight)                    # [c, V]: the only V-wide tensor
+            lse = torch.logsumexp(logits, dim=1)
+            total += (lse - logits.gather(1, tc[:, None]).squeeze(1)).sum(dtype=torch.float64)
+            if need:
+                probs = logits.sub_(lse[:, None]).exp_()                       # softmax, in place
+                probs[torch.arange(tc.shape[0], device=h.device), tc] -= 1.0
+                grad[s:s + chunk] = probs @ weight                             # [c, H]
+                del probs
+            del logits, lse
+        if need:
+            grad.div_(n)
+            ctx.save_for_backward(grad)
+        return (total / n).to(h.dtype)
+
+    @staticmethod
+    def backward(ctx, g):
+        (grad,) = ctx.saved_tensors
+        return grad * g, None, None, None
+
+
+def supervised_head_loss(hidden: torch.Tensor, labels: torch.Tensor, weight: torch.Tensor,
+                         chunk: int = LOSS_CHUNK_TOKENS) -> torch.Tensor:
+    """Assistant-only causal loss from the decoder's last hidden states [1, L, H] (any device / dtype), labels [1, L]
+    (-100 = unsupervised) and the frozen output head weight [V, H] (the CPU FP32 mapping). Mathematically equal to
+    assistant_causal_loss(hidden @ W^T, labels): position t predicts labels[t + 1]; the mean is over supervised
+    targets. Only the supervised rows are moved to the head's device (differentiable .to, as V5's head route)."""
+    if hidden.ndim != 3 or hidden.shape[0] != 1 or tuple(hidden.shape[:2]) != tuple(labels.shape):
+        raise RuntimeError("unexpected hidden/labels shape")
+    if chunk < 1:
+        raise ValueError("chunk must be >= 1")
+    shifted = labels[0, 1:].to(hidden.device)
+    pos = (shifted != IGNORE).nonzero().squeeze(1)
+    if pos.numel() == 0:
+        raise RuntimeError("no supervised tokens")
+    h = hidden[0, :-1].index_select(0, pos).to(device=weight.device, dtype=weight.dtype)
+    targets = shifted.index_select(0, pos).to(weight.device)
+    return _SupervisedHeadCE.apply(h, weight, targets, int(chunk))
+
+
+def loss_memory_estimate(seq_len: int = 1024, vocab: int = 151_936, hidden: int = 5_120,
+                         supervised: Optional[int] = None, chunk: int = LOSS_CHUNK_TOKENS,
+                         dtype_bytes: int = 4) -> Dict[str, Any]:
+    """Analytic sizes (bytes) of the loss-side tensors for one training step, head and logits in FP32 on the CPU (the
+    V5 route). Defaults: Qwen3-32B (vocab 151,936, hidden 5,120) at the validated 1,024-token length.
+    `full` = V5 assistant_causal_loss on full logits; `chunked` = supervised_head_loss. Largest single tensor and the
+    simultaneous V-wide working set (tensors alive at the same time), from the operations each path performs:
+      full, forward:  logits [L, V] + log_softmax output [L-1, V] (saved for backward; logits are still referenced
+                      by the model output until after backward);
+      full, backward: + grad wrt log-probs [L-1, V] + grad wrt logits slice [L-1, V] + slice-backward [L, V];
+      chunked:        logits/probs chunk [c, V] (softmax in place) + logsumexp's internal exp temp [c, V];
+                      + gathered hidden rows and their gradient [N, H] each.
+    These are estimates of the dominant tensors, not allocator measurements."""
+    L, V, H = int(seq_len), int(vocab), int(hidden)
+    N = L - 1 if supervised is None else int(supervised)
+    c = min(int(chunk), max(1, N))
+    b = int(dtype_bytes)
+    full_logits = L * V * b
+    full_shift = (L - 1) * V * b
+    full_fwd = full_logits + full_shift
+    full_bwd = full_logits + full_shift + 2 * full_shift + full_logits
+    ch_logits = c * V * b
+    ch_peak = 2 * ch_logits + 2 * N * H * b
+    return {"seq_len": L, "vocab": V, "hidden": H, "supervised": N, "chunk": c, "dtype_bytes": b,
+            "full": {"largest_tensor_bytes": full_logits, "forward_working_set_bytes": full_fwd,
+                     "backward_working_set_bytes": full_bwd, "largest_tensor_mib": full_logits / MiB,
+                     "backward_working_set_gib": full_bwd / GiB},
+            "chunked": {"largest_tensor_bytes": ch_logits, "working_set_bytes": ch_peak,
+                        "largest_tensor_mib": ch_logits / MiB, "working_set_mib": ch_peak / MiB,
+                        "saved_for_backward_bytes": N * H * b},
+            "reduction_factor_working_set": full_bwd / ch_peak,
+            "note": "analytic estimate of the dominant loss-side tensors (CPU, FP32); not a measurement"}
 
 
 # ====================================================================================================================
@@ -338,7 +448,8 @@ class V5OffloadRuntime:
                  minutes_left: Optional[Callable[[], float]] = None, step_timeout_s: float = 180.0,
                  grad_clip: float = 1.0, device: str = "cuda:0", seed: int = 8401,
                  record: Optional[Dict[str, Any]] = None, max_seq: Optional[int] = None,
-                 max_gen_seq: Optional[int] = None):
+                 max_gen_seq: Optional[int] = None, loss_impl: str = "chunked",
+                 loss_chunk_tokens: int = LOSS_CHUNK_TOKENS):
         from vincent.quant.training.a10g_offload_spec import sha256_json
         if not 0.5 <= vram_stop_fraction <= locked["memory_guards"]["vram_stop_fraction"]:
             raise ValueError("vram_stop_fraction must be in [0.5, locked 0.90] (a stricter stop is allowed)")
@@ -362,6 +473,11 @@ class V5OffloadRuntime:
         self.total = torch.cuda.get_device_properties(self.device).total_memory if self.cuda else None
         self.last_step: Optional[Dict[str, Any]] = None
         self.generation_truncated = 0
+        # "chunked": supervised_head_loss (hidden states gathered at supervised positions, head + CE in chunks);
+        # "full": V5's assistant_causal_loss on full-vocabulary logits for every position (the V5 behaviour)
+        if loss_impl not in ("chunked", "full") or int(loss_chunk_tokens) < 1:
+            raise ValueError("loss_impl must be chunked|full and loss_chunk_tokens >= 1")
+        self.loss_impl, self.loss_chunk_tokens = loss_impl, int(loss_chunk_tokens)
 
     # ------------------------------------------------------------------ guards (V5 snapshot / guard / host_check)
     @property
@@ -626,6 +742,25 @@ class V5OffloadRuntime:
             optimizer.state.clear()
 
     # ------------------------------------------------------------------ inputs
+    def mask_dtype(self) -> torch.dtype:
+        """Boolean block mask under sdpa (no additive -inf tensor); additive in the compute dtype for eager."""
+        impl = getattr(getattr(self.model, "config", None), "_attn_implementation", None)
+        return torch.bool if impl == "sdpa" else self.compute_dtype
+
+    def _loss(self, model, x: torch.Tensor, y: torch.Tensor, kw: Dict[str, torch.Tensor]) -> torch.Tensor:
+        """Assistant-only causal loss of one sequence through the configured implementation."""
+        if self.loss_impl == "full":
+            result = model(input_ids=x, use_cache=False, return_dict=True, **kw)
+            try:
+                return assistant_causal_loss(result.logits, y)
+            finally:
+                del result
+        base = model.get_base_model() if hasattr(model, "get_base_model") else model
+        out = base.get_decoder()(input_ids=x, use_cache=False, return_dict=True, **kw)
+        hidden = out.last_hidden_state
+        del out
+        return supervised_head_loss(hidden, y, self.head.weight, self.loss_chunk_tokens)
+
     def _inputs(self, input_ids: Sequence[int], labels: Optional[Sequence[int]],
                 segments: Optional[Sequence[int]], limit: Optional[int] = None
                 ) -> Tuple[torch.Tensor, Optional[torch.Tensor], Dict[str, torch.Tensor]]:
@@ -645,7 +780,7 @@ class V5OffloadRuntime:
             if len(segments) != len(ids):
                 raise RuntimeError("segments/input length mismatch")
             if len(set(segments)) > 1:
-                kw = block_inputs(segments, self.device, self.compute_dtype)
+                kw = block_inputs(segments, self.device, self.mask_dtype())
         return x, y, kw
 
     # ------------------------------------------------------------------ train step (V5 train_gradient + update)
@@ -661,8 +796,7 @@ class V5OffloadRuntime:
         grads, handles = install_gradient_offload(named, self.host_check)
         start = time.perf_counter()
         try:
-            result = model(input_ids=x, use_cache=False, return_dict=True, **kw)
-            loss = assistant_causal_loss(result.logits, y)
+            loss = self._loss(model, x, y, kw)
             if not bool(torch.isfinite(loss)) or not loss.requires_grad:
                 raise RuntimeError("nonfinite loss or missing autograd path")
             value = float(loss.detach())
@@ -671,7 +805,7 @@ class V5OffloadRuntime:
             self.host_check()
             t = time.perf_counter()
             loss.backward()
-            del result, loss
+            del loss
             summary = summarize_gradients(named, grads)
             backward_s = time.perf_counter() - t
             self.guard()
@@ -685,7 +819,8 @@ class V5OffloadRuntime:
             for hook in handles:
                 hook.remove()
         upd = self._update(optimizer, grads)
-        self.last_step = {"loss": value, "input_tokens": x.numel(), "supervised_tokens": supervised_tokens(labels),
+        self.last_step = {"loss": value, "loss_impl": self.loss_impl, "input_tokens": x.numel(),
+                          "supervised_tokens": supervised_tokens(labels),
                           "documents": len(set(segments)) if segments is not None else 1,
                           "forward_seconds": forward_s, "backward_seconds": backward_s,
                           "unclipped_global_grad_norm": summary["unclipped_global_grad_norm"],
@@ -736,9 +871,7 @@ class V5OffloadRuntime:
         model.eval()
         x, y, kw = self._inputs(input_ids, labels, segments, limit=self.max_gen_seq)
         with torch.no_grad():
-            result = model(input_ids=x, use_cache=False, return_dict=True, **kw)
-            loss = float(assistant_causal_loss(result.logits, y))
-            del result
+            loss = float(self._loss(model, x, y, kw))
         if not math.isfinite(loss):
             raise RuntimeError("nonfinite validation loss")
         self.guard()
