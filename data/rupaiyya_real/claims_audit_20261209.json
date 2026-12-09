@@ -1,0 +1,967 @@
+{
+ "audit": "claims_audit",
+ "date": "2026-12-09",
+ "policy": {
+  "alpha": "0.05",
+  "min_effective_n": 100,
+  "min_period_days": 90,
+  "min_regimes": 2,
+  "funding_interval_hours": 8,
+  "multiple_testing": "Bonferroni on the best-of-trials one-sided p (Sidak reported alongside)",
+  "dsr_variance": "null sampling variance 1/(n_eff - 1) unless the cross-trial variance is reported"
+ },
+ "sources": {
+  "reconciliation": "data/rupaiyya_real/reconciliation_20261209.json",
+  "paper_export": "data/rupaiyya_real/paper_export_20261209.txt",
+  "rupaiyya": "/home/user/ahmednabeelshah/rupaiyya@5cf084a",
+  "rupaiyya_mcp": "/home/user/rupaiyya-mcp@fe73963"
+ },
+ "verdicts": {
+  "composite_outcomes_edge": "REJECT",
+  "okx_5m_shadow_edge": "REJECT",
+  "paper_ledger_edge": "REJECT",
+  "engine_batch01_candidates": "REJECT",
+  "engine_batch03_folds": "REJECT",
+  "calibration_pilot_november": "REJECT",
+  "provisional_5m_cohort": "INSUFFICIENT"
+ },
+ "claims": [
+  {
+   "id": "composite_outcomes_edge",
+   "statement": "Rupaiyya composite paper-counterfactual outcomes demonstrate a tradable edge",
+   "verdict": "REJECT",
+   "reasons": [
+    {
+     "code": "NO_METRIC",
+     "class": "insufficient",
+     "detail": "no mean_net_return value is reported, so profitability cannot be judged"
+    },
+    {
+     "code": "FUNDING_OMITTED",
+     "class": "reject",
+     "detail": "perpetual positions held up to 24 h span funding settlements (every 8 h) but funding is omitted"
+    },
+    {
+     "code": "NO_OOS",
+     "class": "insufficient",
+     "detail": "no out-of-sample evidence"
+    },
+    {
+     "code": "NEFF_BELOW_MIN",
+     "class": "insufficient",
+     "detail": "effective n 25 < minimum 100"
+    },
+    {
+     "code": "SHORT_WINDOW",
+     "class": "insufficient",
+     "detail": "window 1 days < 90 days"
+    },
+    {
+     "code": "SINGLE_REGIME",
+     "class": "insufficient",
+     "detail": "1 market regime(s) in the window"
+    },
+    {
+     "code": "TRIALS_UNSTATED",
+     "class": "insufficient",
+     "detail": "number of configurations tried is not stated"
+    },
+    {
+     "code": "NO_SIGNIFICANCE",
+     "class": "insufficient",
+     "detail": "no p-value, t-statistic or dispersion reported"
+    }
+   ],
+   "computed": {
+    "n_eff_used": 25
+   },
+   "claim": {
+    "metric": "mean_net_return",
+    "value": null,
+    "n": 14390,
+    "trials": null,
+    "effective_n": 25,
+    "costs_included": true,
+    "funding_included": false,
+    "oos": false,
+    "period_days": 1.0,
+    "regimes": 1,
+    "instrument": "perpetual",
+    "horizon_hours": 24,
+    "p_value": null,
+    "t_stat": null,
+    "sr": null,
+    "skew": 0.0,
+    "kurtosis": 3.0,
+    "oos_reused": null,
+    "source_verdict": null
+   },
+   "inputs": [
+    {
+     "name": "paper_composite_outcomes.rows",
+     "value": 14390,
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.paper_composite_outcomes.rows"
+    },
+    {
+     "name": "paper_composite_outcomes.decisions",
+     "value": 1800,
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.paper_composite_outcomes.decisions"
+    },
+    {
+     "name": "paper_composite_outcomes.venues",
+     "value": [
+      "BITGET",
+      "GATE",
+      "KUCOIN",
+      "MEXC",
+      "OKX"
+     ],
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.paper_composite_outcomes.venues"
+    },
+    {
+     "name": "paper_composite_outcomes.horizons_h",
+     "value": [
+      1,
+      12,
+      24
+     ],
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.paper_composite_outcomes.horizons_h"
+    },
+    {
+     "name": "paper_composite_outcomes.entry_bar_span_s",
+     "value": [
+      1796241600,
+      1796328000
+     ],
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.paper_composite_outcomes.entry_bar_span_s"
+    },
+    {
+     "name": "paper_composite_outcomes.lookahead_check",
+     "value": "entry_bar_open > decision signal_bar_open for 14390/14390 rows (min gap 3600 s): no look-ahead at entry",
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.paper_composite_outcomes.lookahead_check"
+    },
+    {
+     "name": "paper_composite_outcomes.funding_included",
+     "value": false,
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.paper_composite_outcomes.funding_included"
+    },
+    {
+     "name": "paper_composite_outcomes.funding",
+     "value": "omitted although 12h/24h horizons span funding settlements",
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.paper_composite_outcomes.funding"
+    },
+    {
+     "name": "paper_composite_outcomes.statistical_findings[0]",
+     "value": "All entry bars fall inside ONE 24-hour window: a single market regime; no out-of-sample period exists in this evidence.",
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.paper_composite_outcomes.statistical_findings[0]"
+    },
+    {
+     "name": "paper_composite_outcomes.statistical_findings[1]",
+     "value": "Each decision is replicated across 5 venues: venue rows are not independent observations (effective n ≈ 1800 decisions, not 14390 rows).",
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.paper_composite_outcomes.statistical_findings[1]"
+    },
+    {
+     "name": "paper_composite_outcomes.statistical_findings[2]",
+     "value": "Mean gross long return -2.8% (12h) and -4.3% (24h) across venues: direction-dominated window; any side-selection edge must be tested against this drift.",
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.paper_composite_outcomes.statistical_findings[2]"
+    },
+    {
+     "name": "paper_composite_outcomes.implied_half_cost",
+     "value": "-(net_long+net_short)/2 ranges 0.00186-0.00321: not a constant per-side fee; grows with horizon (path/notional dependent)",
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.paper_composite_outcomes.implied_half_cost"
+    }
+   ],
+   "notes": [
+    "14390 rows are 1800 decisions replicated over 5 venues x 3 horizons: cluster n_eff <= 1800 decisions ('Each decision is replicated across 5 venues: venue rows are not independent observations (effective n ≈ 1800 decisions, not 14390 rows).').",
+    "Entry bars span 86400 s = 1 day: at most 25 distinct hourly entry bars, and decisions sharing an entry hour share its market move ('Mean gross long return -2.8% (12h) and -4.3% (24h) across venues: direction-dominated window; any side-selection edge must be tested against this drift.'); n_eff used = 25.",
+    "No aggregate net return is reported in the reconciliation; the only performance statement is the negative long drift quoted above.",
+    "Funding: 'omitted although 12h/24h horizons span funding settlements'.",
+    "Costs: '-(net_long+net_short)/2 ranges 0.00186-0.00321: not a constant per-side fee; grows with horizon (path/notional dependent)'.",
+    "Regime: 'All entry bars fall inside ONE 24-hour window: a single market regime; no out-of-sample period exists in this evidence.'."
+   ]
+  },
+  {
+   "id": "okx_5m_shadow_edge",
+   "statement": "The OKX five-minute shadow strategy is profitable after costs",
+   "verdict": "REJECT",
+   "reasons": [
+    {
+     "code": "NOT_PROFITABLE",
+     "class": "reject",
+     "detail": "mean_net_return = -0.00269781 <= 0: the evidence shows no profit"
+    },
+    {
+     "code": "FUNDING_OMITTED",
+     "class": "insufficient",
+     "detail": "funding omitted and the instrument type is not stated"
+    },
+    {
+     "code": "OOS_UNSTATED",
+     "class": "insufficient",
+     "detail": "out-of-sample status not stated"
+    },
+    {
+     "code": "NEFF_UNASSESSED",
+     "class": "note",
+     "detail": "dependence not assessed; using n = 616"
+    },
+    {
+     "code": "PERIOD_UNSTATED",
+     "class": "insufficient",
+     "detail": "evaluation period not stated"
+    },
+    {
+     "code": "TRIALS_UNSTATED",
+     "class": "insufficient",
+     "detail": "number of configurations tried is not stated"
+    },
+    {
+     "code": "NO_SIGNIFICANCE",
+     "class": "insufficient",
+     "detail": "no p-value, t-statistic or dispersion reported"
+    }
+   ],
+   "computed": {
+    "n_eff_used": 616
+   },
+   "claim": {
+    "metric": "mean_net_return",
+    "value": -0.00269781,
+    "n": 616,
+    "trials": null,
+    "effective_n": null,
+    "costs_included": true,
+    "funding_included": false,
+    "oos": null,
+    "period_days": null,
+    "regimes": null,
+    "instrument": null,
+    "horizon_hours": 0.9166666666666666,
+    "p_value": null,
+    "t_stat": null,
+    "sr": null,
+    "skew": 0.0,
+    "kurtosis": 3.0,
+    "oos_reused": null,
+    "source_verdict": null
+   },
+   "inputs": [
+    {
+     "name": "okx_5m_shadow_outcomes.rows",
+     "value": 616,
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.okx_5m_shadow_outcomes.rows"
+    },
+    {
+     "name": "okx_5m_shadow_outcomes.mean_net_return",
+     "value": "-0.00269781",
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.okx_5m_shadow_outcomes.mean_net_return"
+    },
+    {
+     "name": "okx_5m_shadow_outcomes.mean_gross_return",
+     "value": "-0.00059781",
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.okx_5m_shadow_outcomes.mean_gross_return"
+    },
+    {
+     "name": "okx_5m_shadow_outcomes.wins",
+     "value": 212,
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.okx_5m_shadow_outcomes.wins"
+    },
+    {
+     "name": "okx_5m_shadow_outcomes.round_trip_cost",
+     "value": "0.0021 (all rows)",
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.okx_5m_shadow_outcomes.round_trip_cost"
+    },
+    {
+     "name": "okx_5m_shadow_outcomes.funding_included",
+     "value": false,
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.okx_5m_shadow_outcomes.funding_included"
+    },
+    {
+     "name": "okx_5m_shadow_outcomes.horizon_ms",
+     "value": 3300000,
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.okx_5m_shadow_outcomes.horizon_ms"
+    },
+    {
+     "name": "okx_5m_shadow_outcomes.mode",
+     "value": "SHADOW_ONLY",
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.okx_5m_shadow_outcomes.mode"
+    }
+   ],
+   "notes": [
+    "Mean gross return -0.00059781 is negative before costs; win rate 212/616 = 0.3442.",
+    "No dispersion is reported, so no t-statistic can be formed; the sign of the mean already rejects.",
+    "Shadow outcomes are recorded after decisions, but whether the rule was fixed before this window is not stated: OOS status left unstated."
+   ]
+  },
+  {
+   "id": "paper_ledger_edge",
+   "statement": "Rupaiyya's paper trades (232 closed) have positive expectancy",
+   "verdict": "REJECT",
+   "reasons": [
+    {
+     "code": "NOT_PROFITABLE",
+     "class": "reject",
+     "detail": "expectancy_r = -0.307400128362069 <= 0: the evidence shows no profit"
+    },
+    {
+     "code": "FUNDING_OMITTED",
+     "class": "insufficient",
+     "detail": "perpetual returns omit funding; positions crossing a settlement are misstated (longest hold 1.38417 h)"
+    },
+    {
+     "code": "NEFF_BELOW_MIN",
+     "class": "insufficient",
+     "detail": "effective n 67.3864 < minimum 100"
+    },
+    {
+     "code": "SHORT_WINDOW",
+     "class": "insufficient",
+     "detail": "window 1.38583 days < 90 days"
+    },
+    {
+     "code": "TRIALS_UNSTATED",
+     "class": "insufficient",
+     "detail": "number of configurations tried is not stated"
+    },
+    {
+     "code": "NOT_SIGNIFICANT_AFTER_MT",
+     "class": "reject",
+     "detail": "one-sided p 0.9999 x 1 trials = 0.9999 > alpha 0.05"
+    },
+    {
+     "code": "DSR_NOT_SIGNIFICANT",
+     "class": "reject",
+     "detail": "deflated Sharpe probability 0.01145 < 0.95 (SR -0.2537 vs expected max under the null 0; excess -0.2537; deflated excess Sharpe <= 0)"
+    },
+    {
+     "code": "TRACK_RECORD_TOO_SHORT",
+     "class": "insufficient",
+     "detail": "n_eff 67.3864 < minimum track record length (infinite: SR <= SR0)"
+    }
+   ],
+   "computed": {
+    "n_eff_used": 67.38636013228309,
+    "p_one_sided": 0.9999441431878925,
+    "p_bonferroni": 0.9999441431878925,
+    "p_sidak": 0.9999441431878925,
+    "trials_used": 1,
+    "deflated_sharpe": {
+     "sr": -0.2536598473394883,
+     "n": 67,
+     "trials": 1,
+     "sr0": 0.0,
+     "excess_sr": -0.2536598473394883,
+     "dsr": 0.011446683634266375,
+     "var_trials_source": "null sampling variance 1/(n-1)"
+    },
+    "min_track_record": "infinite"
+   },
+   "claim": {
+    "metric": "expectancy_r",
+    "value": -0.307400128362069,
+    "n": 232,
+    "trials": null,
+    "effective_n": 67.38636013228309,
+    "costs_included": true,
+    "funding_included": false,
+    "oos": true,
+    "period_days": 1.3858333333333333,
+    "regimes": null,
+    "instrument": "perpetual",
+    "horizon_hours": 1.3841666666666668,
+    "p_value": null,
+    "t_stat": -3.8636316868112397,
+    "sr": -0.2536598473394883,
+    "skew": -1.93482540196908,
+    "kurtosis": 20.342973946996896,
+    "oos_reused": null,
+    "source_verdict": null
+   },
+   "inputs": [
+    {
+     "name": "trades",
+     "value": 232,
+     "ref": "data/rupaiyya_real/paper_export_20261209.txt (md5 9e3e07260727ba9f9f2262a2d4b058f3) via vincent.quant.supervision"
+    },
+    {
+     "name": "expectancy_r",
+     "value": -0.307400128362069,
+     "ref": "data/rupaiyya_real/paper_export_20261209.txt (md5 9e3e07260727ba9f9f2262a2d4b058f3) via vincent.quant.supervision"
+    },
+    {
+     "name": "expectancy_r_reported",
+     "value": "-0.3074",
+     "ref": "HANDOFF.md:29 (vincent-ai)"
+    },
+    {
+     "name": "t_stat_reported",
+     "value": "-3.864",
+     "ref": "tests/test_quant_supervision_real.py:89 (vincent-ai)"
+    },
+    {
+     "name": "paper_ledger.closed",
+     "value": 232,
+     "ref": "data/rupaiyya_real/reconciliation_20261209.json#$.paper_ledger.closed"
+    },
+    {
+     "name": "decision_batches",
+     "value": 19,
+     "ref": "data/rupaiyya_real/paper_export_20261209.txt (md5 9e3e07260727ba9f9f2262a2d4b058f3) via vincent.quant.supervision (signal_id batch timestamp)"
+    },
+    {
+     "name": "period_days",
+     "value": 1.3858333333333333,
+     "ref": "data/rupaiyya_real/paper_export_20261209.txt (md5 9e3e07260727ba9f9f2262a2d4b058f3) via vincent.quant.supervision (first to last close)"
+    },
+    {
+     "name": "max_hold_hours",
+     "value": 1.3841666666666668,
+     "ref": "data/rupaiyya_real/paper_export_20261209.txt (md5 9e3e07260727ba9f9f2262a2d4b058f3) via vincent.quant.supervision (entry event to close)"
+    },
+    {
+     "name": "simulator_source",
+     "value": null,
+     "ref": "paper_trade_simulator.py:110@5cf084a",
+     "quote": "cost = ENTRY_COST + EXIT_COST * ("
+    },
+    {
+     "name": "simulator_source",
+     "value": null,
+     "ref": "paper_trade_simulator.py:113@5cf084a",
+     "quote": "net = gross - cost"
+    },
+    {
+     "name": "simulator_source",
+     "value": null,
+     "ref": "paper_trade_simulator.py:83@5cf084a",
+     "quote": "if not quote or quote.get(\"market_type\") != \"FUTURES\":"
+    }
+   ],
+   "notes": [
+    "Expectancy recomputed exactly from the export: -0.307400 R (reported -0.3074 R), t = -3.8636 (reported -3.864).",
+    "Dependence: 19 decision batches (ICC 0.1281, design effect 2.985 -> n_eff 77.7); serial (Geyer) n_eff 67.4, Bartlett n_eff 149.8; n_eff used = 67.4.",
+    "Newey-West SE of the mean 0.09879 R (lags 4), HAC t -3.112; circular block bootstrap 95% CI [-0.5084, -0.1039] R (block 6, B 4000, seed 20261209).",
+    "The simulator charges fees only (net = gross - cost) and fills on FUTURES quotes: funding is not modelled.",
+    "Paper fills are forward in time (OOS w.r.t. rule design), but the CONFIRMED fill defect (fills at/through stop) makes the ledger unreliable as performance evidence either way."
+   ]
+  },
+  {
+   "id": "engine_batch01_candidates",
+   "statement": "The 763 engine-batch01 candidates are profitable strategies",
+   "verdict": "REJECT",
+   "reasons": [
+    {
+     "code": "NO_METRIC",
+     "class": "insufficient",
+     "detail": "no net_return value is reported, so profitability cannot be judged"
+    },
+    {
+     "code": "SOURCE_REPORTS_FAILURE",
+     "class": "reject",
+     "detail": "the handoff itself reports zero conditional screen passes (research/SCALP_5M_HANDOFF.md:17)"
+    },
+    {
+     "code": "COSTS_UNSTATED",
+     "class": "insufficient",
+     "detail": "whether costs are included is not stated"
+    },
+    {
+     "code": "FUNDING_UNSTATED",
+     "class": "note",
+     "detail": "instrument and funding treatment not stated"
+    },
+    {
+     "code": "NO_OOS",
+     "class": "insufficient",
+     "detail": "no out-of-sample evidence"
+    },
+    {
+     "code": "NO_SAMPLE_SIZE",
+     "class": "insufficient",
+     "detail": "sample size not reported"
+    },
+    {
+     "code": "PERIOD_UNSTATED",
+     "class": "insufficient",
+     "detail": "evaluation period not stated"
+    },
+    {
+     "code": "NO_SIGNIFICANCE",
+     "class": "insufficient",
+     "detail": "no p-value, t-statistic or dispersion reported"
+    }
+   ],
+   "computed": {
+    "n_eff_used": null
+   },
+   "claim": {
+    "metric": "net_return",
+    "value": null,
+    "n": null,
+    "trials": 402523,
+    "effective_n": null,
+    "costs_included": null,
+    "funding_included": null,
+    "oos": false,
+    "period_days": null,
+    "regimes": null,
+    "instrument": null,
+    "horizon_hours": null,
+    "p_value": null,
+    "t_stat": null,
+    "sr": null,
+    "skew": 0.0,
+    "kurtosis": 3.0,
+    "oos_reused": null,
+    "source_verdict": "the handoff itself reports zero conditional screen passes (research/SCALP_5M_HANDOFF.md:17)"
+   },
+   "inputs": [
+    {
+     "name": "family_size",
+     "value": 402523,
+     "ref": "research/SCALP_5M_HANDOFF.md:17@5cf084a",
+     "quote": "- Engine batch01: 402523 family size, 763 candidates, zero conditional screen passes. Batch03: 176 snapshots, 688 folds, 118 beating zero baseline. Batch05/06: zero active models or eligible strategies; no production authorization. Do not reinterpret exploratory results as independent validation."
+    },
+    {
+     "name": "candidates",
+     "value": 763,
+     "ref": "research/SCALP_5M_HANDOFF.md:17@5cf084a",
+     "quote": "- Engine batch01: 402523 family size, 763 candidates, zero conditional screen passes. Batch03: 176 snapshots, 688 folds, 118 beating zero baseline. Batch05/06: zero active models or eligible strategies; no production authorization. Do not reinterpret exploratory results as independent validation."
+    },
+    {
+     "name": "batch01_screen_passes",
+     "value": 0,
+     "ref": "research/SCALP_5M_HANDOFF.md:17@5cf084a",
+     "quote": "- Engine batch01: 402523 family size, 763 candidates, zero conditional screen passes. Batch03: 176 snapshots, 688 folds, 118 beating zero baseline. Batch05/06: zero active models or eligible strategies; no production authorization. Do not reinterpret exploratory results as independent validation."
+    }
+   ],
+   "notes": [
+    "Family of 402523 tests: Bonferroni per-test threshold 0.05/402523 = 1.242e-07 (one-sided z 5.159); 20126.2 false positives expected at a per-test alpha of 0.05 if every configuration were worthless.",
+    "763/402523 = 0.1896% of the family became candidates; the screening rule and per-candidate p-values are not reported, so this rate cannot be distinguished from noise.",
+    "Expected maximum of 402523 null Sharpe z-scores = 4.685: a selected per-period SR must exceed 4.685/sqrt(n-1) merely to match the luckiest worthless configuration.",
+    "The handoff warns: 'Do not reinterpret exploratory results as independent validation.' (research/SCALP_5M_HANDOFF.md:17)"
+   ]
+  },
+  {
+   "id": "engine_batch03_folds",
+   "statement": "118 of 688 batch03 folds beating a zero baseline is evidence of an edge",
+   "verdict": "REJECT",
+   "reasons": [
+    {
+     "code": "NOT_PROFITABLE",
+     "class": "reject",
+     "detail": "fold_beat_rate = 0.17151162790697674 <= 1/2: the evidence shows no profit"
+    },
+    {
+     "code": "COSTS_UNSTATED",
+     "class": "insufficient",
+     "detail": "whether costs are included is not stated"
+    },
+    {
+     "code": "FUNDING_UNSTATED",
+     "class": "note",
+     "detail": "instrument and funding treatment not stated"
+    },
+    {
+     "code": "NO_OOS",
+     "class": "insufficient",
+     "detail": "no out-of-sample evidence"
+    },
+    {
+     "code": "PERIOD_UNSTATED",
+     "class": "insufficient",
+     "detail": "evaluation period not stated"
+    },
+    {
+     "code": "TRIALS_UNSTATED",
+     "class": "insufficient",
+     "detail": "number of configurations tried is not stated"
+    },
+    {
+     "code": "NO_SIGNIFICANCE",
+     "class": "insufficient",
+     "detail": "no p-value, t-statistic or dispersion reported"
+    }
+   ],
+   "computed": {
+    "n_eff_used": 176
+   },
+   "claim": {
+    "metric": "fold_beat_rate",
+    "value": 0.17151162790697674,
+    "n": 688,
+    "trials": null,
+    "effective_n": 176,
+    "costs_included": null,
+    "funding_included": null,
+    "oos": false,
+    "period_days": null,
+    "regimes": null,
+    "instrument": null,
+    "horizon_hours": null,
+    "p_value": null,
+    "t_stat": null,
+    "sr": null,
+    "skew": 0.0,
+    "kurtosis": 3.0,
+    "oos_reused": null,
+    "source_verdict": null
+   },
+   "inputs": [
+    {
+     "name": "batch03_snapshots",
+     "value": 176,
+     "ref": "research/SCALP_5M_HANDOFF.md:17@5cf084a",
+     "quote": "- Engine batch01: 402523 family size, 763 candidates, zero conditional screen passes. Batch03: 176 snapshots, 688 folds, 118 beating zero baseline. Batch05/06: zero active models or eligible strategies; no production authorization. Do not reinterpret exploratory results as independent validation."
+    },
+    {
+     "name": "batch03_folds",
+     "value": 688,
+     "ref": "research/SCALP_5M_HANDOFF.md:17@5cf084a",
+     "quote": "- Engine batch01: 402523 family size, 763 candidates, zero conditional screen passes. Batch03: 176 snapshots, 688 folds, 118 beating zero baseline. Batch05/06: zero active models or eligible strategies; no production authorization. Do not reinterpret exploratory results as independent validation."
+    },
+    {
+     "name": "batch03_beating_zero",
+     "value": 118,
+     "ref": "research/SCALP_5M_HANDOFF.md:17@5cf084a",
+     "quote": "- Engine batch01: 402523 family size, 763 candidates, zero conditional screen passes. Batch03: 176 snapshots, 688 folds, 118 beating zero baseline. Batch05/06: zero active models or eligible strategies; no production authorization. Do not reinterpret exploratory results as independent validation."
+    }
+   ],
+   "notes": [
+    "Beat rate 59/344 = 0.1715: 570 folds did not beat doing nothing.",
+    "Exact P(X >= 118 | Bin(688, 1/2)) = 1 - 6.94e-73: even the most lenient coin-flip null is not exceeded.",
+    "688 folds come from 176 snapshots: folds sharing a snapshot are dependent, so n_eff <= 176."
+   ]
+  },
+  {
+   "id": "calibration_pilot_november",
+   "statement": "The historical five-minute calibration pilot is profitable out of sample",
+   "verdict": "REJECT",
+   "reasons": [
+    {
+     "code": "NOT_PROFITABLE",
+     "class": "reject",
+     "detail": "profit_factor = 0.066408 <= 1: the evidence shows no profit"
+    },
+    {
+     "code": "FUNDING_UNSTATED",
+     "class": "note",
+     "detail": "instrument and funding treatment not stated"
+    },
+    {
+     "code": "NEFF_UNASSESSED",
+     "class": "note",
+     "detail": "dependence not assessed; using n = 5055"
+    },
+    {
+     "code": "SHORT_WINDOW",
+     "class": "insufficient",
+     "detail": "window 30 days < 90 days"
+    },
+    {
+     "code": "NO_SIGNIFICANCE",
+     "class": "insufficient",
+     "detail": "no p-value, t-statistic or dispersion reported"
+    }
+   ],
+   "computed": {
+    "n_eff_used": 5055
+   },
+   "claim": {
+    "metric": "profit_factor",
+    "value": 0.066408,
+    "n": 5055,
+    "trials": 8,
+    "effective_n": null,
+    "costs_included": true,
+    "funding_included": null,
+    "oos": true,
+    "period_days": 30,
+    "regimes": null,
+    "instrument": null,
+    "horizon_hours": null,
+    "p_value": null,
+    "t_stat": null,
+    "sr": null,
+    "skew": 0.0,
+    "kurtosis": 3.0,
+    "oos_reused": null,
+    "source_verdict": null
+   },
+   "inputs": [
+    {
+     "name": "calibration_configs",
+     "value": 8,
+     "ref": "research/SCALP_5M_HANDOFF.md:12@5cf084a",
+     "quote": "- Historical calibration pilot: fixed 8 configurations, Aug/Sep train, Oct validation, Nov retrospective test, official Binance raw archive checksums, next-open entry, adverse-first, 20/40 bps each side. Existing canonical OHLCV lacks taker buy volume. Pilot is retrospective and not proof of a deployable edge. Inspect CI and result artifact before interpreting."
+    },
+    {
+     "name": "nov_original_trades",
+     "value": 5055,
+     "ref": "research/SCALP_5M_HANDOFF.md:31@5cf084a",
+     "quote": "- Historical calibration workflow 48055591334: all 40 archives loaded; November original 5055 trades PF 0.066408, selected 2417 trades PF 0.063214 at 20 bps per side. Neither passed. Do not activate or relax thresholds to manufacture signals."
+    },
+    {
+     "name": "nov_original_pf",
+     "value": 0.066408,
+     "ref": "research/SCALP_5M_HANDOFF.md:31@5cf084a",
+     "quote": "- Historical calibration workflow 48055591334: all 40 archives loaded; November original 5055 trades PF 0.066408, selected 2417 trades PF 0.063214 at 20 bps per side. Neither passed. Do not activate or relax thresholds to manufacture signals."
+    },
+    {
+     "name": "nov_selected_trades",
+     "value": 2417,
+     "ref": "research/SCALP_5M_HANDOFF.md:31@5cf084a",
+     "quote": "- Historical calibration workflow 48055591334: all 40 archives loaded; November original 5055 trades PF 0.066408, selected 2417 trades PF 0.063214 at 20 bps per side. Neither passed. Do not activate or relax thresholds to manufacture signals."
+    },
+    {
+     "name": "nov_selected_pf",
+     "value": 0.063214,
+     "ref": "research/SCALP_5M_HANDOFF.md:31@5cf084a",
+     "quote": "- Historical calibration workflow 48055591334: all 40 archives loaded; November original 5055 trades PF 0.066408, selected 2417 trades PF 0.063214 at 20 bps per side. Neither passed. Do not activate or relax thresholds to manufacture signals."
+    },
+    {
+     "name": "cost_bps_per_side",
+     "value": 20,
+     "ref": "research/SCALP_5M_HANDOFF.md:31@5cf084a",
+     "quote": "- Historical calibration workflow 48055591334: all 40 archives loaded; November original 5055 trades PF 0.066408, selected 2417 trades PF 0.063214 at 20 bps per side. Neither passed. Do not activate or relax thresholds to manufacture signals."
+    }
+   ],
+   "notes": [
+    "Selected subset: 2417 trades, PF 0.063214 - also far below 1.",
+    "November is the retrospective test month of an Aug/Sep train, Oct validation design (research/SCALP_5M_HANDOFF.md:12); 30 days = calendar length of November.",
+    "Costs 20 bps per side are included (research/SCALP_5M_HANDOFF.md:31)."
+   ]
+  },
+  {
+   "id": "provisional_5m_cohort",
+   "statement": "The 21 provisional five-minute candidates (positive net and stress net) are profitable",
+   "verdict": "INSUFFICIENT",
+   "reasons": [
+    {
+     "code": "NO_METRIC",
+     "class": "insufficient",
+     "detail": "no net_return value is reported, so profitability cannot be judged"
+    },
+    {
+     "code": "NO_OOS",
+     "class": "insufficient",
+     "detail": "no out-of-sample evidence"
+    },
+    {
+     "code": "NEFF_UNASSESSED",
+     "class": "note",
+     "detail": "dependence not assessed; using n = 30"
+    },
+    {
+     "code": "NEFF_BELOW_MIN",
+     "class": "insufficient",
+     "detail": "effective n 30 < minimum 100"
+    },
+    {
+     "code": "PERIOD_UNSTATED",
+     "class": "insufficient",
+     "detail": "evaluation period not stated"
+    },
+    {
+     "code": "NO_SIGNIFICANCE",
+     "class": "insufficient",
+     "detail": "no p-value, t-statistic or dispersion reported"
+    }
+   ],
+   "computed": {
+    "n_eff_used": 30
+   },
+   "claim": {
+    "metric": "net_return",
+    "value": null,
+    "n": 30,
+    "trials": 402523,
+    "effective_n": null,
+    "costs_included": true,
+    "funding_included": null,
+    "oos": false,
+    "period_days": null,
+    "regimes": null,
+    "instrument": "spot",
+    "horizon_hours": null,
+    "p_value": null,
+    "t_stat": null,
+    "sr": null,
+    "skew": 0.0,
+    "kurtosis": 3.0,
+    "oos_reused": null,
+    "source_verdict": null
+   },
+   "inputs": [
+    {
+     "name": "family_size",
+     "value": 402523,
+     "ref": "research/SCALP_5M_HANDOFF.md:17@5cf084a",
+     "quote": "- Engine batch01: 402523 family size, 763 candidates, zero conditional screen passes. Batch03: 176 snapshots, 688 folds, 118 beating zero baseline. Batch05/06: zero active models or eligible strategies; no production authorization. Do not reinterpret exploratory results as independent validation."
+    },
+    {
+     "name": "cohort_size",
+     "value": 21,
+     "ref": "research/SCALP_5M_HANDOFF.md:34@5cf084a",
+     "quote": "- Provisional retrospective cohort: 21 of 131 have archived last bar within seven days of pinned historical cutoff 1796623200000, >=30 trades, positive net and positive stress net. Remaining 110 fail the archive recency/outside-cutoff gate. Families: 9 reversion, 6 ridge, 5 breakout, 1 volume flow proxy. Zero matches to the current ten default Binance perpetual scanner markets; zero registry-eligible, identity-verified, cost-verified, or independently verified 5m candidates. Cohort SHA256 0ca7a041633af1d2be21147b09bf570a42645d095b68149f1c64e8e918da0ebd. Reproduce with research/5m-candidate-audit commit c18e526936c29fb16628af280abf712cb0461056, tools/scalp_candidate_audit.py. Cohort JSON is generated in runner scratch only; hash recorded here, not persisted as an artifact."
+    },
+    {
+     "name": "cohort_pool_5m",
+     "value": 131,
+     "ref": "research/SCALP_5M_HANDOFF.md:34@5cf084a",
+     "quote": "- Provisional retrospective cohort: 21 of 131 have archived last bar within seven days of pinned historical cutoff 1796623200000, >=30 trades, positive net and positive stress net. Remaining 110 fail the archive recency/outside-cutoff gate. Families: 9 reversion, 6 ridge, 5 breakout, 1 volume flow proxy. Zero matches to the current ten default Binance perpetual scanner markets; zero registry-eligible, identity-verified, cost-verified, or independently verified 5m candidates. Cohort SHA256 0ca7a041633af1d2be21147b09bf570a42645d095b68149f1c64e8e918da0ebd. Reproduce with research/5m-candidate-audit commit c18e526936c29fb16628af280abf712cb0461056, tools/scalp_candidate_audit.py. Cohort JSON is generated in runner scratch only; hash recorded here, not persisted as an artifact."
+    },
+    {
+     "name": "cohort_min_trades",
+     "value": 30,
+     "ref": "research/SCALP_5M_HANDOFF.md:34@5cf084a",
+     "quote": "- Provisional retrospective cohort: 21 of 131 have archived last bar within seven days of pinned historical cutoff 1796623200000, >=30 trades, positive net and positive stress net. Remaining 110 fail the archive recency/outside-cutoff gate. Families: 9 reversion, 6 ridge, 5 breakout, 1 volume flow proxy. Zero matches to the current ten default Binance perpetual scanner markets; zero registry-eligible, identity-verified, cost-verified, or independently verified 5m candidates. Cohort SHA256 0ca7a041633af1d2be21147b09bf570a42645d095b68149f1c64e8e918da0ebd. Reproduce with research/5m-candidate-audit commit c18e526936c29fb16628af280abf712cb0461056, tools/scalp_candidate_audit.py. Cohort JSON is generated in runner scratch only; hash recorded here, not persisted as an artifact."
+    },
+    {
+     "name": "spot_5m_binance",
+     "value": 110,
+     "ref": "research/SCALP_5M_HANDOFF.md:33@5cf084a",
+     "quote": "- All 763 identities matched exactly across the three artifacts in audit 48060039270. Timeframes: 5m 131, 15m 203, 30m 212, 1h 217. Five-minute candidates span 67 venue/market identities: 110 Binance spot, 18 KuCoin spot, 2 Gate spot, 1 Binance perpetual (candidate counts, not market counts)."
+    },
+    {
+     "name": "perp_5m_binance",
+     "value": 1,
+     "ref": "research/SCALP_5M_HANDOFF.md:33@5cf084a",
+     "quote": "- All 763 identities matched exactly across the three artifacts in audit 48060039270. Timeframes: 5m 131, 15m 203, 30m 212, 1h 217. Five-minute candidates span 67 venue/market identities: 110 Binance spot, 18 KuCoin spot, 2 Gate spot, 1 Binance perpetual (candidate counts, not market counts)."
+    }
+   ],
+   "notes": [
+    "Only the sign of net return is reported (>0); n is the cohort's minimum of 30 trades per candidate.",
+    "Selected post hoc: 21 of 131 five-minute candidates drawn from the 402523-configuration family; the handoff calls it 'Provisional retrospective' with zero independently verified candidates (research/SCALP_5M_HANDOFF.md:34).",
+    "With 30 trades and 402523 trials, a per-trade Sharpe of at least 1.282 would be needed for a deflated Sharpe probability of 0.95 (normal returns).",
+    "Instrument: mostly spot (110 Binance spot ...) with 1 Binance perpetual candidate (research/SCALP_5M_HANDOFF.md:33); funding is irrelevant for spot."
+   ]
+  }
+ ],
+ "paper_ledger_statistics": {
+  "geyer": {
+   "method": "geyer",
+   "n": 232,
+   "tau_raw": 3.442833231303359,
+   "tau": 3.442833231303359,
+   "n_eff": 67.38636013228309,
+   "lags_used": 13,
+   "rho_1": 0.06718593470626445,
+   "dual_verified": true
+  },
+  "bartlett": {
+   "method": "bartlett",
+   "n": 232,
+   "tau_raw": 1.5482611753890891,
+   "tau": 1.5482611753890891,
+   "n_eff": 149.84551940450018,
+   "lags_used": 4,
+   "rho_1": 0.06718593470626445,
+   "dual_verified": true
+  },
+  "clusters": {
+   "n": 232,
+   "clusters": 19,
+   "n_eff_conservative": 19,
+   "max_cluster_size": 22,
+   "mean_cluster_size": "232/19",
+   "icc": 0.12807415275202258,
+   "m_tilde": 16.5,
+   "design_effect": 2.98514936765635,
+   "n_eff_design": 77.71805408254795,
+   "dual_verified": true
+  },
+  "newey_west": {
+   "n": 232,
+   "lags": 4,
+   "mean": -0.307400128362069,
+   "se_hac": 0.0987853253514279,
+   "se_iid_pop": 0.07939082643115168,
+   "t_hac": -3.11179952354761,
+   "variance_ratio": 1.548261175389089,
+   "dual_verified": true
+  },
+  "block_bootstrap": {
+   "n": 232,
+   "block": 6,
+   "B": 4000,
+   "seed": 20261209,
+   "scheme": "circular",
+   "mean": -0.307400128362069,
+   "ci": [
+    -0.5083546631034482,
+    -0.10386997215517241
+   ],
+   "level": 0.95,
+   "bootstrap_se_exact": 0.10391457423703801,
+   "bootstrap_mean_exact": -0.307400128362069,
+   "dual_verified": true
+  },
+  "moments": {
+   "n": 232,
+   "mean": -0.307400128362069,
+   "sd": 1.2118596284994874,
+   "sr": -0.2536598473394883,
+   "skew": -1.93482540196908,
+   "kurtosis": 20.342973946996896,
+   "t": -3.8636316868112397
+  }
+ },
+ "evidence_trust": [
+  {
+   "artifact": "data/rupaiyya_real/paper_export_20261209.txt",
+   "claimed": "md5 9e3e07260727ba9f9f2262a2d4b058f3 (data/rupaiyya_real/paper_export_20261209.manifest.json#$.md5)",
+   "computed": "md5 9e3e07260727ba9f9f2262a2d4b058f3",
+   "trusted": true,
+   "reasons": []
+  },
+  {
+   "artifact": "rupaiyya-mcp:research/frozen_spot_forward_mcp.ipynb@fe73963",
+   "claimed": "pinned in lib/publishing.js AUTO_PLANS",
+   "computed": "notebook_sha 5401ee19fcf2f895e8049c93009af1231c3ccfcb01f3717ccc32370bc6b692fd",
+   "matches": [
+    "lib/publishing.js:22 (secondary/forward)"
+   ],
+   "trusted": true,
+   "reasons": []
+  },
+  {
+   "artifact": "rupaiyya-mcp:research/secondary_checkpoint_pilot.ipynb@fe73963",
+   "claimed": "pinned in lib/publishing.js AUTO_PLANS",
+   "computed": "notebook_sha e0982da7da1d54082e2d87b3ac4a00723709eb879076b8e552296d43d52396e3",
+   "matches": [
+    "lib/publishing.js:24 (secondary/checkpoint)"
+   ],
+   "trusted": true,
+   "reasons": []
+  },
+  {
+   "artifact": "AUTO_PLANS primary/checkpoint research_id 21d900a144354b5d999ccc398125903a",
+   "claimed": "notebook_sha 3ea397730b731032bde05db4cc80757f2c75c7bc24841d3e50b0496bcb0ab133 (lib/publishing.js:23)",
+   "computed": null,
+   "trusted": false,
+   "reasons": [
+    "unverifiable: no notebook in the clone hashes to this digest"
+   ]
+  },
+  {
+   "artifact": "master_research_v3/shortlist.json",
+   "claimed": "sha256 9daba3bdf77c966edda593c5c5d4d516e246a0fb1975275d00ba15f7d26039b1 (research/SCALP_5M_HANDOFF.md:32)",
+   "computed": null,
+   "trusted": false,
+   "reasons": [
+    "unverifiable: artifact bytes not available"
+   ]
+  },
+  {
+   "artifact": "provisional 5m cohort JSON",
+   "claimed": "sha256 0ca7a041633af1d2be21147b09bf570a42645d095b68149f1c64e8e918da0ebd (research/SCALP_5M_HANDOFF.md:34)",
+   "computed": null,
+   "trusted": false,
+   "reasons": [
+    "unverifiable: artifact bytes not available"
+   ]
+  }
+ ],
+ "boundary": "advisory only; Vincent audits Rupaiyya evidence and never re-runs discovery or backtests"
+}
