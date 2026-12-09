@@ -161,8 +161,11 @@ def _recommend(snap: Snapshot, ex: Dict[str, Any], xp: Dict[str, Any], at: Dict[
               f"{sum(i.code == 'entry_beyond_stop' for i in beyond)} of {entered} simulated entries filled at/through the "
               f"stop and {sum(i.code == 'entry_beyond_tp1' for i in beyond)} at/through TP1: the simulator accepts the first "
               "fresh quote without checking it against the plan, so these trades do not test the plan as designed.",
-              "Treat paper results containing these fills as unrepresentative; the fill rule is for Rupaiyya's owners to review.",
-              ["mean_entry_slippage_bps", "median_entry_slippage_bps"], [i.ref for i in beyond])
+              "Treat paper results containing these fills as unrepresentative; the fill rule (and approving plans long after "
+              "they were created) is for Rupaiyya's owners to review.",
+              ["mean_entry_slippage_bps", "median_entry_slippage_bps", "expectancy_r_fills_inside_plan",
+               "expectancy_r_fills_outside_plan", "median_approval_delay_min_inside_plan",
+               "median_approval_delay_min_outside_plan"], [i.ref for i in beyond])
     lab = [i for i in ex["issues"] if i.code == "exit_label_sign_mismatch"]
     if lab:
         R.add("EXECUTION-EXIT-LABELS", "medium", "execution",

@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 import pytest
+from fractions import Fraction
 
 from vincent.quant.supervision import supervise
 from vincent.quant.supervision.ingest import (EXPORT_SQL_V1, FIELDS_V1, ExportError, incremental, load_export,
@@ -97,6 +98,11 @@ def test_confirmed_defect_fills_outside_plan(report):
     assert codes.count("exit_label_sign_mismatch") == 24
     ids = {r["id"] for r in report["recommendations"]}
     assert {"EXECUTION-FILL-OUTSIDE-PLAN", "EXECUTION-EXIT-LABELS"} <= ids
+    f = {x["name"]: x for x in report["execution_quality"]["figures"]}
+    # Root cause evidence: out-of-plan fills follow much later approvals; inside-plan trades still lose.
+    assert Fraction(f["median_approval_delay_min_outside_plan"]["value"]) > 2 * Fraction(f["median_approval_delay_min_inside_plan"]["value"])
+    assert Fraction(f["expectancy_r_fills_inside_plan"]["value"]) < 0
+    assert Fraction(f["expectancy_r_fills_outside_plan"]["value"]) < Fraction(f["expectancy_r_fills_inside_plan"]["value"])
 
 
 def test_fill_outside_plan_detected_on_minimal_case(snap):

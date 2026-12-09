@@ -144,6 +144,7 @@ def audit_position(snap: Snapshot, key) -> Dict[str, Any]:
             bad("entry_after_expiry", "entry filled at or after plan expiry")
         if "armed" in ev:
             rec["entry_latency_ms"] = e.at_ms - ev["armed"].at_ms
+            rec["approval_delay_ms"] = ev["armed"].at_ms - plan.created_ms
         # Confirmed against live data (2026-12-09): the pinned simulator fills at the first fresh quote without
         # checking it against the plan levels, so a fill can already sit at/through the stop or the first target.
         if entry is not None and plan.side * (entry - plan.sl) <= 0:
@@ -273,7 +274,18 @@ def analyze(snap: Snapshot, cross_check: bool = False) -> Dict[str, Any]:
     expired = sum(1 for r in rows if r["state"] == "expired")
     sl_gaps = by("exit_slippage_bps_vs_sl")
     lat = [Fraction(r["entry_latency_ms"]) for r in rows if "entry_latency_ms" in r]
-    figures = [_mean("mean_entry_slippage_bps", by("entry_slippage_bps"), "bps"),
+    fill_bad = {"entry_beyond_stop", "entry_beyond_tp1"}
+    inside = [r["realized_r"] for r in rows if "realized_r" in r and not any(i.code in fill_bad for i in r["issues"])]
+    outside = [r["realized_r"] for r in rows if "realized_r" in r and any(i.code in fill_bad for i in r["issues"])]
+    delay_in = [Fraction(r["approval_delay_ms"], 60_000) for r in rows if "approval_delay_ms" in r
+                and not any(i.code in fill_bad for i in r["issues"])]
+    delay_out = [Fraction(r["approval_delay_ms"], 60_000) for r in rows if "approval_delay_ms" in r
+                 and any(i.code in fill_bad for i in r["issues"])]
+    figures = [_mean("expectancy_r_fills_inside_plan", inside, "R"),
+               _mean("expectancy_r_fills_outside_plan", outside, "R"),
+               _median("median_approval_delay_min_inside_plan", delay_in, "min"),
+               _median("median_approval_delay_min_outside_plan", delay_out, "min"),
+               _mean("mean_entry_slippage_bps", by("entry_slippage_bps"), "bps"),
                _median("median_entry_slippage_bps", by("entry_slippage_bps"), "bps"),
                _mean("mean_stop_gap_bps", sl_gaps, "bps"),
                _mean("mean_entry_latency_ms", lat, "ms", 1),

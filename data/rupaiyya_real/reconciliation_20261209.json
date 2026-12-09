@@ -1,0 +1,42 @@
+{
+ "performed_at": "2026-12-09T05:10Z",
+ "source": "supabase:rupaiyya read-only SELECTs (Supabase connector)",
+ "okx_5m_shadow_outcomes": {
+  "rows": 616,
+  "net_eq_gross_minus_cost": "616/616 (exact numeric, tol 1e-9)",
+  "gross_eq_side_times_price_return": "616/616",
+  "exit_after_entry": "616/616",
+  "round_trip_cost": "0.0021 (all rows)",
+  "funding_included": false,
+  "horizon_ms": 3300000,
+  "mean_gross_return": "-0.00059781",
+  "mean_net_return": "-0.00269781",
+  "wins": 212,
+  "mode": "SHADOW_ONLY",
+  "interpretation": "arithmetic internally consistent; negative even before costs over this window; funding omitted"
+ },
+ "paper_market_snapshots": {
+  "rows": 1207,
+  "market_type": "SPOT (PAPER_REFERENCE)",
+  "note": "spot reference prices, not the FUTURES quotes the paper simulator fills on; not usable to validate fills"
+ },
+ "paper_ledger": {
+  "positions": 296,
+  "closed": 232,
+  "expired_unfilled": 64,
+  "users": 1,
+  "stored_outcomes_reproduced": "232/232 (Vincent exact + ledger) and 232/232 (pinned simulator replay)",
+  "confirmed_defect": "64/232 fills at/through stop, 47/232 at/through TP1; 24 exit labels contradict P&L sign",
+  "root_cause_evidence": "median approval delay 13.6 min for out-of-plan fills vs 6.7 min inside; expectancy -0.43 R vs -0.20 R",
+  "export": "data/rupaiyya_real/paper_export_20261209.txt (md5 9e3e07260727ba9f9f2262a2d4b058f3)"
+ },
+ "other_collections_seen": {
+  "paper_composite_outcomes": 14390,
+  "paper_composite_decisions": 7128,
+  "okx_5m_shadow_decisions": 8403,
+  "signals": 206,
+  "institutional_paper_book": 1,
+  "institutional_paper_ticks": 2,
+  "not_yet_reconciled": true
+ }
+}
