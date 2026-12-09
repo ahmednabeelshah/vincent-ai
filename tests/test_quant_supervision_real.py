@@ -127,3 +127,10 @@ def test_load_export_requires_manifest_match():
     blob = BLOB.read_text()
     with pytest.raises(ExportError):
         load_export(blob, 296, "0" * 32, 0, "x")
+
+
+def test_field_injection_rejected():
+    first = BLOB.read_text().split("\n")[0]
+    sid = first.split("|", 1)[0]
+    with pytest.raises(ExportError):
+        parse_lines(first.replace(sid, sid + "|LONG", 1))      # a '|' inside a value shifts every field

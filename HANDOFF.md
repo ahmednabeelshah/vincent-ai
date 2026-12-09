@@ -73,7 +73,7 @@ All Supabase access in this window was **read-only SELECTs** through the Supabas
 **Not done**
 - The institutional book is not supervised yet (no positions).
 - `signals`, `okx_5m_shadow_decisions` and `paper_composite_decisions` are not reconciled with the paper plans.
-- `rupaiyya-mcp` was not inspected.
+- `rupaiyya-mcp` (read-only clone at `fe73963`) is an Auth0-protected MCP server over Databricks research artifacts. It has an Ed25519 owner-signed publishing flow (`lib/publishing.js`, `scripts/sign_published.py`) and mutations are disabled by default. Next: make Vincent's research audit verify the artifact digests and signatures before trusting their evidence. No code was reused yet.
 - The research-artifact audit engine is a parallel workstream (see the next section if merged).
 
 ## Paper-trading supervision layer (advisory only) — `vincent/quant/supervision/`
