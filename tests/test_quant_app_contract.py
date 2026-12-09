@@ -69,6 +69,9 @@ def test_endpoint(tmp_path, monkeypatch, report):
     tok = "app-token-" + "z" * 40
     monkeypatch.setenv("VINCENT_APP_TOKEN_SHA256", hashlib.sha256(tok.encode()).hexdigest())
     monkeypatch.setenv("VINCENT_ADVISORY_REPORT", str(f))
+    from vincent.quant.supervision import app_api
+    monkeypatch.setattr(app_api, "_now_ms", lambda: report["snapshot"]["as_of_ms"] + 60_000)  # clock-independent
+    app_api.FAILURES.clear()
     app = FastAPI()
     app.include_router(router)
     c = TestClient(app)

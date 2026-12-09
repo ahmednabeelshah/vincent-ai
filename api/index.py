@@ -29,6 +29,17 @@ app.add_middleware(
     max_age=86400,
 )
 
+# Read-only advisory feed for Rupaiyya (GET /v1/rupaiyya/advisory). It has its own hash-only app-token auth
+# (VINCENT_APP_TOKEN_SHA256, independent of VINCENT_API_KEY / anonymous mode) and an outer middleware that refuses
+# browser origins and strips CORS headers on its path, so it must be mounted after the CORS middleware above.
+# Guarded: if the quant package cannot be imported the endpoint is simply absent (404) and nothing else changes.
+try:
+    from vincent.quant.supervision.app_api import mount as _mount_rupaiyya_advisory  # noqa: E402
+except ImportError as _e:  # pragma: no cover - exercised only on a broken deployment bundle
+    print(f"[vincent] rupaiyya advisory endpoint not mounted: {_e}", file=sys.stderr)
+else:
+    _mount_rupaiyya_advisory(app)
+
 
 def auth_configured() -> bool:
     return bool(os.environ.get("VINCENT_API_KEY"))

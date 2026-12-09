@@ -1,0 +1,1124 @@
+{
+ "meta": {
+  "contract": "vincent.rupaiyya.advisory/v1",
+  "generated_at_ms": 1796792459000,
+  "as_of_ms": 1796792459000,
+  "stale_after_ms": 1796793359000,
+  "max_age_s": 300,
+  "snapshot_sha256": "169f4b24415a6702e7bd85ebe3bdae02fde4ceeb5848ef400d5f46ac4376253a",
+  "source_rows": {
+   "plans": 296,
+   "decisions": 0,
+   "positions": 296,
+   "events": 877,
+   "outcomes": 232,
+   "signals": 0
+  },
+  "boundary": "advisory_only",
+  "capabilities": {
+   "place_orders": false,
+   "cancel_or_amend_orders": false,
+   "approve_or_reject_plans": false,
+   "modify_strategy_or_parameters": false,
+   "write_rupaiyya_storage": false,
+   "network_access": false
+  },
+  "verification": {
+   "figures": 1275,
+   "agree": 1275,
+   "defined": 1251,
+   "disagree": 0
+  },
+  "etag": "c8f283f79b0a96e253af1cd084bcbb2c",
+  "stale": false,
+  "served_at_ms": 1796792519000,
+  "age_ms": 60000
+ },
+ "portfolio": {
+  "figures": [
+   {
+    "name": "open_positions",
+    "value": "0",
+    "unit": "units",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "armed_positions",
+    "value": "0",
+    "unit": "units",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "net_units",
+    "value": "0",
+    "unit": "units",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "long_share_pct",
+    "value": null,
+    "unit": "%",
+    "verified": true,
+    "note": "no open positions"
+   },
+   {
+    "name": "max_symbol_share_pct",
+    "value": null,
+    "unit": "%",
+    "verified": true,
+    "note": "no open positions"
+   },
+   {
+    "name": "symbol_hhi",
+    "value": null,
+    "unit": "",
+    "verified": true,
+    "note": "no open positions"
+   },
+   {
+    "name": "total_risk_to_stop_r",
+    "value": "0.0000",
+    "unit": "R",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "open_risk_to_stop_pct_units",
+    "value": "0.0000",
+    "unit": "% of one unit",
+    "verified": true,
+    "note": null
+   }
+  ],
+  "blind_positions": 0,
+  "overdue_positions": 0
+ },
+ "signal_quality": {
+  "segments": [
+   {
+    "dimension": "symbol",
+    "key": "APEUSDT",
+    "trades": "13",
+    "expectancy_r": "-0.8378",
+    "win_rate_pct": "15.38",
+    "profit_factor": "0.196",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "APTUSDT",
+    "trades": "13",
+    "expectancy_r": "0.1821",
+    "win_rate_pct": "53.85",
+    "profit_factor": "1.478",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "BCHUSDT",
+    "trades": "13",
+    "expectancy_r": "0.0229",
+    "win_rate_pct": "46.15",
+    "profit_factor": "1.058",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "AAVEUSDT",
+    "trades": "12",
+    "expectancy_r": "-0.0363",
+    "win_rate_pct": "41.67",
+    "profit_factor": "0.902",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "ARUSDT",
+    "trades": "10",
+    "expectancy_r": "-0.0485",
+    "win_rate_pct": "50.00",
+    "profit_factor": "0.896",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "ALGOUSDT",
+    "trades": "9",
+    "expectancy_r": "0.2044",
+    "win_rate_pct": "55.56",
+    "profit_factor": "1.350",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "BNBUSDT",
+    "trades": "9",
+    "expectancy_r": "-0.4026",
+    "win_rate_pct": "11.11",
+    "profit_factor": "0.189",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "ARBUSDT",
+    "trades": "8",
+    "expectancy_r": "-0.0252",
+    "win_rate_pct": "62.50",
+    "profit_factor": "0.944",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "ATOMUSDT",
+    "trades": "8",
+    "expectancy_r": "-0.3435",
+    "win_rate_pct": "37.50",
+    "profit_factor": "0.392",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "AVAXUSDT",
+    "trades": "8",
+    "expectancy_r": "-0.5703",
+    "win_rate_pct": "25.00",
+    "profit_factor": "0.146",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "COMPUSDT",
+    "trades": "8",
+    "expectancy_r": "-0.2093",
+    "win_rate_pct": "37.50",
+    "profit_factor": "0.682",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "ADAUSDT",
+    "trades": "7",
+    "expectancy_r": "-0.4021",
+    "win_rate_pct": "14.29",
+    "profit_factor": "0.293",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "BONKUSDT",
+    "trades": "7",
+    "expectancy_r": "-0.0635",
+    "win_rate_pct": "28.57",
+    "profit_factor": "0.738",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "DOGEUSDT",
+    "trades": "7",
+    "expectancy_r": "-0.0639",
+    "win_rate_pct": "28.57",
+    "profit_factor": "0.818",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "DOTUSDT",
+    "trades": "7",
+    "expectancy_r": "0.0503",
+    "win_rate_pct": "42.86",
+    "profit_factor": "1.128",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "ENAUSDT",
+    "trades": "5",
+    "expectancy_r": "-0.0508",
+    "win_rate_pct": "40.00",
+    "profit_factor": "0.834",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "ETHUSDT",
+    "trades": "5",
+    "expectancy_r": "-0.5796",
+    "win_rate_pct": "0.00",
+    "profit_factor": null,
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "STRKUSDT",
+    "trades": "5",
+    "expectancy_r": "-2.0634",
+    "win_rate_pct": "40.00",
+    "profit_factor": "0.213",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "BTCUSDT",
+    "trades": "4",
+    "expectancy_r": "-0.1912",
+    "win_rate_pct": "25.00",
+    "profit_factor": "0.705",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "CRVUSDT",
+    "trades": "4",
+    "expectancy_r": "-0.3128",
+    "win_rate_pct": "25.00",
+    "profit_factor": "0.428",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "DYDXUSDT",
+    "trades": "4",
+    "expectancy_r": "0.1169",
+    "win_rate_pct": "75.00",
+    "profit_factor": "1.311",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "ETCUSDT",
+    "trades": "4",
+    "expectancy_r": "-0.9576",
+    "win_rate_pct": "0.00",
+    "profit_factor": null,
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "GALAUSDT",
+    "trades": "4",
+    "expectancy_r": "-0.5004",
+    "win_rate_pct": "25.00",
+    "profit_factor": "0.039",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "GRTUSDT",
+    "trades": "4",
+    "expectancy_r": "-0.2327",
+    "win_rate_pct": "25.00",
+    "profit_factor": "0.340",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "ENSUSDT",
+    "trades": "3",
+    "expectancy_r": "-0.3934",
+    "win_rate_pct": "0.00",
+    "profit_factor": null,
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "HBARUSDT",
+    "trades": "3",
+    "expectancy_r": "-0.7047",
+    "win_rate_pct": "0.00",
+    "profit_factor": null,
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "ICPUSDT",
+    "trades": "3",
+    "expectancy_r": "-0.0131",
+    "win_rate_pct": "66.67",
+    "profit_factor": "0.941",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "PEPEUSDT",
+    "trades": "3",
+    "expectancy_r": "-1.3729",
+    "win_rate_pct": "0.00",
+    "profit_factor": null,
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "RUNEUSDT",
+    "trades": "3",
+    "expectancy_r": "-0.8328",
+    "win_rate_pct": "0.00",
+    "profit_factor": null,
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "SEIUSDT",
+    "trades": "3",
+    "expectancy_r": "-0.4318",
+    "win_rate_pct": "33.33",
+    "profit_factor": "0.215",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "SUSDT",
+    "trades": "3",
+    "expectancy_r": "0.3165",
+    "win_rate_pct": "33.33",
+    "profit_factor": "1.582",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "ZKUSDT",
+    "trades": "3",
+    "expectancy_r": "-0.7246",
+    "win_rate_pct": "0.00",
+    "profit_factor": null,
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "IMXUSDT",
+    "trades": "2",
+    "expectancy_r": "0.0567",
+    "win_rate_pct": "50.00",
+    "profit_factor": "1.081",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "JUPUSDT",
+    "trades": "2",
+    "expectancy_r": "-1.0812",
+    "win_rate_pct": "0.00",
+    "profit_factor": null,
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "LTCUSDT",
+    "trades": "2",
+    "expectancy_r": "-0.9122",
+    "win_rate_pct": "50.00",
+    "profit_factor": "0.125",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "PENDLEUSDT",
+    "trades": "2",
+    "expectancy_r": "0.1182",
+    "win_rate_pct": "50.00",
+    "profit_factor": "1.219",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "RENDERUSDT",
+    "trades": "2",
+    "expectancy_r": "-0.1670",
+    "win_rate_pct": "50.00",
+    "profit_factor": "0.762",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "SHIBUSDT",
+    "trades": "2",
+    "expectancy_r": "-0.6603",
+    "win_rate_pct": "0.00",
+    "profit_factor": null,
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "SOLUSDT",
+    "trades": "2",
+    "expectancy_r": "-0.1640",
+    "win_rate_pct": "50.00",
+    "profit_factor": "0.611",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "STXUSDT",
+    "trades": "2",
+    "expectancy_r": "-0.5269",
+    "win_rate_pct": "50.00",
+    "profit_factor": "0.134",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "XMRUSDT",
+    "trades": "2",
+    "expectancy_r": "0.3652",
+    "win_rate_pct": "50.00",
+    "profit_factor": "2.732",
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "ETHFIUSDT",
+    "trades": "1",
+    "expectancy_r": "-0.4429",
+    "win_rate_pct": "0.00",
+    "profit_factor": null,
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "FETUSDT",
+    "trades": "1",
+    "expectancy_r": "-2.5041",
+    "win_rate_pct": "0.00",
+    "profit_factor": null,
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "FILUSDT",
+    "trades": "1",
+    "expectancy_r": "-2.5231",
+    "win_rate_pct": "0.00",
+    "profit_factor": null,
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "symbol",
+    "key": "INJUSDT",
+    "trades": "1",
+    "expectancy_r": "2.6423",
+    "win_rate_pct": "100.00",
+    "profit_factor": null,
+    "verified": true,
+    "sample_ok": false
+   },
+   {
+    "dimension": "side",
+    "key": "LONG",
+    "trades": "129",
+    "expectancy_r": "-0.4459",
+    "win_rate_pct": "27.13",
+    "profit_factor": "0.361",
+    "verified": true,
+    "sample_ok": true
+   },
+   {
+    "dimension": "side",
+    "key": "SHORT",
+    "trades": "103",
+    "expectancy_r": "-0.1340",
+    "win_rate_pct": "40.78",
+    "profit_factor": "0.735",
+    "verified": true,
+    "sample_ok": true
+   },
+   {
+    "dimension": "close_reason",
+    "key": "sl",
+    "trades": "93",
+    "expectancy_r": "-0.9134",
+    "win_rate_pct": "11.83",
+    "profit_factor": "0.050",
+    "verified": true,
+    "sample_ok": true
+   },
+   {
+    "dimension": "close_reason",
+    "key": "close",
+    "trades": "85",
+    "expectancy_r": "-0.3203",
+    "win_rate_pct": "29.41",
+    "profit_factor": "0.378",
+    "verified": true,
+    "sample_ok": true
+   },
+   {
+    "dimension": "close_reason",
+    "key": "tp2",
+    "trades": "54",
+    "expectancy_r": "0.7565",
+    "win_rate_pct": "75.93",
+    "profit_factor": "5.652",
+    "verified": true,
+    "sample_ok": true
+   }
+  ],
+  "segments_omitted": 8,
+  "sample_ok": true
+ },
+ "execution_quality": {
+  "figures": [
+   {
+    "name": "expectancy_r_fills_inside_plan",
+    "value": "-0.1957",
+    "unit": "R",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "expectancy_r_fills_outside_plan",
+    "value": "-0.4291",
+    "unit": "R",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "median_approval_delay_min_inside_plan",
+    "value": "6.7409",
+    "unit": "min",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "median_approval_delay_min_outside_plan",
+    "value": "13.6046",
+    "unit": "min",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "mean_entry_slippage_bps",
+    "value": "-9.5715",
+    "unit": "bps",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "median_entry_slippage_bps",
+    "value": "-6.0282",
+    "unit": "bps",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "mean_stop_gap_bps",
+    "value": "78.7875",
+    "unit": "bps",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "mean_entry_latency_ms",
+    "value": "156688.0",
+    "unit": "ms",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "fill_rate_pct",
+    "value": "78.38",
+    "unit": "%",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "recorded_return_consistency_pct",
+    "value": "100.00",
+    "unit": "%",
+    "verified": true,
+    "note": null
+   }
+  ],
+  "counts": {
+   "positions": 296,
+   "entered": 232,
+   "expired_unfilled": 64,
+   "closed_verified": 232
+  },
+  "defects": {
+   "entry_beyond_stop": 64,
+   "entry_beyond_tp1": 47,
+   "exit_label_sign_mismatch": 24,
+   "recorded_return_mismatch": 0
+  }
+ },
+ "risk_warnings": [
+  {
+   "id": "EXECUTION-FILL-OUTSIDE-PLAN",
+   "severity": "high",
+   "category": "execution",
+   "title": "Execution Fill Outside Plan",
+   "explanation": "64 of 232 simulated entries filled at/through the stop and 47 at/through TP1: the simulator accepts the first fresh quote without checking it against the plan, so these trades do not test the plan as designed.",
+   "what_to_review": "Treat paper results containing these fills as unrepresentative; the fill rule (and approving plans long after they were created) is for Rupaiyya's owners to review.",
+   "evidence": [
+    {
+     "name": "mean_entry_slippage_bps",
+     "value": "-9.5715",
+     "unit": "bps",
+     "verified": true
+    },
+    {
+     "name": "median_entry_slippage_bps",
+     "value": "-6.0282",
+     "unit": "bps",
+     "verified": true
+    },
+    {
+     "name": "expectancy_r_fills_inside_plan",
+     "value": "-0.1957",
+     "unit": "R",
+     "verified": true
+    },
+    {
+     "name": "expectancy_r_fills_outside_plan",
+     "value": "-0.4291",
+     "unit": "R",
+     "verified": true
+    },
+    {
+     "name": "median_approval_delay_min_inside_plan",
+     "value": "6.7409",
+     "unit": "min",
+     "verified": true
+    },
+    {
+     "name": "median_approval_delay_min_outside_plan",
+     "value": "13.6046",
+     "unit": "min",
+     "verified": true
+    }
+   ],
+   "affected": 50,
+   "verified": true
+  },
+  {
+   "id": "PERFORMANCE-NEGATIVE-EXPECTANCY",
+   "severity": "high",
+   "category": "performance",
+   "title": "Performance Negative Expectancy",
+   "explanation": "Expectancy after costs is -0.3074 R over 232 trades (t = -3.864; significantly below zero).",
+   "what_to_review": "Refer to Rupaiyya's research workstream; Vincent does not change strategies.",
+   "evidence": [
+    {
+     "name": "portfolio.expectancy_r",
+     "value": "-0.3074",
+     "unit": "R",
+     "verified": true
+    },
+    {
+     "name": "portfolio.mean_r_t_stat",
+     "value": "-3.864",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "portfolio.total_r",
+     "value": "-71.3168",
+     "unit": "R",
+     "verified": true
+    }
+   ],
+   "affected": 0,
+   "verified": true
+  },
+  {
+   "id": "EXECUTION-EXIT-LABELS",
+   "severity": "medium",
+   "category": "execution",
+   "title": "Execution Exit Labels",
+   "explanation": "24 exits are labelled against plan levels but have the opposite sign of P&L (profitable 'sl' or losing 'tp2' exits), so SL/TP hit rates misdescribe results.",
+   "what_to_review": "Use realized R, not exit labels, when reading hit rates.",
+   "evidence": [],
+   "affected": 24,
+   "verified": true
+  },
+  {
+   "id": "EXECUTION-STOP-GAPS",
+   "severity": "medium",
+   "category": "execution",
+   "title": "Execution Stop Gaps",
+   "explanation": "Stops fill on average 78.79 bps beyond the stop level (quotes are sampled, not continuous).",
+   "what_to_review": "Losses can exceed 1R by this margin; reflect it when sizing real risk.",
+   "evidence": [
+    {
+     "name": "mean_stop_gap_bps",
+     "value": "78.7875",
+     "unit": "bps",
+     "verified": true
+    }
+   ],
+   "affected": 0,
+   "verified": true
+  },
+  {
+   "id": "PERFORMANCE-COST-DRAG",
+   "severity": "medium",
+   "category": "performance",
+   "title": "Performance Cost Drag",
+   "explanation": "Costs (81.1429 R) equal 826% of the gross result before costs (9.8261 R).",
+   "what_to_review": "Refer cost sensitivity to Rupaiyya's research workstream.",
+   "evidence": [
+    {
+     "name": "portfolio.cost_r",
+     "value": "81.1429",
+     "unit": "R",
+     "verified": true
+    },
+    {
+     "name": "portfolio.total_r",
+     "value": "-71.3168",
+     "unit": "R",
+     "verified": true
+    }
+   ],
+   "affected": 0,
+   "verified": true
+  },
+  {
+   "id": "ANOMALY-OUTLIER-entry_latency_ms",
+   "severity": "low",
+   "category": "anomaly",
+   "title": "Anomaly Outlier Entry_Latency_Ms",
+   "explanation": "2 entry_latency_ms observations beyond modified z 3.5.",
+   "what_to_review": "Inspect these records individually.",
+   "evidence": [
+    {
+     "name": "outlier.entry_latency_ms.median",
+     "value": "142458.0000",
+     "unit": "ms",
+     "verified": true
+    },
+    {
+     "name": "outlier.entry_latency_ms.mad",
+     "value": "66752.5000",
+     "unit": "ms",
+     "verified": true
+    },
+    {
+     "name": "outlier.entry_latency_ms.modified_z[composite_shadow_v1_1796533200_APE]",
+     "value": "4.30",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.entry_latency_ms.modified_z[composite_shadow_v1_1796533200_FET]",
+     "value": "4.32",
+     "unit": "",
+     "verified": true
+    }
+   ],
+   "affected": 2,
+   "verified": true
+  },
+  {
+   "id": "ANOMALY-OUTLIER-entry_slippage_bps",
+   "severity": "low",
+   "category": "anomaly",
+   "title": "Anomaly Outlier Entry_Slippage_Bps",
+   "explanation": "9 entry_slippage_bps observations beyond modified z 3.5.",
+   "what_to_review": "Inspect these records individually.",
+   "evidence": [
+    {
+     "name": "outlier.entry_slippage_bps.median",
+     "value": "-6.0282",
+     "unit": "bps",
+     "verified": true
+    },
+    {
+     "name": "outlier.entry_slippage_bps.mad",
+     "value": "57.2382",
+     "unit": "bps",
+     "verified": true
+    },
+    {
+     "name": "outlier.entry_slippage_bps.modified_z[composite_shadow_v1_1796432400_COMP]",
+     "value": "-8.80",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.entry_slippage_bps.modified_z[composite_shadow_v1_1796454000_ALGO]",
+     "value": "-4.13",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.entry_slippage_bps.modified_z[composite_shadow_v1_1796486400_ALGO]",
+     "value": "4.11",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.entry_slippage_bps.modified_z[composite_shadow_v1_1796486400_STRK]",
+     "value": "5.68",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.entry_slippage_bps.modified_z[composite_shadow_v1_1796486400_ZK]",
+     "value": "5.39",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.entry_slippage_bps.modified_z[composite_shadow_v1_1796490000_STRK]",
+     "value": "4.54",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.entry_slippage_bps.modified_z[composite_shadow_v1_1796547600_ALGO]",
+     "value": "3.95",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.entry_slippage_bps.modified_z[composite_shadow_v1_1796547600_APT]",
+     "value": "3.55",
+     "unit": "",
+     "verified": true
+    }
+   ],
+   "affected": 9,
+   "verified": true
+  },
+  {
+   "id": "ANOMALY-OUTLIER-stop_gap_bps",
+   "severity": "low",
+   "category": "anomaly",
+   "title": "Anomaly Outlier Stop_Gap_Bps",
+   "explanation": "7 stop_gap_bps observations beyond modified z 3.5.",
+   "what_to_review": "Inspect these records individually.",
+   "evidence": [
+    {
+     "name": "outlier.stop_gap_bps.median",
+     "value": "45.9859",
+     "unit": "bps",
+     "verified": true
+    },
+    {
+     "name": "outlier.stop_gap_bps.mad",
+     "value": "31.8678",
+     "unit": "bps",
+     "verified": true
+    },
+    {
+     "name": "outlier.stop_gap_bps.modified_z[composite_shadow_v1_1796432400_COMP]",
+     "value": "10.96",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.stop_gap_bps.modified_z[composite_shadow_v1_1796454000_ALGO]",
+     "value": "6.01",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.stop_gap_bps.modified_z[composite_shadow_v1_1796454000_COMP]",
+     "value": "5.00",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.stop_gap_bps.modified_z[composite_shadow_v1_1796486400_APE]",
+     "value": "4.46",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.stop_gap_bps.modified_z[composite_shadow_v1_1796486400_OP]",
+     "value": "4.17",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.stop_gap_bps.modified_z[composite_shadow_v1_1796540400_STRK]",
+     "value": "3.98",
+     "unit": "",
+     "verified": true
+    },
+    {
+     "name": "outlier.stop_gap_bps.modified_z[composite_shadow_v1_1796547600_STRK]",
+     "value": "6.38",
+     "unit": "",
+     "verified": true
+    }
+   ],
+   "affected": 7,
+   "verified": true
+  },
+  {
+   "id": "ANOMALY-OUTLIER-trade_r",
+   "severity": "low",
+   "category": "anomaly",
+   "title": "Anomaly Outlier Trade_R",
+   "explanation": "1 trade_r observations beyond modified z 3.5.",
+   "what_to_review": "Inspect these records individually.",
+   "evidence": [
+    {
+     "name": "outlier.trade_r.median",
+     "value": "-0.4280",
+     "unit": "R",
+     "verified": true
+    },
+    {
+     "name": "outlier.trade_r.mad",
+     "value": "0.6131",
+     "unit": "R",
+     "verified": true
+    },
+    {
+     "name": "outlier.trade_r.modified_z[composite_shadow_v1_1796486400_STRK]",
+     "value": "-10.68",
+     "unit": "",
+     "verified": true
+    }
+   ],
+   "affected": 1,
+   "verified": true
+  }
+ ],
+ "strategy_audit": {
+  "figures": [
+   {
+    "name": "portfolio.trades",
+    "value": "232",
+    "unit": "",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "portfolio.total_r",
+    "value": "-71.3168",
+    "unit": "R",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "portfolio.expectancy_r",
+    "value": "-0.3074",
+    "unit": "R",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "portfolio.cost_r",
+    "value": "81.1429",
+    "unit": "R",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "portfolio.win_rate_pct",
+    "value": "33.19",
+    "unit": "%",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "portfolio.profit_factor",
+    "value": "0.498",
+    "unit": "",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "portfolio.max_drawdown_r",
+    "value": "74.5083",
+    "unit": "R",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "portfolio.max_drawdown_pct",
+    "value": "43.88",
+    "unit": "%",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "portfolio.sharpe_per_trade",
+    "value": "-0.25",
+    "unit": "",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "portfolio.sortino_per_trade",
+    "value": "-0.29",
+    "unit": "",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "portfolio.var95_pct",
+    "value": "1.07910559",
+    "unit": "%",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "portfolio.es95_pct",
+    "value": "1.6503",
+    "unit": "%",
+    "verified": true,
+    "note": null
+   },
+   {
+    "name": "portfolio.mean_r_t_stat",
+    "value": "-3.864",
+    "unit": "",
+    "verified": true,
+    "note": null
+   }
+  ],
+  "excluded_trades": 0
+ }
+}
