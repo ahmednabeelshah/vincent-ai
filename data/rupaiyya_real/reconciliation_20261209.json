@@ -247,5 +247,44 @@
    "median_plan_delay_after_decision_s": 1946,
    "entry_equals_decision_reference_price": "83/83"
   }
+ },
+ "rerun_0606Z": {
+  "performed_at": "2026-12-09T06:06:00Z",
+  "method": "vincent.quant.supervision.reconcile.QUERIES run unchanged through the Supabase connector (read-only)",
+  "results": {
+   "okx_shadow_coverage": {
+    "decisions": 8511,
+    "directional": 630,
+    "outcomes": 616,
+    "outcomes_without_decision": 0,
+    "directional_without_outcome": 14,
+    "overdue_without_outcome": 12
+   },
+   "composite_batches": {
+    "rows": 64577,
+    "distinct_ids": 64577,
+    "decisions": 5472,
+    "funding_true": 0,
+    "bad_geometry": 0
+   },
+   "signals_scoring": {
+    "n": 206,
+    "not_actionable": 155,
+    "actual_eq_shadow": 206,
+    "both_present": 206,
+    "sl_below_minus_1r": 42,
+    "sl_hits": 42
+   },
+   "plan_lineage": {
+    "plans": 1088,
+    "plans_without_decision": 1005
+   },
+   "institutional_book": {
+    "revision": 1,
+    "committed_at": "2026-12-09 04:28:47.555494+00",
+    "age_s": 5865,
+    "ticks": 2
+   }
+  }
  }
 }
