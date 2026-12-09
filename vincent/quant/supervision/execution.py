@@ -144,6 +144,14 @@ def audit_position(snap: Snapshot, key) -> Dict[str, Any]:
             bad("entry_after_expiry", "entry filled at or after plan expiry")
         if "armed" in ev:
             rec["entry_latency_ms"] = e.at_ms - ev["armed"].at_ms
+        # Confirmed against live data (2026-12-09): the pinned simulator fills at the first fresh quote without
+        # checking it against the plan levels, so a fill can already sit at/through the stop or the first target.
+        if entry is not None and plan.side * (entry - plan.sl) <= 0:
+            bad("entry_beyond_stop", f"filled at {float(entry)} at/through the stop {float(plan.sl)}: the position "
+                "starts beyond its own stop and the next quote is labelled 'sl' whatever its P&L", "warning")
+        elif entry is not None and plan.side * (entry - plan.tp1) >= 0:
+            bad("entry_beyond_tp1", f"filled at {float(entry)} at/through TP1 {float(plan.tp1)}: the planned reward "
+                "is already gone at entry", "warning")
         if entry is not None:
             rec["figures"].append(dual(
                 "entry_slippage_bps", lambda: plan.side * (entry - plan.entry) / plan.entry * BPS,
@@ -210,6 +218,9 @@ def audit_position(snap: Snapshot, key) -> Dict[str, Any]:
             fp = dual("net_return_pct", lambda: pct_ex, lambda: pct_led, "%", 8, "closed form exact | per-leg float ledger")
             rec["figures"] += [fr, fp]
             rec["realized_r"], rec["net_return_pct"] = r_ex, pct_ex
+            if (k == "sl" and r_ex > 0) or (k == "tp2" and r_ex < 0):
+                bad("exit_label_sign_mismatch", f"'{k}' exit with realized R {float(r_ex):+.4f}: the label is relative "
+                    "to the plan levels, not to the actual fill", "warning")
             rec["cost_r"] = (ENTRY_COST + EXIT_COST * ((1 - want_rem) * tp1 / entry if tp1 is not None else 0)
                              + EXIT_COST * want_rem * px / entry) / plan.risk_fraction
             rec["cross_case"] = {"kind": "returns", "plan": _plan_json(plan), "entry": float(entry), "exit": float(px),

@@ -154,6 +154,21 @@ def _recommend(snap: Snapshot, ex: Dict[str, Any], xp: Dict[str, Any], at: Dict[
               f"Open book is {float(ls):.0f}% long ({figures['net_units'].display} net units): a broad market move hits most positions together.",
               "Review directional exposure as a single market bet.", ["long_share_pct", "net_units", "total_risk_to_stop_r"])
 
+    beyond = [i for i in ex["issues"] if i.code in ("entry_beyond_stop", "entry_beyond_tp1")]
+    if beyond:
+        entered = ex["counts"]["entered"] or 1
+        R.add("EXECUTION-FILL-OUTSIDE-PLAN", "high", "execution",
+              f"{sum(i.code == 'entry_beyond_stop' for i in beyond)} of {entered} simulated entries filled at/through the "
+              f"stop and {sum(i.code == 'entry_beyond_tp1' for i in beyond)} at/through TP1: the simulator accepts the first "
+              "fresh quote without checking it against the plan, so these trades do not test the plan as designed.",
+              "Treat paper results containing these fills as unrepresentative; the fill rule is for Rupaiyya's owners to review.",
+              ["mean_entry_slippage_bps", "median_entry_slippage_bps"], [i.ref for i in beyond])
+    lab = [i for i in ex["issues"] if i.code == "exit_label_sign_mismatch"]
+    if lab:
+        R.add("EXECUTION-EXIT-LABELS", "medium", "execution",
+              f"{len(lab)} exits are labelled against plan levels but have the opposite sign of P&L "
+              "(profitable 'sl' or losing 'tp2' exits), so SL/TP hit rates misdescribe results.",
+              "Use realized R, not exit labels, when reading hit rates.", refs=[i.ref for i in lab])
     sl = R.fig("mean_entry_slippage_bps")
     if sl is not None and sl > P["entry_slippage_warn_bps"]:
         R.add("EXECUTION-ENTRY-SLIPPAGE", "medium", "execution",
