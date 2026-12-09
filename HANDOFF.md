@@ -71,7 +71,7 @@ All Supabase access in this window was **read-only SELECTs** through the Supabas
 **GPU (item 6)**: already in V6 — 1,024-token block-diagonal packing (boolean 4D mask plus per-document positions), `sdpa`, CPU FP32 AdamW and the locked rank-64 spec (536,870,912 params), all in `training/v5_offload.py` and `scripts/build_quant_v6_notebook.py`. Nothing was executed. Next step: add `data/quant/real_v1` as a small, separately reported eval/finetune family, keeping its test split out of LR selection.
 
 **Not done**
-- The institutional book is not supervised yet (no positions).
+- Institutional book: `supervision/institutional.py` (tests in `tests/test_quant_institutional.py`) checks the ledger chain, the accounting identities (dual), the position, symbol and gross caps, the halt flags and staleness. On the live rows the ledger and identities are consistent. But the last commit was revision 1 at 04:28:47 UTC, and the book was **stale (~33 min) when read at 05:00 UTC**, so the 5-minute scheduler had not committed again. There are no positions yet, so P&L supervision of the book is still pending.
 - `signals`, `okx_5m_shadow_decisions` and `paper_composite_decisions` are not reconciled with the paper plans.
 - `rupaiyya-mcp` (read-only clone at `fe73963`) is an Auth0-protected MCP server over Databricks research artifacts. It has an Ed25519 owner-signed publishing flow (`lib/publishing.js`, `scripts/sign_published.py`) and mutations are disabled by default. Next: make Vincent's research audit verify the artifact digests and signatures before trusting their evidence. No code was reused yet.
 - The research-artifact audit engine is a parallel workstream (see the next section if merged).
