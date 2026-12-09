@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 import time
 import uuid
 from typing import Any, Callable, Dict, List, Optional, Union
@@ -123,19 +124,33 @@ class _BodyLimit:
 class _GuardedStream(StreamingResponse):
     """StreamingResponse that always closes its body iterator and runs `cleanup`, client disconnect included."""
 
-    def __init__(self, content, cleanup: Callable[[], None], **kw):
+    def __init__(self, content, cleanup: Callable[[], None],
+                 on_disconnect: Optional[Callable[[], None]] = None, **kw):
         super().__init__(content, **kw)
         self._cleanup = cleanup
+        self._on_disconnect = on_disconnect
 
     async def __call__(self, scope, receive, send):
+        if self._on_disconnect is not None:
+            orig_receive = receive
+            on_disconnect = self._on_disconnect
+
+            async def watched_receive():
+                msg = await orig_receive()
+                if msg.get("type") == "http.disconnect":
+                    on_disconnect()
+                return msg
+            receive = watched_receive
         try:
             await super().__call__(scope, receive, send)
         finally:
-            aclose = getattr(self.body_iterator, "aclose", None)
-            if aclose is not None:
-                with anyio.CancelScope(shield=True):
-                    await aclose()
-            self._cleanup()
+            try:
+                aclose = getattr(self.body_iterator, "aclose", None)
+                if aclose is not None:
+                    with anyio.CancelScope(shield=True):
+                        await aclose()
+            finally:
+                self._cleanup()
 
 
 def _validate(req: ChatReq, lim: G.Limits):
@@ -313,8 +328,15 @@ def create_app(registry: ModelRegistry, models_file: Optional[str] = None) -> Fa
             lease_box.append(lease)
             rid, backend, meta = lease.rid, lease.backend, lease.meta
             verifier = R.find_verifier(msgs[-1]["content"], opts, R.deployment(meta)) if opts else None
+            try:
+                prompt_tokens = sum(backend.count_tokens(m["content"]) for m in msgs)
+            except Exception as exc:  # noqa: BLE001 - sanitize backend tokenizer failures before reserving quota
+                log.warning("backend %s failed to count prompt tokens: %s",
+                            getattr(backend, "name", "?"), type(exc).__name__)
+                raise G.ApiError(502, "backend failed to generate a completion",
+                                 "backend_error", "backend_error") from None
             ledger = app.state.agent.ledger if _chat_quotas() else None
-            pt_bound = pbytes + 4 * len(msgs)                 # tokens never exceed bytes (+ per-message overhead)
+            pt_bound = max(prompt_tokens, pbytes + 4 * len(msgs))     # tokens never exceed bytes (+ per-message overhead)
             if opts is not None:
                 reserved = R.worst_case(opts, pt_bound, pbytes, mt)
             else:
@@ -327,107 +349,135 @@ def create_app(registry: ModelRegistry, models_file: Optional[str] = None) -> Fa
         except BaseException:
             release()
             raise
+        settled_lock = threading.Lock()
         settled = [False]
 
-        def settle(prompt_tokens, completion_tokens, prompt_bytes, completion_bytes):
-            if settled[0]:
-                return
-            settled[0] = True
-            metrics.inc("vincent_tokens_total", prompt_tokens, help_="Tokens processed", kind="prompt", model=rid)
-            metrics.inc("vincent_tokens_total", completion_tokens, help_="Tokens processed", kind="completion", model=rid)
-            metrics.observe("vincent_generation_seconds", time.perf_counter() - t_start,
-                            help_="Request wall time from admission to settlement", model=rid)
-            log.info("completion", extra={"event": "completion", "model": rid, "prompt_tokens": prompt_tokens,
-                                          "completion_tokens": completion_tokens})
-            if ledger is not None:
-                ledger.settle(kid, *reserved, prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
-                              prompt_bytes=prompt_bytes, completion_bytes=completion_bytes)
-
-        call = G.Call(lim.timeout_s)
-        cid, created = f"chatcmpl-{uuid.uuid4().hex[:24]}", int(time.time())
-        prompt_tokens = sum(backend.count_tokens(m["content"]) for m in msgs)
-
-        def chunk(delta, finish=None, usage=None, extra=None):
-            d = {"id": cid, "object": "chat.completion.chunk", "created": created, "model": rid,
-                 "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
-            if usage:
-                d["usage"] = usage
-            if extra:
-                d.update(extra)
-            return "data: " + json.dumps(d) + "\n\n"
-
-        def run_reasoning():
-            meter = R.Meter(call, backend, reserved[0], reserved[1], stop)
+        def settle(prompt_toks, completion_tokens, prompt_bytes, completion_bytes):
+            with settled_lock:
+                if settled[0]:
+                    return
+                settled[0] = True
             try:
-                out = R.run(meter, msgs, opts, verifier, mt, temp)
+                if ledger is not None:
+                    ledger.settle(kid, *reserved, prompt_tokens=prompt_toks, completion_tokens=completion_tokens,
+                                  prompt_bytes=prompt_bytes, completion_bytes=completion_bytes)
             finally:
-                settle(meter.prompt_tokens, meter.completion_tokens, meter.prompt_bytes, meter.completion_bytes)
-            usage = {"prompt_tokens": meter.prompt_tokens, "completion_tokens": meter.completion_tokens,
-                     "total_tokens": meter.tokens}
-            out["meta"]["usage"] = dict(usage, calls=meter.calls, prompt_bytes=meter.prompt_bytes,
-                                        completion_bytes=meter.completion_bytes)
-            return out, usage
+                metrics.inc("vincent_tokens_total", prompt_toks, help_="Tokens processed", kind="prompt", model=rid)
+                metrics.inc("vincent_tokens_total", completion_tokens, help_="Tokens processed", kind="completion", model=rid)
+                metrics.observe("vincent_generation_seconds", time.perf_counter() - t_start,
+                                help_="Request wall time from admission to settlement", model=rid)
+                log.info("completion", extra={"event": "completion", "model": rid, "prompt_tokens": prompt_toks,
+                                              "completion_tokens": completion_tokens})
 
-        if req.stream:
-            async def agen():
-                text, it = "", None
+        try:
+            call = G.Call(lim.timeout_s)
+            cid, created = f"chatcmpl-{uuid.uuid4().hex[:24]}", int(time.time())
+
+            def chunk(delta, finish=None, usage=None, extra=None):
+                d = {"id": cid, "object": "chat.completion.chunk", "created": created, "model": rid,
+                     "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+                if usage:
+                    d["usage"] = usage
+                if extra:
+                    d.update(extra)
+                return "data: " + json.dumps(d) + "\n\n"
+
+            def run_reasoning():
+                meter = R.Meter(call, backend, reserved[0], reserved[1], stop)
                 try:
-                    yield chunk({"role": "assistant", "content": ""})
-                    if opts is not None:                      # internal work first, then stream the final answer
-                        out, usage = await anyio.to_thread.run_sync(run_reasoning)
-                        words = out["text"].split(" ")
-                        for i, w in enumerate(words):
-                            yield chunk({"content": w + (" " if i < len(words) - 1 else "")})
-                        yield chunk({}, out["finish_reason"], usage, {"vincent": out["meta"]})
-                        yield "data: [DONE]\n\n"
-                        return
-                    hold = (max(len(x) for x in stop) - 1) if stop else 0     # a stop string may span two pieces
-                    emitted, finish = 0, None
-                    it = G.pieces(call, backend, msgs, mt, temp, stop)
-                    while finish is None:
-                        piece = await anyio.to_thread.run_sync(next, it, _NEXT_END)
-                        if piece is _NEXT_END:
-                            break
-                        cut, hit = apply_stop(text + piece, stop)
-                        text = G.truncate_tokens(backend, cut, mt)
-                        if hit:
-                            finish = "stop"
-                        elif len(text) < len(cut) or backend.count_tokens(text) >= mt:
-                            finish = "length"
-                        safe = len(text) if finish else len(text) - hold
-                        if safe > emitted:
-                            yield chunk({"content": text[emitted:safe]})
-                            emitted = safe
-                    if len(text) > emitted:
-                        yield chunk({"content": text[emitted:]})
-                    ct = backend.count_tokens(text) if text else 0
-                    finish = finish or ("length" if ct >= mt else "stop")
-                    yield chunk({}, finish, {"prompt_tokens": prompt_tokens, "completion_tokens": ct,
-                                             "total_tokens": prompt_tokens + ct})
-                    yield "data: [DONE]\n\n"
-                except (G.DeadlineExceeded, G.BackendFailure, G.ApiError) as exc:
-                    if isinstance(exc, G.DeadlineExceeded):
-                        status, body = 504, G.error_body(504, "request timed out", code="timeout")
-                    elif isinstance(exc, G.BackendFailure):
-                        status, body = 502, G.error_body(502, "backend failed to generate a completion", code="backend_error")
-                    else:
-                        status, body = exc.status, G.error_body(exc.status, exc.message, exc.type, exc.code)
-                    count_error(status, body["error"]["code"])
-                    yield "data: " + json.dumps(body) + "\n\n"
-                    yield "data: [DONE]\n\n"
+                    out = R.run(meter, msgs, opts, verifier, mt, temp)
                 finally:
-                    call.cancel.set()                        # stop generation: finished, timed out or client gone
-                    if it is not None:
-                        try:
-                            it.close()
-                        except ValueError:                   # still running in a worker thread; the flag stops it
-                            pass
-                    if opts is None:
-                        settle(prompt_tokens, backend.count_tokens(text) if text else 0, pbytes, len(text.encode()))
-                    release()
+                    settle(meter.prompt_tokens, meter.completion_tokens, meter.prompt_bytes, meter.completion_bytes)
+                usage = {"prompt_tokens": meter.prompt_tokens, "completion_tokens": meter.completion_tokens,
+                         "total_tokens": meter.tokens}
+                out["meta"]["usage"] = dict(usage, calls=meter.calls, prompt_bytes=meter.prompt_bytes,
+                                            completion_bytes=meter.completion_bytes)
+                return out, usage
 
-            return _GuardedStream(agen(), release, media_type="text/event-stream",
-                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+            if req.stream:
+                async def agen():
+                    text, it = "", None
+                    try:
+                        yield chunk({"role": "assistant", "content": ""})
+                        if opts is not None:                      # internal work first, then stream the final answer
+                            out, usage = await anyio.to_thread.run_sync(run_reasoning)
+                            words = out["text"].split(" ")
+                            for i, w in enumerate(words):
+                                yield chunk({"content": w + (" " if i < len(words) - 1 else "")})
+                            yield chunk({}, out["finish_reason"], usage, {"vincent": out["meta"]})
+                            yield "data: [DONE]\n\n"
+                            return
+                        hold = (max(len(x) for x in stop) - 1) if stop else 0     # a stop string may span two pieces
+                        emitted, finish = 0, None
+                        it = G.pieces(call, backend, msgs, mt, temp, stop)
+                        while finish is None:
+                            piece = await anyio.to_thread.run_sync(next, it, _NEXT_END)
+                            if piece is _NEXT_END:
+                                break
+                            cut, hit = apply_stop(text + piece, stop)
+                            text = G.truncate_tokens(backend, cut, mt)
+                            if hit:
+                                finish = "stop"
+                            elif len(text) < len(cut) or backend.count_tokens(text) >= mt:
+                                finish = "length"
+                            safe = len(text) if finish else len(text) - hold
+                            if safe > emitted:
+                                yield chunk({"content": text[emitted:safe]})
+                                emitted = safe
+                        if len(text) > emitted:
+                            yield chunk({"content": text[emitted:]})
+                        ct = backend.count_tokens(text) if text else 0
+                        finish = finish or ("length" if ct >= mt else "stop")
+                        yield chunk({}, finish, {"prompt_tokens": prompt_tokens, "completion_tokens": ct,
+                                                 "total_tokens": prompt_tokens + ct})
+                        yield "data: [DONE]\n\n"
+                    except G.Cancelled:
+                        return
+                    except (G.DeadlineExceeded, G.BackendFailure, G.ApiError) as exc:
+                        if isinstance(exc, G.DeadlineExceeded):
+                            status, body = 504, G.error_body(504, "request timed out", code="timeout")
+                        elif isinstance(exc, G.BackendFailure):
+                            status, body = 502, G.error_body(502, "backend failed to generate a completion", code="backend_error")
+                        else:
+                            status, body = exc.status, G.error_body(exc.status, exc.message, exc.type, exc.code)
+                        count_error(status, body["error"]["code"])
+                        yield "data: " + json.dumps(body) + "\n\n"
+                        yield "data: [DONE]\n\n"
+                    finally:
+                        try:
+                            call.cancel.set()                        # stop generation: finished, timed out or client gone
+                            if it is not None:
+                                try:
+                                    it.close()
+                                except ValueError:                   # still running in a worker thread; the flag stops it
+                                    pass
+                            if opts is None and it is not None:
+                                try:
+                                    ct = backend.count_tokens(text) if text else 0
+                                except Exception:  # noqa: BLE001
+                                    ct = max(1, len(text) // 4) if text else 0
+                                settle(prompt_tokens, ct, pbytes, len(text.encode()))
+                            else:
+                                settle(0, 0, 0, 0)
+                        finally:
+                            release()
+
+                def stream_cleanup():
+                    try:
+                        call.cancel.set()
+                        settle(0, 0, 0, 0)
+                    finally:
+                        release()
+
+                return _GuardedStream(agen(), stream_cleanup, on_disconnect=call.cancel.set,
+                                      media_type="text/event-stream",
+                                      headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+        except BaseException:
+            try:
+                settle(0, 0, 0, 0)
+            finally:
+                release()
+            raise
 
         try:
             if opts is not None:
@@ -453,8 +503,11 @@ def create_app(registry: ModelRegistry, models_file: Optional[str] = None) -> Fa
         except G.BackendFailure:
             raise G.ApiError(502, "backend failed to generate a completion", "backend_error", "backend_error")
         finally:
-            call.cancel.set()
-            release()
+            try:
+                call.cancel.set()
+                settle(0, 0, 0, 0)
+            finally:
+                release()
         contract = load_contract(msgs[-1]["content"]) if opts is None else None
         if contract is not None:
             checked = check_reply(choices[0]["message"]["content"], contract, 5)
