@@ -1,0 +1,14 @@
+{
+ "n": 2235,
+ "md5": "6ced7154aeea01f74385efa02cf3fd7b",
+ "exported_at": "2026-12-09T06:03:00Z",
+ "source": "supabase:rupaiyya rupaiyya_documents.paper_composite_outcome_batches (+ rupaiyya_paper_outcomes.net_return_pct joined on signal_id)",
+ "fields": [
+  "decision_id",
+  "candidate_side",
+  "venues_averaged",
+  "net_return_h1_venue_mean_fraction",
+  "paper_net_return_pct_or_empty"
+ ],
+ "notes": "Horizon 1h, candidate side, net of Rupaiyya's composite cost model, venue-averaged per decision (removes venue pseudo-replication). No user fields. Read-only SELECT."
+}
