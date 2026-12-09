@@ -46,15 +46,49 @@ Owner mandate: Vincent is exclusively trading-specialized for Rupaiyya. No GPU, 
 - Long-context harness for 1024→2048→4096. ESTIMATE: a full 1024-token step is borderline at 19.7–22.0 GiB against the 19.85 GiB guard, 2048 exceeds the guard, and 4096 exceeds the device. Measure a full-length 1024 step first.
 - Run manifest; `python -m vincent.quant.training plan`.
 
-**V6 owner notebook** — `notebooks/vincent_quant_32b_a10_v6_quality.ipynb` (RUN=False by default).
-- **Owner must paste the validated V5 offload cells**, or set `V5_OFFLOAD_PATH` plus SHA-256. The V5 code is not in the repo and is not re-implemented here.
-- Inputs:
-  - `TRAIN_JSONL=data/quant/corpus_v1/train_chat.jsonl.gz`
-  - `VALIDATION_JSONL=data/quant/corpus_v1/validation_chat.jsonl.gz`
-  - `EVAL_SET_DIR=data/quant/eval/frozen_test_v1`
-  - `CKPT_DEST=/Volumes/...`
-- The gate's base arm uses `MODEL.disable_adapter()` or a `BASE_REPLIES` recording.
-- GPU wiring has only been tested on CPU with a test stand-in. Running it needs owner authorization.
+**V6 owner notebook (self-contained, no pasting)**: `notebooks/vincent_quant_32b_a10_v6_quality.ipynb`.
+- Built by `scripts/build_quant_v6_notebook.py` (`--check` detects a stale copy). `RUN=no` by default.
+- One Run All performs four stages.
+  1. **1024-token stress test**:
+     - `STRESS_STEPS` full optimizer steps on an exactly 1024-token packed sequence, then one evaluation forward;
+     - the peak reserved VRAM is checked against 0.90;
+     - the adapter is reloaded from the initial checkpoint and the reset is verified.
+  2. **LR grid** (`LR_GRID` 1e-5,2e-5,5e-5):
+     - every candidate starts from the same initial adapter, with a fresh CPU AdamW and warmup + cosine;
+     - conversations are packed block-diagonally into ≤1024-token sequences (4D mask plus per-document positions, so there is no cross-conversation attention or loss);
+     - early stopping uses validation loss only.
+  3. **Selection on validation only**: lowest best validation loss across all candidates (ties go to the smaller LR), with step 0 (the base) as a candidate. `selection_log.json` adds an `lr_selection` decision, and `test_accessed` comes from the split guard.
+  4. **Frozen-test gate, once**: replies plus reference-solution losses for the selected adapter and for the base (`disable_adapter`) on `frozen_test_v1`, then `evaluate_candidate`. `quality_gate/test_evaluation_lock.json` refuses a test evaluation of a different selection in the same destination.
+- `RESUME=yes` reuses finished candidates (`grid_state.json`) and already-recorded test replies and losses. An unfinished candidate restarts from the initial adapter.
+- Data defaults come from the repo: corpus_v1 train/validation, with family-balanced subsets `TRAIN_ROWS`=1200 and `VAL_ROWS`=96, and frozen_test_v1.
+- Owner setup:
+  - a Databricks Repo of `dev/quant-intelligence` as `REPO_ROOT`;
+  - `CKPT_DEST` set to a Volume;
+  - `LICENSE_ACK` filled in;
+  - optionally `STAGES=stress` first.
+- **V5 offload code**: `vincent/quant/training/v5_offload.py`.
+  - The V5 notebook is now committed as `notebooks/vincent_quant_32b_a10_v5_all_remaining.ipynb` (sha256 `35701b81…`).
+  - Its 7 functions (`estimate_cgroup_headroom`, `host_memory`, `write_frozen_fp32`, `attach_frozen_endpoint_routes`, `assistant_causal_loss`, `install_gradient_offload`, `summarize_gradients`) are copied character-for-character. `verbatim_check()` proves this in tests and in the notebook's spec cell.
+  - `V5OffloadRuntime` re-expresses `quant_pilot` as the `v5_*` interface:
+    - `v5_load_model`: V5 NF4/BF16 load → disk FP32 endpoints → `prepare_model_for_kbit_training` → LoRA r64/α128 all-linear → CPU routes;
+    - `v5_make_optimizer`: CPU FP32 masters + AdamW(0.9, 0.999);
+    - `v5_train_step`: gradient-offload hooks, clip 1.0, master→GPU copy-back with V5's checks;
+    - `v5_eval_loss`;
+    - `v5_generate`: KV-cache greedy decoding;
+    - `v5_load_tokenizer` and `v5_optimizer_param_keys`.
+  - Differences from V5 (explicit):
+    - LR, weight decay and dropout come from V6;
+    - an optional block-packing mask;
+    - over-time generations are truncated and counted;
+    - no-grad forwards may use up to 2048 tokens. Training stays at ≤1024.
+- CPU tests (`tests/test_quant_v5_offload.py`, tiny Qwen3):
+  - the offload train step equals plain PEFT training (losses and parameters);
+  - packed loss equals separate conversations;
+  - KV-cache greedy decoding equals HF `generate`;
+  - checkpoint round-trip with the CPU masters works.
+- `tests/test_quant_training.py` runs the whole notebook on CPU, replacing ONLY the hardware cell and the GPU load. It covers small-data refusal, the stress stage, the refusal to overwrite, the grid, selection, the gate, resume, lock tampering and config drift.
+- `notebook_api.record_losses` / `reference_messages`: the gate's eval-loss check needs per-item reference losses for both arms.
+- **The GPU path is still unexecuted**: the NF4 load, the 1024 peak and the 4D mask under sdpa/bnb have NOT been run. Unmeasured estimates: ~10–30 s per 1024-token step; ~200 steps per candidate; a gate of 960 generations takes hours.
 
 **Databricks HTTP 403** — fixed in code at `819489b`; production is unchanged and the root cause has NOT been observed.
 - `vincent/providers/`: token and host hygiene, OAuth M2M with refresh, 401/403 classification, an authorization circuit breaker, and routing that falls through to already-configured fallbacks.
@@ -66,7 +100,7 @@ Owner mandate: Vincent is exclusively trading-specialized for Rupaiyya. No GPU, 
 **Next**:
 1. Owner: run the 403 diagnostics.
 2. Owner: review and approve seed rows, or more source-grounded rows.
-3. Owner (authorized GPU): V6 with the pasted V5 cells. Measure a full 1024 step, then run the LR grid (one run per value), validation early stopping and the gate on `frozen_test_v1`. Do not promote unless the gate says `promotable`.
+3. Owner (authorized GPU): import V6 and run with `STAGES=stress` first. If it reports `STRESS_PASSED`, run `STAGES=all` with `RESUME=yes` into the same `CKPT_DEST` (repeat on time-out). If the stress test fails at 1024, retry with `LORA_DROPOUT=0` before changing anything else. Do not promote unless the gate says `promotable`.
 
 ## V5 full 32B A10G training feasibility passed — 2026-12-09
 

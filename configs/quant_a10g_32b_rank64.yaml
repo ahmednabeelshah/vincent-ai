@@ -1,7 +1,7 @@
 # Locked spec of the owner-validated A10G (22 GiB) full Qwen3-32B QLoRA disk-offload architecture (V2-V5, 2026-12-09).
 # Evidence: runs/gpu_smoke/quant_32b_a10_disk_v3_adapter_pass.json, runs/gpu_smoke/quant_32b_a10_v5_all_20261209.json.
-# The V3-V5 offload notebooks were owner-local attachments and are NOT in this repository; this file records the
-# documented architecture, not its implementation. vincent.quant.training.a10g_offload_spec validates every run config
+# The V5 notebook is notebooks/vincent_quant_32b_a10_v5_all_remaining.ipynb; its offload code path is
+# vincent.quant.training.v5_offload. This file records the architecture, not its implementation. vincent.quant.training.a10g_offload_spec validates every run config
 # against `locked` and REFUSES a config that changes it (no silent rank / target / precision / offload changes).
 # Editing `locked` here without editing LOCKED in a10g_offload_spec.py fails tests/test_quant_training.py on purpose.
 spec_version: a10g_32b_rank64_disk_offload_v5

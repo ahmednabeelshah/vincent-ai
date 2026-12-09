@@ -7,8 +7,9 @@ parameters) on local disk written in bounded 2 MiB chunks with SHA-256 readback 
 forward on CPU, per-parameter gradient offload to CPU, CPU AdamW, micro-batch 1, sequence limit 1024, 0.90 VRAM guard.
 Peak training reserved 19.225 GiB on a 22.06 GiB A10G.
 
-The V3-V5 offload notebooks were owner-local attachments and are NOT in this repository. This module records the
-documented architecture as data and refuses run configs that deviate from it; it does not implement the offload.
+The V5 notebook is committed as notebooks/vincent_quant_32b_a10_v5_all_remaining.ipynb and its offload code path is
+vincent.quant.training.v5_offload (V5 functions verbatim). This module records the architecture as data and refuses run
+configs that deviate from it; it does not implement the offload.
 
   LOCKED / LOCKED_SHA256      the locked architecture (must equal `locked` in configs/quant_a10g_32b_rank64.yaml)
   load_spec(path)             read the YAML, refuse if its `locked` section drifted from LOCKED

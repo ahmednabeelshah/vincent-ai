@@ -681,3 +681,25 @@ def test_notebook_api_records_replays_and_gates(tmp_path):
                                  losses_base={it.id: 0.5 for it in es.items()},
                                  losses_candidate={it.id: 0.4 for it in es.items()})
     assert not rep2["promotable"]
+
+
+def test_notebook_api_record_losses_on_references(tmp_path):
+    """Per-item assistant-only loss on the reference solution (the gate's eval-loss check): resumable, finite only."""
+    from vincent.quant.evaluation import notebook_api as NB
+    es = D.load_eval_set(Path(__file__).resolve().parents[1] / "data/quant/eval/frozen_test_v1")   # has references
+    seen = []
+
+    def loss(messages):
+        seen.append(messages)
+        assert messages[-1]["role"] == "assistant" and messages[-2]["role"] == "user"
+        return 0.25 + len(messages[-1]["content"]) * 1e-4
+
+    m = NB.record_losses(loss, es, tmp_path / "l.jsonl")
+    assert set(m) == {it.id for it in es.items()} and len(seen) == len(es.records)
+    assert all(s[-1]["content"] == it.reference for s, it in zip(seen, es.items()))
+    assert NB.record_losses(loss, es, tmp_path / "l.jsonl") == m and len(seen) == len(es.records)   # no recompute
+    with pytest.raises(ValueError, match="non-finite"):
+        NB.record_losses(lambda _m: float("nan"), es, tmp_path / "nan.jsonl")
+    D.write_eval_set(frozen(n=3), tmp_path / "noref")                    # items without a reference solution
+    with pytest.raises(ValueError, match="no reference"):
+        NB.record_losses(loss, D.load_eval_set(tmp_path / "noref"), tmp_path / "x.jsonl")

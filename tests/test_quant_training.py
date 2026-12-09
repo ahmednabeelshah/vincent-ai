@@ -276,6 +276,29 @@ def test_curriculum_easy_to_hard_family_balanced_with_replay():
     assert [r["id"] for r in D.curriculum_order(rows, 3, 0.25, seed=6)] != [r["id"] for r in order]
 
 
+def test_stratified_subset_is_family_balanced_and_deterministic():
+    rows = [_chat(i, ["net_return", "funding", "risk_sizing"][i % 3] if i < 30 else "funding") for i in range(60)]
+    a = D.stratified_subset(rows, 12, seed=3, salt="train")
+    assert a == D.stratified_subset(rows, 12, seed=3, salt="train") and len({r["id"] for r in a}) == 12
+    assert {f: sum(r["family"] == f for r in a) for f in ("net_return", "funding", "risk_sizing")} == \
+        {"net_return": 4, "funding": 4, "risk_sizing": 4}
+    assert a != D.stratified_subset(rows, 12, seed=4, salt="train")
+    assert len(D.stratified_subset(rows, 0, seed=3)) == 60 and len(D.stratified_subset(rows, 999, seed=3)) == 60
+
+
+def test_selection_log_chooses_by_checkpoint_id_across_an_lr_grid():
+    sp = D.make_splits(_rows(30), 0.2, 0.2, seed=4)
+    log = Q.SelectionLog(D.SplitGuard(sp["train"], sp["validation"], sp["test"]))
+    for lr, losses in ((1e-5, (0.9, 0.8)), (2e-5, (0.7, 0.75))):      # both candidates have steps 2 and 4
+        for step, v in zip((2, 4), losses):
+            log.consider(step, v, {"id": f"ck-{lr}-{step}"}, lr=lr)
+    st = Q.EarlyStopper(patience=3)
+    st.update(2, 0.7, "ck-2e-05-2")
+    st.update(4, 0.75, "ck-2e-05-4")
+    d = log.to_dict(st)
+    assert d["chosen"]["checkpoint"]["id"] == "ck-2e-05-2" and d["chosen"]["lr"] == 2e-5
+
+
 # ================================================================== 3. quality controls
 def test_v5_diagnosis_from_report():
     d = Q.diagnose_v5(V5)
@@ -678,87 +701,100 @@ def test_plan_cli_prints_plan_and_refuses_deviation(tmp_path):
     assert r.returncode == 2 and "REFUSED" in r.stdout and "lora.rank" in r.stdout
 
 
-# ================================================================== 7. V6 notebook (owner-run; dry run + CPU wiring)
-FAKE_V5 = '''
-# TEST-ONLY CPU stand-in for the owner's V5 offload cells (NOT the V5 offload: no disk endpoints, no CPU routes,
-# no gradient offload). It exercises the V6 wiring (schedule, early stopping, checkpoints, selection log) on a tiny model.
-import os, torch
+# ================================================================== 7. V6 notebook (owner-run; dry run + CPU end-to-end)
+# The CPU run replaces exactly two cells: the A10G hardware check and the GPU NF4 load. Everything else is the notebook
+# as committed, including the REAL V5 offload runtime (disk FP32 endpoints, CPU routes, gradient offload, CPU AdamW),
+# the 1024-token stress stage, the LR grid, validation selection and the frozen-test gate on the repository's set.
+CPU_HARDWARE_CELL = '''
+STATE["stages"]["hardware"] = {"test": "cpu stand-in for the A10G check"}
+'''
+CPU_RUNTIME_CELL = '''
+# TEST-ONLY: V5OffloadRuntime on CPU; only the GPU NF4 32B load is replaced by a tiny Qwen3 load.
+import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
-from peft import get_peft_model
-from vincent.quant.training import a10g_offload_spec as _S, quality as _Q
 _TINY = os.environ["TINY_PATH"]
 _ARCH = {"layers": 2, "hidden": 32, "intermediate": 64, "heads": 2, "kv_heads": 1, "head_dim": 16, "vocab": 0}
-_orig = _S.validate_peft_model
-_S.validate_peft_model = lambda m: _orig(m, arch=_ARCH, rank=4, alpha=8)
-def v5_load_tokenizer(spec):
-    return AutoTokenizer.from_pretrained(_TINY)
-def v5_load_model(spec, lora_dropout):
-    torch.manual_seed(0)
-    m = AutoModelForCausalLM.from_pretrained(_TINY, attn_implementation="eager")
-    return get_peft_model(m, _Q.lora_config(rank=4, alpha=8, dropout=lora_dropout)), v5_load_tokenizer(spec)
-def v5_make_optimizer(model, lr, weight_decay):
-    return _Q.make_adamw(model, lr, weight_decay)
-def v5_train_step(model, optimizer, input_ids, labels):
-    model.train()
-    loss = model(input_ids=torch.tensor([input_ids]), labels=torch.tensor([labels])).loss
-    optimizer.zero_grad(set_to_none=True)
-    loss.backward()
-    torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
-    optimizer.step()
-    return float(loss.detach())
-def v5_eval_loss(model, input_ids, labels):
-    model.eval()
-    with torch.no_grad():
-        return float(model(input_ids=torch.tensor([input_ids]), labels=torch.tensor([labels])).loss)
-def v5_generate(model, tokenizer, messages, max_new_tokens):
-    return "0"
+_orig_validate = SPEC.validate_peft_model
+SPEC.validate_peft_model = lambda m: _orig_validate(m, arch=_ARCH, rank=4, alpha=8)
+RT = None
+if go("runtime"):
+    RT = V5.V5OffloadRuntime(SPEC.LOCKED, device="cpu", minutes_left=minutes_left, step_timeout_s=STEP_TIMEOUT_S,
+                             seed=SEED, record=STATE["stages"], max_seq=SEQ_LEN,
+                             max_gen_seq=16384)   # the tiny byte-level test tokenizer makes frozen-test prompts long
+    def v5_load_tokenizer(locked):
+        return AutoTokenizer.from_pretrained(_TINY)
+    def v5_load_model(locked, lora_dropout):
+        base = AutoModelForCausalLM.from_pretrained(_TINY, attn_implementation="eager")
+        base.is_loaded_in_4bit = True
+        exp = {n: tuple(p.shape) for n, p in base.named_parameters()}
+        ep = base.get_input_embeddings().weight.numel() + base.get_output_embeddings().weight.numel()
+        return RT.prepare(base, v5_load_tokenizer(locked), lora_dropout, expected=exp, rank=4, alpha=8,
+                          endpoint_dtype=torch.float32, endpoint_parameters=ep, compute_dtype=torch.float32,
+                          scratch=os.environ["SCRATCH_DIR"])
+    v5_make_optimizer = RT.v5_make_optimizer
+    v5_optimizer_param_keys = RT.v5_optimizer_param_keys
+    v5_train_step = RT.v5_train_step
+    v5_eval_loss = RT.v5_eval_loss
+    v5_generate = RT.v5_generate
 '''
 
 
-def _nb_code():
+def _nb_code(replace=None):
     nb = json.loads(NB.read_text())
     out = []
     for c in nb["cells"]:
         if c["cell_type"] == "code":
             src = "".join(c["source"])
+            for marker, new in (replace or {}).items():
+                if f"# V6-CELL: {marker}" in src:
+                    src = new
             out.append("\n".join(l for l in src.splitlines()
                                  if not l.startswith("%") and "dbutils.library.restartPython" not in l))
     return nb, out
 
 
-def _run_nb(tmp_path, env):
-    _, cells = _nb_code()
+def _run_nb(tmp_path, env, cpu=False):
+    _, cells = _nb_code({"hardware": CPU_HARDWARE_CELL, "runtime": CPU_RUNTIME_CELL} if cpu else None)
     script = tmp_path / "v6.py"
     script.write_text("\n\n".join(cells) + "\nprint('REPORT=' + json.dumps(REPORT, default=str))\n")
-    p = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=600, cwd=tmp_path,
+    scratch = tmp_path / "scratch"
+    scratch.mkdir(exist_ok=True)
+    p = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=900, cwd=tmp_path,
                        env={**os.environ, "CUDA_VISIBLE_DEVICES": "", "REPO_ROOT": str(ROOT), "PYTHONPATH": str(ROOT),
-                            **env})
+                            "SCRATCH_DIR": str(scratch), **env})
     assert p.returncode == 0, p.stderr[-3000:]
     line = [l for l in p.stdout.splitlines() if l.startswith("REPORT=")][-1]
     return json.loads(line[len("REPORT="):]), p.stdout
 
 
-def test_v6_notebook_valid_current_and_marked():
+def test_v6_notebook_valid_current_and_self_contained():
     nb, cells = _nb_code()
     assert nb["nbformat"] == 4 and "application/vnd.databricks.v1+notebook" in nb["metadata"]
     for src in cells:
         compile(src, "cell", "exec")
     assert subprocess.run([sys.executable, str(ROOT / "scripts/build_quant_v6_notebook.py"), "--check"]).returncode == 0
     text = NB.read_text()
-    assert "PASTE VALIDATED V5 OFFLOAD CELLS HERE" in text and 'widget(\\"RUN\\", \\"no\\")' in text
-    assert "vincent.quant.evaluation" in text and "selection_log.json" in text
-    for forbidden in ("mmap(", "np.memmap", "register_hook", "os.posix_fadvise"):   # no fabricated offload internals
-        assert forbidden not in text
+    assert 'widget(\\"RUN\\", \\"no\\")' in text or 'flag(\\"RUN\\")' in text
+    for needed in ("v5_offload as V5", "V5.verbatim_check()", "RT.stress(", "SEQ_LEN = 1024", "selection_log.json",
+                   "test_evaluation_lock.json", "notebook_api", "disable_adapter", "LR_GRID"):
+        assert needed in text, needed
+    for gone in ("PASTE", "V5_OFFLOAD_PATH", "exec(compile"):      # no manual pasting, no unpinned code loading
+        assert gone not in text, gone
+    for forbidden in ("LORA_RANK", "lora_alpha=", "load_in_8bit", "TARGET_MODULES"):   # locked knobs are not widgets
+        assert forbidden not in text, forbidden
+    assert (ROOT / "notebooks/vincent_quant_32b_a10_v5_all_remaining.ipynb").exists()
 
 
 def test_v6_notebook_default_dry_run_touches_nothing(tmp_path):
     report, out = _run_nb(tmp_path, {})
     assert report["verdict"] == "DRY_RUN" and "RUN is not 'yes'" in report["stopped_reason"]
-    assert report["spec_check"]["ok"] and report["stages"] == {} and report["promotion_allowed"] is False
-    assert "skip v5_offload" in out and "skip train" in out and not report["quality_claim_allowed"]
+    assert report["spec_check"]["ok"] and report["v5_verbatim"]["ok"] and report["stages"] == {}
+    assert report["promotion_allowed"] is False and not report["quality_claim_allowed"]
+    for stage in ("runtime", "data", "load", "stress_1024", "lr_grid", "selection"):
+        assert f"skip {stage}" in out
 
 
-def _write_splits(tmp_path, n=36):
+def _write_splits(tmp_path, n=150):
     sp = D.make_splits(_rows(n), 0.2, 0.2, seed=4)
     paths = {}
     for k, v in sp.items():
@@ -768,53 +804,69 @@ def _write_splits(tmp_path, n=36):
     return paths
 
 
-def test_v6_notebook_refuses_without_v5_offload_code(tmp_path):
+def test_v6_notebook_cpu_end_to_end_stress_grid_selection_gate(tiny, tmp_path):
     d = _write_splits(tmp_path)
-    report, _ = _run_nb(tmp_path, {"RUN": "yes", "LICENSE_ACK": "Test Owner 2026-12-09", "TRAIN_JSONL": d["train"],
-                                   "VALIDATION_JSONL": d["validation"], "TEST_JSONL": d["test"],
-                                   "CKPT_DEST": str(tmp_path / "ck")})
-    assert report["verdict"] == "FAIL" and "V5 offload interface missing" in report["stopped_reason"]
-    assert "training" not in report["stages"] and not (tmp_path / "ck").exists()
-    fake = tmp_path / "v5.py"
-    fake.write_text(FAKE_V5)
-    report, _ = _run_nb(tmp_path, {"RUN": "yes", "LICENSE_ACK": "Test Owner 2026-12-09", "TRAIN_JSONL": d["train"],
-                                   "VALIDATION_JSONL": d["validation"], "TEST_JSONL": d["test"],
-                                   "V5_OFFLOAD_PATH": str(fake), "V5_OFFLOAD_SHA256": "0" * 64})
-    assert "does not match the pinned" in report["stopped_reason"]
-
-
-def test_v6_notebook_cpu_wiring_with_test_stand_in(tiny, tmp_path):
-    d = _write_splits(tmp_path)
-    fake = tmp_path / "v5.py"
-    fake.write_text(FAKE_V5)
-    sha = __import__("hashlib").sha256(fake.read_bytes()).hexdigest()
-    base = {"RUN": "yes", "LICENSE_ACK": "Test Owner 2026-12-09", "TRAIN_JSONL": d["train"], "VALIDATION_JSONL":
-            d["validation"], "TEST_JSONL": d["test"], "V5_OFFLOAD_PATH": str(fake), "V5_OFFLOAD_SHA256": sha,
-            "TINY_PATH": tiny, "CKPT_DEST": str(tmp_path / "ck"), "LR": "1e-3", "MAX_STEPS": "12", "EVAL_EVERY": "4",
-            "PATIENCE": "5", "SAVE_OPTIMIZER": "yes", "LORA_DROPOUT": "0.0"}
-    report, _ = _run_nb(tmp_path, base)                                  # small-data guard refuses first
+    ck = tmp_path / "ck"
+    base = {"RUN": "yes", "LICENSE_ACK": "Test Owner 2026-12-09", "TRAIN_JSONL": d["train"],
+            "VALIDATION_JSONL": d["validation"], "TEST_JSONL": d["test"], "TINY_PATH": tiny, "CKPT_DEST": str(ck),
+            "TRAIN_ROWS": "0", "VAL_ROWS": "0", "LR_GRID": "5e-4,1e-3", "MAX_STEPS": "4", "EVAL_EVERY": "2",
+            "PATIENCE": "5", "LORA_DROPOUT": "0.0", "GEN_MAX_NEW_TOKENS": "2", "STRESS_STEPS": "1"}
+    report, _ = _run_nb(tmp_path, base, cpu=True)                     # 536M-parameter small-data guard refuses
     assert report["verdict"] == "FAIL" and "small-data guard refused" in report["stopped_reason"]
-    assert "training" not in report["stages"]
-    report, out = _run_nb(tmp_path, {**base, "ALLOW_SMALL_DATA_FEASIBILITY": "yes"})
-    assert report["verdict"] == "TRAINING_COMPLETED", report["stopped_reason"]
-    tr = report["stages"]["training"]
-    assert tr["steps_run"] == 12 and tr["lrs"][0] < tr["lrs"][1] and tr["lrs"][-1] < max(tr["lrs"])
-    sel = json.loads((tmp_path / "ck" / "selection_log.json").read_text())
+    assert not ck.exists()
+    feas = {**base, "ALLOW_SMALL_DATA_FEASIBILITY": "yes"}
+
+    # 1) STAGES=stress: exactly 1024 tokens, full steps through the offload path, adapter reset verified
+    report, _ = _run_nb(tmp_path, {**feas, "STAGES": "stress"}, cpu=True)
+    assert report["verdict"] == "STRESS_PASSED", report["stopped_reason"]
+    st = report["stages"]["stress_1024"]
+    assert st["sequence_tokens"] == 1024 and st["passed"] and st["adapter_reset_verified"] and st["documents"] > 1
+    assert st["steps"][0]["changed_tensors"] > 0 and report["stages"]["offloaded"]["files"][0]["readback_verified"]
+    assert "lr_grid" not in report["stages"] and json.loads((ck / "grid_state.json").read_text())["completed"] == {}
+
+    # 2) the destination now holds a run: without RESUME it is refused, never overwritten
+    report, _ = _run_nb(tmp_path, feas, cpu=True)
+    assert report["verdict"] == "FAIL" and "RESUME=yes" in report["stopped_reason"]
+
+    # 3) full run (resuming the stress-only run's initial adapter): grid -> validation selection -> one test gate
+    report, _ = _run_nb(tmp_path, {**feas, "RESUME": "yes"}, cpu=True)
+    assert report["verdict"] == "GATE_EVALUATED", report["stopped_reason"]
+    grid = report["stages"]["lr_grid"]
+    assert set(grid) == {"0.0005", "0.001"} and all(g["steps_run"] == 4 for g in grid.values())
+    sel = json.loads((ck / "selection_log.json").read_text())
     assert sel["split_used_for_selection"] == "validation" and sel["test_accessed"] is False
-    assert [c["step"] for c in sel["checkpoints_considered"]] == [0, 4, 8, 12]
-    assert tr["restored"]["id"] == sel["chosen"]["checkpoint"]["id"] and not tr["restored"]["fallback"]
-    assert report["quality_gate"]["status"] in ("unavailable", "signature_mismatch", "ran", "error")
-    assert report["quality_claim_allowed"] is False                       # feasibility-only data never claims quality
-    assert report["stages"]["data"]["small_data"]["verdict"] == "feasibility_only"
-    store = AS.AdapterCheckpointStore(tmp_path / "ck")
-    assert store.latest_valid()["step"] == 12 and store.latest_valid()["optimizer"] is not None
-    # resume the same run config from the newest valid checkpoint (adapter + optimizer + RNG + selection state)
-    report2, _ = _run_nb(tmp_path, {**base, "ALLOW_SMALL_DATA_FEASIBILITY": "yes", "RESUME": "yes"})
-    assert report2["verdict"] == "TRAINING_COMPLETED", report2["stopped_reason"]
-    assert report2["stages"]["resumed_from"]["optimizer_state_restored"] and report2["stages"]["training"]["steps_run"] == 0
-    sel2 = json.loads((tmp_path / "ck" / "selection_log.json").read_text())
-    assert [c["step"] for c in sel2["checkpoints_considered"]] == [0, 4, 8, 12] and sel2["test_accessed"] is False
-    assert report2["selection"]["chosen"]["step"] == sel["chosen"]["step"] == sel2["chosen"]["step"]
-    # a different run config (MAX_STEPS changes the config hash) must not resume from these checkpoints
-    report3, _ = _run_nb(tmp_path, {**base, "ALLOW_SMALL_DATA_FEASIBILITY": "yes", "RESUME": "yes", "MAX_STEPS": "16"})
-    assert report3["verdict"] == "FAIL" and "config_hash" in report3["stopped_reason"]
+    assert [c["step"] for c in sel["checkpoints_considered"]] == [0, 2, 4, 2, 4]
+    lr_dec = [x for x in sel["decisions"] if x.get("kind") == "lr_selection"]
+    assert len(lr_dec) == 1 and lr_dec[0]["split"] == "validation"
+    assert lr_dec[0]["dataset_sha256"] == sel["validation_set_id"]
+    best = min(lr_dec[0]["candidates"], key=lambda c: (c["best_validation_loss"], c["lr"]))
+    assert lr_dec[0]["chosen_lr"] == best["lr"] and sel["run"]["chosen_lr"] == best["lr"]
+    chosen = report["stages"]["selection"]
+    assert sel["chosen"]["checkpoint"]["id"] == chosen["checkpoint"] and chosen["lr"] == best["lr"]
+    assert sel["chosen"]["validation_loss"] == pytest.approx(best["best_validation_loss"])
+    qg = report["quality_gate"]
+    assert qg["status"] == "ran" and isinstance(qg["result"], dict) and "promotable" in qg["result"]
+    assert qg["result"]["checks"]["test_set_independent"]["passed"] is True, qg["result"]["checks"]["test_set_independent"]
+    assert report["quality_claim_allowed"] is False                    # feasibility-only data never claims quality
+    lock = json.loads((ck / "quality_gate" / "test_evaluation_lock.json").read_text())
+    assert lock["checkpoint"] == chosen["checkpoint"]
+    n_items = len((ROOT / "data/quant/eval/frozen_test_v1/items.jsonl").read_text().splitlines())
+    assert len((ck / "quality_gate" / "candidate_replies.jsonl").read_text().splitlines()) == n_items
+
+    # 4) resume after completion: nothing retrained, same selection, the single test evaluation is reused
+    report2, _ = _run_nb(tmp_path, {**feas, "RESUME": "yes"}, cpu=True)
+    assert report2["verdict"] == "GATE_EVALUATED", report2["stopped_reason"]
+    assert "skipped" in report2["stages"]["stress_1024"]
+    assert report2["stages"]["selection"]["checkpoint"] == chosen["checkpoint"]
+    assert len((ck / "quality_gate" / "candidate_replies.jsonl").read_text().splitlines()) == n_items
+
+    # 5) a different selection may not be test-evaluated into the same destination
+    lock["checkpoint"] = "ckpt-00000000-tampered"
+    (ck / "quality_gate" / "test_evaluation_lock.json").write_text(json.dumps(lock))
+    report3, _ = _run_nb(tmp_path, {**feas, "RESUME": "yes"}, cpu=True)
+    assert report3["quality_gate"]["status"] == "error" and "different selection" in report3["quality_gate"]["reason"]
+    assert report3["verdict"] == "FAIL"
+
+    # 6) a different run config must not resume from these checkpoints
+    report4, _ = _run_nb(tmp_path, {**feas, "RESUME": "yes", "MAX_STEPS": "6"}, cpu=True)
+    assert report4["verdict"] == "FAIL" and "config_hash" in report4["stopped_reason"]

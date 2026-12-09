@@ -222,7 +222,11 @@ class SelectionLog:
         from vincent.datafactory.corpus.guard import prompt_hash
         from vincent.quant.evaluation.gates import SELECTION_SCHEMA
         from vincent.quant.evaluation.protocol import sha256_json
-        chosen = next((c for c in self.considered if c["step"] == stopper.best_step), None)
+        # Match the checkpoint id too: an LR grid considers the same step numbers once per learning rate.
+        chosen = next((c for c in self.considered if c["step"] == stopper.best_step and stopper.best_ref is not None
+                       and (c.get("checkpoint") or {}).get("id") == stopper.best_ref), None)
+        if chosen is None:
+            chosen = next((c for c in self.considered if c["step"] == stopper.best_step), None)
         val_id = self.guard.validation_sha256
         decisions = [{"kind": "early_stopping", "dataset_sha256": val_id, "split": "validation",
                       "step": c["step"], "metric": self.metric, "value": c.get(self.metric)} for c in self.considered]

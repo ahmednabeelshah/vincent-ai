@@ -161,6 +161,26 @@ def deterministic_order(rows: Sequence[Dict[str, Any]], seed: int, salt: str = "
     return sorted(rows, key=lambda r: (_key(seed, row_id(r), salt), row_id(r)))
 
 
+def stratified_subset(rows: Sequence[Dict[str, Any]], n: int, seed: int, family_key: str = "family",
+                      salt: str = "subset") -> List[Dict[str, Any]]:
+    """Deterministic family-balanced subset of n rows (round-robin over families, each family in seeded hash order).
+    n <= 0 or n >= len(rows) returns every row (in seeded order)."""
+    if n <= 0 or n >= len(rows):
+        return deterministic_order(rows, seed, salt)
+    fams: Dict[str, List[Dict[str, Any]]] = {}
+    for r in rows:
+        fams.setdefault(str(r.get(family_key, "_")), []).append(r)
+    queues = [deterministic_order(v, seed, salt) for _, v in sorted(fams.items())]
+    out: List[Dict[str, Any]] = []
+    i = 0
+    while len(out) < n:
+        q = queues[i % len(queues)]
+        if q:
+            out.append(q.pop(0))
+        i += 1
+    return out
+
+
 def make_splits(rows: Sequence[Dict[str, Any]], val_frac: float = 0.15, test_frac: float = 0.15, seed: int = 8401,
                 family_key: str = "family") -> Dict[str, List[Dict[str, Any]]]:
     """Family-stratified, hash-assigned splits. Rows with an explicit 'split' keep it. Rows sharing a prompt identity

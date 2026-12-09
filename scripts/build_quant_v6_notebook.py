@@ -1,15 +1,11 @@
-"""Build notebooks/vincent_quant_32b_a10_v6_quality.ipynb: the owner-run V6 quality notebook for the validated A10G
-full Qwen3-32B rank-64 disk-offload architecture.
+"""Build notebooks/vincent_quant_32b_a10_v6_quality.ipynb: ONE self-contained, owner-run Databricks notebook for the
+validated A10G full Qwen3-32B rank-64 disk-offload architecture: 1024-token stress test, then quality training with a
+validation-only LR grid, then ONE frozen-test quality-gate evaluation of the selected candidate.
 
-V6 adds, on top of the owner's validated V5 offload code path: locked-spec validation, warmup + cosine LR schedule,
-validation-based early stopping with best-adapter restore, a selection log proving the test split was not consulted,
-small-data guard, assistant-only loss on chat JSONL, persistent sharded adapter checkpoints with manifest, and a guarded
-quality-gate call (vincent.quant.evaluation, built separately).
-
-The V5 offload implementation (disk FP32 endpoints, CPU endpoint routes, per-parameter gradient offload, CPU AdamW) is
-NOT in this repository and is NOT re-implemented here: the owner pastes the validated V5 cells into the marked cell, or
-points V5_OFFLOAD_PATH at an exported .py pinned by SHA-256, and exposes the small interface the V6 cells call. Without
-it the notebook stops before touching the GPU. RUN defaults to "no".
+No manual code pasting: the validated V5 offload path is vincent.quant.training.v5_offload (its V5 functions are the
+V5 notebook's text verbatim, proven against notebooks/vincent_quant_32b_a10_v5_all_remaining.ipynb by SHA-256) and the
+notebook imports it from the repository checkout at REPO_ROOT, together with the data, checkpoint and gate modules.
+RUN defaults to "no": nothing downloads, nothing touches the GPU.
 
     python scripts/build_quant_v6_notebook.py            # writes the .ipynb
     python scripts/build_quant_v6_notebook.py --check    # fails if the committed .ipynb is stale
@@ -35,32 +31,45 @@ def code(text):
 
 
 md("""
-# Vincent Quant V6 — quality-controlled training on the validated A10G 32B disk-offload path
+# Vincent Quant V6 — 1024-token stress test + quality training on the validated A10G 32B disk-offload path
 
-**Owner-run only. `RUN=no` by default: nothing downloads, nothing touches the GPU.**
+**Owner-run only. `RUN=no` by default: nothing downloads, nothing touches the GPU. Run All; no code to paste.**
 
-V5 (2026-12-09, owner-run) proved the full pinned Qwen3-32B NF4/BF16, all-linear rank-64 (448 targets, 536,870,912
-trainable parameters) disk-offload architecture trains on one A10G (19.225 GiB peak), but quality did NOT improve
-(holdout 6/8 -> 6/8, loss 0.097 -> 0.254). V6 keeps that architecture unchanged (validated against
-`configs/quant_a10g_32b_rank64.yaml`; any rank / target / precision / offload change is refused) and adds:
+V5 (2026-12-09, owner-run, `notebooks/vincent_quant_32b_a10_v5_all_remaining.ipynb`) proved the full pinned
+Qwen3-32B NF4/BF16, all-linear rank-64 (448 targets, 536,870,912 trainable parameters) disk-offload architecture trains
+on one A10G (19.225 GiB peak), but on ~60-token inputs only, and quality did NOT improve (holdout 6/8 -> 6/8, loss
+0.097 -> 0.254 at constant LR 1e-4). This notebook keeps that architecture unchanged and runs, in one job:
 
-* warmup + cosine LR schedule (grid 1e-5 / 2e-5 / 5e-5 instead of constant 1e-4);
-* validation-based early stopping (patience, min-delta) on a VALIDATION split distinct from the test split, restoring the
-  best adapter; `selection_log.json` records `split_used_for_selection="validation"` and `test_accessed=false`
-  (set by the split guard, not by hand);
-* assistant-only loss on chat JSONL `{messages}`, family-balanced easy->hard curriculum with replay, LoRA dropout and
-  weight decay, small-data guard (refuses training on too few tokens);
-* persistent, atomic, sharded safetensors adapter checkpoints with per-shard SHA-256 manifest (best + last N kept) at
-  `CKPT_DEST` (a Unity Catalog Volume path), optional resumable CPU AdamW state (~4.29 GB);
-* a guarded quality-gate call into `vincent.quant.evaluation` (built separately; if absent the run cannot claim quality).
+1. **1024-token stress test** — full optimizer steps (forward, backward, per-parameter CPU gradient offload, CPU AdamW)
+   on an exactly 1024-token sequence; the peak reserved VRAM is compared with the 0.90 stop fraction. The adapter is
+   then restored to its initial state. Training is not started unless the stress test passes.
+2. **Quality training with a validation-only LR grid** (`LR_GRID`, default 1e-5 / 2e-5 / 5e-5): every candidate starts
+   from the same initial adapter, uses warmup + cosine decay, family-balanced easy->hard curriculum with replay,
+   assistant-only loss, conversations packed block-diagonally into <= 1024-token sequences (no attention or loss across
+   conversations), LoRA dropout and weight decay, and validation-loss early stopping with persistent sharded adapter
+   checkpoints. The LR and the checkpoint are chosen on the VALIDATION split only; `selection_log.json` records every
+   decision with the validation set id, and the split guard records that the test split was not read.
+3. **One frozen-test evaluation** after selection — only the selected candidate (and the base model, adapter disabled)
+   is evaluated on the frozen test set through `vincent.quant.evaluation` (executed checkers, paired gain,
+   per-family/risk non-regression, contamination, selection-log independence). A lock file binds the test evaluation to
+   the selected checkpoint: a different selection cannot be test-evaluated into the same destination.
 
-**V5 offload code path.** The V3-V5 offload notebooks were owner-local attachments and are not in the repository.
-This notebook does NOT re-implement them. Paste the validated V5 offload cells into the marked cell (section 3)
-unchanged, or export them to a `.py` file and set `V5_OFFLOAD_PATH` + `V5_OFFLOAD_SHA256`. Then expose the interface
-listed in section 3 (thin wrappers around the V5 code). The wiring between V5 and V6 has not been executed on a GPU.
+**Code path.** `vincent.quant.training.v5_offload` contains the V5 functions verbatim (the spec cell re-checks them
+against the pinned V5 notebook SHA-256) and the `v5_*` wrappers re-expressing V5's `quant_pilot` (load, disk FP32
+endpoints, CPU routes, gradient offload, CPU AdamW, KV-cache greedy decoding). Explicit differences from V5: LR / weight
+decay / LoRA dropout come from V6; block packing adds a 4D attention mask and per-document position ids; an over-long
+generation is truncated and counted. Everything after the GPU load is CPU-tested against plain PEFT training; the
+wiring has NOT been executed on a GPU.
 
-Synthetic or unapproved data must not be used for a quality claim. No promotion follows from this notebook.
-Set a Databricks job timeout and auto-termination; Python time/VRAM guards are cooperative.
+**Setup.** Check out branch `dev/quant-intelligence` of the repository as a Databricks Repo and set `REPO_ROOT`; set
+`CKPT_DEST` to a Unity Catalog Volume path; accept the pinned Qwen3-32B license (`LICENSE_ACK`); `RUN=yes`.
+`STAGES=stress` runs only the stress test. A job interrupted by its time budget continues with `RESUME=yes` (finished
+LR candidates and the frozen-test replies already recorded are reused; an unfinished candidate restarts from the
+initial adapter). Set a Databricks job timeout and auto-termination: time and VRAM guards are cooperative.
+
+Rough, unmeasured planning figures: ~10-30 s per 1024-token step, ~200 steps per LR candidate, several hours for the
+grid; the frozen-test gate generates up to 2 x 480 replies (hours). The stress stage prints a projection from measured
+step times. Synthetic or unapproved data must not be used for a quality claim. No promotion follows from this notebook.
 """)
 code("""
 # Same validated stack as V5 (skip if already installed on this cluster).
@@ -71,8 +80,10 @@ dbutils.library.restartPython()  # noqa: F821 - Databricks builtin; skip this ce
 """)
 md("## 1. Parameters and stopping conditions")
 code("""
-import hashlib, json, os, sys, time, math, traceback
+import gc, hashlib, json, math, os, shutil, sys, time, traceback
+from pathlib import Path
 T0 = time.time()
+NOTEBOOK_BUILD = "V6_QUALITY_STRESS_LRGRID"
 
 def widget(name, default):
     try:
@@ -81,44 +92,54 @@ def widget(name, default):
     except NameError:
         return os.environ.get(name, default).strip()
 
-RUN = widget("RUN", "no").lower() in ("yes", "true", "1")                 # must be set explicitly
+def flag(name, default="no"):
+    return widget(name, default).lower() in ("yes", "true", "1")
+
+RUN = flag("RUN")                                                         # must be set explicitly
 LICENSE_ACK = widget("LICENSE_ACK", "")                                   # "<name> <YYYY-MM-DD>"
-REPO_ROOT = widget("REPO_ROOT", "/Workspace/Repos/<user>/vincent-ai")     # checkout of this repository
-V5_OFFLOAD_PATH = widget("V5_OFFLOAD_PATH", "")                           # optional exported validated V5 cells (.py)
-V5_OFFLOAD_SHA256 = widget("V5_OFFLOAD_SHA256", "")                       # required with V5_OFFLOAD_PATH
-TRAIN_JSONL = widget("TRAIN_JSONL", "")                                   # approved chat JSONL {messages}
-VALIDATION_JSONL = widget("VALIDATION_JSONL", "")                         # selection split (distinct from test)
-TEST_JSONL = widget("TEST_JSONL", "")                                     # optional; default: rows of EVAL_SET_DIR
-EVAL_SET_DIR = widget("EVAL_SET_DIR", "")                                 # frozen test eval set (vincent.quant.evaluation)
-BASE_REPLIES = widget("BASE_REPLIES", "")                                 # optional recorded base replies on EVAL_SET_DIR
+STAGES = widget("STAGES", "all").lower()                                  # all | stress
+REPO_ROOT = widget("REPO_ROOT", "/Workspace/Repos/<user>/vincent-ai")     # checkout of branch dev/quant-intelligence
+TRAIN_JSONL = widget("TRAIN_JSONL", "")          # blank: <REPO_ROOT>/data/quant/corpus_v1/train_chat.jsonl.gz
+VALIDATION_JSONL = widget("VALIDATION_JSONL", "")  # blank: <REPO_ROOT>/data/quant/corpus_v1/validation_chat.jsonl.gz
+EVAL_SET_DIR = widget("EVAL_SET_DIR", "")        # frozen TEST eval set; blank: <REPO_ROOT>/data/quant/eval/frozen_test_v1
+TEST_JSONL = widget("TEST_JSONL", "")            # optional extra held-out rows the split guard must keep out of training
+BASE_REPLIES = widget("BASE_REPLIES", "")        # optional recorded base replies on EVAL_SET_DIR
 CKPT_DEST = widget("CKPT_DEST", "/Volumes/<catalog>/<schema>/<volume>/vincent/quant_v6")
-LR = float(widget("LR", "2e-5"))                                          # grid: 1e-5, 2e-5, 5e-5 (one run per value)
-MAX_STEPS = int(widget("MAX_STEPS", "200"))
+LR_GRID = tuple(float(x) for x in widget("LR_GRID", "1e-5,2e-5,5e-5").split(",") if x.strip())
+TRAIN_ROWS = int(widget("TRAIN_ROWS", "1200"))   # family-balanced training subset (0 = all rows)
+VAL_ROWS = int(widget("VAL_ROWS", "96"))         # family-balanced validation subset used for every selection decision
+PACKING = widget("PACKING", "block").lower()     # block (conversations share a sequence, masked) | none
+MAX_STEPS = int(widget("MAX_STEPS", "0"))        # per LR candidate; 0 = one pass over the packed training sequences
 WARMUP_FRACTION = float(widget("WARMUP_FRACTION", "0.1"))
 MIN_LR_FRACTION = float(widget("MIN_LR_FRACTION", "0.1"))
-EVAL_EVERY = int(widget("EVAL_EVERY", "8"))
-PATIENCE = int(widget("PATIENCE", "3"))
+EVAL_EVERY = int(widget("EVAL_EVERY", "25"))
+PATIENCE = int(widget("PATIENCE", "2"))
 MIN_DELTA = float(widget("MIN_DELTA", "0.002"))
 WEIGHT_DECAY = float(widget("WEIGHT_DECAY", "0.01"))
 LORA_DROPOUT = float(widget("LORA_DROPOUT", "0.05"))
-SEQ_LEN = int(widget("SEQ_LEN", "1024"))
-KEEP_LAST = int(widget("KEEP_LAST", "2"))
-SAVE_OPTIMIZER = widget("SAVE_OPTIMIZER", "no").lower() in ("yes", "true", "1")   # +~4.29 GB per checkpoint
-RESUME = widget("RESUME", "no").lower() in ("yes", "true", "1")
-ALLOW_SMALL_DATA_FEASIBILITY = widget("ALLOW_SMALL_DATA_FEASIBILITY", "no").lower() in ("yes", "true", "1")
+STRESS_STEPS = int(widget("STRESS_STEPS", "2"))
+GEN_MAX_NEW_TOKENS = int(widget("GEN_MAX_NEW_TOKENS", "256"))
+KEEP_LAST = int(widget("KEEP_LAST", "1"))
+RESUME = flag("RESUME")
+ALLOW_SMALL_DATA_FEASIBILITY = flag("ALLOW_SMALL_DATA_FEASIBILITY")
 SEED = int(widget("SEED", "8401"))
-MAX_MINUTES = float(widget("MAX_MINUTES", "120"))
-STEP_TIMEOUT_S = float(widget("STEP_TIMEOUT_S", "180"))
-STATE = {"stop": None, "stages": {}, "params": dict(RUN=RUN, license_ack_present=bool(LICENSE_ACK), REPO_ROOT=REPO_ROOT,
-         V5_OFFLOAD_PATH=V5_OFFLOAD_PATH, CKPT_DEST=CKPT_DEST, LR=LR, MAX_STEPS=MAX_STEPS, WARMUP_FRACTION=WARMUP_FRACTION,
-         MIN_LR_FRACTION=MIN_LR_FRACTION, EVAL_EVERY=EVAL_EVERY, PATIENCE=PATIENCE, MIN_DELTA=MIN_DELTA,
-         WEIGHT_DECAY=WEIGHT_DECAY, LORA_DROPOUT=LORA_DROPOUT, SEQ_LEN=SEQ_LEN, KEEP_LAST=KEEP_LAST,
-         SAVE_OPTIMIZER=SAVE_OPTIMIZER, RESUME=RESUME, ALLOW_SMALL_DATA_FEASIBILITY=ALLOW_SMALL_DATA_FEASIBILITY,
-         SEED=SEED, MAX_MINUTES=MAX_MINUTES, STEP_TIMEOUT_S=STEP_TIMEOUT_S)}
+MAX_MINUTES = float(widget("MAX_MINUTES", "600"))
+STEP_TIMEOUT_S = float(widget("STEP_TIMEOUT_S", "300"))
+VRAM_STOP_FRACTION = float(widget("VRAM_STOP_FRACTION", "0.90"))
+SEQ_LEN = 1024                                   # the validated sequence limit; the stress test runs exactly this length
+STATE = {"stop": None, "stages": {}, "params": dict(RUN=RUN, license_ack_present=bool(LICENSE_ACK), STAGES=STAGES,
+         REPO_ROOT=REPO_ROOT, CKPT_DEST=CKPT_DEST, LR_GRID=LR_GRID, TRAIN_ROWS=TRAIN_ROWS, VAL_ROWS=VAL_ROWS,
+         PACKING=PACKING, MAX_STEPS=MAX_STEPS, WARMUP_FRACTION=WARMUP_FRACTION, MIN_LR_FRACTION=MIN_LR_FRACTION,
+         EVAL_EVERY=EVAL_EVERY, PATIENCE=PATIENCE, MIN_DELTA=MIN_DELTA, WEIGHT_DECAY=WEIGHT_DECAY,
+         LORA_DROPOUT=LORA_DROPOUT, STRESS_STEPS=STRESS_STEPS, GEN_MAX_NEW_TOKENS=GEN_MAX_NEW_TOKENS,
+         KEEP_LAST=KEEP_LAST, RESUME=RESUME, ALLOW_SMALL_DATA_FEASIBILITY=ALLOW_SMALL_DATA_FEASIBILITY, SEED=SEED,
+         MAX_MINUTES=MAX_MINUTES, STEP_TIMEOUT_S=STEP_TIMEOUT_S, VRAM_STOP_FRACTION=VRAM_STOP_FRACTION, SEQ_LEN=SEQ_LEN)}
 
-def stop(reason):
+def stop(reason, resumable=False):
     if STATE["stop"] is None:
         STATE["stop"] = reason
+        # a time-budget stop (also one raised inside the runtime's guards): rerun with RESUME=yes to continue
+        STATE["resumable"] = resumable or "time budget" in reason
     print("STOP:", reason)
 
 def minutes_left():
@@ -128,22 +149,29 @@ def go(stage, need_minutes=0.0):
     if STATE["stop"]:
         print(f"skip {stage}: stopped ({STATE['stop']})"); return False
     if minutes_left() < need_minutes:
-        stop(f"time budget: {minutes_left():.1f} min left < {need_minutes} needed for {stage}"); return False
+        stop(f"time budget: {minutes_left():.1f} min left < {need_minutes} needed for {stage} (rerun with RESUME=yes)",
+             resumable=True)
+        return False
     return True
 
 if not RUN:
     stop("RUN is not 'yes' (dry run: nothing executed on the GPU)")
 elif len(LICENSE_ACK) < 8:
     stop("LICENSE_ACK empty: accept the pinned Qwen3-32B license and enter '<your name> <YYYY-MM-DD>'")
-elif not (TRAIN_JSONL and VALIDATION_JSONL and (TEST_JSONL or EVAL_SET_DIR)):
-    stop("TRAIN_JSONL, VALIDATION_JSONL and TEST_JSONL or EVAL_SET_DIR are required (validation must be distinct from test)")
-elif not (0 < MAX_MINUTES <= 360 and 0 < STEP_TIMEOUT_S <= 900 and MAX_STEPS >= 1 and EVAL_EVERY >= 1):
-    stop("invalid budget / step parameters")
+elif STAGES not in ("all", "stress") or PACKING not in ("block", "none"):
+    stop("STAGES must be all|stress and PACKING block|none")
+elif not LR_GRID or any(not 0 < lr <= 1e-3 for lr in LR_GRID) or len(set(LR_GRID)) != len(LR_GRID):
+    stop("LR_GRID must list distinct learning rates in (0, 1e-3]")
+elif not (0 < MAX_MINUTES <= 720 and 0 < STEP_TIMEOUT_S <= 900 and 0.5 <= VRAM_STOP_FRACTION <= 0.90
+          and MAX_STEPS >= 0 and EVAL_EVERY >= 1 and STRESS_STEPS >= 1 and KEEP_LAST >= 1 and VAL_ROWS >= 0
+          and 1 <= GEN_MAX_NEW_TOKENS <= 512):
+    stop("invalid budget / step / VRAM parameters")
 print(json.dumps(STATE["params"], indent=1))
 """)
 md("""
-## 2. Repository import and locked-spec validation (CPU only; also runs in dry run)
-The run config is the locked V5 architecture plus the quality knobs above. A deviation is refused, never adjusted.
+## 2. Repository import, locked-spec validation and V5 verbatim check (CPU only; also runs in dry run)
+The run config is the locked V5 architecture plus the quality knobs above: a deviation is refused, never adjusted.
+The V5 functions in `vincent.quant.training.v5_offload` are compared with the pinned V5 notebook text.
 """)
 code("""
 SPEC_OK = False
@@ -151,244 +179,461 @@ try:
     if os.path.isdir(REPO_ROOT) and REPO_ROOT not in sys.path:
         sys.path.insert(0, REPO_ROOT)
     from vincent.quant.training import a10g_offload_spec as SPEC, quality as Q, data as D
-    from vincent.quant.training import adapter_store as AS, manifest as MF
-    RUN_CFG = SPEC.default_run_config(lr=LR, max_steps=MAX_STEPS, warmup_fraction=WARMUP_FRACTION,
-        min_lr_fraction=MIN_LR_FRACTION, eval_every=EVAL_EVERY, patience=PATIENCE, min_delta=MIN_DELTA,
-        weight_decay=WEIGHT_DECAY, lora_dropout=LORA_DROPOUT, seq_len=SEQ_LEN, keep_last=KEEP_LAST, seed=SEED,
+    from vincent.quant.training import adapter_store as AS, manifest as MF, v5_offload as V5
+    _root = str(SPEC.ROOT)
+    TRAIN_JSONL = TRAIN_JSONL or os.path.join(_root, "data/quant/corpus_v1/train_chat.jsonl.gz")
+    VALIDATION_JSONL = VALIDATION_JSONL or os.path.join(_root, "data/quant/corpus_v1/validation_chat.jsonl.gz")
+    EVAL_SET_DIR = EVAL_SET_DIR or os.path.join(_root, "data/quant/eval/frozen_test_v1")
+    RUN_CFG = SPEC.default_run_config(lr=min(LR_GRID), lr_grid=list(LR_GRID), max_steps=MAX_STEPS,
+        warmup_fraction=WARMUP_FRACTION, min_lr_fraction=MIN_LR_FRACTION, eval_every=EVAL_EVERY, patience=PATIENCE,
+        min_delta=MIN_DELTA, weight_decay=WEIGHT_DECAY, lora_dropout=LORA_DROPOUT, seq_len=SEQ_LEN,
+        keep_last=KEEP_LAST, seed=SEED,
         small_data={"refuse_ratio": 1e-4, "warn_ratio": 1e-3, "allow_feasibility_only": ALLOW_SMALL_DATA_FEASIBILITY})
     STATE["spec_check"] = SPEC.validate_run_config(RUN_CFG)
-    CFG_HASH = MF.config_hash(RUN_CFG)
+    CFG_HASH = MF.config_hash({"run": RUN_CFG, "v6": {"train_rows": TRAIN_ROWS, "val_rows": VAL_ROWS,
+                               "packing": PACKING, "notebook_build": NOTEBOOK_BUILD}})
     STATE["config_hash"] = CFG_HASH
-    STATE["v5_diagnosis"] = Q.diagnose_v5(os.path.join(str(SPEC.ROOT), "runs/gpu_smoke/quant_32b_a10_v5_all_20261209.json"))["findings"]
+    STATE["v5_verbatim"] = V5.verbatim_check()
+    if not STATE["v5_verbatim"]["ok"]:
+        raise RuntimeError(f"v5_offload no longer matches the pinned V5 notebook: {STATE['v5_verbatim']}")
+    STATE["v5_diagnosis"] = Q.diagnose_v5(os.path.join(_root, "runs/gpu_smoke/quant_32b_a10_v5_all_20261209.json"))["findings"]
+    STATE["paths"] = {"train": TRAIN_JSONL, "validation": VALIDATION_JSONL, "eval_set_dir": EVAL_SET_DIR,
+                      "test_jsonl": TEST_JSONL or None}
     SPEC_OK = True
-    print(json.dumps(STATE["spec_check"], indent=1))
+    print(json.dumps({"spec_check": STATE["spec_check"], "v5_verbatim_ok": True, "paths": STATE["paths"]}, indent=1))
 except Exception as e:
-    STATE["spec_check"] = {"ok": False, "error": f"{type(e).__name__}: {str(e)[:600]}"}
-    stop(f"repository import / locked-spec validation failed: {type(e).__name__}: {str(e)[:300]}")
+    STATE["spec_check"] = STATE.get("spec_check") or {"ok": False, "error": f"{type(e).__name__}: {str(e)[:600]}"}
+    stop(f"repository import / locked-spec / V5 verbatim validation failed: {type(e).__name__}: {str(e)[:300]}")
+""")
+md("## 3. Hardware (same checks as V5: one A10, >= 20 GiB free VRAM, >= 85 GiB model-cache disk)")
+code("""
+# V6-CELL: hardware
+if go("hardware"):
+    try:
+        import platform, subprocess, torch
+        hw = {"python": platform.python_version(), "torch": torch.__version__, "torch_cuda": torch.version.cuda,
+              "cuda_available": torch.cuda.is_available()}
+        try:
+            hw["nvidia_smi"] = subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version,memory.total,power.limit",
+                                               "--format=csv,noheader"], capture_output=True, text=True, timeout=20).stdout.strip()
+        except Exception as e:
+            hw["nvidia_smi"] = f"unavailable: {type(e).__name__}"
+        if not hw["cuda_available"]:
+            stop("no CUDA device visible to torch")
+        else:
+            p = torch.cuda.get_device_properties(0)
+            hw.update(device=p.name, gpu_count=torch.cuda.device_count(), capability=list(torch.cuda.get_device_capability(0)),
+                      vram_gib=round(p.total_memory / 2**30, 2))
+            hw["is_a10"] = ("A10" in p.name and hw["capability"] == [8, 6])
+            if not (hw["is_a10"] and hw["gpu_count"] == 1):
+                stop(f"unexpected GPU {p.name} x{hw['gpu_count']}: this notebook is validated on one A10G only")
+            else:
+                from huggingface_hub.constants import HF_HUB_CACHE
+                cache = os.path.abspath(HF_HUB_CACHE)
+                while not os.path.exists(cache):
+                    cache = os.path.dirname(cache)
+                free, total = torch.cuda.mem_get_info(0)
+                hw["free_vram_gib"] = round(free / 2**30, 2)
+                hw["cache_disk_free_gib"] = round(shutil.disk_usage(cache).free / 2**30, 2)
+                if free < 20 * 2**30:
+                    stop("insufficient free GPU memory; stop before model download")
+                elif hw["cache_disk_free_gib"] < 85:
+                    stop("insufficient model-cache disk space; stop before model download")
+        STATE["stages"]["hardware"] = hw
+        print(json.dumps(hw, indent=1))
+    except Exception as e:
+        stop(f"hardware detection failed: {type(e).__name__}: {e}")
 """)
 md("""
-## 3. Validated V5 offload code path — OWNER ACTION REQUIRED
-
-**PASTE VALIDATED V5 OFFLOAD CELLS HERE (unchanged)**, in the empty code cell below, or set `V5_OFFLOAD_PATH` to an
-exported `.py` of those cells and `V5_OFFLOAD_SHA256` to its SHA-256. Then define these thin wrappers around the V5 code
-(the V6 cells only call them; they must keep every V5 setting: pinned revision, NF4/BF16, rank 64 / alpha 128 all-linear,
-FP32 disk endpoints with 2 MiB writes + private mmap, CPU endpoint routes, per-parameter CPU gradient offload,
-CPU AdamW, micro-batch 1, 0.90 VRAM guard):
-
-| function | contract |
-|---|---|
-| `v5_load_model(locked_spec, lora_dropout)` | returns `(peft_model, tokenizer)` exactly as V5 prepares them (`lora_dropout` is the only change from V5's 0.0) |
-| `v5_make_optimizer(model, lr, weight_decay)` | the V5 CPU AdamW (`torch.optim` API; V6 overwrites `param_groups[*]["lr"]` every step) |
-| `v5_train_step(model, optimizer, input_ids, labels)` | one V5 micro-batch: forward/backward through the offload path, grad clip, CPU AdamW step; returns float loss; raises on non-finite values or guard breach |
-| `v5_eval_loss(model, input_ids, labels)` | no-grad mean token loss through the same path |
-| `v5_generate(model, tokenizer, messages, max_new_tokens)` | greedy reply text (used by the quality gate) |
-| `v5_load_tokenizer(locked_spec)` *(optional)* | the pinned tokenizer (default: `AutoTokenizer` at the pinned revision); loaded before the model so the small-data guard can refuse early |
-| `v5_optimizer_param_keys(model, optimizer)` *(optional)* | PEFT key per optimizer parameter, if V5's optimizer holds CPU copies instead of the model's parameters |
-
-`input_ids` / `labels` are Python lists from `vincent.quant.training.data.encode_chat` (labels -100 outside assistant
-turns). Without these functions the notebook stops here before any model load.
+## 4. V5 offload runtime (the `v5_*` interface; no pasting)
+`V5OffloadRuntime` holds the model, the disk-backed FP32 endpoints, the CPU FP32 master copies and the CPU AdamW.
 """)
 code("""
-# >>> PASTE VALIDATED V5 OFFLOAD CELLS HERE (unchanged), then define the v5_* wrappers listed above. <<<
-""")
-code("""
-V5_REQUIRED = ("v5_load_model", "v5_make_optimizer", "v5_train_step", "v5_eval_loss", "v5_generate")
-if go("v5_offload"):
+# V6-CELL: runtime
+V5_REQUIRED = ("v5_load_tokenizer", "v5_load_model", "v5_make_optimizer", "v5_optimizer_param_keys",
+               "v5_train_step", "v5_eval_loss", "v5_generate")
+RT = None
+if go("runtime"):
     try:
-        if V5_OFFLOAD_PATH:
-            with open(V5_OFFLOAD_PATH, "rb") as fh:
-                _src = fh.read()
-            _sha = hashlib.sha256(_src).hexdigest()
-            if not V5_OFFLOAD_SHA256 or _sha != V5_OFFLOAD_SHA256.lower():
-                stop(f"V5_OFFLOAD_PATH sha256 {_sha} does not match the pinned V5_OFFLOAD_SHA256")
-            else:
-                exec(compile(_src, V5_OFFLOAD_PATH, "exec"), globals())
-                STATE["stages"]["v5_offload"] = {"source": V5_OFFLOAD_PATH, "sha256": _sha}
-        if not STATE["stop"]:
-            _missing = [n for n in V5_REQUIRED if not callable(globals().get(n))]
-            if _missing:
-                stop(f"V5 offload interface missing {_missing}: paste the validated V5 offload cells (or set "
-                     "V5_OFFLOAD_PATH) and define the wrappers; V6 does not re-implement the offload")
-            else:
-                STATE["stages"].setdefault("v5_offload", {"source": "pasted cells"})
+        RT = V5.V5OffloadRuntime(SPEC.LOCKED, vram_stop_fraction=VRAM_STOP_FRACTION, minutes_left=minutes_left,
+                                 step_timeout_s=STEP_TIMEOUT_S, seed=SEED, record=STATE["stages"], max_seq=SEQ_LEN,
+                                 max_gen_seq=2 * SEQ_LEN)   # no-grad eval/generation only; training stays <= 1024
+        v5_load_tokenizer = RT.v5_load_tokenizer
+        v5_load_model = RT.v5_load_model
+        v5_make_optimizer = RT.v5_make_optimizer
+        v5_optimizer_param_keys = RT.v5_optimizer_param_keys
+        v5_train_step = RT.v5_train_step
+        v5_eval_loss = RT.v5_eval_loss
+        v5_generate = RT.v5_generate
     except Exception as e:
-        stop(f"V5 offload code failed to load: {type(e).__name__}: {str(e)[:300]}")
+        stop(f"V5 offload runtime failed: {type(e).__name__}: {str(e)[:300]}")
+if not STATE["stop"]:
+    _missing = [n for n in V5_REQUIRED if not callable(globals().get(n))]
+    if _missing:
+        stop(f"V5 offload interface missing {_missing}")
 """)
-md("## 4. Data: disjoint splits, split guard, small-data guard, curriculum, assistant-only encoding")
+md("""
+## 5. Data: disjoint splits, split guard, subsets, curriculum, assistant-only encoding, block packing, small-data guard
+Validation (`VAL_ROWS`) is the only split any selection decision reads. The frozen test set is loaded here only to
+prove disjointness; the guard records any read of it before selection.
+""")
 code("""
 if go("data", need_minutes=5):
     try:
-        from transformers import AutoTokenizer
-        _train = D.load_chat_jsonl(TRAIN_JSONL)
-        _val = D.load_chat_jsonl(VALIDATION_JSONL)
-        _test = D.load_chat_jsonl(TEST_JSONL) if TEST_JSONL else D.rows_from_eval_set(EVAL_SET_DIR)
-        GUARD = D.SplitGuard(_train, _val, _test)      # refuses overlapping prompts; records any early test access
-        del _test
-        if callable(globals().get("v5_load_tokenizer")):
-            TOK = v5_load_tokenizer(SPEC.LOCKED)                                # noqa: F821 - optional V5 wrapper
-        else:
-            TOK = AutoTokenizer.from_pretrained(SPEC.LOCKED["base_model"], revision=SPEC.LOCKED["revision"],
-                                                trust_remote_code=False)
+        TOK = v5_load_tokenizer(SPEC.LOCKED)
+        _train_all = D.load_chat_jsonl(TRAIN_JSONL)
+        _val_all = D.load_chat_jsonl(VALIDATION_JSONL)
+        _test = D.rows_from_eval_set(EVAL_SET_DIR) + (D.load_chat_jsonl(TEST_JSONL) if TEST_JSONL else [])
+        D.assert_disjoint({"train": _train_all, "validation": _val_all, "test": _test})     # full splits, not subsets
+        GUARD = D.SplitGuard(D.stratified_subset(_train_all, TRAIN_ROWS, SEED, salt="train"),
+                             D.stratified_subset(_val_all, VAL_ROWS, SEED, salt="validation"), _test)
+        _full_sizes = {"train": len(_train_all), "validation": len(_val_all), "test": len(_test)}
+        del _test, _train_all, _val_all
         TKW = {"enable_thinking": False}
+
+        def _encode(rows):
+            kept, enc, dropped = [], [], 0
+            for r in rows:
+                try:
+                    enc.append(D.encode_chat(TOK, r["messages"], SEQ_LEN, TKW)); kept.append(r)
+                except D.SequenceTooLong:
+                    dropped += 1
+            return kept, enc, dropped
+
         ORDER = D.curriculum_order(GUARD.train, n_buckets=3, replay_fraction=0.25, seed=SEED)
-        ENC_TRAIN = [D.encode_chat(TOK, r["messages"], SEQ_LEN, TKW) for r in ORDER]
-        ENC_VAL = [D.encode_chat(TOK, r["messages"], SEQ_LEN, TKW) for r in GUARD.validation]
-        _uniq = D.token_stats(D.encode_chat(TOK, r["messages"], SEQ_LEN, TKW) for r in GUARD.train)
-        _passes = MAX_STEPS * sum(len(i) for i, _ in ENC_TRAIN) / max(1, len(ENC_TRAIN)) / max(1, _uniq["input_tokens"])
+        _kept, ENC_TRAIN, _drop_t = _encode(ORDER)
+        _vkept, ENC_VAL, _drop_v = _encode(GUARD.validation)
+        if _drop_t > 0.01 * len(ORDER) or _drop_v > 0.01 * max(1, len(GUARD.validation)) or not ENC_VAL:
+            raise RuntimeError(f"too many rows exceed {SEQ_LEN} tokens (train {_drop_t}, validation {_drop_v})")
+        _pack = V5.pack_sequential if PACKING == "block" else (lambda enc, n: V5.unpacked(enc))
+        TRAIN_PACKS, VAL_PACKS = _pack(ENC_TRAIN, SEQ_LEN), _pack(ENC_VAL, SEQ_LEN)
+        STEPS = MAX_STEPS or len(TRAIN_PACKS)
+        _seen, _uniq_enc = set(), []
+        for r, e in zip(_kept, ENC_TRAIN):          # replayed rows are repeats: count unique rows once
+            if D.row_id(r) not in _seen:
+                _seen.add(D.row_id(r)); _uniq_enc.append(e)
+        _uniq = D.token_stats(_uniq_enc)
+        _pack_tokens = sum(len(p[0]) for p in TRAIN_PACKS)
+        _passes = STEPS / len(TRAIN_PACKS) * _pack_tokens / max(1, _uniq["input_tokens"])
         SMALL = Q.small_data_guard(_uniq["assistant_tokens"], SPEC.LOCKED["lora"]["trainable_parameters"],
                                    planned_token_passes=_passes, allow_feasibility_only=ALLOW_SMALL_DATA_FEASIBILITY)
+        STRESS_SEQ = V5.stress_sequence(ENC_TRAIN, SEQ_LEN)
         RUN_MANIFEST = MF.run_manifest(RUN_CFG, splits={"train": GUARD.train, "validation": GUARD.validation},
                                        train_order=ORDER)
         RUN_MANIFEST["test_sha256_commitment"] = GUARD.test_sha256
-        STATE["stages"]["data"] = {"sizes": GUARD.sizes(), "train_tokens": _uniq, "small_data": SMALL,
-                                   "validation_tokens": D.token_stats(ENC_VAL), "run_manifest": RUN_MANIFEST}
-        print(json.dumps(STATE["stages"]["data"], indent=1, default=str))
+        STATE["stages"]["data"] = {"full_sizes": _full_sizes, "sizes": GUARD.sizes(), "dropped_over_length":
+            {"train": _drop_t, "validation": _drop_v}, "train_tokens": _uniq, "small_data": SMALL,
+            "packing": PACKING, "train_packs": len(TRAIN_PACKS), "validation_packs": len(VAL_PACKS),
+            "mean_pack_tokens": round(_pack_tokens / len(TRAIN_PACKS), 1), "steps_per_candidate": STEPS,
+            "planned_token_passes": round(_passes, 3), "validation_tokens": D.token_stats(ENC_VAL),
+            "stress_sequence": {"tokens": len(STRESS_SEQ[0]), "supervised": V5.supervised_tokens(STRESS_SEQ[1]),
+                                "documents": len(set(STRESS_SEQ[2]))}, "run_manifest": RUN_MANIFEST}
+        print(json.dumps({k: v for k, v in STATE["stages"]["data"].items() if k != "run_manifest"}, indent=1, default=str))
     except Q.SmallDataRefused as e:
         stop(f"small-data guard refused training: {e}")
     except Exception as e:
         stop(f"data preparation failed: {type(e).__name__}: {str(e)[:300]}")
 """)
 md("""
-## 5. Training: LR schedule, validation early stopping, persistent checkpoints, best-adapter restore
-Step 0 (adapter B = 0, i.e. the base model) is evaluated and checkpointed too: if no step beats it on validation,
-the selected adapter is the untrained one and the report says training did not help.
+## 6. Model load, initial adapter checkpoint, step-0 validation loss
+Pinned NF4/BF16 load, FP32 disk endpoints, LoRA r64/a128 all-linear (448 targets checked), CPU routes. The initial adapter
+(B = 0, i.e. the base model) is checkpointed once: every LR candidate starts from it, and it is itself a selection
+candidate (if no step beats it on validation, training did not help).
 """)
 code("""
-if go("train", need_minutes=15):
+SELECTED = None
+if go("load", need_minutes=20):
     try:
         import torch
-        MODEL, _tok_model = v5_load_model(SPEC.LOCKED, LORA_DROPOUT)          # noqa: F821 - from the V5 cells
-        STATE["stages"]["lora_targets"] = SPEC.validate_peft_model(MODEL)    # 448 targets, 536,870,912 params
-        OPT = v5_make_optimizer(MODEL, LR, WEIGHT_DECAY)                     # noqa: F821
-        PARAM_KEYS = v5_optimizer_param_keys(MODEL, OPT) if callable(globals().get("v5_optimizer_param_keys")) else None  # noqa: F821
-        SCHED = Q.LRSchedule.from_fraction(LR, MAX_STEPS, WARMUP_FRACTION, MIN_LR_FRACTION)
-        STORE = AS.AdapterCheckpointStore(CKPT_DEST, keep_last=KEEP_LAST)
-        STOPPER = Q.EarlyStopper(patience=PATIENCE, min_delta=MIN_DELTA)
-        SEL = Q.SelectionLog(GUARD, run={"config_hash": CFG_HASH, "lr": LR, "spec_sha256": SPEC.LOCKED_SHA256})
+        MODEL, _tok_model = v5_load_model(SPEC.LOCKED, LORA_DROPOUT)
+        STATE["stages"]["lora_targets"] = SPEC.validate_peft_model(MODEL)       # 448 targets, 536,870,912 params
         PEFT_CFG = MODEL.peft_config["default"].to_dict() if hasattr(MODEL, "peft_config") else None
         if PEFT_CFG is not None:
             PEFT_CFG = json.loads(json.dumps(PEFT_CFG, default=lambda o: sorted(o) if isinstance(o, set) else str(o)))
         LINEAGE = {"base_model": SPEC.LOCKED["base_model"], "revision": SPEC.LOCKED["revision"],
                    "git_commit": RUN_MANIFEST["git"]["commit"], "parent_manifest_sha256": ""}
+        CK_ROOT = AS.resolve_destination(CKPT_DEST)
+        CK_ROOT.mkdir(parents=True, exist_ok=True)
+        GRID_PATH = CK_ROOT / "grid_state.json"
 
-        def val_loss():
-            vals = [v5_eval_loss(MODEL, i, l) for i, l in ENC_VAL]           # noqa: F821
-            return sum(vals) / len(vals)
+        def ckpt_store(name):
+            return AS.AdapterCheckpointStore(CK_ROOT / "checkpoints" / name, keep_last=KEEP_LAST)
 
-        def checkpoint(step, vl, with_opt):
-            e = STORE.save(MODEL, step=step, metrics={"validation_loss": vl}, config_hash=CFG_HASH,
-                           dataset_sha256=GUARD.train_sha256, spec_sha256=SPEC.LOCKED_SHA256, lineage=LINEAGE,
-                           optimizer=OPT if with_opt else None, param_keys=PARAM_KEYS, adapter_config=PEFT_CFG,
-                           trainer_state={"stopper": STOPPER.state(), "considered": SEL.considered,
-                                          "config_hash": CFG_HASH})
-            SEL.consider(step, vl, {"id": e["id"], "manifest_sha256": e["manifest_sha256"]})
-            return e
+        def write_json(path, obj):
+            tmp = Path(str(path) + ".tmp")
+            tmp.write_text(json.dumps(obj, indent=1, sort_keys=True, default=str))
+            os.replace(tmp, path)
 
-        start = 0
-        resumed = STORE.resume(MODEL, OPT if SAVE_OPTIMIZER else None, PARAM_KEYS, expect_config_hash=CFG_HASH) if RESUME else None
-        if resumed:   # trainer_state was written before this checkpoint's own selection update: replay it
-            start = int(resumed["step"])
-            _ck, _vl = resumed["checkpoint"], resumed["checkpoint"]["metrics"]["validation_loss"]
-            STOPPER = Q.EarlyStopper.from_state(resumed["stopper"])
-            SEL.considered = list(resumed["considered"]) + [{"step": start, "validation_loss": _vl,
-                                  "checkpoint": {"id": _ck["id"], "manifest_sha256": _ck["manifest_sha256"]}}]
-            STOPPER.update(start, _vl, _ck["id"])
-            STORE.protected = {STOPPER.best_ref}
-            STATE["stages"]["resumed_from"] = {**_ck, "optimizer_state_restored": SAVE_OPTIMIZER}
+        def val_loss():                                   # token-weighted over the packed validation sequences
+            num = den = 0.0
+            for ids, labels, seg in VAL_PACKS:
+                n = V5.supervised_tokens(labels)
+                num += v5_eval_loss(MODEL, ids, labels, seg) * n
+                den += n
+            return num / den
+
+        INIT_STORE = ckpt_store("init")
+        if GRID_PATH.exists():
+            if not RESUME:
+                raise RuntimeError("CKPT_DEST holds a previous V6 run: set RESUME=yes to continue it, or use a new CKPT_DEST")
+            GRID = json.loads(GRID_PATH.read_text())
+            if (GRID.get("config_hash"), GRID.get("train_sha256"), GRID.get("validation_sha256")) != (
+                    CFG_HASH, GUARD.train_sha256, GUARD.validation_sha256):
+                raise RuntimeError("config_hash or data differ from the run in CKPT_DEST; use a fresh CKPT_DEST")
+            INIT = INIT_STORE.get(GRID["init"]["id"])                       # SHA-256 verified
+            INIT_STORE.load_adapter(INIT, MODEL, verify=False)
+            VL0 = GRID["init"]["validation_loss"]
+            STATE["stages"]["resumed"] = {"completed_candidates": sorted(GRID["completed"]), "init": GRID["init"]["id"]}
         else:
-            vl0 = val_loss()
-            e0 = checkpoint(0, vl0, False)
-            STOPPER.update(0, vl0, e0["id"])
-            STORE.protected = {STOPPER.best_ref}
-        losses, lrs = [], []
-        for step in range(start, MAX_STEPS):
-            if minutes_left() < 3:
-                stop("cooperative time budget reached during training"); break
-            lr = SCHED.apply(OPT, step)
-            ids, labels = ENC_TRAIN[step % len(ENC_TRAIN)]
-            t = time.perf_counter()
-            loss = float(v5_train_step(MODEL, OPT, ids, labels))               # noqa: F821
-            if not math.isfinite(loss):
-                stop(f"non-finite training loss at step {step}"); break
-            if time.perf_counter() - t > STEP_TIMEOUT_S:
-                stop(f"step {step} exceeded STEP_TIMEOUT_S"); break
-            losses.append(loss); lrs.append(lr)
-            if (step + 1) % EVAL_EVERY == 0 or step + 1 == MAX_STEPS:
-                vl = val_loss()
-                e = checkpoint(step + 1, vl, SAVE_OPTIMIZER)
-                halt = STOPPER.update(step + 1, vl, e["id"])
-                STORE.protected = {STOPPER.best_ref}
-                print(f"step {step + 1}: lr {lr:.2e} train {loss:.4f} validation {vl:.4f} best@{STOPPER.best_step}")
-                if halt:
-                    break
-        RESTORED = STORE.restore_selected(STOPPER.best_ref, MODEL)
-        SEL_PATH = os.path.join(str(AS.resolve_destination(CKPT_DEST)), "selection_log.json")
-        STATE["selection"] = SEL.write(SEL_PATH, STOPPER)        # finalizes the split guard
-        STATE["stages"]["training"] = {"steps_run": len(losses), "losses": losses, "lrs": lrs,
-            "stopped_early": STOPPER.stopped, "best_step": STOPPER.best_step, "best_validation_loss": STOPPER.best,
-            "restored": {"id": RESTORED["id"], "manifest_sha256": RESTORED["_manifest_sha256"],
-                         "fallback": RESTORED["fallback"]}, "checkpoint_skipped": STORE.skipped,
-            "training_helped_on_validation": STOPPER.best_step not in (0, None),
-            "peak_reserved_gib": torch.cuda.max_memory_reserved() / 2**30 if torch.cuda.is_available() else None}
-        print(json.dumps(STATE["stages"]["training"], indent=1, default=str))
+            VL0 = val_loss()
+            INIT = INIT_STORE.save(MODEL, step=0, metrics={"validation_loss": VL0}, config_hash=CFG_HASH,
+                                   dataset_sha256=GUARD.train_sha256, spec_sha256=SPEC.LOCKED_SHA256, lineage=LINEAGE,
+                                   adapter_config=PEFT_CFG, tag="init",
+                                   trainer_state={"kind": "initial adapter, B = 0 (base model)"})
+            INIT = INIT_STORE.get(INIT["id"])
+            GRID = {"schema": "vincent.quant.v6.grid/1", "config_hash": CFG_HASH, "train_sha256": GUARD.train_sha256,
+                    "validation_sha256": GUARD.validation_sha256, "lr_grid": list(LR_GRID),
+                    "init": {"id": INIT["id"], "manifest_sha256": INIT["_manifest_sha256"], "validation_loss": VL0,
+                             "first_pack_loss": v5_eval_loss(MODEL, *VAL_PACKS[0])},
+                    "stress": None, "completed": {}}
+            write_json(GRID_PATH, GRID)
+        STATE["stages"]["init"] = {"id": INIT["id"], "validation_loss_step0": VL0, "destination": str(CK_ROOT)}
+        print(json.dumps(STATE["stages"]["init"], indent=1))
+    except Exception as e:
+        stop(f"model load / initial checkpoint failed: {type(e).__name__}: {str(e)[:300]}")
+        traceback.print_exc()
+""")
+md("""
+## 7. 1024-token stress test (memory + timing gate before any training)
+`STRESS_STEPS` full optimizer steps on an exactly 1024-token packed training sequence, then one evaluation forward; the
+peak reserved VRAM must stay within `VRAM_STOP_FRACTION`. The adapter is then reloaded from the initial checkpoint and
+the reset is verified on a validation sequence. Skipped on a resume whose LR grid is already complete.
+""")
+code("""
+GRID_DONE = False
+if go("stress_1024", need_minutes=10):
+    GRID_DONE = all(f"{lr:g}" in GRID["completed"] for lr in LR_GRID)
+    if GRID_DONE:
+        STATE["stages"]["stress_1024"] = {"skipped": "LR grid already complete (resume)", "previous": GRID.get("stress")}
+    else:
+        try:
+            ST = RT.stress(MODEL, STRESS_SEQ, steps=STRESS_STEPS, lr=min(LR_GRID), weight_decay=WEIGHT_DECAY)
+            INIT_STORE.load_adapter(INIT, MODEL, verify=False)              # undo the stress updates
+            _chk = v5_eval_loss(MODEL, *VAL_PACKS[0])
+            _ref = GRID["init"]["first_pack_loss"]
+            ST["adapter_reset_verified"] = abs(_chk - _ref) <= 1e-4 * max(1.0, abs(_ref))
+            ST["projected_grid_hours"] = round(len(LR_GRID) * STEPS * ST["step_seconds_max"] / 3600, 2)
+            STATE["stages"]["stress_1024"] = ST
+            GRID["stress"] = {k: ST.get(k) for k in ("passed", "sequence_tokens", "peak_reserved_gib", "limit_gib",
+                              "headroom_to_limit_gib", "step_seconds_max", "projected_grid_hours")}
+            write_json(GRID_PATH, GRID)
+            print(json.dumps(GRID["stress"], indent=1))
+            if not ST["adapter_reset_verified"]:
+                stop(f"adapter reset after the stress test not verified ({_chk} != {_ref})")
+            elif not ST["passed"]:
+                stop("1024-token stress test exceeded the VRAM stop fraction")
+            elif ST["projected_grid_hours"] * 60 > minutes_left():
+                print(f"NOTE: projected grid time {ST['projected_grid_hours']} h exceeds this job's budget; "
+                      "finished candidates persist, rerun with RESUME=yes")
+        except Exception as e:
+            stop(f"1024-token stress test failed: {type(e).__name__}: {str(e)[:300]}")
+            traceback.print_exc()
+if STAGES == "stress" and not STATE["stop"]:
+    STATE["stress_only_done"] = True
+    stop("STAGES=stress: stress test finished, quality training not requested")
+""")
+md("""
+## 8. Quality training: LR grid, warmup + cosine, validation early stopping, persistent checkpoints
+Each LR candidate restarts from the initial adapter with a fresh CPU AdamW. Checkpoints (and the early-stopping
+decisions) use the validation split only. Finished candidates are recorded in `grid_state.json` for `RESUME=yes`.
+""")
+code("""
+if go("lr_grid", need_minutes=15):
+    try:
+        for lr in LR_GRID:
+            key = f"{lr:g}"
+            if key in GRID["completed"]:
+                print(f"lr {key}: already complete (resume)"); continue
+            if not go(f"train lr={key}", need_minutes=10):
+                break
+            STORE = ckpt_store(f"lr_{key}")
+            if STORE.root.exists():                    # an interrupted attempt of this candidate: start it again
+                shutil.rmtree(STORE.root)
+                STORE = ckpt_store(f"lr_{key}")
+            INIT_STORE.load_adapter(INIT, MODEL, verify=False)
+            OPT = v5_make_optimizer(MODEL, lr, WEIGHT_DECAY)
+            PARAM_KEYS = v5_optimizer_param_keys(MODEL, OPT)
+            SCHED = Q.LRSchedule.from_fraction(lr, STEPS, WARMUP_FRACTION, MIN_LR_FRACTION)
+            STOPPER = Q.EarlyStopper(patience=PATIENCE, min_delta=MIN_DELTA)
+            STOPPER.update(0, VL0, INIT["id"])
+            considered, losses, lrs, finished = [], [], [], True
+            for step in range(STEPS):
+                if minutes_left() < 3:
+                    stop(f"time budget reached during lr {key} (rerun with RESUME=yes)", resumable=True)
+                    finished = False; break
+                cur = SCHED.apply(OPT, step)
+                ids, labels, seg = TRAIN_PACKS[step % len(TRAIN_PACKS)]
+                loss = float(v5_train_step(MODEL, OPT, ids, labels, seg))
+                if not math.isfinite(loss):
+                    raise RuntimeError(f"non-finite training loss at step {step}")
+                losses.append(loss); lrs.append(cur)
+                if (step + 1) % EVAL_EVERY == 0 or step + 1 == STEPS:
+                    vl = val_loss()
+                    e = STORE.save(MODEL, step=step + 1, metrics={"validation_loss": vl}, config_hash=CFG_HASH,
+                                   dataset_sha256=GUARD.train_sha256, spec_sha256=SPEC.LOCKED_SHA256, lineage=LINEAGE,
+                                   adapter_config=PEFT_CFG, tag=f"lr={key}",
+                                   trainer_state={"lr": lr, "stopper": STOPPER.state(), "config_hash": CFG_HASH})
+                    considered.append({"step": step + 1, "validation_loss": vl, "lr": lr,
+                                       "checkpoint": {"id": e["id"], "manifest_sha256": e["manifest_sha256"]}})
+                    halt = STOPPER.update(step + 1, vl, e["id"])
+                    STORE.protected = {STOPPER.best_ref}
+                    print(f"lr {key} step {step + 1}: lr_now {cur:.2e} train {loss:.4f} validation {vl:.4f} "
+                          f"best@{STOPPER.best_step} ({RT.last_step['step_seconds']:.1f} s/step)")
+                    if halt:
+                        break
+            RT.release_optimizer(); OPT = None; gc.collect()
+            if not finished:
+                break
+            STORE.keep_last = 1
+            STORE.apply_retention()                     # keep this candidate's best + its last checkpoint
+            GRID["completed"][key] = {"lr": lr, "best_step": STOPPER.best_step, "best_validation_loss": STOPPER.best,
+                "best_ref": STOPPER.best_ref, "best_store": "init" if STOPPER.best_step == 0 else f"lr_{key}",
+                "stopped_early": STOPPER.stopped, "steps_run": len(losses), "losses": losses, "lrs": lrs,
+                "considered": considered, "stopper": STOPPER.state(), "last_step": RT.last_step}
+            write_json(GRID_PATH, GRID)
+        STATE["stages"]["lr_grid"] = {k: {f: v[f] for f in ("best_step", "best_validation_loss", "stopped_early",
+                                                             "steps_run")} for k, v in GRID["completed"].items()}
+        print(json.dumps(STATE["stages"]["lr_grid"], indent=1))
     except Exception as e:
         stop(f"training failed: {type(e).__name__}: {str(e)[:300]}")
         traceback.print_exc()
 """)
 md("""
-## 6. Quality-gate evaluation (after selection; guarded import)
-Uses `vincent.quant.evaluation.notebook_api`: candidate and base (adapter disabled, or a `BASE_REPLIES` recording)
-replies on the frozen test set `EVAL_SET_DIR` are recorded, replay-scored by executed checkers, and gated (paired gain,
-family/funding/risk non-regression, loss, format errors, contamination, selection log). Read only after
-`selection_log.json` was written; without `EVAL_SET_DIR` the run records `unavailable` and cannot claim quality.
+## 9. Selection on validation only: LR and checkpoint, restore, `selection_log.json`
+The candidate with the lowest best validation loss wins (ties: the smaller LR). Writing the selection log finalizes the
+split guard; only then may the test split be read.
 """)
 code("""
-if go("quality_gate"):
+if go("selection"):
     try:
-        if not EVAL_SET_DIR:
-            STATE["quality_gate"] = {"status": "unavailable", "reason": "EVAL_SET_DIR (frozen test eval set) not set"}
-        else:
-            from vincent.quant.evaluation import notebook_api as NBA
-            from vincent.quant.evaluation import datasets as QD
-            _es = QD.load_eval_set(EVAL_SET_DIR)                       # integrity-checked, read only after selection
-            _gen = lambda messages: v5_generate(MODEL, TOK, messages, 256)   # noqa: F821
-            _out = os.path.join(str(AS.resolve_destination(CKPT_DEST)), "quality_gate")
-            os.makedirs(_out, exist_ok=True)
-            _cand = os.path.join(_out, "candidate_replies.jsonl")
-            NBA.record_replies(_gen, _es, _cand)
-            _base = BASE_REPLIES or os.path.join(_out, "base_replies.jsonl")
-            if not BASE_REPLIES:
-                if not hasattr(MODEL, "disable_adapter"):
-                    raise RuntimeError("base replies need MODEL.disable_adapter() or a BASE_REPLIES recording")
-                with MODEL.disable_adapter():
-                    NBA.record_replies(_gen, _es, _base)
-            _rep = NBA.evaluate_candidate(eval_set_dir=EVAL_SET_DIR, train_paths=[TRAIN_JSONL],
-                                          selection_log_path=SEL_PATH, base_replies=_base, candidate_replies=_cand,
-                                          out_dir=_out, model=SPEC.LOCKED["base_model"],
-                                          revision=CFG_HASH)
-            STATE["quality_gate"] = {"status": "ran", "entry_point": "notebook_api.evaluate_candidate", "result": _rep}
+        _missing = [f"{lr:g}" for lr in LR_GRID if f"{lr:g}" not in GRID["completed"]]
+        if _missing:
+            raise RuntimeError(f"LR grid incomplete {_missing}: rerun with RESUME=yes")
+        CANDS = [GRID["completed"][f"{lr:g}"] for lr in LR_GRID]
+        WIN = min(CANDS, key=lambda c: (c["best_validation_loss"], c["lr"]))
+        WIN_STOPPER = Q.EarlyStopper.from_state(WIN["stopper"])
+        SEL = Q.SelectionLog(GUARD, run={"config_hash": CFG_HASH, "spec_sha256": SPEC.LOCKED_SHA256,
+            "lr_grid": list(LR_GRID), "chosen_lr": WIN["lr"], "packing": PACKING, "notebook_build": NOTEBOOK_BUILD,
+            "selection_decisions": [{"kind": "lr_selection", "metric": "best_validation_loss",
+                "value": WIN["best_validation_loss"], "chosen_lr": WIN["lr"],
+                "candidates": [{"lr": c["lr"], "best_validation_loss": c["best_validation_loss"],
+                                "best_step": c["best_step"], "stopped_early": c["stopped_early"]} for c in CANDS]}]})
+        SEL.considered = ([{"step": 0, "validation_loss": VL0, "lr": None,
+                            "checkpoint": {"id": INIT["id"], "manifest_sha256": INIT["_manifest_sha256"]}}]
+                          + [c for cand in CANDS for c in cand["considered"]])
+        _sel_store = INIT_STORE if WIN["best_store"] == "init" else ckpt_store(WIN["best_store"])
+        RESTORED = _sel_store.restore_selected(WIN["best_ref"], MODEL)
+        if RESTORED["fallback"]:
+            raise RuntimeError("the selected checkpoint is corrupt; refusing to substitute a different one")
+        SEL_PATH = str(CK_ROOT / "selection_log.json")
+        STATE["selection"] = SEL.write(SEL_PATH, WIN_STOPPER)            # finalizes the split guard
+        SELECTED = {"lr": WIN["lr"], "step": WIN["best_step"], "checkpoint": RESTORED["id"],
+                    "manifest_sha256": RESTORED["_manifest_sha256"], "validation_loss": WIN["best_validation_loss"],
+                    "validation_loss_step0": VL0, "training_helped_on_validation": WIN["best_step"] != 0,
+                    "selection_log_sha256": STATE["selection"]["log_sha256"]}
+        STATE["stages"]["selection"] = SELECTED
+        print(json.dumps(SELECTED, indent=1))
     except Exception as e:
-        STATE["quality_gate"] = {"status": "error", "reason": f"{type(e).__name__}: {str(e)[:300]}"}
-    print(json.dumps({k: v for k, v in (STATE.get("quality_gate") or {}).items() if k != "result"}, indent=1, default=str))
+        stop(f"selection failed: {type(e).__name__}: {str(e)[:300]}")
+""")
+md("""
+## 10. Frozen-test quality gate — evaluated ONCE, after selection
+Replies of the selected adapter and of the base model (adapter disabled, or a `BASE_REPLIES` recording) on
+`EVAL_SET_DIR` are recorded (resumable), replay-scored by executed checkers and gated; the assistant-only loss of each
+item's reference solution is recorded for both arms (the gate's eval-loss check). `test_evaluation_lock.json`
+binds this destination's test evaluation to the selected checkpoint.
+""")
+code("""
+if SELECTED and go("quality_gate", need_minutes=5):
+    try:
+        from vincent.quant.evaluation import notebook_api as NBA
+        from vincent.quant.evaluation import datasets as QD
+        _out = CK_ROOT / "quality_gate"
+        _out.mkdir(parents=True, exist_ok=True)
+        _lock_path = _out / "test_evaluation_lock.json"
+        _bind = {"checkpoint": SELECTED["checkpoint"], "manifest_sha256": SELECTED["manifest_sha256"],
+                 "lr": SELECTED["lr"], "eval_set_dir": os.path.abspath(EVAL_SET_DIR), "config_hash": CFG_HASH}
+        if _lock_path.exists():
+            _prev = json.loads(_lock_path.read_text())
+            if {k: _prev.get(k) for k in _bind} != _bind:
+                raise RuntimeError("the frozen test set was already evaluated in this destination for a different "
+                                   "selection; refusing a second test evaluation")
+        else:
+            write_json(_lock_path, {**_bind, "selection_log_sha256": SELECTED["selection_log_sha256"],
+                                    "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+        _ = GUARD.test                                                       # logged as a post-selection read
+        _es = QD.load_eval_set(EVAL_SET_DIR)                                 # integrity-checked
+        _gen = lambda messages: v5_generate(MODEL, TOK, messages, GEN_MAX_NEW_TOKENS)
+        _cand = _out / "candidate_replies.jsonl"
+        STATE["quality_gate"] = {"status": "recording", "candidate": NBA.record_replies(_gen, _es, _cand)}
+        _base = Path(BASE_REPLIES) if BASE_REPLIES else _out / "base_replies.jsonl"
+        if not BASE_REPLIES:
+            with MODEL.disable_adapter():
+                STATE["quality_gate"]["base"] = NBA.record_replies(_gen, _es, _base)
+        def _ref_loss(messages):                 # assistant-only loss of the item's reference solution
+            ids, labels = D.encode_chat(TOK, messages, None, TKW)
+            return v5_eval_loss(MODEL, ids, labels)
+        _lc = NBA.record_losses(_ref_loss, _es, _out / "candidate_losses.jsonl")
+        with MODEL.disable_adapter():
+            _lb = NBA.record_losses(_ref_loss, _es, _out / "base_losses.jsonl")
+        _rep = NBA.evaluate_candidate(eval_set_dir=EVAL_SET_DIR, train_paths=[TRAIN_JSONL],
+                                      selection_log_path=SEL_PATH, base_replies=_base, candidate_replies=_cand,
+                                      out_dir=_out, model=SPEC.LOCKED["base_model"], revision=CFG_HASH,
+                                      losses_base=_lb, losses_candidate=_lc)
+        STATE["quality_gate"] = {"status": "ran", "entry_point": "notebook_api.evaluate_candidate", "result": _rep,
+                                 "generation_truncated": RT.generation_truncated, "lock": str(_lock_path)}
+    except Exception as e:
+        _incomplete = "time budget" in str(e)
+        STATE["quality_gate"] = {**(STATE.get("quality_gate") or {}),
+                                 "status": "incomplete_resumable" if _incomplete else "error",
+                                 "reason": f"{type(e).__name__}: {str(e)[:300]}"}
+        if _incomplete:
+            stop("time budget reached during the frozen-test evaluation (rerun with RESUME=yes)", resumable=True)
     _r = (STATE.get("quality_gate") or {}).get("result") or {}
+    print(json.dumps({k: v for k, v in (STATE.get("quality_gate") or {}).items() if k != "result"}, indent=1, default=str))
     print("promotable:", _r.get("promotable"), "failed checks:", _r.get("failed"))
 """)
-md("## 7. Consolidated report (always runs)")
+md("## 11. Consolidated report (always runs)")
 code("""
-_tr = STATE["stages"].get("training", {})
 _sel = STATE.get("selection") or {}
 _qg = STATE.get("quality_gate") or {"status": "not_run"}
-REPORT = {"verdict": "DRY_RUN" if not RUN else ("TRAINING_COMPLETED" if _tr and not STATE["stop"] else "FAIL"),
-          "notebook_build": "V6_QUALITY", "stopped_reason": STATE["stop"], "spec_check": STATE.get("spec_check"),
+_st = STATE["stages"].get("stress_1024") or {}
+if not RUN:
+    _verdict = "DRY_RUN"
+elif STATE.get("stress_only_done"):
+    _verdict = "STRESS_PASSED"
+elif _qg.get("status") == "ran":
+    _verdict = "GATE_EVALUATED"
+elif STATE.get("resumable"):
+    _verdict = "INCOMPLETE_RESUMABLE"
+else:
+    _verdict = "FAIL"
+REPORT = {"verdict": _verdict, "notebook_build": NOTEBOOK_BUILD, "stopped_reason": STATE["stop"],
+          "spec_check": STATE.get("spec_check"), "v5_verbatim": STATE.get("v5_verbatim"),
           "config_hash": STATE.get("config_hash"), "params": STATE["params"], "stages": STATE["stages"],
-          "selection": {k: _sel.get(k) for k in ("split_used_for_selection", "test_accessed", "chosen", "stopped_early")},
+          "stress_1024_passed": _st.get("passed"),
+          "selection": {k: _sel.get(k) for k in ("split_used_for_selection", "test_accessed", "chosen", "stopped_early",
+                                                 "log_sha256")},
           "quality_gate": _qg,
           "quality_claim_allowed": bool(_qg.get("status") == "ran" and isinstance(_qg.get("result"), dict)
-                                        and _qg["result"].get("promotable") is True and not _sel.get("test_accessed", True)
+                                        and _qg["result"].get("promotable") is True and _sel.get("test_accessed") is False
                                         and (STATE["stages"].get("data", {}).get("small_data", {}).get("quality_claim_allowed"))),
-          "v5_offload_reimplemented_here": False, "rtx_equivalence_verified": False, "promotion_allowed": False,
+          "v5_offload_source": "vincent.quant.training.v5_offload (V5 functions verbatim)",
+          "rtx_equivalence_verified": False, "promotion_allowed": False,
           "elapsed_minutes": round((time.time() - T0) / 60, 2)}
 print(json.dumps(REPORT, indent=1, default=str))
+if RT is not None:
+    RT.close()                       # releases the model, the CPU masters and the FP32 endpoint files
 """)
 
 NOTEBOOK = {

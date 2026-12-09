@@ -3,6 +3,8 @@
 Flow (all scoring is executed checks; no LLM judge):
   1. `record_replies(generate, eval_set, path)` -- run the model (base with the adapter disabled, then the
      candidate) on the FROZEN TEST set and record raw replies. Prompts are built exactly as runner.score_unit does.
+  1b. `record_losses(loss, eval_set, path)` -- assistant-only loss of each item's reference solution (prompt + reference
+     reply) under each arm; the gate's eval-loss check needs one value per item for both arms.
   2. `evaluate_candidate(...)` -- contamination check of the eval set against the training JSONL, replay scoring of
      both recordings, then the independent promotion gate (incl. the training selection_log.json).
 
@@ -57,6 +59,38 @@ def record_replies(generate: Generate, eval_set: D.EvalSet, path: Path, *, syste
             f.flush()
             done[it.id] = row
     return {"path": str(path), "n": len(done), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+LossFn = Callable[[List[Dict[str, str]]], float]
+
+
+def reference_messages(item, system: str = "") -> List[Dict[str, str]]:
+    """The item's prompt (as messages_for builds it) followed by its reference solution as the assistant turn."""
+    if not getattr(item, "reference", None):
+        raise ValueError(f"{item.id}: no reference solution to compute an eval loss on")
+    return messages_for(item, system) + [{"role": "assistant", "content": item.reference}]
+
+
+def record_losses(loss: LossFn, eval_set: D.EvalSet, path: Path, *, system: str = "") -> Dict[str, float]:
+    """One JSONL row per item: {"item", "loss"} where loss = loss(reference_messages(item)). Resumable."""
+    path = Path(path)
+    done: Dict[str, float] = {}
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                done[str(r["item"])] = float(r["loss"])
+    with path.open("a", encoding="utf-8") as f:
+        for it in eval_set.items():
+            if it.id in done:
+                continue
+            value = float(loss(reference_messages(it, system)))
+            if value != value or value in (float("inf"), float("-inf")):
+                raise ValueError(f"{it.id}: non-finite eval loss")
+            f.write(json.dumps({"item": it.id, "loss": value}) + "\n")
+            f.flush()
+            done[it.id] = value
+    return done
 
 
 def evaluate_candidate(*, eval_set_dir: Path, train_paths: Sequence[Path], selection_log_path: Path,
