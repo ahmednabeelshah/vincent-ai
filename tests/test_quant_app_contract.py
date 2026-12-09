@@ -81,3 +81,13 @@ def test_endpoint(tmp_path, monkeypatch, report):
         assert getattr(c, m)(PATH, headers={"Authorization": f"Bearer {tok}"}).status_code == 405
     monkeypatch.setenv("VINCENT_ADVISORY_REPORT", str(tmp_path / "missing.json"))
     assert c.get(PATH, headers={"Authorization": f"Bearer {tok}"}).status_code == 503
+
+
+def test_institutional_section_is_additive(report, payload):
+    from tests.test_quant_institutional import BOOK, TICKS
+    from vincent.quant.supervision.institutional import check
+    inst = check(BOOK, TICKS, now_ms=1796792459000)
+    p2 = build_payload(report, 1, institutional=inst)
+    assert set(p2) - set(payload) == {"institutional_book"}
+    assert p2["institutional_book"]["issues"][0]["code"] == "stale_book" and p2["institutional_book"]["verified"]
+    assert p2["meta"]["etag"] != payload["meta"]["etag"]

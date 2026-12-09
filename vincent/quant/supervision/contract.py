@@ -48,7 +48,8 @@ def _figs(figs: List[Dict[str, Any]], names: Optional[List[str]] = None) -> List
     return out[:MAX_ITEMS]
 
 
-def build_payload(report: Dict[str, Any], generated_at_ms: int, max_age_s: int = MAX_AGE_S) -> Dict[str, Any]:
+def build_payload(report: Dict[str, Any], generated_at_ms: int, max_age_s: int = MAX_AGE_S,
+                  institutional: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     issues = report.get("issues", [])
     count = lambda code: sum(1 for i in issues if i["code"] == code)  # noqa: E731
     at = report["attribution"]
@@ -78,6 +79,13 @@ def build_payload(report: Dict[str, Any], generated_at_ms: int, max_age_s: int =
         "risk_warnings": warnings,
         "strategy_audit": {"figures": _figs(at["figures"]), "excluded_trades": len(at.get("excluded", []))},
     }
+    if institutional is not None:     # additive v1 section: output of supervision.institutional.check
+        body["institutional_book"] = {"revision": institutional["revision"], "as_of_ms": institutional["as_of_ms"],
+                                      "age_ms": institutional["age_ms"], "positions": institutional["positions"],
+                                      "equity": institutional["equity"],
+                                      "issues": [{"code": i["code"], "severity": i["severity"], "explanation": i["detail"]}
+                                                 for i in institutional["issues"]][:MAX_ITEMS],
+                                      "verified": all(f["agree"] for f in institutional["figures"])}
     meta = {"contract": CONTRACT, "generated_at_ms": generated_at_ms, "as_of_ms": report["snapshot"]["as_of_ms"],
             "stale_after_ms": report["snapshot"]["as_of_ms"] + STALE_AFTER_MS, "max_age_s": max_age_s,
             "snapshot_sha256": report["snapshot"]["sha256"], "source_rows": report["snapshot"]["counts"],
