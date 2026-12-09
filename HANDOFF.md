@@ -74,7 +74,17 @@ All Supabase access in this window was **read-only SELECTs** through the Supabas
 - Institutional book: `supervision/institutional.py` (tests in `tests/test_quant_institutional.py`) checks the ledger chain, the accounting identities (dual), the position, symbol and gross caps, the halt flags and staleness. On the live rows the ledger and identities are consistent. But the last commit was revision 1 at 04:28:47 UTC, and the book was **stale (~33 min) when read at 05:00 UTC**, so the 5-minute scheduler had not committed again. There are no positions yet, so P&L supervision of the book is still pending.
 - `signals`, `okx_5m_shadow_decisions` and `paper_composite_decisions` are not reconciled with the paper plans.
 - `rupaiyya-mcp` (read-only clone at `fe73963`) is an Auth0-protected MCP server over Databricks research artifacts. It has an Ed25519 owner-signed publishing flow (`lib/publishing.js`, `scripts/sign_published.py`) and mutations are disabled by default. Next: make Vincent's research audit verify the artifact digests and signatures before trusting their evidence. No code was reused yet.
-- The research-artifact audit engine is a parallel workstream (see the next section if merged).
+- **Research audit (merged)**: `vincent/quant/research_audit.py` → `data/rupaiyya_real/research_audit_5cf084a.json`. Rebuild with `python -m vincent.quant.research_audit`; 34 tests.
+  - Coverage: 7 pinned Rupaiyya files, 29 findings. Every finding quotes its line verbatim and was reviewed by hand: 23 confirmed, 6 downgraded or rejected as false positives.
+  - Unreachable gate: `databricks/independent_archive_research.py:213` requires `markets >= 10` but only 3 symbols exist, so a "zero candidates" result is uninformative. Spot-checked by the coordinator.
+  - Multiple testing with no correction: 144 configs (`independent_archive_research.py:28`); 402,523 hypotheses vs 763 kept, where about 20k false positives are expected at α = 0.05 (`SCALP_5M_HANDOFF.md:17`).
+  - A 30-trade floor (`SCALP_5M_HANDOFF.md:34`).
+  - Survivorship in symbol universes chosen today.
+  - No funding on 3–12 h perpetual holds.
+  - Reused holdouts, admitted in three files.
+  - A mild look-ahead in signal eligibility (`scalp_5m_calibration.py:77`).
+  - The weekly committee reports "ok" although its paper read failed with HTTP 401.
+  - Clean: no leakage, no same-bar entries, no fills at OHLC extremes, and costs >= 21 bps round trip.
 
 ## Paper-trading supervision layer (advisory only) — `vincent/quant/supervision/`
 What it is: Vincent reads a Rupaiyya paper-trading snapshot and gives a human operator structured recommendations. Every figure behind them is computed twice, independently. **It never places, cancels or amends orders, never approves or rejects plans, never edits scanner or simulator parameters, and never writes to Rupaiyya.** Reports always carry `boundary: advisory_only` and `automated_actions: []`, and every capability flag is false.
