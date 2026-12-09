@@ -1,0 +1,473 @@
+{
+ "source": "owner-run Databricks notebook exit value (V6, STAGES=stress), pasted by the owner 2026-12-09; workspace user paths redacted",
+ "exit": {
+  "verdict": "FAIL",
+  "notebook_build": "V6_QUALITY_STRESS_LRGRID",
+  "stopped_reason": "1024-token stress test failed: RuntimeError: reserved VRAM exceeds stop fraction",
+  "spec_check": {
+   "ok": true,
+   "spec_version": "a10g_32b_rank64_disk_offload_v5",
+   "spec_sha256": "fccd2912703e08f42dfc699a52ff1ff6c1567731ff97c27fc517fbbf65e3bb3d",
+   "warnings": [
+    "lora_dropout > 0 adds a small activation cost that was not measured on A10G (V5 used 0.0)"
+   ]
+  },
+  "v5_verbatim": {
+   "ok": true,
+   "notebook": "/Workspace/Users/<workspace-user>/vincent-ai/notebooks/vincent_quant_32b_a10_v5_all_remaining.ipynb",
+   "sha256": "35701b813ada23c6941f8beb898b4b01e868987f08ff2b2c945819f70062f6ea",
+   "pinned_sha256": "35701b813ada23c6941f8beb898b4b01e868987f08ff2b2c945819f70062f6ea",
+   "functions": [
+    "estimate_cgroup_headroom",
+    "host_memory",
+    "write_frozen_fp32",
+    "attach_frozen_endpoint_routes",
+    "assistant_causal_loss",
+    "install_gradient_offload",
+    "summarize_gradients"
+   ],
+   "mismatched": []
+  },
+  "config_hash": "84e982eaa8c1be096b452680846ce2eb014893c1b28ddd98ee92d53ab92be6b5",
+  "params": {
+   "RUN": true,
+   "license_ack_present": true,
+   "STAGES": "stress",
+   "REPO_ROOT": "/Workspace/Users/<workspace-user>/vincent-ai",
+   "CKPT_DEST": "/Volumes/workspace/default/vincent_checkpoints/vincent/quant_v6",
+   "LR_GRID": [
+    1e-05,
+    2e-05,
+    5e-05
+   ],
+   "TRAIN_ROWS": 1200,
+   "VAL_ROWS": 96,
+   "PACKING": "block",
+   "MAX_STEPS": 0,
+   "WARMUP_FRACTION": 0.1,
+   "MIN_LR_FRACTION": 0.1,
+   "EVAL_EVERY": 25,
+   "PATIENCE": 2,
+   "MIN_DELTA": 0.002,
+   "WEIGHT_DECAY": 0.01,
+   "LORA_DROPOUT": 0.05,
+   "STRESS_STEPS": 2,
+   "GEN_MAX_NEW_TOKENS": 256,
+   "KEEP_LAST": 1,
+   "RESUME": "auto",
+   "LOSS_IMPL": "chunked",
+   "REPO_COMMIT": "4715aa77f2c0efe54a1a6d19b78f6394aed67af0",
+   "gpu_confirmed": true,
+   "ALLOW_SMALL_DATA_FEASIBILITY": false,
+   "SEED": 8401,
+   "MAX_MINUTES": 230.0,
+   "STEP_TIMEOUT_S": 300.0,
+   "VRAM_STOP_FRACTION": 0.9,
+   "SEQ_LEN": 1024
+  },
+  "stages": {
+   "hardware": {
+    "python": "3.12.3",
+    "torch": "2.15.0+cu132",
+    "torch_cuda": "13.2",
+    "cuda_available": true,
+    "nvidia_smi": "NVIDIA A10G, 595.91.07, 23028 MiB, 300.00 W",
+    "device": "NVIDIA A10G",
+    "gpu_count": 1,
+    "capability": [
+     8,
+     6
+    ],
+    "vram_gib": 22.06,
+    "is_a10": true,
+    "free_vram_gib": 21.81,
+    "cache_disk_free_gib": 517.38
+   },
+   "data": {
+    "full_sizes": {
+     "train": 29990,
+     "validation": 2000,
+     "test": 480
+    },
+    "sizes": {
+     "train": 1200,
+     "validation": 96,
+     "test": 480
+    },
+    "dropped_over_length": {
+     "train": 71,
+     "validation": 5
+    },
+    "train_tokens": {
+     "rows": 1133,
+     "input_tokens": 297562,
+     "assistant_tokens": 147498,
+     "max_tokens": 696
+    },
+    "small_data": {
+     "verdict": "warn",
+     "train_tokens": 147498,
+     "trainable_params": 536870912,
+     "tokens_per_param": 0.0002747364342212677,
+     "refuse_below": 53688,
+     "warn_below": 536871,
+     "warnings": [
+      "token/parameter ratio 2.75e-04 < 1e-03: high overfit risk; rely on validation early stopping"
+     ],
+     "quality_claim_allowed": false,
+     "stress_only": true
+    },
+    "stress_only_filtered_complete_rows": true,
+    "packing": "block",
+    "train_packs": 392,
+    "validation_packs": 26,
+    "mean_pack_tokens": 878.7,
+    "steps_per_candidate": 392,
+    "planned_token_passes": 1.158,
+    "validation_tokens": {
+     "rows": 91,
+     "input_tokens": 23481,
+     "assistant_tokens": 12021,
+     "max_tokens": 585
+    },
+    "stress_sequence": {
+     "tokens": 1024,
+     "supervised": 520,
+     "documents": 5
+    },
+    "run_manifest": {
+     "kind": "vincent-quant-run-manifest-v1",
+     "created": "2026-12-09T14:08:41Z",
+     "seeds": {
+      "training": 8401,
+      "data_order": 8401,
+      "split": 8401
+     },
+     "config_hash": "465a07d11310f045ba5e5cc85479f69919d2bfacb9dd44180fa12c0cb8ca6536",
+     "spec_version": "a10g_32b_rank64_disk_offload_v5",
+     "spec_sha256": "fccd2912703e08f42dfc699a52ff1ff6c1567731ff97c27fc517fbbf65e3bb3d",
+     "model": {
+      "base_model": "Qwen/Qwen3-32B",
+      "revision": "9216db5781bf21249d130ec9da846c4624c16137"
+     },
+     "git": {
+      "commit": "unknown",
+      "dirty": null
+     },
+     "lockfile": {
+      "ok": false,
+      "pins_sha256": "852e38b14d805db0cf7f84cb74dabfea49188328c96626c1288f09d3e5e4cbd5",
+      "unpinned": [
+       "accelerate",
+       "bitsandbytes",
+       "datasets",
+       "numpy",
+       "peft",
+       "pyyaml",
+       "safetensors",
+       "sympy",
+       "tokenizers",
+       "torch",
+       "transformers"
+      ],
+      "path": "/Workspace/Users/<workspace-user>/vincent-ai/requirements-gpu-train.lock",
+      "file_sha256": "682ab4c63dc36630a88591e7261f233179907941b3432f5073c59537f9419e62",
+      "note": "template placeholders fail closed; freeze on the GPU node after a passing smoke run"
+     },
+     "datasets": {
+      "train": {
+       "rows": 1200,
+       "sha256": "82741151a13e39bbae31151427ea9b38cc661af116a41f0650d80453c7cf6f34"
+      },
+      "validation": {
+       "rows": 96,
+       "sha256": "8a41340fba5c09cdba859c561cfe8f485cca0879641ec3e054e362d2d344bb1c"
+      }
+     },
+     "data_order_sha256": "ca5c3c4a0a140d72d922723a3b206e8015a62629eee4cbede6283c8301f6f32b",
+     "determinism": "data order = seed-keyed SHA-256 order + curriculum (pure function of rows and seed); RNG states stored in every checkpoint's trainer_state.json",
+     "environment": {
+      "python": "3.12.3",
+      "torch_cuda": "13.2",
+      "packages": {
+       "torch": "2.15.0",
+       "bitsandbytes": "0.50.2",
+       "transformers": "5.8.1",
+       "peft": "0.22.0",
+       "accelerate": "1.13.0",
+       "datasets": null,
+       "safetensors": "0.8.0",
+       "tokenizers": "0.22.2",
+       "pyyaml": "6.0.3",
+       "sympy": "1.14.0",
+       "numpy": "2.3.4"
+      },
+      "sha256": "1f24c8b9262ff78e9e5b91f7e94b6ffc2eb2a7adee1879589a783da7f4b348f0"
+     },
+     "test_sha256_commitment": "e57a570ebad4cbbe6bfbb4d0e611ca72282f31cff99ef9d7d6870d0136019b43"
+    }
+   },
+   "architecture": {
+    "logical_parameters": 32762123264,
+    "named_parameters": 707
+   },
+   "load": {
+    "logical_parameters": 32762123264,
+    "quantized_logical_parameters": 31205621760,
+    "all_parameters_on_cuda": true,
+    "before_cache_release": {
+     "allocated_gib": 17.91909408569336,
+     "reserved_gib": 21.59375,
+     "peak_reserved_gib": 21.59375,
+     "free_gib": 0.17327880859375
+    },
+    "after_cache_release": {
+     "allocated_gib": 17.91909408569336,
+     "reserved_gib": 18.6953125,
+     "peak_reserved_gib": 21.59375,
+     "free_gib": 3.07171630859375
+    },
+    "limit_gib": 19.854162597656252,
+    "transient_peak_exceeded_limit": true,
+    "steady_device_used_gib": 18.98846435546875,
+    "host_after_load": {
+     "host": {
+      "MemTotal_bytes": 66627244032,
+      "MemAvailable_bytes": 54292754432,
+      "SwapTotal_bytes": 10737414144,
+      "SwapFree_bytes": 10413142016
+     },
+     "cgroups": [
+      {
+       "path": "/sys/fs/cgroup/memory/memory.limit_in_bytes",
+       "limit_bytes": 54760833024,
+       "current_bytes": 54679461888,
+       "headroom_bytes": 81371136,
+       "inactive_file_bytes": 43960770560,
+       "cache_credit_bytes": 21980385280,
+       "estimated_reclaim_aware_headroom_bytes": 22061756416
+      }
+     ],
+     "raw_available_bytes": 81371136,
+     "raw_available_gib": 0.07578277587890625,
+     "estimated_reclaim_aware_available_bytes": 22061756416,
+     "estimated_reclaim_aware_available_gib": 20.546611785888672,
+     "inactive_file_credit_fraction": 0.5,
+     "note": "Estimate only; kernel reclaim is not guaranteed. No swap credit."
+    }
+   },
+   "offload_plan": {
+    "frozen_parameters": 1555824640,
+    "projected_fp32_weight_gib": 5.7958984375,
+    "host_before": {
+     "host": {
+      "MemTotal_bytes": 66627244032,
+      "MemAvailable_bytes": 54294966272,
+      "SwapTotal_bytes": 10737414144,
+      "SwapFree_bytes": 10413142016
+     },
+     "cgroups": [
+      {
+       "path": "/sys/fs/cgroup/memory/memory.limit_in_bytes",
+       "limit_bytes": 54760833024,
+       "current_bytes": 54679461888,
+       "headroom_bytes": 81371136,
+       "inactive_file_bytes": 43960770560,
+       "cache_credit_bytes": 21980385280,
+       "estimated_reclaim_aware_headroom_bytes": 22061756416
+      }
+     ],
+     "raw_available_bytes": 81371136,
+     "raw_available_gib": 0.07578277587890625,
+     "estimated_reclaim_aware_available_bytes": 22061756416,
+     "estimated_reclaim_aware_available_gib": 20.546611785888672,
+     "inactive_file_credit_fraction": 0.5,
+     "note": "Estimate only; kernel reclaim is not guaranteed. No swap credit."
+    },
+    "max_chunk_bytes": 2097152,
+    "host_reserve_bytes": 536870912,
+    "disk_backing": true
+   },
+   "offload_progress": [
+    {
+     "bytes": 3111649280,
+     "sha256": "2b1acb968e519d05d818cc8fe29fd6ce4e6d7d34c280272cf1243b4eec22ae44",
+     "readback_verified": true,
+     "dtype": "float32",
+     "chunk_rows": 102,
+     "name": "embedding"
+    },
+    {
+     "bytes": 3111649280,
+     "sha256": "5a4ac6f7921721d48069acf7371d3004223bd064e4b7add3f6e483203e162725",
+     "readback_verified": true,
+     "dtype": "float32",
+     "chunk_rows": 102,
+     "name": "output"
+    }
+   ],
+   "offloaded": {
+    "memory": {
+     "allocated_gib": 15.02114486694336,
+     "reserved_gib": 18.6953125,
+     "peak_reserved_gib": 18.6953125,
+     "free_gib": 3.07171630859375
+    },
+    "frozen_parameters": 1555824640,
+    "files": [
+     {
+      "bytes": 3111649280,
+      "sha256": "2b1acb968e519d05d818cc8fe29fd6ce4e6d7d34c280272cf1243b4eec22ae44",
+      "readback_verified": true,
+      "dtype": "float32",
+      "chunk_rows": 102,
+      "name": "embedding"
+     },
+     {
+      "bytes": 3111649280,
+      "sha256": "5a4ac6f7921721d48069acf7371d3004223bd064e4b7add3f6e483203e162725",
+      "readback_verified": true,
+      "dtype": "float32",
+      "chunk_rows": 102,
+      "name": "output"
+     }
+    ],
+    "host_after": {
+     "host": {
+      "MemTotal_bytes": 66627244032,
+      "MemAvailable_bytes": 54264500224,
+      "SwapTotal_bytes": 10737414144,
+      "SwapFree_bytes": 10451677184
+     },
+     "cgroups": [
+      {
+       "path": "/sys/fs/cgroup/memory/memory.limit_in_bytes",
+       "limit_bytes": 54760833024,
+       "current_bytes": 54675382272,
+       "headroom_bytes": 85450752,
+       "inactive_file_bytes": 43898085376,
+       "cache_credit_bytes": 21949042688,
+       "estimated_reclaim_aware_headroom_bytes": 22034493440
+      }
+     ],
+     "raw_available_bytes": 85450752,
+     "raw_available_gib": 0.07958221435546875,
+     "estimated_reclaim_aware_available_bytes": 22034493440,
+     "estimated_reclaim_aware_available_gib": 20.521221160888672,
+     "inactive_file_credit_fraction": 0.5,
+     "note": "Estimate only; kernel reclaim is not guaranteed. No swap credit."
+    }
+   },
+   "prepared": {
+    "memory": {
+     "allocated_gib": 15.022375106811523,
+     "reserved_gib": 18.697265625,
+     "peak_reserved_gib": 18.697265625,
+     "free_gib": 3.06976318359375
+    },
+    "embedding_head_dtype": "float32",
+    "embedding_head_device": "cpu"
+   },
+   "adapter": {
+    "trainable_parameters": 536870912,
+    "rank": 64,
+    "alpha": 128,
+    "lora_dropout": 0.05,
+    "target_count": 448,
+    "expected_trainable_parameters": 536870912,
+    "memory": {
+     "allocated_gib": 17.06838035583496,
+     "reserved_gib": 19.154296875,
+     "peak_reserved_gib": 19.154296875,
+     "free_gib": 2.61273193359375
+    }
+   },
+   "lora_targets": {
+    "targets": 448,
+    "per_module": {
+     "q_proj": 64,
+     "k_proj": 64,
+     "v_proj": 64,
+     "o_proj": 64,
+     "gate_proj": 64,
+     "up_proj": 64,
+     "down_proj": 64
+    },
+    "trainable_parameters": 536870912
+   },
+   "init": {
+    "id": "ckpt-00000000-48b86038d427",
+    "validation_loss_step0": 1.2128013939163707,
+    "destination": "/Volumes/workspace/default/vincent_checkpoints/vincent/quant_v6"
+   },
+   "optimizer_plan": {
+    "algorithm": "AdamW",
+    "device": "cpu",
+    "lr": 1e-05,
+    "betas": [
+     0.9,
+     0.999
+    ],
+    "eps": 1e-08,
+    "weight_decay": 0.01,
+    "clip_global_norm": 1.0,
+    "master_dtype": "float32",
+    "master_bytes": 2147483648,
+    "micro_batch": 1,
+    "accumulation": 1
+   }
+  },
+  "pinned_sources": {
+   "ok": true,
+   "files": 8,
+   "drift": {}
+  },
+  "resume_plan": {
+   "destination": "/Volumes/workspace/default/vincent_checkpoints/vincent/quant_v6",
+   "mode": "auto",
+   "existing_run": false,
+   "write_probe_passed": true
+  },
+  "loss_memory_estimate": {
+   "seq_len": 1024,
+   "vocab": 151936,
+   "hidden": 5120,
+   "supervised": 1023,
+   "chunk": 128,
+   "dtype_bytes": 4,
+   "full": {
+    "largest_tensor_bytes": 622329856,
+    "forward_working_set_bytes": 1244051968,
+    "backward_working_set_bytes": 3109826048,
+    "largest_tensor_mib": 593.5,
+    "backward_working_set_gib": 2.8962512016296387
+   },
+   "chunked": {
+    "largest_tensor_bytes": 77791232,
+    "working_set_bytes": 197484544,
+    "largest_tensor_mib": 74.1875,
+    "working_set_mib": 188.3359375,
+    "saved_for_backward_bytes": 20951040
+   },
+   "reduction_factor_working_set": 15.747187020367528,
+   "note": "analytic estimate of the dominant loss-side tensors (CPU, FP32); not a measurement"
+  },
+  "stress_1024_passed": null,
+  "selection": {
+   "split_used_for_selection": null,
+   "test_accessed": null,
+   "chosen": null,
+   "stopped_early": null,
+   "log_sha256": null
+  },
+  "quality_gate": {
+   "status": "not_run"
+  },
+  "quality_claim_allowed": false,
+  "v5_offload_source": "vincent.quant.training.v5_offload (V5 functions verbatim)",
+  "rtx_equivalence_verified": false,
+  "promotion_allowed": false,
+  "elapsed_minutes": 8.78,
+  "stress_only_repair": true
+ }
+}
