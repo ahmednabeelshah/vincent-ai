@@ -31,12 +31,44 @@
   "export": "data/rupaiyya_real/paper_export_20261209.txt (md5 9e3e07260727ba9f9f2262a2d4b058f3)"
  },
  "other_collections_seen": {
-  "paper_composite_outcomes": 14390,
+  "paper_composite_outcomes": "reconciled (see above)",
   "paper_composite_decisions": 7128,
   "okx_5m_shadow_decisions": 8403,
   "signals": 206,
   "institutional_paper_book": 1,
   "institutional_paper_ticks": 2,
   "not_yet_reconciled": true
+ },
+ "paper_composite_outcomes": {
+  "rows": 14390,
+  "decisions": 1800,
+  "venues": [
+   "BITGET",
+   "GATE",
+   "KUCOIN",
+   "MEXC",
+   "OKX"
+  ],
+  "horizons_h": [
+   1,
+   12,
+   24
+  ],
+  "status": "PAPER_COUNTERFACTUAL_ONLY",
+  "fill_assumption": "NEXT_OPEN_TO_HORIZON_CLOSE",
+  "funding_included": false,
+  "lookahead_check": "entry_bar_open > decision signal_bar_open for 14390/14390 rows (min gap 3600 s): no look-ahead at entry",
+  "exit_bar_check": "exit_bar_open == entry_bar_open + (h-1)*3600 for 14390/14390 rows",
+  "implied_half_cost": "-(net_long+net_short)/2 ranges 0.00186-0.00321: not a constant per-side fee; grows with horizon (path/notional dependent)",
+  "entry_bar_span_s": [
+   1796241600,
+   1796328000
+  ],
+  "statistical_findings": [
+   "All entry bars fall inside ONE 24-hour window: a single market regime; no out-of-sample period exists in this evidence.",
+   "Each decision is replicated across 5 venues: venue rows are not independent observations (effective n \u2248 1800 decisions, not 14390 rows).",
+   "Mean gross long return -2.8% (12h) and -4.3% (24h) across venues: direction-dominated window; any side-selection edge must be tested against this drift."
+  ],
+  "funding": "omitted although 12h/24h horizons span funding settlements"
  }
 }
