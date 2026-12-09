@@ -1,5 +1,71 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Paper-trading supervision layer (advisory only) — `vincent/quant/supervision/`
+What it is: Vincent reads a Rupaiyya paper-trading snapshot and gives a human operator structured recommendations. Every figure behind them is computed twice, independently. **It never places, cancels or amends orders, never approves or rejects plans, never edits scanner or simulator parameters, and never writes to Rupaiyya.** Reports always carry `boundary: advisory_only` and `automated_actions: []`, and every capability flag is false.
+
+**Run it**
+- `python scripts/supervise_rupaiyya.py SNAPSHOT.json [--cross-check] [--text]`
+- `python scripts/supervise_rupaiyya.py --demo --text` (deterministic synthetic data)
+- The JSON report goes to stdout and nothing is written. The exit code is 2 if any recommendation is critical.
+- From Python: `vincent.quant.supervision.supervise(dict_or_Snapshot)`.
+
+**Input**
+- The input is JSON that an authorised person exported. It holds Supabase rows for `rupaiyya_paper_{plans,decisions,positions,events,outcomes}`, optional scanner_5m signals, optional `scanner_common_prices` quotes and optional per-symbol `returns_history`. The format is in the `snapshot.py` docstring.
+- Vincent has no Supabase client and no credentials. Exporting real data needs the owner's authorisation.
+
+**Modules**
+- `snapshot.py`: read-only loader and validator.
+  - It checks the constraints of the pinned migrations: sides, LONG/SHORT level order, expiry > creation, states, event keys, close reasons and the 30-slot cap.
+  - Invalid, conflicting-duplicate and orphan rows are excluded and reported as `Issue`s; the loader does not raise.
+  - Numbers are exact `Fraction`s; floats go through their repr, which matches the `numeric` column.
+  - `firebase_uid` becomes a salted SHA-256 pseudonym `u_…`, so reports contain no account ids.
+  - `verify_schema()` confirms that all 17 enforced rules still appear in the pinned blobs.
+  - The 3 paper migrations were added to `rupaiyya_ref.PINNED` (blob SHAs at `c896a58`).
+- `verify.py`:
+  - `Figure` holds the value, its two implementations and an `agree` flag.
+  - `from_variant` reuses the task-family `Variant.solve`/`alt` together with `core.agree`.
+  - `dual` pairs an exact primary with an independent second implementation (exact, or float within a 1e-9 relative tolerance).
+- `execution.py`: checks each position's lifecycle against the pinned simulator semantics.
+  - Lifecycle: state ↔ event set, monotone times, entry after arming and before expiry.
+  - Fills: `quote_at`, ≥3 venues, `FIRST_FRESH_OBSERVED_QUOTE`, TP1 = 0.5, pinned cost rates, the exit event consistent with `exit_event`, and the outcome's reason and time.
+  - Realized R and net % are recomputed exactly in closed form, and again with an independent per-leg float ledger. Both are compared with the stored 8-dp values (band 1e-8).
+  - It also measures entry slippage, stop/TP2 gaps, arming-to-fill latency and fill rate.
+  - `cross_check=True` replays closed trades through the ACTUAL pinned `paper_trade_simulator.returns` in the sandboxed `rupaiyya_ref` subprocess.
+- `exposure.py`: covers live (armed/open) positions in equal-notional units and in R.
+  - Risk-to-stop uses the simulator's returns at the SL level, including costs and banked TP1. Unrealised P&L is taken at a *fresh* mark (the simulator's own quote rule).
+  - It reports gross/net units, long share, per-symbol share and HHI, and per-user slot use against the 30-slot cap.
+  - It flags blind positions (open with no fresh quote, so stops go unchecked), overdue positions and pending exits.
+  - Correlation clusters: exact Pearson with a 50-digit sqrt, checked against `statistics.correlation`, then single linkage at ρ ≥ 0.7.
+- `attribution.py`: uses only verified closed trades.
+  - Groups by symbol, side, source_mode, close_reason and tp1_hit.
+  - Per group: trades, total R, expectancy, cost R, win rate (`RiskWinRate`) and profit factor (`RiskProfitFactor`).
+  - Portfolio: drawdown in R (running peak vs O(n²)) and in % (`RiskMaxDrawdown`), per-trade Sharpe and Sortino (`RiskSharpe`/`RiskSortino`), VaR/ES at 95% (`RiskVaR`/`RiskES`) and the t-stat of mean R.
+  - Sum-of-parts identities are checked exactly. Fewer than 30 trades means the figures are descriptive only.
+- `anomaly.py`:
+  - Modified-z (MAD) outliers on R, slippage, stop gaps and latency.
+  - Recent-vs-baseline drift z.
+  - Losing-streak p-value: an exact run-length DP vs the classical float recurrence, also verified by brute-force enumeration in the tests.
+  - Signal and plan consistency with the pinned scanner thresholds and level percentages.
+- `report.py`: `supervise()` and `render_text()`.
+  - Recommendations cover integrity, execution, monitoring, exposure, performance and anomalies, with a severity, the figures cited as evidence, refs and owner = human.
+  - A recommendation is `withheld_unverified` if any figure it cites disagrees, and a critical `VERIFICATION-MISMATCH` is raised.
+  - Strategy questions are routed to Rupaiyya's research workstream, so Vincent does not duplicate strategy discovery or backtesting.
+  - The review thresholds are in `POLICY`.
+- `synthetic.py`: deterministic fixtures. Fake uids; stored outcomes use the same float arithmetic as the simulator.
+
+**Tests** — `tests/test_quant_supervision.py`, 37 tests.
+- Boundary: no orders or parameters in the recommendations, and no network/subprocess/write imports in the package.
+- Runs with sockets patched to fail; inputs are not mutated; uids are pseudonymised.
+- Every figure agrees; a forced mismatch withholds its recommendation.
+- The pinned replay gives 40/40 matches, and `exit_event` matches the pinned code over a 188-case price grid.
+- Detected tampering: stored returns, entry, fill assumption, venues, TP1 fraction, cost rates, exit price and outcome reason. Malformed details do not abort the audit.
+- Also covered: slot cap, risk-to-stop semantics, pending exits and overdue positions, Variant reuse and attribution identities, run-probability DP vs enumeration, drift/streak/outlier flags, signal consistency and the CLI.
+
+**Not done / next**
+- No real Rupaiyya export has been supervised yet. That needs an authorised export.
+- Thresholds in `POLICY` are review heuristics, not calibrated.
+- Correlation needs `returns_history` in the snapshot; Vincent fetches no market data.
+
 ## Claude continuation on dev/quant-intelligence (from `947d600`) — CPU only, nothing launched
 Owner mandate: Vincent is exclusively trading-specialized for Rupaiyya. No GPU, paid API, Databricks jobs, Rupaiyya changes or main merge. Full suite (`pytest tests`) at `2fd2ec7`: **1,494 passed, 10 skipped** (opt-in stress tests; 1,504 collected vs 1,492 at `08d0f16`).
 
