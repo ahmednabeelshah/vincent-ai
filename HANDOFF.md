@@ -34,6 +34,8 @@ All Supabase access in this window was **read-only SELECTs** through the Supabas
 - Result: 64/232 entries filled at or through the stop, and 47/232 at or through TP1.
 - 24 exits are labelled against plan levels but have the opposite sign of P&L (profitable `sl` exits, losing `tp2` exits).
 - Root-cause evidence: the median approval delay is 13.6 min for out-of-plan fills vs 6.7 min inside the plan. Expectancy is −0.43 R vs −0.20 R.
+- Compounding cause: plans are published a median of 32 min after `decision_at`, but their entry is the decision-time reference price (83/83 exact where the decision still exists). So levels are stale before approval.
+- Lineage gap: 1,005 of 1,088 plans no longer have their source decision document.
 - Inside-plan trades are **still negative**, so the fill defect does not explain the losses.
 - New checks: `entry_beyond_stop`, `entry_beyond_tp1`, `exit_label_sign_mismatch`.
 - New recommendations: `EXECUTION-FILL-OUTSIDE-PLAN` (high) and `EXECUTION-EXIT-LABELS`.

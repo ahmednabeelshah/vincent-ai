@@ -70,5 +70,23 @@
    "Mean gross long return -2.8% (12h) and -4.3% (24h) across venues: direction-dominated window; any side-selection edge must be tested against this drift."
   ],
   "funding": "omitted although 12h/24h horizons span funding settlements"
+ },
+ "plans_vs_composite_decisions": {
+  "plans": 1088,
+  "with_source_decision": 83,
+  "lineage_gap": "1005/1088 plans (92%) no longer have their source paper_composite_decisions document in Supabase",
+  "where_present": {
+   "side_mismatch": 0,
+   "entry_equals_reference_price": "83/83 exactly"
+  },
+  "levels": "sl/tp1 at exactly 0.6% and tp2 at 1.2% from entry for 1088/1088 plans",
+  "plan_created_minus_decision_at_median_s": 1946.5,
+  "plan_ttl_s": {
+   "median": 3397,
+   "min": 155,
+   "max": 3491
+  },
+  "source_status": "PAPER_UNVALIDATED / NO_EXECUTION",
+  "finding": "plan entry = decision-time reference price, but plans are published ~32 min (median) after decision_at; together with approval delay this makes entry levels stale, which explains fills beyond SL/TP1"
  }
 }
