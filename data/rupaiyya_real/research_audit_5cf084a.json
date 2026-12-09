@@ -1,0 +1,635 @@
+{
+  "schema": 1,
+  "repository": "ahmednabeelshah/Rupaiyya",
+  "commit": "5cf084a",
+  "files": {
+    "research/SCALP_5M_HANDOFF.md": {
+      "blob": "f79f29002004446e519074ea7ee917b82350e0f6",
+      "lines": 42
+    },
+    "research/scalp_5m_calibration.py": {
+      "blob": "2c7d8775683f86738cdcfe67ad620c93c04c0d8e",
+      "lines": 139
+    },
+    "research/operational_engine.py": {
+      "blob": "f786a799399b2addf342192b5f7e0a654097f94e",
+      "lines": 210
+    },
+    "databricks/validate_intraday_backtests.py": {
+      "blob": "df61a3883a93564ded841fe6872eca8b5aa8cc7b",
+      "lines": 66
+    },
+    "databricks/mass_quant_v2_backtest.py": {
+      "blob": "aaad2de7ad3106d22c62375d037dae87ee175cd5",
+      "lines": 138
+    },
+    "databricks/independent_archive_research.py": {
+      "blob": "d2db87cbf2166819fa2e326c7014557dccd67fda",
+      "lines": 240
+    },
+    "databricks/artifacts/weekly_committee/latest_weekly_report.json": {
+      "blob": "c946defe0cadbf168070c20538fa2f5b08c59708",
+      "lines": 48
+    }
+  },
+  "paper_cost_reference_bps": {
+    "entry": 4.5,
+    "exit": 16.5,
+    "round_trip": 21.0
+  },
+  "summary": {
+    "findings": 29,
+    "confirmed": 23,
+    "downgraded_or_false_positive": 6,
+    "unreviewed": 0,
+    "by_check": {
+      "lookahead": 1,
+      "leakage": 0,
+      "overfitting": 11,
+      "survivorship": 2,
+      "execution": 2,
+      "invalid_oos": 4,
+      "evidence": 3
+    }
+  },
+  "findings": [
+    {
+      "check": "survivorship",
+      "rule": "survivorship.hardcoded_universe",
+      "severity": "low",
+      "file": "research/scalp_5m_calibration.py",
+      "line": 15,
+      "evidence": "SYMBOLS = \"BTC ETH SOL BNB XRP DOGE AVAX LINK ADA SUI\".split()",
+      "explanation": "Backtest universe is a hard-coded list of 10 symbols chosen today; the replay window is short, so the bias is small but the sample is not a universe.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "BNB",
+        "XRP",
+        "DOGE",
+        "AVAX",
+        "LINK",
+        "ADA",
+        "SUI"
+      ],
+      "history_start": 2026,
+      "review_note": "Ten current large-cap Binance perps replayed over Aug-Nov 2026 only; bias small, but the sample is today's default scanner list, not a point-in-time universe."
+    },
+    {
+      "check": "overfitting",
+      "rule": "overfitting.uncorrected_grid",
+      "severity": "medium",
+      "file": "research/scalp_5m_calibration.py",
+      "line": 17,
+      "evidence": "GRID = [(z,t) for z in (1.0,1.5,2.0,2.5) for t in (.56,.60)]",
+      "explanation": "Literal grid of 8 configurations (4 x 2) feeds a best-of selection with no multiple-testing correction in the file. At nominal alpha 0.05 the chance of at least one false positive is 0.3366; Bonferroni per-test threshold 0.00625000.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "configs": 8,
+      "numeric": {
+        "m": 8,
+        "alpha": "1/20",
+        "expected_false_positives": "0.4",
+        "bonferroni": "0.00625000",
+        "dual_verified": true,
+        "fwer": "0.3366"
+      },
+      "review_note": "8 (z, taker-ratio) configs; line 123 picks max train net with no correction. Mitigated by selecting on train only and reporting the fixed baseline beside the winner (lines 124-129)."
+    },
+    {
+      "check": "execution",
+      "rule": "execution.no_funding",
+      "severity": "low",
+      "file": "research/scalp_5m_calibration.py",
+      "line": 19,
+      "evidence": "BASE = \"https://data.binance.vision/data/futures/um/monthly/klines\"",
+      "explanation": "Perpetual-futures backtest computes net returns with no funding payments; holding periods that span funding timestamps are mis-stated. Author acknowledges this at line(s) [4, 130].",
+      "reviewed": true,
+      "disposition": "downgraded",
+      "acknowledged_at": [
+        4,
+        130
+      ],
+      "review_note": "USD-M perpetual archive and no funding term in metrics() (line 104). Max hold is 3 bars (15 min), so few trades span an 8h funding stamp; author acknowledges at lines 4 and 130."
+    },
+    {
+      "check": "execution",
+      "rule": "execution.cost_below_round_trip",
+      "severity": "info",
+      "file": "research/scalp_5m_calibration.py",
+      "line": 20,
+      "evidence": "FEES = (.002,.004)",
+      "explanation": "Cost literal 20 bps is below Rupaiyya's 21 bps paper round trip if it is charged once per trade; adequate only if charged per side.",
+      "reviewed": true,
+      "disposition": "false_positive",
+      "cost": "1/500",
+      "review_note": "FEES are per side: metrics() line 104 charges fee*(1+exit/entry), i.e. both legs. 20 bps/side base and 40 bps/side stress exceed Rupaiyya's 21 bps paper round trip."
+    },
+    {
+      "check": "lookahead",
+      "rule": "lookahead.window_includes_current_bar",
+      "severity": "info",
+      "file": "research/scalp_5m_calibration.py",
+      "line": 58,
+      "evidence": "        window=rows[i-23:i+1]",
+      "explanation": "Rolling window includes the decision bar; any threshold built from it must not be acted on before that bar closes. The file enters at the next bar's open, so using the closed decision bar is causal; review that the window's current element is not compared with itself.",
+      "reviewed": true,
+      "disposition": "false_positive",
+      "review_note": "Window includes decision bar i, but the z-score baseline uses window[:-1] (line 62), only bar i's own volume/taker ratio is compared, and entry is rows[i+1] open (line 79). Causal."
+    },
+    {
+      "check": "lookahead",
+      "rule": "lookahead.future_row_in_condition",
+      "severity": "low",
+      "file": "research/scalp_5m_calibration.py",
+      "line": 77,
+      "evidence": "        if not side or rows[i+1][0]!=rows[i][0]+STEP:",
+      "explanation": "row[i+k] is read inside a condition that decides whether a signal is kept: eligibility then depends on data after the decision bar (future data-availability filter). Small, but the live system cannot apply this filter.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "review_note": "Signals are dropped when bar i+1 is missing from the archive, contradicting the line-59 comment 'never inspect future for entry eligibility'. Effect limited to archive gaps; the live scanner cannot apply this filter. Same pattern via next_ts in validate_intraday_backtests.py line 46."
+    },
+    {
+      "check": "overfitting",
+      "rule": "overfitting.small_trade_minimum",
+      "severity": "info",
+      "file": "research/scalp_5m_calibration.py",
+      "line": 122,
+      "evidence": "    eligible=[k for k in GRID if len(records[k][0])>=30]",
+      "explanation": "Selection/eligibility accepts samples of only 30 trades (< 100, the minimum Rupaiyya's own Databricks screens use); best-of selection on small samples is dominated by noise.",
+      "reviewed": true,
+      "disposition": "downgraded",
+      "threshold": 30,
+      "review_note": "30-trade eligibility floor is real but not binding in practice: the handoff (line 31) reports thousands of trades per config."
+    },
+    {
+      "check": "invalid_oos",
+      "rule": "invalid_oos.reused_holdout",
+      "severity": "medium",
+      "file": "research/scalp_5m_calibration.py",
+      "line": 130,
+      "evidence": "            \"deployment_authorized\":False,\"limitations\":[\"No funding or latency\",\"Not portfolio-weighted\",\"Reused historical period; not independent\",\"Next-open simulation differs from scanner published close\",\"Grid selection exploratory\"]}",
+      "explanation": "The author's own output states that the holdout was previously exposed / is not independent; its results cannot be read as out-of-sample confirmation.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "review_note": "Author's own limitation: November 'test' is a reused historical period, not independent. Treat as retrospective only."
+    },
+    {
+      "check": "execution",
+      "rule": "execution.no_funding",
+      "severity": "low",
+      "file": "databricks/validate_intraday_backtests.py",
+      "line": 22,
+      "evidence": "    .where((F.col(\"timeframe\") == \"5m\") & (F.col(\"market_type\") == \"perpetual\"))",
+      "explanation": "Perpetual-futures backtest computes net returns with no funding payments; holding periods that span funding timestamps are mis-stated. Author acknowledges this at line(s) [64].",
+      "reviewed": true,
+      "disposition": "downgraded",
+      "acknowledged_at": [
+        64
+      ],
+      "review_note": "Perpetual 5m bars, net = one-bar next-open to next-close minus 42 bps, no funding. Five-minute holds rarely span a funding stamp; acknowledged at line 64."
+    },
+    {
+      "check": "invalid_oos",
+      "rule": "invalid_oos.reused_holdout",
+      "severity": "medium",
+      "file": "databricks/validate_intraday_backtests.py",
+      "line": 64,
+      "evidence": "                     \"limitations\":\"Fixed 5m benchmark. One-bar next-open to next-close fills; no funding or portfolio model. Historical OOS is not a fresh holdout.\"}, allow_nan=False)",
+      "explanation": "The author's own output states that the holdout was previously exposed / is not independent; its results cannot be read as out-of-sample confirmation.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "review_note": "Author states 'Historical OOS is not a fresh holdout'; the 2026+ split is historical and has been observed."
+    },
+    {
+      "check": "execution",
+      "rule": "execution.no_funding",
+      "severity": "medium",
+      "file": "databricks/mass_quant_v2_backtest.py",
+      "line": 35,
+      "evidence": ").where(~((F.col(\"venue\") == \"kucoin\") & (F.col(\"market_type\") == \"perp\")))",
+      "explanation": "Perpetual-futures backtest computes net returns with no funding payments; holding periods that span funding timestamps are mis-stated. Author acknowledges this at line(s) [133].",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "acknowledged_at": [
+        133
+      ],
+      "review_note": "Anchor line is the KuCoin-perp exclusion; other venues' perps remain (line 86 allows shorts for non-spot). 12-hour holds span 1-2 funding stamps per trade with no funding term; the author lists funding as unverified at line 133."
+    },
+    {
+      "check": "overfitting",
+      "rule": "overfitting.uncorrected_grid",
+      "severity": "medium",
+      "file": "databricks/mass_quant_v2_backtest.py",
+      "line": 74,
+      "evidence": "for multiplier in (1.0, 1.25, 1.5, 1.75, 2.0, 2.5):",
+      "explanation": "Literal grid of 6 configurations (6) feeds a best-of selection with no multiple-testing correction in the file. At nominal alpha 0.05 the chance of at least one false positive is 0.2649; Bonferroni per-test threshold 0.00833333.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "configs": 6,
+      "numeric": {
+        "m": 6,
+        "alpha": "1/20",
+        "expected_false_positives": "0.3",
+        "bonferroni": "0.00833333",
+        "dual_verified": true,
+        "fwer": "0.2649"
+      },
+      "review_note": "12 rules in total (6 volume-breakout + 5 mean-reversion + 1 breakout, lines 74-81), each over every cohort x market_type, ranked by development PF (line 128) with no correction."
+    },
+    {
+      "check": "overfitting",
+      "rule": "overfitting.uncorrected_grid",
+      "severity": "medium",
+      "file": "databricks/mass_quant_v2_backtest.py",
+      "line": 77,
+      "evidence": "for width in (1.0, 1.5, 2.0, 2.5, 3.0):",
+      "explanation": "Literal grid of 5 configurations (5) feeds a best-of selection with no multiple-testing correction in the file. At nominal alpha 0.05 the chance of at least one false positive is 0.2262; Bonferroni per-test threshold 0.01000000.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "configs": 5,
+      "numeric": {
+        "m": 5,
+        "alpha": "1/20",
+        "expected_false_positives": "0.25",
+        "bonferroni": "0.01000000",
+        "dual_verified": true,
+        "fwer": "0.2262"
+      },
+      "review_note": "Part of the same 12-rule family as line 74."
+    },
+    {
+      "check": "invalid_oos",
+      "rule": "invalid_oos.reused_holdout",
+      "severity": "medium",
+      "file": "databricks/mass_quant_v2_backtest.py",
+      "line": 133,
+      "evidence": "    \"validation_scope\": \"Hourly OHLCV research. Historical OOS is previously exposed. Portfolio drawdown, funding and OKX 5m taker-flow parity are unverified.\",",
+      "explanation": "The author's own output states that the holdout was previously exposed / is not independent; its results cannot be read as out-of-sample confirmation.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "review_note": "Author states the historical OOS slice is previously exposed; historical_screen_passed (line 126) is reported next to candidates but is not independent evidence. Selection itself uses IS and VALIDATION only (lines 119-128)."
+    },
+    {
+      "check": "survivorship",
+      "rule": "survivorship.hardcoded_universe",
+      "severity": "medium",
+      "file": "databricks/independent_archive_research.py",
+      "line": 26,
+      "evidence": "SYMBOLS = (\"BTCUSDT\", \"ETHUSDT\", \"SOLUSDT\")",
+      "explanation": "Backtest universe is a hard-coded list of 3 symbols chosen today and replayed from 2021: assets that were delisted or collapsed in between are excluded by construction (survivors picked with hindsight).",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "universe": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT"
+      ],
+      "history_start": 2021,
+      "review_note": "BTC/ETH/SOL chosen today and replayed from 2021 (line 27): three survivors; SOL's 2022 drawdown is in sample but no failed asset can be."
+    },
+    {
+      "check": "overfitting",
+      "rule": "overfitting.uncorrected_grid",
+      "severity": "high",
+      "file": "databricks/independent_archive_research.py",
+      "line": 28,
+      "evidence": "EXPERIMENTS = [(family, lookback, hold)",
+      "explanation": "Literal grid of 36 configurations (4 x 3 x 3) feeds a best-of selection with no multiple-testing correction in the file. At nominal alpha 0.05 the chance of at least one false positive is 0.8422; Bonferroni per-test threshold 0.00138889.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "configs": 36,
+      "numeric": {
+        "m": 36,
+        "alpha": "1/20",
+        "expected_false_positives": "1.8",
+        "bonferroni": "0.00138889",
+        "dual_verified": true,
+        "fwer": "0.8422"
+      },
+      "review_note": "36 (family, lookback, hold) batches; each family adds 4 rules (lines 167, 171, 178-179), so 3 x 12 x 4 = 144 configurations are screened with no correction."
+    },
+    {
+      "check": "execution",
+      "rule": "execution.no_funding",
+      "severity": "medium",
+      "file": "databricks/independent_archive_research.py",
+      "line": 42,
+      "evidence": "    archive = f\"https://data.binance.vision/data/futures/um/{period}/klines/{symbol}/1h/{filename}\"",
+      "explanation": "Perpetual-futures backtest computes net returns with no funding payments; holding periods that span funding timestamps are mis-stated. Author acknowledges this at line(s) [231].",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "acknowledged_at": [
+        231
+      ],
+      "review_note": "Binance USD-M perpetual archive, 3-12h holds, no funding term; acknowledged as 'actual funding ... unverified' at line 231."
+    },
+    {
+      "check": "overfitting",
+      "rule": "overfitting.uncorrected_grid",
+      "severity": "medium",
+      "file": "databricks/independent_archive_research.py",
+      "line": 167,
+      "evidence": "    for multiplier in (1.0, 1.25, 1.5, 2.0):",
+      "explanation": "Literal grid of 4 configurations (4) feeds a best-of selection with no multiple-testing correction in the file. At nominal alpha 0.05 the chance of at least one false positive is 0.1855; Bonferroni per-test threshold 0.01250000.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "configs": 4,
+      "numeric": {
+        "m": 4,
+        "alpha": "1/20",
+        "expected_false_positives": "0.2",
+        "bonferroni": "0.01250000",
+        "dual_verified": true,
+        "fwer": "0.1855"
+      },
+      "review_note": "Part of the 144-config family (line 28)."
+    },
+    {
+      "check": "overfitting",
+      "rule": "overfitting.uncorrected_grid",
+      "severity": "medium",
+      "file": "databricks/independent_archive_research.py",
+      "line": 171,
+      "evidence": "    for width in (1.0, 1.5, 2.0, 2.5):",
+      "explanation": "Literal grid of 4 configurations (4) feeds a best-of selection with no multiple-testing correction in the file. At nominal alpha 0.05 the chance of at least one false positive is 0.1855; Bonferroni per-test threshold 0.01250000.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "configs": 4,
+      "numeric": {
+        "m": 4,
+        "alpha": "1/20",
+        "expected_false_positives": "0.2",
+        "bonferroni": "0.01250000",
+        "dual_verified": true,
+        "fwer": "0.1855"
+      },
+      "review_note": "Part of the 144-config family (line 28)."
+    },
+    {
+      "check": "overfitting",
+      "rule": "overfitting.uncorrected_grid",
+      "severity": "medium",
+      "file": "databricks/independent_archive_research.py",
+      "line": 178,
+      "evidence": "    for floor in (.02, .04):",
+      "explanation": "Literal grid of 4 configurations (2 x 2) feeds a best-of selection with no multiple-testing correction in the file. At nominal alpha 0.05 the chance of at least one false positive is 0.1855; Bonferroni per-test threshold 0.01250000.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "configs": 4,
+      "numeric": {
+        "m": 4,
+        "alpha": "1/20",
+        "expected_false_positives": "0.2",
+        "bonferroni": "0.01250000",
+        "dual_verified": true,
+        "fwer": "0.1855"
+      },
+      "review_note": "Part of the 144-config family (line 28)."
+    },
+    {
+      "check": "overfitting",
+      "rule": "overfitting.unreachable_gate",
+      "severity": "medium",
+      "file": "databricks/independent_archive_research.py",
+      "line": 213,
+      "evidence": "    return (row is not None and row[\"trades\"] >= 100 and row[\"markets\"] >= 10",
+      "explanation": "Gate requires >= 10 distinct markets but the declared universe (line 26) holds only 3; no candidate can ever pass, so the screen is vacuous and its 'zero candidates' result is not evidence about the rules.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "universe_line": 26,
+      "universe_size": 3,
+      "review_note": "markets = countDistinct(market_id) and line 118 enforces exactly len(SYMBOLS) = 3 markets, so 'markets >= 10' can never pass: every batch reports zero candidates regardless of rule quality."
+    },
+    {
+      "check": "invalid_oos",
+      "rule": "invalid_oos.reused_holdout",
+      "severity": "info",
+      "file": "databricks/independent_archive_research.py",
+      "line": 231,
+      "evidence": "    \"validation_scope\": \"Development-only hourly OHLCV screen; historical OOS excluded. Independent verified Binance USD-M archive; pilot universe of BTC, ETH and SOL. Portfolio drawdown, actual funding and asset identity are unverified.\",",
+      "explanation": "The author's own output states that the holdout was previously exposed / is not independent; its results cannot be read as out-of-sample confirmation.",
+      "reviewed": true,
+      "disposition": "false_positive",
+      "review_note": "Heuristic matched 'historical OOS', but the line says OOS is excluded and line 157 keeps only IS and VALIDATION. This script does not touch the holdout."
+    },
+    {
+      "check": "overfitting",
+      "rule": "overfitting.candidates_vs_family_size",
+      "severity": "medium",
+      "file": "research/SCALP_5M_HANDOFF.md",
+      "line": 17,
+      "evidence": "- Engine batch01: 402523 family size, 763 candidates, zero conditional screen passes. Batch03: 176 snapshots, 688 folds, 118 beating zero baseline. Batch05/06: zero active models or eligible strategies; no production authorization. Do not reinterpret exploratory results as independent validation.",
+      "explanation": "402523 hypotheses were screened and 763 kept as candidates. With no correction, an all-null family at alpha 0.05 yields 20126.15 expected false positives (> 763); the Bonferroni per-test threshold is 0.00000012. The candidate count alone is consistent with pure noise.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "numeric": {
+        "m": 402523,
+        "alpha": "1/20",
+        "expected_false_positives": "20126.15",
+        "bonferroni": "0.00000012",
+        "dual_verified": true,
+        "fwer": "1.0000",
+        "fwer_dual_verified": false
+      },
+      "review_note": "Downgraded from high: the same line reports zero conditional screen passes. Still material because the 5m cohort (lines 33-34) and the 17 frozen configs (line 39) are drawn from these 763 candidates; only post-freeze forward bars can validate them."
+    },
+    {
+      "check": "overfitting",
+      "rule": "overfitting.fold_hit_rate",
+      "severity": "info",
+      "file": "research/SCALP_5M_HANDOFF.md",
+      "line": 17,
+      "evidence": "- Engine batch01: 402523 family size, 763 candidates, zero conditional screen passes. Batch03: 176 snapshots, 688 folds, 118 beating zero baseline. Batch05/06: zero active models or eligible strategies; no production authorization. Do not reinterpret exploratory results as independent validation.",
+      "explanation": "118/688 = 0.1715 of folds beat a zero baseline, below the 0.5 a zero-edge strategy would show before costs; no evidence of edge.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "numeric": {
+        "folds": 688,
+        "beating": 118,
+        "rate": "0.1715"
+      },
+      "review_note": "Arithmetic from the quoted line."
+    },
+    {
+      "check": "invalid_oos",
+      "rule": "invalid_oos.selection_did_not_transfer",
+      "severity": "info",
+      "file": "research/SCALP_5M_HANDOFF.md",
+      "line": 31,
+      "evidence": "- Historical calibration workflow 48055591334: all 40 archives loaded; November original 5055 trades PF 0.066408, selected 2417 trades PF 0.063214 at 20 bps per side. Neither passed. Do not activate or relax thresholds to manufacture signals.",
+      "explanation": "Retrospective test: baseline PF 0.066408 (5055 trades) vs train-selected PF 0.063214 (2417 trades): both far below 1, and train selection did not improve the test result (selected/baseline PF ratio 0.9519). Consistent with Rupaiyya's FAIL verdict.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "numeric": {
+        "is": "0.066408",
+        "oos": "0.063214",
+        "ratio": "0.951903",
+        "floor": "1",
+        "verdict": "DEGRADED",
+        "dual_verified": true
+      },
+      "review_note": "Numbers parsed from the quoted line; Rupaiyya itself records 'Neither passed'."
+    },
+    {
+      "check": "overfitting",
+      "rule": "overfitting.small_trade_minimum",
+      "severity": "medium",
+      "file": "research/SCALP_5M_HANDOFF.md",
+      "line": 34,
+      "evidence": "- Provisional retrospective cohort: 21 of 131 have archived last bar within seven days of pinned historical cutoff 1796623200000, >=30 trades, positive net and positive stress net. Remaining 110 fail the archive recency/outside-cutoff gate. Families: 9 reversion, 6 ridge, 5 breakout, 1 volume flow proxy. Zero matches to the current ten default Binance perpetual scanner markets; zero registry-eligible, identity-verified, cost-verified, or independently verified 5m candidates. Cohort SHA256 0ca7a041633af1d2be21147b09bf570a42645d095b68149f1c64e8e918da0ebd. Reproduce with research/5m-candidate-audit commit c18e526936c29fb16628af280abf712cb0461056, tools/scalp_candidate_audit.py. Cohort JSON is generated in runner scratch only; hash recorded here, not persisted as an artifact.",
+      "explanation": "Cohort kept 21 of 131 candidates using only >=30 trades plus positive net: a best-of filter over 131 candidates with a sample floor below the 100-trade minimum of Rupaiyya's own Databricks screens; the cohort is selection-biased.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "numeric": {
+        "selected": 21,
+        "pool": 131,
+        "min_trades_used": 30,
+        "multiple_testing": {
+          "m": 131,
+          "alpha": "1/20",
+          "expected_false_positives": "6.55",
+          "bonferroni": "0.00038168",
+          "dual_verified": true,
+          "fwer": "0.9988"
+        }
+      },
+      "review_note": "Quoted line: '>=30 trades, positive net and positive stress net' selects 21 of 131."
+    },
+    {
+      "check": "evidence",
+      "rule": "evidence.insufficient_sample",
+      "severity": "medium",
+      "file": "databricks/artifacts/weekly_committee/latest_weekly_report.json",
+      "line": 12,
+      "evidence": "      \"total_closed\": 0,",
+      "explanation": "Weekly committee window has 0 closed paper outcomes; any verdict drawn from it is INSUFFICIENT_SAMPLE.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "numeric": {
+        "trades": 0,
+        "minimum": 100,
+        "verdict": "INSUFFICIENT_SAMPLE"
+      },
+      "review_note": "Zero closed outcomes because the Supabase read failed (line 6)."
+    },
+    {
+      "check": "evidence",
+      "rule": "evidence.zero_reported_as_measurement",
+      "severity": "low",
+      "file": "databricks/artifacts/weekly_committee/latest_weekly_report.json",
+      "line": 13,
+      "evidence": "      \"win_rate\": 0.0,",
+      "explanation": "win_rate is reported as 0.0 for zero closed trades; it is undefined and should be null, otherwise downstream consumers read a measured 0% win rate.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "review_note": "net_r / net_pct are likewise 0.0 rather than null (lines 14-15)."
+    },
+    {
+      "check": "evidence",
+      "rule": "evidence.verdict_without_data",
+      "severity": "medium",
+      "file": "databricks/artifacts/weekly_committee/latest_weekly_report.json",
+      "line": 6,
+      "evidence": "      \"outcomes\": \"http_401:{\\\"code\\\":\\\"42501\\\",\\\"details\\\":null,\\\"hint\\\":\\\"Grant the required privileges to the current role with: GRANT SELECT ON public.rupaiyya_paper_outcome\",",
+      "explanation": "Paper-outcome source failed (HTTP 401 / 42501 permission denied) yet the LLM audit step reports status 'ok' with empty pause list and drift notes: the committee verdict was produced without its input data.",
+      "reviewed": true,
+      "disposition": "confirmed",
+      "review_note": "audit.status 'ok' with empty pause_symbols and drift_notes while outcomes and docs both returned http_401; feature_proposal even proposes filtering the error out."
+    }
+  ],
+  "cleared_forward_reads": [
+    {
+      "file": "research/scalp_5m_calibration.py",
+      "line": 79,
+      "evidence": "        entry=rows[i+1][1]",
+      "pattern": "row[i+k]",
+      "assigned_to": "entry",
+      "reason": "forward read builds an outcome (entry/exit/label)"
+    },
+    {
+      "file": "research/scalp_5m_calibration.py",
+      "line": 81,
+      "evidence": "        exit_price=rows[i+3][4]; exit_i=i+3",
+      "pattern": "row[i+k]",
+      "assigned_to": "exit_price",
+      "reason": "forward read builds an outcome (entry/exit/label)"
+    },
+    {
+      "file": "databricks/validate_intraday_backtests.py",
+      "line": 38,
+      "evidence": "    .withColumn(\"next_ts\", F.lead(\"ts_ms\").over(w))",
+      "pattern": "lead()",
+      "assigned_to": "next_ts",
+      "reason": "forward read builds an outcome (entry/exit/label)"
+    },
+    {
+      "file": "databricks/validate_intraday_backtests.py",
+      "line": 39,
+      "evidence": "    .withColumn(\"next_open\", F.lead(\"open\").over(w))",
+      "pattern": "lead()",
+      "assigned_to": "next_open",
+      "reason": "forward read builds an outcome (entry/exit/label)"
+    },
+    {
+      "file": "databricks/validate_intraday_backtests.py",
+      "line": 40,
+      "evidence": "    .withColumn(\"next_close\", F.lead(\"close\").over(w))",
+      "pattern": "lead()",
+      "assigned_to": "next_close",
+      "reason": "forward read builds an outcome (entry/exit/label)"
+    },
+    {
+      "file": "databricks/mass_quant_v2_backtest.py",
+      "line": 52,
+      "evidence": "    F.lead(\"open\").over(w).alias(\"entry\"),",
+      "pattern": "lead()",
+      "assigned_to": "entry",
+      "reason": "forward read builds an outcome (entry/exit/label)"
+    },
+    {
+      "file": "databricks/mass_quant_v2_backtest.py",
+      "line": 53,
+      "evidence": "    F.lead(\"ts_ms\", HOLD).over(w).alias(\"exit_ms\"),",
+      "pattern": "lead()",
+      "assigned_to": "exit_ms",
+      "reason": "forward read builds an outcome (entry/exit/label)"
+    },
+    {
+      "file": "databricks/mass_quant_v2_backtest.py",
+      "line": 54,
+      "evidence": "    F.lead(\"close\", HOLD).over(w).alias(\"exit\"),",
+      "pattern": "lead()",
+      "assigned_to": "exit",
+      "reason": "forward read builds an outcome (entry/exit/label)"
+    },
+    {
+      "file": "databricks/independent_archive_research.py",
+      "line": 144,
+      "evidence": "    F.lead(\"open\").over(w).alias(\"entry\"),",
+      "pattern": "lead()",
+      "assigned_to": "entry",
+      "reason": "forward read builds an outcome (entry/exit/label)"
+    },
+    {
+      "file": "databricks/independent_archive_research.py",
+      "line": 145,
+      "evidence": "    F.lead(\"ts_ms\", HOLD).over(w).alias(\"exit_ms\"),",
+      "pattern": "lead()",
+      "assigned_to": "exit_ms",
+      "reason": "forward read builds an outcome (entry/exit/label)"
+    },
+    {
+      "file": "databricks/independent_archive_research.py",
+      "line": 146,
+      "evidence": "    F.lead(\"close\", HOLD).over(w).alias(\"exit\"),",
+      "pattern": "lead()",
+      "assigned_to": "exit",
+      "reason": "forward read builds an outcome (entry/exit/label)"
+    }
+  ],
+  "scope_note": "Static audit of pinned source text and Rupaiyya's own reported numbers. No Rupaiyya code was executed, no backtest re-run, no network access."
+}
