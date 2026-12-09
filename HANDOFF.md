@@ -1,5 +1,181 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Corrective handoff, audit rules, track comparison, research integrity, Android API, 32B readiness — 2026-12-09 (11:20–19:09 IST)
+Branch `dev/quant-intelligence`, HEAD `4715aa7` (code; this HANDOFF commit follows it). CPU only; no GPU, no paid APIs, no deploys, no merges to main. Supabase and Rupaiyya were read-only throughout: SELECTs only through the connector, and Rupaiyya and rupaiyya-mcp were only read from clones.
+
+**Tests:** the full CPU suite (`python -m pytest tests -q -p no:cacheprovider`, 15.5 min) at `4715aa7`: **1,809 passed, 10 skipped, 0 failed**. The previous run, at `880c07f`, had 1 failure: `test_package_has_no_write_or_network_paths`, caused by `comparison.append_history` opening a file. It was fixed in `4715aa7` by replacing it with `history_line()`. The new and changed suites, run together: **256 passed** in 36 s.
+
+**1. Rupaiyya corrective-action handoff:** `RUPAIYYA_FIX_HANDOFF.md`
+- Contents:
+  - 14 simulator, data and operations defects (D1–D14);
+  - all 23 confirmed research findings (R1–R23);
+  - the 6 rejected or downgraded findings, each with its reason.
+- Each item gives:
+  - the file, line and function at `5cf084a`;
+  - the evidence;
+  - severity and root cause;
+  - the proposed correction;
+  - a regression test and an acceptance criterion;
+  - the Vincent rule that re-verifies the fix.
+- Priority order:
+  - out-of-plan fills (D1);
+  - exit labels (D2);
+  - the unreachable gate (R11);
+  - multiple testing;
+  - stale plan pricing (D3);
+  - missing lineage (D4);
+  - unbounded approval delay (D5);
+  - the stale institutional book (D11);
+  - costs equal to 35% of the risk unit (D6);
+  - funding and cost-model inconsistency (D7).
+- New this window:
+  - The institutional book is still at revision 1 (04:28:47Z). It was 5,865 s stale at 06:06Z, against a 5-min cron, and `tick()` commits on every run. Vincent cannot see Rupaiyya Actions runs, so the cause is not identified.
+  - The plan publisher (the writer of `rupaiyya_paper_plans`) and the legacy `signals` producer are **not in Rupaiyya main**. Rupaiyya's agent must locate them.
+  - Two composite outcome stores disagree:
+    - the batch store: 64,577 rows, 5,472 decisions, mean gross long +0.05%;
+    - the per-document store: one 24 h window, −2.8% / −4.3%;
+    - no row keys match between them.
+- Rupaiyya was not modified.
+
+**2. Vincent intelligence**
+- **Reusable rules:** `vincent/quant/audit_rules.py`
+  - About 20 rules across 6 scopes (execution, signals, decisions, lineage, research report, costs); source code is delegated to `research_audit`.
+  - Each rule names the confirmed defect it generalises.
+  - On the real export, the rules independently reproduce 64/232 fills beyond the stop, 47/232 beyond TP1 and 24 label-sign contradictions.
+  - Adapter: `execution_records_from_snapshot(snap)`.
+- **Re-runnable reconciliation:** `vincent/quant/supervision/reconcile.py`
+  - The 5 SELECTs behind `reconciliation_20261209.json`, plus a single-SELECT guard, `evaluate()` (results → rule findings) and `delta()` against the pinned baseline.
+  - Re-run at 06:06Z: only growth, with the same defect counts.
+  - To use it, run each `QUERIES[k]` through the connector and pass `{k: row}` to `evaluate`.
+- **Scanner-signal and decision reconciliation** is saved in `data/rupaiyya_real/reconciliation_20261209.json`, sections `signals_and_decisions` and `rerun_0606Z`:
+  - 155/203 closed signals are "BEFORE_ACTION/DISCONTINUED" yet scored: mean R is −0.11 with them and about −0.93 for the actionable signals only.
+  - actual == shadow in 206/206.
+  - 42/42 SL hits are below −1R.
+  - OKX: 12 overdue directional decisions have no outcome.
+  - Plans: 1,005/1,088 lack a decision document.
+- **Continuous comparison:** `vincent/quant/supervision/comparison.py` and `scripts/compare_tracks_real.py`, output in `data/rupaiyya_real/track_comparison_20261209.json`.
+  - Method:
+    - HAC standard errors;
+    - effective n from autocorrelation and from clusters (decision bar);
+    - block-bootstrap intervals;
+    - stage differences, paired per-decision differences and drift;
+    - explanations only from supplied evidence;
+    - `history_line()` (the package never writes; `scripts/compare_tracks_real.py --history PATH` appends) for a JSONL trend across runs.
+  - Results for the real composite_shadow_v1 family:
+    - shadow 1 h: −16.4 bps [−32, −0.4], n = 2,235, n_eff ≈ 136;
+    - paper: −18.4 bps [−35, −2], n = 232, n_eff 67;
+    - paired, paper minus shadow on the same 52 decisions: −34 bps [−66, −2];
+    - historical stage: ABSENT (no backtest exists for this family at `5cf084a`);
+    - no profitability claim is supported.
+  - Data: `composite_shadow_h1_20261209.txt` and its manifest (md5-pinned, venue-averaged, no user fields).
+
+**3. Android integration (not deployed):** `api/index.py` mounts `GET /v1/rupaiyya/advisory` behind a guard: if the import fails, the endpoint is absent and nothing else changes (commit `09bc058`).
+- **Authentication:**
+  - The server holds only the token's hash (`VINCENT_APP_TOKEN_SHA256`) and compares in constant time.
+  - It is independent of `VINCENT_API_KEY` and anonymous mode.
+  - 10 bad tokens in 60 s from one client triggers a lockout; there is also a rate limit of 120 requests/min.
+- **Browser and URL rules:**
+  - A browser `Origin` gets 403, and CORS headers are stripped on `/v1/rupaiyya/*`.
+  - Any query string gets 400, so a token can never travel in a URL.
+- **Freshness:**
+  - Up to 15 min: fresh, with ETag/304.
+  - 15 min to 72 h: 200 with `meta.stale` and no 304.
+  - Older than 72 h: 503 `report_expired`.
+  - A future-dated report gets 503 `report_invalid`.
+  - A corrupt or invalid report gets a 503 with a stable error code.
+- **Before serving**, the response must pass the JSON Schema, the advisory-only check, the pseudonym scan and the 256 KiB cap.
+- **Bug fixed:** `segments_omitted` was added, so the side and exit-reason segments are no longer crowded out by the 53 symbols.
+- **Schema:** `docs/contracts/vincent.rupaiyya.advisory.v1.schema.json` (draft 2020-12).
+- **Golden example**, from the real export: `docs/contracts/examples/advisory_v1_real_20261209.json`. Run `python scripts/build_advisory_contract.py --check`.
+- **Android handoff:** `docs/ANDROID_VINCENT_INTEGRATION.md`. A Rupaiyya backend proxy (proposed `rupaiyya-vincent-advisory`, not built) holds the token, so it never ships in the APK. The doc also covers the error table, cache and stale UX, and Kotlin models.
+- **Tests:** `tests/test_quant_app_api_integration.py`, 31 tests.
+- **Open gaps:**
+  - Where the report file lives in production is undecided: Vercel's filesystem is read-only and `vercel.json` does not bundle `data/`.
+  - Only one token hash is accepted at a time, so rotating the token causes a brief window of 401s.
+
+**4. 32B training readiness and dataset audit (no GPU run):** Commits `b616b55` and `40ac601`.
+- **(a) Supervised-token loss:**
+  - The loss is now chunked over supervised tokens (128 per chunk).
+  - Analytic peak memory for Qwen3-32B with L = 1024: the largest tensor goes from 593.5 MiB to 74.2 MiB, and the backward working set from 2.90 GiB to 188 MiB.
+  - Value and gradient match the full loss for every chunk size tested.
+  - `loss_impl="full"` keeps the original path.
+- **(b) Attention mask:**
+  - The mask is now a boolean block-diagonal mask on sdpa; eager attention keeps the additive mask.
+  - A packed batch gives the same result as running each document separately.
+  - This was verified on transformers 5.26 on CPU. The notebook pins 5.8.1, which was **not** checked.
+- **(c) Persistence:** `vincent/quant/training/persistence.py` saves:
+  - the adapter;
+  - the AdamW moments and step;
+  - the scheduler position, RNG and data cursor;
+  - the early-stopper state and the selection log.
+
+  Checkpoint writes are atomic. A config mismatch raises `ResumeMismatch`, and a corrupt latest checkpoint falls back to the previous one. Crash then resume gives bit-identical weights, optimizer state, losses and selection, with negative controls showing the check bites.
+- **(d) V6 notebook:** `notebooks/vincent_quant_32b_a10_v6_quality.ipynb`, from `scripts/build_quant_v6_notebook.py --check`. It covers:
+  - full Qwen3-32B, NF4/BF16, rank-64 QLoRA (536,870,912 params) and 1,024-token packing;
+  - a sha256 pin of the code;
+  - a manual GPU guard: `CONFIRM_GPU="I-RUN-THIS-ON-ONE-A10G"`;
+  - `RESUME=auto|yes|no` and DBFS/Volume checkpoints;
+  - Databricks CLI import steps for Termux.
+- **Dataset audit:** `data/quant/real_v1/AUDIT.md` and `audit.json`.
+  - All 436 labels were recomputed exactly.
+  - HIGH: 11 realized-R items cannot be answered from their prompt, because the stop is rounded to 10 decimals on prices below 1e-5. They are listed in `recommended_eval_exclusions`.
+  - MEDIUM: the label shift between splits is significant (BEYOND_STOP share 0.36 in train vs 0.09 in validation and test; chi-square p = 0.00067), and the side mix also shifts. Report balanced accuracy, per-label recall, the majority baseline and results by side.
+  - No duplicates, no contamination, and the splits are disjoint and chronological.
+- **real_v2:** `data/quant/real_v2/`, 693 items (519/69/105).
+  - New kinds from the export: cost drag, exit-label consistency, stop gap, and approval delay with entry drift.
+  - 23 research-audit items. Every item passes the verifier round trip.
+- **Privacy:** `data/rupaiyya_real/PRIVACY_REVIEW.md`. No history was rewritten.
+  - The 12-hex user pseudonym uses a public salt, so it links across exports; with one user it identifies the owner's account.
+  - `armed_ms` reveals the approval rhythm, including the sleep window.
+  - The Supabase project ref is committed.
+  - Recommendations: a keyed HMAC, or drop the user column; round timestamps; keep the repository private. The repository **is private** (checked with `gh api` this window).
+- **Nothing ran on a GPU.** The memory figures are analytic, not measured on an A10G.
+
+**5. Research integrity:** `vincent/quant/research_integrity/` (merged from `f31d40e`, now `b06dbaf`)
+- **`artifacts.py`:** Ed25519 approval-token and notebook-digest verification, byte-compatible with rupaiyya-mcp `fe73963`.
+  - Checked against the real `sign_published.py` (Python) and the real `lib/execution.js` `authorizeApproval` (Node), both loaded from temporary copies.
+  - The real notebooks match the owner-pinned `AUTO_PLANS` entries `5401ee19…` and `e0982da7…`.
+  - The primary checkpoint `3ea39773…` is untrusted because it has no notebook.
+- **`stats.py`:** Bonferroni, Holm (proved equal to closed testing), BH and BY; n_eff from autocorrelation (Geyer/Bartlett) and from clusters (ICC design effect); Newey–West; block bootstrap; PSR, DSR and MinTRL. Every estimate is dual-implemented.
+- **`walkforward.py`:** checks overlap, purge, embargo, ordering and hold-out reuse.
+- **`claims.py`:** produces `data/rupaiyya_real/claims_audit_20261209.json`, deterministic and byte-checked by a test.
+  - Verdicts: 6 REJECT and 1 INSUFFICIENT:
+    - composite edge, OKX shadow, paper ledger, batch01 candidates, batch03 folds and the November pilot are REJECT;
+    - the 21-candidate cohort is INSUFFICIENT.
+  - Policy: α = 0.05, n_eff ≥ 100 and ≥ 90 days. The 90 days is Vincent's choice, not Rupaiyya's.
+  - Regenerate with `python -m vincent.quant.research_integrity.claims`.
+
+**Adversarial validation**
+- `tests/test_quant_adversarial_integrity.py`, 14 tests, checks that these are refused:
+  - a best-of-500 cherry-picked claim, a hidden trial count, and gross returns or omitted funding;
+  - a tampered export (digest mismatch, so untrusted);
+  - write and escape SQL;
+  - a fabricated perfect track record;
+  - relabelling to dodge the rules;
+  - trading keys in the advisory payload.
+- The probes found, and these commits fixed:
+  - zero-variance and single-cluster tracks crashed the comparison (they are now UNTESTABLE);
+  - malformed audit records raised a bare KeyError (they now raise a ValueError naming the field);
+  - boolean sides were accepted.
+- The advisory API's own adversarial tests are in `tests/test_quant_app_api_integration.py`: header injection, a huge `If-None-Match`, path traversal and report-path abuse.
+
+**Outstanding blockers**
+- **Rupaiyya fixes:** owned by the Rupaiyya agent. Vincent re-verifies them with the commands at the end of `RUPAIYYA_FIX_HANDOFF.md`.
+- **Institutional book staleness:** the root cause needs Rupaiyya Actions access, which this session does not have.
+- **GPU training:** not run, as instructed. The owner runs the V6 notebook manually through Termux.
+- **Model intelligence:** no improvement is claimed. A claim would need independent evaluation on the held-out real test split after training.
+
+**Resume instructions (Codex)**
+1. `git checkout dev/quant-intelligence && git pull`.
+2. Run `python -m pytest tests -q -p no:cacheprovider` (about 15 min on CPU, so do not use a 900 s timeout). The targeted suites run in under 1 min:
+   - `tests/test_quant_{audit_rules,reconcile,track_comparison,research_integrity,research_audit,supervision_real,app_contract,app_api_integration,institutional,real_items,training_persistence,real_items_audit}.py`.
+3. Refresh real data, read-only:
+   - re-run `ingest.EXPORT_SQL_V1` and `reconcile.QUERIES` through the Supabase connector;
+   - save the blob, its manifest and the result rows;
+   - run `audit_rules.audit(...)`, `reconcile.evaluate(...)` and `scripts/compare_tracks_real.py`, after pointing it at the new export;
+   - append to the track history.
+4. After Rupaiyya ships fixes, follow "How Vincent re-verifies" in `RUPAIYYA_FIX_HANDOFF.md`.
+
 ## Real Rupaiyya data: supervision, defects, reconciliation, app contract, grounded items — 2026-12-09 (10:30–11:00 IST)
 Tests: the full CPU suite (`pytest tests`) started at `b75fd5f`: **1,550 passed, 10 skipped**. The test files added after that point were run separately at `ea8795b`, with the supervision, real-data, contract, institutional, real-items and research-audit suites run together: 94 passed.
 All Supabase access in this window was **read-only SELECTs** through the Supabase connector (project `tzdttlynhakorlvremwt`). There were no writes, no credentials and no Rupaiyya changes. Rupaiyya `main` is now `5cf084a`; it is one commit past the pinned `c896a58` and adds the institutional paper book. The paper simulator is unchanged.
