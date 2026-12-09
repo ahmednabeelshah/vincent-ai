@@ -103,6 +103,8 @@ def rule(id: str, scope: str, severity: str, title: str, origin: str):
 
 
 def _side(v) -> int:
+    if isinstance(v, bool):
+        raise ValueError(f"unknown side {v!r}")
     if v in (1, -1):
         return int(v)
     s = str(v).upper()
@@ -385,7 +387,11 @@ def rules_for(scope: str) -> List[Rule]:
 def run_scope(scope: str, records: Any, **ctx) -> List[Hit]:
     hits = []
     for r in rules_for(scope):
-        h = r(records, **ctx)
+        try:
+            h = r(records, **ctx)
+        except KeyError as exc:
+            raise ValueError(f"{r.id}: record is missing required field {exc.args[0]!r} "
+                             f"(schema: {SCHEMAS[scope]})") from None
         if h is not None:
             hits.append(h)
     return hits

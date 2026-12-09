@@ -136,3 +136,11 @@ def test_adversarial_inputs_are_rejected_not_misread():
     h = _ids(A.run_scope("execution", [on_stop, above]))
     assert h["EXE-FILL-BEYOND-STOP"].examples == ["p1"]
     assert isinstance(A._f(0.1), Fraction) and A._f(0.1) == Fraction(1, 10)
+
+
+def test_malformed_records_fail_loudly_with_the_missing_field():
+    with pytest.raises(ValueError, match="'sl'"):
+        A.run_scope("execution", [{"id": "x", "side": 1, "fill": 1}])
+    with pytest.raises(ValueError):
+        A.run_scope("execution", [_ex(1, True, 100, 99, 101, 100)])      # bool is not a side
+    assert A.run_scope("execution", []) == [] and A.run_scope("signals", []) == []

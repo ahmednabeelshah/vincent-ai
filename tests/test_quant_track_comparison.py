@@ -121,3 +121,14 @@ def test_real_rupaiyya_composite_family():
     assert rep["historical_stage"].startswith("ABSENT")
     stored = json.loads((ROOT / "data" / "rupaiyya_real" / "track_comparison_20261209.json").read_text())
     assert stored["tracks"]["paper_ledger"]["n"] == 232 and stored["paired"][0]["n"] == 52
+
+
+def test_degenerate_series_are_untestable_not_crashes():
+    s = C.summarize(C.Track("flat", "paper", values=[0.001] * 50))
+    assert C.verdict(s) == "UNTESTABLE" and "ZERO_VARIANCE" in s["notes"]
+    one = C.summarize(C.Track("one", "paper", values=[0.01, 0.02, 0.03, 0.04], clusters=[1, 1, 1, 1]))
+    assert one["n_eff"] == 1.0 and C.verdict(one) == "UNTESTABLE"
+    distinct = C.summarize(C.Track("d", "paper", values=[0.01, -0.02, 0.03, 0.04, 0.0], clusters=[1, 2, 3, 4, 5]))
+    assert distinct["ci"] is not None and "clusters" not in distinct["n_eff_by"]
+    # a fabricated perfect record never supports a claim
+    assert C.run([C.Track("fake", "paper", values=[0.002] * 500)])["profitability_supported_by"] == []

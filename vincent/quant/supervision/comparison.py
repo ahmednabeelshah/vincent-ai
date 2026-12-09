@@ -73,11 +73,20 @@ def summarize(t: Track, alpha: float = 0.05, B: int = 2000, seed: int = 0) -> Di
     if n < 3:
         out.update(se_hac=None, n_eff=n, ci=None, uncertainty="fewer than 3 observations")
         return out
+    if max(x) == min(x):
+        out.update(sd=0.0, se_hac=None, n_eff=None, ci=None,
+                   uncertainty="zero variance: every trade has the same return; degenerate or fabricated record, not testable")
+        out["notes"].append("ZERO_VARIANCE")
+        return out
     nw = st.newey_west_se(x)
     ne = st.neff_autocorr(x)
     neffs = {"autocorr_geyer": ne["n_eff"]}
     se = nw["se_hac"]
-    if t.clusters is not None:
+    k = len(set(t.clusters)) if t.clusters is not None else None
+    if k == 1:
+        out.update(se_hac=None, n_eff=1.0, ci=None, uncertainty="all trades share one cluster: one independent observation")
+        return out
+    if t.clusters is not None and k < n:
         nc = st.neff_clusters(list(t.clusters), x)
         neffs["clusters"] = nc["n_eff_design"]
         # inflate the HAC se by the design effect when clustering removes more information than serial correlation
