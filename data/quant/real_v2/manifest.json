@@ -1,0 +1,287 @@
+{
+ "audit": {
+  "contamination_corpus_eval": {
+   "test": 0,
+   "train": 0,
+   "validation": 0
+  },
+  "cross_split_jaccard8_ge_0_8": 0,
+  "duplicate_ids": [],
+  "exact_duplicate_prompts": 0,
+  "items_sharing_any_8gram_with_other_split_real_v1": {
+   "test": 55,
+   "train": 272,
+   "validation": 34
+  },
+  "items_sharing_numeric_8gram_with_other_split_real_v1": {
+   "test": 0,
+   "train": 0,
+   "validation": 0
+  },
+  "note": "shared non-numeric 8-grams are definition phrasing (e.g. '1R = |plan entry - stop| / plan entry'); a numeric shared 8-gram would mean the same trade data in two splits",
+  "sig3_groups_with_different_answers": 1,
+  "signal_ids_found_in_corpus_or_eval": []
+ },
+ "dual_verified_with_supervision": true,
+ "export_md5": "9e3e07260727ba9f9f2262a2d4b058f3",
+ "items": {
+  "test": 105,
+  "train": 519,
+  "validation": 69
+ },
+ "labels": {
+  "test": {
+   "CONSISTENT": 17,
+   "INCONSISTENT": 3
+  },
+  "train": {
+   "CONSISTENT": 92,
+   "INCONSISTENT": 19
+  },
+  "validation": {
+   "CONSISTENT": 11,
+   "INCONSISTENT": 1
+  }
+ },
+ "real_v1_manifest_sha256": {
+  "test": "f09d278ef9b45248ad5b17b9804cd6af2b1e1bd374c8f49861a9d871ceb10c5d",
+  "train": "8c84bd058689b065f96e9d64c3f600a78c1f775fc4d25d8a759f2142bdf58c91",
+  "validation": "35b92512f3751bedc2a387277510de7f469e141f492711f86037668c3ff4c1da"
+ },
+ "research_audit_commit": "5cf084a",
+ "research_audit_sha256": "dcd79275ac378662dbf926ac4e4353e5103a9106f54d68f112c6ed91fddc3b24",
+ "research_number_checks": [
+  {
+   "agree": {
+    "bonferroni": true,
+    "expected_false_positives": true,
+    "fwer": true
+   },
+   "alpha": "0.05",
+   "file": "research/scalp_5m_calibration.py",
+   "line": 17,
+   "m": 8,
+   "recomputed": {
+    "bonferroni": "0.00625000",
+    "expected_false_positives": "0.4",
+    "fwer": "0.3366"
+   },
+   "stated_in_audit": {
+    "bonferroni": "0.00625000",
+    "expected_false_positives": "0.4",
+    "fwer": "0.3366"
+   }
+  },
+  {
+   "agree": {
+    "bonferroni": true,
+    "expected_false_positives": true,
+    "fwer": true
+   },
+   "alpha": "0.05",
+   "file": "databricks/mass_quant_v2_backtest.py",
+   "line": 74,
+   "m": 6,
+   "recomputed": {
+    "bonferroni": "0.00833333",
+    "expected_false_positives": "0.3",
+    "fwer": "0.2649"
+   },
+   "stated_in_audit": {
+    "bonferroni": "0.00833333",
+    "expected_false_positives": "0.3",
+    "fwer": "0.2649"
+   }
+  },
+  {
+   "agree": {
+    "bonferroni": true,
+    "expected_false_positives": true,
+    "fwer": true
+   },
+   "alpha": "0.05",
+   "file": "databricks/mass_quant_v2_backtest.py",
+   "line": 77,
+   "m": 5,
+   "recomputed": {
+    "bonferroni": "0.01000000",
+    "expected_false_positives": "0.25",
+    "fwer": "0.2262"
+   },
+   "stated_in_audit": {
+    "bonferroni": "0.01000000",
+    "expected_false_positives": "0.25",
+    "fwer": "0.2262"
+   }
+  },
+  {
+   "agree": {
+    "bonferroni": true,
+    "expected_false_positives": true,
+    "fwer": true
+   },
+   "alpha": "0.05",
+   "file": "databricks/independent_archive_research.py",
+   "line": 28,
+   "m": 36,
+   "recomputed": {
+    "bonferroni": "0.00138889",
+    "expected_false_positives": "1.8",
+    "fwer": "0.8422"
+   },
+   "stated_in_audit": {
+    "bonferroni": "0.00138889",
+    "expected_false_positives": "1.8",
+    "fwer": "0.8422"
+   }
+  },
+  {
+   "agree": {
+    "bonferroni": true,
+    "expected_false_positives": true,
+    "fwer": true
+   },
+   "alpha": "0.05",
+   "file": "databricks/independent_archive_research.py",
+   "line": 167,
+   "m": 4,
+   "recomputed": {
+    "bonferroni": "0.01250000",
+    "expected_false_positives": "0.2",
+    "fwer": "0.1855"
+   },
+   "stated_in_audit": {
+    "bonferroni": "0.01250000",
+    "expected_false_positives": "0.2",
+    "fwer": "0.1855"
+   }
+  },
+  {
+   "agree": {
+    "bonferroni": true,
+    "expected_false_positives": true,
+    "fwer": true
+   },
+   "alpha": "0.05",
+   "file": "research/SCALP_5M_HANDOFF.md",
+   "line": 17,
+   "m": 402523,
+   "recomputed": {
+    "bonferroni": "0.00000012",
+    "expected_false_positives": "20126.15",
+    "fwer": "1.0000"
+   },
+   "stated_in_audit": {
+    "bonferroni": "0.00000012",
+    "expected_false_positives": "20126.15",
+    "fwer": "1.0000"
+   }
+  },
+  {
+   "agree": {
+    "rate": true
+   },
+   "file": "research/SCALP_5M_HANDOFF.md",
+   "line": 17,
+   "recomputed": {
+    "rate": "0.1715"
+   },
+   "stated_in_audit": {
+    "rate": "0.1715"
+   }
+  },
+  {
+   "agree": {
+    "ratio": true
+   },
+   "file": "research/SCALP_5M_HANDOFF.md",
+   "line": 31,
+   "recomputed": {
+    "ratio": "0.951903"
+   },
+   "stated_in_audit": {
+    "ratio": "0.951903"
+   }
+  },
+  {
+   "agree": {
+    "bonferroni": true,
+    "expected_false_positives": true,
+    "fwer": true
+   },
+   "alpha": "0.05",
+   "file": "research/SCALP_5M_HANDOFF.md",
+   "line": 34,
+   "m": 131,
+   "recomputed": {
+    "bonferroni": "0.00038168",
+    "expected_false_positives": "6.55",
+    "fwer": "0.9988"
+   },
+   "stated_in_audit": {
+    "bonferroni": "0.00038168",
+    "expected_false_positives": "6.55",
+    "fwer": "0.9988"
+   }
+  }
+ ],
+ "schema": "vincent.quant.real_items/2",
+ "sha256": {
+  "test": "a5f6a09b2efe16314263a2249eb0dc707fd518d6a6ce7967314e6024f224a6dc",
+  "train": "a44047ea7f36b50f3c2af5fd70c754e4faae63e8adcefe3f094e0c6075acda92",
+  "validation": "855ae23f282700bc0fa8316b5f005e3400ce451b593f71b094854d36d14ca3f0"
+ },
+ "split_rule": {
+  "export_items": "same split as the trade's real_v1 items (chronological + embargo)",
+  "file_split": {
+   "databricks/artifacts/weekly_committee/latest_weekly_report.json": "validation",
+   "databricks/independent_archive_research.py": "train",
+   "databricks/mass_quant_v2_backtest.py": "validation",
+   "databricks/validate_intraday_backtests.py": "train",
+   "research/SCALP_5M_HANDOFF.md": "test",
+   "research/operational_engine.py": "train",
+   "research/scalp_5m_calibration.py": "train"
+  },
+  "research_items": "whole Rupaiyya source file per split"
+ },
+ "trades": {
+  "test": 35,
+  "train": 161,
+  "validation": 22
+ },
+ "variants": {
+  "test": {
+   "real.approval_delay_drift": 35,
+   "real.cost_drag_r": 35,
+   "real.exit_label_consistency": 20,
+   "real.stop_gap_bps": 7,
+   "research.audit_bonferroni": 2,
+   "research.audit_expected_false_positives": 2,
+   "research.audit_fold_hit_rate": 1,
+   "research.audit_fwer": 2,
+   "research.audit_transfer_ratio": 1
+  },
+  "train": {
+   "real.approval_delay_drift": 161,
+   "real.cost_drag_r": 161,
+   "real.exit_label_consistency": 111,
+   "real.stop_gap_bps": 77,
+   "research.audit_bonferroni": 3,
+   "research.audit_expected_false_positives": 3,
+   "research.audit_fwer": 3
+  },
+  "validation": {
+   "real.approval_delay_drift": 22,
+   "real.cost_drag_r": 22,
+   "real.exit_label_consistency": 12,
+   "real.stop_gap_bps": 7,
+   "research.audit_bonferroni": 2,
+   "research.audit_expected_false_positives": 2,
+   "research.audit_fwer": 2
+  }
+ },
+ "verifier": {
+  "items": 693,
+  "ok": true
+ }
+}

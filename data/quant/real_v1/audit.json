@@ -1,0 +1,1193 @@
+{
+ "contamination": {
+  "answer_contract_suffix_excluded": true,
+  "compared_against": {
+   "corpus_v1/test.jsonl": 2000,
+   "corpus_v1/train.jsonl.gz": 29990,
+   "corpus_v1/validation.jsonl": 2000,
+   "eval/frozen_test_v1": 480,
+   "eval/frozen_validation_v1": 240
+  },
+  "examples": [],
+  "item_ids_found_in_corpus_or_eval": [],
+  "ngram": 8,
+  "per_split": {
+   "test": {
+    "exact_prompt_matches": 0,
+    "items": 70,
+    "items_with_shared_8gram": 0,
+    "max_shared_8gram_fraction": 0.0,
+    "mean_shared_8gram_fraction": 0.0
+   },
+   "train": {
+    "exact_prompt_matches": 0,
+    "items": 322,
+    "items_with_shared_8gram": 0,
+    "max_shared_8gram_fraction": 0.0,
+    "mean_shared_8gram_fraction": 0.0
+   },
+   "validation": {
+    "exact_prompt_matches": 0,
+    "items": 44,
+    "items_with_shared_8gram": 0,
+    "max_shared_8gram_fraction": 0.0,
+    "mean_shared_8gram_fraction": 0.0
+   }
+  },
+  "signal_ids_found_in_corpus_or_eval": []
+ },
+ "coverage": {
+  "label_drift": {
+   "beyond_stop_share": {
+    "test": 0.0857,
+    "train": 0.3602,
+    "validation": 0.0909
+   },
+   "chi2_exits_x_splits": {
+    "chi2": 11.0508,
+    "dof": 4,
+    "min_expected_count": 5.248,
+    "note": "Pearson chi-square; some expected counts < 5, so read the p-value as indicative",
+    "p_value": 0.026
+   },
+   "chi2_labels_x_splits": {
+    "chi2": 19.3499,
+    "dof": 4,
+    "min_expected_count": 4.44,
+    "note": "Pearson chi-square; some expected counts < 5, so read the p-value as indicative",
+    "p_value": 0.000671
+   },
+   "fisher_beyond_stop_train_vs_later": {
+    "p_value": 6.63e-05,
+    "table": [
+     [
+      58,
+      103
+     ],
+     [
+      5,
+      52
+     ]
+    ]
+   },
+   "flag": true,
+   "interpretation": "BEYOND_STOP fills are concentrated early in the window (train); validation/test are dominated by INSIDE_PLAN and BEYOND_TP1. The label prior learned on train differs from the test prior (test majority-label baseline 0.5429), so plain test accuracy mixes skill with prior shift, and with only 3 BEYOND_STOP test items recall on the defect class is barely measurable."
+  },
+  "per_split": {
+   "test": {
+    "exit": {
+     "close": 15,
+     "sl": 7,
+     "tp2": 13
+    },
+    "items": 70,
+    "label": {
+     "BEYOND_STOP": 3,
+     "BEYOND_TP1": 13,
+     "INSIDE_PLAN": 19
+    },
+    "majority_label_baseline": 0.5429,
+    "realized_r": {
+     "max": 2.6423,
+     "mean": -0.2058,
+     "min": -2.0785,
+     "negative_fraction": 0.6
+    },
+    "side": {
+     "LONG": 34,
+     "SHORT": 1
+    },
+    "symbols": 25,
+    "top_symbols": [
+     [
+      "APEUSDT",
+      3
+     ],
+     [
+      "APTUSDT",
+      3
+     ],
+     [
+      "SHIBUSDT",
+      2
+     ],
+     [
+      "SOLUSDT",
+      2
+     ],
+     [
+      "STRKUSDT",
+      2
+     ]
+    ],
+    "tp1_hit": 10,
+    "trades": 35,
+    "variant": {
+     "real.fill_vs_plan": 35,
+     "real.paper_realized_r": 35
+    }
+   },
+   "train": {
+    "exit": {
+     "close": 50,
+     "sl": 77,
+     "tp2": 34
+    },
+    "items": 322,
+    "label": {
+     "BEYOND_STOP": 58,
+     "BEYOND_TP1": 27,
+     "INSIDE_PLAN": 76
+    },
+    "majority_label_baseline": 0.472,
+    "realized_r": {
+     "max": 2.3342,
+     "mean": -0.2919,
+     "min": -10.1358,
+     "negative_fraction": 0.6522
+    },
+    "side": {
+     "LONG": 61,
+     "SHORT": 100
+    },
+    "symbols": 36,
+    "top_symbols": [
+     [
+      "ARUSDT",
+      9
+     ],
+     [
+      "BCHUSDT",
+      9
+     ],
+     [
+      "AAVEUSDT",
+      8
+     ],
+     [
+      "APTUSDT",
+      8
+     ],
+     [
+      "ARBUSDT",
+      8
+     ]
+    ],
+    "tp1_hit": 35,
+    "trades": 161,
+    "variant": {
+     "real.fill_vs_plan": 161,
+     "real.paper_realized_r": 161
+    }
+   },
+   "validation": {
+    "exit": {
+     "close": 10,
+     "sl": 7,
+     "tp2": 5
+    },
+    "items": 44,
+    "label": {
+     "BEYOND_STOP": 2,
+     "BEYOND_TP1": 4,
+     "INSIDE_PLAN": 16
+    },
+    "majority_label_baseline": 0.7273,
+    "realized_r": {
+     "max": 2.5811,
+     "mean": -0.551,
+     "min": -2.5231,
+     "negative_fraction": 0.7727
+    },
+    "side": {
+     "LONG": 20,
+     "SHORT": 2
+    },
+    "symbols": 17,
+    "top_symbols": [
+     [
+      "APEUSDT",
+      3
+     ],
+     [
+      "APTUSDT",
+      2
+     ],
+     [
+      "BCHUSDT",
+      2
+     ],
+     [
+      "DOGEUSDT",
+      2
+     ],
+     [
+      "ARUSDT",
+      1
+     ]
+    ],
+    "tp1_hit": 5,
+    "trades": 22,
+    "variant": {
+     "real.fill_vs_plan": 22,
+     "real.paper_realized_r": 22
+    }
+   }
+  }
+ },
+ "dataset": "data/quant/real_v1",
+ "export": {
+  "distinct_user_pseudonyms": 1,
+  "manifest_md5": "9e3e07260727ba9f9f2262a2d4b058f3",
+  "md5": "9e3e07260727ba9f9f2262a2d4b058f3",
+  "rows": 296,
+  "sha256": "4c7fcf2a8425785c0e43fbbec1e56085e178e751ed497c19c36656329dd6acf1"
+ },
+ "export_md5_matches_items": true,
+ "findings": [
+  {
+   "detail": "The prompt shows the stop rounded to 10 decimals (real_examples._f falls back to fmt(x, 10) for long decimals); for sub-1e-5 priced coins this changes 1R, so the realized R computed from the displayed numbers misses the gold answer by up to 0.0042 (tolerance 0.00005). Per split: {'train': 8, 'validation': 0, 'test': 3}. Gold answers themselves are correct. Exclude these ids from evaluation (recommended_eval_exclusions); real_v2 prints export numbers verbatim.",
+   "id": "prompt-rounding-breaks-answer",
+   "severity": "high",
+   "title": "11 realized-R items are not answerable from their prompt"
+  },
+  {
+   "detail": "BEYOND_STOP share {'train': 0.3602, 'validation': 0.0909, 'test': 0.0857}; chi-square labels x splits p = 0.000671; Fisher (BEYOND_STOP, train vs later) p = 6.63e-05. BEYOND_STOP fills are concentrated early in the window (train); validation/test are dominated by INSIDE_PLAN and BEYOND_TP1. The label prior learned on train differs from the test prior (test majority-label baseline 0.5429), so plain test accuracy mixes skill with prior shift, and with only 3 BEYOND_STOP test items recall on the defect class is barely measurable.",
+   "id": "label-drift",
+   "severity": "medium",
+   "title": "BEYOND_STOP share drifts across the chronological splits"
+  },
+  {
+   "detail": "sides per split {'train': {'SHORT': 100, 'LONG': 61}, 'validation': {'LONG': 20, 'SHORT': 2}, 'test': {'LONG': 34, 'SHORT': 1}}: the later period is almost all LONG, so test mostly probes LONG arithmetic/levels; report results by side.",
+   "id": "side-regime-shift",
+   "severity": "medium",
+   "title": "side mix shifts from SHORT (train) to LONG (test)"
+  },
+  {
+   "detail": "{'validation&test': {'1796540400': {'validation': 4, 'test': 5}}}. Trades decided at the same moment share the market state; the embargo on outcomes holds ({'train->validation': True, 'validation->test': True, 'train->test': True}), so this is correlation, not outcome leakage. Embargo gaps (min): {'train->validation': 1.55, 'validation->test': 11.01, 'train->test': 220.95}.",
+   "id": "cycle-straddle",
+   "severity": "low",
+   "title": "a decision cycle is split across validation and test"
+  },
+  {
+   "detail": "templates after replacing numbers, symbols, sides and exit labels: {'real.paper_realized_r': {'distinct_templates': 2, 'shared_across_splits': 2}, 'real.fill_vs_plan': {'distinct_templates': 1, 'shared_across_splits': 1}}. The test split measures arithmetic / classification on new real numbers, not robustness to phrasing.",
+   "id": "single-template",
+   "severity": "low",
+   "title": "one fixed prompt template per variant"
+  },
+  {
+   "detail": "answer mismatches 0, exact mismatches 0, provenance mismatches 0, stored R beyond 1e-8 0, verifier round-trip failures 0; 26 prompts display at least one rounded number.",
+   "id": "answers-recomputed",
+   "severity": "info",
+   "title": "436 answers recomputed independently from the export lines: all match"
+  },
+  {
+   "detail": "trades {'train': 161, 'validation': 22, 'test': 35}; closed trades not used 14 of 232 (embargo-dropped or not verified).",
+   "id": "split-integrity",
+   "severity": "info",
+   "title": "signal ids disjoint, splits chronological, embargo holds"
+  },
+  {
+   "detail": "3-significant-digit normalisation: 1 cross-split group(s), 0 with conflicting answers; duplicate ids 0.",
+   "id": "near-duplicates",
+   "severity": "info",
+   "title": "0 cross-split prompt pairs with 8-gram Jaccard >= 0.8; 0 exact duplicates"
+  },
+  {
+   "detail": "compared against {'corpus_v1/train.jsonl.gz': 29990, 'corpus_v1/validation.jsonl': 2000, 'corpus_v1/test.jsonl': 2000, 'eval/frozen_test_v1': 480, 'eval/frozen_validation_v1': 240} (answer-contract suffix excluded); signal ids found there: 0.",
+   "id": "contamination",
+   "severity": "info",
+   "title": "0 real_v1 items share an 8-gram with corpus_v1 / frozen eval sets"
+  }
+ ],
+ "independent_of": [
+  "vincent.quant.training.real_examples",
+  "vincent.quant.supervision"
+ ],
+ "labels": {
+  "all_correct": true,
+  "all_derivable_from_prompt": false,
+  "answer_mismatch": [],
+  "answer_not_derivable_from_prompt": [
+   {
+    "abs_deviation_vs_exact": 0.0011741724850539872,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-e6a7df495d0e",
+    "meta_ok": true,
+    "prompt_answer": "0.251324",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000016508460000000001",
+      "rel_error": 2.786450098925036e-05,
+      "shown": "0.0000016508"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0001107936507936671,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-0505854f3b2e",
+    "meta_ok": true,
+    "prompt_answer": "-0.064740",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000001763518",
+      "rel_error": 1.0206870584819662e-05,
+      "shown": "0.0000017635"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0006974803548253683,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-d99fd5a0d865",
+    "meta_ok": true,
+    "prompt_answer": "-0.160026",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000001769554",
+      "rel_error": 2.5995250780705194e-05,
+      "shown": "0.0000017696"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0034345864661464312,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-ecb17aae3fee",
+    "meta_ok": true,
+    "prompt_answer": "0.998320",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000017544640000000002",
+      "rel_error": 2.051908731088241e-05,
+      "shown": "0.0000017545"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.004234497716876834,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-0776a235cd89",
+    "meta_ok": true,
+    "prompt_answer": "-1.624418",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000029742467999999998",
+      "rel_error": 1.573507618796127e-05,
+      "shown": "0.0000029742"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0002606866002225726,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-33af62c0f3bc",
+    "meta_ok": true,
+    "prompt_answer": "-0.114311",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000017434759999999999",
+      "rel_error": 1.376560388562848e-05,
+      "shown": "0.0000017435"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 6.60377358490566e-05,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-3e0a2f650d1e",
+    "meta_ok": true,
+    "prompt_answer": "-0.350066",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000001756398",
+      "rel_error": 1.1386940773104956e-06,
+      "shown": "0.0000017564"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0017261703327693175,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-dc3899a285ae",
+    "meta_ok": true,
+    "prompt_answer": "-1.008659",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000001742482",
+      "rel_error": 1.03300923625036e-05,
+      "shown": "0.0000017425"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0005309150741176826,
+    "derivable_from_prompt": false,
+    "id": "real-te-paper_r-93dd81d07ce2",
+    "meta_ok": true,
+    "prompt_answer": "-0.809115",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000003029712",
+      "rel_error": 3.9607725090701694e-06,
+      "shown": "0.0000030297"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0013516598078219093,
+    "derivable_from_prompt": false,
+    "id": "real-te-paper_r-0b861bb22eec",
+    "meta_ok": true,
+    "prompt_answer": "-1.441431",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000031447178",
+      "rel_error": 5.6602853203552955e-06,
+      "shown": "0.0000031447"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0011535740646408782,
+    "derivable_from_prompt": false,
+    "id": "real-te-paper_r-50c0220833a0",
+    "meta_ok": true,
+    "prompt_answer": "-0.509715",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000003074442",
+      "rel_error": 1.3661015559896723e-05,
+      "shown": "0.0000030744"
+     }
+    }
+   }
+  ],
+  "by_variant": {
+   "real.fill_vs_plan": 218,
+   "real.paper_realized_r": 218
+  },
+  "exact_mismatch": [],
+  "items_checked": 436,
+  "not_derivable_items": 11,
+  "prompt_mismatch": [],
+  "prompt_rounded_items": 26,
+  "prompt_rounded_numbers": [
+   {
+    "abs_deviation_vs_exact": 0.0011741724850539872,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-e6a7df495d0e",
+    "meta_ok": true,
+    "prompt_answer": "0.251324",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000016508460000000001",
+      "rel_error": 2.786450098925036e-05,
+      "shown": "0.0000016508"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-tr-fill-e6a7df495d0e",
+    "meta_ok": true,
+    "prompt_answer": "BEYOND_STOP",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000016508460000000001",
+      "rel_error": 2.786450098925036e-05,
+      "shown": "0.0000016508"
+     },
+     "tp1": {
+      "export": "0.000001631154",
+      "rel_error": 2.8200893355256464e-05,
+      "shown": "0.0000016312"
+     },
+     "tp2": {
+      "export": "0.000001621308",
+      "rel_error": 4.934287624559923e-06,
+      "shown": "0.0000016213"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 5.8926102554270255e-15,
+    "derivable_from_prompt": true,
+    "id": "real-tr-paper_r-f62d290cd89e",
+    "meta_ok": true,
+    "prompt_answer": "-0.383227",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "43616.940800000004",
+      "rel_error": 9.170748628019322e-17,
+      "shown": "43616.9408000000"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-tr-fill-f62d290cd89e",
+    "meta_ok": true,
+    "prompt_answer": "BEYOND_STOP",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "43616.940800000004",
+      "rel_error": 9.170748628019322e-17,
+      "shown": "43616.9408000000"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0001107936507936671,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-0505854f3b2e",
+    "meta_ok": true,
+    "prompt_answer": "-0.064740",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000001763518",
+      "rel_error": 1.0206870584819662e-05,
+      "shown": "0.0000017635"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-tr-fill-0505854f3b2e",
+    "meta_ok": true,
+    "prompt_answer": "INSIDE_PLAN",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000001763518",
+      "rel_error": 1.0206870584819662e-05,
+      "shown": "0.0000017635"
+     },
+     "tp1": {
+      "export": "0.000001742482",
+      "rel_error": 1.03300923625036e-05,
+      "shown": "0.0000017425"
+     },
+     "tp2": {
+      "export": "0.000001731964",
+      "rel_error": 2.0785651433863522e-05,
+      "shown": "0.0000017320"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0006974803548253683,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-d99fd5a0d865",
+    "meta_ok": true,
+    "prompt_answer": "-0.160026",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000001769554",
+      "rel_error": 2.5995250780705194e-05,
+      "shown": "0.0000017696"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-tr-fill-d99fd5a0d865",
+    "meta_ok": true,
+    "prompt_answer": "INSIDE_PLAN",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000001769554",
+      "rel_error": 2.5995250780705194e-05,
+      "shown": "0.0000017696"
+     },
+     "tp1": {
+      "export": "0.000001748446",
+      "rel_error": 2.6309076745864612e-05,
+      "shown": "0.0000017484"
+     },
+     "tp2": {
+      "export": "0.000001737892",
+      "rel_error": 4.603277994259712e-06,
+      "shown": "0.0000017379"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-tr-fill-f9bff32c9b7c",
+    "meta_ok": true,
+    "prompt_answer": "BEYOND_STOP",
+    "rounded_in_prompt": {
+     "tp1": {
+      "export": "44550.185399999995",
+      "rel_error": 1.1223297849620174e-16,
+      "shown": "44550.1854000000"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0034345864661464312,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-ecb17aae3fee",
+    "meta_ok": true,
+    "prompt_answer": "0.998320",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000017544640000000002",
+      "rel_error": 2.051908731088241e-05,
+      "shown": "0.0000017545"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-tr-fill-ecb17aae3fee",
+    "meta_ok": true,
+    "prompt_answer": "BEYOND_TP1",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000017544640000000002",
+      "rel_error": 2.051908731088241e-05,
+      "shown": "0.0000017545"
+     },
+     "tp1": {
+      "export": "0.0000017335360000000002",
+      "rel_error": 2.0766802650882358e-05,
+      "shown": "0.0000017335"
+     },
+     "tp2": {
+      "export": "0.0000017230720000000001",
+      "rel_error": 1.6250046428646045e-05,
+      "shown": "0.0000017231"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-tr-fill-e7b8c78f51c1",
+    "meta_ok": true,
+    "prompt_answer": "INSIDE_PLAN",
+    "rounded_in_prompt": {
+     "tp2": {
+      "export": "43803.078799999996",
+      "rel_error": 9.131778198202818e-17,
+      "shown": "43803.0788000000"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.004234497716876834,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-0776a235cd89",
+    "meta_ok": true,
+    "prompt_answer": "-1.624418",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000029742467999999998",
+      "rel_error": 1.573507618796127e-05,
+      "shown": "0.0000029742"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-tr-fill-0776a235cd89",
+    "meta_ok": true,
+    "prompt_answer": "INSIDE_PLAN",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000029742467999999998",
+      "rel_error": 1.573507618796127e-05,
+      "shown": "0.0000029742"
+     },
+     "tp1": {
+      "export": "0.0000030101532",
+      "rel_error": 1.554738144224686e-05,
+      "shown": "0.0000030102"
+     },
+     "tp2": {
+      "export": "0.0000030281063999999998",
+      "rel_error": 2.1135320739720376e-06,
+      "shown": "0.0000030281"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0002606866002225726,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-33af62c0f3bc",
+    "meta_ok": true,
+    "prompt_answer": "-0.114311",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000017434759999999999",
+      "rel_error": 1.376560388562848e-05,
+      "shown": "0.0000017435"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-tr-fill-33af62c0f3bc",
+    "meta_ok": true,
+    "prompt_answer": "INSIDE_PLAN",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000017434759999999999",
+      "rel_error": 1.376560388562848e-05,
+      "shown": "0.0000017435"
+     },
+     "tp1": {
+      "export": "0.0000017645239999999998",
+      "rel_error": 1.3601401851037449e-05,
+      "shown": "0.0000017645"
+     },
+     "tp2": {
+      "export": "0.0000017750479999999998",
+      "rel_error": 2.704152225731361e-05,
+      "shown": "0.0000017750"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 6.60377358490566e-05,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-3e0a2f650d1e",
+    "meta_ok": true,
+    "prompt_answer": "-0.350066",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000001756398",
+      "rel_error": 1.1386940773104956e-06,
+      "shown": "0.0000017564"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-tr-fill-3e0a2f650d1e",
+    "meta_ok": true,
+    "prompt_answer": "BEYOND_STOP",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000001756398",
+      "rel_error": 1.1386940773104956e-06,
+      "shown": "0.0000017564"
+     },
+     "tp1": {
+      "export": "0.000001777602",
+      "rel_error": 1.1251112453743863e-06,
+      "shown": "0.0000017776"
+     },
+     "tp2": {
+      "export": "0.000001788204",
+      "rel_error": 2.2368812506850448e-06,
+      "shown": "0.0000017882"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0017261703327693175,
+    "derivable_from_prompt": false,
+    "id": "real-tr-paper_r-dc3899a285ae",
+    "meta_ok": true,
+    "prompt_answer": "-1.008659",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000001742482",
+      "rel_error": 1.03300923625036e-05,
+      "shown": "0.0000017425"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-tr-fill-dc3899a285ae",
+    "meta_ok": true,
+    "prompt_answer": "BEYOND_TP1",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000001742482",
+      "rel_error": 1.03300923625036e-05,
+      "shown": "0.0000017425"
+     },
+     "tp1": {
+      "export": "0.000001763518",
+      "rel_error": 1.0206870584819662e-05,
+      "shown": "0.0000017635"
+     },
+     "tp2": {
+      "export": "0.000001774036",
+      "rel_error": 2.029271108365332e-05,
+      "shown": "0.0000017740"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0005309150741176826,
+    "derivable_from_prompt": false,
+    "id": "real-te-paper_r-93dd81d07ce2",
+    "meta_ok": true,
+    "prompt_answer": "-0.809115",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000003029712",
+      "rel_error": 3.9607725090701694e-06,
+      "shown": "0.0000030297"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-te-fill-93dd81d07ce2",
+    "meta_ok": true,
+    "prompt_answer": "BEYOND_TP1",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000003029712",
+      "rel_error": 3.9607725090701694e-06,
+      "shown": "0.0000030297"
+     },
+     "tp1": {
+      "export": "0.000003066288",
+      "rel_error": 3.913526713733348e-06,
+      "shown": "0.0000030663"
+     },
+     "tp2": {
+      "export": "0.000003084576",
+      "rel_error": 7.780647972363139e-06,
+      "shown": "0.0000030846"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0013516598078219093,
+    "derivable_from_prompt": false,
+    "id": "real-te-paper_r-0b861bb22eec",
+    "meta_ok": true,
+    "prompt_answer": "-1.441431",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000031447178",
+      "rel_error": 5.6602853203552955e-06,
+      "shown": "0.0000031447"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-te-fill-0b861bb22eec",
+    "meta_ok": true,
+    "prompt_answer": "BEYOND_TP1",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.0000031447178",
+      "rel_error": 5.6602853203552955e-06,
+      "shown": "0.0000031447"
+     },
+     "tp1": {
+      "export": "0.0000031826822",
+      "rel_error": 5.592767006394795e-06,
+      "shown": "0.0000031827"
+     },
+     "tp2": {
+      "export": "0.0000032016644",
+      "rel_error": 1.1119216617456844e-05,
+      "shown": "0.0000032017"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": 0.0011535740646408782,
+    "derivable_from_prompt": false,
+    "id": "real-te-paper_r-50c0220833a0",
+    "meta_ok": true,
+    "prompt_answer": "-0.509715",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000003074442",
+      "rel_error": 1.3661015559896723e-05,
+      "shown": "0.0000030744"
+     }
+    }
+   },
+   {
+    "abs_deviation_vs_exact": null,
+    "derivable_from_prompt": true,
+    "id": "real-te-fill-50c0220833a0",
+    "meta_ok": true,
+    "prompt_answer": "INSIDE_PLAN",
+    "rounded_in_prompt": {
+     "sl": {
+      "export": "0.000003074442",
+      "rel_error": 1.3661015559896723e-05,
+      "shown": "0.0000030744"
+     },
+     "tp1": {
+      "export": "0.0000031115579999999997",
+      "rel_error": 1.3498061100034132e-05,
+      "shown": "0.0000031116"
+     },
+     "tp2": {
+      "export": "0.000003130116",
+      "rel_error": 5.111631645600355e-06,
+      "shown": "0.0000031301"
+     }
+    }
+   }
+  ],
+  "provenance_mismatch": [],
+  "stored_r_mismatch": [],
+  "verifier_failures": []
+ },
+ "leakage": {
+  "chronological": {
+   "train<test": true,
+   "train<validation": true,
+   "validation<test": true
+  },
+  "closed_trades_in_export": 232,
+  "closed_trades_not_in_real_v1": 14,
+  "creation_timestamps_shared": {
+   "train&test": 0,
+   "train&validation": 0,
+   "validation&test": 0
+  },
+  "decision_cycle_straddle_counts": {
+   "train&test": {},
+   "train&validation": {},
+   "validation&test": {
+    "1796540400": {
+     "test": 5,
+     "validation": 4
+    }
+   }
+  },
+  "decision_cycles_per_split": {
+   "test": 4,
+   "train": 13,
+   "validation": 3
+  },
+  "decision_cycles_shared": {
+   "train&test": [],
+   "train&validation": [],
+   "validation&test": [
+    "1796540400"
+   ]
+  },
+  "embargo": {
+   "train->test": {
+    "gap_minutes": 220.95,
+    "last_close": 1796533282000,
+    "next_start": 1796546538713,
+    "ok": true
+   },
+   "train->validation": {
+    "gap_minutes": 1.55,
+    "last_close": 1796533282000,
+    "next_start": 1796533374783,
+    "ok": true
+   },
+   "validation->test": {
+    "gap_minutes": 11.01,
+    "last_close": 1796545878000,
+    "next_start": 1796546538713,
+    "ok": true
+   }
+  },
+  "signal_id_overlap": {
+   "train&test": [],
+   "train&validation": [],
+   "validation&test": []
+  },
+  "signal_ids_disjoint": true,
+  "single_user_export": true,
+  "symbols_per_split": {
+   "test": 25,
+   "train": 36,
+   "validation": 17
+  },
+  "symbols_shared": {
+   "train&test": 12,
+   "train&validation": 10,
+   "validation&test": 9
+  },
+  "time_spans_ms": {
+   "test": {
+    "closed_max": 1796558491000,
+    "created_max": 1796555239716,
+    "created_min": 1796546538713
+   },
+   "train": {
+    "closed_max": 1796533282000,
+    "created_max": 1796530633742,
+    "created_min": 1796436202942
+   },
+   "validation": {
+    "closed_max": 1796545878000,
+    "created_max": 1796544749754,
+    "created_min": 1796533374783
+   }
+  },
+  "trades": {
+   "test": 35,
+   "train": 161,
+   "validation": 22
+  }
+ },
+ "manifest": {
+  "export_md5": "9e3e07260727ba9f9f2262a2d4b058f3",
+  "manifest_sha256": {
+   "test": "f09d278ef9b45248ad5b17b9804cd6af2b1e1bd374c8f49861a9d871ceb10c5d",
+   "train": "8c84bd058689b065f96e9d64c3f600a78c1f775fc4d25d8a759f2142bdf58c91",
+   "validation": "35b92512f3751bedc2a387277510de7f469e141f492711f86037668c3ff4c1da"
+  },
+  "ok": true,
+  "sha256": {
+   "test": "f09d278ef9b45248ad5b17b9804cd6af2b1e1bd374c8f49861a9d871ceb10c5d",
+   "train": "8c84bd058689b065f96e9d64c3f600a78c1f775fc4d25d8a759f2142bdf58c91",
+   "validation": "35b92512f3751bedc2a387277510de7f469e141f492711f86037668c3ff4c1da"
+  }
+ },
+ "near_duplicates": {
+  "cross_split_pairs_jaccard8_ge": {
+   "count": 0,
+   "examples": [],
+   "threshold": 0.8
+  },
+  "duplicate_ids": [],
+  "duplicate_signal_variant": [],
+  "exact_duplicate_count": 0,
+  "exact_duplicate_prompts": {},
+  "max_cross_split_jaccard8_histogram": {
+   "0.3": 218,
+   "0.5": 218
+  },
+  "sig3_cross_split_examples": [
+   [
+    [
+     "train",
+     "real-tr-fill-b90b8ac05dc5",
+     "INSIDE_PLAN"
+    ],
+    [
+     "train",
+     "real-tr-fill-0aeee2c72acf",
+     "INSIDE_PLAN"
+    ],
+    [
+     "validation",
+     "real-va-fill-d04162b961be",
+     "INSIDE_PLAN"
+    ]
+   ]
+  ],
+  "sig3_cross_split_groups": 1,
+  "sig3_groups_with_different_answers": 0,
+  "templates_per_variant": {
+   "real.fill_vs_plan": {
+    "distinct_templates": 1,
+    "shared_across_splits": 1
+   },
+   "real.paper_realized_r": {
+    "distinct_templates": 2,
+    "shared_across_splits": 2
+   }
+  }
+ },
+ "recommended_eval_exclusions": [
+  "real-te-paper_r-0b861bb22eec",
+  "real-te-paper_r-50c0220833a0",
+  "real-te-paper_r-93dd81d07ce2",
+  "real-tr-paper_r-0505854f3b2e",
+  "real-tr-paper_r-0776a235cd89",
+  "real-tr-paper_r-33af62c0f3bc",
+  "real-tr-paper_r-3e0a2f650d1e",
+  "real-tr-paper_r-d99fd5a0d865",
+  "real-tr-paper_r-dc3899a285ae",
+  "real-tr-paper_r-e6a7df495d0e",
+  "real-tr-paper_r-ecb17aae3fee"
+ ],
+ "schema": "vincent.quant.real_items_audit/1",
+ "stratified_alternative": {
+  "assignment": {
+   "test": [
+    "1796486400",
+    "1796490000",
+    "1796515200",
+    "1796544000"
+   ],
+   "train": [
+    "1796432400",
+    "1796446800",
+    "1796454000",
+    "1796461200",
+    "1796493600",
+    "1796518800",
+    "1796522400",
+    "1796533200",
+    "1796540400",
+    "1796547600",
+    "1796551200"
+   ],
+   "validation": [
+    "1796472000",
+    "1796475600",
+    "1796526000",
+    "1796529600"
+   ]
+  },
+  "beyond_stop_share": {
+   "test": 0.3529,
+   "train": 0.2956,
+   "validation": 0.16
+  },
+  "chi2_labels_x_splits": {
+   "chi2": 3.0662,
+   "dof": 4,
+   "min_expected_count": 5.046,
+   "note": "Pearson chi-square; some expected counts < 5, so read the p-value as indicative",
+   "p_value": 0.547
+  },
+  "cycles": 19,
+  "labels": {
+   "test": {
+    "BEYOND_STOP": 12,
+    "BEYOND_TP1": 6,
+    "INSIDE_PLAN": 16
+   },
+   "train": {
+    "BEYOND_STOP": 47,
+    "BEYOND_TP1": 33,
+    "INSIDE_PLAN": 79
+   },
+   "validation": {
+    "BEYOND_STOP": 4,
+    "BEYOND_TP1": 5,
+    "INSIDE_PLAN": 16
+   }
+  },
+  "method": "cycle-grouped, label-stratified greedy assignment + overlap purge (proposal, not applied)",
+  "n": 218,
+  "trade_off": "Balances the label mix and purges 0 of 218 trades, but the splits interleave in time: test is no longer strictly after train, so it measures in-period generalisation across decision cycles, not out-of-time performance, and neighbouring cycles share the market regime. Recommended: keep the chronological test split for the headline (out-of-time) number and report per-label recall / balanced accuracy and the majority-label baseline next to plain accuracy; use this cycle-grouped stratified split as an additional diagnostic, especially for BEYOND_STOP recall.",
+  "trades_kept": {
+   "test": 34,
+   "train": 159,
+   "validation": 25
+  },
+  "trades_purged": 0
+ }
+}
