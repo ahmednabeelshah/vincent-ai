@@ -53,7 +53,7 @@ What it is: Vincent reads a Rupaiyya paper-trading snapshot and gives a human op
   - The review thresholds are in `POLICY`.
 - `synthetic.py`: deterministic fixtures. Fake uids; stored outcomes use the same float arithmetic as the simulator.
 
-**Tests** — `tests/test_quant_supervision.py`, 37 tests.
+**Tests** — `tests/test_quant_supervision.py`, 37 tests. Full CPU suite (`pytest tests`, ~15 min) after this work: **1,531 passed, 10 skipped** (1,494 before + 37).
 - Boundary: no orders or parameters in the recommendations, and no network/subprocess/write imports in the package.
 - Runs with sockets patched to fail; inputs are not mutated; uids are pseudonymised.
 - Every figure agrees; a forced mismatch withholds its recommendation.
