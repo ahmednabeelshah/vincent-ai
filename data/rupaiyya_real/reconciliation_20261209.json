@@ -88,5 +88,164 @@
   },
   "source_status": "PAPER_UNVALIDATED / NO_EXECUTION",
   "finding": "plan entry = decision-time reference price, but plans are published ~32 min (median) after decision_at; together with approval delay this makes entry levels stale, which explains fills beyond SL/TP1"
+ },
+ "signals_and_decisions": {
+  "performed_at": "2026-12-09T05:55:00Z",
+  "method": "read-only SELECT queries via Supabase MCP on project Rupaiyya; no rows copied beyond aggregates",
+  "legacy_scanner_signals": {
+   "collection": "signals",
+   "n": 206,
+   "setups": "S01..S30",
+   "window": "2026-11-28..2026-12-01",
+   "levels_valid": true,
+   "exit_label_sign_mismatch": 0,
+   "geometry": {
+    "tp1_r": 3.0,
+    "tp2_r": 3.5,
+    "max_hold_h": 48,
+    "ttl_s": 2700,
+    "constant_for_all": true
+   },
+   "actual_equals_shadow_outcome_r": {
+    "n": 206,
+    "equal": 206,
+    "finding": "actual_outcome_r is a copy of shadow_outcome_r; there is no independent realised series"
+   },
+   "sl_hit_below_minus_1r": {
+    "n_sl_hit": 42,
+    "below_minus_1r": 42,
+    "mean_r": -1.3752
+   },
+   "closed": 203,
+   "discontinued_before_action": {
+    "n": 155,
+    "by_reason": {
+     "SL_HIT_BEFORE_ACTION": {
+      "n": 95,
+      "sum_r": -129.76
+     },
+     "TP2_HIT_BEFORE_ACTION": {
+      "n": 51,
+      "sum_r": 144.42,
+      "mean_r": 2.8317
+     },
+     "TP1_HIT_BEFORE_ACTION": {
+      "n": 5,
+      "sum_r": 5.556
+     },
+     "ENTRY_WINDOW_CLOSED": {
+      "n": 4,
+      "sum_r": 1.478
+     }
+    }
+   },
+   "actionable_closed": {
+    "n": 48,
+    "sum_r": -44.53,
+    "by_exit": {
+     "SL": -57.7584,
+     "TP1": 2.2422,
+     "TP2": 10.9847
+    },
+    "mean_r_approx": -0.93
+   },
+   "all_closed": {
+    "mean_r": -0.1125,
+    "sd_r": 1.8776
+   },
+   "interpretation": "Outcomes resolved before the user could act carry R values and are counted in aggregate performance. Excluding them moves mean R from -0.11 to about -0.93. 51 TP2 hits before action means a price move larger than 3.5R had already occurred before publication: stale publication or look-ahead in the signal timestamp."
+  },
+  "okx_5m_shadow": {
+   "decisions": 8493,
+   "directional": 630,
+   "outcomes": 616,
+   "outcomes_without_decision": 0,
+   "directional_without_outcome": 14,
+   "of_which_not_yet_due_at_last_decision": 2,
+   "overdue_missing": 12,
+   "missing_entry_bar_range_ms": [
+    1796331300000,
+    1796795100000
+   ],
+   "decision_range_ms": [
+    1796307900000,
+    1796795700000
+   ],
+   "outcome_range_ms": [
+    1796309100000,
+    1796787900000
+   ],
+   "finding": "12 directional decisions whose 55 min horizon had elapsed have no outcome document; survivorship in the shadow track record cannot be excluded"
+  },
+  "composite": {
+   "decisions": 7128,
+   "decisions_with_outcome_documents": 1800,
+   "decisions_that_became_plans": 83,
+   "decision_at_range_s": [
+    1796241600,
+    1796792400
+   ],
+   "outcome_documents": 14390,
+   "outcome_batches": {
+    "documents": 120,
+    "hourly_bars": 72,
+    "bar_range_s": [
+     1796367600,
+     1796788800
+    ],
+    "max_parts": 2,
+    "declared_rows": 63527,
+    "rows_in_json": 63527,
+    "distinct_row_ids": 63527,
+    "distinct_decisions": 5400,
+    "decisions_known_in_decision_collection": 5400,
+    "funding_included_true": 0,
+    "status": "PAPER_COUNTERFACTUAL_ONLY",
+    "mode": "PAPER_RESEARCH",
+    "bar_geometry": "entry_bar = decision_bar + 1h; exit_bar_open - entry_bar_open = (h-1)h for h in {1,12,24} in every row",
+    "by_horizon": {
+     "1": {
+      "n": 24919,
+      "mean_gross_long_pct": 0.0461,
+      "cost_pct_range": [
+       0.1956,
+       0.2387
+      ],
+      "mean_net_long_pct": -0.164,
+      "mean_net_short_pct": -0.2562
+     },
+     "12": {
+      "n": 21410,
+      "mean_gross_long_pct": 0.0603,
+      "cost_pct_range": [
+       0.1732,
+       0.2513
+      ],
+      "mean_net_long_pct": -0.1498,
+      "mean_net_short_pct": -0.2704
+     },
+     "24": {
+      "n": 17198,
+      "mean_gross_long_pct": 0.0594,
+      "cost_pct_range": [
+       0.1669,
+       0.2594
+      ],
+      "mean_net_long_pct": -0.1507,
+      "mean_net_short_pct": -0.2695
+     }
+    }
+   },
+   "decisions_in_both_stores": 216,
+   "row_matches_on_decision_venue_horizon": 0,
+   "finding": "Two counterfactual outcome stores exist. The batch store (5,400 decisions, 72 hourly bars) shows mean gross long +0.05% to +0.06% per horizon; the per-document store (1,800 decisions, one 24 h entry window) shows -2.8% (12 h) and -4.3% (24 h). Conclusions drawn from the per-document store alone are window-specific. 216 decisions appear in both but no (decision, venue, horizon) row key matches, so the stores cannot be cross-checked row by row. Net is negative for both sides at every horizon after costs in the batch store; funding is never included."
+  },
+  "lineage": {
+   "plans": 1088,
+   "plans_without_source_decision_document": 1005,
+   "plans_with_source_decision": 83,
+   "median_plan_delay_after_decision_s": 1946,
+   "entry_equals_decision_reference_price": "83/83"
+  }
  }
 }
