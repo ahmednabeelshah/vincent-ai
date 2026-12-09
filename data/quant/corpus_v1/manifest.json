@@ -1,0 +1,125 @@
+{
+ "chat_format": {
+  "compatible_with": [
+   "notebooks/vincent_quant_gpu_pilot.ipynb (prompt/response rows)",
+   "vincent.training.staged_qlora (prompt, completion pairs)"
+  ],
+  "fields": [
+   "messages",
+   "prompt",
+   "response"
+  ],
+  "loss": "assistant_only"
+ },
+ "config": {
+  "holdout_test_share": 0.25,
+  "holdout_variants": [
+   "funding.carry_net",
+   "micro.microprice",
+   "pnl.breakeven_exit",
+   "research.holm",
+   "risk.sortino",
+   "scanner.window_validity",
+   "sizing.liq_entry_mm"
+  ],
+  "instructions": {
+   "test": [
+    "Provide brief working followed by one closing line `ANSWER: <value>`."
+   ],
+   "train": [
+    "Work step by step, then finish with a final line of the form `ANSWER: <value>`.",
+    "Show concise working. The last line must be `ANSWER: <value>`.",
+    "Explain the calculation briefly and end with `ANSWER: <value>` on its own line.",
+    "Give short numbered steps, then `ANSWER: <value>` as the final line."
+   ],
+   "validation": [
+    "Reason through it in a few steps and conclude with a line reading `ANSWER: <value>`."
+   ]
+  },
+  "n_test": 2000,
+  "n_train": 30000,
+  "n_validation": 2000,
+  "scanner_clock_ms": {
+   "test": [
+    1772323200000,
+    1780272000000
+   ],
+   "train": [
+    1735689600000,
+    1767225600000
+   ],
+   "validation": [
+    1767225600000,
+    1772323200000
+   ]
+  },
+  "seed_namespace": "quant-corpus-v1:<split>:<variant>",
+  "sig_cap_share": {
+   "test": 0.6,
+   "train": 0.25,
+   "validation": 0.6
+  }
+ },
+ "corpus": "vincent-quant-corpus",
+ "dataset_sha256": "99e88185a383810ee5f166b8a84e3c8968f88c7b94ec9381584bd0c55166e20c",
+ "files": {
+  "test.jsonl": {
+   "bytes": 2877521,
+   "compressed": false,
+   "file": "test.jsonl",
+   "rows": 2000,
+   "sha256": "0a6b48da067a585266af66920b7b275dc0c59001eae8792b79f8144f5cbf6467"
+  },
+  "train.jsonl": {
+   "bytes": 9121764,
+   "compressed": true,
+   "file": "train.jsonl.gz",
+   "rows": 29990,
+   "sha256": "05bdbfa89ffea125596d8b0387a870c9cf746c0b173f7cfc14799bf065b9a706"
+  },
+  "train_chat.jsonl": {
+   "bytes": 4002660,
+   "compressed": true,
+   "file": "train_chat.jsonl.gz",
+   "order": "easy-first by (difficulty, family, id)",
+   "rows": 29990,
+   "sha256": "739a4cab82171dc8171a86b4e067c8942ac0488c7958ccedd148323075e8d0a2"
+  },
+  "validation.jsonl": {
+   "bytes": 2739746,
+   "compressed": false,
+   "file": "validation.jsonl",
+   "rows": 2000,
+   "sha256": "0f17129a923f969effcd04adb64c0ca5f5807e609687fa97258a5da4217a7343"
+  },
+  "validation_chat.jsonl": {
+   "bytes": 281538,
+   "compressed": true,
+   "file": "validation_chat.jsonl.gz",
+   "order": "easy-first by (difficulty, family, id)",
+   "rows": 2000,
+   "sha256": "d38d6d78494e1954f9ea9b2e6bbeb4a75adf3026448ca1542054e66d0616cb47"
+  }
+ },
+ "generator": "quant-tasks-v1",
+ "real_market_data": false,
+ "rupaiyya": {
+  "commit": "c896a58",
+  "pinned_blobs": {
+   ".github/workflows/scalp_5m.yml": "0e6514b651fd1b9d992cb8eef2220b4a58346295",
+   ".github/workflows/scanner_1h.yml": "514c087d2c43bb98122286970daae2bfac5dddf1",
+   "common_price_backend.py": "a6a94b65f86b6d0d4c66929275ea877f23fbfd3e",
+   "paper_trade_simulator.py": "7b04dd44df923fb509123b9545847f85ee9feb52",
+   "research/SCALP_5M_HANDOFF.md": "f79f29002004446e519074ea7ee917b82350e0f6",
+   "sbdocs.py": "d811540c9701e7ea38da9af50046c0241f577bd3",
+   "scanner_1h.py": "0128c0df49d9869a278a776c60781dd181a4d681",
+   "scanner_5m.py": "1e0e924755390dac46624062eda9d1f5e6e9fe31",
+   "signal_store.py": "5ec3bd60eccd3985b37ef6bd484545b0b46c97bd"
+  },
+  "repository": "ahmednabeelshah/Rupaiyya"
+ },
+ "scope": "synthetic, programmatically verified arithmetic and rule-application tasks; not strategy evidence",
+ "seed": "quant-corpus-v1",
+ "trainable": true,
+ "version": "1.0.0"
+}
