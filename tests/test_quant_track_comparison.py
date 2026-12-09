@@ -98,8 +98,7 @@ def test_adversarial_inputs_rejected(tmp_path):
         C.paired("p", [0.1, 0.2], [0.1])
     rep = C.run([C.Track("pp", "paper", values=_iid(50, 0, 0.01, 13))], as_of="t0")
     h = tmp_path / "hist.jsonl"
-    C.append_history(str(h), rep)
-    C.append_history(str(h), rep)
+    h.write_text(C.history_line(rep) + C.history_line(rep))
     rows = [json.loads(x) for x in h.read_text().splitlines()]
     assert len(rows) == 2 and rows[0]["tracks"]["pp"]["n"] == 50
 

@@ -218,10 +218,10 @@ def drift(t: Track, split: float = 0.5) -> Dict[str, Any]:
     return c
 
 
-def append_history(path: str, report: Dict[str, Any]) -> None:
-    """Continuous mode: one JSON line per run so trends across runs stay auditable."""
+def history_line(report: Dict[str, Any]) -> str:
+    """Continuous mode: one JSON line per run so trends across runs stay auditable. The supervision package never
+    writes files; the caller appends this line (e.g. ``scripts/compare_tracks_real.py --history PATH``)."""
     row = {"as_of": report.get("as_of"),
            "tracks": {k: {f: v.get(f) for f in ("n", "mean", "se_hac", "n_eff", "ci", "verdict")}
                       for k, v in report["tracks"].items()}}
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(row, sort_keys=True) + "\n")
+    return json.dumps(row, sort_keys=True) + "\n"

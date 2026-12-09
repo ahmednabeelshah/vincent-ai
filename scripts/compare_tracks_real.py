@@ -79,7 +79,14 @@ def build():
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--history", help="append one JSON line per run to this file (continuous comparison)")
+    args = ap.parse_args()
     rep = build()
+    if args.history:
+        with open(args.history, "a", encoding="utf-8") as fh:
+            fh.write(C.history_line(rep))
     out = DATA / "track_comparison_20261209.json"
     out.write_text(json.dumps(rep, indent=1, default=float) + "\n")
     for k, s in rep["tracks"].items():
