@@ -61,7 +61,7 @@ Owner mandate: Vincent is exclusively trading-specialized for Rupaiyya. No GPU, 
 - `GET /api/diagnostics/providers?probe=true` (API key required, free management GETs only) and `scripts/provider_diagnostics.py` (invoke needs `--allow-paid-inference`).
 - Owner steps are in `docs/runbooks/databricks_403.md`: `vercel env pull` → `--probe` → probe a Preview deploy before any production merge.
 
-**General infrastructure**: preserved on `claude/admiring-hypatia-iloc4j` at `1cfaf33`. It contains strict verify_math, the seccomp allow-list, stdin-only hidden inputs, Ed25519 per-purpose keys, serving hot-reload/killable workers, the long-horizon agent, experience lineage and corpus v2 WIP. See the next HANDOFF update for whether it is merged into this branch.
+**General infrastructure**: preserved on `claude/admiring-hypatia-iloc4j` at `1cfaf33`. It contains strict verify_math, the seccomp allow-list, stdin-only hidden inputs, Ed25519 per-purpose keys, serving hot-reload/killable workers, the long-horizon agent, experience lineage and corpus v2 WIP. **Merged into this branch** after a combined full-suite run of 1,513 passed.
 
 **Next**:
 1. Owner: run the 403 diagnostics.
