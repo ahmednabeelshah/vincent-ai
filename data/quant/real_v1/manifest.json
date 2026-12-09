@@ -1,0 +1,45 @@
+{
+ "eligible_trades": 232,
+ "embargo_dropped": {
+  "train": 1,
+  "validation": 13
+ },
+ "export_md5": "9e3e07260727ba9f9f2262a2d4b058f3",
+ "items": {
+  "test": 70,
+  "train": 322,
+  "validation": 44
+ },
+ "labels": {
+  "test": {
+   "BEYOND_STOP": 3,
+   "BEYOND_TP1": 13,
+   "INSIDE_PLAN": 19
+  },
+  "train": {
+   "BEYOND_STOP": 58,
+   "BEYOND_TP1": 27,
+   "INSIDE_PLAN": 76
+  },
+  "validation": {
+   "BEYOND_STOP": 2,
+   "BEYOND_TP1": 4,
+   "INSIDE_PLAN": 16
+  }
+ },
+ "sha256": {
+  "test": "f09d278ef9b45248ad5b17b9804cd6af2b1e1bd374c8f49861a9d871ceb10c5d",
+  "train": "8c84bd058689b065f96e9d64c3f600a78c1f775fc4d25d8a759f2142bdf58c91",
+  "validation": "35b92512f3751bedc2a387277510de7f469e141f492711f86037668c3ff4c1da"
+ },
+ "split_starts_ms": {
+  "test": 1796546538713,
+  "train": 1796436202942,
+  "validation": 1796533374783
+ },
+ "trades": {
+  "test": 35,
+  "train": 161,
+  "validation": 22
+ }
+}
