@@ -1,6 +1,7 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
 ## Real Rupaiyya data: supervision, defects, reconciliation, app contract, grounded items — 2026-12-09 (10:30–11:00 IST)
+Tests: the full CPU suite (`pytest tests`) started at `b75fd5f`: **1,550 passed, 10 skipped**. The test files added after that point were run separately at `ea8795b`, with the supervision, real-data, contract, institutional, real-items and research-audit suites run together: 94 passed.
 All Supabase access in this window was **read-only SELECTs** through the Supabase connector (project `tzdttlynhakorlvremwt`). There were no writes, no credentials and no Rupaiyya changes. Rupaiyya `main` is now `5cf084a`; it is one commit past the pinned `c896a58` and adds the institutional paper book. The paper simulator is unchanged.
 
 **What the live database holds (public schema)**
