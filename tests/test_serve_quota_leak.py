@@ -71,19 +71,26 @@ def _app(monkeypatch, backend, **env):
 
 def _drive_asgi(app, body: dict, *, fail_on_start: bool = False, chunks_before_disconnect: int = 0,
                 disconnect_after_s: float | None = None):
-    """Run one POST /v1/chat/completions directly over ASGI with controlled disconnect timing."""
+    """Run one POST /v1/chat/completions directly over ASGI with controlled disconnect timing and
+    single-consumer receive() enforcement."""
     raw = json.dumps(body).encode()
-    state = {"req": False, "n": 0}
+    state = {"req": False, "n": 0, "in_receive": 0, "concurrent_receives": 0}
 
     async def receive():
-        if not state["req"]:
-            state["req"] = True
-            return {"type": "http.request", "body": raw, "more_body": False}
-        if disconnect_after_s is not None:
-            await anyio.sleep(disconnect_after_s)
+        state["in_receive"] += 1
+        if state["in_receive"] > 1:
+            state["concurrent_receives"] += 1
+        try:
+            if not state["req"]:
+                state["req"] = True
+                return {"type": "http.request", "body": raw, "more_body": False}
+            if disconnect_after_s is not None:
+                await anyio.sleep(disconnect_after_s)
+                return {"type": "http.disconnect"}
+            await anyio.sleep(30)
             return {"type": "http.disconnect"}
-        await anyio.sleep(30)
-        return {"type": "http.disconnect"}
+        finally:
+            state["in_receive"] -= 1
 
     async def send(msg):
         if fail_on_start and msg["type"] == "http.response.start":
@@ -119,6 +126,7 @@ def _drive_asgi(app, body: dict, *, fail_on_start: bool = False, chunks_before_d
             pass
 
     anyio.run(main)
+    assert state["concurrent_receives"] == 0, "competing ASGI receive() consumers detected"
 
 
 def _assert_clean_resources(app):
@@ -137,7 +145,7 @@ def test_streaming_reasoning_early_disconnect_does_not_leak_quota(monkeypatch):
     for _ in range(5):
         _drive_asgi(app, body, chunks_before_disconnect=0)
     snap = app.state.agent.ledger.snapshot(key_id(KEY))
-    assert snap["total_tokens"] == 0 and snap["total_bytes"] == 0
+    assert snap["calls"] == 5 and snap["total_tokens"] == 0 and snap["total_bytes"] == 0
     assert be.calls == 0
     _assert_clean_resources(app)
     # Quota was not leaked: a real reasoning request still fits and succeeds.
@@ -150,14 +158,16 @@ def test_streaming_reasoning_early_disconnect_does_not_leak_quota(monkeypatch):
 def test_streaming_disconnect_before_body_iteration_does_not_leak_quota(monkeypatch, extra):
     """Disconnecting on http.response.start (before agen starts) must still settle quota and release slot/lease."""
     be = ScriptedSlow(pieces=2)
-    app = _app(monkeypatch, be, VINCENT_CHAT_QUOTAS=1, VINCENT_AGENT_TOKEN_QUOTA=5000, VINCENT_AGENT_BYTE_QUOTA=10 ** 7)
+    # effort="low" reserves 6 * (pt_bound + 256 + 96 + 512) = 5,238 tokens; 6,000 allows 1 request at a time
+    # so 5 leaked reservations would exhaust the quota immediately.
+    app = _app(monkeypatch, be, VINCENT_CHAT_QUOTAS=1, VINCENT_AGENT_TOKEN_QUOTA=6000, VINCENT_AGENT_BYTE_QUOTA=10 ** 7)
     c = TestClient(app)
     body = {"model": "m", "stream": True, "max_tokens": 256,
             "messages": [{"role": "user", "content": "hello"}], **extra}
     for _ in range(5):
         _drive_asgi(app, body, fail_on_start=True)
     snap = app.state.agent.ledger.snapshot(key_id(KEY))
-    assert snap["total_tokens"] == 0 and snap["total_bytes"] == 0
+    assert snap["calls"] == 5 and snap["total_tokens"] == 0 and snap["total_bytes"] == 0
     _assert_clean_resources(app)
     ok = c.post("/v1/chat/completions", headers=H, json={**body, "stream": False})
     assert ok.status_code == 200, ok.text
@@ -186,8 +196,6 @@ def test_prompt_token_count_error_does_not_leak_quota_or_slot(monkeypatch, strea
 
 def test_streaming_finally_count_tokens_error_does_not_leak_quota(monkeypatch):
     """An exception from backend.count_tokens inside streaming cleanup must not prevent quota settlement."""
-    # Call 1 = prompt_tokens; calls 2..N = truncation/loop; fail on every call after prompt_tokens so
-    # both loop and finally encounter count_tokens errors after a piece is yielded.
     class FailAfterPrompt(BackendBase):
         name = "fail-after-prompt"
 
@@ -247,7 +255,7 @@ def test_sqlite_ledger_no_quota_leak_on_early_disconnects(monkeypatch, tmp_path)
         _drive_asgi(app, body, fail_on_start=True)
         _drive_asgi(app, body, chunks_before_disconnect=0)
     snap_before = app.state.agent.ledger.snapshot(key_id(KEY))
-    assert snap_before["total_tokens"] == 0 and snap_before["total_bytes"] == 0
+    assert snap_before["calls"] == 8 and snap_before["total_tokens"] == 0 and snap_before["total_bytes"] == 0
     ok = c.post("/v1/chat/completions", headers=H, json={**body, "stream": False})
     assert ok.status_code == 200, ok.text
     snap_after = app.state.agent.ledger.snapshot(key_id(KEY))

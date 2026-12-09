@@ -122,7 +122,8 @@ class _BodyLimit:
 
 
 class _GuardedStream(StreamingResponse):
-    """StreamingResponse that always closes its body iterator and runs `cleanup`, client disconnect included."""
+    """StreamingResponse with a single ASGI receive consumer for disconnect detection across all ASGI spec
+    versions, guaranteed body_iterator closure, and idempotent cleanup (client disconnect included)."""
 
     def __init__(self, content, cleanup: Callable[[], None],
                  on_disconnect: Optional[Callable[[], None]] = None, **kw):
@@ -131,18 +132,32 @@ class _GuardedStream(StreamingResponse):
         self._on_disconnect = on_disconnect
 
     async def __call__(self, scope, receive, send):
-        if self._on_disconnect is not None:
-            orig_receive = receive
-            on_disconnect = self._on_disconnect
-
-            async def watched_receive():
-                msg = await orig_receive()
+        # Single receive() consumer: we drive self.stream_response(send) directly instead of delegating to
+        # super().__call__, avoiding competing receive() tasks on ASGI <= 2.3 while still observing
+        # http.disconnect during long pre-first-chunk work on ASGI >= 2.4.
+        async def _watch_disconnect():
+            while True:
+                try:
+                    msg = await receive()
+                except OSError:
+                    if self._on_disconnect is not None:
+                        self._on_disconnect()
+                    return
                 if msg.get("type") == "http.disconnect":
-                    on_disconnect()
-                return msg
-            receive = watched_receive
+                    if self._on_disconnect is not None:
+                        self._on_disconnect()
+                    return
+
         try:
-            await super().__call__(scope, receive, send)
+            async with anyio.create_task_group() as tg:
+                async def _run(fn):
+                    await fn()
+                    tg.cancel_scope.cancel()
+
+                tg.start_soon(_run, lambda: self.stream_response(send))
+                await _run(_watch_disconnect)
+            if self.background is not None:
+                await self.background()
         finally:
             try:
                 aclose = getattr(self.body_iterator, "aclose", None)

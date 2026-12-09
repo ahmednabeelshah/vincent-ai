@@ -70,8 +70,13 @@ def test_execution_verified_multi_file_coding_trajectory(tmp_path):
     fixed = {**base, "src/mathpkg/scale.py": "FACTOR = 2\n"}
     tests_dir = tmp_path / "hidden_tests"
     tests_dir.mkdir()
+    # Forge-resistant probe format required by vincent.agents.package_checks.load_test_suite
     (tests_dir / "test_calc.py").write_text(
-        "from mathpkg.calc import total\ndef test_total():\n    assert total(5) == 10\n",
+        "from mathpkg.calc import total\ndef test_total():\n    return total(5)\n",
+        encoding="utf-8",
+    )
+    (tests_dir / "expected.json").write_text(
+        json.dumps({"test_calc.py::test_total": 10}),
         encoding="utf-8",
     )
     repo_root = tmp_path / "repo"
