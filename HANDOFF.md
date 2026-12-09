@@ -1,14 +1,72 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
-## Claude continuation on dev/quant-intelligence — IN PROGRESS (from `947d600`)
-Owner mandate: Vincent is exclusively trading-specialized for Rupaiyya. Three CPU-only workstreams running (results land here when merged):
-- Q1 `vincent/quant/tasks/` + `data/quant/corpus_v1`: exact-solver trading task families (funding sign/scale, PnL with costs, sizing/liquidation, microstructure, risk metrics, research interpretation, scanner_5m rule labels cross-checked against read-only Rupaiyya clone `c896a58`), `ANSWER:` contract with `<think>` stripping, error taxonomy (sign / x10 magnitude / format). Seed rows stay `trainable:false` (human review).
-- Q2 `vincent/quant/evaluation/`: family/parameter/template/temporal holdout eval sets, contamination refusal, per-family CIs, independent promotion gates (V5 and 8B pilot must fail them).
-- Q3 `vincent/quant/training/`: locked A10G rank-64 offload spec (refuses silent rank/target/precision changes), LR warmup+cosine, validation-only early stopping with selection log, curriculum, streamed persistent adapter checkpoints, long-context (2k/4k) validation harness, owner-run V6 notebook generator. V3-V5 disk-offload notebook code is NOT in the repo (owner attachments): owner must supply it for V6.
-- General infrastructure from the interrupted window-8 run (strict verify_math, seccomp allow-list, stdin-only hidden inputs, Ed25519 per-purpose keys, serving hot-reload/killable workers, long-horizon agent, corpus v2 WIP) is being merged onto `claude/admiring-hypatia-iloc4j` and then into this branch.
-No GPU, paid API, Databricks jobs, Rupaiyya changes or main merge.
-- **Databricks HTTP 403 (owner priority) — code fix on this branch at `819489b`, production unchanged.** No Vercel/Databricks credential is available to the assistant, so the production root cause is NOT yet observed. Added `vincent/providers/` (token copy/paste repair, host validation incl. account-console and `?o=` hosts, OAuth M2M via DATABRICKS_CLIENT_ID/SECRET with refresh, 401/403 classification, authorization circuit breaker), orchestrator routing that skips denied providers/endpoints without a round trip and falls through to already-configured fallbacks, `GET /api/diagnostics/providers?probe=true` (API key required; free management GETs only) and `scripts/provider_diagnostics.py` (`--invoke` needs `--allow-paid-inference`). Owner steps: `docs/runbooks/databricks_403.md` (vercel env pull -> static -> --probe; then Preview deploy probe before any production merge). 31 tests in `tests/test_provider_auth.py` against a fake server; full suite 1,148 passed.
-- **Window-8 general infrastructure preserved** on `claude/admiring-hypatia-iloc4j` at `1cfaf33` (1,252 passed + 2 stale tests fixed): strict verify_math, seccomp allow-list, stdin-only hidden inputs, Ed25519 per-purpose keys, serving hot-reload/killable workers/scheduler/metrics, long-horizon agent, experience-promotion lineage, corpus v2 WIP (50.7 MB train.jsonl: regenerate rather than commit next time). Not yet merged into this branch.
+## Claude continuation on dev/quant-intelligence (from `947d600`) — CPU only, nothing launched
+Owner mandate: Vincent is exclusively trading-specialized for Rupaiyya. No GPU, paid API, Databricks jobs, Rupaiyya changes or main merge. Full suite at `4338346`: **1,369 passed**.
+
+**Corpus** — `vincent/quant/tasks/` + `data/quant/corpus_v1` (19 MB; regen: `python -m vincent.quant.tasks.corpus build --out data/quant/corpus_v1 --train 30000 --validation 2000 --test 2000 --seed quant-corpus-v1`).
+- Families: funding, pnl, sizing, margin, micro, risk, research, scanner — 8 families, 50 variants.
+- Answers come from exact solvers (fractions/Decimal), each cross-checked by an independent second implementation.
+- Scanner and paper-simulator items were replayed through the ACTUAL pinned Rupaiyya functions (`c896a58`) with no network and no writes: 3,875 checked, 0 mismatches.
+- Splits: 29,990 train / 2,000 validation / 2,000 test.
+- Verifier pass rate is 100% on every split, and 12 reward-hack probes are rejected at a rate of 1.0. These include V5's malformed orphan `</think>`, sign errors and ×10 errors.
+- Answer contract: worked steps, then `ANSWER: <value>`.
+- Leakage controls:
+  - test-only sub-families: funding.carry_net, micro.microprice, pnl.breakeven_exit, research.holm, risk.sortino, scanner.window_validity, sizing.liq_entry_mm;
+  - parameter bands per split, disjoint templates, an 8-gram guard, and a guard for the pilot notebook's holdout.
+- About 1.53M assistant tokens, roughly 1,000× V5. Card: `data/quant/corpus_v1/CARD.md`.
+- Limitation: templated synthetic text, so it does not show real-market competence.
+- Seed rows: 30 source-grounded rows re-verified in `data/quant/rupaiyya_seed_v1/verification_v1.json` (16 source-consistent, 14 not checkable offline). **0 approved**; human review is still required.
+
+**Evaluation** — `vincent/quant/evaluation/`.
+- Frozen sets, read-only and hash-checked: `data/quant/eval/frozen_test_v1` (480 items, 60 per family) and `frozen_validation_v1` (240). Both are contamination-clean against corpus_v1 train and disjoint from each other.
+- Holdout axes: family, variant, template, parameter range and time.
+- Scoring is refused unless a contamination check passed.
+- Per-family Wilson CIs, error classes, eval loss and calibration.
+- CLI: `python -m vincent.quant.evaluation {build-sets,contamination,run,gate,compare}`.
+- Promotion gate `gates.py` passes only if all of these hold:
+  - McNemar p<0.05 AND bootstrap lower bound >0, with n≥40;
+  - no family regression;
+  - eval loss not up;
+  - format errors not up;
+  - funding and risk present and non-regressing;
+  - contamination passed;
+  - the selection log proves the test set was not used;
+  - the evidence comes from executed checks only.
+- V5 and the 8B pilot both FAIL the gate (regression fixtures).
+- `notebook_api.record_replies` / `evaluate_candidate` are the notebook entry point: record replies, then replay-score them.
+
+**Training** — `vincent/quant/training/` + `configs/quant_a10g_32b_rank64.yaml`.
+- Locked A10G spec covering rank 64, 448 targets, 536,870,912 parameters, NF4/BF16, disk FP32 endpoints, CPU AdamW and the 0.90 guard. Any silent change is refused.
+- V5 diagnosis: low base loss, constant 1e-4 with no warmup, 2.7e-6 tokens per parameter.
+- Small-data guard: refuses below 53,688 tokens for 32B.
+- LR: warmup + cosine, grid 1e-5 / 2e-5 / 5e-5 (default 2e-5).
+- Early stopping on validation only. `selection_log.json` uses the gate schema, and the gate refuses `test_accessed`.
+- Curriculum: easy→hard, family-balanced, with replay.
+- Persistent sharded checkpoints, streamed in 2 MiB chunks, written atomically with hashes and lineage. Corrupt checkpoints fall back to the previous one; resume is bit-identical on CPU. Volumes/DBFS paths are supported.
+- Long-context harness for 1024→2048→4096. ESTIMATE: a full 1024-token step is borderline at 19.7–22.0 GiB against the 19.85 GiB guard, 2048 exceeds the guard, and 4096 exceeds the device. Measure a full-length 1024 step first.
+- Run manifest; `python -m vincent.quant.training plan`.
+
+**V6 owner notebook** — `notebooks/vincent_quant_32b_a10_v6_quality.ipynb` (RUN=False by default).
+- **Owner must paste the validated V5 offload cells**, or set `V5_OFFLOAD_PATH` plus SHA-256. The V5 code is not in the repo and is not re-implemented here.
+- Inputs:
+  - `TRAIN_JSONL=data/quant/corpus_v1/train_chat.jsonl.gz`
+  - `VALIDATION_JSONL=data/quant/corpus_v1/validation_chat.jsonl.gz`
+  - `EVAL_SET_DIR=data/quant/eval/frozen_test_v1`
+  - `CKPT_DEST=/Volumes/...`
+- The gate's base arm uses `MODEL.disable_adapter()` or a `BASE_REPLIES` recording.
+- GPU wiring has only been tested on CPU with a test stand-in. Running it needs owner authorization.
+
+**Databricks HTTP 403** — fixed in code at `819489b`; production is unchanged and the root cause has NOT been observed.
+- `vincent/providers/`: token and host hygiene, OAuth M2M with refresh, 401/403 classification, an authorization circuit breaker, and routing that falls through to already-configured fallbacks.
+- `GET /api/diagnostics/providers?probe=true` (API key required, free management GETs only) and `scripts/provider_diagnostics.py` (invoke needs `--allow-paid-inference`).
+- Owner steps are in `docs/runbooks/databricks_403.md`: `vercel env pull` → `--probe` → probe a Preview deploy before any production merge.
+
+**General infrastructure**: preserved on `claude/admiring-hypatia-iloc4j` at `1cfaf33`. It contains strict verify_math, the seccomp allow-list, stdin-only hidden inputs, Ed25519 per-purpose keys, serving hot-reload/killable workers, the long-horizon agent, experience lineage and corpus v2 WIP. See the next HANDOFF update for whether it is merged into this branch.
+
+**Next**:
+1. Owner: run the 403 diagnostics.
+2. Owner: review and approve seed rows, or more source-grounded rows.
+3. Owner (authorized GPU): V6 with the pasted V5 cells. Measure a full 1024 step, then run the LR grid (one run per value), validation early stopping and the gate on `frozen_test_v1`. Do not promote unless the gate says `promotable`.
 
 ## V5 full 32B A10G training feasibility passed — 2026-12-09
 
