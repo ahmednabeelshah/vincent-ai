@@ -31,6 +31,8 @@ CONTAINMENT = 0.5
 MAX_POSTING = 64
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DIR = ROOT / "data" / "corpus" / "v1"
+V2_DIR = ROOT / "data" / "corpus" / "v2"
+EVAL_DIRS = (DEFAULT_DIR, V2_DIR)        # every committed, immutable corpus eval split
 
 
 class EvalContamination(RuntimeError):
@@ -136,6 +138,48 @@ class EvalGuard:
             raise EvalContamination(f"{len(bad)} training rows match the corpus eval split, e.g. {bad[:3]}; refusing to train")
 
 
-def default_guard() -> Optional[EvalGuard]:
-    """Guard over the committed corpus eval split, or None if no corpus has been built."""
-    return EvalGuard.load(DEFAULT_DIR) if (DEFAULT_DIR / "eval.jsonl").exists() else None
+class MultiGuard:
+    """Union of several eval guards (v1 + v2 eval splits): a row is refused if ANY guard matches it.
+    Each member keeps its own boilerplate filter, so one split's template wording never masks another's."""
+
+    def __init__(self, guards: Iterable[EvalGuard], names: Iterable[str] = ()):
+        self.guards = list(guards)
+        self.names = list(names) or [f"guard{i}" for i in range(len(self.guards))]
+        self.n_eval = sum(g.n_eval for g in self.guards)
+
+    def match(self, row: Dict[str, Any]) -> Optional[Dict[str, str]]:
+        for name, g in zip(self.names, self.guards):
+            m = g.match(row)
+            if m:
+                return {**m, "split": name}
+        return None
+
+    def shared_ngram_rows(self, rows: Iterable[Dict[str, Any]]) -> int:
+        rows = list(rows)
+        return sum(any(any(gr in g.index for g in self.guards) for gr in grams(item_text(r))) for r in rows)
+
+    def violations(self, rows: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        out = []
+        for i, row in enumerate(rows):
+            m = self.match(row)
+            if m:
+                out.append({"row": i, **m})
+        return out
+
+    def assert_trainable(self, rows: Iterable[Dict[str, Any]]) -> None:
+        bad = self.violations(rows)
+        if bad:
+            raise EvalContamination(f"{len(bad)} training rows match a corpus eval split, e.g. {bad[:3]}; refusing to train")
+
+
+def load_all(dirs: Iterable[Path] = EVAL_DIRS) -> Optional[MultiGuard]:
+    """Guard over every committed eval split under ``dirs`` (hash-checked against each manifest)."""
+    found = [Path(d) for d in dirs if (Path(d) / "eval.jsonl").exists() and (Path(d) / "manifest.json").exists()]
+    if not found:
+        return None
+    return MultiGuard([EvalGuard.load(d) for d in found], [d.name for d in found])
+
+
+def default_guard():
+    """Guard over all committed corpus eval splits (v1, and v2 when present), or None if no corpus has been built."""
+    return load_all()

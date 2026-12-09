@@ -5,7 +5,8 @@ A checkpoint is a directory with ``manifest.json``:
 The registry pins a version by ``manifest_sha256`` (SHA-256 of the manifest bytes); loading re-hashes every listed file
 and refuses on any mismatch, missing or unlisted weight file (`CheckpointError`).
 
-  save_tinylm / load_tinylm        TinyLM (CPU) checkpoints: weights.pt (state_dict, loaded with weights_only=True)
+  save_tinylm / load_tinylm        TinyLM (CPU) checkpoints: weights.safetensors (no pickle). Legacy weights.pt is
+                                   refused unless allow_pickle=True (never from the serving path)
   write_manifest / verify          any directory (e.g. an HF save_pretrained output)
   merge_lora_hf                    PEFT LoRA adapter + HF base -> merged HF checkpoint with manifest (CPU-capable)
   vllm_serving                     vLLM command + registry entry to serve a merged checkpoint or base+adapter (no GPU here)
@@ -72,23 +73,30 @@ def verify(directory: Path, manifest_sha256: Optional[str] = None, fmt: Optional
 def save_tinylm(model, directory: Path, training: Optional[Dict[str, Any]] = None) -> str:
     import dataclasses
 
-    import torch
     d = Path(directory)
     d.mkdir(parents=True, exist_ok=True)
-    torch.save({"model": model.state_dict()}, d / "weights.pt")
+    from safetensors.torch import save_file
+    sd = {k: v.detach().contiguous().clone() for k, v in model.state_dict().items()}   # no shared storage
+    save_file(sd, str(d / "weights.safetensors"))
     cfg = {k: v for k, v in dataclasses.asdict(model.c).items()}
     return write_manifest(d, "vincent-tinylm", {**cfg, "n_params": model.n_params()}, training)
 
 
-def load_tinylm(directory: Path, manifest_sha256: Optional[str] = None):
-    import torch
-
+def load_tinylm(directory: Path, manifest_sha256: Optional[str] = None, allow_pickle: bool = False):
     from .tinylm import TinyConfig, TinyLM
     m = verify(directory, manifest_sha256, "vincent-tinylm")
     cfg = {k: v for k, v in m["config"].items() if k in TinyConfig.__dataclass_fields__}
     model = TinyLM(TinyConfig(**cfg))
-    sd = torch.load(Path(directory) / "weights.pt", map_location="cpu", weights_only=True)
-    model.load_state_dict(sd["model"], strict=True)
+    d = Path(directory)
+    if "weights.safetensors" in m["files"]:
+        from safetensors.torch import load_file
+        sd = load_file(str(d / "weights.safetensors"), device="cpu")
+    elif allow_pickle and "weights.pt" in m["files"]:
+        import torch
+        sd = torch.load(d / "weights.pt", map_location="cpu", weights_only=True)["model"]
+    else:
+        raise CheckpointError(f"{d}: no safetensors weights (pickle-based checkpoints are refused)")
+    model.load_state_dict(sd, strict=True)
     return model.eval(), m
 
 

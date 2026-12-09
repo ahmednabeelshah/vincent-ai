@@ -21,7 +21,7 @@ from typing import Any, Callable, Dict, List, Optional, Protocol, Sequence, Tupl
 
 import sympy as sp
 
-from ..verifiers import extract_final_answer, math_equal, run_python
+from ..verifiers import extract_strict_answer, math_equal, run_python
 from .syllogism import Cat, Member, check
 
 NAMES = ["Alice", "Bob", "Carol", "Dan", "Eve", "Frank", "Grace", "Heidi", "Ivan", "Judy"]
@@ -230,7 +230,7 @@ class Verdict:
 
 def verify_answer(problem_text: str, answer_text: str, use_pot: bool = False) -> Verdict:
     """Verify an LLM's final answer against the symbolic solution of the parsed problem."""
-    pred = extract_final_answer(answer_text)
+    pred = extract_strict_answer(answer_text)     # RLVR reward: one explicitly marked, unhedged answer only
     f = parse_word_problem(problem_text)
     if f is None:
         return Verdict(None, None, pred)

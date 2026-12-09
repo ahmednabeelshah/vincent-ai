@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from vincent.improve import promotion as P
+from vincent.security.signing import SigningKey
 from vincent.serve.registry import RegistryError
 from vincent.serve.usage import QuotaExceeded, SqliteUsageLedger, UsageLedger, ledger_from_env
 
@@ -167,8 +168,8 @@ def test_two_processes_racing_same_token_exactly_one_wins(tmp_path):
 
 def test_reused_nonce_with_new_signature_refused(tmp_path):
     led = P.ApprovalLedger(str(tmp_path / "a.db"))
-    t1 = P.mint_approval_token("d1", "op", b"a" * 32, nonce="n1")
-    t2 = P.mint_approval_token("d2", "op", b"a" * 32, nonce="n1")
+    t1 = P.mint_approval_token("d1", "op", SigningKey.generate("approval"), nonce="n1")
+    t2 = P.mint_approval_token("d2", "op", SigningKey.generate("approval"), nonce="n1")
     led.consume(t1)
     with pytest.raises(P.PromotionError, match="already used"):
         led.consume(t2)

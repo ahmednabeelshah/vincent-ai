@@ -179,6 +179,30 @@ class LineageLedger:
             cur = by_manifest.get(cur["parent_sha256"]) if cur["parent_sha256"] else None
         return out
 
+    def sign_head(self, key) -> Dict[str, Any]:
+        """Signed head checkpoint with the Ed25519 LINEAGE key (purpose ``lineage``; distinct from evidence/approval
+        keys). Anyone holding only the public key can later prove the ledger was not truncated or rewritten."""
+        from ..security.signing import SigningKey
+        if not isinstance(key, SigningKey) or key.purpose != "lineage":
+            raise LineageError("lineage checkpoints need the Ed25519 lineage signing key")
+        n = self.verify_chain()
+        body = {"schema": "vincent.lineage_head/v1", "seq": n, "head": self.head()}
+        return {**body, "signature": key.sign(_canonical(body).encode())}
+
+    def verify_signed_head(self, checkpoint: Dict[str, Any], public_key) -> int:
+        """Verify a ``sign_head`` checkpoint against this ledger using only the lineage PUBLIC key; the ledger must
+        still contain that head at that position (rows may have been appended since)."""
+        from ..security.signing import verify
+        body = {k: checkpoint.get(k) for k in ("schema", "seq", "head")}
+        if body["schema"] != "vincent.lineage_head/v1" or not verify("lineage", public_key, _canonical(body).encode(),
+                                                                     str(checkpoint.get("signature", ""))):
+            raise LineageError("lineage checkpoint signature invalid (forged, modified or wrong key/purpose)")
+        n = self.verify_chain()
+        rows = self.rows()
+        if not isinstance(body["seq"], int) or not 0 < body["seq"] <= n or rows[body["seq"] - 1]["hash"] != body["head"]:
+            raise LineageError("lineage does not contain the signed head (truncated or rewritten)")
+        return n
+
     def export(self, path: Path) -> str:
         """JSONL export; returns the head hash (store it out of band to detect truncation)."""
         Path(path).write_text("".join(_canonical(r) + "\n" for r in self.rows()), encoding="utf-8")

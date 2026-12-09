@@ -1,7 +1,7 @@
 """Objective verifiers. Each returns a VerifyResult(ok, score, detail); none calls an LLM.
 
-Math foundation: numeric answers are compared as exact Fractions when possible, else with relative
-tolerance |a-b| <= tol*max(1,|b|); symbolic answers are compared by simplify(a-b)==0 after a strict
+Math foundation: numeric answers are compared as exact Fractions (no tolerance unless the OPERATOR passes ``tol``);
+``verify_math`` requires one explicitly marked final answer (strict reasoning_bench checker); symbolic answers are compared by simplify(a-b)==0 after a strict
 character whitelist (no attribute access / names beyond a small allow-list), so model output is never eval'd.
 Code is executed in a separate interpreter with CPU/memory/file-size rlimits and a wall-clock timeout.
 LIMITATION: the sandbox does not block network sockets; run untrusted code only in a disposable container.
@@ -99,7 +99,10 @@ def _check_powers(expr, max_exp: int = 10000) -> None:
                     raise ValueError("exponent too large")
 
 
-def math_equal(pred: Optional[str], gold: str, tol: float = 1e-6) -> VerifyResult:
+def math_equal(pred: Optional[str], gold: str, tol: Optional[float] = None) -> VerifyResult:
+    """Compare ONE already-extracted answer with gold. Exact by default: numbers compare as exact rationals (2.0000001 is
+    not 2) and expressions by exact sympy equality. ``tol`` is an explicit operator choice (absolute-relative tolerance
+    |a-b| <= tol*max(1,|b|)); model output can never widen it. Use ``verify_math`` for whole model replies."""
     if pred is None or not str(pred).strip():
         return VerifyResult(False, 0.0, "no answer")
     p, g = str(pred), str(gold)
@@ -107,29 +110,50 @@ def math_equal(pred: Optional[str], gold: str, tol: float = 1e-6) -> VerifyResul
         return VerifyResult(True, detail="exact")
     fp, fg = _to_fraction(p), _to_fraction(g)
     if fp is not None and fg is not None:
-        ok = fp == fg or abs(float(fp) - float(fg)) <= tol * max(1.0, abs(float(fg)))
+        ok = fp == fg or (tol is not None and tol > 0 and abs(float(fp) - float(fg)) <= tol * max(1.0, abs(float(fg))))
         return VerifyResult(ok, detail="numeric")
-    if _ALLOWED.match(p) and _ALLOWED.match(g):
-        try:
-            import sympy
-            from sympy.parsing.sympy_parser import parse_expr, standard_transformations, implicit_multiplication_application, convert_xor
-
-            def parse(t):
-                names = set(re.findall(r"[A-Za-z_]+", t))
-                if not names <= _NAMES_OK or "__" in t or len(t) > 300:
-                    raise ValueError("name not allowed")
-                tr = standard_transformations + (implicit_multiplication_application, convert_xor)
-                _check_powers(parse_expr(t.replace("^", "**"), transformations=tr, evaluate=False))
-                return parse_expr(t.replace("^", "**"), transformations=tr, evaluate=True)
-            a, b = parse(p), parse(g)
-            return VerifyResult(sympy.simplify(a - b) == 0, detail="symbolic")
-        except Exception as e:  # noqa: BLE001 - any parse failure == not equal
-            return VerifyResult(False, detail=f"unparseable: {type(e).__name__}")
-    return VerifyResult(False, detail="mismatch")
+    try:
+        from .benchmarks.reasoning_bench import _same, parse_exact
+        return VerifyResult(bool(_same(parse_exact(p), parse_exact(g))), detail="symbolic")
+    except Exception as e:  # noqa: BLE001 - any parse failure == not equal
+        return VerifyResult(False, detail=f"unparseable: {type(e).__name__}")
 
 
-def verify_math(output: str, gold: str) -> VerifyResult:
-    return math_equal(extract_final_answer(output), gold)
+def extract_strict_answer(text: str) -> Optional[str]:
+    """The ONE explicitly marked final answer (``\\\\boxed{}`` / ``Final answer:``) for reward use, or None when there is
+    no marker or the markers disagree (hedging). No last-number fallback."""
+    from .benchmarks.reasoning_bench import extract_answers
+    answers = extract_answers(text or "")
+    if not answers or len({re.sub(r"\s+", "", a) for a in answers}) != 1:
+        return None
+    return answers[-1]
+
+
+def _gold_kind(gold: str) -> str:
+    g = str(gold).strip()
+    return "set" if (g.startswith("{") or g.startswith("\\{")) and "," in g else "number"
+
+
+def verify_math(output: str, gold: str, tol: Optional[float] = None, answer_kind: Optional[str] = None) -> VerifyResult:
+    """Strict reward-grade math check (shared with ``reasoning_bench.check_math_answer``): the reply must carry an
+    explicitly marked final answer (``\\boxed{}`` or ``Final answer:``), every marker must agree (no hedging with two
+    boxes), there is no "last number" fallback, decimals are exact rationals, and comparison is exact sympy equality.
+    ``tol`` (operator-only) additionally accepts a single numeric answer within tolerance."""
+    from .benchmarks.reasoning_bench import check_math_answer, extract_answers
+    kind = answer_kind or _gold_kind(gold)
+    v = check_math_answer(output or "", {"answer": str(gold), "answer_kind": kind})
+    if v.ok:
+        return VerifyResult(True, detail="exact")
+    if tol is not None and tol > 0 and kind != "set":
+        answers = extract_answers(output or "")
+        if answers:
+            fs = [_to_fraction(a) for a in answers]
+            fg = _to_fraction(str(gold))
+            if fg is not None and all(f is not None for f in fs) and len(set(fs)) == 1:
+                ok = abs(float(fs[0]) - float(fg)) <= tol * max(1.0, abs(float(fg)))
+                if ok:
+                    return VerifyResult(True, detail="numeric within operator tolerance")
+    return VerifyResult(False, 0.0, v.detail)
 
 
 # ------------------------------------------------------------------ multiple choice / logic

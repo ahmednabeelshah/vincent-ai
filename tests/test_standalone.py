@@ -42,7 +42,7 @@ def test_checkpoint_manifest_pins_weights(tmp_path):
     with pytest.raises(CheckpointError):
         verify(tmp_path / "c", sha)
     (tmp_path / "c" / "extra.safetensors").unlink()
-    w = tmp_path / "c" / "weights.pt"
+    w = tmp_path / "c" / "weights.safetensors"
     raw = bytearray(w.read_bytes())
     raw[len(raw) // 2] ^= 0xFF
     w.write_bytes(bytes(raw))                                              # tampered weights

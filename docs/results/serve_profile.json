@@ -1,0 +1,72 @@
+{
+  "host": {
+    "cpu_count": 4,
+    "python": "3.13.18",
+    "torch": "2.15.0+cu132",
+    "torch_threads": 1
+  },
+  "tinylm_params": 286752,
+  "tinylm_inprocess": {
+    "load_s": 0.006,
+    "rss_delta_mb": 14.0,
+    "requests": 64,
+    "p50_ms": 24.52,
+    "p95_ms": 44.71,
+    "p99_ms": 51.43,
+    "mean_ms": 24.77,
+    "completion_tokens": 799,
+    "tokens_per_s_sequential": 504.1
+  },
+  "tinylm_worker": {
+    "spawn_and_load_s": 1.707,
+    "worker_rss_mb": 544.7,
+    "requests": 64,
+    "p50_ms": 22.31,
+    "p95_ms": 43.52,
+    "p99_ms": 47.76,
+    "mean_ms": 24.56,
+    "completion_tokens": 799,
+    "tokens_per_s_sequential": 508.4,
+    "p50_overhead_ms_vs_inprocess": -2.21
+  },
+  "batching": {
+    "concurrent_requests": 16,
+    "unbatched_wall_s": 0.241,
+    "batched_wall_s": 0.159,
+    "speedup": 1.52,
+    "unbatched_tok_s": 799.3,
+    "batched_tok_s": 1211.9,
+    "batch_sizes": [
+      2,
+      2,
+      2,
+      14
+    ],
+    "outputs_identical": true
+  },
+  "hf_tiny_qwen3": {
+    "load_s": 0.066,
+    "rss_delta_mb": 4.9,
+    "requests": 16,
+    "p50_ms": 24.78,
+    "p95_ms": 57.19,
+    "p99_ms": 64.58,
+    "mean_ms": 31.39,
+    "completion_tokens": 128,
+    "tokens_per_s_sequential": 254.9
+  },
+  "kill": {
+    "status": 504,
+    "deadline_s": 1.0,
+    "response_s": 1.01,
+    "worker_dead_s": 1.32,
+    "replacement_ready_s": 1.687,
+    "stats": {
+      "spawned": 2,
+      "killed": 1,
+      "cooperative_stops": 0,
+      "crashed": 0,
+      "requests": 1
+    }
+  }
+}

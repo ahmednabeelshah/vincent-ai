@@ -20,7 +20,7 @@ class NoisyOracle:
         s = t.spec
         if t.verifier == "math":
             ans = s["gold"] if good else "-1"
-            txt = f"The answer is {ans}"
+            txt = f"Working shown above.\nFinal answer: {ans}"   # strict verify_math needs an explicit marker
         elif t.verifier == "yesno":
             txt = f"Answer: {s['gold'] if good else 'no' if s['gold'] != 'no' else 'yes'}"
         elif t.verifier == "code":
