@@ -367,6 +367,13 @@
    "out_of_split_band": 0,
    "scheme": "log-uniform bands over each declared range; band i belongs to train if i%6<4, validation if 4, test if 5"
   },
+  "pilot_holdout_guard": {
+   "checked": true,
+   "eval_split_violations": 0,
+   "pilot_items": 8,
+   "same_question_body": 0,
+   "train_violations": 0
+  },
   "template_overlap": {
    "train-test": 0,
    "train-validation": 0,
