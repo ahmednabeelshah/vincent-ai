@@ -88,7 +88,7 @@ V5_OFFLOAD_PATH = widget("V5_OFFLOAD_PATH", "")                           # opti
 V5_OFFLOAD_SHA256 = widget("V5_OFFLOAD_SHA256", "")                       # required with V5_OFFLOAD_PATH
 TRAIN_JSONL = widget("TRAIN_JSONL", "")                                   # approved chat JSONL {messages}
 VALIDATION_JSONL = widget("VALIDATION_JSONL", "")                         # selection split (distinct from test)
-TEST_JSONL = widget("TEST_JSONL", "")                                     # final evaluation only, after selection
+TEST_JSONL = widget("TEST_JSONL", "")                                     # optional; default: rows of EVAL_SET_DIR
 EVAL_SET_DIR = widget("EVAL_SET_DIR", "")                                 # frozen test eval set (vincent.quant.evaluation)
 BASE_REPLIES = widget("BASE_REPLIES", "")                                 # optional recorded base replies on EVAL_SET_DIR
 CKPT_DEST = widget("CKPT_DEST", "/Volumes/<catalog>/<schema>/<volume>/vincent/quant_v6")
@@ -135,8 +135,8 @@ if not RUN:
     stop("RUN is not 'yes' (dry run: nothing executed on the GPU)")
 elif len(LICENSE_ACK) < 8:
     stop("LICENSE_ACK empty: accept the pinned Qwen3-32B license and enter '<your name> <YYYY-MM-DD>'")
-elif not (TRAIN_JSONL and VALIDATION_JSONL and TEST_JSONL):
-    stop("TRAIN_JSONL, VALIDATION_JSONL and TEST_JSONL are all required (validation must be distinct from test)")
+elif not (TRAIN_JSONL and VALIDATION_JSONL and (TEST_JSONL or EVAL_SET_DIR)):
+    stop("TRAIN_JSONL, VALIDATION_JSONL and TEST_JSONL or EVAL_SET_DIR are required (validation must be distinct from test)")
 elif not (0 < MAX_MINUTES <= 360 and 0 < STEP_TIMEOUT_S <= 900 and MAX_STEPS >= 1 and EVAL_EVERY >= 1):
     stop("invalid budget / step parameters")
 print(json.dumps(STATE["params"], indent=1))
@@ -221,7 +221,7 @@ if go("data", need_minutes=5):
         from transformers import AutoTokenizer
         _train = D.load_chat_jsonl(TRAIN_JSONL)
         _val = D.load_chat_jsonl(VALIDATION_JSONL)
-        _test = D.load_chat_jsonl(TEST_JSONL)
+        _test = D.load_chat_jsonl(TEST_JSONL) if TEST_JSONL else D.rows_from_eval_set(EVAL_SET_DIR)
         GUARD = D.SplitGuard(_train, _val, _test)      # refuses overlapping prompts; records any early test access
         del _test
         if callable(globals().get("v5_load_tokenizer")):

@@ -17,6 +17,7 @@ optional "id", "family", "difficulty" (number, higher = harder), "split"}.
 """
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import time
@@ -57,9 +58,25 @@ def validate_row(row: Dict[str, Any], where: str = "row") -> Dict[str, Any]:
 
 def load_chat_jsonl(path: Path | str) -> List[Dict[str, Any]]:
     rows = []
-    for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
+    p = Path(path)
+    text = (gzip.decompress(p.read_bytes()) if p.suffix == ".gz" else p.read_bytes()).decode("utf-8")
+    for n, line in enumerate(text.splitlines(), 1):
         if line.strip():
             rows.append(validate_row(json.loads(line), f"{path}:{n}"))
+    return rows
+
+
+def rows_from_eval_set(path: Path | str) -> List[Dict[str, Any]]:
+    """Chat rows for a frozen vincent.quant.evaluation set (items.jsonl). For the SplitGuard's test commitment and
+    disjointness checks ONLY -- never pass these rows to a trainer."""
+    rows = []
+    for n, line in enumerate((Path(path) / "items.jsonl").read_text(encoding="utf-8").splitlines(), 1):
+        if line.strip():
+            it = json.loads(line)["item"]
+            rows.append(validate_row({"id": it["id"], "family": it.get("family"), "eval_only": True,
+                                      "messages": [{"role": "user", "content": it["prompt"]},
+                                                   {"role": "assistant", "content": f"ANSWER: {it['answer']}"}]},
+                                     f"{path}:{n}"))
     return rows
 
 

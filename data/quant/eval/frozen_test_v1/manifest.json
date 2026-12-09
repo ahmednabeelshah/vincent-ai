@@ -1,0 +1,316 @@
+{
+ "attempts": {
+  "funding": 60,
+  "margin": 60,
+  "micro": 60,
+  "pnl": 60,
+  "research": 60,
+  "risk": 60,
+  "scanner": 60,
+  "sizing": 60
+ },
+ "axes": {
+  "declared_param_band": 469,
+  "template": 480,
+  "variant": 60
+ },
+ "canary": "VINCENT-EVALSUITE-CANARY do-not-train 6f1e2b7c-4d0a-4e5b-9a7f-3c8d2e1b0a95",
+ "created": 1796776388.6067162,
+ "dropped": {},
+ "families": {
+  "funding": 60,
+  "margin": 60,
+  "micro": 60,
+  "pnl": 60,
+  "research": 60,
+  "risk": 60,
+  "scanner": 60,
+  "sizing": 60
+ },
+ "family_sources": {
+  "funding": "9b63a2d368a1160ffd2c6313857404fbe0b7c1c99d95aa2679cfb56bcc694ba0",
+  "margin": "11b4366f4a97d397091fc09a64a80477a3e3f42713ee1d9770a77739577c4e62",
+  "micro": "c7c593d1504dc170d0b70fe8e7097e25c6e23b15b9ee4049dc54452bee18ab11",
+  "pnl": "e8e59424b7a8b609e852c6c314cfb7fa204acbc115636db7273de61583d9ca32",
+  "research": "de59e92ce7e020623aa2c38936be7e78efe5559da7fee54e729baa9c65f890cb",
+  "risk": "2aa7994bb75779eeeacc9b6ee5262a8a799b90e1d259e7ddb9f0ff57600e91ef",
+  "scanner": "cffa5c755b62bd3fd2a065bff43d2f753409b8c8d1563e204b527dd2850d7b60",
+  "sizing": "138e43891ab861111d00f43f2710435e897ea4b3689953cfffe34b2e31799a17"
+ },
+ "holdout_spec": {
+  "band_key": "band_params",
+  "date_keys": [
+   "provenance.snapshot_date",
+   "snapshot_date"
+  ],
+  "families": [],
+  "holdout_variant_flag": "holdout_variant",
+  "param_ranges": {},
+  "params_key": "params",
+  "require_holdout_axis": false,
+  "template_key": "template",
+  "templates": [],
+  "training_cutoff": null,
+  "variant_key": "variant",
+  "variants": {}
+ },
+ "holdout_spec_sha256": "335bd2ae3a731cb8052b85f8696e804e08340c4081e68dc9a9e138f46e838565",
+ "items_sha256": "efae5b7caef811d8e05e2b49cacd02b699bbe55e68b6da1dc6026d7270f80cc8",
+ "kind": "frozen",
+ "n_items": 480,
+ "n_per_family": 60,
+ "schema": "vincent.quant.evalset/v1",
+ "seed": 20261209,
+ "set_id": "ae45ce48afce866898e1b631327464739ecb83408b63d8b1d899882397d3a742",
+ "split": "test",
+ "train_probe": {
+  "funding": {
+   "error": null,
+   "n": 200,
+   "seed": 0,
+   "split": "train",
+   "templates": [
+    "funding.annualize::0",
+    "funding.annualize::1",
+    "funding.annualize::2",
+    "funding.horizon::0",
+    "funding.horizon::1",
+    "funding.horizon::2",
+    "funding.multi::0",
+    "funding.multi::1",
+    "funding.multi::2",
+    "funding.notional_bps::0",
+    "funding.notional_bps::1",
+    "funding.notional_bps::2",
+    "funding.single::0",
+    "funding.single::1",
+    "funding.single::2"
+   ],
+   "variants": [
+    "funding.annualize",
+    "funding.horizon",
+    "funding.multi",
+    "funding.notional_bps",
+    "funding.single"
+   ]
+  },
+  "margin": {
+   "error": null,
+   "n": 200,
+   "seed": 0,
+   "split": "train",
+   "templates": [
+    "margin.effective_leverage::0",
+    "margin.effective_leverage::1",
+    "margin.effective_leverage::2",
+    "margin.initial::0",
+    "margin.initial::1",
+    "margin.initial::2",
+    "margin.max_qty::0",
+    "margin.max_qty::1",
+    "margin.max_qty::2",
+    "margin.ratio::0",
+    "margin.ratio::1",
+    "margin.ratio::2",
+    "margin.roe::0",
+    "margin.roe::1",
+    "margin.roe::2"
+   ],
+   "variants": [
+    "margin.effective_leverage",
+    "margin.initial",
+    "margin.max_qty",
+    "margin.ratio",
+    "margin.roe"
+   ]
+  },
+  "micro": {
+   "error": null,
+   "n": 200,
+   "seed": 0,
+   "split": "train",
+   "templates": [
+    "micro.imbalance::0",
+    "micro.imbalance::1",
+    "micro.imbalance::2",
+    "micro.spread_bps::0",
+    "micro.spread_bps::1",
+    "micro.spread_bps::2",
+    "micro.taker_buy_ratio::0",
+    "micro.taker_buy_ratio::1",
+    "micro.taker_buy_ratio::2",
+    "micro.volume_z::0",
+    "micro.volume_z::1",
+    "micro.volume_z::2",
+    "micro.vwap::0",
+    "micro.vwap::1",
+    "micro.vwap::2",
+    "micro.walk_book::0",
+    "micro.walk_book::1",
+    "micro.walk_book::2"
+   ],
+   "variants": [
+    "micro.imbalance",
+    "micro.spread_bps",
+    "micro.taker_buy_ratio",
+    "micro.volume_z",
+    "micro.vwap",
+    "micro.walk_book"
+   ]
+  },
+  "pnl": {
+   "error": null,
+   "n": 200,
+   "seed": 0,
+   "split": "train",
+   "templates": [
+    "pnl.maker_taker::0",
+    "pnl.maker_taker::1",
+    "pnl.maker_taker::2",
+    "pnl.r_multiple::0",
+    "pnl.r_multiple::1",
+    "pnl.r_multiple::2",
+    "pnl.return_bps::0",
+    "pnl.return_bps::1",
+    "pnl.return_bps::2",
+    "pnl.slippage::0",
+    "pnl.slippage::1",
+    "pnl.slippage::2",
+    "pnl.taker_fees::0",
+    "pnl.taker_fees::1",
+    "pnl.taker_fees::2"
+   ],
+   "variants": [
+    "pnl.maker_taker",
+    "pnl.r_multiple",
+    "pnl.return_bps",
+    "pnl.slippage",
+    "pnl.taker_fees"
+   ]
+  },
+  "research": {
+   "error": null,
+   "n": 200,
+   "seed": 0,
+   "split": "train",
+   "templates": [
+    "research.cost_flip::0",
+    "research.cost_flip::1",
+    "research.cost_flip::2",
+    "research.insufficient_sample::0",
+    "research.insufficient_sample::1",
+    "research.insufficient_sample::2",
+    "research.multiple_testing::0",
+    "research.multiple_testing::1",
+    "research.multiple_testing::2",
+    "research.sharpe_tstat::0",
+    "research.sharpe_tstat::1",
+    "research.sharpe_tstat::2",
+    "research.threshold_check::0",
+    "research.threshold_check::1",
+    "research.threshold_check::2"
+   ],
+   "variants": [
+    "research.cost_flip",
+    "research.insufficient_sample",
+    "research.multiple_testing",
+    "research.sharpe_tstat",
+    "research.threshold_check"
+   ]
+  },
+  "risk": {
+   "error": null,
+   "n": 200,
+   "seed": 0,
+   "split": "train",
+   "templates": [
+    "risk.es_hist::0",
+    "risk.es_hist::1",
+    "risk.es_hist::2",
+    "risk.expectancy::0",
+    "risk.expectancy::1",
+    "risk.expectancy::2",
+    "risk.max_drawdown::0",
+    "risk.max_drawdown::1",
+    "risk.max_drawdown::2",
+    "risk.profit_factor::0",
+    "risk.profit_factor::1",
+    "risk.profit_factor::2",
+    "risk.sharpe::0",
+    "risk.sharpe::1",
+    "risk.sharpe::2",
+    "risk.var_hist::0",
+    "risk.var_hist::1",
+    "risk.var_hist::2",
+    "risk.win_rate::0",
+    "risk.win_rate::1",
+    "risk.win_rate::2"
+   ],
+   "variants": [
+    "risk.es_hist",
+    "risk.expectancy",
+    "risk.max_drawdown",
+    "risk.profit_factor",
+    "risk.sharpe",
+    "risk.var_hist",
+    "risk.win_rate"
+   ]
+  },
+  "scanner": {
+   "error": null,
+   "n": 200,
+   "seed": 0,
+   "split": "train",
+   "templates": [
+    "scanner.decision::0",
+    "scanner.decision::1",
+    "scanner.decision::2",
+    "scanner.exit_event::0",
+    "scanner.exit_event::1",
+    "scanner.exit_event::2",
+    "scanner.levels::0",
+    "scanner.levels::1",
+    "scanner.levels::2",
+    "scanner.paper_return::0",
+    "scanner.paper_return::1",
+    "scanner.paper_return::2"
+   ],
+   "variants": [
+    "scanner.decision",
+    "scanner.exit_event",
+    "scanner.levels",
+    "scanner.paper_return"
+   ]
+  },
+  "sizing": {
+   "error": null,
+   "n": 200,
+   "seed": 0,
+   "split": "train",
+   "templates": [
+    "sizing.fixed_fractional::0",
+    "sizing.fixed_fractional::1",
+    "sizing.fixed_fractional::2",
+    "sizing.leverage_cap::0",
+    "sizing.leverage_cap::1",
+    "sizing.leverage_cap::2",
+    "sizing.liq_isolated::0",
+    "sizing.liq_isolated::1",
+    "sizing.liq_isolated::2",
+    "sizing.stop_from_risk::0",
+    "sizing.stop_from_risk::1",
+    "sizing.stop_from_risk::2",
+    "sizing.with_fees::0",
+    "sizing.with_fees::1",
+    "sizing.with_fees::2"
+   ],
+   "variants": [
+    "sizing.fixed_fractional",
+    "sizing.leverage_cap",
+    "sizing.liq_isolated",
+    "sizing.stop_from_risk",
+    "sizing.with_fees"
+   ]
+  }
+ }
+}
