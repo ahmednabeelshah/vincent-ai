@@ -1,7 +1,7 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
 ## Claude continuation on dev/quant-intelligence (from `947d600`) — CPU only, nothing launched
-Owner mandate: Vincent is exclusively trading-specialized for Rupaiyya. No GPU, paid API, Databricks jobs, Rupaiyya changes or main merge. Full suite at `4338346`: **1,369 passed**.
+Owner mandate: Vincent is exclusively trading-specialized for Rupaiyya. No GPU, paid API, Databricks jobs, Rupaiyya changes or main merge. Full suite (`pytest tests`) at `2fd2ec7`: **1,494 passed, 10 skipped** (opt-in stress tests; 1,504 collected vs 1,492 at `08d0f16`).
 
 **Corpus** — `vincent/quant/tasks/` + `data/quant/corpus_v1` (19 MB; regen: `python -m vincent.quant.tasks.corpus build --out data/quant/corpus_v1 --train 30000 --validation 2000 --test 2000 --seed quant-corpus-v1`).
 - Families: funding, pnl, sizing, margin, micro, risk, research, scanner — 8 families, 50 variants.
