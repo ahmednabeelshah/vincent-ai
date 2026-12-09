@@ -39,3 +39,20 @@ def test_tampering_detected():
     b["snapshot"]["positions_detail"] = [{"symbol": "BTCUSDT"}, {"symbol": "BTCUSDT"}]
     codes = {i["code"] for i in check(b, TICKS, SNAP["as_of"])["issues"]}
     assert {"position_count", "symbol_duplicate"} <= codes
+
+
+def test_identities_with_open_position_follow_pinned_definitions():
+    # Pinned institutional_paper.py: cash += pnl - fee (+ funding); equity = cash + unrealized; net = equity - initial.
+    initial, gross, fees, funding, unreal = 100000.0, 250.0, 12.5, -3.25, 40.0
+    cash = initial + gross - fees + funding
+    equity = cash + unreal
+    snap = dict(SNAP, cash=cash, equity=equity, unrealized_pnl=unreal, gross_realized_pnl=gross, fees=fees, funding_pnl=funding,
+                net_pnl=equity - initial, return_pct=100 * (equity / initial - 1), positions=1,
+                positions_detail=[{"symbol": "BTCUSDT"}], gross_exposure=5000.0, free_collateral=equity - 5000.0)
+    book = {"revision": 1, "snapshot": snap}
+    ticks = [TICKS[0], {"revision": 1, "snapshot": snap, "events": []}]
+    out = check(book, ticks, snap["as_of"])
+    assert out["issues"] == [] and all(f["agree"] for f in out["figures"])
+    bad = dict(snap, net_pnl=gross - fees + funding)          # realized-only net would be a reporting error
+    out = check({"revision": 1, "snapshot": bad}, [TICKS[0], {"revision": 1, "snapshot": bad, "events": []}], snap["as_of"])
+    assert "pnl_identity" in {i["code"] for i in out["issues"]}

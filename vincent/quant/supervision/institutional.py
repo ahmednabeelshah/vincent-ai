@@ -3,8 +3,10 @@
 Checks, from the book row and its append-only tick ledger (Rupaiyya ``5cf084a``, research/INSTITUTIONAL_PAPER_HANDOFF.md):
 * ledger: tick revisions contiguous from 0, GENESIS first, the book's revision equals the last tick and its
   snapshot equals that tick's snapshot; mode PAPER_ONLY everywhere;
-* accounting identities (exact decimals): equity = cash + unrealized; net = gross realized − fees + funding;
-  return % = net / initial × 100; free collateral <= equity; position count = len(positions_detail);
+* accounting identities (exact decimals), as defined in the pinned ``institutional_paper.py`` (``net_pnl = equity −
+  initial``, ``unrealized = equity − cash``, cash moves by realized P&L − fees + funding): equity = cash + unrealized;
+  net = gross realized − fees + funding + unrealized; return % = net / initial × 100; free collateral <= equity;
+  position count = len(positions_detail);
 * published limits: <= 8 positions, one per symbol, gross exposure <= 80 % of equity at entry (checked on the
   snapshot as an observation), halt flags consistent with drawdown >= 10 % / daily loss >= 2 %;
 * freshness: stale when ``as_of`` is older than 15 minutes (Rupaiyya's own stale threshold) at the check time.
@@ -53,14 +55,15 @@ def check(book: Dict[str, Any], ticks: List[Dict[str, Any]], now_ms: int) -> Dic
     figs.append(dual("institutional.equity_minus_cash_plus_unrealized", lambda: equity - (cash + unreal),
                      lambda: float(s.get("equity") or 0) - (float(s.get("cash") or 0) + float(s.get("unrealized_pnl") or 0)),
                      "USDT", 8, "exact | float", rel_tol=Fraction(1, 10 ** 6)))
-    figs.append(dual("institutional.net_minus_components", lambda: net - (gross - fees + funding),
+    figs.append(dual("institutional.net_minus_components", lambda: net - (gross - fees + funding + unreal),
                      lambda: float(s.get("net_pnl") or 0) - (float(s.get("gross_realized_pnl") or 0) - float(s.get("fees") or 0)
-                                                            + float(s.get("funding_pnl") or 0)), "USDT", 8, "exact | float",
+                                                            + float(s.get("funding_pnl") or 0) + float(s.get("unrealized_pnl") or 0)),
+                     "USDT", 8, "exact | float",
                      rel_tol=Fraction(1, 10 ** 6)))
     if abs(figs[0].fraction()) > Fraction(1, 100):
         bad("equity_identity", f"equity − (cash + unrealized) = {figs[0].display}")
     if abs(figs[1].fraction()) > Fraction(1, 100):
-        bad("pnl_identity", f"net − (gross − fees + funding) = {figs[1].display}")
+        bad("pnl_identity", f"net − (gross − fees + funding + unrealized) = {figs[1].display}")
     if initial > 0 and abs(_n(s.get("return_pct")) - net / initial * 100) > Fraction(1, 10 ** 4):
         bad("return_identity", "return_pct differs from net / initial × 100")
     if _n(s.get("free_collateral")) > equity:
