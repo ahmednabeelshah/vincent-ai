@@ -41,6 +41,10 @@ PINNED = {
     ".github/workflows/scalp_5m.yml": "0e6514b651fd1b9d992cb8eef2220b4a58346295",
     ".github/workflows/scanner_1h.yml": "514c087d2c43bb98122286970daae2bfac5dddf1",
     "research/SCALP_5M_HANDOFF.md": "f79f29002004446e519074ea7ee917b82350e0f6",
+    # Paper-trading lifecycle schema (read by vincent.quant.supervision; never applied by Vincent).
+    "supabase/migrations/20261204213000_rupaiyya_paper_lifecycle.sql": "9e0334c50c1c125a33174e684bfdac173268c2ba",
+    "supabase/migrations/20261204214000_rupaiyya_paper_outcomes.sql": "193cb16eb98c757301af0c6a3ea2504dc8594b23",
+    "supabase/migrations/20261205200000_rupaiyya_paper_slot_cap.sql": "ce293dff4aa4e21f5302187476e1de40348027a5",
 }
 
 # name -> (value as written in source, file, regex that must match the pinned blob)
