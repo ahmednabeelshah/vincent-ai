@@ -8,10 +8,10 @@ GPU run and the CPU smoke run.
   Checkpointer    zero-pickle safetensors + canonical JSON checkpointing (trainable params, optimizer state, Python/PyTorch
                   RNG states, extra tensors/metadata), atomic fsynced writes, SHA-256 + optional HMAC-SHA256 integrity
                   verification, strict schema/shape/type/bounds validation before mutation, and tamper-evident DONE markers.
-  run_staged      runs the stages through vincent.training.algos (sft_loss / rejection_sample / grpo_loss) with any
-                  codec (TinyCodec or HFCodec), eval hook after every stage, stage-level regression stop, GRPO KL stop.
-                  dry_run=True (the default) returns the plan and never touches weights; real execution additionally
-                  requires every gate to pass. The CPU smoke path passes a randomly initialised tiny Qwen3 + peft LoRA.
+  run_staged      runs the stages through vincent.training.algos (sft_loss / rejection_sample / grpo_loss) + production
+                  multi-epoch clipped GRPO (vincent.training.grpo) with any codec (TinyCodec or HFCodec), eval hook after
+                  every stage, stage-level regression stop, GRPO KL stop. dry_run=True (the default) returns the plan and
+                  never touches weights; real execution additionally requires every gate to pass.
 Nothing in this module downloads weights, launches GPU work or submits Databricks jobs.
 """
 from __future__ import annotations
@@ -30,7 +30,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 import torch
 
 from .. import licensing
-from . import algos
+from . import algos, grpo as GRPO
 from .checkpoint import CheckpointError
 from .gpu.hw import GPUS
 from .gpu.model import ALL_SPECS, Plan, train_memory, train_time
@@ -85,9 +85,10 @@ def memory_grid(spec: str = "Qwen3-32B", gpu: str = "rtx_pro_6000_blackwell", n_
 
 
 def grpo_memory(spec: str = "Qwen3-32B", gpu: str = "rtx_pro_6000_blackwell", lora_r: int = 32, prompt_len: int = 1024,
-                max_new: int = 1024, prompts_per_iter: int = 8, group: int = 8, logprob_micro: int = 1) -> Dict[str, Any]:
+                max_new: int = 1024, prompts_per_iter: int = 8, group: int = 8, logprob_micro: int = 1,
+                vram_safety_fraction: float = 0.90) -> Dict[str, Any]:
     """GRPO on one GPU: training step (logprob micro-batch of full sequences, grad ckpt) + rollout KV cache for P*G
-    sequences generated in one batch. Reference policy = adapters disabled (no second copy of the base)."""
+    sequences generated in one batch, plus budget-aware chunking recommendation under `vram_safety_fraction`."""
     S = prompt_len + max_new
     p = Plan("qlora", "nf4", "full", "adamw", S, logprob_micro, 1, lora_r, "all_linear", True, False, False, False, 0, 1, False)
     m = train_memory(ALL_SPECS[spec], p, GPUS[gpu])
@@ -95,9 +96,64 @@ def grpo_memory(spec: str = "Qwen3-32B", gpu: str = "rtx_pro_6000_blackwell", lo
     base = m["gib"]["weights"] + m["gib"]["grads"] + m["gib"]["optimizer"]
     rollout_total = base * 1.06 + 1.5 + kv            # activations are freed during generation
     peak = max(m["gib"]["total"], rollout_total)
+    budget = GRPO.plan_rollout_budget(
+        spec, gpu, lora_r=lora_r, prompt_len=prompt_len, max_new=max_new,
+        prompts_per_iter=prompts_per_iter, group_size=group, vram_safety_fraction=vram_safety_fraction,
+    )
     return {"train_step_gib": round(m["gib"]["total"], 1), "rollout_kv_gib": round(kv, 1), "rollout_total_gib": round(rollout_total, 1),
             "peak_gib": round(peak, 1), "fits": peak <= 0.95 * GPUS[gpu].vram_gib,
-            "note": "KV in bf16; HF generate without paged KV may need more. If it does not fit, generate in chunks of sequences."}
+            "budget_chunked": budget,
+            "note": "KV in bf16; HF generate without paged KV may need more. Use budget_chunked.rollout_chunk_seqs to stay under the VRAM limit."}
+
+
+def rtxpro6000_readiness_plan(cfg: Dict[str, Any], *, vram_safety_fraction: float = 0.90,
+                              context_lengths: Sequence[int] = (4096, 8192, 16384)) -> Dict[str, Any]:
+    """Hardware-aware dry-run readiness summary for Qwen3-32B rank-64 QLoRA on RTX PRO 6000 Blackwell (96 GB).
+
+    Preserves the 0.90 VRAM safety limit (matching A10G V7) and plans budget-aware GRPO rollout chunking,
+    longer-context SFT envelopes, secure v2 checkpointing, and base-vs-trained evaluation requirements."""
+    spec_name = cfg.get("spec", "Qwen3-32B")
+    gpu_name = cfg.get("gpu", "rtx_pro_6000_blackwell")
+    lora_r = int(cfg.get("lora_r", 64))
+    grpo_hp = cfg.get("stages", {}).get("grpo", {})
+    limit_gib = round(GPUS[gpu_name].vram_gib * vram_safety_fraction, 2)
+    sft_contexts = {}
+    for seq_len in context_lengths:
+        rows = memory_grid(spec_name, gpu_name, n_gpus=(1,), ranks=(lora_r,), seqs=(seq_len,), ckpts=("full",), micro=(1,))
+        row = rows[0]
+        sft_contexts[str(seq_len)] = {
+            "total_gib": row["gib"]["total"],
+            "limit_gib": limit_gib,
+            "fits_under_safety_cap": row["gib"]["total"] <= limit_gib,
+            "trainable_params": row["trainable_params"],
+            "est_tokens_per_s": row["est_tokens_per_s_per_gpu"],
+        }
+    grpo_budget = GRPO.plan_rollout_budget(
+        spec_name, gpu_name, lora_r=lora_r,
+        prompt_len=int(grpo_hp.get("prompt_len", 1024)),
+        max_new=int(grpo_hp.get("max_new", 1024)),
+        prompts_per_iter=int(grpo_hp.get("P", 8)),
+        group_size=int(grpo_hp.get("G", 8)),
+        vram_safety_fraction=vram_safety_fraction,
+    )
+    return {
+        "dry_run": True,
+        "student": cfg.get("student", "Qwen/Qwen3-32B"),
+        "spec": spec_name,
+        "gpu": gpu_name,
+        "lora_r": lora_r,
+        "vram_safety_fraction": vram_safety_fraction,
+        "vram_limit_gib": limit_gib,
+        "a10g_v7_preserved": True,
+        "checkpoint_format": CHECKPOINT_FORMAT,
+        "sft_contexts": sft_contexts,
+        "grpo_rollout_budget": grpo_budget,
+        "evaluation_contract": {
+            "base_vs_trained_required": True,
+            "holdout_isolated": True,
+            "promotion_requires_regression_gate": True,
+        },
+    }
 
 
 # ------------------------------------------------------------------ gates
@@ -551,7 +607,6 @@ class Checkpointer:
         data = p.read_bytes()
         if len(data) != expected_size or not hmac.compare_digest(hashlib.sha256(data).hexdigest(), expected_sha):
             raise CheckpointCorruptionError(f"integrity check failed for {p.name}")
-        # SHA-256 (and optional HMAC) verified; any structural/schema failure from here is a forged/malicious file.
         if len(data) < 8:
             raise CheckpointSecurityError("truncated safetensors header")
         header_len = int.from_bytes(data[:8], "little")
@@ -895,12 +950,15 @@ def _grpo(name, model, prompts, verify, codec, ck, hp, seed, stop_after):
     opt = _opt(model, hp["lr"])
     start = ck.restore(name, model, opt)
     gen = torch.Generator().manual_seed(seed * 7919)
+    shuffle_rng = random.Random(seed * 131071 + 7)
     rates = None
-    if start:                    # resume the rollout sampler and the band filter exactly where the checkpoint left them
+    if start:                    # resume the rollout sampler, shuffle rng and band filter exactly where left off
         extra = (ck.latest(name) or {}).get("extra", {})
         if "gen" in extra:
             _validate_torch_rng(extra["gen"], expected_len=int(gen.get_state().numel()), label="extra.gen")
             gen.set_state(extra["gen"])
+        if "shuffle_rng" in extra and extra["shuffle_rng"] is not None:
+            shuffle_rng.setstate(_decode_py_rng(extra["shuffle_rng"]))
         if "rates" in extra and extra["rates"] is not None:
             raw_rates = extra["rates"]
             if (not isinstance(raw_rates, list) or len(raw_rates) != len(prompts)
@@ -908,6 +966,14 @@ def _grpo(name, model, prompts, verify, codec, ck, hp, seed, stop_after):
                 raise CheckpointSecurityError("invalid GRPO band rates in checkpoint")
             rates = [float(x) for x in raw_rates]
     T, max_new, lo, hi = hp.get("temperature", 1.0), hp["max_new"], *hp.get("band", (0.1, 0.8))
+    ppo_epochs = int(hp.get("ppo_epochs", 2))
+    clip = float(hp.get("clip", 0.2))
+    clip_high = hp.get("clip_high")
+    adv_mode = str(hp.get("adv_mode", "grpo"))
+    adv_clip = hp.get("adv_clip")
+    rollout_chunk_seqs = hp.get("rollout_chunk_seqs")
+    micro_batch_seqs = hp.get("micro_batch_seqs")
+    max_epoch_kl = hp.get("max_epoch_kl")
     log, stopped = [], None
     model.train()
     for it in range(start, hp["iters"]):
@@ -919,22 +985,31 @@ def _grpo(name, model, prompts, verify, codec, ck, hp, seed, stop_after):
             stopped = f"band pool {len(pool)} < P at iter {it}"
             break
         ps = random.Random(seed * 104729 + it).sample(pool, hp["P"])
-        comps, R = algos.rollout(model, ps, hp["G"], lambda p, c: float(verify(p, c)), T, max_new, gen, codec=codec)
-        loss, met = algos.grpo_loss(model, ref, ps, comps, R, beta=hp["beta"], codec=codec, max_new=max_new, temperature=T)
-        opt.zero_grad(set_to_none=True)
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
-        opt.step()
-        log.append({"it": it, **met})
+        batch = GRPO.collect_rollout_batch(
+            model, ref, ps, hp["G"], lambda p, c: float(verify(p, c)),
+            codec=codec, temperature=T, max_new=max_new, gen=gen,
+            adv_mode=adv_mode, adv_clip=adv_clip,
+            rollout_chunk_seqs=rollout_chunk_seqs, micro_batch_seqs=micro_batch_seqs,
+            need_ref_logp=bool(hp["beta"]),
+        )
+        met = GRPO.grpo_update_epochs(
+            model, opt, batch,
+            ppo_epochs=ppo_epochs, clip=clip, clip_high=clip_high, beta=hp["beta"],
+            micro_batch_seqs=micro_batch_seqs, grad_clip=1.0, max_epoch_kl=max_epoch_kl,
+            shuffle_rng=shuffle_rng,
+        )
+        log.append({"it": it, **{k: v for k, v in met.items() if k != "epoch_metrics"}})
+        state_extra = {"gen": gen.get_state(), "rates": rates, "shuffle_rng": _encode_py_rng(shuffle_rng.getstate())}
         if (it + 1) % hp.get("ckpt_every", 5) == 0:
-            ck.save(name, it + 1, model, opt, {"gen": gen.get_state(), "rates": rates})
+            ck.save(name, it + 1, model, opt, state_extra)
         if met["kl"] > hp.get("kl_stop", 0.5):
             stopped = f"kl {met['kl']:.3f} > kl_stop at iter {it}"
             break
         if stop_after is not None and it + 1 >= stop_after:
             raise KeyboardInterrupt(f"simulated preemption after iter {it + 1}")
-    ck.save(name, len(log) + start, model, opt, {"gen": gen.get_state(), "rates": rates})
-    return {"resumed_from": start, "iters_run": len(log), "stopped": stopped, "log": log}
+    ck.save(name, len(log) + start, model, opt,
+            {"gen": gen.get_state(), "rates": rates, "shuffle_rng": _encode_py_rng(shuffle_rng.getstate())})
+    return {"resumed_from": start, "iters_run": len(log), "ppo_epochs": ppo_epochs, "stopped": stopped, "log": log}
 
 
 # ------------------------------------------------------------------ Databricks job JSON (never submitted here)
