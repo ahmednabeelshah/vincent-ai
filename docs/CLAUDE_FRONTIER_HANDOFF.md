@@ -440,3 +440,109 @@ exposed a real livelock:
 **Not shown.** No language model plans or acts here. The plan and tools are fixed code; this validates the
 engine's recovery semantics only. A model-driven planner (`agents/planner.py`) could emit `Stage` lists, but that
 integration was not built or measured.
+
+---
+
+## Status, blockers and exact recovery instructions
+
+### Commits on `dev/claude-frontier-intelligence` (base `dfa65fd`)
+
+| commit | content |
+|---|---|
+| `ea41f4b` | WS1: adaptive reasoning controller, calibration, pooled compute allocation |
+| `8d089d1` | WS1: pre-declared confirmatory run on fresh seeds; backtracking off by default |
+| `9035e4a` | WS5: contamination-resistant held-out suite with exact checkers and baselines |
+| `2d8e793` | WS3: verified-only learning data, real CPU learning and reward-hacking experiments; `comprehensive.py` executor fix |
+| `bb19bf7` | WS4: capability-aware standalone execution with explicit fallback boundaries |
+| `b62762b` | WS2: durable tool-level workflow engine with real kill/resume validation |
+
+The only existing file modified is `vincent/evalsuite/comprehensive.py`: the one-namespace `exec` fix described in
+WS3. Everything else is a new file.
+
+### Verification at hand-off (CPU, this container)
+
+- New tests: `test_frontier_adaptive.py`, `test_frontier_eval_suite.py`, `test_frontier_verified_learning.py`,
+  `test_frontier_capability.py` and `test_frontier_workflow.py`, plus the existing
+  `test_autonomous_coding_standalone_eval.py`: **60 passed**.
+- Adjacent existing suites: `test_evalsuite.py`, `test_reasoning*.py`, `test_long_horizon*.py` and
+  `test_serve*.py`: **152 passed, 1 skipped**.
+- The full repository suite was not run here. CI workflow #57 on the integration branch is the authority for it.
+
+### Blockers (not worked around)
+
+1. **No real language model could be evaluated or trained.** Hugging Face weight downloads redirect to
+   `cas-server.xethub.hf.co`, which this environment's network policy refuses (403). As a result:
+   - WS5 has no model scores;
+   - WS4 has no real local LLM;
+   - WS1 and WS3 use simulated policies and TinyLM (81k parameters).
+
+   Per policy, no alternative host was tried. To unblock: allow that host in the environment's network settings,
+   or run on a machine that already has a cached model.
+2. **GPU work is out of scope** by instruction. No learned-intelligence claim is made anywhere in this file.
+
+### Reproduce or resume (from a fresh clone)
+
+Fetch and check out the branch:
+
+```bash
+git fetch origin dev/claude-frontier-intelligence
+```
+
+```bash
+git checkout dev/claude-frontier-intelligence
+```
+
+Run the new tests:
+
+```bash
+python -m pytest tests/test_frontier_adaptive.py tests/test_frontier_eval_suite.py tests/test_frontier_verified_learning.py tests/test_frontier_capability.py tests/test_frontier_workflow.py -q -p no:cacheprovider
+```
+
+Each experiment rewrites its `docs/results/frontier_*.json`. All are seeded, and reruns should match apart from
+wall time. WS2 kill timing depends on host speed, but its pass criteria should not.
+
+```bash
+OMP_NUM_THREADS=1 python experiments/frontier_adaptive_reasoning.py
+```
+
+```bash
+OMP_NUM_THREADS=1 python experiments/frontier_adaptive_reasoning.py --confirm
+```
+
+```bash
+python experiments/frontier_eval_suite.py
+```
+
+```bash
+OMP_NUM_THREADS=1 python experiments/frontier_verified_learning.py
+```
+
+```bash
+python experiments/frontier_reward_hacking.py
+```
+
+```bash
+python experiments/frontier_standalone.py
+```
+
+```bash
+LH_TRIALS=20 python experiments/frontier_long_horizon.py
+```
+
+`--quick` exists for the adaptive-reasoning and verified-learning experiments (smoke runs, not for reporting).
+Do not run tests from the repository root without a path. Run experiments from the repository root: they insert
+the root into `sys.path`.
+
+### Recommended next steps (highest value first)
+
+1. **Evaluate a real local model** on `vincent/evalsuite/frontier.py` (WS5), using the existing backend protocol.
+   This is the first step that can measure intelligence rather than orchestration. It needs blocker 1 resolved.
+2. **Re-run the WS1 controller with a real step generator and real verifier** (a small local model plus the
+   calculator or goal test). Keep the pre-declared-hypothesis discipline: declare before running, on fresh seeds.
+3. **Feed `verified_learning` outputs into the existing GRPO trainer** (FailureCurriculum quotas, verified hard
+   negatives, preference pairs) once GPU training is authorised. Gate on `retention_report` and
+   `RewardHackingMonitor`, which flagged regressions and exploits in the TinyLM study.
+4. **Let a planner emit `workflow.Stage` lists** (WS2) and measure end-to-end task completion with model-chosen
+   plans. Only the engine's recovery semantics are validated so far.
+5. Register real local checkpoints in `CapabilityRouter` with source `own_weights`, so that the WS4 attribution
+   reports a learned share instead of a simulated one.
