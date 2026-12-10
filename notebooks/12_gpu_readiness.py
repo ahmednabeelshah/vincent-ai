@@ -46,8 +46,18 @@ STRESS_STEPS = int(widget("STRESS_STEPS", "2"))
 AUTH_EXPIRES_UNIX = widget("AUTH_EXPIRES_UNIX", "")        # set by the controller: scheduled time + window
 EXPECT_NOTEBOOK_SHA256 = widget("EXPECT_NOTEBOOK_SHA256", "")
 FAIL_ON_NOT_READY = widget("FAIL_ON_NOT_READY", "no").lower() in ("yes", "true", "1")   # gates a dependent task
-assert CKPT_DEST, "CKPT_DEST is required (a Unity Catalog volume path owned by you)"
+DRY_RUN = widget("DRY_RUN", "false").lower() in ("yes", "true", "1")   # print the plan only (repo notebook harness)
 sys.path.insert(0, str(REPO_ROOT))
+if DRY_RUN:
+    from vincent.gpu_readiness import gates as _G
+    print(json.dumps({"DRY_RUN": True, "REQUEST": REQUEST, "MODE": MODE, "RUN": RUN,
+                      "gates": [{"n": g.n, "name": g.name, "gpu": g.gpu} for g in _G.GATES],
+                      "note": "nothing executed: no CUDA, no checkpoint destination, no authorization"}, indent=1))
+    try:
+        dbutils.notebook.exit(json.dumps({"verdict": "DRY_RUN"}))      # noqa: F821
+    except NameError:
+        raise SystemExit(0)
+assert CKPT_DEST, "CKPT_DEST is required (a Unity Catalog volume path owned by you)"
 
 # allocator before anything initialises CUDA (as V7)
 from vincent.quant.training import v7_memory as V7

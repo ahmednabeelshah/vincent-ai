@@ -169,7 +169,12 @@ Databricks notebook: `notebooks/12_gpu_readiness.py`.
 ## 4. Test results (CPU)
 
 Full suite (CI environment variables, `--timeout=300`, Python 3.13, torch 2.15 CPU, transformers 5.26):
-**full-suite rerun on the final HEAD in progress; result recorded in the next commit** (previous run on the merge commit: 1963 passed, 5 failed, 0 skipped, 0 errors).
+**2,078 tests: 2,068 passed, 6 failed, 0 skipped, 0 errors (22 min 48 s), on `ca87dd8`.** One of the 6 was
+caused by this branch and is fixed in the commit that adds this line. The new readiness notebook did not honour
+the repository's `DRY_RUN` notebook harness (`tests/test_notebooks.py::test_notebook_dry_run[12_gpu_readiness]`).
+It now prints the gate plan and exits without CUDA, a destination or an authorization, and that test passes along
+with the readiness and controller suites (45 passed). That leaves the 5 pre-existing failures below.
+(For comparison, the run on the merge commit gave 1,963 passed, 5 failed, 0 skipped, 0 errors.)
 
 The 5 failures are pre-existing. They fail identically on the untouched base `72de5ef` in this container:
 `tests/test_quant_v7_memory.py` (4) and `tests/test_quant_v7_notebook.py` (1).
