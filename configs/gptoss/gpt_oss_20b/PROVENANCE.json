@@ -1,0 +1,49 @@
+{
+ "fetched": "2026-12-10",
+ "last_modified": "2025-08-26T17:25:47.000Z",
+ "license": "apache-2.0",
+ "not_vendored": {
+  "tokenizer.json": "download blocked by the session network policy (CDN host refused); fetch at the pinned revision on the GPU host",
+  "weights": "model-0000x-of-00002.safetensors: fetched only on the GPU host; shard headers could not be read from this session"
+ },
+ "repo_files": [
+  ".gitattributes",
+  "LICENSE",
+  "README.md",
+  "USAGE_POLICY",
+  "chat_template.jinja",
+  "config.json",
+  "generation_config.json",
+  "metal/model.bin",
+  "model-00000-of-00002.safetensors",
+  "model-00001-of-00002.safetensors",
+  "model-00002-of-00002.safetensors",
+  "model.safetensors.index.json",
+  "original/config.json",
+  "original/dtypes.json",
+  "original/model.safetensors",
+  "special_tokens_map.json",
+  "tokenizer.json",
+  "tokenizer_config.json"
+ ],
+ "repo_id": "openai/gpt-oss-20b",
+ "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+ "safetensors_parameters": {
+  "BF16": 1804459584,
+  "U8": 19110297600
+ },
+ "safetensors_total": 20914757184,
+ "source": "huggingface.co model API and resolve/<revision>/<file>",
+ "vendored_files_sha256": {
+  "LICENSE": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+  "USAGE_POLICY": "d6387ef7985019c45db8d9801e6ac5fd9f98f02b9f1c56f8c5af80c3e8f385d0",
+  "chat_template.jinja": "a4c9919cbbd4acdd51ccffe22da049264b1b73e59055fa58811a99efbd7c8146",
+  "config.json": "3a2a26ded679375b7928ddeca59764df7cea83220c1961035f6d6e232659e9ce",
+  "generation_config.json": "f9970ada892d2d1f72e3ed0a6535ccebadd11897318794ca671d8c7014c957da",
+  "model.safetensors.index.json": "0e085b977c4c9942f85938828e8c989ed7d5cdabf852e4da6a67c116cd502cd1",
+  "original/config.json": "317522155fc243327ee341857d0c752d0094a0817e0e9aee2890d5ad8e009e04",
+  "original/dtypes.json": "566c9e6aded8957f41f1589cabaf73e39f2d1fcda3351d63efdfb7e9e78d376b",
+  "special_tokens_map.json": "dd5e191d20c12d2fee1da5bae14ca1db0f5f4215300af691f23cdee97120a293",
+  "tokenizer_config.json": "9279e942392b742d633c7adbb89ebe002c98399db8926a7af5125c726f404070"
+ }
+}
