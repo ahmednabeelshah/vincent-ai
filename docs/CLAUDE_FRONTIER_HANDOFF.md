@@ -347,3 +347,96 @@ on that family).
 - The only genuinely learned own-weights intelligence here is TinyLM's addition skill.
 - The simulated models measure the routing logic, not intelligence.
 - No real local LLM was available; the HF download is blocked, see WS5.
+
+---
+
+## Workstream 2: Long-horizon execution (`vincent/agents/workflow.py`)
+
+**Relation to existing code.** `vincent/agents/long_horizon.py` already provides goal → subtask DAG → steps on a
+git repository, with a journal, kill-resume, rollback and replanning. This module does not recreate that. It is
+a domain-agnostic engine for tasks built from **tool calls** (data pipelines, research steps, report generation).
+It adds what the repository executor does not have:
+- per-stage **tool selection** with a persisted Beta posterior of verified success (experience across runs);
+- per-call **timeouts**;
+- **false-claim detection**: a tool that returns "success" but fails the independent postcondition is ruled out;
+- **idempotency keys** for external side effects;
+- a **hash-chained completion ledger** re-verified by `certificate()`.
+
+Semantics, summarised:
+- A DAG of `Stage`s; unknown dependencies and cycles are refused (`PlanError`).
+- A failed stage blocks its dependents only; independent branches still run.
+- `TransientToolError`: retry the same tool up to `retries`, then switch tools. Any other error or a false claim
+  rules the tool out at once.
+- The journal is written atomically with fsync, and `running` plus the tool is recorded before every call.
+- On resume:
+  - a journal from another plan is refused;
+  - done stages are re-verified (postcondition on the stored output) and redone if tampered with;
+  - an interrupted call moves to a separate `interrupted` budget (`max_interruptions`, crash-loop guard);
+  - crash-aware rotation: the interrupted tool goes to the back of the queue.
+- Idempotency key is `{stage}:{call}`. The call counter is monotonic across crashes.
+
+Tests: `tests/test_frontier_workflow.py` (9 tests). They cover:
+- plan validation;
+- false claim → alternative tool;
+- transient retry, switch and timeout;
+- permanent failure isolating a branch;
+- crash mid-call → resume without re-running done stages, with a fresh idempotency key;
+- refusal of another plan's journal and redo of tampered output;
+- ledger tamper detection;
+- tool-experience persistence;
+- the restart-livelock regression.
+
+### Experiment: `experiments/frontier_long_horizon.py` → `docs/results/frontier_long_horizon.json`
+
+The setup uses real files and real processes. Tools fail deterministically and on purpose:
+
+| stage | tools (preference order) | deliberate failure |
+|---|---|---|
+| fetch | `fetch_flaky`, `fetch_mirror` | first 2 calls raise a transient "connection reset" |
+| clean | `clean_fast`, `clean_ok` | `clean_fast` claims success but silently drops every 7th row |
+| stats | `stats_hang`, `stats_ok` | `stats_hang` sleeps 30 s (1 s timeout) |
+| report | `report_ok` | none; checksums all upstream artifacts |
+| index | `index_broken` | permanent error → stage fails |
+| publish | (depends on index) | must end blocked without affecting the main branch |
+
+**Reference run:**
+- fetch: 2 transients, then verified.
+- clean: false claim caught. The postcondition's independent recount expects 429 rows, and `clean_fast`
+  silently dropped every 7th. Switched to `clean_ok`.
+- stats: timeout, switched to `stats_ok`.
+- report: verified.
+- index: failed. publish: blocked.
+- Certificate valid; `complete` is false because index failed.
+
+**Tool experience.** On fresh work directories with shared `ToolStats`, the attempts per run were
+**[9, 9, 7, 7]**:
+- After two runs, the liar (`clean_fast`) and the hanging tool are no longer tried first.
+- `fetch_flaky` is still preferred. It does succeed after its transients, and it is half the cost of the mirror.
+- The report is byte-identical across runs.
+
+**Kill/resume, 20 trials.** The engine runs in a child process that is SIGKILLed after a random 0.05–1.2 s and
+restarted until it finishes (kill RNG seed 7):
+
+| metric | before rotation fix | after fix |
+|---|---|---|
+| total SIGKILLs | 195 | 39 |
+| main branch (fetch→clean→stats→report) done | **19/20** | **20/20** |
+| report byte-identical to reference | 19/20 | 20/20 |
+| certificate valid | 20/20 | 20/20 |
+| tool side effects after stage recorded done | 0 | 0 |
+| index failed and publish blocked in every trial | no (trial 2) | yes |
+
+**Negative result found and fixed.** The first 20-trial run (`frontier_long_horizon_before_rotation_fix.json`)
+exposed a real livelock:
+- `stats_hang` needs about 1 s plus process start before its timeout fires, which is longer than most gaps
+  between kills.
+- After each restart, the engine picked the same interrupted tool again.
+- In trial 2, the stage was interrupted 26 times in a row, until the crash-loop guard failed it and blocked
+  `report`.
+- The fix is crash-aware rotation. It is pinned by
+  `test_crash_aware_rotation_breaks_restart_livelock`, which fails without the fix.
+- Trade-off: under frequent crashes, a correct but slow preferred tool can lose to a costlier alternative.
+
+**Not shown.** No language model plans or acts here. The plan and tools are fixed code; this validates the
+engine's recovery semantics only. A model-driven planner (`agents/planner.py`) could emit `Stage` lists, but that
+integration was not built or measured.

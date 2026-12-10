@@ -1,0 +1,1089 @@
+{
+ "what": "Real files, real SIGKILLs, deterministic failing tools; validates engine recovery semantics.",
+ "tool_learning_attempts_per_run": [
+  9,
+  9,
+  7,
+  7
+ ],
+ "reference": {
+  "summary": {
+   "status": {
+    "fetch": "done",
+    "clean": "done",
+    "stats": "done",
+    "report": "done",
+    "index": "failed",
+    "publish": "blocked"
+   },
+   "done": 4,
+   "failed": [
+    "index"
+   ],
+   "blocked": [
+    "publish"
+   ],
+   "attempts": {
+    "fetch": 3,
+    "clean": 2,
+    "stats": 2,
+    "report": 1,
+    "index": 1,
+    "publish": 0
+   },
+   "interrupted": {
+    "fetch": 0,
+    "clean": 0,
+    "stats": 0,
+    "report": 0,
+    "index": 0,
+    "publish": 0
+   },
+   "resumed": 0
+  },
+  "certificate": {
+   "valid": true,
+   "complete": false,
+   "problems": [],
+   "root": "59427dc93d562b3a3e360bde9879b5f979bb836eff55308710ef14615f180281",
+   "stages_verified": 4
+  },
+  "history": {
+   "fetch": [
+    {
+     "tool": "fetch_flaky",
+     "result": "transient",
+     "detail": "connection reset"
+    },
+    {
+     "tool": "fetch_flaky",
+     "result": "transient",
+     "detail": "connection reset"
+    },
+    {
+     "tool": "fetch_flaky",
+     "result": "verified"
+    }
+   ],
+   "clean": [
+    {
+     "tool": "clean_fast",
+     "result": "false_claim",
+     "detail": "{\"rows\": 429}"
+    },
+    {
+     "tool": "clean_ok",
+     "result": "verified"
+    }
+   ],
+   "stats": [
+    {
+     "tool": "stats_hang",
+     "result": "transient",
+     "detail": "timeout after 1.0s"
+    },
+    {
+     "tool": "stats_ok",
+     "result": "verified"
+    }
+   ],
+   "report": [
+    {
+     "tool": "report_ok",
+     "result": "verified"
+    }
+   ],
+   "index": [
+    {
+     "tool": "index_broken",
+     "result": "error",
+     "detail": "RuntimeError: index service schema mismatch (permanent)"
+    }
+   ],
+   "publish": []
+  }
+ },
+ "second_run_with_experience": {
+  "summary": {
+   "status": {
+    "fetch": "done",
+    "clean": "done",
+    "stats": "done",
+    "report": "done",
+    "index": "failed",
+    "publish": "blocked"
+   },
+   "done": 4,
+   "failed": [
+    "index"
+   ],
+   "blocked": [
+    "publish"
+   ],
+   "attempts": {
+    "fetch": 3,
+    "clean": 1,
+    "stats": 1,
+    "report": 1,
+    "index": 1,
+    "publish": 0
+   },
+   "interrupted": {
+    "fetch": 0,
+    "clean": 0,
+    "stats": 0,
+    "report": 0,
+    "index": 0,
+    "publish": 0
+   },
+   "resumed": 0
+  },
+  "certificate": {
+   "valid": true,
+   "complete": false,
+   "problems": [],
+   "root": "38465605c10e56c99315dc207bc26b7751126049b89b200e97e9a2677665758b",
+   "stages_verified": 4
+  },
+  "history": {
+   "fetch": [
+    {
+     "tool": "fetch_flaky",
+     "result": "transient",
+     "detail": "connection reset"
+    },
+    {
+     "tool": "fetch_flaky",
+     "result": "transient",
+     "detail": "connection reset"
+    },
+    {
+     "tool": "fetch_flaky",
+     "result": "verified"
+    }
+   ],
+   "clean": [
+    {
+     "tool": "clean_ok",
+     "result": "verified"
+    }
+   ],
+   "stats": [
+    {
+     "tool": "stats_ok",
+     "result": "verified"
+    }
+   ],
+   "report": [
+    {
+     "tool": "report_ok",
+     "result": "verified"
+    }
+   ],
+   "index": [
+    {
+     "tool": "index_broken",
+     "result": "error",
+     "detail": "RuntimeError: index service schema mismatch (permanent)"
+    }
+   ],
+   "publish": []
+  }
+ },
+ "report_identical_across_runs": true,
+ "kill_resume": {
+  "trials": 20,
+  "total_kills": 39,
+  "all_main_branch_completed": true,
+  "all_reports_identical": true,
+  "all_certificates_valid": true,
+  "effects_after_done_total": 0,
+  "index_failed_publish_blocked_everywhere": true,
+  "mean_attempts_killed": 7.55,
+  "mean_interrupted_calls": 1.95,
+  "attempts_uninterrupted": 9,
+  "per_trial": [
+   {
+    "trial": 0,
+    "kills": 2,
+    "processes": 3,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 1,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 1,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 3
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 7
+   },
+   {
+    "trial": 1,
+    "kills": 2,
+    "processes": 3,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 2,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 1,
+      "clean": 0,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 3
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 7
+   },
+   {
+    "trial": 2,
+    "kills": 6,
+    "processes": 7,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 2,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 1,
+      "clean": 0,
+      "stats": 5,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 7
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 7
+   },
+   {
+    "trial": 3,
+    "kills": 2,
+    "processes": 3,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 0,
+      "stats": 1,
+      "report": 0,
+      "index": 1,
+      "publish": 0
+     },
+     "resumed": 3
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 8
+   },
+   {
+    "trial": 4,
+    "kills": 1,
+    "processes": 2,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 0,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 2
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 8
+   },
+   {
+    "trial": 5,
+    "kills": 1,
+    "processes": 2,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 0,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 2
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 8
+   },
+   {
+    "trial": 6,
+    "kills": 3,
+    "processes": 4,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 0,
+      "stats": 3,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 4
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 8
+   },
+   {
+    "trial": 7,
+    "kills": 3,
+    "processes": 4,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 2,
+      "clean": 1,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 1,
+      "clean": 1,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 4
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 6
+   },
+   {
+    "trial": 8,
+    "kills": 2,
+    "processes": 3,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 1,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 1,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 3
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 7
+   },
+   {
+    "trial": 9,
+    "kills": 1,
+    "processes": 2,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 0,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 2
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 8
+   },
+   {
+    "trial": 10,
+    "kills": 3,
+    "processes": 4,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 1,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 1,
+      "clean": 1,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 4
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 6
+   },
+   {
+    "trial": 11,
+    "kills": 1,
+    "processes": 2,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 0,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 2
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 8
+   },
+   {
+    "trial": 12,
+    "kills": 1,
+    "processes": 2,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 0,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 2
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 8
+   },
+   {
+    "trial": 13,
+    "kills": 1,
+    "processes": 2,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 0,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 2
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 8
+   },
+   {
+    "trial": 14,
+    "kills": 1,
+    "processes": 2,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 0,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 2
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 8
+   },
+   {
+    "trial": 15,
+    "kills": 1,
+    "processes": 2,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 0,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 2
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 8
+   },
+   {
+    "trial": 16,
+    "kills": 1,
+    "processes": 2,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 0,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 2
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 8
+   },
+   {
+    "trial": 17,
+    "kills": 3,
+    "processes": 4,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 1,
+      "stats": 2,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 1,
+      "stats": 1,
+      "report": 1,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 4
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 8
+   },
+   {
+    "trial": 18,
+    "kills": 2,
+    "processes": 3,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 3,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 0,
+      "clean": 0,
+      "stats": 1,
+      "report": 1,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 3
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 8
+   },
+   {
+    "trial": 19,
+    "kills": 2,
+    "processes": 3,
+    "summary": {
+     "status": {
+      "fetch": "done",
+      "clean": "done",
+      "stats": "done",
+      "report": "done",
+      "index": "failed",
+      "publish": "blocked"
+     },
+     "done": 4,
+     "failed": [
+      "index"
+     ],
+     "blocked": [
+      "publish"
+     ],
+     "attempts": {
+      "fetch": 2,
+      "clean": 2,
+      "stats": 1,
+      "report": 1,
+      "index": 1,
+      "publish": 0
+     },
+     "interrupted": {
+      "fetch": 1,
+      "clean": 0,
+      "stats": 1,
+      "report": 0,
+      "index": 0,
+      "publish": 0
+     },
+     "resumed": 3
+    },
+    "certificate_valid": true,
+    "main_branch_done": true,
+    "report_identical": true,
+    "effects_after_done": 0,
+    "total_attempts": 7
+   }
+  ]
+ },
+ "wall_seconds": 26.68558307899957
+}
