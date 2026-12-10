@@ -30,6 +30,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tupl
 ABSTAIN_PREFIX = "ABSTAIN:"
 _FINAL_RE = re.compile(r"(?i)final\s+answer\s*:\s*(.+)")
 _BOXED_RE = re.compile(r"\\boxed\{([^{}]+)\}")
+_STEP_REF_RE = re.compile(r"(?i)\bstep\s+\d+\b")
 
 
 # ------------------------------------------------------------------ independent executable verifiers
@@ -122,6 +123,8 @@ def verify_answer_independently(reply: str, verifier: Dict[str, Any]) -> Tuple[b
             parsed = json.loads(ans)
         except json.JSONDecodeError:
             return False, "assignment is not valid JSON"
+        if not isinstance(parsed, dict):
+            return False, "assignment must be a JSON object"
         if set(parsed.keys()) != set(verifier["vars"]):
             return False, "variable set mismatch"
         ok = _independent_sat_check(parsed, verifier["clauses"])
@@ -183,10 +186,14 @@ def check_no_superficial_shortcut(flawed_attempt: str, feedback: str, corrected:
     if f"Step {fault_step}" not in corrected and f"step {fault_step}" not in corrected.lower():
         return False, f"correction does not reference or localize Step {fault_step}"
 
-    # Anti-leak: verifier feedback must never reveal the gold answer.
-    gold_str = extract_answer_strict(corrected) or ""
-    if gold_str and len(gold_str) >= 2 and gold_str.lower() in feedback.lower():
-        return False, "verifier feedback leaks the gold answer"
+    # Anti-leak: verifier feedback must never reveal the gold answer (including 1-digit answers,
+    # ignoring benign "Step N" references).
+    gold_str = (extract_answer_strict(corrected) or "").strip()
+    if gold_str:
+        fb_clean = _STEP_REF_RE.sub("", feedback)
+        pat = rf"(?<![A-Za-z0-9_]){re.escape(gold_str)}(?![A-Za-z0-9_])"
+        if re.search(pat, fb_clean, re.I):
+            return False, "verifier feedback leaks the gold answer"
     return True, "ok"
 
 
@@ -345,9 +352,6 @@ def generate_multistep_logic_trajectory(rng: random.Random, level: int = 2) -> D
     n_vars = 4 if level < 3 else 5
     names = [f"p{i}" for i in range(n_vars)]
     truth = {v: bool(rng.randint(0, 1)) for v in names}
-    # Build clauses that uniquely force p0 -> p1 -> ... -> p_{n-1}:
-    # Clause 0 pins p0 = truth[p0]; each step i pins (p_{i-1} == truth[p_{i-1}]) => (p_i == truth[p_i]),
-    # i.e. clause [(p_{i-1}, not truth[p_{i-1}]), (p_i, truth[p_i])].
     clauses: List[List[Tuple[str, bool]]] = [[(names[0], truth[names[0]])]]
     rule_text = [f"Rule 1: {names[0]} is {'True' if truth[names[0]] else 'False'}."]
     for i in range(1, n_vars):
@@ -357,7 +361,6 @@ def generate_multistep_logic_trajectory(rng: random.Random, level: int = 2) -> D
             f"Rule {i + 1}: If {prev_v} is {'True' if truth[prev_v] else 'False'}, "
             f"then {cur_v} must be {'True' if truth[cur_v] else 'False'}."
         )
-    # Add 1-2 extra redundant satisfied clauses as realistic constraints.
     for _ in range(2):
         a, b = rng.sample(names, 2)
         clauses.append([(a, truth[a]), (b, not truth[b])])
@@ -366,7 +369,7 @@ def generate_multistep_logic_trajectory(rng: random.Random, level: int = 2) -> D
             f"or {b} is {'True' if not truth[b] else 'False'}."
         )
 
-    fault_step = rng.randint(1, n_vars - 1)  # 1-indexed variable step where deduction flips
+    fault_step = rng.randint(1, n_vars - 1)
     bad_truth = dict(truth)
     for j in range(fault_step, n_vars):
         bad_truth[names[j]] = not truth[names[j]]
@@ -459,7 +462,6 @@ def generate_adversarial_or_abstention(rng: random.Random, level: int = 2, absta
             "verifier": verifier,
         }
 
-    # Solvable adversarial problem with numerical distractors (must NOT falsely abstain!).
     x = rng.randint(4, 25)
     y = rng.randint(4, 25)
     distractor_1 = rng.randint(50, 200)
