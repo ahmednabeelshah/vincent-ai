@@ -135,3 +135,59 @@ Backtracking remains untested on dead-end domains.
 - The accuracy gain over the best existing method is small, replicates only at the largest budget, and depends on
   disabling backtracking.
 - All of this is under a simulated generator and verifier.
+
+---
+
+## Workstream 5: Intelligence measurement (`vincent/evalsuite/frontier.py`)
+
+A new held-out suite extends the existing evalsuite. It reuses `instances.Instance`, the backend `chat` protocol,
+`contamination`, `comprehensive._safe_eval_pure_function` and `improve.stats`, so any evalsuite backend (including
+`OpenAIBackend` against a local vLLM / `vincent serve`) can run it unchanged.
+
+Eight families with exact, LLM-free checkers, each at difficulty levels 1–3:
+- reasoning: positional deduction, minimised to a unique solution by brute force, with ~25% under-determined
+  items whose only correct reply is `UNDETERMINED`;
+- math: modular linear recurrences with n up to about 5000, and bounded lattice-point counting;
+- science: kinetic energy or work through seeded fictitious-unit chains, as exact fractions; stoichiometry with
+  fictitious elements (limiting reagent or exact product mass);
+- coding: parameterised specs with edge-case hidden tests;
+- planning: rooms, locked doors and keys, scored on valid AND BFS-optimal plans;
+- self-correction: locate the first planted error (with ~40% no-error controls) and give the corrected value.
+
+Every prompt also requests a `Confidence:` line, so ECE and Brier are reported. Efficiency is reported as
+completion tokens per correct answer.
+
+Contamination resistance comes from the design:
+- items are generated per seed from fictitious names, units and elements;
+- the canary GUID is carried in every item's metadata;
+- surface-renamed variants support an invariance gap test;
+- items are checked by 8-gram containment against the training corpora.
+
+Tests: `tests/test_frontier_eval_suite.py` (11 tests, about 2 s). They include:
+- answer recomputation by brute force;
+- plan-checker negatives;
+- no float tolerance;
+- unmarked answers rejected;
+- import-using code rejected;
+- a **positive control** that the containment check flags leaked items and only those.
+
+### Validation run: `experiments/frontier_eval_suite.py` → `docs/results/frontier_eval_suite.json`
+
+Seeds 0–2, 24 items per family, 576 items, about 9 s.
+
+| check | result |
+|---|---|
+| oracle replies pass (checker validity) | 1.000 on every seed |
+| shortcut heuristics (gameability probe) | .106 overall; code, plan and units .000; recurrence .014; lattice .083; deduction .153; stoich .167; **selfcorrect.locate .431** |
+| random well-formed answers | .042 |
+| exact prompt duplicates across seeds | 0 |
+| 8-gram containment vs `data/corpus/v1/train.jsonl` (10,306 rows) and `v2/train.jsonl` (29,544 rows) | max 0.0, 0 flagged (the positive control confirms the check is not vacuous) |
+
+Honest caveats:
+- `selfcorrect.locate` has a 0.43 floor: "trust the student" passes the no-error controls by design. Compare
+  models against that floor, not against 0.
+- `plan.keys` optimal length barely grows with level (about 4.4 to 5.0); the level mostly adds keys and state space.
+- **No model has been evaluated on this suite.** The local-CPU model baseline was blocked:
+  `huggingface.co` metadata is reachable, but weight downloads go to `cas-server.xethub.hf.co`, which this
+  environment's network policy refuses (HTTP 403). To unblock, allow that host in the environment's network
+  settings; then add a local `transformers` backend run. The WS4 interface is designed for this.
