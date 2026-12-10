@@ -1,0 +1,113 @@
+# Claude Frontier Intelligence Handoff (`dev/claude-frontier-intelligence`)
+
+Separate handoff; root `HANDOFF.md` and `docs/GEMINI_HANDOFF.md` are untouched (line references preserved).
+
+- Branch: `dev/claude-frontier-intelligence`, created from integrated baseline `dfa65fd81039cd8ffce39956b4a48baa6aa25ba9`.
+- Scope: five workstreams of the "Advanced Intelligence Engineering" brief. Not in scope (owned by ChatGPT/Codex):
+  regression fixes on the integration branch, exact Qwen3 tokenizer validation, dataset repair, GPU readiness.
+- Not modified: `main`, other agents' branches, the V6/V7 quant-training pipeline (`vincent/quant/training/*`,
+  V6/V7 notebooks, `scripts/termux/*`), frozen datasets (`data/quant/eval/frozen_*`, `data/corpus/v1`, `v2`).
+- Constraints held: CPU only; no GPU execution, paid API calls or deployment.
+
+**Honesty boundary.** Every number in this file comes from simulated step generators and simulated verifiers
+running on CPU. Those numbers measure orchestration policies under a stated noise model. They are not evidence
+that any language model got smarter. A learned-intelligence claim needs a trained checkpoint evaluated on the
+held-out suites, and none was trained here.
+
+---
+
+## Workstream 1: Adaptive reasoning (`vincent/reasoning/adaptive.py`, `vincent/reasoning/calibration.py`)
+
+What it adds on top of the existing `vincent/reasoning/search.py`, which it reuses rather than re-implements:
+
+- `NoisyVerifier`: an independent, imperfect step and final verifier with a known operating point (tpr, tnr) and
+  correlated errors (`sys_err`, a share of items wrong in every view). Each call costs compute.
+- `AdaptiveReasoner`: a resumable controller that combines several mechanisms.
+  - **Anytime first pass:** a cheap unverified stepwise pass, so an answer exists early.
+  - **Verified passes:** frequency-informed priors combined with verifier likelihood ratios into a Bayesian posterior
+    for each step.
+  - **Adaptive second view:** a second independent view is requested only while a step's posterior is ambiguous.
+  - **Repair:** when every sampled candidate is rejected, the controller explores unseen alternatives.
+  - **Backtracking:** it backtracks one step and bans the parent step.
+  - **Exploration passes:** extra passes run while confidence is low.
+  - **Calibrated adaptive stopping:** confidence features go through `FeatureCalibrator`, which is fitted on a
+    disjoint calibration split.
+- `verifier_rerank`: the common fixed-budget baseline (n rollouts, verify everything, pick the best posterior).
+- `allocate` / `GoalTestSolver` / `fit_beta_prior`: dynamic compute allocation across a batch of problems from a
+  pooled budget. Solved or confident problems release their compute, and a priority can be round-robin, an
+  empirical-Bayes posterior-predictive success rate, or 1 − calibrated confidence.
+- Tests: `tests/test_frontier_adaptive.py` (15 tests, under 1 s). They cover:
+  - verifier operating point, determinism and correlated errors;
+  - budget never exceeded;
+  - anytime answers;
+  - resumability;
+  - repair beating plurality voting on a systematic misconception;
+  - calibrator cross-fitting;
+  - allocation accounting, floor and cap.
+
+### Experiment: `experiments/frontier_adaptive_reasoning.py` → `docs/results/frontier_adaptive_reasoning.json`
+
+Setup: seeds 0–2, 150 test problems per seed, plus 150 disjoint calibration problems per seed. Wall time is about
+12 s on 4 CPU processes. Compute is step generations plus verifier calls, matched across methods.
+
+**Setting A.** Five-op arithmetic with `NoisyArithPolicy` (systematic misconceptions) and no exact verifier at test
+time. The noisy step verifier has tpr 0.9, tnr 0.8 and 5% correlated errors. The controller only uses operating
+points estimated on the calibration split (measured tpr ≈ 0.82–0.87, tnr ≈ 0.68–0.78).
+
+| budget | SC fixed | uncertainty_stepwise (best existing) | verifier_rerank | adaptive_cal | adaptive_cal_no_backtrack* | adaptive_cal_no_verify |
+|---|---|---|---|---|---|---|
+| 24 | .340 | .611 | .298 | .598 (23.8) | .600 | .576 |
+| 48 | .493 | .631 | .409 | .649 (45.1) | .702 | .640 |
+| 96 | .604 | .651 | .444 | .658 (84.7) | .736 | .653 |
+
+Accuracy over 450 problems; the number in parentheses is mean compute used. The oracle "any of n rollouts correct"
+rate is .60 / .75 / .86.
+
+\* Backtracking-off is an ablation chosen after seeing these seeds; see the confirmatory run below.
+
+Findings, including the negative ones:
+
+1. **Accuracy vs the strongest existing baseline.** The adaptive controller as designed (with backtracking) is
+   statistically tied with `uncertainty_stepwise`. Paired deltas: −.013 [−.038, +.013] at 24, +.018 [−.011, +.049]
+   at 48, +.007 [−.022, +.036] at 96. **No accuracy gain claimed for the default configuration.**
+2. **Backtracking hurts in this domain.** Arithmetic steps are independent, so banning a correct parent step
+   loses information. Disabling it gives +.071 [.040, .102] at 48 and +.084 [.051, .118] at 96 over
+   `uncertainty_stepwise`, and no gain at 24. This was selected post hoc and is unconfirmed until the confirmatory
+   run below.
+3. **Repair (alternative exploration) matters.** Without it, accuracy drops by .07–.08 at 48 and 96.
+4. **Selective prediction improves a lot.** Verifier-posterior confidence gives AURC ≈ .21–.28 vs .35–.38 for
+   `uncertainty_stepwise`. Accuracy at 50% coverage is .74–.84 vs .62–.67.
+5. **Calibrated adaptive stopping saves compute at equal accuracy:** 84.7 vs 96 units at budget 96 (−12%) and
+   45.1 vs 48 (−6%). Calibrated ECE is .10–.13 vs .20–.25 for the raw posterior.
+6. **The naive verifier-rerank baseline is worse than plain voting**, by −.04 to −.16. Verifying whole independent
+   rollouts with a noisy verifier and picking the best posterior selects many false accepts.
+7. **CPU orchestration overhead** is about 0.8–1.9 ms per problem vs 0.2–0.8 ms for the baselines, which is
+   negligible next to LLM step generation.
+
+**Setting B.** Countdown/24 with an exact goal test. Fixed per-problem budget vs a pooled budget at the same total
+compute:
+
+| budget/problem | uniform | pooled round-robin | pooled empirical-Bayes priority |
+|---|---|---|---|
+| 12 | .367 | .382 (+.016 [−.031, .058]) | .382 |
+| 24 | .556 | .687 (+.131 [.089, .171]) | .698 (+.142 [.100, .184]) |
+| 48 | .733 | .947 (+.213 [.176, .253]) | .944 |
+
+- Pooling gains because solved problems release their unused budget.
+- The empirical-Bayes priority adds nothing measurable over round-robin. This is a negative result.
+
+**Setting C.** The calibrated controller on arithmetic, pooled (priority = 1 − confidence, cap 48) vs a fixed cap
+of 24: .620 vs .591 (+.029, not significant). Calibrated confidence is too weak a signal for strong
+reallocation here.
+
+### Pre-declared confirmatory run (declared BEFORE running; seeds 3, 4, 5 never used during development)
+
+Command: `python experiments/frontier_adaptive_reasoning.py --confirm` → `docs/results/frontier_adaptive_reasoning_confirm.json`
+
+- **H1.** `adaptive_cal_no_backtrack` > `uncertainty_stepwise` at budgets 48 and 96: the paired-bootstrap 95% CI of
+  the accuracy delta excludes 0.
+- **H2.** `adaptive_cal` AURC < `uncertainty_stepwise` AURC at every budget.
+- **H3.** `pooled_round_robin` > `uniform` on Countdown at 24 and 48 per problem (CI excludes 0).
+- **H4.** `adaptive_cal` uses less mean compute than its cap at 96 with accuracy within ±.03 of `adaptive_full_budget`.
+
+Results: see the next section once run (not edited after the fact).
