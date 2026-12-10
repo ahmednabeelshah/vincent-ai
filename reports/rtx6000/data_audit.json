@@ -1,0 +1,164 @@
+{
+ "exact_prompt_overlap": {
+  "frozen_validation_v1__frozen_test_v1": 0,
+  "train__frozen_test_v1": 0,
+  "train__frozen_validation_v1": 0,
+  "train__real_v2_test": 0,
+  "train__validation": 0,
+  "validation__frozen_test_v1": 0,
+  "validation__frozen_validation_v1": 1,
+  "validation__real_v2_test": 0
+ },
+ "frozen_integrity": {
+  "frozen_test_v1": {
+   "items_sha256_ok": true,
+   "manifest_n_items": 480,
+   "n_items": 480,
+   "read_only": true
+  },
+  "frozen_validation_v1": {
+   "items_sha256_ok": true,
+   "manifest_n_items": 240,
+   "n_items": 240,
+   "read_only": true
+  }
+ },
+ "id_overlap": {
+  "train__frozen_test_v1": 0,
+  "train__frozen_validation_v1": 0,
+  "validation__frozen_test_v1": 0,
+  "validation__frozen_validation_v1": 1
+ },
+ "info": {
+  "validation__frozen_validation_v1": 1
+ },
+ "near_duplicates_train_vs_frozen_test": {
+  "checked_train_prompts": 3333,
+  "examples": [],
+  "max_jaccard": 0.3597,
+  "ngram": 8,
+  "pairs_at_or_above": 0,
+  "test_prompts": 480,
+  "threshold": 0.8
+ },
+ "problems": [],
+ "schema": "vincent.data_audit/v1",
+ "splits": {
+  "frozen_test_v1": {
+   "answer_in_prompt": 8,
+   "answer_in_prompt_examples": [
+    "q1-te-risk.var_hist-e5d9cc2f7216",
+    "q1-te-risk.var_hist-9c7170f6f290",
+    "q1-te-risk.var_hist-d9307a3b72fe",
+    "q1-te-risk.var_hist-95e3bc5a5401",
+    "q1-te-risk.var_hist-f848d8e4ce97"
+   ],
+   "contradictory_prompts": 0,
+   "exact_duplicate_rows": 0,
+   "families": {
+    "funding": 60,
+    "margin": 60,
+    "micro": 60,
+    "pnl": 60,
+    "research": 60,
+    "risk": 60,
+    "scanner": 60,
+    "sizing": 60
+   },
+   "family_imbalance_ratio": 1.0,
+   "label_checked": 0,
+   "label_mismatch": 0,
+   "label_mismatch_examples": [],
+   "rows": 480,
+   "split": "frozen_test_v1",
+   "unique_prompts": 480
+  },
+  "frozen_validation_v1": {
+   "answer_in_prompt": 4,
+   "answer_in_prompt_examples": [
+    "q1-va-risk.var_hist-28919e867206",
+    "q1-va-risk.var_hist-c794e40f9239",
+    "q1-va-risk.var_hist-4bebda93d251",
+    "q1-va-risk.var_hist-c08b8d879fab"
+   ],
+   "contradictory_prompts": 0,
+   "exact_duplicate_rows": 0,
+   "families": {
+    "funding": 30,
+    "margin": 30,
+    "micro": 30,
+    "pnl": 30,
+    "research": 30,
+    "risk": 30,
+    "scanner": 30,
+    "sizing": 30
+   },
+   "family_imbalance_ratio": 1.0,
+   "label_checked": 0,
+   "label_mismatch": 0,
+   "label_mismatch_examples": [],
+   "rows": 240,
+   "split": "frozen_validation_v1",
+   "unique_prompts": 240
+  },
+  "train": {
+   "answer_in_prompt": 641,
+   "answer_in_prompt_examples": [
+    "q1-tr-risk.var_hist-008d3a2b01fb",
+    "q1-tr-risk.var_hist-0103a95b8002",
+    "q1-tr-risk.var_hist-0239ee6f43bf",
+    "q1-tr-risk.var_hist-02aa71369d8b",
+    "q1-tr-risk.var_hist-03edb1fa8b81"
+   ],
+   "contradictory_prompts": 0,
+   "exact_duplicate_rows": 0,
+   "families": {
+    "funding": 3751,
+    "margin": 3410,
+    "micro": 4092,
+    "pnl": 3403,
+    "research": 3746,
+    "risk": 4771,
+    "scanner": 3407,
+    "sizing": 3410
+   },
+   "family_imbalance_ratio": 1.4019982368498385,
+   "label_checked": 29990,
+   "label_mismatch": 0,
+   "label_mismatch_examples": [],
+   "rows": 29990,
+   "split": "train",
+   "unique_prompts": 29990
+  },
+  "validation": {
+   "answer_in_prompt": 43,
+   "answer_in_prompt_examples": [
+    "q1-va-risk.var_hist-05fdf69d6d5b",
+    "q1-va-risk.var_hist-099b4ee204e9",
+    "q1-va-risk.var_hist-1a01063e3b0b",
+    "q1-va-risk.var_hist-1ed7d6e0f9e8",
+    "q1-va-risk.var_hist-1f9a0780824a"
+   ],
+   "contradictory_prompts": 0,
+   "exact_duplicate_rows": 0,
+   "families": {
+    "funding": 253,
+    "margin": 226,
+    "micro": 270,
+    "pnl": 230,
+    "research": 250,
+    "risk": 315,
+    "scanner": 226,
+    "sizing": 230
+   },
+   "family_imbalance_ratio": 1.3938053097345133,
+   "label_checked": 2000,
+   "label_mismatch": 0,
+   "label_mismatch_examples": [],
+   "rows": 2000,
+   "split": "validation",
+   "unique_prompts": 2000
+  }
+ },
+ "verdict": "PASS"
+}
