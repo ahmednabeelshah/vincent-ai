@@ -75,9 +75,11 @@ def _safe_eval_pure_function(code: str, fn_name: str, cases: Sequence[Dict[str, 
                      "int": int, "float": float, "bool": bool, "str": str, "list": list, "dict": dict,
                      "set": set, "tuple": tuple, "sorted": sorted, "enumerate": enumerate, "zip": zip,
                      "round": round, "all": all, "any": any}
-    ns: Dict[str, Any] = {}
+    # One namespace for globals and locals: with separate dicts, top-level functions land in the locals dict and
+    # cannot see each other, so recursive or helper-using correct solutions failed with NameError.
+    ns: Dict[str, Any] = {"__builtins__": safe_builtins}
     try:
-        exec(compile(tree, "<candidate>", "exec"), {"__builtins__": safe_builtins}, ns)  # noqa: S102
+        exec(compile(tree, "<candidate>", "exec"), ns)  # noqa: S102
     except Exception as exc:  # noqa: BLE001
         return False, f"exec failed: {type(exc).__name__}"
     fn = ns.get(fn_name)

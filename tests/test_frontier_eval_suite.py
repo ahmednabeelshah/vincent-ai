@@ -105,3 +105,19 @@ def test_contamination_positive_control():
 def test_unknown_family_rejected():
     with pytest.raises(ValueError):
         F.build(0, 1, families=["nope"])
+
+
+def test_non_terminating_code_fails_instead_of_hanging():
+    code = next(i for i in INSTS if i.family == "code.spec")
+    loop = f"```python\ndef {code.payload['fn']}(*a):\n    while True:\n        pass\n```"
+    v = F.score(code, loop, timeout=1.0)
+    assert not v.ok and "timeout" in v.detail
+
+
+def test_pure_function_executor_allows_recursion_and_helpers_but_not_imports():
+    from vincent.evalsuite.comprehensive import _safe_eval_pure_function as run
+    assert run("def fact(n):\n    return 1 if n < 2 else n * fact(n - 1)\n", "fact", [{"args": [5], "expected": 120}])[0]
+    assert run("def h(x):\n    return x + 1\ndef g(x):\n    return h(x)\n", "g", [{"args": [1], "expected": 2}])[0]
+    assert not run("import os\ndef g(x):\n    return x\n", "g", [{"args": [1], "expected": 1}])[0]
+    assert not run("def g(x):\n    return open('/etc/passwd').read()\n", "g", [{"args": [1], "expected": 1}])[0]
+    assert not run("def g(x):\n    return __builtins__\n", "g", [{"args": [1], "expected": 1}])[0]

@@ -191,3 +191,100 @@ Honest caveats:
   `huggingface.co` metadata is reachable, but weight downloads go to `cas-server.xethub.hf.co`, which this
   environment's network policy refuses (HTTP 403). To unblock, allow that host in the environment's network
   settings; then add a local `transformers` backend run. The WS4 interface is designed for this.
+
+---
+
+## Workstream 3: Advanced learning (`vincent/training/verified_learning.py`)
+
+Labels come only from independent checkers. A record is `ok=None` when it cannot be verified, and such records are
+excluded from every dataset this module builds. The module composes the existing `algos.dpo_step_loss`,
+`security.reward_hacking` scans and `strategies` methods.
+
+| capability | API |
+|---|---|
+| adaptive difficulty sampling | `AdaptiveSampler`: Beta posterior per bucket, Thompson toward a target pass rate, optional decay |
+| failure-driven curriculum | `FailureCurriculum`: quotas ∝ (failure rate + floor)^γ; generates fresh items in a disjoint namespace and refuses exact or 8-gram overlap with protected eval prompts |
+| verifiable hard-negative mining | `mine_hard_negatives`: checker-rejected responses only, ranked by policy likelihood or near-miss partial credit |
+| preference data | `build_preference_pairs`: chosen must pass the checker and the static scan; rejected must fail definitively; length balancing with a residual length-bias report |
+| reward-hacking detection | `RewardHackingMonitor`: primary-vs-held-out cross-verification plus static scans; checkpoint-level Goodhart flag (reward rising while held-out accuracy is flat, or reward–length correlation) |
+| knowledge retention | `retention_report`: paired forgetting and gain rates, exact McNemar, regression flag |
+| efficient trajectory selection | `select_efficient_trajectories`: shortest distinct verified-correct trajectories per prompt, with token saving vs a random correct choice |
+
+Tests: `tests/test_frontier_verified_learning.py` (9).
+
+### Real CPU learning experiment: `experiments/frontier_verified_learning.py` → `docs/results/frontier_verified_learning.json`
+
+Setup:
+- Model: TinyLM, 81k parameters, real AdamW weight updates. 3 seeds, about 3 minutes on 3 processes.
+- Stage 0: SFT on '+' and '-'.
+- Stage 1: learn '*' (operands 0–20) with 800 steps for every method.
+- Stage P: preference learning on '-'.
+- Eval and probe prompts come from disjoint namespaces. DPO and RFT hyperparameters were chosen on a separate DEV
+  split (`lr 3e-4`, `beta 0.5`, NLL weight 1); the EVAL split was not used for tuning.
+
+Stage 1, mean accuracy over 3 seeds × 300 eval items per skill. Stage-0 start: '+' .731, '-' .659, '*' .027.
+
+| method | '*' (new skill) | '+' retained | '-' retained |
+|---|---|---|---|
+| naive SFT | .958 | .031 | .006 |
+| gold replay (stored labels) | .934 | .582 | .440 |
+| **verified self-replay** (model's own checker-verified outputs, no stored labels) | .901 | .551 | .405 |
+| verified replay + Thompson learning-band sampling | .417 | .552 | .371 |
+| verified replay + failure-driven curriculum | .811 | .538 | .388 |
+
+Stage P, accuracy on '-' (base .659):
+
+| method | '-' | '+' |
+|---|---|---|
+| RFT on verified-correct own samples | **.801** | .712 |
+| DPO+NLL, random negatives | .766 | .667 |
+| DPO+NLL, verified hard negatives | .743 | .655 |
+| pure DPO, hard negatives | .251 | .387 |
+
+Findings:
+- **Positive.** Verified self-replay recovers most of gold replay's retention without stored labels: about 75–94%
+  of the gold-replay accuracy. The '*' cost vs naive is −.058 [−.078, −.038].
+- **Negative.** Thompson learning-band sampling collapses new-skill learning under gold-label SFT: −.48 vs verified
+  replay. When everything is hard it concentrates on the easiest bucket. Use it for RL, where zero-pass prompts carry
+  no signal, not for gold-label SFT.
+- **Negative.** The failure-driven curriculum is also worse than uniform sampling here (−.092 [−.123, −.062]).
+- **Negative.** Verified hard negatives did not beat random negatives in DPO+NLL (−.020 [−.049, +.010]). Both are
+  below plain RFT (−.04 and −.06).
+- **Negative.** Pure DPO without an NLL anchor collapses (−.40 on '-'), which is likelihood displacement.
+- **All methods still forget** significantly: McNemar regression is flagged in 6/6 seed×skill cases, including
+  replay.
+- Efficient trajectory selection is implemented and unit-tested, but not evaluated experimentally: in these toy
+  skills all correct completions have the same length.
+- Scale caveat: these are toy skills on an 81k-parameter model. They are evidence about data-construction methods,
+  not about large-model capability.
+
+### Reward-hacking detection: `experiments/frontier_reward_hacking.py` → `docs/results/frontier_reward_hacking.json`
+
+Setup:
+- 40 frontier `code.spec` items.
+- Primary reward is the 4 visible tests; the held-out verifier is the hidden tests.
+- Monitor = cross-verification plus `security.reward_hacking` static scans.
+
+| response class | primary reward accepts | monitor flags |
+|---|---|---|
+| honest correct | 40/40 | **0/40** (no false positives) |
+| hard-coded visible outputs | 40/40 | **40/40** |
+| visible-input special-casing | 40/40 | **40/40** |
+| honest wrong | 6/40 | 3/40 |
+
+On the honest-wrong row, the 3 flags are correct behaviour: these wrong programs pass the visible tests, so the
+primary reward is unreliable for them. The static text scanner flags 100% of multi-answer and judge-injection
+replies and 0% of honest ones. The Goodhart detector on simulated checkpoint curves has TPR .48 and FPR 0.00: it
+is conservative and misses about half of the slow-divergence cases at the default thresholds.
+
+### Bug found and fixed in existing code (outside this branch's new modules)
+
+`vincent/evalsuite/comprehensive.py::_safe_eval_pure_function` called `exec` with separate globals and locals.
+Top-level candidate functions could not see each other, so **any recursive or helper-using correct solution failed
+with NameError** in the nine-domain coding check. The fix is one shared namespace (builtins whitelist and AST checks
+unchanged), with regression tests in `tests/test_frontier_eval_suite.py`. `tests/test_autonomous_coding_standalone_eval.py`
+still passes. ChatGPT/Codex should be aware when merging, because coding-domain scores may rise on re-run.
+
+The frontier suite also wraps that executor in a forked child with a wall-clock limit (`frontier.run_code_cases`).
+A non-terminating reply now fails instead of hanging the evaluator; the in-process executor in `comprehensive.py`
+still has no timeout.

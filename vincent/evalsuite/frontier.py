@@ -570,14 +570,50 @@ def build(seed: int, n_per_family: int, levels: Sequence[int] = (1, 2, 3),
 
 
 # ------------------------------------------------------------------ scoring
-def score(inst: Instance, reply: str) -> Verdict:
+def _child(conn, code, fn, cases):
+    from .comprehensive import _safe_eval_pure_function
+    try:
+        conn.send(_safe_eval_pure_function(code, fn, cases))
+    except BaseException as exc:  # noqa: BLE001
+        conn.send((False, f"error {type(exc).__name__}"))
+    conn.close()
+
+
+def run_code_cases(code: str, fn: str, cases: Sequence[Dict[str, Any]], timeout: float = 5.0) -> Tuple[bool, str]:
+    """The existing AST-whitelisted executor, in a forked child with a wall-clock limit (a non-terminating reply
+    must fail, not hang the evaluator). Falls back to in-process execution where fork is unavailable."""
+    import multiprocessing as mp
+    try:
+        ctx = mp.get_context("fork")
+    except ValueError:                                   # pragma: no cover - non-POSIX
+        from .comprehensive import _safe_eval_pure_function
+        return _safe_eval_pure_function(code, fn, cases)
+    a, b = ctx.Pipe(duplex=False)
+    p = ctx.Process(target=_child, args=(b, code, fn, list(cases)), daemon=True)
+    p.start()
+    b.close()
+    if a.poll(timeout):
+        try:
+            res = a.recv()
+        except EOFError:
+            res = (False, "child crashed")
+    else:
+        res = (False, f"timeout {timeout}s")
+    if p.is_alive():
+        p.kill()
+    p.join(1)
+    a.close()
+    return res
+
+
+def score(inst: Instance, reply: str, timeout: float = 5.0) -> Verdict:
     reply = reply or ""
     if inst.check == "code":
-        from .comprehensive import _extract_code, _safe_eval_pure_function
+        from .comprehensive import _extract_code
         code = _extract_code(reply)
         if code is None:
             return Verdict(False, "failed", "no code block")
-        ok, detail = _safe_eval_pure_function(code, inst.payload["fn"], inst.payload["cases"])
+        ok, detail = run_code_cases(code, inst.payload["fn"], inst.payload["cases"], timeout)
         return Verdict(ok, "passed" if ok else "failed", detail)
     ans = final_answer(re.sub(r"(?im)^\s*confidence\s*[:=].*$", "", reply))
     if ans is None:
