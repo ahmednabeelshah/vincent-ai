@@ -168,7 +168,23 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
  async function call(path,query,body){
   const url=PIN.host+'/api/'+path+(query?'?'+new URLSearchParams(query):'');
   let r;try{r=await fetcher(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+await token(),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(15000)});}catch(e){if(/^GPU credential|^Databricks OAuth/.test(String(e.message)))throw e;throw Error('Databricks transport ambiguous; reconcile before retry');}
-  if(!r.ok){await r.body?.cancel();if(r.status===401)tok=null;throw Error('Databricks HTTP '+r.status);}
+  if(!r.ok){
+   // Classify bounded error responses; never log raw messages, tokens, paths or user data.
+   let code='OTHER',reason='UNCLASSIFIED';
+   try{
+    const x=JSON.parse(await readBounded(r.body,16384));
+    const allowed=['INVALID_PARAMETER_VALUE','INVALID_ARGUMENT','RESOURCE_DOES_NOT_EXIST','PERMISSION_DENIED','UNAUTHENTICATED','UNAUTHORIZED','BAD_REQUEST','NOT_FOUND','FEATURE_DISABLED','MALFORMED_REQUEST','INVALID_STATE','REQUEST_LIMIT_EXCEEDED','ENDPOINT_NOT_FOUND'];
+    if(allowed.includes(x.error_code))code=x.error_code;
+    const m=typeof x.message==='string'?x.message:'';
+    if(/permission|not authorized|access denied|not allowed|not have access|privilege/i.test(m))reason='ACCESS';
+    else if(/scope/i.test(m))reason='SCOPE';
+    else if(/does not exist|not found|no run|unknown run/i.test(m))reason='NOT_FOUND';
+    else if(/run[_ ]?id|parameter|invalid argument/i.test(m))reason='PARAMETER';
+    else if(/endpoint|api version|unsupported/i.test(m))reason='ENDPOINT';
+   }catch{reason='ERROR_BODY_UNAVAILABLE';}
+   console.warn('VINCENT_DB_REJECT:'+r.status+':'+code+':'+reason);
+   if(r.status===401)tok=null;throw Error('Databricks HTTP '+r.status);
+  }
   return bounded(r);
  }
  return {getRun:id=>call('2.2/jobs/runs/get',{run_id:id}),getOutput:id=>call('2.2/jobs/runs/get-output',{run_id:id}),
