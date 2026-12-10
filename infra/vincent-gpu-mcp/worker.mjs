@@ -34,32 +34,37 @@ function b64url(s){
 function parse(s){const v=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b64url(s)));if(!v||Array.isArray(v)||typeof v!=='object')bad();return v;}
 export function makeAuthenticator(fetcher=fetch,now=Date.now){
   let cache;
+  // Log only fixed, non-sensitive diagnostic codes; never log credentials or claims.
+  const rejected=code=>{console.warn('VINCENT_AUTH_REJECT:'+code);return false;};
   return async function authenticate(header,cfg,scope=SCOPE){
     try{
-      if(typeof header!=='string'||header.length>16000||!/^Bearer [A-Za-z0-9_.-]+$/.test(header))return false;
-      const parts=header.slice(7).split('.');if(parts.length!==3)return false;
+      if(typeof header!=='string')return rejected('HEADER_MISSING');
+      if(header.length>16000||!/^Bearer [A-Za-z0-9_.-]+$/.test(header))return rejected('HEADER_FORMAT');
+      const parts=header.slice(7).split('.');if(parts.length!==3)return rejected('JWT_FORMAT');
       const [a,b,c]=parts,h=parse(a),p=parse(b),t=Math.floor(now()/1000);
       if(h.alg!=='RS256'||typeof h.kid!=='string'||!h.kid||h.kid.length>256||h.crit!==undefined||
-         h.b64!==undefined||h.jku!==undefined||h.jwk!==undefined||h.x5u!==undefined||
-         p.iss!==cfg.issuer||p.sub!==cfg.subject||
-         !cfg.ids.includes(p.azp??p.client_id)||
-         (p.azp!==undefined&&p.client_id!==undefined&&p.azp!==p.client_id)||
-         !(p.aud===cfg.resource||Array.isArray(p.aud)&&p.aud.every(x=>typeof x==='string')&&p.aud.includes(cfg.resource))||
-         !Number.isSafeInteger(p.exp)||p.exp<=t||!Number.isSafeInteger(p.iat)||p.iat>t||p.iat>=p.exp||
-         (p.nbf!==undefined&&(!Number.isSafeInteger(p.nbf)||p.nbf>t))||
-         typeof p.scope!=='string'||!p.scope.split(/\s+/).includes(scope))return false;
+         h.b64!==undefined||h.jku!==undefined||h.jwk!==undefined||h.x5u!==undefined)return rejected('JWT_HEADER');
+      if(p.iss!==cfg.issuer)return rejected('ISSUER');
+      if(p.sub!==cfg.subject)return rejected('SUBJECT');
+      if(!cfg.ids.includes(p.azp??p.client_id)||
+         (p.azp!==undefined&&p.client_id!==undefined&&p.azp!==p.client_id))return rejected('CLIENT');
+      if(!(p.aud===cfg.resource||Array.isArray(p.aud)&&p.aud.every(x=>typeof x==='string')&&p.aud.includes(cfg.resource)))return rejected('AUDIENCE');
+      if(!Number.isSafeInteger(p.exp)||p.exp<=t||!Number.isSafeInteger(p.iat)||p.iat>t||p.iat>=p.exp||
+         (p.nbf!==undefined&&(!Number.isSafeInteger(p.nbf)||p.nbf>t)))return rejected('TIME');
+      if(typeof p.scope!=='string'||!p.scope.split(/\s+/).includes(scope))return rejected('SCOPE');
       const select=ks=>ks.filter(k=>k.kid===h.kid&&k.kty==='RSA'&&(k.alg===undefined||k.alg==='RS256')&&(k.use===undefined||k.use==='sig'));
       if(!cache||cache.issuer!==cfg.issuer||cache.until<=now()||select(cache.keys).length!==1){
         const r=await fetcher(cfg.issuer+'.well-known/jwks.json',{redirect:'error',signal:AbortSignal.timeout(5000)});
-        if(!r.ok){await r.body?.cancel();return false;}
+        if(!r.ok){await r.body?.cancel();return rejected('JWKS_HTTP');}
         const x=JSON.parse(await readBounded(r.body,64*1024));
-        if(!Array.isArray(x.keys)||x.keys.length>64)return false;
+        if(!Array.isArray(x.keys)||x.keys.length>64)return rejected('JWKS_FORMAT');
         cache={issuer:cfg.issuer,until:now()+300000,keys:x.keys};
       }
-      const ks=select(cache.keys);if(ks.length!==1||b64url(ks[0].n).length<256)return false;
+      const ks=select(cache.keys);if(ks.length!==1||b64url(ks[0].n).length<256)return rejected('JWKS_KEY');
       const key=await crypto.subtle.importKey('jwk',{kty:'RSA',n:ks[0].n,e:ks[0].e,alg:'RS256',ext:true}, {name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
-      return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64url(c),enc.encode(a+'.'+b));
-    }catch{return false;}
+      const verified=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64url(c),enc.encode(a+'.'+b));
+      return verified||rejected('SIGNATURE');
+    }catch{return rejected('VALIDATION_EXCEPTION');}
   };
 }
 
