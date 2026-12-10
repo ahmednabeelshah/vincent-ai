@@ -1,7 +1,7 @@
 name: Verified coding regressions
 on:
   push:
-    branches: [dev/verified-coding-agent]
+    branches: [dev/verified-coding-agent, dev/vincent-training-ready]
     paths-ignore: [HANDOFF.md, "docs/**"]
   workflow_dispatch:
 concurrency:
