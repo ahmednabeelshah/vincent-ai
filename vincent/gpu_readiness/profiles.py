@@ -163,8 +163,8 @@ def estimate_memory(p: Dict[str, Any], seq_len: Optional[int] = None, total_gib:
 # ==================================================================================================================
 def select(facts: HW.HostFacts, *, request: str = "auto", mode: str = "conservative", purpose: str = "stress",
            store: Optional[RC.ReceiptStore] = None, allow_a10g_fallback: bool = False,
-           code: Optional[str] = None, now: Optional[float] = None, max_age_days: float = RC.DEFAULT_MAX_AGE_DAYS
-           ) -> Dict[str, Any]:
+           code: Optional[str] = None, now: Optional[float] = None, max_age_days: float = RC.DEFAULT_MAX_AGE_DAYS,
+           accept_simulated: bool = False) -> Dict[str, Any]:
     """Decide the profile for one run.
 
     request  auto | a10g | rtx6000     which platform the owner asked for
@@ -194,7 +194,7 @@ def select(facts: HW.HostFacts, *, request: str = "auto", mode: str = "conservat
             return out
     fp = HW.fingerprint(facts)
     store = store or RC.ReceiptStore(Path("/nonexistent-receipts"))
-    vkw = dict(fingerprint=fp, code=code, now=now, max_age_days=max_age_days)
+    vkw = dict(fingerprint=fp, code=code, now=now, max_age_days=max_age_days, accept_simulated=accept_simulated)
     if plat == "a10g":
         name = "a10g_v7"
         if mode == "optimized":

@@ -52,9 +52,13 @@ def make(kind: str, profile: str, fingerprint: Dict[str, Any], measured: Dict[st
 
 
 def verify(r: Dict[str, Any], *, kind: str, profile: str, fingerprint: Dict[str, Any], code: Optional[str] = None,
-           max_age_days: float = DEFAULT_MAX_AGE_DAYS, now: Optional[float] = None) -> List[str]:
-    """Problems with using `r` as evidence for (kind, profile, fingerprint, code); empty list = valid."""
+           max_age_days: float = DEFAULT_MAX_AGE_DAYS, now: Optional[float] = None,
+           accept_simulated: bool = False) -> List[str]:
+    """Problems with using `r` as evidence for (kind, profile, fingerprint, code); empty list = valid. Receipts from a
+    CPU simulation of the GPU workflow are never evidence unless the caller explicitly accepts them (tests only)."""
     problems = []
+    if r.get("simulation") and not accept_simulated:
+        problems.append("simulation receipt (CPU stand-in, not a GPU measurement)")
     body = {k: v for k, v in r.items() if k != "digest"}
     if hashlib.sha256(canonical(body)).hexdigest() != r.get("digest"):
         problems.append("digest mismatch (edited or truncated receipt)")

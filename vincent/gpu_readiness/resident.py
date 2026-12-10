@@ -30,17 +30,20 @@ GiB = 2 ** 30
 
 class ResidentRuntime(V7MemoryRuntime):
     def __init__(self, locked: Dict[str, Any], *, endpoints: str = "gpu_fp32", optimizer: str = "gpu_fp32_adamw",
-                 **kw: Any):
+                 defer_move: bool = False, **kw: Any):
         if endpoints not in ("gpu_fp32", "disk_fp32_cpu") or optimizer not in ("gpu_fp32_adamw", "cpu_fp32_adamw"):
             raise ValueError("endpoints gpu_fp32|disk_fp32_cpu, optimizer gpu_fp32_adamw|cpu_fp32_adamw")
         kw.setdefault("activation_offload", False)
         super().__init__(locked, **kw)
         self.endpoint_placement, self.optimizer_placement = endpoints, optimizer
         self.endpoints_resident = False
+        self.defer_move = bool(defer_move)        # staged validation: prepare keeps the validated placement first
 
     # ------------------------------------------------------------------ prepare: validated path, then move
-    def prepare(self, model, tok, lora_dropout: float, *, move_endpoints: bool = True, **kw):
+    def prepare(self, model, tok, lora_dropout: float, *, move_endpoints: Optional[bool] = None, **kw):
         model, tok = super().prepare(model, tok, lora_dropout, **kw)
+        if move_endpoints is None:
+            move_endpoints = not self.defer_move
         if self.endpoint_placement == "gpu_fp32" and move_endpoints:
             self.move_endpoints()
         return model, tok
@@ -75,6 +78,23 @@ class ResidentRuntime(V7MemoryRuntime):
         self.probe("after_resident_endpoints")
         self.guard()
         return info
+
+    def restore_cpu_endpoints(self) -> Dict[str, Any]:
+        """Back to the validated placement (FP32 CPU endpoints, V5 routes) with the same values; used by the staged
+        validation so the baseline stress runs on the validated placement after the equivalence check."""
+        from vincent.quant.training.v5_offload import attach_frozen_endpoint_routes
+        if not self.endpoints_resident:
+            return {"already": "cpu"}
+        for m in (self.embed, self.head):
+            w = m.weight
+            m.weight = torch.nn.Parameter(w.detach().to("cpu", copy=True), requires_grad=False)
+            del w
+        attach_frozen_endpoint_routes(self.embed, self.head, self.device)
+        self.endpoints_resident = False
+        if self.cuda:
+            torch.cuda.empty_cache()
+        self.probe("after_restore_cpu_endpoints")
+        return {"restored": "cpu"}
 
     # ------------------------------------------------------------------ optimizer on the device
     def v5_make_optimizer(self, model, lr: float, weight_decay: float):
