@@ -43,6 +43,9 @@ MODE = widget("MODE", "conservative")               # conservative | optimized
 ALLOW_A10G_FALLBACK = widget("ALLOW_A10G_FALLBACK", "no").lower() in ("yes", "true", "1")
 STOP_AFTER = int(widget("STOP_AFTER", "15"))
 STRESS_STEPS = int(widget("STRESS_STEPS", "2"))
+AUTH_EXPIRES_UNIX = widget("AUTH_EXPIRES_UNIX", "")        # set by the controller: scheduled time + window
+EXPECT_NOTEBOOK_SHA256 = widget("EXPECT_NOTEBOOK_SHA256", "")
+FAIL_ON_NOT_READY = widget("FAIL_ON_NOT_READY", "no").lower() in ("yes", "true", "1")   # gates a dependent task
 assert CKPT_DEST, "CKPT_DEST is required (a Unity Catalog volume path owned by you)"
 sys.path.insert(0, str(REPO_ROOT))
 
@@ -54,6 +57,12 @@ head = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"], captur
 if REPO_COMMIT and head != REPO_COMMIT:
     raise SystemExit(f"checkout is at {head}, REPO_COMMIT is {REPO_COMMIT}: refusing (sync the Git folder first)")
 REPO_COMMIT = REPO_COMMIT or head
+if EXPECT_NOTEBOOK_SHA256:
+    import hashlib
+    _nb = REPO_ROOT / "notebooks" / "12_gpu_readiness.py"
+    _sha = hashlib.sha256(_nb.read_bytes()).hexdigest()
+    if _sha != EXPECT_NOTEBOOK_SHA256:
+        raise SystemExit(f"notebook sha256 {_sha} != pinned {EXPECT_NOTEBOOK_SHA256}: refusing")
 print(json.dumps({"RUN": RUN, "REQUEST": REQUEST, "MODE": MODE, "ALLOW_A10G_FALLBACK": ALLOW_A10G_FALLBACK,
                   "CKPT_DEST": CKPT_DEST, "REPO_COMMIT": REPO_COMMIT, "allocator": ALLOC}, indent=1))
 
@@ -64,6 +73,8 @@ from vincent.quant.training.adapter_store import resolve_destination
 
 dest = str(resolve_destination(CKPT_DEST))
 auth = G.make_authorization("any", REPO_COMMIT, phrase=CONFIRM_GPU) if (RUN and CONFIRM_GPU) else None
+if auth and AUTH_EXPIRES_UNIX:
+    auth["expires_unix"] = float(AUTH_EXPIRES_UNIX)     # a scheduled authorization lapses after its window
 ctx = G.Context(ckpt_dest=dest, repo_commit=REPO_COMMIT, request=REQUEST, mode=MODE,
                 allow_a10g_fallback=ALLOW_A10G_FALLBACK, authorization=auth, stress_steps=STRESS_STEPS)
 t0 = time.time()
@@ -86,6 +97,10 @@ if len(text) > 900_000:
     compact.pop("measured")
     text = json.dumps(compact, default=str)
 print(json.dumps(compact, indent=1, default=str))
+if FAIL_ON_NOT_READY and state["verdict"] != "READY":
+    # a failed task stops dependent tasks (run_if ALL_SUCCESS): training never starts after a non-READY verdict
+    raise RuntimeError(f"GPU readiness verdict {state['verdict']} (first unpassed gate "
+                       f"{state.get('first_unpassed_gate')}); report: {report_path}")
 try:
     dbutils.notebook.exit(text)  # noqa: F821
 except NameError:
