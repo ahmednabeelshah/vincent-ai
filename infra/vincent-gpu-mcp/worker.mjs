@@ -37,11 +37,14 @@ export function makeAuthenticator(fetcher=fetch,now=Date.now){
   // Log only fixed, non-sensitive diagnostic codes; never log credentials or claims.
   const rejected=code=>{console.warn('VINCENT_AUTH_REJECT:'+code);return false;};
   return async function authenticate(header,cfg,scope=SCOPE){
+    let stage='HEADER';
     try{
       if(typeof header!=='string')return rejected('HEADER_MISSING');
       if(header.length>16000||!/^Bearer [A-Za-z0-9_.-]+$/.test(header))return rejected('HEADER_FORMAT');
       const parts=header.slice(7).split('.');if(parts.length!==3)return rejected('JWT_FORMAT');
+      stage='JWT_PARSE';
       const [a,b,c]=parts,h=parse(a),p=parse(b),t=Math.floor(now()/1000);
+      stage='CLAIMS';
       if(h.alg!=='RS256'||typeof h.kid!=='string'||!h.kid||h.kid.length>256||h.crit!==undefined||
          h.b64!==undefined||h.jku!==undefined||h.jwk!==undefined||h.x5u!==undefined)return rejected('JWT_HEADER');
       if(p.iss!==cfg.issuer)return rejected('ISSUER');
@@ -54,17 +57,22 @@ export function makeAuthenticator(fetcher=fetch,now=Date.now){
       if(typeof p.scope!=='string'||!p.scope.split(/\s+/).includes(scope))return rejected('SCOPE');
       const select=ks=>ks.filter(k=>k.kid===h.kid&&k.kty==='RSA'&&(k.alg===undefined||k.alg==='RS256')&&(k.use===undefined||k.use==='sig'));
       if(!cache||cache.issuer!==cfg.issuer||cache.until<=now()||select(cache.keys).length!==1){
+        stage='JWKS_FETCH';
         const r=await fetcher(cfg.issuer+'.well-known/jwks.json',{redirect:'error',signal:AbortSignal.timeout(5000)});
         if(!r.ok){await r.body?.cancel();return rejected('JWKS_HTTP');}
+        stage='JWKS_PARSE';
         const x=JSON.parse(await readBounded(r.body,64*1024));
         if(!Array.isArray(x.keys)||x.keys.length>64)return rejected('JWKS_FORMAT');
         cache={issuer:cfg.issuer,until:now()+300000,keys:x.keys};
       }
+      stage='JWKS_SELECT';
       const ks=select(cache.keys);if(ks.length!==1||b64url(ks[0].n).length<256)return rejected('JWKS_KEY');
+      stage='KEY_IMPORT';
       const key=await crypto.subtle.importKey('jwk',{kty:'RSA',n:ks[0].n,e:ks[0].e,alg:'RS256',ext:true}, {name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+      stage='SIGNATURE_VERIFY';
       const verified=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64url(c),enc.encode(a+'.'+b));
       return verified||rejected('SIGNATURE');
-    }catch{return rejected('VALIDATION_EXCEPTION');}
+    }catch{return rejected('EXCEPTION_'+stage);}
   };
 }
 
