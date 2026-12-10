@@ -337,6 +337,13 @@ def test_full_training_on_the_resident_profile_selects_on_validation_and_resumes
     assert set(report["stages"]["lr_grid"]) == {"0.0005", "0.001"}
     sel = json.loads((ck / "selection_log.json").read_text())
     assert sel["split_used_for_selection"] == "validation" and sel["test_accessed"] is False
+    # baseline (adapter disabled) vs fine-tuned on the frozen test set, compared per family for all eight families
+    gate = json.loads((ck / "quality_gate" / "gate_report.json").read_text())
+    per = gate["checks"]["no_family_regression"]["families"]
+    assert set(per) == {"funding", "margin", "micro", "pnl", "research", "risk", "scanner", "sizing"}, gate.get("status")
+    assert all(d["n"] == 60 and {"base_correct", "delta", "ci95"} <= set(d) for d in per.values()), per
+    for arm in ("base_replies", "candidate_replies", "base_losses", "candidate_losses"):
+        assert sum(1 for _ in open(ck / "quality_gate" / f"{arm}.jsonl")) == 480, arm
     report2, _ = _run(tmp_path, env, card="rtx")                                    # resume: nothing retrained
     assert report2["verdict"] == "GATE_EVALUATED" and "skipped" in report2["stages"]["stress_1024"]
     assert report2["stages"]["selection"]["checkpoint"] == report["stages"]["selection"]["checkpoint"]

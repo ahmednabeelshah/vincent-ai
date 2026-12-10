@@ -10,7 +10,98 @@ measurement or is labelled ESTIMATE / SIMULATED / TEST DOUBLE. The GPU gates hav
 
 ---
 
-## 1. PASS / FAIL / BLOCKED matrix
+## 0. Final pre-GPU implementation (latest phase; supersedes older statements below)
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| P0 | Dual-GPU V8 training notebook | PASS on CPU (GPU NOT RUN) | `scripts/build_quant_dual_v8_notebook.py` → `notebooks/vincent_quant_32b_dual_v8.ipynb`; `tests/test_quant_dual_v8_notebook.py` 26 passed on transformers 5.26 and 5.8.1 (the Databricks pin), @@VT4_V8@@ |
+| P0 | Termux controller: training on either GPU | PASS (fake Jobs API / fake CLI) | `scripts/termux/gpu_controller.py` `validate` / `train`; `tests/test_termux_gpu_controller.py` 27 passed |
+| P0 | CI failure (run 48499840691) | FIXED, CI rerun pending | gpu-readiness-cpu lacked `scipy` (`vincent/improve/stats.py:27`), so two test modules failed to collect. scipy added; the remaining installs were audited against the imports of every suite in that step. New job `pinned-stack-cpu` runs the V7/V8/readiness suites on transformers 5.8.1 / peft 0.22.0 / accelerate 1.13.0. |
+| P0 | V7 `backward_end` discrepancy | ROOT CAUSE FOUND, no code change needed | see below |
+| P1 | Runtime selection both GPUs, receipt rejection, unauthorized-GPU prevention, frozen-test isolation, CPU dry run | PASS on CPU | V8 tests (A10G, RTX conservative, RTX optimized, fallback with and without authorization, simulated/expired/failed/foreign-code/other-hardware receipts, multi-GPU, low VRAM, Ada refused, DRY_RUN, selection on validation with `test_accessed: false`) |
+| P1 | Loss/gradient equivalence, optimizer state, deterministic recovery | PASS on CPU | resident run through `placement_equivalence` inside V8; resume skips completed stages and re-selects the same checkpoint; existing bitwise-resume and moment-loss tests (§4) |
+| P1 | Baseline vs fine-tuned, all eight families | PASS on the pipeline (tiny model) | the V8 full run records base (adapter disabled) and candidate replies and losses on all 480 frozen-test items and the gate compares them per family (funding, margin, micro, pnl, research, risk, scanner, sizing; n = 60 each) |
+| P1 | Real-model evaluation | **BLOCKED** | weights are not available here (tokenizer only, §8); no download retried |
+| P1 | Complete regression | @@FULL_STATUS@@ | §4 |
+
+**`backward_end` root cause.** The 5 local failures in `test_quant_v7_memory.py` (4) and
+`test_quant_v7_notebook.py` (1) come from **transformers 5.26 only**.
+- In 4.57.6 and in 5.8.1 (the Databricks pin), `GradientCheckpointingLayer.__call__` calls
+  `self._gradient_checkpointing_func(partial(super().__call__, **kwargs), *args)`. Module forward hooks therefore
+  run inside the checkpointed function, and the V7 layer profiler sees one forward per layer, one recompute and
+  one `backward_start`/`backward_end` pair.
+- 5.26 checkpoints `forward` itself (`forward_with_checkpointing`), so the hooks run outside the checkpoint.
+  The profiler's `_in_ckpt` counter is 0 when they fire, which makes both the hook and the checkpoint wrapper
+  register backward hooks. The result is 4 `backward_end` events instead of 2, and no recompute events, because
+  the recompute calls the raw forward.
+- The earlier note "27 of 28 pass under 4.57.6" was wrong. That test subprocess forces `PYTHONPATH=<repo>` and
+  had silently run on 5.26.
+- Measured correctly: **28/28 pass on 4.57.6 and 28/28 on 5.8.1.** The CI `cpu-regression` job (`transformers<5`)
+  passed in run 48499840691.
+- Nothing was suppressed or relaxed. The V7 code is unchanged, and the new pinned-stack CI job guards the
+  Databricks versions.
+
+**V8 notebook** (30 cells; V7 + one guard cell). It is built from the V7 builder with asserted, unique patches, so
+V7 drift breaks the build.
+- Hardware cell:
+  - `hardware.detect()` → `profiles.select(purpose="train")` with the receipts that readiness wrote
+    (`RECEIPT_DIR`). This needs a fresh (≤ 14 days), genuine (non-simulated), passing stress receipt for the
+    selected profile on this hardware fingerprint and this runtime code.
+  - A10G uses `a10g_v7`. RTX uses `rtx6000_conservative`, or `rtx6000_optimized` only with the conservative stress
+    receipt, the optimized equivalence receipt and the optimized stress receipt.
+  - An RTX request on an A10G trains only with `ALLOW_A10G_FALLBACK`.
+  - It refuses more than one GPU, insufficient free VRAM (≥ max(20, estimate + 2) GiB) and < 85 GiB cache disk.
+- Runtime cell: `resident.runtime_for_profile`. The resident profile runs `placement_equivalence`
+  (gradients + one optimizer step vs the V7 path) before stress, and a resumed run restores the resident
+  placement.
+- Unchanged from V7:
+  - Qwen3-32B with 32,762,123,264 parameters; NF4; BF16; rank 64 / alpha 128; 536,870,912 trainable.
+  - Assistant-only loss and block packing with document isolation.
+  - The quality-config widget defaults (TRAIN_ROWS 5600, VAL_ROWS 240, EVAL_EVERY 50).
+  - LR grid, early stopping, checkpoint resume, adapter export, and the single frozen-test gate locked to the
+    selected checkpoint.
+- Guards:
+  - Training phrase `I-AUTHORIZE-GPU-TRAINING`, different from the validation phrase.
+  - `AUTH_EXPIRES_UNIX`.
+  - `EXPECT_NOTEBOOK_SHA256`. When a Databricks Git folder exposes the `.ipynb` as a notebook object, the committed
+    blob at HEAD is hashed, and HEAD is pinned to `REPO_COMMIT`.
+  - Pinned sha256 of every runtime source, now including the readiness modules and the RTX profiles.
+  - `DRY_RUN` forces RUN off.
+
+**Exact commands (Termux, from the repo checkout):**
+
+Validation only (readiness, 15 gates), now:
+```bash
+cd ~/vincent-ai && scripts/termux/vincent_gpu.sh validate --platform auto --mode conservative
+```
+Validation scheduled server-side (Asia/Kolkata):
+```bash
+cd ~/vincent-ai && scripts/termux/vincent_gpu.sh validate --platform rtx6000 --mode conservative --at "2026-12-12 02:30"
+```
+Full training (readiness, then V8 training only if readiness is READY), now or scheduled:
+```bash
+cd ~/vincent-ai && scripts/termux/vincent_gpu.sh train --platform auto --mode conservative
+```
+```bash
+cd ~/vincent-ai && scripts/termux/vincent_gpu.sh train --platform rtx6000 --mode conservative --allow-a10g-fallback --at "2026-12-12 02:30"
+```
+- `validate` asks for `I-AUTHORIZE-GPU-VALIDATION`.
+- `train` asks for that phrase and then, separately, for `I-AUTHORIZE-GPU-TRAINING`.
+- `train` needs `VINCENT_LICENSE_ACK` in `~/.config/vincent/gpu.env`.
+- `--mode optimized` trains with the resident profile only once readiness has written all three RTX receipts.
+  Otherwise V8 uses conservative and says so.
+- Follow-up commands are unchanged: `wait`, `result`, `cancel` (also pauses the schedule) and `recover`.
+- Training job layout:
+  - Task `train` (the V8 notebook) depends on `readiness` with `run_if: ALL_SUCCESS` and shares its job cluster
+    (same machine, so the receipts match its fingerprint). Readiness runs with `FAIL_ON_NOT_READY=yes`.
+  - Train parameters: `RECEIPT_DIR=<CKPT_DEST>/receipts`, `CKPT_DEST=<CKPT_DEST>/quant_v8`, and
+    REQUEST/MODE/fallback mirrored from readiness.
+  - The training authorization lapses 6 h after the start plus the readiness timeout.
+  - The V8 sha256 is pinned and included in the submission key (duplicate prevention).
+
+---
+
+## 1. PASS / FAIL / BLOCKED matrix (previous phase; see §0 for updates)
 
 | # | Deliverable | Status | Evidence |
 |---|---|---|---|
@@ -25,8 +116,8 @@ measurement or is labelled ESTIMATE / SIMULATED / TEST DOUBLE. The GPU gates hav
 | 7 | Conservative RTX PRO 6000 config | PASS (CPU-validated) | `configs/rtx6000/rtx6000_conservative.yaml` |
 | 8 | Optimized RTX PRO 6000 config | PASS (CPU-validated; gated on receipts) | `configs/rtx6000/rtx6000_optimized.yaml` |
 | 9 | Staged 15-gate GPU validation workflow | PASS on CPU (rehearsal + simulation); GPU gates NOT RUN | §3 |
-| 10 | Training and recovery workflow | PASS on A10G path; RTX full training **BLOCKED** (no dual-GPU training notebook yet) | §5 |
-| 11 | Termux scheduling controller | PASS (fake Jobs API and fake CLI) | `scripts/termux/gpu_controller.py`, 23 tests |
+| 10 | Training and recovery workflow | PASS on CPU for both GPUs via the V8 notebook (§0); GPU NOT RUN | §0, §5 |
+| 11 | Termux scheduling controller | PASS (fake Jobs API and fake CLI) | `scripts/termux/gpu_controller.py`, 27 tests |
 | 12 | Single-command launch | PASS | §2 |
 | 13 | Deployment-readiness report | PARTIAL | §9 |
 | 14 | AI Studio review package | PASS | §10 |
@@ -75,9 +166,9 @@ Options:
   - `auto` prefers RTX PRO 6000 and uses A10G when the workspace has no RTX node type.
   - `rtx6000` never falls back unless `--allow-a10g-fallback` is given.
 - `--mode optimized` takes effect only after receipts exist (§3).
-- `--stage train` (A10G only for now) adds the validated V7 training notebook as a dependent task.
+- `--stage train` (or the `train` command, §0) adds the dual-GPU V8 notebook as a dependent task on either GPU.
   - It runs only if readiness returns READY.
-  - It asks separately for the V7 phrase `I-RUN-THIS-ON-ONE-A10G`.
+  - It asks separately for `I-AUTHORIZE-GPU-TRAINING`.
 
 Durable scheduling:
 - Databricks Jobs scheduling (Quartz cron with `timezone_id: Asia/Kolkata`, `max_concurrent_runs: 1`) runs the
@@ -178,10 +269,8 @@ with the readiness and controller suites (45 passed). That leaves the 5 pre-exis
 
 The 5 failures are pre-existing. They fail identically on the untouched base `72de5ef` in this container:
 `tests/test_quant_v7_memory.py` (4) and `tests/test_quant_v7_notebook.py` (1).
-- With transformers 4.57.6 (the CI pin is `<5`), 27 of 28 of those tests pass.
-- The remaining failure is a layer-profiler diagnostic counter (`backward_end` 4 vs 2) in the notebook stress
-  test. The gradient-equivalence assertions before it pass.
-- The V7 pipeline is outside this branch's change scope, so they are recorded, not edited.
+- **Corrected (§0):** they are specific to transformers 5.26. All 28 pass on 4.57.6 (the CI stack) and on 5.8.1
+  (the Databricks pin). The earlier "27 of 28" figure was measured on 5.26 by mistake.
 
 New suites (109 tests) pass under **both** transformers 5.26 and 4.57.6:
 - `test_gpu_readiness_profiles.py` (27), `test_gpu_readiness_resident.py` (8), `test_gpu_readiness_gates.py`
@@ -207,11 +296,9 @@ Numerical-correctness coverage:
   with `configs/quant_a10g_32b_v7_quality.yaml`. It already does LR grid on validation, early stopping,
   best-checkpoint selection, resume, adapter export, and frozen-test evaluation after selection.
   - The controller's `--stage train --platform a10g` runs it only after a READY readiness verdict in the same job.
-- **RTX PRO 6000 full training: BLOCKED.** The V7 notebook deliberately refuses non-A10G hardware.
-  - Next step: `scripts/build_quant_dual_v8_notebook.py` should render the V7 builder's notebook and replace only
-    the `# V7-CELL: hardware` cell (`profiles.select(purpose="train")` against receipts) and the
-    `# V7-CELL: runtime` cell (`resident.runtime_for_profile`).
-  - It should be tested with the V7 CPU harness. Until then the controller refuses `--stage train` on RTX.
+- **Both GPUs: the V8 notebook (§0).** It is derived from V7. Training on either GPU needs a fresh stress receipt
+  from readiness on that machine. The controller's `train` command now uses V8 for A10G too. The V7 notebook and
+  its own controller remain unchanged and usable.
 - **Verified learning between stages:** `replay_stage.build_stage` and `promotion_decision`.
   - Enabled by default (supported by the matched-budget CPU experiment): verified self-replay, rejection sampling
     (shortest verified trajectory), reward-hack screening and the protected-eval guard.
@@ -268,7 +355,7 @@ Measured on CPU, in this container:
 |---|---|---|
 | Real local-model inference | `~/.cache/huggingface/hub/models--Qwen--Qwen2.5-0.5B-Instruct` holds the tokenizer only. The earlier weight download was refused by the network proxy (cas-server.xethub.hf.co 403). Not worked around. `reports/rtx6000/local_model_eval.json` records `status: BLOCKED`. | an environment with the weights cached, then `python -m vincent.evalsuite.local_model_eval --model <path> --out r.json` |
 | GPU gates 3–5 and 9–14 | not authorized here; no GPU | the owner's command in §2 |
-| RTX full training | no dual-GPU training notebook | §5 next step, after RTX readiness READY |
+| Full training on either GPU | needs readiness READY (stress receipt) on the real card | `vincent_gpu.sh validate`, then `vincent_gpu.sh train` (§0) |
 | Databricks details not verified against a live workspace | (a) a Quartz cron with a year field; (b) `data_security_mode: SINGLE_USER` on a job cluster without `single_user_name`; (c) node-type descriptions containing "RTX PRO 6000" (otherwise set `VINCENT_NODE_TYPE_RTX`); (d) `repos update <path>` | first `plan` / `doctor` on the phone; all are visible before any GPU starts |
 
 ---
@@ -334,8 +421,15 @@ OMP_NUM_THREADS=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 VINCENT_REQUIRE_NAMESP
 - [ ] Gate 12 (optimized only): resident stress, then the 2048 and 4096 rungs. Roll back on peak > 80 %, a slow
       step or a non-finite value.
 - [ ] Gates 13–14: per-layer memory profile; checkpoint save/restore is bitwise and the resumed step matches.
-- [ ] Then build the dual V8 training notebook (§5). Run baseline evaluation, then training, then selection on
-      validation, then frozen-test evaluation once.
+- [ ] V8 on the real card:
+  - the guard cell accepts the notebook hash (file or committed blob in the Git folder);
+  - the hardware cell selects the expected profile from the readiness receipts;
+  - the placement equivalence passes (optimized), then stress, the LR grid, selection on validation, and one
+    frozen-test evaluation with base vs fine-tuned per family.
+- [ ] Confirm on Databricks that `jobs reset` with a `run_if: ALL_SUCCESS` dependent task, and a scheduled run
+      reading `AUTH_EXPIRES_UNIX`, behave as in the fake Jobs API.
+- [ ] Confirm the `pinned-stack-cpu` CI job installs transformers 5.8.1 cleanly. Locally, an unrelated newer
+      `kernels` package broke its import; a fresh venv should not have one.
 
 ---
 
@@ -358,7 +452,12 @@ Recovery:
 git fetch origin dev/rtx6000-final-readiness && git checkout dev/rtx6000-final-readiness
 ```
 
+Latest phase commits:
+- `7e28fd4`: V8 notebook, CI scipy fix and the pinned-stack job.
+- `4141e71`: Termux V8 training on either GPU.
+- @@LAST@@
+
 Next agent priorities:
-1. The dual V8 training notebook.
+1. On a GPU, run `validate`, then `train` (§0, §11).
 2. Real local-model evaluation where weights are available.
 3. A dependency lock for serving.
