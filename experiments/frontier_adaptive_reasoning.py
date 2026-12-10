@@ -75,7 +75,7 @@ def calibrate(seed, budget):
     acc_t = acc_n = n_t = n_n = 0
     for i, p in enumerate(cal_probs):
         for verify, (XX, yy, gg) in ((True, (X, y, g)), (False, (Xn, yn, gn))):
-            cfg = AD.AdaptiveConfig(max_compute=budget, target=2.0, verify=verify)
+            cfg = AD.AdaptiveConfig(max_compute=budget, target=2.0, verify=verify, backtrack=True)
             r = AD.AdaptiveReasoner(ctx_for(pol, i, 3 + verify), p, cfg, verifier(seed + 100, i) if verify else None)
             r.trace = []
             r.advance()
@@ -148,13 +148,13 @@ def run_A(args):
         rec("verifier_rerank", i, p, rr.answer, rr.raw_confidence, rr.compute, rr.seconds)
 
         variants = {
-            "adaptive_raw": (dict(), None),
-            "adaptive_cal": (dict(), cb["cal"]),
-            "adaptive_cal_no_repair": (dict(repair=False), cb["cal"]),
+            "adaptive_raw": (dict(backtrack=True), None),
+            "adaptive_cal": (dict(backtrack=True), cb["cal"]),
+            "adaptive_cal_no_repair": (dict(repair=False, backtrack=True), cb["cal"]),
             "adaptive_cal_no_backtrack": (dict(backtrack=False), cb["cal"]),
-            "adaptive_cal_single_pass": (dict(explore=False), cb["cal"]),
+            "adaptive_cal_single_pass": (dict(explore=False, backtrack=True), cb["cal"]),
             "adaptive_cal_no_verify": (dict(verify=False), cb["cal_nv"]),
-            "adaptive_full_budget": (dict(target=2.0), cb["cal"]),
+            "adaptive_full_budget": (dict(target=2.0, backtrack=True), cb["cal"]),
         }
         for name, (kw, cal) in variants.items():
             cfg = AD.AdaptiveConfig(**{**base.__dict__, **kw})
@@ -212,7 +212,8 @@ def run_C(args):
     test = problems(seed, "test", N_TEST)
     out = {}
     for name, cap in (("per_problem_cap", budget), ("pooled", budget * 2)):
-        rs = [AD.AdaptiveReasoner(ctx_for(pol, i, 1), p, AD.AdaptiveConfig(max_compute=cap, target=0.95, **op),
+        rs = [AD.AdaptiveReasoner(ctx_for(pol, i, 1), p, AD.AdaptiveConfig(max_compute=cap, target=0.95, backtrack=True,
+                                                                          **op),
                                   verifier(seed, i), cb["cal"]) for i, p in enumerate(test)]
         if name == "per_problem_cap":
             for r in rs:

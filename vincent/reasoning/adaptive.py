@@ -115,7 +115,8 @@ class AdaptiveConfig:
     tnr: float = 0.8
     verify: bool = True
     repair: bool = True              # explore alternative steps when every sampled candidate is rejected
-    backtrack: bool = True
+    backtrack: bool = False          # off by default: hurt accuracy on dev AND fresh seeds (independent-step
+                                     # domains); untested on dead-end domains -- enable only with evidence
     explore: bool = True             # extra passes while not confident (False = a single pass)
     max_len: int = 64
 

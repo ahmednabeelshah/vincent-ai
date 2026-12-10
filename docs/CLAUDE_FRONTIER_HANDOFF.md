@@ -110,4 +110,28 @@ Command: `python experiments/frontier_adaptive_reasoning.py --confirm` → `docs
 - **H3.** `pooled_round_robin` > `uniform` on Countdown at 24 and 48 per problem (CI excludes 0).
 - **H4.** `adaptive_cal` uses less mean compute than its cap at 96 with accuracy within ±.03 of `adaptive_full_budget`.
 
-Results: see the next section once run (not edited after the fact).
+Results are appended below; the declaration above was committed in `ea41f4b` before the run.
+
+### Confirmatory results: seeds 3–5, 450 problems per budget (`frontier_adaptive_reasoning_confirm.json`)
+
+| hypothesis | outcome | numbers |
+|---|---|---|
+| H1 | **NOT confirmed** (holds at 96 only) | no-backtrack vs `uncertainty_stepwise`: 48: +.016 [−.018, +.051]; 96: +.038 [+.004, +.073] |
+| H2 | holds (point estimates; marginal at 24) | AURC .355 vs .366 (24), .250 vs .342 (48), .246 vs .369 (96) |
+| H3 | **confirmed** | pooled round-robin vs uniform: 24: +.084 [.040, .129]; 48: +.144 [.109, .182] |
+| H4 | confirmed, small | compute 91.4 vs 96 (−5%); accuracy .573 vs .576 |
+
+Additional negative result. The default configuration with backtracking is significantly **worse** than
+`uncertainty_stepwise` on the fresh seeds: −.040 [−.069, −.011] at 24, −.049 at 48 and −.051 at 96. Backtracking
+also hurt on the development seeds, so `AdaptiveConfig.backtrack` now defaults to `False`. The experiment pins
+`backtrack=True` explicitly for the variants that were run that way, so the published numbers reproduce.
+Backtracking remains untested on dead-end domains.
+
+**WS1 conclusion.**
+- The robust, replicated gains are:
+  - selective prediction / abstention quality from verifier posteriors;
+  - pooled compute allocation when a goal test exists;
+  - modest compute savings from calibrated stopping.
+- The accuracy gain over the best existing method is small, replicates only at the largest budget, and depends on
+  disabling backtracking.
+- All of this is under a simulated generator and verifier.
