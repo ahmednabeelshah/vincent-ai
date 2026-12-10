@@ -32,7 +32,7 @@ jobs:
           PYTHON
   cpu-regression:
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       OMP_NUM_THREADS: '1'
       OPENBLAS_NUM_THREADS: '1'
@@ -53,5 +53,75 @@ jobs:
           bash scripts/ci_install_bubblewrap.sh
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r requirements.txt pytest numpy scipy sympy pyyaml httpx "transformers<5" "peft<1" safetensors scikit-learn jsonschema uvicorn pytest-timeout cryptography
+      - name: Fetch pinned public Rupaiyya evidence
+        run: |
+          set -euo pipefail
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /home/user /home/user/ahmednabeelshah
+          ref_dir=/home/user/ahmednabeelshah/rupaiyya
+          git init --quiet "$ref_dir"
+          git -C "$ref_dir" remote add origin https://github.com/ahmednabeelshah/Rupaiyya.git
+          git -C "$ref_dir" fetch --no-tags --depth=1 origin c896a58c1fb4e2197b8199d27f007c70a0541444 5cf084a257003190e8cedd066b6e9988c7ab1819
+          git -C "$ref_dir" checkout --quiet --detach c896a58c1fb4e2197b8199d27f007c70a0541444
+          git -C "$ref_dir" cat-file -e '5cf084a257003190e8cedd066b6e9988c7ab1819^{commit}'
+      - name: Check private evidence checkout authorization
+        id: private_access
+        env:
+          CROSS_REPO_READ_TOKEN: ${{ secrets.VINCENT_CI_READ_TOKEN }}
+        run: |
+          if [ -n "$CROSS_REPO_READ_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::VINCENT_CI_READ_TOKEN is not configured; private MCP evidence cannot be validated."
+          fi
+      - name: Check out pinned private MCP evidence
+        if: steps.private_access.outputs.available == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ahmednabeelshah/rupaiyya-mcp
+          ref: fe739636bb765158b44fe29c6858fe39d85c037b
+          token: ${{ secrets.VINCENT_CI_READ_TOKEN }}
+          path: .ci-pinned/rupaiyya-mcp
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Place pinned MCP evidence at its expected read-only reference path
+        if: steps.private_access.outputs.available == 'true'
+        run: |
+          set -euo pipefail
+          mv .ci-pinned/rupaiyya-mcp /home/user/rupaiyya-mcp
+          rmdir .ci-pinned
+          test "$(git -C /home/user/rupaiyya-mcp rev-parse HEAD)" = fe739636bb765158b44fe29c6858fe39d85c037b
+      - name: Verify all pinned evidence objects before tests
+        env:
+          MCP_AVAILABLE: ${{ steps.private_access.outputs.available }}
+        run: |
+          python - <<'PY'
+          import os
+          from vincent.quant.tasks import rupaiyya_ref
+          from vincent.quant import research_audit
+          from vincent.quant.research_integrity import artifacts
+          assert rupaiyya_ref.available(), "Pinned Rupaiyya blobs missing"
+          assert all(research_audit.git_show(p) is not None for p in research_audit.AUDITED_FILES), "Pinned research evidence missing"
+          if os.environ["MCP_AVAILABLE"] == "true":
+              assert artifacts.mcp_git_show("scripts/sign_published.py") is not None
+              assert artifacts.mcp_git_show("lib/publishing.js") is not None
+          print("Pinned public evidence verified; private MCP checkout:", os.environ["MCP_AVAILABLE"])
+          PY
       - name: Run the complete repository suite
-        run: python -m pytest -ra --timeout=120 tests
+        run: python -m pytest -ra --timeout=120 --junitxml=/tmp/vincent-regression.xml tests
+      - name: Require complete cross-repository verification
+        if: always()
+        env:
+          MCP_AVAILABLE: ${{ steps.private_access.outputs.available }}
+        run: |
+          python - <<'PY'
+          import os, pathlib, xml.etree.ElementTree as ET
+          assert os.environ.get("MCP_AVAILABLE") == "true", "Full cross-repository verification requires VINCENT_CI_READ_TOKEN (Contents: read-only on rupaiyya-mcp)"
+          report = pathlib.Path("/tmp/vincent-regression.xml")
+          assert report.exists(), "No CPU regression receipt"
+          missing = [case.attrib.get("name") for case in ET.parse(report).iter("testcase")
+                     if any("clone not" in (s.attrib.get("message","") + " " + (s.text or "")).lower()
+                            for s in case.findall("skipped"))]
+          assert not missing, f"Pinned-evidence tests still skipped: {missing}"
+          print("No missing-clone test skips.")
+          PY
