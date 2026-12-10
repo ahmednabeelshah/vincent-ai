@@ -32,7 +32,9 @@ function b64url(s){
   return b;
 }
 function parse(s){const v=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b64url(s)));if(!v||Array.isArray(v)||typeof v!=='object')bad();return v;}
-export function makeAuthenticator(fetcher=fetch,now=Date.now){
+// Invoke the Workers global with its original receiver; bare aliases can throw Illegal invocation.
+const runtimeFetch=(input,init)=>globalThis.fetch(input,init);
+export function makeAuthenticator(fetcher=runtimeFetch,now=Date.now){
   let cache;
   // Log only fixed, non-sensitive diagnostic codes; never log credentials or claims.
   const rejected=code=>{console.warn('VINCENT_AUTH_REJECT:'+code);return false;};
@@ -150,7 +152,7 @@ export function ownRun(r,id,g=null){
  return r;
 }
 async function bounded(r){return JSON.parse(await readBounded(r.body,MAX_JSON));}
-export function makeDatabricks(env,fetcher=fetch){
+export function makeDatabricks(env,fetcher=runtimeFetch){
  let tok,expiry=0;
  async function token(){
   if(tok&&Date.now()<expiry)return tok;
