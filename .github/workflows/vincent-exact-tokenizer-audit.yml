@@ -1,0 +1,138 @@
+name: Vincent exact tokenizer CPU audit
+on:
+  push:
+    branches: [audit/v7-exact-tokenizer]
+    paths: ['.github/workflows/vincent-exact-tokenizer-audit.yml']
+permissions:
+  contents: read
+concurrency:
+  group: vincent-exact-tokenizer-audit
+  cancel-in-progress: false
+jobs:
+  exact-tokenizer:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      CUDA_VISIBLE_DEVICES: ''
+      HF_HUB_OFFLINE: '0'
+      TRANSFORMERS_OFFLINE: '0'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'dfa65fd81039cd8ffce39956b4a48baa6aa25ba9'
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install tokenizer-only CPU dependencies
+        run: python -m pip install "transformers<5" pyyaml numpy scipy sympy
+      - name: Audit full corpus and exact configured training subset
+        run: |
+          python -u - <<'PY'
+          import os, json, hashlib, subprocess, pathlib, collections, traceback
+          import yaml, transformers, tokenizers
+          from huggingface_hub import snapshot_download
+          from vincent.quant.training import data as D, scanner_repair as SR, quality as Q, v7_data as VD, a10g_offload_spec as SPEC
+          from scripts.repair_quant_scanner_dataset import run_repair
+          P=pathlib.Path
+          out=P("runs/quant_v7_exact_audit")
+          out.mkdir(parents=True,exist_ok=True)
+          report={}
+          def save():
+              (out/"audit.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+              print("VINCENT_EXACT_AUDIT="+json.dumps(report,sort_keys=True),flush=True)
+          def digest(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          def frozen_hashes():
+              return {str(p):digest(p) for d in ("frozen_test_v1","frozen_validation_v1") for p in sorted((P("data/quant/eval")/d).rglob("*")) if p.is_file()}
+          try:
+              sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+              assert sha=="dfa65fd81039cd8ffce39956b4a48baa6aa25ba9",sha
+              config=yaml.safe_load(P("configs/quant_a10g_32b_v7_quality.yaml").read_text())
+              locked=SPEC.LOCKED
+              assert config["locked"]==locked,"locked architecture differs"
+              assert locked["revision"]=="9216db5781bf21249d130ec9da846c4624c16137"
+              assert locked["lora"]["rank"]==64 and locked["memory_guards"]["vram_stop_fraction"]==0.9
+              seq=locked["sequence_limit_validated"]
+              assert seq==1024
+              w=config["v7_notebook_widgets"]
+              seed=config["training"]["seed"]
+              report.update(source_sha=sha,tokenizer_model=locked["base_model"],tokenizer_revision=locked["revision"],transformers=transformers.__version__,tokenizers=tokenizers.__version__,seq_len=seq,trainable_parameters=locked["lora"]["trainable_parameters"],train_rows_config=w["TRAIN_ROWS"],validation_rows_config=w["VAL_ROWS"])
+              frozen=frozen_hashes()
+              assert frozen
+              snap=P(snapshot_download(repo_id=locked["base_model"],revision=locked["revision"],allow_patterns=["tokenizer.json","tokenizer_config.json","special_tokens_map.json","added_tokens.json","vocab.json","merges.txt","config.json","chat_template.jinja"],max_workers=2))
+              assert snap.name==locked["revision"],str(snap)
+              assert not any(p.suffix in {".safetensors",".bin",".pt"} for p in snap.rglob("*"))
+              tok=transformers.AutoTokenizer.from_pretrained(str(snap),local_files_only=True,trust_remote_code=False)
+              report["tokenizer_file_sha256"]={str(p.relative_to(snap)):digest(p) for p in snap.rglob("*") if p.is_file()}
+              print("Pinned tokenizer loaded; starting exact full-split audit",flush=True)
+              r=run_repair(train_path=P("data/quant/corpus_v1/train_chat.jsonl.gz"),val_path=P("data/quant/corpus_v1/validation_chat.jsonl.gz"),frozen_test_dir=P("data/quant/eval/frozen_test_v1"),frozen_val_dir=P("data/quant/eval/frozen_validation_v1"),out_dir=out,tokenizer=tok,seq_len=seq)
+              report["full_corpus"]={k:r[k] for k in ("train","validation","full_training_length_gate","quality_subset_plan")}
+              report["source_manifest"]=r["manifest"]
+              report["frozen_unchanged"]=frozen==frozen_hashes()
+              report["frozen_sha256"]=frozen
+              tr=D.load_chat_jsonl(out/"train_chat.jsonl.gz")
+              va=D.load_chat_jsonl(out/"validation_chat.jsonl.gz")
+              assert r["train"]["rows"]==29990 and r["validation"]["rows"]==2000
+              assert report["frozen_unchanged"]
+              assert len(frozen)>0
+              # Match V7 notebook selection and curriculum exactly. Count repeated curriculum rows once by ID.
+              def enc(row):
+                  return D.encode_chat(tok,row["messages"],seq,{"enable_thinking":False})
+              def measure(n):
+                  chosen=D.stratified_subset(tr,n,seed,salt="train")
+                  assert len(chosen)==n
+                  ids=[D.row_id(row) for row in chosen]
+                  assert len(set(ids))==n,"duplicate row ID in selected training split"
+                  encoded={D.row_id(row):enc(row) for row in chosen}
+                  unique=D.token_stats(encoded.values())
+                  order=D.curriculum_order(chosen,n_buckets=3,replay_fraction=0.25,seed=seed)
+                  total=0; packed=0; filled=0
+                  for row in order:
+                      size=len(encoded[D.row_id(row)][0]); total+=size
+                      if filled and filled+size>seq:
+                          packed+=1;filled=0
+                      filled+=size
+                  if filled:packed+=1
+                  passes=total/max(1,unique["input_tokens"])
+                  guard=Q.small_data_guard(unique["assistant_tokens"],locked["lora"]["trainable_parameters"],planned_token_passes=passes,allow_feasibility_only=False)
+                  return {"rows":n,"family_counts":dict(collections.Counter(row["family"] for row in chosen)),"unique_prompt_count":len({D.content_key(row) for row in chosen}),"unique_row_tokens":unique,"packed_steps_per_candidate":packed,"actual_curriculum_token_passes":passes,"small_data_guard":guard,"selected_dataset_sha256":D.dataset_sha256(chosen)}
+              report["configured_training_subset"]=measure(w["TRAIN_ROWS"])
+              val=D.stratified_subset(va,w["VAL_ROWS"],seed,salt="validation")
+              assert len(val)==w["VAL_ROWS"]
+              report["configured_validation_subset"]={"tokens":D.token_stats(enc(row) for row in val),"family_counts":dict(collections.Counter(row["family"] for row in val)),"selected_dataset_sha256":D.dataset_sha256(val)}
+              candidate=report["configured_training_subset"]
+              if candidate["small_data_guard"]["verdict"]!="ok":
+                  n=max(w["TRAIN_ROWS"]+8,r["quality_subset_plan"]["recommended_train_rows"])
+                  n=min(len(tr),((n+7)//8)*8)
+                  if n>w["TRAIN_ROWS"]:
+                      report["alternative_training_subset"]=measure(n)
+              report["gates"]={
+                "zero_remaining_overlength":all(r[k]["over_limit_after"]==0 for k in ("train","validation")),
+                "full_length_guard":all(r["full_training_length_gate"][k]["accepted"] for k in ("train","validation")),
+                "configured_small_data_guard":candidate["small_data_guard"]["verdict"]=="ok",
+                "configured_curriculum_pass_cap":candidate["actual_curriculum_token_passes"]<=1.5,
+                "frozen_files_unchanged":report["frozen_unchanged"],
+                "eight_families":len(candidate["family_counts"])==len(report["configured_validation_subset"]["family_counts"])==8,
+                "configured_unique_prompts":candidate["unique_prompt_count"]==candidate["rows"]
+              }
+              report["verdict"]="PASS" if all(report["gates"].values()) else "BLOCKED"
+              save()
+              if report["verdict"]!="PASS":raise SystemExit(2)
+          except Exception as e:
+              report.update(verdict="ERROR",error=type(e).__name__+": "+str(e))
+              save()
+              raise
+          PY
+      - name: Retain audit receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vincent-exact-tokenizer-audit
+          path: runs/quant_v7_exact_audit/audit.json
+          if-no-files-found: warn
+          retention-days: 14
