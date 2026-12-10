@@ -1,0 +1,19 @@
+# Hardware profile: NVIDIA A10G (22 GiB), the owner-validated platform. Thin pointer: the recipe, the locked
+# architecture and every guard come from configs/quant_a10g_32b_v7_quality.yaml, which this profile does NOT change.
+profile: a10g_v7
+platform: a10g
+status: VALIDATED_RECIPE            # V5 training path owner-run on A10G; V7 memory changes CPU-tested (see HANDOFF.md)
+recipe: configs/quant_a10g_32b_v7_quality.yaml
+runtime: v7_memory                  # vincent.quant.training.v7_memory.V7MemoryRuntime
+notebook: notebooks/vincent_quant_32b_a10_v7_memory.ipynb
+placement:
+  endpoints: disk_fp32_cpu          # FP32 embed_tokens / lm_head on local disk, mapped privately, forward on CPU
+  optimizer: cpu_fp32_adamw
+  gradients: per_parameter_cpu
+  activation_offload: true          # checkpointed layer inputs in host memory (bitwise-equal gradients)
+  allocator: "expandable_segments:True"
+limits:
+  vram_stop_fraction: 0.90
+  seq_len: 1024
+  micro_batch: 1
+requires: []
