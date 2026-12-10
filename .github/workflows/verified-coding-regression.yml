@@ -1,7 +1,7 @@
 name: Verified coding regressions
 on:
   push:
-    branches: [dev/verified-coding-agent, dev/vincent-training-ready]
+    branches: [dev/verified-coding-agent, dev/vincent-training-ready, dev/rtx6000-final-readiness]
     paths-ignore: [HANDOFF.md, "docs/**"]
   workflow_dispatch:
 concurrency:
@@ -30,6 +30,50 @@ jobs:
           print(result)
           assert result.status == "passed", result.detail
           PYTHON
+  gpu-readiness-cpu:
+    # Dual-GPU readiness on CPU only: profile selection/fallback, 15-gate workflow (rehearsal + simulated path),
+    # resident-runtime numerics, Termux controller (fake Jobs API), evaluator isolation, data audit, replay stage.
+    # No GPU, no Databricks call, no secret.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: '1'
+      CUDA_VISIBLE_DEVICES: ''
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt pytest pytest-timeout numpy pyyaml "transformers<5" "peft<1" safetensors
+      - name: Readiness, controller, evaluator, data and learning suites
+        run: |
+          python -m pytest -ra --timeout=300 tests/test_gpu_readiness_profiles.py tests/test_gpu_readiness_resident.py \
+            tests/test_gpu_readiness_gates.py tests/test_termux_gpu_controller.py tests/test_evaluator_isolation.py \
+            tests/test_data_audit.py tests/test_local_model_eval.py tests/test_replay_stage.py
+      - name: CPU rehearsal of the staged GPU workflow (both platforms)
+        run: |
+          set -euo pipefail
+          for plat in rtx a10g; do
+            python -m vincent.gpu_readiness rehearse --platform "$plat" --mode optimized > "/tmp/rehearse_$plat.txt"
+            python - "$plat" <<'PYTHON'
+          import json, sys
+          text = open(f"/tmp/rehearse_{sys.argv[1]}.txt").read()
+          rep = json.loads(text[text.index("{"):text.rindex("}") + 1])
+          assert rep["verdict"] == "REHEARSAL_ONLY", rep
+          assert all(rep["gates"][g] == "PASS" for g in ("1", "2", "6", "7", "8")), rep
+          assert not rep["ready_profiles"], rep
+          print(sys.argv[1], "rehearsal ok")
+          PYTHON
+          done
+      - name: Independent data audit
+        run: python -m vincent.data_audit --out /tmp/data_audit.json > /dev/null
   cpu-regression:
     runs-on: ubuntu-22.04
     timeout-minutes: 35
