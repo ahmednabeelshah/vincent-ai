@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Vincent dual-GPU controller (Termux or any shell): staged GPU readiness on A10G or RTX PRO 6000 Blackwell, run
-now or scheduled server-side in Asia/Kolkata time, then (optionally) the validated training notebook.
+now or scheduled server-side in Asia/Kolkata time, then (optionally) full training with the dual-GPU V8 notebook.
 
 Credentials: only the Databricks CLI profile already saved on the device (`--profile`, default
 $VINCENT_DATABRICKS_PROFILE / $DATABRICKS_CONFIG_PROFILE / DEFAULT). Never asks for, reads, prints or stores a token;
@@ -9,18 +9,24 @@ V7 controller).
 
 What runs where:
   * A Databricks JOB holds the work: task `readiness` (notebooks/12_gpu_readiness.py, 15 gates, stop at first failure)
-    and, for --stage train, task `train` (the validated training notebook for the detected platform) that depends on
-    `readiness` with run_if ALL_SUCCESS; the readiness notebook raises unless its verdict is READY.
+    and, for --stage train, task `train` (notebooks/vincent_quant_32b_dual_v8.ipynb on either GPU) that depends on
+    `readiness` with run_if ALL_SUCCESS on the same job cluster; the readiness notebook raises unless its verdict is
+    READY, and V8 itself refuses to train without a fresh, genuine stress receipt for the profile it selects (read
+    from the readiness receipts directory, fingerprint of this machine, current runtime code).
+  * Two authorizations, typed separately: I-AUTHORIZE-GPU-VALIDATION (readiness) and, for training only,
+    I-AUTHORIZE-GPU-TRAINING. Neither phrase is ever stored locally or printed in a plan.
   * --at schedules the job SERVER-SIDE (Quartz cron with the year field, timezone Asia/Kolkata, max 1 concurrent run).
     The phone can go offline. The GPU authorization the job carries expires AUTH_WINDOW_HOURS after the scheduled time.
   * Pins: the job's notebooks run from the workspace Git folder at REPO_COMMIT (the notebook refuses another HEAD) and
     the readiness notebook refuses a file whose sha256 differs from the one computed here.
-  * Duplicates: a submission key = sha256(commit, notebook sha, platform, mode, stage, time). A key already in the
+  * Duplicates: a submission key = sha256(commit, notebook sha(s), platform, mode, stage, time). A key already in the
     local state is not resubmitted (`recover` reconciles with the server); `run-now` carries it as the Jobs API
     idempotency_token, so a retried request after a dropped connection cannot start a second run.
   * Retries: read-only calls and token-carrying run-now are retried with bounded exponential backoff; job create is
     preceded and followed by a lookup by name (never blindly retried).
 
+    gpu_controller.py validate [OPTIONS]   one command: sync, doctor, readiness only (typed validation phrase)
+    gpu_controller.py train [OPTIONS]      one command: sync, doctor, readiness then V8 training (both phrases)
     gpu_controller.py doctor | discover | plan [OPTIONS] | launch [OPTIONS] | go [OPTIONS]
     gpu_controller.py status [RUN_ID] | wait [RUN_ID] | result [RUN_ID] | cancel [RUN_ID] | pause | recover | last
 OPTIONS: --platform auto|rtx6000|a10g  --mode conservative|optimized  --stage readiness|train
@@ -51,9 +57,10 @@ STATE_DIR = Path(os.environ.get("VINCENT_GPU_STATE", Path(os.environ.get("XDG_ST
                                                                                      / "state")) / "vincent" / "gpu"))
 BRANCH = os.environ.get("VINCENT_BRANCH", "dev/rtx6000-final-readiness")
 READINESS_NB = "notebooks/12_gpu_readiness.py"
-TRAIN_NB = {"a10g": "notebooks/vincent_quant_32b_a10_v7_memory.ipynb",
+TRAIN_NB = {"a10g": "notebooks/vincent_quant_32b_dual_v8.ipynb",          # one notebook, runtime chosen by profile
             "rtx_pro_6000_blackwell": "notebooks/vincent_quant_32b_dual_v8.ipynb"}
 GPU_PHRASE = "I-AUTHORIZE-GPU-VALIDATION"
+TRAIN_PHRASE = "I-AUTHORIZE-GPU-TRAINING"                                 # == the V8 notebook's GPU_CONFIRM_PHRASE
 TZ = "Asia/Kolkata"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))     # Asia/Kolkata has no DST
 AUTH_WINDOW_HOURS = 6.0
@@ -230,7 +237,7 @@ def submission_key(commit: str, nb_sha: str, platform: str, mode: str, stage: st
 
 def build_plan(conf: Dict[str, str], found: Dict[str, Any], *, platform: str, mode: str, stage: str,
                at: Optional[dt.datetime], allow_a10g_fallback: bool, commit: str, confirm: Optional[str],
-               v7_confirm: Optional[str] = None, now: Optional[dt.datetime] = None) -> Dict[str, Any]:
+               train_confirm: Optional[str] = None, now: Optional[dt.datetime] = None) -> Dict[str, Any]:
     if platform not in ("auto", "rtx6000", "a10g") or mode not in ("conservative", "optimized") or \
             stage not in ("readiness", "train"):
         raise ControllerError("--platform auto|rtx6000|a10g --mode conservative|optimized --stage readiness|train")
@@ -257,8 +264,14 @@ def build_plan(conf: Dict[str, str], found: Dict[str, Any], *, platform: str, mo
         raise ControllerError("no ML GPU runtime found (set VINCENT_SPARK_VERSION)")
     nb_path = REPO / READINESS_NB
     nb_sha = _sha(nb_path)
+    train_sha = None
+    if stage == "train":
+        tnb = REPO / TRAIN_NB[plat]
+        if not tnb.exists():
+            raise ControllerError(f"training notebook missing ({TRAIN_NB[plat]}): run --stage readiness only")
+        train_sha = _sha(tnb)
     at_text = at.strftime("%Y-%m-%d %H:%M") if at else None
-    key = submission_key(commit, nb_sha, plat, mode, stage, at_text)
+    key = submission_key(commit, nb_sha + (f":{train_sha}" if train_sha else ""), plat, mode, stage, at_text)
     start = at or (now or dt.datetime.now(IST))
     expires = start.timestamp() + AUTH_WINDOW_HOURS * 3600
     if confirm is not None and confirm != GPU_PHRASE:
@@ -279,20 +292,20 @@ def build_plan(conf: Dict[str, str], found: Dict[str, Any], *, platform: str, mo
               "notebook_task": {"notebook_path": f"{root}/{READINESS_NB[:-3]}", "source": "WORKSPACE",
                                 "base_parameters": params}}]
     if stage == "train":
-        tnb = REPO / TRAIN_NB[plat]
-        if not tnb.exists():
-            raise ControllerError(f"no validated training notebook for {plat} yet ({TRAIN_NB[plat]}): run "
-                                  "--stage readiness; full training on this platform is not available")
-        if plat == "a10g":
-            v7conf = {"REPO_ROOT": root, "CKPT_DEST": conf["VINCENT_CKPT_DEST"].rstrip("/") + "/quant_v7",
-                      "LICENSE_ACK": conf.get("VINCENT_LICENSE_ACK", "")}
-            try:
-                tparams = V7C.build_params(v7conf, {"STAGES": "all", "REPO_COMMIT": commit},
-                                           confirm=v7_confirm if confirm else None)
-            except V7C.ControllerError as e:
-                raise ControllerError(f"training parameters: {e}")
-        else:
-            raise ControllerError("RTX training notebook parameters are not defined in this controller version")
+        if confirm and train_confirm != TRAIN_PHRASE:
+            raise ControllerError("training confirmation phrase does not match: nothing sent "
+                                  "(training needs its own phrase, separate from the validation phrase)")
+        if confirm and not conf.get("VINCENT_LICENSE_ACK"):
+            raise ControllerError(f"VINCENT_LICENSE_ACK is not set (add it to {CONF}): training records it")
+        dest = conf["VINCENT_CKPT_DEST"].rstrip("/")
+        authorized = bool(confirm and train_confirm == TRAIN_PHRASE)
+        tparams = {"RUN": "yes" if authorized else "no", "CONFIRM_GPU": TRAIN_PHRASE if authorized else "",
+                   "DRY_RUN": "no", "REPO_ROOT": root, "REPO_COMMIT": commit, "CKPT_DEST": f"{dest}/quant_v8",
+                   "RECEIPT_DIR": f"{dest}/receipts",            # where the readiness task writes its receipts
+                   "LICENSE_ACK": conf.get("VINCENT_LICENSE_ACK", ""), "STAGES": "all", "RESUME": "auto",
+                   "REQUEST": params["REQUEST"], "MODE": mode, "ALLOW_A10G_FALLBACK": params["ALLOW_A10G_FALLBACK"],
+                   # training starts after readiness: its window is the readiness window plus the readiness timeout
+                   "AUTH_EXPIRES_UNIX": f"{expires + timeout:.0f}", "EXPECT_NOTEBOOK_SHA256": train_sha}
         tasks.append({"task_key": "train", "depends_on": [{"task_key": "readiness"}], "run_if": "ALL_SUCCESS",
                       "job_cluster_key": "gpu", "timeout_seconds": timeout,
                       "notebook_task": {"notebook_path": f"{root}/{TRAIN_NB[plat].rsplit('.', 1)[0]}",
@@ -305,12 +318,12 @@ def build_plan(conf: Dict[str, str], found: Dict[str, Any], *, platform: str, mo
         settings["schedule"] = {"quartz_cron_expression": quartz(at), "timezone_id": TZ, "pause_status": "UNPAUSED"}
     return {"key": key, "platform": plat, "node_type": node_type, "fallback": fallback, "stage": stage,
             "mode": mode, "at_ist": at_text, "auth_expires_unix": int(expires), "notebook_sha256": nb_sha,
-            "commit": commit, "settings": settings}
+            "train_notebook_sha256": train_sha, "commit": commit, "settings": settings}
 
 
 def redacted(plan: Dict[str, Any]) -> Dict[str, Any]:
     return json.loads(json.dumps(plan).replace(GPU_PHRASE, "<typed at launch>")
-                      .replace(V7C.GPU_CONFIRM_PHRASE, "<typed at launch>"))
+                      .replace(TRAIN_PHRASE, "<typed at launch>").replace(V7C.GPU_CONFIRM_PHRASE, "<typed at launch>"))
 
 
 # ==================================================================================================================
@@ -354,7 +367,8 @@ def submit(plan: Dict[str, Any], *, run: Callable[..., Any] = cli) -> Dict[str, 
         tmp.unlink(missing_ok=True)
     rec = {"job_id": job_id, "key": plan["key"], "platform": plat_name(plan), "stage": plan["stage"],
            "mode": plan["mode"], "commit": plan["commit"], "notebook_sha256": plan["notebook_sha256"],
-           "at_ist": plan["at_ist"], "fallback": plan["fallback"]}
+           "at_ist": plan["at_ist"], "fallback": plan["fallback"],
+           "train_notebook_sha256": plan.get("train_notebook_sha256")}
     if plan["at_ist"]:
         rec.update(state="scheduled", run_id=None)
     else:
@@ -519,7 +533,7 @@ def _discover_live() -> Dict[str, Any]:
     return discover(cli("clusters", "list-node-types", retries=3), cli("clusters", "spark-versions", retries=3))
 
 
-def _plan_from(argv: Sequence[str], confirm: Optional[str], v7_confirm: Optional[str] = None) -> Dict[str, Any]:
+def _plan_from(argv: Sequence[str], confirm: Optional[str], train_confirm: Optional[str] = None) -> Dict[str, Any]:
     o = _opts(argv)
     commit = local_head()
     if not commit:
@@ -529,7 +543,7 @@ def _plan_from(argv: Sequence[str], confirm: Optional[str], v7_confirm: Optional
     at = parse_at(o.at) if o.at else None
     return build_plan(load_conf(), _discover_live(), platform=o.platform, mode=o.mode, stage=o.stage, at=at,
                       allow_a10g_fallback=o.allow_a10g_fallback, commit=commit, confirm=confirm,
-                      v7_confirm=v7_confirm)
+                      train_confirm=train_confirm)
 
 
 def cmd_doctor(_: List[str]) -> int:
@@ -561,6 +575,8 @@ def cmd_doctor(_: List[str]) -> int:
         print(f"discovery: {e}")
         ok = False
     print(f"readiness notebook: {REPO / READINESS_NB} sha256 {_sha(REPO / READINESS_NB)[:16]}")
+    tnb = REPO / TRAIN_NB["a10g"]
+    print(f"training notebook: {tnb} " + (f"sha256 {_sha(tnb)[:16]}" if tnb.exists() else "MISSING"))
     print(f"local HEAD: {local_head()}  (branch {BRANCH})")
     return 0 if ok and rc == 0 else 1
 
@@ -593,14 +609,15 @@ def cmd_launch(argv: List[str]) -> int:
     if not typed:
         print("cancelled: nothing sent")
         return 1
-    v7 = None
-    if o.stage == "train" and preview["platform"] == "a10g":
-        v7 = _confirm("Full quality training on the A10G V7 notebook also needs its own phrase.",
-                      V7C.GPU_CONFIRM_PHRASE)
-        if not v7:
+    trained = None
+    if o.stage == "train":
+        trained = _confirm(f"\nFull training (V8 notebook, sha256 {preview['train_notebook_sha256'][:16]}) runs only "
+                           "after readiness passes on the same machine and only with a fresh stress receipt for the "
+                           "selected profile. It is a separate authorization.", TRAIN_PHRASE)
+        if not trained:
             print("cancelled: nothing sent")
             return 1
-    plan = _plan_from(argv, typed, v7)
+    plan = _plan_from(argv, typed, trained)
     rec = submit(plan)
     if rec.get("duplicate"):
         print(f"already submitted (key {plan['key']}): run_id={rec.get('run_id')} state={rec.get('state')} "
@@ -629,6 +646,22 @@ def cmd_go(argv: List[str]) -> int:
     if cmd_doctor([]) != 0:
         raise ControllerError("doctor found problems: fix them first (nothing was launched)")
     return cmd_launch(argv)
+
+
+def _with_stage(argv: List[str], stage: str) -> List[str]:
+    if "--stage" in argv or any(a.startswith("--stage=") for a in argv):
+        raise ControllerError("`validate` and `train` set the stage themselves: drop --stage")
+    return list(argv) + ["--stage", stage]
+
+
+def cmd_validate(argv: List[str]) -> int:
+    """Readiness only on the selected GPU (now or --at), after sync and doctor."""
+    return cmd_go(_with_stage(argv, "readiness"))
+
+
+def cmd_train(argv: List[str]) -> int:
+    """Readiness, then V8 full training only if readiness passes (now or --at), after sync and doctor."""
+    return cmd_go(_with_stage(argv, "train"))
 
 
 def _rid(args: List[str]) -> str:
@@ -700,7 +733,7 @@ def cmd_last(_: List[str]) -> int:
     return 0
 
 
-COMMANDS = {"doctor": cmd_doctor, "discover": cmd_discover, "plan": cmd_plan, "launch": cmd_launch, "go": cmd_go,
+COMMANDS = {"validate": cmd_validate, "train": cmd_train, "doctor": cmd_doctor, "discover": cmd_discover, "plan": cmd_plan, "launch": cmd_launch, "go": cmd_go,
             "status": cmd_status, "wait": cmd_wait, "result": cmd_result, "cancel": cmd_cancel, "pause": cmd_pause,
             "recover": cmd_recover, "last": cmd_last}
 

@@ -2,6 +2,7 @@
 Everything runs against an in-memory fake of the Databricks Jobs API or a fake CLI executable: nothing is sent."""
 import datetime as dt
 import importlib.util
+import hashlib
 import json
 import os
 import stat
@@ -175,21 +176,80 @@ def test_schedule_is_server_side_quartz_in_asia_kolkata():
         G.parse_at("tomorrow 2am", now=now)
 
 
-def test_train_stage_depends_on_readiness_and_requires_validated_notebook(monkeypatch):
-    with pytest.raises(G.ControllerError, match="no validated training notebook|not defined"):
-        plan(platform="rtx6000", stage="train")                       # no RTX training notebook in this version
-    conf = dict(CONF, VINCENT_LICENSE_ACK="I-ACCEPT")
-    p = G.build_plan(conf, found(), platform="a10g", mode="conservative", stage="train", at=None,
-                     allow_a10g_fallback=False, commit=COMMIT, confirm=G.GPU_PHRASE, v7_confirm=G.V7C.GPU_CONFIRM_PHRASE)
+def _train(plat, **kw):
+    conf = dict(CONF, VINCENT_LICENSE_ACK="Owner 2026-12-10")
+    args = dict(platform=plat, mode="conservative", stage="train", at=None, allow_a10g_fallback=False, commit=COMMIT,
+                confirm=G.GPU_PHRASE, train_confirm=G.TRAIN_PHRASE, now=dt.datetime(2026, 12, 10, 9, 0, tzinfo=IST))
+    args.update(kw)
+    return G.build_plan(conf, args.pop("found", found()), **args)
+
+
+@pytest.mark.parametrize("plat,expect,request_", [("rtx6000", "rtx_pro_6000_blackwell", "rtx6000"),
+                                                   ("a10g", "a10g", "a10g")])
+def test_train_stage_runs_v8_on_either_gpu_only_after_readiness(plat, expect, request_):
+    p = _train(plat, mode="optimized" if plat == "rtx6000" else "conservative")
+    assert p["platform"] == expect
     tasks = {t["task_key"]: t for t in p["settings"]["tasks"]}
     assert tasks["train"]["depends_on"] == [{"task_key": "readiness"}] and tasks["train"]["run_if"] == "ALL_SUCCESS"
-    assert tasks["readiness"]["notebook_task"]["base_parameters"]["FAIL_ON_NOT_READY"] == "yes"
+    assert tasks["train"]["job_cluster_key"] == tasks["readiness"]["job_cluster_key"]      # same machine, same receipts
+    rp = tasks["readiness"]["notebook_task"]["base_parameters"]
     tp = tasks["train"]["notebook_task"]["base_parameters"]
-    assert tp["REPO_COMMIT"] == COMMIT and tp["STAGES"] == "all" and tp["RUN"] == "yes"
-    assert tp["CONFIRM_GPU"] == G.V7C.GPU_CONFIRM_PHRASE
-    with pytest.raises(G.ControllerError, match="phrase"):
-        G.build_plan(conf, found(), platform="a10g", mode="conservative", stage="train", at=None,
-                     allow_a10g_fallback=False, commit=COMMIT, confirm=G.GPU_PHRASE, v7_confirm="nope")
+    assert rp["FAIL_ON_NOT_READY"] == "yes" and rp["CONFIRM_GPU"] == G.GPU_PHRASE
+    assert tasks["train"]["notebook_task"]["notebook_path"].endswith("notebooks/vincent_quant_32b_dual_v8")
+    nb = G.REPO / "notebooks/vincent_quant_32b_dual_v8.ipynb"
+    sha = hashlib.sha256(nb.read_bytes()).hexdigest()
+    assert tp["EXPECT_NOTEBOOK_SHA256"] == sha == p["train_notebook_sha256"]
+    assert tp["CONFIRM_GPU"] == G.TRAIN_PHRASE != G.GPU_PHRASE and tp["RUN"] == "yes" and tp["DRY_RUN"] == "no"
+    assert tp["REPO_COMMIT"] == COMMIT and tp["STAGES"] == "all" and tp["RESUME"] == "auto"
+    assert tp["RECEIPT_DIR"] == CONF["VINCENT_CKPT_DEST"] + "/receipts"                 # readiness writes them there
+    assert tp["CKPT_DEST"] == CONF["VINCENT_CKPT_DEST"] + "/quant_v8"
+    assert (tp["REQUEST"], tp["MODE"], tp["ALLOW_A10G_FALLBACK"]) == (rp["REQUEST"], rp["MODE"], rp["ALLOW_A10G_FALLBACK"])
+    assert tp["REQUEST"] == request_
+    assert int(tp["AUTH_EXPIRES_UNIX"]) > int(rp["AUTH_EXPIRES_UNIX"])                    # starts after readiness
+    # the V8 notebook declares the same training phrase and every parameter the controller sends
+    text = nb.read_text()
+    assert f'GPU_CONFIRM_PHRASE = \\"{G.TRAIN_PHRASE}\\"' in text
+    for k in tp:
+        assert f'(\\"{k}\\"' in text, k
+
+
+def test_training_needs_its_own_phrase_and_license_ack():
+    for bad in (None, G.GPU_PHRASE, "nope", G.V7C.GPU_CONFIRM_PHRASE):
+        with pytest.raises(G.ControllerError, match="training confirmation phrase"):
+            _train("a10g", train_confirm=bad)
+    with pytest.raises(G.ControllerError, match="LICENSE_ACK"):
+        G.build_plan(dict(CONF), found(), platform="a10g", mode="conservative", stage="train", at=None,
+                     allow_a10g_fallback=False, commit=COMMIT, confirm=G.GPU_PHRASE, train_confirm=G.TRAIN_PHRASE)
+    plan_only = _train("rtx6000", confirm=None, train_confirm=None)                      # plan: no authorization at all
+    tp = {t["task_key"]: t for t in plan_only["settings"]["tasks"]}["train"]["notebook_task"]["base_parameters"]
+    assert tp["RUN"] == "no" and tp["CONFIRM_GPU"] == ""
+    text = json.dumps(G.redacted(_train("a10g")))
+    assert G.TRAIN_PHRASE not in text and G.GPU_PHRASE not in text
+
+
+def test_train_fallback_to_a10g_is_explicit_and_scheduled_server_side():
+    nts = {"node_types": [n for n in NODE_TYPES["node_types"] if "RTX" not in n.get("description", "")]}
+    with pytest.raises(G.ControllerError, match="no compatible"):
+        _train("rtx6000", found=G.discover(nts, VERSIONS))
+    at = dt.datetime(2026, 12, 11, 2, 30, tzinfo=IST)
+    p = _train("rtx6000", found=G.discover(nts, VERSIONS), allow_a10g_fallback=True, at=at)
+    tp = {t["task_key"]: t for t in p["settings"]["tasks"]}["train"]["notebook_task"]["base_parameters"]
+    assert p["fallback"] and p["platform"] == "a10g" and (tp["REQUEST"], tp["ALLOW_A10G_FALLBACK"]) == ("rtx6000", "yes")
+    assert p["settings"]["schedule"] == {"quartz_cron_expression": "0 30 2 11 12 ? 2026", "timezone_id": "Asia/Kolkata",
+                                         "pause_status": "UNPAUSED"}
+    assert p["settings"]["max_concurrent_runs"] == 1
+    # a readiness-only plan and a train plan never share a submission key; the training notebook sha is in it
+    assert p["key"] != plan(platform="rtx6000", found=G.discover(nts, VERSIONS), allow_a10g_fallback=True, at=at)["key"]
+
+
+def test_validate_and_train_commands_set_their_stage(monkeypatch):
+    seen = []
+    monkeypatch.setattr(G, "cmd_go", lambda argv: seen.append(argv) or 0)
+    assert G.main(["validate", "--platform", "rtx6000", "--at", "2026-12-11 02:30"]) == 0
+    assert G.main(["train", "--platform", "auto", "--allow-a10g-fallback"]) == 0
+    assert seen == [["--platform", "rtx6000", "--at", "2026-12-11 02:30", "--stage", "readiness"],
+                    ["--platform", "auto", "--allow-a10g-fallback", "--stage", "train"]]
+    assert G.main(["train", "--stage", "readiness"]) == 1                                # the command owns the stage
 
 
 def test_redacted_plan_hides_typed_phrases():

@@ -149,8 +149,14 @@ if RUN and not STATE["stop"]:
     elif AUTH_EXPIRES_UNIX and time.time() > float(AUTH_EXPIRES_UNIX):
         stop("the GPU authorization window has expired: authorize again (nothing executed)")
     elif EXPECT_NOTEBOOK_SHA256:
-        _nb = os.path.join(REPO_ROOT, "notebooks", "%s.ipynb")
-        _got = hashlib.sha256(open(_nb, "rb").read()).hexdigest() if os.path.isfile(_nb) else "missing"
+        _rel = "notebooks/%s.ipynb"
+        _nb = os.path.join(REPO_ROOT, _rel)
+        if os.path.isfile(_nb):
+            _got = hashlib.sha256(open(_nb, "rb").read()).hexdigest()
+        else:                        # a Databricks Git folder imports .ipynb as a notebook object: hash the committed blob
+            import subprocess as _sp
+            _blob = _sp.run(["git", "-C", REPO_ROOT, "show", f"HEAD:{_rel}"], capture_output=True, timeout=60)
+            _got = hashlib.sha256(_blob.stdout).hexdigest() if _blob.returncode == 0 and _blob.stdout else "missing"
         if _got != EXPECT_NOTEBOOK_SHA256:
             stop(f"notebook sha256 {_got} != pinned {EXPECT_NOTEBOOK_SHA256}: refusing")
 ''' % NOTEBOOK_NAME)
