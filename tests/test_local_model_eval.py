@@ -30,7 +30,7 @@ def test_perfect_and_hopeless_doubles_bracket_the_metrics():
     assert good["summary"]["direct"]["accuracy"] == 1.0 and good["summary"]["verified"]["selective_accuracy"] == 1.0
     assert all(r["adaptive"]["samples"] == 2 for r in good["rows"])          # early stop at 2 agreeing replies
     bad = L.evaluate(L.test_double({f: 0.0 for f in F.FAMILIES}), seed=5, n_per_family=2, k=4)
-    assert bad["summary"]["direct"]["accuracy"] == 0.0
+    assert bad["summary"]["direct"]["accuracy"] <= 0.25                     # random replies: chance level only
     assert bad["summary"]["verified"]["abstention"] > 0.5                    # random answers rarely agree
 
 
