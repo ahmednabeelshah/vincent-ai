@@ -14,7 +14,7 @@ measurement or is labelled ESTIMATE / SIMULATED / TEST DOUBLE. The GPU gates hav
 
 | # | Deliverable | Status | Evidence |
 |---|---|---|---|
-| P0 | Dual-GPU V8 training notebook | PASS on CPU (GPU NOT RUN) | `scripts/build_quant_dual_v8_notebook.py` → `notebooks/vincent_quant_32b_dual_v8.ipynb`; `tests/test_quant_dual_v8_notebook.py` 26 passed on transformers 5.26 and 5.8.1 (the Databricks pin), @@VT4_V8@@ |
+| P0 | Dual-GPU V8 training notebook | PASS on CPU (GPU NOT RUN) | `scripts/build_quant_dual_v8_notebook.py` → `notebooks/vincent_quant_32b_dual_v8.ipynb`; `tests/test_quant_dual_v8_notebook.py` 26 passed on transformers 5.26 and 5.8.1 (the Databricks pin), and on 4.57.6 (the CI stack, inside the full run) |
 | P0 | Termux controller: training on either GPU | PASS (fake Jobs API / fake CLI) | `scripts/termux/gpu_controller.py` `validate` / `train`; `tests/test_termux_gpu_controller.py` 27 passed |
 | P0 | CI failure (run 48499840691) | FIXED, CI rerun pending | gpu-readiness-cpu lacked `scipy` (`vincent/improve/stats.py:27`), so two test modules failed to collect. scipy added; the remaining installs were audited against the imports of every suite in that step. New job `pinned-stack-cpu` runs the V7/V8/readiness suites on transformers 5.8.1 / peft 0.22.0 / accelerate 1.13.0. |
 | P0 | V7 `backward_end` discrepancy | ROOT CAUSE FOUND, no code change needed | see below |
@@ -22,7 +22,7 @@ measurement or is labelled ESTIMATE / SIMULATED / TEST DOUBLE. The GPU gates hav
 | P1 | Loss/gradient equivalence, optimizer state, deterministic recovery | PASS on CPU | resident run through `placement_equivalence` inside V8; resume skips completed stages and re-selects the same checkpoint; existing bitwise-resume and moment-loss tests (§4) |
 | P1 | Baseline vs fine-tuned, all eight families | PASS on the pipeline (tiny model) | the V8 full run records base (adapter disabled) and candidate replies and losses on all 480 frozen-test items and the gate compares them per family (funding, margin, micro, pnl, research, risk, scanner, sizing; n = 60 each) |
 | P1 | Real-model evaluation | **BLOCKED** | weights are not available here (tokenizer only, §8); no download retried |
-| P1 | Complete regression | @@FULL_STATUS@@ | §4 |
+| P1 | Complete regression | PASS: 2,104 passed, 0 failed, 0 errors | §4 |
 
 **`backward_end` root cause.** The 5 local failures in `test_quant_v7_memory.py` (4) and
 `test_quant_v7_notebook.py` (1) come from **transformers 5.26 only**.
@@ -259,6 +259,15 @@ Databricks notebook: `notebooks/12_gpu_readiness.py`.
 
 ## 4. Test results (CPU)
 
+**Latest (§0 phase), CI-equivalent stack.**
+- Command: full `tests/` with the CI environment variables, `--timeout=300`.
+- Stack: Python 3.13, torch CPU, transformers 4.57.6 (CI installs `transformers<5`).
+- Result: **2,104 passed, 0 failed, 0 errors, 0 skipped (28 min 18 s)**, on the tree of `6cd69b0`.
+- CI run 48509019421 (on `4141e71`): gpu-readiness-cpu passed with the SciPy fix. The newer push cancelled the
+  other two jobs; see the run on the final commit.
+
+Earlier runs, kept for the record:
+
 Full suite (CI environment variables, `--timeout=300`, Python 3.13, torch 2.15 CPU, transformers 5.26):
 **2,078 tests: 2,068 passed, 6 failed, 0 skipped, 0 errors (22 min 48 s), on `ca87dd8`.** One of the 6 was
 caused by this branch and is fixed in the commit that adds this line. The new readiness notebook did not honour
@@ -455,7 +464,8 @@ git fetch origin dev/rtx6000-final-readiness && git checkout dev/rtx6000-final-r
 Latest phase commits:
 - `7e28fd4`: V8 notebook, CI scipy fix and the pinned-stack job.
 - `4141e71`: Termux V8 training on either GPU.
-- @@LAST@@
+- `6cd69b0`: per-family base vs fine-tuned assertion.
+- The final handoff commit: `git log -1 origin/dev/rtx6000-final-readiness`.
 
 Next agent priorities:
 1. On a GPU, run `validate`, then `train` (§0, §11).
