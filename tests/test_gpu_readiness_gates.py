@@ -64,7 +64,8 @@ def tiny_loader(ctx):
     common = dict(device="cpu", record={}, max_seq=256, step_timeout_s=600, activation_offload=True,
                   vram_stop_fraction=ctx.profile["limits"]["vram_stop_fraction"])
     if ctx.decision["platform"] == "rtx_pro_6000_blackwell":
-        rt = ResidentRuntime(S.LOCKED, endpoints="gpu_fp32", optimizer="cpu_fp32_adamw", defer_move=True, **common)
+        rt = ResidentRuntime(S.LOCKED, endpoints=P.load_profile("rtx6000_optimized")["placement"]["endpoints"],
+                             optimizer="cpu_fp32_adamw", defer_move=True, **common)
     else:
         rt = V7MemoryRuntime(S.LOCKED, **common)
     scratch = tempfile.mkdtemp(prefix="gate9_")
@@ -170,6 +171,11 @@ def test_simulated_rtx_optimized_path_passes_all_gates_and_writes_marked_receipt
     assert ("equivalence", "rtx6000_optimized") in kinds and ("stress", "rtx6000_conservative") in kinds
     assert ("stress", "rtx6000_optimized") in kinds and kinds.count(("ladder", "rtx6000_optimized")) == 2
     assert all(r["simulation"] for r in rs)
+    eq = next(r for r in rs if r["kind"] == "equivalence")["measured"]         # measured as the training run places it
+    assert eq["placement"] == {"endpoints": "gpu_embed_cpu_head", "optimizer": "gpu_fp32_adamw",
+                               "activation_offload": False}
+    assert eq["head_device"] == "cpu" and eq["bound_source"] == "absolute" and "noise_floor" in eq
+    assert eq["resident"]["bitwise_equal_tensors"] == eq["resident"]["tensors"]
     # simulated receipts are never evidence ...
     store = RC.ReceiptStore(tmp_path / "ckpt" / "receipts")
     real = P.select(c.facts, mode="optimized", purpose="train", store=store, code="code-v1")

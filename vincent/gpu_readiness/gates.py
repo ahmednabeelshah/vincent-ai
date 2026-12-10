@@ -362,8 +362,9 @@ def _default_loader(ctx: Context):
     L = ctx.profile["_locked"]
     common = dict(device=ctx.device, record={}, vram_stop_fraction=ctx.profile["limits"]["vram_stop_fraction"],
                   activation_offload=True, dump_dir=str(Path(ctx.ckpt_dest) / "memory"))
-    if ctx.decision["platform"] == "rtx_pro_6000_blackwell":
-        rt = ResidentRuntime(L, endpoints="gpu_fp32", optimizer="cpu_fp32_adamw", defer_move=True, **common)
+    if ctx.decision["platform"] == "rtx_pro_6000_blackwell":   # endpoints as the optimized profile places them
+        rt = ResidentRuntime(L, endpoints=P.load_profile("rtx6000_optimized")["placement"]["endpoints"],
+                             optimizer="cpu_fp32_adamw", defer_move=True, **common)
     else:
         rt = V7MemoryRuntime(L, **common)
     tok = rt.v5_load_tokenizer(L)
@@ -403,11 +404,23 @@ def g_gradient_equivalence(ctx: Context) -> Dict[str, Any]:
     if ctx.mode == "optimized" and ctx.decision["platform"] == "rtx_pro_6000_blackwell":
         opt = P.load_profile("rtx6000_optimized")
         crit = opt.get("equivalence") or {}
-        eq = rt.placement_equivalence(model, *pk, seed=ctx.seed, lr=ctx.lr, weight_decay=ctx.weight_decay,
-                                      **{k: crit[k] for k in ("max_relative_l2", "control_multiplier",
-                                                              "max_loss_abs_diff") if k in crit})
+        # measured in the TRAINING configuration of the optimized profile (activation offload as the profile sets it;
+        # the readiness runtime keeps offload on for the conservative stress that follows)
+        from vincent.quant.training.v7_memory import set_activation_offload
+        info = getattr(rt, "offload_info", None)
+        set_activation_offload(info, bool(opt["placement"]["activation_offload"]))
+        try:
+            eq = rt.placement_equivalence(model, *pk, seed=ctx.seed, lr=ctx.lr, weight_decay=ctx.weight_decay,
+                                          noise_floor=True,
+                                          **{k: crit[k] for k in ("max_relative_l2", "control_multiplier",
+                                                                  "max_loss_abs_diff") if k in crit})
+        finally:
+            set_activation_offload(info, True)
         rt.restore_cpu_endpoints()
-        out["placement"] = {k: eq[k] for k in ("passed", "gradient_bound", "loss", "control", "resident", "optimizer")}
+        eq["placement"]["optimizer"] = opt["placement"]["optimizer"]   # the optimizer arm compares CPU vs GPU AdamW
+        out["placement"] = {k: eq[k] for k in ("passed", "gradient_bound", "bound_source", "placement", "head_device",
+                                               "matmul_precision", "loss", "control", "resident", "optimizer",
+                                               "noise_floor") if k in eq}
         ctx.measured["placement_equivalence"] = out["placement"]
         ctx.receipt("equivalence", "rtx6000_optimized", out["placement"], eq["passed"])
         if not eq["passed"]:

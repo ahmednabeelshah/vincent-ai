@@ -1,20 +1,25 @@
 # Hardware profile: RTX PRO 6000 Blackwell, OPTIMIZED placement. Same model, same NF4/BF16 base, same rank-64 FP32
 # adapter on 448 targets, same loss, same AdamW hyper-parameters, same 1024-token training length. What changes is
 # WHERE tensors live (96 GiB lets them stay on the GPU):
-#   endpoints   FP32 embed_tokens / lm_head on the GPU (the same FP32 values the validated disk path writes and
-#               SHA-verifies; moved after prepare) instead of a CPU memory map  -> no per-step host matmul for the head
+#   endpoints   FP32 embed_tokens on the GPU (the same FP32 values the validated disk path writes and SHA-verifies;
+#               a row gather, bitwise identical). The FP32 lm_head and the loss STAY on the validated CPU route:
+#               with the head on the GPU, GPU run 99030978833817 measured adapter-gradient relative L2 0.0127 vs
+#               the validated placement (limit 1e-3). Any change of rounding in the FP32 head is amplified to the
+#               BF16 noise floor by the NF4/BF16 decoder backward (reproduced on CPU, see resident.py), so no
+#               GPU head can be gradient-equivalent; keeping the head where it was validated makes the check bitwise.
 #   optimizer   FP32 AdamW masters and moments on the GPU instead of the CPU     -> no CPU AdamW over 537M parameters
 #   activation  checkpointed layer inputs stay on the GPU (no host round trip)
 # Gradients still leave through the validated per-parameter hook. Allowed ONLY after (1) a passing conservative stress
-# receipt and (2) a passing placement-equivalence receipt (gate 10) on the same fingerprint and runtime code.
+# receipt and (2) a passing placement-equivalence receipt (gate 10) on the same fingerprint and runtime code, measured
+# in THIS placement (endpoints, optimizer, activation offload off), as the training run uses it.
 # Every number about this profile in the repository is an ESTIMATE; nothing has run on this GPU.
 profile: rtx6000_optimized
 platform: rtx_pro_6000_blackwell
-status: PLANNED_NOT_RUN
+status: REVISED_AFTER_GPU_CHECK     # head-on-GPU placement failed gate 10 live; this placement not yet run on GPU
 recipe: configs/quant_a10g_32b_v7_quality.yaml
 runtime: resident                   # vincent.gpu_readiness.resident.ResidentRuntime
 placement:
-  endpoints: gpu_fp32
+  endpoints: gpu_embed_cpu_head
   optimizer: gpu_fp32_adamw
   gradients: per_parameter_cpu
   activation_offload: false
@@ -27,7 +32,7 @@ requires:
   - {kind: stress, profile: rtx6000_conservative}
   - {kind: equivalence, profile: rtx6000_optimized}
 equivalence:                        # gate 10: optimized vs conservative placement on the same batch and seed
-  max_relative_l2: 1.0e-3           # gradient relative L2 (FP32 math on a different device; TF32 disabled)
+  max_relative_l2: 1.0e-3           # gradient relative L2 (unchanged; IEEE FP32, TF32 disabled)
   control_multiplier: 4.0           # or within 4x the run-to-run control difference, as V7's offload check
   max_loss_abs_diff: 1.0e-4
 # Context ladder: STRESS ONLY. Training stays at 1024 unless the owner sets SEQ_LEN explicitly AND the rung's ladder

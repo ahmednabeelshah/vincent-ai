@@ -141,7 +141,7 @@ def test_memory_estimates_are_labelled_and_ordered():
     e1, e4 = P.estimate_memory(o, total_gib=95.59), P.estimate_memory(o, 4096, total_gib=95.59)
     assert a["kind"] == e1["kind"] == "ESTIMATE"
     assert e1["estimated_peak_allocated_gib"] - a["estimated_peak_allocated_gib"] == pytest.approx(
-        5.796 + 6.0 + (e1["terms_gib"]["one_step_activations_and_transients"]
+        2.898 + 6.0 + (e1["terms_gib"]["one_step_activations_and_transients"]
                        - a["terms_gib"]["one_step_activations_and_transients"]), abs=0.01)
     assert e4["estimated_peak_allocated_gib"] > e1["estimated_peak_allocated_gib"]
     assert e4["estimated_headroom_gib"] > 0 and e1["limit_gib"] == pytest.approx(0.85 * 95.59, abs=1e-3)
@@ -176,8 +176,12 @@ def _store(tmp_path, f, *kinds, code="c", now=None, passed=True):
     s = RC.ReceiptStore(tmp_path / "receipts")
     fp = HW.fingerprint(f)
     for kind, prof in kinds:
-        s.add(RC.make(kind, prof, fp, {}, passed=passed, code=code, now=now or time.time()))
+        measured = {"placement": OPT_PLACEMENT} if kind == "equivalence" else {}
+        s.add(RC.make(kind, prof, fp, measured, passed=passed, code=code, now=now or time.time()))
     return s
+
+
+OPT_PLACEMENT = {"endpoints": "gpu_embed_cpu_head", "optimizer": "gpu_fp32_adamw", "activation_offload": False}
 
 
 def test_select_auto_picks_by_detected_hardware():
@@ -200,6 +204,30 @@ def test_optimized_needs_both_receipts_else_conservative_with_reason(tmp_path):
     assert P.select(other, mode="optimized", store=both, code="c")["profile"] == "rtx6000_conservative"
     # a runtime code change invalidates them
     assert P.select(f, mode="optimized", store=both, code="changed")["profile"] == "rtx6000_conservative"
+
+
+@pytest.mark.parametrize("measured", [
+    {},                                                                              # no placement recorded
+    {"placement": dict(OPT_PLACEMENT, endpoints="gpu_fp32")},                        # head-on-GPU: failed on the GPU
+    {"placement": dict(OPT_PLACEMENT, activation_offload=True)},                     # readiness offload-on config
+    {"placement": dict(OPT_PLACEMENT, optimizer="cpu_fp32_adamw")},
+])
+def test_equivalence_receipt_counts_only_for_the_training_placement(tmp_path, measured):
+    f = facts(RTX)
+    s = _store(tmp_path, f, ("stress", "rtx6000_conservative"))
+    s.add(RC.make("equivalence", "rtx6000_optimized", HW.fingerprint(f), measured, passed=True, code="c"))
+    r = P.select(f, mode="optimized", store=s, code="c")
+    assert r["profile"] == "rtx6000_conservative" and "equivalence:rtx6000_optimized" in r["reasons"][0]
+    s.add(RC.make("equivalence", "rtx6000_optimized", HW.fingerprint(f), {"placement": OPT_PLACEMENT}, passed=True,
+                  code="c"))
+    assert P.select(f, mode="optimized", store=s, code="c")["profile"] == "rtx6000_optimized"
+
+
+def test_optimized_profile_keeps_the_head_on_the_validated_cpu_route():
+    o = P.load_profile("rtx6000_optimized")
+    assert o["placement"]["endpoints"] == "gpu_embed_cpu_head" and o["placement"]["activation_offload"] is False
+    assert o["equivalence"] == {"max_relative_l2": 1.0e-3, "control_multiplier": 4.0, "max_loss_abs_diff": 1.0e-4}
+    assert "fp32_endpoints_on_gpu" not in P.estimate_memory(o)["terms_gib"]
 
 
 def test_a10g_fallback_only_when_authorized():

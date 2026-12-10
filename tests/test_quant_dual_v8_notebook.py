@@ -138,7 +138,11 @@ def _receipts(tmp_path, card="a10g", kinds=(("stress", "a10g_v7"),), **kw):
     d = tmp_path / "receipts"
     store = RC.ReceiptStore(d)
     for kind, prof in kinds:
-        store.add(RC.make(kind, prof, fp, {"peak_reserved_gib": 1.0}, passed=kw.pop("passed", True), **kw))
+        measured = {"peak_reserved_gib": 1.0}
+        if kind == "equivalence":
+            measured["placement"] = {"endpoints": "gpu_embed_cpu_head", "optimizer": "gpu_fp32_adamw",
+                                     "activation_offload": False}
+        store.add(RC.make(kind, prof, fp, measured, passed=kw.pop("passed", True), **kw))
     return str(d)
 
 

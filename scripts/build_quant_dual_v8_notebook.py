@@ -231,7 +231,7 @@ if (ACT_OFFLOAD or _RESIDENT) and go("offload_equivalence", need_minutes=5) and 
         if _RESIDENT:                    # the endpoints move to the GPU here, and only if the placement is equivalent
             _crit = PROFILE.get("equivalence") or {}
             EQ = RT.placement_equivalence(MODEL, _ids, _labels, None, seed=SEED, lr=min(LR_GRID),
-                                          weight_decay=WEIGHT_DECAY,
+                                          weight_decay=WEIGHT_DECAY, noise_floor=True,
                                           **{k: _crit[k] for k in ("max_relative_l2", "control_multiplier",
                                                                    "max_loss_abs_diff") if k in _crit})
         else:

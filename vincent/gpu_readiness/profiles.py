@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import copy
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 
@@ -35,7 +35,7 @@ PLATFORM_PROFILES = {"a10g": ("a10g_v7",), "rtx_pro_6000_blackwell": ("rtx6000_c
 IDENTITY_KEYS = ("base_model", "revision", "logical_parameters", "quantized_logical_parameters", "architecture",
                  "quantization", "attn_implementation", "gradient_checkpointing", "lora")
 PLACEMENT_VOCAB = {
-    "endpoints": {"disk_fp32_cpu", "gpu_fp32"},
+    "endpoints": {"disk_fp32_cpu", "gpu_embed_cpu_head", "gpu_fp32"},
     "optimizer": {"cpu_fp32_adamw", "gpu_fp32_adamw"},
     "gradients": {"per_parameter_cpu"},
     "activation_offload": {True, False},
@@ -115,6 +115,29 @@ def load_profile(name: str, root: Path = ROOT) -> Dict[str, Any]:
     return p
 
 
+EQUIVALENCE_PLACEMENT_KEYS = ("endpoints", "optimizer", "activation_offload")
+
+
+def find_equivalence(store: "RC.ReceiptStore", profile: str, placement: Dict[str, Any], vkw: Dict[str, Any]
+                     ) -> Tuple[Optional[Dict[str, Any]], str]:
+    """Newest valid, passing equivalence receipt whose MEASURED placement is the profile's training placement
+    (endpoints, optimizer, activation offload). A receipt measured in another configuration is not evidence."""
+    want = {k: placement[k] for k in EQUIVALENCE_PLACEMENT_KEYS}
+    best, why = None, []
+    for r in store.all():
+        if r.get("kind") != "equivalence" or r.get("profile") != profile:
+            continue
+        problems = RC.verify(r, kind="equivalence", profile=profile, **vkw)
+        got = (r.get("measured") or {}).get("placement")
+        if not problems and got != want:
+            problems = [f"measured placement {got} is not the training placement {want}"]
+        if problems:
+            why += problems
+        elif best is None or r["created_unix"] > best["created_unix"]:
+            best = r
+    return best, "; ".join(why) or f"no equivalence receipt for {profile}"
+
+
 def resolved_identity(p: Dict[str, Any]) -> Dict[str, Any]:
     """What the run will train: always the locked identity. Reported in every plan so a reduction is visible."""
     L = p["_locked"]
@@ -129,7 +152,8 @@ def resolved_identity(p: Dict[str, Any]) -> Dict[str, Any]:
 # memory ESTIMATES (from the owner-measured A10G V6 figures plus analytic terms; never a measurement)
 # ==================================================================================================================
 A10G_V6_ADAPTER_ALLOCATED_GIB = 17.068           # runs/gpu_smoke/quant_32b_a10_v6_stress_fail_20261209.json
-ENDPOINT_FP32_BYTES = 1555824640 * 4
+ENDPOINT_FP32_BYTES = 1555824640 * 4           # embed_tokens + lm_head, 151,936 x 5,120 each
+EMBED_FP32_BYTES = ENDPOINT_FP32_BYTES // 2
 ADAMW_FP32_STATE_BYTES = 536870912 * 4 * 3      # masters + two moments
 
 
@@ -142,6 +166,8 @@ def estimate_memory(p: Dict[str, Any], seq_len: Optional[int] = None, total_gib:
     terms = {"a10g_v6_measured_adapter_state": base}
     if pl["endpoints"] == "gpu_fp32":
         terms["fp32_endpoints_on_gpu"] = ENDPOINT_FP32_BYTES
+    elif pl["endpoints"] == "gpu_embed_cpu_head":
+        terms["fp32_embedding_on_gpu"] = EMBED_FP32_BYTES
     if pl["optimizer"] == "gpu_fp32_adamw":
         terms["adamw_fp32_state_on_gpu"] = ADAMW_FP32_STATE_BYTES
     act = V7.activation_memory_estimate(seq, activation_offload=bool(pl["activation_offload"]),
@@ -205,7 +231,11 @@ def select(facts: HW.HostFacts, *, request: str = "auto", mode: str = "conservat
             prof = load_profile("rtx6000_optimized")
             missing = []
             for req in prof["requires"]:
-                if store.find(kind=req["kind"], profile=req["profile"], **vkw) is None:
+                if req["kind"] == "equivalence":        # must have measured exactly this profile's placement
+                    r, why = find_equivalence(store, req["profile"], prof["placement"], vkw)
+                    if r is None:
+                        missing.append(f"{req['kind']}:{req['profile']} ({why})")
+                elif store.find(kind=req["kind"], profile=req["profile"], **vkw) is None:
                     missing.append(f"{req['kind']}:{req['profile']} ("
                                    + "; ".join(store.explain(kind=req["kind"], profile=req["profile"], **vkw)) + ")")
             if missing:
