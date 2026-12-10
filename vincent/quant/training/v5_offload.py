@@ -688,6 +688,20 @@ class V5OffloadRuntime:
             raise RuntimeError("gradient checkpointing not enabled")
         test_input = torch.tensor([[tok.eos_token_id]], device=self.device)
         check_embed = embed(test_input)
+        if not check_embed.requires_grad:
+            # peft/transformers combinations that default to use_reentrant=False skip enable_input_require_grads();
+            # attach it explicitly so both checkpointing and LayerMemoryProfiler see gradients at layer 0.
+            base = model.get_base_model() if hasattr(model, "get_base_model") else model
+            if hasattr(base, "enable_input_require_grads"):
+                base.enable_input_require_grads()
+            check_embed = embed(test_input)
+        if not check_embed.requires_grad:
+            def _require_grad(_mod, _inp, out):
+                if torch.is_grad_enabled() and torch.is_tensor(out) and out.is_floating_point() and not out.requires_grad:
+                    out.requires_grad_(True)
+                return out
+            embed.register_forward_hook(_require_grad)
+            check_embed = embed(test_input)
         if not check_embed.requires_grad or check_embed.device.type != self.device.type:
             raise RuntimeError("embedding input gradient hook missing")
         del check_embed, test_input

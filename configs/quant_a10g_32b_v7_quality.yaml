@@ -1,0 +1,91 @@
+# Final A10G (22 GiB) V7 Quality-Training Configuration for Vincent Quant (Qwen3-32B, rank-64 QLoRA)
+# Preserves the locked V5/V7 architecture verbatim (validated against vincent.quant.training.a10g_offload_spec.LOCKED).
+# Resolves both the scanner.decision >1,024-token overflow (via lossless dual-solver-verified compaction in v7_data)
+# and the V6 supervised-token shortage (TRAIN_ROWS=5600 -> ~730k unique supervised assistant tokens > 536,871 warn_below,
+# verdict="ok", planned_token_passes ~1.16 <= 1.5 to prevent multi-epoch overfitting).
+# Frozen eval sets (data/quant/eval/frozen_test_v1, frozen_validation_v1) remain untouched.
+spec_version: a10g_32b_rank64_disk_offload_v5
+locked:
+  base_model: Qwen/Qwen3-32B
+  revision: 9216db5781bf21249d130ec9da846c4624c16137
+  logical_parameters: 32762123264
+  quantized_logical_parameters: 31205621760
+  architecture: {layers: 64, hidden: 5120, intermediate: 25600, heads: 64, kv_heads: 8, head_dim: 128, vocab: 151936}
+  quantization: {method: bitsandbytes_4bit, quant_type: nf4, double_quant: true, compute_dtype: bfloat16, base_dtype: bfloat16}
+  attn_implementation: sdpa
+  gradient_checkpointing: true
+  lora:
+    rank: 64
+    alpha: 128
+    target_modules: all-linear
+    target_count: 448
+    trainable_parameters: 536870912
+    adapter_dtype: float32
+  offload:
+    frozen_endpoints: [embed_tokens, lm_head]
+    frozen_endpoint_parameters: 1555824640
+    endpoint_storage: disk_fp32
+    endpoint_file_bytes: 3111649280
+    endpoint_write_chunk_bytes: 2097152
+    endpoint_mapping: mmap_private
+    endpoint_forward_device: cpu
+    gradient_offload: per_parameter_cpu
+    optimizer: adamw
+    optimizer_device: cpu
+    optimizer_state_dtype: float32
+  memory_guards:
+    vram_stop_fraction: 0.90
+    host_inactive_file_cache_credit: 0.50
+    host_reserve_bytes: 536870912
+  batching: {micro_batch: 1}
+  sequence_limit_validated: 1024
+training:
+  lr: 2.0e-5
+  lr_grid: [1.0e-5, 2.0e-5, 5.0e-5]
+  warmup_fraction: 0.1
+  min_lr_fraction: 0.1
+  weight_decay: 0.01
+  lora_dropout: 0.05
+  grad_clip: 1.0
+  accumulation: 1
+  max_steps: 0                        # 0 = single curriculum pass over packed sequences (~1.16x token passes)
+  eval_every: 50
+  patience: 2
+  min_delta: 0.002
+  keep_last: 1
+  seed: 8401
+  seq_len: 1024
+  long_context_validation: false
+  curriculum: {buckets: 3, replay_fraction: 0.25}
+  assistant_only_loss: true
+  small_data:
+    refuse_ratio: 1.0e-4
+    warn_ratio: 1.0e-3
+    allow_feasibility_only: false     # quality run: must clear small_data_guard cleanly
+v7_notebook_widgets:
+  STAGES: all
+  RESUME: auto
+  TRAIN_ROWS: 5600                    # 700/family x 8 families -> ~730k unique assistant tokens (ratio ~1.36e-3 > 1e-3)
+  VAL_ROWS: 240                       # 30/family x 8 families for low-variance validation selection
+  PACKING: block
+  LOSS_IMPL: chunked
+  LR_GRID: "1e-5,2e-5,5e-5"
+  MAX_STEPS: 0
+  EVAL_EVERY: 50
+  PATIENCE: 2
+  MIN_DELTA: 0.002
+  WEIGHT_DECAY: 0.01
+  LORA_DROPOUT: 0.05
+  WARMUP_FRACTION: 0.1
+  MIN_LR_FRACTION: 0.1
+  STRESS_STEPS: 2
+  KEEP_LAST: 1
+  VRAM_STOP_FRACTION: 0.90
+  ALLOC_CONF: "expandable_segments:True"
+  ACT_OFFLOAD: "yes"
+  PROFILE_LAYERS: "yes"
+  MEMORY_HISTORY: 100000
+  MAX_OVERLENGTH_FRACTION: 0.10
+  MAX_FAMILY_OVERLENGTH_FRACTION: 0.25
+  MAX_MINUTES: 600
+  STEP_TIMEOUT_S: 300
