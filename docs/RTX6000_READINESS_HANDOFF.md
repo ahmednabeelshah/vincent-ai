@@ -10,7 +10,7 @@ measurement or is labelled ESTIMATE / SIMULATED / TEST DOUBLE. The GPU gates hav
 
 ---
 
-## 00. GPU optimization repair (branch `claude/admiring-hypatia-iloc4j`; newest; details in root `HANDOFF.md`)
+## 00. GPU optimization repair (branch `claude/admiring-hypatia-iloc4j`; newest; details in the last section of root `HANDOFF.md`)
 
 V8 optimized run `99030978833817` failed live placement equivalence: rel L2 0.0127 > 1e-3. Training did not start.
 - **Cause:** the FP32 output head on the GPU rounds differently. The NF4/BF16 decoder backward amplifies any
@@ -22,7 +22,7 @@ V8 optimized run `99030978833817` failed live placement equivalence: rel L2 0.01
   - Gate 10 measures in the training configuration (activation offload off).
   - Equivalence receipts must record the training placement.
 - All earlier receipts are invalid for this code (the code digest changed): rerun readiness before optimized training.
-- Regression: targeted 242 passed (transformers 5.26) and 118 passed (5.8.1); full suite running (result follows in the next commit).
+- Regression: targeted 242 passed (transformers 5.26) and 118 passed (5.8.1); full suite (CI environment variables, transformers 5.26) 2,107 passed, 5 failed — the known 5.26-only V7 tests, which pass on 5.8.1 above. The first run also failed `test_quant_research_integrity`, because inserting this note at the top of root `HANDOFF.md` shifted a line that a committed audit cites; the note was moved to the end and that suite passes (97).
 - CI was not run: the workflow triggers on push only for its listed branches, and a manual dispatch was refused from
   this session.
 
