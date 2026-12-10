@@ -51,7 +51,7 @@ jobs:
       - name: Install CPU dependencies
         run: |
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -r requirements.txt pytest pytest-timeout numpy pyyaml "transformers<5" "peft<1" safetensors
+          python -m pip install -r requirements.txt pytest pytest-timeout numpy scipy sympy pyyaml httpx "transformers<5" "peft<1" safetensors scikit-learn jsonschema uvicorn cryptography
       - name: Readiness, controller, evaluator, data and learning suites
         run: |
           python -m pytest -ra --timeout=300 tests/test_gpu_readiness_profiles.py tests/test_gpu_readiness_resident.py \
@@ -74,6 +74,34 @@ jobs:
           done
       - name: Independent data audit
         run: python -m vincent.data_audit --out /tmp/data_audit.json > /dev/null
+  pinned-stack-cpu:
+    # The exact stack the Databricks notebooks install (transformers 5.8.1 / peft 0.22.0 / accelerate 1.13.0 /
+    # safetensors 0.8.0), CPU only. Transformers 5.x versions differ in WHERE gradient checkpointing wraps a layer
+    # (5.8.1: around the module call, so forward hooks run inside; later 5.x: around forward, so hooks run outside),
+    # which changes the V7 layer-profiler event counts. This job proves the pinned stack, not just the "<5" stack.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '1'
+      CUDA_VISIBLE_DEVICES: ''
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the pinned notebook stack on CPU
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt pytest pytest-timeout numpy scipy sympy pyyaml httpx scikit-learn jsonschema uvicorn cryptography "transformers==5.8.1" "peft==0.22.0" "accelerate==1.13.0" "safetensors==0.8.0"
+      - name: V7 memory/notebook, dual-GPU V8 and readiness suites
+        run: |
+          python -m pytest -ra --timeout=300 tests/test_quant_v7_memory.py tests/test_quant_v7_notebook.py \
+            tests/test_gpu_readiness_profiles.py tests/test_gpu_readiness_resident.py tests/test_gpu_readiness_gates.py \
+            tests/test_quant_dual_v8_notebook.py
   cpu-regression:
     runs-on: ubuntu-22.04
     timeout-minutes: 35
