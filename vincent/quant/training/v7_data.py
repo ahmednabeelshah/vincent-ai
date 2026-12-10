@@ -1,11 +1,14 @@
 """V7 data repair and checkpoint-destination probe, carried over from the owner's working V6 stress run.
 
 Dataset repair. In the owner-run V6 stress job 71 of the 1,200-row training subset and 5 of the 96 validation rows
-encoded to more than 1,024 tokens. The committed V6 notebook refuses more than 1 % over-length rows; the owner's run
-filtered complete over-length rows for the stress-only stage (`stress_only_filtered_complete_rows`,
-`stress_only_repair`). V7 keeps that repair and makes it safe for full training:
+encoded to more than 1,024 tokens (almost all verbose 24-bar `scanner.decision` Markdown tables repeating 13-digit
+timestamps on every row). V7 makes the repair lossless and safe for full training:
 
-* rows are only ever dropped WHOLE - labelled data is never truncated (data.encode_chat raises SequenceTooLong);
+* lossless scanner compaction (`scanner_repair.repair_scanner_row`, enabled by default) converts 24-bar
+  `scanner.decision` Markdown tables into a reversible, dual-solver-verified compact CSV representation (zero
+  truncation, zero precision loss) before length checking;
+* any remaining over-length rows are only ever dropped WHOLE - labelled data is never truncated
+  (`data.encode_chat` raises `SequenceTooLong`);
 * the filter runs on the FULL train / validation splits BEFORE the family-balanced subset is drawn, so the subset
   still has TRAIN_ROWS / VAL_ROWS rows that all fit, and the over-length population is measured on the whole split;
 * for full training (STAGES=all) the repair is refused, not adjusted, when the over-length fraction of a split exceeds
@@ -31,6 +34,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Sequence, Tuple
 
 from vincent.quant.training import data as D
+from vincent.quant.training import scanner_repair as SR
 
 DEFAULT_MAX_FRACTION = 0.10
 DEFAULT_MAX_FAMILY_FRACTION = 0.25
@@ -41,30 +45,38 @@ class LengthRepairRefused(RuntimeError):
 
 
 def length_repair(rows: Sequence[Dict[str, Any]], encode: Callable[[Dict[str, Any]], Any], *, split: str,
-                  family_key: str = "family") -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
-    """Keep the rows `encode` accepts; drop (whole) the ones it rejects with data.SequenceTooLong. Any other encoding
-    error propagates. Returns (kept rows in input order, report with per-family counts)."""
+                  family_key: str = "family", repair_scanner: bool = True) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Optionally apply lossless dual-solver-verified scanner table compaction, then keep rows `encode` accepts and
+    drop (whole) the ones it rejects with `data.SequenceTooLong`. Any other encoding/verification error propagates.
+    Returns (kept rows in input order, report with per-family counts)."""
     kept: List[Dict[str, Any]] = []
     fam_total: Dict[str, int] = {}
     fam_drop: Dict[str, int] = {}
     dropped_ids: List[str] = []
+    scanner_repaired = 0
     for r in rows:
         fam = str(r.get(family_key, "_"))
         fam_total[fam] = fam_total.get(fam, 0) + 1
+        cand = r
+        if repair_scanner:
+            cand, changed = SR.repair_scanner_row(r, verify=True)
+            if changed:
+                scanner_repaired += 1
         try:
-            encode(r)
+            encode(cand)
         except D.SequenceTooLong:
             fam_drop[fam] = fam_drop.get(fam, 0) + 1
             dropped_ids.append(D.row_id(r))
             continue
-        kept.append(r)
+        kept.append(cand)
     n = len(rows)
     families = {f: {"rows": t, "dropped": fam_drop.get(f, 0), "fraction": fam_drop.get(f, 0) / t}
                 for f, t in sorted(fam_total.items())}
     report = {"split": split, "rows": n, "kept": len(kept), "dropped": n - len(kept),
               "fraction": (n - len(kept)) / n if n else 0.0, "families": families,
+              "scanner_repaired": scanner_repaired,
               "dropped_row_ids_sha256": hashlib.sha256("\n".join(sorted(dropped_ids)).encode()).hexdigest(),
-              "truncated": 0, "policy": "whole over-length rows dropped before subsetting; nothing truncated"}
+              "truncated": 0, "policy": "lossless verified scanner compaction + whole over-length rows dropped before subsetting; nothing truncated"}
     return kept, report
 
 

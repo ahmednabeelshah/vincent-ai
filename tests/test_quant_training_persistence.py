@@ -186,31 +186,84 @@ def test_sdpa_bool_mask_isolates_documents_and_runtime_uses_it(tiny, tmp_path, m
         for n, p in rt.named_params:
             if "lora_B" in n:
                 p.normal_(0, 0.05)
+    base = model.get_base_model()
+    decoder = base.get_decoder()
+    n_layers = base.config.num_hidden_layers
     seen = []
+    decoder_calls = []
     real = torch.nn.functional.scaled_dot_product_attention
+    real_decoder_forward = decoder.forward
 
     def spy(*a, **k):
+        q = a[0] if len(a) > 0 else k["query"]
+        key = a[1] if len(a) > 1 else k["key"]
         m = k.get("attn_mask", a[3] if len(a) > 3 else None)
-        seen.append(None if m is None else m.dtype)
+        is_causal = bool(k.get("is_causal", a[5] if len(a) > 5 else False))
+        seen.append({
+            "mask": None if m is None else m.detach().clone(),
+            "dtype": None if m is None else m.dtype,
+            "is_causal": is_causal,
+            "q_len": int(q.shape[-2]),
+            "k_len": int(key.shape[-2]),
+        })
         return real(*a, **k)
+
+    def spy_decoder(*a, **k):
+        decoder_calls.append({"attention_mask": k.get("attention_mask"), "position_ids": k.get("position_ids")})
+        return real_decoder_forward(*a, **k)
+
     monkeypatch.setattr(torch.nn.functional, "scaled_dot_product_attention", spy)
+    monkeypatch.setattr(decoder, "forward", spy_decoder)
     enc = _encoded_cached(tiny)[:3]
     (ids, labels, seg), = V.pack_sequential(enc, 128)
+    expected_pack_kw = V.block_inputs(seg, "cpu", torch.bool)
     packed = rt.v5_eval_loss(model, ids, labels, seg)
-    assert seen and set(seen) == {torch.bool}                      # the boolean mask reached sdpa unchanged
+    # packed sequence: runtime supplies the 4D bool block mask and per-document positions; sdpa receives it unchanged
+    assert len(decoder_calls) == 1
+    assert decoder_calls[0]["attention_mask"] is not None and decoder_calls[0]["attention_mask"].dtype == torch.bool
+    assert torch.equal(decoder_calls[0]["attention_mask"], expected_pack_kw["attention_mask"])
+    assert torch.equal(decoder_calls[0]["position_ids"], expected_pack_kw["position_ids"])
+    assert len(seen) == n_layers
+    assert all(c["dtype"] == torch.bool and not c["is_causal"] for c in seen)
+    assert all(c["mask"].shape == expected_pack_kw["attention_mask"].shape
+               and torch.equal(c["mask"], expected_pack_kw["attention_mask"]) for c in seen)
     seen.clear()
+    decoder_calls.clear()
     num = den = 0.0
     for i, l in enc:
+        assert rt._inputs(i, l, None)[2] == {} and rt._inputs(i, l, [0] * len(i))[2] == {}
         n = V.supervised_tokens(l)
         num += rt.v5_eval_loss(model, i, l) * n
         den += n
     assert packed == pytest.approx(num / den, rel=1e-5)
-    assert set(seen) == {None}                                     # a single document needs no explicit mask
+    # single document: runtime passes no explicit mask or position_ids; transformers either delegates causality to
+    # sdpa(attn_mask=None, is_causal=True) or (e.g. transformers<5 masking_utils) materializes an exact lower-triangular
+    # torch.bool causal mask with is_causal=False - never an additive float mask and never non-causal attention
+    assert len(decoder_calls) == len(enc)
+    assert all(c["attention_mask"] is None and c["position_ids"] is None for c in decoder_calls)
+    assert len(seen) == len(enc) * n_layers
+    for c in seen:
+        q_len, k_len = c["q_len"], c["k_len"]
+        assert q_len == k_len and q_len > 1
+        if c["mask"] is None:
+            assert c["is_causal"] is True
+        else:
+            assert c["dtype"] == torch.bool and c["is_causal"] is False
+            causal = torch.tril(torch.ones((q_len, k_len), dtype=torch.bool, device=c["mask"].device))
+            assert c["mask"].shape[-2:] == (q_len, k_len) and torch.equal(c["mask"], causal.expand_as(c["mask"]))
+    # single-document functional causality: perturbing the final token must not affect any earlier position
+    doc_ids = list(enc[0][0])
+    assert len(doc_ids) > 2
+    alt_ids = doc_ids[:-1] + [(doc_ids[-1] + 1) % base.config.vocab_size]
+    with torch.no_grad():
+        h_orig = decoder(input_ids=torch.tensor([doc_ids]), use_cache=False).last_hidden_state
+        h_alt = decoder(input_ids=torch.tensor([alt_ids]), use_cache=False).last_hidden_state
+    assert torch.allclose(h_orig[0, :-1], h_alt[0, :-1], atol=1e-6)
+    assert not torch.allclose(h_orig[0, -1], h_alt[0, -1], atol=1e-4)
     # gradient isolation: the loss on document 1 does not depend on document 0's input embeddings
-    base = model.get_base_model()
     emb = base.get_input_embeddings()(torch.tensor([ids])).detach().requires_grad_(True)
     kw = V.block_inputs(seg, "cpu", torch.bool)
-    hidden = base.get_decoder()(inputs_embeds=emb, use_cache=False, **kw).last_hidden_state
+    hidden = decoder(inputs_embeds=emb, use_cache=False, **kw).last_hidden_state
     doc1 = [k for k, s in enumerate(seg) if s == 1]
     lab1 = torch.full((1, len(ids)), -100)
     lab1[0, doc1[1]:doc1[-1] + 1] = torch.tensor([labels[k] if labels[k] != -100 else ids[k]
@@ -223,8 +276,8 @@ def test_sdpa_bool_mask_isolates_documents_and_runtime_uses_it(tiny, tmp_path, m
     assert torch.count_nonzero(g[doc1]) > 0
     # per-document positions reset: document 1 inside the pack == document 1 alone
     with torch.no_grad():
-        alone = base.get_decoder()(input_ids=torch.tensor([enc[1][0]]), use_cache=False).last_hidden_state
-        inpack = base.get_decoder()(input_ids=torch.tensor([ids]), use_cache=False, **kw).last_hidden_state
+        alone = decoder(input_ids=torch.tensor([enc[1][0]]), use_cache=False).last_hidden_state
+        inpack = decoder(input_ids=torch.tensor([ids]), use_cache=False, **kw).last_hidden_state
     assert torch.allclose(inpack[0, doc1], alone[0], atol=1e-5)
     rt.close()
 

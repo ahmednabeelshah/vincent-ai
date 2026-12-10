@@ -30,7 +30,7 @@ REPO = Path(os.environ.get("VINCENT_REPO", HERE.parents[1]))
 NOTEBOOK_FILE = REPO / "notebooks" / "vincent_quant_32b_a10_v7_memory.ipynb"
 CONF = Path(os.environ.get("VINCENT_V7_CONF", Path.home() / ".config" / "vincent" / "v7.env"))
 STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "vincent"
-BRANCH = "dev/quant-intelligence"
+BRANCH = os.environ.get("VINCENT_BRANCH", "dev/vincent-training-ready")
 GPU_CONFIRM_PHRASE = "I-RUN-THIS-ON-ONE-A10G"
 GiB = 2 ** 30
 
@@ -319,7 +319,7 @@ def cmd_sync(_: List[str]) -> int:
     """Fast-forward the local clone, then put the workspace Git folder (REPO_ROOT) on the same branch."""
     conf = load_conf()
     subprocess.run(["git", "-C", str(REPO), "fetch", "origin", BRANCH], check=True)
-    subprocess.run(["git", "-C", str(REPO), "merge", "--ff-only", "FETCH_HEAD"], check=True)
+    subprocess.run(["git", "-C", str(REPO), "checkout", "-B", BRANCH, "FETCH_HEAD"], check=True)
     if not conf.get("REPO_ROOT"):
         raise ControllerError(f"REPO_ROOT is not set in {CONF}")
     cli("repos", "update", conf["REPO_ROOT"], "--branch", BRANCH)

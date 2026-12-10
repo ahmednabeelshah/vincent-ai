@@ -327,3 +327,62 @@ def test_activation_offload_requires_checkpointing_on_every_layer(tiny, tmp_path
     model.get_base_model().gradient_checkpointing_disable()
     with pytest.raises(RuntimeError, match="gradient-checkpointed"):
         V7.install_activation_offload(model)
+
+
+@pytest.mark.parametrize("mode", ["reentrant_offload", "non_reentrant_offload", "reentrant_no_offload", "no_checkpoint"])
+def test_layer_memory_profiler_tracks_real_backward_across_checkpoint_modes(tiny, tmp_path, mode):
+    """Real autograd backward detection (never fabricated from forward counts) across reentrant and non-reentrant
+    gradient checkpointing, with and without activation offload, and without checkpointing."""
+    use_offload = mode in ("reentrant_offload", "non_reentrant_offload")
+    rt, model, tok, _ = _prepared(tiny, tmp_path / mode, activation_offload=False)
+    base = model.get_base_model()
+    if mode == "no_checkpoint":
+        base.gradient_checkpointing_disable()
+    else:
+        use_reentrant = mode.startswith("reentrant")
+        base.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": use_reentrant})
+        if use_offload:
+            rt.offload_info = V7.install_activation_offload(model)
+    pk = _packed(tok)
+    layers = V7.decoder_layers(model)
+    orig_ckpt_fns = [getattr(layer, "_gradient_checkpointing_func", None) for layer in layers]
+
+    # baseline gradients without profiler (dropout active)
+    g_ref, l_ref = _grads(rt, model, pk, seed=19)
+
+    prof = V7.LayerMemoryProfiler(model, rt.peaks)
+    prof.begin_step(0)
+    g_prof, l_prof = _grads(rt, model, pk, seed=19)
+    assert l_prof == l_ref and _bitwise(g_prof, g_ref)                       # profiler preserves dropout RNG + gradients
+
+    s0 = prof.summary()
+    n = len(layers)
+    assert s0["event_kinds"]["forward_start"] == s0["event_kinds"]["forward_end"] == n
+    assert s0["event_kinds"]["backward_start"] == s0["event_kinds"]["backward_end"] == n
+    if mode == "no_checkpoint":
+        assert s0["event_kinds"].get("recompute_start", 0) == 0 and s0["event_kinds"].get("recompute_end", 0) == 0
+    else:
+        assert s0["event_kinds"].get("recompute_start", 0) == n and s0["event_kinds"].get("recompute_end", 0) == n
+    # exact per-layer event ordering: backward_start < (recompute_start < recompute_end <) backward_end
+    for i in range(n):
+        pos = {e["kind"]: idx for idx, e in enumerate(prof.events) if e["step"] == 0 and e["layer"] == i}
+        assert pos["forward_start"] < pos["forward_end"] < pos["backward_start"] < pos["backward_end"]
+        if mode != "no_checkpoint":
+            assert pos["backward_start"] < pos["recompute_start"] < pos["recompute_end"] < pos["backward_end"]
+
+    # forward-only without .backward() (train mode) and no-grad eval must NOT emit backward events
+    prof.begin_step("fwd_only")
+    model.train()
+    x, y, kw = rt._inputs(*pk)
+    _ = rt._loss(model, x, y, kw)
+    prof.begin_step("eval")
+    rt.v5_eval_loss(model, *pk)
+    s1 = prof.summary()
+    assert s1["event_kinds"]["forward_start"] == s1["event_kinds"]["forward_end"] == 3 * n
+    assert s1["event_kinds"]["backward_start"] == s1["event_kinds"]["backward_end"] == n
+
+    prof.close()
+    assert prof.handles == [] and prof._wrapped_ckpt == []
+    for layer, orig in zip(layers, orig_ckpt_fns):
+        assert getattr(layer, "_gradient_checkpointing_func", None) is orig
+    rt.close()

@@ -274,12 +274,35 @@ def _in_backward() -> bool:
         return False
 
 
+def _first_tensor(args: Sequence[Any], fn: Optional[Callable] = None) -> Optional[torch.Tensor]:
+    if args and torch.is_tensor(args[0]):
+        return args[0]
+    kw = getattr(fn, "keywords", None) if fn is not None else None
+    if isinstance(kw, dict):
+        h = kw.get("hidden_states")
+        if torch.is_tensor(h):
+            return h
+    for a in args:
+        if torch.is_tensor(a):
+            return a
+    return None
+
+
 class LayerMemoryProfiler:
     """Events per decoder layer: forward start/end (module hooks), backward start (gradient w.r.t. the layer output
     is ready) / backward end (gradient w.r.t. the layer input is ready) (tensor hooks), and recompute start/end (module
     hooks that fire again inside the backward pass when the checkpoint implementation calls the module; transformers
-    versions differ). At every event the interval peak since the previous event is read and the torch peak counters
-    are reset (PeakTracker keeps the true overall peak). On CPU the events are recorded without numbers."""
+    versions differ).
+
+    For gradient-checkpointed decoder layers (`use_reentrant=True` or `use_reentrant=False`, with or without
+    `OffloadedCheckpoint`), reentrant `CheckpointFunction.forward` executes the inner `nn.Module.__call__` under
+    `torch.no_grad()`, so tensors seen by module hooks have `requires_grad=False`. Wrapping each layer's
+    `_gradient_checkpointing_func` attaches the tensor hooks to the real outer autograd input/output tensors without
+    altering values, RNG state, or hook firing order; `_in_ckpt` prevents duplicate inner registrations while keeping
+    module hooks active for uncheckpointed layers.
+
+    At every event the interval peak since the previous event is read and the torch peak counters are reset
+    (PeakTracker keeps the true overall peak). On CPU the events are recorded without numbers."""
 
     def __init__(self, model, peaks: PeakTracker, keep_events: int = 4096):
         self.peaks, self.cuda = peaks, peaks.cuda
@@ -288,9 +311,17 @@ class LayerMemoryProfiler:
         self.keep_events = keep_events
         self.step: Any = None
         self.handles = []
+        self._in_ckpt: List[int] = [0] * len(self.layers)
+        self._wrapped_ckpt: List[Tuple[torch.nn.Module, bool, Callable, Callable]] = []
         for i, layer in enumerate(self.layers):
             self.handles.append(layer.register_forward_pre_hook(self._pre(i), with_kwargs=True))
-            self.handles.append(layer.register_forward_hook(self._post(i), with_kwargs=True))
+            self.handles.append(layer.register_forward_hook(self._post(i), with_kwargs=True, always_call=True))
+            ckpt_fn = getattr(layer, "_gradient_checkpointing_func", None)
+            if ckpt_fn is not None:
+                had_attr = "_gradient_checkpointing_func" in layer.__dict__
+                wrapped = self._wrap_checkpoint(i, ckpt_fn)
+                layer._gradient_checkpointing_func = wrapped
+                self._wrapped_ckpt.append((layer, had_attr, ckpt_fn, wrapped))
 
     def begin_step(self, step: Any) -> None:
         self.step = step
@@ -305,28 +336,59 @@ class LayerMemoryProfiler:
         if len(self.events) < self.keep_events:
             self.events.append(ev)
 
+    def _register_backward_hook(self, tensor: Any, kind: str, layer: int) -> None:
+        if torch.is_grad_enabled() and torch.is_tensor(tensor) and tensor.requires_grad:
+            tensor.register_hook(lambda g, kind=kind, layer=layer: self._event(kind, layer))
+
+    def _wrap_checkpoint(self, i: int, ckpt_fn: Callable) -> Callable:
+        def wrapped(fn, *args, **kwargs):
+            bwd = _in_backward()
+            if not bwd:
+                self._register_backward_hook(_first_tensor(args, fn), "backward_end", i)
+            self._in_ckpt[i] += 1
+            try:
+                out = ckpt_fn(fn, *args, **kwargs)
+            finally:
+                self._in_ckpt[i] -= 1
+            if not bwd:
+                o = out[0] if isinstance(out, (tuple, list)) else out
+                self._register_backward_hook(o, "backward_start", i)
+            return out
+        return wrapped
+
     def _pre(self, i):
         def hook(module, args, kwargs):
             bwd = _in_backward()
             self._event("recompute_start" if bwd else "forward_start", i)
-            h = args[0] if args else kwargs.get("hidden_states")
-            if not bwd and torch.is_tensor(h) and h.requires_grad:
-                h.register_hook(lambda g, i=i: self._event("backward_end", i))
+            if not bwd and self._in_ckpt[i] == 0:
+                h = args[0] if args else kwargs.get("hidden_states")
+                self._register_backward_hook(h, "backward_end", i)
         return hook
 
     def _post(self, i):
         def hook(module, args, kwargs, out):
             bwd = _in_backward()
+            # Non-reentrant checkpointing can stop recomputation early via an internal exception.
+            # always_call closes that interval; a failed ordinary forward is not a completed forward.
+            if not bwd and out is None:
+                return
             self._event("recompute_end" if bwd else "forward_end", i)
-            o = out[0] if isinstance(out, (tuple, list)) else out
-            if not bwd and torch.is_tensor(o) and o.requires_grad:
-                o.register_hook(lambda g, i=i: self._event("backward_start", i))
+            if not bwd and self._in_ckpt[i] == 0:
+                o = out[0] if isinstance(out, (tuple, list)) else out
+                self._register_backward_hook(o, "backward_start", i)
         return hook
 
     def close(self) -> None:
         for h in self.handles:
             h.remove()
         self.handles = []
+        for layer, had_attr, orig, wrapped in self._wrapped_ckpt:
+            if getattr(layer, "_gradient_checkpointing_func", None) is wrapped:
+                if had_attr:
+                    layer._gradient_checkpointing_func = orig
+                else:
+                    delattr(layer, "_gradient_checkpointing_func")
+        self._wrapped_ckpt = []
 
     def tail(self, n: int = 12) -> List[Dict[str, Any]]:
         return self.events[-n:]

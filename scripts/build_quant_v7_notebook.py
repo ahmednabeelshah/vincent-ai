@@ -6,8 +6,8 @@ Same model and limits as V6 (Qwen3-32B NF4, LoRA rank 64 / alpha 128 on 448 targ
 V7 adds: expandable-segment allocator set before CUDA starts, cache release after prepare, the 0.90 limit enforced by
 the allocator (per-process memory fraction), exact activation offload of checkpointed layer inputs (live
 gradient-equivalence check on the GPU before any step), per-layer memory profile, exact memory capture at every
-failure (exit JSON + files in the checkpoint destination), the owner's dataset repair (whole over-length rows filtered,
-strict limits for full training) and the checkpoint-destination write probe. RUN defaults to "no".
+failure (exit JSON + files in the checkpoint destination), the owner's dataset repair (lossless scanner compaction +
+whole over-length rows filtered, strict limits for full training) and the checkpoint-destination write probe. RUN defaults to "no".
 
     python scripts/build_quant_v7_notebook.py            # writes the .ipynb
     python scripts/build_quant_v7_notebook.py --check    # fails if the committed .ipynb is stale
@@ -27,7 +27,8 @@ CELLS = []
 # before anything runs, so the notebook only ever executes the exact code it was generated (and CPU-tested) against,
 # whichever way the checkout was obtained (Databricks Git folder or git clone of the pinned commit).
 PINNED_SOURCES = ("vincent/quant/training/v5_offload.py", "vincent/quant/training/v7_memory.py",
-                  "vincent/quant/training/v7_data.py", "vincent/quant/training/persistence.py",
+                  "vincent/quant/training/v7_data.py", "vincent/quant/training/scanner_repair.py",
+                  "vincent/quant/training/persistence.py",
                   "vincent/quant/training/adapter_store.py", "vincent/quant/training/quality.py",
                   "vincent/quant/training/data.py", "vincent/quant/training/a10g_offload_spec.py",
                   "vincent/quant/training/manifest.py", "configs/quant_a10g_32b_rank64.yaml")
@@ -878,6 +879,9 @@ if __name__ == "__main__":
     a = ap.parse_args()
     text = render()
     if a.check:
-        sys.exit(0 if OUT.exists() and OUT.read_text(encoding="utf-8") == text else 1)
+        if OUT.exists() and OUT.read_text(encoding="utf-8") == text:
+            sys.exit(0)
+        print("PINNED_HASHES=" + json.dumps(pinned_hashes(), sort_keys=True), file=sys.stderr)
+        sys.exit(1)
     OUT.write_text(text, encoding="utf-8")
     print(OUT)
