@@ -1,0 +1,6 @@
+{
+ "schema": "vincent.local_model_eval/v1",
+ "status": "BLOCKED",
+ "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+ "reason": "Qwen/Qwen2.5-0.5B-Instruct: weights not available locally (OSError: Qwen/Qwen2.5-0.5B-Instruct does not appear to have a file named pytorch_model.bin or model.safetensors.)"
+}
