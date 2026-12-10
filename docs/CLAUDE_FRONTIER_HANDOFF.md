@@ -288,3 +288,62 @@ still passes. ChatGPT/Codex should be aware when merging, because coding-domain 
 The frontier suite also wraps that executor in a forked child with a wall-clock limit (`frontier.run_code_cases`).
 A non-terminating reply now fails instead of hanging the evaluator; the in-process executor in `comprehensive.py`
 still has no timeout.
+
+---
+
+## Workstream 4: Standalone intelligence (`vincent/serve/capability.py`)
+
+Extends `serve/standalone_config.py` (source labels, `require_own_weights`) and `serve/backends.py` without changing
+them.
+
+- **`LocalModel`**: a minimal model interface. `from_backend` adapts any serve backend (TinyLM, Transformers, Mock);
+  `from_chat` adapts evalsuite backends. A source label is required: `own_weights`, `test_mock` or
+  `upstream_orchestration`.
+- **`CapabilityProfile`**: a measured per-family Beta posterior from checker-verified answers on fresh probes. Its
+  conservative lower bound drives routing; declared capabilities are never used.
+- **`FallbackPolicy`**: the explicit boundary.
+  - Upstream is off by default (`offline=True`, `allow_upstream=False`).
+  - Upstream additionally requires an allowed data class (default: `public` only) and remaining call budget.
+  - Tools are a separate switch.
+  - `min_capability`: when no local model has measured competence on a family, self-agreement of samples is NOT
+    trusted. This was added after the experiment showed a systematically wrong model voting itself to high
+    confidence.
+- **`CapabilityRouter`** runs in this order: tool, then the cheapest capable local model, then orchestration (k-vote)
+  on the most capable model, then upstream if permitted, else an explicit `abstained_below_capability` with a reason.
+  - Provenance always follows the model's declared source: a `test_mock` answer is never relabelled `own_weights`.
+    This bug was caught and fixed before commit, and a test now covers it.
+- **`attribution`** separates:
+  - learned accuracy (the routed base model's first greedy sample);
+  - orchestration lift (voting);
+  - tool share, upstream share and abstention precision.
+
+Tests: `tests/test_frontier_capability.py` (9 tests).
+
+### Experiment: `experiments/frontier_standalone.py` → `docs/results/frontier_standalone.json`
+
+Reproducible (byte-identical across reruns apart from wall time); about 17 s.
+
+Setup:
+- `tinylm-add`: **real own weights** trained here on CPU.
+- `sim-small` / `sim-large`: simulated local models labelled `test_mock`.
+- `sim-upstream`: a simulated hosted model.
+- An exact recurrence tool.
+- 280 test tasks on seeds disjoint from the profiling probes. Half the tasks are marked private.
+
+| policy | overall acc | learned acc | orchestration lift | tool share | upstream share | abstained (precision*) | private → upstream |
+|---|---|---|---|---|---|---|---|
+| offline, no tools | .704 | .686 | +.018 | 0 | 0 | .204 (.86) | 0 |
+| offline + tools | .782 | .704 | +.042 | .143 | 0 | .157 (.93) | 0 |
+| upstream for public data only | .793 | .704 | +.046 | .143 | .079 | .075 (.91) | **0** |
+
+\* Precision = share of abstentions where the base model's answer would have been wrong.
+
+Best single model answering everything: `sim-large` .546; `tinylm-add` .132 (it knows only addition, measured .875
+on that family).
+
+**Learned vs orchestration, stated explicitly:**
+- Everything above .546 comes from orchestration: model selection by measured capability, voting, exact tools and
+  upstream fallback.
+- The only genuinely learned own-weights intelligence here is TinyLM's addition skill.
+- The simulated models measure the routing logic, not intelligence.
+- No real local LLM was available; the HF download is blocked, see WS5.

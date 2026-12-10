@@ -1,0 +1,370 @@
+{
+ "what": "tinylm-add is real own weights trained on CPU; sim-* models are simulated (labelled test_mock / upstream); results validate routing/boundary logic and attribution, not model intelligence.",
+ "profiles": {
+  "tinylm-add": {
+   "model": "tinylm-add",
+   "source": "own_weights",
+   "families": {
+    "arith.add": {
+     "mean": 0.875,
+     "lower": 0.8012172969272116,
+     "n": 30
+    },
+    "arith.mul": {
+     "mean": 0.03125,
+     "lower": 0.0,
+     "n": 30
+    },
+    "math.recurrence": {
+     "mean": 0.03125,
+     "lower": 0.0,
+     "n": 30
+    },
+    "math.lattice": {
+     "mean": 0.03125,
+     "lower": 0.0,
+     "n": 30
+    },
+    "science.units": {
+     "mean": 0.03125,
+     "lower": 0.0,
+     "n": 30
+    },
+    "reason.deduction": {
+     "mean": 0.03125,
+     "lower": 0.0,
+     "n": 30
+    },
+    "selfcorrect.locate": {
+     "mean": 0.03125,
+     "lower": 0.0,
+     "n": 30
+    }
+   }
+  },
+  "sim-small": {
+   "model": "sim-small",
+   "source": "test_mock",
+   "families": {
+    "arith.add": {
+     "mean": 0.03125,
+     "lower": 0.0,
+     "n": 30
+    },
+    "arith.mul": {
+     "mean": 0.03125,
+     "lower": 0.0,
+     "n": 30
+    },
+    "math.recurrence": {
+     "mean": 0.3125,
+     "lower": 0.20909134465626195,
+     "n": 30
+    },
+    "math.lattice": {
+     "mean": 0.59375,
+     "lower": 0.48417940320588654,
+     "n": 30
+    },
+    "science.units": {
+     "mean": 0.6875,
+     "lower": 0.584091344656262,
+     "n": 30
+    },
+    "reason.deduction": {
+     "mean": 0.5,
+     "lower": 0.3884510380635888,
+     "n": 30
+    },
+    "selfcorrect.locate": {
+     "mean": 0.875,
+     "lower": 0.8012172969272116,
+     "n": 30
+    }
+   }
+  },
+  "sim-large": {
+   "model": "sim-large",
+   "source": "test_mock",
+   "families": {
+    "arith.add": {
+     "mean": 0.03125,
+     "lower": 0.0,
+     "n": 30
+    },
+    "arith.mul": {
+     "mean": 0.03125,
+     "lower": 0.0,
+     "n": 30
+    },
+    "math.recurrence": {
+     "mean": 0.65625,
+     "lower": 0.5502876599918631,
+     "n": 30
+    },
+    "math.lattice": {
+     "mean": 0.75,
+     "lower": 0.6533957651972845,
+     "n": 30
+    },
+    "science.units": {
+     "mean": 0.84375,
+     "lower": 0.7627448865250415,
+     "n": 30
+    },
+    "reason.deduction": {
+     "mean": 0.65625,
+     "lower": 0.5502876599918631,
+     "n": 30
+    },
+    "selfcorrect.locate": {
+     "mean": 0.8125,
+     "lower": 0.7254221194979616,
+     "n": 30
+    }
+   }
+  }
+ },
+ "policies": {
+  "offline_no_tools": {
+   "attribution": {
+    "n": 280,
+    "provenance": {
+     "own_weights": 40,
+     "abstained_below_capability": 57,
+     "test_mock+orchestration": 103,
+     "test_mock": 80
+    },
+    "own_weights_share": 0.14285714285714285,
+    "own_weights_acc": 0.875,
+    "accuracy_overall": 0.7035714285714286,
+    "learned_acc": 0.6857142857142857,
+    "final_acc_local_models": 0.7035714285714286,
+    "orchestration_lift": 0.017857142857142856,
+    "tool_share": 0.0,
+    "upstream_share": 0.0,
+    "abstained": 0.20357142857142857,
+    "abstained_where_learned_wrong": 0.8596491228070176
+   },
+   "by_family": {
+    "arith.add": {
+     "n": 40,
+     "correct": 35,
+     "provenance": {
+      "own_weights": 40
+     }
+    },
+    "arith.mul": {
+     "n": 40,
+     "correct": 0,
+     "provenance": {
+      "abstained_below_capability": 40
+     }
+    },
+    "math.recurrence": {
+     "n": 40,
+     "correct": 25,
+     "provenance": {
+      "test_mock+orchestration": 31,
+      "abstained_below_capability": 9
+     }
+    },
+    "math.lattice": {
+     "n": 40,
+     "correct": 32,
+     "provenance": {
+      "test_mock+orchestration": 36,
+      "abstained_below_capability": 4
+     }
+    },
+    "science.units": {
+     "n": 40,
+     "correct": 34,
+     "provenance": {
+      "test_mock": 40
+     }
+    },
+    "reason.deduction": {
+     "n": 40,
+     "correct": 33,
+     "provenance": {
+      "test_mock+orchestration": 36,
+      "abstained_below_capability": 4
+     }
+    },
+    "selfcorrect.locate": {
+     "n": 40,
+     "correct": 38,
+     "provenance": {
+      "test_mock": 40
+     }
+    }
+   },
+   "private_tasks_sent_upstream": 0,
+   "upstream_calls": 0
+  },
+  "offline_tools": {
+   "attribution": {
+    "n": 280,
+    "provenance": {
+     "own_weights": 40,
+     "abstained_below_capability": 44,
+     "deterministic_tool": 40,
+     "test_mock+orchestration": 76,
+     "test_mock": 80
+    },
+    "own_weights_share": 0.14285714285714285,
+    "own_weights_acc": 0.875,
+    "accuracy_overall": 0.7821428571428571,
+    "learned_acc": 0.7041666666666667,
+    "final_acc_local_models": 0.7458333333333333,
+    "orchestration_lift": 0.041666666666666664,
+    "tool_share": 0.14285714285714285,
+    "upstream_share": 0.0,
+    "abstained": 0.15714285714285714,
+    "abstained_where_learned_wrong": 0.9318181818181818
+   },
+   "by_family": {
+    "arith.add": {
+     "n": 40,
+     "correct": 35,
+     "provenance": {
+      "own_weights": 40
+     }
+    },
+    "arith.mul": {
+     "n": 40,
+     "correct": 0,
+     "provenance": {
+      "abstained_below_capability": 40
+     }
+    },
+    "math.recurrence": {
+     "n": 40,
+     "correct": 40,
+     "provenance": {
+      "deterministic_tool": 40
+     }
+    },
+    "math.lattice": {
+     "n": 40,
+     "correct": 38,
+     "provenance": {
+      "test_mock+orchestration": 39,
+      "abstained_below_capability": 1
+     }
+    },
+    "science.units": {
+     "n": 40,
+     "correct": 34,
+     "provenance": {
+      "test_mock": 40
+     }
+    },
+    "reason.deduction": {
+     "n": 40,
+     "correct": 34,
+     "provenance": {
+      "test_mock+orchestration": 37,
+      "abstained_below_capability": 3
+     }
+    },
+    "selfcorrect.locate": {
+     "n": 40,
+     "correct": 38,
+     "provenance": {
+      "test_mock": 40
+     }
+    }
+   },
+   "private_tasks_sent_upstream": 0,
+   "upstream_calls": 0
+  },
+  "upstream_public_only": {
+   "attribution": {
+    "n": 280,
+    "provenance": {
+     "own_weights": 40,
+     "upstream_orchestration": 22,
+     "abstained_below_capability": 21,
+     "deterministic_tool": 40,
+     "test_mock+orchestration": 77,
+     "test_mock": 80
+    },
+    "own_weights_share": 0.14285714285714285,
+    "own_weights_acc": 0.875,
+    "accuracy_overall": 0.7928571428571428,
+    "learned_acc": 0.7041666666666667,
+    "final_acc_local_models": 0.75,
+    "orchestration_lift": 0.04583333333333333,
+    "tool_share": 0.14285714285714285,
+    "upstream_share": 0.07857142857142857,
+    "abstained": 0.075,
+    "abstained_where_learned_wrong": 0.9047619047619048
+   },
+   "by_family": {
+    "arith.add": {
+     "n": 40,
+     "correct": 35,
+     "provenance": {
+      "own_weights": 40
+     }
+    },
+    "arith.mul": {
+     "n": 40,
+     "correct": 0,
+     "provenance": {
+      "upstream_orchestration": 20,
+      "abstained_below_capability": 20
+     }
+    },
+    "math.recurrence": {
+     "n": 40,
+     "correct": 40,
+     "provenance": {
+      "deterministic_tool": 40
+     }
+    },
+    "math.lattice": {
+     "n": 40,
+     "correct": 37,
+     "provenance": {
+      "upstream_orchestration": 2,
+      "test_mock+orchestration": 38
+     }
+    },
+    "science.units": {
+     "n": 40,
+     "correct": 34,
+     "provenance": {
+      "test_mock": 40
+     }
+    },
+    "reason.deduction": {
+     "n": 40,
+     "correct": 38,
+     "provenance": {
+      "test_mock+orchestration": 39,
+      "abstained_below_capability": 1
+     }
+    },
+    "selfcorrect.locate": {
+     "n": 40,
+     "correct": 38,
+     "provenance": {
+      "test_mock": 40
+     }
+    }
+   },
+   "private_tasks_sent_upstream": 0,
+   "upstream_calls": 22
+  }
+ },
+ "single_model_baselines": {
+  "tinylm-add": 0.13214285714285715,
+  "sim-small": 0.4142857142857143,
+  "sim-large": 0.5464285714285714
+ },
+ "n_test": 280,
+ "wall_seconds": 14.413576191000175
+}
