@@ -130,3 +130,79 @@ def test_runtime_for_profile_matches_placement():
         R.runtime_for_profile(bad, S.LOCKED, device="cpu")
     with pytest.raises(ValueError):
         R.ResidentRuntime(S.LOCKED, device="cpu", optimizer="paged_adamw_8bit")
+
+
+def _train(rt, model, opt, pk, steps):
+    return [rt.v5_train_step(model, opt, *pk) for _ in range(steps)]
+
+
+def test_resident_resume_in_a_fresh_runtime_is_bitwise_equal_to_uninterrupted(tiny, tmp_path):
+    """Crash after 2 of 4 steps, restore adapters + device-master AdamW state + RNG (dropout is on) into a NEW
+    ResidentRuntime, continue: the losses and final adapters equal an uninterrupted 4-step run exactly."""
+    from vincent.quant.training.adapter_store import AdapterCheckpointStore
+    rta, ma, tok, _ = _prepared(tiny, tmp_path / "a", R.ResidentRuntime)
+    pk = _packed(tok)
+    opt = rta.v5_make_optimizer(ma, 1e-3, 0.01)
+    torch.manual_seed(11)
+    full = _train(rta, ma, opt, pk, 4)
+    want = {n: p.detach().clone() for n, p in rta.named_params}
+
+    rtb, mb, _, _ = _prepared(tiny, tmp_path / "b", R.ResidentRuntime)
+    optb = rtb.v5_make_optimizer(mb, 1e-3, 0.01)
+    torch.manual_seed(11)
+    first = _train(rtb, mb, optb, pk, 2)
+    store = AdapterCheckpointStore(tmp_path / "ckpt", keep_last=2)
+    store.save(mb, step=2, config_hash="h", dataset_sha256="d", optimizer=optb,
+               param_keys=rtb.v5_optimizer_param_keys(mb, optb), trainer_state={"step": 2})
+    del rtb, mb, optb                                            # the "crash"
+    torch.manual_seed(999)                                       # any RNG drift must be undone by the resume
+
+    rtc, mc, _, _ = _prepared(tiny, tmp_path / "c", R.ResidentRuntime)
+    optc = rtc.v5_make_optimizer(mc, 1e-3, 0.01)
+    ts = store.resume(mc, optc, rtc.v5_optimizer_param_keys(mc, optc), expect_config_hash="h")
+    rtc.sync_masters(mc, optc, reset_state=False)
+    assert ts["step"] == 2
+    second = _train(rtc, mc, optc, pk, 2)
+    assert first + second == full
+    for n, p in rtc.named_params:
+        assert torch.equal(p, want[n]), n
+
+
+def test_resident_resume_without_optimizer_state_is_detected(tiny, tmp_path):
+    """Negative control for the test above: restoring adapters but resetting AdamW moments changes the trajectory."""
+    from vincent.quant.training.adapter_store import AdapterCheckpointStore
+    rta, ma, tok, _ = _prepared(tiny, tmp_path / "a", R.ResidentRuntime, dropout=0.0)
+    pk = _packed(tok)
+    opt = rta.v5_make_optimizer(ma, 1e-3, 0.01)
+    full = _train(rta, ma, opt, pk, 4)
+    rtb, mb, _, _ = _prepared(tiny, tmp_path / "b", R.ResidentRuntime, dropout=0.0)
+    optb = rtb.v5_make_optimizer(mb, 1e-3, 0.01)
+    _train(rtb, mb, optb, pk, 2)
+    store = AdapterCheckpointStore(tmp_path / "ckpt", keep_last=1)
+    e = store.save(mb, step=2, config_hash="h", dataset_sha256="d")
+    rtb.sync_masters(mb, optb, reset_state=True)                 # moments lost
+    store.load_adapter(store.get(e["id"]), mb)
+    rtb.sync_masters(mb, optb, reset_state=True)
+    assert _train(rtb, mb, optb, pk, 2) != full[2:]
+
+
+def test_resident_update_refuses_nonfinite_gradients_without_touching_weights(tiny, tmp_path):
+    rt, model, tok, _ = _prepared(tiny, tmp_path, R.ResidentRuntime)
+    opt = rt.v5_make_optimizer(model, 1e-3, 0.01)
+    _train(rt, model, opt, _packed(tok), 1)
+    before = {n: p.detach().clone() for n, p in rt.named_params}
+    masters = {n: p.detach().clone() for n, p in rt.cpu_params.items()}
+    state = {id(p): {k: v.clone() for k, v in s.items() if torch.is_tensor(v)} for p, s in opt.state.items()}
+    grads = {n: torch.zeros_like(p) for n, p in rt.named_params}
+    first = next(iter(grads))
+    for bad in (float("nan"), float("inf")):
+        grads[first].view(-1)[0] = bad
+        with pytest.raises(RuntimeError):
+            rt._update(opt, grads)
+        for n, p in rt.named_params:
+            assert torch.equal(p, before[n]), n
+        for n, p in rt.cpu_params.items():
+            assert torch.equal(p, masters[n]), n
+        for p, s in opt.state.items():
+            for k, v in state[id(p)].items():
+                assert torch.equal(s[k], v)
