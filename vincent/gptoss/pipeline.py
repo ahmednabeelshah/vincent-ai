@@ -1,0 +1,221 @@
+"""GPT-OSS-20B adapter-training pipeline: prerequisites, loading, data, training, export (G06/G12/G14).
+
+Used by ``notebooks/vincent_gptoss_20b_v1.ipynb``. Every step that needs something this
+repository cannot provide (weights, real tokenizer, GPU, receipts) checks for it first and
+returns a blocker instead of improvising.
+
+Loading:
+  expert_storage="bf16"   transformers loads the official MXFP4 checkpoint with
+                          ``Mxfp4Config(dequantize=True)``: experts become BF16 once.
+  expert_storage="mxfp4"  meta-device model; non-expert tensors loaded from safetensors;
+                          experts stay packed as ``MXFP4Experts`` (never materialized in BF16).
+Both paths are checked on CPU against each other with a checkpoint in the official layout.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from pathlib import Path
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
+
+import torch
+
+from vincent.gptoss import PINNED_REVISION
+from vincent.gptoss import harmony as HM
+from vincent.gptoss.adapters import (AdapterConfig, adapter_state_dict, apply_adapters, merge_adapters,
+                                     to_hf_experts)
+from vincent.gptoss.mxfp4 import MXFP4Experts, quantize
+from vincent.gptoss.spec import SPEC_DIR, load_provenance
+
+QUANT_CONFIG = {"quant_method": "mxfp4", "modules_to_not_convert": [
+    "model.layers.*.self_attn", "model.layers.*.mlp.router", "model.embed_tokens", "lm_head"]}
+
+
+# ------------------------------------------------------------------ prerequisites
+def check_model_dir(model_dir, spec_dir: Path = SPEC_DIR) -> List[str]:
+    """Blockers for using ``model_dir`` as the pinned GPT-OSS-20B checkpoint."""
+    d = Path(model_dir)
+    if not d.is_dir():
+        return [f"model directory {d} does not exist (weights are downloaded only on the GPU host)"]
+    prov = load_provenance(spec_dir)
+    out = []
+    for f in ("config.json", "generation_config.json", "model.safetensors.index.json", "tokenizer_config.json",
+              "chat_template.jinja"):
+        p = d / f
+        if not p.exists():
+            out.append(f"{f} missing")
+        elif hashlib.sha256(p.read_bytes()).hexdigest() != prov["vendored_files_sha256"].get(f):
+            out.append(f"{f} differs from the pinned revision {PINNED_REVISION[:12]}")
+    if not (d / "tokenizer.json").exists():
+        out.append("tokenizer.json missing")
+    if not (d / "LICENSE").exists():
+        out.append("LICENSE missing")
+    idx = d / "model.safetensors.index.json"
+    if idx.exists():
+        shards = set(json.loads(idx.read_text())["weight_map"].values())
+        missing = [s for s in shards if not (d / s).exists()]
+        if missing:
+            out.append(f"weight shards missing: {sorted(missing)}")
+    return out
+
+
+def check_dataset(manifest_path) -> List[str]:
+    p = Path(manifest_path)
+    if not p.exists():
+        return [f"dataset manifest {p} missing"]
+    man = json.loads(p.read_text())
+    out = []
+    for name, info in (man.get("files") or {}).items():
+        f = p.parent / name
+        want = info.get("sha256") if isinstance(info, dict) else info
+        if not f.exists():
+            out.append(f"{name} missing")
+        elif hashlib.sha256(f.read_bytes()).hexdigest() != want:
+            out.append(f"{name} sha256 mismatch")
+    if not (man.get("contamination") or {}).get("passed", False):
+        out.append("dataset manifest does not record a passing contamination check")
+    return out
+
+
+# ------------------------------------------------------------------ official-layout checkpoints
+def save_official_layout(model, out_dir, extra_config: Optional[Dict] = None) -> Path:
+    """Write a model in the official checkpoint layout (MXFP4 blocks/scales for experts, BF16 rest).
+    Used to build tiny CPU fixtures that exercise the real loading code paths."""
+    from safetensors.torch import save_file
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    sd = {}
+    for n, p in model.state_dict().items():
+        if n.endswith(("experts.gate_up_proj", "experts.down_proj")):
+            b, s = quantize(p)
+            sd[n + "_blocks"], sd[n + "_scales"] = b, s
+        else:
+            sd[n] = p.detach().to(torch.bfloat16).contiguous()
+    save_file(sd, str(out / "model.safetensors"))
+    cfg = model.config.to_dict()
+    cfg.update({"quantization_config": QUANT_CONFIG, "architectures": ["GptOssForCausalLM"]})
+    cfg.update(extra_config or {})
+    (out / "config.json").write_text(json.dumps(cfg, indent=1, default=str))
+    return out
+
+
+def _tensor_sources(model_dir: Path) -> Dict[str, Path]:
+    idx = model_dir / "model.safetensors.index.json"
+    if idx.exists():
+        return {k: model_dir / v for k, v in json.loads(idx.read_text())["weight_map"].items()}
+    from safetensors import safe_open
+    f = model_dir / "model.safetensors"
+    with safe_open(str(f), "pt") as h:
+        return {k: f for k in h.keys()}
+
+
+def load_model(model_dir, expert_storage: str = "bf16", device: str = "cpu", dtype=torch.bfloat16,
+               compute_dtype=None):
+    from transformers import GptOssConfig, GptOssForCausalLM, Mxfp4Config
+    model_dir = Path(model_dir)
+    if expert_storage == "bf16":
+        m = GptOssForCausalLM.from_pretrained(model_dir, quantization_config=Mxfp4Config(dequantize=True),
+                                              dtype=dtype, attn_implementation="eager", device_map=device)
+        return m
+    if expert_storage != "mxfp4":
+        raise ValueError(expert_storage)
+    from safetensors import safe_open
+    from transformers.models.gpt_oss.modeling_gpt_oss import GptOssRotaryEmbedding
+    cfg = GptOssConfig.from_pretrained(model_dir)
+    cfg._attn_implementation = "eager"
+    if hasattr(cfg, "quantization_config"):
+        delattr(cfg, "quantization_config")
+    with torch.device("meta"):
+        m = GptOssForCausalLM(cfg)
+    src = _tensor_sources(model_dir)
+    handles: Dict[Path, Any] = {}
+
+    def get(name):
+        f = src[name]
+        if f not in handles:
+            handles[f] = safe_open(str(f), "pt", device=device)
+        return handles[f].get_tensor(name)
+
+    for i, layer in enumerate(m.model.layers):
+        pre = f"model.layers.{i}.mlp.experts."
+        layer.mlp.experts = MXFP4Experts(
+            get(pre + "gate_up_proj_blocks"), get(pre + "gate_up_proj_scales"), get(pre + "gate_up_proj_bias").to(dtype),
+            get(pre + "down_proj_blocks"), get(pre + "down_proj_scales"), get(pre + "down_proj_bias").to(dtype),
+            alpha=cfg.swiglu_alpha, limit=cfg.swiglu_limit, compute_dtype=compute_dtype or dtype)
+    state = {}
+    for n, p in m.named_parameters():
+        if ".mlp.experts." in n:
+            continue
+        state[n] = get(n).to(dtype)
+    m.load_state_dict(state, strict=False, assign=True)
+    m.model.rotary_emb = GptOssRotaryEmbedding(cfg, device=device) if "device" in GptOssRotaryEmbedding.__init__.__code__.co_varnames else GptOssRotaryEmbedding(cfg).to(device)
+    left = [n for n, t in list(m.named_parameters()) + list(m.named_buffers()) if t.is_meta]
+    if left:
+        raise RuntimeError(f"tensors left on meta after packed load: {left[:5]}")
+    keep_fp32 = getattr(m, "_keep_in_fp32_modules", None) or []
+    for n, mod in m.named_modules():
+        if any(n.endswith(k) for k in keep_fp32):
+            mod.to(torch.float32)
+    return m.eval()
+
+
+# ------------------------------------------------------------------ data
+def read_jsonl(path) -> List[Dict[str, Any]]:
+    with open(path) as f:
+        return [json.loads(l) for l in f if l.strip()]
+
+
+def encode_rows(rows: Sequence[Dict[str, Any]], tokenizer, seq_len: int, special_ids=None) -> Dict[str, Any]:
+    """Harmony-encode chat rows; rows longer than seq_len are reported and excluded, never truncated."""
+    kept, too_long, no_sup = [], [], 0
+    for i, r in enumerate(rows):
+        try:
+            ex = HM.encode_example(r, tokenizer, special_ids)
+        except ValueError:
+            no_sup += 1
+            continue
+        if len(ex["input_ids"]) > seq_len:
+            too_long.append(i)
+            continue
+        kept.append(ex)
+    lens = [len(e["input_ids"]) for e in kept]
+    return {"examples": kept, "excluded_too_long": too_long, "excluded_unsupervised": no_sup,
+            "stats": {"n": len(kept), "max_len": max(lens, default=0), "mean_len": sum(lens) / max(len(lens), 1),
+                      "supervised_tokens": sum(sum(1 for l in e["labels"] if l != -100) for e in kept)}}
+
+
+# ------------------------------------------------------------------ export / merge
+@torch.no_grad()
+def export_adapters(model, out_dir, adapter_cfg: AdapterConfig, meta: Dict[str, Any]) -> Dict[str, Any]:
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    sd = adapter_state_dict(model)
+    torch.save(sd, out / "adapters.pt")
+    digest = hashlib.sha256((out / "adapters.pt").read_bytes()).hexdigest()
+    man = {"schema": "vincent.gptoss.adapters/v1", "adapter_config": adapter_cfg.to_json(), "sha256": digest,
+           "tensors": {k: list(v.shape) for k, v in sd.items()}, "base": {"revision": PINNED_REVISION}, **meta}
+    (out / "adapter_manifest.json").write_text(json.dumps(man, indent=1, sort_keys=True, default=str))
+    return man
+
+
+@torch.no_grad()
+def verify_merge(model, batches: Iterable[Dict[str, torch.Tensor]], atol: float, out_dir=None) -> Dict[str, Any]:
+    """Merge adapters in place, compare logits with the adapted model, optionally save the merged
+    model in stock format and reload it. Returns max abs diffs and a pass flag."""
+    model.eval()
+    batches = list(batches)
+    before = [model(input_ids=b["input_ids"]).logits.float() for b in batches]
+    merge_adapters(model)
+    to_hf_experts(model)
+    after = [model(input_ids=b["input_ids"]).logits.float() for b in batches]
+    d_merge = max(float((a - b).abs().max()) for a, b in zip(before, after))
+    res = {"max_abs_diff_merge": d_merge, "atol": atol}
+    if out_dir is not None:
+        from transformers import GptOssForCausalLM
+        model.save_pretrained(out_dir)
+        re = GptOssForCausalLM.from_pretrained(out_dir, attn_implementation="eager", dtype=model.dtype).eval()
+        again = [re(input_ids=b["input_ids"]).logits.float() for b in batches]
+        res["max_abs_diff_reload"] = max(float((a - b).abs().max()) for a, b in zip(after, again))
+    res["passed"] = d_merge <= atol and res.get("max_abs_diff_reload", 0.0) <= atol
+    return res

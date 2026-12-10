@@ -1,0 +1,16 @@
+# GPT-OSS-20B on A10G (24 GB): FEASIBILITY profile, separate investigation.
+# BF16 experts (35.6 GiB) cannot fit. Experts stay packed MXFP4 (9.5 GiB) and only the routed
+# experts are dequantized, one at a time, and recomputed in backward (vincent/gptoss/mxfp4.py).
+# Attention-only LoRA at 1024 tokens is estimated at ~18.5 GiB against a ~19.8 GiB budget:
+# tight, and the per-expert Python dispatch will be slow. GPU VALIDATION REQUIRED before any use.
+profile: gptoss_a10g_feasibility
+platform: a10g
+model: {repo: openai/gpt-oss-20b, revision: 6cee5e81ee83917806bbde320786a8fb61efebee}
+precision: {compute_dtype: bfloat16, expert_storage: mxfp4, head_dtype: bfloat16, adapter_dtype: float32, matmul: ieee_fp32_for_fp32_ops}
+placement: {experts: gpu, attention: gpu, embed: gpu, head: gpu, optimizer: gpu_fp32_adamw, activation_offload: false, gradient_checkpointing: true}
+adapters: {scope: attention, rank: 16, alpha: 32, train_router: false, train_sinks: false}
+train: {seq_len: 1024, micro_batch: 1, grad_accum: 32, lr: 1.0e-4, warmup: 50, min_lr_ratio: 0.1, weight_decay: 0.0, grad_clip: 1.0, aux_coef: 0.0, eval_every: 100, patience: 4}
+limits: {vram_stop_fraction: 0.90}
+thresholds: {max_relative_l2: 1.0e-3, control_multiplier: 4.0, max_loss_abs_diff: 1.0e-4}
+requires:
+  - {kind: stress, profile: gptoss_a10g_feasibility}

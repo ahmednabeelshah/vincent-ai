@@ -1,0 +1,15 @@
+# GPT-OSS-20B on RTX PRO 6000 Blackwell (96 GB): CONSERVATIVE profile.
+# Experts dequantized once from the official MXFP4 to BF16 (stock transformers expert math),
+# attention-only LoRA (q/k/v/o, biases frozen), router and experts frozen, eager attention
+# (sinks need it), gradient checkpointing, AdamW on the GPU (adapter state is ~0.12 GiB).
+# Memory figures are ESTIMATES from vincent/gptoss/memory.py; nothing has run on this GPU.
+profile: gptoss_rtx6000_conservative
+platform: rtx_pro_6000_blackwell
+model: {repo: openai/gpt-oss-20b, revision: 6cee5e81ee83917806bbde320786a8fb61efebee}
+precision: {compute_dtype: bfloat16, expert_storage: bf16, head_dtype: bfloat16, adapter_dtype: float32, matmul: ieee_fp32_for_fp32_ops}
+placement: {experts: gpu, attention: gpu, embed: gpu, head: gpu, optimizer: gpu_fp32_adamw, activation_offload: false, gradient_checkpointing: true}
+adapters: {scope: attention, rank: 16, alpha: 32, train_router: false, train_sinks: false}
+train: {seq_len: 2048, micro_batch: 1, grad_accum: 16, lr: 1.0e-4, warmup: 50, min_lr_ratio: 0.1, weight_decay: 0.0, grad_clip: 1.0, aux_coef: 0.0, eval_every: 100, patience: 4}
+limits: {vram_stop_fraction: 0.85}
+thresholds: {max_relative_l2: 1.0e-3, control_multiplier: 4.0, max_loss_abs_diff: 1.0e-4}
+requires: []
