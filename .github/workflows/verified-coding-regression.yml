@@ -72,7 +72,8 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::VINCENT_CI_READ_TOKEN is not configured; private MCP evidence cannot be validated."
+            echo "::error::VINCENT_CI_READ_TOKEN is not configured; refusing incomplete cross-repository validation."
+            exit 1
           fi
       - name: Check out pinned private MCP evidence
         if: steps.private_access.outputs.available == 'true'
