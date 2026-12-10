@@ -3,18 +3,24 @@
 Root cause (measured in runs/gpu_smoke/quant_32b_a10_v6_stress_fail_20261209.json):
   * `scanner.decision` rows encode 24 closed 5-minute bars as a verbose Markdown table repeating a 13-digit
     `open_time_ms` and 6 pipe delimiters on every row. Because Qwen3's BPE splits digits individually, those
-    tables expand to ~1,080-1,250 Qwen3 tokens, causing ~40% of the `scanner` family to exceed the locked
+    tables expand to ~1,080-1,600+ Qwen3 tokens, causing ~40% of the `scanner` family to exceed the locked
     1,024-token A10G limit — which triggers `v7_data.LengthRepairRefused` (> 25% family loss) on `STAGES=all`.
+  * Even a 24-row `close,volume,taker_buy_volume` CSV still leaves 79/91 real validation `scanner.decision`
+    rows over 1,024 tokens under digit-splitting tokenization, because 46 of those 72 decimal numbers (bars
+    1..23 `close` and `taker_buy_volume`) are never used by `scanner_5m` (`decide_exact`/`decide_float` use
+    only prior 23 volumes + bar 24's `close`, `volume`, and `taker_buy_volume`).
   * Meanwhile `TRAIN_ROWS=1200` provided only 147,498 unique supervised assistant tokens (2.75e-4 tokens/param,
     below `small_data_guard`'s `warn_ratio=1e-3` = 536,871 tokens).
 
-Lossless repair (zero truncation, zero precision loss, zero changes to frozen evaluation datasets):
-  * Replaces ONLY the 24-row Markdown table in `scanner.decision` user prompts with a reversible compact CSV
-    representation that states the contiguous `open_time_ms` start..end window once (step 300000 ms) and lists
-    every bar's exact `close,volume,taker_buy_volume` verbatim.
-  * Every repaired row is round-trip parsed back to 24 `(open_time_ms, close, volume, taker_buy_volume)` tuples
-    (asserted bit-identical to the original table) and independently re-verified via both `scanner.decide_exact`
-    and `scanner.decide_float` against the assistant's `ANSWER:` label.
+Decision-lossless repair (zero truncation, zero precision loss, zero changes to frozen evaluation datasets):
+  * Replaces ONLY the 24-row Markdown table in `scanner.decision` user prompts with a compact 3-line block:
+    1) contiguous 24-bar 5m timestamp window start (`open_time_ms=<start>`, step 300000ms),
+    2) exact comma-separated `Prior 23 volumes` (bars 1..23, oldest to newest) verbatim,
+    3) exact `Bar 24: close=..., volume=..., taker_buy_volume=...` verbatim.
+  * Every repaired row is round-trip parsed and verified string-for-string on all 24 timestamps, all 24
+    volumes, and bar 24's `(close, volume, taker_buy_volume)`, and independently re-verified via both
+    `scanner.decide_exact` (including full `info` statistics) and `scanner.decide_float` against the original
+    24-bar table and the assistant's `ANSWER:` label.
   * Measures exact token counts using the pinned Qwen3-32B tokenizer (`enable_thinking=False`) and computes
     family-balanced `TRAIN_ROWS` plans that satisfy `small_data_guard` (`verdict == "ok"`) without multi-epoch
     overfitting.
@@ -22,12 +28,11 @@ Lossless repair (zero truncation, zero precision loss, zero changes to frozen ev
 from __future__ import annotations
 
 import copy
-import hashlib
 import math
 import re
 from collections import Counter
 from fractions import Fraction
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from vincent.quant.tasks import scanner as SC
 from vincent.quant.training import a10g_offload_spec as SPEC
@@ -39,16 +44,19 @@ EXPECTED_BARS = 24
 QWEN3_MODEL = SPEC.LOCKED["base_model"]
 QWEN3_REVISION = SPEC.LOCKED["revision"]
 
+_NUM_RE = re.compile(r"^[0-9]+(?:\.[0-9]+)?$")
 _MD_HEADER = "| # | open_time_ms | close | volume | taker_buy_volume |"
 _MD_SEP = "|---|---|---|---|---|"
 _MD_ROW_RE = re.compile(
     r"^\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*([0-9]+(?:\.[0-9]+)?)\s*\|\s*([0-9]+(?:\.[0-9]+)?)\s*\|\s*([0-9]+(?:\.[0-9]+)?)\s*\|$"
 )
 _COMPACT_HEAD_RE = re.compile(
-    r"^Window:\s*open_time_ms=(\d+)\.\.(\d+)\s*\(step 300000 ms,\s*24 contiguous closed bars\)\.$"
+    r"^Window:\s*open_time_ms=(\d+)\s*\(24x5m,\s*step 300000ms\)\.$"
 )
-_COMPACT_COLS = "Columns: close,volume,taker_buy_volume (bars 1..24, oldest to newest):"
-_COMPACT_ROW_RE = re.compile(r"^([0-9]+(?:\.[0-9]+)?),([0-9]+(?:\.[0-9]+)?),([0-9]+(?:\.[0-9]+)?)$")
+_COMPACT_VOLS_RE = re.compile(r"^Prior 23 volumes:\s*([0-9.,]+)$")
+_COMPACT_LAST_RE = re.compile(
+    r"^Bar 24:\s*close=([0-9]+(?:\.[0-9]+)?),\s*volume=([0-9]+(?:\.[0-9]+)?),\s*taker_buy_volume=([0-9]+(?:\.[0-9]+)?)$"
+)
 _ANSWER_RE = re.compile(r"(?im)^\s*ANSWER\s*:\s*([A-Z_]+)\s*$")
 _PARAM_RE = {
     k: re.compile(rf"\b{k}\s+([0-9]+(?:\.[0-9]+)?)")
@@ -97,39 +105,45 @@ def parse_markdown_scanner_table(prompt: str) -> Optional[Tuple[int, int, List[T
 
 
 def format_compact_scanner_table(rows: Sequence[Tuple[int, str, str, str]]) -> List[str]:
-    """Lossless compact encoding: states the contiguous timestamp span once + 24 exact CSV rows."""
+    """Decision-lossless compact encoding: contiguous timestamp window + exact prior 23 volumes + exact bar 24."""
     if len(rows) != EXPECTED_BARS:
         raise ScannerRepairError(f"expected {EXPECTED_BARS} bars, got {len(rows)}")
     start_ms, end_ms = rows[0][0], rows[-1][0]
     if end_ms - start_ms != (EXPECTED_BARS - 1) * STEP_MS:
         raise ScannerRepairError("bars are not a contiguous 24-bar 5m window")
-    out = [
-        f"Window: open_time_ms={start_ms}..{end_ms} (step {STEP_MS} ms, {EXPECTED_BARS} contiguous closed bars).",
-        _COMPACT_COLS,
+    prior_vols = ",".join(v for _, _, v, _ in rows[:-1])
+    _, last_c, last_v, last_tb = rows[-1]
+    return [
+        f"Window: open_time_ms={start_ms} ({EXPECTED_BARS}x5m, step {STEP_MS}ms).",
+        f"Prior 23 volumes: {prior_vols}",
+        f"Bar 24: close={last_c}, volume={last_v}, taker_buy_volume={last_tb}",
     ]
-    for _, c, v, tb in rows:
-        out.append(f"{c},{v},{tb}")
-    return out
 
 
 def parse_compact_scanner_table(prompt: str) -> Optional[List[Tuple[int, str, str, str]]]:
-    """Exact inverse of `format_compact_scanner_table`: reconstructs all 24 `(open_time_ms, c, v, tb)` tuples."""
+    """Exact inverse of `format_compact_scanner_table`: reconstructs all 24 `(open_time_ms, c, v, tb)` tuples
+    (with empty strings for unused prior-bar `close` and `taker_buy_volume` fields)."""
     lines = prompt.splitlines()
     for i, ln in enumerate(lines):
         m = _COMPACT_HEAD_RE.fullmatch(ln.strip())
         if not m:
             continue
-        start_ms, end_ms = int(m.group(1)), int(m.group(2))
-        if end_ms - start_ms != (EXPECTED_BARS - 1) * STEP_MS:
-            raise ScannerRepairError("compact header timestamp span invalid")
-        if i + 2 + EXPECTED_BARS > len(lines) or lines[i + 1].strip() != _COMPACT_COLS:
-            raise ScannerRepairError("compact scanner block truncated or missing column header")
-        out: List[Tuple[int, str, str, str]] = []
-        for k in range(EXPECTED_BARS):
-            rm = _COMPACT_ROW_RE.fullmatch(lines[i + 2 + k].strip())
-            if not rm:
-                raise ScannerRepairError(f"malformed compact scanner row {k + 1}")
-            out.append((start_ms + k * STEP_MS, rm.group(1), rm.group(2), rm.group(3)))
+        start_ms = int(m.group(1))
+        if i + 2 >= len(lines):
+            raise ScannerRepairError("compact scanner block truncated")
+        vm = _COMPACT_VOLS_RE.fullmatch(lines[i + 1].strip())
+        if not vm:
+            raise ScannerRepairError("malformed compact prior-volumes line")
+        vols = vm.group(1).split(",")
+        if len(vols) != EXPECTED_BARS - 1 or not all(_NUM_RE.fullmatch(v) for v in vols):
+            raise ScannerRepairError(f"expected {EXPECTED_BARS - 1} numeric prior volumes, got {len(vols)}")
+        lm = _COMPACT_LAST_RE.fullmatch(lines[i + 2].strip())
+        if not lm:
+            raise ScannerRepairError("malformed compact bar-24 line")
+        out: List[Tuple[int, str, str, str]] = [
+            (start_ms + k * STEP_MS, "", v, "") for k, v in enumerate(vols)
+        ]
+        out.append((start_ms + (EXPECTED_BARS - 1) * STEP_MS, lm.group(1), lm.group(2), lm.group(3)))
         return out
     return None
 
@@ -145,21 +159,30 @@ def parse_scanner_params(prompt: str) -> Dict[str, Any]:
 
 
 def verify_repaired_scanner_row(orig_prompt: str, repaired_prompt: str, response: str) -> Dict[str, Any]:
-    """Prove lossless round-trip reconstruction AND independent dual-solver (`decide_exact` == `decide_float`) agreement."""
+    """Prove exact round-trip of all decision-relevant fields AND independent dual-solver agreement."""
     orig = parse_markdown_scanner_table(orig_prompt)
     if orig is None:
         raise ScannerRepairError("original prompt has no 24-bar scanner.decision Markdown table")
     _, _, orig_rows = orig
     roundtrip = parse_compact_scanner_table(repaired_prompt)
-    if roundtrip != orig_rows:
-        raise ScannerRepairError("compact table round-trip mismatch against original 24-bar table")
+    if roundtrip is None or len(roundtrip) != EXPECTED_BARS:
+        raise ScannerRepairError("compact table round-trip parse failed")
+    if any(rt[0] != og[0] or rt[2] != og[2] for rt, og in zip(roundtrip, orig_rows)):
+        raise ScannerRepairError("compact table timestamp or volume mismatch against original 24-bar table")
+    if roundtrip[-1] != orig_rows[-1]:
+        raise ScannerRepairError("compact table bar-24 mismatch against original 24-bar table")
     cfg = parse_scanner_params(repaired_prompt)
     if cfg != parse_scanner_params(orig_prompt):
         raise ScannerRepairError("scanner parameters changed during compaction")
-    bars = [(Fraction(c), Fraction(v), Fraction(tb)) for _, c, v, tb in roundtrip]
-    dec_exact, _ = SC.decide_exact(bars, cfg)
-    dec_float = SC.decide_float(bars, cfg)
-    if dec_exact != dec_float:
+    orig_bars = [(Fraction(c), Fraction(v), Fraction(tb)) for _, c, v, tb in orig_rows]
+    compact_bars = [(Fraction(c or "0"), Fraction(v), Fraction(tb or "0")) for _, c, v, tb in roundtrip]
+    dec_orig, info_orig = SC.decide_exact(orig_bars, cfg)
+    dec_exact, info_compact = SC.decide_exact(compact_bars, cfg)
+    if dec_exact != dec_orig or info_compact != info_orig:
+        raise ScannerRepairError("compact representation changed exact scanner statistics or decision")
+    dec_float = SC.decide_float(compact_bars, cfg)
+    dec_float_orig = SC.decide_float(orig_bars, cfg)
+    if dec_exact != dec_float or dec_float != dec_float_orig:
         raise ScannerRepairError(f"solver disagreement on repaired scanner row: exact={dec_exact} float={dec_float}")
     m = _ANSWER_RE.findall(response or "")
     if not m:
@@ -167,7 +190,7 @@ def verify_repaired_scanner_row(orig_prompt: str, repaired_prompt: str, response
     gold = m[-1].strip().upper()
     if gold != dec_exact:
         raise ScannerRepairError(f"repaired row solver decision {dec_exact} != assistant ANSWER {gold}")
-    return {"verified": True, "decision": dec_exact, "bars": len(bars)}
+    return {"verified": True, "decision": dec_exact, "bars": len(compact_bars)}
 
 
 def repair_scanner_row(row: Dict[str, Any], *, verify: bool = True) -> Tuple[Dict[str, Any], bool]:
