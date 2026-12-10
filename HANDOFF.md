@@ -1,5 +1,111 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## RTX PRO 6000 optimized placement: equivalence failure repaired — 2026-12-10 (branch `claude/admiring-hypatia-iloc4j`, from `68ce556`)
+CPU only. **No GPU job was launched.** The active conservative run `627461729533330` and its workspace were not
+touched. The Databricks connector refused its stored sign-in, so neither run's output was read: the analysis uses the
+figures the owner reported, the code at `68ce556`, and CPU reproductions.
+
+### What failed
+In V8 optimized run `99030978833817`, the live check before training reported:
+- gradient relative L2 **0.01266** against a bound of **1e-3**;
+- a bitwise control (**896/896**);
+- **448/896** tensors bitwise equal;
+- an optimizer arm that passed.
+
+Training did not start (fail-closed, as designed).
+
+### Root cause (reproduced; not a bug in the GPU math)
+- The only difference between the control arm and the resident arm is that the **FP32 output head moved from the CPU
+  to the GPU** (`endpoints: gpu_fp32`). The embedding is a row gather and is bitwise the same on either device.
+- The GPU head computes the same FP32 math with different rounding. The decoder backward then casts every projection's
+  input and gradient to **BF16** (bitsandbytes Linear4bit). A single rounding flip there changes an element by about
+  2^-8 and cascades layer by layer up to the BF16 noise floor. The loss is unaffected.
+- The 448 bitwise-equal tensors are exactly the **lora_A gradients**. They are zero at initialisation (B = 0) in every
+  arm; every non-zero gradient differed.
+- CPU reproduction (`tests/test_resident_head_rounding.py`): 16-layer tiny Qwen3 with bitsandbytes-like BF16
+  projections. The emulated device head is a *correctly rounded* (float64-accumulated) FP32 head, i.e. more exact
+  than the validated one.
+
+  | measurement | result |
+  |---|---|
+  | resident vs reference | rel L2 **2.14e-3** → FAIL |
+  | control | 0 |
+  | loss difference | 0 |
+  | bitwise tensors | 137/224 (112 are the zero lora_A gradients) |
+  | optimizer arm | pass |
+  | noise floor: validated head with dL/dh scaled by 1 ± 2^-22 | **2.34e-3** |
+
+  With all-FP32 projections the same head change gives 3e-7: the amplification comes from BF16.
+- Ruled out: TF32. Setting the legacy flag to False switches `fp32_precision` to `ieee` in torch 2.15. Nothing in the
+  repository enables TF32.
+- Conclusion: **no placement that changes the head's arithmetic can meet the unchanged 1e-3 bound** on this model.
+  Better GPU math cannot fix it.
+
+### Why readiness passed and training failed (code-level; the readiness receipt figures were not readable here)
+1. **Different configuration.** Readiness gate 10 measured with activation offload ON, the CPU optimizer runtime and
+   a synthetic 1,024-token 3-document random-token probe. V8 trains with offload OFF and GPU AdamW, and its live check
+   used a real validation sample. The receipt certified a configuration that training does not use.
+2. **Bound rule.** The bound is `max(1e-3, 4 × control)`. A nonzero control, for example from any nondeterminism in
+   the offload-on configuration, widens it. In V8 the control was bitwise, so the bound was exactly 1e-3.
+3. **Receipts were not bound to the placement.** Any passing `equivalence:rtx6000_optimized` receipt enabled the
+   optimized profile.
+- To confirm (1) and (2), check the readiness equivalence receipt fields `control.relative_l2` and `gradient_bound`
+  under `<CKPT_DEST>/receipts`.
+
+### Repair (thresholds, dataset and model unchanged)
+- `vincent/gpu_readiness/resident.py`:
+  - New endpoint placement **`gpu_embed_cpu_head`**, now the default. The FP32 embedding moves to the GPU (exact). The
+    FP32 head and the loss stay on the validated CPU route. The check then passes **bitwise** (CPU: 224/224, rel L2 0).
+  - IEEE FP32 is enforced through the new precision API, both during the check and for any GPU head in training.
+  - Diagnostics:
+    - `zero_reference_tensors` and `nonzero_bitwise_equal_tensors`;
+    - `bound_source` (absolute or control);
+    - the measured `placement`, `head_device` and `matmul_precision`;
+    - optional `noise_floor` (diagnostic only, never part of the criterion).
+  - `gpu_fp32` remains available, but only for diagnosis.
+- `configs/rtx6000/rtx6000_optimized.yaml`:
+  - Uses `endpoints: gpu_embed_cpu_head`, with GPU AdamW and activation offload off as before.
+  - The criterion is unchanged (1e-3 / 4× control / loss 1e-4).
+  - The memory estimate falls to 27.7 GiB (embedding only).
+- `vincent/gpu_readiness/gates.py`: gate 10 now measures in the **training configuration** (offload off, the
+  profile's endpoints), records the noise floor, and writes the measured placement into the receipt.
+- `vincent/gpu_readiness/profiles.py`: an equivalence receipt counts only if its measured placement equals the
+  profile's training placement.
+- V8 notebook rebuilt with new source pins. Its live check also records the noise floor.
+
+### Verification (CPU)
+- New `tests/test_resident_head_rounding.py`:
+  1. reproduces the failure signature;
+  2. shows the repaired placement passing bitwise, with training steps equal to the validated placement;
+  3. checks that the precision context restores the previous setting.
+- Profile tests: receipts measured in another placement (head on GPU, offload on, CPU optimizer, or no placement
+  recorded) are rejected.
+- Gate simulation asserts the receipt records the training placement.
+- Targeted suites on transformers 5.26: **242 passed**. Covered: resident, readiness, V8, controller, persistence,
+  QLoRA audit, math audit, merge, quant evaluation and staged QLoRA.
+- On transformers 5.8.1 (the Databricks pin): **118 passed**, covering V7 memory/notebook, V8, readiness and the
+  reproduction.
+- Full suite: see `docs/RTX6000_READINESS_HANDOFF.md` §0.
+
+### Audit: reproducibility, recovery, evaluation, merging
+| area | finding |
+|---|---|
+| Reproducibility | The GPU control was bitwise in the live run. On CPU the repaired placement is bitwise equal to the validated one over training steps. |
+| Checkpoint recovery | `AdapterCheckpointStore.resume` restores AdamW state onto the masters' device (`load_state_dict` casts), plus RNG state. `sync_masters` copies across devices. Fresh-runtime resume is bitwise (`test_gpu_readiness_resident.py`, now on the new default placement). |
+| Evaluation | Generation uses the embedding and head routes. With the head on the CPU, evaluation logits cannot depend on GPU precision flags. The base vs fine-tuned frozen-test gate is unchanged. |
+| Adapter merging/export | Independent of endpoint placement. Merge and consolidation suites pass. |
+
+None of these has been exercised on a GPU.
+
+### Owner next steps
+1. Leave conservative run `627461729533330` alone. It uses its own pinned commit and is unaffected.
+2. The receipt code digest covers `resident.py` and `profiles.py`, so **all existing receipts are invalid for this
+   commit**. Before any optimized training on this code, rerun readiness in optimized mode. Gate 10 then writes an
+   equivalence receipt in the training placement, which should pass bitwise. Its `noise_floor` field shows the BF16
+   floor on the 32B model.
+3. Expected cost of the repaired placement: the head matmul stays on the host each step, as on the conservative
+   path. The optimized profile still gets GPU AdamW, no activation offload and a GPU embedding.
+
 ## V7: memory-hardened 32B A10G path, based on the owner-run V6 stress failure — 2026-12-09 (from `749c83c`)
 Branch `dev/quant-intelligence`. CPU only: **no GPU was launched and nothing V7 adds has run on a GPU.** Whether one 1024-token step fits under 0.90 is decided by the V7 stress run, not by this text.
 

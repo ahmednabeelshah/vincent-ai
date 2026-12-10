@@ -10,6 +10,24 @@ measurement or is labelled ESTIMATE / SIMULATED / TEST DOUBLE. The GPU gates hav
 
 ---
 
+## 00. GPU optimization repair (branch `claude/admiring-hypatia-iloc4j`; newest; details in root `HANDOFF.md`)
+
+V8 optimized run `99030978833817` failed live placement equivalence: rel L2 0.0127 > 1e-3. Training did not start.
+- **Cause:** the FP32 output head on the GPU rounds differently. The NF4/BF16 decoder backward amplifies any
+  rounding-level head change to the BF16 noise floor, so no GPU head can meet 1e-3.
+- **Reproduced on CPU:** `tests/test_resident_head_rounding.py`.
+- **Repair:**
+  - `rtx6000_optimized` now uses `endpoints: gpu_embed_cpu_head`: embedding on the GPU, head and loss on the
+    validated CPU route. The check passes bitwise; thresholds are unchanged.
+  - Gate 10 measures in the training configuration (activation offload off).
+  - Equivalence receipts must record the training placement.
+- All earlier receipts are invalid for this code (the code digest changed): rerun readiness before optimized training.
+- Regression: targeted 242 passed (transformers 5.26) and 118 passed (5.8.1); full suite running (result follows in the next commit).
+- CI was not run: the workflow triggers on push only for its listed branches, and a manual dispatch was refused from
+  this session.
+
+---
+
 ## 0. Final pre-GPU implementation (latest phase; supersedes older statements below)
 
 | # | Deliverable | Status | Evidence |
