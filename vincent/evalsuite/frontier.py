@@ -570,40 +570,11 @@ def build(seed: int, n_per_family: int, levels: Sequence[int] = (1, 2, 3),
 
 
 # ------------------------------------------------------------------ scoring
-def _child(conn, code, fn, cases):
-    from .comprehensive import _safe_eval_pure_function
-    try:
-        conn.send(_safe_eval_pure_function(code, fn, cases))
-    except BaseException as exc:  # noqa: BLE001
-        conn.send((False, f"error {type(exc).__name__}"))
-    conn.close()
-
-
 def run_code_cases(code: str, fn: str, cases: Sequence[Dict[str, Any]], timeout: float = 5.0) -> Tuple[bool, str]:
-    """The existing AST-whitelisted executor, in a forked child with a wall-clock limit (a non-terminating reply
-    must fail, not hang the evaluator). Falls back to in-process execution where fork is unavailable."""
-    import multiprocessing as mp
-    try:
-        ctx = mp.get_context("fork")
-    except ValueError:                                   # pragma: no cover - non-POSIX
-        from .comprehensive import _safe_eval_pure_function
-        return _safe_eval_pure_function(code, fn, cases)
-    a, b = ctx.Pipe(duplex=False)
-    p = ctx.Process(target=_child, args=(b, code, fn, list(cases)), daemon=True)
-    p.start()
-    b.close()
-    if a.poll(timeout):
-        try:
-            res = a.recv()
-        except EOFError:
-            res = (False, "child crashed")
-    else:
-        res = (False, f"timeout {timeout}s")
-    if p.is_alive():
-        p.kill()
-    p.join(1)
-    a.close()
-    return res
+    """The existing AST-whitelisted executor in a forked, rlimited child with a wall-clock limit (a non-terminating
+    or memory-exhausting reply must fail, not hang the evaluator): `comprehensive.run_pure_function_isolated`."""
+    from .comprehensive import run_pure_function_isolated
+    return run_pure_function_isolated(code, fn, cases, timeout=timeout)
 
 
 def score(inst: Instance, reply: str, timeout: float = 5.0) -> Verdict:

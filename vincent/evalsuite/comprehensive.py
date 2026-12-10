@@ -57,20 +57,48 @@ def _extract_code(reply: str) -> Optional[str]:
     return block.strip()
 
 
+# Attributes that reach interpreter internals without a dunder: generator/coroutine frames lead (via f_back) to the
+# evaluator's own frame and its real builtins (open, __import__), and str.format resolves "{0.__class__}" inside
+# the format string where the AST check cannot see it. A pure function needs none of them.
+_INTROSPECTION_PREFIXES = ("_", "gi_", "cr_", "ag_", "f_", "co_", "tb_")
+_BANNED_ATTRS = frozenset({"format", "format_map", "mro"})
+
+
+def _ast_violation(tree: ast.AST) -> Optional[str]:
+    banned = (ast.Import, ast.ImportFrom, ast.With, ast.AsyncWith, ast.Global, ast.Nonlocal, ast.Delete,
+              ast.ClassDef, ast.AsyncFunctionDef, ast.Await)
+    for node in ast.walk(tree):
+        if isinstance(node, banned):
+            return f"disallowed AST node {type(node).__name__}"
+        if isinstance(node, ast.Attribute):
+            if node.attr.startswith("__"):
+                return "dunder attribute access disallowed"
+            if node.attr.startswith(_INTROSPECTION_PREFIXES) or node.attr in _BANNED_ATTRS:
+                return f"introspection attribute {node.attr!r} disallowed"
+        if isinstance(node, ast.Name) and node.id.startswith("__"):
+            return "dunder name disallowed"
+    return None
+
+
+def _same(got: Any, expected: Any) -> bool:
+    """Equality that does not let True stand in for 1 (or 1 for True)."""
+    if isinstance(got, bool) != isinstance(expected, bool):
+        return False
+    return got == expected
+
+
 def _safe_eval_pure_function(code: str, fn_name: str, cases: Sequence[Dict[str, Any]]) -> Tuple[bool, str]:
-    """Execute a pure single-function Python snippet safely via AST whitelist (no imports/dunders/IO)."""
+    """Execute a pure single-function Python snippet via an AST whitelist (no imports/dunders/IO/introspection).
+
+    IN-PROCESS and WITHOUT a time or memory limit: call :func:`run_pure_function_isolated` for untrusted replies.
+    The whitelist is the first layer; the forked, rlimited child of the isolated runner is the second."""
     try:
         tree = ast.parse(code)
     except SyntaxError as exc:
         return False, f"SyntaxError:{exc.lineno}"
-    banned = (ast.Import, ast.ImportFrom, ast.With, ast.AsyncWith, ast.Global, ast.Nonlocal, ast.Delete)
-    for node in ast.walk(tree):
-        if isinstance(node, banned):
-            return False, f"disallowed AST node {type(node).__name__}"
-        if isinstance(node, ast.Attribute) and node.attr.startswith("__"):
-            return False, "dunder attribute access disallowed"
-        if isinstance(node, ast.Name) and node.id.startswith("__"):
-            return False, "dunder name disallowed"
+    bad = _ast_violation(tree)
+    if bad:
+        return False, bad
     safe_builtins = {"abs": abs, "min": min, "max": max, "sum": sum, "len": len, "range": range,
                      "int": int, "float": float, "bool": bool, "str": str, "list": list, "dict": dict,
                      "set": set, "tuple": tuple, "sorted": sorted, "enumerate": enumerate, "zip": zip,
@@ -90,9 +118,80 @@ def _safe_eval_pure_function(code: str, fn_name: str, cases: Sequence[Dict[str, 
             got = fn(*c["args"])
         except Exception as exc:  # noqa: BLE001
             return False, f"case {i} raised {type(exc).__name__}"
-        if got != c["expected"]:
+        try:
+            same = _same(got, c["expected"])
+        except Exception as exc:  # noqa: BLE001
+            return False, f"case {i} comparison raised {type(exc).__name__}"
+        if not same:
             return False, f"case {i} mismatch"
     return True, "ok"
+
+
+def _limit_child(timeout: float, memory_mb: int) -> None:
+    import resource
+    try:
+        vm = 0
+        with open("/proc/self/status") as f:
+            for line in f:
+                if line.startswith("VmSize:"):
+                    vm = int(line.split()[1]) * 1024
+        if vm:      # address space = what the forked image already maps + the candidate's budget
+            lim = vm + memory_mb * 2**20
+            resource.setrlimit(resource.RLIMIT_AS, (lim, lim))
+    except (OSError, ValueError, resource.error):
+        pass
+    for which, value in ((resource.RLIMIT_CPU, int(timeout) + 2), (resource.RLIMIT_FSIZE, 0),
+                         (resource.RLIMIT_CORE, 0)):
+        try:
+            resource.setrlimit(which, (value, value))
+        except (ValueError, resource.error):
+            pass
+
+
+def _isolated_child(conn: Any, code: str, fn: str, cases: List[Dict[str, Any]], timeout: float,
+                    memory_mb: int) -> None:
+    try:
+        _limit_child(timeout, memory_mb)
+        res = _safe_eval_pure_function(code, fn, cases)
+    except MemoryError:
+        res = (False, "memory limit exceeded")
+    except BaseException as exc:  # noqa: BLE001
+        res = (False, f"error {type(exc).__name__}")
+    try:
+        conn.send((bool(res[0]), str(res[1])[:200]))
+    finally:
+        conn.close()
+
+
+def run_pure_function_isolated(code: str, fn: str, cases: Sequence[Dict[str, Any]], timeout: float = 5.0,
+                               memory_mb: int = 512) -> Tuple[bool, str]:
+    """The AST-whitelisted executor in a forked child with a wall-clock limit, a CPU-time limit, an address-space
+    budget and no file writes. A non-terminating, memory-exhausting or crashing reply fails instead of hanging or
+    killing the evaluator. The parent decides the verdict from what the child sends; a dead child is a failure.
+    Falls back to in-process execution only where fork does not exist (non-POSIX)."""
+    import multiprocessing as mp
+    try:
+        ctx = mp.get_context("fork")
+    except ValueError:                                   # pragma: no cover - non-POSIX
+        return _safe_eval_pure_function(code, fn, cases)
+    a, b = ctx.Pipe(duplex=False)
+    p = ctx.Process(target=_isolated_child, args=(b, code, fn, list(cases), timeout, memory_mb), daemon=True)
+    p.start()
+    b.close()
+    res: Tuple[bool, str]
+    if a.poll(timeout):
+        try:
+            got = a.recv()
+            res = (got[0] is True, str(got[1])) if isinstance(got, tuple) and len(got) == 2 else (False, "bad reply")
+        except (EOFError, OSError):
+            res = (False, "child crashed")
+    else:
+        res = (False, f"timeout {timeout}s")
+    if p.is_alive():
+        p.kill()
+    p.join(1)
+    a.close()
+    return res
 
 
 def build_comprehensive_suite(seed: int = 2026, per_domain: int = 3) -> Dict[str, Any]:
@@ -213,7 +312,7 @@ def score_item(reply: str, item: Dict[str, Any]) -> Tuple[bool, str]:
         code = _extract_code(reply)
         if not code:
             return False, "missing python code block"
-        return _safe_eval_pure_function(code, v["fn"], v["cases"])
+        return run_pure_function_isolated(code, v["fn"], v["cases"])
     if kind == "exact_fraction":
         ans = RT.extract_answer_strict(reply)
         if ans is None:
