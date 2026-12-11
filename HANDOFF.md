@@ -1482,3 +1482,21 @@ on 5.8.1 (the overlay was removed afterwards). GitHub CI result: see the next en
     plugin loaded only by the two GPT-OSS steps, and it changes no test. It prints the CPU, BF16 support and total RAM
     at start, then every 30 s the RSS, available memory, swap and the running test. If available memory falls below
     400 MB it exits with status 3. The steps also print `--durations=30`.
+- **CI root cause established (correcting the AVX2 note above):**
+  - The memguard run 48746608375 and probe run 48748214155 show this repository's runners: Intel Xeon 8370C, 8573C and
+    6973P, all with AMX; 2 cores; 7.9 GB RAM; 3 GB swap. The AVX2 slow path is therefore not what killed CI. The BF16
+    gate stays as protection for AVX2-only CPUs, and it does not skip on these runners.
+  - The cause is host memory. On the runners' `torch 2.15.0+cpu` build, one full-width layer step at 1024 tokens peaks
+    at 2.8 GB RSS in BF16 and 3.6 GB in FP32, against 1.8–2.2 GB locally. The profiler's stack and shape recording,
+    which `memtrace` used, pushes it past 5 GB. Run in the pytest process, the step reached 6.9–7.2 GB RSS, and the VM
+    ran out of memory.
+  - Fix, with measurements and assertions unchanged:
+    - `memtrace.peak_bytes` reads only the profiler's allocation events. New test
+      `test_allocation_event_peak_equals_memory_timeline_peak` shows it equals the timeline method exactly, eager and
+      chunked.
+    - `_real_layer_peaks` runs each kernel's step in its own child process, with `MALLOC_MMAP_THRESHOLD_=1048576`.
+      Locally the pytest process now peaks at 0.74 GB and each child at 1.9 GB. BF16 eager is still 625,089,000 B.
+  - The diagnostic probe step was removed from CI. `scripts/ci_real_layer_memory_probe.py` is kept for reproduction.
+    `scripts/ci_memguard.py` stays in the two GPT-OSS steps.
+  - The notebook was regenerated (`memtrace.py` changed).
+  - Local runs of the CI commands through memguard: 431 passed on 5.26 (Python 3.11) and 290 passed on 5.8.1.

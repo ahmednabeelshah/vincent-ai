@@ -12,6 +12,7 @@ require_gptoss_stack()
 
 import copy
 import types
+from pathlib import Path
 
 import pytest
 import torch
@@ -25,7 +26,7 @@ from vincent.gptoss import notebook_runtime as NR
 from vincent.gptoss import packing as PK
 from vincent.gptoss import pipeline as PL
 from vincent.gptoss import profiles as PR
-from vincent.gptoss.memtrace import peak_bytes
+from vincent.gptoss.memtrace import peak_bytes, timeline_peak_bytes
 from vincent.gptoss.spec import GptOssSpec, tiny_config
 from vincent.gptoss.trainer import batch_loss, evaluate, token_loss
 
@@ -418,30 +419,74 @@ def _real_layer_model(T_vocab=4096, dtype=torch.bfloat16):
     return m, cfg
 
 
-def _real_layer_peaks(dtype, T=1024):
-    """Train one full-width GPT-OSS-20B layer (64 heads, 32 packed experts, top-4) for one step at T tokens,
-    eager and chunked, and return the measured allocation peak, the estimator's BF16 activation bound split into
-    activation terms and trainable-parameter gradients, and the chunked attention block count."""
-    m, cfg = _real_layer_model(dtype=dtype)
+def test_allocation_event_peak_equals_memory_timeline_peak():
+    """memtrace.peak_bytes (allocation events only) and the profiler memory timeline (needs stack and shape
+    recording) agree exactly on a training step, eager and chunked."""
+    torch.manual_seed(0)
+    from transformers import GptOssForCausalLM
+    cfg = tiny_config()
+    cfg._attn_implementation = "eager"
+    m = GptOssForCausalLM(cfg)
+    A.apply_adapters(m, A.AdapterConfig(scope="attention", rank=4, alpha=8))
+    m.train()
+    ids = torch.randint(3, cfg.vocab_size, (2, 48))
+    for kern, ce in (("eager", None), ("chunked_eager", 16)):
+        MS.set_attention(m, kern, 2 * cfg.num_attention_heads * 49 * 8)
+        MS.set_loss_chunk(m, ce)
+        step = lambda: batch_loss(m, {"input_ids": ids, "labels": ids})["loss"].backward()  # noqa: E731
+        step()
+        m.zero_grad(set_to_none=True)
+        a = peak_bytes(step)
+        m.zero_grad(set_to_none=True)
+        b = timeline_peak_bytes(step)
+        m.zero_grad(set_to_none=True)
+        assert a == b and a["peak"] > 0, (kern, a, b)
+
+
+def _measure_real_layer(dtype_name, kern, T):
+    """Child-process side of ``_real_layer_peaks``: one kernel, one training step, the allocation peak."""
+    m, cfg = _real_layer_model(dtype={"bf16": torch.bfloat16, "fp32": torch.float32}[dtype_name])
     NR._set_checkpointing(m, True)
     m.train()
     g = torch.Generator().manual_seed(1)
     ids = torch.randint(3, cfg.vocab_size, (1, T), generator=g)
     lab = ids.clone()
     lab[:, : T // 4] = -100
-    spec = GptOssSpec.from_config(cfg.to_dict())
+    MS.set_attention(m, kern, 1 << 22)
+    MS.set_loss_chunk(m, None if kern == "eager" else 256)
+    peak = peak_bytes(lambda: batch_loss(m, {"input_ids": ids, "labels": lab})["loss"].backward())["peak"]
+    return {"peak": peak, "blocks": [getattr(a, "_vincent_last_blocks", 1) for a in MS.attention_modules(m)],
+            "config": cfg.to_dict()}
+
+
+def _real_layer_peaks(dtype_name, T=1024):
+    """Train one full-width GPT-OSS-20B layer (64 heads, 32 packed experts, top-4) for one step at T tokens,
+    eager and chunked, and return the measured allocation peak, the estimator's BF16 activation bound split into
+    activation terms and trainable-parameter gradients, and the chunked attention block count.
+
+    Each kernel runs in its own process, so its multi-gigabyte heap goes back to the OS instead of staying in the
+    test session (CI runners have 7.9 GB). A fixed glibc mmap threshold there keeps the process's RSS close to its
+    live tensors. Neither changes what is measured: the profiler counts tensor allocations."""
+    import json
+    import os
+    import subprocess
+    import sys
+    root = str(Path(__file__).resolve().parents[1])
+    env = dict(os.environ, MALLOC_MMAP_THRESHOLD_="1048576")
     ad = A.AdapterConfig(scope="attention", rank=16, alpha=32)
     out = {}
     for kern, ce in (("eager", None), ("chunked_eager", 256)):
-        MS.set_attention(m, kern, 1 << 22)
-        MS.set_loss_chunk(m, ce)
-        peak = peak_bytes(lambda: batch_loss(m, {"input_ids": ids, "labels": lab})["loss"].backward())["peak"]
-        blocks = [getattr(a, "_vincent_last_blocks", 1) for a in MS.attention_modules(m)]
-        m.zero_grad(set_to_none=True)
+        code = ("import json, sys; sys.path.insert(0, {r!r}); from tests import test_gptoss_a10g as T; "
+                "print('RESULT ' + json.dumps(T._measure_real_layer({d!r}, {k!r}, {t})))").format(r=root, d=dtype_name, k=kern, t=T)
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, cwd=root, timeout=540)
+        res = [ln for ln in r.stdout.splitlines() if ln.startswith("RESULT ")]
+        assert r.returncode == 0 and res, (r.returncode, r.stderr[-3000:])
+        child = json.loads(res[-1][len("RESULT "):])
+        spec = GptOssSpec.from_config(child["config"])
         est = MEM.estimate(MEM.MemoryPlan("mxfp4", T, attention=kern, score_elems=1 << 22, ce_chunk=ce), ad, spec)
         t = est["terms_gib"]
         act = (t["expert_transient"] + t["checkpointed_inputs"] + t["layer_recompute_peak"] + t["logits_chunk"]) * MEM.GiB
-        out[kern] = {"peak": peak, "act": act, "grads": est["trainable_parameters"] * 4, "blocks": blocks}
+        out[kern] = {"peak": child["peak"], "act": act, "grads": est["trainable_parameters"] * 4, "blocks": child["blocks"]}
     return out
 
 
@@ -469,7 +514,7 @@ def _cpu_model():
 def test_estimator_bounds_measured_peak_of_a_real_size_layer():
     """One GPT-OSS-20B layer at full width trained in BF16 at 1024 tokens on CPU: the estimator's activation terms
     must bound the measured allocation peak, eager and chunked."""
-    r = _real_layer_peaks(torch.bfloat16)
+    r = _real_layer_peaks("bf16")
     for kern, v in r.items():
         assert v["peak"] <= v["act"] + v["grads"], (kern, v["peak"] / 2 ** 20, (v["act"] + v["grads"]) / 2 ** 20)
     assert r["chunked_eager"]["peak"] < r["eager"]["peak"]
@@ -480,7 +525,7 @@ def test_estimator_bounds_measured_peak_of_a_real_size_layer_fp32_compute():
     """The same full-width layer and step in FP32 compute, which every CPU runs at full speed. Each floating
     tensor is at most twice as wide as in BF16 and BF16's cast copies vanish, so peak_fp32 <= 2 * peak_bf16;
     a measured FP32 peak above twice the BF16 activation terms would prove those terms too small."""
-    r = _real_layer_peaks(torch.float32)
+    r = _real_layer_peaks("fp32")
     for kern, v in r.items():
         assert v["peak"] <= 2 * v["act"] + v["grads"], (kern, v["peak"] / 2 ** 20, (2 * v["act"] + v["grads"]) / 2 ** 20)
     assert r["chunked_eager"]["peak"] < r["eager"]["peak"]
