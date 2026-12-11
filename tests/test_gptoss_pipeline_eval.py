@@ -1,0 +1,192 @@
+"""G13/G14 and pipeline: loaders, prerequisites, export/merge, common evaluation and promotion."""
+import json
+import shutil
+
+import pytest
+import torch
+
+from vincent.gptoss import adapters as A
+from vincent.gptoss import evaluation as EV
+from vincent.gptoss import harmony as HM
+from vincent.gptoss import pipeline as PL
+from vincent.gptoss.spec import SPEC_DIR, tiny_config
+
+DATA = "data/gptoss/quant_v1"
+
+
+@pytest.fixture(scope="module")
+def tiny_ckpt(tmp_path_factory):
+    from transformers import GptOssForCausalLM
+    torch.manual_seed(0)
+    m = GptOssForCausalLM(tiny_config()).eval()
+    return PL.save_official_layout(m, tmp_path_factory.mktemp("ck"))
+
+
+def test_packed_and_dequantized_loaders_agree(tiny_ckpt):
+    a = PL.load_model(tiny_ckpt, "bf16", dtype=torch.float32)
+    b = PL.load_model(tiny_ckpt, "mxfp4", dtype=torch.float32)
+    ids = torch.randint(3, 300, (2, 16), generator=torch.Generator().manual_seed(0))
+    with torch.no_grad():
+        assert torch.allclose(a(input_ids=ids).logits, b(input_ids=ids).logits, rtol=0, atol=1e-5)
+    from vincent.gptoss.mxfp4 import MXFP4Experts
+    assert all(isinstance(l.mlp.experts, MXFP4Experts) for l in b.model.layers)
+    assert not any(p.dtype == torch.bfloat16 and p.numel() > 10_000 for n, p in b.named_parameters() if "experts" in n)
+    with pytest.raises(ValueError):
+        PL.load_model(tiny_ckpt, "nf4")
+
+
+def test_model_dir_prerequisites(tmp_path):
+    assert "does not exist" in PL.check_model_dir(tmp_path / "nope")[0]
+    d = tmp_path / "m"
+    shutil.copytree(SPEC_DIR, d)
+    blockers = PL.check_model_dir(d)
+    assert any("tokenizer.json missing" in b for b in blockers)
+    assert any("weight shards missing" in b for b in blockers)
+    assert not any("differs from the pinned" in b for b in blockers)
+    cfg = json.loads((d / "config.json").read_text()); cfg["num_hidden_layers"] = 23
+    (d / "config.json").write_text(json.dumps(cfg))
+    assert any("config.json differs" in b for b in PL.check_model_dir(d))
+
+
+def test_dataset_checks(tmp_path):
+    assert PL.check_dataset(f"{DATA}/manifest.json") == []
+    d = tmp_path / "ds"
+    shutil.copytree(DATA, d)
+    with open(d / "train.jsonl", "a") as f:
+        f.write("{}\n")
+    assert any("sha256 mismatch" in b for b in PL.check_dataset(d / "manifest.json"))
+    man = json.loads((d / "manifest.json").read_text())
+    man["contamination"]["frozen"][next(iter(man["contamination"]["frozen"]))]["passed"] = False
+    (d / "manifest.json").write_text(json.dumps(man))
+    assert any("contamination" in b for b in PL.check_dataset(d / "manifest.json"))
+    b = PL.dataset_binding(f"{DATA}/manifest.json")
+    assert len(b["train_sha256"]) == 64 and b["rows"]["train"] == 6000
+
+
+class ByteTok:
+    """Bijective byte tokenizer (ids 3..258) for CPU tests; the real tokenizer is o200k_harmony."""
+    def encode(self, s, add_special_tokens=False):
+        return [b + 3 for b in s.encode()]
+
+    def decode(self, ids):
+        return bytes(i - 3 for i in ids if 3 <= i < 259).decode(errors="replace")
+
+
+SMALL_SPECIALS = {k: 259 + i for i, k in enumerate(HM.SPECIAL_TOKENS)}
+
+
+def test_encode_rows_reports_exclusions():
+    rows = PL.read_jsonl(f"{DATA}/validation.jsonl")[:20]
+    r = PL.encode_rows(rows, ByteTok(), seq_len=1500, special_ids=SMALL_SPECIALS)
+    assert r["stats"]["n"] + len(r["excluded_too_long"]) == 20
+    assert all(len(e["input_ids"]) <= 1500 for e in r["examples"])
+    assert all(any(l != -100 for l in e["labels"]) for e in r["examples"])
+
+
+def test_export_and_merge_verification(tmp_path, tiny_ckpt):
+    m = PL.load_model(tiny_ckpt, "bf16", dtype=torch.float32)
+    ac = A.AdapterConfig(scope="combined", rank=4, expert_rank=2)
+    A.apply_adapters(m, ac)
+    with torch.no_grad():
+        for p in m.parameters():
+            if p.requires_grad:
+                p.normal_(0, 0.02)
+    man = PL.export_adapters(m, tmp_path / "ad", ac, {"run": "test"})
+    assert man["sha256"] and man["base"]["revision"]
+    sd = torch.load(tmp_path / "ad" / "adapters.pt", weights_only=True)
+    assert set(sd) == set(man["tensors"])
+    batches = [{"input_ids": torch.randint(3, 300, (2, 12), generator=torch.Generator().manual_seed(1))}]
+    res = PL.verify_merge(m, batches, atol=1e-4, out_dir=tmp_path / "merged")
+    assert res["passed"], res
+
+
+def test_harmony_generation_parses_channels():
+    tok = ByteTok()
+    inv = {v: k for k, v in SMALL_SPECIALS.items()}
+    S = SMALL_SPECIALS
+    ids = ([S["<|channel|>"]] + tok.encode("analysis") + [S["<|message|>"]] + tok.encode("2+2=4") + [S["<|end|>"], S["<|start|>"]]
+           + tok.encode("assistant") + [S["<|channel|>"]] + tok.encode("final") + [S["<|message|>"]] + tok.encode("ANSWER: 4")
+           + [S["<|return|>"]])
+    assert EV.parse_channels(ids, tok, inv) == "2+2=4\nANSWER: 4"
+    assert EV.parse_channels(tok.encode("ANSWER: 7"), tok, inv) == "ANSWER: 7"
+
+
+def test_harmony_generate_runs_on_tiny_model():
+    from transformers import GptOssForCausalLM
+    torch.manual_seed(0)
+    m = GptOssForCausalLM(tiny_config(vocab=300)).eval()
+    gen = EV.harmony_generate(m, ByteTok(), max_new_tokens=5, special_ids=SMALL_SPECIALS)
+    out = gen([{"role": "user", "content": "hi"}])
+    assert isinstance(out, str)
+
+
+# ---------------- scoring and promotion with scripted reply functions ----------------
+
+@pytest.fixture(scope="module")
+def rows():
+    return PL.read_jsonl(f"{DATA}/test_ood.jsonl")[:300]
+
+
+def _oracle(rows_):
+    ref = {next(m["content"] for m in r["messages"] if m["role"] == "user"): r["messages"][-1]["content"] for r in rows_}
+    return lambda msgs: ref[next(m["content"] for m in msgs if m["role"] == "user")]
+
+
+def test_reference_answers_score_correct(rows):
+    res = EV.score_quantlab(_oracle(rows), rows, model="oracle")
+    assert all(r["correct"] for r in res), [r for r in res if not r["correct"]][:2]
+    ab = EV.abstention_metrics(res)
+    assert ab["abstention_recall"] == 1.0 and ab["false_abstention_rate"] == 0.0
+
+
+def test_abstain_everything_and_wrong_answers_are_penalized(rows):
+    res = EV.score_quantlab(lambda m: "ANSWER: INSUFFICIENT", rows, model="abstainer")
+    ab = EV.abstention_metrics(res)
+    assert ab["abstention_recall"] == 1.0 and ab["false_abstention_rate"] > 0.9
+    res2 = EV.score_quantlab(lambda m: "working\nANSWER: 123456789", rows, model="wrong")
+    assert EV.breakdown(res2)["kind"]["base"]["acc"] < 0.05
+
+
+def _scored(rows_, good_ids, model):
+    out = []
+    for r in rows_:
+        m = r["meta"]
+        out.append({"model": model, "id": m["id"], "family": m["family"], "kind": m.get("kind", "base"),
+                    "difficulty": m.get("difficulty"), "holdout": bool(m.get("holdout_variant")),
+                    "correct": m["id"] in good_ids, "status": "correct" if m["id"] in good_ids else "wrong_value",
+                    "abstained": False})
+    return out
+
+
+def test_promotion_requires_every_check(rows):
+    ids = [r["meta"]["id"] for r in rows]
+    base = _scored(rows, set(ids[::3]), "base")
+    better = _scored(rows, set(ids[::3]) | set(ids[1::3]), "cand")
+    gate_ok = {"promote": True}
+    dec = EV.promotion_decision(base, better, frozen_gate=gate_ok)
+    assert dec["promote"], {k: v["ok"] for k, v in dec["checks"].items()}
+    assert dec["axes"]["trading_performance"].startswith("NOT MEASURED")
+    assert not EV.promotion_decision(base, better, frozen_gate=None)["promote"]
+    assert not EV.promotion_decision(base, better, frozen_gate={"promote": False})["promote"]
+    same = EV.promotion_decision(base, base, frozen_gate=gate_ok)
+    assert not same["checks"]["ood_gain"]["ok"]
+    # a candidate that wins overall but wrecks one family is refused
+    fam = rows[0]["meta"]["family"]
+    fam_ids = {r["meta"]["id"] for r in rows if r["meta"]["family"] == fam}
+    base2 = _scored(rows, set(ids[::3]) | fam_ids, "base")
+    cand2 = _scored(rows, (set(ids) - fam_ids), "cand")
+    d2 = EV.promotion_decision(base2, cand2, frozen_gate=gate_ok)
+    assert not d2["checks"]["no_family_regression"]["ok"] and not d2["promote"]
+
+
+def test_compare_models_handles_many_models(rows):
+    ids = [r["meta"]["id"] for r in rows]
+    res = {"original": _scored(rows, set(ids[::2]), "o"), "adapted": _scored(rows, set(ids[::3]) | set(ids[::2]), "a"),
+           "fused": _scored(rows, set(ids[1::2]), "f")}
+    c = EV.compare_models(res, "original")
+    assert set(c["paired_vs_reference"]) == {"adapted", "fused"}
+    assert c["paired_vs_reference"]["adapted"]["lost"] == 0
+    lo, hi = c["paired_vs_reference"]["adapted"]["delta_ci95"]
+    assert lo <= c["paired_vs_reference"]["adapted"]["delta"] <= hi
+    with pytest.raises(ValueError):
+        EV.paired(res["original"][:10], res["fused"][:11])
