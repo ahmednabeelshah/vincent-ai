@@ -21,6 +21,16 @@ from torch.nn import functional as F
 from vincent.gptoss.adapters import adapter_state_dict, load_adapter_state_dict
 
 
+@dataclass(frozen=True)
+class MicroBatchStream:
+    """Re-iterable lazy device transfer with precomputed CPU supervision counts."""
+    token_counts: List[int]
+    factory: Callable[[], Iterable[Dict[str, torch.Tensor]]]
+
+    def __iter__(self):
+        return iter(self.factory())
+
+
 @dataclass
 class TrainConfig:
     steps: int = 100
@@ -94,7 +104,7 @@ def evaluate(model, batches: Iterable[Dict[str, torch.Tensor]]) -> float:
 
 
 def train(model, train_batches: Callable[[int], Dict[str, torch.Tensor]], cfg: TrainConfig,
-          val_batches: Optional[List[Dict[str, torch.Tensor]]] = None,
+          val_batches: Optional[Iterable[Dict[str, torch.Tensor]]] = None,
           on_checkpoint: Optional[Callable[[int, Dict], None]] = None,
           start_step: int = 0, optimizer: Optional[torch.optim.Optimizer] = None,
           stop_after: Optional[int] = None, trainer_state: Optional[Dict] = None) -> Dict:
@@ -115,12 +125,15 @@ def train(model, train_batches: Callable[[int], Dict[str, torch.Tensor]], cfg: T
         for g in opt.param_groups:
             g["lr"] = lr_at(step, cfg)
         b = train_batches(step)
-        micro = b if isinstance(b, list) else [b]
-        ntok = [int((m["labels"][:, 1:] != -100).sum()) for m in micro]
+        if isinstance(b, MicroBatchStream):
+            micro, ntok = b, b.token_counts
+        else:
+            micro = b if isinstance(b, list) else [b]
+            ntok = [int((m["labels"][:, 1:] != -100).sum()) for m in micro]
         tot_tok = max(sum(ntok), 1)
         opt.zero_grad(set_to_none=True)
         agg = {"loss": 0.0, "ce": 0.0, "aux": 0.0}
-        for mb, k in zip(micro, ntok):
+        for mb, k in zip(micro, ntok, strict=True):
             o = batch_loss(model, mb, cfg.aux_coef)
             if not torch.isfinite(o["loss"]):
                 raise FloatingPointError(f"non-finite loss at step {step}")

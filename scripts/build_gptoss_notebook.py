@@ -92,6 +92,7 @@ GEN_BATCH    = widget("GEN_BATCH", "auto")         # "auto": the profile's evalu
 SECRET_SCOPE = widget("SECRET_SCOPE", "vincent")
 SECRET_KEY   = widget("SECRET_KEY", "gptoss-receipt-hmac")
 SEED         = int(widget("SEED", "0"))
+CPU_WORKERS  = widget("CPU_WORKERS", "auto")
 """
 
 PINS = """
@@ -156,8 +157,8 @@ seg = [HM.check_segmentwise_encoding(TOK, r["messages"][:-1] + [HM.split_answer(
 if not all(x["equal"] for x in seg):
     finish("BLOCKED", blockers=["segment-wise harmony encoding differs from whole-string encoding on the real tokenizer"])
 SEQ = PROF["train"]["seq_len"]
-ENC = PL.encode_rows(train_rows, TOK, SEQ, SPECIALS)
-VENC = PL.encode_rows(val_rows, TOK, SEQ, SPECIALS)
+ENC = PL.encode_rows(train_rows, TOK, SEQ, SPECIALS, workers=CPU_WORKERS)
+VENC = PL.encode_rows(val_rows, TOK, SEQ, SPECIALS, workers=CPU_WORKERS)
 PAD = SPECIALS["<|endoftext|>"]
 ROWS = NR.packed_rows(ENC["examples"], SEQ, PAD)
 VROWS = NR.packed_rows(VENC["examples"], SEQ, PAD)

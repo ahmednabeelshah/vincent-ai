@@ -1500,3 +1500,6 @@ on 5.8.1 (the overlay was removed afterwards). GitHub CI result: see the next en
     `scripts/ci_memguard.py` stays in the two GPT-OSS steps.
   - The notebook was regenerated (`memtrace.py` changed).
   - Local runs of the CI commands through memguard: 431 passed on 5.26 (Python 3.11) and 290 passed on 5.8.1.
+
+## GPT-OSS performance candidate
+Permanent requirements in docs/VINCENT_PERFORMANCE_POLICY.md. This isolated branch preserves the validated A10G quality profile and model revision. CPU acceleration includes exact NumPy first-fit packing with optional Numba JIT for large workloads, optional Arrow token columns, bounded parallel worker-local fast tokenizers, vectorized supervision counts, and lazy training/validation microbatch device transfers. Notebook pins regenerated. Arrow remains opt-in pending real benchmark; no automatic install or GPU-dependent change to validated quality settings. New CPU parity CI checks source pins and accelerated code. Actual GPU validation, full regression, host benchmark, and authorization/cutover pending. Do not run concurrently with Qwen 685738115387835.

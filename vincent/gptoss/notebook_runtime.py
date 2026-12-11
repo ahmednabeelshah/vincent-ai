@@ -37,7 +37,7 @@ from vincent.gptoss import profiles as PR
 from vincent.gptoss import receipts as RC
 from vincent.gptoss import routing as RT
 from vincent.gptoss.checkpoint import CheckpointStore
-from vincent.gptoss.trainer import TrainConfig, batch_loss, evaluate, train
+from vincent.gptoss.trainer import TrainConfig, MicroBatchStream, batch_loss, evaluate, train
 
 CONFIRM_PHRASE = "I-AUTHORIZE-GPT-OSS-GPU-TRAINING"
 MODES = ("report", "validate", "train")
@@ -178,7 +178,7 @@ def preflight(s: Settings, hardware_facts, pinned: Dict[str, str], *, commit: Op
 
 # ------------------------------------------------------------------ data
 def packed_rows(examples: Sequence[Dict[str, List[int]]], seq_len: int, pad_id: int) -> PK.PackedBatch:
-    return PK.pack(examples, seq_len, pad_id)
+    return PK.pack_optimized(examples, seq_len, pad_id)
 
 
 def micro_batch(rows: PK.PackedBatch, idx: Sequence[int], sliding_window: int, dtype=torch.float32, device="cpu"):
@@ -379,9 +379,16 @@ def run_training(s: Settings, model, prof: Dict[str, Any], tcfg: Dict[str, Any],
                       aux_coef=tr["aux_coef"], eval_every=min(tr["eval_every"], steps), patience=tr["patience"], seed=s.seed)
     sched = batch_schedule(rows.input_ids.shape[0], tr["micro_batch"], tr["grad_accum"], s.seed)
     _set_checkpointing(model, prof["placement"]["gradient_checkpointing"])
-    batches = lambda step: [micro_batch(rows, idx, sw, dtype, s.device) for idx in sched(step)]
-    val = [micro_batch(val_rows, list(range(i, min(i + tr["micro_batch"], val_rows.input_ids.shape[0]))), sw, dtype, s.device)
-           for i in range(0, val_rows.input_ids.shape[0], tr["micro_batch"])]
+    def stream(data, groups):
+        groups = tuple(tuple(idx) for idx in groups)
+        counts = [int((data.labels[list(idx), 1:] != -100).sum()) for idx in groups]
+        return MicroBatchStream(counts, lambda: (micro_batch(data, idx, sw, dtype, s.device) for idx in groups))
+
+    def batches(step):
+        return stream(rows, sched(step))
+
+    val = stream(val_rows, [list(range(i, min(i + tr["micro_batch"], val_rows.input_ids.shape[0])))
+                           for i in range(0, val_rows.input_ids.shape[0], tr["micro_batch"])])
     store = CheckpointStore(Path(s.out_dir) / "checkpoints", tcfg)
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=cfg.lr, weight_decay=cfg.weight_decay)

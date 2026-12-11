@@ -112,3 +112,9 @@ def packing_stats(batch: PackedBatch) -> Dict[str, float]:
     sup = int((batch.labels != -100).sum())
     return {"rows": batch.input_ids.shape[0], "docs": batch.n_docs, "tokens": real,
             "fill": real / batch.input_ids.numel(), "supervised_tokens": sup}
+
+
+def pack_optimized(examples, max_len, pad_id, *, backend="auto", use_arrow=False):
+    from vincent.gptoss.cpu_accel import pack_arrays
+    ids, labels, positions, docs, n = pack_arrays(examples, max_len, pad_id, backend=backend, use_arrow=use_arrow)
+    return PackedBatch(*(torch.from_numpy(x) for x in (ids, labels, positions, docs)), n)

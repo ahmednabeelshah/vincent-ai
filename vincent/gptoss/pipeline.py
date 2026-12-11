@@ -197,23 +197,53 @@ def read_jsonl(path) -> List[Dict[str, Any]]:
         return [json.loads(l) for l in f if l.strip()]
 
 
-def encode_rows(rows: Sequence[Dict[str, Any]], tokenizer, seq_len: int, special_ids=None) -> Dict[str, Any]:
-    """Harmony-encode chat rows; rows longer than seq_len are reported and excluded, never truncated."""
-    kept, too_long, no_sup = [], [], 0
-    for i, r in enumerate(rows):
+def encode_rows(rows: Sequence[Dict[str, Any]], tokenizer, seq_len: int, special_ids=None, *, workers=1) -> Dict[str, Any]:
+    """Encode in deterministic order; parallel fast tokenizers are worker-local copies.
+
+    Slow or custom tokenizers use the original single-worker path. All examples
+    retain the same rejection and assistant-only supervision rules.
+    """
+    import copy
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    import numpy as np
+    from vincent.gptoss.cpu_accel import worker_count
+
+    nworkers = worker_count(workers)
+    local = threading.local()
+
+    def one(r):
+        tok = tokenizer
+        if nworkers > 1 and getattr(tokenizer, "is_fast", False):
+            if not hasattr(local, "tokenizer"):
+                local.tokenizer = copy.deepcopy(tokenizer)
+            tok = local.tokenizer
         try:
-            ex = HM.encode_example(r, tokenizer, special_ids)
+            return HM.encode_example(r, tok, special_ids)
         except ValueError:
+            return None
+
+    def serial_or_parallel():
+        if nworkers == 1 or not getattr(tokenizer, "is_fast", False):
+            yield from map(one, rows)
+            return
+        with ThreadPoolExecutor(max_workers=nworkers) as pool:
+            for start in range(0, len(rows), 128):
+                yield from pool.map(one, rows[start:start+128])
+
+    kept, too_long, no_sup = [], [], 0
+    for i, ex in enumerate(serial_or_parallel()):
+        if ex is None:
             no_sup += 1
-            continue
-        if len(ex["input_ids"]) > seq_len:
+        elif len(ex["input_ids"]) > seq_len:
             too_long.append(i)
-            continue
-        kept.append(ex)
-    lens = [len(e["input_ids"]) for e in kept]
+        else:
+            kept.append(ex)
+    lens = np.fromiter((len(e["input_ids"]) for e in kept), dtype=np.int64, count=len(kept))
+    supervised = sum(int(np.count_nonzero(np.asarray(e["labels"], dtype=np.int64) != -100)) for e in kept)
     return {"examples": kept, "excluded_too_long": too_long, "excluded_unsupervised": no_sup,
-            "stats": {"n": len(kept), "max_len": max(lens, default=0), "mean_len": sum(lens) / max(len(lens), 1),
-                      "supervised_tokens": sum(sum(1 for l in e["labels"] if l != -100) for e in kept)}}
+            "stats": {"n": len(kept), "max_len": int(lens.max()) if lens.size else 0,
+                      "mean_len": float(lens.sum()) / max(len(lens), 1), "supervised_tokens": supervised}}
 
 
 # ------------------------------------------------------------------ export / merge
