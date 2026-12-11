@@ -187,7 +187,12 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
   }
   return bounded(r);
  }
- return {getRun:id=>call('2.2/jobs/runs/get',{run_id:id}),getOutput:id=>call('2.2/jobs/runs/get-output',{run_id:id}),
+ const recoveryAuditPath='/Users/'+String(env.VINCENT_GPU_CLIENT_ID||'')+'/Vincent_V8_Resume_Audit_4fd3910';
+ return {recoveryAuditPath,
+ recoveryAuditStatus:()=>call('2.0/workspace/get-status',{path:recoveryAuditPath}),
+ recoveryAuditExport:()=>call('2.0/workspace/export',{path:recoveryAuditPath,format:'SOURCE'}),
+ recoveryAuditImport:source=>call('2.0/workspace/import',null,{path:recoveryAuditPath,format:'SOURCE',language:'PYTHON',content:btoa(source),overwrite:false}),
+ getRun:id=>call('2.2/jobs/runs/get',{run_id:id}),getOutput:id=>call('2.2/jobs/runs/get-output',{run_id:id}),
  getRepo:async()=>{
   const obj=await call('2.0/workspace/get-status',{path:rootApi});
   if(!idOK(obj.object_id)||!(obj.object_type==='REPO'||obj.directory_info?.is_git_folder))deny();
