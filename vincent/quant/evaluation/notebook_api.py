@@ -25,6 +25,24 @@ from . import runner as R
 from .backends import ReplayBackend
 
 Generate = Callable[[List[Dict[str, str]]], str]
+BatchGenerate = Callable[[List[List[Dict[str, str]]]], Sequence[str]]
+BatchLoss = Callable[[List[List[Dict[str, str]]]], Sequence[float]]
+
+
+def _pending_batches(eval_set, done, batch_size):
+    """Bounded batches of pending items, preserving frozen item order."""
+    if not isinstance(batch_size, int) or isinstance(batch_size, bool) or batch_size < 1:
+        raise ValueError("batch_size must be a positive integer")
+    batch = []
+    for item in eval_set.items():
+        if item.id not in done:
+            batch.append(item)
+            if len(batch) == batch_size:
+                yield batch
+                batch = []
+    if batch:
+        yield batch
+
 DEFAULT_FAMILIES = "vincent.quant.tasks:FAMILIES"
 
 
@@ -38,7 +56,8 @@ def messages_for(item, system: str = "") -> List[Dict[str, str]]:
 
 
 def record_replies(generate: Generate, eval_set: D.EvalSet, path: Path, *, system: str = "",
-                   count_tokens: Optional[Callable[[str], int]] = None) -> Dict[str, Any]:
+                   count_tokens: Optional[Callable[[str], int]] = None,
+                   generate_batch: Optional[BatchGenerate] = None, batch_size: int = 1) -> Dict[str, Any]:
     """Writes one JSONL row per test item: {"item", "text", "completion_tokens"?}. Resumable: existing rows are kept."""
     path = Path(path)
     done: Dict[str, Dict[str, Any]] = {}
@@ -48,16 +67,18 @@ def record_replies(generate: Generate, eval_set: D.EvalSet, path: Path, *, syste
                 r = json.loads(line)
                 done[str(r["item"])] = r
     with path.open("a", encoding="utf-8") as f:
-        for it in eval_set.items():
-            if it.id in done:
-                continue
-            text = generate(messages_for(it, system))
-            row = {"item": it.id, "text": text}
-            if count_tokens:
-                row["completion_tokens"] = int(count_tokens(text))
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
-            f.flush()
-            done[it.id] = row
+        for batch in _pending_batches(eval_set, done, batch_size if generate_batch else 1):
+            messages = [messages_for(it, system) for it in batch]
+            replies = list(generate_batch(messages)) if generate_batch else [generate(messages[0])]
+            if len(replies) != len(batch) or any(not isinstance(t, str) for t in replies):
+                raise ValueError("invalid batched generation results")
+            for it, text in zip(batch, replies):
+                row = {"item": it.id, "text": text}
+                if count_tokens:
+                    row["completion_tokens"] = int(count_tokens(text))
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                f.flush()
+                done[it.id] = row
     return {"path": str(path), "n": len(done), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
@@ -71,7 +92,8 @@ def reference_messages(item, system: str = "") -> List[Dict[str, str]]:
     return messages_for(item, system) + [{"role": "assistant", "content": item.reference}]
 
 
-def record_losses(loss: LossFn, eval_set: D.EvalSet, path: Path, *, system: str = "") -> Dict[str, float]:
+def record_losses(loss: LossFn, eval_set: D.EvalSet, path: Path, *, system: str = "",
+                  loss_batch: Optional[BatchLoss] = None, batch_size: int = 1) -> Dict[str, float]:
     """One JSONL row per item: {"item", "loss"} where loss = loss(reference_messages(item)). Resumable."""
     path = Path(path)
     done: Dict[str, float] = {}
@@ -81,15 +103,19 @@ def record_losses(loss: LossFn, eval_set: D.EvalSet, path: Path, *, system: str 
                 r = json.loads(line)
                 done[str(r["item"])] = float(r["loss"])
     with path.open("a", encoding="utf-8") as f:
-        for it in eval_set.items():
-            if it.id in done:
-                continue
-            value = float(loss(reference_messages(it, system)))
-            if value != value or value in (float("inf"), float("-inf")):
-                raise ValueError(f"{it.id}: non-finite eval loss")
-            f.write(json.dumps({"item": it.id, "loss": value}) + "\n")
-            f.flush()
-            done[it.id] = value
+        for batch in _pending_batches(eval_set, done, batch_size if loss_batch else 1):
+            messages = [reference_messages(it, system) for it in batch]
+            values = list(loss_batch(messages)) if loss_batch else [loss(messages[0])]
+            if len(values) != len(batch):
+                raise ValueError("invalid batched loss result count")
+            values = [float(value) for value in values]
+            for it, value in zip(batch, values):
+                if value != value or value in (float("inf"), float("-inf")):
+                    raise ValueError(f"{it.id}: non-finite eval loss")
+            for it, value in zip(batch, values):
+                f.write(json.dumps({"item": it.id, "loss": value}) + "\n")
+                f.flush()
+                done[it.id] = value
     return done
 
 
