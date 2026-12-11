@@ -1,0 +1,43 @@
+// Fixed owner-approved CPU audit only. No public HTTP route or caller-controlled job parameters.
+import {PIN,makeDatabricks} from './worker.mjs';
+export const AUDIT_SOURCE="# Databricks notebook source\n\"\"\"Read-only Qwen V8 recovery audit. No GPU, network, writes or pickle loading.\"\"\"\nimport hashlib\nimport json\nimport math\nimport re\nfrom pathlib import Path\n\nROOT = Path('/Volumes/workspace/default/vincent_checkpoints/vincent/gpu_readiness/quant_v8')\nHEX = re.compile(r'[a-f0-9]{64}\\Z')\nID = re.compile(r'ckpt-\\d{8}-[a-f0-9]{12}\\Z')\n\ndef require(condition, message):\n    if not condition:\n        raise ValueError(message)\n\ndef digest(path):\n    require(path.is_file() and not path.is_symlink(), 'Missing or unsafe file: ' + path.name)\n    h = hashlib.sha256(); size = 0\n    with path.open('rb') as f:\n        for block in iter(lambda: f.read(2**21), b''):\n            h.update(block); size += len(block)\n    return h.hexdigest(), size\n\ndef read_json(path):\n    require(path.is_file() and not path.is_symlink(), 'Missing or unsafe JSON: ' + path.name)\n    return json.loads(path.read_text())\n\ndef verify_checkpoint(store, ckpt, grid, optimizer=False):\n    require(isinstance(ckpt, str) and ID.fullmatch(ckpt), 'Invalid checkpoint ID')\n    d = store / ckpt\n    require(d.is_dir() and not d.is_symlink(), 'Missing or unsafe checkpoint directory')\n    raw = d / 'manifest.json'; sha, _ = digest(raw)\n    marker = d / 'COMMITTED'; digest(marker)\n    require(marker.read_text().strip() == sha, 'Commit marker mismatch')\n    m = read_json(raw)\n    require(m.get('format') == 'vincent-quant-adapter-v1' and m.get('id') == ckpt, 'Manifest identity mismatch')\n    require(m.get('config_hash') == grid['config_hash'] and m.get('dataset_sha256') == grid['train_sha256'], 'Checkpoint lineage mismatch')\n    files = m['files']; require(isinstance(files, dict) and files, 'Empty manifest')\n    for name, info in files.items():\n        require(isinstance(name, str) and Path(name).name == name and name not in ('.', '..'), 'Unsafe manifest file name')\n        require(digest(d / name) == (info['sha256'], info['bytes']), 'File hash or size mismatch: ' + name)\n    require({p.name for p in d.glob('*.safetensors')} <= files.keys(), 'Unlisted tensor files')\n    shards = m['adapter']['shards']; require(shards and all(s in files and s.endswith('.safetensors') for s in shards), 'Missing adapter shards')\n    require('trainer_state.json' in files, 'Missing trainer state')\n    ts = read_json(d / 'trainer_state.json'); require(ts['step'] == m['step'], 'Trainer step mismatch')\n    if optimizer:\n        opt = m.get('optimizer') or {}; oshards = opt.get('shards', [])\n        require(oshards and all(s in files and s.endswith('.safetensors') for s in oshards) and 'optimizer_groups.json' in files, 'Missing optimizer state')\n        c = ts['candidate']; step = m['step']\n        require(step >= 250 and c['next_step'] == step and len(c['losses']) == step and len(c['lrs']) == step, 'Resume cursor mismatch')\n        require(ts.get('rng') and c.get('stopper') and c.get('expect'), 'Missing RNG, selection or cursor state')\n        require(ts.get('lr') == 5e-5 and ts.get('config_hash') == grid['config_hash'], 'Candidate identity mismatch')\n    return {'id': ckpt, 'step': m['step'], 'manifest_sha256': sha, 'optimizer_verified': optimizer}\n\ndef audit(root=ROOT):\n    root = Path(root); grid = read_json(root / 'grid_state.json')\n    require(grid.get('schema') == 'vincent.quant.v7.grid/1', 'Unexpected grid schema')\n    for k in ('config_hash', 'train_sha256', 'validation_sha256'):\n        require(isinstance(grid.get(k), str) and HEX.fullmatch(grid[k]), 'Invalid lineage: ' + k)\n    require(grid.get('lr_grid') == [1e-5, 2e-5, 5e-5], 'Unexpected LR grid')\n    require((grid.get('stress') or {}).get('passed') is True, 'No prior stress evidence')\n    completed = grid['completed']; require(set(completed) == {'1e-05', '2e-05'}, 'Expected exactly two completed candidates')\n    ck = root / 'checkpoints'; init = verify_checkpoint(ck / 'init', grid['init']['id'], grid)\n    require(init['step'] == 0 and init['manifest_sha256'] == grid['init']['manifest_sha256'], 'Initial checkpoint mismatch')\n    winners = {}\n    for key, row in completed.items():\n        require(row['lr'] == float(key) and math.isfinite(row['best_validation_loss']), 'Invalid completed candidate')\n        store = row['best_store']; require(store in ('init', 'lr_' + key), 'Unexpected best checkpoint store')\n        winners[key] = verify_checkpoint(ck / store, row['best_ref'], grid)\n        require(winners[key]['step'] == row['best_step'], 'Completed candidate step mismatch')\n    store = ck / 'lr_5e-05'\n    candidates = sorted((p for p in store.glob('ckpt-*') if p.is_dir() and (p / 'COMMITTED').is_file()), reverse=True)\n    require(bool(candidates), 'No committed remaining candidate')\n    # Do not fall back silently to an older checkpoint.\n    candidate = verify_checkpoint(store, candidates[0].name, grid, optimizer=True)\n    return {'verdict': 'CHECKPOINT_BYTES_VERIFIED', 'config_hash': grid['config_hash'], 'train_sha256': grid['train_sha256'], 'validation_sha256': grid['validation_sha256'], 'initial': init, 'completed': winners, 'resume': candidate, 'gpu_authorized': False}\n\n# COMMAND ----------\ntry:\n    report = audit()\n    require(report[\"config_hash\"] == \"dc2bf73625f6f8128078d159996ff76db731f4e6ba3f50765e53d3ccc3225e0e\", \"Original configuration mismatch\")\n    require(report[\"initial\"][\"id\"] == \"ckpt-00000000-3610eed7fbed\", \"Original initial checkpoint mismatch\")\nexcept Exception as exc:\n    report = {\"verdict\": \"BLOCKED\", \"reason\": str(exc)[:400], \"gpu_authorized\": False}\ndbutils.notebook.exit(json.dumps(report, sort_keys=True))\n";
+export const AUDIT_NAME='vincent-v8-resume-audit-4fd3910';
+export const PARENT=627461729533330;
+export const OPTIMIZED=99030978833817;
+const isTerminal=s=>['TERMINATED','SKIPPED','INTERNAL_ERROR'].includes(s);
+const exactText=s=>s.replace(/\r\n/g,'\n').trimEnd();
+export async function launchAudit(env, api=makeDatabricks(env)){
+ for(const [id,mode] of [[PARENT,'conservative'],[OPTIMIZED,'optimized']]){
+  const r=await api.getRun(id);
+  if(r.run_id!==id||r.run_name!=='vincent-v8-mcp-train-rtx6000-'+mode+'-'+PIN.commit.slice(0,7)||!isTerminal(r.state?.life_cycle_state))throw Error('Prior run not reconciled');
+ }
+ const path=api.recoveryAuditPath;
+ let existing;
+ try{existing=await api.recoveryAuditStatus();}catch(e){if(String(e.message)!=='Databricks HTTP 404')throw e;}
+ if(!existing){
+  await api.recoveryAuditImport(AUDIT_SOURCE);
+  existing=await api.recoveryAuditStatus();
+ }
+ if(existing.object_type!=='NOTEBOOK'||existing.path?.replace(/^\/Workspace/,'')!==path)throw Error('Audit notebook identity mismatch');
+ const exported=await api.recoveryAuditExport();
+ const src=new TextDecoder().decode(Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0)));
+ if(exactText(src)!==exactText(AUDIT_SOURCE))throw Error('Audit notebook source mismatch');
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(AUDIT_NAME))),n=>n.toString(16).padStart(2,'0')).join('');
+ const response=await api.submit({run_name:AUDIT_NAME,timeout_seconds:1800,idempotency_token:hash,tasks:[{task_key:'checkpoint_audit',timeout_seconds:1800,max_retries:0,notebook_task:{notebook_path:path,source:'WORKSPACE'}}]});
+ if(!Number.isSafeInteger(response.run_id)||response.run_id<=0)throw Error('Ambiguous audit submission');
+ return {run_id:response.run_id,stage:'CPU_CHECKPOINT_AUDIT',gpu_requested:false,submitted:true};
+}
+export async function auditStatus(env,id,api=makeDatabricks(env)){
+ const r=await api.getRun(id);
+ if(r.run_id!==id||r.run_name!==AUDIT_NAME||r.tasks?.length!==1)throw Error('Audit run identity mismatch');
+ const t=r.tasks[0];
+ if(t.task_key!=='checkpoint_audit'||t.notebook_task?.notebook_path?.replace(/^\/Workspace/,'')!==api.recoveryAuditPath||t.compute?.hardware_accelerator)throw Error('Audit task identity mismatch');
+ const result={run_id:id,state:r.state?.life_cycle_state,result:r.state?.result_state,task_state:t.state?.life_cycle_state,gpu_requested:false};
+ if(isTerminal(result.state)&&isTerminal(result.task_state)){
+  if(result.result!=='SUCCESS'||t.state.result_state!=='SUCCESS')return {...result,verdict:'BLOCKED'};
+  const o=await api.getOutput(t.run_id);if(o.notebook_output?.truncated||typeof o.notebook_output?.result!=='string'||o.notebook_output.result.length>16000)throw Error('Audit output unavailable');
+  const report=JSON.parse(o.notebook_output.result);
+  return {...result,report};
+ }
+ return result;
+}
