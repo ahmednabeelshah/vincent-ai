@@ -1,0 +1,84 @@
+// One owner-approved recovery job. No arbitrary inputs; existing GPU grant and exact recovery approval required.
+import {PIN,grant,payload,readinessOK,makeDatabricks} from './worker.mjs';
+import {AUDIT_SOURCE,auditStatus,PARENT,OPTIMIZED} from './resume-audit.mjs';
+export const AUDIT_ID=25916183676544;
+export const NAME='vincent-v8-mcp-recovery-627461729533330-r1';
+const TERMINAL=new Set(['TERMINATED','SKIPPED','INTERNAL_ERROR']);
+const assert=(x,m)=>{if(!x)throw Error(m);};
+const config='dc2bf73625f6f8128078d159996ff76db731f4e6ba3f50765e53d3ccc3225e0e';
+const trainHash='e6de54edbcfed560dbbb9f0c46a0f97dc5cc49e80607befd432165d3d955a07d';
+const valHash='089e8d62fed5a58da5f472d678e915cca4ea74aa96e82eaec846e4f94fe39ac8';
+const expected={
+ initial:['ckpt-00000000-3610eed7fbed','54b33926efecf21e13b3dd0d6256d14bb2a40a8e90ab6ad70b5edaed4511eccf',0],
+ '1e-05':['ckpt-00000900-de92c545612f','57d87b32fb7504cdc783a912a5688b0b3114356d0d021b02a7e268d16d06f4e4',900],
+ '2e-05':['ckpt-00000300-879bcd3dd6b0','e57d7702bbb69cf074343b7a2c21b79766efbf552119b4b24aac3c48f6348a36',300],
+ resume:['ckpt-00000250-faaf42be7b1f','7be21085f07f3a461054d93215ac4cad548cbc7d415358bd6ca1e56af93460b0',250]
+};
+export function auditOK(r){
+ const match=(x,k)=>x?.id===expected[k][0]&&x?.manifest_sha256===expected[k][1]&&x?.step===expected[k][2];
+ return r?.verdict==='CHECKPOINT_BYTES_VERIFIED'&&r.config_hash===config&&r.train_sha256===trainHash&&r.validation_sha256===valHash&&r.gpu_authorized===false&&match(r.initial,'initial')&&Object.keys(r.completed||{}).sort().join(',')==='1e-05,2e-05'&&match(r.completed['1e-05'],'1e-05')&&match(r.completed['2e-05'],'2e-05')&&match(r.resume,'resume')&&r.resume.optimizer_verified===true;
+}
+export const STRICT_SOURCE=AUDIT_SOURCE.replace('dbutils.notebook.exit(json.dumps(report, sort_keys=True))',`expected = json.loads(${JSON.stringify(JSON.stringify(expected))})
+require(report.get("verdict") == "CHECKPOINT_BYTES_VERIFIED", "Recovery audit did not pass")
+require(report["train_sha256"] == "${trainHash}" and report["validation_sha256"] == "${valHash}", "Dataset hashes changed")
+for key, pin in expected.items():
+    row = report[key] if key in ("initial", "resume") else report["completed"][key]
+    require([row["id"], row["manifest_sha256"], row["step"]] == pin, "Audited checkpoint changed")
+require(report["resume"]["optimizer_verified"] is True, "Optimizer not verified")
+dbutils.notebook.exit(json.dumps(report, sort_keys=True))`);
+const norm=s=>String(s||'').replace(/^\/Workspace/,'').replace(/\/$/,'');
+const textNorm=s=>s.replace(/\r\n/g,'\n').trimEnd();
+export function authorize(env,now=Math.floor(Date.now()/1000)){
+ const g=grant(env,now);
+ assert(env.VINCENT_GPU_RECOVERY_APPROVAL===NAME,'No exact recovery approval');
+ assert(['VINCENT_GPU_EXECUTION_ENABLED','VINCENT_GPU_ACL_ATTESTED','VINCENT_GPU_BUDGET_ATTESTED'].every(k=>env[k]==='true'),'GPU flags not enabled');
+ assert(g.stage==='train'&&g.platform==='rtx6000'&&g.mode==='conservative'&&g.timeout_seconds===43200&&g.validation_run_id===474820182373119,'Wrong standing grant');
+ assert(g.expires-now>=3600,'Authorization too close to expiry');
+ return g;
+}
+export async function recoveryPayload(g,path,now=Math.floor(Date.now()/1000)){
+ const ready=await payload({...g,stage:'readiness',timeout_seconds:3600,validation_run_id:null,license_ack:''},now);
+ const train=await payload({...g,timeout_seconds:39600},now);
+ const idempotency_token=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(NAME))),x=>x.toString(16).padStart(2,'0')).join('');
+ return {run_name:NAME,timeout_seconds:g.timeout_seconds,idempotency_token,environments:train.environments,
+ tasks:[{task_key:'checkpoint_audit',timeout_seconds:1800,max_retries:0,notebook_task:{notebook_path:path,source:'WORKSPACE'}},
+ {...ready.tasks[0],depends_on:[{task_key:'checkpoint_audit'}],run_if:'ALL_SUCCESS'},
+ {...train.tasks[0],depends_on:[{task_key:'readiness'}],run_if:'ALL_SUCCESS'}]};
+}
+export async function launchRecovery(env,api=makeDatabricks(env),now=Math.floor(Date.now()/1000)){
+ const g=authorize(env,now);
+ for(const [id,mode] of [[PARENT,'conservative'],[OPTIMIZED,'optimized']]){
+  const r=await api.getRun(id);
+  assert(r.run_id===id&&r.run_name==='vincent-v8-mcp-train-rtx6000-'+mode+'-'+PIN.commit.slice(0,7)&&TERMINAL.has(r.state?.life_cycle_state),'Previous run not terminal or pin mismatch');
+ }
+ const a=await auditStatus(env,AUDIT_ID,api);
+ assert(a.result==='SUCCESS'&&a.state==='TERMINATED'&&auditOK(a.report),'Original checkpoint audit mismatch');
+ const repo=await api.getRepo();
+ assert(repo.head_commit_id===PIN.commit&&norm(repo.path)===norm(PIN.root)&&String(repo.url).toLowerCase().replace(/\.git$/,'').replace(/\/$/,'')===PIN.repository.toLowerCase(),'Pinned repo mismatch');
+ for(const s of ['readiness','train'])assert((await api.getNotebook(s)).object_type==='NOTEBOOK','Pinned notebook missing');
+ for(const id of PIN.known_runs){
+  const r=await api.getRun(id);
+  assert(r.run_id===id&&TERMINAL.has(r.state?.life_cycle_state),'Prior readiness not terminal');
+  if(id===g.validation_run_id){
+   assert(r.state.result_state==='SUCCESS'&&r.tasks?.length===1&&r.tasks[0].task_key==='readiness'&&r.tasks[0].state?.result_state==='SUCCESS','Prior readiness task not successful');
+   const o=await api.getOutput(r.tasks[0].run_id);
+   assert(!o.notebook_output?.truncated&&typeof o.notebook_output?.result==='string'&&readinessOK(JSON.parse(o.notebook_output.result),g),'Prior readiness evidence rejected');
+  }
+ }
+ let n;try{n=await api.strictRecoveryAuditStatus();}catch(e){if(e.message!=='Databricks HTTP 404')throw e;}
+ if(!n){await api.strictRecoveryAuditImport(STRICT_SOURCE);n=await api.strictRecoveryAuditStatus();}
+ assert(n.object_type==='NOTEBOOK'&&norm(n.path)===norm(api.strictRecoveryAuditPath),'Strict audit notebook identity mismatch');
+ const e=await api.strictRecoveryAuditExport();
+ assert(textNorm(new TextDecoder().decode(Uint8Array.from(atob(e.content),c=>c.charCodeAt(0))))===textNorm(STRICT_SOURCE),'Strict audit notebook source mismatch');
+ authorize(env,Math.floor(Date.now()/1000));
+ const body=await recoveryPayload(g,api.strictRecoveryAuditPath,now);
+ const x=await api.submit(body);
+ assert(Number.isSafeInteger(x.run_id)&&x.run_id>0,'Ambiguous recovery submit');
+ return {run_id:x.run_id,plan:NAME,checkpoint:expected.resume[0],step:250,mode:'conservative',gpu:'GPU_1xRTX6000',timeout_seconds:g.timeout_seconds,submitted:true};
+}
+export async function recoveryStatus(env,id,api=makeDatabricks(env)){
+ const r=await api.getRun(id);assert(r.run_id===id&&r.run_name===NAME,'Recovery identity mismatch');
+ const wanted=['checkpoint_audit','readiness','train'];
+ const tasks=(r.tasks||[]).filter(t=>wanted.includes(t.task_key)).map(t=>({key:t.task_key,run_id:t.run_id,state:t.state?.life_cycle_state,result:t.state?.result_state}));
+ return {run_id:id,state:r.state?.life_cycle_state,result:r.state?.result_state,tasks};
+}
