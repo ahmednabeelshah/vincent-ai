@@ -1500,3 +1500,15 @@ on 5.8.1 (the overlay was removed afterwards). GitHub CI result: see the next en
     `scripts/ci_memguard.py` stays in the two GPT-OSS steps.
   - The notebook was regenerated (`memtrace.py` changed).
   - Local runs of the CI commands through memguard: 431 passed on 5.26 (Python 3.11) and 290 passed on 5.8.1.
+- **CI green on `2d655bd`, run 48751668777.** All five jobs passed.
+  - `gptoss-cpu`: 430 passed and 1 skipped, peak RSS 2.7 GB, on an AMD EPYC 9V74 where torch reports no BF16 GEMM. The
+    BF16 real-size check skipped with its reason, and the FP32-compute check ran.
+  - `pinned-stack-cpu`: 115 + 290 passed, peak RSS 4.4 GB, on an AMD EPYC 9V45 with BF16 GEMM. The BF16 real-size check
+    ran and passed.
+  - `cpu-regression`, `namespace-smoke` and `gpu-readiness-cpu` passed.
+  - Runner CPUs vary, so both the memory fix and the BF16 gate are needed. A follow-up docs-only commit records this
+    (`docs/**` and HANDOFF.md are ignored by CI).
+- **State:** the A10G optimization assignment is complete on CPU. Nothing was run on a GPU or submitted to Databricks,
+  and the locked branch and baseline are untouched.
+  - Next step: the GPU run in the A10G section above, which needs authorization.
+  - Needs an owner decision: `reference_activation_offload` for the locked profiles.
