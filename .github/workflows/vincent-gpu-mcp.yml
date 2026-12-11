@@ -1,8 +1,8 @@
 name: Vincent GPU MCP CPU security tests
 on:
   push:
-    branches: [dev/vincent-gpu-mcp-v8]
-    paths: ['infra/vincent-gpu-mcp/**', '.github/workflows/vincent-gpu-mcp.yml']
+    branches: [dev/vincent-gpu-mcp-v8, dev/vincent-gpu-resume-v8]
+    paths: ['infra/vincent-gpu-mcp/**', '.github/workflows/vincent-gpu-mcp.yml', 'scripts/audit_vincent_v8_resume.py', 'tests/test_v8_resume_audit.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,3 +18,6 @@ jobs:
       - run: node --check infra/vincent-gpu-mcp/worker.mjs
       - run: node --check infra/vincent-gpu-mcp/admin-entry.mjs
       - run: node --test infra/vincent-gpu-mcp/*.test.mjs
+      - name: Checkpoint recovery tests (CPU only)
+        if: github.ref_name == 'dev/vincent-gpu-resume-v8'
+        run: python3 -m unittest discover -s tests -p test_v8_resume_audit.py -v
