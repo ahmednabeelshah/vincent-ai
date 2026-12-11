@@ -42,3 +42,48 @@ export async function probe(env,api=makeDatabricks(env)){
  }
  return {checked_at:new Date().toISOString(),read_only:true,runs};
 }
+
+/** Owner-approved fixed-ID recovery diagnosis. Read-only. No arbitrary IDs, paths, credentials or raw logs. */
+export const RECOVERY_RUNS=Object.freeze([
+ {id:99030978833817,mode:'optimized'},
+ {id:627461729533330,mode:'conservative'}
+]);
+export async function recoveryProbe(env,api=makeDatabricks(env)){
+ const runs=[];
+ for(const pin of RECOVERY_RUNS){
+  const record={run_id:pin.id,mode:pin.mode};
+  try{
+   const r=await api.getRun(pin.id);
+   if(r?.run_id!==pin.id){record.error='RUN_ID_MISMATCH';runs.push(record);continue;}
+   record.state=state(r.state);
+   record.run_name_matches=r.run_name===`vincent-v8-mcp-train-rtx6000-${pin.mode}-${PIN.commit.slice(0,7)}`;
+   record.task_count=Array.isArray(r.tasks)?r.tasks.length:null;
+   if(record.task_count===1){
+    const t=r.tasks[0],p=t.notebook_task?.base_parameters||{};
+    record.task=state(t.state);
+    record.task_key_matches=t.task_key==='train';
+    record.task_run_id=Number.isSafeInteger(t.run_id)&&t.run_id>0?t.run_id:null;
+    const checks={path:t.notebook_task?.notebook_path,commit:p.REPO_COMMIT,mode:p.MODE,platform:p.REQUEST,hash:p.EXPECT_NOTEBOOK_SHA256,dest:p.CKPT_DEST};
+    const expected={path:PIN.root+'/notebooks/vincent_quant_32b_dual_v8',commit:PIN.commit,mode:pin.mode,platform:'rtx6000',hash:PIN.train_sha,dest:PIN.ckpt+'/quant_v8'};
+    record.pin_checks=Object.fromEntries(Object.entries(checks).map(([k,v])=>[k,v===undefined?'MISSING':(k==='path'?v.replace(/^\/Workspace/,'')===expected[k].replace(/^\/Workspace/,''):v===expected[k])?'MATCH':'MISMATCH']));
+    record.identity_verified=record.run_name_matches&&record.task_key_matches&&!!record.task_run_id&&Object.values(record.pin_checks).every(x=>x==='MATCH');
+    if(record.identity_verified&&record.state.life_cycle_state==='TERMINATED'&&record.task.life_cycle_state==='TERMINATED'){
+     try{
+      const o=await api.getOutput(record.task_run_id);
+      if(o.notebook_output?.truncated===true)record.report_status='TRUNCATED';
+      else if(typeof o.notebook_output?.result==='string'&&o.notebook_output.result.length<=900000){
+       const p=JSON.parse(o.notebook_output.result);
+       record.report_status='JSON';
+       record.report={verdict:short(p.verdict,/^[A-Z_]{1,40}$/),elapsed_minutes:num(p.elapsed_minutes),resumable:p.resumable===true,
+        config_hash:short(p.config_hash,/^[a-f0-9]{64}$/),
+        completed:Object.keys(p.stages?.lr_grid||{}).filter(k=>['1e-05','2e-05','5e-05'].includes(k)),
+        candidates:Object.fromEntries(Object.entries(p.stages?.candidates||{}).filter(([k])=>['1e-05','2e-05','5e-05'].includes(k)).map(([k,v])=>[k,{finished:v.finished===true,next_step:num(v.next_step)}]))};
+      }else record.report_status='NO_JSON_OUTPUT';
+     }catch{record.report_status='OUTPUT_UNAVAILABLE';}
+    }
+   }
+  }catch(e){record.error=/^Databricks HTTP [0-9]{3}$/.test(String(e.message))?String(e.message):'PROBE_DENIED';}
+  runs.push(record);
+ }
+ return {read_only:true,runs};
+}
