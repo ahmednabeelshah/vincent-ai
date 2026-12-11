@@ -20,4 +20,16 @@ export class VincentResumeAudit extends WorkflowEntrypoint {
   return {launch,status:'POLL_WINDOW_EXHAUSTED'};
  }
 }
+import {launchRecovery,recoveryStatus} from './resume-run.mjs';
+export class VincentGpuRecovery extends WorkflowEntrypoint {
+ async run(event,step){
+  const launch=await step.do('submit one approved recovery job',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>launchRecovery(this.env));
+  for(let i=0;i<370;i++){
+   const status=await step.do('check recovery status '+i,{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},async()=>recoveryStatus(this.env,launch.run_id));
+   if(['TERMINATED','SKIPPED','INTERNAL_ERROR'].includes(status.state))return {launch,status};
+   await step.sleep('await recovery '+i,'2 minutes');
+  }
+  return {launch,status:'POLL_WINDOW_EXHAUSTED'};
+ }
+}
 export default worker;
