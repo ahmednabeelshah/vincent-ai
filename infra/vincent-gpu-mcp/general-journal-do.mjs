@@ -5,6 +5,8 @@ import {DurableObject} from 'cloudflare:workers';
 import {makeJournal} from './general-lifecycle-journal.mjs';
 export class VincentGpuJournal extends DurableObject {
  constructor(ctx,env){super(ctx,env);this.journal=makeJournal(ctx.storage);}
+ current(){return this.journal.current();}
+ lookupRun(x){return this.journal.lookupRun(x);}
  reserve(x){return this.journal.reserve(x);}
  markSubmissionUncertain(x){return this.journal.markSubmissionUncertain(x);}
  registerObservedRun(x){return this.journal.registerObservedRun(x);}

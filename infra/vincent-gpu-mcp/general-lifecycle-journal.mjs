@@ -48,6 +48,8 @@ export function makeJournal(storage){
  });
  const change=(status,details={})=>({changed:true,output:response(status,details)});
  return {
+  current:()=>mutate(s=>{if(s.lease===null)return response('IDLE');const r=s.records[s.lease];return response(r.state,{approval_id:s.lease,approval_sha256:r.approval_sha256,run_id:r.run_id??null,expires:r.expires});}),
+  lookupRun:({run_id}={})=>mutate(s=>{if(!id(run_id)||!own(s.runs,String(run_id)))return invalid();const a=s.runs[String(run_id)],r=s.records[a];return r?response(r.state,{approval_id:a,run_id}):response('HOLD_CORRUPT');}),
   reserve:({approval,inventory,now}={})=>mutate(s=>{
    if(!validClock(now)||!claimOK(approval,now)||!inventoryOK(inventory,now))return invalid();
    // An existing claim remains consumed forever; a timeout never frees an ambiguous lease.
