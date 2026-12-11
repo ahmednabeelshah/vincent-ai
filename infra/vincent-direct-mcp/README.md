@@ -17,3 +17,10 @@ References: https://docs.databricks.com/aws/en/agents/mcp-tools/custom-mcp ; htt
 ## Offline tests
 `python -m unittest discover -s infra/vincent-direct-mcp -p test_server.py -v`
 Mocks simulate forwarded identity. These tests do not establish real OAuth compatibility or validate the Databricks ingress.
+
+## OAuth transport diagnosis (0.1.1)
+The observed app ingress logged POST /mcp -> 302 and protected-resource metadata GET -> 200. The signed-in browser received the root service response. These facts do not prove an OAuth token exchange succeeded. The previous deployment compared the entire root request target including query parameters, causing browser links with tracking parameters to return 404.
+
+The probe now also exposes /api/mcp with exactly the same identity and origin checks and the same single health tool. Databricks documents /api/ routes for bearer-token API apps (https://docs.databricks.com/aws/en/dev-tools/databricks-apps/connect-local). This is an interoperability diagnostic, not a permission workaround, and the documented /mcp route remains available. Verify platform OAuth metadata and authenticated behavior for the exact endpoint before connecting. No ACL or user authorization scope changes are required. Never switch to unauthenticated access.
+
+Application logs now report fixed method, route, status and identity-presence fields only. If the ingress reports 302 but no corresponding vincent_probe_http event appears, the request did not reach the app handler; investigate the provider OAuth handshake, not the application tool implementation. Do not log token values, OAuth codes, user identifiers, raw headers or query strings. No access to GPU or workspace APIs is exposed by either endpoint.
