@@ -1,0 +1,1168 @@
+{
+ "abstention_generators": [
+  "bs_missing_vol",
+  "carry_missing_tenor",
+  "crossed_book",
+  "garch_nonstationary_longrun",
+  "hedge_constant_regressor",
+  "kelly_missing_odds",
+  "liq_missing_leverage",
+  "markov_bad_row",
+  "portvol_missing_corr",
+  "probability_out_of_range",
+  "sharpe_missing_frequency",
+  "single_observation_sd"
+ ],
+ "build_seconds": 43.6,
+ "config": {
+  "check_frozen": true,
+  "hint_rate": 0.15,
+  "holdout_boost": 0.25,
+  "mix": {
+   "abstain": 0.07,
+   "adversarial": 0.11,
+   "base": 0.6,
+   "counterfactual": 0.08,
+   "error_detect": 0.07,
+   "self_correct": 0.07
+  },
+  "n_test_ood": 1000,
+  "n_train": 6000,
+  "n_validation": 600,
+  "order": "curriculum",
+  "overgen": 0.08,
+  "seed": 20261210
+ },
+ "contamination": {
+  "frozen": {
+   "frozen_test_v1|train": {
+    "canary_in_training": [],
+    "counts": {
+     "exact": 0,
+     "ngram8": 0,
+     "numeric_tuple": 0,
+     "param_tuple": 0
+    },
+    "eval_set_id": "ae45ce48afce866898e1b631327464739ecb83408b63d8b1d899882397d3a742",
+    "flagged_fraction": 0.0,
+    "holdout_violations": 0,
+    "max_containment": 0.049,
+    "n_items": 480,
+    "passed": true,
+    "reasons": [],
+    "report_sha256": "12a1d5a8281ef0efee81274a14923c1065aff416fd2912bc6610e3e768df56ad"
+   },
+   "frozen_test_v1|validation+test_ood": {
+    "canary_in_training": [],
+    "counts": {
+     "exact": 0,
+     "ngram8": 0,
+     "numeric_tuple": 0,
+     "param_tuple": 0
+    },
+    "eval_set_id": "ae45ce48afce866898e1b631327464739ecb83408b63d8b1d899882397d3a742",
+    "flagged_fraction": 0.0,
+    "holdout_violations": 232,
+    "max_containment": 0.0426,
+    "n_items": 480,
+    "note": "eval-side check: holdout-axis reasons ignored (rows are not training data)",
+    "passed": true,
+    "reasons": [],
+    "report_sha256": "51fcffaa1279830c8e72494fa2c4058af6e85c92f1f0fae7a28a0c1e84b87b4c"
+   },
+   "frozen_validation_v1|train": {
+    "canary_in_training": [],
+    "counts": {
+     "exact": 0,
+     "ngram8": 0,
+     "numeric_tuple": 0,
+     "param_tuple": 0
+    },
+    "eval_set_id": "7cca9448bae94457234e42a56adf5ac7d23bb3e714a3ce5ba8ce7a988f140dbb",
+    "flagged_fraction": 0.0,
+    "holdout_violations": 0,
+    "max_containment": 0.0435,
+    "n_items": 240,
+    "passed": true,
+    "reasons": [],
+    "report_sha256": "543c3da60221aa4e3de89145ad88ea561ee6ec3db7ef3e0c84038b8d2ebc07e0"
+   },
+   "frozen_validation_v1|validation+test_ood": {
+    "canary_in_training": [],
+    "counts": {
+     "exact": 0,
+     "ngram8": 0,
+     "numeric_tuple": 0,
+     "param_tuple": 0
+    },
+    "eval_set_id": "7cca9448bae94457234e42a56adf5ac7d23bb3e714a3ce5ba8ce7a988f140dbb",
+    "flagged_fraction": 0.0,
+    "holdout_violations": 232,
+    "max_containment": 0.0303,
+    "n_items": 240,
+    "note": "eval-side check: holdout-axis reasons ignored (rows are not training data)",
+    "passed": true,
+    "reasons": [],
+    "report_sha256": "bc0d607c2a688686fc90fe83ec82cc15371cdbca158c6f0f93924d1e7340cdd3"
+   }
+  },
+  "frozen_checked": true,
+  "internal_ood": {
+   "test_ood": {
+    "canary_in_training": [],
+    "counts": {
+     "exact": 0,
+     "ngram8": 0,
+     "numeric_tuple": 0,
+     "param_tuple": 0
+    },
+    "eval_set_id": "3fdcbb783fdb7c565eb2bd223fbf248241bd72990e0e9fff2c8e0745d93e2a69",
+    "flagged_fraction": 0.0,
+    "holdout_violations": 0,
+    "max_containment": 0.597,
+    "n_items": 1000,
+    "passed": true,
+    "reasons": [],
+    "report_sha256": "b00ef77f4041e763b33bc7a73aaca73bdecd51a0c48a85c2a9edae04da59a146"
+   },
+   "validation": {
+    "canary_in_training": [],
+    "counts": {
+     "exact": 0,
+     "ngram8": 0,
+     "numeric_tuple": 0,
+     "param_tuple": 0
+    },
+    "eval_set_id": "8d3616057937b3af56bfa12f85f638504ae2229533ea47520e14b1a68f72d953",
+    "flagged_fraction": 0.0,
+    "holdout_violations": 0,
+    "max_containment": 0.3889,
+    "n_items": 600,
+    "passed": true,
+    "reasons": [],
+    "report_sha256": "43c1b58faab527e6b94eb0672a16cdc34ddee0f9791f622789740c8f08ca27f6"
+   }
+  }
+ },
+ "created": 1796929311.0772793,
+ "dedupe": {
+  "dropped": {
+   "test_ood": {
+    "exact_within": 2,
+    "numeric_within": 6
+   },
+   "train": {
+    "exact_within": 1,
+    "numeric_within": 34,
+    "params_within": 12
+   },
+   "validation": {
+    "exact_within": 4,
+    "numeric_within": 2
+   }
+  },
+  "input": {
+   "test_ood": 1085,
+   "train": 6485,
+   "validation": 653
+  },
+  "kept": {
+   "test_ood": 1077,
+   "train": 6438,
+   "validation": 647
+  },
+  "min_numeric_literals": 3,
+  "rules": [
+   "exact normalized prompt hash",
+   "sorted numeric-literal multiset",
+   "(family, params)"
+  ]
+ },
+ "disclaimer": "Accuracy on these synthetic calculation tasks measures arithmetic/convention correctness only; it is NOT evidence of trading profitability or of a tradable edge.",
+ "families": {
+  "ql_book": {
+   "description": "order books and microstructure",
+   "variants": [
+    {
+     "alt_kind": "exact-clip",
+     "band_params": {
+      "mid": [
+       0.5,
+       90000.0
+      ]
+     },
+     "cf_keys": [
+      "qty"
+     ],
+     "holdout": false,
+     "name": "book.vwap_fill",
+     "templates": 5
+    },
+    {
+     "alt_kind": "exact-clip",
+     "band_params": {
+      "mid": [
+       0.5,
+       90000.0
+      ]
+     },
+     "cf_keys": [
+      "qty"
+     ],
+     "holdout": false,
+     "name": "book.slippage_bps",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-raw",
+     "band_params": {
+      "mid": [
+       0.5,
+       90000.0
+      ]
+     },
+     "cf_keys": [],
+     "holdout": false,
+     "name": "book.imbalance",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-raw",
+     "band_params": {
+      "mid": [
+       0.5,
+       90000.0
+      ]
+     },
+     "cf_keys": [
+      "bq",
+      "aq"
+     ],
+     "holdout": false,
+     "name": "book.microprice",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-event-sim",
+     "band_params": {
+      "ahead": [
+       5.0,
+       5000.0
+      ]
+     },
+     "cf_keys": [
+      "ahead",
+      "rate",
+      "cancel"
+     ],
+     "holdout": false,
+     "name": "book.queue",
+     "templates": 4
+    }
+   ]
+  },
+  "ql_calib": {
+   "description": "forecast calibration",
+   "variants": [
+    {
+     "alt_kind": "exact-expansion",
+     "band_params": {},
+     "cf_keys": [
+      "p[]"
+     ],
+     "holdout": false,
+     "name": "cal.brier",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-regroup",
+     "band_params": {},
+     "cf_keys": [],
+     "holdout": false,
+     "name": "cal.ece_table",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-integer-binning",
+     "band_params": {},
+     "cf_keys": [
+      "p[]"
+     ],
+     "holdout": false,
+     "name": "cal.ece_raw",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-signed-gaps",
+     "band_params": {},
+     "cf_keys": [
+      "t"
+     ],
+     "holdout": false,
+     "name": "cal.direction",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {},
+     "cf_keys": [
+      "p[]"
+     ],
+     "holdout": true,
+     "name": "cal.logloss",
+     "templates": 3
+    }
+   ]
+  },
+  "ql_deriv": {
+   "description": "derivatives and perpetuals",
+   "variants": [
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "S": [
+       10.0,
+       80000.0
+      ]
+     },
+     "cf_keys": [
+      "sig",
+      "K"
+     ],
+     "holdout": false,
+     "name": "deriv.bs_price",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "S": [
+       10.0,
+       80000.0
+      ]
+     },
+     "cf_keys": [
+      "sig",
+      "K"
+     ],
+     "holdout": false,
+     "name": "deriv.bs_delta",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "S": [
+       10.0,
+       80000.0
+      ]
+     },
+     "cf_keys": [],
+     "holdout": false,
+     "name": "deriv.parity",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-regrouped",
+     "band_params": {
+      "S": [
+       10.0,
+       80000.0
+      ]
+     },
+     "cf_keys": [
+      "fund",
+      "fut"
+     ],
+     "holdout": false,
+     "name": "deriv.carry",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-regrouped",
+     "band_params": {},
+     "cf_keys": [],
+     "holdout": true,
+     "name": "deriv.cash_carry",
+     "templates": 3
+    }
+   ]
+  },
+  "ql_exec": {
+   "description": "execution cost",
+   "variants": [
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "adv": [
+       1000.0,
+       50000000.0
+      ]
+     },
+     "cf_keys": [
+      "Q",
+      "sig"
+     ],
+     "holdout": false,
+     "name": "exec.sqrt_impact",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-decomposition",
+     "band_params": {
+      "Pd": [
+       0.05,
+       120000.0
+      ]
+     },
+     "cf_keys": [],
+     "holdout": false,
+     "name": "exec.shortfall",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-other-unknown",
+     "band_params": {
+      "V": [
+       100.0,
+       10000000.0
+      ]
+     },
+     "cf_keys": [
+      "rho",
+      "V"
+     ],
+     "holdout": false,
+     "name": "exec.participation",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-aggregate",
+     "band_params": {},
+     "cf_keys": [],
+     "holdout": true,
+     "name": "exec.vwap_perf",
+     "templates": 3
+    }
+   ]
+  },
+  "ql_perf": {
+   "description": "risk-adjusted performance",
+   "variants": [
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "scale": [
+       0.2,
+       8.0
+      ]
+     },
+     "cf_keys": [
+      "r[]",
+      "rf"
+     ],
+     "holdout": false,
+     "name": "perf.sharpe",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "scale": [
+       0.2,
+       8.0
+      ]
+     },
+     "cf_keys": [
+      "r[]",
+      "T"
+     ],
+     "holdout": false,
+     "name": "perf.sortino",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-brute-force",
+     "band_params": {
+      "scale": [
+       0.3,
+       10.0
+      ]
+     },
+     "cf_keys": [
+      "r[]"
+     ],
+     "holdout": false,
+     "name": "perf.mdd_returns",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "scale": [
+       0.3,
+       10.0
+      ]
+     },
+     "cf_keys": [
+      "r[]"
+     ],
+     "holdout": false,
+     "name": "perf.cagr",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "scale": [
+       0.3,
+       10.0
+      ]
+     },
+     "cf_keys": [
+      "r[]"
+     ],
+     "holdout": true,
+     "name": "perf.calmar",
+     "templates": 3
+    }
+   ]
+  },
+  "ql_port": {
+   "description": "portfolio construction",
+   "variants": [
+    {
+     "alt_kind": "exact-inverse-covariance",
+     "band_params": {
+      "s1": [
+       5.0,
+       150.0
+      ]
+     },
+     "cf_keys": [
+      "rho",
+      "s2"
+     ],
+     "holdout": false,
+     "name": "port.minvar",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float-bisection",
+     "band_params": {
+      "s1": [
+       5.0,
+       150.0
+      ]
+     },
+     "cf_keys": [
+      "s1",
+      "s2"
+     ],
+     "holdout": false,
+     "name": "port.risk_parity",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "w1": [
+       0.05,
+       0.95
+      ]
+     },
+     "cf_keys": [
+      "w1"
+     ],
+     "holdout": false,
+     "name": "port.vol",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-euler",
+     "band_params": {},
+     "cf_keys": [],
+     "holdout": true,
+     "name": "port.risk_share",
+     "templates": 3
+    }
+   ]
+  },
+  "ql_prob": {
+   "description": "probability and stochastic processes",
+   "variants": [
+    {
+     "alt_kind": "exact-linear-system",
+     "band_params": {
+      "p": [
+       0.3,
+       0.7
+      ]
+     },
+     "cf_keys": [
+      "p",
+      "i"
+     ],
+     "holdout": false,
+     "name": "prob.gamblers_ruin",
+     "templates": 5
+    },
+    {
+     "alt_kind": "exact-linear-system",
+     "band_params": {},
+     "cf_keys": [],
+     "holdout": true,
+     "name": "prob.ruin_duration",
+     "templates": 3
+    },
+    {
+     "alt_kind": "float-recursion",
+     "band_params": {
+      "lam": [
+       0.1,
+       6.0
+      ]
+     },
+     "cf_keys": [
+      "lam"
+     ],
+     "holdout": false,
+     "name": "prob.poisson",
+     "templates": 5
+    },
+    {
+     "alt_kind": "exact-matrix-tree",
+     "band_params": {
+      "stay": [
+       0.3,
+       0.95
+      ]
+     },
+     "cf_keys": [],
+     "holdout": false,
+     "name": "prob.markov_stationary",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-dp",
+     "band_params": {
+      "p": [
+       0.2,
+       0.8
+      ]
+     },
+     "cf_keys": [
+      "p"
+     ],
+     "holdout": false,
+     "name": "prob.binomial_tail",
+     "templates": 4
+    }
+   ]
+  },
+  "ql_sizing": {
+   "description": "sizing and leverage",
+   "variants": [
+    {
+     "alt_kind": "exact-growth-derivative",
+     "band_params": {
+      "b": [
+       0.3,
+       5.0
+      ]
+     },
+     "cf_keys": [
+      "p",
+      "b"
+     ],
+     "holdout": false,
+     "name": "size.kelly_binary",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-growth-derivative",
+     "band_params": {
+      "sig": [
+       5.0,
+       150.0
+      ]
+     },
+     "cf_keys": [
+      "mu",
+      "sig"
+     ],
+     "holdout": false,
+     "name": "size.kelly_continuous",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-requantified",
+     "band_params": {
+      "eq": [
+       1000.0,
+       5000000.0
+      ]
+     },
+     "cf_keys": [
+      "target",
+      "vol"
+     ],
+     "holdout": false,
+     "name": "size.vol_target",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-two-point-root",
+     "band_params": {
+      "P": [
+       0.05,
+       120000.0
+      ]
+     },
+     "cf_keys": [
+      "lev",
+      "mmr"
+     ],
+     "holdout": false,
+     "name": "size.liq_distance",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-requantified",
+     "band_params": {},
+     "cf_keys": [],
+     "holdout": true,
+     "name": "size.leverage_after_move",
+     "templates": 3
+    }
+   ]
+  },
+  "ql_statarb": {
+   "description": "stat-arb and backtest validation",
+   "variants": [
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "scale": [
+       0.05,
+       50.0
+      ]
+     },
+     "cf_keys": [
+      "now",
+      "s[]"
+     ],
+     "holdout": false,
+     "name": "sa.zscore",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "scale": [
+       0.05,
+       50.0
+      ]
+     },
+     "cf_keys": [
+      "now",
+      "e"
+     ],
+     "holdout": false,
+     "name": "sa.signal",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-recursive",
+     "band_params": {
+      "m": [
+       5.0,
+       2000.0
+      ]
+     },
+     "cf_keys": [
+      "a"
+     ],
+     "holdout": false,
+     "name": "sa.multiple_testing",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "sr": [
+       0.5,
+       4.0
+      ]
+     },
+     "cf_keys": [
+      "sr",
+      "m",
+      "T"
+     ],
+     "holdout": false,
+     "name": "sa.sharpe_haircut",
+     "templates": 4
+    },
+    {
+     "alt_kind": "time-index-audit",
+     "band_params": {},
+     "cf_keys": [],
+     "holdout": false,
+     "name": "sa.leakage",
+     "templates": 4
+    },
+    {
+     "alt_kind": "sort-reselect",
+     "band_params": {
+      "top": [
+       0.5,
+       5.0
+      ]
+     },
+     "cf_keys": [
+      "r"
+     ],
+     "holdout": false,
+     "name": "sa.overfit",
+     "templates": 4
+    }
+   ]
+  },
+  "ql_stats": {
+   "description": "statistics and econometrics",
+   "variants": [
+    {
+     "alt_kind": "exact-cramer",
+     "band_params": {
+      "scale": [
+       0.5,
+       6.0
+      ]
+     },
+     "cf_keys": [
+      "y[]"
+     ],
+     "holdout": false,
+     "name": "stats.ols_beta",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "scale": [
+       0.3,
+       5.0
+      ]
+     },
+     "cf_keys": [
+      "r[]"
+     ],
+     "holdout": false,
+     "name": "stats.tstat_mean",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-raw-sums",
+     "band_params": {
+      "scale": [
+       0.2,
+       4.0
+      ]
+     },
+     "cf_keys": [
+      "k",
+      "r[]"
+     ],
+     "holdout": false,
+     "name": "stats.autocorr",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "phi": [
+       0.3,
+       0.995
+      ]
+     },
+     "cf_keys": [
+      "phi"
+     ],
+     "holdout": false,
+     "name": "stats.ar1_halflife",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "phi0": [
+       0.3,
+       0.95
+      ]
+     },
+     "cf_keys": [
+      "s[]"
+     ],
+     "holdout": false,
+     "name": "stats.ar1_fit_halflife",
+     "templates": 4
+    },
+    {
+     "alt_kind": "exact-cramer",
+     "band_params": {
+      "px": [
+       5.0,
+       500.0
+      ]
+     },
+     "cf_keys": [
+      "y[]"
+     ],
+     "holdout": false,
+     "name": "stats.hedge_ratio",
+     "templates": 4
+    }
+   ]
+  },
+  "ql_vol": {
+   "description": "time series and volatility",
+   "variants": [
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "s0": [
+       0.5,
+       8.0
+      ]
+     },
+     "cf_keys": [
+      "lam",
+      "s0"
+     ],
+     "holdout": false,
+     "name": "vol.ewma",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "scale": [
+       0.05,
+       6.0
+      ]
+     },
+     "cf_keys": [],
+     "holdout": false,
+     "name": "vol.realized",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "vol": [
+       0.1,
+       150.0
+      ]
+     },
+     "cf_keys": [
+      "vol"
+     ],
+     "holdout": false,
+     "name": "vol.horizon",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "s": [
+       0.5,
+       8.0
+      ]
+     },
+     "cf_keys": [
+      "alpha",
+      "beta",
+      "r"
+     ],
+     "holdout": false,
+     "name": "vol.garch",
+     "templates": 4
+    },
+    {
+     "alt_kind": "float",
+     "band_params": {
+      "lo": [
+       10.0,
+       80.0
+      ]
+     },
+     "cf_keys": [],
+     "holdout": false,
+     "name": "vol.regime",
+     "templates": 4
+    }
+   ]
+  }
+ },
+ "files": {
+  "test_ood": {
+   "bytes": 1832014,
+   "path": "test_ood.jsonl",
+   "rows": 1000,
+   "sha256": "136f7eda33e31f6bdf8de4d90887a8d7a28ab3f9ad72a4666ba0482027e21012"
+  },
+  "train": {
+   "bytes": 10469494,
+   "path": "train.jsonl",
+   "rows": 6000,
+   "sha256": "4b392e4122a56aa6bd2c4a6298b5568090bad47b29046a62b865147e72abafae"
+  },
+  "validation": {
+   "bytes": 1041369,
+   "path": "validation.jsonl",
+   "rows": 600,
+   "sha256": "950e1ab7cd87dc88a69b5a2f537217cef0485a3fa5887e20bd578fd668614e3e"
+  }
+ },
+ "generator_version": "quantlab-v1",
+ "reverification": {
+  "failures": 0,
+  "method": "decode meta.params, recompute with the independent solver, compare with the stored answer within tolerance; kind-specific checks",
+  "rows_checked": {
+   "test_ood": 1085,
+   "train": 6485,
+   "validation": 653
+  }
+ },
+ "row_format": "chat: {messages: [system, user, assistant(working + ANSWER line)], meta: {...}}",
+ "schema": "vincent.quantlab.corpus/v1",
+ "source": {
+  "generator": "vincent.quantlab",
+  "kind": "synthetic",
+  "version": "quantlab-v1"
+ },
+ "splits": {
+  "test_ood": {
+   "abstain_hint_rows": 104,
+   "answer_kind": {
+    "decimal": 777,
+    "int": 5,
+    "label": 218
+   },
+   "difficulty": {
+    "1": 5,
+    "2": 112,
+    "3": 325,
+    "4": 302,
+    "5": 256
+   },
+   "family": {
+    "ql_book": 96,
+    "ql_calib": 84,
+    "ql_deriv": 94,
+    "ql_exec": 85,
+    "ql_perf": 98,
+    "ql_port": 85,
+    "ql_prob": 92,
+    "ql_sizing": 103,
+    "ql_statarb": 74,
+    "ql_stats": 108,
+    "ql_vol": 81
+   },
+   "holdout_variant_rows": 232,
+   "kind": {
+    "abstain": 68,
+    "adversarial": 110,
+    "base": 602,
+    "counterfactual": 80,
+    "error_detect": 70,
+    "self_correct": 70
+   },
+   "n": 1000,
+   "variants": 67,
+   "with_hard_negatives": 829
+  },
+  "train": {
+   "abstain_hint_rows": 530,
+   "answer_kind": {
+    "decimal": 4575,
+    "int": 63,
+    "label": 1362
+   },
+   "difficulty": {
+    "1": 91,
+    "2": 1542,
+    "3": 2357,
+    "4": 1370,
+    "5": 640
+   },
+   "family": {
+    "ql_book": 577,
+    "ql_calib": 487,
+    "ql_deriv": 579,
+    "ql_exec": 499,
+    "ql_perf": 578,
+    "ql_port": 527,
+    "ql_prob": 598,
+    "ql_sizing": 583,
+    "ql_statarb": 469,
+    "ql_stats": 594,
+    "ql_vol": 509
+   },
+   "holdout_variant_rows": 0,
+   "kind": {
+    "abstain": 420,
+    "adversarial": 657,
+    "base": 3598,
+    "counterfactual": 479,
+    "error_detect": 423,
+    "self_correct": 423
+   },
+   "n": 6000,
+   "variants": 60,
+   "with_hard_negatives": 5129
+  },
+  "validation": {
+   "abstain_hint_rows": 46,
+   "answer_kind": {
+    "decimal": 468,
+    "int": 13,
+    "label": 119
+   },
+   "difficulty": {
+    "1": 5,
+    "2": 112,
+    "3": 232,
+    "4": 163,
+    "5": 88
+   },
+   "family": {
+    "ql_book": 62,
+    "ql_calib": 48,
+    "ql_deriv": 56,
+    "ql_exec": 50,
+    "ql_perf": 59,
+    "ql_port": 49,
+    "ql_prob": 58,
+    "ql_sizing": 63,
+    "ql_statarb": 45,
+    "ql_stats": 62,
+    "ql_vol": 48
+   },
+   "holdout_variant_rows": 0,
+   "kind": {
+    "abstain": 38,
+    "adversarial": 66,
+    "base": 364,
+    "counterfactual": 48,
+    "error_detect": 42,
+    "self_correct": 42
+   },
+   "n": 600,
+   "variants": 60,
+   "with_hard_negatives": 514
+  }
+ },
+ "system_prompt": "You are a careful quantitative trading analyst. Follow the stated conventions, show concise working and end with one line `ANSWER: <value>`; answer `ANSWER: INSUFFICIENT` if no unique answer exists."
+}
