@@ -356,12 +356,27 @@
     }
   ],
   "next_actions": [
-    "GPU host: run notebooks/vincent_gptoss_20b_v1.ipynb in report mode; expect READY only with tokenizer, weights and dataset hashes verified",
-    "GPU host: validate gptoss_rtx6000_conservative (writes stress + equivalence receipts)",
-    "GPU host: train with the confirmation phrase; the gate refuses without receipts bound to the exact fingerprint",
-    "Evaluate with evaluation.compare_models and promotion_decision; export and merge (reload if memory allows)",
-    "Only then validate gptoss_rtx6000_optimized (needs the conservative stress receipt as well)",
-    "Generate real teacher outputs from the trained Qwen adapter on GPU before running distillation"
+    "None authorized. Any GPU execution, promotion or merge to main needs a new owner authorization.",
+    "When authorized, in order: GPU host: run notebooks/vincent_gptoss_20b_v1.ipynb in report mode; expect READY only with tokenizer, weights and dataset hashes verified; GPU host: validate gptoss_rtx6000_conservative (writes stress + equivalence receipts); GPU host: train with the confirmation phrase; the gate refuses without receipts bound to the exact fingerprint; Evaluate with evaluation.compare_models and promotion_decision; export and merge (reload if memory allows); Only then validate gptoss_rtx6000_optimized (needs the conservative stress receipt as well); Generate real teacher outputs from the trained Qwen adapter on GPU before running distillation"
   ],
-  "completed_cpu_side": true
+  "completed_cpu_side": true,
+  "status": "closed",
+  "locked": {
+    "commit": "e60c86fa3f096113a518253e13c8fe0ff4b4003d",
+    "tag": "gptoss-20b-cpu-v1",
+    "record": "docs/gptoss/LOCK.json"
+  },
+  "holds": [
+    {
+      "artifact": "merged BF16 model (notebook export: OUT_DIR/merged)",
+      "decision": "do not promote",
+      "until": "natural-routing capability retention is validated: the merged BF16 model, routing on its own (no replay), must match the adapted model with FP32 adapters on the frozen test and OOD evaluation, with the same promotion axes (evaluation.promotion_decision) as the adapted model",
+      "why": "verify_merge gates merge correctness with routing replayed; natural-routing difference and routing flips are reported but not gated, and BF16 rounding removes part of each delta (merge.delta_lost)"
+    }
+  ],
+  "authorizations": {
+    "gpu_execution": "not authorized",
+    "merge_to_main": "not authorized",
+    "production_deployment": "not authorized"
+  }
 }

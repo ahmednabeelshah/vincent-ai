@@ -1,0 +1,120 @@
+{
+  "schema": "vincent.gptoss.lock/v1",
+  "status": "LOCKED: CPU engineering accepted; assignment closed",
+  "locked_commit": "e60c86fa3f096113a518253e13c8fe0ff4b4003d",
+  "tag": "gptoss-20b-cpu-v1",
+  "branch": "claude/gpt-oss-20b",
+  "ci": {
+    "run": 48713734652,
+    "conclusion": "success",
+    "jobs": {
+      "gptoss-cpu": "346 passed",
+      "pinned-stack-cpu": "115 + 205 passed (transformers 5.8.1)",
+      "cpu-regression": "2256 passed, 18 skipped",
+      "gpu-readiness-cpu": "118 passed",
+      "namespace-smoke": "passed"
+    }
+  },
+  "authorizations": {
+    "gpu_execution": "not authorized",
+    "merge_to_main": "not authorized",
+    "production_deployment": "not authorized"
+  },
+  "holds": [
+    {
+      "artifact": "merged BF16 model (notebook export: OUT_DIR/merged)",
+      "decision": "do not promote",
+      "until": "natural-routing capability retention is validated: the merged BF16 model, routing on its own (no replay), must match the adapted model with FP32 adapters on the frozen test and OOD evaluation, with the same promotion axes (evaluation.promotion_decision) as the adapted model",
+      "why": "verify_merge gates merge correctness with routing replayed; natural-routing difference and routing flips are reported but not gated, and BF16 rounding removes part of each delta (merge.delta_lost)"
+    }
+  ],
+  "preserve": {
+    "original_weights": {
+      "where": "GPU host only (never downloaded in development: HF CDN 403)",
+      "must_match": {
+        "repo": "openai/gpt-oss-20b",
+        "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+        "license": "apache-2.0",
+        "model.safetensors.index.json_sha256": "0e085b977c4c9942f85938828e8c989ed7d5cdabf852e4da6a67c116cd502cd1",
+        "checkpoint_bytes": 13761264768,
+        "tensors": 459
+      },
+      "rule": "keep the pinned original checkpoint unmodified and separate from any merged export; the notebook's preflight verifies the vendored file hashes"
+    },
+    "fp32_adapters": {
+      "where": "GPU host, OUT_DIR/adapters (adapters.pt + manifest with SHA-256), written by pipeline.export_adapters",
+      "state": "none exist yet: no GPU training has run",
+      "rule": "keep the FP32 adapters as the authoritative trained artifact; the merged BF16 model is derived and on hold"
+    },
+    "datasets": {
+      "data/gptoss/quant_v1/test_ood.jsonl": {
+        "sha256": "136f7eda33e31f6bdf8de4d90887a8d7a28ab3f9ad72a4666ba0482027e21012",
+        "rows": 1000,
+        "manifest_sha256_matches": true
+      },
+      "data/gptoss/quant_v1/train.jsonl": {
+        "sha256": "4b392e4122a56aa6bd2c4a6298b5568090bad47b29046a62b865147e72abafae",
+        "rows": 6000,
+        "manifest_sha256_matches": true
+      },
+      "data/gptoss/quant_v1/validation.jsonl": {
+        "sha256": "950e1ab7cd87dc88a69b5a2f537217cef0485a3fa5887e20bd578fd668614e3e",
+        "rows": 600,
+        "manifest_sha256_matches": true
+      },
+      "data/gptoss/quant_v1/manifest.json": {
+        "sha256": "b8802e6d40f9eec21078784938348ac1e4d597e67f190c6a13f3adcc8ac268dd"
+      },
+      "frozen_sets_unchanged_since_5e60ed7": true,
+      "frozen_sets": {
+        "data/quant/eval/frozen_test_v1": {
+          "files": 2,
+          "bytes": 816997,
+          "tree_sha256": "3e65a6a84905c76f8260cf7fa295ccd7d201d0c6cc6e7c9ecebfec7494708a53"
+        },
+        "data/quant/eval/frozen_validation_v1": {
+          "files": 2,
+          "bytes": 405983,
+          "tree_sha256": "ffdefdcd9763bb8812fa13a40c5599d9655bf6d19a1c34eb12e8580f941a130a"
+        },
+        "data/corpus/v1": {
+          "files": 5,
+          "bytes": 14554347,
+          "tree_sha256": "4898b78f27a3c181d72b6939af115a6d2b7b74b0e7c5220f68032ecc47d69f6f"
+        },
+        "data/corpus/v2": {
+          "files": 8,
+          "bytes": 60706847,
+          "tree_sha256": "4482b671f719b47b06acb8a1edcde0411ab7c46ecdf573accec48c59fd2464b1"
+        }
+      }
+    },
+    "experimental_evidence": {
+      "docs/gptoss/results/distill_cpu_experiment.json": "6f4c131cd6d4f944278dcb17a82c5e49a203368e97cebd37ca498d2498b65bf4",
+      "docs/gptoss/results/finetune_scope_comparison.json": "1cc5190178fba1d7551cc6b5bd8a53e9464dc16973c98c9969ea246285809bab",
+      "docs/gptoss/results/fusion_cpu_experiments.json": "7bb172a149eb9ab72859f33dd4123f4b32763458eefb955bad71930ee084856b"
+    },
+    "pinned_model_metadata": {
+      "files": 11,
+      "bytes": 86485,
+      "tree_sha256": "23b365b3d309ed0d757b57d19c34a2f85757b5b942efa3df8e50e60b156babb4"
+    },
+    "profiles": {
+      "configs/gptoss/profiles/a10g_feasibility.yaml": "7f50615fce94896570f8a2fb6af238b0df4a6119917983c4cc22cde361f9172c",
+      "configs/gptoss/profiles/rtx6000_conservative.yaml": "08c9fc76d547738af4f2af3dba92ae5a1b1cd766a0bb1f468d719dbcd54b7075",
+      "configs/gptoss/profiles/rtx6000_optimized.yaml": "fefd7c7f89f4f4134bbe7b8089e4c2ce84ced43b1ec0628121499a76973d5d65"
+    },
+    "notebook": {
+      "notebooks/vincent_gptoss_20b_v1.ipynb": "832ec06d949ac1769f4bbf8889974f2d4bd1e97249360201079e90a121c4b62c"
+    },
+    "records": [
+      "HANDOFF.md (GPT-OSS sections at the end)",
+      "docs/gptoss/GATES.md",
+      "docs/gptoss/workstreams.json",
+      "docs/gptoss/INHERITANCE.md",
+      "docs/gptoss/QUANTLAB.md",
+      "docs/gptoss/DISTILLATION.md",
+      "docs/gptoss/FUSION.md"
+    ]
+  }
+}

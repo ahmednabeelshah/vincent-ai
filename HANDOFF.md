@@ -1366,3 +1366,22 @@ on 5.8.1 (the overlay was removed afterwards). GitHub CI result: see the next en
   - `gpu-readiness-cpu`: 118 passed.
   - `namespace-smoke`: passed.
 - No GPU job was started and nothing was merged to main. The Qwen3-32B GPU recovery was not touched.
+
+### Closed: GPT-OSS-20B CPU engineering accepted and locked
+- **Locked commit:** `e60c86f`, tag `gptoss-20b-cpu-v1`. GitHub CI run `48713734652` passed every job on that
+  exact commit. The lock record, `docs/gptoss/LOCK.json`, holds the SHA-256 of everything preserved.
+- **Preserved in the repository at the locked commit:**
+  - datasets: `data/gptoss/quant_v1`, whose three files match their manifest hashes;
+  - frozen sets: `frozen_test_v1`, `frozen_validation_v1` and `data/corpus/v1`, `v2`, unchanged since `5e60ed7`;
+  - experimental evidence: `docs/gptoss/results/*.json`;
+  - pinned model metadata, profiles, the notebook, and every record in `docs/gptoss`.
+- **Preserved outside the repository (GPU host):**
+  - **original weights:** never downloaded in development. `LOCK.json` pins the revision, the index hash, the byte
+    size and the tensor count they must match. Keep the checkpoint unmodified and separate from any merged export.
+  - **FP32 adapters:** none exist yet, because no GPU training has run. Once written by `export_adapters`, they
+    are the authoritative trained artifact.
+- **Hold:** the merged BF16 model is **not promoted** until natural-routing capability retention is validated. The
+  merged model, routing on its own, must match the adapted model with FP32 adapters on the frozen test and OOD
+  evaluation, under the same promotion axes.
+- **Not authorized:** further GPU execution, merge to main, production deployment. Any of these needs a new owner
+  authorization. The Qwen3-32B GPU recovery was not touched.
