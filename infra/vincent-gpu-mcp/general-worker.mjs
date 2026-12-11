@@ -122,7 +122,7 @@ const defs=[
 const error=(id,code,message)=>json({jsonrpc:'2.0',id,error:{code,message}});
 const result=(id,r)=>json({jsonrpc:'2.0',id,result:r});
 const content=x=>({content:[{type:'text',text:JSON.stringify(x)}]});
-export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeReadAPI,runtimeFactory=null,connectionProbe=null}={}){
+export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeReadAPI,runtimeFactory=null,connectionProbe=null,standingFactory=null}={}){
  return {async fetch(req,env){
   const u=new URL(req.url),cfg=config(env);
   const valid=!!cfg&&cfg.resource===RESOURCE&&u.origin===new URL(RESOURCE).origin;
@@ -148,29 +148,43 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
    return result(rid,{protocolVersion:PROTOCOLS.includes(m.params.protocolVersion)?m.params.protocolVersion:PROTOCOLS[0],capabilities:{tools:{}},serverInfo:{name:'vincent-general-mcp',version:'0.2.0'}});
   }
   if(m.method==='ping')return result(rid,{});
-  const runtime=runtimeFactory?.(env,{verifyExecuteScope:async header=>authenticate(header,cfg,EXEC)})??null;
+  const opts={verifyExecuteScope:async header=>authenticate(header,cfg,EXEC)};
+  const standingMode=env.VINCENT_GENERAL_AUTHORIZATION_MODE==='owner-standing-v1';
+  const runtime=standingMode?null:runtimeFactory?.(env,opts)??null;
+  const standing=standingMode?standingFactory?.(env,opts)??null:null;
+  const lifecycle=standing??runtime;
   const executionDefs=runtimeFactory?[
    {name:'vincent_general_approved_plans',description:'List administrator-approved immutable plans; no execution.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
    {name:'vincent_general_execute',description:'Submit an exact reviewed plan only with execute scope, signed authorization, verified evidence and shared GPU lease.',inputSchema:{type:'object',properties:{approval_id:{type:'string',pattern:'^[a-f0-9]{32}$'}},required:['approval_id'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true,openWorldHint:true}},
    {name:'vincent_general_reconcile',description:'Reconcile a registered terminal run; no submission or cancellation.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:false,idempotentHint:true,openWorldHint:true}}
   ]:[];
   const probeDefs=connectionProbe?[{name:'vincent_general_connection_probe',description:'Verify scoped Databricks OAuth and read access to the previously authorized Qwen run; no compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}}]:[];
-  if(m.method==='tools/list')return result(rid,{tools:[...defs,...executionDefs,...probeDefs]});
+  const standingDefs=standingFactory?[
+   {name:'vincent_general_workloads',description:'List standing-authorized reviewed workloads and allowed chat-supplied parameters.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
+   {name:'vincent_general_execute_job',description:'Run an owner-authorized reviewed workload using chat-supplied runtime and bounded parameters; stable request ID required.',inputSchema:{type:'object',properties:{request_id:{type:'string',pattern:'^[a-f0-9]{32}$'},workload_id:{type:'string',maxLength:64},timeout_seconds:{type:'integer',minimum:600,maximum:43200},parameters:{type:'object',additionalProperties:{anyOf:[{type:'string'},{type:'number'}]},maxProperties:24}},required:['request_id','workload_id','timeout_seconds','parameters'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true,openWorldHint:true}}
+  ]:[];
+  if(m.method==='tools/list')return result(rid,{tools:[...defs,...executionDefs,...probeDefs,...standingDefs]});
   if(m.method!=='tools/call')return error(rid,-32601,'Method not found');
   const n=m.params?.name,a=m.params?.arguments??{};
-  if(![...defs,...executionDefs,...probeDefs].some(d=>d.name===n)||!exact(a,n==='vincent_general_run_status'?['run_id']:n==='vincent_general_execute'?['approval_id']:[]))return error(rid,-32602,'Invalid tool or arguments');
+  if(![...defs,...executionDefs,...probeDefs,...standingDefs].some(d=>d.name===n)||!exact(a,n==='vincent_general_run_status'?['run_id']:n==='vincent_general_execute'?['approval_id']:n==='vincent_general_execute_job'?['request_id','workload_id','timeout_seconds','parameters']:[]))return error(rid,-32602,'Invalid tool or arguments');
   if(n==='vincent_general_connection_probe'){
    try{return result(rid,content(await connectionProbe(env)));}catch{return result(rid,{isError:true,content:[{type:'text',text:'Databricks connection probe failed; verify OAuth and job visibility'}]});}
   }
-  if(n==='vincent_general_capabilities')return result(rid,content({model_independent:true,workspace:'secondary',execute_scope_verified:await authenticate(req.headers.get('Authorization'),cfg,EXEC),monitoring_configured:credentialsConfigured(env)&&registeredRuns(env).length>0,execution_enabled:!!runtime}));
+  if(n==='vincent_general_capabilities')return result(rid,content({model_independent:true,workspace:'secondary',execute_scope_verified:await authenticate(req.headers.get('Authorization'),cfg,EXEC),monitoring_configured:credentialsConfigured(env)&&registeredRuns(env).length>0,execution_enabled:!!lifecycle,...(standingFactory?{authorization_mode:standingMode?'owner-standing-v1':'signed-plan',standing_policy_configured:!!standing}:{})}));
+  if(n==='vincent_general_workloads')return result(rid,content({workloads:standing?standing.listWorkloads():[]}));
+  if(n==='vincent_general_execute_job'){
+   if(!standing||!await authenticate(req.headers.get('Authorization'),cfg,EXEC))return result(rid,{isError:true,content:[{type:'text',text:'Standing execution not authorized or not provisioned'}]});
+   try{return result(rid,content(await standing.executeJob(a,req.headers.get('Authorization'))));}
+   catch{return result(rid,{isError:true,content:[{type:'text',text:'Execution held; reconcile before retry'}]});}
+  }
   if(n==='vincent_general_approved_plans')return result(rid,content({plans:runtime?await runtime.listApproved():[]}));
   if(n==='vincent_general_execute'||n==='vincent_general_reconcile'){
-   if(!runtime||!await authenticate(req.headers.get('Authorization'),cfg,EXEC))return result(rid,{isError:true,content:[{type:'text',text:'Execution not authorized or not provisioned'}]});
-   try{return result(rid,content(n==='vincent_general_execute'?await runtime.execute({approval_id:a.approval_id,authorization:req.headers.get('Authorization')}):await runtime.reconcile(req.headers.get('Authorization'))));}
+   if(!(n==='vincent_general_execute'?runtime:lifecycle)||!await authenticate(req.headers.get('Authorization'),cfg,EXEC))return result(rid,{isError:true,content:[{type:'text',text:'Execution not authorized or not provisioned'}]});
+   try{return result(rid,content(n==='vincent_general_execute'?await runtime.execute({approval_id:a.approval_id,authorization:req.headers.get('Authorization')}):await lifecycle.reconcile(req.headers.get('Authorization'))));}
    catch{return result(rid,{isError:true,content:[{type:'text',text:'Execution held; reconcile before retry'}]});}
   }
   if(n==='vincent_general_registered_runs')return result(rid,content({run_ids:registeredRuns(env)}));
-  if(ID(a.run_id)&&runtime){try{return result(rid,content(sanitizeRun(await runtime.getRegisteredRun(a.run_id),a.run_id)));}catch{}}
+  if(ID(a.run_id)&&lifecycle){try{return result(rid,content(sanitizeRun(await lifecycle.getRegisteredRun(a.run_id),a.run_id)));}catch{}}
   if(!ID(a.run_id)||!registeredRuns(env).includes(a.run_id)||!credentialsConfigured(env))return result(rid,{isError:true,content:[{type:'text',text:'Monitoring not authorized'}]});
   try{return result(rid,content(sanitizeRun(await apiFactory(env).getRun(a.run_id),a.run_id)));}
   catch{return result(rid,{isError:true,content:[{type:'text',text:'Databricks monitoring unavailable'}]});}
