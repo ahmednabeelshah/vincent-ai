@@ -38,4 +38,26 @@ export class VincentRecoveryStatus extends WorkflowEntrypoint {
   return await step.do('read fixed recovery run 488579417272432',{retries:{limit:2,delay:'10 seconds'},timeout:'2 minutes'},async()=>recoveryStatus(this.env,488579417272432));
  }
 }
+import {makeDatabricks,PIN} from './worker.mjs';
+// Fixed run diagnostics only: no submission or retries of compute.
+export class VincentRecoveryDiagnosis extends WorkflowEntrypoint {
+ async run(event,step){
+  return await step.do('diagnose fixed recovery readiness',{retries:{limit:2,delay:'10 seconds'},timeout:'2 minutes'},async()=>{
+   const api=makeDatabricks(this.env),id=488579417272432;
+   const r=await api.getRun(id);
+   if(r.run_id!==id||r.run_name!=='vincent-v8-mcp-recovery-627461729533330-r1')throw Error('Recovery identity mismatch');
+   const bounded=x=>typeof x==='string'?x.slice(0,2500):null;
+   const out={run_id:id,state:r.state?.life_cycle_state,result:r.state?.result_state,message:bounded(r.state?.state_message),tasks:[]};
+   for(const t of r.tasks||[]){
+    if(!['checkpoint_audit','readiness','train'].includes(t.task_key))continue;
+    const q={key:t.task_key,run_id:t.run_id,state:t.state?.life_cycle_state,result:t.state?.result_state,message:bounded(t.state?.state_message),attempt:t.attempt_number,setup_duration:t.setup_duration,execution_duration:t.execution_duration,queue_duration:t.queue_duration,termination_details:t.termination_details?{code:t.termination_details.code,type:t.termination_details.type}:null};
+    if(t.task_key==='readiness'&&['TERMINATED','INTERNAL_ERROR','SKIPPED'].includes(q.state)){
+     try{const o=await api.getOutput(t.run_id);q.error=bounded(o.error);q.error_trace=bounded(o.error_trace);if(o.notebook_output?.result&&!o.notebook_output.truncated){const p=JSON.parse(o.notebook_output.result);q.report={verdict:p.verdict,first_unpassed_gate:p.first_unpassed_gate,gates:p.gates};}}catch(e){q.output_error=bounded(e.message);}
+    }
+    out.tasks.push(q);
+   }
+   return out;
+  });
+ }
+}
 export default worker;
