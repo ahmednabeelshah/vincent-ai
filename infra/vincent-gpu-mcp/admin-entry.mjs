@@ -32,4 +32,10 @@ export class VincentGpuRecovery extends WorkflowEntrypoint {
   return {launch,status:'POLL_WINDOW_EXHAUSTED'};
  }
 }
+// Read-only monitor for the already submitted recovery run; never resubmits.
+export class VincentRecoveryStatus extends WorkflowEntrypoint {
+ async run(event,step){
+  return await step.do('read fixed recovery run 488579417272432',{retries:{limit:2,delay:'10 seconds'},timeout:'2 minutes'},async()=>recoveryStatus(this.env,488579417272432));
+ }
+}
 export default worker;
