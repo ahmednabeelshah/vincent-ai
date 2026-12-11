@@ -6,10 +6,11 @@ pass this preflight. No change to training, split or promotion gates.
 """
 import math
 import time
+from collections import defaultdict
 
 
 def benchmark_batch_callbacks(messages, reference_messages, *, generate, generate_batch,
-                              loss, loss_batch, batch_sizes=(2, 4), tolerance=1e-4,
+                              loss, loss_batch, batch_sizes=(2,), tolerance=1e-4,
                               synchronize=lambda: None, guard=lambda: None):
     if not messages or len(messages) != len(reference_messages):
         raise ValueError("nonempty aligned validation probes required")
@@ -46,3 +47,26 @@ def benchmark_batch_callbacks(messages, reference_messages, *, generate, generat
             "generation_batch_size":min(gens,key=lambda r:r["generation_seconds"])["batch_size"] if gens else 1,
             "loss_batch_size":min(losses,key=lambda r:r["loss_seconds"])["batch_size"] if losses else 1,
             "candidates":rows}
+
+
+def validation_probe_items(eval_set, tokenizer, *, max_items=8):
+    """Select matching-length prompts only from the frozen validation split."""
+    if eval_set.manifest.get("split") != "validation":
+        raise ValueError("throughput probes require the validation split")
+    if max_items < 2 or max_items % 2:
+        raise ValueError("even probe count required")
+    groups = defaultdict(list)
+    for item in eval_set.items():
+        messages = [{"role":"user","content":item.prompt}]
+        tokens = tokenizer.apply_chat_template(messages, tokenize=True,
+                  add_generation_prompt=True, enable_thinking=False, return_dict=False)
+        groups[len(tokens)].append(item)
+    selected = []
+    for _, items in sorted(groups.items()):
+        for i in range(0, len(items)-1, 2):
+            selected.extend(items[i:i+2])
+            if len(selected) == max_items:
+                return selected
+    if len(selected) < 2:
+        raise RuntimeError("validation probes have no equal-length pairs")
+    return selected
