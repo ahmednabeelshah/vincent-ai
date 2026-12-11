@@ -8,4 +8,16 @@ export class VincentReadOnlyProbe extends WorkflowEntrypoint {
   return {...readiness,recovery};
  }
 }
+import {launchAudit,auditStatus} from './resume-audit.mjs';
+export class VincentResumeAudit extends WorkflowEntrypoint {
+ async run(event,step){
+  const launch=await step.do('submit fixed CPU-only checkpoint audit',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>launchAudit(this.env));
+  for(let i=0;i<60;i++){
+   const status=await step.do('check audit status '+i,{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},async()=>auditStatus(this.env,launch.run_id));
+   if(['TERMINATED','SKIPPED','INTERNAL_ERROR'].includes(status.state))return {launch,status};
+   await step.sleep('await audit '+i,'30 seconds');
+  }
+  return {launch,status:'POLL_WINDOW_EXHAUSTED'};
+ }
+}
 export default worker;
