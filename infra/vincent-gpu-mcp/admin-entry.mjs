@@ -61,15 +61,12 @@ export class VincentRecoveryDiagnosis extends WorkflowEntrypoint {
  }
 }
 import {launchA10Recovery,a10RecoveryStatus} from './resume-run.mjs';
+import {pollExistingRun} from './poll-reliability.mjs';
 export class VincentA10Recovery extends WorkflowEntrypoint {
  async run(event,step){
   const launch=await step.do('submit fixed approved A10 recovery',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>launchA10Recovery(this.env));
-  for(let i=0;i<370;i++){
-   const status=await step.do('read A10 recovery '+i,{retries:{limit:3,delay:'20 seconds'},timeout:'2 minutes'},async()=>a10RecoveryStatus(this.env,launch.run_id));
-   if(['TERMINATED','SKIPPED','INTERNAL_ERROR'].includes(status.state))return {launch,status};
-   await step.sleep('await A10 recovery '+i,'2 minutes');
-  }
-  return {launch,status:'POLL_WINDOW_EXHAUSTED'};
+  const monitor=await pollExistingRun(step,()=>a10RecoveryStatus(this.env,launch.run_id),{prefix:'A10 recovery'});
+  return {launch,...monitor};
  }
 }
 export default worker;
