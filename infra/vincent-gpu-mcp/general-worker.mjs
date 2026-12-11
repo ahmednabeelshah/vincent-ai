@@ -1,5 +1,5 @@
 // Model-independent read-only MCP. Shared hardened OAuth verifier; no GPU mutation surface.
-const SCOPE='vincent:read';
+const SCOPE='vincent:read', EXEC='vincent:execute';
 const PROTOCOLS=['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];
 const ORIGINS=new Set(['https://chatgpt.com','https://chat.openai.com','https://claude.ai']);
 const enc=new TextEncoder();
@@ -131,11 +131,11 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   if(!valid)return json({error:'OAuth configuration required'},503);
   if(u.pathname!=='/mcp'){
    if(req.method!=='GET')return empty(405);
-   return json({resource:cfg.resource,authorization_servers:[cfg.issuer],scopes_supported:[SCOPE],bearer_methods_supported:['header']});
+   return json({resource:cfg.resource,authorization_servers:[cfg.issuer],scopes_supported:[SCOPE,EXEC],bearer_methods_supported:['header']});
   }
   const origin=req.headers.get('Origin');
   if(origin&&!ORIGINS.has(origin))return json({error:'Origin denied'},403);
-  if(!await authenticate(req.headers.get('Authorization'),cfg,SCOPE))return json({error:'Authentication required'},401,{'WWW-Authenticate':'Bearer resource_metadata="'+new URL('/.well-known/oauth-protected-resource/mcp',cfg.resource).href+'", scope="'+SCOPE+'"'});
+  if(!await authenticate(req.headers.get('Authorization'),cfg,SCOPE))return json({error:'Authentication required'},401,{'WWW-Authenticate':'Bearer resource_metadata="'+new URL('/.well-known/oauth-protected-resource/mcp',cfg.resource).href+'", scope="'+SCOPE+' '+EXEC+'"'});
   if(req.method!=='POST')return json({error:'Stateless POST only'},405,{'Allow':'POST'});
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('Content-Type')||''))return json({error:'JSON required'},415);
   if(Number(req.headers.get('Content-Length')||0)>16384)return json({error:'Request too large'},413);
@@ -145,14 +145,14 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   const rid=m.id;if(!(typeof rid==='string'||Number.isSafeInteger(rid)))return error(null,-32600,'Invalid Request');
   if(m.method==='initialize'){
    if(typeof m.params?.protocolVersion!=='string')return error(rid,-32602,'Invalid params');
-   return result(rid,{protocolVersion:PROTOCOLS.includes(m.params.protocolVersion)?m.params.protocolVersion:PROTOCOLS[0],capabilities:{tools:{}},serverInfo:{name:'vincent-general-mcp',version:'0.1.0'}});
+   return result(rid,{protocolVersion:PROTOCOLS.includes(m.params.protocolVersion)?m.params.protocolVersion:PROTOCOLS[0],capabilities:{tools:{}},serverInfo:{name:'vincent-general-mcp',version:'0.2.0'}});
   }
   if(m.method==='ping')return result(rid,{});
   if(m.method==='tools/list')return result(rid,{tools:defs});
   if(m.method!=='tools/call')return error(rid,-32601,'Method not found');
   const n=m.params?.name,a=m.params?.arguments??{};
   if(!defs.some(d=>d.name===n)||!exact(a,n==='vincent_general_run_status'?['run_id']:[]))return error(rid,-32602,'Invalid tool or arguments');
-  if(n==='vincent_general_capabilities')return result(rid,content({model_independent:true,workspace:'secondary',monitoring_configured:credentialsConfigured(env)&&registeredRuns(env).length>0,execution_enabled:false}));
+  if(n==='vincent_general_capabilities')return result(rid,content({model_independent:true,workspace:'secondary',execute_scope_verified:await authenticate(req.headers.get('Authorization'),cfg,EXEC),monitoring_configured:credentialsConfigured(env)&&registeredRuns(env).length>0,execution_enabled:false}));
   if(n==='vincent_general_registered_runs')return result(rid,content({run_ids:registeredRuns(env)}));
   if(!ID(a.run_id)||!registeredRuns(env).includes(a.run_id)||!credentialsConfigured(env))return result(rid,{isError:true,content:[{type:'text',text:'Monitoring not authorized'}]});
   try{return result(rid,content(sanitizeRun(await apiFactory(env).getRun(a.run_id),a.run_id)));}

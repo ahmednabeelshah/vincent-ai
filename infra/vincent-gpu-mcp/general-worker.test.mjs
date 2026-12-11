@@ -10,7 +10,7 @@ const invoke=async(name,args={},e=env)=> (await worker.fetch(rpc('tools/call',{n
 test('unauthenticated requests rejected',async()=>assert.equal((await worker.fetch(rpc('tools/list',{},''),env)).status,401));
 test('foreign origin denied',async()=>assert.equal((await worker.fetch(rpc('tools/list',{},'Bearer test',{Origin:'https://evil.example'}),env)).status,403));
 test('wrong resource fails closed',async()=>assert.equal((await worker.fetch(rpc('tools/list'),{...env,MCP_PUBLIC_URL:'https://other.example/mcp'})).status,503));
-test('OAuth metadata advertises read only',async()=>{const r=await worker.fetch(new Request(new URL('/.well-known/oauth-protected-resource/mcp',url)),env);assert.deepEqual((await r.json()).scopes_supported,['vincent:read']);});
+test('OAuth metadata advertises both connection scopes',async()=>{const r=await worker.fetch(new Request(new URL('/.well-known/oauth-protected-resource/mcp',url)),env);assert.deepEqual((await r.json()).scopes_supported,['vincent:read','vincent:execute']);});
 test('initialization works',async()=>{const r=await worker.fetch(rpc('initialize',{protocolVersion:'2025-11-25'}),env);assert.equal((await r.json()).result.serverInfo.name,'vincent-general-mcp');});
 test('all tools read-only',async()=>{const r=await worker.fetch(rpc('tools/list'),env);const defs=(await r.json()).result.tools;assert.equal(defs.length,3);assert.ok(defs.every(d=>d.annotations.readOnlyHint));});
 test('execution cannot be enabled by environment flags',async()=>{const r=await invoke('vincent_general_capabilities',{}, {...env,VINCENT_GPU_EXECUTION_ENABLED:'true'});assert.equal(JSON.parse(r.result.content[0].text).execution_enabled,false);});
@@ -23,3 +23,15 @@ test('registry validation rejects malformed duplicates and nonintegers',()=>{for
 test('identity mismatch rejected',()=>assert.throws(()=>sanitizeRun({run_id:456},123)));
 test('only fixed secondary host and read API used',async()=>{const requests=[];const api=makeReadAPI(env,async(u,o)=>{requests.push([u,o]);return Response.json(requests.length===1?{access_token:'token',token_type:'Bearer',expires_in:300,scope:'jobs'}:{run_id:123});});await api.getRun(123);assert.equal(requests.length,2);assert.equal(requests[0][0],'https://dbc-4f65fcb3-c7e8.cloud.databricks.com/oidc/v1/token');assert.equal(requests[0][1].body,'grant_type=client_credentials&scope=jobs');assert.equal(requests[1][0],'https://dbc-4f65fcb3-c7e8.cloud.databricks.com/api/2.2/jobs/runs/get?run_id=123');assert.equal(requests[1][1].method,'GET');assert.ok(requests.every(x=>x[1].redirect==='error'));await assert.rejects(()=>api.getRun(999));assert.equal(requests.length,2);});
 test('overbroad OAuth token scope rejected',async()=>{const api=makeReadAPI(env,async()=>Response.json({access_token:'token',token_type:'Bearer',expires_in:300,scope:'all-apis'}));await assert.rejects(()=>api.getRun(123));});
+
+test('authentication challenge requests both scopes',async()=>{const r=await worker.fetch(rpc('tools/list',{},''),env);assert.match(r.headers.get('WWW-Authenticate'),/scope="vincent:read vincent:execute"/);});
+test('execute scope is checked independently and cannot enable GPU execution',async()=>{
+ const w=createWorker({authenticate:async(h,c,s)=>h==='Bearer test'&&(s==='vincent:read')});
+ const r=await w.fetch(rpc('tools/call',{name:'vincent_general_capabilities',arguments:{}}),env);
+ const p=JSON.parse((await r.json()).result.content[0].text);
+ assert.equal(p.execute_scope_verified,false);assert.equal(p.execution_enabled,false);
+ const w2=createWorker({authenticate:async()=>true});
+ const r2=await w2.fetch(rpc('tools/call',{name:'vincent_general_capabilities',arguments:{}}),env);
+ const p2=JSON.parse((await r2.json()).result.content[0].text);
+ assert.equal(p2.execute_scope_verified,true);assert.equal(p2.execution_enabled,false);
+});
