@@ -57,7 +57,8 @@ def messages_for(item, system: str = "") -> List[Dict[str, str]]:
 
 def record_replies(generate: Generate, eval_set: D.EvalSet, path: Path, *, system: str = "",
                    count_tokens: Optional[Callable[[str], int]] = None,
-                   generate_batch: Optional[BatchGenerate] = None, batch_size: int = 1) -> Dict[str, Any]:
+                   generate_batch: Optional[BatchGenerate] = None, batch_size: int = 1,
+                   progress: Optional[Callable[[int, int], None]] = None) -> Dict[str, Any]:
     """Writes one JSONL row per test item: {"item", "text", "completion_tokens"?}. Resumable: existing rows are kept."""
     path = Path(path)
     done: Dict[str, Dict[str, Any]] = {}
@@ -66,6 +67,9 @@ def record_replies(generate: Generate, eval_set: D.EvalSet, path: Path, *, syste
             if line.strip():
                 r = json.loads(line)
                 done[str(r["item"])] = r
+    total = sum(1 for _ in eval_set.items()) if progress else 0
+    if progress:
+        progress(len(done), total)
     with path.open("a", encoding="utf-8") as f:
         for batch in _pending_batches(eval_set, done, batch_size if generate_batch else 1):
             messages = [messages_for(it, system) for it in batch]
@@ -79,6 +83,8 @@ def record_replies(generate: Generate, eval_set: D.EvalSet, path: Path, *, syste
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
                 f.flush()
                 done[it.id] = row
+                if progress and (len(done) % 16 == 0 or len(done) == total):
+                    progress(len(done), total)
     return {"path": str(path), "n": len(done), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
@@ -93,7 +99,8 @@ def reference_messages(item, system: str = "") -> List[Dict[str, str]]:
 
 
 def record_losses(loss: LossFn, eval_set: D.EvalSet, path: Path, *, system: str = "",
-                  loss_batch: Optional[BatchLoss] = None, batch_size: int = 1) -> Dict[str, float]:
+                  loss_batch: Optional[BatchLoss] = None, batch_size: int = 1,
+                  progress: Optional[Callable[[int, int], None]] = None) -> Dict[str, float]:
     """One JSONL row per item: {"item", "loss"} where loss = loss(reference_messages(item)). Resumable."""
     path = Path(path)
     done: Dict[str, float] = {}
@@ -102,6 +109,9 @@ def record_losses(loss: LossFn, eval_set: D.EvalSet, path: Path, *, system: str 
             if line.strip():
                 r = json.loads(line)
                 done[str(r["item"])] = float(r["loss"])
+    total = sum(1 for _ in eval_set.items()) if progress else 0
+    if progress:
+        progress(len(done), total)
     with path.open("a", encoding="utf-8") as f:
         for batch in _pending_batches(eval_set, done, batch_size if loss_batch else 1):
             messages = [reference_messages(it, system) for it in batch]
@@ -116,6 +126,8 @@ def record_losses(loss: LossFn, eval_set: D.EvalSet, path: Path, *, system: str 
                 f.write(json.dumps({"item": it.id, "loss": value}) + "\n")
                 f.flush()
                 done[it.id] = value
+                if progress and (len(done) % 16 == 0 or len(done) == total):
+                    progress(len(done), total)
     return done
 
 
