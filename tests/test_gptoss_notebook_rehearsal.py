@@ -1,0 +1,158 @@
+"""G15 dress rehearsal: execute every cell of the generated Databricks notebook on CPU against a tiny GPT-OSS.
+
+This exercises the notebook's own cell code (names, signatures, data flow between cells), which the runtime tests
+reach only through `notebook_runtime`. Substitutions, all test-only and listed here:
+- the device string "cuda" becomes "cpu", and torch.cuda memory queries return fixed numbers;
+- hardware facts are synthetic (`fake_facts`), so receipts are written with `allow_simulation=True` and carry
+  `simulation: true`. Every non-test verifier rejects them;
+- the model directory holds a tiny official-layout checkpoint, so the pinned-file hash check is bypassed;
+- the tokenizer is a byte-level BPE with the 21 harmony special tokens at small ids (the real tokenizer.json is
+  not available in this container);
+- generation is capped at a few tokens, and the profile is shrunk the same way as in the runtime tests.
+Nothing here is GPU evidence.
+"""
+from tests.gptoss_stack import require_gptoss_stack
+
+require_gptoss_stack()
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import torch
+
+from tests.test_gptoss_notebook_runtime import _REAL_LOAD, _tiny_profile, FAKE_HW
+from vincent.gptoss import evaluation as EV
+from vincent.gptoss import harmony as HM
+from vincent.gptoss import notebook_runtime as NR
+from vincent.gptoss import pipeline as PL
+from vincent.gptoss import profiles as PR
+from vincent.gptoss.spec import tiny_config
+from vincent.gpu_readiness import hardware as HW
+
+ROOT = Path(__file__).resolve().parents[1]
+NB = ROOT / "notebooks" / "vincent_gptoss_20b_v1.ipynb"
+GiB = 1024 ** 3
+
+
+class NotebookExit(Exception):
+    def __init__(self, payload):
+        super().__init__(payload)
+        self.payload = json.loads(payload)
+
+
+def _fake_dbutils(widgets):
+    return SimpleNamespace(
+        widgets=SimpleNamespace(text=lambda name, default: widgets.setdefault(name, default),
+                                get=lambda name: widgets[name]),
+        secrets=SimpleNamespace(get=lambda scope, key: "rehearsal-hmac-key-0123456789abcdef"),
+        notebook=SimpleNamespace(exit=lambda out: (_ for _ in ()).throw(NotebookExit(out))),
+    )
+
+
+def _cells():
+    nb = json.loads(NB.read_text())
+    out = []
+    for c in nb["cells"]:
+        if c["cell_type"] != "code":
+            continue
+        src = "".join(c["source"]).replace('"cuda"', '"cpu"')
+        src = src.replace("receipt_key=key)", "receipt_key=key, allow_simulation=True)")
+        out.append(src)
+    return out
+
+
+def _byte_tokenizer(specials, out_dir):
+    from tokenizers import AddedToken, Tokenizer, decoders, models
+    from tokenizers.pre_tokenizers import ByteLevel
+    from transformers import PreTrainedTokenizerFast
+    vocab = {ch: i for i, ch in enumerate(sorted(ByteLevel.alphabet()))}
+    vocab.update(specials)
+    tk = Tokenizer(models.BPE(vocab=vocab, merges=[]))
+    tk.pre_tokenizer = ByteLevel(add_prefix_space=False, use_regex=False)
+    tk.decoder = decoders.ByteLevel()
+    tk.add_special_tokens([AddedToken(t, special=True, normalized=False) for t in sorted(specials, key=specials.get)])
+    fast = PreTrainedTokenizerFast(tokenizer_object=tk, eos_token="<|return|>", pad_token="<|endoftext|>")
+    fast.save_pretrained(out_dir)
+    return fast
+
+
+@pytest.fixture()
+def rehearsal(tmp_path, monkeypatch):
+    real_specials = HM.load_special_tokens()
+    small = {t: 256 + i for i, t in enumerate(sorted(real_specials, key=real_specials.get))}
+    torch.manual_seed(0)
+    from transformers import GptOssForCausalLM
+    model_dir = PL.save_official_layout(GptOssForCausalLM(tiny_config(vocab=300)).eval(), tmp_path / "model")
+    tok = _byte_tokenizer(small, model_dir)
+    assert all(tok.convert_tokens_to_ids(t) == i for t, i in small.items())
+    (Path(model_dir) / "LICENSE").write_text((ROOT / "configs/gptoss/gpt_oss_20b/LICENSE").read_text())
+
+    monkeypatch.setattr(HM, "load_special_tokens", lambda *a, **k: dict(small))
+    monkeypatch.setattr(PL, "check_model_dir", lambda *a, **k: [])
+    monkeypatch.setattr(HW, "detect", lambda *a, **k: FAKE_HW)
+    monkeypatch.setattr(PR, "load", lambda n, *a, **k: _tiny_profile(n) if n in PR.PROFILES else _REAL_LOAD(n, *a, **k))
+    real_gen = EV.harmony_generate
+    monkeypatch.setattr(EV, "harmony_generate", lambda m, t, max_new_tokens=1024, **k: real_gen(m, t, max_new_tokens=4, **k))
+    monkeypatch.setattr(torch.cuda, "reset_peak_memory_stats", lambda *a, **k: None)
+    monkeypatch.setattr(torch.cuda, "max_memory_reserved", lambda *a, **k: 20 * GiB)
+    monkeypatch.setattr(torch.cuda, "memory_reserved", lambda *a, **k: 20 * GiB)
+    monkeypatch.setattr(torch.cuda, "memory_allocated", lambda *a, **k: 18 * GiB)
+    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda *a, **k: SimpleNamespace(total_memory=95 * GiB))
+    monkeypatch.chdir(tmp_path)
+
+    def run(mode, **extra):
+        widgets = {"REPO_ROOT": str(ROOT), "MODEL_DIR": str(model_dir), "OUT_DIR": str(tmp_path / "out"),
+                   "RECEIPTS_DIR": str(tmp_path / "receipts"), "MODE": mode, "MAX_STEPS": "4", "EVAL_LIMIT": "3",
+                   **extra}
+        ns = {"dbutils": _fake_dbutils(widgets), "__name__": "__notebook__"}
+        executed = 0
+        try:
+            for src in _cells():
+                exec(compile(src, f"<cell {executed}>", "exec"), ns)
+                executed += 1
+        except NotebookExit as e:
+            return e.payload, executed, ns
+        finally:
+            monkeypatch.chdir(tmp_path)
+        raise AssertionError(f"notebook ran {executed} cells without calling finish()")
+
+    return SimpleNamespace(run=run, tmp=tmp_path)
+
+
+def test_notebook_report_validate_train_evaluate_export_end_to_end(rehearsal):
+    # report: preflight only
+    out, n, _ = rehearsal.run("report")
+    assert out["status"] == "READY" and n == 2, out   # finish() inside the preflight cell
+    assert out["profile"]["fits"] is True
+
+    # train before validation: the receipt gate blocks and nothing is trained
+    out, n, ns = rehearsal.run("train", DRY_RUN="0", CONFIRM=NR.CONFIRM_PHRASE)
+    assert out["status"] == "BLOCKED" and out["blockers"] == ["missing or invalid receipts"], out
+    assert "RES" not in ns and not (rehearsal.tmp / "out" / "checkpoints").exists()
+
+    # validate: writes the stress and equivalence receipts (simulation-flagged)
+    out, n, _ = rehearsal.run("validate")
+    assert out["status"] == "VALIDATED", out
+    for e in out["equivalence"].values():
+        assert e["passed"] and e["rel_l2"] <= e["bound"], e
+    for e in out["stress"].values():
+        assert e["passed"] and e["nonfinite_steps"] == 0, e
+    receipts = sorted(p.name for p in (rehearsal.tmp / "receipts").rglob("*.json"))
+    assert receipts, "validate wrote no receipts"
+    for p in (rehearsal.tmp / "receipts").rglob("*.json"):
+        assert json.loads(p.read_text())["simulation"] is True
+
+    # train: gate passes, trains, evaluates on OOD and the frozen test, exports and merges
+    out, n, ns = rehearsal.run("train", DRY_RUN="0", CONFIRM=NR.CONFIRM_PHRASE)
+    assert out["status"] == "DONE", out
+    assert n == len(_cells()) - 1                         # every cell ran; the last one called finish()
+    res, dec = ns["RES"], ns["DECISION"]
+    assert res["steps"] == 4 and res["best_step"] is not None
+    assert dec["promote"] is False                        # a 4-step tiny model must not be promoted
+    assert out["merge"]["max_abs_diff_merge"] <= out["merge"]["atol"]
+    diag = json.loads((rehearsal.tmp / "out" / "diagnostics.json").read_text())
+    assert diag["trading_performance"] == EV.NOT_MEASURED
+    assert (rehearsal.tmp / "out" / "adapters" / "adapters.pt").exists()
+    assert (rehearsal.tmp / "out" / "selection_log.json").exists()

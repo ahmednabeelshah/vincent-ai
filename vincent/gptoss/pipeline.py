@@ -261,6 +261,7 @@ def save_dense(model, out_dir) -> Dict[str, Any]:
     return {"dir": str(out_dir), "tensors": len(written), "suspended_converters": len(suspended)}
 
 
+@torch.no_grad()
 def verify_merge(model, batches: Iterable[Dict[str, torch.Tensor]], atol: float, out_dir=None,
                  reload: bool = True) -> Dict[str, Any]:
     """Merge adapters in place, compare logits with the adapted model, optionally save the merged
