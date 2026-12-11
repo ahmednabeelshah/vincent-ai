@@ -1,4 +1,8 @@
 """G02: pinned GPT-OSS-20B architecture and exact parameter accounting."""
+from tests.gptoss_stack import require_gptoss_stack
+
+require_gptoss_stack()
+
 import json
 import shutil
 

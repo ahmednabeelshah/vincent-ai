@@ -1,3 +1,7 @@
+from tests.gptoss_stack import require_gptoss_stack
+
+require_gptoss_stack()
+
 import random
 
 import pytest

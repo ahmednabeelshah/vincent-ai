@@ -1,7 +1,7 @@
 name: Verified coding regressions
 on:
   push:
-    branches: [dev/verified-coding-agent, dev/vincent-training-ready, dev/rtx6000-final-readiness]
+    branches: [dev/verified-coding-agent, dev/vincent-training-ready, dev/rtx6000-final-readiness, claude/gpt-oss-20b]
     paths-ignore: [HANDOFF.md, "docs/**"]
   workflow_dispatch:
 concurrency:
@@ -102,6 +102,32 @@ jobs:
           python -m pytest -ra --timeout=300 tests/test_quant_v7_memory.py tests/test_quant_v7_notebook.py \
             tests/test_gpu_readiness_profiles.py tests/test_gpu_readiness_resident.py tests/test_gpu_readiness_gates.py \
             tests/test_quant_dual_v8_notebook.py
+  gptoss-cpu:
+    # GPT-OSS-20B CPU suite on the stack it was developed and tested on (transformers 5.26.0): pinned spec and
+    # parameter accounting, MXFP4, adapters, routing, harmony, packing, receipts, recovery, notebook runtime,
+    # evaluation, quantlab data, distillation and fusion prototypes. No GPU, no model download, no secret.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      OMP_NUM_THREADS: '1'
+      CUDA_VISIBLE_DEVICES: ''
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the GPT-OSS stack on CPU
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt pytest pytest-timeout numpy scipy sympy pyyaml httpx scikit-learn jsonschema uvicorn cryptography jinja2 "transformers==5.26.0" "peft==0.22.0" safetensors
+      - name: GPT-OSS, quantlab, distillation and fusion suites
+        run: |
+          python -m pytest -ra --timeout=600 tests/test_gptoss_*.py tests/test_quantlab_*.py \
+            tests/test_distill_xarch_*.py tests/test_fusion_*.py
   cpu-regression:
     runs-on: ubuntu-22.04
     timeout-minutes: 35

@@ -1,4 +1,8 @@
 """G15: notebook runtime end to end on CPU (simulation receipts only; never GPU evidence)."""
+from tests.gptoss_stack import require_gptoss_stack
+
+require_gptoss_stack()
+
 import copy
 import hashlib
 

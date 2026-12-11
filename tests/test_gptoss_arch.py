@@ -1,4 +1,8 @@
 """G03/G06/G07: MXFP4, adapters, routing diagnostics, harmony format, packing (CPU)."""
+from tests.gptoss_stack import require_gptoss_stack
+
+require_gptoss_stack()
+
 import pytest
 import torch
 

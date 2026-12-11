@@ -1,4 +1,8 @@
 """G13/G14 and pipeline: loaders, prerequisites, export/merge, common evaluation and promotion."""
+from tests.gptoss_stack import require_gptoss_stack
+
+require_gptoss_stack()
+
 import json
 import shutil
 

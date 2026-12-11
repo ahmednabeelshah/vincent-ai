@@ -1,4 +1,8 @@
 """G08-G12: profiles, memory estimates, equivalence, fingerprinted receipts, checkpoint recovery."""
+from tests.gptoss_stack import require_gptoss_stack
+
+require_gptoss_stack()
+
 import copy
 import json
 import time

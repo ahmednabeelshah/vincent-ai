@@ -1,4 +1,8 @@
 """G15: the generated Databricks notebook is fresh, pinned, compiles, and fails safely."""
+from tests.gptoss_stack import require_gptoss_stack
+
+require_gptoss_stack()
+
 import ast
 import json
 import os
