@@ -1439,3 +1439,12 @@ on 5.8.1 (the overlay was removed afterwards). GitHub CI result: see the next en
   - MODE=validate needs a host with at least ~23 GiB of RAM (g5.2xlarge or larger).
 - **Next (requires authorization):** on an A10G, run MODE=report, then validate, then train with
   `PROFILE=gptoss_a10g_quality`.
+- **Local verification after `8a6f442`:**
+  - With the int32→int64 index fallback in `unpack_rows_direct`, the notebook was regenerated.
+  - GPT-OSS, quantlab, distillation and fusion suites: 429 passed on transformers 5.26.
+  - GPT-OSS, distillation and fusion suites: 288 passed on 5.8.1.
+  - The two rehearsals were rerun after the notebook was regenerated.
+- **Lock check:** against the locked head `483ece6`, only two protected-area files changed: the new profile file and
+  the regenerated notebook. Datasets, frozen sets, model metadata, evidence, the existing profiles and the V6/V7
+  pipeline are unchanged.
+- **Records updated:** `docs/gptoss/GATES.md` (new G19) and `docs/gptoss/workstreams.json` (`follow_on.a10g_optimization`).

@@ -1,382 +1,404 @@
 {
-  "schema": "vincent.gptoss.workstreams/v1",
-  "branch": "claude/gpt-oss-20b",
-  "base_commit": "5e60ed7",
-  "pinned_model": {
-    "repo": "openai/gpt-oss-20b",
-    "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
-    "license": "apache-2.0"
+ "schema": "vincent.gptoss.workstreams/v1",
+ "branch": "claude/gpt-oss-20b",
+ "base_commit": "5e60ed7",
+ "pinned_model": {
+  "repo": "openai/gpt-oss-20b",
+  "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+  "license": "apache-2.0"
+ },
+ "execution": "CPU only. No GPU job launched, no Databricks job submitted; every receipt produced here is flagged simulation and is rejected outside tests.",
+ "protected": {
+  "qwen_conservative_run": "627461729533330 (untouched)",
+  "frozen_datasets": [
+   "data/quant/eval/frozen_test_v1",
+   "data/quant/eval/frozen_validation_v1",
+   "data/corpus/v1",
+   "data/corpus/v2"
+  ],
+  "untouched_pipelines": [
+   "vincent/quant/training/*",
+   "V6/V7 notebooks",
+   "configs/quant_a10g_32b_v7_quality.yaml"
+  ]
+ },
+ "workstreams": [
+  {
+   "id": "W1",
+   "name": "Inheritance audit and pinned specification",
+   "gates": [
+    "G01",
+    "G02"
+   ],
+   "status": "completed",
+   "deliverables": [
+    "docs/gptoss/INHERITANCE.md",
+    "configs/gptoss/gpt_oss_20b/",
+    "vincent/gptoss/spec.py"
+   ],
+   "tests": [
+    "tests/test_gptoss_spec.py"
+   ],
+   "commits": [
+    "d4aa026"
+   ],
+   "depends_on": [],
+   "blockers": [],
+   "evidence": "verify_against_official 7/7; total 20,914,757,184 / active 4,187,440,704 parameters; 459 tensors, 13,761,264,768 bytes"
   },
-  "execution": "CPU only. No GPU job launched, no Databricks job submitted; every receipt produced here is flagged simulation and is rejected outside tests.",
-  "protected": {
-    "qwen_conservative_run": "627461729533330 (untouched)",
-    "frozen_datasets": [
-      "data/quant/eval/frozen_test_v1",
-      "data/quant/eval/frozen_validation_v1",
-      "data/corpus/v1",
-      "data/corpus/v2"
-    ],
-    "untouched_pipelines": [
-      "vincent/quant/training/*",
-      "V6/V7 notebooks",
-      "configs/quant_a10g_32b_v7_quality.yaml"
-    ]
+  {
+   "id": "W2",
+   "name": "Architecture modules: MXFP4, adapters, routing, harmony, packing",
+   "gates": [
+    "G03",
+    "G06",
+    "G07"
+   ],
+   "status": "completed",
+   "deliverables": [
+    "vincent/gptoss/mxfp4.py",
+    "vincent/gptoss/adapters.py",
+    "vincent/gptoss/routing.py",
+    "vincent/gptoss/harmony.py",
+    "vincent/gptoss/packing.py"
+   ],
+   "tests": [
+    "tests/test_gptoss_arch.py"
+   ],
+   "commits": [
+    "a64127f"
+   ],
+   "depends_on": [
+    "W1"
+   ],
+   "blockers": [],
+   "evidence": "MXFP4 dequant bitwise equal to transformers; harmony identical to official template; packed == isolated within 1.8e-7"
   },
-  "workstreams": [
-    {
-      "id": "W1",
-      "name": "Inheritance audit and pinned specification",
-      "gates": [
-        "G01",
-        "G02"
-      ],
-      "status": "completed",
-      "deliverables": [
-        "docs/gptoss/INHERITANCE.md",
-        "configs/gptoss/gpt_oss_20b/",
-        "vincent/gptoss/spec.py"
-      ],
-      "tests": [
-        "tests/test_gptoss_spec.py"
-      ],
-      "commits": [
-        "d4aa026"
-      ],
-      "depends_on": [],
-      "blockers": [],
-      "evidence": "verify_against_official 7/7; total 20,914,757,184 / active 4,187,440,704 parameters; 459 tensors, 13,761,264,768 bytes"
-    },
-    {
-      "id": "W2",
-      "name": "Architecture modules: MXFP4, adapters, routing, harmony, packing",
-      "gates": [
-        "G03",
-        "G06",
-        "G07"
-      ],
-      "status": "completed",
-      "deliverables": [
-        "vincent/gptoss/mxfp4.py",
-        "vincent/gptoss/adapters.py",
-        "vincent/gptoss/routing.py",
-        "vincent/gptoss/harmony.py",
-        "vincent/gptoss/packing.py"
-      ],
-      "tests": [
-        "tests/test_gptoss_arch.py"
-      ],
-      "commits": [
-        "a64127f"
-      ],
-      "depends_on": [
-        "W1"
-      ],
-      "blockers": [],
-      "evidence": "MXFP4 dequant bitwise equal to transformers; harmony identical to official template; packed == isolated within 1.8e-7"
-    },
-    {
-      "id": "W3",
-      "name": "Quant corpus and data infrastructure (quantlab)",
-      "gates": [
-        "G04",
-        "G05"
-      ],
-      "status": "completed",
-      "deliverables": [
-        "vincent/quantlab/",
-        "data/gptoss/quant_v1/",
-        "scripts/build_gptoss_quant_corpus.py",
-        "docs/gptoss/QUANTLAB.md"
-      ],
-      "tests": [
-        "tests/test_quantlab_families.py",
-        "tests/test_quantlab_infra.py",
-        "tests/test_quantlab_verifier.py"
-      ],
-      "commits": [
-        "7d1666d"
-      ],
-      "depends_on": [],
-      "blockers": [],
-      "evidence": "6000/600/1000 verified rows; 0 contamination hits against frozen_test_v1 and frozen_validation_v1"
-    },
-    {
-      "id": "W4",
-      "name": "Profiles, memory estimator, equivalence, receipts, checkpoints, trainer",
-      "gates": [
-        "G08",
-        "G09",
-        "G10",
-        "G11",
-        "G12"
-      ],
-      "status": "completed_cpu",
-      "deliverables": [
-        "configs/gptoss/profiles/",
-        "vincent/gptoss/profiles.py",
-        "vincent/gptoss/memory.py",
-        "vincent/gptoss/equivalence.py",
-        "vincent/gptoss/receipts.py",
-        "vincent/gptoss/checkpoint.py",
-        "vincent/gptoss/trainer.py"
-      ],
-      "tests": [
-        "tests/test_gptoss_readiness.py"
-      ],
-      "commits": [
-        "97cfb4a",
-        "e9e18c0"
-      ],
-      "depends_on": [
-        "W2"
-      ],
-      "blockers": [
-        "Stress and equivalence receipts for each profile must be measured on the GPU host"
-      ],
-      "evidence": "estimates (analytic): conservative 49.2 GiB, optimized 58.1 GiB of 80.7; A10G 18.5 of 19.8; interrupted resume bitwise identical; fabricated/foreign/expired/simulated receipts rejected"
-    },
-    {
-      "id": "W5",
-      "name": "Fine-tuning scope comparison",
-      "gates": [
-        "G06"
-      ],
-      "status": "completed",
-      "deliverables": [
-        "vincent/gptoss/finetune_compare.py",
-        "docs/gptoss/results/finetune_scope_comparison.json"
-      ],
-      "tests": [
-        "tests/test_gptoss_arch.py"
-      ],
-      "commits": [
-        "83f595f"
-      ],
-      "depends_on": [
-        "W2"
-      ],
-      "blockers": [],
-      "evidence": "tiny model, 3 seeds: combined adapters + frozen router + 25% replay -> test-B 0.027, forgetting 0.030; router-only fails"
-    },
-    {
-      "id": "W6",
-      "name": "Evaluation and promotion",
-      "gates": [
-        "G13"
-      ],
-      "status": "completed",
-      "deliverables": [
-        "vincent/gptoss/evaluation.py"
-      ],
-      "tests": [
-        "tests/test_gptoss_pipeline_eval.py"
-      ],
-      "commits": [
-        "871ca3f"
-      ],
-      "depends_on": [
-        "W3"
-      ],
-      "blockers": [],
-      "evidence": "promotion requires every axis (frozen gate, OOD McNemar, family regression, abstention); selection log passes gates.check_selection_log"
-    },
-    {
-      "id": "W7",
-      "name": "Loading, export and merge",
-      "gates": [
-        "G14"
-      ],
-      "status": "completed_cpu",
-      "deliverables": [
-        "vincent/gptoss/pipeline.py"
-      ],
-      "tests": [
-        "tests/test_gptoss_pipeline_eval.py",
-        "tests/test_gptoss_arch.py"
-      ],
-      "commits": [
-        "97cfb4a",
-        "e9e18c0"
-      ],
-      "depends_on": [
-        "W2"
-      ],
-      "blockers": [
-        "20B merged-model reload check needs GPU host memory"
-      ],
-      "evidence": "merge verified with replayed expert routing (correct BF16 merge 0.0059 vs atol 0.05; injected wrong merges >= 0.159 fail), untouched tensors SHA-256-identical, reload bitwise; delta_lost reported; BF16 and MXFP4 loaders agree to 1.2e-7",
-      "fixes": [
-        "CI 48688621292: merge check failed on near-tie routing flips (0.097 vs 0.05); fixed by routing replay, threshold unchanged"
-      ]
-    },
-    {
-      "id": "W8",
-      "name": "Databricks notebook and runtime",
-      "gates": [
-        "G15"
-      ],
-      "status": "completed_cpu",
-      "deliverables": [
-        "notebooks/vincent_gptoss_20b_v1.ipynb",
-        "scripts/build_gptoss_notebook.py",
-        "vincent/gptoss/notebook_runtime.py"
-      ],
-      "tests": [
-        "tests/test_gptoss_notebook.py",
-        "tests/test_gptoss_notebook_runtime.py",
-        "tests/test_gptoss_notebook_rehearsal.py"
-      ],
-      "commits": [
-        "e9e18c0"
-      ],
-      "depends_on": [
-        "W4",
-        "W6",
-        "W7"
-      ],
-      "blockers": [
-        "Not executed on Databricks; tokenizer.json and weights not available in this container (HF CDN 403)"
-      ],
-      "evidence": "first cells end BLOCKED (exit 1) on CPU and write nothing; validate -> gate -> train -> resume tested end to end on tiny model; routing-collapse and memory stops tested; full-notebook CPU rehearsal (every cell) passes on transformers 5.8.1 and 5.26; batched evaluation generation equals one-at-a-time in FP32"
-    },
-    {
-      "id": "W9",
-      "name": "Cross-architecture multi-teacher distillation",
-      "gates": [
-        "G16"
-      ],
-      "status": "completed_framework",
-      "deliverables": [
-        "vincent/distill_xarch/",
-        "docs/gptoss/DISTILLATION.md",
-        "docs/gptoss/results/distill_cpu_experiment.json"
-      ],
-      "tests": [
-        "tests/test_distill_xarch_analysis.py",
-        "tests/test_distill_xarch_kd.py",
-        "tests/test_distill_xarch_pipeline.py",
-        "tests/test_distill_xarch_provenance.py",
-        "tests/test_distill_xarch_verify.py"
-      ],
-      "commits": [
-        "4bb4db7"
-      ],
-      "depends_on": [],
-      "blockers": [
-        "Real benefit needs the trained Qwen teacher's outputs, generated on the GPU host; no teacher output was fabricated"
-      ],
-      "evidence": "spoofed/untrained teacher records accepted 0/279; toy experiment shows no consistent benefit over SFT (reported as such)"
-    },
-    {
-      "id": "W10",
-      "name": "Vincent Fusion prototypes and extensibility",
-      "gates": [
-        "G17",
-        "G18"
-      ],
-      "status": "completed_prototype",
-      "deliverables": [
-        "vincent/fusion/",
-        "docs/gptoss/FUSION.md",
-        "docs/gptoss/results/fusion_cpu_experiments.json"
-      ],
-      "tests": [
-        "tests/test_fusion_alignment.py",
-        "tests/test_fusion_checkpoint.py",
-        "tests/test_fusion_compat.py",
-        "tests/test_fusion_extensibility.py",
-        "tests/test_fusion_joint.py",
-        "tests/test_fusion_modules.py"
-      ],
-      "commits": [
-        "4f7d137"
-      ],
-      "depends_on": [],
-      "blockers": [
-        "Scale experiments need both full models on GPU"
-      ],
-      "evidence": "additive bridge transfers add 0.007 -> 1.000 with retention; does NOT beat strong unfused controls; weight averaging across architectures refused"
-    },
-    {
-      "id": "W11",
-      "name": "Regression, CI and handoff",
-      "gates": [
-        "G19",
-        "G20"
-      ],
-      "status": "completed",
-      "deliverables": [
-        "tests/gptoss_stack.py",
-        ".github/workflows/verified-coding-regression.yml (gptoss-cpu job)",
-        "docs/gptoss/GATES.md",
-        "docs/gptoss/workstreams.json",
-        "HANDOFF.md (GPT-OSS section at end)"
-      ],
-      "tests": [
-        "full suite"
-      ],
-      "commits": [
-        "78420cf",
-        "6bf46b8",
-        "e43f4ca",
-        "1aa541c",
-        "26365a9",
-        "24b7a07"
-      ],
-      "depends_on": [
-        "W1",
-        "W2",
-        "W3",
-        "W4",
-        "W5",
-        "W6",
-        "W7",
-        "W8",
-        "W9",
-        "W10"
-      ],
-      "blockers": [],
-      "evidence": "full suite at 24b7a07: 2411 passed, 5 known V7 failures (pre-existing, unchanged pipeline); GPT-OSS suites pass on transformers 5.8.1 and 5.26"
-    }
-  ],
-  "current": null,
-  "pending": [],
-  "external_blockers": [
-    {
-      "id": "B1",
-      "what": "tokenizer.json and safetensors weights",
-      "why": "HF CDN (us.aws.cdn.hf.co) returns 403 from this container; not bypassed",
-      "resolved_by": "GPU host download; notebook preflight verifies hashes"
-    },
-    {
-      "id": "B2",
-      "what": "GPU receipts (stress, equivalence) per profile",
-      "why": "physical GPU execution is out of scope for this assignment",
-      "resolved_by": "Vincent GPU MCP run of the notebook in validate mode"
-    }
-  ],
-  "next_actions": [
-    "None authorized. Any GPU execution, promotion or merge to main needs a new owner authorization.",
-    "When authorized, in order: GPU host: run notebooks/vincent_gptoss_20b_v1.ipynb in report mode; expect READY only with tokenizer, weights and dataset hashes verified; GPU host: validate gptoss_rtx6000_conservative (writes stress + equivalence receipts); GPU host: train with the confirmation phrase; the gate refuses without receipts bound to the exact fingerprint; Evaluate with evaluation.compare_models and promotion_decision; export and merge (reload if memory allows); Only then validate gptoss_rtx6000_optimized (needs the conservative stress receipt as well); Generate real teacher outputs from the trained Qwen adapter on GPU before running distillation"
-  ],
-  "completed_cpu_side": true,
-  "status": "closed",
-  "locked": {
-    "commit": "e60c86fa3f096113a518253e13c8fe0ff4b4003d",
-    "tag": "gptoss-20b-cpu-v1",
-    "record": "docs/gptoss/LOCK.json"
+  {
+   "id": "W3",
+   "name": "Quant corpus and data infrastructure (quantlab)",
+   "gates": [
+    "G04",
+    "G05"
+   ],
+   "status": "completed",
+   "deliverables": [
+    "vincent/quantlab/",
+    "data/gptoss/quant_v1/",
+    "scripts/build_gptoss_quant_corpus.py",
+    "docs/gptoss/QUANTLAB.md"
+   ],
+   "tests": [
+    "tests/test_quantlab_families.py",
+    "tests/test_quantlab_infra.py",
+    "tests/test_quantlab_verifier.py"
+   ],
+   "commits": [
+    "7d1666d"
+   ],
+   "depends_on": [],
+   "blockers": [],
+   "evidence": "6000/600/1000 verified rows; 0 contamination hits against frozen_test_v1 and frozen_validation_v1"
   },
-  "holds": [
-    {
-      "artifact": "merged BF16 model (notebook export: OUT_DIR/merged)",
-      "decision": "do not promote",
-      "until": "natural-routing capability retention is validated: the merged BF16 model, routing on its own (no replay), must match the adapted model with FP32 adapters on the frozen test and OOD evaluation, with the same promotion axes (evaluation.promotion_decision) as the adapted model",
-      "why": "verify_merge gates merge correctness with routing replayed; natural-routing difference and routing flips are reported but not gated, and BF16 rounding removes part of each delta (merge.delta_lost)"
-    }
-  ],
-  "authorizations": {
-    "gpu_execution": "not authorized",
-    "merge_to_main": "not authorized",
-    "production_deployment": "not authorized"
+  {
+   "id": "W4",
+   "name": "Profiles, memory estimator, equivalence, receipts, checkpoints, trainer",
+   "gates": [
+    "G08",
+    "G09",
+    "G10",
+    "G11",
+    "G12"
+   ],
+   "status": "completed_cpu",
+   "deliverables": [
+    "configs/gptoss/profiles/",
+    "vincent/gptoss/profiles.py",
+    "vincent/gptoss/memory.py",
+    "vincent/gptoss/equivalence.py",
+    "vincent/gptoss/receipts.py",
+    "vincent/gptoss/checkpoint.py",
+    "vincent/gptoss/trainer.py"
+   ],
+   "tests": [
+    "tests/test_gptoss_readiness.py"
+   ],
+   "commits": [
+    "97cfb4a",
+    "e9e18c0"
+   ],
+   "depends_on": [
+    "W2"
+   ],
+   "blockers": [
+    "Stress and equivalence receipts for each profile must be measured on the GPU host"
+   ],
+   "evidence": "estimates (analytic): conservative 49.2 GiB, optimized 58.1 GiB of 80.7; A10G 18.5 of 19.8; interrupted resume bitwise identical; fabricated/foreign/expired/simulated receipts rejected"
+  },
+  {
+   "id": "W5",
+   "name": "Fine-tuning scope comparison",
+   "gates": [
+    "G06"
+   ],
+   "status": "completed",
+   "deliverables": [
+    "vincent/gptoss/finetune_compare.py",
+    "docs/gptoss/results/finetune_scope_comparison.json"
+   ],
+   "tests": [
+    "tests/test_gptoss_arch.py"
+   ],
+   "commits": [
+    "83f595f"
+   ],
+   "depends_on": [
+    "W2"
+   ],
+   "blockers": [],
+   "evidence": "tiny model, 3 seeds: combined adapters + frozen router + 25% replay -> test-B 0.027, forgetting 0.030; router-only fails"
+  },
+  {
+   "id": "W6",
+   "name": "Evaluation and promotion",
+   "gates": [
+    "G13"
+   ],
+   "status": "completed",
+   "deliverables": [
+    "vincent/gptoss/evaluation.py"
+   ],
+   "tests": [
+    "tests/test_gptoss_pipeline_eval.py"
+   ],
+   "commits": [
+    "871ca3f"
+   ],
+   "depends_on": [
+    "W3"
+   ],
+   "blockers": [],
+   "evidence": "promotion requires every axis (frozen gate, OOD McNemar, family regression, abstention); selection log passes gates.check_selection_log"
+  },
+  {
+   "id": "W7",
+   "name": "Loading, export and merge",
+   "gates": [
+    "G14"
+   ],
+   "status": "completed_cpu",
+   "deliverables": [
+    "vincent/gptoss/pipeline.py"
+   ],
+   "tests": [
+    "tests/test_gptoss_pipeline_eval.py",
+    "tests/test_gptoss_arch.py"
+   ],
+   "commits": [
+    "97cfb4a",
+    "e9e18c0"
+   ],
+   "depends_on": [
+    "W2"
+   ],
+   "blockers": [
+    "20B merged-model reload check needs GPU host memory"
+   ],
+   "evidence": "merge verified with replayed expert routing (correct BF16 merge 0.0059 vs atol 0.05; injected wrong merges >= 0.159 fail), untouched tensors SHA-256-identical, reload bitwise; delta_lost reported; BF16 and MXFP4 loaders agree to 1.2e-7",
+   "fixes": [
+    "CI 48688621292: merge check failed on near-tie routing flips (0.097 vs 0.05); fixed by routing replay, threshold unchanged"
+   ]
+  },
+  {
+   "id": "W8",
+   "name": "Databricks notebook and runtime",
+   "gates": [
+    "G15"
+   ],
+   "status": "completed_cpu",
+   "deliverables": [
+    "notebooks/vincent_gptoss_20b_v1.ipynb",
+    "scripts/build_gptoss_notebook.py",
+    "vincent/gptoss/notebook_runtime.py"
+   ],
+   "tests": [
+    "tests/test_gptoss_notebook.py",
+    "tests/test_gptoss_notebook_runtime.py",
+    "tests/test_gptoss_notebook_rehearsal.py"
+   ],
+   "commits": [
+    "e9e18c0"
+   ],
+   "depends_on": [
+    "W4",
+    "W6",
+    "W7"
+   ],
+   "blockers": [
+    "Not executed on Databricks; tokenizer.json and weights not available in this container (HF CDN 403)"
+   ],
+   "evidence": "first cells end BLOCKED (exit 1) on CPU and write nothing; validate -> gate -> train -> resume tested end to end on tiny model; routing-collapse and memory stops tested; full-notebook CPU rehearsal (every cell) passes on transformers 5.8.1 and 5.26; batched evaluation generation equals one-at-a-time in FP32"
+  },
+  {
+   "id": "W9",
+   "name": "Cross-architecture multi-teacher distillation",
+   "gates": [
+    "G16"
+   ],
+   "status": "completed_framework",
+   "deliverables": [
+    "vincent/distill_xarch/",
+    "docs/gptoss/DISTILLATION.md",
+    "docs/gptoss/results/distill_cpu_experiment.json"
+   ],
+   "tests": [
+    "tests/test_distill_xarch_analysis.py",
+    "tests/test_distill_xarch_kd.py",
+    "tests/test_distill_xarch_pipeline.py",
+    "tests/test_distill_xarch_provenance.py",
+    "tests/test_distill_xarch_verify.py"
+   ],
+   "commits": [
+    "4bb4db7"
+   ],
+   "depends_on": [],
+   "blockers": [
+    "Real benefit needs the trained Qwen teacher's outputs, generated on the GPU host; no teacher output was fabricated"
+   ],
+   "evidence": "spoofed/untrained teacher records accepted 0/279; toy experiment shows no consistent benefit over SFT (reported as such)"
+  },
+  {
+   "id": "W10",
+   "name": "Vincent Fusion prototypes and extensibility",
+   "gates": [
+    "G17",
+    "G18"
+   ],
+   "status": "completed_prototype",
+   "deliverables": [
+    "vincent/fusion/",
+    "docs/gptoss/FUSION.md",
+    "docs/gptoss/results/fusion_cpu_experiments.json"
+   ],
+   "tests": [
+    "tests/test_fusion_alignment.py",
+    "tests/test_fusion_checkpoint.py",
+    "tests/test_fusion_compat.py",
+    "tests/test_fusion_extensibility.py",
+    "tests/test_fusion_joint.py",
+    "tests/test_fusion_modules.py"
+   ],
+   "commits": [
+    "4f7d137"
+   ],
+   "depends_on": [],
+   "blockers": [
+    "Scale experiments need both full models on GPU"
+   ],
+   "evidence": "additive bridge transfers add 0.007 -> 1.000 with retention; does NOT beat strong unfused controls; weight averaging across architectures refused"
+  },
+  {
+   "id": "W11",
+   "name": "Regression, CI and handoff",
+   "gates": [
+    "G19",
+    "G20"
+   ],
+   "status": "completed",
+   "deliverables": [
+    "tests/gptoss_stack.py",
+    ".github/workflows/verified-coding-regression.yml (gptoss-cpu job)",
+    "docs/gptoss/GATES.md",
+    "docs/gptoss/workstreams.json",
+    "HANDOFF.md (GPT-OSS section at end)"
+   ],
+   "tests": [
+    "full suite"
+   ],
+   "commits": [
+    "78420cf",
+    "6bf46b8",
+    "e43f4ca",
+    "1aa541c",
+    "26365a9",
+    "24b7a07"
+   ],
+   "depends_on": [
+    "W1",
+    "W2",
+    "W3",
+    "W4",
+    "W5",
+    "W6",
+    "W7",
+    "W8",
+    "W9",
+    "W10"
+   ],
+   "blockers": [],
+   "evidence": "full suite at 24b7a07: 2411 passed, 5 known V7 failures (pre-existing, unchanged pipeline); GPT-OSS suites pass on transformers 5.8.1 and 5.26"
   }
+ ],
+ "current": null,
+ "pending": [],
+ "external_blockers": [
+  {
+   "id": "B1",
+   "what": "tokenizer.json and safetensors weights",
+   "why": "HF CDN (us.aws.cdn.hf.co) returns 403 from this container; not bypassed",
+   "resolved_by": "GPU host download; notebook preflight verifies hashes"
+  },
+  {
+   "id": "B2",
+   "what": "GPU receipts (stress, equivalence) per profile",
+   "why": "physical GPU execution is out of scope for this assignment",
+   "resolved_by": "Vincent GPU MCP run of the notebook in validate mode"
+  }
+ ],
+ "next_actions": [
+  "None authorized. Any GPU execution, promotion or merge to main needs a new owner authorization.",
+  "When authorized, in order: GPU host: run notebooks/vincent_gptoss_20b_v1.ipynb in report mode; expect READY only with tokenizer, weights and dataset hashes verified; GPU host: validate gptoss_rtx6000_conservative (writes stress + equivalence receipts); GPU host: train with the confirmation phrase; the gate refuses without receipts bound to the exact fingerprint; Evaluate with evaluation.compare_models and promotion_decision; export and merge (reload if memory allows); Only then validate gptoss_rtx6000_optimized (needs the conservative stress receipt as well); Generate real teacher outputs from the trained Qwen adapter on GPU before running distillation"
+ ],
+ "completed_cpu_side": true,
+ "status": "closed",
+ "locked": {
+  "commit": "e60c86fa3f096113a518253e13c8fe0ff4b4003d",
+  "tag": "gptoss-20b-cpu-v1",
+  "record": "docs/gptoss/LOCK.json"
+ },
+ "holds": [
+  {
+   "artifact": "merged BF16 model (notebook export: OUT_DIR/merged)",
+   "decision": "do not promote",
+   "until": "natural-routing capability retention is validated: the merged BF16 model, routing on its own (no replay), must match the adapted model with FP32 adapters on the frozen test and OOD evaluation, with the same promotion axes (evaluation.promotion_decision) as the adapted model",
+   "why": "verify_merge gates merge correctness with routing replayed; natural-routing difference and routing flips are reported but not gated, and BF16 rounding removes part of each delta (merge.delta_lost)"
+  }
+ ],
+ "authorizations": {
+  "gpu_execution": "not authorized",
+  "merge_to_main": "not authorized",
+  "production_deployment": "not authorized"
+ },
+ "follow_on": {
+  "a10g_optimization": {
+   "branch": "claude/gpt-oss-20b-a10g",
+   "base": "483ece6 (locked branch head; locked commit e60c86f untouched)",
+   "status": "cpu_verified_gpu_validation_required",
+   "policy": "A10G-first for individual model training and validation; RTX PRO 6000 reserved for full-scale fusion",
+   "profile": "gptoss_a10g_quality (reference_profile gptoss_rtx6000_conservative)",
+   "estimate_gib": {
+    "a10g_quality": 17.93,
+    "budget": 19.8,
+    "stock_path_same_config": 24.63
+   },
+   "doc": "docs/gptoss/A10G.md",
+   "decisions_needed": [
+    "reference_activation_offload for the locked RTX optimized / A10G feasibility profiles (their no-recompute equivalence reference path is estimated not to fit)"
+   ],
+   "next_actions": [
+    "on an authorized A10G host (>= ~23 GiB RAM): MODE=report, MODE=validate, MODE=train with PROFILE=gptoss_a10g_quality"
+   ],
+   "authorizations": "none: no GPU execution, no merge to main"
+  }
+ }
 }

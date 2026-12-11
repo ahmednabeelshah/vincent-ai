@@ -77,8 +77,11 @@ def unpack_rows_direct(blocks: torch.Tensor, scales: torch.Tensor, dtype=torch.b
     if blocks.shape[:-1] != scales.shape or blocks.shape[-1] != BLOCK // 2:
         raise ValueError(f"shape mismatch: blocks {tuple(blocks.shape)} scales {tuple(scales.shape)}")
     pair, pow2 = _direct_luts(dtype, blocks.device)
-    vals = pair[blocks.int()].reshape(*blocks.shape[:-1], BLOCK)
-    return (vals * pow2[scales.int()].unsqueeze(-1)).flatten(-2)
+    try:
+        vals, sc = pair[blocks.int()], pow2[scales.int()]           # int32 indices: 4 bytes per packed byte
+    except (RuntimeError, IndexError):                               # builds without int32 index support
+        vals, sc = pair[blocks.long()], pow2[scales.long()]
+    return (vals.reshape(*blocks.shape[:-1], BLOCK) * sc.unsqueeze(-1)).flatten(-2)
 
 
 def dequantize(blocks: torch.Tensor, scales: torch.Tensor, dtype=torch.bfloat16) -> torch.Tensor:
