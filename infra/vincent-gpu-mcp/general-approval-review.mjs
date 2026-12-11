@@ -3,7 +3,7 @@
 // A verified signature is necessary but never sufficient to execute a job.
 const hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-f0-9]+$/.test(s);
 const id=n=>Number.isSafeInteger(n)&&n>0;
-const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join(',')===keys.slice().sort().join(',');
+const exact=(o,keys)=>!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join(',')===keys.slice().sort().join(',');
 const keys=['schema','approval_id','account','project','repository','repo_commit','notebook_sha256','config_sha256','purpose','operation','platform','timeout_seconds','not_before','expires','max_concurrent','paid_compute','readiness','checkpoint'];
 const deny=()=>Object.freeze({verified:false,executable:false,reason:'Approval rejected'});
 const textEncoder=new TextEncoder();
