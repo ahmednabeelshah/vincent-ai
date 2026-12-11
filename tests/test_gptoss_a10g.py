@@ -387,7 +387,7 @@ def test_estimator_corrections_are_stated():
 
 
 # ---------------------------------------------------------------- estimator vs a real-size layer on CPU
-def _real_layer_model(T_vocab=4096):
+def _real_layer_model(T_vocab=4096, dtype=torch.bfloat16):
     from transformers import GptOssConfig, GptOssForCausalLM
     from transformers.models.gpt_oss.modeling_gpt_oss import GptOssRotaryEmbedding
     from vincent.gptoss.mxfp4 import MXFP4Experts
@@ -406,23 +406,23 @@ def _real_layer_model(T_vocab=4096):
         torch.randint(118, 124, (E, 2 * I, H // 32), dtype=torch.uint8, generator=g), torch.zeros(E, 2 * I),
         torch.randint(0, 256, (E, H, I // 32, 16), dtype=torch.uint8, generator=g),
         torch.randint(118, 124, (E, H, I // 32), dtype=torch.uint8, generator=g), torch.zeros(E, H),
-        compute_dtype=torch.bfloat16)
+        compute_dtype=dtype)
     m.to_empty(device="cpu")
     with torch.no_grad():
         for n, p in m.named_parameters():
             if "experts" not in n:
                 p.normal_(0, 0.02, generator=g)
     m.model.rotary_emb = GptOssRotaryEmbedding(cfg)
-    m = m.to(torch.bfloat16)
+    m = m.to(dtype)
     A.apply_adapters(m, A.AdapterConfig(scope="attention", rank=16, alpha=32))
     return m, cfg
 
 
-def test_estimator_bounds_measured_peak_of_a_real_size_layer():
-    """One GPT-OSS-20B layer at full width (64 heads, 32 packed experts, top-4) trained at 1024 tokens on CPU:
-    the estimator's activation terms must bound the measured allocation peak, eager and chunked."""
-    T = 1024
-    m, cfg = _real_layer_model()
+def _real_layer_peaks(dtype, T=1024):
+    """Train one full-width GPT-OSS-20B layer (64 heads, 32 packed experts, top-4) for one step at T tokens,
+    eager and chunked, and return the measured allocation peak, the estimator's BF16 activation bound split into
+    activation terms and trainable-parameter gradients, and the chunked attention block count."""
+    m, cfg = _real_layer_model(dtype=dtype)
     NR._set_checkpointing(m, True)
     m.train()
     g = torch.Generator().manual_seed(1)
@@ -431,18 +431,60 @@ def test_estimator_bounds_measured_peak_of_a_real_size_layer():
     lab[:, : T // 4] = -100
     spec = GptOssSpec.from_config(cfg.to_dict())
     ad = A.AdapterConfig(scope="attention", rank=16, alpha=32)
-    measured = {}
+    out = {}
     for kern, ce in (("eager", None), ("chunked_eager", 256)):
         MS.set_attention(m, kern, 1 << 22)
         MS.set_loss_chunk(m, ce)
-        measured[kern] = peak_bytes(lambda: batch_loss(m, {"input_ids": ids, "labels": lab})["loss"].backward())["peak"]
+        peak = peak_bytes(lambda: batch_loss(m, {"input_ids": ids, "labels": lab})["loss"].backward())["peak"]
+        blocks = [getattr(a, "_vincent_last_blocks", 1) for a in MS.attention_modules(m)]
         m.zero_grad(set_to_none=True)
         est = MEM.estimate(MEM.MemoryPlan("mxfp4", T, attention=kern, score_elems=1 << 22, ce_chunk=ce), ad, spec)
         t = est["terms_gib"]
-        bound = (t["expert_transient"] + t["checkpointed_inputs"] + t["layer_recompute_peak"] + t["logits_chunk"]) \
-            * MEM.GiB + est["trainable_parameters"] * 4
-        assert measured[kern] <= bound, (kern, measured[kern] / 2 ** 20, bound / 2 ** 20)
-    assert measured["chunked_eager"] < measured["eager"]
+        act = (t["expert_transient"] + t["checkpointed_inputs"] + t["layer_recompute_peak"] + t["logits_chunk"]) * MEM.GiB
+        out[kern] = {"peak": peak, "act": act, "grads": est["trainable_parameters"] * 4, "blocks": blocks}
+    return out
+
+
+def _native_bf16_matmul():
+    """True when this CPU has BF16 matrix instructions (AVX-512 core / AMX) that torch's oneDNN path uses.
+    Without them torch falls back to a reference BF16 GEMM ~400x slower than FP32 (8 s for one 128x2880x5760
+    product on an AVX2-only CPU, measured), and a full-width BF16 training step (~1e12 FLOPs) takes about an hour."""
+    try:
+        return bool(torch.backends.mkldnn.is_available() and torch.ops.mkldnn._is_mkldnn_bf16_supported())
+    except (AttributeError, RuntimeError):
+        return False
+
+
+def _cpu_model():
+    try:
+        with open("/proc/cpuinfo") as f:
+            return next((ln.split(":", 1)[1].strip() for ln in f if ln.startswith("model name")), "unknown CPU")
+    except OSError:
+        return "unknown CPU"
+
+
+@pytest.mark.skipif(not _native_bf16_matmul(),
+                    reason=f"needs native BF16 GEMM: torch's oneDNN reports no BF16 matrix support on {_cpu_model()}, "
+                           "so a full-width BF16 step would take ~1 hour (the FP32-compute calibration runs instead)")
+def test_estimator_bounds_measured_peak_of_a_real_size_layer():
+    """One GPT-OSS-20B layer at full width trained in BF16 at 1024 tokens on CPU: the estimator's activation terms
+    must bound the measured allocation peak, eager and chunked."""
+    r = _real_layer_peaks(torch.bfloat16)
+    for kern, v in r.items():
+        assert v["peak"] <= v["act"] + v["grads"], (kern, v["peak"] / 2 ** 20, (v["act"] + v["grads"]) / 2 ** 20)
+    assert r["chunked_eager"]["peak"] < r["eager"]["peak"]
+    assert min(r["chunked_eager"]["blocks"]) > 1
+
+
+def test_estimator_bounds_measured_peak_of_a_real_size_layer_fp32_compute():
+    """The same full-width layer and step in FP32 compute, which every CPU runs at full speed. Each floating
+    tensor is at most twice as wide as in BF16 and BF16's cast copies vanish, so peak_fp32 <= 2 * peak_bf16;
+    a measured FP32 peak above twice the BF16 activation terms would prove those terms too small."""
+    r = _real_layer_peaks(torch.float32)
+    for kern, v in r.items():
+        assert v["peak"] <= 2 * v["act"] + v["grads"], (kern, v["peak"] / 2 ** 20, (2 * v["act"] + v["grads"]) / 2 ** 20)
+    assert r["chunked_eager"]["peak"] < r["eager"]["peak"]
+    assert min(r["chunked_eager"]["blocks"]) > 1
 
 
 # ---------------------------------------------------------------- MXFP4 direct dequantization

@@ -1448,3 +1448,24 @@ on 5.8.1 (the overlay was removed afterwards). GitHub CI result: see the next en
   the regenerated notebook. Datasets, frozen sets, model metadata, evidence, the existing profiles and the V6/V7
   pipeline are unchanged.
 - **Records updated:** `docs/gptoss/GATES.md` (new G19) and `docs/gptoss/workstreams.json` (`follow_on.a10g_optimization`).
+- **CI root cause and fix (after `5820a3d`):**
+  - In CI runs 48726159216 and 48727213957, the `gptoss-cpu` and `pinned-stack-cpu` jobs died with "runner has
+    received a shutdown signal". Both died inside `test_estimator_bounds_measured_peak_of_a_real_size_layer`, after
+    79 tests of `tests/test_gptoss_a10g.py`. (Run 48726159216 had also been cancelled by the next push.)
+  - Memory was not the cause: the whole file peaks at 2.4 GB RSS, on Python 3.11 and 3.13 alike.
+  - The cause is torch's CPU BF16 GEMM. Without oneDNN BF16 matrix support (AVX-512 core or AMX), torch falls back to a
+    reference kernel: 8 s for one 128×2880×5760 product, against 0.016 s with AMX. The full-width BF16 step is about
+    1e12 FLOPs, about an hour. Several GitHub-hosted runners are AVX2-only. This was reproduced locally with
+    `ONEDNN_MAX_CPU_ISA=AVX2`.
+  - Fix, with the BF16 assertion unchanged:
+    - The BF16 test runs wherever torch reports native BF16 GEMM. Elsewhere it is reported as SKIPPED with the CPU named.
+    - New `test_estimator_bounds_measured_peak_of_a_real_size_layer_fp32_compute` always runs, at the same layer width
+      and T=1024, checking the dtype-scaled bound.
+    - Both tests also assert that chunking ran (more than one block) and that the chunked peak is below the eager one.
+    - Both GPT-OSS CI steps print the runner CPU and its BF16 GEMM support first.
+  - `tests/test_gptoss_a10g.py` now has 83 tests.
+  - Local results:
+    - 83 passed natively on 5.26 and on 5.8.1.
+    - Under emulated AVX2 (Python 3.11): 429 passed and 1 skipped on 5.26; 288 passed and 1 skipped on 5.8.1.
+    - Under emulated AVX-512 core the BF16 test runs and passes in 94 s.
+    - Slowest tests under AVX2: the two notebook rehearsals, at 319 s and 285 s (per-test limit 600 s).
