@@ -38,6 +38,7 @@ export function validSubmitPayload(p){
  exact(n,['source','notebook_path','base_parameters'])&&n.source==='GIT'&&typeof n.notebook_path==='string'&&
  /^notebooks\/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:ipynb|py)$/.test(n.notebook_path)&&
  n.base_parameters?.REPO_COMMIT===p.git_source.git_commit&&hex(n.base_parameters?.EXPECT_NOTEBOOK_SHA256,64)&&hex(n.base_parameters?.EXPECT_CONFIG_SHA256,64)&&
+ typeof n.base_parameters?.VINCENT_CONFIG_PATH==='string'&&/^configs\/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:yaml|yml|json)$/.test(n.base_parameters.VINCENT_CONFIG_PATH)&&
  n.base_parameters?.ALLOW_A10G_FALLBACK==='no'&&n.base_parameters?.RUN==='yes'&&n.base_parameters?.DRY_RUN==='no'&&
  n.base_parameters?.CONFIRM_GPU===(t.task_key==='validate'?'I-AUTHORIZE-GPU-VALIDATION':'I-AUTHORIZE-GPU-TRAINING')&&
  /^\d{1,12}$/.test(n.base_parameters?.AUTH_EXPIRES_UNIX||'');

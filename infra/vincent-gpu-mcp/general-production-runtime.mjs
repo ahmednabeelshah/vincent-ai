@@ -32,7 +32,7 @@ export async function verifyReleaseEvidence(envelope,key,verified,now){
   if(!exact(e,keys)||e.schema!=='vincent-general-release-v1'||e.approval_sha256!==verified.approval_sha256||e.account!=='secondary'||e.project!=='vincent'||
    !['reviewed','cpu_tests_passed','runner_acl_verified','free_compute_verified','legacy_launches_retired','inventory_scope_attested'].every(k=>e[k]===true)||
    e.coordinator!=='vincent-secondary-gpu'||!Number.isSafeInteger(e.not_before)||!Number.isSafeInteger(e.expires)||e.not_before>now||e.expires<=now||
-   e.expires-e.not_before>86400||e.expires<now+plan.timeout_seconds||
+   e.expires-e.not_before>86400||e.expires<plan.expires||
    !Array.isArray(e.prior_run_ids)||e.prior_run_ids.length>128||!e.prior_run_ids.includes(priorQwen)||!e.prior_run_ids.every(id)||new Set(e.prior_run_ids).size!==e.prior_run_ids.length)deny();
   if(plan.operation==='resume'){if(!id(e.checkpoint_audit_run_id)||!hex(e.checkpoint_audit_report_sha256,64))deny();}
   else if(e.checkpoint_audit_run_id!==null||e.checkpoint_audit_report_sha256!==null)deny();
@@ -56,6 +56,7 @@ async function exactReport(api,run_id,task_key,reportHash,commit){
 }
 export async function collectEvidence(api,verified,release,clock){
  const p=verified.manifest.plan;
+ const observedAt=clock();
  const runs=new Map();
  // Signed complete-access/cutover attestation is required; the visible API list
  // alone is not proof that inaccessible jobs do not exist.
@@ -63,7 +64,6 @@ export async function collectEvidence(api,verified,release,clock){
   const r=await api.getRun(rid),s=r.state?.life_cycle_state;
   if(!active.has(s)&&!terminal.has(s))deny();runs.set(rid,{run_id:rid,state:s});
  }
- for(const r of await api.listActiveRuns())runs.set(r.run_id,r);
  const base={account:'secondary',project:'vincent',repository:p.repository,approval_sha256:verified.approval_sha256,
   repo_commit:p.repo_commit,notebook_sha256:p.notebook_sha256,config_sha256:p.config_sha256,notebook_path:verified.manifest.notebook_path,config_path:verified.manifest.config_path,
   reviewed:release.reviewed,cpu_tests_passed:release.cpu_tests_passed,runner_acl_verified:release.runner_acl_verified,free_compute_verified:release.free_compute_verified,
@@ -80,9 +80,10 @@ export async function collectEvidence(api,verified,release,clock){
     c.manifest_sha256!==p.checkpoint.manifest_sha256||c.completed_candidates_sha256!==p.checkpoint.completed_candidates_sha256||c.step!==p.checkpoint.step||c.config_sha256!==p.config_sha256)deny();
   base.checkpoint={...p.checkpoint,verified:true,optimizer_verified:true,completed_candidates_retained:true};
  }
+ for(const r of await api.listActiveRuns())runs.set(r.run_id,r);
  const now=clock();
- if(release.expires<now+p.timeout_seconds)deny();
- return {...base,observed_at:now,inventory:{account:'secondary',project:'vincent',complete:true,observed_at:now,unresolved_submission:false,unresolved_cancellation:false,runs:[...runs.values()]}};
+ if(now<observedAt||now-observedAt>120||release.expires<now+p.timeout_seconds)deny();
+ return {...base,observed_at:observedAt,inventory:{account:'secondary',project:'vincent',complete:true,observed_at:observedAt,unresolved_submission:false,unresolved_cancellation:false,runs:[...runs.values()]}};
 }
 export function createProductionRuntime(env,{verifyExecuteScope,clock=()=>Math.floor(Date.now()/1000),apiFactory=makeGeneralDatabricksTransport,journalFactory}={}){
  if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||typeof verifyExecuteScope!=='function'||typeof journalFactory!=='function')return null;

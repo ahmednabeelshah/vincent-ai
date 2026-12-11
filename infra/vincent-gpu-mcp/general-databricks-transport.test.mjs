@@ -4,7 +4,7 @@ import {makeGeneralDatabricksTransport,validSubmitPayload} from './general-datab
 import {buildJobPayload} from './general-execution-controller.mjs';
 const now=1797000000,host='https://dbc-4f65fcb3-c7e8.cloud.databricks.com';
 const env={VINCENT_GENERAL_EXEC_CLIENT_ID:'15e99066-240e-4337-9ba3-c3bfdc164ed7',VINCENT_GENERAL_EXEC_CLIENT_SECRET:'test',VINCENT_GENERAL_EXECUTION_ENABLED:'true'};
-const payload=()=>buildJobPayload({approval_sha256:'a'.repeat(64),manifest:{notebook_path:'notebooks/test.ipynb',base_parameters:{},plan:{approval_id:'b'.repeat(32),repo_commit:'c'.repeat(40),notebook_sha256:'d'.repeat(64),config_sha256:'e'.repeat(64),timeout_seconds:1800,operation:'validate',platform:'a10g',expires:now+3600}}});
+const payload=()=>buildJobPayload({approval_sha256:'a'.repeat(64),manifest:{notebook_path:'notebooks/test.ipynb',config_path:'configs/test.yaml',base_parameters:{},plan:{approval_id:'b'.repeat(32),repo_commit:'c'.repeat(40),notebook_sha256:'d'.repeat(64),config_sha256:'e'.repeat(64),timeout_seconds:1800,operation:'validate',platform:'a10g',expires:now+3600}}});
 function setup({overrides={},list=[],submit={run_id:4},tokenScope='jobs'}={}){
  const calls=[];let pages=0;
  const api=makeGeneralDatabricksTransport({...env,...overrides},{clock:()=>now,fetcher:async(u,o)=>{
