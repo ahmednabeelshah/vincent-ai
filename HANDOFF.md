@@ -1359,3 +1359,10 @@ on 5.8.1 (the overlay was removed afterwards). GitHub CI result: see the next en
   frozen-test generations, and the runner is about 2.75× slower than the development container.
 - Fix: the scenario now re-executes only the model, train (resumes from the last checkpoint) and export cells in
   the same notebook state. The test takes about 105 s locally on both stacks. Timeout and assertions are unchanged.
+- **GitHub CI run `48702367844` on `21950ea`: every job passed.**
+  - `gptoss-cpu` (transformers 5.26): 346 passed.
+  - `pinned-stack-cpu` (5.8.1): 115 + 205 passed.
+  - `cpu-regression`: 2,256 passed, 18 skipped.
+  - `gpu-readiness-cpu`: 118 passed.
+  - `namespace-smoke`: passed.
+- No GPU job was started and nothing was merged to main. The Qwen3-32B GPU recovery was not touched.

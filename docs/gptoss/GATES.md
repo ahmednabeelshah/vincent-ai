@@ -56,7 +56,9 @@ CI run `48688621292` (commit `8f7f32d`): `gptoss-cpu` failed 1 of 336 because th
 measured 0.097 against 0.05. Root cause: the check compared two BF16 runs whose expert routing differed at a few
 near-ties (a jump that depends on the CPU's kernels), not merge error. The check now gates on the merge with the
 adapted routing replayed, and its threshold is unchanged; see the handoff. After the fix, the GPT-OSS, quantlab,
-distillation and fusion suites pass 346/346 on both 5.26 and 5.8.1.
+distillation and fusion suites pass 346/346 on both 5.26 and 5.8.1. GitHub CI run `48702367844` (commit `21950ea`) passed every job:
+`gptoss-cpu` 346 passed; `pinned-stack-cpu` (5.8.1) 115 + 205 passed; `cpu-regression` 2,256 passed, 18 skipped;
+`gpu-readiness-cpu` 118 passed; `namespace-smoke` passed.
 
 ## Blockers
 
