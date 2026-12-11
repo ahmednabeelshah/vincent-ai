@@ -38,3 +38,19 @@ After review, a Cloudflare administrator must configure the private `VincentA10R
 The workflow rechecks the approval immediately before submission. The fixed 12-hour job runs a 30-minute CPU checkpoint audit before a single A10 train task. The audit pins both completed learning rates (`1e-05`, `2e-05`) and the `5e-05` optimizer checkpoint `ckpt-00000250-faaf42be7b1f`. The pinned notebook uses the existing checkpoint destination, skips completed candidates and restores the unfinished candidate from step 250. A changed audit, checkpoint, readiness report, notebook pin, or unreconciled prior RTX training blocks the run. Retries and hardware fallback remain disabled for compute.
 
 Local verification passed all 25 GPU MCP tests and all 6 CPU checkpoint audit tests. Recovery execution remains pending the administrator grant and deployment review.
+
+
+## Bounded GPU lifecycle design — 2026-12-11
+
+Review branch dev/vincent-gpu-lifecycle-review from monitor-resilience commit 30ab5a55318d3c2779dbd1ef0f10a6487be3a73e.
+
+Added offline lifecycle-review.mjs and mocked tests. This is a non-executable advisory state machine, not a new authorization mechanism. All outputs have executable=false; the module has no credentials, network, API adapters, live Worker routes, or deployment integration. Caller-supplied flags are synthetic evidence and must never be treated as authoritative. Existing MCP grant, scope, ACLs, run allowlist and live permissions are untouched.
+
+Required design review before any live management:
+- Separate independently approved operations for artifact staging, validation, launch, and cancellation; no blanket job or notebook execution. New source stays on isolated GitHub branches and requires exact reviewed content/config hashes, immutable workspace copies and existing notebook guards.
+- Independently verify the secondary workspace identity and dedicated principal, effective ACL and no-paid-resource entitlement; never use primary/Rupaiyya. Individual validation A10G-first, RTX reserved for fusion.
+- Durable server-side registration of administrator-approved runs, a single atomic lease across all supported launches, bounded budget/runtime and explicit reconciliation for ambiguous submit/cancel. No new launch while an existing authorized run remains active or ownership is uncertain.
+- Stop only an owned run with verified failure evidence and cancellation authority. Slow progress or transport loss alone is not a fault. Await terminal state and verify checkpoint bytes, optimizer state, completed candidates, and exact compatibility before recovery. Retain original checkpoints and artifacts.
+- Runtime evidence must be authenticated and collected by the existing authorized backend; never accept advisory booleans or caller-provided host, run identity, paths, source, or grants as proof. Review threat model and regression tests before administrator approval. No automatic permission expansion or alternate access around denied operations.
+
+No GPU jobs submitted, canceled, or restarted; no live deployment, credentials, scope or bindings changed. Active Qwen recovery run remains untouched. The advisor is a preparatory engineering artifact; actual autonomous management is not implemented/enabled. Any future extension requires separate administrator review and legitimate authorization of the precise operations.
