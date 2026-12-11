@@ -1126,3 +1126,7 @@ Lessons for the no-clone variant:
 - Editor prompt JSON now orders run-stable fields first (task, target, repository_context) for prefix caching.
 - Tests: `tests/test_agent_serving.py` (17, real bubblewrap sandbox checks). Limitations: in-memory ledger/runs (lost on
   restart, per-process); timed-out backend threads keep running until the backend returns; single-file editor only.
+
+
+## Databricks-native connectivity probe (2026-12-11)
+Owner created secondary Free Edition App vincent-direct-mcp. Isolated branch dev/vincent-native-mcp-probe contains infra/vincent-direct-mcp with app.yaml, Python stateless MCP connectivity probe, ten offline tests and deployment README. Source commit 204072140466d528f1403b7c89f04012fe6c777a triggers CPU CI; verify the outcome before deployment. No workspace or GPU APIs are exposed; the platform app ingress and ACL are the authentication boundary. Live OAuth interoperability with ChatGPT is not verified. Owner must link a reviewed workspace Git folder and deploy its infra/vincent-direct-mcp directory. No permission, scope, credential, production deployment, job or checkpoint changes. Existing Cloudflare connector remains unchanged. Actual GPU lifecycle management remains subject to separately reviewed authorization; this transport probe is not a replacement for that authorization.
