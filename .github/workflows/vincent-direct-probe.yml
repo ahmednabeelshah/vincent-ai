@@ -1,0 +1,14 @@
+name: Vincent native MCP transport probe
+on:
+  push:
+    branches: [dev/vincent-native-mcp-probe]
+    paths: ['infra/vincent-direct-mcp/**', '.github/workflows/vincent-direct-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s infra/vincent-direct-mcp -p test_server.py -v
