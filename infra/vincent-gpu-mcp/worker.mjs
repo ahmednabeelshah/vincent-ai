@@ -189,6 +189,10 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
  }
  const recoveryAuditPath='/Users/'+String(env.VINCENT_GPU_CLIENT_ID||'')+'/Vincent_V8_Resume_Audit_4fd3910';
  return {recoveryAuditPath,
+ strictRecoveryAuditPath:recoveryAuditPath+'_strict',
+ strictRecoveryAuditStatus:()=>call('2.0/workspace/get-status',{path:recoveryAuditPath+'_strict'}),
+ strictRecoveryAuditExport:()=>call('2.0/workspace/export',{path:recoveryAuditPath+'_strict',format:'SOURCE'}),
+ strictRecoveryAuditImport:source=>call('2.0/workspace/import',null,{path:recoveryAuditPath+'_strict',format:'SOURCE',language:'PYTHON',content:btoa(source),overwrite:false}),
  recoveryAuditStatus:()=>call('2.0/workspace/get-status',{path:recoveryAuditPath}),
  recoveryAuditExport:()=>call('2.0/workspace/export',{path:recoveryAuditPath,format:'SOURCE'}),
  recoveryAuditImport:source=>call('2.0/workspace/import',null,{path:recoveryAuditPath,format:'SOURCE',language:'PYTHON',content:btoa(source),overwrite:false}),
