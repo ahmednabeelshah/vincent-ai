@@ -60,22 +60,44 @@ def check_model_dir(model_dir, spec_dir: Path = SPEC_DIR) -> List[str]:
     return out
 
 
+def contamination_passed(man: Dict[str, Any]) -> bool:
+    """True only if the manifest records frozen-set checks and every contamination report passed."""
+    c = man.get("contamination") or {}
+    if "passed" in c:
+        return bool(c["passed"])
+    reports = [r for grp in ("frozen", "internal_ood") for r in (c.get(grp) or {}).values()]
+    return bool(c.get("frozen_checked")) and bool(reports) and all(r.get("passed") for r in reports)
+
+
 def check_dataset(manifest_path) -> List[str]:
     p = Path(manifest_path)
     if not p.exists():
         return [f"dataset manifest {p} missing"]
     man = json.loads(p.read_text())
     out = []
-    for name, info in (man.get("files") or {}).items():
-        f = p.parent / name
+    files = man.get("files") or {}
+    if not files:
+        out.append("dataset manifest lists no files")
+    for name, info in files.items():
+        rel = info.get("path", name) if isinstance(info, dict) else name
         want = info.get("sha256") if isinstance(info, dict) else info
+        f = p.parent / rel
         if not f.exists():
-            out.append(f"{name} missing")
+            out.append(f"{rel} missing")
         elif hashlib.sha256(f.read_bytes()).hexdigest() != want:
-            out.append(f"{name} sha256 mismatch")
-    if not (man.get("contamination") or {}).get("passed", False):
+            out.append(f"{rel} sha256 mismatch")
+    if not contamination_passed(man):
         out.append("dataset manifest does not record a passing contamination check")
     return out
+
+
+def dataset_binding(manifest_path) -> Dict[str, Any]:
+    """The dataset part of a training config (bound into receipts and checkpoints)."""
+    man = json.loads(Path(manifest_path).read_text())
+    f = man["files"]
+    return {"manifest_sha256": hashlib.sha256(Path(manifest_path).read_bytes()).hexdigest(),
+            "train_sha256": f["train"]["sha256"], "validation_sha256": f["validation"]["sha256"],
+            "rows": {k: v.get("rows") for k, v in f.items()}}
 
 
 # ------------------------------------------------------------------ official-layout checkpoints

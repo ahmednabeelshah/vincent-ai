@@ -1,0 +1,885 @@
+{
+ "protocol": "Controlled CPU comparison of GPT-OSS fine-tuning scopes on a tiny GPT-OSS model (G06).\n\nProtocol (all numbers measured, small scale; this is NOT a statement about 20B quality):\n  1. Pretrain a tiny GPT-OSS (full parameters) on task A (sequence copy), giving the\n     router and experts a learned, non-random state.\n  2. From that same base, fine-tune each scope on task B (permutation lookup) with the\n     same step budget; LR picked per scope from a small grid on task-B validation loss.\n  3. Measure task-B validation loss (learning), task-A loss increase (forgetting),\n     trainable parameters, routing drift vs base on task-B tokens, routing collapse,\n     wall time. Each scope is run without and with 25% task-A replay in every batch.\n     Repeat over seeds and report mean and spread.",
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "steps": 400,
+ "lr_grid": [
+  0.003,
+  0.01,
+  0.03
+ ],
+ "base_test_b_loss": 11.924352407455444,
+ "base_task_a_loss": 0.005553515395149589,
+ "summary": {
+  "attention|replay=0.0": {
+   "test_b_loss": {
+    "mean": 0.15730488020926714,
+    "sd": 0.12829195010233688
+   },
+   "forgetting_task_a": {
+    "mean": 9.555932172496492,
+    "sd": 0.9701089639981184
+   },
+   "routing_topk_overlap_vs_base": {
+    "mean": 0.3777204255263011,
+    "sd": 0.03827802406823195
+   },
+   "trainable": 7168,
+   "lr_chosen": [
+    0.01,
+    0.003,
+    0.01
+   ],
+   "any_collapse": false,
+   "seconds": {
+    "mean": 10.03547982133341,
+    "sd": 1.7743887827157432
+   }
+  },
+  "attention|replay=0.25": {
+   "test_b_loss": {
+    "mean": 0.2853261741499106,
+    "sd": 0.14870941622384273
+   },
+   "forgetting_task_a": {
+    "mean": 0.4439536867818485,
+    "sd": 0.3004013604447393
+   },
+   "routing_topk_overlap_vs_base": {
+    "mean": 0.4256649911403656,
+    "sd": 0.011554889342118515
+   },
+   "trainable": 7168,
+   "lr_chosen": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "any_collapse": false,
+   "seconds": {
+    "mean": 9.345237311000043,
+    "sd": 0.5135498357270158
+   }
+  },
+  "router|replay=0.0": {
+   "test_b_loss": {
+    "mean": 8.489744981129965,
+    "sd": 0.25109868972234967
+   },
+   "forgetting_task_a": {
+    "mean": 0.8057341335806996,
+    "sd": 0.29706699717568175
+   },
+   "routing_topk_overlap_vs_base": {
+    "mean": 0.3212425609429677,
+    "sd": 0.07753644107021566
+   },
+   "trainable": 1040,
+   "lr_chosen": [
+    0.03,
+    0.01,
+    0.03
+   ],
+   "any_collapse": true,
+   "seconds": {
+    "mean": 7.040333352666797,
+    "sd": 0.21151841235625585
+   }
+  },
+  "router|replay=0.25": {
+   "test_b_loss": {
+    "mean": 8.536185582478842,
+    "sd": 0.247797046151902
+   },
+   "forgetting_task_a": {
+    "mean": 0.621948953329896,
+    "sd": 0.2004655182952032
+   },
+   "routing_topk_overlap_vs_base": {
+    "mean": 0.3328915561238925,
+    "sd": 0.060808676981485545
+   },
+   "trainable": 1040,
+   "lr_chosen": [
+    0.03,
+    0.03,
+    0.01
+   ],
+   "any_collapse": true,
+   "seconds": {
+    "mean": 6.794806578666491,
+    "sd": 0.3748774251696284
+   }
+  },
+  "shared_expert|replay=0.0": {
+   "test_b_loss": {
+    "mean": 0.08173173790176709,
+    "sd": 0.011586740509938626
+   },
+   "forgetting_task_a": {
+    "mean": 9.876843421021476,
+    "sd": 0.1833792473645219
+   },
+   "routing_topk_overlap_vs_base": {
+    "mean": 0.8659551739692688,
+    "sd": 0.03630707367824115
+   },
+   "trainable": 5120,
+   "lr_chosen": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "any_collapse": false,
+   "seconds": {
+    "mean": 10.07007353266666,
+    "sd": 0.3421478720820449
+   }
+  },
+  "shared_expert|replay=0.25": {
+   "test_b_loss": {
+    "mean": 0.47982632120450336,
+    "sd": 0.03074393354786845
+   },
+   "forgetting_task_a": {
+    "mean": 1.4509854896459728,
+    "sd": 0.20389555232668322
+   },
+   "routing_topk_overlap_vs_base": {
+    "mean": 0.887323280175527,
+    "sd": 0.02888824756389523
+   },
+   "trainable": 5120,
+   "lr_chosen": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "any_collapse": false,
+   "seconds": {
+    "mean": 10.576336108000154,
+    "sd": 0.7336713949948421
+   }
+  },
+  "per_expert|replay=0.0": {
+   "test_b_loss": {
+    "mean": 0.048962603944043316,
+    "sd": 0.017593064396472673
+   },
+   "forgetting_task_a": {
+    "mean": 10.100840457637483,
+    "sd": 0.2620364563887037
+   },
+   "routing_topk_overlap_vs_base": {
+    "mean": 0.8337518572807312,
+    "sd": 0.018973930277525083
+   },
+   "trainable": 20480,
+   "lr_chosen": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "any_collapse": false,
+   "seconds": {
+    "mean": 10.704996558999786,
+    "sd": 0.16117203196781882
+   }
+  },
+  "per_expert|replay=0.25": {
+   "test_b_loss": {
+    "mean": 0.3752400254209836,
+    "sd": 0.04455244436177958
+   },
+   "forgetting_task_a": {
+    "mean": 1.2853714658413082,
+    "sd": 0.2353292456780181
+   },
+   "routing_topk_overlap_vs_base": {
+    "mean": 0.8592122395833334,
+    "sd": 0.00451928761567739
+   },
+   "trainable": 20480,
+   "lr_chosen": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "any_collapse": false,
+   "seconds": {
+    "mean": 10.267607333666698,
+    "sd": 0.8251366273496329
+   }
+  },
+  "combined_frozen_router|replay=0.0": {
+   "test_b_loss": {
+    "mean": 0.02080886298790574,
+    "sd": 0.002984356262032877
+   },
+   "forgetting_task_a": {
+    "mean": 10.324622043330843,
+    "sd": 0.8188809622986739
+   },
+   "routing_topk_overlap_vs_base": {
+    "mean": 0.4667271226644516,
+    "sd": 0.04030493093601079
+   },
+   "trainable": 27648,
+   "lr_chosen": [
+    0.003,
+    0.003,
+    0.003
+   ],
+   "any_collapse": false,
+   "seconds": {
+    "mean": 12.546674394333271,
+    "sd": 0.2583317504963963
+   }
+  },
+  "combined_frozen_router|replay=0.25": {
+   "test_b_loss": {
+    "mean": 0.027356617773572605,
+    "sd": 0.0008924107561515706
+   },
+   "forgetting_task_a": {
+    "mean": 0.029797246602053445,
+    "sd": 0.0061928079664862684
+   },
+   "routing_topk_overlap_vs_base": {
+    "mean": 0.6256277958552042,
+    "sd": 0.02921860559929931
+   },
+   "trainable": 27648,
+   "lr_chosen": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "any_collapse": false,
+   "seconds": {
+    "mean": 12.468902465333334,
+    "sd": 0.3418470691066813
+   }
+  },
+  "combined|replay=0.0": {
+   "test_b_loss": {
+    "mean": 0.020255716983228922,
+    "sd": 0.0033878937193007053
+   },
+   "forgetting_task_a": {
+    "mean": 10.385970322648063,
+    "sd": 0.6503934251491668
+   },
+   "routing_topk_overlap_vs_base": {
+    "mean": 0.3652576257785161,
+    "sd": 0.04534154881128719
+   },
+   "trainable": 28688,
+   "lr_chosen": [
+    0.003,
+    0.003,
+    0.003
+   ],
+   "any_collapse": false,
+   "seconds": {
+    "mean": 13.76750285066646,
+    "sd": 1.1728685901439715
+   }
+  },
+  "combined|replay=0.25": {
+   "test_b_loss": {
+    "mean": 0.026302676492681105,
+    "sd": 0.0026589719219216454
+   },
+   "forgetting_task_a": {
+    "mean": 0.045248444735382996,
+    "sd": 0.015187678863683954
+   },
+   "routing_topk_overlap_vs_base": {
+    "mean": 0.4731677720944087,
+    "sd": 0.06136006278856732
+   },
+   "trainable": 28688,
+   "lr_chosen": [
+    0.003,
+    0.01,
+    0.01
+   ],
+   "any_collapse": false,
+   "seconds": {
+    "mean": 15.058742260666653,
+    "sd": 1.0032616664904441
+   }
+  }
+ },
+ "runs": {
+  "attention|replay=0.0": [
+   {
+    "seed": 0,
+    "lr": 0.01,
+    "val_b": 0.08076891489326954,
+    "test_b": 0.07349923998117447,
+    "task_a_after": 10.150909662246704,
+    "task_a_before": 0.005693364539183676,
+    "test_b_before": 12.266006469726562,
+    "trainable": 7168,
+    "seconds": 8.415384061000168,
+    "drift_topk_overlap": 0.42822265625,
+    "collapse": false,
+    "forgetting": 10.14521629770752,
+    "replay": 0.0
+   },
+   {
+    "seed": 1,
+    "lr": 0.003,
+    "val_b": 0.33997123688459396,
+    "test_b": 0.3385658636689186,
+    "task_a_after": 8.193873882293701,
+    "task_a_before": 0.005535433883778751,
+    "test_b_before": 11.988968133926392,
+    "trainable": 7168,
+    "seconds": 9.18596431800006,
+    "drift_topk_overlap": 0.3693498969078064,
+    "collapse": false,
+    "forgetting": 8.188338448409922,
+    "replay": 0.0
+   },
+   {
+    "seed": 2,
+    "lr": 0.01,
+    "val_b": 0.06069416366517544,
+    "test_b": 0.05984953697770834,
+    "task_a_after": 10.339673519134521,
+    "task_a_before": 0.005431747762486339,
+    "test_b_before": 11.518082618713379,
+    "trainable": 7168,
+    "seconds": 12.505091085000004,
+    "drift_topk_overlap": 0.3355887234210968,
+    "collapse": false,
+    "forgetting": 10.334241771372035,
+    "replay": 0.0
+   }
+  ],
+  "attention|replay=0.25": [
+   {
+    "seed": 0,
+    "lr": 0.01,
+    "val_b": 0.07489364966750145,
+    "test_b": 0.07564110681414604,
+    "task_a_after": 0.029033841099590063,
+    "task_a_before": 0.005693364539183676,
+    "test_b_before": 12.266006469726562,
+    "trainable": 7168,
+    "seconds": 8.99599348699985,
+    "drift_topk_overlap": 0.4229213148355484,
+    "collapse": false,
+    "forgetting": 0.023340476560406387,
+    "replay": 0.25
+   },
+   {
+    "seed": 1,
+    "lr": 0.01,
+    "val_b": 0.41210564970970154,
+    "test_b": 0.4041638895869255,
+    "task_a_after": 0.60807666182518,
+    "task_a_before": 0.005535433883778751,
+    "test_b_before": 11.988968133926392,
+    "trainable": 7168,
+    "seconds": 8.968386908000411,
+    "drift_topk_overlap": 0.4130859375,
+    "collapse": false,
+    "forgetting": 0.6025412279414013,
+    "replay": 0.25
+   },
+   {
+    "seed": 2,
+    "lr": 0.01,
+    "val_b": 0.34994133561849594,
+    "test_b": 0.3761735260486603,
+    "task_a_after": 0.7114111036062241,
+    "task_a_before": 0.005431747762486339,
+    "test_b_before": 11.518082618713379,
+    "trainable": 7168,
+    "seconds": 10.071331537999868,
+    "drift_topk_overlap": 0.4409877210855484,
+    "collapse": false,
+    "forgetting": 0.7059793558437377,
+    "replay": 0.25
+   }
+  ],
+  "router|replay=0.0": [
+   {
+    "seed": 0,
+    "lr": 0.03,
+    "val_b": 8.357396125793457,
+    "test_b": 8.342053174972534,
+    "task_a_after": 0.8761880397796631,
+    "task_a_before": 0.005693364539183676,
+    "test_b_before": 12.266006469726562,
+    "trainable": 1040,
+    "seconds": 6.7476212380001925,
+    "drift_topk_overlap": 0.2183314710855484,
+    "collapse": true,
+    "forgetting": 0.8704946752404794,
+    "replay": 0.0
+   },
+   {
+    "seed": 1,
+    "lr": 0.01,
+    "val_b": 8.772238731384277,
+    "test_b": 8.843262434005737,
+    "task_a_after": 0.4194066748023033,
+    "task_a_before": 0.005535433883778751,
+    "test_b_before": 11.988968133926392,
+    "trainable": 1040,
+    "seconds": 7.24007266200033,
+    "drift_topk_overlap": 0.3399135023355484,
+    "collapse": true,
+    "forgetting": 0.41387124091852456,
+    "replay": 0.0
+   },
+   {
+    "seed": 2,
+    "lr": 0.03,
+    "val_b": 8.20168948173523,
+    "test_b": 8.283919334411621,
+    "task_a_after": 1.138268232345581,
+    "task_a_before": 0.005431747762486339,
+    "test_b_before": 11.518082618713379,
+    "trainable": 1040,
+    "seconds": 7.1333061579998684,
+    "drift_topk_overlap": 0.4054827094078064,
+    "collapse": true,
+    "forgetting": 1.1328364845830947,
+    "replay": 0.0
+   }
+  ],
+  "router|replay=0.25": [
+   {
+    "seed": 0,
+    "lr": 0.03,
+    "val_b": 8.273439168930054,
+    "test_b": 8.37717604637146,
+    "task_a_after": 0.7448337525129318,
+    "task_a_before": 0.005693364539183676,
+    "test_b_before": 12.266006469726562,
+    "trainable": 1040,
+    "seconds": 6.779445294999732,
+    "drift_topk_overlap": 0.259207583963871,
+    "collapse": true,
+    "forgetting": 0.7391403879737481,
+    "replay": 0.25
+   },
+   {
+    "seed": 1,
+    "lr": 0.03,
+    "val_b": 8.788575410842896,
+    "test_b": 8.886138200759888,
+    "task_a_after": 0.3453282490372658,
+    "task_a_before": 0.005535433883778751,
+    "test_b_before": 11.988968133926392,
+    "trainable": 1040,
+    "seconds": 7.261423652999838,
+    "drift_topk_overlap": 0.3313337117433548,
+    "collapse": true,
+    "forgetting": 0.339792815153487,
+    "replay": 0.25
+   },
+   {
+    "seed": 2,
+    "lr": 0.01,
+    "val_b": 8.264445781707764,
+    "test_b": 8.345242500305176,
+    "task_a_after": 0.792345404624939,
+    "task_a_before": 0.005431747762486339,
+    "test_b_before": 11.518082618713379,
+    "trainable": 1040,
+    "seconds": 6.343550787999902,
+    "drift_topk_overlap": 0.4081333726644516,
+    "collapse": true,
+    "forgetting": 0.7869136568624526,
+    "replay": 0.25
+   }
+  ],
+  "shared_expert|replay=0.0": [
+   {
+    "seed": 0,
+    "lr": 0.01,
+    "val_b": 0.06892537698149681,
+    "test_b": 0.0656116921454668,
+    "task_a_after": 10.068737030029297,
+    "task_a_before": 0.005693364539183676,
+    "test_b_before": 12.266006469726562,
+    "trainable": 5120,
+    "seconds": 9.613847260000057,
+    "drift_topk_overlap": 0.8732561469078064,
+    "collapse": false,
+    "forgetting": 10.063043665490113,
+    "replay": 0.0
+   },
+   {
+    "seed": 1,
+    "lr": 0.01,
+    "val_b": 0.09172223694622517,
+    "test_b": 0.09233870543539524,
+    "task_a_after": 9.632948875427246,
+    "task_a_before": 0.005535433883778751,
+    "test_b_before": 11.988968133926392,
+    "trainable": 5120,
+    "seconds": 10.437796627999887,
+    "drift_topk_overlap": 0.8182896077632904,
+    "collapse": false,
+    "forgetting": 9.627413441543467,
+    "replay": 0.0
+   },
+   {
+    "seed": 2,
+    "lr": 0.01,
+    "val_b": 0.08784065581858158,
+    "test_b": 0.08724481612443924,
+    "task_a_after": 9.945504903793335,
+    "task_a_before": 0.005431747762486339,
+    "test_b_before": 11.518082618713379,
+    "trainable": 5120,
+    "seconds": 10.158576710000034,
+    "drift_topk_overlap": 0.9063197672367096,
+    "collapse": false,
+    "forgetting": 9.940073156030849,
+    "replay": 0.0
+   }
+  ],
+  "shared_expert|replay=0.25": [
+   {
+    "seed": 0,
+    "lr": 0.01,
+    "val_b": 0.5086541771888733,
+    "test_b": 0.5117775127291679,
+    "task_a_after": 1.5232301950454712,
+    "task_a_before": 0.005693364539183676,
+    "test_b_before": 12.266006469726562,
+    "trainable": 5120,
+    "seconds": 9.759542414999942,
+    "drift_topk_overlap": 0.9172711968421936,
+    "collapse": false,
+    "forgetting": 1.5175368305062875,
+    "replay": 0.25
+   },
+   {
+    "seed": 1,
+    "lr": 0.01,
+    "val_b": 0.44410669058561325,
+    "test_b": 0.4383139833807945,
+    "task_a_after": 1.1802673041820526,
+    "task_a_before": 0.005535433883778751,
+    "test_b_before": 11.988968133926392,
+    "trainable": 5120,
+    "seconds": 11.538850831000218,
+    "drift_topk_overlap": 0.8964146077632904,
+    "collapse": false,
+    "forgetting": 1.1747318702982739,
+    "replay": 0.25
+   },
+   {
+    "seed": 2,
+    "lr": 0.01,
+    "val_b": 0.48945627361536026,
+    "test_b": 0.48938746750354767,
+    "task_a_after": 1.6661195158958435,
+    "task_a_before": 0.005431747762486339,
+    "test_b_before": 11.518082618713379,
+    "trainable": 5120,
+    "seconds": 10.4306150780003,
+    "drift_topk_overlap": 0.8482840359210968,
+    "collapse": false,
+    "forgetting": 1.6606877681333572,
+    "replay": 0.25
+   }
+  ],
+  "per_expert|replay=0.0": [
+   {
+    "seed": 0,
+    "lr": 0.01,
+    "val_b": 0.035301027819514275,
+    "test_b": 0.034871757961809635,
+    "task_a_after": 10.477078199386597,
+    "task_a_before": 0.005693364539183676,
+    "test_b_before": 12.266006469726562,
+    "trainable": 20480,
+    "seconds": 10.925189237999803,
+    "drift_topk_overlap": 0.8085239827632904,
+    "collapse": false,
+    "forgetting": 10.471384834847413,
+    "replay": 0.0
+   },
+   {
+    "seed": 1,
+    "lr": 0.01,
+    "val_b": 0.03860200569033623,
+    "test_b": 0.038249650970101357,
+    "task_a_after": 9.92526364326477,
+    "task_a_before": 0.005535433883778751,
+    "test_b_before": 11.988968133926392,
+    "trainable": 20480,
+    "seconds": 10.543899984999825,
+    "drift_topk_overlap": 0.8542829155921936,
+    "collapse": false,
+    "forgetting": 9.919728209380992,
+    "replay": 0.0
+   },
+   {
+    "seed": 2,
+    "lr": 0.01,
+    "val_b": 0.04681060928851366,
+    "test_b": 0.07376640290021896,
+    "task_a_after": 9.916840076446533,
+    "task_a_before": 0.005431747762486339,
+    "test_b_before": 11.518082618713379,
+    "trainable": 20480,
+    "seconds": 10.64590045399973,
+    "drift_topk_overlap": 0.8384486734867096,
+    "collapse": false,
+    "forgetting": 9.911408328684047,
+    "replay": 0.0
+   }
+  ],
+  "per_expert|replay=0.25": [
+   {
+    "seed": 0,
+    "lr": 0.01,
+    "val_b": 0.40288131684064865,
+    "test_b": 0.3796577900648117,
+    "task_a_after": 1.478098839521408,
+    "task_a_before": 0.005693364539183676,
+    "test_b_before": 12.266006469726562,
+    "trainable": 20480,
+    "seconds": 11.429229909000242,
+    "drift_topk_overlap": 0.85302734375,
+    "collapse": false,
+    "forgetting": 1.4724054749822244,
+    "replay": 0.25
+   },
+   {
+    "seed": 1,
+    "lr": 0.01,
+    "val_b": 0.307592049241066,
+    "test_b": 0.318600058555603,
+    "task_a_after": 0.958992138504982,
+    "task_a_before": 0.005535433883778751,
+    "test_b_before": 11.988968133926392,
+    "trainable": 20480,
+    "seconds": 9.590616916000272,
+    "drift_topk_overlap": 0.8636997640132904,
+    "collapse": false,
+    "forgetting": 0.9534567046212032,
+    "replay": 0.25
+   },
+   {
+    "seed": 2,
+    "lr": 0.01,
+    "val_b": 0.41499803960323334,
+    "test_b": 0.42746222764253616,
+    "task_a_after": 1.4356839656829834,
+    "task_a_before": 0.005431747762486339,
+    "test_b_before": 11.518082618713379,
+    "trainable": 20480,
+    "seconds": 9.782975175999582,
+    "drift_topk_overlap": 0.8609096109867096,
+    "collapse": false,
+    "forgetting": 1.430252217920497,
+    "replay": 0.25
+   }
+  ],
+  "combined_frozen_router|replay=0.0": [
+   {
+    "seed": 0,
+    "lr": 0.003,
+    "val_b": 0.017346518579870462,
+    "test_b": 0.016741841100156307,
+    "task_a_after": 11.063674449920654,
+    "task_a_before": 0.005693364539183676,
+    "test_b_before": 12.266006469726562,
+    "trainable": 27648,
+    "seconds": 12.739783947999967,
+    "drift_topk_overlap": 0.5176478922367096,
+    "collapse": false,
+    "forgetting": 11.05798108538147,
+    "replay": 0.0
+   },
+   {
+    "seed": 1,
+    "lr": 0.003,
+    "val_b": 0.021463027223944664,
+    "test_b": 0.021865607239305973,
+    "task_a_after": 9.18727731704712,
+    "task_a_before": 0.005535433883778751,
+    "test_b_before": 11.988968133926392,
+    "trainable": 27648,
+    "seconds": 12.718698219000089,
+    "drift_topk_overlap": 0.4190848171710968,
+    "collapse": false,
+    "forgetting": 9.18174188316334,
+    "replay": 0.0
+   },
+   {
+    "seed": 2,
+    "lr": 0.003,
+    "val_b": 0.024172062054276466,
+    "test_b": 0.023819140624254942,
+    "task_a_after": 10.739574909210205,
+    "task_a_before": 0.005431747762486339,
+    "test_b_before": 11.518082618713379,
+    "trainable": 27648,
+    "seconds": 12.181541015999755,
+    "drift_topk_overlap": 0.4634486585855484,
+    "collapse": false,
+    "forgetting": 10.734143161447719,
+    "replay": 0.0
+   }
+  ],
+  "combined_frozen_router|replay=0.25": [
+   {
+    "seed": 0,
+    "lr": 0.01,
+    "val_b": 0.02736508334055543,
+    "test_b": 0.02723669959232211,
+    "task_a_after": 0.040671427734196186,
+    "task_a_before": 0.005693364539183676,
+    "test_b_before": 12.266006469726562,
+    "trainable": 27648,
+    "seconds": 12.013671578999947,
+    "drift_topk_overlap": 0.6307896375656128,
+    "collapse": false,
+    "forgetting": 0.03497806319501251,
+    "replay": 0.25
+   },
+   {
+    "seed": 1,
+    "lr": 0.01,
+    "val_b": 0.026953168213367462,
+    "test_b": 0.026328546460717916,
+    "task_a_after": 0.02662707306444645,
+    "task_a_before": 0.005535433883778751,
+    "test_b_before": 11.988968133926392,
+    "trainable": 27648,
+    "seconds": 12.555582611000318,
+    "drift_topk_overlap": 0.5875418484210968,
+    "collapse": false,
+    "forgetting": 0.0210916391806677,
+    "replay": 0.25
+   },
+   {
+    "seed": 2,
+    "lr": 0.01,
+    "val_b": 0.028233866207301617,
+    "test_b": 0.028504607267677784,
+    "task_a_after": 0.03875378519296646,
+    "task_a_before": 0.005431747762486339,
+    "test_b_before": 11.518082618713379,
+    "trainable": 27648,
+    "seconds": 12.837453205999736,
+    "drift_topk_overlap": 0.6585519015789032,
+    "collapse": false,
+    "forgetting": 0.03332203743048012,
+    "replay": 0.25
+   }
+  ],
+  "combined|replay=0.0": [
+   {
+    "seed": 0,
+    "lr": 0.003,
+    "val_b": 0.01690044580027461,
+    "test_b": 0.01672245329245925,
+    "task_a_after": 11.040199756622314,
+    "task_a_before": 0.005693364539183676,
+    "test_b_before": 12.266006469726562,
+    "trainable": 28688,
+    "seconds": 12.176273222999953,
+    "drift_topk_overlap": 0.3927873820066452,
+    "collapse": false,
+    "forgetting": 11.03450639208313,
+    "replay": 0.0
+   },
+   {
+    "seed": 1,
+    "lr": 0.003,
+    "val_b": 0.018785164691507816,
+    "test_b": 0.01921989070251584,
+    "task_a_after": 9.502376556396484,
+    "task_a_before": 0.005535433883778751,
+    "test_b_before": 11.988968133926392,
+    "trainable": 28688,
+    "seconds": 14.968607859999793,
+    "drift_topk_overlap": 0.3013392984867096,
+    "collapse": false,
+    "forgetting": 9.496841122512706,
+    "replay": 0.0
+   },
+   {
+    "seed": 2,
+    "lr": 0.003,
+    "val_b": 0.02437977073714137,
+    "test_b": 0.024824806954711676,
+    "task_a_after": 10.63199520111084,
+    "task_a_before": 0.005431747762486339,
+    "test_b_before": 11.518082618713379,
+    "trainable": 28688,
+    "seconds": 14.157627468999635,
+    "drift_topk_overlap": 0.4016461968421936,
+    "collapse": false,
+    "forgetting": 10.626563453348354,
+    "replay": 0.0
+   }
+  ],
+  "combined|replay=0.25": [
+   {
+    "seed": 0,
+    "lr": 0.003,
+    "val_b": 0.02712003979831934,
+    "test_b": 0.026878389064222574,
+    "task_a_after": 0.037150487303733826,
+    "task_a_before": 0.005693364539183676,
+    "test_b_before": 12.266006469726562,
+    "trainable": 28688,
+    "seconds": 13.954817636999906,
+    "drift_topk_overlap": 0.5594307780265808,
+    "collapse": false,
+    "forgetting": 0.03145712276455015,
+    "replay": 0.25
+   },
+   {
+    "seed": 1,
+    "lr": 0.01,
+    "val_b": 0.022902511525899172,
+    "test_b": 0.022796650882810354,
+    "task_a_after": 0.043419526889920235,
+    "task_a_before": 0.005535433883778751,
+    "test_b_before": 11.988968133926392,
+    "trainable": 28688,
+    "seconds": 16.382594315999995,
+    "drift_topk_overlap": 0.4381975382566452,
+    "collapse": false,
+    "forgetting": 0.037884093006141484,
+    "replay": 0.25
+   },
+   {
+    "seed": 2,
+    "lr": 0.01,
+    "val_b": 0.029486594256013632,
+    "test_b": 0.02923298953101039,
+    "task_a_after": 0.07183586619794369,
+    "task_a_before": 0.005431747762486339,
+    "test_b_before": 11.518082618713379,
+    "trainable": 28688,
+    "seconds": 14.838814829000057,
+    "drift_topk_overlap": 0.421875,
+    "collapse": false,
+    "forgetting": 0.06640411843545735,
+    "replay": 0.25
+   }
+  ]
+ },
+ "caveat": "Tiny model (2 layers, hidden 64, 8 experts, top-2) on synthetic tasks; CPU. Rankings indicate mechanism behaviour only and must be re-measured at 20B scale on GPU."
+}
