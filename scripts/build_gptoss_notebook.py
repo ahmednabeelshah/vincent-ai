@@ -58,6 +58,9 @@ Pinned model: `openai/gpt-oss-20b` @ `6cee5e81ee83917806bbde320786a8fb61efebee` 
 Profiles: `gptoss_rtx6000_conservative` (attention LoRA), `gptoss_rtx6000_optimized` (attention + per-expert LoRA,
 requires the conservative stress receipt too), `gptoss_a10g_feasibility` (packed MXFP4 experts; feasibility only).
 Memory figures are estimates until a stress receipt measures them. Quant task accuracy is not trading profitability.
+
+Dependency stack: transformers 5.8.1 (the Databricks pin) or 5.26.0, plus torch, safetensors and jinja2. Preflight
+blocks on any other transformers release. Install the stack on the cluster before attaching the notebook.
 """
 
 CONFIG = """

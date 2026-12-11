@@ -202,3 +202,20 @@ def test_routing_collapse_stop_is_relative_to_base(tmp_path, tiny_profiles, monk
     r2 = NR.run_training(s2, model2, prof2, tcfg2, packed2, val2, routing_batch=rb)
     assert not r2["stop_reason"] and r2["base_routing"]["any_collapse"] is True
     assert all(ev["routing_collapse"] == [0] for ev in r2["events"])
+
+
+@pytest.mark.parametrize("versions,needle", [
+    ({}, "not installed"),
+    ({"transformers": "4.57.6", "has_gptoss": "True"}, "not a tested release"),
+    ({"transformers": "5.30.0", "has_gptoss": "True"}, "not a tested release"),
+    ({"transformers": "5.8.1", "has_gptoss": "False"}, "no GptOssForCausalLM"),
+])
+def test_untested_dependency_stack_blocks(versions, needle):
+    assert any(needle in p for p in NR.stack_problems(versions))
+
+
+def test_tested_stacks_and_installed_stack_pass():
+    for v in NR.TESTED_TRANSFORMERS:
+        assert NR.stack_problems({"transformers": v, "has_gptoss": "True"}) == []
+    assert NR.stack_problems() == []  # this test environment runs a tested release
+

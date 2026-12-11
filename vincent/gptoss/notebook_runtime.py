@@ -67,7 +67,33 @@ class Settings:
 
 
 # ------------------------------------------------------------------ preflight
-def preflight(s: Settings, hardware_facts, pinned: Dict[str, str], *, commit: Optional[str] = None) -> Dict[str, Any]:
+# transformers releases the GPT-OSS code paths were tested on (CI: gptoss-cpu on 5.26.0, pinned-stack-cpu on 5.8.1).
+TESTED_TRANSFORMERS = ("5.8.1", "5.26.0")
+
+
+def stack_problems(versions: Optional[Dict[str, str]] = None) -> List[str]:
+    """Blockers for the installed dependency stack. Receipts also bind dependency versions, so a stack change
+    after validation invalidates them; this check refuses stacks the code was never tested on."""
+    if versions is None:
+        versions = {}
+        try:
+            import transformers
+            versions["transformers"] = transformers.__version__
+            versions["has_gptoss"] = str(hasattr(transformers, "GptOssForCausalLM"))
+        except ImportError:
+            pass
+    tv = versions.get("transformers")
+    if not tv:
+        return ["transformers is not installed"]
+    if versions.get("has_gptoss", "True") != "True":
+        return [f"transformers {tv} has no GptOssForCausalLM"]
+    if tv not in TESTED_TRANSFORMERS:
+        return [f"transformers {tv} is not a tested release {TESTED_TRANSFORMERS}: install one of them"]
+    return []
+
+
+def preflight(s: Settings, hardware_facts, pinned: Dict[str, str], *, commit: Optional[str] = None,
+              versions: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     from vincent.gpu_readiness import hardware as HW
     blockers: List[str] = []
     info: Dict[str, Any] = {"settings": s.public()}
@@ -105,6 +131,7 @@ def preflight(s: Settings, hardware_facts, pinned: Dict[str, str], *, commit: Op
             blockers.append("model LICENSE is not the Apache-2.0 license of the pinned revision")
     man = Path(s.repo_root) / s.dataset_dir / "manifest.json"
     blockers += [f"dataset: {b}" for b in PL.check_dataset(man)]
+    blockers += [f"stack: {b}" for b in stack_problems(versions)]
     if s.mode == "train":
         if s.dry_run:
             blockers.append("DRY_RUN is on: training not started (set DRY_RUN=0 to train)")
