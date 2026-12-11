@@ -67,6 +67,27 @@ class ProbeTests(unittest.TestCase):
     def test_unknown_route(self):
         self.assertEqual(self.post("ping",path="/api/2.2/jobs/runs/submit")[0],404)
 
+    def test_api_route_same_authentication(self):
+        self.assertEqual(self.post("tools/list", identity=False, path="/api/mcp")[0], 403)
+        self.assertEqual(self.post("tools/list", path="/api/mcp", extra={"Origin":"https://untrusted.example"})[0], 403)
+        status, data = self.post("tools/list", path="/api/mcp")
+        self.assertEqual(status, 200)
+        self.assertEqual([t["name"] for t in data["result"]["tools"]], ["vincent_direct_health"])
+
+    def test_api_route_does_not_allow_gpu(self):
+        _, data = self.post("tools/call", {"name":"vincent_gpu_status","arguments":{}}, path="/api/mcp")
+        self.assertEqual(data["error"]["code"], -32602)
+
+    def test_browser_tracking_query(self):
+        conn = HTTPConnection("127.0.0.1", self.server.server_port, timeout=3)
+        try:
+            conn.request("GET", "/?utm_source=chatgpt")
+            response = conn.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(json.loads(response.read())["mode"], "connectivity-only")
+        finally:
+            conn.close()
+
     def test_invalid_rpc(self):
         self.assertEqual(rpc([])[0],400)
 
