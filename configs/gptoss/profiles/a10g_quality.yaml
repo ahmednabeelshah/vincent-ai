@@ -1,0 +1,35 @@
+# GPT-OSS-20B on A10G (24 GB): QUALITY CANDIDATE with the RTX conservative training configuration.
+# Same model revision, adapters (attention LoRA r16, FP32 masters, router/sinks frozen), 2048-token sequences,
+# micro-batch 1 x 16 accumulation, learning-rate schedule, early stopping and canonical thresholds as
+# gptoss_rtx6000_conservative (profiles.check_quality_candidate refuses any difference). What differs is execution
+# only, each exact (docs/gptoss/A10G.md, vincent/gptoss/memsave.py):
+#   experts      packed MXFP4, dequantized per routed expert to the same BF16 values the RTX loader produces
+#                (every E2M1 x 2^k value is exact in BF16), recomputed in backward instead of stored
+#   attention    chunked_eager: the stock eager sink attention evaluated over blocks of query rows
+#                (2^24 score elements per block), key/value gradients accumulated in FP32 across blocks
+#   loss         token CE over blocks of 256 positions, each recomputed in backward
+#   reference    the no-recompute reference path of the equivalence receipt offloads saved activations to
+#                host memory (~11.7 GiB pinned; a g5.2xlarge-class host or larger)
+# Estimated peak 17.9 of 19.8 GiB (ESTIMATE; memory.py terms calibrated on CPU, not measured on a GPU).
+# GPU VALIDATION REQUIRED: no stress or equivalence receipt exists for this profile.
+profile: gptoss_a10g_quality
+platform: a10g
+reference_profile: gptoss_rtx6000_conservative
+model: {repo: openai/gpt-oss-20b, revision: 6cee5e81ee83917806bbde320786a8fb61efebee}
+precision: {compute_dtype: bfloat16, expert_storage: mxfp4, head_dtype: bfloat16, adapter_dtype: float32, matmul: ieee_fp32_for_fp32_ops}
+placement: {experts: gpu, attention: gpu, embed: gpu, head: gpu, optimizer: gpu_fp32_adamw, activation_offload: false, gradient_checkpointing: true,
+            attention_kernel: chunked_eager, attention_score_elems: 16777216, loss_chunk_tokens: 256, reference_activation_offload: cpu}
+adapters: {scope: attention, rank: 16, alpha: 32, train_router: false, train_sinks: false}
+train: {seq_len: 2048, micro_batch: 1, grad_accum: 16, lr: 1.0e-4, warmup: 50, min_lr_ratio: 0.1, weight_decay: 0.0, grad_clip: 1.0, aux_coef: 0.0, eval_every: 100, patience: 4}
+limits: {vram_stop_fraction: 0.90}
+thresholds: {max_relative_l2: 1.0e-3, control_multiplier: 4.0, max_loss_abs_diff: 1.0e-4}
+evaluation: {generation_batch: 8}
+# Receipts (vincent/gptoss/receipts.py), each bound to THIS profile's full training config:
+#   stress       >= 3 optimizer steps at 2048 tokens on synthetic max-length and real samples, finite losses,
+#                peak reserved memory of the training path <= vram_stop_fraction
+#   equivalence  training path vs reference path (as for every profile), plus component evidence measured on
+#                the A10G itself: chunked_eager vs eager attention on real layer inputs, chunked vs full loss on
+#                real final hidden states, packed MXFP4 experts vs stock BF16 experts on real routed inputs
+requires:
+  - {kind: stress, profile: gptoss_a10g_quality}
+  - {kind: equivalence, profile: gptoss_a10g_quality}

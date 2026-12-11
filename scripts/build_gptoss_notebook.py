@@ -56,7 +56,11 @@ Pinned model: `openai/gpt-oss-20b` @ `6cee5e81ee83917806bbde320786a8fb61efebee` 
 | `train` | needs DRY_RUN=0, the confirmation phrase, the receipt key and fresh signed receipts; trains, evaluates, exports |
 
 Profiles: `gptoss_rtx6000_conservative` (attention LoRA), `gptoss_rtx6000_optimized` (attention + per-expert LoRA,
-requires the conservative stress receipt too), `gptoss_a10g_feasibility` (packed MXFP4 experts; feasibility only).
+requires the conservative stress receipt too), `gptoss_a10g_feasibility` (packed MXFP4 experts; feasibility only),
+`gptoss_a10g_quality` (the RTX conservative training configuration at 2048 tokens on one A10G: packed MXFP4 experts,
+chunked exact attention and loss; see docs/gptoss/A10G.md). For `gptoss_a10g_quality`, MODE=validate offloads the
+reference path's activations to host memory: use a host with at least ~23 GiB of RAM (g5.2xlarge or larger; preflight
+checks). Its export is the FP32 adapters only (no merged BF16 model is built from packed experts).
 Memory figures are estimates until a stress receipt measures them. Quant task accuracy is not trading profitability.
 
 Dependency stack: transformers 5.8.1 (the Databricks pin) or 5.26.0, plus torch, safetensors and jinja2. Preflight
@@ -84,7 +88,7 @@ DRY_RUN      = widget("DRY_RUN", "1") != "0"
 CONFIRM      = widget("CONFIRM", "")
 MAX_STEPS    = widget("MAX_STEPS", "")
 EVAL_LIMIT   = widget("EVAL_LIMIT", "")
-GEN_BATCH    = int(widget("GEN_BATCH", "16"))
+GEN_BATCH    = widget("GEN_BATCH", "auto")         # "auto": the profile's evaluation.generation_batch (else 16)
 SECRET_SCOPE = widget("SECRET_SCOPE", "vincent")
 SECRET_KEY   = widget("SECRET_KEY", "gptoss-receipt-hmac")
 SEED         = int(widget("SEED", "0"))
@@ -139,6 +143,7 @@ import torch
 from transformers import AutoTokenizer
 from vincent.gptoss import harmony as HM, pipeline as PL, profiles as PR, adapters as AD
 PROF = PR.load(PROFILE)
+GEN_BATCH = int((PROF.get("evaluation") or {}).get("generation_batch", 16)) if GEN_BATCH in ("", "auto") else int(GEN_BATCH)
 TOK = AutoTokenizer.from_pretrained(MODEL_DIR)
 SPECIALS = HM.load_special_tokens()
 bad_ids = {t: (TOK.convert_tokens_to_ids(t), i) for t, i in SPECIALS.items() if TOK.convert_tokens_to_ids(t) != i}
@@ -165,13 +170,16 @@ print(json.dumps({"train": ENC["stats"], "excluded_too_long": len(ENC["excluded_
 MODEL = """
 DTYPE = torch.bfloat16
 torch.backends.cuda.matmul.allow_tf32 = False
+from vincent.gptoss import memsave as MS
 MODEL = PL.load_model(MODEL_DIR, PROF["precision"]["expert_storage"], device="cuda", dtype=DTYPE)
 AD_INFO = AD.apply_adapters(MODEL, PR.adapter_config(PROF))
+MEMCFG = MS.apply_profile(MODEL, PROF)          # attention kernel + loss chunking exactly as the profile states
 assert all(p.dtype == torch.float32 for p in MODEL.parameters() if p.requires_grad), "adapter masters must be FP32"
 HWFP = HW.fingerprint(facts)
 GiB = 1024 ** 3
 TOTAL = torch.cuda.get_device_properties(0).total_memory
-print(json.dumps({"trainable": AD_INFO["trainable"], "allocated_gib": torch.cuda.memory_allocated() / GiB}, indent=1))
+print(json.dumps({"trainable": AD_INFO["trainable"], "allocated_gib": torch.cuda.memory_allocated() / GiB,
+                  "execution": MEMCFG, "generation_batch": GEN_BATCH}, indent=1))
 REAL = NR.micro_batch(ROWS, [0], MODEL.config.sliding_window, DTYPE, "cuda")
 """
 
@@ -179,11 +187,13 @@ VALIDATE = """
 if MODE == "validate":
     torch.cuda.reset_peak_memory_stats()
     V = NR.validate(S, MODEL, PROF, TCFG, REAL, HWFP, vocab=MODEL.config.vocab_size,
-                    peak_fn=lambda: torch.cuda.max_memory_reserved() / GiB, card_gib=TOTAL / GiB, dtype=DTYPE)
+                    peak_fn=lambda: torch.cuda.max_memory_reserved() / GiB, card_gib=TOTAL / GiB, dtype=DTYPE,
+                    reset_peak_fn=torch.cuda.reset_peak_memory_stats)     # stress peak = the training path's own
     finish("VALIDATED" if V["equivalence"]["passed"] and V["stress"]["passed"] else "VALIDATION_FAILED",
            equivalence={k: {x: e[x] for x in ("passed", "rel_l2", "bound", "loss_abs_diff", "problems")}
                         for k, e in V["equivalence"]["evidence"].items()},
-           stress={k: {x: e[x] for x in ("passed", "peak_reserved_gib", "peak_reserved_fraction", "nonfinite_steps")}
+           stress={k: {x: e[x] for x in ("passed", "peak_reserved_gib", "peak_reserved_fraction", "nonfinite_steps",
+                                         "validation_peak_reserved_gib")}
                    for k, e in V["stress"]["evidence"].items()},
            receipts=V.get("paths"))
 """
@@ -239,7 +249,7 @@ print(json.dumps({"ood": CMP["paired_vs_reference"]["adapted"], "promote": DECIS
 EXPORT = """
 MAN = PL.export_adapters(MODEL, OUT / "adapters", AD.AdapterConfig(**PROF["adapters"]),
                          {"training": {k: RES[k] for k in ("best_step", "best_val", "steps")}, "receipts": GATE["found"]})
-MERGE = None
+MERGE = None      # packed MXFP4 profiles: the FP32 adapters are the artifact (merged BF16 stays on hold)
 if PROF["precision"]["expert_storage"] == "bf16":
     probe = [{"input_ids": REAL["input_ids"][:, :256]}]
     # merged BF16 weights round the FP32 deltas; logits are compared at a BF16-level tolerance with the adapted
@@ -247,7 +257,8 @@ if PROF["precision"]["expert_storage"] == "bf16":
     # merge.delta_lost reports how much of each delta BF16 rounding removed; the FP32 adapters keep it all.
     # The reload check is skipped here (a second 20B copy would exceed the memory budget); run it separately.
     MERGE = PL.verify_merge(MODEL, probe, atol=5e-2, out_dir=OUT / "merged", reload=False)
-DIAG = {"settings": S.public(), "profile": PROFILE, "training": RES, "evaluation": CMP, "promotion": DECISION,
+DIAG = {"settings": S.public(), "profile": PROFILE, "execution": MEMCFG, "training": RES, "evaluation": CMP,
+        "promotion": DECISION,
         "adapter_manifest": MAN, "merge": MERGE, "pinned": PINNED_HASHES,
         "trading_performance": EV.NOT_MEASURED}
 (OUT / "diagnostics.json").write_text(json.dumps(DIAG, default=str, indent=1))

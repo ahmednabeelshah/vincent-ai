@@ -30,6 +30,7 @@ import torch
 from vincent.gptoss import PINNED_REVISION
 from vincent.gptoss import adapters as AD
 from vincent.gptoss import equivalence as EQ
+from vincent.gptoss import memsave as MS
 from vincent.gptoss import packing as PK
 from vincent.gptoss import pipeline as PL
 from vincent.gptoss import profiles as PR
@@ -92,8 +93,34 @@ def stack_problems(versions: Optional[Dict[str, str]] = None) -> List[str]:
     return []
 
 
+def host_memory_gib() -> Optional[float]:
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                return int(line.split()[1]) / 1024 ** 2
+    except OSError:
+        pass
+    return None
+
+
+HOST_RESERVE_GIB = 8.0      # host memory kept free for the Python process, tokenizer, data and the driver
+
+
+def host_memory_problems(prof: Dict[str, Any], mode: str, host_gib: Optional[float]) -> List[str]:
+    """validate with reference-path activation offload needs pinned host memory for every layer's activations."""
+    if mode != "validate" or PR.placement(prof)["reference_activation_offload"] != "cpu":
+        return []
+    need = PR.estimate(PR.memory_plan(prof), PR.adapter_config(prof))["reference_host_gib"] * 1.25 + HOST_RESERVE_GIB
+    if host_gib is None:
+        return [f"host memory unknown; validate offloads the reference path's activations (needs ~{need:.0f} GiB)"]
+    if host_gib < need:
+        return [f"host memory {host_gib:.1f} GiB < {need:.1f} GiB needed to offload the reference path's activations "
+                f"(use a larger host, e.g. g5.2xlarge or above for one A10G)"]
+    return []
+
+
 def preflight(s: Settings, hardware_facts, pinned: Dict[str, str], *, commit: Optional[str] = None,
-              versions: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+              versions: Optional[Dict[str, str]] = None, host_gib: Optional[float] = -1.0) -> Dict[str, Any]:
     from vincent.gpu_readiness import hardware as HW
     blockers: List[str] = []
     info: Dict[str, Any] = {"settings": s.public()}
@@ -122,6 +149,9 @@ def preflight(s: Settings, hardware_facts, pinned: Dict[str, str], *, commit: Op
         info["hardware"] = HW.fingerprint(hardware_facts)
         if cls.get("class") != prof["platform"]:
             blockers.append(f"hardware class {cls.get('class')!r} does not match profile platform {prof['platform']!r}")
+    hg = host_memory_gib() if host_gib == -1.0 else host_gib
+    info["host_memory_gib"] = hg
+    blockers += host_memory_problems(prof, s.mode, hg)
     if not s.model_dir:
         blockers.append("MODEL_DIR not set")
     else:
@@ -208,9 +238,16 @@ def training_path_run(model, sliding_window: int, checkpointing: bool, device: s
     return EQ.model_run(model, loss_fn)
 
 
-def reference_path_run(model, device: str) -> EQ.Run:
-    """No checkpointing; every document run alone with the model's own causal masks; token-weighted mean."""
+def reference_path_run(model, device: str, offload: bool = False) -> EQ.Run:
+    """No checkpointing; every document run alone with the model's own causal masks; token-weighted mean.
+    With ``offload`` the saved activations live in host memory (exact copies) so the no-recompute graph fits."""
     def loss_fn(m, b):
+        if offload:
+            with MS.offload_activations(m):
+                return _reference_loss(m, b)
+        return _reference_loss(m, b)
+
+    def _reference_loss(m, b):
         _set_checkpointing(m, False)
         m.train()
         doc = b.get("doc_ids")
@@ -254,15 +291,24 @@ def evidence_inputs(prof, tcfg, real_batch, vocab: int, seed: int, sliding_windo
 def validate(s: Settings, model, prof: Dict[str, Any], tcfg: Dict[str, Any], real_batch: Dict[str, Any],
              hardware_fp: Dict[str, Any], vocab: int, *, commit: Optional[str] = None,
              peak_fn: Callable[[], float] = lambda: 0.0, card_gib: Optional[float] = None, dtype=torch.float32,
-             stress_steps: int = RC.MIN_STRESS_STEPS) -> Dict[str, Any]:
+             stress_steps: int = RC.MIN_STRESS_STEPS, reset_peak_fn: Optional[Callable[[], None]] = None) -> Dict[str, Any]:
+    """Equivalence and stress receipts. ``reset_peak_fn`` (if given) resets the device peak before each stress
+    measurement, so the stress peak is the training path's own; the whole-validation peak is recorded as well."""
     sw = model.config.sliding_window
     synth, inputs = evidence_inputs(prof, tcfg, real_batch, vocab, s.seed, sw)
     bind = RC.binding(tcfg, hardware_fp, inputs, commit=commit)
     ckpt = prof["placement"]["gradient_checkpointing"]
+    offload = PR.placement(prof)["reference_activation_offload"] == "cpu"
     ev_eq = {}
     for name, b in (("synthetic_stress", synth), ("real_samples", real_batch)):
-        ev_eq[name] = EQ.measure(reference_path_run(model, s.device),
+        ev_eq[name] = EQ.measure(reference_path_run(model, s.device, offload=offload),
                                  training_path_run(model, sw, ckpt, s.device, dtype), b, label=name)
+    ref_name = prof.get("reference_profile")
+    if ref_name is not None:
+        ref_storage = PR.load(ref_name)["precision"]["expert_storage"]
+        ev_eq.update(MS.component_evidence(model, prof, {k: v for k, v in real_batch.items() if k != "doc_ids"},
+                                           reference_storage=ref_storage))
+    validation_peak = float(peak_fn())
     eq_receipt = RC.make("equivalence", bind, ev_eq, key=s.receipt_key, simulation=s.allow_simulation)
     ev_st = {}
     card = card_gib if card_gib is not None else PR.CARD_GIB[prof["platform"]]
@@ -272,6 +318,8 @@ def validate(s: Settings, model, prof: Dict[str, Any], tcfg: Dict[str, Any], rea
         params = [p for p in m.parameters() if p.requires_grad]
         opt = torch.optim.AdamW(params, lr=prof["train"]["lr"])
         run = training_path_run(m, sw, ckpt, s.device, dtype)
+        if reset_peak_fn is not None:
+            reset_peak_fn()
         nonfinite, secs = 0, []
         saved = [p.detach().clone() for p in params]
         for _ in range(stress_steps):
@@ -288,6 +336,8 @@ def validate(s: Settings, model, prof: Dict[str, Any], tcfg: Dict[str, Any], rea
         ok = stress_steps >= RC.MIN_STRESS_STEPS and nonfinite == 0 and frac <= stop
         ev_st[name] = {"passed": ok, "steps": stress_steps, "nonfinite_steps": nonfinite, "peak_reserved_gib": peak,
                        "card_gib": card, "peak_reserved_fraction": frac, "stop_fraction": stop, "step_seconds": secs,
+                       "peak_scope": "training_path" if reset_peak_fn is not None else "validation",
+                       "validation_peak_reserved_gib": validation_peak,
                        "batch": {"sha256": inputs[name]["batch_sha256"]}}
     st_receipt = RC.make("stress", bind, ev_st, key=s.receipt_key, simulation=s.allow_simulation)
     out = {"equivalence": eq_receipt, "stress": st_receipt, "binding": bind}

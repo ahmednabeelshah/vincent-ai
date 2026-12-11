@@ -39,7 +39,7 @@ SCHEMA = "vincent.gptoss.receipt/v1"
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME_FILES = tuple(f"vincent/gptoss/{n}.py" for n in (
     "spec", "mxfp4", "adapters", "routing", "harmony", "packing", "trainer", "memory", "profiles",
-    "equivalence", "receipts", "checkpoint", "pipeline"))
+    "equivalence", "receipts", "checkpoint", "pipeline", "memsave"))
 KINDS = ("equivalence", "stress")
 MAX_AGE_DAYS = 14.0
 REQUIRED_EVIDENCE = ("synthetic_stress", "real_samples")

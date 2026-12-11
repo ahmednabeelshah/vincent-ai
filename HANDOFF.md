@@ -1385,3 +1385,57 @@ on 5.8.1 (the overlay was removed afterwards). GitHub CI result: see the next en
   evaluation, under the same promotion axes.
 - **Not authorized:** further GPU execution, merge to main, production deployment. Any of these needs a new owner
   authorization. The Qwen3-32B GPU recovery was not touched.
+
+### In progress: GPT-OSS-20B A10G optimization (branch `claude/gpt-oss-20b-a10g`)
+- **Source:** branched from the locked `claude/gpt-oss-20b` at `483ece6`. The locked branch and tag are untouched.
+- **Policy:** A10G-first for individual model training and validation; RTX PRO 6000 reserved for full-scale fusion.
+- **Status:** CPU-verified, GPU validation required. No GPU job was run.
+- **Read first:** `docs/gptoss/A10G.md` has the full analysis.
+- **Candidate:** profile `gptoss_a10g_quality` trains the RTX conservative configuration unchanged:
+  - attention LoRA r16 with FP32 masters, 2048 tokens, micro-batch 1 × 16, the same schedule and the canonical
+    thresholds;
+  - all 20.9B parameters and the original weights.
+  - `profiles.check_quality_candidate` refuses any drift. Only exact execution settings differ.
+- **Estimate:** 17.9 of 19.8 GiB. The same configuration on the stock path would need 24.6 GiB.
+- **New modules:**
+  - `vincent/gptoss/memsave.py`:
+    - `chunked_eager` attention, the stock eager sink attention over query blocks. Its custom backward
+      accumulates key/value/sink gradients in FP32; BF16 partial sums measured 3.8e-3 and would fail.
+    - Chunked loss.
+    - Exact activation offload for the equivalence reference path.
+    - GPU component checks for the A10G receipt.
+  - `vincent/gptoss/memtrace.py`: an allocation-exact CPU peak tracer.
+  - `mxfp4.unpack_rows_direct`: BF16 dequantization that is bitwise exact over all 65,536 (byte, scale) pairs, 2.1×
+    faster, with 35 % less transient memory.
+- **Changed modules:**
+  - `trainer.batch_loss`: chunked loss when the model is configured for it; unchanged otherwise.
+  - `memory.py`: new terms, constants calibrated against measured CPU peaks.
+  - `profiles.py`: the new profile and its validation.
+  - `notebook_runtime`:
+    - offloaded reference path and component evidence;
+    - stress peak reset before each stress measurement, with the whole-validation peak also recorded;
+    - host-memory preflight.
+  - Notebook (regenerated):
+    - applies the profile's execution settings;
+    - `GEN_BATCH=auto` uses the profile's generation batch, 8 on A10G;
+    - no merge for packed-MXFP4 profiles; the FP32 adapters are the artifact.
+  - CI: this branch was added to the push triggers.
+- **CPU evidence:**
+  - `tests/test_gptoss_a10g.py`: 82 tests.
+  - A10G notebook rehearsal: report → validate (component entries pass) → train → evaluate → export.
+  - In BF16, the A10G path and the RTX conservative path give bitwise-identical loss and adapter gradients on the
+    tiny model, plain and packed. In FP32 they differ by < 1e-6.
+- **Findings on the locked profiles (not changed):**
+  - The estimator assumed a 1024-token loss chunk that the trainer never used. Corrected estimates: RTX conservative
+    53.2 GiB, optimized 68.8 GiB, A10G feasibility 19.6 GiB. All still fit.
+  - The no-recompute equivalence reference path is estimated to exceed the card for RTX optimized (146.8 GiB) and A10G
+    feasibility (29.2 GiB), and to come close for RTX conservative (79.0 of 80.7 GiB). Remedy:
+    `reference_activation_offload: cpu`. This needs an owner decision because those profiles are locked.
+- **Limitations:**
+  - No bitwise equality across GPU models. Equivalence rests on an identical config, exact techniques and A10G
+    component receipts.
+  - No merged BF16 model on the A10G (35.6 GiB of experts).
+  - About 2–6 s of compute per micro-step (estimate).
+  - MODE=validate needs a host with at least ~23 GiB of RAM (g5.2xlarge or larger).
+- **Next (requires authorization):** on an A10G, run MODE=report, then validate, then train with
+  `PROFILE=gptoss_a10g_quality`.

@@ -57,6 +57,14 @@ def token_loss(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
 def batch_loss(model, batch: Dict[str, torch.Tensor], aux_coef: float = 0.0) -> Dict[str, torch.Tensor]:
     want_aux = aux_coef > 0
     kw = {k: batch[k] for k in ("input_ids", "attention_mask", "position_ids") if k in batch}
+    chunk = getattr(model, "_vincent_ce_chunk", None)       # set by memsave.apply_profile (A10G quality profile)
+    if chunk is not None:
+        if want_aux:
+            raise ValueError("chunked loss does not compute the router auxiliary loss (profiles use aux_coef 0)")
+        from vincent.gptoss.memsave import chunked_token_loss
+        hidden = model.model(**kw).last_hidden_state
+        ce = chunked_token_loss(hidden, batch["labels"], model.lm_head, chunk)
+        return {"loss": ce, "ce": ce.detach(), "aux": torch.zeros(())}
     out = model(**kw, output_router_logits=want_aux)
     ce = token_loss(out.logits, batch["labels"])
     loss = ce

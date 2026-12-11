@@ -185,3 +185,46 @@ def test_notebook_report_validate_train_evaluate_export_end_to_end(rehearsal, mo
     assert out["status"] == "MERGE_FAILED", out
     assert out["merge"]["passed"] is False and out["merge"]["max_abs_diff_merge"] > out["merge"]["atol"]
 
+
+
+A10G_HW = HW.fake_facts("NVIDIA A10G", 22.5, (8, 6))
+
+
+def test_notebook_a10g_quality_validate_train_export(rehearsal, monkeypatch):
+    """The A10G quality profile through the same cells, on simulated A10G facts. Additional test-only
+    substitutions: the attention block is shrunk so the tiny model really runs several query blocks per layer,
+    and the host memory reading is fixed (validate offloads the reference path's activations)."""
+    def tiny_a10g(n, *a, **k):
+        p = _tiny_profile(n)
+        if n == "gptoss_a10g_quality":
+            p["placement"].update(attention_score_elems=4 * 1025 * 128, loss_chunk_tokens=200)
+        return p
+    monkeypatch.setattr(PR, "load", lambda n, *a, **k: tiny_a10g(n) if n in PR.PROFILES else _REAL_LOAD(n, *a, **k))
+    monkeypatch.setattr(HW, "detect", lambda *a, **k: A10G_HW)
+    monkeypatch.setattr(NR, "host_memory_gib", lambda: 64.0)
+    monkeypatch.setattr(torch.cuda, "max_memory_reserved", lambda *a, **k: 17 * GiB)
+    monkeypatch.setattr(torch.cuda, "memory_reserved", lambda *a, **k: 17 * GiB)
+    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda *a, **k: SimpleNamespace(total_memory=22 * GiB))
+    prof = {"PROFILE": "gptoss_a10g_quality"}
+
+    out, n, _ = rehearsal.run("report", **prof)
+    assert out["status"] == "READY", out
+
+    out, n, ns = rehearsal.run("validate", **prof)
+    assert out["status"] == "VALIDATED", out
+    assert ns["MEMCFG"]["attention_kernel"] == "chunked_eager" and ns["GEN_BATCH"] == 8
+    assert set(out["equivalence"]) == {"synthetic_stress", "real_samples", "component_attention_sliding_attention",
+                                       "component_attention_full_attention", "component_loss", "component_experts"}
+    for k, e in out["equivalence"].items():
+        assert e["passed"] and e["rel_l2"] <= e["bound"], (k, e)
+    blocks = [a._vincent_last_blocks for a in ns["MS"].attention_modules(ns["MODEL"])]
+    assert all(b > 1 for b in blocks), blocks
+
+    out, n, ns = rehearsal.run("train", DRY_RUN="0", CONFIRM=NR.CONFIRM_PHRASE, **prof)
+    assert out["status"] == "DONE", out
+    assert out["merge"] is None                              # no merged BF16 model from packed experts
+    assert ns["RES"]["steps"] == 4 and ns["RES"]["best_step"] is not None
+    diag = json.loads((rehearsal.tmp / "out" / "diagnostics.json").read_text())
+    assert diag["execution"]["loss_chunk_tokens"] == 200 and diag["profile"] == "gptoss_a10g_quality"
+    sd = torch.load(rehearsal.tmp / "out" / "adapters" / "adapters.pt")
+    assert sd and all(t.dtype == torch.float32 for t in sd.values())

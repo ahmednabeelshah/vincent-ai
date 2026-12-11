@@ -49,6 +49,38 @@ def unpack_rows(blocks: torch.Tensor, scales: torch.Tensor, dtype=torch.float32)
     return vals.flatten(-2)
 
 
+_DIRECT_DTYPES = (torch.bfloat16, torch.float32)
+_DIRECT_LUTS = {}
+
+
+def _direct_luts(dtype, device):
+    key = (dtype, str(device))
+    if key not in _DIRECT_LUTS:
+        lut = torch.tensor(E2M1_VALUES, dtype=torch.float32)
+        b = torch.arange(256)
+        pair = torch.stack((lut[b & 0x0F], lut[b >> 4]), dim=-1).to(dtype)          # byte -> (low, high) values
+        pow2 = torch.ldexp(torch.ones(256), torch.arange(256) - SCALE_BIAS).to(dtype)  # E8M0 code -> 2**(code-127)
+        _DIRECT_LUTS[key] = (pair.to(device), pow2.to(device))
+    return _DIRECT_LUTS[key]
+
+
+def unpack_rows_direct(blocks: torch.Tensor, scales: torch.Tensor, dtype=torch.bfloat16) -> torch.Tensor:
+    """Same values as ``unpack_rows(...).to(dtype)``, computed directly in ``dtype`` (BF16 or FP32) with one byte-pair
+    lookup and one power-of-two multiply. Bitwise identical for every (byte, scale) pair: an E2M1 value has at most
+    two significant bits, so its product with 2**k is exact in BF16/FP32 wherever the FP32 path is (including the
+    subnormal, overflow and NaN cases); checked exhaustively in tests. About half the time and 2/3 of the transient
+    memory of the FP32 path on CPU (memtrace)."""
+    if dtype not in _DIRECT_DTYPES:
+        return unpack_rows(blocks, scales, torch.float32).to(dtype)
+    if blocks.dtype != torch.uint8 or scales.dtype != torch.uint8:
+        raise TypeError("MXFP4 blocks and scales must be uint8")
+    if blocks.shape[:-1] != scales.shape or blocks.shape[-1] != BLOCK // 2:
+        raise ValueError(f"shape mismatch: blocks {tuple(blocks.shape)} scales {tuple(scales.shape)}")
+    pair, pow2 = _direct_luts(dtype, blocks.device)
+    vals = pair[blocks.int()].reshape(*blocks.shape[:-1], BLOCK)
+    return (vals * pow2[scales.int()].unsqueeze(-1)).flatten(-2)
+
+
 def dequantize(blocks: torch.Tensor, scales: torch.Tensor, dtype=torch.bfloat16) -> torch.Tensor:
     """Checkpoint tensors [E, R, G, 16] / [E, R, G] -> module layout [E, G*32, R]."""
     rows = unpack_rows(blocks, scales, dtype=torch.float32)  # exact: E2M1 * 2**k is exact in fp32 for |k| < 126
@@ -106,7 +138,7 @@ class _DequantMatmul(torch.autograd.Function):
 
     @staticmethod
     def forward(ctx, x, blocks, scales, compute_dtype):
-        w = unpack_rows(blocks, scales, torch.float32).transpose(0, 1).to(compute_dtype)
+        w = unpack_rows_direct(blocks, scales, compute_dtype).transpose(0, 1)
         ctx.save_for_backward(blocks, scales)
         ctx.compute_dtype = compute_dtype
         return x.to(compute_dtype) @ w
@@ -114,7 +146,7 @@ class _DequantMatmul(torch.autograd.Function):
     @staticmethod
     def backward(ctx, g):
         blocks, scales = ctx.saved_tensors
-        w = unpack_rows(blocks, scales, torch.float32).transpose(0, 1).to(ctx.compute_dtype)
+        w = unpack_rows_direct(blocks, scales, ctx.compute_dtype).transpose(0, 1)
         return g @ w.transpose(0, 1), None, None, None
 
 
