@@ -1,5 +1,10 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## Vincent GPU MCP A10G recovery authorization (2026-12-11)
+
+A10G readiness run `912077984954743` passed all 14 applicable gates. Recovery now requires a separate, time-bounded administrator training grant and verifies the two completed learning-rate candidates and the step-250 optimizer checkpoint before training. Local verification passed 25 GPU MCP tests and 6 CPU checkpoint audit tests. See the [GPU MCP handoff](infra/vincent-gpu-mcp/HANDOFF.md#a10g-training-recovery-authorization-2026-12-11) for the exact approval settings and deployment review requirements.
+
+
 ## V7: memory-hardened 32B A10G path, based on the owner-run V6 stress failure — 2026-12-09 (from `749c83c`)
 Branch `dev/quant-intelligence`. CPU only: **no GPU was launched and nothing V7 adds has run on a GPU.** Whether one 1024-token step fits under 0.90 is decided by the V7 stress run, not by this text.
 

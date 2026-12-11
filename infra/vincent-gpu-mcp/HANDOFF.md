@@ -12,3 +12,29 @@ Purpose: remove the Android/Termux dependency for private Vincent Quant operatio
 - Known limitations before enabling write: current training prerequisite allowlist contains the two existing RTX runs only (A10 validation can be planned, A10 training requires reviewed future run registration). Dynamic run status currently relies on active grant, add durable run registration/receipt recovery after grant expiry. Idempotency is per fixed plan, not a globally atomic GPU budget or cross-plan lock; add durable lease and reconcile active submissions before changing a grant. Validate actual Serverless single-GPU access, runtime timeout, current run visibility, pinned Git-folder and volume permissions, cost ceilings, V8 notebook license acknowledgment, server-side scheduling/recovery and authenticated live read-only transport. V8 runs its own receipt/profile checks and fresh stress before learning; matching fingerprint is not proof of the same physical serverless instance. Do not activate GPU writes or claim production readiness until these are verified. Existing CPU executor and V6 saved job remain untouched.
 
 Next: complete one-time OAuth/secret connection, test read-only status for both existing runs, resolve any access blockers without broadening privileges, finish durable launch/recovery/scheduling controls, then approve bounded standing Qwen V8 plan. New fusion models require their own reviewed pinned plans. No GPU execution without owner authorization.
+
+## A10G training recovery authorization (2026-12-11)
+
+Databricks readiness run `912077984954743` terminated successfully with 14 PASS gates, gate 12 marked NOT_APPLICABLE, and an `a10g_v7` READY verdict. The former recovery workflow required a readiness-only standing grant, constructed its own training grant with a fixed deadline, and reused a license acknowledgment from the skipped RTX training task. The generic MCP grant still has its original readiness-run allowlist.
+
+After review, a Cloudflare administrator must configure the private `VincentA10Recovery` Workflow deployment through its administrator-managed environment bindings:
+
+- Set `VINCENT_GPU_A10_RECOVERY_APPROVAL` to `vincent-v8-mcp-recovery-627461729533330-a10g-r1`.
+- Set `VINCENT_GPU_A10_RECOVERY_GRANT` to a JSON object with exactly these fields.
+
+| Field | Required value |
+| --- | --- |
+| `stage` | `"train"` |
+| `platform` | `"a10g"` |
+| `mode` | `"conservative"` |
+| `timeout_seconds` | `43200` |
+| `not_before`, `expires` | Integer Unix seconds. Active window of at most 24 hours with at least one hour remaining at submission. |
+| `validation_run_id` | `912077984954743` |
+| `license_ack` | Explicit acknowledgment of the pinned Qwen3-32B license for this run, using the notebook's `<name> <YYYY-MM-DD>` format. |
+
+- Verify the dedicated Databricks principal's effective ACL and the single-A10 budget, then set `VINCENT_GPU_EXECUTION_ENABLED`, `VINCENT_GPU_ACL_ATTESTED`, and `VINCENT_GPU_BUDGET_ATTESTED` to the string `true`. Keep credentials in the deployment's existing secret bindings.
+- A separately authorized administrator may invoke the private Workflow after deployment review. Retire the recovery grant and approval when the authorized run is reconciled. Resolve ambiguous submission by reconciling the fixed run identity and idempotency token before any repeat invocation.
+
+The workflow rechecks the approval immediately before submission. The fixed 12-hour job runs a 30-minute CPU checkpoint audit before a single A10 train task. The audit pins both completed learning rates (`1e-05`, `2e-05`) and the `5e-05` optimizer checkpoint `ckpt-00000250-faaf42be7b1f`. The pinned notebook uses the existing checkpoint destination, skips completed candidates and restores the unfinished candidate from step 250. A changed audit, checkpoint, readiness report, notebook pin, or unreconciled prior RTX training blocks the run. Retries and hardware fallback remain disabled for compute.
+
+Local verification passed all 25 GPU MCP tests and all 6 CPU checkpoint audit tests. Recovery execution remains pending the administrator grant and deployment review.

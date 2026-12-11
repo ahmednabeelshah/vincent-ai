@@ -101,16 +101,25 @@ const safePath=x=>typeof x==='string'?x.replace(/^\/Workspace/,''):'';
 const nowSec=()=>Math.floor(Date.now()/1000);
 const normalize=x=>String(x||'').toLowerCase().replace(/\/$/,'').replace(/\.git$/,'');
 const tokenOK=s=>typeof s==='string'&&s.length>0&&s.length<=16384&&!/\s/.test(s);
-export function grant(env,now=nowSec()){
- let g;try{g=JSON.parse(env.VINCENT_GPU_GRANT||'null');}catch{deny();}
+function parseGrant(raw,now,validationRuns,maxWindow){
+ let g;try{g=JSON.parse(raw||'null');}catch{deny();}
  if(!exact(g,['stage','platform','mode','timeout_seconds','not_before','expires','validation_run_id','license_ack']))deny();
  if(!['readiness','train'].includes(g.stage)||!['rtx6000','a10g'].includes(g.platform)||!['conservative','optimized'].includes(g.mode)||
     g.platform==='a10g'&&g.mode!=='conservative'||
     !Number.isInteger(g.timeout_seconds)||g.timeout_seconds<600||g.timeout_seconds>(g.stage==='train'?43200:14400)||
     !Number.isSafeInteger(g.not_before)||!Number.isSafeInteger(g.expires)||g.expires<=g.not_before||
-    g.expires-g.not_before>14*86400||now<g.not_before||now>=g.expires||
-    (g.stage==='train'&&(!PIN.known_runs.includes(g.validation_run_id)||typeof g.license_ack!=='string'||g.license_ack.length<8||g.license_ack.length>512||/[\r\n]/.test(g.license_ack)))||
+    g.expires-g.not_before>maxWindow||now<g.not_before||now>=g.expires||
+    (g.stage==='train'&&(!validationRuns.includes(g.validation_run_id)||typeof g.license_ack!=='string'||g.license_ack.length<8||g.license_ack.length>512||/[\r\n]/.test(g.license_ack)))||
     (g.stage==='readiness'&&(g.validation_run_id!==null||g.license_ack!=='')))deny();
+ return g;
+}
+export function grant(env,now=nowSec()){
+ return parseGrant(env.VINCENT_GPU_GRANT,now,PIN.known_runs,14*86400);
+}
+export const A10_READY=912077984954743;
+export function a10RecoveryGrant(env,now=nowSec()){
+ const g=parseGrant(env.VINCENT_GPU_A10_RECOVERY_GRANT,now,[A10_READY],86400);
+ if(g.stage!=='train'||g.platform!=='a10g'||g.mode!=='conservative'||g.timeout_seconds!==43200||g.expires-now<3600)deny();
  return g;
 }
 const configured=env=>env.VINCENT_GPU_EXECUTION_ENABLED==='true'&&env.VINCENT_GPU_ACL_ATTESTED==='true'&&env.VINCENT_GPU_BUDGET_ATTESTED==='true';

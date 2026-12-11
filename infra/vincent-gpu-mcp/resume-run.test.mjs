@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {PIN} from './worker.mjs';
-import {NAME,AUDIT_ID,STRICT_SOURCE,authorize,auditOK,recoveryPayload,launchRecovery} from './resume-run.mjs';
+import {PIN,A10_READY,grant} from './worker.mjs';
+import {NAME,AUDIT_ID,STRICT_SOURCE,authorize,auditOK,recoveryPayload,launchRecovery,A10_NAME,authorizeA10,launchA10Recovery} from './resume-run.mjs';
 import {PARENT,OPTIMIZED,AUDIT_NAME} from './resume-audit.mjs';
 const now=Math.floor(Date.now()/1000);
 const g={stage:'train',platform:'rtx6000',mode:'conservative',timeout_seconds:43200,not_before:now-1,expires:now+7200,validation_run_id:474820182373119,license_ack:'Owner-approved Qwen license'};
@@ -50,4 +50,92 @@ test('launch checks prior run terminal, actual audit, repo and notebook source b
   await assert.rejects(()=>launchRecovery(env,mock({...extra,submit:async()=>{sent++;return {run_id:42}}}),now));
  }
  assert.equal(sent,1);
+});
+
+const a10Grant={...g,platform:'a10g',validation_run_id:A10_READY,license_ack:'A10-only owner acknowledgement'};
+const a10Env={...env,VINCENT_GPU_A10_RECOVERY_APPROVAL:A10_NAME,VINCENT_GPU_A10_RECOVERY_GRANT:JSON.stringify(a10Grant)};
+const a10Ready={...ready,ready_profiles:['a10g_v7'],fingerprint:{class:'a10g'}};
+const a10Run={run_id:A10_READY,run_name:'vincent-v8-mcp-readiness-a10g-conservative-'+PIN.commit.slice(0,7),state:success,
+ tasks:[{task_key:'readiness',run_id:12,state:success,notebook_task:{notebook_path:PIN.root+'/notebooks/12_gpu_readiness',base_parameters:{
+  REPO_COMMIT:PIN.commit,REQUEST:'a10g',MODE:'conservative',EXPECT_NOTEBOOK_SHA256:PIN.readiness_sha}}}]};
+const rtxRun={run_id:488579417272432,run_name:NAME,state:{...success,result_state:'FAILED'},
+ tasks:[{task_key:'train',state:{life_cycle_state:'SKIPPED',result_state:'UPSTREAM_FAILED'},execution_duration:0}]};
+const a10Mock=(extra={})=>mock({
+ getRun:async id=>id===A10_READY?a10Run:id===rtxRun.run_id?rtxRun:getRun(id),
+ getOutput:async id=>({notebook_output:{result:JSON.stringify(id===11?report:a10Ready)}}),...extra
+});
+
+test('A10 administrator grant is independent, exact and bounded',()=>{
+ const readiness={...a10Grant,stage:'readiness',timeout_seconds:7200,validation_run_id:null,license_ack:''};
+ assert.deepEqual(authorizeA10({...a10Env,VINCENT_GPU_GRANT:JSON.stringify(readiness)},now),a10Grant);
+ assert.deepEqual(authorizeA10({...a10Env,VINCENT_GPU_GRANT:undefined},now),a10Grant);
+ assert.throws(()=>grant({...a10Env,VINCENT_GPU_GRANT:JSON.stringify(a10Grant)},now));
+ const changes=[
+  {VINCENT_GPU_A10_RECOVERY_GRANT:undefined,VINCENT_GPU_GRANT:JSON.stringify(readiness)},
+  {VINCENT_GPU_A10_RECOVERY_GRANT:'{'},
+  {VINCENT_GPU_A10_RECOVERY_APPROVAL:NAME},
+  ...['EXECUTION_ENABLED','ACL_ATTESTED','BUDGET_ATTESTED'].map(key=>({['VINCENT_GPU_'+key]:'false'})),
+  ...[readiness,{platform:'rtx6000'},{mode:'optimized'},{timeout_seconds:43201},
+      {validation_run_id:474820182373119},{license_ack:''},{license_ack:'line\nbreak'},
+      {not_before:now+1},{expires:now},{expires:now+3599},{expires:now+86400},{unknown:true}]
+      .map(change=>({VINCENT_GPU_A10_RECOVERY_GRANT:JSON.stringify({...a10Grant,...change})}))
+ ];
+ for(const change of changes)assert.throws(()=>authorizeA10({...a10Env,...change},now));
+});
+
+test('A10 recovery submits only the pinned audit and training plan with a stable key',async()=>{
+ const bodies=[];
+ const api=a10Mock({submit:async body=>{bodies.push(body);return {run_id:42}}});
+ const result=await launchA10Recovery(a10Env,api,()=>now);
+ await launchA10Recovery(a10Env,api,()=>now+1);
+ assert.equal(result.step,250);
+ assert.equal(result.checkpoint,report.resume.id);
+ const [body,repeat]=bodies;
+ assert.equal(body.idempotency_token,repeat.idempotency_token);
+ assert.equal(body.timeout_seconds,43200);
+ const [audit,train]=body.tasks;
+ assert.deepEqual(body.tasks.map(t=>t.task_key),['checkpoint_audit','train']);
+ assert.equal(audit.compute,undefined);
+ assert.equal(audit.timeout_seconds,1800);
+ assert.equal(train.timeout_seconds,41400);
+ assert.deepEqual(train.depends_on,[{task_key:'checkpoint_audit'}]);
+ assert.equal(train.run_if,'ALL_SUCCESS');
+ assert.ok(body.tasks.every(t=>t.max_retries===0));
+ assert.equal(train.compute.hardware_accelerator,'GPU_1xA10');
+ const params=train.notebook_task.base_parameters;
+ assert.equal(params.RESUME,'auto');
+ assert.equal(params.CKPT_DEST,PIN.ckpt+'/quant_v8');
+ assert.equal(params.EXPECT_NOTEBOOK_SHA256,PIN.train_sha);
+ assert.equal(params.ALLOW_A10G_FALLBACK,'no');
+ assert.equal(params.LICENSE_ACK,a10Grant.license_ack);
+ assert.equal(params.AUTH_EXPIRES_UNIX,String(a10Grant.expires));
+});
+
+test('A10 preflight fails closed on changed evidence or authorization expiring during checks',async()=>{
+ let reads=0,sends=0;
+ const submit=async()=>{sends++;return {run_id:42}};
+ await assert.rejects(()=>launchA10Recovery({...a10Env,VINCENT_GPU_A10_RECOVERY_GRANT:undefined},
+  a10Mock({getRun:async()=>{reads++},submit}),()=>now));
+ assert.equal(reads,0);
+ for(const damaged of [
+  {...report,completed:{'1e-05':report.completed['1e-05']}},
+  {...report,completed:{...report.completed,'2e-05':{...report.completed['2e-05'],manifest_sha256:'changed'}}},
+  {...report,resume:{...report.resume,step:249}},
+  {...report,resume:{...report.resume,optimizer_verified:false}}
+ ]){
+  await assert.rejects(()=>launchA10Recovery(a10Env,a10Mock({submit,getOutput:async id=>({
+   notebook_output:{result:JSON.stringify(id===11?damaged:a10Ready)}})}),()=>now),/checkpoint audit mismatch/);
+ }
+ const a10GetRun=a10Mock().getRun;
+ for(const extra of [
+  {getRun:async id=>id===rtxRun.run_id?{...rtxRun,tasks:[{...rtxRun.tasks[0],execution_duration:1}]}:a10GetRun(id)},
+  {getRun:async id=>id===A10_READY?{...a10Run,run_name:'other'}:a10GetRun(id)},
+  {getOutput:async id=>id===12?{notebook_output:{truncated:true,result:JSON.stringify(a10Ready)}}:a10Mock().getOutput(id)},
+  {strictRecoveryAuditExport:async()=>({content:btoa('wrong source')})}
+ ]){
+  await assert.rejects(()=>launchA10Recovery(a10Env,a10Mock({...extra,submit}),()=>now));
+ }
+ let clocks=0;
+ await assert.rejects(()=>launchA10Recovery(a10Env,a10Mock({submit}),()=>++clocks<3?now:a10Grant.expires));
+ assert.equal(sends,0);
 });
