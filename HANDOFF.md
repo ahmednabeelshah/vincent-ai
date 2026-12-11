@@ -1229,3 +1229,58 @@ None of these has been exercised on a GPU.
    floor on the 32B model.
 3. Expected cost of the repaired placement: the head matmul stays on the host each step, as on the conservative
    path. The optimized profile still gets GPU AdamW, no activation offload and a GPU embedding.
+
+---
+
+## GPT-OSS-20B maximum-completion assignment (branch `claude/gpt-oss-20b`)
+
+This branch was created from `5e60ed7` and is isolated: nothing has been merged to main and no PR has been opened.
+All work was done on CPU in a cloud container. No GPU job was launched and no Databricks job was submitted.
+Conservative Qwen run `627461729533330`, its workspace, the V6/V7 pipeline and the frozen datasets were not touched.
+
+**Where to resume:**
+- `docs/gptoss/workstreams.json`: machine-readable inventory (status, dependencies, tests, commits, blockers, next
+  actions).
+- `docs/gptoss/GATES.md`: G01–G20 with their classifications and evidence.
+
+### What exists
+| Area | Deliverable |
+|---|---|
+| Spec | `vincent/gptoss/spec.py` with metadata vendored at pinned revision `6cee5e81…`. Total 20,914,757,184 parameters; active per token 4,187,440,704. |
+| Architecture | `mxfp4.py` (dequantization bitwise equal to transformers; quantization; dequant-in-backward), `adapters.py` (attention / experts / shared / router / combined), `routing.py`, `harmony.py` (equals the official template), `packing.py` |
+| Data | `vincent/quantlab/` and `data/gptoss/quant_v1` (6000 train / 600 validation / 1000 OOD test, all verified, 0 frozen contamination) |
+| Training | `trainer.py`, `checkpoint.py` (bitwise resume), `profiles.py` plus `configs/gptoss/profiles/*.yaml`, `memory.py` (analytic estimates) |
+| Safety | `equivalence.py` (canonical thresholds, unchanged), `receipts.py` (fingerprint binds code, config, data and hardware; HMAC; expiry; simulation flag; recompute) |
+| Evaluation | `evaluation.py` (separate axes, Wilson / bootstrap / McNemar, promotion requires every check) |
+| Export | `pipeline.py` (BF16 and MXFP4 loaders, export, merge verification) |
+| Notebook | `notebooks/vincent_gptoss_20b_v1.ipynb` (built by `scripts/build_gptoss_notebook.py`) and `notebook_runtime.py` |
+| Distillation | `vincent/distill_xarch/` and `docs/gptoss/DISTILLATION.md` |
+| Fusion | `vincent/fusion/` and `docs/gptoss/FUSION.md` |
+| CI | `gptoss-cpu` job (transformers 5.26). Suites skip themselves on transformers<5 through `tests/gptoss_stack.py`. |
+
+### Measured results (CPU, small scale; none are GPU results)
+- **Fine-tuning scope** (tiny model, 3 seeds): combined adapters with a frozen router and 25 % replay gave test-B
+  loss 0.027 and forgetting 0.030. Router-only fails to learn and collapses routing. Attention-only adapters move
+  routing the most (top-k overlap about 0.39).
+- **Profiles** (analytic estimates):
+  - RTX conservative: 49.2 of 80.7 GiB;
+  - RTX optimized: 58.1 GiB;
+  - A10G with MXFP4 experts: 18.5 of 19.8 GiB (thin headroom);
+  - A10G with BF16 experts does not fit and is refused.
+- **Distillation:** each KD loss works in isolation. The full schedule shows **no consistent benefit** over SFT on
+  the toy task.
+- **Fusion:** the additive bridge transfers capability (add 0.007 → 1.000, with retention). It **does not beat**
+  strong unfused controls. Weight averaging across the two architectures is refused.
+- Accuracy on the quant corpus measures problem-solving only. It is not evidence of trading profitability.
+
+### Blockers
+1. `tokenizer.json` and the weights could not be downloaded here: the HF CDN returned 403, and this was not bypassed.
+2. G08, G09 and G15, plus the 20B reload check in G14, need the GPU host.
+
+### Next actions on the GPU host (in order)
+1. Run the notebook in `report` mode.
+2. Run `validate` for `gptoss_rtx6000_conservative`.
+3. Run `train`; it needs the confirmation phrase and receipts bound to the exact fingerprint.
+4. Evaluate and decide promotion.
+5. Export and merge.
+6. Only then validate the optimized profile.

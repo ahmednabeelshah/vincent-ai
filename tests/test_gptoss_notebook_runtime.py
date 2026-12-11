@@ -15,6 +15,7 @@ from vincent.gptoss import notebook_runtime as NR
 from vincent.gptoss import pipeline as PL
 from vincent.gptoss import profiles as PR
 from vincent.gptoss import receipts as RC
+from vincent.gptoss.checkpoint import CheckpointStore
 from vincent.gptoss.spec import tiny_config
 from vincent.gpu_readiness import hardware as HWM
 
@@ -142,3 +143,62 @@ def test_threshold_tampering_in_profile_is_refused(tiny_profiles):
     p["thresholds"]["max_relative_l2"] = 5e-3
     with pytest.raises(PR.ProfileError):
         PR.validate(p)
+
+
+def _train_setup(tmp_path, sub):
+    model, packed, val = _setup(tmp_path)
+    prof = NR.PR.load("gptoss_rtx6000_conservative")
+    AD.apply_adapters(model, AD.AdapterConfig(**prof["adapters"]))
+    tcfg = PR.training_config(prof, PL.dataset_binding(ROOT / DATA / "manifest.json"))
+    s = NR.Settings(repo_root=str(ROOT), profile=prof["profile"], receipts_dir=str(tmp_path / "rc"),
+                    out_dir=str(tmp_path / sub), device="cpu", allow_simulation=True, mode="train", max_steps=6)
+    return model, packed, val, prof, tcfg, s
+
+
+def test_memory_stop_halts_at_checkpoint_and_restores_best_state(tmp_path, tiny_profiles):
+    model, packed, val, prof, tcfg, s = _train_setup(tmp_path, "mem")
+    stop = prof["limits"]["vram_stop_fraction"]
+    r = NR.run_training(s, model, prof, tcfg, packed, val, memory_fraction=lambda: stop + 0.01)
+    assert r["stopped_early"] and "memory fraction" in r["stop_reason"]
+    assert len(r["events"]) == 1 and r["events"][0]["memory_fraction"] > stop
+    # the checkpoint was written before the stop, and the model holds its best adapter state
+    ck = CheckpointStore(PL.Path(s.out_dir) / "checkpoints", tcfg).latest()
+    assert ck is not None and ck["manifest"]["step"] == r["events"][0]["step"]
+    best = torch.load(PL.Path(ck["dir"]) / "trainer.pt", weights_only=False)["best_state"]
+    live = AD.adapter_state_dict(model)
+    assert best.keys() == live.keys() and all(torch.equal(best[k], live[k]) for k in best)
+    # at the limit (not above it) training continues to the end
+    model2, packed2, val2, prof2, tcfg2, s2 = _train_setup(tmp_path, "mem_ok")
+    r2 = NR.run_training(s2, model2, prof2, tcfg2, packed2, val2, memory_fraction=lambda: stop)
+    assert not r2["stop_reason"]
+
+
+def test_routing_collapse_stop_is_relative_to_base(tmp_path, tiny_profiles, monkeypatch):
+    real_diag = NR.RT.diagnose
+    calls = {"n": 0}
+
+    def collapsing_after_base(model, batches, *a, **k):
+        out = real_diag(model, batches, *a, **k)
+        calls["n"] += 1
+        if calls["n"] > 1:  # simulate collapse appearing during training
+            out["summary"] = dict(out["summary"], any_collapse=True, collapsed_layers=[0])
+        return out
+
+    monkeypatch.setattr(NR.RT, "diagnose", collapsing_after_base)
+    model, packed, val, prof, tcfg, s = _train_setup(tmp_path, "rt")
+    rb = {"input_ids": NR.micro_batch(packed, [0], model.config.sliding_window)["input_ids"]}
+    r = NR.run_training(s, model, prof, tcfg, packed, val, routing_batch=rb)
+    assert r["stopped_early"] and "routing collapse" in r["stop_reason"]
+    assert r["base_routing"]["any_collapse"] is False
+
+    # collapse already present in the base model is reported, not treated as a new failure
+    def always_collapsed(model, batches, *a, **k):
+        out = real_diag(model, batches, *a, **k)
+        out["summary"] = dict(out["summary"], any_collapse=True, collapsed_layers=[0])
+        return out
+
+    monkeypatch.setattr(NR.RT, "diagnose", always_collapsed)
+    model2, packed2, val2, prof2, tcfg2, s2 = _train_setup(tmp_path, "rt_base")
+    r2 = NR.run_training(s2, model2, prof2, tcfg2, packed2, val2, routing_batch=rb)
+    assert not r2["stop_reason"] and r2["base_routing"]["any_collapse"] is True
+    assert all(ev["routing_collapse"] == [0] for ev in r2["events"])
