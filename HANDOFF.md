@@ -1351,3 +1351,11 @@ from the adapters, or check `delta_lost`, before relying on the merged BF16 mode
 
 **Verification.** GPT-OSS, quantlab, distillation and fusion suites: 346 passed on transformers 5.26 and 346 passed
 on 5.8.1 (the overlay was removed afterwards). GitHub CI result: see the next entry.
+
+**CI follow-up.** Run `48699062683` on `e639ed1`:
+- The merge failure was gone.
+- `gptoss-cpu` and `pinned-stack-cpu` instead hit the 600 s per-test timeout in the rehearsal test (345 passed and
+  204 passed, 1 timeout each). The new `MERGE_FAILED` scenario reran the whole notebook, including about 960
+  frozen-test generations, and the runner is about 2.75× slower than the development container.
+- Fix: the scenario now re-executes only the model, train (resumes from the last checkpoint) and export cells in
+  the same notebook state. The test takes about 105 s locally on both stacks. Timeout and assertions are unchanged.

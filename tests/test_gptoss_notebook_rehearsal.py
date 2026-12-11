@@ -119,7 +119,20 @@ def rehearsal(tmp_path, monkeypatch):
             monkeypatch.chdir(tmp_path)
         raise AssertionError(f"notebook ran {executed} cells without calling finish()")
 
-    return SimpleNamespace(run=run, tmp=tmp_path)
+    def rerun(ns, *markers):
+        """Re-execute only the cells containing ``markers`` (in notebook order) in an existing namespace."""
+        cells = [c for c in _cells() if any(m in c for m in markers)]
+        assert len(cells) == len(markers), markers
+        try:
+            for src in cells:
+                exec(compile(src, "<rerun>", "exec"), ns)
+        except NotebookExit as e:
+            return e.payload
+        finally:
+            monkeypatch.chdir(tmp_path)
+        raise AssertionError("re-executed cells did not call finish()")
+
+    return SimpleNamespace(run=run, rerun=rerun, tmp=tmp_path)
 
 
 def test_notebook_report_validate_train_evaluate_export_end_to_end(rehearsal, monkeypatch):
@@ -162,10 +175,13 @@ def test_notebook_report_validate_train_evaluate_export_end_to_end(rehearsal, mo
     assert (rehearsal.tmp / "out" / "adapters" / "adapters.pt").exists()
     assert (rehearsal.tmp / "out" / "selection_log.json").exists()
 
-    # a genuinely wrong merge (every attention delta applied twice) must end MERGE_FAILED, never DONE
+    # a genuinely wrong merge (every attention delta applied twice) must end MERGE_FAILED, never DONE. Only the
+    # model, train (resumes from the final checkpoint: no new steps) and export cells are re-executed, in the same
+    # notebook state, so the evaluation is not repeated.
     real = A.LoRALinear.delta_weight
     monkeypatch.setattr(A.LoRALinear, "delta_weight", lambda self: 2 * real(self))
-    out, n, ns = rehearsal.run("train", DRY_RUN="0", CONFIRM=NR.CONFIRM_PHRASE)
+    out = rehearsal.rerun(ns, "MODEL = PL.load_model(", "RES = NR.run_training(", "MERGE = PL.verify_merge(")
+    assert ns["RES"]["resumed_from"] is not None
     assert out["status"] == "MERGE_FAILED", out
     assert out["merge"]["passed"] is False and out["merge"]["max_abs_diff_merge"] > out["merge"]["atol"]
 
