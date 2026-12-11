@@ -83,7 +83,7 @@ export async function recoveryStatus(env,id,api=makeDatabricks(env)){
  return {run_id:id,state:r.state?.life_cycle_state,result:r.state?.result_state,tasks};
 }
 
-export const A10_NAME='vincent-v8-mcp-recovery-627461729533330-a10g-r1';
+export const A10_NAME=PIN.a10_recovery.name;
 const RTX_RECOVERY=488579417272432;
 export function authorizeA10(env,now=Math.floor(Date.now()/1000)){
  assert(env.VINCENT_GPU_A10_RECOVERY_APPROVAL===A10_NAME,'No exact A10 recovery approval');

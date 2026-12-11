@@ -59,3 +59,48 @@ test('OAuth requests only jobs workspace, fixed host, no redirects; credentials 
  assert.equal((await api.getRun(PIN.known_runs[0])).run_id,PIN.known_runs[0]);
  assert.equal(calls.length,2);assert.equal(calls[0][1].body,'grant_type=client_credentials&scope=jobs%20workspace');assert.ok(calls.every(([u,o])=>u.startsWith(PIN.host+'/')&&o.redirect==='error'));
 });
+
+const a10=PIN.a10_recovery;
+const a10Env={...env,VINCENT_GPU_GRANT:'',VINCENT_GPU_A10_STATUS_RUN_ID:String(a10.run_id)};
+const recoveryRun={
+ run_id:a10.run_id,job_id:a10.job_id,run_name:a10.name,
+ state:{life_cycle_state:'TERMINATED',result_state:'SUCCESS',state_message:'private'},
+ tasks:Object.entries(a10.tasks).map(([task_key,run_id])=>({
+  task_key,run_id,state:{life_cycle_state:'TERMINATED',result_state:'SUCCESS'},notebook_task:{private:true}
+ }))
+};
+test('owner-configured A10 status survives the training grant and exposes only structured state',async()=>{
+ const reads=[];
+ const w=createWorker({authenticate:auth,apiFactory:()=>mock({
+  getRun:async id=>{reads.push(id);return recoveryRun;},
+  getOutput:async()=>assert.fail('status-only registration must not fetch notebook output'),
+  submit:async()=>assert.fail('status-only registration must not submit')
+ }),now:()=>now});
+ const res=await call(w,'vincent_gpu_status',{run_id:a10.run_id},a10Env);
+ assert.deepEqual(JSON.parse(res.content[0].text),{
+  run_id:a10.run_id,state:{life_cycle_state:'TERMINATED',result_state:'SUCCESS'},
+  tasks:Object.entries(a10.tasks).map(([key,run_id])=>({key,run_id,life_cycle_state:'TERMINATED',result_state:'SUCCESS'}))
+ });
+ assert.deepEqual(reads,[a10.run_id]);
+ for(const id of [a10.tasks.train,555]){
+  assert.equal((await call(w,'vincent_gpu_status',{run_id:id},a10Env)).isError,true);
+ }
+ assert.equal((await call(w,'vincent_gpu_status',{run_id:a10.run_id},{...a10Env,VINCENT_GPU_A10_STATUS_RUN_ID:''})).isError,true);
+ assert.equal((await w.fetch(req('vincent_gpu_status',{run_id:a10.run_id},'invalid'),a10Env)).status,401);
+ assert.equal((await call(w,'vincent_gpu_submit',{plan_id:a10.name},a10Env,'Bearer execute')).isError,true);
+ assert.deepEqual(reads,[a10.run_id]);
+});
+
+test('A10 status fails closed for wrong job, plan, or task identity',async()=>{
+ const mutations=[
+  {job_id:123},{run_id:456},{run_name:'different'},
+  {tasks:recoveryRun.tasks.slice(0,1)},
+  {tasks:[recoveryRun.tasks[0],{...recoveryRun.tasks[1],run_id:123}]}
+ ];
+ for(const patch of mutations){
+  const w=createWorker({authenticate:auth,apiFactory:()=>mock({
+   getRun:async()=>({...recoveryRun,...patch})
+  }),now:()=>now});
+  assert.equal((await call(w,'vincent_gpu_status',{run_id:a10.run_id},a10Env)).isError,true);
+ }
+});

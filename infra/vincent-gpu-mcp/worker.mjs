@@ -87,7 +87,12 @@ export const PIN=Object.freeze({
  ckpt:'/Volumes/workspace/default/vincent_checkpoints/vincent/gpu_readiness',
  environment:'databricks_ai_v6',
  repository:'https://github.com/ahmednabeelshah/vincent-ai',
- known_runs:Object.freeze([474820182373119,905205669370426])
+ known_runs:Object.freeze([474820182373119,905205669370426]),
+ a10_recovery:Object.freeze({
+  name:'vincent-v8-mcp-recovery-627461729533330-a10g-r1',
+  run_id:685738115387835,job_id:183226382197087,
+  tasks:Object.freeze({checkpoint_audit:1025745468228823,train:1078619891177755})
+ })
 });
 const EXEC='vincent:execute', MAX_JSON=1024*1024;
 const terminal=new Set(['TERMINATED','SKIPPED','INTERNAL_ERROR']);
@@ -213,6 +218,22 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
  },getNotebook:s=>call('2.0/workspace/get-status',{path:safePath(nbPath(s))}),
  submit:body=>call('2.2/jobs/runs/submit',null,body)};
 }
+function a10StatusEnabled(env){
+ return env.VINCENT_GPU_A10_STATUS_RUN_ID===String(PIN.a10_recovery.run_id);
+}
+async function pinnedA10Status(api){
+ const pin=PIN.a10_recovery;
+ const run=await api.getRun(pin.run_id);
+ if(run?.run_id!==pin.run_id||run.job_id!==pin.job_id||run.run_name!==pin.name||
+    !Array.isArray(run.tasks)||run.tasks.length!==2)deny();
+ const state=s=>({life_cycle_state:s?.life_cycle_state,result_state:s?.result_state});
+ const tasks=Object.entries(pin.tasks).map(([key,id])=>{
+  const task=run.tasks.find(t=>t?.task_key===key);
+  if(task?.run_id!==id)deny();
+  return {key,run_id:id,...state(task.state)};
+ });
+ return {run_id:pin.run_id,state:state(run.state),tasks};
+}
 async function status(api,id,g){
  const r=ownRun(await api.getRun(id),id,g);
  const t=r.tasks[0],s=r.state||{},ts=t.state||{};
@@ -282,7 +303,11 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
   const api=apiFactory(env);
   if(n==='vincent_gpu_status'){
    if(!idOK(a.run_id))deny();
-   // Existing runs are explicitly pinned. Other runs require the exact standing plan.
+   if(a.run_id===PIN.a10_recovery.run_id){
+    if(!a10StatusEnabled(env))deny();
+    return result(rid,content(await pinnedA10Status(api)));
+   }
+   // Existing readiness runs are pinned. Other runs require the exact standing plan.
    return result(rid,content(await status(api,a.run_id,PIN.known_runs.includes(a.run_id)?null:grant(env,now()))));
   }
   const g=grant(env,now()),name=planName(g);
