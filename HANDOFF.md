@@ -1121,3 +1121,15 @@ Lessons for the no-clone variant:
 - Editor prompt JSON now orders run-stable fields first (task, target, repository_context) for prefix caching.
 - Tests: `tests/test_agent_serving.py` (17, real bubblewrap sandbox checks). Limitations: in-memory ledger/runs (lost on
   restart, per-process); timed-out backend threads keep running until the backend returns; single-file editor only.
+
+
+## A10G evaluation throughput — 2026-12-11
+
+Isolated branch `dev/a10g-evaluation-throughput`, based on verified V8 commit 68ce556570f9585ae4d2e7c2e124a71d5c04c8a2. Do not change or restart active Databricks parent 685738115387835. No additional GPU authorization has been issued.
+
+- Earlier CPU controls passed 33 tests (CI 48756118854). New CPU CI 48757670543 covers validation-only parity and syntax of modified notebook cells; outcome must be checked, not assumed.
+- Notebook opt-in EVAL_BATCH_MODE=validate, default off. Conservative A10G only, exact greedy text equality, per-item reference-loss error <=1e-4, positive measured speed benefit, unchanged VRAM/host/time safeguards. Candidate and base are benchmarked separately using frozen VALIDATION only; no frozen-test tuning. Batch runtime limited to 2 sequences, recording window 16.
+- Mode and checkpoint hash are recorded in evaluation_execution.json. Refuse mixing scalar and batched recordings or changing modes across resume. Notebook prints per-arm progress every 16 durable rows.
+- Original V5/V7 files, training config, checkpoint selection, frozen datasets and promotion criteria unchanged. No real GPU throughput or quality parity claim until a separately authorized A10G test.
+- Cloudflare repair is on dev/databricks-monitor-resilience at 30ab5a55318d3c2779dbd1ef0f10a6487be3a73e, 28 Node + 6 audit CPU tests passed, deployed code-only with 13 bindings preserved. Existing monitoring instance had already errored; deployment does not revive it. Current public GPU capability lists only the two pinned readiness run IDs. Do not circumvent status authorization or resubmit the active run.
+- Next: review final CPU CI, review the new notebook diff, validate on A10G through legitimate bounded authorization, measure actual end-to-end generation/loss timings and memory, then promote only on parity and speed evidence.
