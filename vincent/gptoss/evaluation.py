@@ -47,8 +47,16 @@ def harmony_generate(model, tokenizer, *, max_new_tokens: int = 1024, special_id
         ids, _ = HM.encode(HM.segments(messages, add_generation_prompt=True, reasoning_effort=reasoning_effort), tokenizer, sp)
         dev = next(model.parameters()).device
         x = torch.tensor([ids], device=dev)
-        out = model.generate(input_ids=x, attention_mask=torch.ones_like(x), max_new_tokens=max_new_tokens,
-                             do_sample=False, eos_token_id=sorted(stop), pad_token_id=sp["<|endoftext|>"])
+        # after training the model is left in train mode: generate in eval mode with the KV cache requested
+        # explicitly, then restore the caller's mode
+        was = model.training
+        model.eval()
+        try:
+            out = model.generate(input_ids=x, attention_mask=torch.ones_like(x), max_new_tokens=max_new_tokens,
+                                 do_sample=False, eos_token_id=sorted(stop), pad_token_id=sp["<|endoftext|>"],
+                                 use_cache=True)
+        finally:
+            model.train(was)
         return parse_channels(out[0, len(ids):].tolist(), tokenizer, inv)
     return gen
 

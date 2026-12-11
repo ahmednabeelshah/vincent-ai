@@ -11,6 +11,7 @@ import torch
 
 from vincent.gptoss import adapters as A
 from vincent.gptoss import evaluation as EV
+from vincent.gptoss import notebook_runtime as NR
 from vincent.gptoss import harmony as HM
 from vincent.gptoss import pipeline as PL
 from vincent.gptoss.spec import SPEC_DIR, tiny_config
@@ -122,6 +123,26 @@ def test_harmony_generate_runs_on_tiny_model():
     gen = EV.harmony_generate(m, ByteTok(), max_new_tokens=5, special_ids=SMALL_SPECIALS)
     out = gen([{"role": "user", "content": "hi"}])
     assert isinstance(out, str)
+
+
+def test_generation_after_training_uses_kv_cache_and_restores_mode():
+    """Guard: after training the model is in train mode with checkpointing on. Generation must decode
+    incrementally (one new token per forward) and leave the mode as it found it. (On transformers 5.8.1 and
+    5.26 this already holds without the explicit eval(); the test pins the behaviour for other releases.)"""
+    from transformers import GptOssForCausalLM
+    torch.manual_seed(0)
+    m = GptOssForCausalLM(tiny_config(vocab=300))
+    NR._set_checkpointing(m, True)
+    m.train()
+    lengths = []
+    h = m.model.register_forward_pre_hook(lambda mod, args, kw: lengths.append(
+        (kw.get("input_ids") if kw.get("input_ids") is not None else kw["inputs_embeds"]).shape[1]), with_kwargs=True)
+    try:
+        EV.harmony_generate(m, ByteTok(), max_new_tokens=6, special_ids=SMALL_SPECIALS)([{"role": "user", "content": "hi"}])
+    finally:
+        h.remove()
+    assert len(lengths) >= 2 and all(n == 1 for n in lengths[1:]), lengths
+    assert m.training
 
 
 # ---------------- scoring and promotion with scripted reply functions ----------------
