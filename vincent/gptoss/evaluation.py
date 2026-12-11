@@ -34,30 +34,78 @@ NOT_MEASURED = "NOT MEASURED: no backtest or live-trading evidence; quantitative
 
 # ------------------------------------------------------------------ generation
 def harmony_generate(model, tokenizer, *, max_new_tokens: int = 1024, special_ids: Optional[Dict[str, int]] = None,
-                     reasoning_effort: str = "medium") -> Generate:
-    """Greedy harmony generation; returns analysis text + final text so ANSWER lines in either are visible."""
+                     reasoning_effort: str = "medium", batch_size: int = 1,
+                     context: Optional[Callable[[], Any]] = None) -> Generate:
+    """Greedy harmony generation; returns analysis text + final text so ANSWER lines in either are visible.
+
+    The returned callable answers one conversation at a time. ``gen.prefetch(conversations)`` generates many in
+    left-padded batches of ``batch_size`` (longest first) and caches the replies, so later per-item calls (e.g. from
+    ``score_quantlab`` or ``record_replies``) return without generating. Batched and one-at-a-time decoding give the
+    same tokens in FP32 on CPU (tested); in BF16 on GPU, different matmul shapes can flip a greedy choice at a
+    near-tie, so compare models only through the same path. ``context`` wraps every generate call (e.g. adapters
+    disabled for the base model)."""
+    import contextlib
+    import json as _json
+
     import torch
     from vincent.gptoss import harmony as HM
     sp = special_ids or HM.SPECIAL_TOKENS
     stop = {sp["<|return|>"], sp["<|call|>"]}
+    pad = sp["<|endoftext|>"]
     inv = {v: k for k, v in sp.items()}
+    cache: Dict[str, str] = {}
+
+    def key(messages) -> str:
+        return _json.dumps(messages, sort_keys=True, ensure_ascii=False)
+
+    def encode(messages) -> List[int]:
+        return HM.encode(HM.segments(messages, add_generation_prompt=True, reasoning_effort=reasoning_effort),
+                         tokenizer, sp)[0]
 
     @torch.no_grad()
-    def gen(messages: List[Dict[str, str]]) -> str:
-        ids, _ = HM.encode(HM.segments(messages, add_generation_prompt=True, reasoning_effort=reasoning_effort), tokenizer, sp)
+    def run(id_lists: List[List[int]]) -> List[List[int]]:
         dev = next(model.parameters()).device
-        x = torch.tensor([ids], device=dev)
+        width = max(map(len, id_lists))
+        ids = torch.tensor([[pad] * (width - len(e)) + e for e in id_lists], device=dev)
+        mask = torch.tensor([[0] * (width - len(e)) + [1] * len(e) for e in id_lists], device=dev)
         # after training the model is left in train mode: generate in eval mode with the KV cache requested
         # explicitly, then restore the caller's mode
         was = model.training
         model.eval()
         try:
-            out = model.generate(input_ids=x, attention_mask=torch.ones_like(x), max_new_tokens=max_new_tokens,
-                                 do_sample=False, eos_token_id=sorted(stop), pad_token_id=sp["<|endoftext|>"],
-                                 use_cache=True)
+            with (context() if context is not None else contextlib.nullcontext()):
+                out = model.generate(input_ids=ids, attention_mask=mask, max_new_tokens=max_new_tokens,
+                                     do_sample=False, eos_token_id=sorted(stop), pad_token_id=pad, use_cache=True)
         finally:
             model.train(was)
-        return parse_channels(out[0, len(ids):].tolist(), tokenizer, inv)
+        res = []
+        for row in out[:, width:].tolist():
+            cut = next((j + 1 for j, t in enumerate(row) if t in stop), len(row))
+            res.append(row[:cut])
+        return res
+
+    def gen(messages: List[Dict[str, str]]) -> str:
+        k = key(messages)
+        if k in cache:
+            return cache[k]
+        return parse_channels(run([encode(messages)])[0], tokenizer, inv)
+
+    def prefetch(conversations: Sequence[List[Dict[str, str]]]) -> Dict[str, int]:
+        todo: Dict[str, List[Dict[str, str]]] = {}
+        for msgs in conversations:
+            k = key(msgs)
+            if k not in cache:
+                todo.setdefault(k, msgs)
+        enc = sorted(((k, encode(m)) for k, m in todo.items()), key=lambda kv: -len(kv[1]))
+        bs = max(1, int(batch_size))
+        for i in range(0, len(enc), bs):
+            chunk = enc[i:i + bs]
+            for (k, _), new in zip(chunk, run([e for _, e in chunk])):
+                cache[k] = parse_channels(new, tokenizer, inv)
+        return {"generated": len(enc), "cached": len(cache), "batches": -(-len(enc) // bs)}
+
+    gen.prefetch = prefetch
+    gen.cache = cache
     return gen
 
 

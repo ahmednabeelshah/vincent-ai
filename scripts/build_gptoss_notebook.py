@@ -84,6 +84,7 @@ DRY_RUN      = widget("DRY_RUN", "1") != "0"
 CONFIRM      = widget("CONFIRM", "")
 MAX_STEPS    = widget("MAX_STEPS", "")
 EVAL_LIMIT   = widget("EVAL_LIMIT", "")
+GEN_BATCH    = int(widget("GEN_BATCH", "16"))
 SECRET_SCOPE = widget("SECRET_SCOPE", "vincent")
 SECRET_KEY   = widget("SECRET_KEY", "gptoss-receipt-hmac")
 SEED         = int(widget("SEED", "0"))
@@ -205,19 +206,23 @@ from pathlib import Path
 from vincent.gptoss import evaluation as EV
 from vincent.quant.evaluation import notebook_api as NAPI
 OUT = Path(OUT_DIR); OUT.mkdir(parents=True, exist_ok=True)
-gen = EV.harmony_generate(MODEL, TOK, max_new_tokens=1024, special_ids=SPECIALS)
-def base_gen(msgs):
-    with AD.adapters_disabled(MODEL):
-        return gen(msgs)
+from vincent.quant.evaluation import datasets as QD
+gen = EV.harmony_generate(MODEL, TOK, max_new_tokens=1024, special_ids=SPECIALS, batch_size=GEN_BATCH)
+base_gen = EV.harmony_generate(MODEL, TOK, max_new_tokens=1024, special_ids=SPECIALS, batch_size=GEN_BATCH,
+                               context=lambda: AD.adapters_disabled(MODEL))
 ood = PL.read_jsonl(f"{DATASET_DIR}/test_ood.jsonl")
 if EVAL_LIMIT:
     ood = ood[: int(EVAL_LIMIT)]
+FROZEN = Path("data/quant/eval/frozen_test_v1")
+FROZEN_SET = QD.load_eval_set(FROZEN)
+PROMPTS = ([[m for m in r["messages"] if m["role"] != "assistant"] for r in ood]
+           + [NAPI.messages_for(it) for it in FROZEN_SET.items()])
+PREFETCH = {"base": base_gen.prefetch(PROMPTS), "adapted": gen.prefetch(PROMPTS)}   # batched; same path for both
+print(json.dumps(PREFETCH))
 SC = {"base": EV.score_quantlab(base_gen, ood, model="base"), "adapted": EV.score_quantlab(gen, ood, model="adapted")}
 CMP = EV.compare_models(SC, "base")
-from vincent.quant.evaluation import datasets as QD
-FROZEN = Path("data/quant/eval/frozen_test_v1")
-NAPI.record_replies(base_gen, QD.load_eval_set(FROZEN), OUT / "frozen_base.jsonl")
-NAPI.record_replies(gen, QD.load_eval_set(FROZEN), OUT / "frozen_adapted.jsonl")
+NAPI.record_replies(base_gen, FROZEN_SET, OUT / "frozen_base.jsonl")
+NAPI.record_replies(gen, FROZEN_SET, OUT / "frozen_adapted.jsonl")
 SEL = EV.selection_log_from_jsonl(f"{DATASET_DIR}/validation.jsonl",
                                   [{"decision": "early_stopping", "best_step": RES["best_step"]}], run_id=str(OUT))
 (OUT / "selection_log.json").write_text(json.dumps(SEL))

@@ -1284,3 +1284,34 @@ Conservative Qwen run `627461729533330`, its workspace, the V6/V7 pipeline and t
 4. Evaluate and decide promotion.
 5. Export and merge.
 6. Only then validate the optimized profile.
+
+### Update: stack compatibility, notebook rehearsal, evaluation throughput
+- **Transformers 5.8.1 (the Databricks pin) is now supported.** Originally 20 GPT-OSS tests failed and 18 errored on it.
+  Four version differences were fixed in `vincent/gptoss` and `vincent/fusion`:
+  1. GPT-OSS config without swiglu fields;
+  2. mask builders that take `cache_position`;
+  3. dequantized experts loaded as BF16 whatever dtype was requested;
+  4. `save_pretrained` reversing the MXFP4 load converters, which silently dropped the dense expert weights.
+  `pipeline.save_dense` now refuses any save that loses a tensor. The `pinned-stack-cpu` CI job runs the GPT-OSS,
+  distillation and fusion suites on 5.8.1.
+- **Preflight blocks untested stacks.** It accepts only transformers 5.8.1 or 5.26.0 (`NR.TESTED_TRANSFORMERS`).
+- **Notebook dress rehearsal** (`tests/test_gptoss_notebook_rehearsal.py`):
+  - runs every cell of the generated notebook on CPU on a tiny model, on both stacks: report, train blocked without
+    receipts, validate, train, evaluate on OOD and the frozen test, export and merge;
+  - receipts are simulation-flagged;
+  - it found `verify_merge` running with autograd on, now fixed.
+- **Batched evaluation generation** (`harmony_generate(..., batch_size)` with `gen.prefetch`):
+  - left-padded batches of `GEN_BATCH` (default 16) instead of about 2,960 sequential generations;
+  - on CPU in FP32, batched replies equal one-at-a-time replies (tested on both stacks, including prompts longer than
+    the sliding window);
+  - in BF16 on GPU a near-tie can flip a greedy token, so base and adapted both go through the same path;
+  - GPU throughput has not been measured.
+- Tests were added for the training stops (new routing collapse relative to base; memory above
+  `vram_stop_fraction`) and for the inventory/gate consistency (`tests/test_gptoss_inventory.py`).
+- **Full regression** at `24b7a07` (transformers 5.26): 2,411 passed, 5 failed (the known V7 tests that fail only on
+  5.26; they predate this branch), 10 skipped.
+
+### Readiness verdict
+CPU-side engineering for GPT-OSS-20B is complete. Every gate that can be closed without the GPU is PASS. G08, G09
+and G15, plus the 20B reload check in G14, are **GPU VALIDATION REQUIRED**. No physical GPU result exists. The next
+step is the conservative-profile run of the notebook on the GPU host: report, then validate, then train.

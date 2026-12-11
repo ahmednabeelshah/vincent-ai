@@ -242,3 +242,41 @@ def test_save_dense_refuses_silent_tensor_loss(tmp_path, tiny_ckpt, monkeypatch)
     monkeypatch.setattr(type(m), "save_pretrained", lossy)
     with pytest.raises(RuntimeError, match="dropped"):
         PL.save_dense(m, tmp_path / "lossy")
+
+
+def test_batched_prefetch_equals_one_at_a_time_and_serves_from_cache():
+    """Left-padded batches (prompts longer than the sliding window) give the same greedy replies as batch-1,
+    for the adapted model and, through ``context``, for the base model with adapters disabled."""
+    from transformers import GptOssForCausalLM
+    torch.manual_seed(0)
+    m = GptOssForCausalLM(tiny_config(vocab=300)).eval()
+    plain = GptOssForCausalLM(tiny_config(vocab=300)).eval()
+    plain.load_state_dict(m.state_dict())
+    A.apply_adapters(m, A.AdapterConfig(scope="combined", rank=4, expert_rank=2))
+    with torch.no_grad():
+        for p in m.parameters():
+            if p.requires_grad:
+                p.normal_(0, 0.05)
+    convs = [[{"role": "user", "content": "x" * n}] for n in (1, 13, 4, 29, 7, 13)]
+    one = EV.harmony_generate(m, ByteTok(), max_new_tokens=6, special_ids=SMALL_SPECIALS)
+    expect = [one(c) for c in convs]
+    base_expect = [EV.harmony_generate(plain, ByteTok(), max_new_tokens=6, special_ids=SMALL_SPECIALS)(c) for c in convs]
+    calls = {"n": 0}
+    real = m.generate
+
+    def counting(*a, **k):
+        calls["n"] += 1
+        return real(*a, **k)
+
+    m.generate = counting
+    gen = EV.harmony_generate(m, ByteTok(), max_new_tokens=6, special_ids=SMALL_SPECIALS, batch_size=4)
+    base = EV.harmony_generate(m, ByteTok(), max_new_tokens=6, special_ids=SMALL_SPECIALS, batch_size=4,
+                               context=lambda: A.adapters_disabled(m))
+    info = gen.prefetch(convs)
+    assert info == {"generated": 5, "cached": 5, "batches": 2}         # duplicate conversation generated once
+    assert calls["n"] == 2
+    assert [gen(c) for c in convs] == expect and calls["n"] == 2       # served from the cache
+    base.prefetch(convs)
+    assert [base(c) for c in convs] == base_expect
+    assert expect != base_expect                                        # the adapters change the replies
+
