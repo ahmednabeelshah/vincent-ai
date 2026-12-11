@@ -6,10 +6,12 @@ Never expose this server outside the authenticated Databricks Apps ingress.
 """
 import json
 import os
+from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26")
 MAX_BODY = 16384
+MCP_PATHS = frozenset(('/mcp', '/api/mcp'))
 TOOL = {"name": "vincent_direct_health",
         "description": "Check direct MCP connectivity only; no workspace or GPU operations.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
@@ -35,7 +37,7 @@ def rpc(message):
             return error(-32602, "Protocol version required")
         result = {"protocolVersion": requested if requested in PROTOCOLS else PROTOCOLS[0],
                   "capabilities": {"tools": {}},
-                  "serverInfo": {"name": "vincent-direct-mcp", "version": "0.1.0"}}
+                  "serverInfo": {"name": "vincent-direct-mcp", "version": "0.1.1"}}
     elif method == "ping":
         result = {}
     elif method == "tools/list":
@@ -55,6 +57,12 @@ class Handler(BaseHTTPRequestHandler):
         pass  # Never log request contents or auth headers.
 
     def reply(self, code, body=None):
+        path = urlsplit(self.path).path
+        route = path if path in MCP_PATHS or path == "/" else "other"
+        # Fixed fields only: never log token/header values, query strings, user identity or body.
+        print(json.dumps({"event":"vincent_probe_http", "method":self.command if self.command in ("GET","POST","DELETE") else "other",
+                          "route":route, "status":code,
+                          "forwarded_identity_present":bool(self.headers.get("X-Forwarded-User", "").strip())}), flush=True)
         raw = json.dumps(body).encode("utf-8") if body is not None else b""
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
@@ -76,15 +84,21 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
-        if self.path == "/":
+        if urlsplit(self.path).path == "/":
             return self.reply(200, {"service": "vincent-direct-mcp", "mode": "connectivity-only"})
-        if self.path != "/mcp":
+        if self.path not in MCP_PATHS:
             return self.reply(404)
         if self.trusted_request():
             self.reply(405)  # No standalone SSE stream; stateless JSON responses.
 
+    def do_DELETE(self):
+        if self.path not in MCP_PATHS:
+            return self.reply(404)
+        if self.trusted_request():
+            self.reply(405)  # Stateless transport has no session to terminate.
+
     def do_POST(self):
-        if self.path != "/mcp":
+        if self.path not in MCP_PATHS:
             return self.reply(404)
         if not self.trusted_request():
             return
