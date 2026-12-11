@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PIN,grant,payload,ownRun,readinessOK,createWorker,makeDatabricks} from './worker.mjs';
+import {PIN,grant,payload,ownRun,readinessOK,createWorker,makeDatabricks,VincentRunRegistry} from './worker.mjs';
 const now=1800000000;
 const g={stage:'train',platform:'rtx6000',mode:'optimized',timeout_seconds:14400,not_before:now-60,expires:now+3600,validation_run_id:905205669370426,license_ack:'Owner verified license acknowledgment'};
 const env={MCP_PUBLIC_URL:'https://test.example/mcp',AUTH0_ISSUER:'https://tenant.example/',AUTH0_ALLOWED_SUB:'auth0|owner',AUTH0_CLIENT_ID:'client',VINCENT_GPU_GRANT:JSON.stringify(g)};
@@ -8,7 +8,13 @@ const run=(id=PIN.known_runs[0],state='TERMINATED')=>({run_id:id,state:{life_cyc
 const report={verdict:'READY',repo_commit:PIN.commit,first_unpassed_gate:null,ready_profiles:['rtx6000_optimized'],fingerprint:{class:'rtx_pro_6000_blackwell'},gates:Object.fromEntries(Array.from({length:15},(_,i)=>[i+1,{status:'PASS'}]))};
 const req=(name,args={},header='Bearer read')=>new Request('https://test.example/mcp',{method:'POST',headers:{Authorization:header,'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})});
 const auth=async(h,c,s='vincent:read')=>h==='Bearer execute'||(h==='Bearer read'&&s==='vincent:read');
-const enable={...env,VINCENT_GPU_EXECUTION_ENABLED:'true',VINCENT_GPU_ACL_ATTESTED:'true',VINCENT_GPU_BUDGET_ATTESTED:'true'};
+function memoryRegistry(){
+ const entries=new Map();
+ const storage={get:key=>entries.get(key),put:(key,value)=>entries.set(key,value),delete:key=>entries.delete(key)};
+ storage.transaction=async operation=>operation(storage);
+ return new VincentRunRegistry({storage});
+}
+const enable={VINCENT_RUN_REGISTRY:{getByName:()=>memoryRegistry()},...env,VINCENT_GPU_EXECUTION_ENABLED:'true',VINCENT_GPU_ACL_ATTESTED:'true',VINCENT_GPU_BUDGET_ATTESTED:'true'};
 const mock=(over={})=>({getRun:async id=>run(id),getOutput:async()=>({notebook_output:{result:JSON.stringify(report)}}),getRepo:async()=>({url:PIN.repository,path:PIN.root,head_commit_id:PIN.commit}),getNotebook:async()=>({object_type:'NOTEBOOK'}),submit:async()=>({run_id:1234}),...over});
 const body=async r=>(await r.json()).result;
 const call=async(w,n,a={},e=env,h='Bearer read')=>body(await w.fetch(req(n,a,h),e));
@@ -103,4 +109,20 @@ test('A10 status fails closed for wrong job, plan, or task identity',async()=>{
   }),now:()=>now});
   assert.equal((await call(w,'vincent_gpu_status',{run_id:a10.run_id},a10Env)).isError,true);
  }
+});
+
+test('registry retains run ownership and blocks other submissions until verified terminal reconciliation',async()=>{
+ const registry=memoryRegistry();
+ const first={id:'first',grant:{stage:'train',platform:'a10g',mode:'conservative'}};
+ assert.deepEqual(await registry.claim(first),{kind:'claimed'});
+ assert.equal((await registry.claim(first)).kind,'pending');
+ assert.equal((await registry.claim({id:'second'})).kind,'busy');
+ await registry.record('first',42);
+ assert.equal((await registry.lookup(42)).id,'first');
+ assert.deepEqual(await registry.claim(first),{kind:'existing',run_id:42});
+ await registry.finish('first',100);
+ assert.equal((await registry.claim({id:'second'})).kind,'busy');
+ await registry.finish('first',42);
+ assert.equal((await registry.claim({id:'second'})).kind,'claimed');
+ assert.equal((await registry.lookup(42)).id,'first');
 });

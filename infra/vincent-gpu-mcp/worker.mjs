@@ -1,3 +1,4 @@
+export {VincentRunRegistry} from './run-registry.mjs';
 // Isolated Vincent V8 GPU transport. No imports, no arbitrary API proxy. Derived authentication
 // from reviewed rupaiyya-mcp worker/index.js at 815c2024; separate OAuth audience and scope.
 const SCOPE='vincent:read';
@@ -247,6 +248,7 @@ async function status(api,id,g){
  }
  return out;
 }
+const runRegistry=env=>env.VINCENT_RUN_REGISTRY?.getByName('vincent-secondary');
 async function preflight(api,g){
  const repo=await api.getRepo();
  if(normalize(repo.url)!==normalize(PIN.repository)||repo.head_commit_id!==PIN.commit||safePath(repo.path)!==rootApi)deny();
@@ -308,13 +310,29 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
     return result(rid,content(await pinnedA10Status(api)));
    }
    // Existing readiness runs are pinned. Other runs require the exact standing plan.
-   return result(rid,content(await status(api,a.run_id,PIN.known_runs.includes(a.run_id)?null:grant(env,now()))));
+   const registry=runRegistry(env);
+   const plan=await registry?.lookup(a.run_id);
+   const observed=await status(api,a.run_id,plan?.grant??(PIN.known_runs.includes(a.run_id)?null:grant(env,now())));
+   if(plan&&terminal.has(observed.state.life_cycle_state)&&terminal.has(observed.task.life_cycle_state))
+    await registry.finish(plan.id,a.run_id);
+   return result(rid,content(observed));
   }
   const g=grant(env,now()),name=planName(g);
   if(n==='vincent_gpu_submit'&&(!configured(env)||a.plan_id!==name||!await authenticate(header,cfg,EXEC)))deny();
   const recent=await preflight(api,g),body=await payload(g,now());
   if(n==='vincent_gpu_prepare')return result(rid,content({plan_id:name,commit:PIN.commit,stage:g.stage,platform:g.platform,mode:g.mode,timeout_seconds:g.timeout_seconds,expires:g.expires,enabled:configured(env),recent,notebook_sha:g.stage==='train'?PIN.train_sha:PIN.readiness_sha}));
-  const x=await api.submit(body);if(!idOK(x.run_id))throw Error('Databricks transport ambiguous; reconcile before retry');
+  const registry=runRegistry(env);
+  if(!registry)deny();
+  // Preserve only the fields necessary to reverify ownership after expiry.
+  const monitorGrant={stage:g.stage,platform:g.platform,mode:g.mode};
+  const plan={id:body.idempotency_token,grant:monitorGrant};
+  const claim=await registry.claim(plan);
+  if(claim.kind==='existing')return result(rid,content({run_id:claim.run_id,plan_id:name,submitted:false,commit:PIN.commit}));
+  if(claim.kind!=='claimed')throw Error('Databricks transport ambiguous; reconcile before retry');
+  grant(env,now());
+  const x=await api.submit(body);
+  if(!idOK(x.run_id))throw Error('Databricks transport ambiguous; reconcile before retry');
+  await registry.record(plan.id,x.run_id);
   return result(rid,content({run_id:x.run_id,plan_id:name,submitted:true,commit:PIN.commit}));
  }catch(e){const s=String(e?.message||'');return result(rid,{isError:true,content:[{type:'text',text:safeErr.test(s)?s:'Vincent GPU request denied'}]});}
  }};

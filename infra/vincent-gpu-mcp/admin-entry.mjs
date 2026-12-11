@@ -1,4 +1,4 @@
-import { WorkflowEntrypoint } from 'cloudflare:workers';
+import { DurableObject, WorkflowEntrypoint } from 'cloudflare:workers';
 import worker from './worker.mjs';
 import { probe, recoveryProbe } from './admin-probe.mjs';
 export class VincentReadOnlyProbe extends WorkflowEntrypoint {
@@ -70,3 +70,12 @@ export class VincentA10Recovery extends WorkflowEntrypoint {
  }
 }
 export default worker;
+
+import {VincentRunRegistry as Registry} from './run-registry.mjs';
+export class VincentRunRegistry extends DurableObject {
+ constructor(ctx,env){super(ctx,env);this.registry=new Registry(ctx);}
+ claim(plan){return this.registry.claim(plan);}
+ record(planId,runId){return this.registry.record(planId,runId);}
+ lookup(runId){return this.registry.lookup(runId);}
+ finish(planId,runId){return this.registry.finish(planId,runId);}
+}
