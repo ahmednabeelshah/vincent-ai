@@ -118,4 +118,5 @@ def training_config(p: Dict[str, Any], dataset: Dict[str, Any]) -> Dict[str, Any
     """The exact configuration a training run uses; receipts bind to this."""
     return copy.deepcopy({"profile": p["profile"], "platform": p["platform"], "model": p["model"],
                           "precision": p["precision"], "placement": p["placement"], "adapters": p["adapters"],
-                          "train": p["train"], "thresholds": p["thresholds"], "dataset": dataset})
+                          "train": p["train"], "thresholds": p["thresholds"], "limits": p["limits"],
+                          "dataset": dataset})

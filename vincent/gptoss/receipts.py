@@ -167,6 +167,12 @@ def verify(r: Dict[str, Any], expected: Dict[str, Any], *, kind: str = "equivale
         if k not in ev:
             p.append(f"incomplete: evidence.{k} missing")
     for k, e in ev.items():
+        if r.get("kind") == "stress":
+            p += [f"evidence.{k}: {x}" for x in stress_problems(e, (bind.get("config") or {}).get("limits"))]
+            inp = (bind.get("inputs") or {}).get(k) or {}
+            if inp.get("batch_sha256") and e.get("batch", {}).get("sha256") != inp.get("batch_sha256"):
+                p.append(f"evidence.{k}: measured batch is not the bound input")
+            continue
         try:
             rc = recompute(e)
         except (KeyError, TypeError, ZeroDivisionError) as exc:
@@ -204,6 +210,30 @@ def verify(r: Dict[str, Any], expected: Dict[str, Any], *, kind: str = "equivale
     if age < -1 / 24:
         p.append("created in the future")
     return p
+
+
+MIN_STRESS_STEPS = 3
+
+
+def stress_problems(e: Dict[str, Any], limits: Optional[Dict[str, Any]]) -> List[str]:
+    """Recompute a stress measurement's verdict from its own numbers."""
+    out = []
+    try:
+        steps, nonfinite = int(e["steps"]), int(e["nonfinite_steps"])
+        peak, card = float(e["peak_reserved_gib"]), float(e["card_gib"])
+        frac, stop = float(e["peak_reserved_fraction"]), float(e["stop_fraction"])
+    except (KeyError, TypeError, ValueError) as exc:
+        return [f"malformed stress evidence: {exc!r}"]
+    if limits and stop != float(limits.get("vram_stop_fraction", -1)):
+        out.append(f"stop fraction {stop} != profile limit {limits.get('vram_stop_fraction')}")
+    if card <= 0 or abs(frac - peak / card) > 1e-9:
+        out.append("peak_reserved_fraction inconsistent with peak/card")
+    ok = steps >= MIN_STRESS_STEPS and nonfinite == 0 and frac <= stop
+    if bool(e.get("passed")) != ok:
+        out.append("'passed' flag inconsistent with its own numbers")
+    if not ok:
+        out.append(f"did not pass (steps {steps}, non-finite {nonfinite}, peak fraction {frac:.3f} vs stop {stop})")
+    return out
 
 
 def input_characteristics(batch: Dict[str, Any], *, source: str, dataset_sha256: Optional[str] = None,

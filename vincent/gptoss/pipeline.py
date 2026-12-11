@@ -222,7 +222,8 @@ def export_adapters(model, out_dir, adapter_cfg: AdapterConfig, meta: Dict[str, 
 
 
 @torch.no_grad()
-def verify_merge(model, batches: Iterable[Dict[str, torch.Tensor]], atol: float, out_dir=None) -> Dict[str, Any]:
+def verify_merge(model, batches: Iterable[Dict[str, torch.Tensor]], atol: float, out_dir=None,
+                 reload: bool = True) -> Dict[str, Any]:
     """Merge adapters in place, compare logits with the adapted model, optionally save the merged
     model in stock format and reload it. Returns max abs diffs and a pass flag."""
     model.eval()
@@ -236,8 +237,11 @@ def verify_merge(model, batches: Iterable[Dict[str, torch.Tensor]], atol: float,
     if out_dir is not None:
         from transformers import GptOssForCausalLM
         model.save_pretrained(out_dir)
+        res["saved"] = str(out_dir)
+    if out_dir is not None and reload:
         re = GptOssForCausalLM.from_pretrained(out_dir, attn_implementation="eager", dtype=model.dtype).eval()
         again = [re(input_ids=b["input_ids"]).logits.float() for b in batches]
         res["max_abs_diff_reload"] = max(float((a - b).abs().max()) for a, b in zip(after, again))
+    res["reload_checked"] = "max_abs_diff_reload" in res
     res["passed"] = d_merge <= atol and res.get("max_abs_diff_reload", 0.0) <= atol
     return res

@@ -246,10 +246,45 @@ def apply_adapters(model: nn.Module, cfg: AdapterConfig) -> Dict[str, object]:
             mlp.router.weight.requires_grad_(True)
             mlp.router.bias.requires_grad_(True)
             added["router"] += mlp.router.weight.numel() + mlp.router.bias.numel()
+    # remember pre-training values of base tensors made trainable (router, sinks) for adapters_disabled
+    model._vincent_base_trainables = {n: p.detach().clone() for n, p in model.named_parameters()
+                                      if p.requires_grad and (n.endswith(("router.weight", "router.bias", "sinks")))}
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
     return {"config": cfg.to_json(), "added": added, "trainable": trainable, "total": total,
             "trainable_fraction": trainable / max(total, 1)}
+
+
+class adapters_disabled:
+    """Context manager: run the frozen base model (adapter scaling 0, router/sinks restored
+    to their pre-training values). Exact: the base weights are never modified."""
+
+    def __init__(self, model: nn.Module):
+        self.model = model
+        self._saved = []
+
+    def __enter__(self):
+        for m in self.model.modules():
+            if isinstance(m, (LoRALinear, ExpertLoRA)):
+                self._saved.append((m, "scaling", m.scaling))
+                m.scaling = 0.0
+        base = getattr(self.model, "_vincent_base_trainables", {})
+        params = dict(self.model.named_parameters())
+        self._swapped = {}
+        with torch.no_grad():
+            for n, t in base.items():
+                self._swapped[n] = params[n].detach().clone()
+                params[n].copy_(t)
+        return self.model
+
+    def __exit__(self, *exc):
+        for m, attr, v in self._saved:
+            setattr(m, attr, v)
+        params = dict(self.model.named_parameters())
+        with torch.no_grad():
+            for n, t in self._swapped.items():
+                params[n].copy_(t)
+        return False
 
 
 def adapter_state_dict(model: nn.Module) -> Dict[str, torch.Tensor]:

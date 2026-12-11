@@ -107,11 +107,19 @@ def train(model, train_batches: Callable[[int], Dict[str, torch.Tensor]], cfg: T
         for g in opt.param_groups:
             g["lr"] = lr_at(step, cfg)
         b = train_batches(step)
-        out = batch_loss(model, b, cfg.aux_coef)
-        if not torch.isfinite(out["loss"]):
-            raise FloatingPointError(f"non-finite loss at step {step}")
+        micro = b if isinstance(b, list) else [b]
+        ntok = [int((m["labels"][:, 1:] != -100).sum()) for m in micro]
+        tot_tok = max(sum(ntok), 1)
         opt.zero_grad(set_to_none=True)
-        out["loss"].backward()
+        agg = {"loss": 0.0, "ce": 0.0, "aux": 0.0}
+        for mb, k in zip(micro, ntok):
+            o = batch_loss(model, mb, cfg.aux_coef)
+            if not torch.isfinite(o["loss"]):
+                raise FloatingPointError(f"non-finite loss at step {step}")
+            (o["loss"] * (k / tot_tok)).backward()
+            for key in agg:
+                agg[key] += float(o[key].detach()) * k / tot_tok
+        out = {key: torch.tensor(v) for key, v in agg.items()}
         gn = torch.nn.utils.clip_grad_norm_(params, cfg.grad_clip) if cfg.grad_clip else torch.tensor(0.0)
         opt.step()
         rec = {"step": step, "loss": float(out["loss"].detach()), "ce": float(out["ce"]), "aux": float(out["aux"]),

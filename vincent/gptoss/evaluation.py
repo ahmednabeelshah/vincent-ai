@@ -225,3 +225,25 @@ def promotion_decision(base: Sequence[Dict], cand: Sequence[Dict], *, frozen_gat
                      "gpu_readiness": readiness or "not supplied",
                      "learned_intelligence": {"ood_paired": pr},
                      "trading_performance": NOT_MEASURED}}
+
+
+# ------------------------------------------------------------------ selection log for the frozen-test gate
+def selection_log_from_jsonl(validation_jsonl, decisions: Sequence[Dict[str, Any]], *, run_id: str = "") -> Dict[str, Any]:
+    """Selection log (``vincent.quant.selection_log/v1``) for decisions made on a quantlab validation
+    file: the gate then proves the frozen test set was not used for selection (no id or overlap)."""
+    import hashlib
+    import json as _json
+    from pathlib import Path as _P
+    from vincent.datafactory.corpus.guard import prompt_hash
+    from vincent.quant.evaluation.gates import SELECTION_SCHEMA
+    from vincent.quant.evaluation.protocol import sha256_json
+    data = _P(validation_jsonl).read_bytes()
+    sha = hashlib.sha256(data).hexdigest()
+    rows = [_json.loads(l) for l in data.decode().splitlines() if l.strip()]
+    users = [next(m["content"] for m in r["messages"] if m["role"] == "user") for r in rows]
+    log = {"schema": SELECTION_SCHEMA, "run_id": run_id, "validation_set_id": sha,
+           "validation_item_hashes": [sha256_json(r) for r in rows],
+           "validation_prompt_hashes": [prompt_hash(u) for u in users],
+           "decisions": [{"dataset_sha256": sha, **d} for d in decisions]}
+    log["log_sha256"] = sha256_json({k: v for k, v in log.items() if k != "log_sha256"})
+    return log

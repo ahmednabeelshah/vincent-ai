@@ -12,5 +12,12 @@ adapters: {scope: attention, rank: 16, alpha: 32, train_router: false, train_sin
 train: {seq_len: 1024, micro_batch: 1, grad_accum: 32, lr: 1.0e-4, warmup: 50, min_lr_ratio: 0.1, weight_decay: 0.0, grad_clip: 1.0, aux_coef: 0.0, eval_every: 100, patience: 4}
 limits: {vram_stop_fraction: 0.90}
 thresholds: {max_relative_l2: 1.0e-3, control_multiplier: 4.0, max_loss_abs_diff: 1.0e-4}
+# Receipts (vincent/gptoss/receipts.py), each bound to THIS profile's full training config:
+#   stress       >= 3 optimizer steps at the training seq_len on synthetic max-length and real samples,
+#                finite losses, peak reserved memory <= vram_stop_fraction
+#   equivalence  the training path (gradient checkpointing, packed documents with isolation masks,
+#                micro-batching) vs a reference path (no checkpointing, each document run alone) on the
+#                same GPU and weights: adapter-gradient rel L2 and loss within the canonical thresholds
 requires:
   - {kind: stress, profile: gptoss_a10g_feasibility}
+  - {kind: equivalence, profile: gptoss_a10g_feasibility}
