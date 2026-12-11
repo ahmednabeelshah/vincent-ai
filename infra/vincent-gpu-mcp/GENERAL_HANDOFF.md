@@ -47,3 +47,6 @@ Owner requested chat-directed execution without per-run signatures. Added a sepa
 
 ## Permanent performance policy
 Owner requires NumPy, Numba, PyArrow, bounded parallel workers and vectorized/batched operations wherever beneficial. See docs/VINCENT_PERFORMANCE_POLICY.md. GPT-OSS candidate dev/gptoss-performance commit 3ba57c3bbec34d1bf5664190721bad957e2523d1 implements CPU and microbatch acceleration; GPU verification and standing workload authorization remain pending. No GPU submission while Qwen run 685738115387835 is active.
+
+## Standing-policy diagnosis after Qwen cancellation
+Read-only connection probe enhancement reports exact missing policy attestations, workload count, actual canceled-run timing when returned, and only the scoped visible active-run count. A successful scoped inventory is not evidence of global visibility. No credential values or arbitrary API paths, no policy modifications, no GPU execution. CPU tests cover authentication, redaction and fail-closed policy status. This supports completing legitimate readiness evidence rather than repeating approval requests. Qwen optimized recovery still requires latest checkpoint/recording audit, measured hardware parity and valid standing workload authorization.
