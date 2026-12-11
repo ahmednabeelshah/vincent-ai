@@ -106,8 +106,8 @@ jobs:
         # 5.8.1 differs from 5.26 in GPT-OSS config fields, mask-builder signatures, the dequantized expert dtype
         # and save-time weight conversion; vincent/gptoss and vincent/fusion handle both, and this step proves it.
         run: |
-          python -c "import torch; print('cpu:', next((l.split(':',1)[1].strip() for l in open('/proc/cpuinfo') if l.startswith('model name')), '?'), '| native BF16 GEMM:', torch.ops.mkldnn._is_mkldnn_bf16_supported())"
-          python -m pytest -ra --timeout=600 tests/test_gptoss_*.py tests/test_distill_xarch_*.py tests/test_fusion_*.py
+          # scripts/ci_memguard.py only reports CPU, memory and the running test, and stops before the VM thrashes
+          PYTHONPATH=scripts python -m pytest -p ci_memguard -ra --durations=30 --timeout=600 tests/test_gptoss_*.py tests/test_distill_xarch_*.py tests/test_fusion_*.py
   gptoss-cpu:
     # GPT-OSS-20B CPU suite on the stack it was developed and tested on (transformers 5.26.0): pinned spec and
     # parameter accounting, MXFP4, adapters, routing, harmony, packing, receipts, recovery, notebook runtime,
@@ -132,8 +132,8 @@ jobs:
           python -m pip install -r requirements.txt pytest pytest-timeout numpy scipy sympy pyyaml httpx scikit-learn jsonschema uvicorn cryptography jinja2 "transformers==5.26.0" "peft==0.22.0" safetensors
       - name: GPT-OSS, quantlab, distillation and fusion suites
         run: |
-          python -c "import torch; print('cpu:', next((l.split(':',1)[1].strip() for l in open('/proc/cpuinfo') if l.startswith('model name')), '?'), '| native BF16 GEMM:', torch.ops.mkldnn._is_mkldnn_bf16_supported())"
-          python -m pytest -ra --timeout=600 tests/test_gptoss_*.py tests/test_quantlab_*.py \
+          # scripts/ci_memguard.py only reports CPU, memory and the running test, and stops before the VM thrashes
+          PYTHONPATH=scripts python -m pytest -p ci_memguard -ra --durations=30 --timeout=600 tests/test_gptoss_*.py tests/test_quantlab_*.py \
             tests/test_distill_xarch_*.py tests/test_fusion_*.py
   cpu-regression:
     runs-on: ubuntu-22.04

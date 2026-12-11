@@ -1469,3 +1469,16 @@ on 5.8.1 (the overlay was removed afterwards). GitHub CI result: see the next en
     - Under emulated AVX2 (Python 3.11): 429 passed and 1 skipped on 5.26; 288 passed and 1 skipped on 5.8.1.
     - Under emulated AVX-512 core the BF16 test runs and passes in 94 s.
     - Slowest tests under AVX2: the two notebook rehearsals, at 319 s and 285 s (per-test limit 600 s).
+- **CI run 48736919918 on `96497a7` (after the BF16 gating):**
+  - `cpu-regression`, `namespace-smoke` and `gpu-readiness-cpu` passed.
+  - `gptoss-cpu` was lost 24 minutes into its suite step and `pinned-stack-cpu` 15 minutes into its own. GitHub
+    received no logs from either (BlobNotFound), so the runner VMs themselves died.
+  - Local measurements, ruling out a few causes:
+    - Under emulated AVX2 the GPT-OSS suites pass in about 13 minutes.
+    - The suite's peak RSS is 5.5 GB. It comes from the locked end-to-end notebook rehearsal: evaluation prefill at
+      batch 16 with eager attention. The A10G rehearsal peaks at 2.9 GB (2.0 GB under AVX2).
+    - No test's memory grows on AVX2.
+  - Next step, so the CI failure becomes diagnosable instead of a lost runner: `scripts/ci_memguard.py`. It is a pytest
+    plugin loaded only by the two GPT-OSS steps, and it changes no test. It prints the CPU, BF16 support and total RAM
+    at start, then every 30 s the RSS, available memory, swap and the running test. If available memory falls below
+    400 MB it exits with status 3. The steps also print `--durations=30`.
