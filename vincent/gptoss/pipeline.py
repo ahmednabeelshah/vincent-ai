@@ -139,6 +139,14 @@ def load_model(model_dir, expert_storage: str = "bf16", device: str = "cpu", dty
     if expert_storage == "bf16":
         m = GptOssForCausalLM.from_pretrained(model_dir, quantization_config=Mxfp4Config(dequantize=True),
                                               dtype=dtype, attn_implementation="eager", device_map=device)
+        # Some transformers releases (e.g. 5.8) dequantize experts to BF16 whatever dtype was requested. Every MXFP4
+        # value (E2M1 x 2^k) is exact in BF16, so upcasting is lossless; downcasting follows the caller's request.
+        casts = []
+        for n, p in m.named_parameters():
+            if p.is_floating_point() and p.dtype != dtype:
+                casts.append((n, str(p.dtype)))
+                p.data = p.data.to(dtype)
+        m._vincent_load_casts = casts
         return m
     if expert_storage != "mxfp4":
         raise ValueError(expert_storage)
@@ -161,10 +169,11 @@ def load_model(model_dir, expert_storage: str = "bf16", device: str = "cpu", dty
 
     for i, layer in enumerate(m.model.layers):
         pre = f"model.layers.{i}.mlp.experts."
+        stock = layer.mlp.experts  # swiglu constants live on the stock module in every supported transformers version
         layer.mlp.experts = MXFP4Experts(
             get(pre + "gate_up_proj_blocks"), get(pre + "gate_up_proj_scales"), get(pre + "gate_up_proj_bias").to(dtype),
             get(pre + "down_proj_blocks"), get(pre + "down_proj_scales"), get(pre + "down_proj_bias").to(dtype),
-            alpha=cfg.swiglu_alpha, limit=cfg.swiglu_limit, compute_dtype=compute_dtype or dtype)
+            alpha=float(stock.alpha), limit=float(stock.limit), compute_dtype=compute_dtype or dtype)
     state = {}
     for n, p in m.named_parameters():
         if ".mlp.experts." in n:
@@ -222,6 +231,36 @@ def export_adapters(model, out_dir, adapter_cfg: AdapterConfig, meta: Dict[str, 
 
 
 @torch.no_grad()
+def save_dense(model, out_dir) -> Dict[str, Any]:
+    """Save a model whose experts are dense (BF16/FP32) in the stock layout and check every tensor was written.
+
+    Some transformers releases (e.g. 5.8) keep the MXFP4 load converters (blocks+scales -> gate_up_proj/down_proj)
+    on the model and run them in reverse on save, which silently drops the dense expert weights. They are
+    suspended here because the experts are no longer MXFP4."""
+    out_dir = Path(out_dir)
+    convs = getattr(model, "_weight_conversions", None)
+    suspended = []
+    if convs:
+        keep = []
+        for c in convs:
+            src = " ".join(map(str, getattr(c, "source_patterns", []) or []))
+            (suspended if ("_blocks" in src or "_scales" in src) else keep).append(c)
+        model._weight_conversions = keep
+    try:
+        model.save_pretrained(out_dir)
+    finally:
+        if convs is not None:
+            model._weight_conversions = convs
+    written = set(_tensor_sources(out_dir))
+    tied = set()
+    if getattr(model.config, "tie_word_embeddings", False):
+        tied.add("lm_head.weight")
+    missing = sorted(k for k in model.state_dict() if k not in written and k not in tied)
+    if missing:
+        raise RuntimeError(f"save dropped {len(missing)} tensors, e.g. {missing[:4]}")
+    return {"dir": str(out_dir), "tensors": len(written), "suspended_converters": len(suspended)}
+
+
 def verify_merge(model, batches: Iterable[Dict[str, torch.Tensor]], atol: float, out_dir=None,
                  reload: bool = True) -> Dict[str, Any]:
     """Merge adapters in place, compare logits with the adapted model, optionally save the merged
@@ -235,10 +274,10 @@ def verify_merge(model, batches: Iterable[Dict[str, torch.Tensor]], atol: float,
     d_merge = max(float((a - b).abs().max()) for a, b in zip(before, after))
     res = {"max_abs_diff_merge": d_merge, "atol": atol}
     if out_dir is not None:
-        from transformers import GptOssForCausalLM
-        model.save_pretrained(out_dir)
+        res["save"] = save_dense(model, out_dir)
         res["saved"] = str(out_dir)
     if out_dir is not None and reload:
+        from transformers import GptOssForCausalLM
         re = GptOssForCausalLM.from_pretrained(out_dir, attn_implementation="eager", dtype=model.dtype).eval()
         again = [re(input_ids=b["input_ids"]).logits.float() for b in batches]
         res["max_abs_diff_reload"] = max(float((a - b).abs().max()) for a, b in zip(after, again))

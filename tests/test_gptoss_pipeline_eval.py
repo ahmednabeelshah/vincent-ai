@@ -194,3 +194,30 @@ def test_compare_models_handles_many_models(rows):
     assert lo <= c["paired_vs_reference"]["adapted"]["delta"] <= hi
     with pytest.raises(ValueError):
         EV.paired(res["original"][:10], res["fused"][:11])
+
+
+def test_save_dense_writes_every_tensor_and_reloads_identically(tmp_path, tiny_ckpt):
+    """Regression: transformers 5.8 reverses the MXFP4 load converters on save and drops dense expert weights."""
+    from transformers import GptOssForCausalLM
+    m = PL.load_model(tiny_ckpt, "bf16", dtype=torch.float32).eval()
+    info = PL.save_dense(m, tmp_path / "dense")
+    assert info["tensors"] >= len(m.state_dict()) - 1
+    re = GptOssForCausalLM.from_pretrained(tmp_path / "dense", attn_implementation="eager", dtype=torch.float32).eval()
+    ids = torch.randint(3, 300, (2, 10), generator=torch.Generator().manual_seed(3))
+    assert torch.equal(m(input_ids=ids).logits, re(input_ids=ids).logits)
+
+
+def test_save_dense_refuses_silent_tensor_loss(tmp_path, tiny_ckpt, monkeypatch):
+    m = PL.load_model(tiny_ckpt, "bf16", dtype=torch.float32)
+    real = type(m).save_pretrained
+
+    def lossy(self, d, **kw):  # simulate a writer that drops expert weights
+        real(self, d, **kw)
+        from safetensors.torch import load_file, save_file
+        f = PL.Path(d) / "model.safetensors"
+        sd = {k: v for k, v in load_file(str(f)).items() if not k.endswith("experts.gate_up_proj")}
+        save_file(sd, str(f), metadata={"format": "pt"})
+
+    monkeypatch.setattr(type(m), "save_pretrained", lossy)
+    with pytest.raises(RuntimeError, match="dropped"):
+        PL.save_dense(m, tmp_path / "lossy")

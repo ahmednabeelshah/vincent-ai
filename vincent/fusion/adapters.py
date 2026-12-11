@@ -28,6 +28,7 @@ block, or an embedding multiplier) override ``embed``, ``block_forward`` or
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Type
@@ -270,8 +271,16 @@ class HFDecoderAdapter(ModelAdapter):
 
     def mask_for(self, config, layer_type, hidden, position_ids):
         from transformers.masking_utils import create_causal_mask, create_sliding_window_causal_mask
-        kw = dict(config=config, inputs_embeds=hidden, attention_mask=None, cache=None, position_ids=position_ids)
-        return create_sliding_window_causal_mask(**kw) if layer_type == "sliding_attention" else create_causal_mask(**kw)
+        fn = create_sliding_window_causal_mask if layer_type == "sliding_attention" else create_causal_mask
+        kw = dict(config=config, inputs_embeds=hidden, attention_mask=None, position_ids=position_ids)
+        params = inspect.signature(fn).parameters
+        if "cache" in params:  # transformers >= 5.2x
+            kw["cache"] = None
+        else:  # earlier 5.x (e.g. the 5.8 Databricks pin): explicit cache positions, keyword-only past_key_values
+            kw["past_key_values"] = None
+            if "cache_position" in params:
+                kw["cache_position"] = torch.arange(hidden.shape[1], device=hidden.device)
+        return fn(**kw)
 
     def layer_masks(self, model, hidden, position_ids):
         cache: Dict[str, Any] = {}

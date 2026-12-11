@@ -24,6 +24,8 @@ from vincent.gptoss import PINNED_REPO, PINNED_REVISION
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SPEC_DIR = REPO_ROOT / "configs" / "gptoss" / "gpt_oss_20b"
+# Official value (pinned config.json). Some transformers releases drop it from GptOssConfig and hard-code it.
+OFFICIAL_SWIGLU_LIMIT = 7.0
 
 MXFP4_BLOCK = 32          # values per shared scale
 MXFP4_BYTES_PER_BLOCK = 16  # 32 x 4-bit values
@@ -66,7 +68,7 @@ class GptOssSpec:
             num_local_experts=int(cfg["num_local_experts"]), num_experts_per_tok=int(cfg.get("num_experts_per_tok", cfg.get("experts_per_token"))),
             vocab_size=int(cfg["vocab_size"]), sliding_window=int(cfg["sliding_window"]),
             layer_types=tuple(cfg["layer_types"]), attention_bias=bool(cfg.get("attention_bias", True)),
-            tie_word_embeddings=bool(cfg.get("tie_word_embeddings", False)), swiglu_limit=float(cfg["swiglu_limit"]),
+            tie_word_embeddings=bool(cfg.get("tie_word_embeddings", False)), swiglu_limit=float(cfg.get("swiglu_limit", OFFICIAL_SWIGLU_LIMIT)),
             rms_norm_eps=float(cfg["rms_norm_eps"]), router_aux_loss_coef=float(cfg["router_aux_loss_coef"]),
             max_position_embeddings=int(cfg["max_position_embeddings"]), rope_parameters=rope,
             quantization_config=dict(cfg.get("quantization_config") or {}),
