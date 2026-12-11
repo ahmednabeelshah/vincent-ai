@@ -204,7 +204,10 @@
       "blockers": [
         "20B merged-model reload check needs GPU host memory"
       ],
-      "evidence": "BF16 and MXFP4 loaders agree to 1.2e-7 on tiny official-layout checkpoint; merge reproduces adapted outputs and reloads with stock HF"
+      "evidence": "merge verified with replayed expert routing (correct BF16 merge 0.0059 vs atol 0.05; injected wrong merges >= 0.159 fail), untouched tensors SHA-256-identical, reload bitwise; delta_lost reported; BF16 and MXFP4 loaders agree to 1.2e-7",
+      "fixes": [
+        "CI 48688621292: merge check failed on near-tie routing flips (0.097 vs 0.05); fixed by routing replay, threshold unchanged"
+      ]
     },
     {
       "id": "W8",

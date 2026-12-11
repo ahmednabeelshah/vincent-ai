@@ -146,3 +146,68 @@ def diagnose(model, batches, top_k: Optional[int] = None, thr: CollapseThreshold
             model(input_ids=b["input_ids"], attention_mask=b.get("attention_mask"))
     lg = rec.layer_logits()
     return {"summary": summarize(lg, rec.top_k, thr), "logits": lg}
+
+
+class RoutingReplay:
+    """Record every router call's top-k expert choice, or replay a recording.
+
+    Replay keeps the layer's own router logits; its routing weights become the softmax of those logits at the
+    recorded experts (the same formula transformers uses at its own choice). Two BF16 runs of slightly different
+    but equivalent models can pick different experts for a token at a near-tie, a discrete jump unrelated to
+    the difference being measured; replay removes that while every other computation stays the model's own.
+    Calls are matched in order (layer by layer, batch by batch) and their shapes are checked."""
+
+    def __init__(self, model, recording: Optional[List[tuple]] = None):
+        self.model = model
+        self.replay = recording
+        self.recording: List[tuple] = []
+        self.disagreements = 0
+        self.decisions = 0
+        self._pos = 0
+        self._handles = []
+
+    def __enter__(self):
+        for i, layer in enumerate(self.model.model.layers):
+            self._handles.append(layer.mlp.router.register_forward_hook(self._hook(i)))
+        return self
+
+    def __exit__(self, *exc):
+        for h in self._handles:
+            h.remove()
+        self._handles.clear()
+        if exc[0] is None and self.replay is not None and self._pos != len(self.replay):
+            raise RuntimeError(f"routing replay used {self._pos} of {len(self.replay)} recorded calls")
+
+    def _hook(self, i):
+        def fn(mod, inp, out):
+            logits, scores, idx = out
+            self.decisions += idx.shape[0]
+            if self.replay is None:
+                self.recording.append((i, idx.detach().clone()))
+                return None
+            if self._pos >= len(self.replay):
+                raise RuntimeError("routing replay: more router calls than recorded")
+            layer, rec = self.replay[self._pos]
+            self._pos += 1
+            if layer != i or rec.shape != idx.shape:
+                raise RuntimeError(f"routing replay mismatch at call {self._pos - 1}: layer {i} vs {layer}, "
+                                   f"{tuple(idx.shape)} vs {tuple(rec.shape)}")
+            rec = rec.to(idx.device)
+            self.disagreements += int((rec.sort(-1).values != idx.sort(-1).values).any(-1).sum())
+            new_scores = torch.softmax(logits.gather(-1, rec), dim=1, dtype=logits.dtype)
+            return logits, new_scores, rec
+        return fn
+
+
+def routing_flips(a: List[tuple], b: List[tuple]) -> Dict[str, int]:
+    """Token-layer routing decisions whose expert sets differ between two recordings of the same inputs."""
+    if len(a) != len(b):
+        raise ValueError("recordings differ in length")
+    flips = total = 0
+    for (la, ia), (lb, ib) in zip(a, b):
+        if la != lb or ia.shape != ib.shape:
+            raise ValueError("recordings do not align")
+        total += ia.shape[0]
+        flips += int((ia.sort(-1).values != ib.sort(-1).values).any(-1).sum())
+    return {"flips": flips, "decisions": total}
+

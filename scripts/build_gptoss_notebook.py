@@ -242,14 +242,17 @@ MAN = PL.export_adapters(MODEL, OUT / "adapters", AD.AdapterConfig(**PROF["adapt
 MERGE = None
 if PROF["precision"]["expert_storage"] == "bf16":
     probe = [{"input_ids": REAL["input_ids"][:, :256]}]
-    # merged BF16 weights round the FP32 deltas; logits are compared at a BF16-level tolerance. The reload
-    # check is skipped here (a second 20B copy would exceed the memory budget); run it in a separate job.
+    # merged BF16 weights round the FP32 deltas; logits are compared at a BF16-level tolerance with the adapted
+    # model's expert routing replayed (see PL.verify_merge), and untouched tensors must be bitwise unchanged.
+    # merge.delta_lost reports how much of each delta BF16 rounding removed; the FP32 adapters keep it all.
+    # The reload check is skipped here (a second 20B copy would exceed the memory budget); run it separately.
     MERGE = PL.verify_merge(MODEL, probe, atol=5e-2, out_dir=OUT / "merged", reload=False)
 DIAG = {"settings": S.public(), "profile": PROFILE, "training": RES, "evaluation": CMP, "promotion": DECISION,
         "adapter_manifest": MAN, "merge": MERGE, "pinned": PINNED_HASHES,
         "trading_performance": EV.NOT_MEASURED}
 (OUT / "diagnostics.json").write_text(json.dumps(DIAG, default=str, indent=1))
-finish("DONE", promote=DECISION["promote"], best_val=RES["best_val"], merge=MERGE, diagnostics=str(OUT / "diagnostics.json"))
+finish("DONE" if MERGE is None or MERGE["passed"] else "MERGE_FAILED", promote=DECISION["promote"],
+       best_val=RES["best_val"], merge=MERGE, diagnostics=str(OUT / "diagnostics.json"))
 """
 
 

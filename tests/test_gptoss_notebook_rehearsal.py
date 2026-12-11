@@ -23,6 +23,7 @@ import pytest
 import torch
 
 from tests.test_gptoss_notebook_runtime import _REAL_LOAD, _tiny_profile, FAKE_HW
+from vincent.gptoss import adapters as A
 from vincent.gptoss import evaluation as EV
 from vincent.gptoss import harmony as HM
 from vincent.gptoss import notebook_runtime as NR
@@ -121,7 +122,7 @@ def rehearsal(tmp_path, monkeypatch):
     return SimpleNamespace(run=run, tmp=tmp_path)
 
 
-def test_notebook_report_validate_train_evaluate_export_end_to_end(rehearsal):
+def test_notebook_report_validate_train_evaluate_export_end_to_end(rehearsal, monkeypatch):
     # report: preflight only
     out, n, _ = rehearsal.run("report")
     assert out["status"] == "READY" and n == 2, out   # finish() inside the preflight cell
@@ -151,8 +152,20 @@ def test_notebook_report_validate_train_evaluate_export_end_to_end(rehearsal):
     res, dec = ns["RES"], ns["DECISION"]
     assert res["steps"] == 4 and res["best_step"] is not None
     assert dec["promote"] is False                        # a 4-step tiny model must not be promoted
-    assert out["merge"]["max_abs_diff_merge"] <= out["merge"]["atol"]
+    merge = out["merge"]
+    assert merge["atol"] == 0.05                          # the notebook's merge tolerance is pinned here
+    assert merge["passed"] and merge["max_abs_diff_merge"] <= merge["atol"], merge
+    assert merge["routing"] == "replayed from the adapted model" and merge["untouched_changed"] == []
+    assert merge["untouched_tensors"] > 0 and "delta_lost" in merge["merge"]
     diag = json.loads((rehearsal.tmp / "out" / "diagnostics.json").read_text())
     assert diag["trading_performance"] == EV.NOT_MEASURED
     assert (rehearsal.tmp / "out" / "adapters" / "adapters.pt").exists()
     assert (rehearsal.tmp / "out" / "selection_log.json").exists()
+
+    # a genuinely wrong merge (every attention delta applied twice) must end MERGE_FAILED, never DONE
+    real = A.LoRALinear.delta_weight
+    monkeypatch.setattr(A.LoRALinear, "delta_weight", lambda self: 2 * real(self))
+    out, n, ns = rehearsal.run("train", DRY_RUN="0", CONFIRM=NR.CONFIRM_PHRASE)
+    assert out["status"] == "MERGE_FAILED", out
+    assert out["merge"]["passed"] is False and out["merge"]["max_abs_diff_merge"] > out["merge"]["atol"]
+

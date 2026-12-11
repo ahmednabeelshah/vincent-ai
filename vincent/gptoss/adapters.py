@@ -311,17 +311,31 @@ def load_adapter_state_dict(model: nn.Module, sd: Dict[str, torch.Tensor], stric
             tgt.copy_(t)
 
 
+def _retention(old: torch.Tensor, new: torch.Tensor, d: torch.Tensor, acc: Dict[str, list], kind: str) -> None:
+    """Relative part of the intended delta lost to rounding: ||(new - old) - d|| / ||d||."""
+    dn = float(d.norm())
+    if dn > 0:
+        acc.setdefault(kind, []).append(float(((new.float() - old.float()) - d).norm()) / dn)
+
+
 @torch.no_grad()
-def merge_adapters(model: nn.Module) -> Dict[str, int]:
+def merge_adapters(model: nn.Module) -> Dict[str, object]:
     """Fold attention LoRA into nn.Linear and expert LoRA into dense expert weights (in place).
-    Packed MXFP4 experts cannot absorb a delta without requantizing; they are refused."""
-    merged = {"attention": 0, "experts": 0}
+
+    Every merged weight is rounded once: ``(W.float() + delta).to(W.dtype)``. In BF16 a delta element smaller than
+    half a BF16 step of its weight is partly or wholly lost; ``delta_lost`` reports ||applied - delta|| / ||delta||
+    per merged tensor (max and mean per kind), so the loss is measured, not assumed. The FP32 adapter export keeps
+    the exact update. Packed MXFP4 experts cannot absorb a delta without requantizing; they are refused."""
+    merged: Dict[str, object] = {"attention": 0, "experts": 0}
+    lost: Dict[str, list] = {}
     for layer in _layers(model):
         attn = layer.self_attn
         for t in ATTN_TARGETS:
             m = getattr(attn, t)
             if isinstance(m, LoRALinear):
-                setattr(attn, t, m.merged())
+                new = m.merged()
+                _retention(m.base.weight, new.weight, m.delta_weight(), lost, "attention")
+                setattr(attn, t, new)
                 merged["attention"] += 1
         ex = layer.mlp.experts
         if getattr(ex, "adapter", None) is not None:
@@ -331,10 +345,14 @@ def merge_adapters(model: nn.Module) -> Dict[str, int]:
                 d = ex.adapter.delta("gate_up", e)
                 if d is None:
                     continue
-                ex.gate_up_proj[e] += d.to(ex.gate_up_proj.dtype)
-                ex.down_proj[e] += ex.adapter.delta("down", e).to(ex.down_proj.dtype)
+                for name, delta in (("gate_up_proj", d), ("down_proj", ex.adapter.delta("down", e))):
+                    w = getattr(ex, name)
+                    old = w[e].clone()
+                    w[e].copy_((w[e].float() + delta).to(w.dtype))
+                    _retention(old, w[e], delta, lost, "experts")
             ex.adapter = None
             merged["experts"] += 1
+    merged["delta_lost"] = {k: {"max": max(v), "mean": sum(v) / len(v), "tensors": len(v)} for k, v in lost.items()}
     return merged
 
 

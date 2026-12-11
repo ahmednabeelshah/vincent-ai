@@ -280,3 +280,103 @@ def test_batched_prefetch_equals_one_at_a_time_and_serves_from_cache():
     assert [base(c) for c in convs] == base_expect
     assert expect != base_expect                                        # the adapters change the replies
 
+
+# ---------------- merge verification: routing replay, exact checks, sensitivity ----------------
+
+def _merge_model(tiny_ckpt, dtype, std=0.02, scope="combined"):
+    m = PL.load_model(tiny_ckpt, "bf16", dtype=dtype).eval()
+    A.apply_adapters(m, A.AdapterConfig(scope=scope, rank=4, expert_rank=2))
+    g = torch.Generator().manual_seed(7)
+    with torch.no_grad():
+        for _, p in sorted(m.named_parameters()):
+            if p.requires_grad:
+                p.copy_(torch.randn(p.shape, generator=g) * std)
+    return m
+
+
+_PROBE = [{"input_ids": torch.randint(3, 300, (1, 256), generator=torch.Generator().manual_seed(1))}]
+
+
+def test_bf16_merge_verified_with_replayed_routing(tiny_ckpt):
+    """Regression for CI run 48688621292: a correct BF16 merge whose plain logit comparison is dominated by
+    near-tie expert-routing flips (a CPU-kernel-dependent jump, 0.097 on the CI runner) must pass at the
+    notebook tolerance 0.05, with the flips and the natural-routing difference reported."""
+    res = PL.verify_merge(_merge_model(tiny_ckpt, torch.bfloat16), _PROBE, atol=5e-2)
+    assert res["passed"], res
+    assert res["max_abs_diff_merge"] <= 5e-2
+    assert res["untouched_changed"] == [] and res["untouched_tensors"] > 10
+    assert res["routing_flips"]["decisions"] == 2 * 256
+    assert set(res["merge"]["delta_lost"]) == {"attention", "experts"}
+    # replay is what removes the jump: without flips the two differences coincide
+    if res["routing_flips"]["flips"] == 0:
+        assert res["max_abs_diff_natural_routing"] == res["max_abs_diff_merge"]
+
+
+def test_fp32_merge_is_exact_under_replay(tiny_ckpt):
+    res = PL.verify_merge(_merge_model(tiny_ckpt, torch.float32), _PROBE, atol=1e-4)
+    assert res["passed"] and res["max_abs_diff_merge"] <= 1e-5 and res["routing_flips"]["flips"] == 0
+
+
+def _square_transposed(orig):
+    def f(self):
+        d = orig(self)
+        return d.T.contiguous() if d.shape[0] == d.shape[1] else d
+    return f
+
+
+_BUGS = {
+    "attention delta applied twice": (A.LoRALinear, "delta_weight", lambda o: (lambda self: 2 * o(self))),
+    "attention delta transposed": (A.LoRALinear, "delta_weight", _square_transposed),
+    "expert delta dropped": (A.ExpertLoRA, "delta",
+                             lambda o: (lambda self, k, e: None if o(self, k, e) is None else 0 * o(self, k, e))),
+}
+
+
+@pytest.mark.parametrize("dtype,atol", [(torch.float32, 1e-4), (torch.bfloat16, 5e-2)])
+@pytest.mark.parametrize("bug", sorted(_BUGS))
+def test_merge_verification_catches_wrong_merges(tiny_ckpt, monkeypatch, bug, dtype, atol):
+    cls, attr, make = _BUGS[bug]
+    monkeypatch.setattr(cls, attr, make(getattr(cls, attr)))
+    res = PL.verify_merge(_merge_model(tiny_ckpt, dtype), _PROBE, atol=atol)
+    assert not res["passed"] and res["max_abs_diff_merge"] > 2 * atol, res
+
+
+def test_merge_verification_catches_changes_to_untouched_tensors(tiny_ckpt, monkeypatch):
+    real = A.merge_adapters
+
+    def merge_and_touch_router(model):
+        out = real(model)
+        with torch.no_grad():
+            model.model.layers[1].mlp.router.bias.add_(1e-3)
+        return out
+
+    monkeypatch.setattr(PL, "merge_adapters", merge_and_touch_router)
+    res = PL.verify_merge(_merge_model(tiny_ckpt, torch.float32), _PROBE, atol=1e-4)
+    assert not res["passed"] and res["untouched_changed"] == ["model.layers.1.mlp.router.bias"]
+
+
+def test_routing_replay_forces_recorded_experts_and_checks_alignment(tiny_ckpt):
+    from vincent.gptoss import routing as RT
+    m = PL.load_model(tiny_ckpt, "bf16", dtype=torch.float32).eval()
+    ids = _PROBE[0]["input_ids"]
+    with torch.no_grad():
+        with RT.RoutingReplay(m) as rec:
+            ref = m(input_ids=ids).logits
+        m.model.layers[0].mlp.router.bias[3] += 50.0          # expert 3 now wins every token in layer 0
+        with RT.RoutingReplay(m) as moved:
+            m(input_ids=ids)
+        assert RT.routing_flips(rec.recording, moved.recording)["flips"] > 0
+        with RT.RoutingReplay(m, rec.recording) as rp:
+            m(input_ids=ids)
+        assert rp.disagreements > 0
+        m.model.layers[0].mlp.router.bias[3] -= 50.0
+        with RT.RoutingReplay(m, rec.recording) as rp2:
+            assert torch.equal(m(input_ids=ids).logits, ref)  # replaying a run's own routing is exact
+        assert rp2.disagreements == 0
+        with pytest.raises(RuntimeError, match="used 0 of"):
+            with RT.RoutingReplay(m, rec.recording):
+                pass
+        with pytest.raises(RuntimeError, match="mismatch"):
+            with RT.RoutingReplay(m, rec.recording[1:] + rec.recording[:1]):
+                m(input_ids=ids)
+

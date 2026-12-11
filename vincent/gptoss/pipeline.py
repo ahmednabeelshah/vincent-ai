@@ -261,27 +261,86 @@ def save_dense(model, out_dir) -> Dict[str, Any]:
     return {"dir": str(out_dir), "tensors": len(written), "suspended_converters": len(suspended)}
 
 
+def _merge_targets(model) -> set:
+    """Normalized names of the tensors a merge is allowed to change (adapted attention weights and the expert
+    weights of adapted expert blocks)."""
+    from vincent.gptoss.adapters import LoRALinear
+    out = set()
+    for name, mod in model.named_modules():
+        if isinstance(mod, LoRALinear):
+            out.add(f"{name}.weight")
+        elif getattr(mod, "adapter", None) is not None and hasattr(mod, "gate_up_proj"):
+            out.update({f"{name}.gate_up_proj", f"{name}.down_proj"})
+    return out
+
+
+def _untouched_digests(model, targets: set) -> Dict[str, str]:
+    """SHA-256 of every parameter and buffer outside ``targets`` and outside the adapters, keyed by its name with
+    the LoRA wrapper (``.base.``) removed, so names line up before and after a merge."""
+    out = {}
+    for name, t in list(model.named_parameters()) + list(model.named_buffers()):
+        n = name.replace(".base.", ".")
+        if n in targets or ".lora_" in n or ".adapter." in n:
+            continue
+        a = t.detach().contiguous().cpu()
+        h = hashlib.sha256(f"{tuple(a.shape)}|{a.dtype}|".encode())
+        if a.numel():
+            h.update(a.reshape(-1).view(torch.uint8).numpy().tobytes())
+        out[n] = h.hexdigest()
+    return out
+
+
 @torch.no_grad()
 def verify_merge(model, batches: Iterable[Dict[str, torch.Tensor]], atol: float, out_dir=None,
                  reload: bool = True) -> Dict[str, Any]:
-    """Merge adapters in place, compare logits with the adapted model, optionally save the merged
-    model in stock format and reload it. Returns max abs diffs and a pass flag."""
+    """Merge adapters in place and verify the merged model against the adapted one.
+
+    Gated (all must hold; ``atol`` is applied as given):
+    1. ``max_abs_diff_merge``: logits of the merged model, run with the adapted model's expert routing replayed,
+       against the adapted model's logits. Replay isolates the merge. In BF16, two runs of equivalent models can
+       send a near-tied token to different experts, a discrete jump that says nothing about the merge; it is
+       measured (``max_abs_diff_natural_routing``, ``routing_flips``) and reported, not gated.
+    2. Every tensor the merge must not change (router, norms, embeddings, head, sinks, biases, unadapted weights)
+       is bitwise identical before and after (SHA-256).
+    3. With ``out_dir`` and ``reload``: the reloaded model holds bitwise the same tensors and its logits agree with
+       the merged model within ``atol``.
+    ``merge.delta_lost`` reports how much of each delta the BF16 rounding of the merged weights removed."""
+    from vincent.gptoss import routing as RT
     model.eval()
     batches = list(batches)
-    before = [model(input_ids=b["input_ids"]).logits.float() for b in batches]
-    merge_adapters(model)
+    targets = _merge_targets(model)
+    before_digests = _untouched_digests(model, targets)
+    with RT.RoutingReplay(model) as rec_adapted:
+        before = [model(input_ids=b["input_ids"]).logits.float() for b in batches]
+    stats = merge_adapters(model)
     to_hf_experts(model)
-    after = [model(input_ids=b["input_ids"]).logits.float() for b in batches]
-    d_merge = max(float((a - b).abs().max()) for a, b in zip(before, after))
-    res = {"max_abs_diff_merge": d_merge, "atol": atol}
+    after_digests = _untouched_digests(model, targets)
+    changed = sorted(n for n in set(before_digests) | set(after_digests)
+                     if before_digests.get(n) != after_digests.get(n))
+    with RT.RoutingReplay(model, rec_adapted.recording):
+        forced = [model(input_ids=b["input_ids"]).logits.float() for b in batches]
+    with RT.RoutingReplay(model) as rec_merged:
+        natural = [model(input_ids=b["input_ids"]).logits.float() for b in batches]
+    d_merge = max(float((a - b).abs().max()) for a, b in zip(before, forced))
+    d_nat = max(float((a - b).abs().max()) for a, b in zip(before, natural))
+    res: Dict[str, Any] = {
+        "max_abs_diff_merge": d_merge, "atol": atol, "routing": "replayed from the adapted model",
+        "max_abs_diff_natural_routing": d_nat,
+        "routing_flips": RT.routing_flips(rec_adapted.recording, rec_merged.recording),
+        "untouched_tensors": len(before_digests), "untouched_changed": changed, "merge": stats}
     if out_dir is not None:
         res["save"] = save_dense(model, out_dir)
         res["saved"] = str(out_dir)
     if out_dir is not None and reload:
         from transformers import GptOssForCausalLM
         re = GptOssForCausalLM.from_pretrained(out_dir, attn_implementation="eager", dtype=model.dtype).eval()
-        again = [re(input_ids=b["input_ids"]).logits.float() for b in batches]
-        res["max_abs_diff_reload"] = max(float((a - b).abs().max()) for a, b in zip(after, again))
+        theirs = re.state_dict()
+        res["reload_tensor_mismatches"] = sorted(
+            k for k, v in model.state_dict().items() if k not in theirs or not torch.equal(v.cpu(), theirs[k].cpu()))
+        dev = next(re.parameters()).device
+        again = [re(input_ids=b["input_ids"].to(dev)).logits.float() for b in batches]
+        res["max_abs_diff_reload"] = max(float((a.cpu() - b.cpu()).abs().max()) for a, b in zip(natural, again))
     res["reload_checked"] = "max_abs_diff_reload" in res
-    res["passed"] = d_merge <= atol and res.get("max_abs_diff_reload", 0.0) <= atol
+    res["passed"] = (d_merge <= atol and not changed and not res.get("reload_tensor_mismatches")
+                     and res.get("max_abs_diff_reload", 0.0) <= atol)
     return res

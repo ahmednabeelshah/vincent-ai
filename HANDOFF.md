@@ -1315,3 +1315,39 @@ Conservative Qwen run `627461729533330`, its workspace, the V6/V7 pipeline and t
 CPU-side engineering for GPT-OSS-20B is complete. Every gate that can be closed without the GPU is PASS. G08, G09
 and G15, plus the 20B reload check in G14, are **GPU VALIDATION REQUIRED**. No physical GPU result exists. The next
 step is the conservative-profile run of the notebook on the GPU host: report, then validate, then train.
+
+### Fix: CI run `48688621292` (`gptoss-cpu`, 335 passed / 1 failed at `8f7f32d`)
+**Failure.** In the notebook rehearsal, the export cell's merge check measured 0.097 against its tolerance of 0.05.
+**The same run also exposed a worse defect:** the notebook still finished `DONE` with a failed merge, because the
+export cell never read `MERGE["passed"]`.
+
+**Root cause.** `verify_merge` compared the adapted and merged models' logits, both computed in BF16. The two
+computations round differently, and at a few tokens a near-tied router then picks a different expert.
+- Locally: 2–7 flips among 512 token-layer routing decisions, which produced 0.17–0.22 of logit difference.
+- With the adapted model's routing replayed, the same merges differ by only 0.004–0.006.
+- Which tokens flip depends on the CPU's BF16 kernels. That is why the test passed locally and failed on the GitHub
+  runner (same torch and transformers versions, CPU wheel).
+
+The check was measuring routing noise, not the merge. Reproduced locally: the old check fails a correct merge at
+0.183; the new check passes it at 0.0059.
+
+**Fix (thresholds unchanged: 0.05 in the notebook, 1e-4 in the FP32 tests).**
+- `routing.RoutingReplay` records each layer's expert choice. The merged model is evaluated with that routing
+  replayed; its own router logits still set the weights. The gate is this difference.
+- New exact gates: every tensor the merge must not touch (router, norms, embeddings, head, sinks, biases, unadapted
+  weights) must be SHA-256-identical. On reload, the tensors must be bitwise identical.
+- Reported, not gated: the natural-routing difference, the routing flips and `delta_lost`.
+- Sensitivity, tested in FP32 and BF16: a delta applied twice, a transposed delta, a dropped expert delta and a
+  changed router all fail. Injected wrong merges measure ≥ 0.159 against 0.05.
+- Notebook: the export cell finishes `MERGE_FAILED` when verification fails. The rehearsal asserts this with an
+  injected wrong merge, and pins the notebook tolerance at 0.05.
+- The expert merge now rounds once, `(W.float() + d).to(bf16)`, as attention already did. Numerically the
+  difference is negligible (measured).
+
+**Limitation, measured.** A BF16 merged model cannot hold delta elements smaller than half a BF16 step of their
+weight. With weights of scale 0.02, a delta of std 1e-4 loses about 32 % and std 2e-5 about 80 %. `delta_lost` in
+the export diagnostics shows the real figure for each run. The FP32 adapter export keeps the exact update. Serve
+from the adapters, or check `delta_lost`, before relying on the merged BF16 model.
+
+**Verification.** GPT-OSS, quantlab, distillation and fusion suites: 346 passed on transformers 5.26 and 346 passed
+on 5.8.1 (the overlay was removed afterwards). GitHub CI result: see the next entry.
