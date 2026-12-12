@@ -5,6 +5,12 @@ const NOTEBOOK_SHA = '5f6757e7bf101a6d10ab9bd499c87f7f9b809739914528367a5cb2b71f
 const CELL_SHA = '7d8e4d7578e4cbe6a0ece5c2d9e03850293ac3fd793a1367ec35bd6f5b9c7eac';
 const MANIFEST = '57d87b32fb7504cdc783a912a5688b0b3114356d0d021b02a7e268d16d06f4e4';
 const SOURCE_COMMIT = 'e76a136f515ab381353dad4834ca48881f738e8e';
+const SCALAR_RECOVERY=Object.freeze({commit:'453ea2fa12756f00f5e40b0d58a2216a8e20d9a2',
+ notebook:'280350e90c396b2c4ead5c3b0877d2c425eef32babb972a23c1a591eb61a549a',
+ cells:'14df22f6c0511de663eae72af430be38b073419bdf4ad458091962b1ca1fbd93'});
+export const PREDECESSOR_RUN=649730659008018;
+const originalPin=Object.freeze({commit:SOURCE_COMMIT,notebook:NOTEBOOK_SHA,cells:CELL_SHA});
+const planNameFor=pin=>'vincent-v8-mcp-eval-step10-'+pin.commit.slice(0,8);
 const HEX = /^[a-f0-9]{64}$/;
 const REPOSITORY = 'https://github.com/ahmednabeelshah/vincent-ai';
 const deny = () => { throw Error('GPU evaluation policy denied'); };
@@ -25,7 +31,8 @@ export function evaluationGrant(raw, now){
  if(!fields(g,['parent_task_id','not_before','expires','timeout_seconds','repo_root','checkpoint_root',
     'eval_set_dir','receipt_dir','notebook_export_sha256','checkpoint_manifest_sha256','frozen_lock_sha256',
     'candidate_sha256','baseline_sha256','candidate_rows','baseline_rows','loss_rows',
-    'zero_cost_coverage_reference','license_ack','recipe_parameters']) ||
+    'zero_cost_coverage_reference','license_ack','recipe_parameters',...(g?.recovery_of===undefined?[]:['recovery_of'])]) ||
+    (g.recovery_of!==undefined&&g.recovery_of!==PREDECESSOR_RUN)||
     !id(g.parent_task_id)||!id(g.not_before)||!id(g.expires)||!id(g.timeout_seconds)||
     g.timeout_seconds<1800||g.timeout_seconds>43200||now<g.not_before||g.expires-now<g.timeout_seconds||
     g.expires-g.not_before>86400||!validPath(g.repo_root)||!safePath(g.repo_root).startsWith('/Users/')||
@@ -67,6 +74,7 @@ export function evaluationHold(err){
 }
 
 export async function evaluationPlan(g, api, environment){
+ const pin=g.recovery_of===PREDECESSOR_RUN?SCALAR_RECOVERY:originalPin;
  const original=await evaluationProbe('ORIGINAL_RUN',()=>api.getRun(EVAL_PARENT));
  const task=original?.tasks?.find(t=>t.run_id===g.parent_task_id);
  const previous=task?.notebook_task?.base_parameters;
@@ -74,7 +82,7 @@ export async function evaluationPlan(g, api, environment){
     previous?.CKPT_DEST!==g.checkpoint_root||
     Object.entries(g.recipe_parameters).some(([k,v])=>previous[k]!==undefined&&previous[k]!==v))deny();
  const repo=await evaluationProbe('REPOSITORY_READ',()=>api.getEvaluationRepo(safePath(g.repo_root)));
- if(repo?.head_commit_id!==SOURCE_COMMIT||String(repo.url).replace(/\.git$/,'')!==REPOSITORY)deny();
+ if(repo?.head_commit_id!==pin.commit||String(repo.url).replace(/\.git$/,'')!==REPOSITORY)deny();
  const notebookPath=safePath(g.repo_root)+'/'+NOTEBOOK;
  const exported=await evaluationProbe('NOTEBOOK_EXPORT',()=>api.exportEvaluationNotebook(notebookPath));
  if(typeof exported?.content!=='string')deny();
@@ -83,7 +91,7 @@ export async function evaluationPlan(g, api, environment){
  const nb=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(exportedBytes));
  if(!Array.isArray(nb.cells))deny();
  const cells=nb.cells.map(({cell_type,source})=>[cell_type,(Array.isArray(source)?source.join(''):source).replace(/\r\n/g,'\n').trimEnd()]);
- if(await hash(JSON.stringify(cells))!==CELL_SHA)deny();
+ if(await hash(JSON.stringify(cells))!==pin.cells)deny();
  // Bounded runner-visible audit. The administrator verifies full adapter file hashes before registering.
  const directory=g.checkpoint_root+'/quality_gate/';
  const [grid,lock,candidate,baseline]=await Promise.all([
@@ -115,12 +123,12 @@ export async function evaluationPlan(g, api, environment){
   if(rows.length!==count||new Set(rows.map(row=>row.item)).size!==count||
      rows.some(row=>typeof row.item!=='string'||!row.item||typeof row.text!=='string'))deny();
  }
- const planId='vincent-v8-mcp-eval-step10-'+SOURCE_COMMIT.slice(0,8);
+ const planId=planNameFor(pin);
  const idempotency_token=await hash(planId);
  const params={...g.recipe_parameters,RUN:'yes',DRY_RUN:'no',STAGES:'all',RESUME:'yes',
   REQUEST:'rtx6000',MODE:'conservative',ALLOW_A10G_FALLBACK:'no',LOSS_IMPL:'chunked',
   CONFIRM_GPU:'I-AUTHORIZE-GPU-TRAINING', // notebook's existing GPU guard; the pinned notebook has no training path
-  REPO_ROOT:g.repo_root,REPO_COMMIT:SOURCE_COMMIT,EXPECT_NOTEBOOK_SHA256:NOTEBOOK_SHA,
+  REPO_ROOT:g.repo_root,REPO_COMMIT:pin.commit,EXPECT_NOTEBOOK_SHA256:pin.notebook,
   CKPT_DEST:g.checkpoint_root,EVAL_SET_DIR:g.eval_set_dir,RECEIPT_DIR:g.receipt_dir,
   LICENSE_ACK:g.license_ack,AUTH_EXPIRES_UNIX:String(g.expires),MAX_MINUTES:String(Math.floor(g.timeout_seconds/60)-5)};
  return {planId,body:{run_name:planId,idempotency_token,timeout_seconds:g.timeout_seconds,
@@ -169,10 +177,12 @@ export function evaluationReport(output){
  return report;
 }
 export async function evaluationStatus(api, idValue, registered){
+ const pin=registered.name===planNameFor(SCALAR_RECOVERY)?SCALAR_RECOVERY:originalPin;
+ if(registered.name!==planNameFor(pin))deny();
  const r=await api.getRun(idValue), t=r?.tasks?.[0], p=t?.notebook_task?.base_parameters;
  if(r?.run_id!==idValue||r.run_name!==registered.name||r.tasks?.length!==1||
     t?.task_key!=='evaluate_step10'||safePath(t.notebook_task?.notebook_path)!==registered.path||
-    p?.REPO_COMMIT!==SOURCE_COMMIT||p?.EXPECT_NOTEBOOK_SHA256!==NOTEBOOK_SHA||
+    p?.REPO_COMMIT!==pin.commit||p?.EXPECT_NOTEBOOK_SHA256!==pin.notebook||
     p?.CKPT_DEST!==registered.checkpoint||p?.REQUEST!=='rtx6000'||p?.RESUME!=='yes')deny();
  const state=s=>({life_cycle_state:s?.life_cycle_state,result_state:s?.result_state});
  const result={run_id:idValue,state:state(r.state),task:state(t.state),finished:terminal(r.state)&&terminal(t.state)};
