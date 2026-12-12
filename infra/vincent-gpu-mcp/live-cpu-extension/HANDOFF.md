@@ -29,3 +29,7 @@ Owner explicitly requested removal of the zero-cost requirement after repeated C
 ## 2026-12-13 — Permanent Vincent execution cost preference
 
 Owner explicitly revoked the zero-cost-only requirement for Vincent CPU/GPU execution going forward. Prefer free resources when available, but lack of free-credit proof alone should not prevent a bounded, otherwise authorized run. Charges may apply; keep actual account budgets, runtime limits, ACLs, registry, and provider-side controls intact. No unbounded spending, no scope expansion, no changes to Rupaiyya. This supersedes earlier zero-cost-only instructions for Vincent; individual older execution plans still need migration if they hardcode that condition. Step 10 CPU score already implements the updated policy. Added a fixed administrative workflow entrypoint using the same validated submitScore implementation and shared registry (b50ac64), not a general execution proxy. Verify deployment and actual run ID before reporting launch.
+
+### Verified CPU recovery launch
+
+CI 49016229718 passed. Cloudflare deployment ebd6091e-b2ff-478f-9454-d9696cea9a83 installed the fixed administrative entrypoint on existing Vincent worker. Workflow vincent-step10-cpu-score instance step10-score-796271048415010-r1 completed with actual Databricks submission result SUBMITTED, run_id 928708436547540, gpu_requested false, timeout_seconds 1800, cost_mode OWNER_AUTHORIZED_POSSIBLE_CHARGES. This is submission evidence only; scoring completion and final accuracy are not yet verified. Do not resubmit the same run.
