@@ -57,4 +57,17 @@ class Tests(unittest.TestCase):
   self.assertEqual(r.json["diagnostic"],{"stage":"native_identity","code":"WORKSPACE_HOST_MISMATCH"})
   self.assertEqual(diagnostic(ValueError("SECRET_TOKEN"),"native_oauth")["code"],"SDK_CONFIGURATION_ERROR")
   self.assertNotIn("SECRET_TOKEN",json.dumps(diagnostic(ValueError("SECRET_TOKEN"),"native_oauth")))
+ def test_mcp_protocol_and_guards(self):
+  a=API();w=create_app(lambda:a,{"VINCENT_OWNER_EMAIL":"owner@example.test","VINCENT_GPU_JOB_ID":"123"}).test_client()
+  h={"X-Forwarded-Email":"owner@example.test","X-Forwarded-User":"1"}
+  def req(method,params=None,headers=h):
+   return w.post("/mcp",headers=headers,json={"jsonrpc":"2.0","id":1,"method":method,"params":params or {}})
+  self.assertEqual(req("tools/list",headers={}).status_code,403)
+  self.assertEqual(req("tools/list",headers={**h,"Origin":"https://evil.example"}).status_code,403)
+  self.assertEqual(req("initialize",{"protocolVersion":"2025-06-18"}).json["result"]["protocolVersion"],"2025-06-18")
+  self.assertEqual(len(req("tools/list").json["result"]["tools"]),3)
+  self.assertFalse(req("tools/call",{"name":"vincent_app_status","arguments":{}}).json["result"]["isError"])
+  self.assertTrue(req("tools/call",{"name":"vincent_app_launch_reviewed","arguments":{"confirm":True}}).json["result"]["isError"])
+  self.assertIn("error",req("tools/call",{"name":"vincent_app_launch_reviewed","arguments":{"confirm":True,"job_id":999}}).json)
+  self.assertEqual(a.calls,[])
 if __name__=="__main__":unittest.main()

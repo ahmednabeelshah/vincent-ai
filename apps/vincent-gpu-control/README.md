@@ -24,3 +24,6 @@ CPU tests: python -m unittest discover -s . -p 'test_*.py' from this app directo
 
 ## Native authentication repair
 Accept only the verified secondary workspace host aliases; pass app-injected credentials explicitly to the SDK. Owner dashboard returns fixed stage/code diagnostics, never raw SDK exceptions or credentials. Launch policy stays empty until reviewed evidence is available. MCP connection and live authorization are still pending.
+
+## Native MCP interface
+Owner-authenticated stateless JSON HTTP at `/mcp` and `/api/mcp`; uses the same fixed job and launch policy as the dashboard. Supports initialization, tool discovery, status, bounded report retrieval and reviewed launch. No public anonymous access, cross-origin browser access, arbitrary job IDs, parameters, or new credentials. Native Databricks OAuth must authenticate the owner and supply the existing forwarded identity; test with a real client before use. Existing General MCP is unchanged. GPU workload remains locked; no execution evidence or free-compute attestations fabricated. Deployment and client connection are owner-only operations.

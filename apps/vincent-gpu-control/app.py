@@ -157,17 +157,20 @@ def create_app(api_factory=API,config=None):
             from werkzeug.exceptions import HTTPException
             if isinstance(e,HTTPException): raise
             return jsonify(error="Run or output unavailable."),502
-    @app.post("/api/launch")
-    def start():
-        # Custom header and JSON only; no cross-origin CORS or arbitrary inputs.
-        if not request.is_json or request.headers.get("X-Vincent-Action")!="launch-reviewed-job" or request.get_json(silent=True)!={"confirm":True}:
-            abort(400)
+    def submit_reviewed():
         try:
             i=job_id()
             run_id=launch(api_factory(),i,env.get("VINCENT_GPU_POLICY","{}"))
             return jsonify(run_id=run_id,status="SUBMITTED"),202
         except Exception:
             return jsonify(error="Launch held. Verify approved policy, free compute, exclusive launch path and job history. Do not retry with a new authorization."),409
+    @app.post("/api/launch")
+    def start():
+        if not request.is_json or request.headers.get("X-Vincent-Action")!="launch-reviewed-job" or request.get_json(silent=True)!={"confirm":True}:
+            abort(400)
+        return submit_reviewed()
+    from native_mcp import install
+    install(app,status,result,submit_reviewed)
     return app
 
 app=create_app()
