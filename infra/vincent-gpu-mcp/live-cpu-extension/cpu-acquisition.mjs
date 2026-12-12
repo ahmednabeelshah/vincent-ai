@@ -1,24 +1,23 @@
 // Fixed CPU-only acquisition path, separate from GPU policy. No caller-selected parameters.
+import {standingConsent} from './standing-consent.mjs';
 const REPO='https://github.com/ahmednabeelshah/vincent-ai';
 export const CPU=Object.freeze({commit:'e0809f76299177aa9412b0273809a8a003903727',notebook:'notebooks/31_neural_fusion_pilot.py',model:'mistral.ministral-3-3b-instruct',max_bytes:10000000000,timeout_seconds:3600,workers:8});
-export const GATES=Object.freeze(['reviewed','tests_passed','cpu_only_verified','runner_acl_verified','volume_acl_verified','storage_budget_verified','credit_coverage_verified','all_launch_paths_coordinated']);
 const id=n=>Number.isSafeInteger(n)&&n>0;
 const exact=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join(',')===keys.slice().sort().join(',');
 const terminal=new Set(['TERMINATED','SKIPPED','INTERNAL_ERROR']);
 const active=new Set(['QUEUED','PENDING','RUNNING','TERMINATING','BLOCKED','WAITING_FOR_RETRY']);
 const hex=(x,n)=>typeof x==='string'&&x.length===n&&/^[a-f0-9]+$/.test(x);
 const PARAMS=Object.freeze({CONFIRM:'I-AUTHORIZE-CHECKPOINT-DOWNLOAD',FILE_WORKERS:'8'});
+// Owner-approved fixed pilot; no separate manual attestation form.
+ // Databricks still enforces workspace/volume access. Free-credit coverage is not asserted.
 export function cpuGrant(env,now){
- try{
-  if(env.VINCENT_CPU_ACQUISITION_ENABLED!=='true'||!Number.isSafeInteger(now))return null;
-  const raw=env.VINCENT_CPU_ACQUISITION_POLICY;if(typeof raw!=='string'||raw.length>8192)return null;
-  const p=JSON.parse(raw);
-  if(!exact(p,['schema','account','commit','max_bytes','timeout_seconds','approval_id','not_before','expires',...GATES])||p.schema!=='vincent-cpu-acquisition-v1'||p.account!=='secondary'||p.commit!==CPU.commit||p.max_bytes!==CPU.max_bytes||p.timeout_seconds!==CPU.timeout_seconds||!hex(p.approval_id,32)||!GATES.every(k=>p[k]===true)||!Number.isSafeInteger(p.not_before)||!Number.isSafeInteger(p.expires)||p.not_before>now||p.expires-now<CPU.timeout_seconds||p.expires-p.not_before>86400)return null;
-  return p;
- }catch{return null;}
+ const consent=standingConsent(env);
+ if(env.VINCENT_CPU_ACQUISITION_ENABLED!=='true'||!Number.isSafeInteger(now)||!consent.approved||!consent.operations.includes('download_weights'))return null;
+ return Object.freeze({account:'secondary',commit:CPU.commit,max_bytes:CPU.max_bytes,timeout_seconds:CPU.timeout_seconds,approval_id:CPU.commit.slice(0,32)});
 }
 export function cpuCapabilities(env,now){
- return {supported:true,execution_enabled:!!cpuGrant(env,now)&&!!env.VINCENT_RUN_REGISTRY,policy_valid:!!cpuGrant(env,now),shared_registry_configured:!!env.VINCENT_RUN_REGISTRY,commit:CPU.commit,max_bytes:CPU.max_bytes};
+ const g=cpuGrant(env,now);
+ return {supported:true,execution_enabled:!!g&&!!env.VINCENT_RUN_REGISTRY,policy_valid:!!g,authorization:'standing_owner_approval',shared_registry_configured:!!env.VINCENT_RUN_REGISTRY,commit:CPU.commit,max_bytes:CPU.max_bytes,timeout_seconds:CPU.timeout_seconds,credit_coverage_verified:false,workspace_acl:'enforced_by_databricks',inventory_scope:'runner_visible'};
 }
 export async function cpuPayload(p,digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),b=>b.toString(16).padStart(2,'0')).join('')){
  const run_name='vincent-cpu-acquisition-'+p.approval_id;
