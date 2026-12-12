@@ -130,6 +130,44 @@ export async function evaluationPlan(g, api, environment){
    notebook_task:{notebook_path:notebookPath,source:'WORKSPACE',base_parameters:params}}]}};
 }
 
+// Report only bounded notebook results for the registered task. Raw traceback/logs may contain secrets.
+export function evaluationReport(output){
+ const n=output?.notebook_output;
+ if(n?.truncated)return {status:'TRUNCATED'};
+ if(typeof n?.result!=='string'||n.result.length>900000)return {status:output?.error?'TASK_ERROR':'UNAVAILABLE'};
+ let r;try{r=JSON.parse(n.result);}catch{return {status:'INVALID_JSON'};}
+ if(!r||typeof r!=='object'||Array.isArray(r))return {status:'INVALID_JSON'};
+ const compact=(x,depth=0)=>{
+  if(x===null||typeof x==='boolean'||typeof x==='number')return x;
+  if(typeof x==='string')return /^[A-Za-z0-9_.:/+-]{1,100}$/.test(x)?x:undefined;
+  if(!x||depth>=6)return undefined;
+  if(Array.isArray(x))return x.slice(0,40).map(v=>compact(v,depth+1)).filter(v=>v!==undefined);
+  return Object.fromEntries(Object.entries(x).slice(0,70).filter(([k])=>/^[A-Za-z0-9_.:+-]{1,80}$/.test(k)&&
+   !/^(prompt|response|responses|replies|raw|text|token|secret|api_key|path|url|file)$/i.test(k))
+   .map(([k,v])=>[k,compact(v,depth+1)]).filter(([,v])=>v!==undefined));
+ };
+ const stage=r.quality_gate??{}, result=stage.result;
+ const failure=String(stage.reason??r.stopped_reason??'').slice(0,320);
+ const failureClass=[
+  ['ILLEGAL_SEEK',/illegal seek/i],['STORAGE_PERMISSIONS',/permission denied|read.only file system/i],
+  ['MISSING_MODULE',/no module named|importerror/i],['OUT_OF_MEMORY',/out of memory|oom/i],
+  ['CHECKPOINT_MISMATCH',/checkpoint|manifest|binding mismatch/i],['SAVED_RESPONSES',/response|record|duplicate|replies|chunk/i],
+  ['ATTENTION_IMPLEMENTATION',/attention|sdpa/i],['DEVICE_MISMATCH',/same device|device mismatch|cpu.*cuda/i],
+  ['PRECHECK_PARITY',/parity|validation pairs|candidate loss/i],
+  ['TIME_BUDGET',/time budget|timeout/i],['SHAPE_OR_DTYPE',/shape|dtype|mat1|mat2/i]
+ ].find(([,pattern])=>pattern.test(failure))?.[0];
+ const exceptionType=/^([A-Za-z][A-Za-z0-9_]*(?:Error|Exception))\s*:/.exec(failure)?.[1];
+ const report={status:'RETRIEVED',verdict:compact(r.verdict),elapsed_minutes:compact(r.elapsed_minutes),
+  platform:compact(r.platform),profile:compact(r.profile),quality_claim_allowed:r.quality_claim_allowed===true,
+  promotion_allowed:r.promotion_allowed===true,quality_gate:{status:compact(stage.status),failure_class:failureClass??(failure?'OTHER':undefined),exception_type:exceptionType,
+   generation_truncated:compact(stage.generation_truncated),result:compact(result)},
+  progress:compact(r.stages?.evaluation_progress)};
+ if(JSON.stringify(report).length>24000){
+  report.quality_gate.result=compact({promotable:result?.promotable,failed:result?.failed});
+  report.projection_limited=true;
+ }
+ return report;
+}
 export async function evaluationStatus(api, idValue, registered){
  const r=await api.getRun(idValue), t=r?.tasks?.[0], p=t?.notebook_task?.base_parameters;
  if(r?.run_id!==idValue||r.run_name!==registered.name||r.tasks?.length!==1||
@@ -137,5 +175,10 @@ export async function evaluationStatus(api, idValue, registered){
     p?.REPO_COMMIT!==SOURCE_COMMIT||p?.EXPECT_NOTEBOOK_SHA256!==NOTEBOOK_SHA||
     p?.CKPT_DEST!==registered.checkpoint||p?.REQUEST!=='rtx6000'||p?.RESUME!=='yes')deny();
  const state=s=>({life_cycle_state:s?.life_cycle_state,result_state:s?.result_state});
- return {run_id:idValue,state:state(r.state),task:state(t.state),finished:terminal(r.state)&&terminal(t.state)};
+ const result={run_id:idValue,state:state(r.state),task:state(t.state),finished:terminal(r.state)&&terminal(t.state)};
+ if(result.finished&&id(t.run_id)){
+  try{result.report=evaluationReport(await api.getOutput(t.run_id));}
+  catch(e){result.report={status:'OUTPUT_UNAVAILABLE',reason:/^Databricks (?:OAuth )?HTTP \d{3}$/.test(e?.message??'')?e.message:'READ_FAILED'};}
+ }
+ return result;
 }
