@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import gzip
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence
@@ -74,14 +75,12 @@ def ngram_report(instances, index: NgramIndex) -> Dict[str, Any]:
 def scan_canary(paths: Iterable[Path]) -> List[str]:
     hits = []
     for p in paths:
-        try:
-            with open(p, "r", encoding="utf-8", errors="ignore") as f:
-                for line in f:
-                    if CANARY_GUID in line:
-                        hits.append(str(p))
-                        break
-        except OSError:
-            continue
+        p = Path(p)
+        with (gzip.open if p.suffix == ".gz" else open)(p, "rt", encoding="utf-8", errors="strict") as f:
+            for line in f:
+                if CANARY_GUID in line:
+                    hits.append(str(p))
+                    break
     return hits
 
 
