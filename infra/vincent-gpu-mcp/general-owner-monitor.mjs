@@ -47,12 +47,14 @@ export async function monitorRun(env,runId,apiFactory=makeGeneralDatabricksTrans
  if(!tasks.length&&r.notebook_task)selected.push(r);
  out.reports=[];
  for(const t of selected){
+  let o;
+  try{o=await api.getOutput(t.run_id);}catch{out.reports.push({run_id:t.run_id,status:'UNAVAILABLE',reason:'UPSTREAM_OUTPUT_REQUEST_FAILED'});continue;}
   try{
-   const o=await api.getOutput(t.run_id);
-   if(o.metadata?.run_id!==t.run_id)throw Error('Output identity mismatch');
+   if(o.metadata?.run_id!==t.run_id){out.reports.push({run_id:t.run_id,status:'UNAVAILABLE',reason:'OUTPUT_IDENTITY_MISMATCH'});continue;}
+   if(typeof o.notebook_output?.result!=='string'){out.reports.push({run_id:t.run_id,status:'UNAVAILABLE',reason:'NO_NOTEBOOK_RESULT'});continue;}
    if(o.notebook_output?.truncated===true){out.reports.push({run_id:t.run_id,status:'TRUNCATED'});continue;}
    out.reports.push({run_id:t.run_id,task_key:code(t.task_key),status:'RETRIEVED',report:summarizeReport(o.notebook_output?.result)});
-  }catch{out.reports.push({run_id:t.run_id,status:'UNAVAILABLE'});}
+  }catch{out.reports.push({run_id:t.run_id,status:'UNAVAILABLE',reason:'REPORT_PARSE_OR_SIZE_LIMIT'});}
  }
  return out;
 }
