@@ -75,6 +75,8 @@ import {VincentRunRegistry as Registry} from './run-registry.mjs';
 export class VincentRunRegistry extends DurableObject {
  constructor(ctx,env){super(ctx,env);this.registry=new Registry(ctx);}
  claim(plan){return this.registry.claim(plan);}
+ evaluationState(id){return this.registry.evaluationState(id);}
+ claimEvaluation(plan){return this.registry.claimEvaluation(plan);}
  record(planId,runId){return this.registry.record(planId,runId);}
  lookup(runId){return this.registry.lookup(runId);}
  finish(planId,runId){return this.registry.finish(planId,runId);}
