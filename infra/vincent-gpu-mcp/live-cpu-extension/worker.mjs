@@ -1,3 +1,4 @@
+import {discoverWorkspaces} from './workspace-inventory.mjs';
 import {evaluationGrant,evaluationPlan,evaluationStatus,evaluationProbe,evaluationHold} from './evaluation-plan.mjs';
 import {standingConsent} from './standing-consent.mjs';
 import {cpuCapabilities,cpuSubmit,cpuStatus,activeInventory,CPU_NOTEBOOK_SOURCE} from './cpu-acquisition.mjs';
@@ -183,15 +184,16 @@ export function ownRun(r,id,g=null){
  return r;
 }
 async function bounded(r){return JSON.parse(await readBounded(r.body,MAX_JSON));}
-export function makeDatabricks(env,fetcher=runtimeFetch){
+export function makeDatabricks(env,fetcher=runtimeFetch,profile=null){
+ const apiHost=profile?.host??PIN.host;
  let tok,expiry=0;
  let filesToken,filesExpiry=0;
- async function token(scope='jobs workspace'){
+ async function token(scope=profile?'jobs':'jobs workspace'){
   if(scope==='files'&&filesToken&&Date.now()<filesExpiry)return filesToken;
   if(scope!=='files'&&tok&&Date.now()<expiry)return tok;
-  const cid=env.VINCENT_GPU_CLIENT_ID,secret=env.VINCENT_GPU_CLIENT_SECRET;
+  const cid=profile?.clientId??env.VINCENT_GPU_CLIENT_ID,secret=profile?.secret??env.VINCENT_GPU_CLIENT_SECRET;
   if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(cid||'')||!tokenOK(secret)||secret.length>2048)throw Error('GPU credential not configured');
-  let r;try{r=await fetcher(PIN.host+'/oidc/v1/token',{method:'POST',headers:{Authorization:'Basic '+btoa(cid+':'+secret),'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials&scope='+encodeURIComponent(scope),redirect:'error',signal:AbortSignal.timeout(8000)});}catch{throw Error('Databricks OAuth transport failed');}
+  let r;try{r=await fetcher(apiHost+'/oidc/v1/token',{method:'POST',headers:{Authorization:'Basic '+btoa(cid+':'+secret),'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials&scope='+encodeURIComponent(scope),redirect:'error',signal:AbortSignal.timeout(8000)});}catch{throw Error('Databricks OAuth transport failed');}
   if(!r.ok){await r.body?.cancel();throw Error('Databricks OAuth HTTP '+r.status);}
   const x=await bounded(r);
   if(!tokenOK(x.access_token)||String(x.token_type).toLowerCase()!=='bearer'||!Number.isFinite(x.expires_in)||x.expires_in<=0||x.expires_in>86400||
@@ -201,7 +203,7 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
   tok=x.access_token;expiry=validUntil;return tok;
  }
  async function call(path,query,body,timeout=15000){
-  const url=PIN.host+'/api/'+path+(query?'?'+new URLSearchParams(query):'');
+  const url=apiHost+'/api/'+path+(query?'?'+new URLSearchParams(query):'');
   let r;try{r=await fetcher(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+await token(),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(timeout)});}catch(e){if(/^GPU credential|^Databricks OAuth/.test(String(e.message)))throw e;throw Error('Databricks transport ambiguous; reconcile before retry');}
   if(!r.ok){
    // Classify bounded error responses; never log raw messages, tokens, paths or user data.
@@ -282,6 +284,7 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
   if(!idOK(obj.object_id)||!(obj.object_type==='REPO'||obj.directory_info?.is_git_folder))deny();
   return call('2.0/repos/'+obj.object_id);
  },getNotebook:s=>call('2.0/workspace/get-status',{path:safePath(nbPath(s))}),
+ listRecentRuns:()=>call('2.2/jobs/runs/list',{limit:'25',expand_tasks:'true'}),
  listCpuActive:page=>call('2.2/jobs/runs/list',{active_only:'true',limit:'25',...(page?{page_token:page}:{})}),
  submitEvaluation:body=>call('2.2/jobs/runs/submit',null,body,30000),
  submit:body=>call('2.2/jobs/runs/submit',null,body)};
@@ -371,7 +374,7 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
  const n=m.params?.name,a=m.params?.arguments??{};
  if(!defs.some(d=>d.name===n)||!exact(a,['vincent_gpu_status','vincent_cpu_status'].includes(n)?['run_id']:n==='vincent_gpu_submit'?['plan_id']:n==='vincent_cpu_submit'?['confirm']:[]))return error(rid,-32602,'Invalid tool or arguments');
  try{
-  if(n==='vincent_gpu_capabilities')return result(rid,content({commit:PIN.commit,known_runs:PIN.known_runs,execution_enabled:configured(env),credentials_configured:!!(env.VINCENT_GPU_CLIENT_ID&&env.VINCENT_GPU_CLIENT_SECRET),scope:EXEC,cpu:cpuCapabilities(env,now()),standing_approval:standingConsent(env)}));
+  if(n==='vincent_gpu_capabilities')return result(rid,content({commit:PIN.commit,known_runs:PIN.known_runs,execution_enabled:configured(env),credentials_configured:!!(env.VINCENT_GPU_CLIENT_ID&&env.VINCENT_GPU_CLIENT_SECRET),scope:EXEC,cpu:cpuCapabilities(env,now()),standing_approval:standingConsent(env),workspaces:await discoverWorkspaces(env,PIN.host,()=>apiFactory(env),profile=>makeDatabricks(env,runtimeFetch,profile))}));
   if(n==='vincent_cpu_prepare'){const cap={...cpuCapabilities(env,now()),queue:{items:QUEUE.count,commit:QUEUE.commit,max_bytes:QUEUE.max_bytes}};if(!cap.execution_enabled)return result(rid,content(cap));try{return result(rid,content({...cap,inventory:'ok',active_count:(await activeInventory(apiFactory(env))).length}));}catch(e){return result(rid,content({...cap,inventory:'failed',reason:/^Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})$/.test(e.message)?e.message:'INVENTORY_UNAVAILABLE'}));}}
   if(n==='vincent_cpu_submit'){
    if(a.confirm!==true||!await authenticate(header,cfg,EXEC))deny();
