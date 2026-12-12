@@ -23,7 +23,7 @@ def write_json(path, value):
     os.replace(tmp, path)
 def safe_file(name):
     p = PurePosixPath(name)
-    return bool(name) and not p.is_absolute() and ".." not in p.parts and "\\" not in name and not any(x.startswith(".") for x in p.parts)
+    return bool(name) and not p.is_absolute() and ".." not in p.parts and "\\" not in name and not any(x in {".git",".cache"} for x in p.parts)
 def checksum(path, method):
     h = hashlib.sha256() if method == "sha256" else hashlib.sha1()
     if method == "git-sha1":
@@ -34,10 +34,10 @@ def checksum(path, method):
     return h.hexdigest()
 def metadata(row):
     info=api.repo_info(row["repo"], repo_type=row["kind"], revision=row.get("revision"), files_metadata=True, token=False)
-    if info.private or info.gated:
+    if getattr(info,'private',False) or getattr(info,'gated',False):
         return {**row,"status":"HELD_ACCESS"}
     lic=getattr(info.card_data,"license",None)
-    if not isinstance(lic,str) or lic.lower() not in LICENSES:
+    if not isinstance(lic,str) or (lic.lower() not in LICENSES and not (lic.lower()=="kimi-k3" and row["repo"] in {"moonshotai/Kimi-K3","moonshotai/Kimi-K3.1-Pro"})):
         return {**row,"revision":info.sha,"license":lic,"status":"HELD_LICENSE_REVIEW"}
     if not re.fullmatch(r"[0-9a-f]{40}",info.sha or ""):
         raise ValueError("Invalid revision")
@@ -81,6 +81,11 @@ if item=="preflight":
         write_json(p,plan)
     if plan["total_bytes"]>MAX_TOTAL: raise ValueError("Queue exceeds cap")
     output({"status":"PREFLIGHT_COMPLETE","total_bytes":plan["total_bytes"],"ready":sum(x["status"]=="READY" for x in plan["items"]),"held":sum(x["status"]!="READY" for x in plan["items"])})
+if item=="summary":
+    records=[json.loads((STATE/("%03d.json"%i)).read_text()) for i in range(len(ROWS))]
+    final={"status":"COMPLETE" if all(r["verified"] for r in records) else "PARTIAL_HELD","verified":sum(r["verified"] for r in records),"held":sum(not r["verified"] for r in records),"bytes_verified":sum(r.get("bytes",0) for r in records if r["verified"]),"items":[{k:v for k,v in r.items() if k!="files"} for r in records]}
+    write_json(STATE/"summary.json",final)
+    output(final)
 if not re.fullmatch(r"[0-9]{3}",item): raise ValueError("Invalid fixed task")
 index=int(item)
 plan=json.loads((STATE/"plan.json").read_text())

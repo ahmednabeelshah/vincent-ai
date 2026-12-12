@@ -1,0 +1,27 @@
+{
+  "status": "research_candidates_not_queued",
+  "models": [
+    "MiniMaxAI/MiniMax-M3.1-Flash",
+    "MiniMaxAI/MiniMax-M3",
+    "allenai/Olmo-3-1125-32B",
+    "allenai/Olmo-3-32B-Think"
+  ],
+  "datasets": [
+    "SWE-bench/SWE-smith-trajectories",
+    "SWE-Gym/OpenHands-SFT-Trajectories",
+    "open-r1/OpenR1-Math-220k",
+    "allenai/Dolci-Think-SFT-Clean-v2",
+    "HuggingFaceFW/fineweb-edu",
+    "allenai/dolma3_mix-6T",
+    "allenai/pixmo-cap",
+    "allenai/pixmo-docs"
+  ],
+  "offline_architecture": [
+    "model config and tokenizer snapshots",
+    "architecture code as inert source; audit before executing",
+    "training recipes and technical reports",
+    "offline dependency lockfiles and wheels",
+    "held-out benchmarks and executable test harnesses"
+  ],
+  "note": "Large pretraining corpora require their own byte/cost inventory before acquisition. PixMo may reference externally hosted images; a repository snapshot does not imply image completeness. Training use requires rights/provenance and benchmark leakage review."
+}
