@@ -26,3 +26,16 @@ Example plan:
 
 ## Handoff
 Initial local orchestration and mocked CPU tests only. Pending: per-model price/actual quota verification, live tests with owner-held key, independent skill benchmarks, richer context retrieval and document tools, application integration and deployment. Existing main remains unchanged.
+
+## Phase 1 extended context
+Context index and resumable multi-model workflows added in `context_index.py`, `extended.py`, and `context_cli.py`. All original UTF-8 text retained with SHA-256 and offsets; scope isolation and snapshot ceilings; exact reconstruction; SQLite FTS5 lexical retrieval (not semantic retrieval). Source file limit 128 MB, not a token claim. Context work shares the existing model registry, token and estimated credit ledger. Fusion uses a reasoner, different reviewer and different writer. Scan iterates all source chunks then performs bounded three-way hierarchical reduction, with intermediate nodes and provenance persisted. Scanning every chunk does not establish lossless model comprehension. It can require thousands of billable calls; use targeted retrieval when appropriate. Model outputs are checked for completion and size, no automatic resubmission after ambiguous calls. Final output is bounded to 1024 tokens; existing original engine supports segment continuation separately. No weight merging or deployed web UI changes.
+
+Usage from repository root:
+`python -m vincent.aws_unified.context_cli ingest project source.txt`
+`python -m vincent.aws_unified.context_cli inventory project`
+`python -m vincent.aws_unified.context_cli search project "question"`
+`python -m vincent.aws_unified.context_cli create project "question" --mode fusion`
+`python -m vincent.aws_unified.context_cli run TASK --steps 3 --confirm-credit-use`
+`python -m vincent.aws_unified.context_cli show TASK`
+`python -m vincent.aws_unified.context_cli node TASK LEVEL ORDINAL`
+Use --mode scan for exhaustive analysis; resume with bounded run calls. Requires SQLite FTS5. Keep source database private (plaintext), select data authorized for AWS processing. Existing budget config requires verified prices for participating models. No API calls during ingest, inventory or search. Synthetic million-whitespace-word storage/retrieval test is not a million-native-token end-to-end model benchmark. Mocked fusion and scan tests do not establish live model accuracy. Pending: actual price/quota discovery and owner-key live long-context tests; semantic retrieval, PDF/DOCX ingestion, adaptive long-output handoff, production integration and neural fusion.

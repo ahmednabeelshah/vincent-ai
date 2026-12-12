@@ -37,10 +37,16 @@ class ContextIndex:
             if old:return old[0]
             ident=uuid.uuid4().hex
             self.db.execute("INSERT INTO sources VALUES(?,?,?,?,?,?,?)",(ident,scope,name,digest,size,len(text),len(text.split())))
-            for start in range(0,len(text),CHUNK_CHARS):
-                body=text[start:start+CHUNK_CHARS]
+            start=0
+            while start<len(text):
+                end=min(len(text),start+CHUNK_CHARS)
+                if end<len(text):
+                    cut=max(text.rfind(" ",start,end),text.rfind("\n",start,end))
+                    if cut>=start+CHUNK_CHARS//2:end=cut+1
+                body=text[start:end]
                 cursor=self.db.execute("INSERT INTO passages(source,offset,body,digest) VALUES(?,?,?,?)",(ident,start,body,sha(body)))
                 self.db.execute("INSERT INTO passage_search(rowid,body) VALUES(?,?)",(cursor.lastrowid,body))
+                start=end
             return ident
     def ingest_file(self,scope,path):
         p=Path(path)
