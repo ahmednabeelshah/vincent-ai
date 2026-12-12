@@ -107,11 +107,33 @@ export class VincentRunRegistry extends DurableObject {
     let status;
     try{status=await scoreStatus(api,registry,id);}catch(e){status={run_id:id,state:r.state?.life_cycle_state,result:r.state?.result_state,monitor_error:e.message,identity};}
     const details=[];
+    const exports=[];
+    for(const task of r.tasks||[]){
+     if(![571156546148224,396556213881061].includes(task.run_id)||task.task_key!=='score_step10'||task.state?.result_state!=='FAILED')continue;
+     try{
+      const x=await api.exportScoreAttempt(task.run_id);
+      for(const v of x.views||[]){
+       const html=v.content||'';
+       const match=html.match(/__DATABRICKS_NOTEBOOK_MODEL\s*=\s*'([^']+)'/);
+       if(!match){exports.push({run_id:task.run_id,view_type:v.type,html_length:html.length,model_present:false});continue;}
+       const model=JSON.parse(decodeURIComponent(atob(match[1])));
+       const resultFields=(model.commands||[]).map(c=>({results:c.results,error:c.error,errors:c.errors,output:c.output,outputs:c.outputs}));
+       const found=[];
+       function scan(v){
+        if(typeof v==='string'){
+         const clean=v.replace(/\x1b\[[0-9;]*m/g,'').replace(/<[^>]{1,100}>/g,'');
+         for(const line of clean.split('\n'))if(/^(?:ModuleNotFoundError|ImportError|FileNotFoundError|PermissionError|RuntimeError|ValueError|TypeError|AttributeError|KeyError|OSError|SyntaxError|UnicodeDecodeError|CalledProcessError):/.test(line.trim()))found.push(line.trim().slice(0,500));
+        }else if(Array.isArray(v))v.forEach(scan);else if(v&&typeof v==='object')Object.values(v).forEach(scan);
+       }
+       scan(resultFields);exports.push({run_id:task.run_id,view_type:v.type,model_present:true,exceptions:[...new Set(found)].slice(-10),command_keys:Object.keys(model.commands?.[0]||{}),result_keys:Object.keys(model.commands?.[0]?.results||{})});
+      }
+     }catch(e){exports.push({run_id:task.run_id,export_error:e.message});}
+    }
     for(const task of r.tasks||[]){
      if(task.task_key!=='score_step10'||!['TERMINATED','INTERNAL_ERROR','SKIPPED'].includes(task.state?.life_cycle_state))continue;
      try{const o=await api.getOutput(task.run_id);const raw=o.notebook_output?.result;const log=typeof o.logs==='string'?o.logs:'';const plain=log.replace(/\x1b\[[0-9;]*m/g,'');const lines=plain.split('\n');const diagnostic=lines.filter(l=>/^(?:ModuleNotFoundError|ImportError|FileNotFoundError|PermissionError|RuntimeError|ValueError|TypeError|AttributeError|KeyError|OSError|SyntaxError|UnicodeDecodeError|CalledProcessError):/.test(l.trim())).map(l=>l.trim().slice(0,500)).slice(-8);details.push({run_id:task.run_id,log_available:!!log,logs_truncated:o.logs_truncated??null,output_keys:Object.keys(o),child_errors:diagnostic});details.push({run_id:task.run_id,error:o.error?.slice(0,2000)||null,error_trace:o.error_trace?.slice(-4000)||null,report:!o.notebook_output?.truncated&&typeof raw==='string'&&raw.length<16000?JSON.parse(raw):null});}catch(e){details.push({run_id:task.run_id,output_error:e.message});}
     }
-    return {...status,details,run_page_url:r.run_page_url||null,message:r.state?.state_message?.slice(0,1000)||null,tasks:r.tasks?.map(t=>({key:t.task_key,state:t.state?.life_cycle_state,result:t.state?.result_state,accelerator:t.compute?.hardware_accelerator||null,run_id:t.run_id})),registry_id_match:plan.run_id===id};
+    return {...status,details,exports,run_page_url:r.run_page_url||null,message:r.state?.state_message?.slice(0,1000)||null,tasks:r.tasks?.map(t=>({key:t.task_key,state:t.state?.life_cycle_state,result:t.state?.result_state,accelerator:t.compute?.hardware_accelerator||null,run_id:t.run_id})),registry_id_match:plan.run_id===id};
    });
   }
  }
