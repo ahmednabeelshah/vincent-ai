@@ -13,6 +13,15 @@ const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-
 export function scoreCoverage(env,now){
  try{const p=JSON.parse(env.VINCENT_CPU_SCORE_COVERAGE||'null');return p?.run_id===SCORE_RUN&&p?.scope==='step10-cpu-score'&&p?.zero_cost_verified===true&&Number.isSafeInteger(p.expires)&&p.expires>=now+SCORE_TIMEOUT&&typeof p.reference==='string'&&/^[A-Za-z0-9._:-]{8,120}$/.test(p.reference);}catch{return false;}
 }
+// Owner explicitly waived zero-cost-only execution on 2026-12-13 for this
+// fixed CPU replay. This is not a free-credit attestation. Retain the one-run
+// registry, 1800s timeout, CPU-only job, execute scope and existing ACLs.
+export function scoreCostPolicy(env,now){
+ const owner=standingConsent(env);
+ const authorized=owner.approved&&owner.operations.includes('validate')&&owner.operations.includes('resume');
+ const verified=scoreCoverage(env,now);
+ return {allowed:authorized,zero_cost_verified:verified,zero_cost_required:false,cost_mode:verified?'VERIFIED_ZERO_COST':'OWNER_AUTHORIZED_POSSIBLE_CHARGES',timeout_seconds:SCORE_TIMEOUT};
+}
 export async function scorePreflight({env,api,registry,now}){
  const grant=(await registry?.lookup(SCORE_RUN))?.grant;
  if(grant?.kind!=='step10-evaluation'||grant.name!=='vincent-v8-mcp-eval-step10-453ea2fa')return {status:'HOLD_ORIGINAL_RUN'};
@@ -25,27 +34,27 @@ export async function scorePreflight({env,api,registry,now}){
  const sourceChecks={paths_safe:[repo,root,ev].every(safePath),repo_user:normalizePath(repo)?.startsWith('/Users/')===true,checkpoint_volume:typeof root==='string'&&root.startsWith('/Volumes/workspace/default/vincent_checkpoints/'),checkpoint_match:root===grant.checkpoint,eval_user:normalizePath(ev)?.startsWith('/Users/')===true,eval_suffix:typeof ev==='string'&&ev.endsWith('/data/quant/eval/frozen_test_v1'),commit_match:p.REPO_COMMIT==='453ea2fa12756f00f5e40b0d58a2216a8e20d9a2'};
  if(!Object.values(sourceChecks).every(Boolean))return {status:'HOLD_SOURCE_IDENTITY',source_checks:sourceChecks};
  const consent=standingConsent(env).approved;
- const cost=scoreCoverage(env,now);
+ const cost=scoreCostPolicy(env,now);
  const active=await activeInventory(api);
  const token=await digest(SCORE_NAME);
  const lease=await registry.evaluationState(token);
- return {status:consent&&cost&&!active.length&&['available','existing'].includes(lease.kind)?'READY':'HOLD',checkpoint_step:900,reported_rows:480,owner_authorized:consent,zero_cost_verified:cost,active_count:active.length,registry:lease,params:{REPO_ROOT:repo,CKPT_DEST:root,EVAL_SET_DIR:ev},token};
+ return {status:consent&&cost.allowed&&!active.length&&['available','existing'].includes(lease.kind)?'READY':'HOLD',checkpoint_step:900,reported_rows:480,owner_authorized:consent,zero_cost_verified:cost.zero_cost_verified,zero_cost_required:cost.zero_cost_required,cost_mode:cost.cost_mode,timeout_seconds:cost.timeout_seconds,active_count:active.length,registry:lease,params:{REPO_ROOT:repo,CKPT_DEST:root,EVAL_SET_DIR:ev},token};
 }
 export async function submitScore({env,api,registry,clock}){
  const p=await scorePreflight({env,api,registry,now:clock()});
  if(p.registry?.kind==='existing')return {status:'EXISTING',run_id:p.registry.run_id};
  if(p.status!=='READY')return {status:p.status,zero_cost_verified:p.zero_cost_verified,active_count:p.active_count};
  await api.ensureScoreNotebook();
- if(!scoreCoverage(env,clock())||(await activeInventory(api)).length)return {status:'HOLD_RECHECK'};
+ if(!scoreCostPolicy(env,clock()).allowed||(await activeInventory(api)).length)return {status:'HOLD_RECHECK'};
  const registration={kind:'step10-cpu-score',name:SCORE_NAME,path:api.scoreNotebookPath};
  const claim=await registry.claim({id:p.token,grant:registration});
  if(claim.kind!=='claimed')return {status:claim.kind,run_id:claim.run_id};
- if(!scoreCoverage(env,clock())||(await activeInventory(api)).length)return {status:'HOLD_RECONCILE'};
+ if(!scoreCostPolicy(env,clock()).allowed||(await activeInventory(api)).length)return {status:'HOLD_RECONCILE'};
  const body={run_name:SCORE_NAME,idempotency_token:p.token,timeout_seconds:SCORE_TIMEOUT,tasks:[{task_key:'score_step10',timeout_seconds:SCORE_TIMEOUT,max_retries:0,notebook_task:{notebook_path:api.scoreNotebookPath,source:'WORKSPACE',base_parameters:p.params}}]};
  const r=await api.submitEvaluation(body);
  if(!id(r.run_id))return {status:'HOLD_AMBIGUOUS_SUBMISSION'};
  await registry.record(p.token,r.run_id);
- return {status:'SUBMITTED',run_id:r.run_id,gpu_requested:false};
+ return {status:'SUBMITTED',run_id:r.run_id,gpu_requested:false,cost_mode:p.cost_mode,timeout_seconds:SCORE_TIMEOUT};
 }
 export async function scoreStatus(api,registry,runId){
  const plan=await registry.lookup(runId);
