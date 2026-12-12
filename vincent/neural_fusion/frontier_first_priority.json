@@ -1,0 +1,312 @@
+{
+  "schema": 1,
+  "date": "2026-12-12",
+  "status": "priority_plan_only_not_applied_to_active_run",
+  "active_job": 182888777585188,
+  "active_run": 874538530242099,
+  "owner_direction": "Acquire and independently test major frontier models first. Defer every smaller/specialized model including Qwen3-32B, Olmo 3-32B, GPT-OSS-20B and Ministral 3B; preserve existing downloads. Revisit small-model selection only after frontier tests and user direction.",
+  "phase1": {
+    "existing_queue_major_models": [
+      {
+        "index": 1,
+        "id": "zai.glm-5",
+        "repo": "zai-org/GLM-5",
+        "kind": "model"
+      },
+      {
+        "index": 2,
+        "id": "deepseek.v3.2",
+        "repo": "deepseek-ai/DeepSeek-V3.2",
+        "kind": "model"
+      },
+      {
+        "index": 3,
+        "id": "moonshotai.kimi-k2-thinking",
+        "repo": "moonshotai/Kimi-K2-Thinking",
+        "kind": "model"
+      },
+      {
+        "index": 4,
+        "id": "openai.gpt-oss-120b",
+        "repo": "openai/gpt-oss-120b",
+        "kind": "model"
+      },
+      {
+        "index": 5,
+        "id": "zai.glm-4.7",
+        "repo": "zai-org/GLM-4.7",
+        "kind": "model"
+      },
+      {
+        "index": 6,
+        "id": "deepseek.v3.1",
+        "repo": "deepseek-ai/DeepSeek-V3.1",
+        "kind": "model"
+      },
+      {
+        "index": 7,
+        "id": "qwen.qwen3-235b-a22b-2507",
+        "repo": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+        "kind": "model"
+      },
+      {
+        "index": 9,
+        "id": "nvidia.nemotron-super-3-120b",
+        "repo": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+        "kind": "model"
+      },
+      {
+        "index": 10,
+        "id": "zai.glm-4.6",
+        "repo": "zai-org/GLM-4.6",
+        "kind": "model"
+      },
+      {
+        "index": 13,
+        "id": "qwen.qwen3-coder-480b-a35b-instruct",
+        "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+        "kind": "model"
+      },
+      {
+        "index": 14,
+        "id": "mistral.devstral-2-123b",
+        "repo": "mistralai/Devstral-2-123B-Instruct-2512",
+        "kind": "model"
+      },
+      {
+        "index": 15,
+        "id": "minimax.minimax-m2.5",
+        "repo": "MiniMaxAI/MiniMax-M2.5",
+        "kind": "model"
+      },
+      {
+        "index": 16,
+        "id": "minimax.minimax-m2.1",
+        "repo": "MiniMaxAI/MiniMax-M2.1",
+        "kind": "model"
+      },
+      {
+        "index": 17,
+        "id": "minimax.minimax-m2",
+        "repo": "MiniMaxAI/MiniMax-M2",
+        "kind": "model"
+      },
+      {
+        "index": 19,
+        "id": "moonshotai.kimi-k2.5",
+        "repo": "moonshotai/Kimi-K2.5",
+        "kind": "model"
+      },
+      {
+        "index": 20,
+        "id": "mistral.mistral-large-3-675b-instruct",
+        "repo": "mistralai/Mistral-Large-3-675B-Instruct-2512",
+        "kind": "model"
+      },
+      {
+        "index": 32,
+        "id": "qwen.qwen3-vl-235b-a22b-instruct",
+        "repo": "Qwen/Qwen3-VL-235B-A22B-Instruct",
+        "kind": "model"
+      },
+      {
+        "index": 34,
+        "id": "moonshotai.kimi-k3.1-pro",
+        "repo": "moonshotai/Kimi-K3.1-Pro",
+        "kind": "model"
+      },
+      {
+        "index": 35,
+        "id": "moonshotai.kimi-k3",
+        "repo": "moonshotai/Kimi-K3",
+        "kind": "model"
+      },
+      {
+        "index": 36,
+        "id": "zai-org.glm-5.3",
+        "repo": "zai-org/GLM-5.3",
+        "kind": "model"
+      },
+      {
+        "index": 37,
+        "id": "deepseek-ai.deepseek-v4.1-flash-1017",
+        "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        "kind": "model"
+      }
+    ],
+    "additional_major_candidates": [
+      {
+        "name": "Amazon Ergo",
+        "url": "https://huggingface.co/Amazon-FMR/Ergo-bf16",
+        "notes": "1.1T/55B active; original BF16; custom license review"
+      },
+      {
+        "name": "Muse Spark Open",
+        "url": "https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B",
+        "notes": "816B/42B active; gated; custom license review"
+      },
+      {
+        "name": "Mistral Large 4",
+        "url": "https://mistral.ai/news/mistral-large-4-oss/",
+        "notes": "1.05T/52B active; custom license review; resolve exact weight repository"
+      },
+      {
+        "name": "Reflection Beam",
+        "url": "https://reflection.ai/blog/beam-is-available",
+        "notes": "501B; publisher announces Apache 2.0; resolve exact weight repository"
+      },
+      {
+        "name": "Nemotron 3 Ultra",
+        "url": "https://research.nvidia.com/labs/nemotron/Nemotron-3-Ultra/",
+        "notes": "550B/55B active; base, BF16 posttrained, GenRM reward model; resolve exact variants"
+      },
+      {
+        "repo": "MiniMaxAI/MiniMax-M3.1-Flash",
+        "url": "https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash"
+      },
+      {
+        "repo": "MiniMaxAI/MiniMax-M3",
+        "url": "https://huggingface.co/MiniMaxAI/MiniMax-M3"
+      }
+    ],
+    "candidate_status": "Preflight pinned revision, access, licensing, checksum, payload and storage constraints before admission; no confirmed availability or benchmark superiority inferred."
+  },
+  "phase2": {
+    "objective": "Independent personal testing on identical unseen prompts; record accuracy, reasoning, coding, multimodal capability, speed, memory and context; compare with GPT, Claude, Gemini without training on test questions."
+  },
+  "phase3": {
+    "deferred_existing_queue": [
+      {
+        "id": "mistral.ministral-3-3b-instruct",
+        "repo": "mistralai/Ministral-3-3B-Instruct-2512",
+        "kind": "model",
+        "revision": "d07744a1b69c36ce86636d90ac03c7ca710d40d4"
+      },
+      {
+        "id": "mistral.magistral-small-2509",
+        "repo": "mistralai/Magistral-Small-2509",
+        "kind": "model"
+      },
+      {
+        "id": "qwen.qwen3-32b",
+        "repo": "Qwen/Qwen3-32B",
+        "kind": "model"
+      },
+      {
+        "id": "qwen.qwen3-coder-next",
+        "repo": "Qwen/Qwen3-Coder-Next",
+        "kind": "model"
+      },
+      {
+        "id": "qwen.qwen3-coder-30b-a3b-instruct",
+        "repo": "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+        "kind": "model"
+      },
+      {
+        "id": "google.gemma-3-27b-it",
+        "repo": "google/gemma-3-27b-it",
+        "kind": "model"
+      },
+      {
+        "id": "qwen.qwen3-next-80b-a3b-instruct",
+        "repo": "Qwen/Qwen3-Next-80B-A3B-Instruct",
+        "kind": "model"
+      },
+      {
+        "id": "openai.gpt-oss-20b",
+        "repo": "openai/gpt-oss-20b",
+        "kind": "model"
+      },
+      {
+        "id": "zai.glm-4.7-flash",
+        "repo": "zai-org/GLM-4.7-Flash",
+        "kind": "model"
+      },
+      {
+        "id": "mistral.ministral-3-14b-instruct",
+        "repo": "mistralai/Ministral-3-14B-Instruct-2512",
+        "kind": "model"
+      },
+      {
+        "id": "google.gemma-3-12b-it",
+        "repo": "google/gemma-3-12b-it",
+        "kind": "model"
+      },
+      {
+        "id": "nvidia.nemotron-nano-3-30b",
+        "repo": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16",
+        "kind": "model"
+      },
+      {
+        "id": "nvidia.nemotron-nano-12b-v2",
+        "repo": "nvidia/NVIDIA-Nemotron-Nano-12B-v2",
+        "kind": "model"
+      },
+      {
+        "id": "mistral.ministral-3-8b-instruct",
+        "repo": "mistralai/Ministral-3-8B-Instruct-2512",
+        "kind": "model"
+      },
+      {
+        "id": "nvidia.nemotron-nano-9b-v2",
+        "repo": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+        "kind": "model"
+      },
+      {
+        "id": "google.gemma-3-4b-it",
+        "repo": "google/gemma-3-4b-it",
+        "kind": "model"
+      },
+      {
+        "id": "writer.palmyra-vision-7b",
+        "repo": "Writer/palmyra-vision",
+        "kind": "model"
+      }
+    ],
+    "deferred_new_models": [
+      "allenai/Olmo-3-1125-32B",
+      "allenai/Olmo-3-32B-Think",
+      "Qwen4-35B-A3B",
+      "Qwen AgentWorld 35B"
+    ],
+    "datasets": [
+      {
+        "id": "manusagents.gpt-5.5-gemini-3.1-pro-grok-4-claude-fable-5-mythos-5-qwen-3.7-max-and-more-distillation-dataset",
+        "repo": "Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+        "kind": "dataset"
+      },
+      {
+        "id": "resmp-dev.fable-gpt-5.5-distillation-traces",
+        "repo": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+        "kind": "dataset"
+      },
+      {
+        "id": "attentionallyouneed.vibe-coding-claude-fable-5",
+        "repo": "attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+        "kind": "dataset"
+      },
+      {
+        "id": "open-thoughts.openthoughts3-1.2m",
+        "repo": "open-thoughts/OpenThoughts3-1.2M",
+        "kind": "dataset"
+      },
+      {
+        "id": "nvidia.openmathreasoning",
+        "repo": "nvidia/OpenMathReasoning",
+        "kind": "dataset"
+      },
+      {
+        "id": "nvidia.opencodereasoning",
+        "repo": "nvidia/OpenCodeReasoning",
+        "kind": "dataset"
+      },
+      {
+        "id": "nvidia.llama-nemotron-post-training-dataset",
+        "repo": "nvidia/Llama-Nemotron-Post-Training-Dataset",
+        "kind": "dataset"
+      }
+    ],
+    "note": "Keep dataset and architecture catalogues; prioritize frontier model acquisition and personal testing, defer new smaller-model downloads until owner revisits. Preserve already acquired Ministral 3B."
+  },
+  "live_transition": "Do not cancel the currently running major task, overwrite its notebook, delete any checkpoint or launch a duplicate. Current run's dependency graph is unchanged; the existing connector does not expose an authorized task reorder/update operation. A reviewed transition is required to enforce this priority on live execution."
+}
