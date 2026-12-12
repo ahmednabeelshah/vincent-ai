@@ -1,5 +1,5 @@
 import {discoverWorkspaces} from './workspace-inventory.mjs';
-import {evaluationGrant,evaluationPlan,evaluationStatus,evaluationProbe,evaluationHold} from './evaluation-plan.mjs';
+import {evaluationGrant,evaluationPlan,evaluationStatus,evaluationProbe,evaluationHold,PREDECESSOR_RUN} from './evaluation-plan.mjs';
 import {standingConsent} from './standing-consent.mjs';
 import {cpuCapabilities,cpuSubmit,cpuStatus,activeInventory,CPU_NOTEBOOK_SOURCE} from './cpu-acquisition.mjs';
 import {QUEUE,QUEUE_SOURCE,queueSubmit,queueStatus} from './sequential-queue.mjs';
@@ -408,7 +408,17 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
    if(!registry)deny();
    const g=evaluationGrant(env.VINCENT_GPU_EVALUATION_GRANT,now());
    let plan;
-   try{plan=await evaluationPlan(g,api,PIN.environment);}catch(err){
+   try{
+    if(g.recovery_of===PREDECESSOR_RUN){
+     const previous=await registry.lookup(PREDECESSOR_RUN);
+     if(previous?.grant?.kind!=='step10-evaluation'||previous.grant.name!=='vincent-v8-mcp-eval-step10-e76a136f'||
+        previous.grant.checkpoint!==g.checkpoint_root)deny();
+     const outcome=await evaluationStatus(api,PREDECESSOR_RUN,previous.grant);
+     if(!outcome.finished||outcome.report?.verdict!=='FAIL'||outcome.report.quality_gate?.failure_class!=='PRECHECK_PARITY')deny();
+     if(n==='vincent_gpu_submit')await registry.finish(previous.id,PREDECESSOR_RUN);
+    }
+    plan=await evaluationPlan(g,api,PIN.environment);
+   }catch(err){
     const hold=evaluationHold(err);
     if(n==='vincent_gpu_prepare'&&hold)return result(rid,content(hold));
     throw err;
