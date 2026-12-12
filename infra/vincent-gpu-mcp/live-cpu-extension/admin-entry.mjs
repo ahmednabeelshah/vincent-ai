@@ -97,8 +97,8 @@ export class VincentRunRegistry extends DurableObject {
  // Read-only status of the already registered Step 10 CPU scoring run.
  export class VincentStep10CpuScoreStatus extends WorkflowEntrypoint {
   async run(event,step){
-   return await step.do('read fixed CPU score run 928708436547540',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>{
-    const api=makeDatabricks(this.env),registry=this.env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary'),id=928708436547540;
+   return await step.do('read fixed CPU score run 784513780395288',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>{
+    const api=makeDatabricks(this.env),registry=this.env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary'),id=784513780395288;
     const plan=await registry.lookup(id);
     if(plan?.grant?.kind!=='step10-cpu-score')throw Error('CPU score run denied');
     const r=await api.getRun(id),t=r.tasks?.[0];
@@ -106,7 +106,12 @@ export class VincentRunRegistry extends DurableObject {
     const identity={name_match:r.run_name===plan.grant.name,task_count:r.tasks?.length,task_key:t?.task_key,path_match:t?.notebook_task?.notebook_path?.replace(/^\/Workspace/,'')===plan.grant.path,accelerator:t?.compute?.hardware_accelerator||null};
     let status;
     try{status=await scoreStatus(api,registry,id);}catch(e){status={run_id:id,state:r.state?.life_cycle_state,result:r.state?.result_state,monitor_error:e.message,identity};}
-    return {...status,run_page_url:r.run_page_url||null,message:r.state?.state_message?.slice(0,1000)||null,tasks:r.tasks?.map(t=>({key:t.task_key,state:t.state?.life_cycle_state,result:t.state?.result_state,accelerator:t.compute?.hardware_accelerator||null,run_id:t.run_id})),registry_id_match:plan.run_id===id};
+    const details=[];
+    for(const task of r.tasks||[]){
+     if(task.task_key!=='score_step10'||!['TERMINATED','INTERNAL_ERROR','SKIPPED'].includes(task.state?.life_cycle_state))continue;
+     try{const o=await api.getOutput(task.run_id);const raw=o.notebook_output?.result;details.push({run_id:task.run_id,error:o.error?.slice(0,2000)||null,error_trace:o.error_trace?.slice(-4000)||null,report:!o.notebook_output?.truncated&&typeof raw==='string'&&raw.length<16000?JSON.parse(raw):null});}catch(e){details.push({run_id:task.run_id,output_error:e.message});}
+    }
+    return {...status,details,run_page_url:r.run_page_url||null,message:r.state?.state_message?.slice(0,1000)||null,tasks:r.tasks?.map(t=>({key:t.task_key,state:t.state?.life_cycle_state,result:t.state?.result_state,accelerator:t.compute?.hardware_accelerator||null,run_id:t.run_id})),registry_id_match:plan.run_id===id};
    });
   }
  }
