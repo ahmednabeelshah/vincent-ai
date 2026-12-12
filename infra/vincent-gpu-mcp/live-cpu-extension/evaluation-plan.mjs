@@ -1,0 +1,110 @@
+// Dedicated Step 10 contract. Registration is a Worker administrator secret.
+export const EVAL_PARENT = 118065602215957;
+const NOTEBOOK = 'notebooks/vincent_quant_32b_rtx_eval_resume';
+const NOTEBOOK_SHA = '5f6757e7bf101a6d10ab9bd499c87f7f9b809739914528367a5cb2b71f28185e';
+const MANIFEST = '57d87b32fb7504cdc783a912a5688b0b3114356d0d021b02a7e268d16d06f4e4';
+const SOURCE_COMMIT = 'e76a136f515ab381353dad4834ca48881f738e8e';
+const HEX = /^[a-f0-9]{64}$/;
+const REPOSITORY = 'https://github.com/ahmednabeelshah/vincent-ai';
+const deny = () => { throw Error('GPU evaluation policy denied'); };
+const safePath = p => String(p ?? '').replace(/^\/Workspace(?=\/)/, '');
+const validPath = p => typeof p === 'string' && !p.includes('..') && !p.includes('//') &&
+ /^[A-Za-z0-9_./@-]+$/.test(p);
+const id = v => Number.isSafeInteger(v) && v > 0;
+const terminal = s => ['TERMINATED','SKIPPED','INTERNAL_ERROR'].includes(s?.life_cycle_state);
+const fields = (x, keys) => x && typeof x === 'object' && !Array.isArray(x) &&
+ Object.keys(x).sort().join(',') === keys.slice().sort().join(',');
+const sha = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
+ b=>b.toString(16).padStart(2,'0')).join('');
+const hash = s=>sha(new TextEncoder().encode(s));
+
+export function evaluationGrant(raw, now){
+ let g;
+ try{g=JSON.parse(raw);}catch{deny();}
+ if(!fields(g,['parent_task_id','not_before','expires','timeout_seconds','repo_root','checkpoint_root',
+    'eval_set_dir','receipt_dir','notebook_export_sha256','checkpoint_manifest_sha256','frozen_lock_sha256',
+    'candidate_sha256','baseline_sha256','candidate_rows','baseline_rows','loss_rows',
+    'zero_cost_coverage_reference','license_ack','recipe_parameters']) ||
+    !id(g.parent_task_id)||!id(g.not_before)||!id(g.expires)||!id(g.timeout_seconds)||
+    g.timeout_seconds<1800||g.timeout_seconds>43200||now<g.not_before||g.expires-now<g.timeout_seconds||
+    g.expires-g.not_before>86400||!validPath(g.repo_root)||!safePath(g.repo_root).startsWith('/Users/')||
+    !validPath(g.checkpoint_root)||!g.checkpoint_root.startsWith('/Volumes/workspace/default/vincent_checkpoints/')||
+    !validPath(g.receipt_dir)||!g.receipt_dir.startsWith('/Volumes/workspace/default/vincent_checkpoints/')||
+    !validPath(g.eval_set_dir)||!safePath(g.eval_set_dir).startsWith('/Users/')||
+    !g.eval_set_dir.endsWith('/data/quant/eval/frozen_test_v1')||
+    ![g.frozen_lock_sha256,g.candidate_sha256,g.baseline_sha256,g.notebook_export_sha256].every(x=>typeof x==='string'&&HEX.test(x))||
+    g.checkpoint_manifest_sha256!==MANIFEST||g.candidate_rows!==480||g.baseline_rows!==246||g.loss_rows!==0||
+    typeof g.zero_cost_coverage_reference!=='string'||!/^[A-Za-z0-9._:-]{8,120}$/.test(g.zero_cost_coverage_reference)||
+    typeof g.license_ack!=='string'||!/^[^\r\n]{1,150} \d{4}-\d{2}-\d{2}$/.test(g.license_ack)||
+    !fields(g.recipe_parameters,['TRAIN_ROWS','VAL_ROWS','MAX_STEPS','GEN_MAX_NEW_TOKENS','SEED'])||
+    !Object.values(g.recipe_parameters).every(v=>typeof v==='string'&&/^\d{1,7}$/.test(v)))deny();
+ return g;
+}
+
+export async function evaluationPlan(g, api, environment){
+ const original=await api.getRun(EVAL_PARENT);
+ const task=original?.tasks?.find(t=>t.run_id===g.parent_task_id);
+ const previous=task?.notebook_task?.base_parameters;
+ if(original?.run_id!==EVAL_PARENT||!terminal(original.state)||!terminal(task?.state)||
+    previous?.CKPT_DEST!==g.checkpoint_root||
+    Object.entries(g.recipe_parameters).some(([k,v])=>previous[k]!==undefined&&previous[k]!==v))deny();
+ const repo=await api.getEvaluationRepo(safePath(g.repo_root));
+ if(repo?.head_commit_id!==SOURCE_COMMIT||String(repo.url).replace(/\.git$/,'')!==REPOSITORY)deny();
+ const notebookPath=safePath(g.repo_root)+'/'+NOTEBOOK;
+ const exported=await api.exportEvaluationNotebook(notebookPath);
+ if(typeof exported?.content!=='string'||await sha(Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0)))!==g.notebook_export_sha256)deny();
+ // Bounded runner-visible audit. The administrator verifies full adapter file hashes before registering.
+ const directory=g.checkpoint_root+'/quality_gate/';
+ const [grid,lock,candidate,baseline]=await Promise.all([
+  api.readEvaluationFile(g.checkpoint_root+'/grid_state.json'),
+  api.readEvaluationFile(directory+'test_evaluation_lock.json'),
+  api.readEvaluationFile(directory+'candidate_replies.jsonl'),
+  api.readEvaluationFile(directory+'base_replies.jsonl')
+ ]);
+ const gridState=JSON.parse(grid);
+ const lockValue=JSON.parse(lock);
+ if(await hash(lock)!==g.frozen_lock_sha256||await hash(candidate)!==g.candidate_sha256||
+    await hash(baseline)!==g.baseline_sha256||lockValue.manifest_sha256!==MANIFEST||
+    lockValue.config_hash!==gridState.config_hash||lockValue.eval_set_dir!==g.eval_set_dir||
+    !fields(gridState.completed,['1e-05','2e-05','5e-05'])||
+    !Object.values(gridState.completed).some(entry=>entry.best_step===900))deny();
+ const winner=Object.values(gridState.completed).sort((a,b)=>a.best_validation_loss-b.best_validation_loss||a.lr-b.lr)[0];
+ if(winner.best_step!==900||!/^lr_[A-Za-z0-9_.-]+$/.test(winner.best_store??'')||
+    !/^ckpt-00000900-[a-f0-9]{12}$/.test(lockValue.checkpoint??''))deny();
+ const checkpoint=g.checkpoint_root+'/checkpoints/'+winner.best_store+'/'+lockValue.checkpoint+'/';
+ const [manifest,marker,candidateLoss,baselineLoss]=await Promise.all([
+  api.readEvaluationFile(checkpoint+'manifest.json'),api.readEvaluationFile(checkpoint+'COMMITTED'),
+  api.readEvaluationFile(directory+'candidate_losses.jsonl',true),api.readEvaluationFile(directory+'base_losses.jsonl',true)
+ ]);
+ if(await hash(manifest)!==MANIFEST||marker.trim()!==MANIFEST||
+    JSON.parse(manifest).step!==900||candidateLoss||baselineLoss)deny();
+ for(const [contents,count] of [[candidate,480],[baseline,246]]){
+  if(!contents.endsWith('\n'))deny();
+  const rows=contents.trimEnd().split('\n').map(line=>JSON.parse(line));
+  if(rows.length!==count||new Set(rows.map(row=>row.item)).size!==count||
+     rows.some(row=>typeof row.item!=='string'||!row.item||typeof row.text!=='string'))deny();
+ }
+ const planId='vincent-v8-mcp-eval-step10-'+SOURCE_COMMIT.slice(0,8);
+ const idempotency_token=await hash(planId);
+ const params={...g.recipe_parameters,RUN:'yes',DRY_RUN:'no',STAGES:'all',RESUME:'yes',
+  REQUEST:'rtx6000',MODE:'conservative',ALLOW_A10G_FALLBACK:'no',LOSS_IMPL:'chunked',
+  CONFIRM_GPU:'I-AUTHORIZE-GPU-TRAINING', // notebook's existing GPU guard; the pinned notebook has no training path
+  REPO_ROOT:g.repo_root,REPO_COMMIT:SOURCE_COMMIT,EXPECT_NOTEBOOK_SHA256:NOTEBOOK_SHA,
+  CKPT_DEST:g.checkpoint_root,EVAL_SET_DIR:g.eval_set_dir,RECEIPT_DIR:g.receipt_dir,
+  LICENSE_ACK:g.license_ack,AUTH_EXPIRES_UNIX:String(g.expires),MAX_MINUTES:String(Math.floor(g.timeout_seconds/60)-5)};
+ return {planId,body:{run_name:planId,idempotency_token,timeout_seconds:g.timeout_seconds,
+  environments:[{environment_key:'gpu',spec:{base_environment:environment}}],
+  tasks:[{task_key:'evaluate_step10',environment_key:'gpu',compute:{hardware_accelerator:'GPU_1xRTX6000'},
+   max_retries:0,timeout_seconds:g.timeout_seconds,
+   notebook_task:{notebook_path:notebookPath,source:'WORKSPACE',base_parameters:params}}]}};
+}
+
+export async function evaluationStatus(api, idValue, registered){
+ const r=await api.getRun(idValue), t=r?.tasks?.[0], p=t?.notebook_task?.base_parameters;
+ if(r?.run_id!==idValue||r.run_name!==registered.name||r.tasks?.length!==1||
+    t?.task_key!=='evaluate_step10'||safePath(t.notebook_task?.notebook_path)!==registered.path||
+    p?.REPO_COMMIT!==SOURCE_COMMIT||p?.EXPECT_NOTEBOOK_SHA256!==NOTEBOOK_SHA||
+    p?.CKPT_DEST!==registered.checkpoint||p?.REQUEST!=='rtx6000'||p?.RESUME!=='yes')deny();
+ const state=s=>({life_cycle_state:s?.life_cycle_state,result_state:s?.result_state});
+ return {run_id:idValue,state:state(r.state),task:state(t.state),finished:terminal(r.state)&&terminal(t.state)};
+}
