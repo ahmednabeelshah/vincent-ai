@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {evaluationGrant,evaluationPlan,evaluationStatus,EVAL_PARENT} from './evaluation-plan.mjs';
+const exportedNotebook='{"cells":[]}';
+const expectedCells='7d8e4d7578e4cbe6a0ece5c2d9e03850293ac3fd793a1367ec35bd6f5b9c7eac';
 const commit='e76a136f515ab381353dad4834ca48881f738e8e';
 const manifestHash='57d87b32fb7504cdc783a912a5688b0b3114356d0d021b02a7e268d16d06f4e4';
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -10,7 +12,7 @@ const root='/Workspace/Users/test/vincent';
 const records=count=>Array.from({length:count},(_,i)=>JSON.stringify({item:String(i),text:'answer'})).join('\n')+'\n';
 const lock=JSON.stringify({manifest_sha256:manifestHash,config_hash:'config',eval_set_dir:root+'/data/quant/eval/frozen_test_v1',checkpoint:'ckpt-00000900-abcdef123456'});
 const grant={parent_task_id:123,not_before:900,expires:9000,timeout_seconds:3600,repo_root:root,checkpoint_root:ck,
- eval_set_dir:root+'/data/quant/eval/frozen_test_v1',receipt_dir:ck+'/receipts',notebook_export_sha256:hash('export'),
+ eval_set_dir:root+'/data/quant/eval/frozen_test_v1',receipt_dir:ck+'/receipts',notebook_export_sha256:hash(exportedNotebook),
  checkpoint_manifest_sha256:manifestHash,frozen_lock_sha256:hash(lock),candidate_sha256:hash(records(480)),baseline_sha256:hash(records(246)),
  candidate_rows:480,baseline_rows:246,loss_rows:0,zero_cost_coverage_reference:'admin-receipt-1',license_ack:'Admin 2026-12-12',
  recipe_parameters:{TRAIN_ROWS:'5600',VAL_ROWS:'240',MAX_STEPS:'900',GEN_MAX_NEW_TOKENS:'256',SEED:'8401'}};
@@ -39,7 +41,8 @@ test('verified inputs produce one RTX-only evaluation task with fixed idempotenc
  const manifest='{"step":900}';
  const real=crypto.subtle.digest.bind(crypto.subtle);
  context.mock.method(crypto.subtle,'digest',async (algorithm,bytes)=>
-  new TextDecoder().decode(bytes)===manifest?Uint8Array.from(Buffer.from(manifestHash,'hex')).buffer:real(algorithm,bytes));
+  new TextDecoder().decode(bytes)===manifest?Uint8Array.from(Buffer.from(manifestHash,'hex')).buffer:
+  new TextDecoder().decode(bytes)==='[]'?Uint8Array.from(Buffer.from(expectedCells,'hex')).buffer:real(algorithm,bytes));
  const values={
   'grid_state.json':JSON.stringify({config_hash:'config',completed:{
    '1e-05':{lr:1e-5,best_validation_loss:0.1,best_step:900,best_store:'lr_1e-05'},
@@ -49,7 +52,7 @@ test('verified inputs produce one RTX-only evaluation task with fixed idempotenc
   'manifest.json':manifest,COMMITTED:manifestHash,'candidate_losses.jsonl':'','base_losses.jsonl':''
  };
  const api={getRun:async()=>parent(),getEvaluationRepo:async()=>({head_commit_id:commit,url:'https://github.com/ahmednabeelshah/vincent-ai'}),
-  exportEvaluationNotebook:async()=>({content:btoa('export')}),readEvaluationFile:async path=>values[path.split('/').at(-1)]};
+  exportEvaluationNotebook:async()=>({content:btoa(exportedNotebook)}),readEvaluationFile:async path=>values[path.split('/').at(-1)]};
  const {body,planId}=await evaluationPlan(grant,api,'profile');
  assert.equal(body.idempotency_token,hash(planId));
  assert.equal(body.tasks.length,1);
