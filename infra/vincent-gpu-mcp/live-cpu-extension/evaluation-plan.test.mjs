@@ -76,3 +76,8 @@ test('permission diagnostics distinguish parent visibility from OAuth scope fail
   assert.equal(evaluationHold(err).stage,'GIT_FOLDER_STATUS');return true;
  });
 });
+
+test('scalar recovery registration only accepts the pinned predecessor',()=>{
+ assert.equal(evaluationGrant(JSON.stringify({...grant,recovery_of:649730659008018}),1000).recovery_of,649730659008018);
+ assert.throws(()=>evaluationGrant(JSON.stringify({...grant,recovery_of:123}),1000),/policy denied/);
+});
