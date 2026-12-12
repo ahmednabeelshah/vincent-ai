@@ -1,3 +1,13 @@
+# Roadmap 01 continuation — 2026-12-12, 19:19 IST session
+
+Implemented first local CPU-first node admission prototype in `vincent/serve/infra/adaptive_nodes.py` alongside existing continuous batching engine, without replacing it. Seven isolated Python unittest cases passed: CPU preference/GPU requirement, capacity, cost/revision gating, heartbeat and recovery, duplicate/complete handling, concurrent capacity, and bounded ledger/invalid inputs. Tested source blob 348292054cd6659f2f7b055547f2523a5c2e88d0 and tests blob 82fd2c272de16b59c6998f23059948c7d51d686a. No full repository regression or real worker performance test yet. The prototype is in-memory and assumes trusted operator registration/completion; no network authentication, durable ledger, verified credit accounting, actual inference, cache affinity or automatic retries. No GPU launch or paid API calls.
+
+Live acquisition status rechecked: run 874538530242099 RUNNING; GLM-5 acquire_001 RUNNING; Ministral acquire_000 SUCCESS, but checkpoint receipt still unverified; remaining tasks waiting on dependencies. Earlier run 405082099905417 SUCCESS with receipts not verified. Neither job was changed.
+
+Next: verify checkpoint receipts, add durable authenticated worker protocol and measured scheduling/caching tests, reuse existing inference infrastructure; continue independent strongest-model testing before heterogeneous integration. Keep strict zero out-of-pocket budget and main unchanged.
+
+---
+
 # Latest continuation — 2026-12-12 (Roadmap 01 approved)
 
 Read these first:
