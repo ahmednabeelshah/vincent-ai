@@ -200,9 +200,9 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
   if(scope==='files'){filesToken=x.access_token;filesExpiry=validUntil;return filesToken;}
   tok=x.access_token;expiry=validUntil;return tok;
  }
- async function call(path,query,body){
+ async function call(path,query,body,timeout=15000){
   const url=PIN.host+'/api/'+path+(query?'?'+new URLSearchParams(query):'');
-  let r;try{r=await fetcher(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+await token(),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(15000)});}catch(e){if(/^GPU credential|^Databricks OAuth/.test(String(e.message)))throw e;throw Error('Databricks transport ambiguous; reconcile before retry');}
+  let r;try{r=await fetcher(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+await token(),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(timeout)});}catch(e){if(/^GPU credential|^Databricks OAuth/.test(String(e.message)))throw e;throw Error('Databricks transport ambiguous; reconcile before retry');}
   if(!r.ok){
    // Classify bounded error responses; never log raw messages, tokens, paths or user data.
    let code='OTHER',reason='UNCLASSIFIED';
@@ -283,6 +283,7 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
   return call('2.0/repos/'+obj.object_id);
  },getNotebook:s=>call('2.0/workspace/get-status',{path:safePath(nbPath(s))}),
  listCpuActive:page=>call('2.2/jobs/runs/list',{active_only:'true',limit:'25',...(page?{page_token:page}:{})}),
+ submitEvaluation:body=>call('2.2/jobs/runs/submit',null,body,30000),
  submit:body=>call('2.2/jobs/runs/submit',null,body)};
 }
 function a10StatusEnabled(env){
@@ -410,18 +411,28 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
     throw err;
    }
    const {planId,body}=plan;
-   if(n==='vincent_gpu_prepare')return result(rid,content({stage:'evaluation',plan_id:planId,timeout_seconds:g.timeout_seconds,checkpoint_step:900,preserved_candidate:480,preserved_baseline:246,missing_baseline:234,zero_cost_admin_attested:true}));
-   if(a.plan_id!==planId||(await activeInventory(api)).length)deny();
-   evaluationGrant(env.VINCENT_GPU_EVALUATION_GRANT,now());
+   const lease=await registry.evaluationState(body.idempotency_token);
+   if(n==='vincent_gpu_prepare')return result(rid,content({stage:'evaluation',plan_id:planId,timeout_seconds:g.timeout_seconds,checkpoint_step:900,preserved_candidate:480,preserved_baseline:246,missing_baseline:234,zero_cost_admin_attested:true,submission_registry:lease}));
+   if(a.plan_id!==planId)deny();
+   if(lease.kind==='existing')return result(rid,content({run_id:lease.run_id,plan_id:planId,submitted:false}));
+   if(lease.kind==='busy'||lease.kind==='orphaned')return result(rid,content({status:'HOLD_EVALUATION_REGISTRY',registry:lease}));
    const task=body.tasks[0].notebook_task;
-   const claim=await registry.claim({id:body.idempotency_token,grant:{kind:'step10-evaluation',name:planId,path:task.notebook_path,checkpoint:g.checkpoint_root}});
-   if(claim.kind==='existing')return result(rid,content({run_id:claim.run_id,plan_id:planId,submitted:false}));
-   if(claim.kind!=='claimed')throw Error('Databricks transport ambiguous; reconcile before retry');
+   const registration={kind:'step10-evaluation',name:planId,path:task.notebook_path,checkpoint:g.checkpoint_root};
+   const active=await activeInventory(api);
+   if(active.length)return result(rid,content({status:'HOLD_ACTIVE_RUN'}));
    evaluationGrant(env.VINCENT_GPU_EVALUATION_GRANT,now());
-   const launched=await api.submit(body);
-   if(!idOK(launched.run_id))throw Error('Databricks transport ambiguous; reconcile before retry');
+   const claim=await registry.claimEvaluation({id:body.idempotency_token,grant:registration});
+   if(claim.kind==='existing')return result(rid,content({run_id:claim.run_id,plan_id:planId,submitted:false}));
+   if(claim.kind!=='claimed'&&claim.kind!=='replay')return result(rid,content({status:'HOLD_EVALUATION_REGISTRY',registry:{kind:claim.kind}}));
+   evaluationGrant(env.VINCENT_GPU_EVALUATION_GRANT,now());
+   let launched;
+   try{launched=await api.submitEvaluation(body);}catch(err){
+    const match=/^Databricks ((?:OAuth )?HTTP [0-9]{3})$/.exec(err?.message??'');
+    return result(rid,content({status:'HOLD_EVALUATION_SUBMIT',stage:'JOBS_SUBMIT',reason:match?.[1]??'TRANSPORT_OR_RESPONSE',registry:claim.kind}));
+   }
+   if(!idOK(launched.run_id))return result(rid,content({status:'HOLD_EVALUATION_SUBMIT',stage:'JOBS_SUBMIT',reason:'NO_RUN_ID',registry:claim.kind}));
    await registry.record(body.idempotency_token,launched.run_id);
-   return result(rid,content({run_id:launched.run_id,plan_id:planId,submitted:true}));
+   return result(rid,content({run_id:launched.run_id,plan_id:planId,submitted:true,same_token_replay:claim.kind==='replay'}));
   }
   if(n==='vincent_gpu_prepare'){
    const reason=preparePolicyHold(env,now());
