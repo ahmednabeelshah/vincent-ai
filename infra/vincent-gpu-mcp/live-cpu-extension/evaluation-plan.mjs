@@ -42,17 +42,41 @@ export function evaluationGrant(raw, now){
  return g;
 }
 
+class EvaluationPreflightError extends Error {
+ constructor(stage,httpStatus,source){
+  super('GPU evaluation policy denied');
+  this.stage=stage;
+  this.httpStatus=httpStatus;
+  this.source=source;
+ }
+}
+export async function evaluationProbe(stage,read){
+ try{return await read();}catch(err){
+  if(err instanceof EvaluationPreflightError)throw err;
+  const match=/^Databricks (OAuth )?HTTP (\d{3})$/.exec(err?.message??'');
+  if(match){
+   console.warn('VINCENT_EVAL_PREFLIGHT:'+stage+':'+match[2]+':'+(match[1]?'OAUTH':'API'));
+   throw new EvaluationPreflightError(stage,Number(match[2]),match[1]?'oauth':'api');
+  }
+  throw err;
+ }
+}
+export function evaluationHold(err){
+ if(!(err instanceof EvaluationPreflightError))return null;
+ return {status:'HOLD_DATABRICKS_PREFLIGHT',stage:err.stage,http_status:err.httpStatus,source:err.source};
+}
+
 export async function evaluationPlan(g, api, environment){
- const original=await api.getRun(EVAL_PARENT);
+ const original=await evaluationProbe('ORIGINAL_RUN',()=>api.getRun(EVAL_PARENT));
  const task=original?.tasks?.find(t=>t.run_id===g.parent_task_id);
  const previous=task?.notebook_task?.base_parameters;
  if(original?.run_id!==EVAL_PARENT||!terminal(original.state)||!terminal(task?.state)||
     previous?.CKPT_DEST!==g.checkpoint_root||
     Object.entries(g.recipe_parameters).some(([k,v])=>previous[k]!==undefined&&previous[k]!==v))deny();
- const repo=await api.getEvaluationRepo(safePath(g.repo_root));
+ const repo=await evaluationProbe('REPOSITORY_READ',()=>api.getEvaluationRepo(safePath(g.repo_root)));
  if(repo?.head_commit_id!==SOURCE_COMMIT||String(repo.url).replace(/\.git$/,'')!==REPOSITORY)deny();
  const notebookPath=safePath(g.repo_root)+'/'+NOTEBOOK;
- const exported=await api.exportEvaluationNotebook(notebookPath);
+ const exported=await evaluationProbe('NOTEBOOK_EXPORT',()=>api.exportEvaluationNotebook(notebookPath));
  if(typeof exported?.content!=='string')deny();
  const exportedBytes=Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0));
  if(await sha(exportedBytes)!==g.notebook_export_sha256)deny();
@@ -63,10 +87,10 @@ export async function evaluationPlan(g, api, environment){
  // Bounded runner-visible audit. The administrator verifies full adapter file hashes before registering.
  const directory=g.checkpoint_root+'/quality_gate/';
  const [grid,lock,candidate,baseline]=await Promise.all([
-  api.readEvaluationFile(g.checkpoint_root+'/grid_state.json'),
-  api.readEvaluationFile(directory+'test_evaluation_lock.json'),
-  api.readEvaluationFile(directory+'candidate_replies.jsonl'),
-  api.readEvaluationFile(directory+'base_replies.jsonl')
+  evaluationProbe('CHECKPOINT_GRID',()=>api.readEvaluationFile(g.checkpoint_root+'/grid_state.json')),
+  evaluationProbe('FROZEN_EVALUATION_LOCK',()=>api.readEvaluationFile(directory+'test_evaluation_lock.json')),
+  evaluationProbe('CANDIDATE_RESPONSES',()=>api.readEvaluationFile(directory+'candidate_replies.jsonl')),
+  evaluationProbe('BASELINE_RESPONSES',()=>api.readEvaluationFile(directory+'base_replies.jsonl'))
  ]);
  const gridState=JSON.parse(grid);
  const lockValue=JSON.parse(lock);
@@ -80,8 +104,8 @@ export async function evaluationPlan(g, api, environment){
     !/^ckpt-00000900-[a-f0-9]{12}$/.test(lockValue.checkpoint??''))deny();
  const checkpoint=g.checkpoint_root+'/checkpoints/'+winner.best_store+'/'+lockValue.checkpoint+'/';
  const [manifest,marker,candidateLoss,baselineLoss]=await Promise.all([
-  api.readEvaluationFile(checkpoint+'manifest.json'),api.readEvaluationFile(checkpoint+'COMMITTED'),
-  api.readEvaluationFile(directory+'candidate_losses.jsonl',true),api.readEvaluationFile(directory+'base_losses.jsonl',true)
+  evaluationProbe('CHECKPOINT_MANIFEST',()=>api.readEvaluationFile(checkpoint+'manifest.json')),evaluationProbe('CHECKPOINT_MARKER',()=>api.readEvaluationFile(checkpoint+'COMMITTED')),
+  evaluationProbe('EVALUATION_LOSS_LEDGER',()=>api.readEvaluationFile(directory+'candidate_losses.jsonl',true)),evaluationProbe('EVALUATION_LOSS_LEDGER',()=>api.readEvaluationFile(directory+'base_losses.jsonl',true))
  ]);
  if(await hash(manifest)!==MANIFEST||marker.trim()!==MANIFEST||
     JSON.parse(manifest).step!==900||candidateLoss||baselineLoss)deny();
