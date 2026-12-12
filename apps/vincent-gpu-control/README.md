@@ -21,3 +21,6 @@ https://docs.databricks.com/aws/en/getting-started/free-edition-limitations
 
 ## Verification
 CPU tests: python -m unittest discover -s . -p 'test_*.py' from this app directory. No real Databricks calls in tests. No live app or GPU launch performed by this code change.
+
+## Native authentication repair
+Accept only the verified secondary workspace host aliases; pass app-injected credentials explicitly to the SDK. Owner dashboard returns fixed stage/code diagnostics, never raw SDK exceptions or credentials. Launch policy stays empty until reviewed evidence is available. MCP connection and live authorization are still pending.

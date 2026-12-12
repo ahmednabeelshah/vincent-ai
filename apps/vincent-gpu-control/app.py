@@ -4,16 +4,50 @@ import os
 from flask import Flask, abort, jsonify, request, send_from_directory
 from core import HOST, ACTIVE, TERMINAL, positive, code, number, report, fingerprint, verified_policy, launch
 
+class BackendError(RuntimeError):
+    """Only fixed, non-secret diagnostic codes may reach the owner dashboard."""
+    def __init__(self, stage, code):
+        super().__init__(stage + ": " + code)
+        self.stage, self.code = stage, code
+
+def diagnostic(exc, stage):
+    if isinstance(exc, BackendError):
+        return {"stage": exc.stage, "code": exc.code}
+    name=type(exc).__name__
+    codes={"PermissionDenied":"PERMISSION_DENIED","Unauthenticated":"AUTHENTICATION_FAILED",
+           "Unauthorized":"AUTHENTICATION_FAILED","BadRequest":"BAD_REQUEST",
+           "InvalidParameterValue":"BAD_REQUEST","NotFound":"NOT_FOUND",
+           "ResourceDoesNotExist":"NOT_FOUND","AttributeError":"SDK_INTERFACE_ERROR",
+           "TypeError":"SDK_INTERFACE_ERROR","ValueError":"SDK_CONFIGURATION_ERROR",
+           "Timeout":"TIMEOUT","ConnectTimeout":"TIMEOUT","ConnectionError":"CONNECTION_ERROR"}
+    return {"stage":stage,"code":codes.get(name,"UPSTREAM_FAILURE")}
+
 class API:
     def __init__(self):
         from databricks.sdk import WorkspaceClient
-        if os.environ.get("DATABRICKS_HOST","").rstrip("/")!=HOST:
-            raise RuntimeError("Secondary workspace required")
-        if not os.environ.get("DATABRICKS_CLIENT_ID") or not os.environ.get("DATABRICKS_CLIENT_SECRET"):
-            raise RuntimeError("Native app service principal required")
-        self.client=WorkspaceClient(host=HOST,auth_type="oauth-m2m")
+        host=os.environ.get("DATABRICKS_HOST","").strip().rstrip("/")
+        if host and "://" not in host:
+            host="https://"+host
+        # Databricks may supply a canonical numeric workspace hostname.
+        # Both forms are explicitly tied to the secondary workspace.
+        allowed={HOST,"https://7474647262437809.cloud.databricks.com"}
+        if host not in allowed:
+            raise BackendError("native_identity","WORKSPACE_HOST_MISMATCH")
+        client_id=os.environ.get("DATABRICKS_CLIENT_ID")
+        secret=os.environ.get("DATABRICKS_CLIENT_SECRET")
+        if not client_id or not secret:
+            raise BackendError("native_identity","APP_CREDENTIALS_MISSING")
+        try:
+            self.client=WorkspaceClient(host=host,client_id=client_id,client_secret=secret,auth_type="oauth-m2m")
+        except Exception as e:
+            d=diagnostic(e,"native_oauth")
+            raise BackendError(d["stage"],d["code"]) from None
     def call(self,method,path,**kw):
-        return self.client.api_client.do(method,"/api/2.2/jobs/"+path,**kw)
+        try:
+            return self.client.api_client.do(method,"/api/2.2/jobs/"+path,**kw)
+        except Exception as e:
+            d=diagnostic(e,"jobs/"+path)
+            raise BackendError(d["stage"],d["code"]) from None
     def get_job(self,job_id):
         return self.call("GET","get",query={"job_id":str(job_id)})
     def get_run(self,run_id):
@@ -79,15 +113,22 @@ def create_app(api_factory=API,config=None):
     @app.get("/api/status")
     def status():
         try:
-            i=job_id();api=api_factory();j=api.get_job(i)
+            stage="job_resource"
+            i=job_id()
+            stage="native_identity"
+            api=api_factory()
+            stage="jobs/get"
+            j=api.get_job(i)
             if j.get("job_id")!=i or j.get("next_page_token") or j.get("has_more"): abort(502)
             settings=j.get("settings") or {}
+            stage="jobs/runs/list"
             rows=[summary(r) for r in api.list_runs(i) if r.get("job_id")==i and positive(r.get("run_id"))]
             return jsonify(job_id=i,settings_sha256=fingerprint(settings),launch_policy_valid=bool(verified_policy(env.get("VINCENT_GPU_POLICY","{}"),i,settings)),runs=rows)
         except Exception as e:
             from werkzeug.exceptions import HTTPException
             if isinstance(e,HTTPException): raise
-            return jsonify(error="Job status unavailable. Verify resource permission and job configuration."),502
+            d=diagnostic(e,locals().get("stage","job_resource"))
+            return jsonify(error="Job status unavailable: "+d["stage"]+" / "+d["code"],diagnostic=d),502
     @app.get("/api/runs/<int:run_id>")
     def result(run_id):
         if not positive(run_id): abort(400)

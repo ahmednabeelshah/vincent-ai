@@ -1,6 +1,6 @@
 import json, unittest
 from core import fingerprint, verified_policy, launch, report
-from app import create_app
+from app import create_app, BackendError, diagnostic
 NOW=1800000000
 SETTINGS={"max_concurrent_runs":1,"queue":{"enabled":False},"timeout_seconds":600,
 "git_source":{"git_url":"https://github.com/ahmednabeelshah/vincent-ai","git_commit":"a"*40},
@@ -48,4 +48,13 @@ class Tests(unittest.TestCase):
   self.assertEqual(w.post("/api/launch",headers=h,json={"confirm":True}).status_code,400)
   self.assertEqual(w.post("/api/launch",headers={**h,"X-Vincent-Action":"launch-reviewed-job"},json={"confirm":True}).status_code,409)
   self.assertEqual(a.calls,[])
+ def test_status_diagnostic_does_not_leak(self):
+  def bad():raise BackendError("native_identity","WORKSPACE_HOST_MISMATCH")
+  h={"X-Forwarded-Email":"owner@example.test","X-Forwarded-User":"1"}
+  w=create_app(bad,{"VINCENT_OWNER_EMAIL":"owner@example.test","VINCENT_GPU_JOB_ID":"123"}).test_client()
+  r=w.get("/api/status",headers=h)
+  self.assertEqual(r.status_code,502)
+  self.assertEqual(r.json["diagnostic"],{"stage":"native_identity","code":"WORKSPACE_HOST_MISMATCH"})
+  self.assertEqual(diagnostic(ValueError("SECRET_TOKEN"),"native_oauth")["code"],"SDK_CONFIGURATION_ERROR")
+  self.assertNotIn("SECRET_TOKEN",json.dumps(diagnostic(ValueError("SECRET_TOKEN"),"native_oauth")))
 if __name__=="__main__":unittest.main()
