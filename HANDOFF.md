@@ -1134,3 +1134,9 @@ Lessons for the no-clone variant:
 - Editor prompt JSON now orders run-stable fields first (task, target, repository_context) for prefix caching.
 - Tests: `tests/test_agent_serving.py` (17, real bubblewrap sandbox checks). Limitations: in-memory ledger/runs (lost on
   restart, per-process); timed-out backend threads keep running until the backend returns; single-file editor only.
+
+## Step 10 storage repair
+
+On `dev/rtx-eval-resume-owner` at `e76a136f515ab381353dad4834ca48881f738e8e`, Step 10 evaluation rows use checksummed, create-only sequential writes to separate Volume files instead of appending/fsyncing an existing Volume JSONL. Legacy replies remain in place. The evaluator replays verified chunks, refuses duplicate or corrupt records, skips recorded IDs, and gives the grader a locally merged baseline. A torn chunk currently fails closed and requires reconciliation. Missing training grids now fail closed even inside the model-load cell. Recovery retains the original scalar generator. Only the loss path can accelerate, with both-arm validation parity at 1e-4 and measured speed improvement; otherwise it uses scalar. No benchmark on physical RTX. Repaired notebook SHA-256 `5f6757e7bf101a6d10ab9bd499c87f7f9b809739914528367a5cb2b71f28185e`. Five targeted CPU tests passed.
+
+Live checks: capabilities returned enabled, but prepare and readback for RTX parent `118065602215957` still returned INVALID_ARGUMENT. The step-900 manifest, 480/246 partial responses, and zero-cost RTX coverage are not verified live. Evaluation-only authorization registration and MCP deployment remain pending. No GPU submission or retraining. Before executing, reconcile the exact notebook pin, secondary run identity and existing checkpoint/lock/row evidence, then verify the zero-cost entitlement for the entire bounded RTX run.
