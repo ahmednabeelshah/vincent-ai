@@ -343,7 +343,7 @@ async function preflight(api,g){
 }
 const defs=[
  {name:'vincent_cpu_score_prepare',description:'Read fixed Step 10 CPU-only scoring recovery readiness. No compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
- {name:'vincent_cpu_score_submit',description:'Launch the fixed Step 10 CPU replay only after verified cost coverage. No GPU or training.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:false,idempotentHint:true}},
+ {name:'vincent_cpu_score_submit',description:'Launch the owner-authorized fixed 30-minute Step 10 CPU replay. Charges may apply; no GPU or training.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:false,idempotentHint:true}},
  {name:'vincent_cpu_score_status',description:'Read registered CPU score recovery results.',inputSchema:{type:'object',properties:{run_id:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}},required:['run_id'],additionalProperties:false},annotations:{readOnlyHint:true}},
  {name:'vincent_cpu_prepare',description:'Inspect the separately authorized fixed CPU checkpoint acquisition plan; no compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
  {name:'vincent_cpu_submit',description:'Apply the owner-approved frontier-first revision to the single registered acquisition job; no new compute or cancellation.',inputSchema:{type:'object',properties:{confirm:{type:'boolean',const:true}},required:['confirm'],additionalProperties:false},annotations:{readOnlyHint:false,idempotentHint:true}},
