@@ -32,8 +32,8 @@ test('retry only releases the exact failed registered CPU scoring run',async()=>
  const old={id:'old',run_id:FAILED_SCORE_RUN,grant:{kind:'step10-cpu-score',name:'vincent-step10-cpu-score-87470d5',path:'/Users/owner/old'}};
  let released=0;
  const registry={lookup:async()=>old,finish:async(id,run)=>{assert.equal(id,'old');assert.equal(run,FAILED_SCORE_RUN);released++}};
- const task={task_key:'score_step10',state:{life_cycle_state:'TERMINATED',result_state:'FAILED'},notebook_task:{notebook_path:'/Workspace/Users/owner/old'}};
- const run={run_id:FAILED_SCORE_RUN,run_name:old.grant.name,state:{life_cycle_state:'INTERNAL_ERROR',result_state:'FAILED'},tasks:[task,{task_key:'system',state:{life_cycle_state:'TERMINATED'}}]};
+ const task={task_key:'score_step10',run_id:661923188415742,state:{life_cycle_state:'TERMINATED',result_state:'FAILED'},notebook_task:{notebook_path:'/Workspace/Users/owner/old'}};
+ const run={run_id:FAILED_SCORE_RUN,run_name:old.grant.name,state:{life_cycle_state:'INTERNAL_ERROR',result_state:'FAILED'},tasks:[task,{...task,run_id:620197958082918}]};
  assert.equal(await reconcileFailedScore({getRun:async()=>({...run,state:{life_cycle_state:'RUNNING'}})},registry),false);
  assert.equal(await reconcileFailedScore({getRun:async()=>({...run,tasks:[task,{task_key:'system',state:{life_cycle_state:'RUNNING'}}]})},registry),false);
  assert.equal(await reconcileFailedScore({getRun:async()=>run},registry),true);
