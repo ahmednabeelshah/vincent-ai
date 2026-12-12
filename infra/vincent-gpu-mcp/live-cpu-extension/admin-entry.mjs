@@ -106,7 +106,7 @@ export class VincentRunRegistry extends DurableObject {
     const identity={name_match:r.run_name===plan.grant.name,task_count:r.tasks?.length,task_key:t?.task_key,path_match:t?.notebook_task?.notebook_path?.replace(/^\/Workspace/,'')===plan.grant.path,accelerator:t?.compute?.hardware_accelerator||null};
     let status;
     try{status=await scoreStatus(api,registry,id);}catch(e){status={run_id:id,state:r.state?.life_cycle_state,result:r.state?.result_state,monitor_error:e.message,identity};}
-    return {...status,run_page_url:r.run_page_url||null,message:r.state?.state_message?.slice(0,1000)||null};
+    return {...status,run_page_url:r.run_page_url||null,message:r.state?.state_message?.slice(0,1000)||null,tasks:r.tasks?.map(t=>({key:t.task_key,state:t.state?.life_cycle_state,result:t.state?.result_state,accelerator:t.compute?.hardware_accelerator||null,run_id:t.run_id})),registry_id_match:plan.run_id===id};
    });
   }
  }
