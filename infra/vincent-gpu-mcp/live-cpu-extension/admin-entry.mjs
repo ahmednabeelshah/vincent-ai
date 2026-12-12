@@ -99,8 +99,13 @@ export class VincentRunRegistry extends DurableObject {
   async run(event,step){
    return await step.do('read fixed CPU score run 928708436547540',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>{
     const api=makeDatabricks(this.env),registry=this.env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary'),id=928708436547540;
-    const status=await scoreStatus(api,registry,id);
-    const r=await api.getRun(id);
+    const plan=await registry.lookup(id);
+    if(plan?.grant?.kind!=='step10-cpu-score')throw Error('CPU score run denied');
+    const r=await api.getRun(id),t=r.tasks?.[0];
+    if(r.run_id!==id)throw Error('Run ID mismatch');
+    const identity={name_match:r.run_name===plan.grant.name,task_count:r.tasks?.length,task_key:t?.task_key,path_match:t?.notebook_task?.notebook_path?.replace(/^\/Workspace/,'')===plan.grant.path,accelerator:t?.compute?.hardware_accelerator||null};
+    let status;
+    try{status=await scoreStatus(api,registry,id);}catch(e){status={run_id:id,state:r.state?.life_cycle_state,result:r.state?.result_state,monitor_error:e.message,identity};}
     return {...status,run_page_url:r.run_page_url||null,message:r.state?.state_message?.slice(0,1000)||null};
    });
   }
