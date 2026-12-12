@@ -1,0 +1,18 @@
+name: Existing Vincent MCP CPU extension
+on:
+  push:
+    branches: [dev/neural-fusion-cpu-mcp]
+    paths: ['infra/vincent-gpu-mcp/live-cpu-extension/**', '.github/workflows/vincent-live-cpu-extension.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: for f in infra/vincent-gpu-mcp/live-cpu-extension/*.mjs; do node --check "$f" || exit 1; done
+      - run: node --test infra/vincent-gpu-mcp/live-cpu-extension/*.test.mjs

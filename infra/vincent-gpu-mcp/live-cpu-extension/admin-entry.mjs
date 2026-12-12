@@ -1,0 +1,81 @@
+import { DurableObject, WorkflowEntrypoint } from 'cloudflare:workers';
+import worker from './worker.mjs';
+import { probe, recoveryProbe } from './admin-probe.mjs';
+export class VincentReadOnlyProbe extends WorkflowEntrypoint {
+ async run(event,step){
+  const readiness=await step.do('read two pinned GPU run states',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>probe(this.env));
+  const recovery=await step.do('read two owner-approved training run states',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>recoveryProbe(this.env));
+  return {...readiness,recovery};
+ }
+}
+import {launchAudit,auditStatus} from './resume-audit.mjs';
+export class VincentResumeAudit extends WorkflowEntrypoint {
+ async run(event,step){
+  const launch=await step.do('submit fixed CPU-only checkpoint audit',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>launchAudit(this.env));
+  for(let i=0;i<60;i++){
+   const status=await step.do('check audit status '+i,{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},async()=>auditStatus(this.env,launch.run_id));
+   if(['TERMINATED','SKIPPED','INTERNAL_ERROR'].includes(status.state))return {launch,status};
+   await step.sleep('await audit '+i,'30 seconds');
+  }
+  return {launch,status:'POLL_WINDOW_EXHAUSTED'};
+ }
+}
+import {launchRecovery,recoveryStatus} from './resume-run.mjs';
+export class VincentGpuRecovery extends WorkflowEntrypoint {
+ async run(event,step){
+  const launch=await step.do('submit one approved recovery job',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>launchRecovery(this.env));
+  for(let i=0;i<370;i++){
+   const status=await step.do('check recovery status '+i,{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},async()=>recoveryStatus(this.env,launch.run_id));
+   if(['TERMINATED','SKIPPED','INTERNAL_ERROR'].includes(status.state))return {launch,status};
+   await step.sleep('await recovery '+i,'2 minutes');
+  }
+  return {launch,status:'POLL_WINDOW_EXHAUSTED'};
+ }
+}
+// Read-only monitor for the already submitted recovery run; never resubmits.
+export class VincentRecoveryStatus extends WorkflowEntrypoint {
+ async run(event,step){
+  return await step.do('read fixed recovery run 488579417272432',{retries:{limit:2,delay:'10 seconds'},timeout:'2 minutes'},async()=>recoveryStatus(this.env,488579417272432));
+ }
+}
+import {makeDatabricks,PIN} from './worker.mjs';
+// Fixed run diagnostics only: no submission or retries of compute.
+export class VincentRecoveryDiagnosis extends WorkflowEntrypoint {
+ async run(event,step){
+  return await step.do('diagnose fixed recovery readiness',{retries:{limit:2,delay:'10 seconds'},timeout:'2 minutes'},async()=>{
+   const api=makeDatabricks(this.env),id=488579417272432;
+   const r=await api.getRun(id);
+   if(r.run_id!==id||r.run_name!=='vincent-v8-mcp-recovery-627461729533330-r1')throw Error('Recovery identity mismatch');
+   const bounded=x=>typeof x==='string'?x.slice(0,2500):null;
+   const out={run_id:id,state:r.state?.life_cycle_state,result:r.state?.result_state,message:bounded(r.state?.state_message),tasks:[]};
+   for(const t of r.tasks||[]){
+    if(!['checkpoint_audit','readiness','train'].includes(t.task_key))continue;
+    const q={key:t.task_key,run_id:t.run_id,state:t.state?.life_cycle_state,result:t.state?.result_state,message:bounded(t.state?.state_message),attempt:t.attempt_number,setup_duration:t.setup_duration,execution_duration:t.execution_duration,queue_duration:t.queue_duration,termination_details:t.termination_details?{code:t.termination_details.code,type:t.termination_details.type}:null};
+    if(t.task_key==='readiness'&&['TERMINATED','INTERNAL_ERROR','SKIPPED'].includes(q.state)){
+     try{const o=await api.getOutput(t.run_id);q.error=bounded(o.error);q.error_trace=bounded(o.error_trace);if(o.notebook_output?.result&&!o.notebook_output.truncated){const p=JSON.parse(o.notebook_output.result);q.report={verdict:p.verdict,first_unpassed_gate:p.first_unpassed_gate,gates:p.gates};}}catch(e){q.output_error=bounded(e.message);}
+    }
+    out.tasks.push(q);
+   }
+   return out;
+  });
+ }
+}
+import {launchA10Recovery,a10RecoveryStatus} from './resume-run.mjs';
+import {pollExistingRun} from './poll-reliability.mjs';
+export class VincentA10Recovery extends WorkflowEntrypoint {
+ async run(event,step){
+  const launch=await step.do('submit fixed approved A10 recovery',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>launchA10Recovery(this.env));
+  const monitor=await pollExistingRun(step,()=>a10RecoveryStatus(this.env,launch.run_id),{prefix:'A10 recovery'});
+  return {launch,...monitor};
+ }
+}
+export default worker;
+
+import {VincentRunRegistry as Registry} from './run-registry.mjs';
+export class VincentRunRegistry extends DurableObject {
+ constructor(ctx,env){super(ctx,env);this.registry=new Registry(ctx);}
+ claim(plan){return this.registry.claim(plan);}
+ record(planId,runId){return this.registry.record(planId,runId);}
+ lookup(runId){return this.registry.lookup(runId);}
+ finish(planId,runId){return this.registry.finish(planId,runId);}
+}
