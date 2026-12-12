@@ -93,3 +93,15 @@ export class VincentRunRegistry extends DurableObject {
    return launch;
   }
  }
+
+ // Read-only status of the already registered Step 10 CPU scoring run.
+ export class VincentStep10CpuScoreStatus extends WorkflowEntrypoint {
+  async run(event,step){
+   return await step.do('read fixed CPU score run 928708436547540',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>{
+    const api=makeDatabricks(this.env),registry=this.env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary'),id=928708436547540;
+    const status=await scoreStatus(api,registry,id);
+    const r=await api.getRun(id);
+    return {...status,run_page_url:r.run_page_url||null,message:r.state?.state_message?.slice(0,1000)||null};
+   });
+  }
+ }
