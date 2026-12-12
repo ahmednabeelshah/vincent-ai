@@ -1,5 +1,6 @@
 import {standingConsent} from './standing-consent.mjs';
 import {cpuCapabilities,cpuSubmit,cpuStatus,activeInventory,CPU_NOTEBOOK_SOURCE} from './cpu-acquisition.mjs';
+import {QUEUE,QUEUE_SOURCE,queueSubmit,queueStatus} from './sequential-queue.mjs';
 export {VincentRunRegistry} from './run-registry.mjs';
 // Isolated Vincent V8 GPU transport. No imports, no arbitrary API proxy. Derived authentication
 // from reviewed rupaiyya-mcp worker/index.js at 815c2024; separate OAuth audience and scope.
@@ -213,7 +214,14 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
   const obj=await call('2.0/workspace/get-status',{path:cpuNotebookPath});if(obj.object_type!=='NOTEBOOK'||obj.language!=='PYTHON')throw Error('Workspace notebook identity mismatch');
   const exported=await call('2.0/workspace/export',{path:cpuNotebookPath,format:'SOURCE'});if(typeof exported.content!=='string'||canonical(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0))))!==canonical(CPU_NOTEBOOK_SOURCE))throw Error('Workspace notebook source mismatch');
  }
- return {recoveryAuditPath,cpuNotebookPath,ensureCpuNotebook,
+ const queueNotebookPath='/Users/'+String(env.VINCENT_GPU_CLIENT_ID||'')+'/Vincent_Neural_Fusion_Sequential_34fc1ebb';
+ async function ensureQueueNotebook(){
+  let exists;try{exists=await call('2.0/workspace/get-status',{path:queueNotebookPath});}catch(e){if(e.message!=='Databricks HTTP 404')throw e;}
+  if(!exists)await call('2.0/workspace/import',null,{path:queueNotebookPath,format:'SOURCE',language:'PYTHON',content:btoa(String.fromCharCode(...new TextEncoder().encode(QUEUE_SOURCE))),overwrite:false});
+  const obj=await call('2.0/workspace/get-status',{path:queueNotebookPath});if(obj.object_type!=='NOTEBOOK'||obj.language!=='PYTHON')throw Error('Queue notebook identity mismatch');
+  const exported=await call('2.0/workspace/export',{path:queueNotebookPath,format:'SOURCE'});if(typeof exported.content!=='string'||canonical(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0))))!==canonical(QUEUE_SOURCE))throw Error('Queue notebook source mismatch');
+ }
+ return {recoveryAuditPath,cpuNotebookPath,ensureCpuNotebook,queueNotebookPath,ensureQueueNotebook,createQueueJob:body=>call('2.2/jobs/create',null,body),startQueueJob:body=>call('2.2/jobs/run-now',null,body),
  strictRecoveryAuditPath:recoveryAuditPath+'_strict',
  strictRecoveryAuditStatus:()=>call('2.0/workspace/get-status',{path:recoveryAuditPath+'_strict'}),
  strictRecoveryAuditExport:()=>call('2.0/workspace/export',{path:recoveryAuditPath+'_strict',format:'SOURCE'}),
@@ -316,14 +324,14 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
  if(!defs.some(d=>d.name===n)||!exact(a,['vincent_gpu_status','vincent_cpu_status'].includes(n)?['run_id']:n==='vincent_gpu_submit'?['plan_id']:n==='vincent_cpu_submit'?['confirm']:[]))return error(rid,-32602,'Invalid tool or arguments');
  try{
   if(n==='vincent_gpu_capabilities')return result(rid,content({commit:PIN.commit,known_runs:PIN.known_runs,execution_enabled:configured(env),credentials_configured:!!(env.VINCENT_GPU_CLIENT_ID&&env.VINCENT_GPU_CLIENT_SECRET),scope:EXEC,cpu:cpuCapabilities(env,now()),standing_approval:standingConsent(env)}));
-  if(n==='vincent_cpu_prepare'){const cap=cpuCapabilities(env,now());if(!cap.execution_enabled)return result(rid,content(cap));try{return result(rid,content({...cap,inventory:'ok',active_count:(await activeInventory(apiFactory(env))).length}));}catch(e){return result(rid,content({...cap,inventory:'failed',reason:/^Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})$/.test(e.message)?e.message:'INVENTORY_UNAVAILABLE'}));}}
+  if(n==='vincent_cpu_prepare'){const cap={...cpuCapabilities(env,now()),queue:{items:QUEUE.count,commit:QUEUE.commit,max_bytes:QUEUE.max_bytes}};if(!cap.execution_enabled)return result(rid,content(cap));try{return result(rid,content({...cap,inventory:'ok',active_count:(await activeInventory(apiFactory(env))).length}));}catch(e){return result(rid,content({...cap,inventory:'failed',reason:/^Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})$/.test(e.message)?e.message:'INVENTORY_UNAVAILABLE'}));}}
   if(n==='vincent_cpu_submit'){
    if(a.confirm!==true||!await authenticate(header,cfg,EXEC))deny();
    const cap=cpuCapabilities(env,now());if(!cap.execution_enabled)return result(rid,content({status:'HOLD_POLICY_OR_REGISTRY'}));
-   return result(rid,content(await cpuSubmit({env,api:apiFactory(env),registry:runRegistry(env),clock:now,authorized:true})));
+   return result(rid,content(await queueSubmit({env,api:apiFactory(env),registry:runRegistry(env),clock:now,authorized:true})));
   }
   const api=apiFactory(env);
-  if(n==='vincent_cpu_status'){try{return result(rid,content(await cpuStatus(api,runRegistry(env),a.run_id)));}catch(e){return result(rid,content({status:'HOLD_STATUS',reason:/^(Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})|CPU run identity mismatch|CPU run denied|CPU run parameter mismatch|Unknown CPU state)$/.test(e.message)?e.message:'UNAVAILABLE'}));}}
+  if(n==='vincent_cpu_status'){try{return result(rid,content(await ((await runRegistry(env)?.lookup(a.run_id))?.grant?.kind==='neural-queue'?queueStatus(api,runRegistry(env),a.run_id):cpuStatus(api,runRegistry(env),a.run_id))));}catch(e){return result(rid,content({status:'HOLD_STATUS',reason:/^(Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})|CPU run identity mismatch|CPU run denied|CPU run parameter mismatch|Unknown CPU state)$/.test(e.message)?e.message:'UNAVAILABLE'}));}}
   if(n==='vincent_gpu_status'){
    if(!idOK(a.run_id))deny();
    if(a.run_id===PIN.a10_recovery.run_id){

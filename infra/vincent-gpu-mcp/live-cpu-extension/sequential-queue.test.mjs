@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';
+import {QUEUE,QUEUE_SOURCE,queueSettings,queueSubmit} from './sequential-queue.mjs';
+test('notebook parses as Python',()=>{const r=spawnSync('python3',['-c','import ast,sys; ast.parse(sys.stdin.read())'],{input:QUEUE_SOURCE,encoding:'utf8'});assert.equal(r.status,0,r.stderr);});
+test('one saved CPU job with strict sequential dependencies and final summary',()=>{const s=queueSettings('/Users/test/Queue');assert.equal(s.tasks.length,47);assert.equal(s.max_concurrent_runs,1);for(let i=0;i<s.tasks.length;i++){const t=s.tasks[i];assert.equal(t.notebook_task.source,'WORKSPACE');assert.equal(t.notebook_task.notebook_path,'/Users/test/Queue');assert.equal(t.compute,undefined);if(i)assert.equal(t.depends_on[0].task_key,s.tasks[i-1].task_key);}});
+test('no launch without existing authorization or completed pilot',async()=>{assert.equal((await queueSubmit({env:{},clock:()=>1800000000,authorized:true,registry:{},api:{}})).status,'HOLD_POLICY_OR_REGISTRY');});
