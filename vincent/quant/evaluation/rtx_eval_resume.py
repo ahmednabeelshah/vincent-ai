@@ -122,19 +122,17 @@ def probes(es,tok,nba):
 
 def run(*,rt,model,tok,nba,qd,data,kwargs,root,out,selected,max_new,write_json,progress,state,guard,eval_set_dir):
     import torch
-    import numpy as np
-    from vincent.quant.training.batched_loss import eval_same_length_losses
     if rt.device.type!="cuda" or "RTX PRO 6000" not in torch.cuda.get_device_name(rt.device) or rt.loss_impl!="chunked":
         raise RuntimeError("RTX and original chunked loss required")
-    path=out/"rtx_evaluation_execution_v1.json"
+    path=out/"rtx_evaluation_execution_scalar_v2.json"
     prior=json.loads(path.read_text()) if path.exists() else None
-    bind={"checkpoint":selected["manifest_sha256"],"max_new_tokens":max_new,"version":1}
+    bind={"checkpoint":selected["manifest_sha256"],"max_new_tokens":max_new,"version":2}
     initial={}
     for name in FILES:
         raw,rows=read_records(out/name)
         if prior:
             v=prior["initial"][name]
-            if len(raw)<v["bytes"] or digest(raw[:v["bytes"]])!=v["sha256"] or len(rows)<v["rows"]:
+            if len(raw)!=v["bytes"] or digest(raw)!=v["sha256"] or len(rows)!=v["rows"]:
                 raise RuntimeError("preserved scalar recording changed")
             initial[name]=v
         else:
@@ -143,51 +141,34 @@ def run(*,rt,model,tok,nba,qd,data,kwargs,root,out,selected,max_new,write_json,p
             initial[name]={"bytes":len(raw),"sha256":digest(raw),"rows":len(rows)}
     if prior and prior["binding"]!=bind:
         raise RuntimeError("evaluation execution binding mismatch")
-    val=qd.load_eval_set(Path(root)/"data/quant/eval/frozen_validation_v1")
-    items=probes(val,tok,nba)
-    refs=[nba.reference_messages(i) for i in items]
-    def gen(m):
+    legacy_path=out/"rtx_evaluation_execution_v1.json"
+    if not prior:
+        # Adopt only the untouched legacy prefix. Never mix arithmetic across partial runs.
+        for name in FILES:
+            _, all_rows = journal_records(out/name)
+            if len(all_rows) != EXPECTED[name]:
+                raise RuntimeError("existing journals require evaluation mode reconciliation")
+        if legacy_path.exists():
+            legacy=json.loads(legacy_path.read_text())
+            if legacy["initial"] != initial or any(legacy["binding"].get(k)!=bind[k] for k in ("checkpoint","max_new_tokens")):
+                raise RuntimeError("legacy evaluation binding mismatch")
+    plan={"gen":"scalar","loss":"scalar"}
+    if prior and prior.get("plan")!=plan:
+        raise RuntimeError("evaluation mode mismatch")
+    if not prior:
+        write_json(path,{"binding":bind,"initial":initial,"plan":plan})
+    state["rtx_eval_preflight"]={"plan":plan,"initial":initial}
+
+    def gen(messages):
         before=rt.generation_truncated
-        v=rt.v5_generate(model,tok,m,max_new)
+        reply=rt.v5_generate(model,tok,messages,max_new)
         if rt.generation_truncated!=before:
             raise RuntimeError("generation timeout; refusing partial reply")
-        return v
-    def loss(m):
-        return rt.v5_eval_loss(model,*data.encode_chat(tok,m,None,kwargs))
-    def call(mode,kind,ms):
-        if mode=="resident_batch2":
-            return eval_same_length_losses(rt,model,[data.encode_chat(tok,m,None,kwargs) for m in ms],max_batch_size=2)
-        return [(gen if kind=="gen" else loss)(m) for m in ms]
-    def timed(mode,kind,ms):
-        rt.guard();torch.cuda.synchronize()
-        started=time.perf_counter()
-        v=call(mode,kind,ms)
-        torch.cuda.synchronize();rt.guard()
-        return v,time.perf_counter()-started
-    results={}
-    for arm in ("candidate","base"):
-        results[arm]={}
-        with model.disable_adapter() if arm=="base" else nullcontext():
-            b,tb=timed("scalar","loss",refs)
-            results[arm]["scalar"]={"loss_seconds":tb,"loss_pass":True}
-            with resident(rt):
-                for mode in MODES[1:]:
-                    l,tl=timed(mode,"loss",refs)
-                    err=float(np.max(np.abs(np.asarray(l,dtype=np.float64)-np.asarray(b,dtype=np.float64))))
-                    results[arm][mode]={"loss_seconds":tl,"loss_pass":math.isfinite(err) and err<=TOL,"loss_max_abs_error":err}
-        print("RTX validation preflight",arm,json.dumps(results[arm]),flush=True)
-    plan={"gen":"scalar","loss":choose(results,"loss")}
-    if prior:
-        old=prior["plan"]
-        if old.get("gen") != "scalar":
-            raise RuntimeError("prior generation mode requires separate parity review")
-        if set(old)!={"gen","loss"} or any(old[k] not in MODES or (k == "loss" and not all(results[a][old[k]]["loss_pass"] for a in results)) for k in old):
-            raise RuntimeError("prior evaluation mode no longer passes parity")
-        plan=old
-    if not prior:
-        write_json(path,{"binding":bind,"initial":initial,"plan":plan,"validation":results,"note":"Prior scalar replies retained; probe parity is not universal bitwise equivalence."})
-    state["rtx_eval_preflight"]={"plan":plan,"validation":results,"initial":initial}
-    print("RTX evaluation plan",json.dumps(plan),flush=True)
+        return reply
+
+    def loss(messages):
+        return rt.v5_eval_loss(model,*data.encode_chat(tok,messages,None,kwargs))
+
     _=guard.test
     test=qd.load_eval_set(eval_set_dir)
     items=list(test.items())
@@ -200,17 +181,16 @@ def run(*,rt,model,tok,nba,qd,data,kwargs,root,out,selected,max_new,write_json,p
         if not set(done)<=ids:
             raise RuntimeError("record ID outside frozen test")
         pending=[i for i in items if i.id not in done]
-        mode=plan[kind]
-        window=16 if mode=="resident_batch2" else 1
+        window=1
         state.setdefault("evaluation_progress",{})[name]=len(done)
         progress(name,len(done),480)
         if not pending:
             return done
-        with (model.disable_adapter() if arm=="base" else nullcontext()),(resident(rt) if mode!="scalar" else nullcontext()):
+        with model.disable_adapter() if arm=="base" else nullcontext():
             for start in range(0,len(pending),window):
                 batch=pending[start:start+window]
                 ms=[(nba.messages_for if kind=="gen" else nba.reference_messages)(i) for i in batch]
-                values=call(mode,kind,ms)
+                values=[(gen if kind=="gen" else loss)(messages) for messages in ms]
                 if len(values)!=len(batch) or any(not isinstance(v,str) if kind=="gen" else not math.isfinite(float(v)) for v in values):
                     raise RuntimeError("invalid evaluation output")
                 records=[{"item":it.id,"text":v} if kind=="gen" else {"item":it.id,"loss":float(v)}
