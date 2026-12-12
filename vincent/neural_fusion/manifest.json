@@ -12,7 +12,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/zai-org/GLM-5"
     },
     {
       "id": "deepseek.v3.2",
@@ -23,7 +24,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/deepseek-ai/DeepSeek-V3.2"
     },
     {
       "id": "moonshotai.kimi-k2-thinking",
@@ -34,7 +36,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/moonshotai/Kimi-K2-Thinking"
     },
     {
       "id": "openai.gpt-oss-120b",
@@ -45,7 +48,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/openai/gpt-oss-120b"
     },
     {
       "id": "zai.glm-4.7",
@@ -56,7 +60,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/zai-org/GLM-4.7"
     },
     {
       "id": "deepseek.v3.1",
@@ -67,7 +72,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/deepseek-ai/DeepSeek-V3.1"
     },
     {
       "id": "qwen.qwen3-235b-a22b-2507",
@@ -78,7 +84,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-235B-A22B-Instruct-2507"
     },
     {
       "id": "mistral.magistral-small-2509",
@@ -89,7 +96,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/mistralai/Magistral-Small-2509"
     },
     {
       "id": "nvidia.nemotron-super-3-120b",
@@ -100,7 +108,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16"
     },
     {
       "id": "zai.glm-4.6",
@@ -111,7 +120,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/zai-org/GLM-4.6"
     },
     {
       "id": "qwen.qwen3-32b",
@@ -122,7 +132,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-32B"
     },
     {
       "id": "qwen.qwen3-coder-next",
@@ -133,7 +144,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-Coder-Next"
     },
     {
       "id": "qwen.qwen3-coder-480b-a35b-instruct",
@@ -144,7 +156,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-Coder-480B-A35B-Instruct"
     },
     {
       "id": "mistral.devstral-2-123b",
@@ -155,7 +168,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/mistralai/Devstral-2-123B-Instruct-2512"
     },
     {
       "id": "minimax.minimax-m2.5",
@@ -166,7 +180,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/MiniMaxAI/MiniMax-M2.5"
     },
     {
       "id": "minimax.minimax-m2.1",
@@ -177,7 +192,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/MiniMaxAI/MiniMax-M2.1"
     },
     {
       "id": "minimax.minimax-m2",
@@ -188,7 +204,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/MiniMaxAI/MiniMax-M2"
     },
     {
       "id": "qwen.qwen3-coder-30b-a3b-instruct",
@@ -199,7 +216,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct"
     },
     {
       "id": "moonshotai.kimi-k2.5",
@@ -210,7 +228,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/moonshotai/Kimi-K2.5"
     },
     {
       "id": "mistral.mistral-large-3-675b-instruct",
@@ -221,7 +240,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/mistralai/Mistral-Large-3-675B-Instruct-2512"
     },
     {
       "id": "google.gemma-3-27b-it",
@@ -232,7 +252,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/google/gemma-3-27b-it"
     },
     {
       "id": "qwen.qwen3-next-80b-a3b-instruct",
@@ -243,7 +264,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct"
     },
     {
       "id": "openai.gpt-oss-20b",
@@ -254,7 +276,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/openai/gpt-oss-20b"
     },
     {
       "id": "zai.glm-4.7-flash",
@@ -265,7 +288,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/zai-org/GLM-4.7-Flash"
     },
     {
       "id": "mistral.ministral-3-14b-instruct",
@@ -276,7 +300,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512"
     },
     {
       "id": "google.gemma-3-12b-it",
@@ -287,7 +312,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/google/gemma-3-12b-it"
     },
     {
       "id": "nvidia.nemotron-nano-3-30b",
@@ -298,7 +324,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16"
     },
     {
       "id": "nvidia.nemotron-nano-12b-v2",
@@ -309,7 +336,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-Nano-12B-v2"
     },
     {
       "id": "mistral.ministral-3-8b-instruct",
@@ -320,7 +348,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512"
     },
     {
       "id": "nvidia.nemotron-nano-9b-v2",
@@ -331,7 +360,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-Nano-9B-v2"
     },
     {
       "id": "google.gemma-3-4b-it",
@@ -342,7 +372,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/google/gemma-3-4b-it"
     },
     {
       "id": "mistral.ministral-3-3b-instruct",
@@ -353,7 +384,8 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512"
     },
     {
       "id": "qwen.qwen3-vl-235b-a22b-instruct",
@@ -364,18 +396,20 @@
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-VL-235B-A22B-Instruct"
     },
     {
       "id": "writer.palmyra-vision-7b",
       "role": "vision",
-      "source_hint": null,
-      "public_model_page_seen": false,
+      "source_hint": "Writer/palmyra-vision",
+      "public_model_page_seen": true,
       "hosted_checkpoint_equivalence_verified": false,
       "approved_revision": null,
       "license_review": null,
       "weights_acquired": false,
-      "neural_integration": "pending"
+      "neural_integration": "pending",
+      "source_url": "https://huggingface.co/Writer/palmyra-vision"
     }
   ]
 }
