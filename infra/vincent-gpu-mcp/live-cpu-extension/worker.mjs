@@ -1,5 +1,5 @@
-import {probeGlmMetadata} from './acquisition-preflight.mjs';
-import {discoverWorkspaces} from './workspace-inventory.mjs';
+import {probeGlmMetadata,probeVolumeDirectory,inspectVolume} from './acquisition-preflight.mjs';
+import {discoverWorkspaces,secondWorkspace} from './workspace-inventory.mjs';
 import {evaluationGrant,evaluationPlan,evaluationStatus,evaluationProbe,evaluationHold,PREDECESSOR_RUN} from './evaluation-plan.mjs';
 import {standingConsent} from './standing-consent.mjs';
 import {cpuCapabilities,cpuSubmit,cpuStatus,activeInventory,CPU_NOTEBOOK_SOURCE} from './cpu-acquisition.mjs';
@@ -264,7 +264,7 @@ export function makeDatabricks(env,fetcher=runtimeFetch,profile=null){
   }
   return readBounded(response.body,4*1024*1024);
  }
- return {readEvaluationFile,
+ return {readEvaluationFile,probeAcquisitionDirectory:async()=>probeVolumeDirectory(fetcher,apiHost,await token('files')),
  getEvaluationRepo:async path=>{
   const obj=await call('2.0/workspace/get-status',{path});
   if(!idOK(obj.object_id)||!(obj.object_type==='REPO'||obj.directory_info?.is_git_folder))deny();
@@ -376,7 +376,7 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
  if(!defs.some(d=>d.name===n)||!exact(a,['vincent_gpu_status','vincent_cpu_status'].includes(n)?['run_id']:n==='vincent_gpu_submit'?['plan_id']:n==='vincent_cpu_submit'?['confirm']:[]))return error(rid,-32602,'Invalid tool or arguments');
  try{
   if(n==='vincent_gpu_capabilities')return result(rid,content({commit:PIN.commit,known_runs:PIN.known_runs,execution_enabled:configured(env),credentials_configured:!!(env.VINCENT_GPU_CLIENT_ID&&env.VINCENT_GPU_CLIENT_SECRET),scope:EXEC,cpu:cpuCapabilities(env,now()),standing_approval:standingConsent(env),workspaces:await discoverWorkspaces(env,PIN.host,()=>apiFactory(env),profile=>makeDatabricks(env,runtimeFetch,profile))}));
-  if(n==='vincent_cpu_prepare'){const cap={...cpuCapabilities(env,now()),queue:{items:QUEUE.count,commit:QUEUE.commit,max_bytes:QUEUE.max_bytes}};if(!cap.execution_enabled)return result(rid,content(cap));try{const [runs,glm5]=await Promise.all([activeInventory(apiFactory(env)),probeGlmMetadata(runtimeFetch,readBounded)]);return result(rid,content({...cap,inventory:'ok',active_count:runs.length,glm5,storage_capacity_verified:false,shared_storage_verified:false,acquisition_ready:false}));}catch(e){return result(rid,content({...cap,inventory:'failed',reason:/^Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})$/.test(e.message)?e.message:'INVENTORY_UNAVAILABLE'}));}}
+  if(n==='vincent_cpu_prepare'){const cap={...cpuCapabilities(env,now()),queue:{items:QUEUE.count,commit:QUEUE.commit,max_bytes:QUEUE.max_bytes}};if(!cap.execution_enabled)return result(rid,content(cap));try{const primary=apiFactory(env);const other=async()=>{try{const profile=secondWorkspace(env,PIN.host);return profile?await inspectVolume(makeDatabricks(env,runtimeFetch,profile)):{status:'UNCONFIGURED'};}catch{return {status:'UNAVAILABLE'};}};const [runs,glm5,existingVolume,additionalVolume]=await Promise.all([activeInventory(primary),probeGlmMetadata(runtimeFetch,readBounded),inspectVolume(primary),other()]);return result(rid,content({...cap,inventory:'ok',active_count:runs.length,glm5,volume_access:{existing:existingVolume,additional:additionalVolume},storage_capacity_verified:false,shared_storage_verified:false,acquisition_ready:false}));}catch(e){return result(rid,content({...cap,inventory:'failed',reason:/^Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})$/.test(e.message)?e.message:'INVENTORY_UNAVAILABLE'}));}}
   if(n==='vincent_cpu_submit'){
    if(a.confirm!==true||!await authenticate(header,cfg,EXEC))deny();
    const cap=cpuCapabilities(env,now());if(!cap.execution_enabled)return result(rid,content({status:'HOLD_POLICY_OR_REGISTRY'}));
