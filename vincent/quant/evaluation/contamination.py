@@ -23,6 +23,7 @@ sha256 of each training file.
 from __future__ import annotations
 
 import hashlib
+import gzip
 import json
 from collections import Counter
 from dataclasses import asdict, dataclass
@@ -84,7 +85,7 @@ def _param_key(family: Any, meta: Any) -> Optional[str]:
 
 def _iter_rows(paths: Sequence[Path]) -> Iterator[Tuple[int, Dict[str, Any]]]:
     for i, p in enumerate(paths):
-        with open(p, "r", encoding="utf-8") as f:
+        with (gzip.open if p.suffix == ".gz" else open)(p, "rt", encoding="utf-8", errors="strict") as f:
             for line in f:
                 if line.strip():
                     try:
