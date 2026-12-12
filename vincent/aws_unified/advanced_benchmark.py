@@ -123,16 +123,16 @@ def comparison(db,transport,save):
             refs=[h["chunk"] for h in hits]
             row={"case":c["key"],"expected":c["answer"],"chunk_ids":refs,"individual":{}}
             rows.append(row);save(rows)
-            # Use exactly the initial fusion prompt for each independent baseline.
-            t={"question":c["question"]}
-            msg=e.prompt(t,"Analyze exact passages with chunk references; retrieval is nonexhaustive.",{"passages":hits,"analysis":[]})
+            # Same output contract and source evidence for both independent and fused final answers.
+            t={"question":c["question"],"integer_fields":list(FIELDS)}
+            msg=e.prompt(t,"Resolve the question from the source passages. Verify arithmetic and evidence internally, using previous analyses only as fallible advice. Return only the specified flat JSON object.",{"passages":hits,"analysis":[]},final=True)
             for model in MODELS:
                 r=pinned(e.engine,model,"reason",msg,4096)
                 s=grade(r["text"],c["answer"])
                 s.update(model=r["model"],usage=r["usage"],finish=r["finish"],response=r["text"])
                 s["pass"]=s["pass"] and r["finish"]=="stop"
                 row["individual"][model]=s;save(rows)
-            task=e.create(SCOPE,c["question"],"fusion")
+            task=e.create(SCOPE,c["question"],"fusion",integer_fields=FIELDS)
             row["fusion_task"]=task;save(rows)
             for phase in range(3):
                 state=e.run(task,1)
@@ -142,8 +142,8 @@ def comparison(db,transport,save):
             nodes=node_rows(e,task)
             f=grade(state["answer"] or "",c["answer"])
             f.update(models=[n["model"] for n in nodes],usage=[n.get("usage") for n in nodes],
-                     response=state["answer"],same_evidence=all(n["references"]==refs for n in nodes))
-            f["pass"]=f["pass"] and state["status"]=="complete" and len(set(f["models"]))==3 and f["same_evidence"]
+                     response=state["answer"],output_contract_valid=state.get("output_contract_valid"),same_evidence=all(n["references"]==refs for n in nodes))
+            f["pass"]=f["pass"] and f["output_contract_valid"] is True and state["status"]=="complete" and len(set(f["models"]))==3 and f["same_evidence"]
             row["fusion"]=f;save(rows)
         finally:
             e.index.db.close();e.db.close()

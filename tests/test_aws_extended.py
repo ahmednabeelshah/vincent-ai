@@ -42,4 +42,30 @@ class ExtendedTests(unittest.TestCase):
         with self.assertRaises(Uncertain):self.e.run(t)
         self.assertEqual(self.e.show(t)["status"],"uncertain")
         with self.assertRaises(Blocked):self.e.run(t)
+    def test_final_contract(self):
+        self.e.index.ingest("a","source","needle facts")
+        def transport(m,msg,out):
+            self.calls.append((m,msg))
+            if len(self.calls)<3:return response("independent analysis")
+            return response('{"value":7}')
+        self.e.engine.transport=transport
+        t=self.e.create("a","needle","fusion",integer_fields=["value"])
+        result=self.e.run(t,3)
+        self.assertTrue(result["output_contract_valid"])
+        self.assertEqual(result["answer"],'{"value":7}')
+        self.assertNotIn("FINAL OUTPUT CONTRACT",self.calls[0][1][0]["content"])
+        self.assertIn("FINAL OUTPUT CONTRACT",self.calls[-1][1][0]["content"])
+        self.assertEqual(len(set(m for m,_ in self.calls)),3)
+    def test_contract_failure_not_repaired(self):
+        self.e.index.ingest("a","source","needle facts")
+        self.e.engine.transport=lambda *a:response('Commentary {"value":7}')
+        t=self.e.create("a","needle","retrieve",integer_fields=["value"])
+        result=self.e.run(t,1)
+        self.assertFalse(result["output_contract_valid"])
+        self.assertEqual(result["answer"],'Commentary {"value":7}')
+    def test_contract_rejects_duplicate_and_bool(self):
+        from vincent.aws_unified.extended import integer_contract_valid
+        self.assertFalse(integer_contract_valid('{"v":1,"v":2}',["v"]))
+        self.assertFalse(integer_contract_valid('{"v":true}',["v"]))
+        self.assertFalse(integer_contract_valid('{"v":1,"extra":2}',["v"]))
 if __name__=="__main__":unittest.main()
