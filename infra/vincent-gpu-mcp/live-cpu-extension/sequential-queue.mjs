@@ -41,6 +41,24 @@ export async function queueStatus(api,registry,runId){
   const task=tasks.find(t=>t.key===key&&t.result==='SUCCESS'&&id(t.run_id));
   if(task)try{const o=await api.getOutput(task.run_id);if(o.notebook_output?.result&&!o.notebook_output.truncated){const x=JSON.parse(o.notebook_output.result);if(key==='preflight')summary.preflight={status:x.status,total_bytes:x.total_bytes,ready:x.ready,held:x.held};else summary.summary={status:x.status,verified:x.verified,held:x.held,bytes_verified:x.bytes_verified};}}catch{}
  }
+ const glm=tasks.filter(t=>t.key==='acquire_001'&&id(t.run_id)&&terminal.has(t.state));
+ if(glm.length){
+  summary.glm5_attempts=await Promise.all(glm.slice(-3).map(async t=>{
+   try{
+    const o=await api.getOutput(t.run_id);
+    if(o.notebook_output?.result&&!o.notebook_output.truncated){
+     const y=JSON.parse(o.notebook_output.result);
+     return {run_id:t.run_id,status:/^[A-Z_]{1,64}$/.test(y.status)?y.status:undefined,verified:y.verified===true,
+      bytes:Number.isSafeInteger(y.bytes)?y.bytes:undefined};
+    }
+    const message=String(o.error??'')+' '+String(o.error_trace??'');
+    const failure_class=/403|gated|access denied|restricted/i.test(message)?'PUBLISHER_OR_WORKSPACE_ACCESS':
+     /disk|no space|storage/i.test(message)?'STORAGE':/timeout|timed out/i.test(message)?'TIMEOUT':
+     /quota|credit|limit exceeded/i.test(message)?'QUOTA_OR_LIMIT':message?'OTHER':'NO_NOTEBOOK_OUTPUT';
+    return {run_id:t.run_id,failure_class};
+   }catch{return {run_id:t.run_id,failure_class:'OUTPUT_UNAVAILABLE'};}
+  }));
+ }
  // A canceled run can include more task attempts than the original DAG.
  const canceledPinnedRun=runId===874538530242099&&r.job_id===182888777585188&&
   state==='TERMINATED'&&result==='CANCELED'&&tasks.length>0&&
