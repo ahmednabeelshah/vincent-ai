@@ -2,6 +2,7 @@
 export const EVAL_PARENT = 118065602215957;
 const NOTEBOOK = 'notebooks/vincent_quant_32b_rtx_eval_resume';
 const NOTEBOOK_SHA = '5f6757e7bf101a6d10ab9bd499c87f7f9b809739914528367a5cb2b71f28185e';
+const CELL_SHA = '7d8e4d7578e4cbe6a0ece5c2d9e03850293ac3fd793a1367ec35bd6f5b9c7eac';
 const MANIFEST = '57d87b32fb7504cdc783a912a5688b0b3114356d0d021b02a7e268d16d06f4e4';
 const SOURCE_COMMIT = 'e76a136f515ab381353dad4834ca48881f738e8e';
 const HEX = /^[a-f0-9]{64}$/;
@@ -52,7 +53,13 @@ export async function evaluationPlan(g, api, environment){
  if(repo?.head_commit_id!==SOURCE_COMMIT||String(repo.url).replace(/\.git$/,'')!==REPOSITORY)deny();
  const notebookPath=safePath(g.repo_root)+'/'+NOTEBOOK;
  const exported=await api.exportEvaluationNotebook(notebookPath);
- if(typeof exported?.content!=='string'||await sha(Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0)))!==g.notebook_export_sha256)deny();
+ if(typeof exported?.content!=='string')deny();
+ const exportedBytes=Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0));
+ if(await sha(exportedBytes)!==g.notebook_export_sha256)deny();
+ const nb=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(exportedBytes));
+ if(!Array.isArray(nb.cells))deny();
+ const cells=nb.cells.map(({cell_type,source})=>[cell_type,(Array.isArray(source)?source.join(''):source).replace(/\r\n/g,'\n').trimEnd()]);
+ if(await hash(JSON.stringify(cells))!==CELL_SHA)deny();
  // Bounded runner-visible audit. The administrator verifies full adapter file hashes before registering.
  const directory=g.checkpoint_root+'/quality_gate/';
  const [grid,lock,candidate,baseline]=await Promise.all([
