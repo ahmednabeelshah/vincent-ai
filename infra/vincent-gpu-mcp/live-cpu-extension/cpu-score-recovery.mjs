@@ -45,9 +45,12 @@ export async function reconcileFailedScore(api,registry){
  const id=FAILED_SCORE_RUN,old=await registry.lookup(id);
  if(old?.run_id!==id||old.grant?.kind!=='step10-cpu-score'||old.grant.name!=='vincent-step10-cpu-score-87470d5')return false;
  const r=await api.getRun(id),tasks=r.tasks||[],matches=tasks.filter(t=>t.task_key==='score_step10');
- if(r.run_id!==id||r.run_name!==old.grant.name||!terminal(r.state)||r.state?.result_state!=='FAILED'||matches.length!==1||!tasks.every(t=>terminal(t.state)&&!t.compute?.hardware_accelerator))return false;
- const t=matches[0];
- if(t.notebook_task?.notebook_path?.replace(/^\/Workspace/,'')!==old.grant.path||t.state?.result_state==='SUCCESS')return false;
+ // Databricks returned two terminal failed attempts of the same registered
+ // notebook task. Require both exact observed task run IDs; do not release
+ // any other run or any live/successful attempt.
+ const taskIds=matches.map(t=>t.run_id).sort((a,b)=>a-b);
+ if(r.run_id!==id||r.run_name!==old.grant.name||!terminal(r.state)||r.state?.result_state!=='FAILED'||tasks.length!==2||JSON.stringify(taskIds)!=='[620197958082918,661923188415742]'||!tasks.every(t=>terminal(t.state)&&t.state?.result_state==='FAILED'&&!t.compute?.hardware_accelerator))return false;
+ if(!matches.some(t=>t.notebook_task?.notebook_path?.replace(/^\/Workspace/,'')===old.grant.path)||matches.some(t=>t.notebook_task?.notebook_path&&t.notebook_task.notebook_path.replace(/^\/Workspace/,'')!==old.grant.path))return false;
  await registry.finish(old.id,id);
  return true;
 }
