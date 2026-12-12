@@ -1,0 +1,8 @@
+command: ['sh', '-c', 'exec gunicorn --workers 1 --threads 4 --bind 0.0.0.0:${DATABRICKS_APP_PORT} app:app']
+env:
+  - name: VINCENT_GPU_JOB_ID
+    valueFrom: gpu-job
+  - name: VINCENT_OWNER_EMAIL
+    value: configure-owner
+  - name: VINCENT_GPU_POLICY
+    value: '{}'
