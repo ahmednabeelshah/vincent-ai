@@ -42,3 +42,15 @@ export async function probeGlmMetadata(fetcher,readBounded){
     return {status:'METADATA_VERIFIED',revision:GLM5.revision,total_bytes:m.totalBytes,file_count:m.fileCount,batch_count:m.batches.length,largest_batch_bytes:Math.max(...m.batches.map(b=>b.reduce((n,f)=>n+f.bytes,0))),databricks_egress_verified:false};
   }catch{return {status:'HOLD_HF_METADATA',databricks_egress_verified:false};}
 }
+
+export const ACQUISITION_DIRECTORY='/Volumes/workspace/default/vincent_checkpoints/neural_fusion';
+export async function probeVolumeDirectory(fetcher,host,accessToken){
+  try{
+    const r=await fetcher(host+'/api/2.0/fs/directories'+ACQUISITION_DIRECTORY,{method:'HEAD',headers:{Authorization:'Bearer '+accessToken},redirect:'error',signal:AbortSignal.timeout(8000)});
+    await r.body?.cancel();
+    return {directory_readable:r.ok, status:r.ok?'VISIBLE':r.status===404?'NOT_FOUND':r.status===401||r.status===403?'ACCESS_DENIED':'UNAVAILABLE',http_status:r.status,capacity_verified:false,write_verified:false,compute_mount_verified:false};
+  }catch{return {directory_readable:false,status:'UNAVAILABLE',capacity_verified:false,write_verified:false,compute_mount_verified:false};}
+}
+export async function inspectVolume(api){
+  try{return await api.probeAcquisitionDirectory();}catch{return {directory_readable:false,status:'UNAVAILABLE',capacity_verified:false,write_verified:false,compute_mount_verified:false};}
+}
