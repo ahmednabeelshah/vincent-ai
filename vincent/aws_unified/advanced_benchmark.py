@@ -205,9 +205,10 @@ def continuation(db,transport,save):
             seg["error"]=str(exc);save(segments,checkpoint)
             return {"pass":False,"reason":str(exc),"segments":segments,"records_verified":len(checkpoint)}
         checkpoint.extend(accepted);seg["accepted"]=len(accepted)
-        save(segments,checkpoint)
-        # Reload the durable checkpoint through the caller's saved JSON.
-        last=r["model"]
+        restored=save(segments,checkpoint)
+        segments=restored["segments"]
+        checkpoint=restored["checkpoint"]
+        last=segments[-1]["model"]
         if r["finish"]=="stop" or len(checkpoint)==len(expected):break
         if not accepted:break
     cutoff=bool(segments and segments[0]["finish"]=="length" and 0<segments[0].get("accepted",0)<len(expected))
@@ -245,6 +246,7 @@ def run(directory,enc,target=TARGET,offline=False,transport=aws_chat):
             persist()
             def save_copy(segments,checkpoint):
                 report["continuation_progress"]={"segments":segments,"checkpoint":checkpoint};persist()
+                return json.loads(path.read_text(encoding="utf-8"))["continuation_progress"]
             report["tests"]["output_continuation"]=continuation(db,transport,save_copy)
             report.pop("continuation_progress",None)
             report["status"]="PASS" if all(t["pass"] for t in report["tests"].values()) else "FAIL"
