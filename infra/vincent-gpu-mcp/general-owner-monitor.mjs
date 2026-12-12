@@ -48,7 +48,7 @@ export async function monitorRun(env,runId,apiFactory=makeGeneralDatabricksTrans
  out.reports=[];
  for(const t of selected){
   let o;
-  try{o=await api.getOutput(t.run_id);}catch{out.reports.push({run_id:t.run_id,status:'UNAVAILABLE',reason:'UPSTREAM_OUTPUT_REQUEST_FAILED'});continue;}
+  try{o=await api.getOutput(t.run_id);}catch(e){out.reports.push({run_id:t.run_id,status:'UNAVAILABLE',reason:'UPSTREAM_OUTPUT_REQUEST_FAILED',http_status:Number.isInteger(e?.httpStatus)&&e.httpStatus>=400&&e.httpStatus<=599?e.httpStatus:null});continue;}
   try{
    if(o.metadata?.run_id!==t.run_id){out.reports.push({run_id:t.run_id,status:'UNAVAILABLE',reason:'OUTPUT_IDENTITY_MISMATCH'});continue;}
    if(typeof o.notebook_output?.result!=='string'){out.reports.push({run_id:t.run_id,status:'UNAVAILABLE',reason:'NO_NOTEBOOK_RESULT'});continue;}

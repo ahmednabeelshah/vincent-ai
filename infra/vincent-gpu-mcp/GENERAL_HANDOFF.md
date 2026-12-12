@@ -53,3 +53,5 @@ Read-only connection probe enhancement reports exact missing policy attestations
 
 ## Owner-submitted RTX monitoring
 Owner explicitly handles GPU submissions; General MCP reads registered parent run status and bounded notebook report projections through existing secondary Databricks identity. Output IDs derived only from authorized parent; actual Databricks CAN VIEW remains required. No submission, file writes, or secret disclosure. Register owner-provided run IDs in protected VINCENT_GENERAL_MONITOR_RUN_IDS. Deploy with general execution switch false. Initial run 118065602215957, earlier 685738115387835. Full raw logs and arbitrary volume reads intentionally excluded.
+
+Live deployment f8a7a705 then fa41230b verified successful status read for RTX owner run 118065602215957, task 295852690448155, duration 6960964 ms. Notebook output request failed upstream; add bounded HTTP status diagnostic to distinguish real Databricks permission/API errors. Execution remains disabled; do not claim full report access until live success.

@@ -13,7 +13,7 @@ const terminal=new Set(['TERMINATED','SKIPPED','INTERNAL_ERROR']);
 const fail=()=>{throw Error('Databricks request blocked or ambiguous; reconcile before retry');};
 const exact=(a,k)=>!!a&&typeof a==='object'&&!Array.isArray(a)&&Object.keys(a).sort().join(',')===k.slice().sort().join(',');
 async function bounded(r,max){
- if(!r.ok){await r.body?.cancel();fail();}
+ if(!r.ok){await r.body?.cancel();const e=Error('Databricks request blocked or ambiguous; reconcile before retry');e.httpStatus=r.status;throw e;}
  const reader=r.body?.getReader();if(!reader)fail();
  let size=0;const chunks=[];
  try{while(true){const x=await reader.read();if(x.done)break;size+=x.value.length;if(size>max)fail();chunks.push(x.value);}
