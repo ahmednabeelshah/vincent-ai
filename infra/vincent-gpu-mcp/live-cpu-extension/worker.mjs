@@ -1,3 +1,4 @@
+import {SCORE_SOURCE,scorePreflight,submitScore,scoreStatus} from './cpu-score-recovery.mjs';
 import {probeGlmMetadata,probeVolumeDirectory,inspectVolume} from './acquisition-preflight.mjs';
 import {discoverWorkspaces,secondWorkspace} from './workspace-inventory.mjs';
 import {evaluationGrant,evaluationPlan,evaluationStatus,evaluationProbe,evaluationHold,PREDECESSOR_RUN} from './evaluation-plan.mjs';
@@ -264,7 +265,15 @@ export function makeDatabricks(env,fetcher=runtimeFetch,profile=null){
   }
   return readBounded(response.body,4*1024*1024);
  }
- return {readEvaluationFile,probeAcquisitionDirectory:async()=>probeVolumeDirectory(fetcher,apiHost,await token('files')),
+ const scoreNotebookPath='/Users/'+String(env.VINCENT_GPU_CLIENT_ID||'')+'/Vincent_Step10_CPU_Score_87470d5';
+ async function ensureScoreNotebook(){
+  let obj;try{obj=await call('2.0/workspace/get-status',{path:scoreNotebookPath});}catch(e){if(e.message!=='Databricks HTTP 404')throw e;}
+  if(!obj){const bytes=new TextEncoder().encode(SCORE_SOURCE);let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));await call('2.0/workspace/import',null,{path:scoreNotebookPath,format:'SOURCE',language:'PYTHON',content:btoa(binary),overwrite:false});obj=await call('2.0/workspace/get-status',{path:scoreNotebookPath});}
+  if(obj.object_type!=='NOTEBOOK'||obj.language!=='PYTHON')throw Error('Score notebook identity mismatch');
+  const exported=await call('2.0/workspace/export',{path:scoreNotebookPath,format:'SOURCE'});
+  if(typeof exported.content!=='string'||canonical(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0))))!==canonical(SCORE_SOURCE))throw Error('Score notebook source mismatch');
+ }
+ return {scoreNotebookPath,ensureScoreNotebook,readEvaluationFile,probeAcquisitionDirectory:async()=>probeVolumeDirectory(fetcher,apiHost,await token('files')),
  getEvaluationRepo:async path=>{
   const obj=await call('2.0/workspace/get-status',{path});
   if(!idOK(obj.object_id)||!(obj.object_type==='REPO'||obj.directory_info?.is_git_folder))deny();
@@ -333,6 +342,9 @@ async function preflight(api,g){
  return recent;
 }
 const defs=[
+ {name:'vincent_cpu_score_prepare',description:'Read fixed Step 10 CPU-only scoring recovery readiness. No compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
+ {name:'vincent_cpu_score_submit',description:'Launch the fixed Step 10 CPU replay only after verified cost coverage. No GPU or training.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:false,idempotentHint:true}},
+ {name:'vincent_cpu_score_status',description:'Read registered CPU score recovery results.',inputSchema:{type:'object',properties:{run_id:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}},required:['run_id'],additionalProperties:false},annotations:{readOnlyHint:true}},
  {name:'vincent_cpu_prepare',description:'Inspect the separately authorized fixed CPU checkpoint acquisition plan; no compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
  {name:'vincent_cpu_submit',description:'Apply the owner-approved frontier-first revision to the single registered acquisition job; no new compute or cancellation.',inputSchema:{type:'object',properties:{confirm:{type:'boolean',const:true}},required:['confirm'],additionalProperties:false},annotations:{readOnlyHint:false,idempotentHint:true}},
  {name:'vincent_cpu_status',description:'Read registered CPU acquisition run status. No compute.',inputSchema:{type:'object',properties:{run_id:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}},required:['run_id'],additionalProperties:false},annotations:{readOnlyHint:true}},
@@ -373,10 +385,13 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
  if(m.method==='tools/list')return result(rid,{tools:defs});
  if(m.method!=='tools/call')return error(rid,-32601,'Method not found');
  const n=m.params?.name,a=m.params?.arguments??{};
- if(!defs.some(d=>d.name===n)||!exact(a,['vincent_gpu_status','vincent_cpu_status'].includes(n)?['run_id']:n==='vincent_gpu_submit'?['plan_id']:n==='vincent_cpu_submit'?['confirm']:[]))return error(rid,-32602,'Invalid tool or arguments');
+ if(!defs.some(d=>d.name===n)||!exact(a,['vincent_gpu_status','vincent_cpu_status','vincent_cpu_score_status'].includes(n)?['run_id']:n==='vincent_gpu_submit'?['plan_id']:n==='vincent_cpu_submit'?['confirm']:[]))return error(rid,-32602,'Invalid tool or arguments');
  try{
+  if(n==='vincent_cpu_score_prepare'){const {params,token,...publicResult}=await scorePreflight({env,api:apiFactory(env),registry:runRegistry(env),now:now()});return result(rid,content(publicResult));}
+  if(n==='vincent_cpu_score_submit'){if(!await authenticate(header,cfg,EXEC))deny();return result(rid,content(await submitScore({env,api:apiFactory(env),registry:runRegistry(env),clock:now})));}
+  if(n==='vincent_cpu_score_status'){return result(rid,content(await scoreStatus(apiFactory(env),runRegistry(env),a.run_id)));}
   if(n==='vincent_gpu_capabilities')return result(rid,content({commit:PIN.commit,known_runs:PIN.known_runs,execution_enabled:configured(env),credentials_configured:!!(env.VINCENT_GPU_CLIENT_ID&&env.VINCENT_GPU_CLIENT_SECRET),scope:EXEC,cpu:cpuCapabilities(env,now()),standing_approval:standingConsent(env),workspaces:await discoverWorkspaces(env,PIN.host,()=>apiFactory(env),profile=>makeDatabricks(env,runtimeFetch,profile))}));
-  if(n==='vincent_cpu_prepare'){const cap={...cpuCapabilities(env,now()),queue:{items:QUEUE.count,commit:QUEUE.commit,max_bytes:QUEUE.max_bytes}};if(!cap.execution_enabled)return result(rid,content(cap));try{const primary=apiFactory(env);const other=async()=>{try{const profile=secondWorkspace(env,PIN.host);return profile?await inspectVolume(makeDatabricks(env,runtimeFetch,profile)):{status:'UNCONFIGURED'};}catch{return {status:'UNAVAILABLE'};}};const [runs,glm5,existingVolume,additionalVolume]=await Promise.all([activeInventory(primary),probeGlmMetadata(runtimeFetch,readBounded),inspectVolume(primary),other()]);return result(rid,content({...cap,inventory:'ok',active_count:runs.length,glm5,volume_access:{existing:existingVolume,additional:additionalVolume},storage_capacity_verified:false,shared_storage_verified:false,acquisition_ready:false}));}catch(e){return result(rid,content({...cap,inventory:'failed',reason:/^Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})$/.test(e.message)?e.message:'INVENTORY_UNAVAILABLE'}));}}
+  if(n==='vincent_cpu_prepare'){const cap={...cpuCapabilities(env,now()),queue:{items:QUEUE.count,commit:QUEUE.commit,max_bytes:QUEUE.max_bytes}};if(!cap.execution_enabled)return result(rid,content(cap));try{const primary=apiFactory(env);const other=async()=>{try{const profile=secondWorkspace(env,PIN.host);return profile?await inspectVolume(makeDatabricks(env,runtimeFetch,profile)):{status:'UNCONFIGURED'};}catch{return {status:'UNAVAILABLE'};}};const [runs,glm5,existingVolume,additionalVolume,recovery]=await Promise.all([activeInventory(primary),probeGlmMetadata(runtimeFetch,readBounded),inspectVolume(primary),other(),scorePreflight({env,api:primary,registry:runRegistry(env),now:now()}).then(({params,token,...v})=>v).catch(()=>({status:'UNAVAILABLE'}))]);return result(rid,content({...cap,inventory:'ok',active_count:runs.length,glm5,score_recovery:recovery,volume_access:{existing:existingVolume,additional:additionalVolume},storage_capacity_verified:false,shared_storage_verified:false,acquisition_ready:false}));}catch(e){return result(rid,content({...cap,inventory:'failed',reason:/^Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})$/.test(e.message)?e.message:'INVENTORY_UNAVAILABLE'}));}}
   if(n==='vincent_cpu_submit'){
    if(a.confirm!==true||!await authenticate(header,cfg,EXEC))deny();
    const cap=cpuCapabilities(env,now());if(!cap.execution_enabled)return result(rid,content({status:'HOLD_POLICY_OR_REGISTRY'}));
