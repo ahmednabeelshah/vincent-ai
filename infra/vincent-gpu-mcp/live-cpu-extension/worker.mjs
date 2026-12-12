@@ -1,5 +1,5 @@
 import {standingConsent} from './standing-consent.mjs';
-import {cpuCapabilities,cpuSubmit,cpuStatus} from './cpu-acquisition.mjs';
+import {cpuCapabilities,cpuSubmit,cpuStatus,activeInventory} from './cpu-acquisition.mjs';
 export {VincentRunRegistry} from './run-registry.mjs';
 // Isolated Vincent V8 GPU transport. No imports, no arbitrary API proxy. Derived authentication
 // from reviewed rupaiyya-mcp worker/index.js at 815c2024; separate OAuth audience and scope.
@@ -219,7 +219,7 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
   if(!idOK(obj.object_id)||!(obj.object_type==='REPO'||obj.directory_info?.is_git_folder))deny();
   return call('2.0/repos/'+obj.object_id);
  },getNotebook:s=>call('2.0/workspace/get-status',{path:safePath(nbPath(s))}),
- listCpuActive:page=>call('2.2/jobs/runs/list',{active_only:'true',limit:'100',...(page?{page_token:page}:{})}),
+ listCpuActive:page=>call('2.2/jobs/runs/list',{active_only:'true',limit:'25',...(page?{page_token:page}:{})}),
  submit:body=>call('2.2/jobs/runs/submit',null,body)};
 }
 function a10StatusEnabled(env){
@@ -308,7 +308,7 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
  if(!defs.some(d=>d.name===n)||!exact(a,['vincent_gpu_status','vincent_cpu_status'].includes(n)?['run_id']:n==='vincent_gpu_submit'?['plan_id']:n==='vincent_cpu_submit'?['confirm']:[]))return error(rid,-32602,'Invalid tool or arguments');
  try{
   if(n==='vincent_gpu_capabilities')return result(rid,content({commit:PIN.commit,known_runs:PIN.known_runs,execution_enabled:configured(env),credentials_configured:!!(env.VINCENT_GPU_CLIENT_ID&&env.VINCENT_GPU_CLIENT_SECRET),scope:EXEC,cpu:cpuCapabilities(env,now()),standing_approval:standingConsent(env)}));
-  if(n==='vincent_cpu_prepare')return result(rid,content(cpuCapabilities(env,now())));
+  if(n==='vincent_cpu_prepare'){const cap=cpuCapabilities(env,now());if(!cap.execution_enabled)return result(rid,content(cap));try{return result(rid,content({...cap,inventory:'ok',active_count:(await activeInventory(apiFactory(env))).length}));}catch(e){return result(rid,content({...cap,inventory:'failed',reason:/^Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})$/.test(e.message)?e.message:'INVENTORY_UNAVAILABLE'}));}}
   if(n==='vincent_cpu_submit'){
    if(a.confirm!==true||!await authenticate(header,cfg,EXEC))deny();
    const cap=cpuCapabilities(env,now());if(!cap.execution_enabled)return result(rid,content({status:'HOLD_POLICY_OR_REGISTRY'}));

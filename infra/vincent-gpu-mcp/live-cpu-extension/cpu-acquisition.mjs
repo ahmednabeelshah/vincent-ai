@@ -44,24 +44,24 @@ export async function activeInventory(api){
 export async function cpuSubmit({env,api,registry,clock,authorized,digest}){
  if(!authorized)return {status:'DENIED'};
  const p=cpuGrant(env,clock());if(!p||!registry)return {status:'HOLD_POLICY_OR_REGISTRY'};
- let body;
+ let body,stage='payload';
  try{
   body=await cpuPayload(p,digest);
-  if((await activeInventory(api)).length)return {status:'HOLD_ACTIVE_RUN'};
+  stage='inventory';if((await activeInventory(api)).length)return {status:'HOLD_ACTIVE_RUN'};
   if(!cpuGrant(env,clock()))return {status:'HOLD_POLICY'};
   const plan={id:body.idempotency_token,grant:{kind:'neural-cpu',run_name:body.run_name,commit:CPU.commit}};
-  const claim=await registry.claim(plan);
+  stage='registry_claim';const claim=await registry.claim(plan);
   if(claim.kind==='existing')return {status:'EXISTING',run_id:claim.run_id};
   if(claim.kind!=='claimed')return {status:'HOLD_RECONCILE'};
   // Claim stays held on all uncertain outcomes; no retries or automatic release.
-  if(!cpuGrant(env,clock())||(await activeInventory(api)).length)return {status:'HOLD_RECONCILE'};
- }catch{return {status:'HOLD_RECONCILE'};}
+  stage='post_claim_inventory';if(!cpuGrant(env,clock())||(await activeInventory(api)).length)return {status:'HOLD_RECONCILE'};
+ }catch(e){return {status:'HOLD_RECONCILE',stage,reason:/^Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})$/.test(e.message)?e.message:'UNAVAILABLE'};}
  try{
   const x=await api.submit(body);
   if(!id(x?.run_id))return {status:'HOLD_RECONCILE'};
   await registry.record(body.idempotency_token,x.run_id);
   return {status:'SUBMITTED',run_id:x.run_id,commit:CPU.commit};
- }catch{return {status:'HOLD_RECONCILE'};}
+ }catch(e){return {status:'HOLD_RECONCILE',stage:'submit_or_record',reason:/^Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})$/.test(e.message)?e.message:'UNAVAILABLE'};}
 }
 export async function cpuStatus(api,registry,runId){
  if(!registry||!id(runId))throw Error('CPU run denied');
