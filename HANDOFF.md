@@ -1140,3 +1140,45 @@ Lessons for the no-clone variant:
 On `dev/rtx-eval-resume-owner` at `e76a136f515ab381353dad4834ca48881f738e8e`, Step 10 evaluation rows use checksummed, create-only sequential writes to separate Volume files instead of appending/fsyncing an existing Volume JSONL. Legacy replies remain in place. The evaluator replays verified chunks, refuses duplicate or corrupt records, skips recorded IDs, and gives the grader a locally merged baseline. A torn chunk currently fails closed and requires reconciliation. Missing training grids now fail closed even inside the model-load cell. Recovery retains the original scalar generator. Only the loss path can accelerate, with both-arm validation parity at 1e-4 and measured speed improvement; otherwise it uses scalar. No benchmark on physical RTX. Repaired notebook SHA-256 `5f6757e7bf101a6d10ab9bd499c87f7f9b809739914528367a5cb2b71f28185e`. Five targeted CPU tests passed.
 
 Live checks: capabilities returned enabled, but prepare and readback for RTX parent `118065602215957` still returned INVALID_ARGUMENT. The step-900 manifest, 480/246 partial responses, and zero-cost RTX coverage are not verified live. Evaluation-only authorization registration and MCP deployment remain pending. No GPU submission or retraining. Before executing, reconcile the exact notebook pin, secondary run identity and existing checkpoint/lock/row evidence, then verify the zero-cost entitlement for the entire bounded RTX run.
+
+## Vincent Step 10 evaluation-only MCP registration
+
+The live CPU extension has a separate administrator-only `VINCENT_GPU_EVALUATION_GRANT` secret. With no binding, existing GPU behavior is unchanged. With the binding, GPU prepare and submit require the existing execute scope, all three execution/ACL/budget flags, and the shared Durable Object. The new route pins the secondary workspace, original parent 118065602215957, completed step 900, exact repair commit e76a136f515ab381353dad4834ca48881f738e8e and notebook source. It verifies runner-visible checkpoint manifest and commit marker, frozen selection lock, unchanged 480/246 replies, and no prior losses in the legacy files. One RTX-only task is submitted with zero retries and no fallback, guarded by the shared lease and a stable idempotency key. No caller parameters. Status uses the durable registration after expiration. A pending claim from an ambiguous submission requires reconciliation. Existing license, owner authorization and other access controls remain in force.
+
+28 local Node regression tests passed, including a mocked successful plan and rejected wrong checkout, notebook/export, response counts, expired approval and unowned run. Cloudflare and Databricks live behavior for this new route has not been verified. No deployment, secret change, GPU submission or training occurred. File-read permission under the existing scoped OAuth token is a live deployment gate. The administrator must verify adapter tensor checksums independently, along with actual zero-cost entitlement for the whole run and any file transfer. A reference asserted by a trusted administrator is not a billing API check.
+
+### Administrator commands
+
+Run in a clean checkout of `dev/neural-fusion-cpu-mcp`. First run:
+
+```bash
+cd infra/vincent-gpu-mcp/live-cpu-extension
+node --check worker.mjs
+node --test ./*.test.mjs
+databricks jobs get-run 118065602215957 -p SECONDARY --output json
+```
+
+Replace SECONDARY with the existing secondary workspace admin profile. Reconcile all current Vincent runs and record the original terminal task ID, exact checkpoint and frozen-test paths, recipe values and entitlement. Verify the selected manifest and each file checksum against the committed manifest. Obtain the original frozen lock and response file SHA-256 hashes, and the SHA-256 of decoded JUPYTER export bytes for the repaired notebook in a runner-readable Git folder pinned to e76a136f515ab381353dad4834ca48881f738e8e. Keep the original frozen test path in the binding. Confirm the dedicated runner has least-privilege read rights and authorized output access. No synthetic evidence or quota assumptions.
+
+For deployment, use the existing Worker and compare its live module inventory and unchanged source to the checkout first. If the live code diverged, reconcile those differences before deployment. Using a locally configured Cloudflare token with Workers Scripts Write, run the content-only upload below from the same directory. It preserves current Worker settings and bindings. Record the active version before upload for rollback.
+
+```bash
+parts=(-F 'metadata={"main_module":"admin-entry.mjs"};type=application/json')
+for module in ./*.mjs; do
+  [[ "$module" == *.test.mjs ]] && continue
+  parts+=(-F "${module#./}=@${module};type=application/javascript+module")
+done
+curl --fail-with-body -sS -X PUT \
+  -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN:?}" \
+  "${parts[@]}" \
+  "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:?}/workers/scripts/vincent-gpu-mcp/content"
+```
+
+Create `step10-grant.json` locally with the exact keys in `evaluationGrant`. Path, task, recipe and digest values must be verified as above. Set `candidate_rows=480`, `baseline_rows=246`, `loss_rows=0`, and `checkpoint_manifest_sha256=57d87b32fb7504cdc783a912a5688b0b3114356d0d021b02a7e268d16d06f4e4`. Set `zero_cost_coverage_reference` to the verified admin evidence reference. Use Unix seconds for `not_before` and `expires`, max 24-hour window, and `timeout_seconds` between 1800 and 43200 with at least that much time remaining after prepare. The only recipe keys are TRAIN_ROWS, VAL_ROWS, MAX_STEPS, GEN_MAX_NEW_TOKENS, SEED, as decimal strings. Validate the JSON before registration:
+
+```bash
+node --input-type=module -e 'import fs from "node:fs"; import {evaluationGrant} from "./evaluation-plan.mjs"; evaluationGrant(fs.readFileSync("step10-grant.json","utf8"),Math.floor(Date.now()/1000)); console.log("Grant schema valid")'
+npx wrangler secret put VINCENT_GPU_EVALUATION_GRANT --name vincent-gpu-mcp < step10-grant.json
+```
+
+Call authenticated `vincent_gpu_prepare` first. Require stage evaluation, step 900, 480/246 verified, missing baseline count 234, and the expected single plan. Submit only that returned plan after entitlement and live checks pass. Use `vincent_gpu_status` for the registered run. Remove the evaluation grant after terminal reconciliation to restore generic GPU preparation. Do not use the generic training route for Step 10.
