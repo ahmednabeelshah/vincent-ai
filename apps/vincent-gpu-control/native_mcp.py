@@ -9,10 +9,14 @@ TOOLS=[
  {"name":"vincent_app_run_report","description":"Retrieve the sanitized status and notebook report of a run belonging to the fixed Vincent saved job. No compute.","inputSchema":{"type":"object","properties":{"run_id":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["run_id"],"additionalProperties":False},"annotations":{"readOnlyHint":True,"openWorldHint":False}},
  {"name":"vincent_app_launch_reviewed","description":"Submit the single administrator-reviewed saved GPU job only when the installed bounded authorization is valid. Requires explicit user intent. No parameter overrides, no automatic retries. A locked policy rejects the call.","inputSchema":{"type":"object","properties":{"confirm":{"type":"boolean","const":True}},"required":["confirm"],"additionalProperties":False},"annotations":{"readOnlyHint":False,"destructiveHint":False,"idempotentHint":True,"openWorldHint":False}}
 ]
+CPU_TOOLS=[
+ {"name":"vincent_app_cpu_status","description":"Read the fixed Neural Fusion CPU pilot job status and authorization readiness. No compute.","inputSchema":SCHEMA_EMPTY,"annotations":{"readOnlyHint":True,"openWorldHint":False}},
+ {"name":"vincent_app_cpu_launch_reviewed","description":"Launch only the fixed administrator-reviewed 10 GB Neural Fusion CPU pilot. Requires explicit confirmation and valid protected policy; no overrides.","inputSchema":{"type":"object","properties":{"confirm":{"type":"boolean","const":True}},"required":["confirm"],"additionalProperties":False},"annotations":{"readOnlyHint":False,"destructiveHint":False,"idempotentHint":True,"openWorldHint":False}}
+]
 VERSIONS={"2025-03-26","2025-06-18","2025-11-25"}
 ORIGIN="https://vincent-gpu-control-7474647262437809.aws.databricksapps.com"
 
-def install(app,status,result,submit):
+def install(app,status,result,submit,cpu_status=None,cpu_submit=None):
     @app.route("/mcp",methods=["POST","GET","DELETE"])
     @app.route("/api/mcp",methods=["POST","GET","DELETE"])
     def mcp():
@@ -46,7 +50,7 @@ def install(app,status,result,submit):
         if method=="ping": return reply({},ident=ident)
         if method=="tools/list":
             if params:return fail(-32602,"Unexpected parameters",ident)
-            return reply({"tools":TOOLS},ident=ident)
+            return reply({"tools":TOOLS+(CPU_TOOLS if cpu_status and cpu_submit else [])},ident=ident)
         if method!="tools/call":return fail(-32601,"Method not found",ident)
         args=params.get("arguments",{});name=params.get("name")
         if not isinstance(args,dict) or not isinstance(name,str):return fail(-32602,"Invalid params",ident)
@@ -54,6 +58,8 @@ def install(app,status,result,submit):
             if name=="vincent_app_status" and not args: value=status()
             elif name=="vincent_app_run_report" and set(args)=={"run_id"} and positive(args["run_id"]):value=result(args["run_id"])
             elif name=="vincent_app_launch_reviewed" and set(args)=={"confirm"} and args["confirm"] is True:value=submit()
+            elif name=="vincent_app_cpu_status" and not args and cpu_status:value=cpu_status()
+            elif name=="vincent_app_cpu_launch_reviewed" and cpu_submit and set(args)=={"confirm"} and args["confirm"] is True:value=cpu_submit()
             else:return fail(-32602,"Unknown tool or invalid arguments",ident)
             response=app.make_response(value)
             data=response.get_json()

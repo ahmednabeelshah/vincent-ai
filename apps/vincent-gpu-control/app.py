@@ -169,8 +169,36 @@ def create_app(api_factory=API,config=None):
         if not request.is_json or request.headers.get("X-Vincent-Action")!="launch-reviewed-job" or request.get_json(silent=True)!={"confirm":True}:
             abort(400)
         return submit_reviewed()
+    # Separate CPU job resource. Disabled by default; never substitutes the GPU job.
+    from cpu_acquisition import verified_cpu_policy, launch_cpu
+    def cpu_id():
+        try: i=int(env.get("VINCENT_CPU_JOB_ID","0"))
+        except ValueError: abort(503)
+        if not positive(i) or str(i)==env.get("VINCENT_GPU_JOB_ID"): abort(503)
+        return i
+    @app.get("/api/cpu/status")
+    def cpu_status():
+        try:
+            i=cpu_id();api=api_factory();j=api.get_job(i)
+            if j.get("job_id")!=i or j.get("has_more") or j.get("next_page_token"): abort(502)
+            return jsonify(job_id=i,settings_sha256=fingerprint(j.get("settings") or {}),
+                launch_policy_valid=bool(verified_cpu_policy(env.get("VINCENT_CPU_POLICY","{}"),j,i)),
+                runs=[summary(r) for r in api.list_runs(i) if r.get("job_id")==i and positive(r.get("run_id"))])
+        except Exception:
+            return jsonify(error="CPU job resource unavailable or not configured."),503
+    def submit_cpu():
+        try:
+            i=cpu_id()
+            rid=launch_cpu(api_factory(),i,env.get("VINCENT_CPU_POLICY","{}"))
+            return jsonify(run_id=rid,status="SUBMITTED"),202
+        except Exception:
+            return jsonify(error="CPU launch held; review permissions, policy and job history."),409
+    @app.post("/api/cpu/launch")
+    def cpu_start():
+        if not request.is_json or request.headers.get("X-Vincent-Action")!="launch-reviewed-cpu" or request.get_json(silent=True)!={"confirm":True}: abort(400)
+        return submit_cpu()
     from native_mcp import install
-    install(app,status,result,submit_reviewed)
+    install(app,status,result,submit_reviewed,cpu_status=cpu_status,cpu_submit=submit_cpu)
     return app
 
 app=create_app()
