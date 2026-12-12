@@ -1,3 +1,4 @@
+import {standingConsent} from './standing-consent.mjs';
 import {cpuCapabilities,cpuSubmit,cpuStatus} from './cpu-acquisition.mjs';
 export {VincentRunRegistry} from './run-registry.mjs';
 // Isolated Vincent V8 GPU transport. No imports, no arbitrary API proxy. Derived authentication
@@ -306,7 +307,7 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
  const n=m.params?.name,a=m.params?.arguments??{};
  if(!defs.some(d=>d.name===n)||!exact(a,['vincent_gpu_status','vincent_cpu_status'].includes(n)?['run_id']:n==='vincent_gpu_submit'?['plan_id']:n==='vincent_cpu_submit'?['confirm']:[]))return error(rid,-32602,'Invalid tool or arguments');
  try{
-  if(n==='vincent_gpu_capabilities')return result(rid,content({commit:PIN.commit,known_runs:PIN.known_runs,execution_enabled:configured(env),credentials_configured:!!(env.VINCENT_GPU_CLIENT_ID&&env.VINCENT_GPU_CLIENT_SECRET),scope:EXEC,cpu:cpuCapabilities(env,now())}));
+  if(n==='vincent_gpu_capabilities')return result(rid,content({commit:PIN.commit,known_runs:PIN.known_runs,execution_enabled:configured(env),credentials_configured:!!(env.VINCENT_GPU_CLIENT_ID&&env.VINCENT_GPU_CLIENT_SECRET),scope:EXEC,cpu:cpuCapabilities(env,now()),standing_approval:standingConsent(env)}));
   if(n==='vincent_cpu_prepare')return result(rid,content(cpuCapabilities(env,now())));
   if(n==='vincent_cpu_submit'){
    if(a.confirm!==true||!await authenticate(header,cfg,EXEC))deny();

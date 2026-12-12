@@ -1,0 +1,23 @@
+{
+  "schema": "vincent-owner-standing-v1",
+  "account": "secondary",
+  "approved": true,
+  "operations": [
+    "download_weights",
+    "train",
+    "validate",
+    "resume",
+    "retry_reconciled"
+  ],
+  "no_repeated_consent": true,
+  "existing_infrastructure_only": true,
+  "protect_checkpoints": true,
+  "retain_runtime_authorization": true,
+  "retain_budget_and_acl_checks": true,
+  "ask_on": [
+    "permission_block",
+    "unexpected_charges",
+    "destructive_action"
+  ],
+  "recorded_date": "2026-12-12"
+}
