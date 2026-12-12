@@ -209,9 +209,9 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
  const canonical=s=>s.replace(/\r\n/g,'\n').replace(/^# Databricks notebook source\n/,'').trimEnd();
  async function ensureCpuNotebook(){
   let exists;try{exists=await call('2.0/workspace/get-status',{path:cpuNotebookPath});}catch(e){if(e.message!=='Databricks HTTP 404')throw e;}
-  if(!exists){await call('2.0/workspace/import',null,{path:cpuNotebookPath,format:'SOURCE',language:'PYTHON',content:btoa(CPU_NOTEBOOK_SOURCE),overwrite:false});}
+  if(!exists){await call('2.0/workspace/import',null,{path:cpuNotebookPath,format:'SOURCE',language:'PYTHON',content:btoa(String.fromCharCode(...new TextEncoder().encode(CPU_NOTEBOOK_SOURCE))),overwrite:false});}
   const obj=await call('2.0/workspace/get-status',{path:cpuNotebookPath});if(obj.object_type!=='NOTEBOOK'||obj.language!=='PYTHON')throw Error('Workspace notebook identity mismatch');
-  const exported=await call('2.0/workspace/export',{path:cpuNotebookPath,format:'SOURCE'});if(typeof exported.content!=='string'||canonical(atob(exported.content))!==canonical(CPU_NOTEBOOK_SOURCE))throw Error('Workspace notebook source mismatch');
+  const exported=await call('2.0/workspace/export',{path:cpuNotebookPath,format:'SOURCE'});if(typeof exported.content!=='string'||canonical(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0))))!==canonical(CPU_NOTEBOOK_SOURCE))throw Error('Workspace notebook source mismatch');
  }
  return {recoveryAuditPath,cpuNotebookPath,ensureCpuNotebook,
  strictRecoveryAuditPath:recoveryAuditPath+'_strict',
