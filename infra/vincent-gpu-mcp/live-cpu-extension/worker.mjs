@@ -111,6 +111,17 @@ const safePath=x=>typeof x==='string'?x.replace(/^\/Workspace/,''):'';
 const nowSec=()=>Math.floor(Date.now()/1000);
 const normalize=x=>String(x||'').toLowerCase().replace(/\/$/,'').replace(/\.git$/,'');
 const tokenOK=s=>typeof s==='string'&&s.length>0&&s.length<=16384&&!/\s/.test(s);
+export function preparePolicyHold(env,now){
+ if(!configured(env))return 'GPU_EXECUTION_OR_ATTESTATION_DISABLED';
+ if(!env.VINCENT_GPU_GRANT)return 'GPU_PLAN_MISSING';
+ let plan;
+ try{plan=JSON.parse(env.VINCENT_GPU_GRANT);}catch{return 'GPU_PLAN_INVALID';}
+ if(plan?.stage==='evaluation'||plan?.stage==='eval'||plan?.stage==='eval_resume')return 'GPU_EVALUATION_PLAN_UNSUPPORTED';
+ if(Number.isSafeInteger(plan?.expires)&&now>=plan.expires)return 'GPU_PLAN_EXPIRED';
+ if(Number.isSafeInteger(plan?.not_before)&&now<plan.not_before)return 'GPU_PLAN_NOT_ACTIVE';
+ try{grant(env,now);}catch{return 'GPU_PLAN_INVALID';}
+ return null;
+}
 function parseGrant(raw,now,validationRuns,maxWindow){
  let g;try{g=JSON.parse(raw||'null');}catch{deny();}
  if(!exact(g,['stage','platform','mode','timeout_seconds','not_before','expires','validation_run_id','license_ack']))deny();
@@ -355,6 +366,10 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
    if(plan&&terminal.has(observed.state.life_cycle_state)&&terminal.has(observed.task.life_cycle_state))
     await registry.finish(plan.id,a.run_id);
    return result(rid,content(observed));
+  }
+  if(n==='vincent_gpu_prepare'){
+   const reason=preparePolicyHold(env,now());
+   if(reason)return result(rid,content({status:'HOLD_GPU_POLICY',reason,execution_enabled:configured(env)}));
   }
   const g=grant(env,now()),name=planName(g);
   if(n==='vincent_gpu_submit'&&(!configured(env)||a.plan_id!==name||!await authenticate(header,cfg,EXEC)))deny();
