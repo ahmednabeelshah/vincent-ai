@@ -122,10 +122,10 @@ export class VincentRunRegistry extends DurableObject {
        function scan(v){
         if(typeof v==='string'){
          const clean=v.replace(/\x1b\[[0-9;]*m/g,'').replace(/<[^>]{1,100}>/g,'');
-         for(const line of clean.split('\n'))if(/^(?:ModuleNotFoundError|ImportError|FileNotFoundError|PermissionError|RuntimeError|ValueError|TypeError|AttributeError|KeyError|OSError|SyntaxError|UnicodeDecodeError|CalledProcessError):/.test(line.trim()))found.push(line.trim().slice(0,500));
+         for(const line of clean.split('\n'))if(/^(?:ModuleNotFoundError|ImportError|FileNotFoundError|PermissionError|RuntimeError|ValueError|TypeError|AttributeError|KeyError|OSError|SyntaxError|UnicodeDecodeError|CalledProcessError):/.test(line.trim())||/^File ["'].*(?:\.py|<string>)["'], line \d+/.test(line.trim()))found.push(line.trim().slice(0,500));
         }else if(Array.isArray(v))v.forEach(scan);else if(v&&typeof v==='object')Object.values(v).forEach(scan);
        }
-       scan(resultFields);exports.push({run_id:task.run_id,view_type:v.type,model_present:true,exceptions:[...new Set(found)].slice(-10),command_keys:Object.keys(model.commands?.[0]||{}),result_keys:Object.keys(model.commands?.[0]?.results||{})});
+       scan(resultFields);exports.push({run_id:task.run_id,view_type:v.type,model_present:true,exceptions:[...new Set(found)].slice(-35),command_keys:Object.keys(model.commands?.[0]||{}),result_keys:Object.keys(model.commands?.[0]?.results||{})});
       }
      }catch(e){exports.push({run_id:task.run_id,export_error:e.message});}
     }
