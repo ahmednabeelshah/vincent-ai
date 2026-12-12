@@ -61,7 +61,7 @@ class Extended:
     def prompt(self,t,kind,evidence):
         return [{"role":"system","content":SYSTEM},{"role":"user","content":json.dumps({"question":t["question"],"operation":kind,"evidence":evidence},ensure_ascii=False)}]
     def ask(self,t,role,kind,evidence,exclude=(),final=False):
-        r=self.engine.generate(role,self.prompt(t,kind,evidence),1024 if final else 384,exclude)
+        r=self.engine.generate(role,self.prompt(t,kind,evidence),4096 if final else 2048,exclude)
         if r["finish"]!="stop" or (not final and len(r["text"].encode())>1800):
             raise Uncertain("Incomplete or oversized analysis. Inspect before retry.")
         return r
@@ -75,7 +75,7 @@ class Extended:
               "Independently challenge earlier claims against passages.",
               "Synthesize evidence and critique; disclose disagreement and missing evidence.")[p]
         final=t["mode"]=="retrieve" or p==2
-        while hits and not candidates(role,self.prompt(t,kind,{"passages":hits,"analysis":prior}),1024 if final else 384,self.engine.cfg,exclude):
+        while hits and not candidates(role,self.prompt(t,kind,{"passages":hits,"analysis":prior}),4096 if final else 2048,self.engine.cfg,exclude):
             hits.pop()
         if not hits:raise Blocked("No matching evidence fits an eligible distinct model")
         r=self.ask(t,role,kind,{"passages":hits,"analysis":prior},exclude,final)
