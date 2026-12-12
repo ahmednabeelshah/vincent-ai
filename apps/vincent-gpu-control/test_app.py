@@ -70,4 +70,18 @@ class Tests(unittest.TestCase):
   self.assertTrue(req("tools/call",{"name":"vincent_app_launch_reviewed","arguments":{"confirm":True}}).json["result"]["isError"])
   self.assertIn("error",req("tools/call",{"name":"vincent_app_launch_reviewed","arguments":{"confirm":True,"job_id":999}}).json)
   self.assertEqual(a.calls,[])
+ def test_cpu_mcp_discovery_and_default_lock(self):
+  a=API()
+  h={"X-Forwarded-Email":"owner@example.test","X-Forwarded-User":"1"}
+  env={"VINCENT_OWNER_EMAIL":"owner@example.test","VINCENT_GPU_JOB_ID":"123","VINCENT_CPU_JOB_ID":"456"}
+  w=create_app(lambda:a,env).test_client()
+  def req(method,params=None):
+   return w.post("/mcp",headers=h,json={"jsonrpc":"2.0","id":1,"method":method,"params":params or {}})
+  self.assertEqual(len(req("tools/list").json["result"]["tools"]),5)
+  self.assertFalse(req("tools/call",{"name":"vincent_app_cpu_status","arguments":{}}).json["result"]["isError"])
+  self.assertTrue(req("tools/call",{"name":"vincent_app_cpu_launch_reviewed","arguments":{"confirm":True}}).json["result"]["isError"])
+  self.assertIn("error",req("tools/call",{"name":"vincent_app_cpu_launch_reviewed","arguments":{"confirm":True,"job_id":123}}).json)
+  self.assertEqual(a.calls,[])
+  same=create_app(lambda:a,{**env,"VINCENT_CPU_JOB_ID":"0123"}).test_client()
+  self.assertEqual(len(same.post("/mcp",headers=h,json={"jsonrpc":"2.0","id":1,"method":"tools/list"}).json["result"]["tools"]),3)
 if __name__=="__main__":unittest.main()

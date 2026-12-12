@@ -172,9 +172,11 @@ def create_app(api_factory=API,config=None):
     # Separate CPU job resource. Disabled by default; never substitutes the GPU job.
     from cpu_acquisition import verified_cpu_policy, launch_cpu
     def cpu_id():
-        try: i=int(env.get("VINCENT_CPU_JOB_ID","0"))
-        except ValueError: abort(503)
-        if not positive(i) or str(i)==env.get("VINCENT_GPU_JOB_ID"): abort(503)
+        try:
+            i=int(env.get("VINCENT_CPU_JOB_ID","0"))
+            gpu=int(env.get("VINCENT_GPU_JOB_ID","0"))
+        except (TypeError,ValueError): abort(503)
+        if not positive(i) or i==gpu: abort(503)
         return i
     @app.get("/api/cpu/status")
     def cpu_status():
@@ -198,7 +200,12 @@ def create_app(api_factory=API,config=None):
         if not request.is_json or request.headers.get("X-Vincent-Action")!="launch-reviewed-cpu" or request.get_json(silent=True)!={"confirm":True}: abort(400)
         return submit_cpu()
     from native_mcp import install
-    install(app,status,result,submit_reviewed,cpu_status=cpu_status,cpu_submit=submit_cpu)
+    # Expose CPU tools only after a separate job resource is configured.
+    try:
+        cpu_configured=positive(int(env.get("VINCENT_CPU_JOB_ID","0"))) and int(env.get("VINCENT_CPU_JOB_ID","0"))!=int(env.get("VINCENT_GPU_JOB_ID","0"))
+    except (ValueError,TypeError):
+        cpu_configured=False
+    install(app,status,result,submit_reviewed,cpu_status=cpu_status if cpu_configured else None,cpu_submit=submit_cpu if cpu_configured else None)
     return app
 
 app=create_app()
