@@ -41,6 +41,12 @@ export async function queueStatus(api,registry,runId){
   const task=tasks.find(t=>t.key===key&&t.result==='SUCCESS'&&id(t.run_id));
   if(task)try{const o=await api.getOutput(task.run_id);if(o.notebook_output?.result&&!o.notebook_output.truncated){const x=JSON.parse(o.notebook_output.result);if(key==='preflight')summary.preflight={status:x.status,total_bytes:x.total_bytes,ready:x.ready,held:x.held};else summary.summary={status:x.status,verified:x.verified,held:x.held,bytes_verified:x.bytes_verified};}}catch{}
  }
- if(terminal.has(state)&&tasks.length===QUEUE.count+2&&tasks.every(t=>terminal.has(t.state)))await registry.finish(plan.id,runId);
+ // A canceled run can include more task attempts than the original DAG.
+ const canceledPinnedRun=runId===874538530242099&&r.job_id===182888777585188&&
+  state==='TERMINATED'&&result==='CANCELED'&&tasks.length>0&&
+  tasks.every(t=>id(t.run_id))&&new Set(tasks.map(t=>t.run_id)).size===tasks.length;
+ if(terminal.has(state)&&!r.next_page_token&&!r.has_more&&
+    (tasks.length===QUEUE.count+2||canceledPinnedRun)&&tasks.every(t=>terminal.has(t.state)))
+  await registry.finish(plan.id,runId);
  return summary;
 }
