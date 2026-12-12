@@ -29,15 +29,18 @@ test('owner waiver is limited to the fixed CPU recovery and does not claim free 
 });
 
 test('retry only releases the exact failed registered CPU scoring run',async()=>{
- const old={id:'old',run_id:FAILED_SCORE_RUN,grant:{kind:'step10-cpu-score',name:'vincent-step10-cpu-score-87470d5',path:'/Users/owner/old'}};
+ const old={id:'old',run_id:FAILED_SCORE_RUN,grant:{kind:'step10-cpu-score',name:'vincent-step10-cpu-score-87470d5-r2',path:'/Users/owner/old'}};
  let released=0;
  const registry={lookup:async()=>old,finish:async(id,run)=>{assert.equal(id,'old');assert.equal(run,FAILED_SCORE_RUN);released++}};
- const task={task_key:'score_step10',run_id:661923188415742,state:{life_cycle_state:'TERMINATED',result_state:'FAILED'},notebook_task:{notebook_path:'/Workspace/Users/owner/old'}};
- const run={run_id:FAILED_SCORE_RUN,run_name:old.grant.name,state:{life_cycle_state:'INTERNAL_ERROR',result_state:'FAILED'},tasks:[task,{...task,run_id:620197958082918}]};
+ const task={task_key:'score_step10',run_id:571156546148224,state:{life_cycle_state:'TERMINATED',result_state:'FAILED'},notebook_task:{notebook_path:'/Workspace/Users/owner/old'}};
+ const run={run_id:FAILED_SCORE_RUN,run_name:old.grant.name,state:{life_cycle_state:'INTERNAL_ERROR',result_state:'FAILED'},tasks:[task,{...task,run_id:396556213881061}]};
  assert.equal(await reconcileFailedScore({getRun:async()=>({...run,state:{life_cycle_state:'RUNNING'}})},registry),false);
  assert.equal(await reconcileFailedScore({getRun:async()=>({...run,tasks:[task,{task_key:'system',state:{life_cycle_state:'RUNNING'}}]})},registry),false);
  assert.equal(await reconcileFailedScore({getRun:async()=>run},registry),true);
  assert.equal(released,1);
  assert.match(SCORE_SOURCE,/child traceback emitted above/);
- assert.match(SCORE_SOURCE,/87470d5_r2/);
+ assert.match(SCORE_SOURCE,/87470d5_r3/);
+ assert.match(SCORE_SOURCE,/out=Path\(temp\)\/"scored"/);
+ assert.match(SCORE_SOURCE,/Published artifact checksum mismatch/);
+ assert.match(SCORE_SOURCE,/PUBLISHED\.json/);
 });
