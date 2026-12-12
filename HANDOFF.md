@@ -1,5 +1,13 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## GPU MCP and Step 10 audit — 2026-12-12
+
+Live capability and Cloudflare settings confirm execution, ACL and budget switches enabled and configured Databricks credentials. Both pinned RTX readiness runs are readable and succeeded. Prepare fails on the authenticated live connector. The GPU grant is stored as a write-only Cloudflare secret, so its content and the exact rejecting condition could not be observed. The deployed source family accepts readiness and training only, with different payloads from an evaluation-only resume. Training uses STAGES=all and cannot be used as an evaluation substitute. Owner standing consent is independently present and does not override these checks.
+
+On dev/neural-fusion-cpu-mcp, added read-only GPU prepare hold reasons for disabled attestations, missing/invalid/inactive/expired grants and unsupported evaluation stages. Submit policy and bindings unchanged. Offline verification: 23 Node tests passed, including 7 new policy tests. Existing RTX evaluation-owner branch: all 3 targeted CPU tests passed. No deployment or GPU submission performed; these are source-level diagnostics and do not restore live Step 10 execution.
+
+The RTX evaluation handoff records original run `118065602215957`, all three LR candidates complete, selected step-900 adapter manifest `57d87b32fb7504cdc783a912a5688b0b3114356d0d021b02a7e268d16d06f4e4`, 480 candidate and 246 base replies, and zero loss rows. Live MCP denied readback of the original RTX parent; checkpoint and row counts are handoff evidence only. The canceled A10G training parent is a different lineage and is not an evaluation source. Recovery requires a registered evaluation-only plan bound to the exact reviewed notebook, terminal original run, selected checkpoint and original frozen-test lock, with live read-only verification before submission. Keep generation and accuracy rules fixed; the existing RTX continuation requires validation-only parity and positive measured speed before accelerated loss mode. No throughput claim.
+
 ## Vincent GPU MCP A10G recovery authorization (2026-12-11)
 
 A10G readiness run `912077984954743` passed all 14 applicable gates. Recovery now requires a separate, time-bounded administrator training grant and verifies the two completed learning-rate candidates and the step-250 optimizer checkpoint before training. Local verification passed 25 GPU MCP tests and 6 CPU checkpoint audit tests. See the [GPU MCP handoff](infra/vincent-gpu-mcp/HANDOFF.md#a10g-training-recovery-authorization-2026-12-11) for the exact approval settings and deployment review requirements.
