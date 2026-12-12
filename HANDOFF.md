@@ -1,5 +1,12 @@
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
+## 2026-12-12 — AWS unified intelligence / fusion retest (latest for this branch)
+
+Owner-uploaded `vincent_fusion_retest.json`: suite `vincent-fusion-contract-retest-v1`, provider_live=true, PASS; original FAIL report SHA-256 `2482fdf75507998e03bd5b23367c25cd8218ceba7f11eba016a326036f876960`. Original reference-context, native-probe, output-continuation gates preserved. 10,036,359 indexed reference tokens. Matched four-case retest: fusion 16/16, Kimi K2.5 15/16, GLM-5 13/16, DeepSeek V3.2 13/16; all fusion output contracts accepted by the parser (one fenced JSON response). Incremental estimated USD 0.02292099; cumulative 0.08589657 / 0.50 budget. This is a reported live result from the owner's local run, not an independently repeated provider run.
+
+**Scope:** API-level orchestration validated on this synthetic comparison only. No general superiority, native 10M-token context, neural weight fusion, or physical GPU validation established. Fusion uses three calls per case versus one for each baseline. Retain original failed report and retest; do not rerun successful paid gates. Next: independent held-out and compute-matched evaluation, then physical GPT-OSS-20B validation and neural-fusion work under the existing secondary-GPU authorization policy, without interrupting Qwen or assuming GPU approval. No production merge or new paid/GPU call authorized by this record.
+
+
 _Reconciled 2026-12-07 ~15:00 UTC with the second account's work (branch `ccr-2bd0e8fd-y3acpr` merged; `docs/HANDOFF_LATEST.md` is its notes). Integration branch: 461 tests pass, 9 skipped. Never merge into main; no paid API/GPU/AWS/frontend._
 
 ## NEXT: read `docs/ROADMAP_NEXT.md` (planned, not started): Code Agent, extended context, usage optimisation, self-improvement, with a reuse map of existing modules. Final results/roadmap: `docs/FINAL_REPORT.md`. All 18 workstreams merged; 539 tests pass; no agents running.
