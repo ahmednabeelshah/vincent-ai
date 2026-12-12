@@ -1,3 +1,15 @@
+# Latest continuation — 2026-12-12 (Roadmap 01 approved)
+
+Read these first:
+- [Vincent Roadmap 01 — Hardware-agnostic adaptive inference](docs/VINCENT_ROADMAP_01_ADAPTIVE_INFERENCE.md)
+- [December 12 continuation record](docs/VINCENT_CONTINUATION_2026-12-12.md)
+
+Owner's latest direction: one independent unified neural AI, arbitrary authorized CPU/GPU compute nodes coordinated by a common API, CPU-first/GPU-on-demand, task-specific sparse expert activation, memory-transfer and latency optimization, measured quality preservation, strict ₹0 out-of-pocket. Trading-first specialization for eventual Rupaiyya paper-signal filtering; preserve general-purpose foundation and add skills. This supersedes earlier AWS-only and trading-deferred design priorities. No production or live trading changes authorized by this documentation record.
+
+Acquisition: secondary Databricks job 182888777585188, run 874538530242099; GLM-5 active at last live check. Owner maintenance notebook output confirms 16 pending smaller models deferred in the saved plan, GLM-5 entry unchanged, remaining eligible plan 7,844,388,321,314 bytes. 21 major model candidates and seven datasets retained; completed Ministral 3B task preserved. Actual checkpoint receipts/availability still need verification. Roadmap is approved design, not implemented or benchmarked. Resume from these docs rather than restarting.
+
+---
+
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
 ## 2026-12-12 — AWS unified intelligence / fusion retest (latest for this branch)
