@@ -63,7 +63,16 @@ export async function applyFrontierPriority({env,api,registry,clock,authorized})
   if(!already&&!match(expected))return {status:'HOLD_JOB_CHANGED'};
   stage='guard_notebook';await api.installFrontierGuard(guardedSource());
   stage='saved_job_update';
-  if(!already)await api.updateQueueJob({job_id:JOB_ID,fields_to_remove:REMOVED.map(k=>'tasks/'+k),new_settings:{tasks:updatedTasks(expected.map(t=>byKey.get(t.task_key)))}});
+  if(!already){
+   // Replace the fixed job's tasks in one atomic settings reset, preserving the other saved settings.
+   // Do not use the prior failing array-merge/delete combination.
+   const settings={...job.settings,tasks:desired.map(t=>{
+    const old=byKey.get(t.task_key);
+    return {...t,...(old.environment_key?{environment_key:old.environment_key}:{}),...(old.email_notifications?{email_notifications:old.email_notifications}:{}),...(old.notification_settings?{notification_settings:old.notification_settings}:{})};
+   })};
+   delete settings.format;
+   await api.resetQueueJob({job_id:JOB_ID,new_settings:settings});
+  }
   stage='verify_job';const after=await api.getQueueJob();
   if(after.job_id!==JOB_ID||after.settings?.tasks?.length!==desired.length||!desired.every(t=>{const a=after.settings.tasks.find(x=>x.task_key===t.task_key);return a&&a.notebook_task?.notebook_path===t.notebook_task.notebook_path&&a.notebook_task?.base_parameters?.ITEM===t.notebook_task.base_parameters.ITEM&&JSON.stringify((a.depends_on||[]).map(d=>d.task_key))===JSON.stringify((t.depends_on||[]).map(d=>d.task_key));}))return {status:'HOLD_VERIFY'};
   stage='live_status';const live=await queueStatus(api,registry,RUN_ID);

@@ -231,7 +231,7 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
   await call('2.0/workspace/import',null,{path:queueNotebookPath,format:'SOURCE',language:'PYTHON',content:btoa(String.fromCharCode(...new TextEncoder().encode(source))),overwrite:true});
   if(await read()!==canonical(source))throw Error('Guard readback mismatch');
  }
- return {recoveryAuditPath,cpuNotebookPath,ensureCpuNotebook,queueNotebookPath,ensureQueueNotebook,installFrontierGuard,getQueueJob:()=>call('2.2/jobs/get',{job_id:JOB_ID}),updateQueueJob:body=>call('2.2/jobs/update',null,body),createQueueJob:body=>call('2.2/jobs/create',null,body),startQueueJob:body=>call('2.2/jobs/run-now',null,body),
+ return {recoveryAuditPath,cpuNotebookPath,ensureCpuNotebook,queueNotebookPath,ensureQueueNotebook,installFrontierGuard,getQueueJob:()=>call('2.2/jobs/get',{job_id:JOB_ID}),updateQueueJob:body=>call('2.2/jobs/update',null,body),resetQueueJob:body=>call('2.2/jobs/reset',null,body),createQueueJob:body=>call('2.2/jobs/create',null,body),startQueueJob:body=>call('2.2/jobs/run-now',null,body),
  strictRecoveryAuditPath:recoveryAuditPath+'_strict',
  strictRecoveryAuditStatus:()=>call('2.0/workspace/get-status',{path:recoveryAuditPath+'_strict'}),
  strictRecoveryAuditExport:()=>call('2.0/workspace/export',{path:recoveryAuditPath+'_strict',format:'SOURCE'}),
