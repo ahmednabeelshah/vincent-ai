@@ -1182,3 +1182,9 @@ npx wrangler secret put VINCENT_GPU_EVALUATION_GRANT --name vincent-gpu-mcp < st
 ```
 
 Call authenticated `vincent_gpu_prepare` first. Require stage evaluation, step 900, 480/246 verified, missing baseline count 234, and the expected single plan. Submit only that returned plan after entitlement and live checks pass. Use `vincent_gpu_status` for the registered run. Remove the evaluation grant after terminal reconciliation to restore generic GPU preparation. Do not use the generic training route for Step 10.
+
+## Live Step 10 Worker deployment — 2026-12-12
+
+Cloudflare promoted version `c1b192fc-f3ad-4ca7-939b-f99b958a2ce6` to 100% of `vincent-gpu-mcp`. Prior version for rollback: `83bab6bf-cd0d-4ab8-a605-8cc63e047186`. The content-only upload preserved all 17 bindings. The deployed baseline had changes outside the Step 10 patch, including a different frontier-priority module. The deployed release retains every previous live module byte-for-byte except worker.mjs, to which the reviewed evaluation route and bounded read adapters were applied; it adds evaluation-plan.mjs from this branch. 18 Node regression tests passed using the live module set plus that patch.
+
+After deployment, authenticated status readback of pinned RTX readiness run `905205669370426` returned TERMINATED/SUCCESS and READY. Step 10 parent `118065602215957` and GPU prepare continue to return INVALID_ARGUMENT. Cloudflare readback confirms `VINCENT_GPU_EVALUATION_GRANT` is absent. No authority or evidence was available to independently attest the terminal Step 10 task, the checkpoint and frozen response files, or zero-cost RTX coverage. The secondary Databricks administrator must verify those items and register the exact grant per the commands above. There is no Step 10 run ID from this deployment. No GPU submitted, no retraining, and no checkpoint or response changes.
