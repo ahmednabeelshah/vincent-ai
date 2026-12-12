@@ -289,6 +289,7 @@ export function makeDatabricks(env,fetcher=runtimeFetch,profile=null){
  recoveryAuditExport:()=>call('2.0/workspace/export',{path:recoveryAuditPath,format:'SOURCE'}),
  recoveryAuditImport:source=>call('2.0/workspace/import',null,{path:recoveryAuditPath,format:'SOURCE',language:'PYTHON',content:btoa(source),overwrite:false}),
  getRun:id=>call('2.2/jobs/runs/get',{run_id:id}),getOutput:id=>call('2.2/jobs/runs/get-output',{run_id:id}),
+ exportScoreAttempt:id=>{if(![571156546148224,396556213881061].includes(id))deny();return call('2.0/jobs/runs/export',{run_id:id,views_to_export:'ALL'},undefined,30000);},
  getRepo:async()=>{
   const obj=await call('2.0/workspace/get-status',{path:rootApi});
   if(!idOK(obj.object_id)||!(obj.object_type==='REPO'||obj.directory_info?.is_git_folder))deny();
