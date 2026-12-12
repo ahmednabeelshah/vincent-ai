@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {evaluationGrant,evaluationPlan,evaluationStatus,EVAL_PARENT} from './evaluation-plan.mjs';
+import {evaluationGrant,evaluationPlan,evaluationStatus,evaluationProbe,evaluationHold,EVAL_PARENT} from './evaluation-plan.mjs';
 const exportedNotebook='{"cells":[]}';
 const expectedCells='7d8e4d7578e4cbe6a0ece5c2d9e03850293ac3fd793a1367ec35bd6f5b9c7eac';
 const commit='e76a136f515ab381353dad4834ca48881f738e8e';
@@ -63,4 +63,16 @@ test('verified inputs produce one RTX-only evaluation task with fixed idempotenc
  assert.equal(body.tasks[0].notebook_task.base_parameters.ALLOW_A10G_FALLBACK,'no');
  values['base_replies.jsonl']=records(245);
  await assert.rejects(evaluationPlan(grant,api,'profile'),/policy denied/);
+});
+
+test('permission diagnostics distinguish parent visibility from OAuth scope failures',async()=>{
+ for(const [stage,error,source] of [['ORIGINAL_RUN','Databricks HTTP 403','api'],['CHECKPOINT_GRID','Databricks OAuth HTTP 403','oauth']]){
+  await assert.rejects(evaluationProbe(stage,async()=>{throw Error(error)}),err=>{
+   assert.deepEqual(evaluationHold(err),{status:'HOLD_DATABRICKS_PREFLIGHT',stage,http_status:403,source});
+   return true;
+  });
+ }
+ await assert.rejects(evaluationProbe('REPOSITORY_READ',()=>evaluationProbe('GIT_FOLDER_STATUS',async()=>{throw Error('Databricks HTTP 403')})),err=>{
+  assert.equal(evaluationHold(err).stage,'GIT_FOLDER_STATUS');return true;
+ });
 });
