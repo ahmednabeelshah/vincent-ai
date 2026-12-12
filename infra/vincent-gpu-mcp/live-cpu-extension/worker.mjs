@@ -1,5 +1,5 @@
 import {standingConsent} from './standing-consent.mjs';
-import {cpuCapabilities,cpuSubmit,cpuStatus,activeInventory} from './cpu-acquisition.mjs';
+import {cpuCapabilities,cpuSubmit,cpuStatus,activeInventory,CPU_NOTEBOOK_SOURCE} from './cpu-acquisition.mjs';
 export {VincentRunRegistry} from './run-registry.mjs';
 // Isolated Vincent V8 GPU transport. No imports, no arbitrary API proxy. Derived authentication
 // from reviewed rupaiyya-mcp worker/index.js at 815c2024; separate OAuth audience and scope.
@@ -205,7 +205,15 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
   return bounded(r);
  }
  const recoveryAuditPath='/Users/'+String(env.VINCENT_GPU_CLIENT_ID||'')+'/Vincent_V8_Resume_Audit_4fd3910';
- return {recoveryAuditPath,
+ const cpuNotebookPath='/Users/'+String(env.VINCENT_GPU_CLIENT_ID||'')+'/Vincent_Neural_Fusion_Pilot_e0809f76';
+ const canonical=s=>s.replace(/\r\n/g,'\n').replace(/^# Databricks notebook source\n/,'').trimEnd();
+ async function ensureCpuNotebook(){
+  let exists;try{exists=await call('2.0/workspace/get-status',{path:cpuNotebookPath});}catch(e){if(e.message!=='Databricks HTTP 404')throw e;}
+  if(!exists){await call('2.0/workspace/import',null,{path:cpuNotebookPath,format:'SOURCE',language:'PYTHON',content:btoa(CPU_NOTEBOOK_SOURCE),overwrite:false});}
+  const obj=await call('2.0/workspace/get-status',{path:cpuNotebookPath});if(obj.object_type!=='NOTEBOOK'||obj.language!=='PYTHON')throw Error('Workspace notebook identity mismatch');
+  const exported=await call('2.0/workspace/export',{path:cpuNotebookPath,format:'SOURCE'});if(typeof exported.content!=='string'||canonical(atob(exported.content))!==canonical(CPU_NOTEBOOK_SOURCE))throw Error('Workspace notebook source mismatch');
+ }
+ return {recoveryAuditPath,cpuNotebookPath,ensureCpuNotebook,
  strictRecoveryAuditPath:recoveryAuditPath+'_strict',
  strictRecoveryAuditStatus:()=>call('2.0/workspace/get-status',{path:recoveryAuditPath+'_strict'}),
  strictRecoveryAuditExport:()=>call('2.0/workspace/export',{path:recoveryAuditPath+'_strict',format:'SOURCE'}),
@@ -315,7 +323,7 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
    return result(rid,content(await cpuSubmit({env,api:apiFactory(env),registry:runRegistry(env),clock:now,authorized:true})));
   }
   const api=apiFactory(env);
-  if(n==='vincent_cpu_status')return result(rid,content(await cpuStatus(api,runRegistry(env),a.run_id)));
+  if(n==='vincent_cpu_status'){try{return result(rid,content(await cpuStatus(api,runRegistry(env),a.run_id)));}catch(e){return result(rid,content({status:'HOLD_STATUS',reason:/^(Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})|CPU run identity mismatch|CPU run denied|CPU run parameter mismatch|Unknown CPU state)$/.test(e.message)?e.message:'UNAVAILABLE'}));}}
   if(n==='vincent_gpu_status'){
    if(!idOK(a.run_id))deny();
    if(a.run_id===PIN.a10_recovery.run_id){
