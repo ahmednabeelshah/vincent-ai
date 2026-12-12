@@ -1,4 +1,4 @@
-# Vincent AWS neural fusion — 2026-12-12
+# Vincent Neural Fusion — 2026-12-12
 
 Owner priority: genuine unified AI, not API routing, composite inference or a group of independently answering models. All 34 AWS registry models are candidates. No trading development or Databricks GPU submission in this phase. Preserve original capabilities; no arbitrary size ceiling; optimize only with measured retention.
 
@@ -9,7 +9,7 @@ API-level retest PASS (16/16 synthetic fields, three-model fusion); indexed refe
 - `vincent/neural_fusion/manifest.json`: all 34 IDs, roles, potential public publisher checkpoint locations, explicit review/download/integration status. Source hints are not verified equivalence to AWS-hosted variants. Six public model pages were located; other hints need identity checks. Writer Palmyra has no asserted source. No immutable revision, license or acquisition is claimed for any model.
 - `prepare.py`: explicit plan validation and bounded local safetensors acquisition using pinned HF revision; no remote code execution, no model/API calls, no downloads by default. Actual downloads require reviewed license/identity, storage and owner confirmation. Files are SHA-256 recorded; these hashes are receipts, not proof of model quality.
 - `weights.py`: offline reference tensor fusion for independently verified common-lineage compatible checkpoints, positive source contributions, strict shape/dtype/key checks and finite values. This is a small-model primitive, not proof that arbitrary heterogeneous LLMs can be averaged. Reuse existing `vincent/training/merge_lab` methods for compatible family experiments.
-- Tests in `tests/test_aws_neural_fusion.py`; no actual 34-model weights installed and no training run.
+- Tests in `tests/test_neural_fusion.py`; no actual 34-model weights installed and no training run.
 
 ## Later development gates
 1. Audit exact official weights, version, tokenizer, architecture, modalities, licensing and redistribution permissions for every candidate; pin immutable revisions and checksums. Missing or restricted weights remain unresolved, never substituted silently.
@@ -21,7 +21,7 @@ API-level retest PASS (16/16 synthetic fields, three-model fusion); indexed refe
 
 ## Usage (no network)
 `python -m vincent.neural_fusion.prepare inventory`
-`python -m pytest tests/test_aws_neural_fusion.py -q`
+`python -m pytest tests/test_neural_fusion.py -q`
 
 Future approved acquisition plan fields: id, repo, revision (40-hex immutable commit), license_review (documented review), max_bytes (positive integer). Run from a suitable machine with huggingface_hub installed, only after reviewing identity, license, network/storage capacity and all required files:
 `python -m vincent.neural_fusion.prepare acquire PLAN.json --store /external/checkpoints --confirm-download`

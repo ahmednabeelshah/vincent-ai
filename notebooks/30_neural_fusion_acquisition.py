@@ -31,7 +31,7 @@ else:
     root = next((p for p in [Path.cwd(), *Path.cwd().parents]
                  if (p / "vincent/neural_fusion/manifest.json").is_file()), None)
 if root is None or not (root / "vincent/neural_fusion/manifest.json").is_file():
-    raise ValueError("Set REPO_ROOT to the Vincent Git folder on dev/aws-neural-fusion")
+    raise ValueError("Set REPO_ROOT to the Vincent Git folder on dev/neural-fusion")
 sys.path.insert(0, str(root))
 
 from huggingface_hub import HfApi
