@@ -81,3 +81,15 @@ export class VincentRunRegistry extends DurableObject {
  lookup(runId){return this.registry.lookup(runId);}
  finish(planId,runId){return this.registry.finish(planId,runId);}
 }
+
+ // Fixed owner-requested CPU scoring entrypoint on the existing authenticated
+ // Cloudflare administrative control plane. Same registry and checks as MCP.
+ import {submitScore,scoreStatus} from './cpu-score-recovery.mjs';
+ export class VincentStep10CpuScore extends WorkflowEntrypoint {
+  async run(event,step){
+   const env=this.env;
+   const registry=env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary');
+   const launch=await step.do('submit fixed CPU score replay',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>submitScore({env,api:makeDatabricks(env),registry,clock:()=>Math.floor(Date.now()/1000)}));
+   return launch;
+  }
+ }
