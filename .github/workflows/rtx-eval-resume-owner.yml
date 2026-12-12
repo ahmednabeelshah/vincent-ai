@@ -1,0 +1,14 @@
+name: RTX evaluation resume CPU
+on:
+  push:
+    branches: [dev/rtx-eval-resume-owner]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile vincent/quant/evaluation/rtx_eval_resume.py vincent/quant/training/batched_generation.py vincent/quant/training/batched_loss.py
+      - run: python -m unittest discover -s tests -p test_rtx_eval_resume.py
