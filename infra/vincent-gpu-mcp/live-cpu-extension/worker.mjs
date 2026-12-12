@@ -1,3 +1,4 @@
+import {evaluationGrant,evaluationPlan,evaluationStatus} from './evaluation-plan.mjs';
 import {standingConsent} from './standing-consent.mjs';
 import {cpuCapabilities,cpuSubmit,cpuStatus,activeInventory,CPU_NOTEBOOK_SOURCE} from './cpu-acquisition.mjs';
 import {QUEUE,QUEUE_SOURCE,queueSubmit,queueStatus} from './sequential-queue.mjs';
@@ -242,7 +243,27 @@ export function makeDatabricks(env,fetcher=runtimeFetch){
   await call('2.0/workspace/import',null,{path:queueNotebookPath,format:'SOURCE',language:'PYTHON',content:btoa(String.fromCharCode(...new TextEncoder().encode(source))),overwrite:true});
   if(await read()!==canonical(source))throw Error('Guard readback mismatch');
  }
- return {recoveryAuditPath,cpuNotebookPath,ensureCpuNotebook,queueNotebookPath,ensureQueueNotebook,installFrontierGuard,getQueueJob:()=>call('2.2/jobs/get',{job_id:JOB_ID}),updateQueueJob:body=>call('2.2/jobs/update',null,body),resetQueueJob:body=>call('2.2/jobs/reset',null,body),createQueueJob:body=>call('2.2/jobs/create',null,body),startQueueJob:body=>call('2.2/jobs/run-now',null,body),
+ async function readEvaluationFile(path,allowMissing=false){
+  const url=PIN.host+'/api/2.0/fs/files'+path.split('/').map(encodeURIComponent).join('/');
+  const accessToken=await token();
+  let response;
+  try{response=await fetcher(url,{headers:{Authorization:'Bearer '+accessToken},redirect:'error',signal:AbortSignal.timeout(15000)});}
+  catch{throw Error('GPU evaluation policy denied');}
+  if(!response.ok){
+   await response.body?.cancel();
+   if(allowMissing&&response.status===404)return '';
+   throw Error('Databricks HTTP '+response.status);
+  }
+  return readBounded(response.body,4*1024*1024);
+ }
+ return {readEvaluationFile,
+ getEvaluationRepo:async path=>{
+  const obj=await call('2.0/workspace/get-status',{path});
+  if(!idOK(obj.object_id)||!(obj.object_type==='REPO'||obj.directory_info?.is_git_folder))deny();
+  return call('2.0/repos/'+obj.object_id);
+ },
+ exportEvaluationNotebook:path=>call('2.0/workspace/export',{path,format:'JUPYTER'}),
+ recoveryAuditPath,cpuNotebookPath,ensureCpuNotebook,queueNotebookPath,ensureQueueNotebook,installFrontierGuard,getQueueJob:()=>call('2.2/jobs/get',{job_id:JOB_ID}),updateQueueJob:body=>call('2.2/jobs/update',null,body),resetQueueJob:body=>call('2.2/jobs/reset',null,body),createQueueJob:body=>call('2.2/jobs/create',null,body),startQueueJob:body=>call('2.2/jobs/run-now',null,body),
  strictRecoveryAuditPath:recoveryAuditPath+'_strict',
  strictRecoveryAuditStatus:()=>call('2.0/workspace/get-status',{path:recoveryAuditPath+'_strict'}),
  strictRecoveryAuditExport:()=>call('2.0/workspace/export',{path:recoveryAuditPath+'_strict',format:'SOURCE'}),
@@ -313,7 +334,7 @@ const defs=[
 const error=(id,code,message)=>json({jsonrpc:'2.0',id,error:{code,message}});
 const result=(id,r)=>json({jsonrpc:'2.0',id,result:r});
 const content=x=>({content:[{type:'text',text:JSON.stringify(x)}]});
-const safeErr=/^(GPU policy denied|GPU credential not configured|Databricks OAuth (?:HTTP [0-9]{3}|transport failed|invalid response)|Databricks HTTP [0-9]{3}|Databricks transport ambiguous; reconcile before retry|Known Vincent run is still active|Required GPU readiness evidence not passed)$/;
+const safeErr=/^(GPU evaluation policy denied|GPU policy denied|GPU credential not configured|Databricks OAuth (?:HTTP [0-9]{3}|transport failed|invalid response)|Databricks HTTP [0-9]{3}|Databricks transport ambiguous; reconcile before retry|Known Vincent run is still active|Required GPU readiness evidence not passed)$/;
 export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDatabricks,now=nowSec}={}){
  return {async fetch(req,env){
  const u=new URL(req.url),cfg=config(env);
@@ -362,10 +383,34 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
    // Existing readiness runs are pinned. Other runs require the exact standing plan.
    const registry=runRegistry(env);
    const plan=await registry?.lookup(a.run_id);
+   if(plan?.grant?.kind==='step10-evaluation'){
+    const evaluated=await evaluationStatus(api,a.run_id,plan.grant);
+    if(evaluated.finished)await registry.finish(plan.id,a.run_id);
+    return result(rid,content(evaluated));
+   }
    const observed=await status(api,a.run_id,plan?.grant??(PIN.known_runs.includes(a.run_id)?null:grant(env,now())));
    if(plan&&terminal.has(observed.state.life_cycle_state)&&terminal.has(observed.task.life_cycle_state))
     await registry.finish(plan.id,a.run_id);
    return result(rid,content(observed));
+  }
+  if(env.VINCENT_GPU_EVALUATION_GRANT!==undefined){
+   if(!configured(env)||!await authenticate(header,cfg,EXEC))deny();
+   const registry=runRegistry(env);
+   if(!registry)deny();
+   const g=evaluationGrant(env.VINCENT_GPU_EVALUATION_GRANT,now());
+   const {planId,body}=await evaluationPlan(g,api,PIN.environment);
+   if(n==='vincent_gpu_prepare')return result(rid,content({stage:'evaluation',plan_id:planId,timeout_seconds:g.timeout_seconds,checkpoint_step:900,preserved_candidate:480,preserved_baseline:246,missing_baseline:234,zero_cost_admin_attested:true}));
+   if(a.plan_id!==planId||(await activeInventory(api)).length)deny();
+   evaluationGrant(env.VINCENT_GPU_EVALUATION_GRANT,now());
+   const task=body.tasks[0].notebook_task;
+   const claim=await registry.claim({id:body.idempotency_token,grant:{kind:'step10-evaluation',name:planId,path:task.notebook_path,checkpoint:g.checkpoint_root}});
+   if(claim.kind==='existing')return result(rid,content({run_id:claim.run_id,plan_id:planId,submitted:false}));
+   if(claim.kind!=='claimed')throw Error('Databricks transport ambiguous; reconcile before retry');
+   evaluationGrant(env.VINCENT_GPU_EVALUATION_GRANT,now());
+   const launched=await api.submit(body);
+   if(!idOK(launched.run_id))throw Error('Databricks transport ambiguous; reconcile before retry');
+   await registry.record(body.idempotency_token,launched.run_id);
+   return result(rid,content({run_id:launched.run_id,plan_id:planId,submitted:true}));
   }
   if(n==='vincent_gpu_prepare'){
    const reason=preparePolicyHold(env,now());
