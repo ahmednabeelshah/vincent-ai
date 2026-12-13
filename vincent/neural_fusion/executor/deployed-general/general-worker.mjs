@@ -1,3 +1,4 @@
+import {submitPreflight,submitPreflightDefinition} from './general-preflight-submit.mjs';
 import {fileReviewDefinition,reviewFileRequest} from './file-review-tool.mjs';
 // Model-independent read-only MCP. Shared hardened OAuth verifier; no GPU mutation surface.
 const SCOPE='vincent:read', EXEC='vincent:execute';
@@ -167,9 +168,16 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
    {name:'vincent_general_workloads',description:'List standing-authorized reviewed workloads and allowed chat-supplied parameters.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
    {name:'vincent_general_execute_job',description:'Run an owner-authorized reviewed workload using chat-supplied runtime and bounded parameters; stable request ID required.',inputSchema:{type:'object',properties:{request_id:{type:'string',pattern:'^[a-f0-9]{32}$'},workload_id:{type:'string',maxLength:64},timeout_seconds:{type:'integer',minimum:600,maximum:43200},parameters:{type:'object',additionalProperties:{anyOf:[{type:'string'},{type:'number'}]},maxProperties:24}},required:['request_id','workload_id','timeout_seconds','parameters'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true,openWorldHint:true}}
   ]:[];
-  if(m.method==='tools/list')return result(rid,{tools:[...defs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs,preflightDefinition]});
+  if(m.method==='tools/list')return result(rid,{tools:[...defs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs,preflightDefinition,submitPreflightDefinition]});
   if(m.method!=='tools/call')return error(rid,-32601,'Method not found');
   const n=m.params?.name,a=m.params?.arguments??{};
+  if(n===submitPreflightDefinition.name){
+   try{return result(rid,content(await submitPreflight({
+    env,args:a,authorization:req.headers.get('Authorization'),
+    verifyExecuteScope:opts.verifyExecuteScope,verifyRegistration:()=>verifyPreflight(env)
+   })));}
+   catch{return result(rid,content({status:'HOLD_EXECUTION'}));}
+  }
   if(n===preflightDefinition.name){
    if(!exact(a,[]))return error(rid,-32602,'Invalid arguments');
    try{return result(rid,content(await verifyPreflight(env)));}
