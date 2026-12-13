@@ -21,19 +21,672 @@
     "status": "REGISTERED_STRUCT_RUN",
     "run_id": 813851299068764,
     "job_id": 251955271072327,
-    "state": "RUNNING",
-    "result": null,
+    "state": "TERMINATED",
+    "result": "SUCCESS",
     "setup_duration_ms": 10000,
-    "execution_duration_ms": 0,
-    "run_duration_ms": 20062,
-    "task_state": "RUNNING",
-    "task_result": null,
-    "provider_message": "In run"
+    "execution_duration_ms": 142000,
+    "run_duration_ms": 153300,
+    "task_state": "TERMINATED",
+    "task_result": "SUCCESS",
+    "provider_message": "",
+    "journal_status": "TERMINAL",
+    "report": {
+      "status": "A10G_STRUCTURED_ARITHMETIC_COMPLETED",
+      "gpu": "NVIDIA A10G",
+      "parent_manifest_sha256": "330943887ece7469786b96c6a921a901c095daa07001c04ff793c56b72c560de",
+      "steps": 384,
+      "arithmetic_examples_visited": 1728,
+      "replay_examples_visited": 512,
+      "train_loss": [
+        2.2851738929748535,
+        0.9230042695999146
+      ],
+      "generated": {
+        "generator": "vincent-generated-arithmetic-v1",
+        "rows": 2304,
+        "split_family_counts": {
+          "train": {
+            "funding": 256,
+            "margin": 256,
+            "microstructure": 256,
+            "pnl": 256,
+            "research": 256,
+            "risk": 256,
+            "scanner": 256,
+            "sizing": 256
+          },
+          "validation": {
+            "funding": 32,
+            "margin": 32,
+            "microstructure": 32,
+            "pnl": 32,
+            "research": 32,
+            "risk": 32,
+            "scanner": 32,
+            "sizing": 32
+          }
+        },
+        "corpus_sha256": "1553c3241d38e0fb93edd17e192ab6c85b7d264a0e2bfcfb927ccc5c8f5ec054",
+        "real_market_observations": false,
+        "fresh_external_acceptance": false
+      },
+      "structured_train_count": 1728,
+      "structured_val_count": 72,
+      "before": {
+        "tested": 72,
+        "parsed": 63,
+        "correct": 0,
+        "per_family": {
+          "add": {
+            "correct": 0,
+            "parsed": 8,
+            "tested": 8
+          },
+          "subtract": {
+            "correct": 0,
+            "parsed": 7,
+            "tested": 8
+          },
+          "multiply": {
+            "correct": 0,
+            "parsed": 7,
+            "tested": 8
+          },
+          "divide": {
+            "correct": 0,
+            "parsed": 8,
+            "tested": 8
+          },
+          "margin": {
+            "correct": 0,
+            "parsed": 8,
+            "tested": 8
+          },
+          "pnl": {
+            "correct": 0,
+            "parsed": 8,
+            "tested": 8
+          },
+          "funding": {
+            "correct": 0,
+            "parsed": 8,
+            "tested": 8
+          },
+          "risk": {
+            "correct": 0,
+            "parsed": 8,
+            "tested": 8
+          },
+          "scanner": {
+            "correct": 0,
+            "parsed": 1,
+            "tested": 8
+          }
+        },
+        "fresh_external_acceptance": false
+      },
+      "after": {
+        "tested": 72,
+        "parsed": 72,
+        "correct": 5,
+        "per_family": {
+          "add": {
+            "correct": 0,
+            "parsed": 8,
+            "tested": 8
+          },
+          "subtract": {
+            "correct": 0,
+            "parsed": 8,
+            "tested": 8
+          },
+          "multiply": {
+            "correct": 0,
+            "parsed": 8,
+            "tested": 8
+          },
+          "divide": {
+            "correct": 1,
+            "parsed": 8,
+            "tested": 8
+          },
+          "margin": {
+            "correct": 0,
+            "parsed": 8,
+            "tested": 8
+          },
+          "pnl": {
+            "correct": 0,
+            "parsed": 8,
+            "tested": 8
+          },
+          "funding": {
+            "correct": 0,
+            "parsed": 8,
+            "tested": 8
+          },
+          "risk": {
+            "correct": 0,
+            "parsed": 8,
+            "tested": 8
+          },
+          "scanner": {
+            "correct": 4,
+            "parsed": 8,
+            "tested": 8
+          }
+        },
+        "fresh_external_acceptance": false
+      },
+      "old_before": {
+        "tested": 32,
+        "parsed": 27,
+        "correct": 3,
+        "original_eight_correct": 1,
+        "per_family": {
+          "funding": {
+            "correct": 0,
+            "tested": 4
+          },
+          "margin": {
+            "correct": 0,
+            "tested": 4
+          },
+          "microstructure": {
+            "correct": 0,
+            "tested": 4
+          },
+          "pnl": {
+            "correct": 0,
+            "tested": 4
+          },
+          "research": {
+            "correct": 0,
+            "tested": 4
+          },
+          "risk": {
+            "correct": 0,
+            "tested": 4
+          },
+          "scanner": {
+            "correct": 3,
+            "tested": 4
+          },
+          "sizing": {
+            "correct": 0,
+            "tested": 4
+          }
+        },
+        "details": [
+          {
+            "id": "generated:b872edb9d7043975ad695dbb9f97f17dd80e5d5bffad5d277eedca6bfc51fd75",
+            "family": "funding",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:84f42e87ed59fd6a6b9274bb62f8880e2fefa6e04574e32b9d26fc062feb2cc9",
+            "family": "margin",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:6b36bba7eecdd7f16876d3378523d4be75ddf7d2f59e048864e5b9ff14e33783",
+            "family": "microstructure",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:82b7651e505ecb92a5d92346c17e0597dd576a0f875d78624531f319bc5d510a",
+            "family": "pnl",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:eda0c9675001bdfafa9a8eadf943029e1f75938ea22601c833126520dd7c6c60",
+            "family": "research",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:5d53190ce60f8b8b8564f52839ff6f7aeaacb52aabb24a53d8390488942574d6",
+            "family": "risk",
+            "parsed": false,
+            "correct": false
+          },
+          {
+            "id": "generated:8610731c898855f474d661b211b78cc7897c8f289a21f9a2e53d6417e802357a",
+            "family": "scanner",
+            "parsed": true,
+            "correct": true
+          },
+          {
+            "id": "generated:ea9633daf8f619f027de65a50916e579e55285f639a8079232fe19f026be2f43",
+            "family": "sizing",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:3bde642aaa7652242c12fee07a46109c02d1a56ffa0bb090be41bc4bb3561bfe",
+            "family": "funding",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:9b77cb8d8dad072005292edec4853632bca2b96a23ceba502f14661b6ee62622",
+            "family": "margin",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:1e879732a0fcd32474bf18ba22fdd3fd356c1bda87e20aa52db7e581a03887a0",
+            "family": "microstructure",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:219ed39cb0d0c20b2776aa7c0fe472b21f8c04ac5e8d5418fa5dde4f7cef6538",
+            "family": "pnl",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:d192b2ab5b0bbc72933b8f1174b5360ffb4aa4ac6a9158759bfc0b6817a94ec8",
+            "family": "research",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:3b9139541cea70f0fad5c6464bc5b39435d1848fd90cb818f2bb78c0ab10e716",
+            "family": "risk",
+            "parsed": false,
+            "correct": false
+          },
+          {
+            "id": "generated:b53ab8e3f370f2dc67113dd32aeb5640d9e4039f73fa1805c4d57cb425892a71",
+            "family": "scanner",
+            "parsed": true,
+            "correct": true
+          },
+          {
+            "id": "generated:b2a40e88ea008387d7a54f60d39d19f1357a0638e8865729e1871233633c5d14",
+            "family": "sizing",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:9a23070cb776783da4da05ac296ff89526f034449e0bb5252f53fa938516ff3b",
+            "family": "funding",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:abf58ae3b920ba8131cb43c15b7367f9233c622b3cbd6385d045416febe25f07",
+            "family": "margin",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:56adc46631502d17e6c77dfa3a2429f49c1f2a27f539c303da4a7dae4276d1ec",
+            "family": "microstructure",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:dafdac60026116a967c6280a726ae982fe61f5bb7c3f325cf16807528f9bd699",
+            "family": "pnl",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:b1db12112596ddd12aee5f1b2ee19f9cd78afe90df2a8b8cd3ce1d92e122f1f3",
+            "family": "research",
+            "parsed": false,
+            "correct": false
+          },
+          {
+            "id": "generated:8106612aecbd68f19474d6a843b383398b854022d292804011e21b39fd9ace77",
+            "family": "risk",
+            "parsed": false,
+            "correct": false
+          },
+          {
+            "id": "generated:83c688a010b5feda97c4bfea5c15aa395d8cfb840741e4bd3026090d8c6b09f1",
+            "family": "scanner",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:e2e0578bc3df374548217af5ac52a15d4b4a1a1f4911c90f979444653314b778",
+            "family": "sizing",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:73d4a32993472853546afe24d2f61e07baa277cc9cdeebf682f73d0330c0eecb",
+            "family": "funding",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:22e604b1e2ea5c81f2d3fd376125780ad6f10d875e8eecb58e9fe919dbc1319c",
+            "family": "margin",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:7f964e713a78651686619ec8400847e776e2f347df26c28739ed89ddd15764c4",
+            "family": "microstructure",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:75803c485e4faa9dd3fe7c5070f1944eab76d6c5b47df8e0eb01e49e24885403",
+            "family": "pnl",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:0987978a5135f5ed295098516cbe62e24c3ed01a193bdfa758ffc3f3c99164ae",
+            "family": "research",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:d34d4251f660d101751b68c1ed9b5d38cea1ebdb92341d3b7142137a928898ea",
+            "family": "risk",
+            "parsed": false,
+            "correct": false
+          },
+          {
+            "id": "generated:40cc0d8b14d775dd363fb397010411b62c3e9b1c55f342b7e5596145161643ba",
+            "family": "scanner",
+            "parsed": true,
+            "correct": true
+          },
+          {
+            "id": "generated:52ddf427e29f509972a9eecfebd11085b7f40f14a92cbb8eae925b37c4809a1a",
+            "family": "sizing",
+            "parsed": true,
+            "correct": false
+          }
+        ],
+        "fresh_external_acceptance": false
+      },
+      "old_after": {
+        "tested": 32,
+        "parsed": 27,
+        "correct": 2,
+        "original_eight_correct": 1,
+        "per_family": {
+          "funding": {
+            "correct": 0,
+            "tested": 4
+          },
+          "margin": {
+            "correct": 0,
+            "tested": 4
+          },
+          "microstructure": {
+            "correct": 0,
+            "tested": 4
+          },
+          "pnl": {
+            "correct": 0,
+            "tested": 4
+          },
+          "research": {
+            "correct": 0,
+            "tested": 4
+          },
+          "risk": {
+            "correct": 0,
+            "tested": 4
+          },
+          "scanner": {
+            "correct": 2,
+            "tested": 4
+          },
+          "sizing": {
+            "correct": 0,
+            "tested": 4
+          }
+        },
+        "details": [
+          {
+            "id": "generated:b872edb9d7043975ad695dbb9f97f17dd80e5d5bffad5d277eedca6bfc51fd75",
+            "family": "funding",
+            "parsed": false,
+            "correct": false
+          },
+          {
+            "id": "generated:84f42e87ed59fd6a6b9274bb62f8880e2fefa6e04574e32b9d26fc062feb2cc9",
+            "family": "margin",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:6b36bba7eecdd7f16876d3378523d4be75ddf7d2f59e048864e5b9ff14e33783",
+            "family": "microstructure",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:82b7651e505ecb92a5d92346c17e0597dd576a0f875d78624531f319bc5d510a",
+            "family": "pnl",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:eda0c9675001bdfafa9a8eadf943029e1f75938ea22601c833126520dd7c6c60",
+            "family": "research",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:5d53190ce60f8b8b8564f52839ff6f7aeaacb52aabb24a53d8390488942574d6",
+            "family": "risk",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:8610731c898855f474d661b211b78cc7897c8f289a21f9a2e53d6417e802357a",
+            "family": "scanner",
+            "parsed": true,
+            "correct": true
+          },
+          {
+            "id": "generated:ea9633daf8f619f027de65a50916e579e55285f639a8079232fe19f026be2f43",
+            "family": "sizing",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:3bde642aaa7652242c12fee07a46109c02d1a56ffa0bb090be41bc4bb3561bfe",
+            "family": "funding",
+            "parsed": false,
+            "correct": false
+          },
+          {
+            "id": "generated:9b77cb8d8dad072005292edec4853632bca2b96a23ceba502f14661b6ee62622",
+            "family": "margin",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:1e879732a0fcd32474bf18ba22fdd3fd356c1bda87e20aa52db7e581a03887a0",
+            "family": "microstructure",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:219ed39cb0d0c20b2776aa7c0fe472b21f8c04ac5e8d5418fa5dde4f7cef6538",
+            "family": "pnl",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:d192b2ab5b0bbc72933b8f1174b5360ffb4aa4ac6a9158759bfc0b6817a94ec8",
+            "family": "research",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:3b9139541cea70f0fad5c6464bc5b39435d1848fd90cb818f2bb78c0ab10e716",
+            "family": "risk",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:b53ab8e3f370f2dc67113dd32aeb5640d9e4039f73fa1805c4d57cb425892a71",
+            "family": "scanner",
+            "parsed": true,
+            "correct": true
+          },
+          {
+            "id": "generated:b2a40e88ea008387d7a54f60d39d19f1357a0638e8865729e1871233633c5d14",
+            "family": "sizing",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:9a23070cb776783da4da05ac296ff89526f034449e0bb5252f53fa938516ff3b",
+            "family": "funding",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:abf58ae3b920ba8131cb43c15b7367f9233c622b3cbd6385d045416febe25f07",
+            "family": "margin",
+            "parsed": false,
+            "correct": false
+          },
+          {
+            "id": "generated:56adc46631502d17e6c77dfa3a2429f49c1f2a27f539c303da4a7dae4276d1ec",
+            "family": "microstructure",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:dafdac60026116a967c6280a726ae982fe61f5bb7c3f325cf16807528f9bd699",
+            "family": "pnl",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:b1db12112596ddd12aee5f1b2ee19f9cd78afe90df2a8b8cd3ce1d92e122f1f3",
+            "family": "research",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:8106612aecbd68f19474d6a843b383398b854022d292804011e21b39fd9ace77",
+            "family": "risk",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:83c688a010b5feda97c4bfea5c15aa395d8cfb840741e4bd3026090d8c6b09f1",
+            "family": "scanner",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:e2e0578bc3df374548217af5ac52a15d4b4a1a1f4911c90f979444653314b778",
+            "family": "sizing",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:73d4a32993472853546afe24d2f61e07baa277cc9cdeebf682f73d0330c0eecb",
+            "family": "funding",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:22e604b1e2ea5c81f2d3fd376125780ad6f10d875e8eecb58e9fe919dbc1319c",
+            "family": "margin",
+            "parsed": false,
+            "correct": false
+          },
+          {
+            "id": "generated:7f964e713a78651686619ec8400847e776e2f347df26c28739ed89ddd15764c4",
+            "family": "microstructure",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:75803c485e4faa9dd3fe7c5070f1944eab76d6c5b47df8e0eb01e49e24885403",
+            "family": "pnl",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:0987978a5135f5ed295098516cbe62e24c3ed01a193bdfa758ffc3f3c99164ae",
+            "family": "research",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:d34d4251f660d101751b68c1ed9b5d38cea1ebdb92341d3b7142137a928898ea",
+            "family": "risk",
+            "parsed": true,
+            "correct": false
+          },
+          {
+            "id": "generated:40cc0d8b14d775dd363fb397010411b62c3e9b1c55f342b7e5596145161643ba",
+            "family": "scanner",
+            "parsed": false,
+            "correct": false
+          },
+          {
+            "id": "generated:52ddf427e29f509972a9eecfebd11085b7f40f14a92cbb8eae925b37c4809a1a",
+            "family": "sizing",
+            "parsed": true,
+            "correct": false
+          }
+        ],
+        "fresh_external_acceptance": false
+      },
+      "registered_validation_ce": [
+        1.8463499597190371,
+        1.6306499597779018
+      ],
+      "peer_count": 27,
+      "collapsed_behaviors": 0,
+      "checkpoint_reload_exact": true,
+      "checkpoint": {
+        "status": "PRIVATE_CHECKPOINT_READBACK_VERIFIED",
+        "path": "/Volumes/workspace/default/vincent_checkpoints/native_sampled_peer_a10_structured_v3",
+        "bytes": 242667678,
+        "files": {
+          "model-00001.safetensors": "d7230346609237336229b9baba834fb0d29fd9537601454eda77672f9fdbe3ba",
+          "model-00002.safetensors": "d6b94a24fcae68cf0070eb286a6450891b99f8dc411482d2e7300fda322342ed",
+          "config.json": "8f99b7dc91f48c2a22892b9de217b9baa2eed7941698573613a0c4506348d271",
+          "model.safetensors.index.json": "73018b9b13c097649f35b70336c1997891f9db98346acc519f05bc84c06004b5",
+          "tokenizer.json": "5083ce762a0366350a031623d85ee34f2324dc10f8771608ab6ec83d3a138e81",
+          "provenance_manifest.json": "94beaddce5053f7e83e2eac15255feecff796135817fe82173aa205bf754310a"
+        },
+        "manifest_sha256": "94beaddce5053f7e83e2eac15255feecff796135817fe82173aa205bf754310a",
+        "public_distribution": false,
+        "optimizer_state_saved": false
+      },
+      "elapsed_seconds": 105.26,
+      "peak_reserved_bytes": 4825546752,
+      "fresh_optimizer": true,
+      "production_ready": false,
+      "general_phase_locked": true,
+      "promotion_allowed": false,
+      "full_model_fusion": false,
+      "fresh_external_acceptance": false,
+      "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773"
+    },
+    "structured_verified": true
   },
-  "workflow_status": "complete",
   "version": "c70c7a31-890a-4a0c-96ee-7653dde3ce97",
   "deployment": "28757c91-d109-4d49-84b5-794551c9a64b",
   "ci_run_id": 49135996431,
   "ci_conclusion": "success",
-  "terminal_verified": false
+  "terminal_verified": true,
+  "arithmetic_acceptance_passed": false
 }
