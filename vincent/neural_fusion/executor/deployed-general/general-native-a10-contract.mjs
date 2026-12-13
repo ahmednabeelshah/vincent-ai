@@ -56,5 +56,30 @@ export function stageJobOK(j){
 export function nativeProfile(kind='a10'){
  if(kind==='a10')return {name:A10_NAME,commit:A10_COMMIT,path:A10_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:A10_TIMEOUT,request:A10_REQUEST,bundle:A10_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_A10_PREFLIGHT_ENABLED',settings:a10Settings,jobOK:a10JobOK,registered:'REGISTERED_A10',runStatus:'REGISTERED_A10_RUN'};
  if(kind==='stage')return {name:STAGE_NAME,commit:STAGE_COMMIT,path:STAGE_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:STAGE_TIMEOUT,request:STAGE_REQUEST,bundle:STAGE_BUNDLE,accelerator:null,gate:'VINCENT_GENERAL_NATIVE_STAGE_ENABLED',settings:stageSettings,jobOK:stageJobOK,registered:'REGISTERED_STAGE',runStatus:'REGISTERED_STAGE_RUN'};
+ if(kind==='pilot')return {name:PILOT_NAME,commit:PILOT_COMMIT,path:PILOT_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:PILOT_TIMEOUT,request:PILOT_REQUEST,bundle:PILOT_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_PILOT_ENABLED',settings:pilotSettings,jobOK:pilotJobOK,registered:'REGISTERED_PILOT',runStatus:'REGISTERED_PILOT_RUN'};
  throw Error('Unknown native workload profile');
+}
+
+export const PILOT_NAME='Vincent-Native-A10G-Training-Pilot-26d2a4b';
+export const PILOT_COMMIT='26d2a4b19096f64cad9143a54a3fe8ff8d3fe739';
+export const PILOT_PATH='notebooks/38_vincent_native_a10_pilot';
+export const PILOT_TIMEOUT=1800;
+export const PILOT_REQUEST='38383838383838383838383838383838';
+export const PILOT_BUNDLE='8d6afe1ead6a444731781115b6007df521db840329248bdb4bf1b09a0f74a6ae';
+export function pilotSettings(){
+ return {name:PILOT_NAME,run_as:{service_principal_name:A10_RUNNER},git_source:{git_url:A10_REPO,git_provider:'gitHub',git_commit:PILOT_COMMIT},
+ timeout_seconds:PILOT_TIMEOUT,max_concurrent_runs:1,queue:{enabled:false},environments:[{environment_key:'gpu',spec:{base_environment:'databricks_ai_v6'}}],
+ tasks:[{task_key:'vincent',notebook_task:{source:'GIT',notebook_path:PILOT_PATH},compute:{hardware_accelerator:'GPU_1xA10'},environment_key:'gpu',timeout_seconds:PILOT_TIMEOUT,max_retries:0,retry_on_timeout:false,disable_auto_optimization:true}]};
+}
+export function pilotJobOK(j){
+ const s=j?.settings,t=s?.tasks?.[0],n=t?.notebook_task,g=s?.git_source,e=s?.environments?.[0];
+ return !!(id(j?.job_id)&&j.run_as_user_name===A10_RUNNER&&s?.name===PILOT_NAME&&
+ s.timeout_seconds===PILOT_TIMEOUT&&s.max_concurrent_runs===1&&s.queue?.enabled===false&&!s.schedule&&!s.trigger&&!s.continuous&&
+ (!s.parameters||s.parameters.length===0)&&(!s.job_clusters||s.job_clusters.length===0)&&
+ g?.git_url===A10_REPO&&g?.git_provider==='gitHub'&&g.git_commit===PILOT_COMMIT&&!g.git_branch&&!g.git_tag&&
+ s.tasks?.length===1&&t.task_key==='vincent'&&t.timeout_seconds===PILOT_TIMEOUT&&t.max_retries===0&&t.retry_on_timeout!==true&&
+ t.disable_auto_optimization===true&&t.environment_key==='gpu'&&t.compute?.hardware_accelerator==='GPU_1xA10'&&
+ !t.existing_cluster_id&&!t.new_cluster&&!t.job_cluster_key&&(!t.libraries||t.libraries.length===0)&&(!t.depends_on||t.depends_on.length===0)&&
+ n?.source==='GIT'&&n.notebook_path===PILOT_PATH&&(!n.base_parameters||Object.keys(n.base_parameters).length===0)&&
+ s.environments?.length===1&&e.environment_key==='gpu'&&e.spec?.base_environment==='databricks_ai_v6'&&(!e.spec.dependencies||e.spec.dependencies.length===0));
 }
