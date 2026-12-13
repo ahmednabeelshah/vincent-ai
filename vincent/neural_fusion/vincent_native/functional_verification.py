@@ -65,7 +65,7 @@ def verify_peer_functional_contributions(
     model.eval()
     with torch.no_grad():
         full_out = model(input_ids)
-        base_logits = full_out["logits"].detach()
+        base_logits = full_out["logits"].detach().double()
         base_probs = F.softmax(base_logits, dim=-1)
         base_log_probs = F.log_softmax(base_logits, dim=-1)
         base_top1 = base_logits.argmax(dim=-1)
@@ -75,7 +75,7 @@ def verify_peer_functional_contributions(
         delta_vectors: Dict[str, torch.Tensor] = {}
 
         for repo in model.peer_ids:
-            abl_logits = model(input_ids, omit_peer=repo)["logits"].detach()
+            abl_logits = model(input_ids, omit_peer=repo)["logits"].detach().double()
             abl_log_probs = F.log_softmax(abl_logits, dim=-1)
             kl = float((base_probs * (base_log_probs - abl_log_probs)).sum(dim=-1).mean().item())
             diff = base_logits - abl_logits
@@ -148,6 +148,7 @@ def verify_checkpoint_roundtrip(
         model, tokenizer, ckpt_dir, extra_provenance=extra_provenance
     )
     restored, restored_tok, restored_manifest = load_vincent_checkpoint(ckpt_dir)
+    restored = restored.to(sample_ids.device)
     restored.eval()
     with torch.no_grad():
         restored_logits = restored(sample_ids)["logits"].detach()

@@ -47,9 +47,16 @@ def run_unification(
     kv_latent_dim: int = 64,
     num_merges: int = 1024,
     pilot_steps: int = 8,
+    num_layers: int = 3,
+    max_seq_len: int = 512,
+    device: str = 'cpu',
 ) -> Dict[str, Any]:
     t0 = time.perf_counter()
     torch.set_num_threads(2)
+    if device not in ('cpu', 'cuda') or device == 'cuda' and not torch.cuda.is_available():
+        raise ValueError('Requested execution device unavailable')
+    if not 128 <= max_seq_len <= 2048 or not 1 <= num_layers <= 12 or not 1 <= pilot_steps <= 500:
+        raise ValueError('Execution bounds')
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -80,11 +87,13 @@ def run_unification(
 
     verify_encoded = []
     for row in corpus_rows:
-        enc = tokenizer.encode_chat(row["messages"], max_length=96)
+        enc = tokenizer.encode_chat(row["messages"], max_length=max_seq_len)
         if enc is not None:
             verify_encoded.append(enc)
             if len(verify_encoded) == 2:
                 break
+    if len(verify_encoded) != 2:
+        raise ValueError(f"Need two complete diagnostic chats within {max_seq_len} tokens; got {len(verify_encoded)}")
     max_t = max(len(e["input_ids"]) for e in verify_encoded)
     sample_x = torch.full((len(verify_encoded), max_t), tokenizer.pad_token_id, dtype=torch.long)
     sample_y = torch.full((len(verify_encoded), max_t), -100, dtype=torch.long)
@@ -104,16 +113,18 @@ def run_unification(
         d_model=d_model,
         num_heads=num_heads,
         kv_latent_dim=kv_latent_dim,
-        num_layers=3,
-        max_seq_len=512,
+        num_layers=num_layers,
+        max_seq_len=max_seq_len,
         use_int8_peer_weights=True,
     )
+    full_model = full_model.to(device)
+    sample_x, sample_y = sample_x.to(device), sample_y.to(device)
     grassmann = grassmann_subspace_audit(
         {peer.repo: peer.in_bridge.weight for _, peer in full_model.iter_peers()}
     )
     full_func_pre = verify_peer_functional_contributions(full_model, sample_x, sample_y)
     full_pilot = run_trading_finetune_pilot(
-        full_model, tokenizer, corpus_rows, steps=pilot_steps, batch_size=2, max_length=160
+        full_model, tokenizer, corpus_rows, steps=pilot_steps, batch_size=2, max_length=max_seq_len
     )
     full_func_post = verify_peer_functional_contributions(full_model, sample_x, sample_y)
 
@@ -138,6 +149,9 @@ def run_unification(
         )
 
     # 5. Build, functionally verify, pilot-train, and persist the REDISTRIBUTABLE PERMISSIVE-CLEARED checkpoint
+    # Full-model buffers and autograd allocations are not needed for the second graph.
+    del full_model
+    if device == 'cuda': torch.cuda.empty_cache()
     permissive_payloads = [
         p for p in payloads if p.rights.get("eligible_for_public_weight_redistribution") is True
     ]
@@ -147,33 +161,37 @@ def run_unification(
         d_model=d_model,
         num_heads=num_heads,
         kv_latent_dim=kv_latent_dim,
-        num_layers=3,
-        max_seq_len=512,
+        num_layers=num_layers,
+        max_seq_len=max_seq_len,
         use_int8_peer_weights=True,
     )
+    perm_model = perm_model.to(device)
     perm_func_pre = verify_peer_functional_contributions(perm_model, sample_x, sample_y)
     perm_pilot = run_trading_finetune_pilot(
-        perm_model, tokenizer, corpus_rows, steps=pilot_steps, batch_size=2, max_length=160
+        perm_model, tokenizer, corpus_rows, steps=pilot_steps, batch_size=2, max_length=max_seq_len
     )
     perm_func_post = verify_peer_functional_contributions(perm_model, sample_x, sample_y)
-    perm_ckpt_dir = out_dir / "checkpoint-permissive"
-    perm_ckpt_report = verify_checkpoint_roundtrip(
-        perm_model,
-        tokenizer,
-        perm_ckpt_dir,
-        sample_x,
-        extra_provenance={
-            "scope": "permissive_cleared_redistributable_checkpoint",
-            "published_as_ci_artifact": True,
-            "cleared_peer_count": len(permissive_payloads),
-            "remaining_custom_peers_verified_locally": len(payloads) - len(permissive_payloads),
-        },
-    )
+    # No checkpoint publication from an automated license classifier. Preserve
+    # the receipt and verify the actual checkpoint locally without exporting tensors.
+    with tempfile.TemporaryDirectory(prefix="vincent-permissive-") as tmp_perm:
+        perm_ckpt_dir = Path(tmp_perm) / "checkpoint-permissive"
+        perm_ckpt_report = verify_checkpoint_roundtrip(
+            perm_model,
+            tokenizer,
+            perm_ckpt_dir,
+            sample_x,
+            extra_provenance={
+                "scope": "permissive_cleared_redistributable_checkpoint",
+                "published_as_ci_artifact": False,
+                "cleared_peer_count": len(permissive_payloads),
+                "remaining_custom_peers_verified_locally": len(payloads) - len(permissive_payloads),
+            },
+        )
 
     elapsed_s = round(time.perf_counter() - t0, 2)
     receipt = {
         "schema": "vincent-native-unification-receipt-v1",
-        "status": "VINCENT_NATIVE_27_PEER_UNIFICATION_AND_CHECKPOINT_VERIFIED",
+        "status": "VINCENT_NATIVE_27_SAMPLED_PEER_PROTOTYPE_VERIFIED",
         "elapsed_seconds": elapsed_s,
         "architecture": {
             "name": "VincentNativeLM",
@@ -183,7 +201,9 @@ def run_unification(
             "d_model": d_model,
             "num_heads": num_heads,
             "kv_latent_dim": kv_latent_dim,
-            "num_layers": 3,
+            "num_layers": full_build["num_layers"],
+            "execution_device": device,
+            "max_seq_len": max_seq_len,
             "use_int8_peer_weights": True,
         },
         "tokenizer": {
@@ -244,7 +264,7 @@ def run_unification(
             },
             "trading_pilot": perm_pilot,
             "checkpoint_roundtrip": perm_ckpt_report,
-            "checkpoint_published_as_ci_artifact": True,
+            "checkpoint_published_as_ci_artifact": False,
         },
         "gpu_dependent_next_stages": [
             "Scale VincentNativeLM hidden width (d_model >= 2048) and layer depth on Databricks GPU",

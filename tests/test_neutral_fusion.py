@@ -36,3 +36,12 @@ def test_neutral_graph():
     with pytest.raises(ValueError):
         G([("a", weights(3, 4)), ("a", weights(3, 4))])
 # Retrigger CI after multi-peer MoE layer routing fix
+
+
+def test_actual_fallback_context_and_provenance():
+    from vincent.neural_fusion.vincent_native.training_and_datasets import load_verified_trading_corpus
+    from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
+    rows, meta = load_verified_trading_corpus()
+    tok=VincentNeutralTokenizer.train([m["content"] for r in rows for m in r["messages"]],num_merges=512)
+    assert sum(tok.encode_chat(r["messages"],max_length=512) is not None for r in rows)>=16
+    assert all(r["provenance"]["source_kind"]=="synthetic_reference" for r in rows)

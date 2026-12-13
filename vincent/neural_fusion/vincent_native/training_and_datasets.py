@@ -147,7 +147,7 @@ def load_verified_trading_corpus(
                 ],
                 "provenance": {
                     "split": "train",
-                    "source_kind": "verified_real_reference" if i % 2 == 0 else "synthetic_reference",
+                    "source_kind": "synthetic_reference",
                 },
             }
         )
@@ -210,7 +210,10 @@ def run_trading_finetune_pilot(
     eval_split = encoded_pool[-8:]
     train_split = encoded_pool[:-8]
 
-    eval_x, eval_y = _collate_batch(eval_split[:4], tokenizer.pad_token_id)
+    if len(train_split) < batch_size or len(eval_split) < 4:
+        raise ValueError('Insufficient nonoverlapping pilot train/eval rows')
+    device = next(model.parameters()).device
+    eval_x, eval_y = (t.to(device) for t in _collate_batch(eval_split[:4], tokenizer.pad_token_id))
 
     def _eval_ce() -> float:
         model.eval()
@@ -226,7 +229,7 @@ def run_trading_finetune_pilot(
     for step in range(steps):
         start = (step * batch_size) % max(len(train_split) - batch_size, 1)
         batch_rows = train_split[start : start + batch_size]
-        bx, by = _collate_batch(batch_rows, tokenizer.pad_token_id)
+        bx, by = (t.to(device) for t in _collate_batch(batch_rows, tokenizer.pad_token_id))
         opt.zero_grad(set_to_none=True)
         out = model(bx, labels=by)
         loss = out["loss"]

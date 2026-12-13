@@ -410,7 +410,8 @@ class VincentNativeLM(nn.Module):
         generated: List[int] = []
         stop_ids = {tokenizer.eos_token_id, tokenizer.special_to_id["<|vincent_end|>"]}
 
-        cur = torch.tensor([ids], dtype=torch.long)
+        device = next(self.parameters()).device
+        cur = torch.tensor([ids], dtype=torch.long, device=device)
         for _ in range(max_new_tokens):
             if cur.shape[1] >= self.max_seq_len:
                 break
@@ -421,7 +422,7 @@ class VincentNativeLM(nn.Module):
                 probs = F.softmax(logits / temperature, dim=-1)
                 next_tok = int(torch.multinomial(probs, num_samples=1).item())
             generated.append(next_tok)
-            cur = torch.cat([cur, torch.tensor([[next_tok]], dtype=torch.long)], dim=1)
+            cur = torch.cat([cur, torch.tensor([[next_tok]], dtype=torch.long, device=device)], dim=1)
             if next_tok in stop_ids:
                 break
 

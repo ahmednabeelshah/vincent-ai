@@ -242,3 +242,5 @@ if __name__ == "__main__":
         pilot_steps=8,
     )
     out.write_text(json.dumps(receipt, indent=2), encoding="utf-8")
+
+# CI retrigger: corrected diagnostic length, corpus inputs, and device placement.

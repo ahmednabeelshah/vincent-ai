@@ -51,7 +51,9 @@ def exact_deduplicate_peers(payloads: Sequence[Any]) -> Dict[str, Any]:
         "total_tensors_audited": total_tensors,
         "total_fp32_bytes": total_bytes,
         "exact_duplicate_count": len(exact_matches),
-        "exact_dedup_bytes_saved": saved_bytes,
+        "exact_duplicate_bytes_identified": saved_bytes,
+        "physical_storage_savings_realized": 0,
+        "exact_dedup_bytes_saved": 0,
         "exact_matches": exact_matches,
         "approximate_auto_pruning_performed": False,
     }

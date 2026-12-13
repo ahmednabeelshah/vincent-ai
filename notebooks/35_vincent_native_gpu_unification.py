@@ -77,6 +77,10 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     plan = build_gpu_plan(d_model=args.d_model, max_steps=args.pilot_steps)
+    # This is a sampled-peer FP32 CUDA pilot, not native FP8/MXFP4 or full BF16 SFT.
+    plan["bounded_training_config"]["precision"] = "fp32_pilot"
+    plan["bounded_training_config"]["micro_batch_size"] = 2
+    plan["bounded_training_config"]["gradient_accumulation_steps"] = 1
     gpu_info = {"cuda_available": False, "device_count": 0, "devices": []}
     try:
         import torch
@@ -97,12 +101,14 @@ def main(argv=None) -> int:
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    if args.dry_run or not args.experts:
+    if args.dry_run:
         report = {"status": "DRY_RUN_GPU_PLAN_READY", "gpu": gpu_info, "plan": plan}
         (out_dir / "gpu_plan_receipt.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
         print(json.dumps(report, indent=2))
         return 0
 
+    if not args.experts or not args.corpus or not args.terms:
+        raise RuntimeError("Execution requires exact reviewed expert, corpus and terms artifacts")
     if not gpu_info["cuda_available"]:
         raise RuntimeError("GPU execution requested without CUDA device; use --dry-run on CPU")
 
@@ -122,6 +128,9 @@ def main(argv=None) -> int:
         kv_latent_dim=min(512, args.d_model // 2),
         num_merges=args.num_merges,
         pilot_steps=args.pilot_steps,
+        num_layers=plan['architecture']['num_layers'],
+        max_seq_len=plan['architecture']['max_seq_len'],
+        device='cuda',
     )
     print(json.dumps({"status": receipt["status"], "gpu": gpu_info, "out": str(out_dir)}, indent=2))
     return 0
