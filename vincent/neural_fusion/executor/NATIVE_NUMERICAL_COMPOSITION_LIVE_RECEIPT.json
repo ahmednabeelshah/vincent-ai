@@ -1,0 +1,125 @@
+{
+  "submission": {
+    "status": "SUBMITTED",
+    "job_id": 724683018675631,
+    "run_id": 242668331651121,
+    "accelerator": "GPU_1xA10",
+    "settings_digest": "5b80a42dab877a6928f4863355ee423dc2b28489798bc81accb481abf21423cb",
+    "registration": {
+      "status": "REGISTERED_COMP",
+      "job_id": 724683018675631,
+      "canonical_digest": "5b80a42dab877a6928f4863355ee423dc2b28489798bc81accb481abf21423cb",
+      "created": true,
+      "source_commit": "d1745717811febdcc1762373dce6679b89a12f8b",
+      "bundle_digest": "4e30151d83f489274689af6f2c69677c334460f42735ec9054a7f611fbf701af",
+      "accelerator": "GPU_1xA10",
+      "timeout_seconds": 900,
+      "paid_compute": false
+    }
+  },
+  "status": {
+    "status": "REGISTERED_COMP_RUN",
+    "run_id": 242668331651121,
+    "job_id": 724683018675631,
+    "state": "TERMINATED",
+    "result": "SUCCESS",
+    "setup_duration_ms": 10000,
+    "execution_duration_ms": 30000,
+    "run_duration_ms": 40804,
+    "task_state": "TERMINATED",
+    "task_result": "SUCCESS",
+    "provider_message": "",
+    "journal_status": "TERMINAL",
+    "report": {
+      "status": "A10G_NUMERICAL_COMPOSITION_COMPLETED",
+      "gpu": "NVIDIA A10G",
+      "parent_manifest_sha256": "94beaddce5053f7e83e2eac15255feecff796135817fe82173aa205bf754310a",
+      "digit_component_sha256": "48c8800d7ad93cd6fe2f140148079943ea340240ed9f6a9d3ff9e2729a3e1b86",
+      "results": {
+        "seed": 826415,
+        "division": {
+          "tested": 208,
+          "correct": 208
+        },
+        "rounded_ratio": {
+          "tested": 208,
+          "correct": 208
+        },
+        "structured_routed": {
+          "tested": 72,
+          "routed": 72,
+          "correct": 72,
+          "per_family": {
+            "add": {
+              "tested": 8,
+              "correct": 8
+            },
+            "subtract": {
+              "tested": 8,
+              "correct": 8
+            },
+            "multiply": {
+              "tested": 8,
+              "correct": 8
+            },
+            "divide": {
+              "tested": 8,
+              "correct": 8
+            },
+            "margin": {
+              "tested": 8,
+              "correct": 8
+            },
+            "pnl": {
+              "tested": 8,
+              "correct": 8
+            },
+            "funding": {
+              "tested": 8,
+              "correct": 8
+            },
+            "risk": {
+              "tested": 8,
+              "correct": 8
+            },
+            "scanner": {
+              "tested": 8,
+              "correct": 8
+            }
+          }
+        },
+        "financial": {
+          "tested": 128,
+          "correct": 128
+        },
+        "unsupported": {
+          "tested": 8,
+          "rejected": 8
+        },
+        "grammar_based_routing": true,
+        "learned_language_routing": false,
+        "free_form_acceptance": false,
+        "learned_table_sha256": "f5723d1ee2ff9c35656a8cce13616c3e4b71896252816831a51ec4b30ef14ad7"
+      },
+      "composition_gate_passed": true,
+      "cpu_gpu_table_parity": true,
+      "parent_weights_changed": false,
+      "production_ready": false,
+      "promotion_allowed": false,
+      "full_model_fusion": false,
+      "general_phase_locked": true,
+      "elapsed_seconds": 2.389,
+      "peak_reserved_bytes": 23068672,
+      "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773",
+      "private_report_sha256": "e914375a512692f687733c3d07dc91e75871b54f43b8eddc1ac117171c603b82"
+    },
+    "composition_verified": true
+  },
+  "version": "ebfaac7e-ad04-4767-a053-b0bbcde1ac07",
+  "deployment": "debc1b16-3dfa-4622-a9de-9eba858fb780",
+  "ci_run_id": 49143901495,
+  "ci_conclusion": "success",
+  "terminal_verified": true,
+  "composition_gate_passed": true,
+  "free_form_acceptance_passed": false
+}
