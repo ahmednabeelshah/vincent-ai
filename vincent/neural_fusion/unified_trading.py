@@ -7,6 +7,8 @@ import json
 import re
 from pathlib import Path
 from .cloud_execution import frontier_queue, fusion_route
+from .source_review import model_inventory
+from .frontier_datasets import candidates
 
 PINNED_COMMIT = "453ea2fa12756f00f5e40b0d58a2216a8e20d9a2"
 TRAIN_ASSETS = (
@@ -23,6 +25,8 @@ def source_plan():
             "student_selected":False,"individual_finetuning_required":False,
             "source_models":[{"repo":r["repo"],"route":"pending_license_runtime_and_validation",
                               "contribution_verified":False} for r in frontier_queue()],
+            "additional_frontier_models":[{**r,"contribution_verified":False,"route":"pending_identity_license_runtime_and_validation"} for r in model_inventory() if r["tier"]=="frontier_additional"],
+            "dataset_sources":[{"repo":r["repo"],"phases":[1,2],"status":"retained_for_review","training_approved":False} for r in candidates()],
             "prior_teacher":{"repo":"Qwen/Qwen3-32B","checkpoint_step":900,
                              "training_frozen":True,"promotable":False},
             "general_phase_locked":True}
