@@ -1,4 +1,6 @@
 import {verifyPreflight} from './general-preflight-registration.mjs';
+import {createNativeRuntime} from './general-native-runtime.mjs';
+import {makeCoordinatedJournal} from './general-coordination.mjs';
 import {runIsolatedCoordinatorSmoke} from './general-coordinator-smoke.mjs';
 import {WorkflowEntrypoint} from 'cloudflare:workers';
 import {makeGeneralDatabricksTransport} from './general-databricks-transport.mjs';
@@ -24,7 +26,18 @@ export async function inspectReadiness(env,api=makeGeneralDatabricksTransport(en
  }catch(e){return {...out,status:'HOLD_UPSTREAM_ACCESS',http_status:Number.isInteger(e?.httpStatus)?e.httpStatus:null};}
 }
 export class VincentGeneralReadinessEvidence extends WorkflowEntrypoint {
- async run(event,step){if(event.payload?.operation==='verify-protected-preflight-v1'||event.payload==='{"operation":"verify-protected-preflight-v1"}')return step.do('verify protected preflight registration',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>verifyPreflight(this.env));if(event.payload?.operation==='native-gpu-preflight-register-v1'||event.payload==='{\"operation\":\"native-gpu-preflight-register-v1\"}')return step.do('register exact unscheduled native GPU preflight',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>registerNativeGpuPreflight(this.env));if(event.payload?.operation==='isolated-coordinator-smoke-v1'||event.payload==='{\"operation\":\"isolated-coordinator-smoke-v1\"}')return step.do('exercise isolated shared and local journals',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>runIsolatedCoordinatorSmoke(this.env));return step.do('verify exact prior CPU evidence using General executor',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>inspectReadiness(this.env));}
+ async run(event,step){
+  const op=typeof event.payload==='string'?JSON.parse(event.payload).operation:event.payload?.operation;
+  if(['native-runtime-check-v1','native-first-acceptance-v1','native-preflight-status-v1'].includes(op)){
+   const native=createNativeRuntime(this.env,{journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
+   return step.do(op,{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>{
+    if(op==='native-runtime-check-v1')return native.readiness();
+    if(op==='native-first-acceptance-v1')return native.firstAcceptance();
+    const p=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;
+    return native.status(p.run_id);
+   });
+  }
+if(event.payload?.operation==='verify-protected-preflight-v1'||event.payload==='{"operation":"verify-protected-preflight-v1"}')return step.do('verify protected preflight registration',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>verifyPreflight(this.env));if(event.payload?.operation==='native-gpu-preflight-register-v1'||event.payload==='{\"operation\":\"native-gpu-preflight-register-v1\"}')return step.do('register exact unscheduled native GPU preflight',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>registerNativeGpuPreflight(this.env));if(event.payload?.operation==='isolated-coordinator-smoke-v1'||event.payload==='{\"operation\":\"isolated-coordinator-smoke-v1\"}')return step.do('exercise isolated shared and local journals',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>runIsolatedCoordinatorSmoke(this.env));return step.do('verify exact prior CPU evidence using General executor',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>inspectReadiness(this.env));}
 }
 
 /** Fixed administrative saved-job registration. No compute, run-now, submit, reset, or arbitrary endpoint. */

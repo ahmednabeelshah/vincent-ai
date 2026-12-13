@@ -80,6 +80,12 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    }
    fail();
   },
+  async listSavedJobRuns(jobId){
+   if(jobId!==721781345840708)fail();
+   const r=await call('list',{job_id:String(jobId),limit:'1'});
+   if(!Array.isArray(r.runs)&&!(r.runs===undefined&&!r.next_page_token&&r.has_more!==true))fail();
+   return (r.runs||[]).map(x=>{if(!id(x.run_id)||x.job_id!==jobId)fail();return {run_id:x.run_id,state:x.state?.life_cycle_state};});
+  },
   async runNow(payload){
    if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||
       !exact(payload,['job_id','idempotency_token'])||

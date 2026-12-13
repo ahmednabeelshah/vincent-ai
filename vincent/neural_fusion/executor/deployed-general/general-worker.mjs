@@ -125,12 +125,13 @@ const error=(id,code,message)=>json({jsonrpc:'2.0',id,error:{code,message}});
 const result=(id,r)=>json({jsonrpc:'2.0',id,result:r});
 const content=x=>({content:[{type:'text',text:JSON.stringify(x)}]});
 import {verifyPreflight} from './general-preflight-registration.mjs';
+import {statusDefinition} from './general-native-runtime.mjs';
 const preflightDefinition={name:'vincent_general_verify_preflight',description:'Verify protected GPU preflight registration and historical bounded storage evidence without starting compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}};
-export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeReadAPI,runtimeFactory=null,connectionProbe=null,standingFactory=null,monitor=null,monitorReady=null}={}){
+export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeReadAPI,runtimeFactory=null,connectionProbe=null,standingFactory=null,nativeFactory=null,monitor=null,monitorReady=null}={}){
  return {async fetch(req,env){
   const u=new URL(req.url),cfg=config(env);
   const valid=!!cfg&&cfg.resource===RESOURCE&&u.origin===new URL(RESOURCE).origin;
-  if(u.pathname==='/health'&&req.method==='GET')return json({service:'vincent-general-mcp',auth_configured:valid,monitoring_configured:valid&&(monitorReady?monitorReady(env):credentialsConfigured(env)&&registeredRuns(env).length>0),execution_enabled:false},valid?200:503);
+  if(u.pathname==='/health'&&req.method==='GET')return json({service:'vincent-general-mcp',auth_configured:valid,monitoring_configured:valid&&(monitorReady?monitorReady(env):credentialsConfigured(env)&&registeredRuns(env).length>0),execution_enabled:!!nativeFactory&&env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'},valid?200:503);
   if(!['/mcp','/.well-known/oauth-protected-resource','/.well-known/oauth-protected-resource/mcp'].includes(u.pathname))return json({error:'Not found'},404);
   if(!valid)return json({error:'OAuth configuration required'},503);
   if(u.pathname!=='/mcp'){
@@ -168,15 +169,17 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
    {name:'vincent_general_workloads',description:'List standing-authorized reviewed workloads and allowed chat-supplied parameters.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
    {name:'vincent_general_execute_job',description:'Run an owner-authorized reviewed workload using chat-supplied runtime and bounded parameters; stable request ID required.',inputSchema:{type:'object',properties:{request_id:{type:'string',pattern:'^[a-f0-9]{32}$'},workload_id:{type:'string',maxLength:64},timeout_seconds:{type:'integer',minimum:600,maximum:43200},parameters:{type:'object',additionalProperties:{anyOf:[{type:'string'},{type:'number'}]},maxProperties:24}},required:['request_id','workload_id','timeout_seconds','parameters'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true,openWorldHint:true}}
   ]:[];
-  if(m.method==='tools/list')return result(rid,{tools:[...defs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs,preflightDefinition,submitPreflightDefinition]});
+  if(m.method==='tools/list')return result(rid,{tools:[...defs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs,preflightDefinition,submitPreflightDefinition,statusDefinition]});
   if(m.method!=='tools/call')return error(rid,-32601,'Method not found');
   const n=m.params?.name,a=m.params?.arguments??{};
   if(n===submitPreflightDefinition.name){
-   try{return result(rid,content(await submitPreflight({
-    env,args:a,authorization:req.headers.get('Authorization'),
-    verifyExecuteScope:opts.verifyExecuteScope,verifyRegistration:()=>verifyPreflight(env)
-   })));}
+   try{const native=nativeFactory?.(env);if(!native)return result(rid,content({status:'HOLD_CONFIGURATION'}));
+    return result(rid,content(await native.submit(a,req.headers.get('Authorization'),opts.verifyExecuteScope)));}
    catch{return result(rid,content({status:'HOLD_EXECUTION'}));}
+  }
+  if(n===statusDefinition.name){
+   if(!exact(a,['run_id'])||!ID(a.run_id)||!await opts.verifyExecuteScope(req.headers.get('Authorization')))return result(rid,content({status:'DENIED'}));
+   try{return result(rid,content(await nativeFactory(env).status(a.run_id)));}catch{return result(rid,content({status:'HOLD_STATUS'}));}
   }
   if(n===preflightDefinition.name){
    if(!exact(a,[]))return error(rid,-32602,'Invalid arguments');
@@ -191,7 +194,7 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   if(n==='vincent_general_connection_probe'){
    try{return result(rid,content(await connectionProbe(env)));}catch{return result(rid,{isError:true,content:[{type:'text',text:'Databricks connection probe failed; verify OAuth and job visibility'}]});}
   }
-  if(n==='vincent_general_capabilities')return result(rid,content({model_independent:true,workspace:'secondary',execute_scope_verified:await authenticate(req.headers.get('Authorization'),cfg,EXEC),monitoring_configured:(monitorReady?monitorReady(env):credentialsConfigured(env)&&registeredRuns(env).length>0),execution_enabled:!!lifecycle,...(standingFactory?{authorization_mode:standingMode?'owner-standing-v1':'signed-plan',standing_policy_configured:!!standing}:{})}));
+  if(n==='vincent_general_capabilities')return result(rid,content({model_independent:true,workspace:'secondary',execute_scope_verified:await authenticate(req.headers.get('Authorization'),cfg,EXEC),monitoring_configured:(monitorReady?monitorReady(env):credentialsConfigured(env)&&registeredRuns(env).length>0),execution_enabled:!!lifecycle||!!nativeFactory&&env.VINCENT_GENERAL_EXECUTION_ENABLED==='true',native_preflight_enabled:!!nativeFactory&&env.VINCENT_GENERAL_EXECUTION_ENABLED==='true',...(standingFactory?{authorization_mode:standingMode?'owner-standing-v1':'signed-plan',standing_policy_configured:!!standing}:{})}));
   if(n==='vincent_general_workloads')return result(rid,content({workloads:standing?standing.listWorkloads():[]}));
   if(n==='vincent_general_execute_job'){
    if(!standing||!await authenticate(req.headers.get('Authorization'),cfg,EXEC))return result(rid,{isError:true,content:[{type:'text',text:'Standing execution not authorized or not provisioned'}]});
