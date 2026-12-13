@@ -1,0 +1,39 @@
+{
+  "submission": {
+    "status": "SUBMITTED",
+    "job_id": 251955271072327,
+    "run_id": 813851299068764,
+    "accelerator": "GPU_1xA10",
+    "settings_digest": "dd380698598483426ebd3a524b73fa69e021b6fc9586a6c672ae5b71ac0b35ca",
+    "registration": {
+      "status": "REGISTERED_STRUCT",
+      "job_id": 251955271072327,
+      "canonical_digest": "dd380698598483426ebd3a524b73fa69e021b6fc9586a6c672ae5b71ac0b35ca",
+      "created": true,
+      "source_commit": "abe6e8d409b04f37c2d8ac66b9a58b8921d0ebc4",
+      "bundle_digest": "ce2437aef5ba4cab8d5dbc8c0c334f7f4f783f94164781a8202b1a69b2c6bed7",
+      "accelerator": "GPU_1xA10",
+      "timeout_seconds": 1800,
+      "paid_compute": false
+    }
+  },
+  "status": {
+    "status": "REGISTERED_STRUCT_RUN",
+    "run_id": 813851299068764,
+    "job_id": 251955271072327,
+    "state": "RUNNING",
+    "result": null,
+    "setup_duration_ms": 10000,
+    "execution_duration_ms": 0,
+    "run_duration_ms": 20062,
+    "task_state": "RUNNING",
+    "task_result": null,
+    "provider_message": "In run"
+  },
+  "workflow_status": "complete",
+  "version": "c70c7a31-890a-4a0c-96ee-7653dde3ce97",
+  "deployment": "28757c91-d109-4d49-84b5-794551c9a64b",
+  "ci_run_id": 49135996431,
+  "ci_conclusion": "success",
+  "terminal_verified": false
+}

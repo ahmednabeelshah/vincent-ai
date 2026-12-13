@@ -340,3 +340,7 @@ Run 364548506031053 TERMINATED SUCCESS in 144.032s, shared journal released, con
 
 ## Structured arithmetic continuation
 Notebook 40 resumes v2, 384 steps, 1728 in-domain disjoint small-number examples across nine families and 72 validation questions. Balanced scanner classes; explicit operation descriptions for finance. Retain old 32-question evaluation and registered validation CE. New easier curriculum cannot establish broad trading reasoning. Original v1/v2 checkpoints preserved, separate v3 candidate and no promotion. CI/live run pending.
+
+
+## Live structured arithmetic continuation
+A10G job 251955271072327 / run 813851299068764 submitted through existing shared executor. Source abe6e8d, executor c02d395, CI 49135996431 passed. 384 steps, 1728 structured arithmetic training examples, 72 separate validation questions, 32 prior regression prompts. Provider status at receipt: RUNNING. Preserve v1/v2 checkpoints, no promotion. Deployment 28757c91-d109-4d49-84b5-794551c9a64b. Reconcile exact run via vincent-native-structured-executor / native-structured-status-v1; do not duplicate. See NATIVE_STRUCTURED_ARITHMETIC_LIVE_RECEIPT.json.
