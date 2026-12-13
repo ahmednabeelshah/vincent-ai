@@ -27,6 +27,16 @@ jobs:
             data/quant/real_v2/train.jsonl
           sparse-checkout-cone-mode: false
       - run: python -m vincent.neural_fusion.unified_trading --audit-root prior-training-source
+      - run: |
+          python -m vincent.neural_fusion.build_trading_corpus --root prior-training-source --output /tmp/vincent-corpus/train.jsonl > /tmp/vincent-corpus-receipt.json
+          cat /tmp/vincent-corpus-receipt.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trading-reference-corpus
+          path: |
+            /tmp/vincent-corpus/train.jsonl
+            /tmp/vincent-corpus-receipt.json
+          retention-days: 7
   frontier-metadata:
     runs-on: ubuntu-latest
     timeout-minutes: 6
