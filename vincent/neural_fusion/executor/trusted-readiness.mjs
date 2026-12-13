@@ -17,8 +17,9 @@ export function createTrustedReadiness({provider,clock=nowSeconds}) {
   const now=clock();
   const fresh=e=>Number.isSafeInteger(e?.observedAt)&&e.observedAt<=now&&now-e.observedAt<=120;
   if(![storage,acl,compute,inventory].every(fresh)||
-     !sameScope(storage,registration)||acl.workspace!==registration.workspace||
-     compute.workspace!==registration.workspace||inventory.workspace!==registration.workspace)
+     !sameScope(storage,registration)||!sameScope(acl,registration)||
+     !sameScope(compute,registration)||inventory.account!=='secondary'||
+     inventory.project!=='vincent'||inventory.workspace!==registration.workspace)
    throw Error('Stale or mismatched readiness evidence');
   const runnerVerified=acl.jobId===registration.jobId&&acl.runner===registration.runner&&
    acl.canRun===true&&acl.runAsVerified===true;
