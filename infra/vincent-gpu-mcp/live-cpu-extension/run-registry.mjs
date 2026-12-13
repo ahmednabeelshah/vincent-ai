@@ -2,6 +2,43 @@
 export class VincentRunRegistry {
  constructor(state){this.storage=state.storage;}
  async coordinationStatus(){return this.storage.transaction(async txn=>{const active=await txn.get('active');if(!active)return {status:'IDLE'};const plan=await txn.get('plan:'+active);if(!plan)return {status:'HOLD_CORRUPT'};return {status:plan.run_id?'TRACKING':'PENDING',run_id:plan.run_id??null};});}
+ // General requests reserve the SAME active key as all legacy registered jobs.
+ async reserveGeneral(approval){
+  const a=approval;
+  if(!a||a.verified!==true||!/^[a-f0-9]{32}$/.test(a.approval_id??'')||!/^[a-f0-9]{64}$/.test(a.approval_sha256??'')||!Number.isSafeInteger(a.expires)||a.expires<=Math.floor(Date.now()/1000))return {status:'DENIED'};
+  const k='general-v1:'+a.approval_id;
+  return this.storage.transaction(async txn=>{
+   if(await txn.get('plan:'+k))return {status:'ALREADY_CONSUMED'};
+   if(await txn.get('active'))return {status:'HOLD_LEASE'};
+   await txn.put('active',k);
+   await txn.put('plan:'+k,{id:k,grant:{kind:'general-coordinator-v1',approval_sha256:a.approval_sha256},phase:'RESERVED',expires:a.expires});
+   return {status:'RESERVED'};
+  });
+ }
+ async transitionGeneral({approval_id,action,run_id,approval_sha256}={}){
+  if(!/^[a-f0-9]{32}$/.test(approval_id??''))return {status:'DENIED'};
+  const k='general-v1:'+approval_id;
+  return this.storage.transaction(async txn=>{
+   const key='plan:'+k,p=await txn.get(key);
+   if(await txn.get('active')!==k||p?.grant?.kind!=='general-coordinator-v1')return {status:'DENIED'};
+   if(action==='mark'&&p.phase==='RESERVED'&&p.expires>Math.floor(Date.now()/1000)){
+    await txn.put(key,{...p,phase:'SUBMISSION_UNCERTAIN'});return {status:'RECONCILE_SUBMISSION'};
+   }
+   if(action==='record'&&Number.isSafeInteger(run_id)&&run_id>0&&p.grant.approval_sha256===approval_sha256){
+    if(p.phase==='TRACKING'&&p.run_id===run_id)return {status:'TRACKING'};
+    if(p.phase!=='SUBMISSION_UNCERTAIN'||await txn.get('run:'+run_id))return {status:'DENIED'};
+    await txn.put(key,{...p,phase:'TRACKING',run_id});await txn.put('run:'+run_id,k);return {status:'TRACKING'};
+   }
+   if(action==='terminal'&&p.phase==='TRACKING'&&p.run_id===run_id&&Number.isSafeInteger(run_id)&&run_id>0){
+    await txn.put(key,{...p,phase:'TERMINAL'});await txn.delete('active');return {status:'TERMINAL'};
+   }
+   // Never expire or release an uncertain submission. Abandon only before mark.
+   if(action==='abandon'&&p.phase==='RESERVED'&&!p.run_id){
+    await txn.put(key,{...p,phase:'ABANDONED'});await txn.delete('active');return {status:'ABANDONED'};
+   }
+   return {status:'HOLD_RECONCILE'};
+  });
+ }
  async claim(plan){
   return this.storage.transaction(async txn=>{
    const saved=await txn.get('plan:'+plan.id);
@@ -44,7 +81,7 @@ export class VincentRunRegistry {
  async record(planId,runId){
   await this.storage.transaction(async txn=>{
    const plan=await txn.get('plan:'+planId);
-   if(!plan||await txn.get('active')!==planId||plan.run_id&&plan.run_id!==runId)
+   if(!plan||plan.grant?.kind==='general-coordinator-v1'||await txn.get('active')!==planId||plan.run_id&&plan.run_id!==runId)
     throw Error('GPU policy denied');
    await txn.put('plan:'+planId,{...plan,run_id:runId});
    await txn.put('run:'+runId,planId);
@@ -57,7 +94,7 @@ export class VincentRunRegistry {
  async finish(planId,runId){
   await this.storage.transaction(async txn=>{
    const plan=await txn.get('plan:'+planId);
-   if(plan?.run_id===runId&&await txn.get('active')===planId)await txn.delete('active');
+   if(plan?.grant?.kind!=='general-coordinator-v1'&&plan?.run_id===runId&&await txn.get('active')===planId)await txn.delete('active');
   });
  }
 }

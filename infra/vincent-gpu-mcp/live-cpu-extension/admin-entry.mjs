@@ -11,24 +11,27 @@ export class VincentReadOnlyProbe extends WorkflowEntrypoint {
   return {...readiness,recovery};
  }
 }
-import {launchAudit,auditStatus} from './resume-audit.mjs';
+import {launchAudit,auditStatus,AUDIT_NAME} from './resume-audit.mjs';
+import {coordinatedFixedApi,finishFixed} from './fixed-recovery-coordination.mjs';
+const fixedApi=(env,name)=>coordinatedFixedApi(makeDatabricks(env),env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary'),name);
+const fixedFinish=(env,id,name)=>finishFixed(makeDatabricks(env),env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary'),id,name);
 export class VincentResumeAudit extends WorkflowEntrypoint {
  async run(event,step){
-  const launch=await step.do('submit fixed CPU-only checkpoint audit',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>launchAudit(this.env));
+  const launch=await step.do('submit fixed CPU-only checkpoint audit',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>launchAudit(this.env,fixedApi(this.env,AUDIT_NAME)));
   for(let i=0;i<60;i++){
-   const status=await step.do('check audit status '+i,{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},async()=>auditStatus(this.env,launch.run_id));
+   const status=await step.do('check audit status '+i,{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},async()=>{const s=await auditStatus(this.env,launch.run_id);await fixedFinish(this.env,launch.run_id,AUDIT_NAME);return s;});
    if(['TERMINATED','SKIPPED','INTERNAL_ERROR'].includes(status.state))return {launch,status};
    await step.sleep('await audit '+i,'30 seconds');
   }
   return {launch,status:'POLL_WINDOW_EXHAUSTED'};
  }
 }
-import {launchRecovery,recoveryStatus} from './resume-run.mjs';
+import {launchRecovery,recoveryStatus,NAME,A10_NAME} from './resume-run.mjs';
 export class VincentGpuRecovery extends WorkflowEntrypoint {
  async run(event,step){
-  const launch=await step.do('submit one approved recovery job',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>launchRecovery(this.env));
+  const launch=await step.do('submit one approved recovery job',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>launchRecovery(this.env,fixedApi(this.env,NAME)));
   for(let i=0;i<370;i++){
-   const status=await step.do('check recovery status '+i,{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},async()=>recoveryStatus(this.env,launch.run_id));
+   const status=await step.do('check recovery status '+i,{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},async()=>{const s=await recoveryStatus(this.env,launch.run_id);await fixedFinish(this.env,launch.run_id,NAME);return s;});
    if(['TERMINATED','SKIPPED','INTERNAL_ERROR'].includes(status.state))return {launch,status};
    await step.sleep('await recovery '+i,'2 minutes');
   }
@@ -67,8 +70,8 @@ import {launchA10Recovery,a10RecoveryStatus} from './resume-run.mjs';
 import {pollExistingRun} from './poll-reliability.mjs';
 export class VincentA10Recovery extends WorkflowEntrypoint {
  async run(event,step){
-  const launch=await step.do('submit fixed approved A10 recovery',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>launchA10Recovery(this.env));
-  const monitor=await pollExistingRun(step,()=>a10RecoveryStatus(this.env,launch.run_id),{prefix:'A10 recovery'});
+  const launch=await step.do('submit fixed approved A10 recovery',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>launchA10Recovery(this.env,fixedApi(this.env,A10_NAME)));
+  const monitor=await pollExistingRun(step,async()=>{const s=await a10RecoveryStatus(this.env,launch.run_id);await fixedFinish(this.env,launch.run_id,A10_NAME);return s;},{prefix:'A10 recovery'});
   return {launch,...monitor};
  }
 }
@@ -78,6 +81,8 @@ import {VincentRunRegistry as Registry} from './run-registry.mjs';
 export class VincentRunRegistry extends DurableObject {
  constructor(ctx,env){super(ctx,env);this.registry=new Registry(ctx);}
  coordinationStatus(){return this.registry.coordinationStatus();}
+ reserveGeneral(approval){return this.registry.reserveGeneral(approval);}
+ transitionGeneral(request){return this.registry.transitionGeneral(request);}
  claim(plan){return this.registry.claim(plan);}
  evaluationState(id){return this.registry.evaluationState(id);}
  claimEvaluation(plan){return this.registry.claimEvaluation(plan);}

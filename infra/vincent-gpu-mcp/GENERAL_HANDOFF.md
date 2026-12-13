@@ -60,3 +60,8 @@ Live deployment f8a7a705 then fa41230b verified successful status read for RTX o
 ## 2026-12-13 — synchronized verified live Worker fixes
 
 Source modules synchronized from exact live General version e658c407-c8c0-4b3d-863b-760e84abe57e and GPU version 951b6535-8a2b-492d-b977-23bff2b9f51b. CPU probe 861318360200954 succeeded; effective runner and 151552-byte read/write/checksum verified. General active inventory uses limit 25; both registries observed IDLE through internal read-only binding. General launch remains disabled: shared atomic reservation, provider quota and bounded billing evidence outstanding. No credentials or binding values exported. Receipt GENERAL_INVENTORY_COORDINATION_RECEIPT.json. Preserve all existing jobs and checkpoints. Source sync is not a new deployment.
+
+
+## Shared atomic coordinator candidate
+
+General now reserves the same legacy active key before its existing lifecycle journal. Legacy fixed audit/RTX/A10 recovery workflow transports also claim the registry before submit and release only after exact terminal run identity; previously registered paths remain intact. Ambiguous submits hold the lease indefinitely. This candidate is not deployed or enabled; run regression and review rollout order, all external/scheduled launch paths, and real quota/budget evidence before cutover. Do not claim workspace-wide visibility from scoped active lists. No compute submitted.
