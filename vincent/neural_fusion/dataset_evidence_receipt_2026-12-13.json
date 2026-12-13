@@ -1,0 +1,288 @@
+{
+  "sources": [
+    {
+      "repo": "Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 9,
+        "rights": 8,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "status": "NO_PINNED_ACCESS",
+      "triage": "HOLD_UNAVAILABLE",
+      "evidence_counts": {}
+    },
+    {
+      "repo": "attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "status": "CARD_UNAVAILABLE",
+      "triage": "HOLD_LICENSE_MISSING",
+      "evidence_counts": {}
+    },
+    {
+      "repo": "open-thoughts/OpenThoughts3-1.2M",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 0,
+        "rights": 1,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "nvidia/OpenMathReasoning",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 0,
+        "rights": 2,
+        "split_risk": 4
+      }
+    },
+    {
+      "repo": "nvidia/OpenCodeReasoning",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 1,
+        "rights": 10,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 1,
+        "rights": 5,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-220k",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 2,
+        "rights": 3,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "open-r1/Mixture-of-Thoughts",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_LICENSE_MISSING",
+      "evidence_counts": {
+        "provenance": 0,
+        "rights": 0,
+        "split_risk": 2
+      }
+    },
+    {
+      "repo": "nvidia/Nemotron-Post-Training-Dataset-v1",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 1,
+        "rights": 6,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-Raw",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 1,
+        "rights": 3,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "r0b0tlab/qwen3.8-max-glm5.2-kimi-k3-distillation",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 15,
+        "rights": 4,
+        "split_risk": 2
+      }
+    },
+    {
+      "repo": "Manusagents/Omni-Frontier-Distillation-SFT-Cyber-security-Coding-dataset-collection-v2",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 8,
+        "rights": 11,
+        "split_risk": 25
+      }
+    },
+    {
+      "repo": "SHSLabs/Omni-Frontier-Distillation-SFT-Cyber-Coding-Med-dataset-collection",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 8,
+        "rights": 11,
+        "split_risk": 25
+      }
+    },
+    {
+      "repo": "Jackrong/DeepSeek-V4.1-Flash-Nemotron-Competitive-Coding-Distill",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 7,
+        "rights": 7,
+        "split_risk": 3
+      }
+    },
+    {
+      "repo": "Jackrong/Agent-SWE-Traces-Qwen3.8-Flash",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 4,
+        "split_risk": 25
+      }
+    },
+    {
+      "repo": "Jackrong/Qwen3.8-Flash-Next-Distill",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 9,
+        "rights": 3,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 3,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "MoreThought/Fable-5.1-Max-Reasoning-Filtered-10000x",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 1,
+        "rights": 1,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "GenueAI/Matrix2-FineTune",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 2,
+        "rights": 3,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "GenueAI/Matrix2-Pretrain-25k",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 3,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k2.6-glm-5.1",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 5,
+        "rights": 3,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "TheFinAI/Fino1_Reasoning_Path_FinQA_v2",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_ACCESS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 7,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "TheFinAI/FinCoT",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_NONCOMMERCIAL",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 8,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "greghavens/glm-5.2-coding-and-debugging-traces",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 6,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "greghavens/kimi-k3-coding-and-debugging-traces",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 6,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "greghavens/fable-5-coding-and-debugging-traces",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 6,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "TeichAI/deepseek-v3.2-speciale-openr1-math-3k",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_LICENSE_MISSING",
+      "evidence_counts": {
+        "provenance": 0,
+        "rights": 0,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "PrimeIntellect/NuminaMath-QwQ-CoT-5M",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 1,
+        "rights": 1,
+        "split_risk": 0
+      }
+    }
+  ],
+  "admitted": 0,
+  "run_id": 49055232084
+}
