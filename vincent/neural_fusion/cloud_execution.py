@@ -22,7 +22,9 @@ def runtime_plan(row, metadata, capacity):
         holds.append("REVISION_UNVERIFIED")
     if metadata.get("repo") != row["repo"] or metadata.get("license_reviewed") is not True or metadata.get("access_verified") is not True:
         holds.append("SOURCE_UNVERIFIED")
-    for key in ("zero_cost_verified", "databricks_egress_verified", "runtime_storage_verified", "compute_available", "shared_checkpoint_verified"):
+    if capacity.get("zero_cost_verified") is not True and capacity.get("bounded_cost_authorized") is not True:
+        holds.append("COST_AUTHORIZATION_UNVERIFIED")
+    for key in ("databricks_egress_verified", "runtime_storage_verified", "compute_available", "shared_checkpoint_verified"):
         if capacity.get(key) is not True:
             holds.append(key.upper())
     if capacity.get("active_count") != 0:
@@ -33,7 +35,8 @@ def runtime_plan(row, metadata, capacity):
         if type(a) is not int or type(b) is not int or a <= 0 or b < a:
             holds.append("INSUFFICIENT_OR_UNKNOWN_" + available.upper())
     return {"repo":row["repo"],"revision":revision,"ready":not holds,"holds":holds,
-            "mode":"cloud_only","source_mirror":False,"stage":"inference_smoke_test",
+            "mode":"cloud_only","source_mirror":False,"zero_cost_required":False,
+            "cost_mode":"VERIFIED_ZERO_COST" if capacity.get("zero_cost_verified") is True else "POSSIBLE_CHARGES","stage":"inference_smoke_test",
             "trust_remote_code":False,"local_export":"final_vincent_only"}
 
 def fusion_route(*, same_lineage, tensor_schema_match, tokenizer_match, license_compatible):
