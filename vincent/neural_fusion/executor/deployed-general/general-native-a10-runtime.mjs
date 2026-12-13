@@ -13,7 +13,7 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
  async function reviewed(){
   if(kind==='digit'){
    const r=JSON.parse(env.VINCENT_GENERAL_NATIVE_DIGIT_REVIEW??'null');
-   if(!(r?.schema==='vincent-reviewed-digit-v1'&&r.commit===A10_COMMIT&&r.digest===A10_BUNDLE&&r.ci_run_id===49142628653&&r.ci_conclusion==='success'&&r.parent_run_id===813851299068764&&r.parent_review_digest==='ce2437aef5ba4cab8d5dbc8c0c334f7f4f783f94164781a8202b1a69b2c6bed7'&&Array.isArray(r.files)&&r.files.length===2&&r.files[0].path===A10_PATH+'.py'&&r.files.every(x=>x.commit===A10_COMMIT&&x.repository==='ahmednabeelshah/vincent-ai')&&await digestHex('SHA-256',JSON.stringify(r.files))===A10_BUNDLE))return false;
+   if(!(r?.schema==='vincent-reviewed-digit-v1'&&r.commit===A10_COMMIT&&r.digest===A10_BUNDLE&&r.ci_run_id===49142771972&&r.ci_conclusion==='success'&&r.parent_run_id===813851299068764&&r.parent_review_digest==='ce2437aef5ba4cab8d5dbc8c0c334f7f4f783f94164781a8202b1a69b2c6bed7'&&Array.isArray(r.files)&&r.files.length===2&&r.files[0].path===A10_PATH+'.py'&&r.files.every(x=>x.commit===A10_COMMIT&&x.repository==='ahmednabeelshah/vincent-ai')&&await digestHex('SHA-256',JSON.stringify(r.files))===A10_BUNDLE))return false;
    const j=await api.getRun(r.parent_run_id);
    if(j.job_id!==251955271072327||j.state?.result_state!=='SUCCESS'||j.tasks?.length!==1)return false;
    const o=await api.getOutput(j.tasks[0].run_id);
