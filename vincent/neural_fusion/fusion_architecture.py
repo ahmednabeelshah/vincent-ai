@@ -44,6 +44,11 @@ def blueprint():
     pairs=[pair_screen(a,b) for a,b in itertools.combinations(rows,2)]
     return {"architecture":"Vincent Unified Neural Fusion","stage":"FUSION_FIRST",
             "standalone_source_training":False,"standalone_gpt_oss_execution_paused":True,
+            "individual_model_execution_plans":"CANCELLED_AS_ACTIVE_ROADMAP",
+            "optimization":{"priority":"minimum_wall_clock_and_resources_subject_to_quality",
+              "implemented":["semantic_slot_exact_fingerprints","bit_exact_deduplication","unique_input_chunked_fusion","dependency_bound_immutable_receipts","reference_prompt_deduplication"],
+              "next":["pinned_shard_header_and_content_manifest","bounded_parallel_DAG_execution","verified_common_ancestor_delta_processing","expert_permutation_alignment","cross_corpus_semantic_deduplication","artifact_bound_validation_reuse","fresh_end_to_end_acceptance"],
+              "never_auto_prune_approximate_duplicates":True,"never_skip_final_model_validation":True},
             "target":"one independently executable checkpoint with a single tokenizer and native internal computation",
             "target_backbone_selected":False,"external_model_routing":False,
             "models":rows,"datasets":[{"repo":x["repo"],"phases":[1,2],"retained":True,"admitted":False} for x in candidates()],
