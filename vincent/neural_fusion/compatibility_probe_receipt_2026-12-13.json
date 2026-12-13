@@ -1,0 +1,850 @@
+{
+  "status": "BOUNDED_FUSION_COMPATIBILITY_PROBE",
+  "all_models_retained": 28,
+  "all_datasets_retained": 29,
+  "pairs": [
+    {
+      "sources": [
+        "zai-org/GLM-5",
+        "zai-org/GLM-5.3"
+      ],
+      "index_key_counts": [
+        59870,
+        118629
+      ],
+      "common_tensor_names": 59585,
+      "index_names_equal": false,
+      "tokenizer_files_equal": [
+        "tokenizer.json"
+      ],
+      "tokenizer_files_different": [
+        "chat_template.jinja",
+        "tokenizer_config.json"
+      ],
+      "publisher_identical_shard_digests": 0,
+      "sampled_schema_common": 97,
+      "sampled_schema_mismatch": 80,
+      "sampled_exact_tensor_matches": [],
+      "sampled_tensor_differences": [
+        "model.layers.0.input_layernorm.weight"
+      ],
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "zai-org/GLM-4.7",
+        "zai-org/GLM-4.6"
+      ],
+      "index_key_counts": [
+        44691,
+        44689
+      ],
+      "common_tensor_names": 44689,
+      "index_names_equal": false,
+      "tokenizer_files_equal": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "tokenizer_files_different": [
+        "chat_template.jinja"
+      ],
+      "publisher_identical_shard_digests": 0,
+      "sampled_schema_common": 29,
+      "sampled_schema_mismatch": 0,
+      "sampled_exact_tensor_matches": [],
+      "sampled_tensor_differences": [
+        "model.layers.0.input_layernorm.weight",
+        "model.layers.1.input_layernorm.weight"
+      ],
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+        "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16"
+      ],
+      "index_key_counts": [
+        42683,
+        51023
+      ],
+      "common_tensor_names": 21895,
+      "index_names_equal": false,
+      "tokenizer_files_equal": [
+        "special_tokens_map.json",
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "tokenizer_files_different": [
+        "chat_template.jinja"
+      ],
+      "publisher_identical_shard_digests": 0,
+      "sampled_schema_common": 146,
+      "sampled_schema_mismatch": 146,
+      "sampled_exact_tensor_matches": [],
+      "sampled_tensor_differences": [
+        "backbone.layers.0.mixer.norm.weight",
+        "backbone.layers.10.norm.weight"
+      ],
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2.5",
+        "MiniMaxAI/MiniMax-M2.1"
+      ],
+      "index_key_counts": [
+        96103,
+        96103
+      ],
+      "common_tensor_names": 96103,
+      "index_names_equal": true,
+      "tokenizer_files_equal": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "tokenizer_files_different": [
+        "chat_template.jinja"
+      ],
+      "publisher_identical_shard_digests": 0,
+      "sampled_schema_common": 2077,
+      "sampled_schema_mismatch": 0,
+      "sampled_exact_tensor_matches": [],
+      "sampled_tensor_differences": [
+        "model.layers.0.input_layernorm.weight",
+        "model.layers.1.input_layernorm.weight"
+      ],
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2.5",
+        "MiniMaxAI/MiniMax-M2"
+      ],
+      "index_key_counts": [
+        96103,
+        96103
+      ],
+      "common_tensor_names": 96103,
+      "index_names_equal": true,
+      "tokenizer_files_equal": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "tokenizer_files_different": [
+        "chat_template.jinja"
+      ],
+      "publisher_identical_shard_digests": 0,
+      "sampled_schema_common": 2077,
+      "sampled_schema_mismatch": 0,
+      "sampled_exact_tensor_matches": [],
+      "sampled_tensor_differences": [
+        "model.layers.0.input_layernorm.weight",
+        "model.layers.1.input_layernorm.weight"
+      ],
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2.1",
+        "MiniMaxAI/MiniMax-M2"
+      ],
+      "index_key_counts": [
+        96103,
+        96103
+      ],
+      "common_tensor_names": 96103,
+      "index_names_equal": true,
+      "tokenizer_files_equal": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "tokenizer_files_different": [
+        "chat_template.jinja"
+      ],
+      "publisher_identical_shard_digests": 0,
+      "sampled_schema_common": 2077,
+      "sampled_schema_mismatch": 0,
+      "sampled_exact_tensor_matches": [],
+      "sampled_tensor_differences": [
+        "model.layers.0.input_layernorm.weight",
+        "model.layers.1.input_layernorm.weight"
+      ],
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M3.1-Flash",
+        "MiniMaxAI/MiniMax-M3"
+      ],
+      "index_key_counts": [
+        89632,
+        23416
+      ],
+      "common_tensor_names": 1528,
+      "index_names_equal": false,
+      "tokenizer_files_equal": [
+        "special_tokens_map.json",
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "tokenizer_files_different": [
+        "chat_template.jinja"
+      ],
+      "publisher_identical_shard_digests": 0,
+      "sampled_schema_common": 36,
+      "sampled_schema_mismatch": 21,
+      "sampled_exact_tensor_matches": [],
+      "sampled_tensor_differences": [
+        "language_model.model.layers.0.input_layernorm.weight"
+      ],
+      "merge_approved": false
+    }
+  ],
+  "sources": [
+    {
+      "repo": "zai-org/GLM-5",
+      "revision": "c183ef8c61faee82855eca1ed9bb3a9a7ce3b0b2",
+      "status": "HEADER_SAMPLE_VERIFIED",
+      "weights_fused": false,
+      "config_dimensions": {
+        "model_type": "glm_moe_dsa",
+        "hidden_size": 6144,
+        "intermediate_size": 12288,
+        "moe_intermediate_size": 2048,
+        "num_hidden_layers": 78,
+        "num_attention_heads": 64,
+        "num_key_value_heads": 64,
+        "vocab_size": 154880,
+        "n_routed_experts": 256,
+        "num_local_experts": null,
+        "num_experts_per_tok": 8,
+        "rope_theta": null,
+        "head_dim": 64
+      },
+      "tokenizer_hashes": {
+        "tokenizer.json": "19e773648cb4e65de8660ea6365e10acca112d42a854923df93db4a6f333a82d",
+        "tokenizer_config.json": "8b6c9684842d57fb45907d1670835fa6929a4686e4229d4c4684d56a9abf3eb1",
+        "chat_template.jinja": "45a1d5635afd3d8e08a28866e72fc8395d2a7ec30989fd0bdaec6dd45a99eff0"
+      },
+      "headers": {
+        "model-00001-of-00282.safetensors": {
+          "sha256": "8f3bcdf5a4d2d664aebc37b4bc992b6e892d253b5e00f475141546341e42b492",
+          "tensor_count": 35
+        },
+        "model-00002-of-00282.safetensors": {
+          "sha256": "78f1104d4fad70028084b1eab7eb7750c8f31f7b02d8aa905f5662863de5ce75",
+          "tensor_count": 212
+        }
+      },
+      "samples": {
+        "model.layers.0.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            6144
+          ],
+          "bytes": 12288,
+          "sha256": "5a3a8128e032509dd89c74d0976ea4b630e48c3e09fca0580930fffcb86ee6ae"
+        },
+        "model.layers.10.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            6144
+          ],
+          "bytes": 12288,
+          "sha256": "aeaf3151ce051459ff6710a74b770740f7a6e784348da09f52b237ac23b120ea"
+        }
+      },
+      "range_bytes": 55360,
+      "range_errors": {},
+      "tensor_name_count": 59870,
+      "shard_digest_count": 282
+    },
+    {
+      "repo": "zai-org/GLM-4.7",
+      "revision": "602d01efcdd332c5238ca4bcede555defbe83eb7",
+      "status": "HEADER_SAMPLE_VERIFIED",
+      "weights_fused": false,
+      "config_dimensions": {
+        "model_type": "glm4_moe",
+        "hidden_size": 5120,
+        "intermediate_size": 12288,
+        "moe_intermediate_size": 1536,
+        "num_hidden_layers": 92,
+        "num_attention_heads": 96,
+        "num_key_value_heads": 8,
+        "vocab_size": 151552,
+        "n_routed_experts": 160,
+        "num_local_experts": null,
+        "num_experts_per_tok": 8,
+        "rope_theta": 1000000,
+        "head_dim": 128
+      },
+      "tokenizer_hashes": {
+        "tokenizer.json": "9340665016419c825c4bdabbcc9acc43b7ca2c68ce142724afa829abb1be5efd",
+        "tokenizer_config.json": "27d01309c0ae7b5edb6511daabfcbf772b60e21c65cbb74d059acc76796f7897",
+        "chat_template.jinja": "d63ad536c3c81880043e22ec7fd08db42b4d8fb7c89c7138bc562bfa25281375"
+      },
+      "headers": {
+        "model-00001-of-00092.safetensors": {
+          "sha256": "248f916bf2f6f3ead98927a75de04bf6fd2abc3dc5ea9609bf6012918f62bc56",
+          "tensor_count": 15
+        },
+        "model-00002-of-00092.safetensors": {
+          "sha256": "73f85093704af1d945a12b9538f26352cd90d9ccba9c504a97f6db2ed4f85b31",
+          "tensor_count": 14
+        }
+      },
+      "samples": {
+        "model.layers.0.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            5120
+          ],
+          "bytes": 10240,
+          "sha256": "a437cf736fc5be18514bba89ea7b03ccc951bae646de5302fa66db59e0498a2a"
+        },
+        "model.layers.1.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            5120
+          ],
+          "bytes": 10240,
+          "sha256": "6e647d3f23cc9ef1921fa425979374ac030938d42c44630a56a737632a363d1b"
+        }
+      },
+      "range_bytes": 23752,
+      "range_errors": {},
+      "tensor_name_count": 44691,
+      "shard_digest_count": 93
+    },
+    {
+      "repo": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+      "revision": "2dc98e2afe4face0e4ce40972a915c45368bd34a",
+      "status": "HEADER_SAMPLE_VERIFIED",
+      "weights_fused": false,
+      "config_dimensions": {
+        "model_type": "nemotron_h",
+        "hidden_size": 4096,
+        "intermediate_size": 2688,
+        "moe_intermediate_size": 2688,
+        "num_hidden_layers": 88,
+        "num_attention_heads": 32,
+        "num_key_value_heads": 2,
+        "vocab_size": 131072,
+        "n_routed_experts": 512,
+        "num_local_experts": null,
+        "num_experts_per_tok": 22,
+        "rope_theta": 10000,
+        "head_dim": 128
+      },
+      "tokenizer_hashes": {
+        "tokenizer.json": "623c34567aebb18582765289fbe23d901c62704d6518d71866e0e58db892b5b7",
+        "tokenizer_config.json": "10f93eabcb9b1602fbb991d6308e787ce1df28ee9cd7a1c6d1e8c3f338b957bc",
+        "special_tokens_map.json": "e9435fefd6d838fd9fcbbc44b97a8e3ff322be7f6dfb7e4fd2468586574bb52b",
+        "chat_template.jinja": "575fb74f54ed264df9047d0ecce3c98938aae953fb4f50356675706264cbb68a"
+      },
+      "headers": {
+        "model-00001-of-00050.safetensors": {
+          "sha256": "cdd91d1c4716eef35d080aa5cf1ea3f3eea789a1ff379a66ba78013d032d0d98",
+          "tensor_count": 684
+        },
+        "model-00006-of-00050.safetensors": {
+          "sha256": "cca743217c39ea6ca09eba26ed4184907194a6faf9dce0915aa42c238f902e3c",
+          "tensor_count": 870
+        }
+      },
+      "samples": {
+        "backbone.layers.0.mixer.norm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            8192
+          ],
+          "bytes": 16384,
+          "sha256": "da7a7ac273c3484b20af9f3f640490f7783d38055e4cf902659cab877ef1afdf"
+        },
+        "backbone.layers.10.norm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            4096
+          ],
+          "bytes": 8192,
+          "sha256": "027b13be9c25ce9e67a01992d23ec48412368020a77f805a04733cfabc815449"
+        }
+      },
+      "range_bytes": 226152,
+      "range_errors": {},
+      "tensor_name_count": 42683,
+      "shard_digest_count": 50
+    },
+    {
+      "repo": "zai-org/GLM-4.6",
+      "revision": "be72194883d968d7923a07e2f61681ea9a2826d1",
+      "status": "HEADER_SAMPLE_VERIFIED",
+      "weights_fused": false,
+      "config_dimensions": {
+        "model_type": "glm4_moe",
+        "hidden_size": 5120,
+        "intermediate_size": 12288,
+        "moe_intermediate_size": 1536,
+        "num_hidden_layers": 92,
+        "num_attention_heads": 96,
+        "num_key_value_heads": 8,
+        "vocab_size": 151552,
+        "n_routed_experts": 160,
+        "num_local_experts": null,
+        "num_experts_per_tok": 8,
+        "rope_theta": 1000000,
+        "head_dim": 128
+      },
+      "tokenizer_hashes": {
+        "tokenizer.json": "9340665016419c825c4bdabbcc9acc43b7ca2c68ce142724afa829abb1be5efd",
+        "tokenizer_config.json": "27d01309c0ae7b5edb6511daabfcbf772b60e21c65cbb74d059acc76796f7897",
+        "chat_template.jinja": "44f815868bf02fa458dd2f741a338046f4bf45f398eb6d067766726b9d96cce3"
+      },
+      "headers": {
+        "model-00001-of-00092.safetensors": {
+          "sha256": "248f916bf2f6f3ead98927a75de04bf6fd2abc3dc5ea9609bf6012918f62bc56",
+          "tensor_count": 15
+        },
+        "model-00002-of-00092.safetensors": {
+          "sha256": "73f85093704af1d945a12b9538f26352cd90d9ccba9c504a97f6db2ed4f85b31",
+          "tensor_count": 14
+        }
+      },
+      "samples": {
+        "model.layers.0.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            5120
+          ],
+          "bytes": 10240,
+          "sha256": "a74dfa9cfb26875534abd846e8d096dabbdab24de34a4c788cb0eecaa68dd6ca"
+        },
+        "model.layers.1.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            5120
+          ],
+          "bytes": 10240,
+          "sha256": "ab2b7f103bdc6478a0a427e9f0c289154f4fc01c9131b4e8fbca1226e7083878"
+        }
+      },
+      "range_bytes": 23752,
+      "range_errors": {},
+      "tensor_name_count": 44689,
+      "shard_digest_count": 93
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.5",
+      "revision": "36f171c15db66576b4b40a4011eb77fe9ac770c2",
+      "status": "HEADER_SAMPLE_VERIFIED",
+      "weights_fused": false,
+      "config_dimensions": {
+        "model_type": "minimax_m2",
+        "hidden_size": 3072,
+        "intermediate_size": 1536,
+        "moe_intermediate_size": null,
+        "num_hidden_layers": 62,
+        "num_attention_heads": 48,
+        "num_key_value_heads": 8,
+        "vocab_size": 200064,
+        "n_routed_experts": null,
+        "num_local_experts": 256,
+        "num_experts_per_tok": 8,
+        "rope_theta": 5000000,
+        "head_dim": 128
+      },
+      "tokenizer_hashes": {
+        "tokenizer.json": "757622126525aeeb131756849d93298070ff3f0319c455ec8c5bb0f6b1cebbe8",
+        "tokenizer_config.json": "60e392fea8d47660584deb3c6a716aab7b9f11fed24bc494baf5eb7ba809e882",
+        "chat_template.jinja": "f83cec52bb3a7e5a3cb4d6fd1dfdd6f4fe13b06c5aaa39a1115e70a417fc75f5"
+      },
+      "headers": {
+        "model-00000-of-00126.safetensors": {
+          "sha256": "8184b41b25386b393d41bcfe44205c907e4c3df062806ac15963b66f5e1dc003",
+          "tensor_count": 1039
+        },
+        "model-00002-of-00126.safetensors": {
+          "sha256": "e419cc48fde9d93806537c697a2cbb55509fe77b758614cc223d772f9eea8db7",
+          "tensor_count": 1038
+        }
+      },
+      "samples": {
+        "model.layers.0.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            3072
+          ],
+          "bytes": 6144,
+          "sha256": "ba3e84605350641e7e24db7864defb1cfee8a938b35de34da5ec1ab61942a205"
+        },
+        "model.layers.1.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            3072
+          ],
+          "bytes": 6144,
+          "sha256": "d1463686ce617b945504a36b03c861b297a737ae6bac692b5e7467afb77bd3c1"
+        }
+      },
+      "range_bytes": 284320,
+      "range_errors": {},
+      "tensor_name_count": 96103,
+      "shard_digest_count": 125
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.1",
+      "revision": "369ab97103ad5fa93f79081d1733529520d408fa",
+      "status": "HEADER_SAMPLE_VERIFIED",
+      "weights_fused": false,
+      "config_dimensions": {
+        "model_type": "minimax_m2",
+        "hidden_size": 3072,
+        "intermediate_size": 1536,
+        "moe_intermediate_size": null,
+        "num_hidden_layers": 62,
+        "num_attention_heads": 48,
+        "num_key_value_heads": 8,
+        "vocab_size": 200064,
+        "n_routed_experts": null,
+        "num_local_experts": 256,
+        "num_experts_per_tok": 8,
+        "rope_theta": 5000000,
+        "head_dim": 128
+      },
+      "tokenizer_hashes": {
+        "tokenizer.json": "757622126525aeeb131756849d93298070ff3f0319c455ec8c5bb0f6b1cebbe8",
+        "tokenizer_config.json": "60e392fea8d47660584deb3c6a716aab7b9f11fed24bc494baf5eb7ba809e882",
+        "chat_template.jinja": "2aeb48049bf0f720e16706cf98309b534ca277cda04887da961866c6f1e108ae"
+      },
+      "headers": {
+        "model-00000-of-00130.safetensors": {
+          "sha256": "8184b41b25386b393d41bcfe44205c907e4c3df062806ac15963b66f5e1dc003",
+          "tensor_count": 1039
+        },
+        "model-00002-of-00130.safetensors": {
+          "sha256": "e419cc48fde9d93806537c697a2cbb55509fe77b758614cc223d772f9eea8db7",
+          "tensor_count": 1038
+        }
+      },
+      "samples": {
+        "model.layers.0.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            3072
+          ],
+          "bytes": 6144,
+          "sha256": "0198f7d996518f1265746ad9fc17d358dbf1e68922bbfa608b6cedefa6e54031"
+        },
+        "model.layers.1.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            3072
+          ],
+          "bytes": 6144,
+          "sha256": "37f05c84c9ef2df6a448d0d3155106d80e804e0de023811c29fda87b3b8d33e8"
+        }
+      },
+      "range_bytes": 284320,
+      "range_errors": {},
+      "tensor_name_count": 96103,
+      "shard_digest_count": 125
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2",
+      "revision": "2a6104622dd83ee7e424e7d218736021a56745bd",
+      "status": "HEADER_SAMPLE_VERIFIED",
+      "weights_fused": false,
+      "config_dimensions": {
+        "model_type": "minimax_m2",
+        "hidden_size": 3072,
+        "intermediate_size": 1536,
+        "moe_intermediate_size": null,
+        "num_hidden_layers": 62,
+        "num_attention_heads": 48,
+        "num_key_value_heads": 8,
+        "vocab_size": 200064,
+        "n_routed_experts": null,
+        "num_local_experts": 256,
+        "num_experts_per_tok": 8,
+        "rope_theta": 5000000,
+        "head_dim": 128
+      },
+      "tokenizer_hashes": {
+        "tokenizer.json": "757622126525aeeb131756849d93298070ff3f0319c455ec8c5bb0f6b1cebbe8",
+        "tokenizer_config.json": "60e392fea8d47660584deb3c6a716aab7b9f11fed24bc494baf5eb7ba809e882",
+        "chat_template.jinja": "86cd6e574dec52bf6d7e678c5b46ceb5223d68b3a1130bbbc09d0a2dc0909438"
+      },
+      "headers": {
+        "model-00000-of-00130.safetensors": {
+          "sha256": "8184b41b25386b393d41bcfe44205c907e4c3df062806ac15963b66f5e1dc003",
+          "tensor_count": 1039
+        },
+        "model-00002-of-00130.safetensors": {
+          "sha256": "e419cc48fde9d93806537c697a2cbb55509fe77b758614cc223d772f9eea8db7",
+          "tensor_count": 1038
+        }
+      },
+      "samples": {
+        "model.layers.0.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            3072
+          ],
+          "bytes": 6144,
+          "sha256": "b7fd84fa3c0d4587b721edc309fcae440d94db04257c446a39629c9f316a37f1"
+        },
+        "model.layers.1.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            3072
+          ],
+          "bytes": 6144,
+          "sha256": "d9ff474c765c03a269bacf441face15cbad936474315dd53a3ea2fea0f5d040e"
+        }
+      },
+      "range_bytes": 284320,
+      "range_errors": {},
+      "tensor_name_count": 96103,
+      "shard_digest_count": 125
+    },
+    {
+      "repo": "zai-org/GLM-5.3",
+      "revision": "ba32f8c19c8738e2c57c71798c601d477a7bf844",
+      "status": "HEADER_SAMPLE_VERIFIED",
+      "weights_fused": false,
+      "config_dimensions": {
+        "model_type": "glm_moe_dsa",
+        "hidden_size": 6144,
+        "intermediate_size": 12288,
+        "moe_intermediate_size": 2048,
+        "num_hidden_layers": 78,
+        "num_attention_heads": 64,
+        "num_key_value_heads": 64,
+        "vocab_size": 154880,
+        "n_routed_experts": 256,
+        "num_local_experts": null,
+        "num_experts_per_tok": 8,
+        "rope_theta": null,
+        "head_dim": 192
+      },
+      "tokenizer_hashes": {
+        "tokenizer.json": "19e773648cb4e65de8660ea6365e10acca112d42a854923df93db4a6f333a82d",
+        "tokenizer_config.json": "98b1271574f41abf89427ae2dda030d94dc9478f0edc5a8bd240db213c6fd5fc",
+        "chat_template.jinja": "0e2b6268ac54f04d2bc1157e8cfb896cb66f25c0b5e319ea12e56014c3914f24"
+      },
+      "headers": {
+        "model-00001-of-00141.safetensors": {
+          "sha256": "b438c86e0ba40b96525672d31da75756307c723a3a73efc5ea40bd5893411613",
+          "tensor_count": 177
+        },
+        "model-00003-of-00141.safetensors": {
+          "sha256": "2d19bdad64ed13325c2478e55ad4e5c054ae6b94e91e56cdac1428b12b77bb65",
+          "tensor_count": 847
+        }
+      },
+      "samples": {
+        "model.layers.0.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            6144
+          ],
+          "bytes": 12288,
+          "sha256": "56e784271529197e86a4f3506d912c424b29d95f96ba86d3dbf0559ee7d7a4d3"
+        },
+        "model.layers.11.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            6144
+          ],
+          "bytes": 12288,
+          "sha256": "a925e92d78a2a0aa6e335df153535e4380587a37f0fa8bb48a44b4670c6df599"
+        }
+      },
+      "range_bytes": 152648,
+      "range_errors": {},
+      "tensor_name_count": 118629,
+      "shard_digest_count": 141
+    },
+    {
+      "repo": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+      "revision": "77df655d5e9f8362164ed14dd8b48f8bce657498",
+      "status": "HEADER_SAMPLE_VERIFIED",
+      "weights_fused": false,
+      "config_dimensions": {
+        "model_type": "nemotron_h",
+        "hidden_size": 8192,
+        "intermediate_size": 5120,
+        "moe_intermediate_size": 5120,
+        "num_hidden_layers": null,
+        "num_attention_heads": 64,
+        "num_key_value_heads": 2,
+        "vocab_size": 131072,
+        "n_routed_experts": 512,
+        "num_local_experts": null,
+        "num_experts_per_tok": 22,
+        "rope_theta": 10000,
+        "head_dim": 128
+      },
+      "tokenizer_hashes": {
+        "tokenizer.json": "623c34567aebb18582765289fbe23d901c62704d6518d71866e0e58db892b5b7",
+        "tokenizer_config.json": "10f93eabcb9b1602fbb991d6308e787ce1df28ee9cd7a1c6d1e8c3f338b957bc",
+        "special_tokens_map.json": "e9435fefd6d838fd9fcbbc44b97a8e3ff322be7f6dfb7e4fd2468586574bb52b",
+        "chat_template.jinja": "82753bef5cedc4932c1ed509b5c9a12be680fd86d1adb65bc3f7398d11c8eebc"
+      },
+      "headers": {
+        "model-00001-of-00225.safetensors": {
+          "sha256": "2e1cbde91b69dea3203f6e1d48940eea7660c4b9716813db29584d194c27534c",
+          "tensor_count": 106
+        },
+        "model-00019-of-00225.safetensors": {
+          "sha256": "9c55015759494ccf836653992610128f1354360c21fd801caf761018738eba06",
+          "tensor_count": 194
+        }
+      },
+      "samples": {
+        "backbone.layers.0.mixer.norm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            16384
+          ],
+          "bytes": 32768,
+          "sha256": "9caaaa9bb021a965742ec8d710d43036beadd0a3a4e4bca6a9071cb3e4d65512"
+        },
+        "backbone.layers.10.norm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            8192
+          ],
+          "bytes": 16384,
+          "sha256": "c98978e3790d1ce034ea5c29764e9ca4739a566b6db7d36dabe779e2d686ba2c"
+        }
+      },
+      "range_bytes": 87424,
+      "range_errors": {},
+      "tensor_name_count": 51023,
+      "shard_digest_count": 225
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M3.1-Flash",
+      "revision": "ce7f4df87d2e05262f5775f373dac4772f134041",
+      "status": "HEADER_SAMPLE_VERIFIED",
+      "weights_fused": false,
+      "config_dimensions": {
+        "model_type": "minimax_m3_vl",
+        "hidden_size": null,
+        "intermediate_size": null,
+        "moe_intermediate_size": null,
+        "num_hidden_layers": null,
+        "num_attention_heads": null,
+        "num_key_value_heads": null,
+        "vocab_size": null,
+        "n_routed_experts": null,
+        "num_local_experts": null,
+        "num_experts_per_tok": null,
+        "rope_theta": null,
+        "head_dim": null
+      },
+      "tokenizer_hashes": {
+        "tokenizer.json": "bb1f1626cf01448f1e3b6036d0a061ffc66c91d9046aada14ea23a5441b5ad6e",
+        "tokenizer_config.json": "15caca9f74fbce9b86dc014e9324cbefa56703d81ccd6d56020faa1c41d2eae5",
+        "special_tokens_map.json": "401b624ec44507183d1dc65c74f7f3387699a77971aa19fa5a0cc57a3989ba97",
+        "chat_template.jinja": "961e3f96b2c08d26555efdfeb3b384d5e81181bf0cfc04edbadc31c6e507b431"
+      },
+      "headers": {
+        "model-00001-of-00048.safetensors": {
+          "sha256": "210187d1a95e66319ed97ee9c1b9b01f89bf4a438803048157bfb76d0fc7077f",
+          "tensor_count": 1637
+        },
+        "model-00009-of-00048.safetensors": {
+          "sha256": "798af57cfc54af9faf77047603308e9b048744718963cdc40c7962b5296177ae",
+          "tensor_count": 3124
+        }
+      },
+      "samples": {
+        "language_model.model.layers.0.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            6144
+          ],
+          "bytes": 12288,
+          "sha256": "d070e4f6ba2c767c607747e25068abaa791b7c5d2164ba84c5af99a67c0e44cc"
+        },
+        "language_model.model.layers.10.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            6144
+          ],
+          "bytes": 12288,
+          "sha256": "73c93959a353f1162b4cc0639a027e90f3efff47e09fbba9043a81c78e839b59"
+        }
+      },
+      "range_bytes": 719360,
+      "range_errors": {},
+      "tensor_name_count": 89632,
+      "shard_digest_count": 48
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M3",
+      "revision": "8f11016727d9e05be3ca12d45ce8ad88ccb2bafe",
+      "status": "HEADER_SAMPLE_VERIFIED",
+      "weights_fused": false,
+      "config_dimensions": {
+        "model_type": "minimax_m3_vl",
+        "hidden_size": null,
+        "intermediate_size": null,
+        "moe_intermediate_size": null,
+        "num_hidden_layers": null,
+        "num_attention_heads": null,
+        "num_key_value_heads": null,
+        "vocab_size": null,
+        "n_routed_experts": null,
+        "num_local_experts": null,
+        "num_experts_per_tok": null,
+        "rope_theta": null,
+        "head_dim": null
+      },
+      "tokenizer_hashes": {
+        "tokenizer.json": "bb1f1626cf01448f1e3b6036d0a061ffc66c91d9046aada14ea23a5441b5ad6e",
+        "tokenizer_config.json": "15caca9f74fbce9b86dc014e9324cbefa56703d81ccd6d56020faa1c41d2eae5",
+        "special_tokens_map.json": "401b624ec44507183d1dc65c74f7f3387699a77971aa19fa5a0cc57a3989ba97",
+        "chat_template.jinja": "11421244f67553498e5c8112dae02802025bcc4305ec45ad380af95c96f9fe64"
+      },
+      "headers": {
+        "model-00001-of-00059.safetensors": {
+          "sha256": "758a58a23f977d32c6a6d9a6882d7974b16fd98eb55074412f821e3811e6f7a5",
+          "tensor_count": 14
+        },
+        "model-00002-of-00059.safetensors": {
+          "sha256": "729e6e6654b18471b00d6dbc804bf3b91f7181e5285ac2ad232c6bcb8dbe1738",
+          "tensor_count": 277
+        }
+      },
+      "samples": {
+        "language_model.model.layers.0.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            6144
+          ],
+          "bytes": 12288,
+          "sha256": "147e610109dce4d9ae654b9891da39fcc828c203b8f130f8282bffb3127d96d3"
+        },
+        "language_model.model.layers.1.input_layernorm.weight": {
+          "dtype": "BF16",
+          "shape": [
+            6144
+          ],
+          "bytes": 12288,
+          "sha256": "04a6a79d55beb5367704dc698fac1b855f632337753edf352147d8f2bb461111"
+        }
+      },
+      "range_bytes": 66744,
+      "range_errors": {},
+      "tensor_name_count": 23416,
+      "shard_digest_count": 59
+    }
+  ],
+  "full_checkpoint_downloaded": false,
+  "training_performed": false,
+  "run_id": 49054705069
+}
