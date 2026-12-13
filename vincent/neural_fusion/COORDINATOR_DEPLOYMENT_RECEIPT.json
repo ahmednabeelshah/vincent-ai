@@ -1,0 +1,107 @@
+{
+  "date": "2026-12-13",
+  "source_commit": "a3c5ba1ecb6cab4417ff6db53ebb8fae7cc20ba3",
+  "ci_run": 49082553261,
+  "legacy_tests_passed": 67,
+  "general_tests_passed": 82,
+  "failed_tests": 0,
+  "workflow_instances_nonterminal_before_cutover": 0,
+  "workflow_count_checked": 12,
+  "deployed": [
+    {
+      "worker": "vincent-gpu-mcp",
+      "version": "24320893-13d6-454b-9479-0d4e41dc5990",
+      "deployment": "64f4bd84-e90f-4707-aa44-0b15e8b6923c",
+      "rollback_version": "951b6535-8a2b-492d-b977-23bff2b9f51b"
+    },
+    {
+      "worker": "vincent-general-mcp",
+      "version": "a80d05c1-7f1a-481e-b189-af9bc3bc5fd9",
+      "deployment": "8cd74f03-14a9-44f4-82a5-2577e775129d",
+      "rollback_version": "e658c407-c8c0-4b3d-863b-760e84abe57e"
+    }
+  ],
+  "bindings_runtime_handlers_preserved": true,
+  "post_deploy_workflow": "vincent-general-readiness-20261213-v4",
+  "oauth_runner_volume_verified": true,
+  "visible_active_count": 0,
+  "both_registries_idle": true,
+  "general_execution_enabled": false,
+  "remote_quota_verified": false,
+  "compute_budget_verified": false,
+  "global_inventory_scope_verified": false,
+  "compute_submitted": false,
+  "isolated_smoke": {
+    "commit": "c4010e0a52ecd8cdd2ff33a936ccc30648459cd6",
+    "ci_run": 49083360180,
+    "legacy_tests_passed": 67,
+    "general_tests_passed": 83,
+    "workflow": "vincent-general-coordinator-smoke-20261213-v1",
+    "status": "ISOLATED_COORDINATOR_SMOKE_PASS",
+    "version": "0589dafd-aa9e-4b04-b9c7-d94ab73bc311",
+    "deployment": "dfb58a6b-e129-43ff-a7e2-199d0e121a6c",
+    "atomic_race_verified": true,
+    "uncertain_hold_verified": true,
+    "digest_guard_verified": true,
+    "duplicate_protection_verified": true,
+    "cancellation_journal_verified": true,
+    "terminal_reconciliation_verified": true,
+    "synthetic_run_ids_only": true,
+    "production_lease_touched": false,
+    "provider_compute_submitted": false
+  },
+  "recovery_rollout": {
+    "source_commit": "37106821384ae6bddf1c82ec48269c91849bf581",
+    "ci_run": 49083716263,
+    "legacy_tests_passed": 69,
+    "general_tests_passed": 83,
+    "failed_tests": 0,
+    "workers": {
+      "general": {
+        "version": "686a9200-44cd-467b-bb76-1be3033f4a07",
+        "deployment": "d7801130-51de-41b4-be85-03270f0f8c93",
+        "rollback_version": "0589dafd-aa9e-4b04-b9c7-d94ab73bc311"
+      },
+      "gpu": {
+        "version": "10d60b22-5924-49fb-9a92-b31b450bc50a",
+        "deployment": "956d858f-0e23-41f5-8c02-7bdb9f3c4cc4",
+        "rollback_version": "24320893-13d6-454b-9479-0d4e41dc5990"
+      }
+    },
+    "smoke_workflow": "vincent-general-coordinator-smoke-20261213-v2",
+    "smoke": {
+      "status": "ISOLATED_COORDINATOR_SMOKE_PASS",
+      "atomic_race_verified": true,
+      "uncertain_hold_verified": true,
+      "digest_guard_verified": true,
+      "duplicate_protection_verified": true,
+      "cancellation_journal_verified": true,
+      "terminal_reconciliation_verified": true,
+      "synthetic_run_ids_only": true,
+      "production_lease_touched": false,
+      "provider_compute_submitted": false
+    },
+    "readiness_workflow": "vincent-general-readiness-20261213-v5",
+    "readiness": {
+      "general_executor_oauth_verified": true,
+      "run_read_verified": true,
+      "runner_verified": true,
+      "volume_read_write_verified": true,
+      "remote_quota_verified": false,
+      "compute_budget_verified": false,
+      "global_coordination_verified": false,
+      "visible_active_count": 0,
+      "general_journal_status": "IDLE",
+      "legacy_registry_status": "IDLE",
+      "both_registries_idle": true,
+      "status": "SCOPED_EVIDENCE_VERIFIED",
+      "run_id": 861318360200954,
+      "job_id": 907556278719335,
+      "bytes_written": 151552,
+      "sha256": "0a9c3a25b8a686b4ce2b834c989d7903bcb255c39cd277e36466e4fefa09a72c",
+      "execution_enabled": false
+    },
+    "partial_journal_recovery_tests": "PASS",
+    "no_new_compute": true
+  }
+}
