@@ -1,0 +1,96 @@
+// Secondary-only Databricks transport for the reviewed general job controller.
+// No public HTTP dispatch. Never call submit except through the signed-manifest,
+// evidence and shared-journal controller. No generic API proxy, retries or redirects.
+const HOST='https://dbc-4f65fcb3-c7e8.cloud.databricks.com';
+const EXECUTOR='15e99066-240e-4337-9ba3-c3bfdc164ed7';
+const RUNNER='25bdd244-46f5-4d44-a661-d040d7624235';
+const REPO='https://github.com/ahmednabeelshah/vincent-ai';
+const id=n=>Number.isSafeInteger(n)&&n>0;
+const hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-f0-9]+$/.test(s);
+const token=s=>typeof s==='string'&&s.length>0&&s.length<=16384&&!/\s/.test(s);
+const active=new Set(['QUEUED','PENDING','RUNNING','TERMINATING','BLOCKED','WAITING_FOR_RETRY']);
+const terminal=new Set(['TERMINATED','SKIPPED','INTERNAL_ERROR']);
+const fail=()=>{throw Error('Databricks request blocked or ambiguous; reconcile before retry');};
+const exact=(a,k)=>!!a&&typeof a==='object'&&!Array.isArray(a)&&Object.keys(a).sort().join(',')===k.slice().sort().join(',');
+async function bounded(r,max){
+ if(!r.ok){await r.body?.cancel();const e=Error('Databricks request blocked or ambiguous; reconcile before retry');e.httpStatus=r.status;throw e;}
+ const reader=r.body?.getReader();if(!reader)fail();
+ let size=0;const chunks=[];
+ try{while(true){const x=await reader.read();if(x.done)break;size+=x.value.length;if(size>max)fail();chunks.push(x.value);}
+ const bytes=new Uint8Array(size);let off=0;for(const c of chunks){bytes.set(c,off);off+=c.length;}
+ return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+ }finally{await reader.cancel().catch(()=>{});}
+}
+export function validSubmitPayload(p){
+ if(!exact(p,['run_name','idempotency_token','timeout_seconds','run_as','git_source','environments','tasks'])||
+ !/^vincent-general-[a-f0-9]{32}$/.test(p.run_name)||!hex(p.idempotency_token,64)||
+ !Number.isSafeInteger(p.timeout_seconds)||p.timeout_seconds<600||p.timeout_seconds>43200||
+ !exact(p.run_as,['service_principal_name'])||p.run_as.service_principal_name!==RUNNER||
+ !exact(p.git_source,['git_url','git_provider','git_commit'])||p.git_source.git_url!==REPO||p.git_source.git_provider!=='gitHub'||!hex(p.git_source.git_commit,40)||
+ !Array.isArray(p.environments)||p.environments.length!==1||!exact(p.environments[0],['environment_key','spec'])||
+ p.environments[0].environment_key!=='gpu'||!exact(p.environments[0].spec,['base_environment'])||p.environments[0].spec.base_environment!=='databricks_ai_v6'||
+ !Array.isArray(p.tasks)||p.tasks.length!==1)return false;
+ const t=p.tasks[0],n=t?.notebook_task;
+ return exact(t,['task_key','timeout_seconds','max_retries','disable_auto_optimization','compute','environment_key','notebook_task'])&&
+ ['validate','train','resume'].includes(t.task_key)&&t.timeout_seconds===p.timeout_seconds&&(t.task_key!=='validate'||p.timeout_seconds<=14400)&&
+ t.max_retries===0&&t.disable_auto_optimization===true&&t.environment_key==='gpu'&&exact(t.compute,['hardware_accelerator'])&&
+ ['GPU_1xA10','GPU_1xRTX6000'].includes(t.compute.hardware_accelerator)&&
+ exact(n,['source','notebook_path','base_parameters'])&&n.source==='GIT'&&typeof n.notebook_path==='string'&&
+ /^notebooks\/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:ipynb|py)$/.test(n.notebook_path)&&
+ n.base_parameters?.REPO_COMMIT===p.git_source.git_commit&&hex(n.base_parameters?.EXPECT_NOTEBOOK_SHA256,64)&&hex(n.base_parameters?.EXPECT_CONFIG_SHA256,64)&&
+ typeof n.base_parameters?.VINCENT_CONFIG_PATH==='string'&&/^configs\/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:yaml|yml|json)$/.test(n.base_parameters.VINCENT_CONFIG_PATH)&&
+ n.base_parameters?.ALLOW_A10G_FALLBACK==='no'&&n.base_parameters?.RUN==='yes'&&n.base_parameters?.DRY_RUN==='no'&&
+ n.base_parameters?.CONFIRM_GPU===(t.task_key==='validate'?'I-AUTHORIZE-GPU-VALIDATION':'I-AUTHORIZE-GPU-TRAINING')&&
+ /^\d{1,12}$/.test(n.base_parameters?.AUTH_EXPIRES_UNIX||'');
+}
+export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.fetch(...a),clock=()=>Math.floor(Date.now()/1000)}={}){
+ const cid=env.VINCENT_GENERAL_EXEC_CLIENT_ID,secret=env.VINCENT_GENERAL_EXEC_CLIENT_SECRET;
+ if(cid!==EXECUTOR||!token(secret)||secret.length>2048)fail();
+ let access,expiry=0;
+ async function accessToken(){
+  if(access&&clock()<expiry)return access;
+  const r=await fetcher(HOST+'/oidc/v1/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+    headers:{Authorization:'Basic '+btoa(cid+':'+secret),'Content-Type':'application/x-www-form-urlencoded'},
+    body:'grant_type=client_credentials&scope=jobs'});
+  const x=await bounded(r,65536);
+  if(!token(x.access_token)||String(x.token_type).toLowerCase()!=='bearer'||!Number.isFinite(x.expires_in)||x.expires_in<=0||x.expires_in>86400||(x.scope!==undefined&&x.scope!=='jobs'))fail();
+  access=x.access_token;expiry=clock()+Math.max(0,Math.floor(x.expires_in)-60);return access;
+ }
+ async function call(endpoint,params,body){
+  // Only private methods below select endpoint; tool inputs never select an API path.
+  const h={Authorization:'Bearer '+await accessToken(),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})};
+  return bounded(await fetcher(HOST+'/api/2.2/jobs/runs/'+endpoint+(params?'?'+new URLSearchParams(params):''),{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(15000)}),6*1024*1024);
+ }
+ return Object.freeze({
+  async getSavedJob(jobId){
+   if(jobId!==721781345840708)fail();
+   return bounded(await fetcher(HOST+'/api/2.2/jobs/get?job_id='+jobId,{headers:{Authorization:'Bearer '+await accessToken()},redirect:'error',signal:AbortSignal.timeout(15000)}),262144);
+  },
+  async getRun(run_id){if(!id(run_id))fail();const r=await call('get',{run_id:String(run_id)});if(r.run_id!==run_id)fail();return r;},
+  async getOutput(run_id){if(!id(run_id))fail();return call('get-output',{run_id:String(run_id)});},
+  async listActiveRuns(){
+   const runs=[],seen=new Set(),tokens=new Set();let next;
+   for(let page=0;page<20;page++){
+    const r=await call('list',{active_only:'true',limit:'25',...(next?{page_token:next}:{})});
+    if(!Array.isArray(r.runs)&&!(r.runs===undefined&&r.has_more!==true&&!r.next_page_token))fail();
+    for(const x of r.runs||[]){if(!id(x.run_id)||seen.has(x.run_id)||!active.has(x.state?.life_cycle_state)||runs.length>=1024)fail();seen.add(x.run_id);runs.push({run_id:x.run_id,state:x.state.life_cycle_state});}
+    next=r.next_page_token;if(next===undefined||next===null||next===''){if(r.has_more===true)fail();return runs;}
+    if(typeof next!=='string'||next.length>4096||tokens.has(next))fail();tokens.add(next);
+   }
+   fail();
+  },
+  async submitApprovedPayload(payload){
+   // Deployment approval and all launch-path coordination must be independently
+   // established by the controller and signed administrator grant before this call.
+   if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||!validSubmitPayload(payload)||
+    Number(payload.tasks[0].notebook_task.base_parameters.AUTH_EXPIRES_UNIX)-clock()<payload.timeout_seconds)fail();
+   // Last-moment check of the visible active inventory; not a substitute for global lease.
+   if((await this.listActiveRuns()).length)fail();
+   if(Number(payload.tasks[0].notebook_task.base_parameters.AUTH_EXPIRES_UNIX)-clock()<payload.timeout_seconds)fail();
+   const r=await call('submit',null,payload);
+   if(!id(r.run_id))fail();
+   // No retry of a submit or claim of success on an unrecognized reply.
+   return {run_id:r.run_id};
+  }
+ });
+}
