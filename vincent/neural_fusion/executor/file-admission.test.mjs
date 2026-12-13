@@ -24,9 +24,14 @@ test('admits only exact bundle, operation, platform and evidence',async()=>{
  const p={...policy,approvals:[{digest:bundle.digest,platform:'cpu',operation:'validate',maxSeconds:600}]};
  const base={policy:p,bundle,request,readiness,ownerAuthorized:true};
  assert.equal((await admitBundle(base)).entry.path,entry.path);
- await assert.rejects(()=>admitBundle({...base,readiness:{...readiness,zeroCostVerified:false}}),/readiness/);
+ await assert.rejects(()=>admitBundle({...base,readiness:{...readiness,zeroCostVerified:false}}),/budget/);
  await assert.rejects(()=>admitBundle({...base,request:{...request,platform:'a10g'}}),/approval/);
  await assert.rejects(()=>admitBundle({...base,request:{...request,timeoutSeconds:601}}),/approval/);
  await assert.rejects(()=>admitBundle({...base,ownerAuthorized:false}),/owner/);
+ const paidPolicy={...p,approvals:[{...p.approvals[0],paidCompute:true,maxCostMicros:2000000,currency:'USD'}]};
+ const paidReadiness={...readiness,zeroCostVerified:false,paidBudgetEnforced:true,maxRateMicrosPerHour:12000000,currency:'USD'};
+ assert.equal((await admitBundle({...base,policy:paidPolicy,readiness:paidReadiness})).platform,'cpu');
+ await assert.rejects(()=>admitBundle({...base,policy:paidPolicy,readiness:{...paidReadiness,maxRateMicrosPerHour:12000001}}),/budget/);
+ await assert.rejects(()=>admitBundle({...base,policy:paidPolicy,readiness:{...paidReadiness,paidBudgetEnforced:false}}),/budget/);
  await assert.rejects(()=>admitBundle({...base,bundle:{...bundle,files:[dep]}}),/verification/);
 });
