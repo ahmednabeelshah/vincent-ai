@@ -19,17 +19,6 @@
     },
     {
       "kind": "model",
-      "name": "Muse Spark Open",
-      "url": "https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B",
-      "evidence": "https://github.com/meta-models/meta-oss-cookbook",
-      "notes": "816B/42B active; gated; custom license review",
-      "revision": null,
-      "bytes": null,
-      "acquisition": "pending_inventory",
-      "training_approved": false
-    },
-    {
-      "kind": "model",
       "name": "Qwen4-35B-A3B",
       "url": "https://modelscope.cn/models/Qwen/Qwen4-35B-A3B",
       "evidence": "https://github.com/QwenLM/Qwen4",
@@ -331,17 +320,6 @@
       "url": "https://github.com/QwenLM/Qwen4",
       "evidence": "https://github.com/QwenLM/Qwen4",
       "notes": "hybrid sparse multimodal architecture reference",
-      "revision": null,
-      "bytes": null,
-      "acquisition": "pending_inventory",
-      "training_approved": false
-    },
-    {
-      "kind": "architecture",
-      "name": "Meta Muse cookbook",
-      "url": "https://github.com/meta-models/meta-oss-cookbook",
-      "evidence": "https://github.com/meta-models/meta-oss-cookbook",
-      "notes": "official inference and fine-tuning documentation",
       "revision": null,
       "bytes": null,
       "acquisition": "pending_inventory",

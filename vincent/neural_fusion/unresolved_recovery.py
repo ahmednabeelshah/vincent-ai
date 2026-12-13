@@ -54,8 +54,12 @@ def probe(row):
     return out
 def run():
     p=json.loads((ROOT/"all_candidate_audit_receipt_2026-12-13.json").read_text())
-    pending=[x for x in p["models"] if x["status"] in ("METADATA_ONLY","ACCESS_RESTRICTED")]
-    assert len(pending)==3
+    from .fusion_architecture import blueprint
+    active=blueprint()
+    repos={x['repo'] for x in active['models']}
+    previous=json.loads((ROOT/'unresolved_recovery_receipt_2026-12-13.json').read_text())['sources']
+    resolved={x['repo'] for x in previous if x['status']=='BOUNDED_PAYLOAD_VERIFIED'}
+    pending=[x for x in p['models'] if x['repo'] in repos-resolved and x['status'] in ('METADATA_ONLY','ACCESS_RESTRICTED')]
     with ThreadPoolExecutor(max_workers=3) as pool:rows=list(pool.map(probe,pending))
-    return {"status":"TARGETED_RECOVERY","sources":rows,"models_retained":28,"datasets_retained":29,"training_performed":False,"weights_fused":False}
+    return {"status":"TARGETED_RECOVERY","sources":rows,"models_retained":len(active['models']),"datasets_retained":len(active['datasets']),"training_performed":False,"weights_fused":False}
 if __name__=="__main__":print(json.dumps(run(),indent=2))

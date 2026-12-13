@@ -1,5 +1,5 @@
 """All-candidate bounded native checkpoint inventory and tensor evidence.
-One record per registered model, all 378 pair routes, no full checkpoints.
+One record per registered model, all active pair routes, no full checkpoints.
 Prior immutable results are reused; new bounded reads are explicitly partial.
 """
 import json,re,hashlib,struct
@@ -107,6 +107,6 @@ def run():
     for pair in p["pair_screen"]:
         a,b=pair["sources"];x,y=by[a],by[b]
         pairs.append({**pair,"candidate_status":[x["status"],y["status"]],"full_semantic_alignment_verified":False})
-    assert len(rows)==28 and len(pairs)==378
+    assert len(rows)==len(p["models"]) and len(pairs)==len(rows)*(len(rows)-1)//2
     return {"status":"ALL_CANDIDATE_COVERAGE","models":rows,"pairs":pairs,"models_retained":len(rows),"datasets_retained":len(p["datasets"]),"training_performed":False,"weights_fused":False}
 if __name__=="__main__":print(json.dumps(run(),indent=2))

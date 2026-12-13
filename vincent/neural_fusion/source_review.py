@@ -20,7 +20,7 @@ def model_inventory():
         if not repo and url.startswith("https://huggingface.co/"):
             repo=url.removeprefix("https://huggingface.co/")
         rows.append({"repo":repo,"name":r.get("name",repo),"url":url,"tier":"frontier_additional"})
-    if len(main)!=21 or len(extra)!=7: raise ValueError("Frontier inventory drift")
+    if len(main)!=21 or len(extra)!=6: raise ValueError("Frontier inventory drift")
     repos=[r["repo"] for r in rows if r.get("repo")]
     if len(repos)!=len(set(repos)): raise ValueError("Duplicate model")
     return rows
@@ -97,6 +97,6 @@ def run():
     with ThreadPoolExecutor(max_workers=6) as pool:
         cards=list(pool.map(card_review,rows))
         models=list(pool.map(review_inventory_entry,model_inventory()))
-    return {"status":"PRELIMINARY_REVIEW_ONLY","cards":cards,"student_candidates":models,"source_scope":"all_21_registered_plus_7_additional"}
+    return {"status":"PRELIMINARY_REVIEW_ONLY","cards":cards,"student_candidates":models,"source_scope":"all_21_registered_plus_6_additional"}
 if __name__=="__main__":
     print(json.dumps(run(),indent=2))

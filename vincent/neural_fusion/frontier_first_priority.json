@@ -141,11 +141,6 @@
         "notes": "1.1T/55B active; original BF16; custom license review"
       },
       {
-        "name": "Muse Spark Open",
-        "url": "https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B",
-        "notes": "816B/42B active; gated; custom license review"
-      },
-      {
         "name": "Mistral Large 4",
         "url": "https://mistral.ai/news/mistral-large-4-oss/",
         "notes": "1.05T/52B active; custom license review; resolve exact weight repository",
@@ -178,7 +173,14 @@
         "url": "https://huggingface.co/MiniMaxAI/MiniMax-M3"
       }
     ],
-    "candidate_status": "Preflight pinned revision, access, licensing, checksum, payload and storage constraints before admission; no confirmed availability or benchmark superiority inferred."
+    "candidate_status": "Preflight pinned revision, access, licensing, checksum, payload and storage constraints before admission; no confirmed availability or benchmark superiority inferred.",
+    "owner_exclusions": [
+      {
+        "repo": "meta-models/Muse-Spark-Open-816B-A42B",
+        "reason": "Owner requested removal 2026-12-13; excludes all Muse Spark checkpoint formats from active fusion.",
+        "historical_evidence_retained": true
+      }
+    ]
   },
   "phase2": {
     "objective": "Independent personal testing on identical unseen prompts; record accuracy, reasoning, coding, multimodal capability, speed, memory and context; compare with GPT, Claude, Gemini without training on test questions."

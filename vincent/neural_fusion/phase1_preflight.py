@@ -137,6 +137,6 @@ def tokenizer_probe():
     return out
 
 def run():
-    return {"recovery":[recover_model(r) for r in ("mistralai/Mistral-Large-3-675B-Instruct-2512","mistralai/Mistral-Large-4-1T-A52B","moonshotai/Kimi-K3","moonshotai/Kimi-K3.1-Pro","meta-models/Muse-Spark-Open-816B-A42B","meta-models/Muse-Spark-Open-816B-A42B-NVFP4")],"dataset_recovery":dataset_recovery(),"frontier_sample":dataset_sample(),"student_cpu":tokenizer_probe()}
+    return {"recovery":[recover_model(r) for r in ("mistralai/Mistral-Large-3-675B-Instruct-2512","mistralai/Mistral-Large-4-1T-A52B","moonshotai/Kimi-K3","moonshotai/Kimi-K3.1-Pro")],"dataset_recovery":dataset_recovery(),"frontier_sample":dataset_sample(),"student_cpu":tokenizer_probe()}
 if __name__=="__main__":
     print(json.dumps(run(),indent=2))

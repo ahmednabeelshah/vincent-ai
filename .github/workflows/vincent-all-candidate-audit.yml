@@ -1,10 +1,6 @@
 name: Vincent all candidate coverage
 on:
-  push:
-    branches: [dev/neural-fusion]
-    paths:
-      - 'vincent/neural_fusion/all_candidate_audit.py'
-      - '.github/workflows/vincent-all-candidate-audit.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

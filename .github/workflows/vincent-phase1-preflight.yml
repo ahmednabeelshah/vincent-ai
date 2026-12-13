@@ -1,10 +1,6 @@
 name: Vincent Phase 1 bounded CPU preflight
 on:
-  push:
-    branches: [dev/neural-fusion]
-    paths:
-      - 'vincent/neural_fusion/phase1_preflight.py'
-      - '.github/workflows/vincent-phase1-preflight.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

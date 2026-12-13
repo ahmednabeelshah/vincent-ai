@@ -8,8 +8,9 @@ def evidence():
 
 def test_blueprint_full_scope():
     p=blueprint()
-    assert len(p["models"])==28 and len(p["datasets"])==29
-    assert len(p["pair_screen"])==378
+    assert len(p["models"])==27 and len(p["datasets"])==29
+    assert len(p["pair_screen"])==351
+    assert not any('muse-spark' in x['repo'].lower() for x in p['models'])
     assert not p["external_model_routing"] and not p["target_backbone_selected"]
     assert p["standalone_gpt_oss_execution_paused"] and p["general_phase_locked"]
     assert not any(x["direct_merge_authorized"] for x in p["pair_screen"])

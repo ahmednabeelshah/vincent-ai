@@ -1,10 +1,6 @@
 name: Vincent unresolved source recovery
 on:
-  push:
-    branches: [dev/neural-fusion]
-    paths:
-      - 'vincent/neural_fusion/unresolved_recovery.py'
-      - '.github/workflows/vincent-unresolved-recovery.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

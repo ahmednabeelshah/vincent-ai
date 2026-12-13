@@ -21,7 +21,7 @@ def sources():
         rows.append({"repo":repo,"tier":row["tier"],"revision":r.get("revision") or a.get("revision"),
                      "architecture":arch,"metadata_status":r.get("status") or a.get("status"),
                      "declared_license":a.get("license_declared"),"integrated":False})
-    if len(rows)!=28 or len({x["repo"] for x in rows})!=28:raise ValueError("Source coverage drift")
+    if len(rows)!=27 or len({x["repo"] for x in rows})!=27:raise ValueError("Source coverage drift")
     return rows
 
 def pair_screen(a,b):
