@@ -4,7 +4,10 @@ Register this as a separate reviewed Vincent-only secondary workspace plan.
 No weights downloaded, no model training, no changes to existing files.
 """
 import hashlib,json,os,shutil,tempfile
+
+PROBE_VOLUME = "/Volumes/workspace/default/vincent_checkpoints"
 from pathlib import Path
+
 def probe(root):
     root=Path(root)
     if not root.is_absolute() or not root.is_dir() or root.is_symlink() or not str(root).startswith("/Volumes/"):
@@ -24,6 +27,14 @@ def probe(root):
         if tmp is not None:tmp.unlink(missing_ok=True)
     return result
 if __name__=="__main__":
-    root=os.environ.get("VINCENT_PREFLIGHT_VOLUME")
-    if not root:raise RuntimeError("Set VINCENT_PREFLIGHT_VOLUME in the reviewed executor plan")
-    print(json.dumps(probe(root),indent=2))
+    if "dbutils" in globals():
+        result = probe(PROBE_VOLUME)
+        if "spark" in globals():
+            principal = spark.sql("SELECT current_user() AS runner").first()["runner"]
+            result["effective_runner_sha256"] = hashlib.sha256(principal.encode("utf-8")).hexdigest()
+        dbutils.notebook.exit(json.dumps(result, allow_nan=False))
+    else:
+        root = os.environ.get("VINCENT_PREFLIGHT_VOLUME")
+        if not root:
+            raise RuntimeError("Set VINCENT_PREFLIGHT_VOLUME in the reviewed executor plan")
+        print(json.dumps(probe(root),indent=2))
