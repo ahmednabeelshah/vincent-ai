@@ -1,0 +1,114 @@
+{
+  "status": "BOUNDED_EXPERT_PROJECTION_AUDIT",
+  "sources": [
+    {
+      "repo": "zai-org/GLM-4.6",
+      "revision": "be72194883d968d7923a07e2f61681ea9a2826d1",
+      "projections": 6,
+      "errors": [],
+      "payload_bytes": 94371840,
+      "dtypes": [
+        "BF16"
+      ]
+    },
+    {
+      "repo": "zai-org/GLM-4.7",
+      "revision": "602d01efcdd332c5238ca4bcede555defbe83eb7",
+      "projections": 6,
+      "errors": [],
+      "payload_bytes": 94371840,
+      "dtypes": [
+        "BF16"
+      ]
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2",
+      "revision": "2a6104622dd83ee7e424e7d218736021a56745bd",
+      "projections": 6,
+      "errors": [],
+      "payload_bytes": 28311552,
+      "dtypes": [
+        "F8_E4M3"
+      ]
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.1",
+      "revision": "369ab97103ad5fa93f79081d1733529520d408fa",
+      "projections": 6,
+      "errors": [],
+      "payload_bytes": 28311552,
+      "dtypes": [
+        "F8_E4M3"
+      ]
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.5",
+      "revision": "36f171c15db66576b4b40a4011eb77fe9ac770c2",
+      "projections": 6,
+      "errors": [],
+      "payload_bytes": 28311552,
+      "dtypes": [
+        "F8_E4M3"
+      ]
+    }
+  ],
+  "pairs": [
+    {
+      "sources": [
+        "zai-org/GLM-4.6",
+        "zai-org/GLM-4.7"
+      ],
+      "complete_projection_pairs": 6,
+      "exact_matches": 0,
+      "numeric_cosines": {
+        "model.layers.52.mlp.experts.0.down_proj.weight": 0.9976070244532853,
+        "model.layers.52.mlp.experts.0.gate_proj.weight": 0.99710364445902,
+        "model.layers.52.mlp.experts.0.up_proj.weight": 0.9970389366703526,
+        "model.layers.52.mlp.experts.80.down_proj.weight": 0.9979024450818148,
+        "model.layers.52.mlp.experts.80.gate_proj.weight": 0.9974271184691819,
+        "model.layers.52.mlp.experts.80.up_proj.weight": 0.9973662569039192
+      },
+      "quantized_content_only": 0,
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2",
+        "MiniMaxAI/MiniMax-M2.1"
+      ],
+      "complete_projection_pairs": 6,
+      "exact_matches": 0,
+      "numeric_cosines": {},
+      "quantized_content_only": 6,
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2",
+        "MiniMaxAI/MiniMax-M2.5"
+      ],
+      "complete_projection_pairs": 6,
+      "exact_matches": 0,
+      "numeric_cosines": {},
+      "quantized_content_only": 6,
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2.1",
+        "MiniMaxAI/MiniMax-M2.5"
+      ],
+      "complete_projection_pairs": 6,
+      "exact_matches": 0,
+      "numeric_cosines": {},
+      "quantized_content_only": 6,
+      "merge_approved": false
+    }
+  ],
+  "errors": [],
+  "full_expert_alignment_verified": false,
+  "training_performed": false,
+  "models_retained": 28,
+  "datasets_retained": 29,
+  "run_id": 49060626907
+}
