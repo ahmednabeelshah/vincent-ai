@@ -1,0 +1,29 @@
+name: Vincent real content audit
+on:
+  push:
+    branches: [dev/neural-fusion]
+    paths:
+      - 'vincent/neural_fusion/real_content_audit.py'
+      - 'tests/test_real_content_audit.py'
+      - '.github/workflows/vincent-real-content-audit.yml'
+permissions:
+  contents: read
+jobs:
+  content:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_real_content_audit.py
+      - run: |
+          python -m vincent.neural_fusion.real_content_audit > content-audit.json
+          python -c 'import json; p=json.load(open("content-audit.json")); print(json.dumps({**p,"sources":[{**r,"tensors":len(r["tensors"])} for r in p["sources"]]},indent=2)); assert len(p["sources"])==5 and len(p["pairs"])==4 and not p["inventory_errors"] and all(len(r["tensors"])==8 and not r["errors"] for r in p["sources"])'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-content-fingerprints
+          path: content-audit.json
