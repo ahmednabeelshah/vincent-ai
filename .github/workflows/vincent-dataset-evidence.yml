@@ -1,0 +1,27 @@
+name: Vincent dataset upstream evidence
+on:
+  push:
+    branches: [dev/neural-fusion]
+    paths:
+      - 'vincent/neural_fusion/dataset_evidence.py'
+      - '.github/workflows/vincent-dataset-evidence.yml'
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m vincent.neural_fusion.dataset_evidence > dataset-evidence.json
+          python -c 'import json; p=json.load(open("dataset-evidence.json")); print(json.dumps({"sources":[{"repo":r["repo"],"status":r["status"],"triage":r["triage"],"evidence_counts":{k:len(v) for k,v in r.get("matches",{}).items()}} for r in p["sources"]],"admitted":p["admitted"]},indent=2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dataset-upstream-evidence
+          path: dataset-evidence.json
