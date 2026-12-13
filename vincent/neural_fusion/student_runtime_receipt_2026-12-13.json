@@ -1,0 +1,116 @@
+{
+  "run_id": 49051732114,
+  "plan": {
+    "status": "PINNED_ACQUISITION_PLAN",
+    "repo": "openai/gpt-oss-120b",
+    "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
+    "format": "native MXFP4",
+    "weights": [
+      {
+        "file": "model-00000-of-00014.safetensors",
+        "bytes": 4625017896,
+        "sha256": "695218884684c611fe08a74751ee443f971e9bd9bc062edba822da3fe45969b7"
+      },
+      {
+        "file": "model-00001-of-00014.safetensors",
+        "bytes": 4115586736,
+        "sha256": "a881aa5f561b26a22b14a8262aa61849ace349ffd73d74769e030ac90a1fcf8a"
+      },
+      {
+        "file": "model-00002-of-00014.safetensors",
+        "bytes": 4625017888,
+        "sha256": "022478dd04398c5bdb545a5be0a6437ecc2eb53d1dbd29edafcfff4b3ddf0a41"
+      },
+      {
+        "file": "model-00003-of-00014.safetensors",
+        "bytes": 4115586752,
+        "sha256": "47aee9e7b9d5bedb215042c01ccededd9bd9c30b0dddea862dc2506b9d6c74de"
+      },
+      {
+        "file": "model-00004-of-00014.safetensors",
+        "bytes": 4625017896,
+        "sha256": "f6c2752acda607b1d5ca52df9e75c1b9b2761e6875ff10c9bd6ddac473c0262e"
+      },
+      {
+        "file": "model-00005-of-00014.safetensors",
+        "bytes": 4115586696,
+        "sha256": "0c8dd401544c31cb93b8459eee7da20ea2a07626a59455d7d92b85257df9b46c"
+      },
+      {
+        "file": "model-00006-of-00014.safetensors",
+        "bytes": 4625017856,
+        "sha256": "28d839f2e027985a8b14e45f2323798862eddb7770ee9800ea6b7c803abee489"
+      },
+      {
+        "file": "model-00007-of-00014.safetensors",
+        "bytes": 4060267176,
+        "sha256": "c8958c5f183c04f6ea959cfd90562b5128124154b2bbf979b8a22b9405b30ed8"
+      },
+      {
+        "file": "model-00008-of-00014.safetensors",
+        "bytes": 4625017896,
+        "sha256": "bf1f2a88868ffc37d520dcf77d26f0e823710b5e682d473ff10f6974fa3b7517"
+      },
+      {
+        "file": "model-00009-of-00014.safetensors",
+        "bytes": 4170906304,
+        "sha256": "f72d34a4004241b45c332b61f8ffa124e9a913bc1ab442b66e717d3e94e741ce"
+      },
+      {
+        "file": "model-00010-of-00014.safetensors",
+        "bytes": 4625017896,
+        "sha256": "f48c867c2cb0a44bfc2f8768cb98e4aec9a350946fceacfebdcad5d32ad4a471"
+      },
+      {
+        "file": "model-00011-of-00014.safetensors",
+        "bytes": 4115586752,
+        "sha256": "a06851b2cfd35f48722f823bc1ab8f7bcb4a878a5b8e975f4d3544f230454eeb"
+      },
+      {
+        "file": "model-00012-of-00014.safetensors",
+        "bytes": 4064660808,
+        "sha256": "3af33667c307e20ae2a7648ea52653de46dd0171601ec5c696e47a2f5d5bf1e4"
+      },
+      {
+        "file": "model-00013-of-00014.safetensors",
+        "bytes": 4625017896,
+        "sha256": "bcbcb74b043e071d1e05471d500d74dcf661175e00878ed302ccdf1801a75aef"
+      },
+      {
+        "file": "model-00014-of-00014.safetensors",
+        "bytes": 4115586736,
+        "sha256": "54b1be1609696c307cc5ca117b1fa54feaddebffa04e9c2db117652a01964230"
+      }
+    ],
+    "total_weight_bytes": 65248893184,
+    "index_sha256": "ede2655fdc05008561983b6e0829c600727c28d591e071077377059f03a6c00e",
+    "config_sha256": "933aeb666a3fd851133ddd7686414f369bc564c4185fb5704416550879f10566",
+    "min_gpu_vram_bytes": 101000000000,
+    "min_scratch_bytes": 140497786368,
+    "measured_gpu_weight_headroom_bytes": 36726957824,
+    "acquisition_performed": false,
+    "gpu_run_submitted": false,
+    "training_performed": false,
+    "required_checks": [
+      "registered fixed execution plan",
+      "active inventory empty",
+      "scratch and shared volume quota",
+      "MXFP4 native kernel support",
+      "no silent BF16 dequantization",
+      "pinned publisher checksum on every shard",
+      "bounded context and generation",
+      "actual GPU forward then measured LoRA backward feasibility"
+    ],
+    "policy": "Cloud-only checkpoint acquisition, no fallback to full dequantization, no arbitrary remote code, preserve other candidates."
+  },
+  "tokenizer": {
+    "repo": "openai/gpt-oss-120b",
+    "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
+    "model_execution_performed": false,
+    "training_performed": false,
+    "status": "TOKENIZER_CPU_VERIFIED",
+    "token_count": 109,
+    "harmony_markers": true,
+    "vocab_size": 199998
+  }
+}
