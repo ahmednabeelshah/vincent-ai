@@ -1,0 +1,35 @@
+{
+  "deployment": "7a0f84ca-84e4-4358-9ec9-5db114e3a862",
+  "versions": [
+    {
+      "version_id": "bbe20daa-c334-4601-8385-450f91bbfc56",
+      "percentage": 100
+    }
+  ],
+  "execution_enabled": true,
+  "submission": {
+    "status": "SUBMITTED",
+    "run_id": 464089709579744,
+    "job_id": 721781345840708
+  },
+  "provider_status": {
+    "status": "REGISTERED_RUN",
+    "run_id": 464089709579744,
+    "job_id": 721781345840708,
+    "state": "RUNNING",
+    "result": null,
+    "saved_job_settings_verified": true,
+    "journal_identity_verified": true,
+    "runtime_git_metadata_present": false,
+    "runtime_run_as_metadata_present": false,
+    "runtime_accelerator_metadata_present": false
+  },
+  "workflow": "vincent-native-executor",
+  "status_instance": "vincent-native-run-464089709579744-status-v3",
+  "source_commit": "b14623e00b1a8e1b6f98af6d4c8d41141ce38149",
+  "free_edition_basis": "Owner supplied dashboard labeled Free Edition, matching registered job; Databricks published native quota/no-cost terms. No per-run credit amount or physical GPU allocation asserted.",
+  "full_generic_workload_registration": false,
+  "public_oauth_submit_route_live_tested": false,
+  "acceptance_terminal_result_verified": false,
+  "duplicate_submission_policy": "Shared legacy and General journal; first preflight cannot submit again if saved job history exists."
+}
