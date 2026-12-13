@@ -54,7 +54,15 @@ def model_review(repo):
         st=[f for f in meta.get("siblings",[]) if f.get("rfilename","").endswith(".safetensors")]
         if st and all(type(f.get("size")) is int for f in st):
             size=sum(f["size"] for f in st)
-            out.update(publisher_weight_bytes=size,weight_only_fits_measured_gpu=size<101975851008,weight_files=len(st))
+            out.update(all_repository_weight_bytes=size,all_repository_weight_files=len(st))
+            # The publisher can ship duplicate runtime formats (e.g. original/ and Transformers).
+            # Count only the root Transformers index's referenced files, not the entire repo.
+            by_name={f["rfilename"]:f["size"] for f in st}
+            idx=json.loads(get("https://huggingface.co/"+repo+"/resolve/"+sha+"/model.safetensors.index.json",cap=32*1024*1024))
+            names=set(idx["weight_map"].values())
+            if not names or any("/" in n or n not in by_name for n in names): raise ValueError("Incomplete root checkpoint index")
+            runtime_size=sum(by_name[n] for n in names)
+            out.update(publisher_weight_bytes=runtime_size,weight_only_fits_measured_gpu=runtime_size<101975851008,weight_files=len(names),runtime_index_verified=True)
         out["status"]="METADATA_ONLY"
     except HTTPError as e: out.update(status="UNAVAILABLE",http_status=e.code)
     except Exception as e: out.update(status="UNAVAILABLE",error=type(e).__name__)
