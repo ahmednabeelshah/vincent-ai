@@ -106,22 +106,30 @@ export function createNativeRuntime(env,{journal,api=makeGeneralDatabricksTransp
   const lease=await journal.current(),record=await journal.lookupRun({run_id:runId});
   if(record?.run_id!==runId&&!(lease?.run_id===runId&&lease?.recovery_required===true))return {status:'DENIED'};
   const j=await api.getRun(runId);
-  if(j.run_id!==runId||j.job_id!==ID||j.run_as_user_name!==RUNNER||j.git_source?.git_url!==REPO||
-     (j.git_source?.git_snapshot?.used_commit??j.git_source?.git_commit)!==COMMIT){
-   // Redacted provider evidence, only for an already journal-registered run.
-   return {status:'HOLD_RUN_IDENTITY',run_id:runId,job_id_matches:j.job_id===ID,run_id_matches:j.run_id===runId,
-    run_as_matches:j.run_as_user_name===RUNNER,run_as_present:typeof j.run_as_user_name==='string',
-    git_url_matches:j.git_source?.git_url===REPO,git_source_present:!!j.git_source,
-    git_commit_matches:j.git_source?.git_commit===COMMIT,
-    git_snapshot_commit_matches:j.git_source?.git_snapshot?.used_commit===COMMIT,
-    snapshot_present:!!j.git_source?.git_snapshot,
-    run_type:j.run_type??null,life_cycle_state:j.state?.life_cycle_state??null,result_state:j.state?.result_state??null,
-    task_count:j.tasks?.length??null,task_key_matches:j.tasks?.[0]?.task_key==='vincent',
-    task_path_matches:j.tasks?.[0]?.notebook_task?.notebook_path===PATH,
-    task_source_matches:j.tasks?.[0]?.notebook_task?.source==='GIT',
-    task_gpu_matches:j.tasks?.[0]?.compute?.hardware_accelerator==='GPU_1xRTX6000'};
-  }
-  const out={status:'REGISTERED_RUN',run_id:runId,job_id:ID,state:j.state?.life_cycle_state,result:j.state?.result_state??null};
+  // The provider omits run-as, git_source, and compute on some JOB_RUN
+  // responses. The exact saved-job ID and coordinated-journal receipt are
+  // authoritative for the launch identity. Re-read the immutable job settings;
+  // reject explicit contradictions, and never claim absent runtime metadata
+  // was observed. A terminal job can be reconciled only with exact task identity.
+  const saved=await api.getSavedJob(ID),p=pin(),ss=saved.settings,task=j.tasks?.[0];
+  const snap=j.git_source?.git_snapshot?.used_commit,git=j.git_source?.git_commit;
+  const configurationPinned=saved.job_id===ID&&saved.run_as_user_name===RUNNER&&
+    ss?.git_source?.git_url===REPO&&ss?.git_source?.git_commit===COMMIT&&
+    await settingsDigest(ss)===p.canonical_digest;
+  const taskPinned=j.tasks?.length===1&&task?.task_key==='vincent'&&
+    task.notebook_task?.source==='GIT'&&task.notebook_task?.notebook_path===PATH;
+  const mismatch=j.run_id!==runId||j.job_id!==ID||j.run_type!=='JOB_RUN'||
+    (j.run_as_user_name!=null&&j.run_as_user_name!==RUNNER)||
+    (j.git_source?.git_url!=null&&j.git_source.git_url!==REPO)||
+    (git!=null&&git!==COMMIT)||(snap!=null&&snap!==COMMIT)||
+    (task?.compute?.hardware_accelerator!=null&&task.compute.hardware_accelerator!=='GPU_1xRTX6000');
+  if(mismatch||!configurationPinned||!taskPinned)return {status:'HOLD_RUN_IDENTITY',run_id:runId,
+    job_id_matches:j.job_id===ID,configuration_pinned:configurationPinned,task_pinned:taskPinned,
+    contradictory_metadata:mismatch,state:j.state?.life_cycle_state??null,result:j.state?.result_state??null};
+  const out={status:'REGISTERED_RUN',run_id:runId,job_id:ID,state:j.state?.life_cycle_state,result:j.state?.result_state??null,
+   saved_job_settings_verified:true,journal_identity_verified:true,
+   runtime_git_metadata_present:!!j.git_source,runtime_run_as_metadata_present:j.run_as_user_name!=null,
+   runtime_accelerator_metadata_present:task.compute?.hardware_accelerator!=null};
   if(terminal.has(out.state)&&lease?.run_id===runId){
    const active=await api.listActiveRuns(),now=clock();
    if(!active.length){const released=await journal.observeTerminal({approval_id:lease.approval_id,run_id:runId,now,inventory:{account:'secondary',project:'vincent',complete:true,observed_at:now,unresolved_submission:false,unresolved_cancellation:false,runs:[{run_id:runId,state:out.state}]}});out.journal_status=released.status;}
