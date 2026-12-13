@@ -8,6 +8,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import random
+from collections import Counter, defaultdict
 from ..build_trading_corpus import normalized, digest
 from ..unified_trading import PINNED_COMMIT
 from pathlib import Path
@@ -216,7 +218,7 @@ def partition_pilot_rows(rows: Sequence[Dict[str, Any]]) -> Tuple[List[Dict[str,
         provenance = row.get("provenance", {})
         split = provenance.get("split")
         if split not in parts or provenance.get("source_kind") not in (
-            "synthetic_reference", "verified_real_reference"
+            "synthetic_reference", "verified_real_reference", "generated_reference"
         ):
             raise ValueError("Unapproved split or source")
         rid = row.get("id")
@@ -237,29 +239,54 @@ def partition_pilot_rows(rows: Sequence[Dict[str, Any]]) -> Tuple[List[Dict[str,
     return parts["train"], parts["validation"]
 
 
-def select_pilot_rows(tokenizer, rows, *, max_length, per_kind):
-    result = []
-    counts = {}
-    for kind in ("verified_real_reference", "synthetic_reference"):
-        candidates = [r for r in rows if r["provenance"]["source_kind"] == kind]
-        selected = 0
-        too_long = 0
-        scanned = 0
-        for row in candidates:
-            scanned += 1
-            enc = tokenizer.encode_chat(row["messages"], max_length=max_length)
-            if enc is None:
-                too_long += 1
-                continue
-            result.append(enc)
-            selected += 1
-            if selected == per_kind:
+def select_pilot_rows(tokenizer, rows, *, max_length, per_kind, seed=261213):
+    # Seeded order across the whole corpus; round-robin across source and
+    # generated task families. Never let one source consume all early steps.
+    groups = defaultdict(list)
+    for row in rows:
+        p = row["provenance"]
+        groups[(p["source_kind"], p.get("family", "registered"))].append(row)
+    rng = random.Random(seed)
+    for group in groups.values():
+        rng.shuffle(group)
+    sources = {}
+    for kind in sorted({key[0] for key in groups}):
+        keys = sorted(key for key in groups if key[0] == kind)
+        selected, cursor = [], {key: 0 for key in keys}
+        scanned = too_long = 0
+        families = Counter()
+        while len(selected) < per_kind:
+            progressed = False
+            for key in keys:
+                group = groups[key]
+                while cursor[key] < len(group):
+                    row = group[cursor[key]]
+                    cursor[key] += 1
+                    scanned += 1
+                    progressed = True
+                    enc = tokenizer.encode_chat(row["messages"], max_length=max_length)
+                    if enc is None:
+                        too_long += 1
+                        continue
+                    selected.append({**enc, "row_id": row["id"], "source_kind": kind, "family": key[1]})
+                    families[key[1]] += 1
+                    break
+                if len(selected) >= per_kind:
+                    break
+            if not progressed:
                 break
-        counts[kind] = {"available": len(candidates), "scanned": scanned,
-                        "selected": selected, "too_long_in_scanned": too_long}
-        if candidates and not selected:
+        if not selected:
             raise ValueError("No encodable examples for registered source kind: " + kind)
-    return result, counts
+        sources[kind] = (selected, {"available": sum(len(groups[key]) for key in keys),
+                                  "scanned": scanned, "selected": len(selected),
+                                  "too_long_in_scanned": too_long, "selected_families": dict(families)})
+    # Interleave sources so a small bounded pilot exercises every source.
+    result = []
+    for i in range(max(len(v[0]) for v in sources.values())):
+        for kind in sorted(sources):
+            if i < len(sources[kind][0]):
+                result.append(sources[kind][0][i])
+    return result, {k: v[1] for k, v in sources.items()}
 
 
 def _collate_batch(
@@ -286,11 +313,16 @@ def run_trading_finetune_pilot(
     batch_size: int = 2,
     max_length: int = 192,
     lr: float = 3e-3,
+    train_per_kind: int = 48,
+    validation_per_kind: int = 8,
+    seed: int = 261213,
 ) -> Dict[str, Any]:
     """Joint optimization with explicitly separate, bounded validation."""
     train_rows, val_rows = partition_pilot_rows(corpus_rows)
-    train_split, train_counts = select_pilot_rows(tokenizer, train_rows, max_length=max_length, per_kind=48)
-    eval_split, val_counts = select_pilot_rows(tokenizer, val_rows, max_length=max_length, per_kind=8)
+    if not 1 <= train_per_kind <= 4096 or not 1 <= validation_per_kind <= 1024 or not 1 <= batch_size <= 8:
+        raise ValueError("Pilot selection bounds")
+    train_split, train_counts = select_pilot_rows(tokenizer, train_rows, max_length=max_length, per_kind=train_per_kind, seed=seed)
+    eval_split, val_counts = select_pilot_rows(tokenizer, val_rows, max_length=max_length, per_kind=validation_per_kind, seed=seed + 1)
     if len(train_split) < batch_size or len(eval_split) < 4:
         raise ValueError("Insufficient encodable train or validation examples")
     device = next(model.parameters()).device
@@ -314,10 +346,16 @@ def run_trading_finetune_pilot(
     opt = torch.optim.AdamW(trainable, lr=lr, weight_decay=0.01)
 
     step_losses: List[float] = []
+    visited = set()
+    seen_sources, seen_families = Counter(), Counter()
     model.train()
     for step in range(steps):
         start = (step * batch_size) % len(train_split)
         batch_rows = [train_split[(start + i) % len(train_split)] for i in range(batch_size)]
+        for row in batch_rows:
+            visited.add(row["row_id"])
+            seen_sources[row["source_kind"]] += 1
+            seen_families[row["family"]] += 1
         bx, by = (t.to(device) for t in _collate_batch(batch_rows, tokenizer.pad_token_id))
         opt.zero_grad(set_to_none=True)
         out = model(bx, labels=by)
@@ -336,11 +374,16 @@ def run_trading_finetune_pilot(
         "batch_size": batch_size,
         "max_length": max_length,
         "train_examples_staged": len(train_split),
+        "unique_train_examples_visited": len(visited),
+        "train_example_presentations": steps * batch_size,
+        "train_presentations_by_source": dict(seen_sources),
+        "train_presentations_by_family": dict(seen_families),
+        "selection_seed": seed,
         "heldout_eval_examples": len(eval_split),
         "validation_source_counts": val_counts,
         "training_source_counts": train_counts,
         "exact_normalized_train_validation_overlap": 0,
-        "validation_selection": "bounded first encodable examples per source; not full validation",
+        "validation_selection": "deterministic seeded stratification over full registered validation and generated family pools; not fresh external acceptance",
         "independent_fresh_acceptance_claimed": False,
         "initial_train_ce_loss": step_losses[0],
         "final_train_ce_loss": step_losses[-1],

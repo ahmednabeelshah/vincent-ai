@@ -64,3 +64,34 @@ def test_split_admission_rejects_missing_validation_and_leakage(tmp_path):
         partition_pilot_rows(tr + [duplicate])
     with pytest.raises(ValueError, match="duplicate row identity"):
         partition_pilot_rows(rows + [rows[0]])
+
+def test_generated_references_and_stratified_training_selection():
+    from copy import deepcopy
+    from fractions import Fraction
+    from vincent.neural_fusion.vincent_native.generated_references import (
+        generate_reference_rows, verify_generated_rows, FAMILIES, solve, round_4,
+    )
+    from vincent.neural_fusion.vincent_native.training_and_datasets import (
+        partition_pilot_rows, select_pilot_rows,
+    )
+    from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
+    rows = generate_reference_rows(8, 3)
+    assert rows == generate_reference_rows(8, 3)
+    receipt = verify_generated_rows(rows)
+    assert receipt["rows"] == 88
+    train, val = partition_pilot_rows(rows)
+    assert len(train) == 64 and len(val) == 24
+    assert all(v == 8 for v in receipt["split_family_counts"]["train"].values())
+    assert all(v == 3 for v in receipt["split_family_counts"]["validation"].values())
+    assert solve("funding", {"a": 1000, "b": 12, "c": 3}) == Fraction(18, 5)
+    assert solve("microstructure", {"a": 99, "b": 2, "c": 1}) == 200
+    assert solve("scanner", {"a": 10, "b": 10, "c": 9}) == 0
+    assert round_4(Fraction(-1, 20000)) == "-0.0001"
+    bad = deepcopy(rows)
+    bad[0]["messages"][-1]["content"] = "ANSWER: 42"
+    with pytest.raises(ValueError, match="answer mismatch"):
+        verify_generated_rows(bad)
+    tok = VincentNeutralTokenizer.train([m["content"] for r in train for m in r["messages"]], num_merges=64)
+    picked, counts = select_pilot_rows(tok, train, max_length=512, per_kind=16)
+    assert len(picked) == len({x["row_id"] for x in picked}) == 16
+    assert set(counts["generated_reference"]["selected_families"]) == set(FAMILIES)

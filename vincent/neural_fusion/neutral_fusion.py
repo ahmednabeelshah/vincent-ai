@@ -241,7 +241,11 @@ if __name__ == "__main__":
         validation_root=Path(a.validation_root) if a.validation_root else None,
         d_model=LATENT,
         num_merges=512,
-        pilot_steps=8,
+        pilot_steps=64,
+        pilot_batch_size=4,
+        train_per_kind=128,
+        validation_per_kind=32,
+        expand_references=bool(a.corpus),
     )
     out.write_text(json.dumps(receipt, indent=2), encoding="utf-8")
 

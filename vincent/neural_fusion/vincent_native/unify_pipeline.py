@@ -28,6 +28,7 @@ from .architecture import build_vincent_native_model
 from .functional_verification import verify_checkpoint_roundtrip, verify_peer_functional_contributions
 from .rights_and_sources import load_all_27_peer_payloads, resolve_all_27_rights
 from .tokenizer import VincentNeutralTokenizer
+from .generated_references import generate_reference_rows, verify_generated_rows
 from .training_and_datasets import (
     build_29_dataset_readiness_ledger,
     load_verified_trading_corpus,
@@ -49,6 +50,10 @@ def run_unification(
     kv_latent_dim: int = 64,
     num_merges: int = 1024,
     pilot_steps: int = 8,
+    pilot_batch_size: int = 2,
+    train_per_kind: int = 48,
+    validation_per_kind: int = 8,
+    expand_references: bool = False,
     num_layers: int = 3,
     max_seq_len: int = 512,
     device: str = 'cpu',
@@ -83,13 +88,21 @@ def run_unification(
         if validation_root is not None:
             raise ValueError("Cannot mix synthetic fallback with registered validation")
         val_meta = {"source": "synthetic_fixture_only", "fresh_acceptance": False}
+    generated_meta = None
+    if expand_references:
+        if corpus_dir is None:
+            raise ValueError("Reference expansion requires the registered training corpus")
+        generated = generate_reference_rows()
+        generated_meta = verify_generated_rows(generated)
+        corpus_rows.extend(generated)
     train_rows, validation_rows = partition_pilot_rows(corpus_rows)
-    corpus_meta.update(training_rows=len(train_rows), validation_rows=len(validation_rows), validation=val_meta)
-    train_texts = [
-        m["content"]
-        for row in train_rows[:6000]
-        for m in row["messages"]
-    ]
+    corpus_meta.update(training_rows=len(train_rows), validation_rows=len(validation_rows), validation=val_meta, generated=generated_meta)
+    # Keep generated train text in the tokenizer corpus as well. No validation.
+    import random
+    registered = [r for r in train_rows if r["provenance"]["source_kind"] != "generated_reference"]
+    random.Random(261213).shuffle(registered)
+    tokenizer_rows = registered[:6000] + [r for r in train_rows if r["provenance"]["source_kind"] == "generated_reference"]
+    train_texts = [m["content"] for row in tokenizer_rows for m in row["messages"]]
     tokenizer = VincentNeutralTokenizer.train(train_texts, num_merges=num_merges)
     check_n = min(200, len(train_rows))
     for row in train_rows[:check_n]:
@@ -137,7 +150,8 @@ def run_unification(
     )
     full_func_pre = verify_peer_functional_contributions(full_model, sample_x, sample_y)
     full_pilot = run_trading_finetune_pilot(
-        full_model, tokenizer, corpus_rows, steps=pilot_steps, batch_size=2, max_length=max_seq_len
+        full_model, tokenizer, corpus_rows, steps=pilot_steps, batch_size=pilot_batch_size, max_length=max_seq_len,
+        train_per_kind=train_per_kind, validation_per_kind=validation_per_kind
     )
     full_func_post = verify_peer_functional_contributions(full_model, sample_x, sample_y)
 
@@ -258,6 +272,10 @@ def run_unification(
         "peers_causing_top1_flips": full_func_post["peers_causing_top1_flips"],
         "collapsed_behaviors": full_func_post["collapsed_duplicate_peer_behaviors"],
         "pilot_train_ce": [full_pilot["initial_train_ce_loss"], full_pilot["final_train_ce_loss"]],
+        "unique_train_examples_visited": full_pilot["unique_train_examples_visited"],
+        "train_presentations_by_source": full_pilot["train_presentations_by_source"],
+        "train_presentations_by_family": full_pilot["train_presentations_by_family"],
+        "validation_examples": full_pilot["heldout_eval_examples"],
         "pilot_eval_ce": [full_pilot["pre_pilot_heldout_ce_loss"], full_pilot["post_pilot_heldout_ce_loss"]],
         "ckpt_reload_exact": full_ckpt_report["reload_exact_equal"],
         "ckpt_payload_bytes": full_ckpt_report["payload_bytes"],
@@ -286,6 +304,10 @@ if __name__ == "__main__":
     parser.add_argument("--d-model", type=int, default=128)
     parser.add_argument("--num-merges", type=int, default=1024)
     parser.add_argument("--pilot-steps", type=int, default=8)
+    parser.add_argument("--pilot-batch-size", type=int, default=2)
+    parser.add_argument("--train-per-kind", type=int, default=48)
+    parser.add_argument("--validation-per-kind", type=int, default=8)
+    parser.add_argument("--expand-references", action="store_true")
     args = parser.parse_args()
     run_unification(
         terms_path=Path(args.terms) if args.terms else None,
@@ -296,4 +318,8 @@ if __name__ == "__main__":
         d_model=args.d_model,
         num_merges=args.num_merges,
         pilot_steps=args.pilot_steps,
+        pilot_batch_size=args.pilot_batch_size,
+        train_per_kind=args.train_per_kind,
+        validation_per_kind=args.validation_per_kind,
+        expand_references=args.expand_references,
     )

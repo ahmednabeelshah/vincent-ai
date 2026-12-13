@@ -74,13 +74,16 @@ def main(argv=None) -> int:
     parser.add_argument("--out", default="/tmp/vincent_native_gpu_out")
     parser.add_argument("--d-model", type=int, default=2048)
     parser.add_argument("--num-merges", type=int, default=8192)
-    parser.add_argument("--pilot-steps", type=int, default=50)
+    parser.add_argument("--pilot-steps", type=int, default=64)
+    parser.add_argument("--pilot-batch-size", type=int, default=2)
+    parser.add_argument("--train-per-kind", type=int, default=128)
+    parser.add_argument("--validation-per-kind", type=int, default=32)
     args = parser.parse_args(argv)
 
     plan = build_gpu_plan(d_model=args.d_model, max_steps=args.pilot_steps)
     # This is a sampled-peer FP32 CUDA pilot, not native FP8/MXFP4 or full BF16 SFT.
     plan["bounded_training_config"]["precision"] = "fp32_pilot"
-    plan["bounded_training_config"]["micro_batch_size"] = 2
+    plan["bounded_training_config"]["micro_batch_size"] = args.pilot_batch_size
     plan["bounded_training_config"]["gradient_accumulation_steps"] = 1
     gpu_info = {"cuda_available": False, "device_count": 0, "devices": []}
     try:
@@ -130,6 +133,10 @@ def main(argv=None) -> int:
         kv_latent_dim=min(512, args.d_model // 2),
         num_merges=args.num_merges,
         pilot_steps=args.pilot_steps,
+        pilot_batch_size=args.pilot_batch_size,
+        train_per_kind=args.train_per_kind,
+        validation_per_kind=args.validation_per_kind,
+        expand_references=True,
         num_layers=plan['architecture']['num_layers'],
         max_seq_len=plan['architecture']['max_seq_len'],
         device='cuda',
