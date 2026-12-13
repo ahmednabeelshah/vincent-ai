@@ -81,6 +81,7 @@ import {VincentRunRegistry as Registry} from './run-registry.mjs';
 export class VincentRunRegistry extends DurableObject {
  constructor(ctx,env){super(ctx,env);this.registry=new Registry(ctx);}
  coordinationStatus(){return this.registry.coordinationStatus();}
+ generalCoordinationStatus(){return this.registry.generalCoordinationStatus();}
  reserveGeneral(approval){return this.registry.reserveGeneral(approval);}
  transitionGeneral(request){return this.registry.transitionGeneral(request);}
  claim(plan){return this.registry.claim(plan);}

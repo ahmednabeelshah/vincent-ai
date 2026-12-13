@@ -12,6 +12,7 @@ export class VincentGpuJournal extends DurableObject {
  registerObservedRun(x){return this.journal.registerObservedRun(x);}
  markCancellationUncertain(x){return this.journal.markCancellationUncertain(x);}
  observeTerminal(x){return this.journal.observeTerminal(x);}
+ confirmTerminal(x){return this.journal.confirmTerminal(x);}
  abandonUnsubmitted(x){return this.journal.abandonUnsubmitted(x);}
 }
 export function sharedJournal(env){

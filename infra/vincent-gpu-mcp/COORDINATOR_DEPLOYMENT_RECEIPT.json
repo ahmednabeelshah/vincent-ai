@@ -30,5 +30,24 @@
   "remote_quota_verified": false,
   "compute_budget_verified": false,
   "global_inventory_scope_verified": false,
-  "compute_submitted": false
+  "compute_submitted": false,
+  "isolated_smoke": {
+    "commit": "c4010e0a52ecd8cdd2ff33a936ccc30648459cd6",
+    "ci_run": 49083360180,
+    "legacy_tests_passed": 67,
+    "general_tests_passed": 83,
+    "workflow": "vincent-general-coordinator-smoke-20261213-v1",
+    "status": "ISOLATED_COORDINATOR_SMOKE_PASS",
+    "version": "0589dafd-aa9e-4b04-b9c7-d94ab73bc311",
+    "deployment": "dfb58a6b-e129-43ff-a7e2-199d0e121a6c",
+    "atomic_race_verified": true,
+    "uncertain_hold_verified": true,
+    "digest_guard_verified": true,
+    "duplicate_protection_verified": true,
+    "cancellation_journal_verified": true,
+    "terminal_reconciliation_verified": true,
+    "synthetic_run_ids_only": true,
+    "production_lease_touched": false,
+    "provider_compute_submitted": false
+  }
 }

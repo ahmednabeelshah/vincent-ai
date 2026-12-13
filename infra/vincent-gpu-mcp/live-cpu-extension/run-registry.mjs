@@ -2,6 +2,17 @@
 export class VincentRunRegistry {
  constructor(state){this.storage=state.storage;}
  async coordinationStatus(){return this.storage.transaction(async txn=>{const active=await txn.get('active');if(!active)return {status:'IDLE'};const plan=await txn.get('plan:'+active);if(!plan)return {status:'HOLD_CORRUPT'};return {status:plan.run_id?'TRACKING':'PENDING',run_id:plan.run_id??null};});}
+ // Internal view of the active General record only; no mutation or credential data.
+ async generalCoordinationStatus(){
+  return this.storage.transaction(async txn=>{
+   const key=await txn.get('active');if(!key)return {status:'NONE'};
+   const p=await txn.get('plan:'+key);if(!p)return {status:'HOLD_CORRUPT'};
+   if(p.grant?.kind!=='general-coordinator-v1')return {status:'NONE'};
+   const approval_id=key.slice('general-v1:'.length);
+   if(key!=='general-v1:'+approval_id||!/^[a-f0-9]{32}$/.test(approval_id)||p.id!==key||!/^[a-f0-9]{64}$/.test(p.grant.approval_sha256??'')||!['RESERVED','SUBMISSION_UNCERTAIN','TRACKING'].includes(p.phase)||p.phase==='TRACKING'&&(!Number.isSafeInteger(p.run_id)||p.run_id<1))return {status:'HOLD_CORRUPT'};
+   return {status:p.phase,approval_id,approval_sha256:p.grant.approval_sha256,run_id:p.run_id??null,expires:p.expires};
+  });
+ }
  // General requests reserve the SAME active key as all legacy registered jobs.
  async reserveGeneral(approval){
   const a=approval;

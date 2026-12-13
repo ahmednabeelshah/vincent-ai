@@ -26,6 +26,9 @@ function inventoryOK(i,now){
  }
  return true;
 }
+export function terminalInventoryOK({run_id,inventory,now}={}){
+ return id(run_id)&&validClock(now)&&inventoryOK(inventory,now)&&!inventory.runs.some(r=>active.has(r.state))&&inventory.runs.some(r=>r.run_id===run_id&&terminal.has(r.state));
+}
 function claimOK(a,now){
  return exact(a,['approval_id','approval_sha256','expires','verified'])&&a.verified===true&&hex(a.approval_id,32)&&hex(a.approval_sha256,64)&&validClock(a.expires)&&a.expires>now&&a.expires-now<=86400;
 }
@@ -100,6 +103,13 @@ export function makeJournal(storage){
    if(!observed||!terminal.has(observed.state)||inventory.runs.some(x=>active.has(x.state)))return response('HOLD_RECONCILE');
    r.state='TERMINAL';r.terminal_state=observed.state;s.lease=null;
    return change('TERMINAL',{run_id});
+  }),
+  // Read-only proof for the shared journal when the local terminal write already
+  // committed but the cross-object release failed. Require fresh upstream evidence.
+  confirmTerminal:({approval_id,run_id,inventory,now}={})=>mutate(s=>{
+   if(!hex(approval_id,32)||!terminalInventoryOK({run_id,inventory,now})||!own(s.runs,String(run_id))||s.runs[String(run_id)]!==approval_id)return invalid();
+   const r=s.records[approval_id], observed=inventory.runs.find(x=>x.run_id===run_id);
+   return r?.state==='TERMINAL'&&r.run_id===run_id&&r.terminal_state===observed.state?response('TERMINAL',{run_id}):response('HOLD_RECONCILE');
   }),
   // Abandon only a reservation that never reached uncertain submission; approval stays consumed.
   abandonUnsubmitted:({approval_id,now}={})=>mutate(s=>{

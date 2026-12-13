@@ -35,3 +35,42 @@ test('fixed workflow uses same registry, no duplicate submit, only verified term
  assert.equal((await c.submit(body)).run_id,99);assert.equal((await c.submit(body)).run_id,99);assert.equal(sends,1);
  assert.equal((await reg.reserveGeneral(a)).status,'HOLD_LEASE');assert.equal(await finishFixed(api,reg,99,name),false);done=true;assert.equal(await finishFixed(api,reg,99,name),true);assert.equal((await reg.reserveGeneral(a)).status,'RESERVED');
 });
+
+import {makeJournal} from '../general-lifecycle-journal.mjs';
+const actual=()=>makeJournal(storage());
+const fresh=()=>Math.floor(Date.now()/1000);
+const inventory=(runs,now)=>({account:'secondary',project:'vincent',complete:true,observed_at:now,unresolved_submission:false,unresolved_cancellation:false,runs});
+function setupShared(reg,failTerminal){
+ return {reserveGeneral:x=>reg.reserveGeneral(x),generalCoordinationStatus:()=>reg.generalCoordinationStatus(),transitionGeneral:x=>{if(x.action==='terminal'&&failTerminal())throw Error('network lost');return reg.transitionGeneral(x);}};
+}
+async function begin(g,now){
+ const a2={...a,expires:now+600};
+ assert.equal((await g.reserve({approval:a2,inventory:inventory([],now),now})).status,'RESERVED');
+ assert.equal((await g.markSubmissionUncertain({approval_id:a.approval_id,now})).status,'RECONCILE_SUBMISSION');
+}
+test('partial terminal write remains locked; exact fresh terminal evidence can retry release',async()=>{
+ const reg=new VincentRunRegistry({storage:storage()}),l=actual();let outage=true;
+ const g=makeCoordinatedJournal(l,setupShared(reg,()=>outage)),now=fresh();
+ await begin(g,now);
+ assert.equal((await g.registerObservedRun({approval_id:a.approval_id,approval_sha256:a.approval_sha256,run_id:21})).status,'TRACKING');
+ const x={approval_id:a.approval_id,run_id:21,now,inventory:inventory([{run_id:21,state:'TERMINATED'}],now)};
+ assert.equal((await g.observeTerminal(x)).status,'HOLD_RECONCILE');
+ assert.equal((await l.current()).status,'IDLE');assert.equal((await reg.claim({id:'other'})).kind,'busy');
+ assert.equal((await g.current()).status,'TRACKING');
+ outage=false;
+ assert.notEqual((await g.observeTerminal({...x,inventory:inventory([{run_id:21,state:'RUNNING'}],now)})).status,'TERMINAL');
+ assert.notEqual((await g.observeTerminal({...x,now:now+121})).status,'TERMINAL');
+ assert.equal((await g.observeTerminal(x)).status,'TERMINAL');
+ assert.equal((await g.current()).status,'IDLE');assert.equal((await reg.coordinationStatus()).status,'IDLE');
+});
+test('partial run registration recovers only the exact shared run and digest after upstream terminal evidence',async()=>{
+ const reg=new VincentRunRegistry({storage:storage()}),l=actual();let outage=true;
+ const g=makeCoordinatedJournal({...l,registerObservedRun:x=>{if(outage)throw Error('local write lost');return l.registerObservedRun(x)}},reg),now=fresh();
+ await begin(g,now);
+ await assert.rejects(()=>g.registerObservedRun({approval_id:a.approval_id,approval_sha256:a.approval_sha256,run_id:22}));
+ assert.equal((await g.current()).run_id,22);assert.equal((await reg.claim({id:'other'})).kind,'busy');
+ outage=false;
+ assert.notEqual((await g.observeTerminal({approval_id:a.approval_id,run_id:23,now,inventory:inventory([{run_id:23,state:'TERMINATED'}],now)})).status,'TERMINAL');
+ assert.equal((await g.observeTerminal({approval_id:a.approval_id,run_id:22,now,inventory:inventory([{run_id:22,state:'TERMINATED'}],now)})).status,'TERMINAL');
+ assert.equal((await g.current()).status,'IDLE');
+});
