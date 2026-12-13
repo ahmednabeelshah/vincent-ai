@@ -8,7 +8,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,3 +16,13 @@ jobs:
           node-version: '22'
       - run: for f in infra/vincent-gpu-mcp/live-cpu-extension/*.mjs; do node --check "$f" || exit 1; done
       - run: node --test infra/vincent-gpu-mcp/live-cpu-extension/*.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy scipy pyyaml requests
+      - name: Test exact scoring notebook with independent frozen-set fixture
+        run: |
+          git fetch --depth=1 origin 453ea2fa12756f00f5e40b0d58a2216a8e20d9a2
+          git worktree add --detach "$RUNNER_TEMP/pinned" 453ea2fa12756f00f5e40b0d58a2216a8e20d9a2
+          node --input-type=module -e 'import {SCORE_SOURCE} from "./infra/vincent-gpu-mcp/live-cpu-extension/cpu-score-recovery.mjs"; process.stdout.write(SCORE_SOURCE)' > "$RUNNER_TEMP/scoring.py"
+          python infra/vincent-gpu-mcp/live-cpu-extension/score-replay-integration.py "$RUNNER_TEMP/pinned" "$RUNNER_TEMP/scoring.py"
