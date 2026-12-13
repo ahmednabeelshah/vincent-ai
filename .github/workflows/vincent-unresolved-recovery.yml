@@ -1,0 +1,25 @@
+name: Vincent unresolved source recovery
+on:
+  push:
+    branches: [dev/neural-fusion]
+    paths:
+      - 'vincent/neural_fusion/unresolved_recovery.py'
+      - '.github/workflows/vincent-unresolved-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m vincent.neural_fusion.unresolved_recovery | tee recovery.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unresolved-source-recovery
+          path: recovery.json
