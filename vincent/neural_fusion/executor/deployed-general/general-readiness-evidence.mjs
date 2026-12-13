@@ -1,0 +1,67 @@
+import {verifyPreflight} from './general-preflight-registration.mjs';
+import {runIsolatedCoordinatorSmoke} from './general-coordinator-smoke.mjs';
+import {WorkflowEntrypoint} from 'cloudflare:workers';
+import {makeGeneralDatabricksTransport} from './general-databricks-transport.mjs';
+import {sharedJournal} from './general-journal-do.mjs';
+const RUN=861318360200954,JOB=907556278719335,PATH='notebooks/34_vincent_storage_preflight',RUNNER='25bdd244-46f5-4d44-a661-d040d7624235';
+const digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x))),b=>b.toString(16).padStart(2,'0')).join('');
+export async function inspectReadiness(env,api=makeGeneralDatabricksTransport(env)){
+ const out={general_executor_oauth_verified:false,run_read_verified:false,runner_verified:false,volume_read_write_verified:false,remote_quota_verified:false,compute_budget_verified:false,global_coordination_verified:false};
+ try{
+ const r=await api.getRun(RUN);out.general_executor_oauth_verified=true;
+ const t=r.tasks?.[0];
+ if(r.run_id!==RUN||r.job_id!==JOB||r.tasks?.length!==1||t?.task_key!=='vincent'||t.notebook_task?.source!=='GIT'||t.notebook_task?.notebook_path!==PATH||t.compute?.hardware_accelerator||r.state?.life_cycle_state!=='TERMINATED'||r.state?.result_state!=='SUCCESS'||t.state?.result_state!=='SUCCESS')return {...out,status:'HOLD_RUN_IDENTITY'};
+ out.run_read_verified=true;
+ const o=await api.getOutput(t.run_id);
+ if((o.metadata?.run_id!==undefined&&o.metadata.run_id!==t.run_id)||o.notebook_output?.truncated||typeof o.notebook_output?.result!=='string'||o.notebook_output.result.length>4096)return {...out,status:'HOLD_REPORT'};
+ const q=JSON.parse(o.notebook_output.result),payload='Vincent bounded storage preflight v1\n'.repeat(4096);
+ out.runner_verified=q.effective_runner_sha256===await digest(RUNNER);
+ out.volume_read_write_verified=q.status==='VINCENT_VOLUME_RW_VERIFIED'&&q.bytes_written===new TextEncoder().encode(payload).length&&q.sha256===await digest(payload)&&q.training_performed===false;
+ const runs=await api.listActiveRuns();out.visible_active_count=runs.length;
+ const lease=await sharedJournal(env).current();out.general_journal_status=lease?.status??'UNKNOWN';
+ const legacy=await env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary').coordinationStatus();out.legacy_registry_status=legacy?.status??'UNKNOWN';out.both_registries_idle=out.general_journal_status==='IDLE'&&out.legacy_registry_status==='IDLE';
+ return {...out,status:out.runner_verified&&out.volume_read_write_verified?'SCOPED_EVIDENCE_VERIFIED':'HOLD_REPORT_IDENTITY',run_id:RUN,job_id:JOB,bytes_written:q.bytes_written,sha256:q.sha256,execution_enabled:env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'};
+ }catch(e){return {...out,status:'HOLD_UPSTREAM_ACCESS',http_status:Number.isInteger(e?.httpStatus)?e.httpStatus:null};}
+}
+export class VincentGeneralReadinessEvidence extends WorkflowEntrypoint {
+ async run(event,step){if(event.payload?.operation==='verify-protected-preflight-v1'||event.payload==='{"operation":"verify-protected-preflight-v1"}')return step.do('verify protected preflight registration',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>verifyPreflight(this.env));if(event.payload?.operation==='native-gpu-preflight-register-v1'||event.payload==='{\"operation\":\"native-gpu-preflight-register-v1\"}')return step.do('register exact unscheduled native GPU preflight',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>registerNativeGpuPreflight(this.env));if(event.payload?.operation==='isolated-coordinator-smoke-v1'||event.payload==='{\"operation\":\"isolated-coordinator-smoke-v1\"}')return step.do('exercise isolated shared and local journals',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>runIsolatedCoordinatorSmoke(this.env));return step.do('verify exact prior CPU evidence using General executor',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>inspectReadiness(this.env));}
+}
+
+/** Fixed administrative saved-job registration. No compute, run-now, submit, reset, or arbitrary endpoint. */
+export async function registerNativeGpuPreflight(env){
+ const commit='168fc27e8adf4ac7f3e3f72c9a499ea1bb1a88b9',name='Vincent-Native-GPU-Preflight-168fc27',host='https://dbc-4f65fcb3-c7e8.cloud.databricks.com';
+ const cid=env.VINCENT_GENERAL_EXEC_CLIENT_ID,secret=env.VINCENT_GENERAL_EXEC_CLIENT_SECRET;
+ if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='false'||cid!=='15e99066-240e-4337-9ba3-c3bfdc164ed7'||typeof secret!=='string'||!secret||secret.length>2048)return {status:'HOLD_ADMIN_IDENTITY',compute_submitted:false};
+ const output={status:'HOLD',compute_submitted:false,commit,job_name:name};
+ try{
+  const auth=await fetch(host+'/oidc/v1/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),headers:{Authorization:'Basic '+btoa(cid+':'+secret),'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials&scope=jobs'});
+  if(!auth.ok)return {...output,status:'HOLD_OAUTH',http_status:auth.status};
+  const a=await auth.json();
+  if(typeof a.access_token!=='string'||!a.access_token||a.access_token.length>16384||String(a.token_type).toLowerCase()!=='bearer')return {...output,status:'HOLD_OAUTH_RESPONSE'};
+  async function call(path,body){
+   const res=await fetch(host+'/api/2.2/jobs/'+path,{method:body?'POST':'GET',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+a.access_token,Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+   if(!res.ok){const e=Error('Databricks job registration HTTP error');e.httpStatus=res.status;throw e;}
+   return res.json();
+  }
+  const existing=[];let next;const seen=new Set();
+  for(let k=0;k<20;k++){
+   const res=await call('list?'+new URLSearchParams({name,limit:'25',...(next?{page_token:next}:{})}));
+   if(!Array.isArray(res.jobs)&&!(res.jobs===undefined&&!res.next_page_token&&res.has_more!==true))throw Error('Incomplete job inventory');
+   for(const j of res.jobs||[])if(j.settings?.name===name)existing.push(j.job_id);
+   next=res.next_page_token;
+   if(!next){if(res.has_more===true)throw Error('Incomplete job inventory');break;}
+   if(seen.has(next)||k===19)throw Error('Incomplete job inventory');seen.add(next);
+  }
+  if(existing.length>1)return {...output,status:'HOLD_DUPLICATE_JOB'};
+  const settings={name,run_as:{service_principal_name:RUNNER},git_source:{git_url:'https://github.com/ahmednabeelshah/vincent-ai',git_provider:'gitHub',git_commit:commit},timeout_seconds:600,max_concurrent_runs:1,queue:{enabled:false},environments:[{environment_key:'gpu',spec:{base_environment:'databricks_ai_v6'}}],tasks:[{task_key:'vincent',notebook_task:{notebook_path:'notebooks/36_vincent_native_gpu_preflight',source:'GIT'},compute:{hardware_accelerator:'GPU_1xRTX6000'},environment_key:'gpu',timeout_seconds:600,max_retries:0,retry_on_timeout:false,disable_auto_optimization:true}]};
+  let id=existing[0];
+  if(!id){
+    output.status='CREATE_ATTEMPTED';
+    const c=await call('create',settings);id=c.job_id;
+  }
+  if(!Number.isSafeInteger(id)||id<=0)return {...output,status:'HOLD_AMBIGUOUS_CREATE'};
+  const j=await call('get?job_id='+id);const s=j.settings,t=s?.tasks?.[0];
+  const ok=j.job_id===id&&j.run_as_user_name===RUNNER&&s.name===name&&s.git_source?.git_url===settings.git_source.git_url&&s.git_source?.git_commit===commit&&s.git_source?.git_branch===undefined&&s.tasks?.length===1&&t.task_key==='vincent'&&t.notebook_task?.source==='GIT'&&t.notebook_task?.notebook_path===settings.tasks[0].notebook_task.notebook_path&&t.compute?.hardware_accelerator==='GPU_1xRTX6000'&&t.environment_key==='gpu'&&s.environments?.length===1&&s.environments[0].spec?.base_environment==='databricks_ai_v6'&&s.max_concurrent_runs===1&&s.queue?.enabled===false&&s.timeout_seconds===600&&t.timeout_seconds===600&&t.max_retries===0&&t.retry_on_timeout!==true&&t.disable_auto_optimization===true&&!s.schedule&&!s.trigger&&!s.continuous;
+  return {...output,status:ok?'SAVED_GPU_PREFLIGHT_REGISTERED':'HOLD_JOB_READBACK',job_id:id,settings_verified:ok,created:existing.length===0,settings_digest:await digest(JSON.stringify(s)),accelerator:t?.compute?.hardware_accelerator,timeout_seconds:s?.timeout_seconds,scheduled:!!(s?.schedule||s?.trigger||s?.continuous)};
+ }catch(e){return {...output,status:output.status==='CREATE_ATTEMPTED'?'HOLD_CREATE_RECONCILE':'HOLD_REGISTRATION',http_status:Number.isInteger(e.httpStatus)?e.httpStatus:null};}
+}
