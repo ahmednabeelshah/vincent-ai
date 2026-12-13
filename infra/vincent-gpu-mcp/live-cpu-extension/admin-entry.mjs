@@ -97,8 +97,8 @@ export class VincentRunRegistry extends DurableObject {
  // Read-only status of the already registered Step 10 CPU scoring run.
  export class VincentStep10CpuScoreStatus extends WorkflowEntrypoint {
   async run(event,step){
-   return await step.do('read fixed CPU score run 1024578438408736',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>{
-    const api=makeDatabricks(this.env),registry=this.env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary'),id=1024578438408736;
+   return await step.do('read fixed CPU score run 1053161859047804',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>{
+    const api=makeDatabricks(this.env),registry=this.env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary'),id=1053161859047804;
     const plan=await registry.lookup(id);
     if(plan?.grant?.kind!=='step10-cpu-score')throw Error('CPU score run denied');
     const r=await api.getRun(id),t=r.tasks?.[0];
