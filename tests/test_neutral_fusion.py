@@ -35,3 +35,4 @@ def test_neutral_graph():
         g(x, omit="unknown")
     with pytest.raises(ValueError):
         G([("a", weights(3, 4)), ("a", weights(3, 4))])
+# Retrigger CI after multi-peer MoE layer routing fix

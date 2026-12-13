@@ -272,19 +272,22 @@ class HeterogeneousPeerMoELayer(nn.Module):
         h = self.moe_norm(x)
 
         logits = self.router(h)
-        probs = F.softmax(logits, dim=-1)
-
-        if self.top_k < self.num_peers:
-            topk_vals, topk_idx = torch.topk(probs, self.top_k, dim=-1)
-            mask = torch.zeros_like(probs)
-            mask.scatter_(-1, topk_idx, topk_vals)
-            gates = mask / mask.sum(dim=-1, keepdim=True).clamp_min(1e-8)
-        else:
+        if self.num_peers == 1:
+            probs = torch.sigmoid(logits)
             gates = probs
-
-        mean_prob = probs.mean(dim=(0, 1))
-        top1_frac = F.one_hot(probs.argmax(dim=-1), num_classes=self.num_peers).float().mean(dim=(0, 1))
-        aux_loss = self.num_peers * torch.sum(mean_prob * top1_frac)
+            aux_loss = probs.new_zeros(())
+        else:
+            probs = F.softmax(logits, dim=-1)
+            if self.top_k < self.num_peers:
+                topk_vals, topk_idx = torch.topk(probs, self.top_k, dim=-1)
+                mask = torch.zeros_like(probs)
+                mask.scatter_(-1, topk_idx, topk_vals)
+                gates = mask / mask.sum(dim=-1, keepdim=True).clamp_min(1e-8)
+            else:
+                gates = probs
+            mean_prob = probs.mean(dim=(0, 1))
+            top1_frac = F.one_hot(probs.argmax(dim=-1), num_classes=self.num_peers).float().mean(dim=(0, 1))
+            aux_loss = self.num_peers * torch.sum(mean_prob * top1_frac)
 
         mixed = torch.zeros_like(h)
         routing_weights: Dict[str, float] = {}
@@ -443,13 +446,15 @@ def build_vincent_native_model(
     top_k: Optional[int] = None,
     seed: int = 261213,
 ) -> Tuple[VincentNativeLM, Dict[str, Any]]:
-    """Construct VincentNativeLM with balanced round-robin peer placement across layers."""
+    """Construct VincentNativeLM with balanced multi-peer routing per layer."""
     if not payloads:
         raise ValueError("At least one peer payload is required")
     torch.manual_seed(seed)
 
     ordered = sorted(payloads, key=lambda p: (p.kind, p.repo))
-    actual_layers = max(1, min(num_layers, len(ordered)))
+    # Guarantee competitive multi-peer routing (>=2 peers/layer) whenever >=2 peers exist
+    max_multi_layers = max(1, len(ordered) // 2)
+    actual_layers = max(1, min(num_layers, max_multi_layers))
     layer_buckets: List[List[Any]] = [[] for _ in range(actual_layers)]
     for idx, p in enumerate(ordered):
         layer_buckets[idx % actual_layers].append(p)
