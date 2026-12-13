@@ -15,10 +15,14 @@ def select(items,layers):
     for layer in layers:
         prefix=f"language_model.model.layers.{layer}.block_sparse_moe.experts.0."
         keys=sorted(k for k in common if k.startswith(prefix))
-        weights=[k for k in keys if re.fullmatch(r"(?:w[123]|gate_proj|up_proj|down_proj)\.weight",k[len(prefix):])]
+        weights=[k for k in keys if re.fullmatch(r"(?:w[123]|gate_proj|up_proj|down_proj)\.weight(?:_packed)?",k[len(prefix):])]
         if len(weights)!=3:
             # Unknown native storage is evidence, not permission to guess layout.
             raise ValueError("Unresolved expert layout at "+str(layer)+": "+repr(keys[:12]))
+        if len({k.rsplit(".",1)[0] for k in weights})!=3:raise ValueError("Ambiguous expert projections")
+        for item in items:
+            for w in weights:
+                if w.endswith(".weight_packed") and w.rsplit(".",1)[0]+".weight_scale" not in item["index"]:raise ValueError("Packed weight scale missing")
         selected[layer]=weights
     return selected
 def group_keys(item,weight):
@@ -44,7 +48,7 @@ def inspect(item,selected):
             if 0<length<=MAX_TENSOR and payload+length<=MAX_SOURCE:
                 r.seek(8+n+a);raw=r.read(length);payload+=length
                 row.update(complete=True,sha256=hashlib.sha256(raw).hexdigest())
-                if v["dtype"] in ("BF16","F16","F32") and k in selected and group_keys(item,k)==[k]:
+                if k.endswith(".weight") and v["dtype"] in ("BF16","F16","F32") and k in selected and group_keys(item,k)==[k]:
                     x=(np.frombuffer(raw,dtype="<u2").astype(np.uint32)<<16).view(np.float32) if v["dtype"]=="BF16" else np.frombuffer(raw,dtype={"F16":"<f2","F32":"<f4"}[v["dtype"]]).astype(np.float32)
                     if not np.isfinite(x).all():raise ValueError("Nonfinite")
                     decoded[k]=x
@@ -59,6 +63,8 @@ def compare(a,b):
         other=y["weight_groups"][key]
         xx=x["tensor_evidence"];yy=y["tensor_evidence"]
         complete=keys==other and all(xx[k]["complete"] and yy[k]["complete"] for k in keys)
+        if key.endswith(".weight_packed"):
+            complete=complete and key.rsplit(".",1)[0]+".weight_scale" in keys
         fields=("shape","dtype","bytes","sha256")
         exact=complete and all(all(xx[k][f]==yy[k][f] for f in fields) for k in keys)
         cosine=None

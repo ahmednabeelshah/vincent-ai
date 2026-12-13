@@ -129,3 +129,8 @@ CI 49062181410 succeeded; new layers 1 and 92 each matched 896/896 router assign
 ## MiniMax FP8 reference-scale result and native Kimi expert follow-up
 
 CI 49062452333 succeeded. Actual layer-0 expert-0 weights and FP32 scale companions from M2/M2.1/M2.5: nine complete weight matrices and nine scale tensors, nine paired reference-dequantized comparisons, cosine range 0.994032–0.998526; zero bit-identical weight+scale pairs or exact decoded matches. Config and observed scales match the 128x128 reference layout; native GPU kernel parity remains untested. New receipt preserves hashes and comparisons. Proceed with first actual Kimi expert payloads at verified router layers 1/92; require complete companion groups and do not infer redundancy from router cosine. Also generate active-only evidence ledger from immutable prior receipts without repeating old network reads. No full checkpoint, training, source-model inference or paid GPU work.
+
+
+### Kimi packed layout recovery
+
+CI 49063968772: three regression tests passed and active-only coverage reconciliation executed successfully. Actual expert inspection stopped before payload transfer because the pinned Kimi indexes use weight_packed and weight_scale instead of weight. Updated selection to require explicit scale companions for every packed projection and reject ambiguous layouts. Packed payload hashes will be compared without decoding or claiming native numerical equivalence. Retry only the failed bounded expert stage; prior audit receipts remain unchanged.
