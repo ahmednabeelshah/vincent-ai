@@ -1,0 +1,129 @@
+{
+  "status": "UNIFIED_SCHEMA_PREPARATION",
+  "models_retained": 28,
+  "datasets_retained": 29,
+  "sources": [
+    {
+      "repo": "zai-org/GLM-4.7",
+      "revision": "602d01efcdd332c5238ca4bcede555defbe83eb7",
+      "complete": true,
+      "schema_sha256": "4f4da6a856a37e10547ca503707e5ce106dd5ebc6fe7a877ae777c973ef30c1b",
+      "expected_keys": 44691,
+      "inspected_keys": 44691,
+      "shards_expected": 93,
+      "shards_read": 93,
+      "range_bytes": 5585400,
+      "license_declared": "mit"
+    },
+    {
+      "repo": "zai-org/GLM-4.6",
+      "revision": "be72194883d968d7923a07e2f61681ea9a2826d1",
+      "complete": true,
+      "schema_sha256": "7c87e12eba6012f76ff1fe52787ffa75ccfea004d9bec34988c28b4a588236b6",
+      "expected_keys": 44689,
+      "inspected_keys": 44689,
+      "shards_expected": 93,
+      "shards_read": 93,
+      "range_bytes": 5585040,
+      "license_declared": "mit"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.5",
+      "revision": "36f171c15db66576b4b40a4011eb77fe9ac770c2",
+      "complete": true,
+      "schema_sha256": "ad1c7b9970dd80e096b9895c1ddf91e677f44431a6f46bf3db8e2bc7d363da55",
+      "expected_keys": 96103,
+      "inspected_keys": 96103,
+      "shards_expected": 125,
+      "shards_read": 125,
+      "range_bytes": 12633840,
+      "license_declared": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.1",
+      "revision": "369ab97103ad5fa93f79081d1733529520d408fa",
+      "complete": true,
+      "schema_sha256": "ad1c7b9970dd80e096b9895c1ddf91e677f44431a6f46bf3db8e2bc7d363da55",
+      "expected_keys": 96103,
+      "inspected_keys": 96103,
+      "shards_expected": 125,
+      "shards_read": 125,
+      "range_bytes": 12633872,
+      "license_declared": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2",
+      "revision": "2a6104622dd83ee7e424e7d218736021a56745bd",
+      "complete": true,
+      "schema_sha256": "ad1c7b9970dd80e096b9895c1ddf91e677f44431a6f46bf3db8e2bc7d363da55",
+      "expected_keys": 96103,
+      "inspected_keys": 96103,
+      "shards_expected": 125,
+      "shards_read": 125,
+      "range_bytes": 12633872,
+      "license_declared": "other"
+    }
+  ],
+  "pairs": [
+    {
+      "sources": [
+        "zai-org/GLM-4.6",
+        "zai-org/GLM-4.7"
+      ],
+      "common_keys": 44689,
+      "matching_schema": 44689,
+      "mismatching_schema": 0,
+      "only_first": 0,
+      "only_second": 2,
+      "complete": true,
+      "weight_identity_verified": false,
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2",
+        "MiniMaxAI/MiniMax-M2.1"
+      ],
+      "common_keys": 96103,
+      "matching_schema": 96103,
+      "mismatching_schema": 0,
+      "only_first": 0,
+      "only_second": 0,
+      "complete": true,
+      "weight_identity_verified": false,
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2",
+        "MiniMaxAI/MiniMax-M2.5"
+      ],
+      "common_keys": 96103,
+      "matching_schema": 96103,
+      "mismatching_schema": 0,
+      "only_first": 0,
+      "only_second": 0,
+      "complete": true,
+      "weight_identity_verified": false,
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2.1",
+        "MiniMaxAI/MiniMax-M2.5"
+      ],
+      "common_keys": 96103,
+      "matching_schema": 96103,
+      "mismatching_schema": 0,
+      "only_first": 0,
+      "only_second": 0,
+      "complete": true,
+      "weight_identity_verified": false,
+      "merge_approved": false
+    }
+  ],
+  "inventory_errors": [],
+  "training_performed": false,
+  "full_weights_downloaded": false,
+  "run_id": 49055137108
+}
