@@ -107,7 +107,20 @@ export function createNativeRuntime(env,{journal,api=makeGeneralDatabricksTransp
   if(record?.run_id!==runId&&!(lease?.run_id===runId&&lease?.recovery_required===true))return {status:'DENIED'};
   const j=await api.getRun(runId);
   if(j.run_id!==runId||j.job_id!==ID||j.run_as_user_name!==RUNNER||j.git_source?.git_url!==REPO||
-     (j.git_source?.git_snapshot?.used_commit??j.git_source?.git_commit)!==COMMIT)return {status:'HOLD_RUN_IDENTITY'};
+     (j.git_source?.git_snapshot?.used_commit??j.git_source?.git_commit)!==COMMIT){
+   // Redacted provider evidence, only for an already journal-registered run.
+   return {status:'HOLD_RUN_IDENTITY',run_id:runId,job_id_matches:j.job_id===ID,run_id_matches:j.run_id===runId,
+    run_as_matches:j.run_as_user_name===RUNNER,run_as_present:typeof j.run_as_user_name==='string',
+    git_url_matches:j.git_source?.git_url===REPO,git_source_present:!!j.git_source,
+    git_commit_matches:j.git_source?.git_commit===COMMIT,
+    git_snapshot_commit_matches:j.git_source?.git_snapshot?.used_commit===COMMIT,
+    snapshot_present:!!j.git_source?.git_snapshot,
+    run_type:j.run_type??null,life_cycle_state:j.state?.life_cycle_state??null,result_state:j.state?.result_state??null,
+    task_count:j.tasks?.length??null,task_key_matches:j.tasks?.[0]?.task_key==='vincent',
+    task_path_matches:j.tasks?.[0]?.notebook_task?.notebook_path===PATH,
+    task_source_matches:j.tasks?.[0]?.notebook_task?.source==='GIT',
+    task_gpu_matches:j.tasks?.[0]?.compute?.hardware_accelerator==='GPU_1xRTX6000'};
+  }
   const out={status:'REGISTERED_RUN',run_id:runId,job_id:ID,state:j.state?.life_cycle_state,result:j.state?.result_state??null};
   if(terminal.has(out.state)&&lease?.run_id===runId){
    const active=await api.listActiveRuns(),now=clock();
