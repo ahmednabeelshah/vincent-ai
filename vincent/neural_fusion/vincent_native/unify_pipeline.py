@@ -57,6 +57,8 @@ def run_unification(
     num_layers: int = 3,
     max_seq_len: int = 512,
     device: str = 'cpu',
+    private_checkpoint_dir: Optional[Path] = None,
+    arithmetic_probe: bool = False,
 ) -> Dict[str, Any]:
     t0 = time.perf_counter()
     torch.set_num_threads(2)
@@ -154,6 +156,10 @@ def run_unification(
         train_per_kind=train_per_kind, validation_per_kind=validation_per_kind
     )
     full_func_post = verify_peer_functional_contributions(full_model, sample_x, sample_y)
+    arithmetic = None
+    if arithmetic_probe:
+        from .pilot_acceptance import generated_arithmetic_probe
+        arithmetic = generated_arithmetic_probe(full_model, tokenizer, validation_rows)
 
     with tempfile.TemporaryDirectory(prefix="vincent-27peer-ckpt-") as tmp_27:
         full_ckpt_dir = Path(tmp_27) / "vincent-native-27peers"
@@ -171,6 +177,9 @@ def run_unification(
         full_ckpt_manifest = json.loads(
             (full_ckpt_dir / "provenance_manifest.json").read_text(encoding="utf-8")
         )
+        if private_checkpoint_dir is not None:
+            from .pilot_acceptance import preserve_private_checkpoint
+            full_ckpt_report["private_volume"] = preserve_private_checkpoint(full_ckpt_dir, private_checkpoint_dir)
         (out_dir / "full_27peer_checkpoint_manifest.json").write_text(
             json.dumps(full_ckpt_manifest, indent=2), encoding="utf-8"
         )
@@ -251,6 +260,7 @@ def run_unification(
             "Validate native FP8/MXFP4 GPU kernel parity vs reference decoders for MiniMax and Kimi peers",
             "Unlock General-Purpose Phase 2 training only after Trading Phase 1 acceptance gate passes",
         ],
+        "arithmetic_generation_probe": arithmetic,
         "frontier_intelligence_claimed": False,
         "full_whole_model_all_layers_fused": False,
     }

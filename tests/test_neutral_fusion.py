@@ -95,3 +95,23 @@ def test_generated_references_and_stratified_training_selection():
     picked, counts = select_pilot_rows(tok, train, max_length=512, per_kind=16)
     assert len(picked) == len({x["row_id"] for x in picked}) == 16
     assert set(counts["generated_reference"]["selected_families"]) == set(FAMILIES)
+
+def test_private_checkpoint_persistence_and_numeric_probe(tmp_path):
+    import hashlib, json
+    from vincent.neural_fusion.vincent_native.pilot_acceptance import preserve_private_checkpoint,numeric_answer
+    from decimal import Decimal
+    src=tmp_path/"src";src.mkdir()
+    entries={"model-00001.safetensors":b"test weights","config.json":b"{}","model.safetensors.index.json":b"{}","tokenizer.json":b"{}"}
+    for name,raw in entries.items():
+        (src/name).write_bytes(raw)
+    hashes={k:hashlib.sha256(v).hexdigest() for k,v in entries.items()}
+    (src/"provenance_manifest.json").write_text(json.dumps({"shard_sha256":{"model-00001.safetensors":hashes["model-00001.safetensors"]},"config_sha256":hashes["config.json"],"index_sha256":hashes["model.safetensors.index.json"],"tokenizer_file_sha256":hashes["tokenizer.json"]}))
+    out=tmp_path/"persisted"
+    result=preserve_private_checkpoint(src,out)
+    assert result["status"]=="PRIVATE_CHECKPOINT_READBACK_VERIFIED"
+    assert (out/"VINCent_COMPLETE.json").is_file()
+    with pytest.raises(FileExistsError):
+        preserve_private_checkpoint(src,out)
+    assert numeric_answer("Explanation.\nANSWER: -1.2500")==Decimal("-1.25")
+    assert numeric_answer("ANSWER: 1\nANSWER: 2") is None
+    assert numeric_answer("No answer.") is None
