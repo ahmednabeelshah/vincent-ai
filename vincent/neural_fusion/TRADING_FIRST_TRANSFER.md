@@ -40,3 +40,7 @@ Implementation: unified_trading.py provides registry, strict contribution routin
 ## Owner instruction — Phase 2 dataset expansion
 
 Complete unified Vincent's trading specialization and acceptance (Phase 1) first. For Phase 2, retain the seven registered frontier datasets and discover additional available frontier-model datasets at that time, including new releases. Review provenance, authenticity, licenses and permitted training use, deduplicate, decontaminate and select suitable general-purpose material. Do not restrict Phase 2 to the original seven datasets. Preserve the validated trading checkpoint and test for trading regression during general-purpose adaptation. No Phase 2 training or dataset acquisition initiated by this instruction.
+
+## Corrected owner instruction — all frontier datasets considered from Phase 1
+
+Supersedes any implication that additional frontier datasets must wait until Phase 2. Discover and inventory all available frontier-model training datasets now, not only the original seven. In Phase 1 use all eligible, verified, legally permitted training datasets with suitable trading, mathematics, reasoning, coding and instruction-following content to build and specialize unified Vincent. Do not indiscriminately ingest unsuitable, contaminated or unlicensed examples. Preserve the full reviewed source inventory for Phase 2, where broader eligible content and newly available datasets support general-purpose adaptation after trading acceptance. Dataset discovery/admission does not imply downloading or training has occurred.
