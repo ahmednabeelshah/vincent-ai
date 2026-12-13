@@ -1,0 +1,1243 @@
+{
+  "models": [
+    {
+      "repo": "zai-org/GLM-5",
+      "revision": "c183ef8c61faee82855eca1ed9bb3a9a7ce3b0b2",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "mit",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "308d3ceebe7bd9c2246d20550d5b793098dd03838d1e504f8236063ae152bcae",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 59870,
+      "probes": [
+        {
+          "shard": "model-00145-of-00282.safetensors",
+          "header_sha256": "15a15ee0f8aa9c8a68978f3e3853a74291854c58abcc2d9e94f1385b43bf56a3",
+          "tensor_count": 215,
+          "header_bytes": 26776,
+          "kind": "router",
+          "slot": "model.layers.46.mlp.gate.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            256,
+            6144
+          ],
+          "bytes": 3145728,
+          "payload_sha256": "95d87186c5b886cc499e7486254307b99e10033d555df338a1a1d808082527df"
+        },
+        {
+          "shard": "model-00138-of-00282.safetensors",
+          "header_sha256": "5983c62e6e14c5e13f66d89bbb1ea658a946dfd897f931298fdeae2bcb25de33",
+          "tensor_count": 215,
+          "header_bytes": 26856,
+          "kind": "normalization",
+          "slot": "model.layers.44.self_attn.q_a_layernorm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            2048
+          ],
+          "bytes": 4096,
+          "payload_sha256": "12e46d497680aa7785851a51dce5ab5abd050b055178ceae17168fca55f2035a"
+        }
+      ],
+      "errors": [],
+      "index_shards": 282
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V3.2",
+      "revision": "a7e62ac04ecb2c0a54d736dc46601c5606cf10a6",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "mit",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "c7fa8b191e9936d8e6a57d864baab82b792fae16a116416cdd3a75ba76bc5af1",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 92425,
+      "probes": [
+        {
+          "shard": "model-00097-of-000163.safetensors",
+          "header_sha256": "f3ba5d1c48a7430ab998a94cced46b37bd192d339c8028898344b1f85b782fbc",
+          "tensor_count": 581,
+          "header_bytes": 75128,
+          "kind": "router",
+          "slot": "model.layers.38.mlp.gate.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            256,
+            7168
+          ],
+          "bytes": 3670016,
+          "payload_sha256": "09a90bca3c7c62dd2657098ad34f0e9c323a13d8bc42100261151ff4dc41738b"
+        },
+        {
+          "shard": "model-00095-of-000163.safetensors",
+          "header_sha256": "d0156b8665fe2b38cfc25be525cb637dc1b8312b05181b6fe9902376b0dd1a24",
+          "tensor_count": 581,
+          "header_bytes": 74740,
+          "kind": "normalization",
+          "slot": "model.layers.37.self_attn.indexer.k_norm.weight",
+          "payload_read": true,
+          "dtype": "F32",
+          "shape": [
+            128
+          ],
+          "bytes": 512,
+          "payload_sha256": "810dbe8dcbd8252f94debe2ee6d350147075f41ac41ba6fbd5d9369074a94514"
+        }
+      ],
+      "errors": [],
+      "index_shards": 163
+    },
+    {
+      "repo": "moonshotai/Kimi-K2-Thinking",
+      "revision": "a51ccc050d73dab088bf7b0e2dd9b30ae85a4e55",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "666ee58fc3871ecc369a22bc8c100075c2ad24ccbe8b3e336fa5f726e6111c15",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 208276,
+      "probes": [
+        {
+          "shard": "model-00038-of-000062.safetensors",
+          "header_sha256": "29554bb7bb7c3f937b9003b75e871e27686a4e105239c80531c403a1ad00554d",
+          "tensor_count": 3471,
+          "header_bytes": 444504,
+          "kind": "router",
+          "slot": "model.layers.37.mlp.gate.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            384,
+            7168
+          ],
+          "bytes": 5505024,
+          "payload_sha256": "05825b238d91df6cd6eb2364c02a30e10cfc76e2d1b01f031ee4616dc5721364"
+        },
+        {
+          "shard": "model-00037-of-000062.safetensors",
+          "header_sha256": "5611a163302f83e75410fedc4638fa7d69c4170eb69cb099a7d259bf3ad59c94",
+          "tensor_count": 3471,
+          "header_bytes": 444504,
+          "kind": "normalization",
+          "slot": "model.layers.36.self_attn.kv_a_layernorm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            512
+          ],
+          "bytes": 1024,
+          "payload_sha256": "ce6199321ad1d082498edd171566188b01515d7f702380331c7f476060f9bc8f"
+        }
+      ],
+      "errors": [],
+      "index_shards": 62
+    },
+    {
+      "repo": "openai/gpt-oss-120b",
+      "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "apache-2.0",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json",
+        "original/config.json"
+      ],
+      "config_sha256": "933aeb666a3fd851133ddd7686414f369bc564c4185fb5704416550879f10566",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 687,
+      "probes": [
+        {
+          "shard": "model-00004-of-00014.safetensors",
+          "header_sha256": "b3f7fcfd33951877da50ae4f6db41f37422ca8dadd3de188b8dc0aac3a69a996",
+          "tensor_count": 41,
+          "header_bytes": 4648,
+          "kind": "router",
+          "slot": "model.layers.25.mlp.router.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            128,
+            2880
+          ],
+          "bytes": 737280,
+          "payload_sha256": "67b27cdf52d8c9364ad719c26f62da99590bcd595ccf0b2dbf8a2d2f997b4379"
+        },
+        {
+          "shard": "model-00004-of-00014.safetensors",
+          "header_sha256": "b3f7fcfd33951877da50ae4f6db41f37422ca8dadd3de188b8dc0aac3a69a996",
+          "tensor_count": 41,
+          "header_bytes": 4648,
+          "kind": "normalization",
+          "slot": "model.layers.25.input_layernorm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            2880
+          ],
+          "bytes": 5760,
+          "payload_sha256": "b60d1b502e35b98eb887877fdef8a253b970095a4a51e5ed222dc0d8466ecfa4"
+        }
+      ],
+      "errors": [],
+      "index_shards": 15
+    },
+    {
+      "repo": "zai-org/GLM-4.7",
+      "revision": "602d01efcdd332c5238ca4bcede555defbe83eb7",
+      "status": "REUSED_REAL_ROUTER_AND_EXPERT_EVIDENCE",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "mit",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "f713924a536ac1965d8af2a3144d3a0ce0acae94f0fbfd7407240cbafcb08c53",
+      "prior_router": "model.layers.52.mlp.gate.weight",
+      "prior_router_shape": [
+        160,
+        5120
+      ],
+      "prior_router_payload_sha256": "9a43a4c9178e23293221f9c6c70e6edb41588e5975078ec214d79dbb9f268e7a"
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V3.1",
+      "revision": "c0781d039fb7a1ba2abc4add0bdc293e92d2b8db",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "mit",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "3e5d192d745758862b0a3e6338ee181991db49933dbbd3185e1bde34944e7bad",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 91991,
+      "probes": [
+        {
+          "shard": "model-00097-of-000163.safetensors",
+          "header_sha256": "a007714a6ae5713ea81fef960a0be407f5e84d54c93b7fc5cf1eeaeb270283fc",
+          "tensor_count": 576,
+          "header_bytes": 74504,
+          "kind": "router",
+          "slot": "model.layers.38.mlp.gate.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            256,
+            7168
+          ],
+          "bytes": 3670016,
+          "payload_sha256": "3dcd7573662fd536cec3d66098d76bcfc84f03553699bd361cf86d40b43f4d4f"
+        },
+        {
+          "shard": "model-00095-of-000163.safetensors",
+          "header_sha256": "983896ad88f18cc2b1d049485aefadd79de8ddcc54def186669357538cda1735",
+          "tensor_count": 576,
+          "header_bytes": 74128,
+          "kind": "normalization",
+          "slot": "model.layers.37.self_attn.kv_a_layernorm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            512
+          ],
+          "bytes": 1024,
+          "payload_sha256": "eb7cf626ec8d66f7a741012e55408331f5fb63203e29fdbe30e56139797032e7"
+        }
+      ],
+      "errors": [],
+      "index_shards": 163
+    },
+    {
+      "repo": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "revision": "ac9c66cc9b46af7306746a9250f23d47083d689e",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "apache-2.0",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "ad59a339665ee1c68cbff06ac72c9e59f5183ebfaf3698c98737e003a870e9e2",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 36945,
+      "probes": [
+        {
+          "shard": "model-00066-of-00118.safetensors",
+          "header_sha256": "472dfe3fcccd4a674c2575009f6b0d816d1bd1fdf5486343aff5ae9c9b523aeb",
+          "tensor_count": 315,
+          "header_bytes": 39240,
+          "kind": "router",
+          "slot": "model.layers.51.mlp.gate.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            128,
+            4096
+          ],
+          "bytes": 1048576,
+          "payload_sha256": "2a857e92648b73f35414ad18dd07f2fcdb6ce297ea3a9d1908c918fea6c0d11a"
+        },
+        {
+          "shard": "model-00066-of-00118.safetensors",
+          "header_sha256": "472dfe3fcccd4a674c2575009f6b0d816d1bd1fdf5486343aff5ae9c9b523aeb",
+          "tensor_count": 315,
+          "header_bytes": 39240,
+          "kind": "normalization",
+          "slot": "model.layers.51.input_layernorm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            4096
+          ],
+          "bytes": 8192,
+          "payload_sha256": "38c05b750219d838dc39173455870561455e1074e8a96828f520ef52ce1d6435"
+        }
+      ],
+      "errors": [],
+      "index_shards": 118
+    },
+    {
+      "repo": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+      "revision": "2dc98e2afe4face0e4ce40972a915c45368bd34a",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "699f34f0fc645d29ebffa5767fb59e6ae6ec98e3a4605485eb9913256d0df7e6",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 42683,
+      "probes": [
+        {
+          "shard": "model-00004-of-00050.safetensors",
+          "header_sha256": "40428f549891a7753eb45c002cfc94b412d15186998f6bb608ce9a834f8e06f0",
+          "tensor_count": 856,
+          "header_bytes": 110392,
+          "kind": "router",
+          "slot": "backbone.layers.5.mixer.gate.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            512,
+            4096
+          ],
+          "bytes": 4194304,
+          "payload_sha256": "aa9823ae7694afcb9b04f6bb18d16046bbb58e377f2675806dd0e4ba502fd62d"
+        },
+        {
+          "shard": "model-00003-of-00050.safetensors",
+          "header_sha256": "048160dab909e379cbf9fffb5ab7341718c9fa411f4bb9e456110b0cb9029087",
+          "tensor_count": 864,
+          "header_bytes": 111448,
+          "kind": "normalization",
+          "slot": "backbone.layers.5.norm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            4096
+          ],
+          "bytes": 8192,
+          "payload_sha256": "e7268d7cedc5fbff9561d2866e5f0897a6f08d77bc011be407c635c03dcf89f8"
+        }
+      ],
+      "errors": [],
+      "index_shards": 50
+    },
+    {
+      "repo": "zai-org/GLM-4.6",
+      "revision": "be72194883d968d7923a07e2f61681ea9a2826d1",
+      "status": "REUSED_REAL_ROUTER_AND_EXPERT_EVIDENCE",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "mit",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "f713924a536ac1965d8af2a3144d3a0ce0acae94f0fbfd7407240cbafcb08c53",
+      "prior_router": "model.layers.52.mlp.gate.weight",
+      "prior_router_shape": [
+        160,
+        5120
+      ],
+      "prior_router_payload_sha256": "c3cb99d73ff9f03b903ccc10520ec32af96cefadc8765ba7a0c094d1b77e9c71"
+    },
+    {
+      "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+      "revision": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "apache-2.0",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "653230e2dd1c41bd1125d046f00259ed98d6294c75c63969f8890c6e139af7de",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 30321,
+      "probes": [
+        {
+          "shard": "model-00148-of-00241.safetensors",
+          "header_sha256": "8ef52d77834622f652681173a05259f4af9dc517d45bb13dbe49e688419805ad",
+          "tensor_count": 125,
+          "header_bytes": 15560,
+          "kind": "router",
+          "slot": "model.layers.37.mlp.gate.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            160,
+            6144
+          ],
+          "bytes": 1966080,
+          "payload_sha256": "02aaaaddc97115e6bc201dd43cbdea0218d31fe75ce8f59bb6c674bfa8651abb"
+        },
+        {
+          "shard": "model-00148-of-00241.safetensors",
+          "header_sha256": "8ef52d77834622f652681173a05259f4af9dc517d45bb13dbe49e688419805ad",
+          "tensor_count": 125,
+          "header_bytes": 15560,
+          "kind": "normalization",
+          "slot": "model.layers.37.input_layernorm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            6144
+          ],
+          "bytes": 12288,
+          "payload_sha256": "7dd78be5eca63146e371d388fb5b50a17d6533027808cbda102515ef13cd853f"
+        }
+      ],
+      "errors": [],
+      "index_shards": 241
+    },
+    {
+      "repo": "mistralai/Devstral-2-123B-Instruct-2512",
+      "revision": "9e1ea36ef022e0eeee598f0edbd27a54b8e09334",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json",
+        "params.json"
+      ],
+      "config_sha256": "d40a3780cfd0477ddbd34c6dbc21505f039727c683f1f888be121dca2fa19a4b",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 2027,
+      "probes": [
+        {
+          "shard": "model-00015-of-00027.safetensors",
+          "header_sha256": "bcd85bab6f77c0625afaf5d62e3bf7457570d6dc2a55b111794bc1698eda2334",
+          "tensor_count": 86,
+          "header_bytes": 9720,
+          "kind": "normalization",
+          "slot": "model.layers.49.input_layernorm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            12288
+          ],
+          "bytes": 24576,
+          "payload_sha256": "15e37f46f345f0ad450942ecad787f7c26435175874a61b2b3ea846a8e68a389"
+        }
+      ],
+      "errors": [],
+      "index_shards": 27
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.5",
+      "revision": "36f171c15db66576b4b40a4011eb77fe9ac770c2",
+      "status": "REUSED_REAL_ROUTER_AND_EXPERT_EVIDENCE",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "3372a31ecbdba614b309cfa5b3dfec33ceea3c580cb9612ff35345d92ced8618",
+      "prior_router": "model.layers.37.block_sparse_moe.gate.weight",
+      "prior_router_shape": [
+        256,
+        3072
+      ],
+      "prior_router_payload_sha256": "89e84fe815a562aeef12d8dbed0eefe24f97fe3988e25474eb2758bc049bb258"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.1",
+      "revision": "369ab97103ad5fa93f79081d1733529520d408fa",
+      "status": "REUSED_REAL_ROUTER_AND_EXPERT_EVIDENCE",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "3372a31ecbdba614b309cfa5b3dfec33ceea3c580cb9612ff35345d92ced8618",
+      "prior_router": "model.layers.37.block_sparse_moe.gate.weight",
+      "prior_router_shape": [
+        256,
+        3072
+      ],
+      "prior_router_payload_sha256": "2360b9f89875e715ab2347cf829ec28fc94ede2a0330326077f025ac9ea4681c"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2",
+      "revision": "2a6104622dd83ee7e424e7d218736021a56745bd",
+      "status": "REUSED_REAL_ROUTER_AND_EXPERT_EVIDENCE",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "03d0b726553f72ee799f30f52f77b9292b873714abda76ee7e2683953373db87",
+      "prior_router": "model.layers.37.block_sparse_moe.gate.weight",
+      "prior_router_shape": [
+        256,
+        3072
+      ],
+      "prior_router_payload_sha256": "37c88268fb99704eccba1ac1b8580006c02dbe4f2cf71f089fc449d2c53f054f"
+    },
+    {
+      "repo": "moonshotai/Kimi-K2.5",
+      "revision": "94b44e57fb4797fde1c1872bed70aef3c93a07f6",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "acd5bb01a16f64b309599cd6ed196be056f613c99d6bc9300692b82cd10882f6",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 208550,
+      "probes": [
+        {
+          "shard": "model-00038-of-000064.safetensors",
+          "header_sha256": "180c6caf5f417e045de38e594d2157961e13478152dfd1f9957c8aa6383f6914",
+          "tensor_count": 3470,
+          "header_bytes": 496440,
+          "kind": "router",
+          "slot": "language_model.model.layers.37.mlp.gate.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            384,
+            7168
+          ],
+          "bytes": 5505024,
+          "payload_sha256": "e951b5efb57e7f098069f24c4cf1146baf311ccc88d09da15b188f7800968fa5"
+        },
+        {
+          "shard": "model-00037-of-000064.safetensors",
+          "header_sha256": "fa1184047ffa2079b66b34942dbac784f724f9896e692cba45bc9f21822ff179",
+          "tensor_count": 3470,
+          "header_bytes": 496440,
+          "kind": "normalization",
+          "slot": "language_model.model.layers.36.self_attn.q_a_layernorm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            1536
+          ],
+          "bytes": 3072,
+          "payload_sha256": "0247436ff6600ca8a1a7fe4bef894bfdfe88c996fa8df1c4d7d4aca1c0932b7c"
+        }
+      ],
+      "errors": [],
+      "index_shards": 64
+    },
+    {
+      "repo": "mistralai/Mistral-Large-3-675B-Instruct-2512",
+      "revision": "51330c9da67945183568346369a07be224e5e1b0",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "apache-2.0",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "README.md"
+      ],
+      "config_files": [
+        "params.json"
+      ],
+      "config_sha256": "c142d4eb0664efe71df035bfa8cc1342438adef2352096c847790ec5cafd644c",
+      "index": "consolidated.safetensors.index.json",
+      "indexed_tensors": 46141,
+      "probes": [
+        {
+          "shard": "consolidated-00187-of-00272.safetensors",
+          "header_sha256": "d513d2bdcf69e186d259937ce32a5a44884f49af38e37740bb260646610aab07",
+          "tensor_count": 169,
+          "header_bytes": 18440,
+          "kind": "normalization",
+          "slot": "layers.47.ffn_norm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            7168
+          ],
+          "bytes": 14336,
+          "payload_sha256": "00fff190b5074ac42741b97967af17d475ae1c4a8149a2d26835d167e30922ed"
+        }
+      ],
+      "errors": [],
+      "index_shards": 272
+    },
+    {
+      "repo": "Qwen/Qwen3-VL-235B-A22B-Instruct",
+      "revision": "710c13861be6c466e66de3f484069440b8f31389",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "apache-2.0",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "a9b0434bf1bb5de21786cb3dc3abf95e7254a1e131557c911d7271d2fb63e476",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 1388,
+      "probes": [
+        {
+          "shard": "model-00052-of-00096.safetensors",
+          "header_sha256": "c8afc8c35f92d27abc3db5b504cc4c3887b5a3c18042a5eab4a589bfc32b046d",
+          "tensor_count": 11,
+          "header_bytes": 1464,
+          "kind": "router",
+          "slot": "model.language_model.layers.51.mlp.gate.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            128,
+            4096
+          ],
+          "bytes": 1048576,
+          "payload_sha256": "e7f67624a9dc35d9006b9c2d82a5423e300fdb2f6f2f1e3ed26b786ae6d7d661"
+        },
+        {
+          "shard": "model-00052-of-00096.safetensors",
+          "header_sha256": "c8afc8c35f92d27abc3db5b504cc4c3887b5a3c18042a5eab4a589bfc32b046d",
+          "tensor_count": 11,
+          "header_bytes": 1464,
+          "kind": "normalization",
+          "slot": "model.language_model.layers.51.self_attn.k_norm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            128
+          ],
+          "bytes": 256,
+          "payload_sha256": "e5d2b7ce598272c2ed81d54f1c6a74eedbf6b892ac4538febbabb46d5379f054"
+        }
+      ],
+      "errors": [],
+      "index_shards": 96
+    },
+    {
+      "repo": "moonshotai/Kimi-K3.1-Pro",
+      "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+      "status": "METADATA_ONLY",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "d95037631e3f23bf527a9f476f25209b231b46853a84877b9c56d5672b8d1202",
+      "index": null,
+      "indexed_tensors": 0,
+      "probes": [],
+      "errors": [],
+      "candidate_index_files": [
+        "model.safetensors.index.json"
+      ]
+    },
+    {
+      "repo": "moonshotai/Kimi-K3",
+      "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+      "status": "METADATA_ONLY",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "9710e121a58d03ac92c8d6da287a19541994319afbbe6d6202af001ffd379213",
+      "index": null,
+      "indexed_tensors": 0,
+      "probes": [],
+      "errors": [],
+      "candidate_index_files": [
+        "model.safetensors.index.json"
+      ]
+    },
+    {
+      "repo": "zai-org/GLM-5.3",
+      "revision": "ba32f8c19c8738e2c57c71798c601d477a7bf844",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "3ac72612095574542f7fff847ada8e59d9199dd8af44bdf625d7e02615572e69",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 118629,
+      "probes": [
+        {
+          "shard": "model-00073-of-00141.safetensors",
+          "header_sha256": "5ac88ebbebf161bf9135f47fe6cbaaf4ceca88f92b46a64a2d102782528856d3",
+          "tensor_count": 847,
+          "header_bytes": 106216,
+          "kind": "router",
+          "slot": "model.layers.46.mlp.gate.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            256,
+            6144
+          ],
+          "bytes": 3145728,
+          "payload_sha256": "46b1ec46528c502effb113193c6de7887f936cf80802980fc0aabe52bfc55ee3"
+        },
+        {
+          "shard": "model-00070-of-00141.safetensors",
+          "header_sha256": "6bfb373a3e6ce708a59e9f1daf31dfda05629b7bbf4e6a20db4702629fd49fef",
+          "tensor_count": 842,
+          "header_bytes": 106120,
+          "kind": "normalization",
+          "slot": "model.layers.44.self_attn.q_a_layernorm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            2048
+          ],
+          "bytes": 4096,
+          "payload_sha256": "68381eae1e64406db3f87199dd780f493390bc630005d2e605a452bfeb60da0b"
+        }
+      ],
+      "errors": [],
+      "index_shards": 141
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "revision": "08c8657f02291e11b6f6b63e0e16014f8e748518",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "mit",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json",
+        "inference/config.json"
+      ],
+      "config_sha256": "8be45ce0476004a3f529fd896115a4a2e800a129ad2d3ec05b16050f52e21879",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 96085,
+      "probes": [
+        {
+          "shard": "model-00031-of-00048.safetensors",
+          "header_sha256": "50ac0885851fd0c5f9c2436858fbcecec347dd4efd39557ec68723b224d2985d",
+          "tensor_count": 2337,
+          "header_bytes": 260816,
+          "kind": "normalization",
+          "slot": "layers.28.attn_norm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            5120
+          ],
+          "bytes": 10240,
+          "payload_sha256": "e1e6aad74bad252c2dfc3979e629aba7fc068f5f4a9caaf07bd2845e77c9789f"
+        }
+      ],
+      "errors": [],
+      "index_shards": 48
+    },
+    {
+      "repo": "Amazon-FMR/Ergo-bf16",
+      "revision": "173c7520f36aca27fd694aeb5835c42b1a182827",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE.md",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "f57d7aae41634f1348aa973799d6309adbf6a3073ea2999b1618c805c86c243b",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 1149,
+      "probes": [
+        {
+          "shard": "model-00040-of-00065.safetensors",
+          "header_sha256": "5ebddf9ce36819212998b160211cc0fac8adc30b3bfe278a615280883afb6835",
+          "tensor_count": 18,
+          "header_bytes": 1048584,
+          "kind": "normalization",
+          "slot": "layers.38.attention.k_norm.weight",
+          "payload_read": true,
+          "dtype": "F32",
+          "shape": [
+            128
+          ],
+          "bytes": 512,
+          "payload_sha256": "cee4639078600f834891a96e7b38fa24fe6364446319c6f7f691ebb244f1d869"
+        }
+      ],
+      "errors": [],
+      "index_shards": 65
+    },
+    {
+      "repo": "meta-models/Muse-Spark-Open-816B-A42B",
+      "revision": "a604fa753b672b5dca3304d8648cf756120e29db",
+      "status": "ACCESS_RESTRICTED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": "manual",
+      "private": false
+    },
+    {
+      "repo": "mistralai/Mistral-Large-4-1T-A52B",
+      "revision": "6c0166e17ab8a3d504ff1553804abec9fb0993dc",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json",
+        "params.json"
+      ],
+      "config_sha256": "3081fb94f5001f34a21e08437df710bb0b6423beada9184b566a8f5b1ee46277",
+      "index": "consolidated.safetensors.index.json",
+      "indexed_tensors": 56563,
+      "probes": [
+        {
+          "shard": "consolidated-00053-of-00054.safetensors",
+          "header_sha256": "55a01cad409aa3047e170402d3c023acd4a3057b114f97ee6ce9cf270ae67704",
+          "tensor_count": 1553,
+          "header_bytes": 175712,
+          "kind": "normalization",
+          "slot": "layers.48.ffn_norm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            6144
+          ],
+          "bytes": 12288,
+          "payload_sha256": "5b8fe34f86ddcb4e482ed5a09688c6cd29854a1f52c025320b3e2a2afc4b39cc"
+        }
+      ],
+      "errors": [],
+      "index_shards": 54
+    },
+    {
+      "repo": "reflection/Beam-1.0-501B-A23B",
+      "revision": "26ffcbfd40e0167180348f80658bc36f33fe9b10",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "apache-2.0",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "c5dcc35e5f0135faaf50f91cedde15f66a50859663b4f669b077b3bc75bb65fd",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 38366,
+      "probes": [
+        {
+          "shard": "model-00188-of-00188.safetensors",
+          "header_sha256": "c1b217ef4d51cf84c995c10ad7f742fbeb2bef576a7f5dd0ec64e543535ed91b",
+          "tensor_count": 615,
+          "header_bytes": 71465,
+          "kind": "router",
+          "slot": "model.layers.33.mlp.gate.weight",
+          "payload_read": true,
+          "dtype": "F32",
+          "shape": [
+            256,
+            5120
+          ],
+          "bytes": 5242880,
+          "payload_sha256": "a8d5e440fc66a6f3cf6e451ae308ea90cf72cadbc3ed0477b65fcd04eec43798"
+        },
+        {
+          "shard": "model-00188-of-00188.safetensors",
+          "header_sha256": "c1b217ef4d51cf84c995c10ad7f742fbeb2bef576a7f5dd0ec64e543535ed91b",
+          "tensor_count": 615,
+          "header_bytes": 71465,
+          "kind": "normalization",
+          "slot": "model.layers.32.input_layernorm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            5120
+          ],
+          "bytes": 10240,
+          "payload_sha256": "6c9f01a9bf03b9a93f6dc57a4cb49ebc7039ed866afb5b31204660da58a5fa35"
+        }
+      ],
+      "errors": [],
+      "index_shards": 188
+    },
+    {
+      "repo": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+      "revision": "77df655d5e9f8362164ed14dd8b48f8bce657498",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "8f92735a43afae0d94b73fb9e658910ed548818a188eb2fc51513e88c9e689cd",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 51023,
+      "probes": [
+        {
+          "shard": "model-00015-of-00225.safetensors",
+          "header_sha256": "3e34626b6f49c16094733ea01598fa30a7a144f70b3cf7d5ce3aeebde16a01dc",
+          "tensor_count": 186,
+          "header_bytes": 23624,
+          "kind": "router",
+          "slot": "backbone.layers.5.mixer.gate.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            512,
+            8192
+          ],
+          "bytes": 8388608,
+          "payload_sha256": "09639cfa110c0aaeb2872b3e879d1f22f14d8784b7be4a1821d5f3c8a90eb174"
+        },
+        {
+          "shard": "model-00102-of-00225.safetensors",
+          "header_sha256": "9bb3039a5cd41308852a34f76c751ed37273f1c977c799c4dc38d077290df842",
+          "tensor_count": 202,
+          "header_bytes": 26160,
+          "kind": "normalization",
+          "slot": "backbone.layers.51.norm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            8192
+          ],
+          "bytes": 16384,
+          "payload_sha256": "43152e9999063f557b0bbeb9e963c20cb13fe8c3e2612782d546b2a24f6e3619"
+        }
+      ],
+      "errors": [],
+      "index_shards": 225
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M3.1-Flash",
+      "revision": "ce7f4df87d2e05262f5775f373dac4772f134041",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json",
+        "dspark/config.json"
+      ],
+      "config_sha256": "df6a3668e2de5b8dc0e883e3767495ad17af7e4d69fabe9683088be015fda9ab",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 89632,
+      "probes": [
+        {
+          "shard": "model-00035-of-00048.safetensors",
+          "header_sha256": "93732d2b8ed52f78a0cac3dbb10f3696e7c4e901145e235b89d8482b0d865a98",
+          "tensor_count": 1562,
+          "header_bytes": 226080,
+          "kind": "router",
+          "slot": "language_model.model.layers.37.block_sparse_moe.gate.weight",
+          "payload_read": true,
+          "dtype": "F32",
+          "shape": [
+            128,
+            6144
+          ],
+          "bytes": 3145728,
+          "payload_sha256": "a3bc9521f284102f4bb654c1f4c9b0825282c2993488381052b848f00296be08"
+        },
+        {
+          "shard": "model-00034-of-00048.safetensors",
+          "header_sha256": "30da680ecff5fda2f9fa097919396788f4bb973c825ff002eedb22526c246192",
+          "tensor_count": 1562,
+          "header_bytes": 226080,
+          "kind": "normalization",
+          "slot": "language_model.model.layers.36.post_attention_layernorm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            6144
+          ],
+          "bytes": 12288,
+          "payload_sha256": "b3678d3ebb8506b4bd615c58b4bc267ac9e22f9c34666ea1d09ebe5790d4f206"
+        }
+      ],
+      "errors": [],
+      "index_shards": 48
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M3",
+      "revision": "8f11016727d9e05be3ca12d45ce8ad88ccb2bafe",
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "full_checkpoint_read": false,
+      "native_inference_verified": false,
+      "license_declared": "other",
+      "gated": false,
+      "private": false,
+      "terms_files": [
+        "LICENSE",
+        "README.md"
+      ],
+      "config_files": [
+        "config.json"
+      ],
+      "config_sha256": "c9c97ce1e4eece60012d5a10ea87717458bfb1f19c2c7a615a3dbff83d090c6b",
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 23416,
+      "probes": [
+        {
+          "shard": "model-00037-of-00059.safetensors",
+          "header_sha256": "bd0d3318e206e871910164f9733f1532f6e41bffc89080400c2405eb8c5fc88f",
+          "tensor_count": 367,
+          "header_bytes": 53976,
+          "kind": "router",
+          "slot": "language_model.model.layers.37.block_sparse_moe.gate.weight",
+          "payload_read": true,
+          "dtype": "F32",
+          "shape": [
+            128,
+            6144
+          ],
+          "bytes": 3145728,
+          "payload_sha256": "4154d285d3e3027e5467b94c6834681e0d4c83d45e239d0be2f398ba80d4770e"
+        },
+        {
+          "shard": "model-00036-of-00059.safetensors",
+          "header_sha256": "45e51618fea6a7280d3062beed7472ce948a5dc40e715d5c3b23ed7611658d67",
+          "tensor_count": 401,
+          "header_bytes": 59040,
+          "kind": "normalization",
+          "slot": "language_model.model.layers.36.self_attn.k_norm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            128
+          ],
+          "bytes": 256,
+          "payload_sha256": "f44fa2964141a3c1e3c0212b20c8e78f878e685672c8668f99d74e64e6083d3b"
+        }
+      ],
+      "errors": [],
+      "index_shards": 59
+    }
+  ],
+  "counts": {
+    "BOUNDED_PAYLOAD_VERIFIED": 20,
+    "REUSED_REAL_ROUTER_AND_EXPERT_EVIDENCE": 5,
+    "METADATA_ONLY": 2,
+    "ACCESS_RESTRICTED": 1
+  },
+  "pair_counts": {
+    "CROSS_ARCHITECTURE_DISTILLATION": 317,
+    "HOLD_ARCHITECTURE_METADATA": 53,
+    "COMPATIBILITY_AUDIT_REQUIRED": 5,
+    "DIMENSION_MISMATCH_DISTILLATION": 1,
+    "COMPATIBILITY_METADATA_INCOMPLETE": 2
+  },
+  "pairs": 378,
+  "datasets_retained": 29,
+  "run_id": 49060856651
+}
