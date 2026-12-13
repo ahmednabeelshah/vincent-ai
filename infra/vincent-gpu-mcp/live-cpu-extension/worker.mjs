@@ -265,7 +265,7 @@ export function makeDatabricks(env,fetcher=runtimeFetch,profile=null){
   }
   return readBounded(response.body,4*1024*1024);
  }
- const scoreNotebookPath='/Users/'+String(env.VINCENT_GPU_CLIENT_ID||'')+'/Vincent_Step10_CPU_Score_87470d5_r3';
+ const scoreNotebookPath='/Users/'+String(env.VINCENT_GPU_CLIENT_ID||'')+'/Vincent_Step10_CPU_Score_87470d5_r4';
  async function ensureScoreNotebook(){
   let obj;try{obj=await call('2.0/workspace/get-status',{path:scoreNotebookPath});}catch(e){if(e.message!=='Databricks HTTP 404')throw e;}
   if(!obj){const bytes=new TextEncoder().encode(SCORE_SOURCE);let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));await call('2.0/workspace/import',null,{path:scoreNotebookPath,format:'SOURCE',language:'PYTHON',content:btoa(binary),overwrite:false});obj=await call('2.0/workspace/get-status',{path:scoreNotebookPath});}
