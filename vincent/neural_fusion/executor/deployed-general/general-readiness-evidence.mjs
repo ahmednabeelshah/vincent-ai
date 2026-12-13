@@ -29,6 +29,18 @@ export async function inspectReadiness(env,api=makeGeneralDatabricksTransport(en
 export class VincentGeneralReadinessEvidence extends WorkflowEntrypoint {
  async run(event,step){
   const op=typeof event.payload==='string'?JSON.parse(event.payload).operation:event.payload?.operation;
+  if(['native-digit-v1','native-digit-status-v1'].includes(op)){
+   const runtime=createA10Runtime(this.env,{kind:'digit',journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
+   const config={retries:{limit:0,delay:'1 second'},timeout:'2 minutes'};
+   if(op==='native-digit-status-v1'){
+    const p=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;
+    return step.do(op,config,()=>runtime.status(p.run_id));
+   }
+   const registration=await step.do('register reviewed digit component',config,()=>runtime.register());
+   if(registration.status!=='REGISTERED_DIGIT')return registration;
+   const launch=await step.do('submit through shared journal',config,()=>runtime.submit(registration));
+   return {...launch,registration};
+  }
   if(['native-structured-v1','native-structured-status-v1'].includes(op)){
    const runtime=createA10Runtime(this.env,{kind:'structured',journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
    const config={retries:{limit:0,delay:'1 second'},timeout:'2 minutes'};

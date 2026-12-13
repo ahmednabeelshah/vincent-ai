@@ -11,6 +11,16 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
  const {commit:A10_COMMIT,path:A10_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:A10_TIMEOUT,request:A10_REQUEST,bundle:A10_BUNDLE,jobOK:a10JobOK}=profile;
  const enabled=()=>env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'&&env[profile.gate]==='true'&&!!freeEditionEnrollment(env);
  async function reviewed(){
+  if(kind==='digit'){
+   const r=JSON.parse(env.VINCENT_GENERAL_NATIVE_DIGIT_REVIEW??'null');
+   if(!(r?.schema==='vincent-reviewed-digit-v1'&&r.commit===A10_COMMIT&&r.digest===A10_BUNDLE&&r.ci_run_id===49142628653&&r.ci_conclusion==='success'&&r.parent_run_id===813851299068764&&r.parent_review_digest==='ce2437aef5ba4cab8d5dbc8c0c334f7f4f783f94164781a8202b1a69b2c6bed7'&&Array.isArray(r.files)&&r.files.length===2&&r.files[0].path===A10_PATH+'.py'&&r.files.every(x=>x.commit===A10_COMMIT&&x.repository==='ahmednabeelshah/vincent-ai')&&await digestHex('SHA-256',JSON.stringify(r.files))===A10_BUNDLE))return false;
+   const j=await api.getRun(r.parent_run_id);
+   if(j.job_id!==251955271072327||j.state?.result_state!=='SUCCESS'||j.tasks?.length!==1)return false;
+   const o=await api.getOutput(j.tasks[0].run_id);
+   if(o.notebook_output?.truncated)return false;
+   const q=JSON.parse(o.notebook_output.result);
+   return q.status==='A10G_STRUCTURED_ARITHMETIC_COMPLETED'&&q.checkpoint_reload_exact===true&&q.peer_count===27&&q.checkpoint?.manifest_sha256==='94beaddce5053f7e83e2eac15255feecff796135817fe82173aa205bf754310a'&&q.effective_runner_sha256===await digestHex('SHA-256',A10_RUNNER);
+  }
   if(kind==='structured'){
    const r=JSON.parse(env.VINCENT_GENERAL_NATIVE_STRUCT_REVIEW??'null');
    if(!(r?.schema==='vincent-reviewed-structured-v1'&&r.commit===A10_COMMIT&&r.digest===A10_BUNDLE&&r.ci_run_id===49135996431&&r.ci_conclusion==='success'&&r.parent_run_id===364548506031053&&r.parent_review_digest==='b4477359a942b7170e99bc60d01e91e5dd84750c12db3dab365bc984132d5fe7'&&Array.isArray(r.files)&&r.files.length===2&&r.files[0].path===A10_PATH+'.py'&&r.files.every(x=>x.commit===A10_COMMIT&&x.repository==='ahmednabeelshah/vincent-ai')&&await digestHex('SHA-256',JSON.stringify(r.files))===A10_BUNDLE))return false;
@@ -61,7 +71,7 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
   return r?.schema==='vincent-immutable-source-review-v1'&&r.commit===A10_COMMIT&&r.path===A10_PATH+'.py'&&
     r.repository==='ahmednabeelshah/vincent-ai'&&r.bundle_digest===A10_BUNDLE&&r.review_workflow==='vincent-native-runtime-check-20261213-v41';
  }
- const approvalDigest=(jobId,sha)=>digestHex('SHA-256',JSON.stringify([kind==='a10'?'vincent-native-a10-preflight-v1':kind==='stage'?'vincent-native-input-stage-v1':kind==='arith'?'vincent-native-arithmetic-v1':kind==='structured'?'vincent-native-structured-v1':'vincent-native-a10-pilot-v1',jobId,A10_REQUEST,A10_BUNDLE,sha]));
+ const approvalDigest=(jobId,sha)=>digestHex('SHA-256',JSON.stringify([kind==='a10'?'vincent-native-a10-preflight-v1':kind==='stage'?'vincent-native-input-stage-v1':kind==='arith'?'vincent-native-arithmetic-v1':kind==='structured'?'vincent-native-structured-v1':kind==='digit'?'vincent-native-digit-v1':'vincent-native-a10-pilot-v1',jobId,A10_REQUEST,A10_BUNDLE,sha]));
  async function register(){
   if(!enabled()||!await reviewed())return {status:'DENIED'};
   const e=await inspect(env,api);
@@ -77,7 +87,7 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
   const job=await api.findNativeA10Job(kind);
   if(job?.job_id!==reg.job_id||!a10JobOK(job)||await settingsDigest(job.settings)!==reg.canonical_digest)return {status:'HOLD_JOB_SETTINGS'};
   const history=await api.listNativeA10Runs(job.job_id,kind);
-  if(history.length)return {status:kind==='stage'?'EXISTING_STAGE_RUN':kind==='pilot'?'EXISTING_PILOT_RUN':kind==='arith'?'EXISTING_ARITH_RUN':kind==='structured'?'EXISTING_STRUCT_RUN':'EXISTING_A10_RUN',...history[0],job_id:job.job_id};
+  if(history.length)return {status:kind==='stage'?'EXISTING_STAGE_RUN':kind==='pilot'?'EXISTING_PILOT_RUN':kind==='arith'?'EXISTING_ARITH_RUN':kind==='structured'?'EXISTING_STRUCT_RUN':kind==='digit'?'EXISTING_DIGIT_RUN':'EXISTING_A10_RUN',...history[0],job_id:job.job_id};
   const active=await api.listActiveRuns(),now=clock();
   if(active.length)return {status:'HOLD_ACTIVE_RUN'};
   const approval_sha256=await approvalDigest(job.job_id,reg.canonical_digest);
@@ -144,6 +154,10 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
   if(kind==='structured'&&out.report){
    const q=out.report,ck=q.checkpoint;
    out.structured_verified=q.status==='A10G_STRUCTURED_ARITHMETIC_COMPLETED'&&q.gpu==='NVIDIA A10G'&&q.parent_manifest_sha256==='330943887ece7469786b96c6a921a901c095daa07001c04ff793c56b72c560de'&&q.steps===384&&q.arithmetic_examples_visited===1728&&q.peer_count===27&&q.before?.tested===72&&q.after?.tested===72&&q.old_before?.tested===32&&q.old_after?.tested===32&&q.checkpoint_reload_exact===true&&ck?.status==='PRIVATE_CHECKPOINT_READBACK_VERIFIED'&&ck.path==='/Volumes/workspace/default/vincent_checkpoints/native_sampled_peer_a10_structured_v3'&&ck.bytes>0&&ck.bytes<=1073741824&&ck.public_distribution===false&&q.production_ready===false&&q.promotion_allowed===false&&q.effective_runner_sha256===await digestHex('SHA-256',A10_RUNNER);
+  }
+  if(kind==='digit'&&out.report){
+   const q=out.report,ck=q.checkpoint,t=q.training,e=q.typed_evaluation;
+   out.digit_verified=q.status==='A10G_DIGIT_COMPONENT_COMPLETED'&&q.gpu==='NVIDIA A10G'&&q.parent_manifest_sha256==='94beaddce5053f7e83e2eac15255feecff796135817fe82173aa205bf754310a'&&q.parent_peer_count===27&&t?.states===1300&&t.steps>0&&t.steps<=1800&&e?.tested===600&&e.typed_operands_only===true&&e.natural_language_acceptance===false&&q.language_benchmark?.tested===72&&q.older_language_benchmark?.tested===32&&q.language_weights_changed===false&&q.reloaded_evaluation_exact===true&&ck?.exact_reload===true&&ck.parent_manifest_sha256===q.parent_manifest_sha256&&/^[a-f0-9]{64}$/.test(ck.sha256??'')&&ck.bytes>0&&ck.bytes<1048576&&ck.public_distribution===false&&q.production_ready===false&&q.promotion_allowed===false&&q.effective_runner_sha256===await digestHex('SHA-256',A10_RUNNER);
   }
   return out;
  }
