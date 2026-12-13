@@ -353,3 +353,7 @@ Run 813851299068764 TERMINATED SUCCESS in 153.300 seconds, structured_verified=t
 Digit component V4 fixed profile: pinned 95b8b02, CI 49142628653 must pass before enablement, V3 parent verified. A10G, <=1800s, one bounded learned cell, 600 typed multi-digit cases and unchanged language regression; private component weights only. No claim of general reasoning. Existing controls retained. Deployment/live run pending.
 
 Digit V4 CI first run failed due to missing NumPy required by safetensors. Fixed workflow dependency only, verified both reviewed source blobs unchanged; new required CI run 49142771972. No admission until successful.
+
+
+## Live V4 native digit component experiment
+A10G job 905802059299449 / run 591691024724730 submitted, verified RUNNING. Source 95b8b028, dependency-only fix a29d24bf, executor 9d1b8c8, CI 49142771972 success (first CI failed only missing NumPy). Training a learned local digit/carry cell and evaluating 600 typed composition cases; unchanged V3 free-form benchmarks repeated separately. Preserve v1/v2/v3, no promotion or full fusion claim. Deployment 31dbb680-8b10-47cc-9694-c522fc4bee5e, version 851d88d7-6142-4f7b-9e10-505ba7409afe. Reconcile exact run through vincent-native-digit-executor / native-digit-status-v1, never duplicate. See NATIVE_DIGIT_COMPONENT_LIVE_RECEIPT.json. Actual accuracy/checkpoint pending.
