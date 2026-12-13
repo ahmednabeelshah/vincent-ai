@@ -137,3 +137,18 @@ export class VincentRunRegistry extends DurableObject {
    });
   }
  }
+
+import {submitFrontierProbe,frontierProbeStatus} from './frontier-runtime-probe.mjs';
+export class VincentGLM5RuntimeProbe extends WorkflowEntrypoint {
+ async run(event,step){
+  const env=this.env,registry=env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary'),api=makeDatabricks(env);
+  const launch=await step.do('submit fixed five-minute GLM-5 runtime probe',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>submitFrontierProbe({env,api,registry}));
+  if(!['SUBMITTED','EXISTING'].includes(launch.status))return {launch};
+  for(let i=0;i<20;i++){
+   const status=await step.do('read registered frontier probe '+i,{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},()=>frontierProbeStatus(api,registry,launch.run_id));
+   if(status.finished)return {launch,status};
+   await step.sleep('probe poll '+i,'20 seconds');
+  }
+  return {launch,status:'POLL_WINDOW_EXHAUSTED'};
+ }
+}
