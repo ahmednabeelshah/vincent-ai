@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewBundle,admitBundle} from './file-admission.mjs';
+const repository='owner/project', commit='a'.repeat(40);
+const entry={repository,commit,path:'work/pipeline.py'};
+const dep={repository,commit,path:'cfg/train.json'};
+const policy={repositories:{[repository]:['work','cfg']}};
+const readBlob=async source=>({commit:source.commit,type:'file',mode:'100644',bytes:Buffer.from(source.path.endsWith('.py')?'print(1)':'{}')});
+const review=(options={})=>reviewBundle({policy,entry,dependencies:[dep],readBlob,...options});
+test('review pins regular files and dependency bytes',async()=>{
+ const a=await review(), b=await review({readBlob:async x=>({...await readBlob(x),bytes:Buffer.from(x.path.endsWith('.py')?'print(1)':'{"a":2}')})});
+ assert.notEqual(a.digest,b.digest);
+ assert.deepEqual(a.files.map(x=>x.kind),['python','config']);
+ await assert.rejects(()=>review({entry:{...entry,path:'work/../arbitrary.py'}}),/scope/);
+ await assert.rejects(()=>review({entry:{...entry,commit:'main'}}),/scope/);
+ await assert.rejects(()=>review({dependencies:[{...dep,commit:'b'.repeat(40)}]}),/revision/);
+ await assert.rejects(()=>review({readBlob:async x=>({...await readBlob(x),mode:'120000'})}),/file response/);
+ await assert.rejects(()=>review({readBlob:async x=>({...await readBlob(x),commit:'b'.repeat(40)})}),/file response/);
+});
+test('admits only exact bundle, operation, platform and evidence',async()=>{
+ const bundle=await review();
+ const request={platform:'cpu',operation:'validate',timeoutSeconds:600};
+ const readiness={platform:'cpu',resourceVerified:true,runnerVerified:true,zeroCostVerified:true,storageVerified:true,sharedLeaseVerified:true};
+ const p={...policy,approvals:[{digest:bundle.digest,platform:'cpu',operation:'validate',maxSeconds:600}]};
+ const base={policy:p,bundle,request,readiness,ownerAuthorized:true};
+ assert.equal(admitBundle(base).entry.path,entry.path);
+ assert.throws(()=>admitBundle({...base,readiness:{...readiness,zeroCostVerified:false}}),/readiness/);
+ assert.throws(()=>admitBundle({...base,request:{...request,platform:'a10g'}}),/approval/);
+ assert.throws(()=>admitBundle({...base,request:{...request,timeoutSeconds:601}}),/approval/);
+ assert.throws(()=>admitBundle({...base,ownerAuthorized:false}),/owner/);
+ assert.throws(()=>admitBundle({...base,bundle:{...bundle,files:[dep]}}),/verification/);
+});
