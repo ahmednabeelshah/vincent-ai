@@ -143,3 +143,8 @@ Lessons for the no-clone variant:
 | 2026-12-07 | scratch reconstruction of cdacf94 sources (torch 2.15 CPU, scipy, sympy) | `tests/test_ws_mathaudit.py`: 32 passed, 1 warning (float() on a requires_grad tensor in `dml_loss`). Only the audited modules were present; `vincent.verifiers` and `vincent.evalab.tasks` were stubbed. |
 | 2026-12-07 | scratch trees with the real training dependencies (torch CPU) | `test_ws_improve.py` + `test_ws_improve_engine.py`: 21 passed. `test_ws_algolab.py`: 33 passed. `test_ws_merge.py`: 15 passed. `test_ws_memory.py`: 16 passed. |
 | 2026-12-07 | claude/admiring-hypatia-iloc4j (full suite) | NOT yet run on a complete checkout of the integration branch. |
+
+
+## Current neural-fusion workstream — 2026-12-13
+
+Active branch: dev/neural-fusion. Current authoritative details: vincent/neural_fusion/TRADING_FIRST_TRANSFER.md. Permanent owner workflow: vincent/neural_fusion/EXECUTION_POLICY.md. Batch all independent tasks and chain authorized dependent stages without repetitive confirmation. 27 active models, 29 datasets; Muse excluded. Preserve earlier checkpoints and main. CI 49064637811 passed both jobs. No final checkpoint constructed yet.
