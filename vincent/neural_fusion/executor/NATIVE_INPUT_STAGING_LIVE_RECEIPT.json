@@ -1,0 +1,81 @@
+{
+  "submission": {
+    "status": "SUBMITTED",
+    "job_id": 905585991339416,
+    "run_id": 505978924527108,
+    "accelerator": null,
+    "settings_digest": "c267ebd849ecf33d93bb1a54b1eea9525957c68b0e14a830e7e4d721b201c262",
+    "registration": {
+      "status": "REGISTERED_STAGE",
+      "job_id": 905585991339416,
+      "canonical_digest": "c267ebd849ecf33d93bb1a54b1eea9525957c68b0e14a830e7e4d721b201c262",
+      "created": true,
+      "source_commit": "9f301f801b0d9a9bbbf79f691b420d67c1c430ad",
+      "bundle_digest": "17d7e721050b6a123dd8bcce93abdc748cb3fb3be084215dd496dca43ef4787d",
+      "accelerator": null,
+      "timeout_seconds": 900,
+      "paid_compute": false
+    }
+  },
+  "status": {
+    "status": "REGISTERED_STAGE_RUN",
+    "run_id": 505978924527108,
+    "job_id": 905585991339416,
+    "state": "TERMINATED",
+    "result": "SUCCESS",
+    "setup_duration_ms": 8000,
+    "execution_duration_ms": 30000,
+    "run_duration_ms": 38788,
+    "task_state": "TERMINATED",
+    "task_result": "SUCCESS",
+    "provider_message": "",
+    "journal_status": "TERMINAL",
+    "report": {
+      "status": "NATIVE_INPUTS_STAGED_VERIFIED",
+      "source_commit": "453ea2fa12756f00f5e40b0d58a2216a8e20d9a2",
+      "training_rows": 30509,
+      "validation_rows": 2069,
+      "files": {
+        "expert-chunks.json": {
+          "sha256": "c93c282cbfc62ca9efea2b2173c45c8b1fb5b6b8336a516e5b99208edf94f646",
+          "bytes": 71793
+        },
+        "terms/receipt.json": {
+          "sha256": "af712da8c472e0c477bb63ac91e1e07bbd5d7690bff00dd14d60a99de92cf7d6",
+          "bytes": 215217
+        },
+        "corpus/reference-structured-clean.jsonl": {
+          "sha256": "de12fa2bb561a5d7d753b5167fe18cbaac0ce2ebd53b90fd96dbf40376245a3c",
+          "bytes": 30293318
+        },
+        "corpus/receipt.json": {
+          "sha256": "7a06981049e7c20bf953ccf8c9ac37497eab10b4f1e8be8173bf283a62c245ed",
+          "bytes": 628
+        },
+        "validation/data/quant/corpus_v1/validation.jsonl": {
+          "sha256": "0f17129a923f969effcd04adb64c0ca5f5807e609687fa97258a5da4217a7343",
+          "bytes": 2739746
+        },
+        "validation/data/quant/real_v2/validation.jsonl": {
+          "sha256": "855ae23f282700bc0fa8316b5f005e3400ce451b593f71b094854d36d14ca3f0",
+          "bytes": 106338
+        }
+      },
+      "staged_bytes": 33427040,
+      "frozen_test_copied": false,
+      "weights_downloaded": false,
+      "training_performed": false,
+      "remote_quota_verified": false,
+      "source_rights_cleared": false,
+      "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773"
+    },
+    "staging_verified": true
+  },
+  "deployment": "c623fe0e-6c1a-457c-8e8b-3d2f7b0ed465",
+  "version": "2d17d272-5e01-4a39-b3c7-767ae2328bf7",
+  "ci_run_id": 49126302208,
+  "metadata_commit": "9fc244a5c4058aec477c338a7ea37a6cebe83574",
+  "volume": "/Volumes/workspace/default/vincent_checkpoints/native_unification_inputs_v2",
+  "gpu_training_performed": false,
+  "paid_compute": false
+}
