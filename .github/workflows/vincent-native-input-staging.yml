@@ -1,0 +1,66 @@
+name: Vincent verified native input staging preparation
+on:
+  push:
+    branches: [dev/neural-fusion]
+    paths:
+      - 'vincent/neural_fusion/native_input_staging.py'
+      - '.github/workflows/vincent-native-input-staging.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: vincent-native-input-metadata
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 453ea2fa12756f00f5e40b0d58a2216a8e20d9a2
+          path: pinned-data
+          sparse-checkout: data/quant
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: expert-chunks
+          run-id: 49064637811
+          github-token: ${{ github.token }}
+          path: reviewed-metadata
+      - uses: actions/download-artifact@v4
+        with:
+          name: fusion-preparation-terms
+          run-id: 49064435577
+          github-token: ${{ github.token }}
+          path: reviewed-terms
+      - run: mv reviewed-terms/receipt.json reviewed-metadata/terms-receipt.json
+      - run: python -m vincent.neural_fusion.native_input_staging --root pinned-data --metadata reviewed-metadata --out staged
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-input-staging-evidence
+          path: staged/staging-receipt.json
+      - uses: actions/checkout@v4
+        with:
+          ref: dev/native-input-metadata
+          path: metadata-branch
+          persist-credentials: true
+      - name: Publish only immutable reviewed source metadata (no training rows or weights)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p metadata-branch/native-input-metadata
+          cp reviewed-metadata/expert-chunks.json reviewed-metadata/terms-receipt.json metadata-branch/native-input-metadata/
+          cd metadata-branch
+          git config user.name "vincent-input-staging"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add native-input-metadata/expert-chunks.json native-input-metadata/terms-receipt.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Preserve reviewed source metadata for reproducible private-volume staging"
+          git push origin HEAD:refs/heads/dev/native-input-metadata
