@@ -76,11 +76,18 @@ def model_review(repo):
             # The publisher can ship duplicate runtime formats (e.g. original/ and Transformers).
             # Count only the root Transformers index's referenced files, not the entire repo.
             by_name={f["rfilename"]:f["size"] for f in st}
-            idx=json.loads(get("https://huggingface.co/"+repo+"/resolve/"+sha+"/model.safetensors.index.json",cap=32*1024*1024))
-            names=set(idx["weight_map"].values())
-            if not names or any("/" in n or n not in by_name for n in names): raise ValueError("Incomplete root checkpoint index")
-            runtime_size=sum(by_name[n] for n in names)
-            out.update(publisher_weight_bytes=runtime_size,weight_only_fits_measured_gpu=runtime_size<101975851008,weight_files=len(names),runtime_index_verified=True)
+            try:
+                idx=json.loads(get("https://huggingface.co/"+repo+"/resolve/"+sha+"/model.safetensors.index.json",cap=32*1024*1024))
+                names=set(idx["weight_map"].values())
+                if not names or any(n not in by_name or n.startswith("/") or ".." in n.split("/") for n in names):
+                    raise ValueError("Index names not present in manifest")
+                runtime_size=sum(by_name[n] for n in names)
+                out.update(publisher_weight_bytes=runtime_size,weight_only_fits_measured_gpu=runtime_size<101975851008,weight_files=len(names),runtime_index_verified=True)
+            except (HTTPError,ValueError,KeyError) as e:
+                out.update(runtime_index_verified=False,index_error=type(e).__name__)
+                if isinstance(e,HTTPError): out["index_http_status"]=e.code
+                out["status"]="METADATA_PARTIAL"
+                return out
         out["status"]="METADATA_ONLY"
     except HTTPError as e: out.update(status="UNAVAILABLE",http_status=e.code)
     except Exception as e: out.update(status="UNAVAILABLE",error=type(e).__name__)
