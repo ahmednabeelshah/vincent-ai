@@ -1,0 +1,38 @@
+{
+  "submission": {
+    "status": "SUBMITTED",
+    "job_id": 905802059299449,
+    "run_id": 591691024724730,
+    "accelerator": "GPU_1xA10",
+    "settings_digest": "731fbd6f8c0decaf5622382cd6c6a49294c3ffa1911acb20144eade2539bb6b9",
+    "registration": {
+      "status": "REGISTERED_DIGIT",
+      "job_id": 905802059299449,
+      "canonical_digest": "731fbd6f8c0decaf5622382cd6c6a49294c3ffa1911acb20144eade2539bb6b9",
+      "created": true,
+      "source_commit": "95b8b0288f296a203e1ad724b8226b70cee0da84",
+      "bundle_digest": "f93809ad483789d1bbe0602f80546c45931b9843b7353c5711b7056d466d35ef",
+      "accelerator": "GPU_1xA10",
+      "timeout_seconds": 1800,
+      "paid_compute": false
+    }
+  },
+  "status": {
+    "status": "REGISTERED_DIGIT_RUN",
+    "run_id": 591691024724730,
+    "job_id": 905802059299449,
+    "state": "RUNNING",
+    "result": null,
+    "setup_duration_ms": 9000,
+    "execution_duration_ms": 0,
+    "run_duration_ms": 22561,
+    "task_state": "RUNNING",
+    "task_result": null,
+    "provider_message": "In run"
+  },
+  "version": "851d88d7-6142-4f7b-9e10-505ba7409afe",
+  "deployment": "31dbb680-8b10-47cc-9694-c522fc4bee5e",
+  "ci_run_id": 49142771972,
+  "ci_conclusion": "success",
+  "terminal_verified": false
+}
