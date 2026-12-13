@@ -71,8 +71,19 @@ export async function admitBundle({policy,bundle,request,readiness,ownerAuthoriz
     !Number.isSafeInteger(request.timeoutSeconds)||request.timeoutSeconds<60||
     request.timeoutSeconds>Math.min(approval.maxSeconds,14400))deny('Request exceeds standing approval');
   if(readiness?.platform!==request.platform||readiness.resourceVerified!==true||
-    readiness.runnerVerified!==true||readiness.zeroCostVerified!==true||
+    readiness.runnerVerified!==true||
     readiness.storageVerified!==true||readiness.sharedLeaseVerified!==true)deny('Live readiness evidence missing');
+  if(readiness.zeroCostVerified!==true) {
+    const budget=approval.maxCostMicros;
+    const rate=readiness.maxRateMicrosPerHour;
+    if(approval.paidCompute!==true||readiness.paidBudgetEnforced!==true||
+      approval.currency!==readiness.currency||
+      !/^[A-Z]{3}$/.test(approval.currency??'')||
+      !Number.isSafeInteger(budget)||budget<=0||
+      !Number.isSafeInteger(rate)||rate<=0||
+      BigInt(rate)*BigInt(request.timeoutSeconds)>BigInt(budget)*3600n)
+      deny('Paid compute budget not verified');
+  }
   if(request.operation==='resume'&&(!HEX.test(approval.checkpointDigest??'')||
     readiness.checkpointDigest!==approval.checkpointDigest))deny('Checkpoint identity mismatch');
   return Object.freeze({bundleDigest:bundle.digest,entry:bundle.files[0],operation:request.operation,
