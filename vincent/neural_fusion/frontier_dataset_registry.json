@@ -27,9 +27,7 @@
       "repo": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
       "origin": "prior_registry",
       "domains": [
-        "reasoning",
-        "math",
-        "code"
+        "reasoning"
       ],
       "status": "pending_review",
       "url": "https://huggingface.co/datasets/RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
@@ -46,8 +44,6 @@
       "repo": "attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
       "origin": "prior_registry",
       "domains": [
-        "reasoning",
-        "math",
         "code"
       ],
       "status": "pending_review",
@@ -65,9 +61,9 @@
       "repo": "open-thoughts/OpenThoughts3-1.2M",
       "origin": "prior_registry",
       "domains": [
-        "reasoning",
         "math",
-        "code"
+        "code",
+        "science"
       ],
       "status": "pending_review",
       "url": "https://huggingface.co/datasets/open-thoughts/OpenThoughts3-1.2M",
@@ -84,9 +80,7 @@
       "repo": "nvidia/OpenMathReasoning",
       "origin": "prior_registry",
       "domains": [
-        "reasoning",
-        "math",
-        "code"
+        "math"
       ],
       "status": "pending_review",
       "url": "https://huggingface.co/datasets/nvidia/OpenMathReasoning",
@@ -103,8 +97,6 @@
       "repo": "nvidia/OpenCodeReasoning",
       "origin": "prior_registry",
       "domains": [
-        "reasoning",
-        "math",
         "code"
       ],
       "status": "pending_review",
@@ -124,7 +116,8 @@
       "domains": [
         "reasoning",
         "math",
-        "code"
+        "code",
+        "instruction"
       ],
       "status": "pending_review",
       "url": "https://huggingface.co/datasets/nvidia/Llama-Nemotron-Post-Training-Dataset",
