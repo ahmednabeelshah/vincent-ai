@@ -7,7 +7,8 @@ class Tokenizer:
 def test_single_target_and_exact_assistant_boundary():
     m=manifest()
     assert len(m["models"])==27 and len(m["datasets"])==29
-    assert sum(x["route"]=="backbone_candidate" for x in m["models"])==1
+    assert m["target"]["source_backbone"] is None
+    assert all(x["role"]=="peer_source" for x in m["models"])
     assert m["training_ready"] is False
     chat=[{"role":"user","content":"x"},{"role":"assistant","content":"y"}]
     x=encode_chat(Tokenizer(),chat)

@@ -50,7 +50,7 @@ def blueprint():
               "next":["full_pinned_tensor_manifest_and_rights_evidence","actual_expert_alignment_and_graph_validation","real_checkpoint_weight_deduplication","cross_corpus_semantic_review","unified_checkpoint_construction","representative_hardware_training_pilot","fresh_end_to_end_acceptance"],
               "never_auto_prune_approximate_duplicates":True,"never_skip_final_model_validation":True},
             "target":"one independently executable checkpoint with a single tokenizer and native internal computation",
-            "target_backbone_selected":False,"external_model_routing":False,
+            "target_backbone_selected":False,"source_backbone_permitted":False,"external_model_routing":False,
             "models":rows,"datasets":[{"repo":x["repo"],"phases":[1,2],"retained":True,"admitted":False} for x in candidates()],
             "preserved_prior_teacher":{"repo":"Qwen/Qwen3-32B","checkpoint_step":900,"repeat_training":False},
             "pair_screen":pairs,
