@@ -60,6 +60,7 @@ export function nativeProfile(kind='a10'){
  if(kind==='arith')return {name:ARITH_NAME,commit:ARITH_COMMIT,path:ARITH_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:ARITH_TIMEOUT,request:ARITH_REQUEST,bundle:ARITH_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_ARITH_ENABLED',settings:arithSettings,jobOK:arithJobOK,registered:'REGISTERED_ARITH',runStatus:'REGISTERED_ARITH_RUN'};
  if(kind==='structured')return {name:STRUCT_NAME,commit:STRUCT_COMMIT,path:STRUCT_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:STRUCT_TIMEOUT,request:STRUCT_REQUEST,bundle:STRUCT_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_STRUCT_ENABLED',settings:structSettings,jobOK:structJobOK,registered:'REGISTERED_STRUCT',runStatus:'REGISTERED_STRUCT_RUN'};
  if(kind==='digit')return {name:DIGIT_NAME,commit:DIGIT_COMMIT,path:DIGIT_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:DIGIT_TIMEOUT,request:DIGIT_REQUEST,bundle:DIGIT_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_DIGIT_ENABLED',settings:digitSettings,jobOK:digitJobOK,registered:'REGISTERED_DIGIT',runStatus:'REGISTERED_DIGIT_RUN'};
+ if(kind==='composition')return {name:COMP_NAME,commit:COMP_COMMIT,path:COMP_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:COMP_TIMEOUT,request:COMP_REQUEST,bundle:COMP_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_COMP_ENABLED',settings:compSettings,jobOK:compJobOK,registered:'REGISTERED_COMP',runStatus:'REGISTERED_COMP_RUN'};
  throw Error('Unknown native workload profile');
 }
 
@@ -156,5 +157,29 @@ export function digitJobOK(j){
  t.disable_auto_optimization===true&&t.environment_key==='gpu'&&t.compute?.hardware_accelerator==='GPU_1xA10'&&
  !t.existing_cluster_id&&!t.new_cluster&&!t.job_cluster_key&&(!t.libraries||t.libraries.length===0)&&(!t.depends_on||t.depends_on.length===0)&&
  n?.source==='GIT'&&n.notebook_path===DIGIT_PATH&&(!n.base_parameters||Object.keys(n.base_parameters).length===0)&&
+ s.environments?.length===1&&e.environment_key==='gpu'&&e.spec?.base_environment==='databricks_ai_v6'&&(!e.spec.dependencies||e.spec.dependencies.length===0));
+}
+
+export const COMP_NAME='Vincent-Native-A10G-Composition-d174571';
+export const COMP_COMMIT='d1745717811febdcc1762373dce6679b89a12f8b';
+export const COMP_PATH='notebooks/42_vincent_native_numerical_composition';
+export const COMP_TIMEOUT=900;
+export const COMP_REQUEST='42424242424242424242424242424242';
+export const COMP_BUNDLE='4e30151d83f489274689af6f2c69677c334460f42735ec9054a7f611fbf701af';
+export function compSettings(){
+ return {name:COMP_NAME,run_as:{service_principal_name:A10_RUNNER},git_source:{git_url:A10_REPO,git_provider:'gitHub',git_commit:COMP_COMMIT},
+ timeout_seconds:COMP_TIMEOUT,max_concurrent_runs:1,queue:{enabled:false},environments:[{environment_key:'gpu',spec:{base_environment:'databricks_ai_v6'}}],
+ tasks:[{task_key:'vincent',notebook_task:{source:'GIT',notebook_path:COMP_PATH},compute:{hardware_accelerator:'GPU_1xA10'},environment_key:'gpu',timeout_seconds:COMP_TIMEOUT,max_retries:0,retry_on_timeout:false,disable_auto_optimization:true}]};
+}
+export function compJobOK(j){
+ const s=j?.settings,t=s?.tasks?.[0],n=t?.notebook_task,g=s?.git_source,e=s?.environments?.[0];
+ return !!(id(j?.job_id)&&j.run_as_user_name===A10_RUNNER&&s?.name===COMP_NAME&&
+ s.timeout_seconds===COMP_TIMEOUT&&s.max_concurrent_runs===1&&s.queue?.enabled===false&&!s.schedule&&!s.trigger&&!s.continuous&&
+ (!s.parameters||s.parameters.length===0)&&(!s.job_clusters||s.job_clusters.length===0)&&
+ g?.git_url===A10_REPO&&g?.git_provider==='gitHub'&&g.git_commit===COMP_COMMIT&&!g.git_branch&&!g.git_tag&&
+ s.tasks?.length===1&&t.task_key==='vincent'&&t.timeout_seconds===COMP_TIMEOUT&&t.max_retries===0&&t.retry_on_timeout!==true&&
+ t.disable_auto_optimization===true&&t.environment_key==='gpu'&&t.compute?.hardware_accelerator==='GPU_1xA10'&&
+ !t.existing_cluster_id&&!t.new_cluster&&!t.job_cluster_key&&(!t.libraries||t.libraries.length===0)&&(!t.depends_on||t.depends_on.length===0)&&
+ n?.source==='GIT'&&n.notebook_path===COMP_PATH&&(!n.base_parameters||Object.keys(n.base_parameters).length===0)&&
  s.environments?.length===1&&e.environment_key==='gpu'&&e.spec?.base_environment==='databricks_ai_v6'&&(!e.spec.dependencies||e.spec.dependencies.length===0));
 }
