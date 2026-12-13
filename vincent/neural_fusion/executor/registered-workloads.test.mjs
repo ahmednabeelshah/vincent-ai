@@ -1,3 +1,4 @@
+import {makeJournal} from './general-lifecycle-journal.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reviewBundle} from './file-admission.mjs';
@@ -47,7 +48,7 @@ function provider({storageSource='bounded-probe',zeroCostVerified=true,canRun=tr
    complete,unresolved_submission:false,unresolved_cancellation:false,runs:Array.from({length:activeRuns},(_,i)=>({run_id:i+1})),sharedLeaseVerified})
  };
 }
-function build({registrationOverrides={},readinessOptions={}}={}) {
+function build({registrationOverrides={},readinessOptions={},actualJournal}={}) {
  let runNowCount=0;
  const journal={reserve:async()=>({status:'RESERVED'}),
   markSubmissionUncertain:async()=>({status:'RECONCILE_SUBMISSION'}),
@@ -58,7 +59,7 @@ function build({registrationOverrides={},readinessOptions={}}={}) {
   getRun:async id=>({run_id:id,job_id:jobId,run_as_user_name:runner,git_source:settings.git_source,
    state:{life_cycle_state:'RUNNING'}}),cancelRun:async()=>{}};
  const executor=createRegisteredWorkloadExecutor({registrations:[{...registration,...registrationOverrides}],
-  provider:provider(readinessOptions),api,journal,verifyExecuteScope:async x=>x==='authorized',
+  provider:provider(readinessOptions),api,journal:actualJournal??journal,verifyExecuteScope:async x=>x==='authorized',
   readBundle:async()=>bundle,clock:()=>1000});
  return {executor,getRunNowCount:()=>runNowCount};
 }
@@ -119,4 +120,21 @@ test('General MCP saved-job surface is bounded and dispatches only registered fi
   'vincent_general_saved_job_submit',{request_id:'4'.repeat(32),workload_id:'native-gpu-preflight',timeout_seconds:600},'auth');
  assert.deepEqual(result,{status:'SUBMITTED'});
  assert.deepEqual(calls,[[{workloadId:'native-gpu-preflight',requestId:'4'.repeat(32),timeoutSeconds:600},'auth']]);
+});
+
+test('authenticated concurrent duplicates pass the real lifecycle journal only once',async()=>{
+ const values=new Map();
+ let tail=Promise.resolve();
+ const journal=makeJournal({transaction(fn){
+  const next=tail.then(()=>fn({get:async key=>structuredClone(values.get(key)),
+   put:async(key,value)=>values.set(key,structuredClone(value))}));
+  tail=next.catch(()=>{});
+  return next;
+ }});
+ const {executor,getRunNowCount}=build({actualJournal:journal});
+ const args={workloadId:'native-gpu-preflight',requestId:'a'.repeat(32),timeoutSeconds:600};
+ await assert.rejects(()=>executor.submit(args,'unauthorized'));
+ const results=await Promise.all([executor.submit(args,'authorized'),executor.submit(args,'authorized')]);
+ assert.deepEqual(results.map(r=>r.status).sort(),['ALREADY_CONSUMED','SUBMITTED']);
+ assert.equal(getRunNowCount(),1);
 });
