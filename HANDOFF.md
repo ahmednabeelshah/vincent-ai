@@ -282,3 +282,8 @@ Cloudflare version `73e2ac20-7f9f-4e1d-8dab-ff64ce397833` (version 33) was deplo
 ## Native preflight saved-job receipt recovered — 2026-12-13
 
 Cloudflare Workflow instance `vincent-native-gpu-preflight-register-20261213-v1` completed with `SAVED_GPU_PREFLIGHT_REGISTERED`, `settings_verified=true`, `compute_submitted=false`. It created job `721781345840708`, pinned commit `168fc27e8adf4ac7f3e3f72c9a499ea1bb1a88b9`, unscheduled GPU_1xRTX6000, 600 seconds. Its JSON-order settings digest is `527c7fb79478645271485ccddff1430caceffb6bb295cb933329e95d9c566c88`. The current saved-job launcher computes a sorted-key settings digest, so this receipt cannot be substituted as its expected digest without adapting and validating the digest convention against a fresh job GET. This is provider-side job registration, not General MCP workload registration. The active Worker version `73e2ac20-7f9f-4e1d-8dab-ff64ce397833` contains the modules but has no entrypoint route or protected registry. GPU execution remains disabled; no run ID exists.
+
+
+## General MCP preflight submission admission
+
+Deployment `535269a1-5392-459f-b909-03c2be7e011a` serves version `357ae669-5d2f-423a-96b5-ecc324bf92ad` with execution disabled and the existing v35 registration binding. The new `vincent_general_submit_preflight` route validates the request ID and requires the existing execute scope. Five local guard cases passed with zero launch calls. Production has no billing provider or launcher wired to this route. Authenticated live execution, ownership rejection against the provider, and duplicate-run prevention through the shared journal have not been verified through this new route. No Databricks run was submitted.
