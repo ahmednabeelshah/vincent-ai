@@ -1,0 +1,32 @@
+{
+  "status": "KIMI_MXFP4_REFERENCE_COMPARISON",
+  "sources": [
+    {
+      "repo": "moonshotai/Kimi-K3",
+      "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+      "slot": "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_packed",
+      "shape": [
+        3072,
+        3584
+      ],
+      "prior_hashes_verified": true
+    },
+    {
+      "repo": "moonshotai/Kimi-K3.1-Pro",
+      "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+      "slot": "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_packed",
+      "shape": [
+        3072,
+        3584
+      ],
+      "prior_hashes_verified": true
+    }
+  ],
+  "reference_cosine": 0.9855207140535702,
+  "exact_decoded_equal": false,
+  "reference_format": "OCP E2M1 low nibble first / E8M0 exponent bias 127 / group32",
+  "publisher_native_kernel_parity_verified": false,
+  "merge_approved": false,
+  "training_performed": false,
+  "run_id": 49064870388
+}
