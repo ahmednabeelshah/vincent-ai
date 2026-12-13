@@ -1,5 +1,5 @@
 import {settingsDigest} from './saved-job-launcher.mjs';
-import {A10_NAME,a10Settings,a10JobOK} from './general-native-a10-contract.mjs';
+import {nativeProfile} from './general-native-a10-contract.mjs';
 // Secondary-only Databricks transport for the reviewed general job controller.
 // No public HTTP dispatch. Never call submit except through the signed-manifest,
 // evidence and shared-journal controller. No generic API proxy, retries or redirects.
@@ -67,7 +67,8 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   const h={Authorization:'Bearer '+await accessToken(),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})};
   return bounded(await fetcher(HOST+'/api/2.2/jobs/'+endpoint+(params?'?'+new URLSearchParams(params):''),{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(15000)}),1048576);
  }
- async function findA10(){
+ async function findA10(kind='a10'){
+  const {name:A10_NAME}=nativeProfile(kind);
   const ids=[],tokens=new Set();let next;
   for(let page=0;page<20;page++){
    const q=await jobCall('list',{name:A10_NAME,limit:'25',...(next?{page_token:next}:{})});
@@ -77,32 +78,35 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    if(typeof next!=='string'||tokens.has(next)||next.length>4096)fail();tokens.add(next);
   }fail();
  }
- async function readA10(jobId){
+ async function readA10(jobId,kind='a10'){
+  const {jobOK:a10JobOK}=nativeProfile(kind);
   if(!id(jobId))fail();
   const j=await jobCall('get',{job_id:String(jobId)});
   if(j.job_id!==jobId||!a10JobOK(j))fail();
   return j;
  }
  return Object.freeze({
-  async findNativeA10Job(){const j=await findA10();return j===null?null:readA10(j);},
-  async ensureNativeA10Job(){
-   if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env.VINCENT_GENERAL_A10_PREFLIGHT_ENABLED!=='true')fail();
-   const existing=await findA10();
-   if(existing!==null)return {job:await readA10(existing),created:false};
-   const r=await jobCall('create',null,a10Settings());if(!id(r.job_id))fail();
-   return {job:await readA10(r.job_id),created:true};
+  async findNativeA10Job(kind='a10'){const j=await findA10(kind);return j===null?null:readA10(j,kind);},
+  async ensureNativeA10Job(kind='a10'){
+   const profile=nativeProfile(kind);
+   if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env[profile.gate]!=='true')fail();
+   const existing=await findA10(kind);
+   if(existing!==null)return {job:await readA10(existing,kind),created:false};
+   const r=await jobCall('create',null,profile.settings());if(!id(r.job_id))fail();
+   return {job:await readA10(r.job_id,kind),created:true};
   },
-  async listNativeA10Runs(jobId){
-   await readA10(jobId);
+  async listNativeA10Runs(jobId,kind='a10'){
+   await readA10(jobId,kind);
    const r=await call('list',{job_id:String(jobId),limit:'1'});
    if(!Array.isArray(r.runs)&&!(r.runs===undefined&&!r.next_page_token&&r.has_more!==true))fail();
    return (r.runs||[]).map(x=>{if(!id(x.run_id)||x.job_id!==jobId)fail();return {run_id:x.run_id,state:x.state?.life_cycle_state};});
   },
-  async runNativeA10(payload,expectedDigest){
-   if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env.VINCENT_GENERAL_A10_PREFLIGHT_ENABLED!=='true'||
+  async runNativeA10(payload,expectedDigest,kind='a10'){
+   const profile=nativeProfile(kind);
+   if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env[profile.gate]!=='true'||
       !exact(payload,['job_id','idempotency_token'])||!id(payload.job_id)||!hex(payload.idempotency_token,64)||!hex(expectedDigest,64))fail();
    if((await this.listActiveRuns()).length)fail();
-   const j=await readA10(payload.job_id);
+   const j=await readA10(payload.job_id,kind);
    if(await settingsDigest(j.settings)!==expectedDigest)fail();
    const history=await call('list',{job_id:String(payload.job_id),limit:'1'});
    if(!Array.isArray(history.runs)&&!(history.runs===undefined&&!history.next_page_token&&history.has_more!==true))fail();

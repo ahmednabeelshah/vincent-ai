@@ -26,3 +26,35 @@ export function a10JobOK(j){
  n?.source==='GIT'&&n.notebook_path===A10_PATH&&(!n.base_parameters||Object.keys(n.base_parameters).length===0)&&
  s.environments?.length===1&&e.environment_key==='gpu'&&e.spec?.base_environment==='databricks_ai_v6'&&(!e.spec.dependencies||e.spec.dependencies.length===0));
 }
+
+export const STAGE_NAME='Vincent-Native-CPU-Input-Staging-9f301f8';
+export const STAGE_COMMIT='9f301f801b0d9a9bbbf79f691b420d67c1c430ad';
+export const STAGE_PATH='notebooks/37_vincent_native_input_staging';
+export const STAGE_TIMEOUT=900;
+export const STAGE_REQUEST='37373737373737373737373737373737';
+export const STAGE_BUNDLE='17d7e721050b6a123dd8bcce93abdc748cb3fb3be084215dd496dca43ef4787d';
+export function stageSettings(){
+ return {name:STAGE_NAME,run_as:{service_principal_name:A10_RUNNER},git_source:{git_url:A10_REPO,git_provider:'gitHub',git_commit:STAGE_COMMIT},
+ timeout_seconds:STAGE_TIMEOUT,max_concurrent_runs:1,queue:{enabled:false},
+ environments:[{environment_key:'default',spec:{environment_version:'6'}}],
+ tasks:[{task_key:'vincent',notebook_task:{source:'GIT',notebook_path:STAGE_PATH},environment_key:'default',
+ timeout_seconds:STAGE_TIMEOUT,max_retries:0,retry_on_timeout:false,disable_auto_optimization:true}]};
+}
+export function stageJobOK(j){
+ const s=j?.settings,t=s?.tasks?.[0],n=t?.notebook_task,g=s?.git_source,e=s?.environments?.[0];
+ return !!(id(j?.job_id)&&j.run_as_user_name===A10_RUNNER&&s?.name===STAGE_NAME&&
+ s.timeout_seconds===STAGE_TIMEOUT&&s.max_concurrent_runs===1&&s.queue?.enabled===false&&!s.schedule&&!s.trigger&&!s.continuous&&
+ (!s.parameters||s.parameters.length===0)&&(!s.job_clusters||s.job_clusters.length===0)&&
+ g?.git_url===A10_REPO&&g?.git_provider==='gitHub'&&g.git_commit===STAGE_COMMIT&&!g.git_branch&&!g.git_tag&&
+ s.tasks?.length===1&&t.task_key==='vincent'&&t.timeout_seconds===STAGE_TIMEOUT&&t.max_retries===0&&t.retry_on_timeout!==true&&
+ t.disable_auto_optimization===true&&t.environment_key==='default'&&!t.compute?.hardware_accelerator&&
+ !t.existing_cluster_id&&!t.new_cluster&&!t.job_cluster_key&&(!t.libraries||t.libraries.length===0)&&(!t.depends_on||t.depends_on.length===0)&&
+ n?.source==='GIT'&&n.notebook_path===STAGE_PATH&&(!n.base_parameters||Object.keys(n.base_parameters).length===0)&&
+ s.environments?.length===1&&e.environment_key==='default'&&e.spec?.environment_version==='6'&&!e.spec?.base_environment&&(!e.spec.dependencies||e.spec.dependencies.length===0));
+}
+// Exact reviewed internal profiles, not a user-supplied endpoint or job configuration.
+export function nativeProfile(kind='a10'){
+ if(kind==='a10')return {name:A10_NAME,commit:A10_COMMIT,path:A10_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:A10_TIMEOUT,request:A10_REQUEST,bundle:A10_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_A10_PREFLIGHT_ENABLED',settings:a10Settings,jobOK:a10JobOK,registered:'REGISTERED_A10',runStatus:'REGISTERED_A10_RUN'};
+ if(kind==='stage')return {name:STAGE_NAME,commit:STAGE_COMMIT,path:STAGE_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:STAGE_TIMEOUT,request:STAGE_REQUEST,bundle:STAGE_BUNDLE,accelerator:null,gate:'VINCENT_GENERAL_NATIVE_STAGE_ENABLED',settings:stageSettings,jobOK:stageJobOK,registered:'REGISTERED_STAGE',runStatus:'REGISTERED_STAGE_RUN'};
+ throw Error('Unknown native workload profile');
+}
