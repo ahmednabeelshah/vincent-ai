@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-13",
+  "deployment": "a7620397-4112-446c-bb73-e49b171a1033",
+  "version": "a4c61cef-e27b-419a-8062-0e83481325e8",
+  "workflow": "vincent-general-readiness-20261213-v1",
+  "report": {
+    "general_executor_oauth_verified": true,
+    "run_read_verified": true,
+    "runner_verified": true,
+    "volume_read_write_verified": true,
+    "remote_quota_verified": false,
+    "compute_budget_verified": false,
+    "global_coordination_verified": false,
+    "status": "HOLD_UPSTREAM_ACCESS",
+    "http_status": 400
+  },
+  "execution_enabled": false,
+  "notes": [
+    "General executor independently retrieved the successful registered CPU report and verified the effective runner hash and storage checksum.",
+    "Subsequent inventory/coordination lookup returned HTTP 400; global inventory not verified.",
+    "General and legacy GPU worker journals are different; do not assert shared launch coordination.",
+    "Databricks managed volumes are logical cloud-object-storage paths; mount disk_usage is not provider quota. Budget alerts are not hard spend caps."
+  ]
+}

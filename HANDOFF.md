@@ -189,3 +189,8 @@ Owner granted Vincent-GPU-Executor Use on Vincent-GPU-Runner. Existing pinned re
 ## 2026-12-13 — live CPU preflight passed
 
 Databricks job 907556278719335 / run 861318360200954 completed TERMINATED/SUCCESS. Actual 151552-byte write/read/delete probe passed, checksum and configured runner hash matched. Shared registry finished only after terminal report validation. Cloudflare deployment 6e6d9950-b78b-4ab3-b366-35fbc4211f63 version 2cd545f7-d697-469f-bf9a-4dd4741ca5fd retains original bindings/runtime and a fixed admin-only idempotent probe/status route. Deployed module reference and receipt saved. Databricks omits default retry values and run-level identity metadata; documented defaults, registry, pinned saved job, task identity and notebook runner hash verified. Mount-reported free bytes are not provider quota; remote quota and cross-worker storage remain unverified. No training performed; general dynamic admission and unified training remain gated. Do not resubmit the completed probe.
+
+
+## 2026-12-13 — General executor independent evidence
+
+Deployed read-only diagnostic on existing General Worker a4c61cef-e27b-419a-8062-0e83481325e8 with identical bindings and runtime. Workflow vincent-general-readiness-20261213-v1 independently verified General OAuth, CPU run read access, effective runner hash and volume read/write checksum. Subsequent inventory lookup HTTP 400; global coordination unverified. No new compute, no launch policy changes. General journal and legacy GPU registry are separate; must coordinate before general execution. Remote quota and enforced cost evidence remain unverified. Receipt GENERAL_READINESS_EVIDENCE_RECEIPT.json.
