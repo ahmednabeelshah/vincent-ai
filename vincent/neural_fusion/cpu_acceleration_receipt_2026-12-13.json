@@ -1,0 +1,26 @@
+{
+  "status": "SYNTHETIC_CPU_MICROBENCHMARK",
+  "elements": 1048576,
+  "workers": 2,
+  "numba_compile_and_first_call_seconds": 0.31189945800000274,
+  "first_call_parity": true,
+  "backends": {
+    "numpy": {
+      "median_seconds": 0.0007353999999999417,
+      "bitwise_parity": true
+    },
+    "numba": {
+      "median_seconds": 0.00022049300000048788,
+      "bitwise_parity": true
+    },
+    "numba_parallel": {
+      "median_seconds": 0.00045585199999820247,
+      "bitwise_parity": true
+    }
+  },
+  "fastest_warm_backend": "numba",
+  "cold_start_amortization_required": true,
+  "model_training_performed": false,
+  "gpu_benchmark_performed": false,
+  "run_id": 49054852115
+}
