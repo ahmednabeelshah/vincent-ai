@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {runIsolatedCoordinatorSmoke} from './general-coordinator-smoke.mjs';
+import {makeJournal} from './general-lifecycle-journal.mjs';
+import {VincentRunRegistry} from './live-cpu-extension/run-registry.mjs';
+function store(){const m=new Map();let tail=Promise.resolve();return {get:async k=>m.get(k),transaction(fn){const x=tail.then(()=>fn({get:async k=>m.get(k),put:async(k,v)=>m.set(k,v),delete:async k=>m.delete(k)}));tail=x.catch(()=>{});return x}}}
+test('isolated smoke exercises production journal and registry code, never production object names',async()=>{const names=[];const env={VINCENT_GENERAL_EXECUTION_ENABLED:'false',VINCENT_LEGACY_REGISTRY:{getByName(n){names.push(n);return new VincentRunRegistry({storage:store()})}},VINCENT_GPU_JOURNAL:{getByName(n){names.push(n);return makeJournal(store())}}};const r=await runIsolatedCoordinatorSmoke(env);assert.equal(r.status,'ISOLATED_COORDINATOR_SMOKE_PASS');assert.equal(names.length,2);assert.equal(names[0],names[1]);assert.match(names[0],/^vincent-coordinator-test-v1-/);assert.equal(r.provider_compute_submitted,false);await assert.rejects(()=>runIsolatedCoordinatorSmoke({...env,VINCENT_GENERAL_EXECUTION_ENABLED:'true'}));});

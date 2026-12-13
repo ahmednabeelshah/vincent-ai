@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-13",
+  "source_commit": "a3c5ba1ecb6cab4417ff6db53ebb8fae7cc20ba3",
+  "ci_run": 49082553261,
+  "legacy_tests_passed": 67,
+  "general_tests_passed": 82,
+  "failed_tests": 0,
+  "workflow_instances_nonterminal_before_cutover": 0,
+  "workflow_count_checked": 12,
+  "deployed": [
+    {
+      "worker": "vincent-gpu-mcp",
+      "version": "24320893-13d6-454b-9479-0d4e41dc5990",
+      "deployment": "64f4bd84-e90f-4707-aa44-0b15e8b6923c",
+      "rollback_version": "951b6535-8a2b-492d-b977-23bff2b9f51b"
+    },
+    {
+      "worker": "vincent-general-mcp",
+      "version": "a80d05c1-7f1a-481e-b189-af9bc3bc5fd9",
+      "deployment": "8cd74f03-14a9-44f4-82a5-2577e775129d",
+      "rollback_version": "e658c407-c8c0-4b3d-863b-760e84abe57e"
+    }
+  ],
+  "bindings_runtime_handlers_preserved": true,
+  "post_deploy_workflow": "vincent-general-readiness-20261213-v4",
+  "oauth_runner_volume_verified": true,
+  "visible_active_count": 0,
+  "both_registries_idle": true,
+  "general_execution_enabled": false,
+  "remote_quota_verified": false,
+  "compute_budget_verified": false,
+  "global_inventory_scope_verified": false,
+  "compute_submitted": false
+}

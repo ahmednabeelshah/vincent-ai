@@ -1,3 +1,4 @@
+import {runIsolatedCoordinatorSmoke} from './general-coordinator-smoke.mjs';
 import {WorkflowEntrypoint} from 'cloudflare:workers';
 import {makeGeneralDatabricksTransport} from './general-databricks-transport.mjs';
 import {sharedJournal} from './general-journal-do.mjs';
@@ -22,5 +23,5 @@ export async function inspectReadiness(env,api=makeGeneralDatabricksTransport(en
  }catch(e){return {...out,status:'HOLD_UPSTREAM_ACCESS',http_status:Number.isInteger(e?.httpStatus)?e.httpStatus:null};}
 }
 export class VincentGeneralReadinessEvidence extends WorkflowEntrypoint {
- async run(event,step){return step.do('verify exact prior CPU evidence using General executor',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>inspectReadiness(this.env));}
+ async run(event,step){if(event.payload?.operation==='isolated-coordinator-smoke-v1'||event.payload==='{\"operation\":\"isolated-coordinator-smoke-v1\"}')return step.do('exercise isolated shared and local journals',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>runIsolatedCoordinatorSmoke(this.env));return step.do('verify exact prior CPU evidence using General executor',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>inspectReadiness(this.env));}
 }

@@ -65,3 +65,8 @@ Source modules synchronized from exact live General version e658c407-c8c0-4b3d-8
 ## Shared atomic coordinator candidate
 
 General now reserves the same legacy active key before its existing lifecycle journal. Legacy fixed audit/RTX/A10 recovery workflow transports also claim the registry before submit and release only after exact terminal run identity; previously registered paths remain intact. Ambiguous submits hold the lease indefinitely. This candidate is not deployed or enabled; run regression and review rollout order, all external/scheduled launch paths, and real quota/budget evidence before cutover. Do not claim workspace-wide visibility from scoped active lists. No compute submitted.
+
+
+## Live coordinator rollout — 2026-12-13
+
+Pinned a3c5ba1 passed 67 legacy and 82 General tests (149 total), plus scoring fixture. Both Workers deployed at 100% with identical preexisting bindings/runtime/exports: GPU 24320893-13d6-454b-9479-0d4e41dc5990 and General a80d05c1-7f1a-481e-b189-af9bc3bc5fd9. All 12 scoped Vincent workflows had no unfinished instances before cutover. Post-deploy readiness v4 independently verified OAuth, existing CPU runner and volume readback, zero visible active runs, both production journals IDLE. General execution remains disabled; the registry is empty, standing policy remains free-only and remote capacity/budget/inventory scope are not verified. Added an isolated coordinator RPC smoke candidate to test both actual Durable Object bindings without touching production leases or submitting compute. No new Databricks jobs or training. See COORDINATOR_DEPLOYMENT_RECEIPT.json.
