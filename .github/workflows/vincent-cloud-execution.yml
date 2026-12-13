@@ -2,7 +2,7 @@ name: Vincent cloud execution planner
 on:
   push:
     branches: [dev/neural-fusion]
-    paths: ['vincent/neural_fusion/**', 'tests/test_cloud_execution.py', 'tests/test_unified_trading.py', '.github/workflows/vincent-cloud-execution.yml']
+    paths: ['vincent/neural_fusion/**', 'tests/test_cloud_execution.py', 'tests/test_unified_trading.py', 'tests/test_frontier_datasets.py', '.github/workflows/vincent-cloud-execution.yml']
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install pytest
       - run: python -m compileall -q vincent/neural_fusion
-      - run: python -m pytest -q tests/test_cloud_execution.py tests/test_unified_trading.py
+      - run: python -m pytest -q tests/test_cloud_execution.py tests/test_unified_trading.py tests/test_frontier_datasets.py
       - uses: actions/checkout@v4
         with:
           ref: 453ea2fa12756f00f5e40b0d58a2216a8e20d9a2
@@ -27,3 +27,17 @@ jobs:
             data/quant/real_v2/train.jsonl
           sparse-checkout-cone-mode: false
       - run: python -m vincent.neural_fusion.unified_trading --audit-root prior-training-source
+  frontier-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m vincent.neural_fusion.frontier_datasets --metadata-only > frontier-metadata.json
+      - run: cat frontier-metadata.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontier-metadata
+          path: frontier-metadata.json
