@@ -1,0 +1,139 @@
+{
+  "status": "GLM_MINIMAX_NEW_ROUTER_LAYERS",
+  "layers": [
+    {
+      "slot": "model.layers.3.mlp.gate.weight",
+      "pairs": [
+        {
+          "sources": [
+            "zai-org/GLM-4.6",
+            "zai-org/GLM-4.7"
+          ],
+          "experts": 160,
+          "identity_assignment_count": 160,
+          "identity_cosine_mean": 0.9998656365056707,
+          "assigned_cosine_mean": 0.9998656365056707,
+          "assigned_cosine_min": 0.9993750376553904,
+          "mutual_best_count": 160,
+          "expert_weight_alignment_verified": false,
+          "merge_approved": false
+        }
+      ]
+    },
+    {
+      "slot": "model.layers.92.mlp.gate.weight",
+      "pairs": [
+        {
+          "sources": [
+            "zai-org/GLM-4.6",
+            "zai-org/GLM-4.7"
+          ],
+          "experts": 160,
+          "identity_assignment_count": 160,
+          "identity_cosine_mean": 0.999101156699108,
+          "assigned_cosine_mean": 0.999101156699108,
+          "assigned_cosine_min": 0.9968346803482127,
+          "mutual_best_count": 160,
+          "expert_weight_alignment_verified": false,
+          "merge_approved": false
+        }
+      ]
+    },
+    {
+      "slot": "model.layers.0.block_sparse_moe.gate.weight",
+      "pairs": [
+        {
+          "sources": [
+            "MiniMaxAI/MiniMax-M2",
+            "MiniMaxAI/MiniMax-M2.1"
+          ],
+          "experts": 256,
+          "identity_assignment_count": 256,
+          "identity_cosine_mean": 0.9999485777867876,
+          "assigned_cosine_mean": 0.9999485777867876,
+          "assigned_cosine_min": 0.9998326580006623,
+          "mutual_best_count": 256,
+          "expert_weight_alignment_verified": false,
+          "merge_approved": false
+        },
+        {
+          "sources": [
+            "MiniMaxAI/MiniMax-M2",
+            "MiniMaxAI/MiniMax-M2.5"
+          ],
+          "experts": 256,
+          "identity_assignment_count": 256,
+          "identity_cosine_mean": 0.9999446013664737,
+          "assigned_cosine_mean": 0.9999446013664737,
+          "assigned_cosine_min": 0.9997637685571054,
+          "mutual_best_count": 256,
+          "expert_weight_alignment_verified": false,
+          "merge_approved": false
+        },
+        {
+          "sources": [
+            "MiniMaxAI/MiniMax-M2.1",
+            "MiniMaxAI/MiniMax-M2.5"
+          ],
+          "experts": 256,
+          "identity_assignment_count": 256,
+          "identity_cosine_mean": 0.9999517078000342,
+          "assigned_cosine_mean": 0.9999517078000342,
+          "assigned_cosine_min": 0.9998288968916738,
+          "mutual_best_count": 256,
+          "expert_weight_alignment_verified": false,
+          "merge_approved": false
+        }
+      ]
+    },
+    {
+      "slot": "model.layers.61.block_sparse_moe.gate.weight",
+      "pairs": [
+        {
+          "sources": [
+            "MiniMaxAI/MiniMax-M2",
+            "MiniMaxAI/MiniMax-M2.1"
+          ],
+          "experts": 256,
+          "identity_assignment_count": 256,
+          "identity_cosine_mean": 0.9982877736688549,
+          "assigned_cosine_mean": 0.9982877736688549,
+          "assigned_cosine_min": 0.993155934236009,
+          "mutual_best_count": 256,
+          "expert_weight_alignment_verified": false,
+          "merge_approved": false
+        },
+        {
+          "sources": [
+            "MiniMaxAI/MiniMax-M2",
+            "MiniMaxAI/MiniMax-M2.5"
+          ],
+          "experts": 256,
+          "identity_assignment_count": 256,
+          "identity_cosine_mean": 0.9969194528435152,
+          "assigned_cosine_mean": 0.9969194528435152,
+          "assigned_cosine_min": 0.9799288732926418,
+          "mutual_best_count": 256,
+          "expert_weight_alignment_verified": false,
+          "merge_approved": false
+        },
+        {
+          "sources": [
+            "MiniMaxAI/MiniMax-M2.1",
+            "MiniMaxAI/MiniMax-M2.5"
+          ],
+          "experts": 256,
+          "identity_assignment_count": 256,
+          "identity_cosine_mean": 0.997129010593454,
+          "assigned_cosine_mean": 0.997129010593454,
+          "assigned_cosine_min": 0.9802643409436912,
+          "mutual_best_count": 256,
+          "expert_weight_alignment_verified": false,
+          "merge_approved": false
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "run_id": 49064435577
+}
