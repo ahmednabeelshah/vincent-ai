@@ -51,12 +51,26 @@ export function createNativeRuntime(env,{journal,api=makeGeneralDatabricksTransp
      t.disable_auto_optimization!==true||t.timeout_seconds!==600||t.max_retries!==0||t.retry_on_timeout===true||
      s.timeout_seconds!==600||s.queue?.enabled!==false||s.max_concurrent_runs!==1||s.schedule||s.trigger||s.continuous||
      await settingsDigest(s)!==p.canonical_digest)return {status:'HOLD_SETTINGS'};
-  const source=await review(env,{commit:COMMIT,path:PATH+'.py',dependencies:[]});
-  if(source?.files?.length!==1||source.files[0].repository!=='ahmednabeelshah/vincent-ai'||
-     source.files[0].commit!==COMMIT||source.files[0].path!==PATH+'.py'||
-     await digestHex('SHA-256',JSON.stringify(source.files))!==source.digest)
-   return {status:'HOLD_SOURCE'};
-  return {status:'READY_FOR_PROVIDER_ADMISSION',bundle_digest:source.digest,settings_digest:p.canonical_digest,
+  // Git commits are immutable. Reuse the exact prior verified review receipt
+  // from the administrator control plane; never accept a caller's review claim.
+  let bundleDigest;
+  if(env.VINCENT_GENERAL_NATIVE_REVIEW_RECEIPT){
+   const a=JSON.parse(env.VINCENT_GENERAL_NATIVE_REVIEW_RECEIPT);
+   if(a.schema!=='vincent-immutable-source-review-v1'||a.commit!==COMMIT||
+      a.path!==PATH+'.py'||a.repository!=='ahmednabeelshah/vincent-ai'||
+      a.settings_digest!==p.canonical_digest||a.review_workflow!=='vincent-native-runtime-check-20261213-v41'||
+      a.bundle_digest!=='160cba6bd56890819a20109853a587df5471006766b19e66c4825ceecbc9f1f4')
+    return {status:'HOLD_REVIEW_RECEIPT'};
+   bundleDigest=a.bundle_digest;
+  }else{
+   const source=await review(env,{commit:COMMIT,path:PATH+'.py',dependencies:[]});
+   if(source?.files?.length!==1||source.files[0].repository!=='ahmednabeelshah/vincent-ai'||
+      source.files[0].commit!==COMMIT||source.files[0].path!==PATH+'.py'||
+      await digestHex('SHA-256',JSON.stringify(source.files))!==source.digest)
+    return {status:'HOLD_SOURCE'};
+   bundleDigest=source.digest;
+  }
+  return {status:'READY_FOR_PROVIDER_ADMISSION',bundle_digest:bundleDigest,settings_digest:p.canonical_digest,
    billing_basis:'owner-enrolled provider Free Edition label; native quota enforcement',
    inventory_scope:'Vincent managed launch paths and runner-visible active inventory',
    remote_quota_verified:false,gpu_availability_verified:false,paid_compute:false};

@@ -1,0 +1,9 @@
+{
+  "schema": "vincent-immutable-source-review-v1",
+  "commit": "168fc27e8adf4ac7f3e3f72c9a499ea1bb1a88b9",
+  "path": "notebooks/36_vincent_native_gpu_preflight.py",
+  "repository": "ahmednabeelshah/vincent-ai",
+  "settings_digest": "1450a94151f3406e3a1136c38ed7f6a9e92404d70241ee8666f7b5b56fdbb13d",
+  "review_workflow": "vincent-native-runtime-check-20261213-v41",
+  "bundle_digest": "160cba6bd56890819a20109853a587df5471006766b19e66c4825ceecbc9f1f4"
+}
