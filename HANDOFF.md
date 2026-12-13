@@ -1,3 +1,5 @@
+<!-- Standing workflow: read AGENTS.md before resuming. CLAUDE.md and GEMINI.md point to the same instructions. -->
+
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
 ## GPU MCP and Step 10 audit — 2026-12-12
