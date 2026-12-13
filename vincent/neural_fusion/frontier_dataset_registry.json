@@ -1,0 +1,528 @@
+{
+  "schema": 1,
+  "date": "2026-12-13",
+  "status": "discovery_candidates_not_admitted",
+  "policy": "All eligible sources considered for both phases; trading first. Community labels do not authenticate teacher origin. No unreviewed use.",
+  "datasets": [
+    {
+      "repo": "Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "origin": "prior_registry",
+      "domains": [
+        "reasoning",
+        "math",
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "origin": "prior_registry",
+      "domains": [
+        "reasoning",
+        "math",
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "origin": "prior_registry",
+      "domains": [
+        "reasoning",
+        "math",
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "open-thoughts/OpenThoughts3-1.2M",
+      "origin": "prior_registry",
+      "domains": [
+        "reasoning",
+        "math",
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/open-thoughts/OpenThoughts3-1.2M",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/OpenMathReasoning",
+      "origin": "prior_registry",
+      "domains": [
+        "reasoning",
+        "math",
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/nvidia/OpenMathReasoning",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/OpenCodeReasoning",
+      "origin": "prior_registry",
+      "domains": [
+        "reasoning",
+        "math",
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/nvidia/OpenCodeReasoning",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "origin": "prior_registry",
+      "domains": [
+        "reasoning",
+        "math",
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-220k",
+      "origin": "publisher",
+      "domains": [
+        "math"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/open-r1/OpenR1-Math-220k",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "open-r1/Mixture-of-Thoughts",
+      "origin": "publisher",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/open-r1/Mixture-of-Thoughts",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/Nemotron-Post-Training-Dataset-v1",
+      "origin": "publisher",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/nvidia/Nemotron-Post-Training-Dataset-v1",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-Raw",
+      "origin": "publisher",
+      "domains": [
+        "math"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/open-r1/OpenR1-Math-Raw",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "r0b0tlab/qwen3.8-max-glm5.2-kimi-k3-distillation",
+      "origin": "community",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/r0b0tlab/qwen3.8-max-glm5.2-kimi-k3-distillation",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "Manusagents/Omni-Frontier-Distillation-SFT-Cyber-security-Coding-dataset-collection-v2",
+      "origin": "community",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/Manusagents/Omni-Frontier-Distillation-SFT-Cyber-security-Coding-dataset-collection-v2",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "SHSLabs/Omni-Frontier-Distillation-SFT-Cyber-Coding-Med-dataset-collection",
+      "origin": "community",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/SHSLabs/Omni-Frontier-Distillation-SFT-Cyber-Coding-Med-dataset-collection",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "Jackrong/DeepSeek-V4.1-Flash-Nemotron-Competitive-Coding-Distill",
+      "origin": "community",
+      "domains": [
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/Jackrong/DeepSeek-V4.1-Flash-Nemotron-Competitive-Coding-Distill",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "Jackrong/Agent-SWE-Traces-Qwen3.8-Flash",
+      "origin": "community",
+      "domains": [
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/Jackrong/Agent-SWE-Traces-Qwen3.8-Flash",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "Jackrong/Qwen3.8-Flash-Next-Distill",
+      "origin": "community",
+      "domains": [
+        "reasoning",
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/Jackrong/Qwen3.8-Flash-Next-Distill",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+      "origin": "community",
+      "domains": [
+        "finance"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "MoreThought/Fable-5.1-Max-Reasoning-Filtered-10000x",
+      "origin": "community",
+      "domains": [
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/MoreThought/Fable-5.1-Max-Reasoning-Filtered-10000x",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "GenueAI/Matrix2-FineTune",
+      "origin": "community",
+      "domains": [
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/GenueAI/Matrix2-FineTune",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "GenueAI/Matrix2-Pretrain-25k",
+      "origin": "community",
+      "domains": [
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/GenueAI/Matrix2-Pretrain-25k",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k2.6-glm-5.1",
+      "origin": "community",
+      "domains": [
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k2.6-glm-5.1",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "TheFinAI/Fino1_Reasoning_Path_FinQA_v2",
+      "origin": "research",
+      "domains": [
+        "finance",
+        "math"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/TheFinAI/Fino1_Reasoning_Path_FinQA_v2",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "TheFinAI/FinCoT",
+      "origin": "research",
+      "domains": [
+        "finance"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/TheFinAI/FinCoT",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false,
+      "restriction": "Noncommercial license reported by dataset card; hold for app use unless rights established."
+    },
+    {
+      "repo": "greghavens/glm-5.2-coding-and-debugging-traces",
+      "origin": "community",
+      "domains": [
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/greghavens/glm-5.2-coding-and-debugging-traces",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "greghavens/kimi-k3-coding-and-debugging-traces",
+      "origin": "community",
+      "domains": [
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/greghavens/kimi-k3-coding-and-debugging-traces",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "greghavens/fable-5-coding-and-debugging-traces",
+      "origin": "community",
+      "domains": [
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/greghavens/fable-5-coding-and-debugging-traces",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "TeichAI/deepseek-v3.2-speciale-openr1-math-3k",
+      "origin": "community",
+      "domains": [
+        "math"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/TeichAI/deepseek-v3.2-speciale-openr1-math-3k",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "PrimeIntellect/NuminaMath-QwQ-CoT-5M",
+      "origin": "community",
+      "domains": [
+        "math"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/PrimeIntellect/NuminaMath-QwQ-CoT-5M",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    }
+  ]
+}
