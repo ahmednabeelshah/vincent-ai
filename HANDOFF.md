@@ -194,3 +194,8 @@ Databricks job 907556278719335 / run 861318360200954 completed TERMINATED/SUCCES
 ## 2026-12-13 — General executor independent evidence
 
 Deployed read-only diagnostic on existing General Worker a4c61cef-e27b-419a-8062-0e83481325e8 with identical bindings and runtime. Workflow vincent-general-readiness-20261213-v1 independently verified General OAuth, CPU run read access, effective runner hash and volume read/write checksum. Subsequent inventory lookup HTTP 400; global coordination unverified. No new compute, no launch policy changes. General journal and legacy GPU registry are separate; must coordinate before general execution. Remote quota and enforced cost evidence remain unverified. Receipt GENERAL_READINESS_EVIDENCE_RECEIPT.json.
+
+
+## 2026-12-13 — General inventory repaired, legacy registry visible
+
+Live HTTP 400 fixed by Jobs 2.2 run-list limit 25 and empty terminal page handling. General and legacy GPU registries both independently observed IDLE, visible active runs zero. Deployed internal legacy registry status RPC and cross-worker binding; old registry state, all original bindings and runtime retained. This is visibility, not atomic shared launch coordination. General execution still disabled, no paid capacity attestation or provider quota verified, no new compute submitted. Receipt GENERAL_INVENTORY_COORDINATION_RECEIPT.json. Next implement and test atomic shared reservation and genuine budget/storage checks before launch; preserve all existing runs.

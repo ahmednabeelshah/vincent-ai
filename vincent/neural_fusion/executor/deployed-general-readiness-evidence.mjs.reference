@@ -17,6 +17,7 @@ export async function inspectReadiness(env,api=makeGeneralDatabricksTransport(en
  out.volume_read_write_verified=q.status==='VINCENT_VOLUME_RW_VERIFIED'&&q.bytes_written===new TextEncoder().encode(payload).length&&q.sha256===await digest(payload)&&q.training_performed===false;
  const runs=await api.listActiveRuns();out.visible_active_count=runs.length;
  const lease=await sharedJournal(env).current();out.general_journal_status=lease?.status??'UNKNOWN';
+ const legacy=await env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary').coordinationStatus();out.legacy_registry_status=legacy?.status??'UNKNOWN';out.both_registries_idle=out.general_journal_status==='IDLE'&&out.legacy_registry_status==='IDLE';
  return {...out,status:out.runner_verified&&out.volume_read_write_verified?'SCOPED_EVIDENCE_VERIFIED':'HOLD_REPORT_IDENTITY',run_id:RUN,job_id:JOB,bytes_written:q.bytes_written,sha256:q.sha256,execution_enabled:env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'};
  }catch(e){return {...out,status:'HOLD_UPSTREAM_ACCESS',http_status:Number.isInteger(e?.httpStatus)?e.httpStatus:null};}
 }
