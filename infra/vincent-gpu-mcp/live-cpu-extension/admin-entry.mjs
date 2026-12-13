@@ -152,3 +152,28 @@ export class VincentGLM5RuntimeProbe extends WorkflowEntrypoint {
   return {launch,status:'POLL_WINDOW_EXHAUSTED'};
  }
 }
+
+import {submitPilot,pilotStatus,verifiedGpu} from './glm5-frontier-pilot.mjs';
+export class VincentGLM5FrontierPilot extends WorkflowEntrypoint {
+ async run(event,step){
+  const env=this.env,registry=env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary'),api=makeDatabricks(env);
+  const gpu=await step.do('submit fixed GLM5 GPU readiness',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>submitPilot({env,api,registry,kind:'gpu'}));
+  if(!['SUBMITTED','EXISTING'].includes(gpu.status))return {gpu};
+  let gpuResult;
+  for(let i=0;i<25;i++){
+   gpuResult=await step.do('read GPU readiness '+i,{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},()=>pilotStatus(api,registry,'gpu',gpu.run_id));
+   if(gpuResult.finished)break;
+   await step.sleep('gpu poll '+i,'20 seconds');
+  }
+  if(!verifiedGpu(gpuResult))return {gpu,gpuResult,status:'HOLD_GPU_READINESS'};
+  const cpu=await step.do('submit fixed GLM5 first shard',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>submitPilot({env,api,registry,kind:'cpu',gpuResult}));
+  if(!['SUBMITTED','EXISTING'].includes(cpu.status))return {gpu,gpuResult,cpu};
+  let cpuResult;
+  for(let i=0;i<45;i++){
+   cpuResult=await step.do('read first shard status '+i,{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},()=>pilotStatus(api,registry,'cpu',cpu.run_id));
+   if(cpuResult.finished)break;
+   await step.sleep('cpu poll '+i,'30 seconds');
+  }
+  return {gpu,gpuResult,cpu,cpuResult};
+ }
+}
