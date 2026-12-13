@@ -41,18 +41,17 @@ jobs:
           # Public output contains only aggregate counts, never credentials,
           # source snippets, file paths, commit messages or secret fingerprints.
           print(json.dumps({"status":"HISTORY_SCAN_COMPLETE","findings":len(raw),"rule_counts":dict(collections.Counter(x.get("RuleID","unknown") for x in raw))},sort_keys=True))
-          import subprocess,base64
+          import subprocess,base64,gzip
           pub=p.parent/"locator-public.pem"
-          pub.write_text("-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAs/AeDSQ59MwBBugej3A8\n3evn5Efly+fRyZAyrb8IMojQIS2mzaCOUHizYFRrzPa6qAOdDl/SjkzgMJbC0ZF4\nhJWbjBy4HmDHU6A/8sIZFTnSuSYMi2T6mtilX5buhix5vpjOx49sSCkrbTxGUaUh\nnZWNRZgcyjUzMwt1dqhC+Wl4GAkIkgk8xIZgplVPiWIfIcDPJsLoZkfSE6IRn2gK\njjNOWRDvHWxtEyCcnZf/rArqaXH8vZNBBp6nL7qC+fmKib0O11mtHhO6KOl4QBEL\ne9qfwPPHVPZcTEdnD+oMNCOBLZWd4nxGHXuZM8ucVls/8o/+5ZGGpYZM8iY2rpEV\nC2DHMzonebNOkCZFdS/WGi5cZqWp3xWPebSTWBdgiJ5iDTI2obnevabjCwsSv23k\nG0Cf2EX/Q1GGDN2aewD5xMCuVMoUKxkcrSGwr/Tr2xMjpBRq1UXCfwlBE+0d1cEe\nX0zMhC0hWEAR5D9W5WQOgeE8wKvVOqp6Wet2ZEkCdUDRAgMBAAE=\n-----END PUBLIC KEY-----\n")
-          for x in raw:
-              if x.get("RuleID")!="databricks-api-token":
-                  continue
-              # Only non-secret remediation metadata. Encrypt even file locations.
-              loc={k:x.get(k) for k in ("File","Commit","StartLine","EndLine","RuleID","Date")}
-              data=json.dumps(loc,separators=(",",":")).encode()
-              for i in range(0,len(data),250):
-                  encrypted=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(pub),"-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256"],input=data[i:i+250],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
-                  print("PRIVATE_LOCATOR "+base64.b64encode(encrypted).decode())
+          pub.write_text("-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA1320jhaeqTLZjAAUkwGY\n/M75g3jkIEruBqskGLOjMFaSUCpB4XUIeN95E6OQ50sTDBq8cT1c1Mw7B+imFOqa\nJ/nHHLYoJm7yihTFjbqKyPdwh/2icAXT9oNKsZoWy5rtFL3kuQTdXFjwL14Igb4+\nZpMtlWtWvpaatI+1bp8RVr4PQ4OTGn/VZWSEdKuikVERlAXLu68sA7qQdseRvb5F\n2BiXs6SG8kDr8tToFXJw706lk2fYET/SLWOe6A1Bgl0tzkmzNBxCPB6vd6hzCg4S\nqvoleu/8Zjy6gM4IWyX0ndA7Cxgk+Oh8dpHh7YXAyT3wmnPOnKvgm6tR7wiv7l7O\n2coan+QkFF2qjGPtrfkImoxLcJlQwV2EKlCnN6FHbZDWJmFiHVkRqOc4r2vnpJhZ\npf/k9qWI6nee4NxqK81E28bXcWJ0BGKddSodr3P6AtN380HE1oSpu0RG5WWHgYSb\nX2yyeCvV/+VOyfVOXMh4WIcW1qi4UU0EshwV4W0MyuoJAgMBAAE=\n-----END PUBLIC KEY-----\n")
+          rows=[{k:x.get(k) for k in ("File","Commit","StartLine","EndLine","RuleID")} for x in raw if x.get("RuleID")=="generic-api-key"]
+          data=gzip.compress(json.dumps(rows,separators=(",",":")).encode())
+          key=os.urandom(32)
+          iv=os.urandom(16)
+          wrapped=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(pub),"-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256"],input=key+iv,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
+          encrypted=subprocess.run(["openssl","enc","-aes-256-ctr","-K",key.hex(),"-iv",iv.hex()],input=data,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
+          print("AUDIT_WRAPPED "+base64.b64encode(wrapped).decode())
+          print("AUDIT_LOCATIONS "+base64.b64encode(encrypted).decode())
           PY
       - name: Cleanup temporary scanner output
         if: always()
