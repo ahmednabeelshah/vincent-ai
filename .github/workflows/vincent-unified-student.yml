@@ -29,7 +29,7 @@ jobs:
           run-id: 49066176392
           github-token: ${{ github.token }}
           path: prior
-      - run: python -m pip install transformers==4.57.3 pytest
+      - run: python -m pip install transformers==4.57.3 jinja2==3.1.6 pytest
       - run: python -m pytest -q tests/test_unified_student.py
       - run: python -m vincent.neural_fusion.unified_student --prior prior --out unified-student
       - uses: actions/upload-artifact@v4
