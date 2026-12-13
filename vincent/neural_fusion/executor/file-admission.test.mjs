@@ -23,10 +23,10 @@ test('admits only exact bundle, operation, platform and evidence',async()=>{
  const readiness={platform:'cpu',resourceVerified:true,runnerVerified:true,zeroCostVerified:true,storageVerified:true,sharedLeaseVerified:true};
  const p={...policy,approvals:[{digest:bundle.digest,platform:'cpu',operation:'validate',maxSeconds:600}]};
  const base={policy:p,bundle,request,readiness,ownerAuthorized:true};
- assert.equal(admitBundle(base).entry.path,entry.path);
- assert.throws(()=>admitBundle({...base,readiness:{...readiness,zeroCostVerified:false}}),/readiness/);
- assert.throws(()=>admitBundle({...base,request:{...request,platform:'a10g'}}),/approval/);
- assert.throws(()=>admitBundle({...base,request:{...request,timeoutSeconds:601}}),/approval/);
- assert.throws(()=>admitBundle({...base,ownerAuthorized:false}),/owner/);
- assert.throws(()=>admitBundle({...base,bundle:{...bundle,files:[dep]}}),/verification/);
+ assert.equal((await admitBundle(base)).entry.path,entry.path);
+ await assert.rejects(()=>admitBundle({...base,readiness:{...readiness,zeroCostVerified:false}}),/readiness/);
+ await assert.rejects(()=>admitBundle({...base,request:{...request,platform:'a10g'}}),/approval/);
+ await assert.rejects(()=>admitBundle({...base,request:{...request,timeoutSeconds:601}}),/approval/);
+ await assert.rejects(()=>admitBundle({...base,ownerAuthorized:false}),/owner/);
+ await assert.rejects(()=>admitBundle({...base,bundle:{...bundle,files:[dep]}}),/verification/);
 });
