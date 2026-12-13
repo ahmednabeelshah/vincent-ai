@@ -177,3 +177,19 @@ export class VincentGLM5FrontierPilot extends WorkflowEntrypoint {
   return {gpu,gpuResult,cpu,cpuResult};
  }
 }
+
+export class VincentGLM5ShardStream extends WorkflowEntrypoint {
+ async run(event,step){
+  const env=this.env,registry=env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary'),api=makeDatabricks(env);
+  const evidence=await step.do('verify completed original shard receipt',{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},()=>pilotStatus(api,registry,'cpu',559194293992002));
+  if(evidence.result!=='SUCCESS'||evidence.report?.status!=='SHARD_VERIFIED'||evidence.report?.bytes!==1962582048||evidence.report?.sha256!=='c1178850422a694ae634d7aab74184f083f738b0307bec6c248d60b33b6eaec1')return {status:'HOLD_SHARD_EVIDENCE'};
+  const launch=await step.do('submit fixed real shard GPU benchmark',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>submitPilot({env,api,registry,kind:'stream'}));
+  if(!['SUBMITTED','EXISTING'].includes(launch.status))return {launch};
+  for(let i=0;i<35;i++){
+   const result=await step.do('read registered shard benchmark '+i,{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},()=>pilotStatus(api,registry,'stream',launch.run_id));
+   if(result.finished)return {launch,result};
+   await step.sleep('stream poll '+i,'20 seconds');
+  }
+  return {launch,status:'POLL_WINDOW_EXHAUSTED'};
+ }
+}
