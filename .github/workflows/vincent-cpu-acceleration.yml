@@ -1,0 +1,26 @@
+name: Vincent CPU acceleration probe
+on:
+  push:
+    branches: [dev/neural-fusion]
+    paths:
+      - 'vincent/neural_fusion/cpu_acceleration_probe.py'
+      - '.github/workflows/vincent-cpu-acceleration.yml'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy numba
+      - run: python -m vincent.neural_fusion.cpu_acceleration_probe | tee acceleration.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpu-acceleration-measurements
+          path: acceleration.json
