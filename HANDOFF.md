@@ -328,3 +328,7 @@ Job 988584781354774 / run 947789435975221 terminated SUCCESS; report independent
 
 ## Arithmetic continuation
 Reuse manifest d6ca8939... from successful run 947789435975221. New notebook 39 uses a fresh optimizer (not exact optimizer resume), 256 steps, six answer-only generated examples plus two registered replay examples per batch, 2048 generated training candidates, 32 disjoint generated validation questions including the original eight, and registered CE before/after. No calculator at inference; no acceptance by loss alone. Preserve original checkpoint, save candidate separately, verify all 27 peers and exact reload. No promotion. Source committed; live execution pending.
+
+
+## Live arithmetic continuation — submitted
+A10G job 1033198057695546, run 364548506031053, status RUNNING verified by provider workflow. Source 0c38a908, executor bb966761, CI 49134194699 passed. Uses prior checkpoint, 256 new steps, answer-only curriculum and replay, 32 held-out questions. Original checkpoint preserved; no promotion. Current deployment cb2f9278-f589-4593-8fe7-843aa722f518. Reconcile this exact run through vincent-native-arithmetic-executor, native-arithmetic-status-v1; never duplicate. Terminal model quality and new checkpoint not yet verified.
