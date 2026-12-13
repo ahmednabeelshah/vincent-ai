@@ -5,6 +5,8 @@ on:
     paths:
       - 'vincent/neural_fusion/fusion_architecture.py'
       - 'tests/test_fusion_architecture.py'
+      - 'vincent/neural_fusion/fusion_optimization.py'
+      - 'tests/test_fusion_optimization.py'
       - '.github/workflows/vincent-fusion-architecture.yml'
 permissions:
   contents: read
@@ -21,7 +23,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install pytest
-      - run: python -m pytest -q tests/test_fusion_architecture.py
+      - run: python -m pytest -q tests/test_fusion_architecture.py tests/test_fusion_optimization.py
       - run: |
           python -m vincent.neural_fusion.fusion_architecture > fusion-blueprint.json
           python -c 'import json,collections; p=json.load(open("fusion-blueprint.json")); print(json.dumps({"models":len(p["models"]),"datasets":len(p["datasets"]),"pair_routes":dict(collections.Counter(x["route"] for x in p["pair_screen"])),"same_architecture_candidates":[x["sources"] for x in p["pair_screen"] if x["route"]=="COMPATIBILITY_AUDIT_REQUIRED"],"direct_merge_authorized":sum(x["direct_merge_authorized"] for x in p["pair_screen"])},indent=2))'
