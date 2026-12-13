@@ -1,3 +1,4 @@
+import {PROBE_SOURCE} from './frontier-runtime-probe.mjs';
 import {SCORE_SOURCE,scorePreflight,submitScore,scoreStatus} from './cpu-score-recovery.mjs';
 import {probeGlmMetadata,probeVolumeDirectory,inspectVolume} from './acquisition-preflight.mjs';
 import {discoverWorkspaces,secondWorkspace} from './workspace-inventory.mjs';
@@ -273,7 +274,15 @@ export function makeDatabricks(env,fetcher=runtimeFetch,profile=null){
   const exported=await call('2.0/workspace/export',{path:scoreNotebookPath,format:'SOURCE'});
   if(typeof exported.content!=='string'||canonical(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0))))!==canonical(SCORE_SOURCE))throw Error('Score notebook source mismatch');
  }
- return {scoreNotebookPath,ensureScoreNotebook,readEvaluationFile,probeAcquisitionDirectory:async()=>probeVolumeDirectory(fetcher,apiHost,await token('files')),
+ const frontierProbeNotebookPath='/Users/'+String(env.VINCENT_GPU_CLIENT_ID||'')+'/Vincent_GLM5_Runtime_Probe_v1';
+ async function ensureFrontierProbeNotebook(){
+  let obj;try{obj=await call('2.0/workspace/get-status',{path:frontierProbeNotebookPath});}catch(e){if(e.message!=='Databricks HTTP 404')throw e;}
+  if(!obj){const bytes=new TextEncoder().encode(PROBE_SOURCE);let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));await call('2.0/workspace/import',null,{path:frontierProbeNotebookPath,format:'SOURCE',language:'PYTHON',content:btoa(binary),overwrite:false});obj=await call('2.0/workspace/get-status',{path:frontierProbeNotebookPath});}
+  if(obj.object_type!=='NOTEBOOK'||obj.language!=='PYTHON')throw Error('Frontier probe notebook identity mismatch');
+  const exported=await call('2.0/workspace/export',{path:frontierProbeNotebookPath,format:'SOURCE'});
+  if(typeof exported.content!=='string'||canonical(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0))))!==canonical(PROBE_SOURCE))throw Error('Frontier probe source mismatch');
+ }
+ return {frontierProbeNotebookPath,ensureFrontierProbeNotebook,scoreNotebookPath,ensureScoreNotebook,readEvaluationFile,probeAcquisitionDirectory:async()=>probeVolumeDirectory(fetcher,apiHost,await token('files')),
  getEvaluationRepo:async path=>{
   const obj=await call('2.0/workspace/get-status',{path});
   if(!idOK(obj.object_id)||!(obj.object_type==='REPO'||obj.directory_info?.is_git_folder))deny();
