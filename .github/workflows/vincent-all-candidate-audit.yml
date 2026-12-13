@@ -1,0 +1,27 @@
+name: Vincent all candidate coverage
+on:
+  push:
+    branches: [dev/neural-fusion]
+    paths:
+      - 'vincent/neural_fusion/all_candidate_audit.py'
+      - '.github/workflows/vincent-all-candidate-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m vincent.neural_fusion.all_candidate_audit > candidates.json
+          python -c 'import json,collections; p=json.load(open("candidates.json")); print(json.dumps({"models":p["models"],"counts":dict(collections.Counter(x["status"] for x in p["models"])),"pair_counts":dict(collections.Counter(x["route"] for x in p["pairs"])),"pairs":len(p["pairs"]),"datasets_retained":p["datasets_retained"]},indent=2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: all-candidate-native-evidence
+          path: candidates.json
