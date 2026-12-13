@@ -1,4 +1,5 @@
 import {settingsDigest} from './saved-job-launcher.mjs';
+import {A10_NAME,a10Settings,a10JobOK} from './general-native-a10-contract.mjs';
 // Secondary-only Databricks transport for the reviewed general job controller.
 // No public HTTP dispatch. Never call submit except through the signed-manifest,
 // evidence and shared-journal controller. No generic API proxy, retries or redirects.
@@ -62,7 +63,54 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   const h={Authorization:'Bearer '+await accessToken(),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})};
   return bounded(await fetcher(HOST+'/api/2.2/jobs/runs/'+endpoint+(params?'?'+new URLSearchParams(params):''),{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(15000)}),6*1024*1024);
  }
+ async function jobCall(endpoint,params,body){
+  const h={Authorization:'Bearer '+await accessToken(),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})};
+  return bounded(await fetcher(HOST+'/api/2.2/jobs/'+endpoint+(params?'?'+new URLSearchParams(params):''),{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(15000)}),1048576);
+ }
+ async function findA10(){
+  const ids=[],tokens=new Set();let next;
+  for(let page=0;page<20;page++){
+   const q=await jobCall('list',{name:A10_NAME,limit:'25',...(next?{page_token:next}:{})});
+   if(!Array.isArray(q.jobs)&&!(q.jobs===undefined&&!q.next_page_token&&q.has_more!==true))fail();
+   for(const j of q.jobs||[])if(j.settings?.name===A10_NAME){if(!id(j.job_id))fail();ids.push(j.job_id);}
+   next=q.next_page_token;if(!next){if(q.has_more===true)fail();if(ids.length>1)fail();return ids[0]??null;}
+   if(typeof next!=='string'||tokens.has(next)||next.length>4096)fail();tokens.add(next);
+  }fail();
+ }
+ async function readA10(jobId){
+  if(!id(jobId))fail();
+  const j=await jobCall('get',{job_id:String(jobId)});
+  if(j.job_id!==jobId||!a10JobOK(j))fail();
+  return j;
+ }
  return Object.freeze({
+  async findNativeA10Job(){const j=await findA10();return j===null?null:readA10(j);},
+  async ensureNativeA10Job(){
+   if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env.VINCENT_GENERAL_A10_PREFLIGHT_ENABLED!=='true')fail();
+   const existing=await findA10();
+   if(existing!==null)return {job:await readA10(existing),created:false};
+   const r=await jobCall('create',null,a10Settings());if(!id(r.job_id))fail();
+   return {job:await readA10(r.job_id),created:true};
+  },
+  async listNativeA10Runs(jobId){
+   await readA10(jobId);
+   const r=await call('list',{job_id:String(jobId),limit:'1'});
+   if(!Array.isArray(r.runs)&&!(r.runs===undefined&&!r.next_page_token&&r.has_more!==true))fail();
+   return (r.runs||[]).map(x=>{if(!id(x.run_id)||x.job_id!==jobId)fail();return {run_id:x.run_id,state:x.state?.life_cycle_state};});
+  },
+  async runNativeA10(payload,expectedDigest){
+   if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env.VINCENT_GENERAL_A10_PREFLIGHT_ENABLED!=='true'||
+      !exact(payload,['job_id','idempotency_token'])||!id(payload.job_id)||!hex(payload.idempotency_token,64)||!hex(expectedDigest,64))fail();
+   if((await this.listActiveRuns()).length)fail();
+   const j=await readA10(payload.job_id);
+   if(await settingsDigest(j.settings)!==expectedDigest)fail();
+   const history=await call('list',{job_id:String(payload.job_id),limit:'1'});
+   if(!Array.isArray(history.runs)&&!(history.runs===undefined&&!history.next_page_token&&history.has_more!==true))fail();
+   if((history.runs||[]).length)fail();
+   const response=await jobCall('run-now',null,payload);
+   if(!id(response.run_id))fail();
+   return {run_id:response.run_id};
+  },
   async getSavedJob(jobId){
    if(jobId!==721781345840708)fail();
    return bounded(await fetcher(HOST+'/api/2.2/jobs/get?job_id='+jobId,{headers:{Authorization:'Bearer '+await accessToken()},redirect:'error',signal:AbortSignal.timeout(15000)}),262144);

@@ -1,5 +1,6 @@
 import {verifyPreflight} from './general-preflight-registration.mjs';
 import {createNativeRuntime} from './general-native-runtime.mjs';
+import {createA10Runtime} from './general-native-a10-runtime.mjs';
 import {makeCoordinatedJournal} from './general-coordination.mjs';
 import {runIsolatedCoordinatorSmoke} from './general-coordinator-smoke.mjs';
 import {WorkflowEntrypoint} from 'cloudflare:workers';
@@ -28,6 +29,18 @@ export async function inspectReadiness(env,api=makeGeneralDatabricksTransport(en
 export class VincentGeneralReadinessEvidence extends WorkflowEntrypoint {
  async run(event,step){
   const op=typeof event.payload==='string'?JSON.parse(event.payload).operation:event.payload?.operation;
+  if(['native-a10-acceptance-v1','native-a10-status-v1'].includes(op)){
+   const a10=createA10Runtime(this.env,{journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
+   const config={retries:{limit:0,delay:'1 second'},timeout:'2 minutes'};
+   if(op==='native-a10-status-v1'){
+    const p=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;
+    return step.do(op,config,()=>a10.status(p.run_id));
+   }
+   const registration=await step.do('register exact unscheduled A10G preflight',config,()=>a10.register());
+   if(registration.status!=='REGISTERED_A10')return registration;
+   const launch=await step.do('submit through shared journal',config,()=>a10.submit(registration));
+   return {...launch,registration};
+  }
   if(['native-runtime-check-v1','native-first-acceptance-v1','native-preflight-status-v1'].includes(op)){
    const native=createNativeRuntime(this.env,{journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
    return step.do(op,{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>{
