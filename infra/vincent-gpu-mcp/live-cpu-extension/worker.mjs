@@ -1,3 +1,4 @@
+import {GPU_SOURCE as GLM_GPU_SOURCE,CPU_SOURCE as GLM_CPU_SOURCE} from './glm5-frontier-pilot.mjs';
 import {PROBE_SOURCE} from './frontier-runtime-probe.mjs';
 import {SCORE_SOURCE,scorePreflight,submitScore,scoreStatus} from './cpu-score-recovery.mjs';
 import {probeGlmMetadata,probeVolumeDirectory,inspectVolume} from './acquisition-preflight.mjs';
@@ -282,7 +283,18 @@ export function makeDatabricks(env,fetcher=runtimeFetch,profile=null){
   const exported=await call('2.0/workspace/export',{path:frontierProbeNotebookPath,format:'SOURCE'});
   if(typeof exported.content!=='string'||canonical(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0))))!==canonical(PROBE_SOURCE))throw Error('Frontier probe source mismatch');
  }
- return {frontierProbeNotebookPath,ensureFrontierProbeNotebook,scoreNotebookPath,ensureScoreNotebook,readEvaluationFile,probeAcquisitionDirectory:async()=>probeVolumeDirectory(fetcher,apiHost,await token('files')),
+ async function ensureGlmPilotNotebook(kind){
+  if(!['gpu','cpu'].includes(kind))deny();
+  const source=kind==='gpu'?GLM_GPU_SOURCE:GLM_CPU_SOURCE;
+  const path='/Users/'+String(env.VINCENT_GPU_CLIENT_ID||'')+'/Vincent_GLM5_'+(kind==='gpu'?'GPU_Readiness':'First_Shard')+'_v1';
+  let obj;try{obj=await call('2.0/workspace/get-status',{path});}catch(e){if(e.message!=='Databricks HTTP 404')throw e;}
+  if(!obj){const bytes=new TextEncoder().encode(source);let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));await call('2.0/workspace/import',null,{path,format:'SOURCE',language:'PYTHON',content:btoa(binary),overwrite:false});obj=await call('2.0/workspace/get-status',{path});}
+  if(obj.object_type!=='NOTEBOOK'||obj.language!=='PYTHON')throw Error('Pilot notebook identity mismatch');
+  const exported=await call('2.0/workspace/export',{path,format:'SOURCE'});
+  if(typeof exported.content!=='string'||canonical(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0))))!==canonical(source))throw Error('Pilot source mismatch');
+  return path;
+ }
+ return {ensureGlmPilotNotebook,frontierProbeNotebookPath,ensureFrontierProbeNotebook,scoreNotebookPath,ensureScoreNotebook,readEvaluationFile,probeAcquisitionDirectory:async()=>probeVolumeDirectory(fetcher,apiHost,await token('files')),
  getEvaluationRepo:async path=>{
   const obj=await call('2.0/workspace/get-status',{path});
   if(!idOK(obj.object_id)||!(obj.object_type==='REPO'||obj.directory_info?.is_git_folder))deny();
