@@ -134,3 +134,8 @@ CI 49062452333 succeeded. Actual layer-0 expert-0 weights and FP32 scale compani
 ### Kimi packed layout recovery
 
 CI 49063968772: three regression tests passed and active-only coverage reconciliation executed successfully. Actual expert inspection stopped before payload transfer because the pinned Kimi indexes use weight_packed and weight_scale instead of weight. Updated selection to require explicit scale companions for every packed projection and reject ambiguous layouts. Packed payload hashes will be compared without decoding or claiming native numerical equivalence. Retry only the failed bounded expert stage; prior audit receipts remain unchanged.
+
+
+## Packed expert audit passed; batched next-stage work
+
+CI 49064303671 succeeded. Kimi K3/K3.1 Pro yielded 24 complete U8 tensors (12 weight_packed, 12 weight_scale), 70,189,056 payload bytes; six complete paired projection groups, zero exact stored-group matches. Scale shapes suggest 32-value blocks but numeric encoding and native layout are not inferred from shape. No pruning or merge approved. The active-only evidence test passed: 27 pinned models with bounded actual payload evidence, 351 pair routes, 29 datasets. Next parallel jobs: 192 Kimi shard headers with persistent compressed manifests and exact schema comparison; two new router layers per GLM/MiniMax family; pinned source configuration, tokenizer, rights/lineage and format-document evidence across all active models. Do not repeat the completed tensor probes. No full checkpoint download, standalone training, paid GPU job, or automatic rights approval.
