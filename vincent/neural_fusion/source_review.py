@@ -9,7 +9,25 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT=Path(__file__).parent
 METADATA=ROOT/"frontier_metadata_receipt_2026-12-13.json"
 LICENSES={"apache-2.0","mit","cc-by-4.0","bsd-2-clause","bsd-3-clause"}
-STUDENTS=("openai/gpt-oss-120b","Qwen/Qwen3-235B-A22B-Instruct-2507","nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16","deepseek-ai/DeepSeek-V4.1-Flash-1017","zai-org/GLM-5")
+def model_inventory():
+    catalog=json.loads((ROOT/"frontier_first_priority.json").read_text())
+    main=catalog["phase1"]["existing_queue_major_models"]
+    extra=catalog["phase1"]["additional_major_candidates"]
+    rows=[{"repo":r["repo"],"tier":"frontier_registered"} for r in main]
+    for r in extra:
+        url=r["url"]
+        repo=r.get("repo")
+        if not repo and url.startswith("https://huggingface.co/"):
+            repo=url.removeprefix("https://huggingface.co/")
+        rows.append({"repo":repo,"name":r.get("name",repo),"url":url,"tier":"frontier_additional"})
+    if len(main)!=21 or len(extra)!=7: raise ValueError("Frontier inventory drift")
+    repos=[r["repo"] for r in rows if r.get("repo")]
+    if len(repos)!=len(set(repos)): raise ValueError("Duplicate model")
+    return rows
+def review_inventory_entry(row):
+    if not row.get("repo"):
+        return {**row,"status":"REPOSITORY_UNRESOLVED","student_selected":False,"trainability_verified":False}
+    return {**row,**model_review(row["repo"]),"contribution_verified":False}
 CAP=2*1024*1024
 def get(url,cap=CAP):
     with urlopen(Request(url,headers={"User-Agent":"Vincent-source-review/1"}),timeout=12) as r:
@@ -18,12 +36,12 @@ def get(url,cap=CAP):
         return raw
 def triage(row):
     if row.get("status")!="METADATA_ONLY": return "HOLD_UNAVAILABLE"
-    if row.get("gated") is not False or row.get("private") is not False: return "HOLD_ACCESS"
     license=row.get("license_declared")
     if not license: return "HOLD_LICENSE_MISSING"
     licenses=[license] if isinstance(license,str) else license
     if not isinstance(licenses,list) or not all(isinstance(x,str) for x in licenses): return "HOLD_LICENSE_AMBIGUOUS"
     if any("nc-" in x or x.endswith("-nc") for x in licenses): return "HOLD_NONCOMMERCIAL"
+    if row.get("gated") is not False or row.get("private") is not False: return "HOLD_ACCESS"
     if not set(licenses)<=LICENSES: return "HOLD_CUSTOM_OR_MIXED_TERMS"
     return "REVIEW_UPSTREAM_RIGHTS"
 def card_review(row):
@@ -71,7 +89,7 @@ def run():
     rows=json.loads(METADATA.read_text())["results"]
     with ThreadPoolExecutor(max_workers=6) as pool:
         cards=list(pool.map(card_review,rows))
-        models=list(pool.map(model_review,STUDENTS))
-    return {"status":"PRELIMINARY_REVIEW_ONLY","cards":cards,"student_candidates":models}
+        models=list(pool.map(review_inventory_entry,model_inventory()))
+    return {"status":"PRELIMINARY_REVIEW_ONLY","cards":cards,"student_candidates":models,"source_scope":"all_21_registered_plus_7_additional"}
 if __name__=="__main__":
     print(json.dumps(run(),indent=2))
