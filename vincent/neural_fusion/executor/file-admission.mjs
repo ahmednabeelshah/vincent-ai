@@ -1,11 +1,8 @@
-import {createHash} from 'node:crypto';
-import {TextDecoder} from 'node:util';
-
 const HEX = /^[a-f0-9]{64}$/;
 const COMMIT = /^[a-f0-9]{40}$/;
 const KINDS = Object.freeze({py:'python',ipynb:'notebook',json:'config',yaml:'config',yml:'config'});
 const deny = message => { throw new Error(message); };
-const sha = value => createHash('sha256').update(value).digest('hex');
+export const digestHex = async (algorithm, value) => Array.from(new Uint8Array(await crypto.subtle.digest(algorithm, typeof value==='string'?new TextEncoder().encode(value):value)), byte=>byte.toString(16).padStart(2,'0')).join('');
 const decoder = new TextDecoder('utf-8', {fatal:true});
 const repoName = /^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/;
 const segments = path => typeof path==='string' && path.length<=240 &&
@@ -57,17 +54,17 @@ export async function reviewBundle({policy, entry, dependencies=[], readBlob}) {
       deny('Invalid immutable file response');
     total+=blob.bytes.byteLength;
     if(total>4*1024*1024)deny('Bundle size exceeded');
-    files.push({...source,kind:inspect(source.path,blob.bytes),sha256:sha(blob.bytes)});
+    files.push({...source,kind:inspect(source.path,blob.bytes),sha256:await digestHex('SHA-256',blob.bytes)});
   }
   const ordered=[files[0],...files.slice(1).sort((a,b)=>a.path<b.path?-1:1)];
-  return Object.freeze({files:Object.freeze(ordered.map(Object.freeze)),digest:sha(JSON.stringify(ordered))});
+  return Object.freeze({files:Object.freeze(ordered.map(Object.freeze)),digest:await digestHex('SHA-256',JSON.stringify(ordered))});
 }
 
 // The trusted policy pins reviewed executable and dependency bytes. The readiness
 // adapter supplies server-side observations, never values from MCP request arguments.
-export function admitBundle({policy,bundle,request,readiness,ownerAuthorized}) {
+export async function admitBundle({policy,bundle,request,readiness,ownerAuthorized}) {
   if(ownerAuthorized!==true||!HEX.test(bundle?.digest??'')||
-    sha(JSON.stringify(bundle.files))!==bundle.digest)deny('Missing owner or source verification');
+    await digestHex('SHA-256',JSON.stringify(bundle.files))!==bundle.digest)deny('Missing owner or source verification');
   const approval=policy.approvals?.find(a=>a.digest===bundle.digest&&a.operation===request.operation&&a.platform===request.platform);
   if(!approval||!['validate','train','resume'].includes(request.operation)||
     !['cpu','a10g','rtx6000'].includes(request.platform)||bundle.files[0].kind==='config'||
