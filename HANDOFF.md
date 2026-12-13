@@ -1,3 +1,5 @@
+<!-- Standing workflow: read AGENTS.md before resuming. CLAUDE.md and GEMINI.md point to the same instructions. -->
+
 # Roadmap 01 continuation — 2026-12-12, 19:19 IST session
 
 Implemented first local CPU-first node admission prototype in `vincent/serve/infra/adaptive_nodes.py` alongside existing continuous batching engine, without replacing it. Seven isolated Python unittest cases passed: CPU preference/GPU requirement, capacity, cost/revision gating, heartbeat and recovery, duplicate/complete handling, concurrent capacity, and bounded ledger/invalid inputs. Tested source blob 348292054cd6659f2f7b055547f2523a5c2e88d0 and tests blob 82fd2c272de16b59c6998f23059948c7d51d686a. No full repository regression or real worker performance test yet. The prototype is in-memory and assumes trusted operator registration/completion; no network authentication, durable ledger, verified credit accounting, actual inference, cache affinity or automatic retries. No GPU launch or paid API calls.
