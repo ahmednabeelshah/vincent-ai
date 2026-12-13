@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-13",
+  "saved_job_inventory": {
+    "complete": true,
+    "vincent_jobs": [
+      {
+        "job_id": 182888777585188,
+        "task_count": 47,
+        "probe": false,
+        "cpu": true,
+        "fixed_git_commit": false,
+        "run_as_visible": true
+      },
+      {
+        "job_id": 393980498844994,
+        "task_count": 1,
+        "probe": false,
+        "cpu": false,
+        "fixed_git_commit": false,
+        "run_as_visible": true
+      }
+    ],
+    "queue": {
+      "job_id": 182888777585188,
+      "run_as_visible": true
+    },
+    "capacity_verified": false
+  },
+  "post_provision_inventory": {
+    "complete": true,
+    "vincent_jobs": [
+      {
+        "job_id": 182888777585188,
+        "task_count": 47,
+        "probe": false,
+        "cpu": true,
+        "fixed_git_commit": false,
+        "run_as_visible": true
+      },
+      {
+        "job_id": 393980498844994,
+        "task_count": 1,
+        "probe": false,
+        "cpu": false,
+        "fixed_git_commit": false,
+        "run_as_visible": true
+      }
+    ],
+    "queue": {
+      "job_id": 182888777585188,
+      "run_as_visible": true
+    },
+    "capacity_verified": false
+  },
+  "registration_attempt": {
+    "status": "errored",
+    "error": "Databricks HTTP 403",
+    "probe_commit": "293b19c4d75b42e476bb3f0010487dc65e4a0087",
+    "compute_started": false
+  },
+  "guarded_diagnosis": {
+    "source_run": 796271048415010,
+    "checkpoint_step": 900,
+    "paired_rows": 480,
+    "guarded": {
+      "funding": {
+        "pairs": 60,
+        "retained": 8,
+        "gained": 12,
+        "lost": 1,
+        "still_incorrect": 39,
+        "lost_error_classes": {
+          "wrong_value": 1
+        }
+      },
+      "risk": {
+        "pairs": 60,
+        "retained": 4,
+        "gained": 16,
+        "lost": 5,
+        "still_incorrect": 35,
+        "lost_error_classes": {
+          "wrong_value": 5
+        }
+      }
+    }
+  },
+  "worker": {
+    "deployment": "0cbf1378-c9a7-4e30-aa12-109219ef85f6",
+    "version": "4ef859e6-22e6-45b3-89a3-b30f29675708"
+  }
+}
