@@ -124,3 +124,8 @@ Muse Spark Open removed from active model and recovery plans at owner direction;
 ## Kimi cross-layer verification and MiniMax numeric-format follow-up
 
 CI 49062181410 succeeded; new layers 1 and 92 each matched 896/896 router assignments and mutual best matches. Mean cosine 0.998928 and 0.998157; layer 92 minimum 0.953701 demonstrates why high mean similarity cannot justify pruning. Prior layer 51 preserved, 51,380,224 new router payload bytes. New receipt records all hashes. Scope-change planner and fusion architecture CI also succeeded. Next: inspect FP8 E4M3 finite-only decoding, pinned MiniMax 128x128 block-scale companion payloads, and scaled expert projection comparisons at a previously untested layer. No full weight acquisition, merge, GPU or training. All 27 active models and 29 datasets unchanged.
+
+
+## MiniMax FP8 reference-scale result and native Kimi expert follow-up
+
+CI 49062452333 succeeded. Actual layer-0 expert-0 weights and FP32 scale companions from M2/M2.1/M2.5: nine complete weight matrices and nine scale tensors, nine paired reference-dequantized comparisons, cosine range 0.994032–0.998526; zero bit-identical weight+scale pairs or exact decoded matches. Config and observed scales match the 128x128 reference layout; native GPU kernel parity remains untested. New receipt preserves hashes and comparisons. Proceed with first actual Kimi expert payloads at verified router layers 1/92; require complete companion groups and do not infer redundancy from router cosine. Also generate active-only evidence ledger from immutable prior receipts without repeating old network reads. No full checkpoint, training, source-model inference or paid GPU work.
