@@ -1,0 +1,70 @@
+{
+  "submission": {
+    "status": "SUBMITTED",
+    "job_id": 1051045724702682,
+    "run_id": 667018175572752,
+    "accelerator": "GPU_1xA10",
+    "settings_digest": "d6a4a1b2c30535b1626f8d20901e2a3666d4db3b4e7a29c4b9d50a02974fb6d9",
+    "registration": {
+      "status": "REGISTERED_A10",
+      "job_id": 1051045724702682,
+      "canonical_digest": "d6a4a1b2c30535b1626f8d20901e2a3666d4db3b4e7a29c4b9d50a02974fb6d9",
+      "created": true,
+      "source_commit": "168fc27e8adf4ac7f3e3f72c9a499ea1bb1a88b9",
+      "bundle_digest": "160cba6bd56890819a20109853a587df5471006766b19e66c4825ceecbc9f1f4",
+      "accelerator": "GPU_1xA10",
+      "timeout_seconds": 1200,
+      "paid_compute": false
+    }
+  },
+  "status": {
+    "status": "REGISTERED_A10_RUN",
+    "run_id": 667018175572752,
+    "job_id": 1051045724702682,
+    "state": "TERMINATED",
+    "result": "SUCCESS",
+    "setup_duration_ms": 7000,
+    "execution_duration_ms": 33000,
+    "run_duration_ms": 40867,
+    "task_state": "TERMINATED",
+    "task_result": "SUCCESS",
+    "provider_message": "",
+    "journal_status": "TERMINAL",
+    "report": {
+      "status": "GPU_PREFLIGHT_MEASURED",
+      "source_backbone": null,
+      "training_performed": false,
+      "weight_download_performed": false,
+      "remote_quota_verified": false,
+      "compute_budget_verified": false,
+      "native_fp8_mxfp4_verified": false,
+      "cuda_available": true,
+      "device_count": 1,
+      "gpu_probe": true,
+      "volume_rw": true,
+      "inputs_verified": {
+        "expert-chunks.json": false,
+        "corpus/reference-structured-clean.jsonl": false
+      },
+      "gpu_name": "NVIDIA A10G",
+      "vram_bytes": 23686938624,
+      "free_vram_bytes": 23416209408,
+      "bf16_supported": true,
+      "torch_version": "2.11.0+cu130",
+      "cuda_version": "13.0",
+      "volume_probe_bytes": 163840,
+      "mount_reported_free_bytes": 1125899906842624,
+      "terms_admission_verified": false,
+      "training_ready": false,
+      "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773"
+    }
+  },
+  "deployment": "12c8d3cd-89ea-4d2f-a5f7-4dbb80949f78",
+  "version": "ca7bb0fc-8602-446d-92e0-1bb08804d84f",
+  "executor_source_commit": "9998ac961738b31576419744a0ab9b5cc3451ab1",
+  "expanded_model_source_commit": "ffef1f88354c6352ce1c28f08e3f426dacaf5260",
+  "expanded_cpu_workflow_run_id": 49125477000,
+  "expanded_cpu_result_verified": false,
+  "full_training_performed": false,
+  "paid_compute": false
+}
