@@ -1,0 +1,93 @@
+{
+  "status": "BOUNDED_CROSS_LAYER_ROUTER_EVIDENCE",
+  "previous_layer_reused": "language_model.model.layers.51.block_sparse_moe.gate.weight",
+  "previous_run_id": 49061277064,
+  "layers": [
+    {
+      "slot": "language_model.model.layers.1.block_sparse_moe.gate.weight",
+      "sources": [
+        {
+          "repo": "moonshotai/Kimi-K3",
+          "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+          "slot": "language_model.model.layers.1.block_sparse_moe.gate.weight",
+          "shape": [
+            896,
+            7168
+          ],
+          "dtype": "BF16",
+          "payload_bytes": 12845056,
+          "payload_sha256": "25ebb27dfe797648f0d815f433fb2cf36f5617987bc2208e01d071588e79a957",
+          "shard": "model-00002-of-000096.safetensors"
+        },
+        {
+          "repo": "moonshotai/Kimi-K3.1-Pro",
+          "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+          "slot": "language_model.model.layers.1.block_sparse_moe.gate.weight",
+          "shape": [
+            896,
+            7168
+          ],
+          "dtype": "BF16",
+          "payload_bytes": 12845056,
+          "payload_sha256": "579ae5799321a88720ff76f3938193f64b5eddec1768113cbedde0a23ee0a0df",
+          "shard": "model-00002-of-000096.safetensors"
+        }
+      ],
+      "comparison": {
+        "experts": 896,
+        "identity_assignment_count": 896,
+        "identity_cosine_mean": 0.9989279832546204,
+        "assigned_cosine_mean": 0.9989279832546204,
+        "assigned_cosine_min": 0.9959516503141197,
+        "mutual_best_count": 896,
+        "expert_weight_alignment_verified": false,
+        "merge_approved": false
+      }
+    },
+    {
+      "slot": "language_model.model.layers.92.block_sparse_moe.gate.weight",
+      "sources": [
+        {
+          "repo": "moonshotai/Kimi-K3",
+          "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+          "slot": "language_model.model.layers.92.block_sparse_moe.gate.weight",
+          "shape": [
+            896,
+            7168
+          ],
+          "dtype": "BF16",
+          "payload_bytes": 12845056,
+          "payload_sha256": "6552c0764b3da758e962401125814865718e93569a659968696d59f679aeb5a5",
+          "shard": "model-00093-of-000096.safetensors"
+        },
+        {
+          "repo": "moonshotai/Kimi-K3.1-Pro",
+          "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+          "slot": "language_model.model.layers.92.block_sparse_moe.gate.weight",
+          "shape": [
+            896,
+            7168
+          ],
+          "dtype": "BF16",
+          "payload_bytes": 12845056,
+          "payload_sha256": "55f6bb1f91e3f107a2a36376b6d006ce928e66eb25e054138ba6f62de19541ac",
+          "shard": "model-00093-of-000096.safetensors"
+        }
+      ],
+      "comparison": {
+        "experts": 896,
+        "identity_assignment_count": 896,
+        "identity_cosine_mean": 0.9981570063589749,
+        "assigned_cosine_mean": 0.9981570063589749,
+        "assigned_cosine_min": 0.9537013951805772,
+        "mutual_best_count": 896,
+        "expert_weight_alignment_verified": false,
+        "merge_approved": false
+      }
+    }
+  ],
+  "full_native_alignment_verified": false,
+  "merge_approved": false,
+  "training_performed": false,
+  "run_id": 49062181410
+}

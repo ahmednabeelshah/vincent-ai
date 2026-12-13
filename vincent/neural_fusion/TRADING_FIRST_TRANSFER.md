@@ -119,3 +119,8 @@ Kimi router follow-up CI 49061277064 succeeded: two complete 12,845,056-byte BF1
 ## Owner scope change — 2026-12-13
 
 Muse Spark Open removed from active model and recovery plans at owner direction; historical receipts are untouched. 27 active candidates, all with prior bounded actual weight evidence, 351 active pair routes and all 29 datasets retained. No other source dropped, no training restarted. Historical acquisition/recovery workflows now manual to prevent repeating prior probes on this scope-only change. Next new evidence: bounded Kimi K3/K3.1 Pro router comparisons at two distinct previously untested layers, with the layer-51 receipt reused; no merge or expert equivalence claimed. Unified-only training objective unchanged.
+
+
+## Kimi cross-layer verification and MiniMax numeric-format follow-up
+
+CI 49062181410 succeeded; new layers 1 and 92 each matched 896/896 router assignments and mutual best matches. Mean cosine 0.998928 and 0.998157; layer 92 minimum 0.953701 demonstrates why high mean similarity cannot justify pruning. Prior layer 51 preserved, 51,380,224 new router payload bytes. New receipt records all hashes. Scope-change planner and fusion architecture CI also succeeded. Next: inspect FP8 E4M3 finite-only decoding, pinned MiniMax 128x128 block-scale companion payloads, and scaled expert projection comparisons at a previously untested layer. No full weight acquisition, merge, GPU or training. All 27 active models and 29 datasets unchanged.
