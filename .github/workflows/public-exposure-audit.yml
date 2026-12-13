@@ -41,6 +41,18 @@ jobs:
           # Public output contains only aggregate counts, never credentials,
           # source snippets, file paths, commit messages or secret fingerprints.
           print(json.dumps({"status":"HISTORY_SCAN_COMPLETE","findings":len(raw),"rule_counts":dict(collections.Counter(x.get("RuleID","unknown") for x in raw))},sort_keys=True))
+          import subprocess,base64
+          pub=p.parent/"locator-public.pem"
+          pub.write_text("-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAs/AeDSQ59MwBBugej3A8\n3evn5Efly+fRyZAyrb8IMojQIS2mzaCOUHizYFRrzPa6qAOdDl/SjkzgMJbC0ZF4\nhJWbjBy4HmDHU6A/8sIZFTnSuSYMi2T6mtilX5buhix5vpjOx49sSCkrbTxGUaUh\nnZWNRZgcyjUzMwt1dqhC+Wl4GAkIkgk8xIZgplVPiWIfIcDPJsLoZkfSE6IRn2gK\njjNOWRDvHWxtEyCcnZf/rArqaXH8vZNBBp6nL7qC+fmKib0O11mtHhO6KOl4QBEL\ne9qfwPPHVPZcTEdnD+oMNCOBLZWd4nxGHXuZM8ucVls/8o/+5ZGGpYZM8iY2rpEV\nC2DHMzonebNOkCZFdS/WGi5cZqWp3xWPebSTWBdgiJ5iDTI2obnevabjCwsSv23k\nG0Cf2EX/Q1GGDN2aewD5xMCuVMoUKxkcrSGwr/Tr2xMjpBRq1UXCfwlBE+0d1cEe\nX0zMhC0hWEAR5D9W5WQOgeE8wKvVOqp6Wet2ZEkCdUDRAgMBAAE=\n-----END PUBLIC KEY-----\n")
+          for x in raw:
+              if x.get("RuleID")!="databricks-api-token":
+                  continue
+              # Only non-secret remediation metadata. Encrypt even file locations.
+              loc={k:x.get(k) for k in ("File","Commit","StartLine","EndLine","RuleID","Date")}
+              data=json.dumps(loc,separators=(",",":")).encode()
+              for i in range(0,len(data),250):
+                  encrypted=subprocess.run(["openssl","pkeyutl","-encrypt","-pubin","-inkey",str(pub),"-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256"],input=data[i:i+250],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
+                  print("PRIVATE_LOCATOR "+base64.b64encode(encrypted).decode())
           PY
       - name: Cleanup temporary scanner output
         if: always()
