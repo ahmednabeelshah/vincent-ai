@@ -148,17 +148,26 @@
       {
         "name": "Mistral Large 4",
         "url": "https://mistral.ai/news/mistral-large-4-oss/",
-        "notes": "1.05T/52B active; custom license review; resolve exact weight repository"
+        "notes": "1.05T/52B active; custom license review; resolve exact weight repository",
+        "repo": "mistralai/Mistral-Large-4-1T-A52B",
+        "publisher_repo_url": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B",
+        "identity_status": "publisher_listing_found_pending_pinned_metadata"
       },
       {
         "name": "Reflection Beam",
         "url": "https://reflection.ai/blog/beam-is-available",
-        "notes": "501B; publisher announces Apache 2.0; resolve exact weight repository"
+        "notes": "501B; publisher announces Apache 2.0; resolve exact weight repository",
+        "repo": "reflection/Beam-1.0-501B-A23B",
+        "publisher_repo_url": "https://huggingface.co/reflection/Beam-1.0-501B-A23B",
+        "identity_status": "publisher_listing_found_pending_pinned_metadata"
       },
       {
         "name": "Nemotron 3 Ultra",
         "url": "https://research.nvidia.com/labs/nemotron/Nemotron-3-Ultra/",
-        "notes": "550B/55B active; base, BF16 posttrained, GenRM reward model; resolve exact variants"
+        "notes": "550B/55B active; base, BF16 posttrained, GenRM reward model; resolve exact variants",
+        "repo": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+        "publisher_repo_url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+        "identity_status": "publisher_listing_found_pending_pinned_metadata"
       },
       {
         "repo": "MiniMaxAI/MiniMax-M3.1-Flash",
