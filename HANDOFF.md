@@ -179,3 +179,8 @@ Active branch: dev/neural-fusion. Current authoritative details: vincent/neural_
 ## 2026-12-13 — registration-free execution alternative
 
 Added a one-time runs/submit launcher for immutable reviewed source bundles, with server-selected CPU/GPU runtime, owner scope, full existing admission gates, shared lease and idempotency. It does not call jobs/create or mutate saved jobs. Added regression workflow. This is a repository implementation only; the deployed MCP exposes no matching authorized submission route, and live readiness/cost/runner evidence is still missing. Do not bypass the 403 or claim remote quota from mount free space. The production adapter requires administrator-reviewed activation, including a separately scoped storage diagnostic bootstrap that does not pretend storage is already verified; full training must still satisfy all readiness checks. No Databricks compute submitted in this change; existing workloads untouched.
+
+
+## 2026-12-13 — saved-job registration recovered
+
+Owner granted Vincent-GPU-Executor Use on Vincent-GPU-Runner. Existing pinned registration workflow v3 completed successfully: Databricks job 907556278719335 created, expected run-as and Git commit confirmed. No compute requested. Temporary registration deployment restored to prior diagnostic version, all bindings retained. Registration HTTP 403 resolved for this operation; execution, storage quota and production General admission remain unverified. Receipt: vincent/neural_fusion/STORAGE_JOB_REGISTRATION_RECEIPT.json. Do not recreate this job or alter existing workloads.
