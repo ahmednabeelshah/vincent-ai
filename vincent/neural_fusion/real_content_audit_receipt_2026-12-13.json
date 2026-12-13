@@ -1,0 +1,134 @@
+{
+  "status": "BOUNDED_REAL_CONTENT_AUDIT",
+  "models_retained": 28,
+  "datasets_retained": 29,
+  "sources": [
+    {
+      "repo": "zai-org/GLM-4.6",
+      "revision": "be72194883d968d7923a07e2f61681ea9a2826d1",
+      "tensors": 8,
+      "errors": [],
+      "header_bytes": 436264,
+      "payload_bytes": 51968
+    },
+    {
+      "repo": "zai-org/GLM-4.7",
+      "revision": "602d01efcdd332c5238ca4bcede555defbe83eb7",
+      "tensors": 8,
+      "errors": [],
+      "header_bytes": 436264,
+      "payload_bytes": 51968
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2",
+      "revision": "2a6104622dd83ee7e424e7d218736021a56745bd",
+      "tensors": 8,
+      "errors": [],
+      "header_bytes": 957048,
+      "payload_bytes": 47104
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.1",
+      "revision": "369ab97103ad5fa93f79081d1733529520d408fa",
+      "tensors": 8,
+      "errors": [],
+      "header_bytes": 957048,
+      "payload_bytes": 47104
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.5",
+      "revision": "36f171c15db66576b4b40a4011eb77fe9ac770c2",
+      "tensors": 8,
+      "errors": [],
+      "header_bytes": 957016,
+      "payload_bytes": 47104
+    }
+  ],
+  "pairs": [
+    {
+      "sources": [
+        "zai-org/GLM-4.6",
+        "zai-org/GLM-4.7"
+      ],
+      "complete_tensors_compared": 8,
+      "exact_equal": [],
+      "different": [
+        "model.layers.0.input_layernorm.weight",
+        "model.layers.20.post_attention_layernorm.weight",
+        "model.layers.32.self_attn.q_norm.weight",
+        "model.layers.45.input_layernorm.weight",
+        "model.layers.57.self_attn.k_norm.weight",
+        "model.layers.69.self_attn.q_norm.weight",
+        "model.layers.81.post_attention_layernorm.weight",
+        "model.norm.weight"
+      ],
+      "equal_payload_bytes": 0,
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2",
+        "MiniMaxAI/MiniMax-M2.1"
+      ],
+      "complete_tensors_compared": 8,
+      "exact_equal": [],
+      "different": [
+        "model.layers.0.input_layernorm.weight",
+        "model.layers.16.self_attn.q_norm.weight",
+        "model.layers.24.self_attn.k_norm.weight",
+        "model.layers.32.self_attn.k_norm.weight",
+        "model.layers.40.post_attention_layernorm.weight",
+        "model.layers.49.post_attention_layernorm.weight",
+        "model.layers.57.input_layernorm.weight",
+        "model.norm.weight"
+      ],
+      "equal_payload_bytes": 0,
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2",
+        "MiniMaxAI/MiniMax-M2.5"
+      ],
+      "complete_tensors_compared": 8,
+      "exact_equal": [],
+      "different": [
+        "model.layers.0.input_layernorm.weight",
+        "model.layers.16.self_attn.q_norm.weight",
+        "model.layers.24.self_attn.k_norm.weight",
+        "model.layers.32.self_attn.k_norm.weight",
+        "model.layers.40.post_attention_layernorm.weight",
+        "model.layers.49.post_attention_layernorm.weight",
+        "model.layers.57.input_layernorm.weight",
+        "model.norm.weight"
+      ],
+      "equal_payload_bytes": 0,
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2.1",
+        "MiniMaxAI/MiniMax-M2.5"
+      ],
+      "complete_tensors_compared": 8,
+      "exact_equal": [],
+      "different": [
+        "model.layers.0.input_layernorm.weight",
+        "model.layers.16.self_attn.q_norm.weight",
+        "model.layers.24.self_attn.k_norm.weight",
+        "model.layers.32.self_attn.k_norm.weight",
+        "model.layers.40.post_attention_layernorm.weight",
+        "model.layers.49.post_attention_layernorm.weight",
+        "model.layers.57.input_layernorm.weight",
+        "model.norm.weight"
+      ],
+      "equal_payload_bytes": 0,
+      "merge_approved": false
+    }
+  ],
+  "inventory_errors": [],
+  "actual_merge": false,
+  "full_weights_downloaded": false,
+  "training_performed": false,
+  "run_id": 49060260048
+}
