@@ -1,0 +1,158 @@
+{
+  "submission": {
+    "status": "SUBMITTED",
+    "job_id": 988584781354774,
+    "run_id": 947789435975221,
+    "accelerator": "GPU_1xA10",
+    "settings_digest": "beeb1cd3ae6aaf57359bb6e4e7acf976a2cafc111899abbd8141aceb4cf20659",
+    "registration": {
+      "status": "REGISTERED_PILOT",
+      "job_id": 988584781354774,
+      "canonical_digest": "beeb1cd3ae6aaf57359bb6e4e7acf976a2cafc111899abbd8141aceb4cf20659",
+      "created": true,
+      "source_commit": "26d2a4b19096f64cad9143a54a3fe8ff8d3fe739",
+      "bundle_digest": "8d6afe1ead6a444731781115b6007df521db840329248bdb4bf1b09a0f74a6ae",
+      "accelerator": "GPU_1xA10",
+      "timeout_seconds": 1800,
+      "paid_compute": false
+    }
+  },
+  "status": {
+    "status": "REGISTERED_PILOT_RUN",
+    "run_id": 947789435975221,
+    "job_id": 988584781354774,
+    "state": "TERMINATED",
+    "result": "SUCCESS",
+    "setup_duration_ms": 9000,
+    "execution_duration_ms": 89000,
+    "run_duration_ms": 99086,
+    "task_state": "TERMINATED",
+    "task_result": "SUCCESS",
+    "provider_message": "",
+    "journal_status": "TERMINAL",
+    "report": {
+      "status": "A10G_SAMPLED_PEER_PILOT_COMPLETED",
+      "gpu": "NVIDIA A10G",
+      "torch_version": "2.11.0+cu130",
+      "cuda_version": "13.0",
+      "elapsed_seconds": 49.67,
+      "peak_reserved_bytes": 2797600768,
+      "peak_allocated_bytes": 2281357824,
+      "total_vram_bytes": 23686938624,
+      "initial_free_vram_bytes": 23416209408,
+      "source_backbone": null,
+      "peer_count": 27,
+      "source_bytes": 202168960,
+      "post_training_peers_verified": 27,
+      "collapsed_behaviors": 0,
+      "train_rows": 31533,
+      "validation_rows": 2325,
+      "steps": 64,
+      "unique_train_examples_visited": 256,
+      "validation_examples": 96,
+      "train_loss": [
+        6.978213310241699,
+        2.547187089920044
+      ],
+      "validation_loss": [
+        6.944993224809668,
+        2.642827557403217
+      ],
+      "arithmetic": {
+        "tested": 8,
+        "correct": 0,
+        "parsed": 0,
+        "per_family": [
+          {
+            "family": "funding",
+            "row_id": "generated:b872edb9d7043975ad695dbb9f97f17dd80e5d5bffad5d277eedca6bfc51fd75",
+            "parsed": false,
+            "correct": false,
+            "generated_tokens": 64
+          },
+          {
+            "family": "margin",
+            "row_id": "generated:84f42e87ed59fd6a6b9274bb62f8880e2fefa6e04574e32b9d26fc062feb2cc9",
+            "parsed": false,
+            "correct": false,
+            "generated_tokens": 64
+          },
+          {
+            "family": "microstructure",
+            "row_id": "generated:6b36bba7eecdd7f16876d3378523d4be75ddf7d2f59e048864e5b9ff14e33783",
+            "parsed": false,
+            "correct": false,
+            "generated_tokens": 64
+          },
+          {
+            "family": "pnl",
+            "row_id": "generated:82b7651e505ecb92a5d92346c17e0597dd576a0f875d78624531f319bc5d510a",
+            "parsed": false,
+            "correct": false,
+            "generated_tokens": 64
+          },
+          {
+            "family": "research",
+            "row_id": "generated:eda0c9675001bdfafa9a8eadf943029e1f75938ea22601c833126520dd7c6c60",
+            "parsed": false,
+            "correct": false,
+            "generated_tokens": 64
+          },
+          {
+            "family": "risk",
+            "row_id": "generated:5d53190ce60f8b8b8564f52839ff6f7aeaacb52aabb24a53d8390488942574d6",
+            "parsed": false,
+            "correct": false,
+            "generated_tokens": 64
+          },
+          {
+            "family": "scanner",
+            "row_id": "generated:8610731c898855f474d661b211b78cc7897c8f289a21f9a2e53d6417e802357a",
+            "parsed": false,
+            "correct": false,
+            "generated_tokens": 64
+          },
+          {
+            "family": "sizing",
+            "row_id": "generated:ea9633daf8f619f027de65a50916e579e55285f639a8079232fe19f026be2f43",
+            "parsed": false,
+            "correct": false,
+            "generated_tokens": 64
+          }
+        ],
+        "fresh_external_acceptance": false
+      },
+      "checkpoint_reload_exact": true,
+      "checkpoint": {
+        "status": "PRIVATE_CHECKPOINT_READBACK_VERIFIED",
+        "path": "/Volumes/workspace/default/vincent_checkpoints/native_sampled_peer_a10_pilot_v1",
+        "bytes": 242667637,
+        "files": {
+          "model-00001.safetensors": "daf5fd2e280601bbb214e37842f618aa0e9face74e882737a0357a839cecdad1",
+          "model-00002.safetensors": "38ac54525d35c52aaba30602ed350786e97edbf28023f0f31067a094a34c6759",
+          "config.json": "8f99b7dc91f48c2a22892b9de217b9baa2eed7941698573613a0c4506348d271",
+          "model.safetensors.index.json": "73018b9b13c097649f35b70336c1997891f9db98346acc519f05bc84c06004b5",
+          "tokenizer.json": "5083ce762a0366350a031623d85ee34f2324dc10f8771608ab6ec83d3a138e81",
+          "provenance_manifest.json": "d6ca8939e2232c532475cb73d0eb99d5fc7c0281148e64367950e9ac2cffb781"
+        },
+        "manifest_sha256": "d6ca8939e2232c532475cb73d0eb99d5fc7c0281148e64367950e9ac2cffb781",
+        "public_distribution": false,
+        "optimizer_state_saved": false
+      },
+      "full_model_fusion": false,
+      "fresh_trading_acceptance": false,
+      "production_ready": false,
+      "general_phase_locked": true,
+      "native_fp8_mxfp4_kernel_parity_verified": false,
+      "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773"
+    },
+    "pilot_verified": true
+  },
+  "deployment": "64e85bff-da55-4dfa-8175-407ae0965d7b",
+  "version": "b484f539-f648-411f-92e9-950972ebdc5f",
+  "regression_run_id": 49129108906,
+  "regression_tests_passed": 10,
+  "paid_compute": false,
+  "full_model_fusion": false,
+  "arithmetic_acceptance_passed": false
+}
