@@ -1,0 +1,144 @@
+{
+  "status": "TARGETED_RECOVERY",
+  "sources": [
+    {
+      "repo": "moonshotai/Kimi-K3.1-Pro",
+      "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+      "retained": true,
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "errors": [],
+      "gated": false,
+      "private": false,
+      "license_declared": "other",
+      "index_files": [
+        "model.safetensors.index.json"
+      ],
+      "sized_safetensors": 96,
+      "index_diagnostics": [
+        {
+          "file": "model.safetensors.index.json",
+          "index_bytes": 59776878,
+          "keys": 497340,
+          "mapped_keys": 497340,
+          "missing_shards": 0,
+          "unsized_shards": 0,
+          "missing_examples": []
+        }
+      ],
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 497340,
+      "index_reconciled": true,
+      "probes": [
+        {
+          "shard": "model-00052-of-000096.safetensors",
+          "header_sha256": "2b32c3d981079850dbddb6a88c05c7d46781b47ec63e913272fd5a930fc3cf38",
+          "tensor_count": 5403,
+          "header_bytes": 823712,
+          "kind": "router",
+          "slot": "language_model.model.layers.51.block_sparse_moe.gate.weight",
+          "payload_read": false,
+          "dtype": "BF16",
+          "shape": [
+            896,
+            7168
+          ],
+          "bytes": 12845056
+        },
+        {
+          "shard": "model-00052-of-000096.safetensors",
+          "header_sha256": "2b32c3d981079850dbddb6a88c05c7d46781b47ec63e913272fd5a930fc3cf38",
+          "tensor_count": 5403,
+          "header_bytes": 823712,
+          "kind": "normalization",
+          "slot": "language_model.model.layers.51.input_layernorm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            7168
+          ],
+          "bytes": 14336,
+          "payload_sha256": "6ec666f2f2310a16242d49874342643d316488ac3b1a7c7061b40fe40d3d8289"
+        }
+      ]
+    },
+    {
+      "repo": "moonshotai/Kimi-K3",
+      "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+      "retained": true,
+      "status": "BOUNDED_PAYLOAD_VERIFIED",
+      "training_approved": false,
+      "errors": [],
+      "gated": false,
+      "private": false,
+      "license_declared": "other",
+      "index_files": [
+        "model.safetensors.index.json"
+      ],
+      "sized_safetensors": 96,
+      "index_diagnostics": [
+        {
+          "file": "model.safetensors.index.json",
+          "index_bytes": 59764096,
+          "keys": 497220,
+          "mapped_keys": 497220,
+          "missing_shards": 0,
+          "unsized_shards": 0,
+          "missing_examples": []
+        }
+      ],
+      "index": "model.safetensors.index.json",
+      "indexed_tensors": 497220,
+      "index_reconciled": true,
+      "probes": [
+        {
+          "shard": "model-00052-of-000096.safetensors",
+          "header_sha256": "f5900719d8adef8b349a92bb00831c2f60bb0d330cac29c9b708f422e0e7ec12",
+          "tensor_count": 5398,
+          "header_bytes": 823016,
+          "kind": "router",
+          "slot": "language_model.model.layers.51.block_sparse_moe.gate.weight",
+          "payload_read": false,
+          "dtype": "BF16",
+          "shape": [
+            896,
+            7168
+          ],
+          "bytes": 12845056
+        },
+        {
+          "shard": "model-00052-of-000096.safetensors",
+          "header_sha256": "f5900719d8adef8b349a92bb00831c2f60bb0d330cac29c9b708f422e0e7ec12",
+          "tensor_count": 5398,
+          "header_bytes": 823016,
+          "kind": "normalization",
+          "slot": "language_model.model.layers.51.block_sparse_moe.routed_expert_norm.weight",
+          "payload_read": true,
+          "dtype": "BF16",
+          "shape": [
+            3584
+          ],
+          "bytes": 7168,
+          "payload_sha256": "b3f1694285d7fb0d5c263979f9de08c71e3c8c95d8d59c14456ced365efdedf4"
+        }
+      ]
+    },
+    {
+      "repo": "meta-models/Muse-Spark-Open-816B-A42B",
+      "revision": "a604fa753b672b5dca3304d8648cf756120e29db",
+      "retained": true,
+      "status": "ACCESS_RESTRICTED",
+      "training_approved": false,
+      "errors": [],
+      "gated": "manual",
+      "private": false,
+      "license_declared": "other",
+      "access_page": "https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B"
+    }
+  ],
+  "models_retained": 28,
+  "datasets_retained": 29,
+  "training_performed": false,
+  "weights_fused": false,
+  "run_id": 49061210516
+}
