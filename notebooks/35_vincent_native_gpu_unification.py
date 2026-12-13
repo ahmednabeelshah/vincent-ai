@@ -69,6 +69,7 @@ def main(argv=None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="Emit verified GPU plan and hardware probe only")
     parser.add_argument("--experts", default=None, help="Path to verified expert-chunks.json artifact")
     parser.add_argument("--corpus", default=None, help="Path to repaired-reference-corpus directory")
+    parser.add_argument("--validation-root", default=None, help="Root of the original pinned validation data tree")
     parser.add_argument("--terms", default=None, help="Path to fusion-preparation-terms receipt.json")
     parser.add_argument("--out", default="/tmp/vincent_native_gpu_out")
     parser.add_argument("--d-model", type=int, default=2048)
@@ -107,8 +108,8 @@ def main(argv=None) -> int:
         print(json.dumps(report, indent=2))
         return 0
 
-    if not args.experts or not args.corpus or not args.terms:
-        raise RuntimeError("Execution requires exact reviewed expert, corpus and terms artifacts")
+    if not args.experts or not args.corpus or not args.terms or not args.validation_root:
+        raise RuntimeError("Execution requires exact reviewed expert, corpus, validation and terms artifacts")
     if not gpu_info["cuda_available"]:
         raise RuntimeError("GPU execution requested without CUDA device; use --dry-run on CPU")
 
@@ -123,6 +124,7 @@ def main(argv=None) -> int:
         out_dir=out_dir,
         terms_path=Path(args.terms) if args.terms else None,
         corpus_dir=Path(args.corpus) if args.corpus else None,
+        validation_root=Path(args.validation_root),
         d_model=args.d_model,
         num_heads=16 if args.d_model >= 512 else 4,
         kv_latent_dim=min(512, args.d_model // 2),

@@ -229,6 +229,7 @@ if __name__ == "__main__":
     p.add_argument("--out", required=True)
     p.add_argument("--terms", default=None)
     p.add_argument("--corpus", default=None)
+    p.add_argument("--validation-root", default=None)
     a = p.parse_args()
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -237,6 +238,7 @@ if __name__ == "__main__":
         out_dir=out.parent,
         terms_path=Path(a.terms) if a.terms else None,
         corpus_dir=Path(a.corpus) if a.corpus else None,
+        validation_root=Path(a.validation_root) if a.validation_root else None,
         d_model=LATENT,
         num_merges=512,
         pilot_steps=8,

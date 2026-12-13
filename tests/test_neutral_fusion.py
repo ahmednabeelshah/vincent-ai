@@ -42,6 +42,25 @@ def test_actual_fallback_context_and_provenance():
     from vincent.neural_fusion.vincent_native.training_and_datasets import load_verified_trading_corpus
     from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
     rows, meta = load_verified_trading_corpus()
-    tok=VincentNeutralTokenizer.train([m["content"] for r in rows for m in r["messages"]],num_merges=512)
+    tok=VincentNeutralTokenizer.train([m["content"] for r in rows if r["provenance"]["split"]=="train" for m in r["messages"]],num_merges=512)
     assert sum(tok.encode_chat(r["messages"],max_length=512) is not None for r in rows)>=16
     assert all(r["provenance"]["source_kind"]=="synthetic_reference" for r in rows)
+
+def test_split_admission_rejects_missing_validation_and_leakage(tmp_path):
+    from copy import deepcopy
+    from vincent.neural_fusion.vincent_native.training_and_datasets import (
+        load_verified_trading_corpus, partition_pilot_rows,
+    )
+    with pytest.raises(FileNotFoundError):
+        load_verified_trading_corpus(tmp_path)
+    rows, _ = load_verified_trading_corpus()
+    tr, va = partition_pilot_rows(rows)
+    assert len(tr) == 56 and len(va) == 8
+    with pytest.raises(ValueError, match="Both explicitly"):
+        partition_pilot_rows(tr)
+    duplicate = deepcopy(va[0])
+    duplicate["messages"][0]["content"] = "  " + tr[0]["messages"][0]["content"] + "  "
+    with pytest.raises(ValueError, match="overlap"):
+        partition_pilot_rows(tr + [duplicate])
+    with pytest.raises(ValueError, match="duplicate row identity"):
+        partition_pilot_rows(rows + [rows[0]])

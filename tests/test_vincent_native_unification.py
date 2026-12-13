@@ -154,14 +154,14 @@ def test_vincent_native_end_to_end_functional_checkpoint_and_pilot(tmp_path):
                 },
             ],
             "provenance": {
-                "split": "train",
+                "split": "train" if i < 16 else "validation",
                 "source_kind": "verified_real_reference" if i % 2 == 0 else "synthetic_reference",
             },
         }
         for i in range(24)
     ]
     tok = VincentNeutralTokenizer.train(
-        [m["content"] for r in corpus for m in r["messages"]], num_merges=48
+        [m["content"] for r in corpus if r["provenance"]["split"] == "train" for m in r["messages"]], num_merges=48
     )
     model, build_report = build_vincent_native_model(
         peers,
@@ -196,6 +196,8 @@ def test_vincent_native_end_to_end_functional_checkpoint_and_pilot(tmp_path):
     pilot = run_trading_finetune_pilot(model, tok, corpus, steps=6, batch_size=2, max_length=128, lr=5e-3)
     assert pilot["train_loss_reduced"] is True
     assert pilot["general_phase_locked"] is True
+    assert pilot["heldout_eval_examples"] == 8
+    assert pilot["exact_normalized_train_validation_overlap"] == 0
 
     ckpt_dir = tmp_path / "vincent-ckpt"
     rt = verify_checkpoint_roundtrip(model, tok, ckpt_dir, x)

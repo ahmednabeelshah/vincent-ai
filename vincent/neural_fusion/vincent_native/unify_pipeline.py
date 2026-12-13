@@ -10,8 +10,7 @@ Executes on CPU CI without duplicating prior audits:
 5. Builds, verifies functional contributions across all 27 peers, tests
    cold-start sharded checkpoint reload + standalone inference, and runs a
    trading-first joint fine-tuning pilot on the full 27-peer VincentNativeLM.
-6. Builds, verifies, and persists the redistributable permissive-cleared
-   VincentNativeLM checkpoint artifact for immediate standalone execution.
+6. Evaluates one combined graph against the pinned validation splits; no second-model training or public weight export.
 """
 from __future__ import annotations
 
@@ -32,6 +31,8 @@ from .tokenizer import VincentNeutralTokenizer
 from .training_and_datasets import (
     build_29_dataset_readiness_ledger,
     load_verified_trading_corpus,
+    load_pinned_validation,
+    partition_pilot_rows,
     run_trading_finetune_pilot,
 )
 
@@ -42,6 +43,7 @@ def run_unification(
     out_dir: Path,
     terms_path: Optional[Path] = None,
     corpus_dir: Optional[Path] = None,
+    validation_root: Optional[Path] = None,
     d_model: int = 128,
     num_heads: int = 4,
     kv_latent_dim: int = 64,
@@ -72,21 +74,32 @@ def run_unification(
 
     # 2. Load trading corpus and build model-neutral VincentNeutralTokenizer
     corpus_rows, corpus_meta = load_verified_trading_corpus(corpus_dir)
+    if corpus_dir is not None:
+        if validation_root is None:
+            raise ValueError("Pinned validation root is required with a real training corpus")
+        val_rows, val_meta = load_pinned_validation(validation_root)
+        corpus_rows.extend(val_rows)
+    else:
+        if validation_root is not None:
+            raise ValueError("Cannot mix synthetic fallback with registered validation")
+        val_meta = {"source": "synthetic_fixture_only", "fresh_acceptance": False}
+    train_rows, validation_rows = partition_pilot_rows(corpus_rows)
+    corpus_meta.update(training_rows=len(train_rows), validation_rows=len(validation_rows), validation=val_meta)
     train_texts = [
         m["content"]
-        for row in corpus_rows[:6000]
+        for row in train_rows[:6000]
         for m in row["messages"]
     ]
     tokenizer = VincentNeutralTokenizer.train(train_texts, num_merges=num_merges)
-    check_n = min(200, len(corpus_rows))
-    for row in corpus_rows[:check_n]:
+    check_n = min(200, len(train_rows))
+    for row in train_rows[:check_n]:
         for m in row["messages"]:
             if tokenizer.decode(tokenizer.encode(m["content"])) != m["content"]:
                 raise ValueError("Tokenizer failed lossless UTF-8 round-trip")
     tok_sha = tokenizer.save(out_dir / "tokenizer" / "tokenizer.json")
 
     verify_encoded = []
-    for row in corpus_rows:
+    for row in train_rows:
         enc = tokenizer.encode_chat(row["messages"], max_length=max_seq_len)
         if enc is not None:
             verify_encoded.append(enc)
@@ -148,50 +161,17 @@ def run_unification(
             json.dumps(full_ckpt_manifest, indent=2), encoding="utf-8"
         )
 
-    # 5. Build, functionally verify, pilot-train, and persist the REDISTRIBUTABLE PERMISSIVE-CLEARED checkpoint
-    # Full-model buffers and autograd allocations are not needed for the second graph.
+    # Exactly one combined model is trained. No secondary reduced-peer model.
     del full_model
-    if device == 'cuda': torch.cuda.empty_cache()
-    permissive_payloads = [
-        p for p in payloads if p.rights.get("eligible_for_public_weight_redistribution") is True
-    ]
-    perm_model, perm_build = build_vincent_native_model(
-        permissive_payloads,
-        vocab_size=tokenizer.vocab_size,
-        d_model=d_model,
-        num_heads=num_heads,
-        kv_latent_dim=kv_latent_dim,
-        num_layers=num_layers,
-        max_seq_len=max_seq_len,
-        use_int8_peer_weights=True,
-    )
-    perm_model = perm_model.to(device)
-    perm_func_pre = verify_peer_functional_contributions(perm_model, sample_x, sample_y)
-    perm_pilot = run_trading_finetune_pilot(
-        perm_model, tokenizer, corpus_rows, steps=pilot_steps, batch_size=2, max_length=max_seq_len
-    )
-    perm_func_post = verify_peer_functional_contributions(perm_model, sample_x, sample_y)
-    # No checkpoint publication from an automated license classifier. Preserve
-    # the receipt and verify the actual checkpoint locally without exporting tensors.
-    with tempfile.TemporaryDirectory(prefix="vincent-permissive-") as tmp_perm:
-        perm_ckpt_dir = Path(tmp_perm) / "checkpoint-permissive"
-        perm_ckpt_report = verify_checkpoint_roundtrip(
-            perm_model,
-            tokenizer,
-            perm_ckpt_dir,
-            sample_x,
-            extra_provenance={
-                "scope": "permissive_cleared_redistributable_checkpoint",
-                "published_as_ci_artifact": False,
-                "cleared_peer_count": len(permissive_payloads),
-                "remaining_custom_peers_verified_locally": len(payloads) - len(permissive_payloads),
-            },
-        )
+    if device == 'cuda':
+        torch.cuda.empty_cache()
 
     elapsed_s = round(time.perf_counter() - t0, 2)
     receipt = {
         "schema": "vincent-native-unification-receipt-v1",
-        "status": "VINCENT_NATIVE_27_SAMPLED_PEER_PROTOTYPE_VERIFIED",
+        "status": "VINCENT_NATIVE_27_SAMPLED_PEER_VALIDATION_PILOT_VERIFIED",
+        "single_combined_model_trained": True,
+        "heldout_tokenizer_training_rows": 0,
         "elapsed_seconds": elapsed_s,
         "architecture": {
             "name": "VincentNativeLM",
@@ -249,23 +229,7 @@ def run_unification(
             "checkpoint_roundtrip": full_ckpt_report,
             "checkpoint_published_publicly": False,
         },
-        "permissive_cleared_checkpoint": {
-            "peer_count": len(permissive_payloads),
-            "peer_repos": [p.repo for p in permissive_payloads],
-            "build_summary": {
-                "trainable_parameters": perm_build["trainable_parameters"],
-                "frozen_peer_elements": perm_build["frozen_peer_elements"],
-            },
-            "pre_pilot_functional_verification": {
-                k: v for k, v in perm_func_pre.items() if k != "per_peer"
-            },
-            "post_pilot_functional_verification": {
-                k: v for k, v in perm_func_post.items() if k != "per_peer"
-            },
-            "trading_pilot": perm_pilot,
-            "checkpoint_roundtrip": perm_ckpt_report,
-            "checkpoint_published_as_ci_artifact": False,
-        },
+        "permissive_cleared_checkpoint": {"trained": False, "reason": "single combined 27-peer model only"},
         "gpu_dependent_next_stages": [
             "Scale VincentNativeLM hidden width (d_model >= 2048) and layer depth on Databricks GPU",
             "Stream multi-layer peer experts/attention projections beyond CPU-bounded 1-slot-per-peer RAM cap",
@@ -299,16 +263,6 @@ def run_unification(
         "ckpt_payload_bytes": full_ckpt_report["payload_bytes"],
         "ckpt_index_sha256": full_ckpt_report["index_sha256"],
     }
-    compact["permissive_checkpoint_summary"] = {
-        "peer_count": receipt["permissive_cleared_checkpoint"]["peer_count"],
-        "peer_repos": receipt["permissive_cleared_checkpoint"]["peer_repos"],
-        "post_pilot_verified_peers": perm_func_post["peer_count_verified"],
-        "pilot_train_ce": [perm_pilot["initial_train_ce_loss"], perm_pilot["final_train_ce_loss"]],
-        "pilot_eval_ce": [perm_pilot["pre_pilot_heldout_ce_loss"], perm_pilot["post_pilot_heldout_ce_loss"]],
-        "ckpt_reload_exact": perm_ckpt_report["reload_exact_equal"],
-        "ckpt_payload_bytes": perm_ckpt_report["payload_bytes"],
-        "ckpt_index_sha256": perm_ckpt_report["index_sha256"],
-    }
     compact["rights_per_peer"] = [
         {
             "repo": r["repo"],
@@ -327,6 +281,7 @@ if __name__ == "__main__":
     parser.add_argument("--terms", default=None)
     parser.add_argument("--experts", required=True)
     parser.add_argument("--corpus", default=None)
+    parser.add_argument("--validation-root", default=None)
     parser.add_argument("--out", required=True)
     parser.add_argument("--d-model", type=int, default=128)
     parser.add_argument("--num-merges", type=int, default=1024)
@@ -336,6 +291,7 @@ if __name__ == "__main__":
         terms_path=Path(args.terms) if args.terms else None,
         experts_path=Path(args.experts),
         corpus_dir=Path(args.corpus) if args.corpus else None,
+        validation_root=Path(args.validation_root) if args.validation_root else None,
         out_dir=Path(args.out),
         d_model=args.d_model,
         num_merges=args.num_merges,

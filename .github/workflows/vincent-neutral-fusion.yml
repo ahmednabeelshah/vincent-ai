@@ -5,6 +5,8 @@ on:
     paths:
       - 'vincent/neural_fusion/neutral_fusion.py'
       - 'tests/test_neutral_fusion.py'
+      - 'tests/test_vincent_native_unification.py'
+      - 'vincent/neural_fusion/vincent_native/**'
       - '.github/workflows/vincent-neutral-fusion.yml'
 permissions:
   contents: read
@@ -20,6 +22,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 453ea2fa12756f00f5e40b0d58a2216a8e20d9a2
+          path: pinned-validation
+          sparse-checkout: data/quant
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -45,7 +53,7 @@ jobs:
       - run: python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install numpy safetensors pytest
       - run: python -m pytest -q tests/test_neutral_fusion.py tests/test_unified_student.py
-      - run: python -m vincent.neural_fusion.neutral_fusion --prior prior-expert/expert-chunks.json --out fusion-evidence/receipt.json --corpus prior-corpus --terms prior-terms/receipt.json
+      - run: python -m vincent.neural_fusion.neutral_fusion --prior prior-expert/expert-chunks.json --out fusion-evidence/receipt.json --corpus prior-corpus --validation-root pinned-validation --terms prior-terms/receipt.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

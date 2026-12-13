@@ -8,6 +8,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from ..build_trading_corpus import normalized, digest
+from ..unified_trading import PINNED_COMMIT
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -84,7 +86,9 @@ def load_verified_trading_corpus(
     corpus_dir: Optional[Path] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Verify repaired-reference-corpus SHA-256 and load immutable trading conversations."""
-    if corpus_dir is not None and (Path(corpus_dir) / "reference-structured-clean.jsonl").is_file():
+    if corpus_dir is not None:
+        if not (Path(corpus_dir) / "reference-structured-clean.jsonl").is_file():
+            raise FileNotFoundError("Explicit reviewed training corpus is missing")
         corpus_dir = Path(corpus_dir)
         saved = json.loads(
             (NF_ROOT / "structured_split_receipt_2026-12-13.json").read_text(encoding="utf-8")
@@ -110,6 +114,8 @@ def load_verified_trading_corpus(
         with source.open("r", encoding="utf-8") as fh:
             for line in fh:
                 rows.append(json.loads(line))
+        if any(row.get("provenance", {}).get("split") != "train" for row in rows):
+            raise ValueError("Non-training row in pinned training corpus")
         if len(rows) != 30509:
             raise ValueError(f"Expected 30509 trading rows, found {len(rows)}")
 
@@ -146,7 +152,7 @@ def load_verified_trading_corpus(
                     },
                 ],
                 "provenance": {
-                    "split": "train",
+                    "split": "train" if i < 56 else "validation",
                     "source_kind": "synthetic_reference",
                 },
             }
@@ -156,6 +162,104 @@ def load_verified_trading_corpus(
         "corpus_sha256": None,
         "row_count": len(fallback_rows),
     }
+
+
+# The validation bytes are pinned by the original corpus audit (Actions run
+# 49065459209 / corpus job 150926603350). Never read either test split here.
+VALIDATION_ASSETS = (
+    ("corpus_v1/validation.jsonl", "0f17129a923f969effcd04adb64c0ca5f5807e609687fa97258a5da4217a7343", 2000, "synthetic_reference"),
+    ("real_v2/validation.jsonl", "855ae23f282700bc0fa8316b5f005e3400ce451b593f71b094854d36d14ca3f0", 69, "verified_real_reference"),
+)
+
+
+def load_pinned_validation(root: Path) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Load original validation only, independently of the repaired training file."""
+    root = Path(root).resolve()
+    rows = []
+    assets = []
+    for rel, expected, count, kind in VALIDATION_ASSETS:
+        path = (root / "data" / "quant" / rel).resolve()
+        if not path.is_relative_to(root) or not path.is_file():
+            raise ValueError("Pinned validation asset missing: " + rel)
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != expected:
+            raise ValueError("Pinned validation asset hash mismatch: " + rel)
+        items = [json.loads(line) for line in raw.decode("utf-8").splitlines()]
+        if len(items) != count:
+            raise ValueError("Pinned validation row count mismatch")
+        for row in items:
+            if row.get("split") != "validation" or not all(
+                isinstance(row.get(k), str) and row[k].strip()
+                for k in ("id", "prompt", "reference")
+            ):
+                raise ValueError("Unexpected validation schema")
+            rows.append({
+                "id": "validation:" + row["id"],
+                "messages": [
+                    {"role": "user", "content": row["prompt"]},
+                    {"role": "assistant", "content": row["reference"]},
+                ],
+                "provenance": {"split": "validation", "source_kind": kind,
+                               "source_sha256": expected, "source_commit": PINNED_COMMIT},
+            })
+        assets.append({"path": rel, "rows": count, "sha256": expected})
+    return rows, {"source_commit": PINNED_COMMIT, "row_count": len(rows), "assets": assets,
+                  "frozen_test_opened": False, "previously_registered_validation": True}
+
+
+def partition_pilot_rows(rows: Sequence[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """No train/validation mixing, including tokenizer input and diagnostic chats."""
+    parts = {"train": [], "validation": []}
+    keys = {"train": set(), "validation": set()}
+    ids = set()
+    for row in rows:
+        provenance = row.get("provenance", {})
+        split = provenance.get("split")
+        if split not in parts or provenance.get("source_kind") not in (
+            "synthetic_reference", "verified_real_reference"
+        ):
+            raise ValueError("Unapproved split or source")
+        rid = row.get("id")
+        if not isinstance(rid, str) or not rid or rid in ids:
+            raise ValueError("Missing or duplicate row identity")
+        ids.add(rid)
+        messages = row["messages"]
+        if len(messages) != 2 or [m.get("role") for m in messages] != ["user", "assistant"]:
+            raise ValueError("Unexpected reference chat schema")
+        prompt = messages[0]["content"]
+        key = digest(normalized(prompt))
+        keys[split].add(key)
+        parts[split].append(row)
+    if not parts["train"] or not parts["validation"]:
+        raise ValueError("Both explicitly disjoint train and validation inputs required")
+    if keys["train"] & keys["validation"]:
+        raise ValueError("Train/validation normalized prompt overlap")
+    return parts["train"], parts["validation"]
+
+
+def select_pilot_rows(tokenizer, rows, *, max_length, per_kind):
+    result = []
+    counts = {}
+    for kind in ("verified_real_reference", "synthetic_reference"):
+        candidates = [r for r in rows if r["provenance"]["source_kind"] == kind]
+        selected = 0
+        too_long = 0
+        scanned = 0
+        for row in candidates:
+            scanned += 1
+            enc = tokenizer.encode_chat(row["messages"], max_length=max_length)
+            if enc is None:
+                too_long += 1
+                continue
+            result.append(enc)
+            selected += 1
+            if selected == per_kind:
+                break
+        counts[kind] = {"available": len(candidates), "scanned": scanned,
+                        "selected": selected, "too_long_in_scanned": too_long}
+        if candidates and not selected:
+            raise ValueError("No encodable examples for registered source kind: " + kind)
+    return result, counts
 
 
 def _collate_batch(
@@ -183,42 +287,27 @@ def run_trading_finetune_pilot(
     max_length: int = 192,
     lr: float = 3e-3,
 ) -> Dict[str, Any]:
-    """Execute a bounded CPU joint fine-tuning pilot on verified trading rows."""
-    real_rows = [
-        r for r in corpus_rows if r.get("provenance", {}).get("source_kind") == "verified_real_reference"
-    ]
-    synth_rows = [
-        r for r in corpus_rows if r.get("provenance", {}).get("source_kind") == "synthetic_reference"
-    ]
-
-    encoded_pool: List[Dict[str, Any]] = []
-    for src_list, limit in ((real_rows, 48), (synth_rows, 48)):
-        taken = 0
-        for row in src_list:
-            enc = tokenizer.encode_chat(row["messages"], max_length=max_length)
-            if enc is not None:
-                encoded_pool.append(enc)
-                taken += 1
-                if taken >= limit:
-                    break
-
-    if len(encoded_pool) < batch_size * 4:
-        raise ValueError(
-            f"Insufficient encodable trading rows within max_length={max_length}: {len(encoded_pool)}"
-        )
-
-    eval_split = encoded_pool[-8:]
-    train_split = encoded_pool[:-8]
-
+    """Joint optimization with explicitly separate, bounded validation."""
+    train_rows, val_rows = partition_pilot_rows(corpus_rows)
+    train_split, train_counts = select_pilot_rows(tokenizer, train_rows, max_length=max_length, per_kind=48)
+    eval_split, val_counts = select_pilot_rows(tokenizer, val_rows, max_length=max_length, per_kind=8)
     if len(train_split) < batch_size or len(eval_split) < 4:
-        raise ValueError('Insufficient nonoverlapping pilot train/eval rows')
+        raise ValueError("Insufficient encodable train or validation examples")
     device = next(model.parameters()).device
-    eval_x, eval_y = (t.to(device) for t in _collate_batch(eval_split[:4], tokenizer.pad_token_id))
 
     def _eval_ce() -> float:
         model.eval()
+        total_loss, total_tokens = 0.0, 0
         with torch.no_grad():
-            return float(model(eval_x, labels=eval_y)["ce_loss"].item())
+            for start in range(0, len(eval_split), batch_size):
+                ex, ey = (t.to(device) for t in _collate_batch(eval_split[start:start + batch_size], tokenizer.pad_token_id))
+                n = int((ey[:, 1:] != -100).sum().item())
+                loss = float(model(ex, labels=ey)["ce_loss"].item())
+                if n < 1 or not math.isfinite(loss):
+                    raise ValueError("Invalid validation loss")
+                total_loss += loss * n
+                total_tokens += n
+        return total_loss / total_tokens
 
     pre_eval_ce = _eval_ce()
     trainable = [p for p in model.parameters() if p.requires_grad]
@@ -227,8 +316,8 @@ def run_trading_finetune_pilot(
     step_losses: List[float] = []
     model.train()
     for step in range(steps):
-        start = (step * batch_size) % max(len(train_split) - batch_size, 1)
-        batch_rows = train_split[start : start + batch_size]
+        start = (step * batch_size) % len(train_split)
+        batch_rows = [train_split[(start + i) % len(train_split)] for i in range(batch_size)]
         bx, by = (t.to(device) for t in _collate_batch(batch_rows, tokenizer.pad_token_id))
         opt.zero_grad(set_to_none=True)
         out = model(bx, labels=by)
@@ -247,7 +336,12 @@ def run_trading_finetune_pilot(
         "batch_size": batch_size,
         "max_length": max_length,
         "train_examples_staged": len(train_split),
-        "heldout_eval_examples": 4,
+        "heldout_eval_examples": len(eval_split),
+        "validation_source_counts": val_counts,
+        "training_source_counts": train_counts,
+        "exact_normalized_train_validation_overlap": 0,
+        "validation_selection": "bounded first encodable examples per source; not full validation",
+        "independent_fresh_acceptance_claimed": False,
         "initial_train_ce_loss": step_losses[0],
         "final_train_ce_loss": step_losses[-1],
         "pre_pilot_heldout_ce_loss": pre_eval_ce,
@@ -257,7 +351,7 @@ def run_trading_finetune_pilot(
         "train_loss_reduced": step_losses[-1] < step_losses[0],
         "heldout_loss_reduced": post_eval_ce < pre_eval_ce,
         "step_ce_losses": step_losses,
-        "note": "Reduced pilot loss proves joint differentiable optimization across all peer bridges; it does NOT claim frontier trading intelligence without GPU-scale training.",
+        "note": "Disjoint registered validation is not fresh external acceptance. Loss alone does not establish trading correctness or retained source intelligence.",
         "frontier_intelligence_claimed": False,
         "general_phase_locked": True,
     }

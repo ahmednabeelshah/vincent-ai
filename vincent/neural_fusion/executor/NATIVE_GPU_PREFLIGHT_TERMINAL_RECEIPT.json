@@ -1,0 +1,13 @@
+{
+  "run_id": 464089709579744,
+  "job_id": 721781345840708,
+  "source_workflow": "vincent-native-run-464089709579744-status-v4",
+  "state": "INTERNAL_ERROR",
+  "result": "TIMEDOUT",
+  "journal_status": "TERMINAL",
+  "saved_job_settings_verified": true,
+  "journal_identity_verified": true,
+  "physical_gpu_verified": false,
+  "notebook_report_verified": false,
+  "duplicate_retry_submitted": false
+}
