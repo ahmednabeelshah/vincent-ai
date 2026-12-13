@@ -1,3 +1,4 @@
+import {fileReviewDefinition,reviewFileRequest} from './file-review-tool.mjs';
 // Model-independent read-only MCP. Shared hardened OAuth verifier; no GPU mutation surface.
 const SCOPE='vincent:read', EXEC='vincent:execute';
 const PROTOCOLS=['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];
@@ -159,14 +160,19 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
    {name:'vincent_general_reconcile',description:'Reconcile a registered terminal run; no submission or cancellation.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:false,idempotentHint:true,openWorldHint:true}}
   ]:[];
   const probeDefs=connectionProbe?[{name:'vincent_general_connection_probe',description:'Verify scoped Databricks OAuth and read access to the previously authorized Qwen run; no compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}}]:[];
+  const reviewDefs=env.VINCENT_GENERAL_SOURCE_REVIEW_POLICY?[fileReviewDefinition]:[];
   const standingDefs=standingFactory?[
    {name:'vincent_general_workloads',description:'List standing-authorized reviewed workloads and allowed chat-supplied parameters.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
    {name:'vincent_general_execute_job',description:'Run an owner-authorized reviewed workload using chat-supplied runtime and bounded parameters; stable request ID required.',inputSchema:{type:'object',properties:{request_id:{type:'string',pattern:'^[a-f0-9]{32}$'},workload_id:{type:'string',maxLength:64},timeout_seconds:{type:'integer',minimum:600,maximum:43200},parameters:{type:'object',additionalProperties:{anyOf:[{type:'string'},{type:'number'}]},maxProperties:24}},required:['request_id','workload_id','timeout_seconds','parameters'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true,openWorldHint:true}}
   ]:[];
-  if(m.method==='tools/list')return result(rid,{tools:[...defs,...executionDefs,...probeDefs,...standingDefs]});
+  if(m.method==='tools/list')return result(rid,{tools:[...defs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs]});
   if(m.method!=='tools/call')return error(rid,-32601,'Method not found');
   const n=m.params?.name,a=m.params?.arguments??{};
-  if(![...defs,...executionDefs,...probeDefs,...standingDefs].some(d=>d.name===n)||!exact(a,n==='vincent_general_run_status'?['run_id']:n==='vincent_general_execute'?['approval_id']:n==='vincent_general_execute_job'?['request_id','workload_id','timeout_seconds','parameters']:[]))return error(rid,-32602,'Invalid tool or arguments');
+  if(![...defs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs].some(d=>d.name===n)||!exact(a,n==='vincent_general_review_file'?['commit','path','dependencies']:n==='vincent_general_run_status'?['run_id']:n==='vincent_general_execute'?['approval_id']:n==='vincent_general_execute_job'?['request_id','workload_id','timeout_seconds','parameters']:[]))return error(rid,-32602,'Invalid tool or arguments');
+  if(n==='vincent_general_review_file'){
+   try{return result(rid,content(await reviewFileRequest(env,a)));}
+   catch{return result(rid,{isError:true,content:[{type:'text',text:'File review rejected or source unavailable'}]});}
+  }
   if(n==='vincent_general_connection_probe'){
    try{return result(rid,content(await connectionProbe(env)));}catch{return result(rid,{isError:true,content:[{type:'text',text:'Databricks connection probe failed; verify OAuth and job visibility'}]});}
   }

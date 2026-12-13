@@ -67,8 +67,8 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   async listActiveRuns(){
    const runs=[],seen=new Set(),tokens=new Set();let next;
    for(let page=0;page<20;page++){
-    const r=await call('list',{active_only:'true',limit:'100',...(next?{page_token:next}:{})});
-    if(!Array.isArray(r.runs)&&!(r.runs===undefined&&r.has_more===false&&!r.next_page_token))fail();
+    const r=await call('list',{active_only:'true',limit:'25',...(next?{page_token:next}:{})});
+    if(!Array.isArray(r.runs)&&!(r.runs===undefined&&r.has_more!==true&&!r.next_page_token))fail();
     for(const x of r.runs||[]){if(!id(x.run_id)||seen.has(x.run_id)||!active.has(x.state?.life_cycle_state)||runs.length>=1024)fail();seen.add(x.run_id);runs.push({run_id:x.run_id,state:x.state.life_cycle_state});}
     next=r.next_page_token;if(next===undefined||next===null||next===''){if(r.has_more===true)fail();return runs;}
     if(typeof next!=='string'||next.length>4096||tokens.has(next))fail();tokens.add(next);

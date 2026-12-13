@@ -1,6 +1,7 @@
 // One administrator-bound Durable Object per Databricks workspace.
 export class VincentRunRegistry {
  constructor(state){this.storage=state.storage;}
+ async coordinationStatus(){return this.storage.transaction(async txn=>{const active=await txn.get('active');if(!active)return {status:'IDLE'};const plan=await txn.get('plan:'+active);if(!plan)return {status:'HOLD_CORRUPT'};return {status:plan.run_id?'TRACKING':'PENDING',run_id:plan.run_id??null};});}
  async claim(plan){
   return this.storage.transaction(async txn=>{
    const saved=await txn.get('plan:'+plan.id);

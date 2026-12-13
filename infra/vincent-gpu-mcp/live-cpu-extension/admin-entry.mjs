@@ -1,8 +1,11 @@
+import {runStoragePreflight,storagePreflightStatus,inspectStoragePreflight} from './storage-preflight-run.mjs';
+import {diagnoseGuardedScores} from './guarded-score-diagnostics.mjs';
 import { DurableObject, WorkflowEntrypoint } from 'cloudflare:workers';
 import worker from './worker.mjs';
 import { probe, recoveryProbe } from './admin-probe.mjs';
 export class VincentReadOnlyProbe extends WorkflowEntrypoint {
  async run(event,step){
+  if((event.payload==='{"operation":"inspect-vincent-saved-jobs-v1"}'||event.payload?.operation==='inspect-vincent-saved-jobs-v1'))return step.do('read bounded Vincent saved-job inventory',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>makeDatabricks(this.env).inspectVincentSavedJobs());
   const readiness=await step.do('read two pinned GPU run states',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>probe(this.env));
   const recovery=await step.do('read two owner-approved training run states',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>recoveryProbe(this.env));
   return {...readiness,recovery};
@@ -74,6 +77,7 @@ export default worker;
 import {VincentRunRegistry as Registry} from './run-registry.mjs';
 export class VincentRunRegistry extends DurableObject {
  constructor(ctx,env){super(ctx,env);this.registry=new Registry(ctx);}
+ coordinationStatus(){return this.registry.coordinationStatus();}
  claim(plan){return this.registry.claim(plan);}
  evaluationState(id){return this.registry.evaluationState(id);}
  claimEvaluation(plan){return this.registry.claimEvaluation(plan);}
@@ -97,6 +101,22 @@ export class VincentRunRegistry extends DurableObject {
  // Read-only status of the already registered Step 10 CPU scoring run.
  export class VincentStep10CpuScoreStatus extends WorkflowEntrypoint {
   async run(event,step){
+   if(event.payload==='{"operation":"inspect-vincent-storage-preflight-v1"}'||event.payload?.operation==='inspect-vincent-storage-preflight-v1')return step.do('read fixed saved job configuration',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>inspectStoragePreflight(this.env));
+   if(event.payload==='{"operation":"run-vincent-storage-preflight-v1"}'||event.payload?.operation==='run-vincent-storage-preflight-v1')return step.do('submit single pinned CPU storage preflight',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>runStoragePreflight(this.env));
+   if(event.payload==='{"operation":"status-vincent-storage-preflight-v1"}'||event.payload?.operation==='status-vincent-storage-preflight-v1')return step.do('read registered storage preflight',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>storagePreflightStatus(this.env));
+   if((event.payload==='{"operation":"inspect-vincent-saved-jobs-v1"}'||event.payload?.operation==='inspect-vincent-saved-jobs-v1'))return step.do('read bounded Vincent saved-job inventory',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>makeDatabricks(this.env).inspectVincentSavedJobs());
+   if(event.payload==='{"operation":"diagnose-guarded-step10-v1"}'||event.payload?.operation==='diagnose-guarded-step10-v1')return step.do('diagnose paired funding and risk journals',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>{
+    const api=makeDatabricks(this.env),registry=this.env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary'),id=1053161859047804;
+    const registered=await scoreStatus(api,registry,id);
+    if(registered?.result!=='SUCCESS'||registered.report?.status!=='SCORED')throw Error('Score run not verified');
+    const r=await api.getRun(id),task=r.tasks.find(t=>t.task_key==='score_step10');
+    const raw=(await api.getOutput(task.run_id)).notebook_output;
+    if(raw?.truncated||typeof raw?.result!=='string'||raw.result.length>16000)throw Error('Bounded score output unavailable');
+    const report=JSON.parse(raw.result),root=report.output_dir;
+    if(report.published!==true||typeof root!=='string'||!root.startsWith('/Volumes/workspace/default/vincent_checkpoints/')||root.includes('..')||!/^\/Volumes\/[A-Za-z0-9_./-]+\/[a-f0-9]{32}$/.test(root))throw Error('Invalid published score path');
+    const read=relative=>api.readEvaluationFile(root+'/'+relative);
+    return diagnoseGuardedScores({manifest:JSON.parse(await read('PUBLISHED.json')),read});
+   });
    return await step.do('read fixed CPU score run 1053161859047804',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>{
     const api=makeDatabricks(this.env),registry=this.env.VINCENT_RUN_REGISTRY.getByName('vincent-secondary'),id=1053161859047804;
     const plan=await registry.lookup(id);

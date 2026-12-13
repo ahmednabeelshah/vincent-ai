@@ -55,3 +55,8 @@ Read-only connection probe enhancement reports exact missing policy attestations
 Owner explicitly handles GPU submissions; General MCP reads registered parent run status and bounded notebook report projections through existing secondary Databricks identity. Output IDs derived only from authorized parent; actual Databricks CAN VIEW remains required. No submission, file writes, or secret disclosure. Register owner-provided run IDs in protected VINCENT_GENERAL_MONITOR_RUN_IDS. Deploy with general execution switch false. Initial run 118065602215957, earlier 685738115387835. Full raw logs and arbitrary volume reads intentionally excluded.
 
 Live deployment f8a7a705 then fa41230b verified successful status read for RTX owner run 118065602215957, task 295852690448155, duration 6960964 ms. Notebook output request failed upstream; add bounded HTTP status diagnostic to distinguish real Databricks permission/API errors. Execution remains disabled; do not claim full report access until live success.
+
+
+## 2026-12-13 — synchronized verified live Worker fixes
+
+Source modules synchronized from exact live General version e658c407-c8c0-4b3d-863b-760e84abe57e and GPU version 951b6535-8a2b-492d-b977-23bff2b9f51b. CPU probe 861318360200954 succeeded; effective runner and 151552-byte read/write/checksum verified. General active inventory uses limit 25; both registries observed IDLE through internal read-only binding. General launch remains disabled: shared atomic reservation, provider quota and bounded billing evidence outstanding. No credentials or binding values exported. Receipt GENERAL_INVENTORY_COORDINATION_RECEIPT.json. Preserve all existing jobs and checkpoints. Source sync is not a new deployment.

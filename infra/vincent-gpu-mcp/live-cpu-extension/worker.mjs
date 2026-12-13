@@ -294,7 +294,18 @@ export function makeDatabricks(env,fetcher=runtimeFetch,profile=null){
   if(typeof exported.content!=='string'||canonical(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(exported.content),c=>c.charCodeAt(0))))!==canonical(source))throw Error('Pilot source mismatch');
   return path;
  }
- return {ensureGlmPilotNotebook,frontierProbeNotebookPath,ensureFrontierProbeNotebook,scoreNotebookPath,ensureScoreNotebook,readEvaluationFile,probeAcquisitionDirectory:async()=>probeVolumeDirectory(fetcher,apiHost,await token('files')),
+ return {getStoragePreflightJob:()=>call('2.2/jobs/get',{job_id:907556278719335}),startStoragePreflightJob:token=>call('2.2/jobs/run-now',null,{job_id:907556278719335,idempotency_token:token}),inspectVincentSavedJobs:async()=>{
+  const found=[];let next;let complete=false;
+  for(let i=0;i<5;i++){
+   const page=await call("2.2/jobs/list",{limit:"100",expand_tasks:"true",...(next?{page_token:next}:{})});
+   for(const job of page.jobs??[]){const s=job.settings??{};if(!/^vincent(?:[- _]|$)/i.test(s.name??""))continue;
+    const tasks=(s.tasks??[]).map(t=>({kind:t.spark_python_task?"python":t.notebook_task?"notebook":"other",accelerator:t.compute?.hardware_accelerator??null,probe:/34_vincent_storage_preflight(?:\.py)?$/.test(t.spark_python_task?.python_file??t.notebook_task?.notebook_path??"")}));
+    found.push({job_id:job.job_id,task_count:tasks.length,probe:tasks.some(t=>t.probe),cpu:tasks.length>0&&tasks.every(t=>!t.accelerator),fixed_git_commit:/^[a-f0-9]{40}$/.test(s.git_source?.git_commit??""),run_as_visible:!!job.run_as_user_name});}
+   next=page.next_page_token;if(!next){complete=page.has_more!==true;break;}
+  }
+  const queue=await call("2.2/jobs/get",{job_id:JOB_ID});
+  return {complete,vincent_jobs:found,queue:{job_id:queue.job_id,run_as_visible:!!queue.run_as_user_name},capacity_verified:false};
+ },ensureGlmPilotNotebook,frontierProbeNotebookPath,ensureFrontierProbeNotebook,scoreNotebookPath,ensureScoreNotebook,readEvaluationFile,probeAcquisitionDirectory:async()=>probeVolumeDirectory(fetcher,apiHost,await token('files')),
  getEvaluationRepo:async path=>{
   const obj=await call('2.0/workspace/get-status',{path});
   if(!idOK(obj.object_id)||!(obj.object_type==='REPO'||obj.directory_info?.is_git_folder))deny();
@@ -420,7 +431,7 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeDa
    return result(rid,content(await applyFrontierPriority({env,api:apiFactory(env),registry:runRegistry(env),clock:now,authorized:true})));
   }
   const api=apiFactory(env);
-  if(n==='vincent_cpu_status'){try{return result(rid,content(await ((await runRegistry(env)?.lookup(a.run_id))?.grant?.kind==='neural-queue'?queueStatus(api,runRegistry(env),a.run_id):cpuStatus(api,runRegistry(env),a.run_id))));}catch(e){return result(rid,content({status:'HOLD_STATUS',reason:/^(Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})|CPU run identity mismatch|CPU run denied|CPU run parameter mismatch|Unknown CPU state)$/.test(e.message)?e.message:'UNAVAILABLE'}));}}
+  if(n==='vincent_cpu_status'){try{const registry=runRegistry(env),kind=(await registry?.lookup(a.run_id))?.grant?.kind;return result(rid,content(await (kind==='step10-cpu-score'?scoreStatus(api,registry,a.run_id):kind==='neural-queue'?queueStatus(api,registry,a.run_id):cpuStatus(api,registry,a.run_id))));}catch(e){return result(rid,content({status:'HOLD_STATUS',reason:/^(Databricks (HTTP [0-9]{3}|OAuth HTTP [0-9]{3})|CPU run identity mismatch|CPU run denied|CPU run parameter mismatch|Unknown CPU state)$/.test(e.message)?e.message:'UNAVAILABLE'}));}}
   if(n==='vincent_gpu_status'){
    if(!idOK(a.run_id))deny();
    if(a.run_id===PIN.a10_recovery.run_id){
