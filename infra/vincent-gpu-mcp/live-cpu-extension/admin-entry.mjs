@@ -109,7 +109,7 @@ export class VincentRunRegistry extends DurableObject {
     const details=[];
     const exports=[];
     for(const task of r.tasks||[]){
-     if(![571156546148224,396556213881061].includes(task.run_id)||task.task_key!=='score_step10'||task.state?.result_state!=='FAILED')continue;
+     if(![950951221786377,372695037672338].includes(task.run_id)||task.task_key!=='score_step10'||task.state?.result_state!=='FAILED')continue;
      try{
       const x=await api.exportScoreAttempt(task.run_id);
       for(const v of x.views||[]){
