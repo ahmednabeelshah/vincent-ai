@@ -1,3 +1,4 @@
+import {settingsDigest} from './saved-job-launcher.mjs';
 // Secondary-only Databricks transport for the reviewed general job controller.
 // No public HTTP dispatch. Never call submit except through the signed-manifest,
 // evidence and shared-journal controller. No generic API proxy, retries or redirects.
@@ -78,6 +79,24 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
     if(typeof next!=='string'||next.length>4096||tokens.has(next))fail();tokens.add(next);
    }
    fail();
+  },
+  async runNow(payload){
+   if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||
+      !exact(payload,['job_id','idempotency_token'])||
+      !id(payload.job_id)||!hex(payload.idempotency_token,64))fail();
+   const registration=JSON.parse(env.VINCENT_GENERAL_SAVED_JOB_REGISTRY??'null');
+   if(registration?.job_id!==payload.job_id||!hex(registration.canonical_digest,64))fail();
+   if((await this.listActiveRuns()).length)fail();
+   const job=await this.getSavedJob(payload.job_id);
+   if(job.job_id!==payload.job_id||job.run_as_user_name!==RUNNER||
+      !job.settings||await settingsDigest(job.settings)!==registration.canonical_digest)fail();
+   const response=await bounded(await fetcher(HOST+'/api/2.2/jobs/run-now',{
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
+    headers:{Authorization:'Bearer '+await accessToken(),'Content-Type':'application/json'},
+    body:JSON.stringify(payload)
+   }),262144);
+   if(!id(response.run_id))fail();
+   return {run_id:response.run_id};
   },
   async submitApprovedPayload(payload){
    // Deployment approval and all launch-path coordination must be independently
