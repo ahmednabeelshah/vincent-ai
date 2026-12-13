@@ -1,0 +1,47 @@
+name: Redacted public exposure audit
+on:
+  push:
+    branches: [audit/public-secret-exposure]
+    paths: ['.github/workflows/public-exposure-audit.yml']
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan all reachable branch and tag history
+        shell: bash
+        run: |
+          set -eu
+          git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
+          git fetch --tags origin
+          printf 'Remote branches: '; git for-each-ref refs/remotes/origin --format='%(refname)' | grep -v '/HEAD$' | wc -l
+          printf 'Reachable commits: '; git rev-list --all --count
+          docker pull zricethezav/gitleaks:v8.24.3 >/dev/null
+          mkdir -p "$RUNNER_TEMP/exposure-audit"
+          chmod 777 "$RUNNER_TEMP/exposure-audit"
+          set +e
+          docker run --rm -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/exposure-audit:/out" zricethezav/gitleaks:v8.24.3 git /repo --log-opts='--all --full-history' --redact=100 --report-format=json --report-path=/out/findings.json --exit-code=7 --no-banner >"$RUNNER_TEMP/exposure-audit/scan.log" 2>&1
+          status=$?
+          set -e
+          export SCAN_STATUS="$status"
+          python - <<'PY'
+          import os,json,collections,pathlib
+          status=int(os.environ["SCAN_STATUS"])
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"exposure-audit"/"findings.json"
+          if status not in (0,7) or not p.is_file():
+              print(json.dumps({"status":"SCAN_INCOMPLETE","exit_code":status}))
+              raise SystemExit(1)
+          raw=json.loads(p.read_text()) or []
+          # Public output contains only aggregate counts, never credentials,
+          # source snippets, file paths, commit messages or secret fingerprints.
+          print(json.dumps({"status":"HISTORY_SCAN_COMPLETE","findings":len(raw),"rule_counts":dict(collections.Counter(x.get("RuleID","unknown") for x in raw))},sort_keys=True))
+          PY
+      - name: Cleanup temporary scanner output
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/exposure-audit"
