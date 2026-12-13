@@ -34,7 +34,7 @@ const registration={
 };
 const job={job_id:jobId,run_as_user_name:runner,settings};
 
-function provider({storageSource='bounded-probe',zeroCostVerified=true,canRun=true,complete=true}={}) {
+function provider({storageSource='bounded-probe',zeroCostVerified=true,canRun=true,complete=true,activeRuns=0,sharedLeaseVerified=true}={}) {
  const now=1000;
  const scope={account:'secondary',workspace,volume,observedAt:now};
  return {
@@ -44,7 +44,7 @@ function provider({storageSource='bounded-probe',zeroCostVerified=true,canRun=tr
   compute:async(_r,platform)=>({...scope,platform,available:true,noFallback:true,zeroCostVerified,
    paidBudgetEnforced:false}),
   inventory:async()=>({account:'secondary',project:'vincent',workspace,observedAt:now,
-   complete,unresolved_submission:false,unresolved_cancellation:false,runs:[],sharedLeaseVerified:true})
+   complete,unresolved_submission:false,unresolved_cancellation:false,runs:Array.from({length:activeRuns},(_,i)=>({run_id:i+1})),sharedLeaseVerified})
  };
 }
 function build({registrationOverrides={},readinessOptions={}}={}) {
@@ -81,6 +81,9 @@ test('preflight refuses paid compute and ACL failure before saved-job submission
  const acl=build({readinessOptions:{canRun:false}});
  await assert.rejects(()=>acl.executor.submit({workloadId:'native-gpu-preflight',requestId:'3'.repeat(32),timeoutSeconds:600},'authorized'),/Live readiness evidence missing/);
  assert.equal(acl.getRunNowCount(),0);
+ const overlap=build({readinessOptions:{activeRuns:1}});
+ await assert.rejects(()=>overlap.executor.submit({workloadId:'native-gpu-preflight',requestId:'5'.repeat(32),timeoutSeconds:600},'authorized'),/Live readiness evidence missing/);
+ assert.equal(overlap.getRunNowCount(),0);
 });
 
 test('model-training requires a provider quota and checkpoint while preflight stays bounded',async()=>{
