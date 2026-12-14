@@ -1,0 +1,64 @@
+{
+  "schema": "vincent.pending-reviewed-gpu-workload.v1",
+  "workload_id": "native-context-bridge-device-v1",
+  "source_commit": "75b41de92529874d19dade3abed18e8ce1a7a964",
+  "repository": "ahmednabeelshah/vincent-ai",
+  "entrypoint": "notebooks/research/vincent_context_bridge_device_validation.py",
+  "notebook_path": "notebooks/research/vincent_context_bridge_device_validation",
+  "git_blobs": [
+    {
+      "path": "notebooks/research/vincent_context_bridge_device_validation.py",
+      "git_blob_sha": "5882e37268b1006c36c0e282300461dfa2921785"
+    },
+    {
+      "path": "vincent/neural_fusion/native_contextual_research.py",
+      "git_blob_sha": "5e0002c0b6e8018d5e5ec420ae24f18cd018dbcf"
+    },
+    {
+      "path": "vincent/neural_fusion/real_glm_expansion.py",
+      "git_blob_sha": "b5dec2aa05916f8409cabab5b44ef9409bfe4e1e"
+    },
+    {
+      "path": "vincent/neural_fusion/vincent_native/architecture.py",
+      "git_blob_sha": "99de2137443076c93b834db8984ec4db686faebd"
+    }
+  ],
+  "ci_run": 49300588502,
+  "ci_job": 151691531808,
+  "ci_success": true,
+  "cpu_fixture_result": {
+    "peer_context_count": 2,
+    "cpu_device_max_abs_delta": 0,
+    "zero_gain_parity": true,
+    "parent_unchanged": true,
+    "frozen_base_unchanged": true,
+    "bridge_reload_exact": true,
+    "bridge_bytes": 2657,
+    "steps": 8,
+    "losses": [
+      5.570534706115723,
+      5.570444583892822,
+      5.570187091827393,
+      5.569735527038574,
+      5.569079399108887,
+      5.568201541900635,
+      5.567078113555908,
+      5.565682888031006
+    ],
+    "held_logit_change": 0.0441933274269104,
+    "quality_accepted": false,
+    "publisher_context_verified": false,
+    "private_checkpoint_used": false
+  },
+  "accelerator": "GPU_1xA10",
+  "timeout_seconds": 900,
+  "persistent_storage": false,
+  "paid_compute": false,
+  "source_review_status": "MCP_REJECTED_OR_UNAVAILABLE",
+  "independent_review_verified": false,
+  "provider_admission_verified": false,
+  "live_registered": false,
+  "gpu_submitted": false,
+  "quality_accepted": false,
+  "decision": "HOLD: do not insert a reviewed approval or provider admission without genuine evidence"
+}
