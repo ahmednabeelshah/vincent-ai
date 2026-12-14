@@ -3,6 +3,10 @@
 Owner-approved working standard for ChatGPT, Codex, Claude Code, Gemini and other engineering agents.
 This is a persistent operating preference, not an unrestricted grant of provider permissions.
 
+## GPU workload allocation — latest owner directive, 2026-12-14
+
+Prefer lightweight A10G jobs, ordinarily up to 2–4 distinct useful bounded runs per day if native Free Edition permits. Reserve RTX 6000 for genuinely memory-bound workloads, on demand, ordinarily 1–2 per day at most if permitted. These are planning preferences, not guaranteed capacity or quotas. Respect native quota refusal, no paid fallback, no automatic retry of failed/ambiguous runs, no duplicate jobs. For bounded nonpersistent tests, use verified free-only enrollment and existing native admission controls; do not claim authoritative remote capacity or current availability before provider admission. Preserve the stricter persistent-storage admission guard for larger staged workloads unless a separately reviewed bounded storage design establishes safe admission. Test GPU infrastructure once per meaningful source change, persist evidence, and do not spend resources on already verified tests.
+
 ## Infrastructure-first completion priority — owner directive, 2026-12-14
 
 Before starting new intelligence experiments, complete all known essential core and GPU execution infrastructure in one coordinated batch wherever permissions and dependencies permit. Make GitHub the durable recovery and software testing surface so chat/local execution limits and temporary GPU exhaustion do not force a restart. Persist immutable source, CI evidence, bounded resumable stage settings and handoffs; regenerate expired artifacts from Git. Do not confuse offline contract tests with deployed provider readiness. Finish safe independent work first, report only genuine outstanding access/capacity blockers, preserve active work, prior checkpoints, no paid fallback and existing safeguards. No routine delegation or repeated approval requests.
