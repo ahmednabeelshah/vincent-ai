@@ -14,6 +14,17 @@ This supersedes earlier instructions to execute major work directly in the centr
 - The coordinator independently reconciles the executor's claims against GitHub, Databricks and Cloudflare wherever applicable; distinguish implemented, tested, deployed, submitted, running, completed and quality-accepted. Reuse existing verified evidence; do not rerun successful work merely to confirm it. If corrections are required, issue one consolidated follow-up execution prompt instead of silently taking over implementation.
 - Preserve Vincent's architecture, all previous training checkpoints, existing security controls, account isolation, 27 registered peers and 29 registered datasets, no paid compute, and main/production boundaries. No new permissions or spending authority arise from this workflow.
 
+### Standing agent allocation — owner-approved 2026-12-14
+
+- Claude Code / Opus: primary scientific researcher and neural architect; root-cause analysis, representation alignment, controlled experiments, architecture innovation, and research design.
+- Codex: primary implementation, debugging, infrastructure, deployment, GPU execution and operational delivery agent.
+- ChatGPT central discussion: persistent coordination, planning, model selection, consolidated prompts, independent verification and progress tracking only by default. Keep this chat for discussion; the owner will open a **separate normal ChatGPT session** for engineering, innovation, research implementation, or other major execution assigned to ChatGPT. Return its evidence to the coordinator and GitHub. Do not spend the central conversation's context on implementation. Existing explicit-direct-execution exception remains.
+- Gemini: supplementary research, alternative hypotheses and algorithms, and bounded prototypes; integrate only after evidence-backed validation.
+- DeepSeek: prospective trial agent only. Owner wants to evaluate it later; no task, connection, plugin, credential sharing or trust expansion has been authorized by this role update. Assess available access and provide a portable task brief/file when separately requested.
+- These are preferred roles, not fixed capability rankings. Select the most suitable available model and authorized tools for each task, revise allocations using verified results, and account for unequal assignments/access. A research agent may implement and an engineering agent may research when appropriate. All executors follow the same evidence, handoff, security, free-resource, and branch rules.
+
+Evidence informing allocation: Codex's V9/V9B live GPU delivery is verified, but no intelligence improvement is established. Claude's V10 diagnosis and three-seed CPU experiments exposed the weak scanner majority baseline and failed transfer; the V10 GPU remains unexecuted due to missing access in that session. Gemini's earlier broad research prototypes required integration/verification. No agent has demonstrated genuine full neural fusion or frontier intelligence. Do not rerun these completed experiments simply to compare agents.
+
 ### Fresh-chat recovery contract
 
 Owner's exact resume phrase: **Continue Vincent AI under the permanent prompt-first workflow.**
