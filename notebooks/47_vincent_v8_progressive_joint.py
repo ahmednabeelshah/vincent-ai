@@ -91,8 +91,9 @@ report=dict(status="A10G_V8_PROGRESSIVE_COMPLETED",source_v7_run=906575135843923
     full_fusion=False,quality_acceptance=False,general_phase_locked=True,promotion_allowed=False,production_ready=False,gpu=torch.cuda.get_device_name(0),
     peak_reserved_bytes=torch.cuda.max_memory_reserved(),elapsed_seconds=round(time.monotonic()-t0,3),effective_runner_sha256=hashlib.sha256(spark.sql("SELECT current_user() AS runner").first()["runner"].encode()).hexdigest())
 p=dest/"v8-report.json"
-with p.open("x") as f:f.write(json.dumps(report,sort_keys=True,indent=2,allow_nan=False))
-if json.loads(p.read_text())!=report:raise ValueError("Report readback mismatch")
+raw=json.dumps(report,sort_keys=True,indent=2,allow_nan=False)
+with p.open("x") as f:f.write(raw)
+if p.read_text()!=raw:raise ValueError("Report readback mismatch")
 summary={k:v for k,v in report.items() if k not in ("source_evidence","block_verification","peer_verification","quality","checkpoint")}
 summary["checkpoint"]={k:private[k] for k in ("status","path","bytes","manifest_sha256","public_distribution")}
 summary["quality"]={k:v for k,v in quality.items() if k!="details"}
