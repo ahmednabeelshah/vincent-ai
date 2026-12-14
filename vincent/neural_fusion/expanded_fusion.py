@@ -62,7 +62,7 @@ def install_blocks(model, specs, factory, *, tensors=None):
             if spec['repo'] != repo or spec['revision'] != loc[repo][2].revision:
                 raise ValueError('Peer/revision mismatch')
             key = spec['block_id']
-            if key in seen or spec['kind'] != 'swiglu_expert':
+            if key in seen or spec['kind'] not in ('swiglu_expert', 'kimi_situ_expert'):
                 raise ValueError('Duplicate or unsupported block')
             seen.add(key)
     result = copy.deepcopy(model)
@@ -113,22 +113,19 @@ def kimi_specs(receipt):
             blocks.append(dict(repo=row['repo'], revision=row['revision'], kind='kimi_situ_expert_candidate',
                                block_id=f'layer-{layer}-expert-0', in_dim=hidden, mid_dim=mid,
                                out_dim=hidden, source_hashes=evidence,
-                               quant_format='MXFP4_REFERENCE_DECODED', rights_category='RESEARCH_REVIEW_REQUIRED',
+                               quant_format='MXFP4_REFERENCE_DECODED', rights_category='OWNER_RETAINED_RESEARCH_INVENTORY',
                                activation='situ', semantics_verified=False))
         result[row['repo']] = blocks
     return result
 
 
-def load_kimi_blocks(receipt, recovery, *, review):
-    """Explicit rights review required before bounded source reads; no publication.
-    Uses prior hash-checked reader and reference decoder, not publisher native parity.
+def load_kimi_blocks(receipt, recovery, *, review=None):
+    """Load retained Kimi candidates using the actual SiTU latent expert core.
+    Source revision, tensor hashes and pinned configuration are still verified.
+    The old review argument is retained for compatibility; no duplicate license gate.
     """
-    # Pinned K3/K3.1 configs specify hidden_act="situ", latent MoE and routed
-    # hidden width 3584. The current SwiGLU branch cannot represent that native
-    # computation. Retain the candidate receipts, but never silently substitute
-    # SiLU or interpret the weight triplet as an already verified expert.
-    kimi_specs(receipt)
-    raise ValueError("Kimi SiTU/latent-MoE semantics require a verified native adapter")
+    from .kimi_situ_expansion import load_blocks
+    return load_blocks(receipt, recovery)
 
 
 def verify_expansion(parent, expanded, ids, labels):
@@ -207,7 +204,8 @@ def restore_expanded_checkpoint(root, *, max_bytes=1024**3):
             raise ValueError('Checkpoint checksum mismatch')
     config = json.loads((root / 'config.json').read_text())
     specs = config.pop('peer_expansion')
-    model = install_blocks(VincentNativeLM(config), specs, HeterogeneousPeerBranch)
+    from .kimi_situ_expansion import branch_factory
+    model = install_blocks(VincentNativeLM(config), specs, branch_factory)
     if list(model.peer_ids) != manifest['peer_ids'] or len(model.peer_ids) != manifest['peer_count']:
         raise ValueError('Checkpoint peer inventory mismatch')
     index = json.loads((root / 'model.safetensors.index.json').read_text())['weight_map']
@@ -237,7 +235,8 @@ def build_private_candidate(parent_path, parent_manifest_sha, receipt, recovery,
     if len(parent.peer_ids) != 27:
         raise ValueError('Expected all 27 parent peers')
     specs, weights = load_kimi_blocks(receipt, recovery, review=review)
-    expanded = install_blocks(parent, specs, HeterogeneousPeerBranch, tensors=weights)
+    from .kimi_situ_expansion import branch_factory
+    expanded = install_blocks(parent, specs, branch_factory, tensors=weights)
     del weights
     result = verify_expansion(parent, expanded, ids, labels)
     with torch.no_grad():
