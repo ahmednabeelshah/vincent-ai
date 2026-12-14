@@ -44,6 +44,14 @@ if ledger["total_datasets"]!=29 or len(train)!=30509 or len(validation)!=2069:
 parent,tok,_=load_vincent_checkpoint(parent_path)
 ids,labels=short_probe(parent)
 specs,weights,evidence=load_all_expansions(inputs/"expert-chunks.json")
+receipt=json.loads((root/"vincent/neural_fusion/ALL_PEER_CPU_LIVE_RECEIPT.json").read_text())
+prior=receipt["report"]
+if receipt["run_id"]!=49184897485 or receipt["conclusion"]!="success" or prior["peers"]!=27 or prior["blocks_verified"]!=29 or prior["reload_exact"] is not True:
+    raise ValueError("Unverified CPU integration receipt")
+def canonical_rows(rows):
+    return sorted(json.dumps(r,sort_keys=True,separators=(",",":")) for r in rows)
+if canonical_rows(evidence)!=canonical_rows(prior["source_evidence"]):
+    raise ValueError("Real source expansion differs from verified CPU receipt")
 candidate=expand(parent,specs,weights)
 del weights;gc.collect()
 report=verify_expansion(parent,candidate,ids,labels)
@@ -100,6 +108,8 @@ with tempfile.TemporaryDirectory(prefix="vincent-all-peer-") as tmp:
     saved=save_reload(candidate,tok,local,ids,{"parent_manifest_sha256":PARENT_SHA,"private_research_only":True,"full_fusion":False,"promoted":False,"joint_pilot_steps":128})
     persisted=preserve_private_checkpoint(local,dest,max_bytes=1024**3)
 report.update(summarize(specs,evidence),**saved,private_volume=persisted,
+    status="A10G_ALL_PEER_EXPANSION_COMPLETED",parent_manifest_sha256=PARENT_SHA,source_cpu_run=49184897485,
+    source_evidence_exact=True,promotion_allowed=False,
     training=training,trained=True,original_peer_verification=original_peer_verification,
     post_training_blocks=new_grads,parent_validation_ce=parent_ce,expanded_validation_ce=expanded_ce,
     trained_validation_ce=trained_ce,training_rows_staged=train_meta["row_count"],validation_rows_staged=validation_meta["row_count"],
@@ -107,7 +117,14 @@ report.update(summarize(specs,evidence),**saved,private_volume=persisted,
     general_phase_locked=True,full_fusion=False,quality_acceptance=False,production_ready=False,
     gpu=torch.cuda.get_device_name(0),peak_reserved_bytes=torch.cuda.max_memory_reserved(),
     elapsed_seconds=round(time.monotonic()-t0,3))
+report["effective_runner_sha256"]=hashlib.sha256(spark.sql("SELECT current_user() AS runner").first()["runner"].encode()).hexdigest()
 p=dest/"all-peer-report.json"
 with p.open("x") as f:f.write(json.dumps(report,sort_keys=True,indent=2,allow_nan=False))
 report["report_sha256"]=sha(p)
-dbutils.notebook.exit(json.dumps(report,allow_nan=False))
+summary={k:report[k] for k in ("status","parent_manifest_sha256","source_cpu_run","source_evidence_exact","peers","peers_expanded","new_blocks","blocks_verified","complete_sampled_expert_blocks","projection_slices","decoded_elements","parent_parity","reload_exact","generated_tokens","checkpoint_manifest_sha256","checkpoint_payload_bytes","trained","parent_validation_ce","expanded_validation_ce","trained_validation_ce","training_rows_staged","validation_rows_staged","retained_datasets","external_datasets_admitted","general_phase_locked","full_fusion","quality_acceptance","production_ready","promotion_allowed","gpu","peak_reserved_bytes","elapsed_seconds","report_sha256","effective_runner_sha256")}
+summary["training_steps"]=training["steps"]
+summary["unique_train_examples_visited"]=training["unique_train_examples_visited"]
+summary["post_training_peer_count"]=original_peer_verification["peer_count_verified"]
+summary["post_training_blocks"]=len(new_grads)
+summary["checkpoint"]={k:persisted[k] for k in ("status","path","bytes","manifest_sha256","public_distribution")}
+dbutils.notebook.exit(json.dumps(summary,allow_nan=False))
