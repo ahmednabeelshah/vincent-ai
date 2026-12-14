@@ -64,3 +64,12 @@ test('ambiguous creation or run stays unresolved; no automatic retry',async()=>{
  assert.equal(f.calls.filter(x=>x==='reserve').length,1);
  }
 });
+
+test('registered pending review stays visible and cannot launch even with admission evidence',async()=>{
+ const f=fixture({plan:{...p,approved:false}});
+ assert.equal(f.runtime.list().workloads[0].registration_state,'PENDING_INDEPENDENT_REVIEW');
+ assert.equal((await f.runtime.submit(request,true)).status,'HOLD_INDEPENDENT_REVIEW');
+ assert.deepEqual(f.calls,[]);
+ const g=fixture({envPatch:{VINCENT_GENERAL_REVIEWED_GPU_ADMISSION:'[]'}});
+ assert.equal(g.runtime.list().workloads[0].registration_state,'PENDING_PROVIDER_ADMISSION');
+});
