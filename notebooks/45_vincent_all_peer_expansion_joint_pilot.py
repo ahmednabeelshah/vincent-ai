@@ -37,11 +37,22 @@ t0=time.monotonic()
 train,train_meta=load_verified_trading_corpus(inputs/"corpus")
 validation,validation_meta=load_pinned_validation(inputs/"validation")
 corpus=train+validation
-_,val=partition_pilot_rows(corpus)
+train_split,val=partition_pilot_rows(corpus)
 ledger=build_29_dataset_readiness_ledger()
 if ledger["total_datasets"]!=29 or len(train)!=30509 or len(validation)!=2069:
     raise ValueError("Corpus or dataset registry drift")
 parent,tok,_=load_vincent_checkpoint(parent_path)
+# Previous live V3 validation used the full 512-token parent context.
+# Check each registered source before any network weight acquisition.
+max_len=parent.max_seq_len
+if max_len!=512:raise ValueError("Unexpected parent context")
+selected_train,train_counts=select_pilot_rows(tok,train_split,max_length=max_len,per_kind=256,seed=261213)
+val_rows,val_counts=select_pilot_rows(tok,val,max_length=max_len,per_kind=32,seed=261214)
+expected_sources={"synthetic_reference","verified_real_reference"}
+if set(train_counts)!=expected_sources or set(val_counts)!=expected_sources or any(v["selected"]<=0 for v in (*train_counts.values(),*val_counts.values())):
+    raise ValueError("Registered source coverage missing")
+if len(selected_train)<2 or len(val_rows)<4:raise ValueError("Insufficient encodable examples")
+del selected_train
 ids,labels=short_probe(parent)
 specs,weights,evidence=load_all_expansions(inputs/"expert-chunks.json")
 receipt=json.loads((root/"vincent/neural_fusion/ALL_PEER_CPU_LIVE_RECEIPT.json").read_text())
@@ -58,8 +69,6 @@ report=verify_expansion(parent,candidate,ids,labels)
 if report["peers"]!=27 or report["blocks_verified"]!=sum(map(len,specs.values())):
     raise RuntimeError("Incomplete all-peer expansion")
 activate(candidate)
-max_len=min(256,parent.max_seq_len)
-val_rows,_=select_pilot_rows(tok,val,max_length=max_len,per_kind=32,seed=261214)
 def eval_ce(model):
     model.eval();dev=next(model.parameters()).device;total=0.0;n=0
     with torch.no_grad():
@@ -111,6 +120,7 @@ report.update(summarize(specs,evidence),**saved,private_volume=persisted,
     status="A10G_ALL_PEER_EXPANSION_COMPLETED",parent_manifest_sha256=PARENT_SHA,source_cpu_run=49184897485,
     source_evidence_exact=True,promotion_allowed=False,
     training=training,trained=True,original_peer_verification=original_peer_verification,
+    max_length=max_len,preflight_training_sources=train_counts,preflight_validation_sources=val_counts,
     post_training_blocks=new_grads,parent_validation_ce=parent_ce,expanded_validation_ce=expanded_ce,
     trained_validation_ce=trained_ce,training_rows_staged=train_meta["row_count"],validation_rows_staged=validation_meta["row_count"],
     retained_datasets=ledger["total_datasets"],external_datasets_admitted=ledger["admitted_external_datasets"],
@@ -122,6 +132,9 @@ p=dest/"all-peer-report.json"
 with p.open("x") as f:f.write(json.dumps(report,sort_keys=True,indent=2,allow_nan=False))
 report["report_sha256"]=sha(p)
 summary={k:report[k] for k in ("status","parent_manifest_sha256","source_cpu_run","source_evidence_exact","peers","peers_expanded","new_blocks","blocks_verified","complete_sampled_expert_blocks","projection_slices","decoded_elements","parent_parity","reload_exact","generated_tokens","checkpoint_manifest_sha256","checkpoint_payload_bytes","trained","parent_validation_ce","expanded_validation_ce","trained_validation_ce","training_rows_staged","validation_rows_staged","retained_datasets","external_datasets_admitted","general_phase_locked","full_fusion","quality_acceptance","production_ready","promotion_allowed","gpu","peak_reserved_bytes","elapsed_seconds","report_sha256","effective_runner_sha256")}
+summary["max_length"]=max_len
+summary["preflight_training_sources"]={k:v["selected"] for k,v in train_counts.items()}
+summary["preflight_validation_sources"]={k:v["selected"] for k,v in val_counts.items()}
 summary["training_steps"]=training["steps"]
 summary["unique_train_examples_visited"]=training["unique_train_examples_visited"]
 summary["post_training_peer_count"]=original_peer_verification["peer_count_verified"]
