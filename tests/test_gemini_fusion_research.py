@@ -1,0 +1,303 @@
+"""Comprehensive regression suite for all five Vincent AI research workstreams."""
+from __future__ import annotations
+
+import json
+import struct
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import torch
+
+from vincent.fusion_research.compression_dedup import (
+    ChunkedTensorDeduplicator,
+    compress_low_rank_plus_quantized,
+    decompress_low_rank_plus_quantized,
+    dequantize_groupwise_int8,
+    dequantize_groupwise_nf4,
+    measure_compression_distortion,
+    quantize_groupwise_int8,
+    quantize_groupwise_nf4,
+)
+from vincent.fusion_research.dataset_pipeline import (
+    ContaminationGuard,
+    MinHashDeduplicator,
+    PackedMemmapDataset,
+    evaluate_record_quality,
+    normalize_chat_record,
+    process_and_partition_stream,
+    resolve_all_29_datasets,
+)
+from vincent.fusion_research.eval_suite import (
+    build_independent_eval_tasks,
+    compare_eval_reports,
+    evaluate_candidate,
+)
+from vincent.fusion_research.inference_runtime import (
+    LatentKVCache,
+    VincentOpenAIAdapter,
+    VincentStandaloneEngine,
+    run_production_readiness_checks,
+)
+from vincent.fusion_research.progressive_fusion import (
+    align_experts_functionally,
+    build_progressive_fusion_plan,
+    graft_progressive_wave,
+    linear_sum_assignment_max,
+    whitened_svd_bridge,
+)
+from vincent.fusion_research.quant_adapters import (
+    decode_heterogeneous_tensor,
+    peer_registry_with_profiles,
+    unified_branch_factory,
+)
+from vincent.fusion_research.run_research_suite import run_all_five_workstreams
+from vincent.fusion_research.unified_training import (
+    OnlineDiagonalEWC,
+    UnifiedTrainConfig,
+    UnifiedVincentTrainer,
+    apply_yarn_rope_scaling,
+    estimate_databricks_free_memory,
+    pcgrad_step_gradients,
+)
+from vincent.neural_fusion.vincent_native.architecture import build_vincent_native_model, save_vincent_checkpoint
+from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
+
+
+def test_workstream1_all_27_profiles_and_quant_decoders():
+    profiles = peer_registry_with_profiles()
+    assert len(profiles) == 27
+    assert all(p["retained"] and p["license_evidence_reused"] for p in profiles)
+
+    # BF16 round-trip
+    f32 = np.array([[1.0, -2.5], [0.25, 4.0]], dtype=np.float32)
+    bf16_raw = (f32.view(np.uint32) >> 16).astype("<u2").tobytes()
+    dec_bf16 = decode_heterogeneous_tensor(bf16_raw, "BF16", (2, 2))
+    assert torch.allclose(dec_bf16, torch.from_numpy(f32))
+
+    # FP8 block-128 & UE8M0 block-32
+    fp8_raw = bytes([0x38] * 16)  # 1.0 in E4M3FN
+    sc128 = np.array([[0.5]], dtype="<f4").tobytes()
+    dec_fp8_128 = decode_heterogeneous_tensor(fp8_raw, "FP8_E4M3_BLOCK128", (4, 4), scale_raw=sc128, scale_shape=(1, 1))
+    assert torch.allclose(dec_fp8_128, torch.full((4, 4), 0.5))
+
+    sc32 = bytes([128])  # 2^(128-127) = 2.0
+    dec_fp8_32 = decode_heterogeneous_tensor(
+        fp8_raw, "FP8_E4M3_UE8M0_BLOCK32", (4, 4), scale_raw=sc32, scale_shape=(1, 1)
+    )
+    assert torch.allclose(dec_fp8_32, torch.full((4, 4), 2.0))
+
+    # MXFP4 group-32
+    packed = np.array([[0x21, 0xF7] + [0] * 14], dtype=np.uint8).tobytes()
+    dec_mx = decode_heterogeneous_tensor(packed, "MXFP4_GROUP32", (1, 16), scale_raw=bytes([128]), scale_shape=(1, 1))
+    assert torch.allclose(dec_mx[0, :4], torch.tensor([1.0, 2.0, 12.0, -12.0]))
+
+    # Heterogeneous adapters (ClampedSwiGLU, Mamba2SSM, MLA)
+    x = torch.randn(2, 5, 16)
+    for kind, tensors in [
+        (
+            "clamped_swiglu_expert",
+            {"gate_proj.weight": torch.randn(8, 12), "up_proj.weight": torch.randn(8, 12), "down_proj.weight": torch.randn(12, 8)},
+        ),
+        ("mamba2_ssm_block", {"in_proj.weight": torch.randn(16, 12), "out_proj.weight": torch.randn(12, 8)}),
+        ("mla_latent_block", {"kv_a_proj.weight": torch.randn(8, 12), "kv_b_proj.weight": torch.randn(12, 8)}),
+    ]:
+        spec = {"repo": "peer/test", "revision": "a" * 40, "kind": kind, "in_dim": 12, "mid_dim": 8, "out_dim": 12}
+        mod = unified_branch_factory(spec, d_model=16, use_int8=True)
+        mod.load_peer_tensors(tensors)
+        y = mod(x)
+        assert y.shape == x.shape and torch.isfinite(y).all()
+
+
+def test_workstream1_dedup_loq_and_functional_alignment(tmp_path):
+    # Exact chunked deduplication realizes real physical savings on bit-exact chunks only
+    dedup = ChunkedTensorDeduplicator(chunk_bytes=128)
+    t1 = torch.randn(16, 16)
+    t2 = t1.clone()
+    t3 = t1 + 1e-4
+    dedup.register_tensor("a", t1, "slot:w")
+    dedup.register_tensor("b", t2, "slot:w")
+    dedup.register_tensor("c", t3, "slot:w")
+    s = dedup.summary()
+    assert s["physical_bytes_saved"] == t1.numel() * 4
+    assert torch.equal(dedup.reconstruct_tensor("b"), t1)
+    assert s["approximate_pruning_performed"] is False
+
+    # Group-wise INT8, NF4, and LoQ (Low-Rank + Quantized)
+    w = torch.randn(64, 128)
+    w[:, :2] *= 15.0  # Inject outlier columns
+    x_cal = torch.randn(32, 128)
+    q8 = quantize_groupwise_int8(w, group_size=32)
+    q4 = quantize_groupwise_nf4(w, group_size=32)
+    loq = compress_low_rank_plus_quantized(w, rank=4, quant_mode="nf4", group_size=32)
+    d_q4 = measure_compression_distortion(w, dequantize_groupwise_nf4(q4), x_cal)
+    d_loq = measure_compression_distortion(w, decompress_low_rank_plus_quantized(loq), x_cal)
+    assert measure_compression_distortion(w, dequantize_groupwise_int8(q8))["weight_rel_l2_error"] < 0.02
+    assert d_loq["activation_rel_l2_error"] < d_q4["activation_rel_l2_error"]
+
+    # Hungarian matching + functional expert alignment
+    scores = np.array([[1.0, 9.0, 2.0], [8.0, 1.0, 2.0], [1.0, 2.0, 7.0]])
+    r, c = linear_sum_assignment_max(scores)
+    assert list(c) == [1, 0, 2]
+
+    ra = torch.randn(4, 16)
+    perm = [3, 1, 0, 2]
+    outs_a = [torch.randn(16, 8) for _ in range(4)]
+    outs_b = [outs_a[i] for i in perm]
+    aligned = align_experts_functionally(ra, ra[perm], expert_outputs_a=outs_a, expert_outputs_b=outs_b)
+    assert aligned["accepted_count"] == 4 and aligned["rejected_count"] == 0
+
+    # Whitened SVD reduces functional reconstruction error
+    bridge, stats = whitened_svd_bridge(w, x_cal, target_dim=32)
+    assert bridge.shape == (32, 128) and stats["whitened_energy_ratio"] > 0.0
+
+    plan = build_progressive_fusion_plan(receipt_store_dir=tmp_path / "store")
+    assert plan["total_peers"] == 27 and plan["excluded_peers"] == 0 and plan["source_backbone"] is None
+
+
+def test_workstream2_29_datasets_cleaning_dedup_decontam_and_memmap(tmp_path):
+    res29 = resolve_all_29_datasets()
+    assert res29["total_datasets"] == 29 and res29["excluded_datasets"] == 0
+    assert res29["trading_first_enforced"] is True
+    assert res29["general_phase_locked_until_trading_acceptance"] is True
+
+    rec = normalize_chat_record({"prompt": "Calc PnL", "response": "<think>Step 1</think>Net PnL = 10 USDT."})
+    assert rec is not None and "<|vincent_think|>" in rec["messages"][-1]["content"]
+    assert evaluate_record_quality(rec)["passed"] is True
+    bad = normalize_chat_record({"prompt": "Write code", "response": "def f(): raise NotImplementedError  # TODO"})
+    assert evaluate_record_quality(bad)["passed"] is False
+
+    mh = MinHashDeduplicator(jaccard_threshold=0.8)
+    s1 = "long bitcoin perpetual contract entry price fifty thousand stop loss one percent"
+    assert mh.is_duplicate_and_add(s1)[0] is False
+    assert mh.is_duplicate_and_add(s1)[0] is True
+
+    guard = ContaminationGuard(
+        ["unique independent test prompt with thirteen distinct words alpha beta gamma delta epsilon zeta eta"],
+        blocked_trade_ids=["TR-999"],
+        earliest_test_timestamp_ms=1750000000000,
+    )
+    assert guard.check({"messages": [{"role": "user", "content": "hi"}], "provenance": {"trade_id": "TR-999"}})[0]
+    assert guard.check({"messages": [{"role": "user", "content": "hi"}], "provenance": {"created_ms": 1750000000001}})[0]
+
+    rows = [
+        {
+            "messages": [
+                {"role": "user", "content": f"Evaluate crypto trade {i}: gross profit {20 + i} USDT, fee 1 USDT."},
+                {"role": "assistant", "content": f"Net PnL equals {19 + i} USDT after subtracting the 1 USDT fee."},
+            ],
+            "provenance": {"created_ms": 1700000000000 + i},
+        }
+        for i in range(30)
+    ]
+    tok = VincentNeutralTokenizer.train([m["content"] for r in rows for m in r["messages"]], num_merges=64)
+    rep = process_and_partition_stream(rows, tok, tmp_path / "ds", contamination_guard=guard, max_length=256)
+    assert rep["zero_cross_partition_overlap_verified"] is True
+    packed = PackedMemmapDataset(tmp_path / "ds" / "packed_train")
+    assert len(packed) == rep["splits"]["train"]["count"] > 0
+    item0 = packed[0]
+    assert len(item0["input_ids"]) == len(item0["labels"])
+
+
+def test_workstream3_unified_training_yarn_ewc_pcgrad_and_resume(tmp_path):
+    tok = VincentNeutralTokenizer.train(["Net PnL 10 USDT margin 50 USDT drawdown 2%"], num_merges=32)
+    g = torch.Generator().manual_seed(7)
+    payloads = [
+        SimpleNamespace(
+            repo=f"peer/m{i}",
+            revision=f"{i:040x}",
+            kind="matrix_proj",
+            quant_format="F32",
+            tensors={"weight": torch.randn(10, 12, generator=g) * 0.2},
+            source_hashes={"w": "a" * 64},
+            rights={"resolution_category": "FIXTURE"},
+        )
+        for i in range(4)
+    ]
+    model, _ = build_vincent_native_model(
+        payloads, vocab_size=tok.vocab_size, d_model=16, num_heads=2, kv_latent_dim=8, num_layers=2, max_seq_len=64
+    )
+    yarn = apply_yarn_rope_scaling(model, target_max_seq_len=256, original_max_seq_len=64)
+    assert yarn["scale_factor"] == 4.0 and model.max_seq_len == 256
+
+    mem = estimate_databricks_free_memory(model, micro_batch_size=2, seq_len=256)
+    assert mem["fits_databricks_free_cpu_16gb"] and mem["fits_databricks_a10g_24gb"]
+
+    enc_rows = []
+    for i in range(8):
+        e = tok.encode_chat(
+            [
+                {"role": "user", "content": f"Trade {i}: gross {10 + i}, fee 1."},
+                {"role": "assistant", "content": f"Net PnL = {9 + i} USDT."},
+            ],
+            max_length=128,
+        )
+        enc_rows.append({**e, "difficulty_tier": (i % 3) + 1})
+
+    bx = torch.tensor([enc_rows[0]["input_ids"]], dtype=torch.long)
+    by = torch.tensor([enc_rows[0]["labels"]], dtype=torch.long)
+    ewc = OnlineDiagonalEWC(ewc_lambda=1.0)
+    assert ewc.consolidate(model, [(bx, by)])["tracked_tensors"] > 0
+
+    # Test PCGrad conflict projection directly
+    p_var = torch.nn.Parameter(torch.tensor([1.0, 2.0]))
+    pc = pcgrad_step_gradients(p_var[0] * 2.0, -p_var[0] * 3.0 + p_var[1], [p_var])
+    assert pc["conflict_projected"] is True
+
+    trainer = UnifiedVincentTrainer(
+        model,
+        UnifiedTrainConfig(total_steps=5, micro_batch_size=2, grad_accum_steps=1, base_lr=5e-3, warmup_steps=1, use_pcgrad=True),
+        ewc=ewc,
+    )
+    tr = trainer.train_steps(enc_rows, pad_id=tok.pad_token_id, secondary_examples=enc_rows)
+    assert tr["steps_completed"] == 5 and tr["ce_loss_reduced"] is True
+
+    rpath = tmp_path / "resume.pt"
+    trainer.save_resumable_state(rpath)
+    assert trainer.load_resumable_state(rpath) == 5
+
+
+def test_workstream4_and_5_eval_gates_kvcache_and_full_suite(tmp_path):
+    tasks = build_independent_eval_tasks()
+    domains = {t["domain"] for t in tasks}
+    assert domains == {
+        "math_and_logic",
+        "coding_and_autonomous",
+        "trading_and_finance",
+        "science_and_knowledge",
+        "instruction_self_correction_long_context",
+    }
+
+    # Oracle responder proves verifiers (including python subprocess sandbox) pass cleanly
+    def oracle(prompt: str) -> str:
+        for t in tasks:
+            if t["prompt"] == prompt:
+                if t["verifier"] in ("numeric", "exact_token"):
+                    return f"ANSWER: {t['expected']}"
+                if t["verifier"] == "json_constraints":
+                    return json.dumps({"status": "ok", "risk_cap": 0.02, "verified": True})
+                if t["id"] == "code_vwap_01":
+                    return "```python\ndef vwap(prices, volumes):\n    if len(prices) != len(volumes) or sum(volumes) <= 0: raise ValueError('bad')\n    return sum(p*v for p, v in zip(prices, volumes)) / sum(volumes)\n```"
+                if t["id"] == "code_maxdd_02":
+                    return "```python\ndef max_drawdown(equity):\n    peak = equity[0]; mdd = 0.0\n    for v in equity:\n        peak = max(peak, v)\n        mdd = max(mdd, (peak - v) / peak)\n    return mdd\n```"
+                if t["id"] == "code_rle_03":
+                    return "```python\ndef rotate_right(nums, k):\n    if not nums: return []\n    k %= len(nums)\n    return nums[-k:] + nums[:-k] if k else list(nums)\n```"
+        return ""
+
+    rep_oracle = evaluate_candidate(oracle, tasks=tasks)
+    rep_zero = evaluate_candidate(lambda _: "unknown", tasks=tasks)
+    assert rep_oracle["overall"]["rate"] == 1.0 and rep_oracle["contamination_clean"] is True
+    cmp = compare_eval_reports(rep_zero, rep_oracle)
+    assert cmp["candidate_wins"] == len(tasks) and cmp["candidate_regressions"] == 0 and cmp["non_regressing"]
+
+    # End-to-end 5-workstream runner including all 27 peer profiles, 29 datasets, KV-cache & OpenAI adapter
+    summary = run_all_five_workstreams(tmp_path / "suite")
+    assert summary["workstream_1_fusion"]["peers_profiled"] == 27
+    assert summary["workstream_2_datasets"]["total_registered_datasets"] == 29
+    assert summary["workstream_3_training"]["ce_loss_reduced"] is True
+    assert summary["workstream_4_evaluation"]["contamination_clean"] is True
+    assert summary["workstream_4_evaluation"]["peer_retention_audit"]["peer_retention_passed"] is True
+    assert summary["workstream_5_production_readiness"]["kv_cache_max_abs_error"] < 1e-4
+    assert summary["workstream_5_production_readiness"]["sse_terminates_done"] is True
+    assert summary["workstream_5_production_readiness"]["production_backend_modified"] is False
