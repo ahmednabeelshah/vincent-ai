@@ -324,83 +324,120 @@ def graft_progressive_wave(
     *,
     calibration_hidden: Optional[torch.Tensor] = None,
 ) -> Tuple[Any, Dict[str, Any]]:
-    """Graft a heterogeneous wave of blocks onto parent with zero-disruption verification.
+    """Append a wave without mutating prior weights/gains; verify each new block.
 
-    Supports repeated progressive waves even when parent already has PeerBlockBank
-    entries from an earlier wave!
+    Verification establishes functional participation, not native publisher
+    parity, quality improvement, or knowledge retention.
     """
-    if parent.config.get("source_backbone") is not None:
-        raise ValueError("Model-neutral parent required (source_backbone must be None)")
+    if parent.config.get("source_backbone") is not None or not wave_specs:
+        raise ValueError("Nonempty model-neutral expansion required")
+    prior = copy.deepcopy(parent.config.get("peer_expansion") or {})
+    loc = {p.repo: p for _, p in parent.iter_peers()}
+    if len(loc) != len(parent.peer_ids):
+        raise ValueError("Invalid peer inventory")
+    expected = set()
+    for repo, blocks in wave_specs.items():
+        if repo not in loc or not blocks:
+            raise ValueError("Unknown peer or empty wave")
+        used = {s["block_id"] for s in prior.get(repo, [])}
+        for spec in blocks:
+            key = spec["block_id"]
+            if spec["repo"] != repo or spec["revision"] != loc[repo].revision or key in used:
+                raise ValueError("Duplicate block or peer revision mismatch")
+            used.add(key)
+            expected.add((repo, key))
+    if set(wave_tensors) != expected:
+        raise ValueError("Wave tensor coverage mismatch")
 
-    if not parent.config.get("peer_expansion"):
+    if not prior:
         candidate = install_blocks(parent, wave_specs, unified_branch_factory, tensors=wave_tensors)
-        report = verify_expansion(parent, candidate, probe_ids, probe_labels)
     else:
-        # Append wave blocks to an already-expanded VincentNativeLM while preserving exact parent parity
         candidate = copy.deepcopy(parent)
-        loc = {p.repo: (layer, idx, p) for layer in candidate.layers for idx, p in enumerate(layer.peers)}
-        existing_specs = copy.deepcopy(candidate.config["peer_expansion"])
-        added_count = 0
+        locations = {p.repo: (layer, idx, p) for layer in candidate.layers for idx, p in enumerate(layer.peers)}
+        existing = copy.deepcopy(prior)
         for repo, blocks in wave_specs.items():
-            if repo not in loc or not blocks:
-                raise ValueError(f"Unknown peer or empty wave blocks: {repo}")
-            layer, idx, current = loc[repo]
+            layer, idx, current = locations[repo]
             ref = next(current.parameters())
             new_mods = []
             for spec in blocks:
-                if spec["repo"] != repo or spec["revision"] != current.revision:
-                    raise ValueError(f"Peer/revision mismatch on {repo}")
                 mod = unified_branch_factory(spec, candidate.d_model, use_int8=candidate.use_int8)
                 mod.load_peer_tensors(wave_tensors[(repo, spec["block_id"])])
                 new_mods.append(mod.to(device=ref.device, dtype=ref.dtype))
-                added_count += 1
             if isinstance(current, PeerBlockBank):
                 old_gains = current.gains.detach().clone()
-                for m in new_mods:
-                    current.blocks.append(m)
-                new_gains = torch.cat([old_gains, torch.zeros(len(new_mods), device=ref.device, dtype=old_gains.dtype)])
+                current.blocks.extend(new_mods)
+                new_gains = torch.cat([old_gains, old_gains.new_zeros(len(new_mods))])
                 current.gains = torch.nn.Parameter(new_gains)
             else:
                 layer.peers[idx] = PeerBlockBank(current, new_mods).to(ref.device)
-            existing_specs.setdefault(repo, []).extend(copy.deepcopy(blocks))
-        candidate.config["peer_expansion"] = existing_specs
+            existing.setdefault(repo, []).extend(copy.deepcopy(blocks))
+        candidate.config["peer_expansion"] = existing
 
-        # Verify bit-exact parity at zero gain for newly appended blocks
-        parent.eval()
-        candidate.eval()
-        with torch.no_grad():
-            base_logits = parent(probe_ids)["logits"]
-            cand_logits = candidate(probe_ids)["logits"]
-            if not torch.equal(base_logits, cand_logits):
-                raise ValueError("Multi-wave progressive graft violated parent parity")
-        report = {
-            "parent_parity": True,
-            "peers": len(candidate.peer_ids),
-            "blocks_verified": added_count,
-            "multi_wave_append": True,
-            "full_fusion": False,
-            "trained": False,
-        }
+    added = []
+    for _, peer in candidate.iter_peers():
+        if peer.repo in wave_specs:
+            start = len(prior.get(peer.repo, []))
+            added.extend((peer, start + i, spec) for i, spec in enumerate(wave_specs[peer.repo]))
+    if len(added) != len(expected):
+        raise ValueError("Incomplete wave")
 
-    # Optional whitened-SVD bridge refinement on calibration activations
-    whitened_stats: Dict[str, Dict[str, float]] = {}
+    # Calibration may change only newly grafted, still zero-gain blocks.
+    whitened_stats = {}
     if calibration_hidden is not None:
         with torch.no_grad():
-            for _, peer in candidate.iter_peers():
-                if not isinstance(peer, PeerBlockBank):
+            for peer, i, spec in added:
+                block = peer.blocks[i]
+                key = "gate" if hasattr(block, "gate_q") or hasattr(block, "gate") else (
+                    "weight" if hasattr(block, "weight_q") or hasattr(block, "weight") else None
+                )
+                if key is None or not hasattr(block, "_get_weight"):
                     continue
-                for block in peer.blocks:
-                    w_key = "gate" if hasattr(block, "gate_q") or hasattr(block, "gate") else (
-                        "weight" if hasattr(block, "weight_q") or hasattr(block, "weight") else None
-                    )
-                    if w_key is None or not hasattr(block, "_get_weight"):
-                        continue
-                    w_fp32 = block._get_weight(w_key, torch.float32)
-                    x_feat = block.in_bridge(calibration_hidden.to(block.in_bridge.weight.device))
-                    if x_feat.shape[-1] == w_fp32.shape[1] and x_feat.reshape(-1, x_feat.shape[-1]).shape[0] >= 2:
-                        bridge, stats = whitened_svd_bridge(w_fp32, x_feat, candidate.d_model)
-                        block.in_bridge.weight.copy_(bridge.T.to(block.in_bridge.weight.dtype))
-                        whitened_stats[peer.repo] = stats
+                w = block._get_weight(key, torch.float32)
+                features = block.in_bridge(calibration_hidden.to(block.in_bridge.weight))
+                if features.shape[-1] == w.shape[1] and features.reshape(-1, features.shape[-1]).shape[0] >= 2:
+                    bridge, stats = whitened_svd_bridge(w, features.reshape(-1, features.shape[-1]), candidate.d_model)
+                    block.in_bridge.weight.copy_(bridge.T.to(block.in_bridge.weight))
+                    whitened_stats[(peer.repo, spec["block_id"])] = stats
 
-    report["whitened_bridge_updates"] = len(whitened_stats)
-    return candidate, report
+    parent.eval(); candidate.eval()
+    with torch.no_grad():
+        baseline = parent(probe_ids)["logits"]
+        if not torch.equal(baseline, candidate(probe_ids)["logits"]):
+            raise ValueError("Zero-gain parent parity failure")
+        for peer, i, _ in added:
+            if peer.gains[i].item() != 0:
+                raise ValueError("New block must begin at zero gain")
+            peer.gains[i] = 0.125
+    details = []
+    try:
+        candidate.zero_grad(set_to_none=True)
+        output = candidate(probe_ids, labels=probe_labels)
+        if not torch.isfinite(output["loss"]):
+            raise ValueError("Nonfinite wave loss")
+        output["loss"].backward()
+        active = output["logits"].detach()
+        for peer, i, spec in added:
+            grad = peer.blocks[i].in_bridge.weight.grad
+            norm = float(grad.norm()) if grad is not None else 0.0
+            if not math.isfinite(norm) or norm <= 0:
+                raise ValueError("Disconnected new wave block")
+            with torch.no_grad():
+                peer.gains[i] = 0
+                delta = float((candidate(probe_ids)["logits"] - active).norm())
+                peer.gains[i] = 0.125
+            if not math.isfinite(delta) or delta <= 0:
+                raise ValueError("No new wave block contribution")
+            details.append({"repo": peer.repo, "block_id": spec["block_id"], "gradient_norm": norm, "logit_delta": delta})
+    finally:
+        with torch.no_grad():
+            for peer, i, _ in added:
+                peer.gains[i] = 0
+        candidate.zero_grad(set_to_none=True)
+    with torch.no_grad():
+        if not torch.equal(baseline, candidate(probe_ids)["logits"]):
+            raise ValueError("Prior wave changed")
+    return candidate, {
+        "parent_parity": True, "peers": len(candidate.peer_ids),
+        "blocks_verified": len(details), "details": details, "multi_wave_append": bool(prior),
+        "full_fusion": False, "trained": False, "whitened_bridge_updates": len(whitened_stats),
+    }
