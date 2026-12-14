@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {nativeProfile,A10_RUNNER} from './general-native-a10-contract.mjs';
+import {nativeProfile,A10_RUNNER,v10ResultOK} from './general-native-a10-contract.mjs';
 const review=JSON.parse(readFileSync(new URL('../ALL_PEER_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
 const p=nativeProfile('allpeer');
 test('immutable all-peer profile and review identity',()=>{
@@ -127,5 +127,30 @@ test('V9B cannot redirect its source, compute, scope, or replay identity',()=>{
  ]){
   const settings=p.settings();mutate(settings);
   assert.equal(p.jobOK({job_id:9,run_as_user_name:A10_RUNNER,settings}),false);
+ }
+});
+
+test('V10 is separately pinned, reviewed and cannot override settings',()=>{
+ const q=nativeProfile('v10functional');
+ const r=JSON.parse(readFileSync(new URL('../V10_FUNCTIONAL_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
+ assert.equal(q.commit,r.commit);assert.equal(q.bundle,r.digest);
+ assert.equal(createHash('sha256').update(JSON.stringify(r.files)).digest('hex'),q.bundle);
+ assert.equal(r.ci_run_id,49215912122);assert.equal(r.ci_conclusion,'success');
+ assert.equal(r.parent_run_id,751481939634951);assert.equal(r.parent_review_digest,nativeProfile('v9brecovery').bundle);
+ assert.equal(r.files.length,28);assert.equal(new Set(r.files.map(x=>x.path)).size,28);
+ assert.equal(q.timeout,1800);assert.equal(q.accelerator,'GPU_1xA10');
+ assert.notEqual(q.request,nativeProfile('v9brecovery').request);
+ const job={job_id:1,run_as_user_name:A10_RUNNER,settings:q.settings()};
+ assert.equal(q.jobOK(job),true);assert.equal(nativeProfile('v9brecovery').jobOK(job),false);
+ for(const edit of [j=>j.settings.git_source.git_branch='main',j=>j.settings.git_source.git_commit='a'.repeat(40),j=>j.settings.tasks[0].compute.hardware_accelerator='GPU_1xH100',j=>j.settings.tasks[0].notebook_task.base_parameters={override:'x'},j=>j.settings.timeout_seconds=3600,j=>j.settings.schedule={},j=>j.settings.tasks[0].max_retries=1,j=>j.settings.queue.enabled=true,j=>j.run_as_user_name='other']){
+  const bad=structuredClone(job);edit(bad);assert.equal(q.jobOK(bad),false);
+ }
+});
+test('V10 completion and quality are separate; forged acceptance is rejected',()=>{
+ const versions=['v7','v8','v9','v9b'],hex='a'.repeat(64),p=()=>({wins:0,losses:0,delta:0,mcnemar_p:1}),count=()=>({tested:168,correct:0});
+ const q={status:'A10G_V10_FUNCTIONAL_FUSION_COMPLETED',gpu:'NVIDIA A10G',source_v9b_run:751481939634951,source_v9_run:1053047541403595,source_v7_run:906575135843923,parent_manifest_sha256:'bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661',peers:27,blocks:56,retained_datasets:29,external_datasets_admitted:0,reload_exact:true,full_fusion:false,general_phase_locked:true,promotion_allowed:false,production_ready:false,report_sha256:hex,checkpoint_manifest_sha256:hex,checkpoint:{status:'PRIVATE_CHECKPOINT_READBACK_VERIFIED',path:'/Volumes/workspace/default/vincent_checkpoints/native_sampled_functional_fusion_v10',bytes:100,manifest_sha256:hex,public_distribution:false},training:{steps:1024,presentations:8192,replay_presentations:2048,curriculum_presentations:6144,seconds:100},peak_reserved_bytes:1000,elapsed_seconds:200,additional_validation_before:{rows:57,ce:2},additional_validation_after:{rows:57,ce:2},panel_176:{overall:{tested:176,v7_correct:12,v8_correct:12,regressions_vs_v7:0,wins_vs_v7:0},families:{scanner:{tested:20,v8_correct:11}},scanner_majority:{majority_correct:11,candidate_correct:11}},fresh_v10:{v10:count(),baselines:Object.fromEntries(versions.map(v=>[v,count()])),comparisons:Object.fromEntries(versions.map(v=>[v,p()])),provenance:{seed_drawn_after_training:true,external_independent:false,exact_prompt_overlap:0,ngram_overlap:0,task_sha256:hex},majority:{majority_correct:7,candidate_correct:0,families:Object.fromEntries(Array.from({length:7},(_,i)=>[i,{tested:24,majority_correct:1,candidate_correct:0}]))}},ablations:{expansion:p(),all_peers:p()},transfer_v10:{tested:24,correct:{logic:0}},acceptance_checks:{panel_over_12:false,no_regressions:true,scanner_over_majority:false,fresh_over_family_majority:false,fresh_significant_all:false,transfer_over_0:false,peers_contribute:false},quality_acceptance:false};
+ assert.equal(v10ResultOK(q),true);
+ for(const edit of [r=>r.quality_acceptance=true,r=>r.acceptance_checks.scanner_over_majority=true,r=>r.fresh_v10.comparisons.v8.mcnemar_p=0,r=>r.fresh_v10.provenance.exact_prompt_overlap=1,r=>delete r.fresh_v10.baselines.v9b,r=>r.promotion_allowed=true,r=>r.blocks=55,r=>r.checkpoint.bytes=2**31]){
+  const bad=structuredClone(q);edit(bad);assert.equal(v10ResultOK(bad),false);
  }
 });
