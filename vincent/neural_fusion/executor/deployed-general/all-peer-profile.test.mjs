@@ -29,3 +29,19 @@ test('prior fixed profiles unchanged',()=>{
  assert.equal(nativeProfile('stage').accelerator,null);
  assert.notEqual(nativeProfile('composition').request,p.request);
 });
+
+test('corrected all-peer V2 is separately pinned; historical V1 retained',()=>{
+ const v2=nativeProfile('allpeer2');
+ const r=JSON.parse(readFileSync(new URL('../ALL_PEER_RETRY_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
+ assert.equal(v2.commit,r.commit);
+ assert.equal(v2.bundle,r.digest);
+ assert.equal(createHash('sha256').update(JSON.stringify(r.files)).digest('hex'),v2.bundle);
+ assert.equal(r.failed_run_id,785693913359816);
+ assert.notEqual(v2.request,p.request);
+ assert.notEqual(v2.name,p.name);
+ assert.equal(v2.timeout,1800);
+ const j={job_id:2,run_as_user_name:A10_RUNNER,settings:v2.settings()};
+ assert.equal(v2.jobOK(j),true);
+ assert.equal(p.jobOK(j),false);
+ assert.equal(v2.jobOK({job_id:1,run_as_user_name:A10_RUNNER,settings:p.settings()}),false);
+});
