@@ -18,6 +18,13 @@ def candidates():
         raise ValueError("Phase or domain policy drift")
     return rows
 
+def registered_primary_phases():
+    """Use the owner's declared domain inventory, never filename substrings.
+    Primary target phase is scheduling metadata, not proof of row eligibility.
+    Both phases remain registered; actual admission requires existing gates.
+    """
+    return {r["repo"]:1 if "finance" in r["domains"] else 2 for r in candidates()}
+
 def metadata_receipt(repo, info):
     if info.get("id")!=repo or not SHA.fullmatch(str(info.get("sha",""))):
         raise ValueError("Publisher metadata identity mismatch")
