@@ -27,6 +27,17 @@ def expert_core(x,gate,up,down,beta=4.0,linear_beta=25.0):
 
 def branch_factory(spec,d_model,*,use_int8=True):
     from .vincent_native.architecture import HeterogeneousPeerBranch
+    if spec["kind"]=="linear_projection_slice":
+        if spec.get("projection_scope")!="source_linear_rows_not_full_layer":
+            raise ValueError("Missing projection scope")
+        class LinearSliceBranch(HeterogeneousPeerBranch):
+            def __init__(self):
+                super().__init__({**spec,"kind":"matrix_proj"},d_model,use_int8=use_int8)
+            def forward(self,x):
+                v=self.in_bridge(x)
+                y=F.linear(v,self._get_weight("weight",v.dtype))
+                return self.branch_scale*self.branch_norm(self.out_bridge(y))
+        return LinearSliceBranch()
     if spec["kind"]=="swiglu_expert":
         return HeterogeneousPeerBranch(spec,d_model,use_int8=use_int8)
     if spec["kind"]!="kimi_situ_expert" or spec.get("activation")!="situ" or spec.get("beta")!=4.0 or spec.get("linear_beta")!=25.0:
