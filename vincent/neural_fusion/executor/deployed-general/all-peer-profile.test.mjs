@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK,v10StagedResultOK,v10SmokeResultOK,v10FirstResultOK,V10_FIRST_SOURCE_IDENTITY,v10Continue2PriorOK,v10Continue2ResultOK} from './general-native-a10-contract.mjs';
+import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK,v10StagedResultOK,v10SmokeResultOK,v10FirstResultOK,V10_FIRST_SOURCE_IDENTITY,v10Continue2PriorOK,v10Continue2ResultOK,v10Eval1PriorOK,v10Eval1ResultOK,V10_EVAL_CANDIDATE_MANIFEST,V10_EVAL_CANDIDATE_PATH} from './general-native-a10-contract.mjs';
 const review=JSON.parse(readFileSync(new URL('../ALL_PEER_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
 const p=nativeProfile('allpeer');
 test('immutable all-peer profile and review identity',()=>{
@@ -158,6 +158,14 @@ test('V10 completion and quality are separate; forged acceptance is rejected',()
  assert.equal(v10StagedResultOK(staged,hex),true);
  assert.equal(v10ResultOK(staged),false);
  assert.equal(v10StagedResultOK(staged,'b'.repeat(64)),false);
+ const eval1=structuredClone(staged);
+ Object.assign(eval1,{stage:'evaluate',slot:1,source_identity:V10_FIRST_SOURCE_IDENTITY,candidate_manifest:V10_EVAL_CANDIDATE_MANIFEST,checkpoint_manifest_sha256:V10_EVAL_CANDIDATE_MANIFEST,progress_before:{records:0,steps:0},progress_after:{records:440,steps:0}});
+ Object.assign(eval1.checkpoint,{path:V10_EVAL_CANDIDATE_PATH,bytes:839101659,manifest_sha256:V10_EVAL_CANDIDATE_MANIFEST});
+ assert.equal(v10Eval1ResultOK(eval1),true);
+ assert.equal(v10StagedResultOK(eval1,V10_EVAL_CANDIDATE_MANIFEST),false);
+ for(const edit of [r=>r.quality_acceptance=true,r=>r.acceptance_checks.peers_contribute=true,r=>r.checkpoint.path='/tmp/other',r=>r.checkpoint.bytes=1,r=>r.candidate_manifest='b'.repeat(64),r=>r.progress_after.steps=1,r=>r.progress_before.records=1,r=>r.slot=2]){
+  const bad=structuredClone(eval1);edit(bad);assert.equal(v10Eval1ResultOK(bad),false);
+ }
  staged.quality_acceptance=true;
  assert.equal(v10StagedResultOK(staged,hex),false);
  for(const edit of [r=>r.quality_acceptance=true,r=>r.acceptance_checks.scanner_over_majority=true,r=>r.fresh_v10.comparisons.v8.mcnemar_p=0,r=>r.fresh_v10.provenance.exact_prompt_overlap=1,r=>delete r.fresh_v10.baselines.v9b,r=>r.promotion_allowed=true,r=>r.blocks=55,r=>r.checkpoint.bytes=2**31]){
@@ -291,4 +299,19 @@ test('V10 continuation slot2 pins exact prior source, stage and candidate identi
  assert.equal(v10Continue2ResultOK(completed),true);
  assert.equal(v10Continue2ResultOK({...completed,reload_exact:false}),false);
  assert.equal(v10Continue2ResultOK({...completed,checkpoint_path:'/tmp/other'}),false);
+});
+
+
+test('fixed V10 evaluation only accepts exact trained candidate and monotone evaluation progress',()=>{
+ const p=nativeProfile('v10eval1'),train=nativeProfile('v10continue2');
+ assert.equal(p.commit,train.commit);assert.equal(p.bundle,train.bundle);assert.notEqual(p.request,train.request);
+ const j={job_id:12,run_as_user_name:A10_RUNNER,settings:p.settings()};assert.equal(p.jobOK(j),true);assert.equal(train.jobOK(j),false);
+ for(const params of [{stage:'train',slot:'1'},{stage:'evaluate',slot:'2'},{stage:'evaluate',slot:'1',extra:'x'},{}]){
+  const bad=structuredClone(j);bad.settings.tasks[0].notebook_task.base_parameters=params;assert.equal(p.jobOK(bad),false);
+ }
+ const prior={status:'V10_TRAINING_COMPLETE',stage:'train',slot:2,source_identity:V10_FIRST_SOURCE_IDENTITY,steps:1024,progress_before:{steps:128,records:68},progress_after:{steps:1024,records:76},quality_acceptance:false,promotion_allowed:false,candidate_manifest:null,checkpoint_manifest_sha256:V10_EVAL_CANDIDATE_MANIFEST,checkpoint_path:V10_EVAL_CANDIDATE_PATH,checkpoint_bytes:839101659,reload_exact:true};
+ assert.equal(v10Eval1PriorOK(prior),true);assert.equal(v10Eval1PriorOK({...prior,steps:1023}),false);assert.equal(v10Eval1PriorOK({...prior,checkpoint_manifest_sha256:'a'.repeat(64)}),false);
+ const q={status:'V10_STAGE_PAUSED',stage:'evaluate',slot:1,source_identity:V10_FIRST_SOURCE_IDENTITY,candidate_manifest:V10_EVAL_CANDIDATE_MANIFEST,progress_before:{steps:0,records:0},progress_after:{steps:0,records:42},quality_acceptance:false,promotion_allowed:false};
+ assert.equal(v10Eval1ResultOK(q),true);
+ for(const patch of [{progress_after:{steps:1,records:42}},{progress_after:{steps:0,records:0}},{candidate_manifest:'a'.repeat(64)},{quality_acceptance:true},{stage:'train'}])assert.equal(v10Eval1ResultOK({...q,...patch}),false);
 });
