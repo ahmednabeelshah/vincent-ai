@@ -29,6 +29,18 @@ export async function inspectReadiness(env,api=makeGeneralDatabricksTransport(en
 export class VincentGeneralReadinessEvidence extends WorkflowEntrypoint {
  async run(event,step){
   const op=typeof event.payload==='string'?JSON.parse(event.payload).operation:event.payload?.operation;
+  if(['native-v9-retention-v1','native-v9-retention-status-v1'].includes(op)){
+   const runtime=createA10Runtime(this.env,{kind:'v9retention',journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
+   const config={retries:{limit:0,delay:'1 second'},timeout:'2 minutes'};
+   if(op==='native-v9-retention-status-v1'){
+    const p=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;
+    return step.do(op,config,()=>runtime.status(p.run_id));
+   }
+   const registration=await step.do('register V9 retention continuation',config,()=>runtime.register());
+   if(registration.status!=='REGISTERED_V9_RETENTION')return registration;
+   const launch=await step.do('submit through shared journal',config,()=>runtime.submit(registration));
+   return {...launch,registration};
+  }
   if(['native-v8-progressive-v1','native-v8-progressive-status-v1'].includes(op)){
    const runtime=createA10Runtime(this.env,{kind:'v8progressive',journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
    const config={retries:{limit:0,delay:'1 second'},timeout:'2 minutes'};
@@ -211,3 +223,4 @@ export async function registerNativeGpuPreflight(env){
   return {...output,status:ok?'SAVED_GPU_PREFLIGHT_REGISTERED':'HOLD_JOB_READBACK',job_id:id,settings_verified:ok,created:existing.length===0,settings_digest:await digest(JSON.stringify(s)),accelerator:t?.compute?.hardware_accelerator,timeout_seconds:s?.timeout_seconds,scheduled:!!(s?.schedule||s?.trigger||s?.continuous)};
  }catch(e){return {...output,status:output.status==='CREATE_ATTEMPTED'?'HOLD_CREATE_RECONCILE':'HOLD_REGISTRATION',http_status:Number.isInteger(e.httpStatus)?e.httpStatus:null};}
 }
+

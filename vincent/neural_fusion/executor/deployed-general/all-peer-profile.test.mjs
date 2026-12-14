@@ -73,3 +73,19 @@ test('V8 progressive workload pins parent and quality receipts with unchanged jo
  j.settings.tasks[0].notebook_task.base_parameters={override:'true'};
  assert.equal(q.jobOK(j),false);
 });
+
+
+test('V9 retention workload pins parent and quality receipts with unchanged job safeguards',()=>{
+ const q=nativeProfile('v9retention');
+ const r=JSON.parse(readFileSync(new URL('../V9_RETENTION_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
+ assert.equal(q.commit,r.commit);assert.equal(q.bundle,r.digest);
+ assert.equal(createHash('sha256').update(JSON.stringify(r.files)).digest('hex'),q.bundle);
+ assert.equal(r.parent_run_id,326076677643233);assert.equal(r.quality_run_id,523821585112837);assert.equal(r.files.length,16);
+ assert.equal(q.timeout,1800);assert.equal(q.accelerator,'GPU_1xA10');
+ assert.notEqual(q.request,nativeProfile('v8progressive').request);
+ const j={job_id:4,run_as_user_name:A10_RUNNER,settings:q.settings()};
+ assert.equal(q.jobOK(j),true);assert.equal(nativeProfile('v8progressive').jobOK(j),false);
+ j.settings.tasks[0].notebook_task.base_parameters={override:'true'};
+ assert.equal(q.jobOK(j),false);
+});
+
