@@ -64,7 +64,7 @@ def model(width, seed):
 def sha(model):
     h=hashlib.sha256()
     for p in model.parameters():
-        h.update(p.detach().contiguous().numpy().tobytes())
+        h.update(bytes(p.detach().contiguous().view(torch.uint8).reshape(-1).tolist()))
     return h.hexdigest()
 
 @torch.no_grad()
