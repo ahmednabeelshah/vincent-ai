@@ -47,7 +47,7 @@ def fresh_tasks(seed=261217, per_family=8):
             elif family=="risk": p=f"A fictional portfolio lost {a} USDT from a peak of {b*10} USDT. What percentage drawdown is this?"; y=Fraction(100*a,b*10)
             elif family=="scanner":
                 # Balanced true/false plus equality boundaries.
-                a,b=(a,a) if i%4==0 else (min(a,b),max(a,b)) if i%4==2 else (max(a,b),min(a,b))
+                a,b=(a,a) if i%4==0 else (min(a,b),max(a,b)) if i%4 in (1,2) else (max(a,b),min(a,b))
                 p=f"The threshold is {a} and observed volume is {b}. A toy rule passes only when volume exceeds threshold, not on equality. Output 1 for pass, 0 otherwise."; y=int(b>a)
             p+=" Round if needed to four decimal places. Give only the final ANSWER: line."
             result.append(dict(id="v7-fresh:"+hashlib.sha256(p.encode()).hexdigest(),panel="post_checkpoint_paraphrases",family=family,prompt=p,expected=round_4(y)))
@@ -164,8 +164,18 @@ def additional_validation(tok,rows,max_length=512):
     # previously registered validation rows, not independent frozen tests.
     previous,_=select_pilot_rows(tok,rows,max_length=max_length,per_kind=32,seed=261214)
     excluded={x["row_id"] for x in previous}
-    more,coverage=select_pilot_rows(tok,[r for r in rows if r["id"] not in excluded],max_length=max_length,per_kind=32,seed=261217)
-    if excluded&{r["row_id"] for r in more}:raise ValueError("Validation overlap")
+    more=[];coverage={}
+    for kind in sorted({r["provenance"]["source_kind"] for r in rows}):
+        remaining=[r for r in rows if r["id"] not in excluded and r["provenance"]["source_kind"]==kind]
+        if not remaining:
+            coverage[kind]={"available":0,"selected":0};continue
+        try:
+            selected,counts=select_pilot_rows(tok,remaining,max_length=max_length,per_kind=32,seed=261217)
+        except ValueError as exc:
+            if str(exc)!="No encodable examples for registered source kind: "+kind:raise
+            coverage[kind]={"available":len(remaining),"selected":0,"too_long_in_scanned":len(remaining)};continue
+        more.extend(selected);coverage.update(counts)
+    if not more or excluded&{r["row_id"] for r in more}:raise ValueError("Empty or overlapping validation")
     return more,coverage
 
 @torch.inference_mode()
