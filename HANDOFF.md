@@ -1,3 +1,9 @@
+## 2026-12-14 — Owner-approved agent allocation and separate ChatGPT execution sessions
+
+Standing role preferences in AGENTS.md: Claude Opus leads scientific diagnosis and neural architecture; Codex leads implementation, debugging, infrastructure and GPU delivery; Gemini supports alternative research and prototypes; central ChatGPT remains the persistent discussion, planning, prompt and verification coordinator. Major engineering or innovation assigned to normal ChatGPT goes to a fresh separate execution session opened by the owner, with results returned to GitHub and the coordinator. DeepSeek is a future trial only; no connection or execution initiated. Role choice remains evidence-based and access-aware, not a universal ranking.
+
+Current technical baseline unchanged: V9/V9B terminal GPU receipts remain authoritative; Claude V10 code/CPU research is committed, GPU not executed and quality not accepted. Resume the existing V10 continuation under its recorded constraints, not a duplicate V9 run. See the technical sections below. No source, checkpoint, credential, deployment, production or main changes for this documentation update.
+
 ## Latest · 2026-12-14 · V10 functional fusion: diagnosed, implemented, CPU-tested, GPU not executed
 
 Branch dev/neural-fusion on parent ab2b859 (executor parent 52d9516). Full report: docs/research/v10_bottleneck_diagnosis.md. No V10 GPU run, no new checkpoint, no promotion. V7, V8, V9 and V9B untouched.
