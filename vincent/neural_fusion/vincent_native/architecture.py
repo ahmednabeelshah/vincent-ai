@@ -332,6 +332,9 @@ class VincentNativeLM(nn.Module):
             )
             for layer_specs in config["layer_peer_specs"]
         )
+        if config.get("rope_yarn_scale", 1.0) > 1.0:
+            from ...fusion_research.unified_training import apply_yarn_rope_scaling
+            apply_yarn_rope_scaling(self, self.max_seq_len, original_max_seq_len=int(config["rope_yarn_original_length"]), beta_fast=float(config["rope_yarn_beta_fast"]), beta_slow=float(config["rope_yarn_beta_slow"]))
         self.final_norm = RMSNorm(self.d_model)
         self.lm_head = nn.Linear(self.d_model, self.vocab_size, bias=False)
 
