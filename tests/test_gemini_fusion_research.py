@@ -500,3 +500,17 @@ def test_v9_joint_entrypoint():
     case = runpy.run_path(str(root / "tests/test_v9_retention.py"))["TestRetention"]
     for name in sorted(n for n in dir(case) if n.startswith("test_")):
         case(name).debug()
+
+def test_v9b_recovery():
+    import runpy
+    from pathlib import Path
+    from vincent.neural_fusion.v9_retention import compare_recovery
+    root = Path(__file__).resolve().parents[1]
+    notebook = root / "notebooks/49_vincent_v9b_recovery_joint.py"
+    compile(notebook.read_text(), str(notebook), "exec")
+    runpy.run_path(str(root / "tests/test_v9_live_receipt.py"))["LiveAudit"]("test_live").debug()
+    rows = [dict(id=i,panel="p",family="f",expected="1",v7_correct=i<12,
+                 v8_correct=i<9,v9_correct=i<10) for i in range(176)]
+    scored = compare_recovery([dict(r,v8_correct=i<14) for i,r in enumerate(rows)],rows)
+    assert scored["overall"]["wins_vs_v9"] == 4
+    assert scored["overall"]["v9b_correct"] == 14
