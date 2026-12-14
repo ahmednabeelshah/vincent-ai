@@ -12,7 +12,9 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
  const enabled=()=>env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'&&env[profile.gate]==='true'&&!!freeEditionEnrollment(env);
  async function reviewed(){
   if(kind==='v10functional'){
-   const r=JSON.parse(env.VINCENT_GENERAL_NATIVE_V10_FUNCTIONAL_REVIEW??'null');
+   const part1=env.VINCENT_GENERAL_NATIVE_V10_FUNCTIONAL_REVIEW,part2=env.VINCENT_GENERAL_NATIVE_V10_FUNCTIONAL_REVIEW_CONT;
+   if(typeof part1!=='string'||typeof part2!=='string'||!part1||!part2||part1.length>5000||part2.length>5000)return false;
+   const r=JSON.parse(part1+part2);
    if(!(r?.schema==='vincent-reviewed-v10-functional-fusion-v1'&&r.commit===A10_COMMIT&&r.digest===A10_BUNDLE&&r.ci_run_id===49215912122&&r.ci_conclusion==='success'&&r.parent_run_id===751481939634951&&r.quality_run_id===523821585112837&&r.parent_review_digest==='6836729491e374a4fa1ab999ad4e1b779a9bc8a09beb8d2966caf245d23dcd68'&&Array.isArray(r.files)&&r.files.length===28&&r.files[0].path===A10_PATH+'.py'&&new Set(r.files.map(x=>x.path)).size===28&&r.files.every(x=>x.commit===A10_COMMIT&&x.repository==='ahmednabeelshah/vincent-ai'&&/^[a-f0-9]{64}$/.test(x.sha256))&&await digestHex('SHA-256',JSON.stringify(r.files))===A10_BUNDLE))return false;
    const [j,k]=await Promise.all([api.getRun(r.parent_run_id),api.getRun(r.quality_run_id)]);
    if(j.run_id!==r.parent_run_id||k.run_id!==r.quality_run_id||j.job_id!==120904808738968||k.job_id!==210415687390957||[j,k].some(v=>v.state?.result_state!=='SUCCESS'||v.state?.life_cycle_state!=='TERMINATED'||v.tasks?.length!==1||v.tasks[0].state?.result_state!=='SUCCESS'))return false;
