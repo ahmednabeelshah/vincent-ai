@@ -1,0 +1,59 @@
+{
+  "schema": "vincent-v10-continuation-slot2-live-receipt-v1",
+  "source_commit": "b7006799d2ff00c1ef1abcc68debd0bcb98eca97",
+  "executor_commit": "1c9372e1c0e8b0e52d185a4e348666390b79bcd7",
+  "executor_ci_run": 49238103490,
+  "executor_tests_passed": 19,
+  "prior_run_id": 454164461444715,
+  "prior_verified_steps": 128,
+  "deployment": {
+    "id": "5e0ca659-8a7c-43b2-b7dd-3c6a89ede412",
+    "version": "84471f21-d8e5-4912-b982-6e2ac50a95d3",
+    "rollback_version": "43921a10-9373-43ae-9685-bf9b552afc14",
+    "preserved_modules": 26,
+    "preserved_bindings": 52
+  },
+  "launch": {
+    "id": "v10-continuation-slot2-b700679-01",
+    "end": "2026-12-14T07:47:56.343Z",
+    "output": {
+      "status": "SUBMITTED",
+      "job_id": 995753503242406,
+      "run_id": 486702915634907,
+      "accelerator": "GPU_1xA10",
+      "settings_digest": "8685e56c2e34c8f5d18356675a06457198fdab375e1590a034a1e046328ba5d9",
+      "registration": {
+        "status": "REGISTERED_V10_CONTINUE2",
+        "job_id": 995753503242406,
+        "canonical_digest": "8685e56c2e34c8f5d18356675a06457198fdab375e1590a034a1e046328ba5d9",
+        "created": true,
+        "source_commit": "b7006799d2ff00c1ef1abcc68debd0bcb98eca97",
+        "bundle_digest": "01d2e50d29324487ed9d4be1bc490607cf1496cb5bf44ebbd61446adde6535f8",
+        "accelerator": "GPU_1xA10",
+        "timeout_seconds": 1800,
+        "paid_compute": false
+      }
+    }
+  },
+  "latest_observation": {
+    "id": "v10-continuation-slot2-486702915634907-status-01",
+    "end": "2026-12-14T07:48:13.849Z",
+    "output": {
+      "status": "REGISTERED_V10_CONTINUE2_RUN",
+      "run_id": 486702915634907,
+      "job_id": 995753503242406,
+      "state": "RUNNING",
+      "result": null,
+      "setup_duration_ms": 7000,
+      "execution_duration_ms": 0,
+      "run_duration_ms": 17526,
+      "task_state": "RUNNING",
+      "task_result": null,
+      "provider_message": "In run"
+    }
+  },
+  "full_training_complete": false,
+  "evaluation_complete": false,
+  "quality_acceptance": false,
+  "promotion_allowed": false
+}
