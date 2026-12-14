@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK,v10StagedResultOK,v10SmokeResultOK,v10FirstResultOK,V10_FIRST_SOURCE_IDENTITY} from './general-native-a10-contract.mjs';
+import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK,v10StagedResultOK,v10SmokeResultOK,v10FirstResultOK,V10_FIRST_SOURCE_IDENTITY,v10Continue2PriorOK,v10Continue2ResultOK} from './general-native-a10-contract.mjs';
 const review=JSON.parse(readFileSync(new URL('../ALL_PEER_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
 const p=nativeProfile('allpeer');
 test('immutable all-peer profile and review identity',()=>{
@@ -271,4 +271,24 @@ test('bounded V10 first slice is fixed and cannot certify full training or quota
  const report={status:'V10_TRAINING_PAUSED',stage:'train',slot:1,first_slice:true,source_identity:V10_FIRST_SOURCE_IDENTITY,target_steps:1024,steps:128,progress_before:{steps:0,records:0},progress_after:{steps:128,records:67},checkpoint_readback_verified:true,storage_limit_bytes:1342177280,storage_bytes:1000000000,remote_quota_verified:false,gpu:'NVIDIA A10G',peak_reserved_bytes:6000000000,quality_acceptance:false,promotion_allowed:false,candidate_manifest:null};
  assert.equal(v10FirstResultOK(report),true);
  for(const patch of [{steps:129},{slot:2},{storage_bytes:1342177281},{remote_quota_verified:true},{checkpoint_readback_verified:false},{quality_acceptance:true},{candidate_manifest:'0'.repeat(64)},{progress_before:{steps:1,records:1}}])assert.equal(v10FirstResultOK({...report,...patch}),false);
+});
+
+
+test('V10 continuation slot2 pins exact prior source, stage and candidate identity',()=>{
+ const p=nativeProfile('v10continue2'),first=nativeProfile('v10first');
+ assert.equal(p.commit,first.commit);assert.equal(p.bundle,first.bundle);assert.notEqual(p.request,first.request);
+ const j={job_id:11,run_as_user_name:A10_RUNNER,settings:p.settings()};
+ assert.equal(p.jobOK(j),true);assert.equal(first.jobOK(j),false);
+ for(const params of [{stage:'train',slot:'1'},{stage:'train',slot:'3'},{stage:'evaluate',slot:'2'},{stage:'train',slot:'2',extra:'x'},{}]){
+  const bad=structuredClone(j);bad.settings.tasks[0].notebook_task.base_parameters=params;assert.equal(p.jobOK(bad),false);
+ }
+ const prior={status:'V10_TRAINING_PAUSED',stage:'train',slot:1,first_slice:true,source_identity:V10_FIRST_SOURCE_IDENTITY,target_steps:1024,steps:128,progress_before:{steps:0,records:0},progress_after:{steps:128,records:68},checkpoint_readback_verified:true,storage_limit_bytes:1342177280,storage_bytes:892574250,remote_quota_verified:false,gpu:'NVIDIA A10G',peak_reserved_bytes:12213813248,quality_acceptance:false,promotion_allowed:false,candidate_manifest:null};
+ assert.equal(v10Continue2PriorOK(prior),true);assert.equal(v10Continue2PriorOK({...prior,storage_bytes:1}),false);
+ const report={status:'V10_TRAINING_PAUSED',stage:'train',slot:2,source_identity:V10_FIRST_SOURCE_IDENTITY,target_steps:1024,steps:512,progress_before:{steps:128,records:68},progress_after:{steps:512,records:72},quality_acceptance:false,promotion_allowed:false,candidate_manifest:null};
+ assert.equal(v10Continue2ResultOK(report),true);
+ for(const patch of [{slot:1},{source_identity:'0'.repeat(64)},{progress_before:{steps:0,records:0}},{progress_after:{steps:512,records:68}},{steps:1025},{quality_acceptance:true}])assert.equal(v10Continue2ResultOK({...report,...patch}),false);
+ const completed={...report,status:'V10_TRAINING_COMPLETE',steps:1024,progress_after:{steps:1024,records:80},checkpoint_manifest_sha256:'a'.repeat(64),checkpoint_path:'/Volumes/workspace/default/vincent_checkpoints/native_sampled_functional_fusion_v10_bounded_v2/candidates/'+'a'.repeat(32),checkpoint_bytes:839101658,reload_exact:true};
+ assert.equal(v10Continue2ResultOK(completed),true);
+ assert.equal(v10Continue2ResultOK({...completed,reload_exact:false}),false);
+ assert.equal(v10Continue2ResultOK({...completed,checkpoint_path:'/tmp/other'}),false);
 });
