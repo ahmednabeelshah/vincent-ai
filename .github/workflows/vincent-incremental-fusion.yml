@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/vincent-incremental-fusion.yml'
       - 'vincent/neural_fusion/expanded_fusion.py'
+      - 'vincent/neural_fusion/kimi_situ_expansion.py'
       - 'vincent/neural_fusion/real_glm_expansion.py'
       - 'tests/test_native_expanded_fusion.py'
 permissions:
@@ -29,7 +30,7 @@ jobs:
       - run: python -m pytest -q tests/test_expanded_fusion.py tests/test_native_expanded_fusion.py
       - uses: actions/checkout@v4
         with:
-          ref: 9fc244a
+          ref: 9fc244a5c4058aec477c338a7ea37a6cebe83574
           path: prior
           sparse-checkout: native-input-metadata/expert-chunks.json
           sparse-checkout-cone-mode: false
