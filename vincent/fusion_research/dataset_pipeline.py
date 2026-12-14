@@ -20,6 +20,7 @@ from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Set,
 import numpy as np
 
 from ..neural_fusion.fusion_architecture import blueprint
+from ..neural_fusion.frontier_datasets import registered_primary_phases
 from ..neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
 
 NF_ROOT = Path(__file__).resolve().parent.parent / "neural_fusion"
@@ -62,6 +63,7 @@ def resolve_all_29_datasets() -> Dict[str, Any]:
     ev_doc = json.loads((NF_ROOT / "dataset_evidence_receipt_2026-12-13.json").read_text(encoding="utf-8"))
     ev_by_repo = {row["repo"]: row for row in ev_doc["sources"]}
 
+    phases = registered_primary_phases()
     rows: List[Dict[str, Any]] = []
     triage_counts: Dict[str, int] = {}
     phase1_count = 0
@@ -73,9 +75,7 @@ def resolve_all_29_datasets() -> Dict[str, Any]:
         status = ev.get("status", "UNRESOLVED")
         triage = ev.get("triage", "UNRESOLVED")
         counts = ev.get("evidence_counts", {})
-        low = repo.lower()
-
-        is_trading = any(tok in low for tok in ("fin", "finance", "trade", "fino1"))
+        is_trading = phases[repo] == 1
         phase = "phase_1_trading_finance" if is_trading else "phase_2_general_intelligence"
         if is_trading:
             phase1_count += 1
