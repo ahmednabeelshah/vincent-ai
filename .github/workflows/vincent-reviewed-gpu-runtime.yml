@@ -23,6 +23,8 @@ jobs:
           node-version: '22'
       - run: |
           cd vincent/neural_fusion/executor/deployed-general
+          # Reproduce the Worker upload's flat module namespace in CI only.
+          cp ../saved-job-launcher.mjs ../file-admission.mjs .
           node --check general-production-entry.mjs
           node --check general-worker.mjs
           node --check general-databricks-transport.mjs
