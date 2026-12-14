@@ -1,7 +1,7 @@
 name: Vincent V10 bounded CPU acceptance
 on:
   push:
-    branches: [dev/neural-fusion]
+    branches: [dev/neural-fusion, dev/v10-storage-bounds]
     paths:
       - '.github/workflows/vincent-v10-acceptance.yml'
       - 'notebooks/50_vincent_v10_functional_fusion.py'

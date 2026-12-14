@@ -34,7 +34,8 @@ from vincent.neural_fusion.all_peer_expansion import short_probe,save_reload
 from vincent.neural_fusion.vincent_native.functional_verification import verify_peer_functional_contributions
 from vincent.neural_fusion.vincent_native.training_and_datasets import load_verified_trading_corpus,load_pinned_validation,partition_pilot_rows,build_29_dataset_readiness_ledger
 from vincent.neural_fusion.vincent_native.pilot_acceptance import preserve_private_checkpoint,sha
-from vincent.neural_fusion.v10_resume import Budget, Store, StagePaused, digest as recovery_digest, resumable_generation
+from vincent.neural_fusion.v10_resume import (Budget, Store, StagePaused, digest as recovery_digest,
+    resumable_generation, CHECKPOINT_EVERY, MAX_CANDIDATES)
 import uuid
 
 def main(mode,invocation):
@@ -146,7 +147,7 @@ def main(mode,invocation):
         pre_ce=store.cached("validation-before",budget,lambda:validation_ce(candidate,tok,held))
         print("V10_STAGE_START joint_training",flush=True)
         training=train_v10_joint(candidate,teacher,tok,replay,encoded,steps=1024,replay_per_step=2,curriculum_per_step=6,
-            trunk_lr=2e-5,bridge_lr=3e-4,kl_weight=0.5,aux_weight=0.3,resume_store=store,budget=budget)
+            trunk_lr=2e-5,bridge_lr=3e-4,kl_weight=0.5,aux_weight=0.3,resume_store=store,budget=budget,checkpoint_every=CHECKPOINT_EVERY)
         if not training["complete"]:
             return dict(status="V10_TRAINING_PAUSED",steps=training["steps"],target_steps=1024,
                 quality_acceptance=False,promotion_allowed=False)
@@ -156,7 +157,7 @@ def main(mode,invocation):
         candidate=candidate.cpu();gc.collect();torch.cuda.empty_cache()
         candidates=recovery_root/"candidates"
         candidates.mkdir(parents=True,exist_ok=True)
-        if candidates.is_symlink() or len(list(candidates.iterdir()))>=8:
+        if candidates.is_symlink() or len(list(candidates.iterdir()))>=MAX_CANDIDATES:
             raise ValueError("Candidate storage attempt bound")
         dest=candidates/uuid.uuid4().hex
         with tempfile.TemporaryDirectory(prefix="vincent-v10-resume-") as tmp:
@@ -186,7 +187,7 @@ def main(mode,invocation):
     saved_ck={k:trained[k] for k in ("reload_exact","generated_tokens","checkpoint_payload_bytes","checkpoint_manifest_sha256")}
     private=trained["checkpoint"]
     eval_store=Store(recovery_root/"evaluation",dict(source=source_identity,data=data_identity,
-        candidate=trained["checkpoint_manifest_sha256"],seed=trained["heldout_seed"]))
+        candidate=trained["checkpoint_manifest_sha256"],seed=trained["heldout_seed"]),allow_snapshots=False)
     invocation.update(store=eval_store,progress_before=eval_store.progress(),candidate_manifest=trained["checkpoint_manifest_sha256"])
     completed=eval_store.get_json("final-summary")
     if completed is not None:return completed

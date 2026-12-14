@@ -103,3 +103,48 @@ def test_progress_counts_completed_records_not_partial_or_telemetry(tmp_path):
     marker=next(tmp_path.glob("step-0064.*/complete.json"))
     marker.write_text("{}")
     with pytest.raises(ValueError):store.progress()
+
+
+def test_remote_budget_rejects_before_creating_attempt(tmp_path):
+    store = Store(tmp_path, {"fixture":"bound"})
+    store.byte_limit = 10
+    with pytest.raises(ValueError, match="aggregate byte budget"):
+        store.put_json("too-large", {"x":"some data"})
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_oversize_serialization_never_reaches_volume(tmp_path):
+    store = Store(tmp_path, {"fixture":"oversize"})
+    with pytest.raises(ValueError, match="payload exceeds bound"):
+        store._write("oversize", lambda p: p.write_bytes(b"12345"), 4)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_partial_attempt_bytes_count_against_aggregate(tmp_path):
+    store = Store(tmp_path, {"fixture":"partial"})
+    partial = tmp_path / "partial.old"
+    partial.mkdir()
+    (partial / "payload").write_bytes(b"x" * 200)
+    assert store.stored_bytes() == 200
+    store.byte_limit = 200
+    with pytest.raises(ValueError, match="aggregate byte budget"):
+        store.put_json("next", {"x":1})
+    assert list(tmp_path.iterdir()) == [partial]
+    assert (partial / "payload").read_bytes() == b"x" * 200
+
+
+def test_evaluation_store_refuses_snapshots(tmp_path):
+    store = Store(tmp_path, {"fixture":"evaluation"}, allow_snapshots=False)
+    with pytest.raises(ValueError, match="Snapshots not allowed"):
+        store.save_step(128, {"next_step":128,"weights":torch.arange(3)})
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_reduced_payload_allowance_and_checkpoint_schedule():
+    from vincent.neural_fusion.v10_resume import (
+        MAX_STATE_BYTES, MAX_SNAPSHOTS, MAX_TRAIN_STORE_BYTES,
+        MAX_EVAL_STORE_BYTES, MAX_CANDIDATE_PAYLOAD_BYTES, CHECKPOINT_EVERY,
+    )
+    assert CHECKPOINT_EVERY == 128
+    assert MAX_SNAPSHOTS >= 1024 // CHECKPOINT_EVERY + 3
+    assert MAX_TRAIN_STORE_BYTES + MAX_EVAL_STORE_BYTES + MAX_CANDIDATE_PAYLOAD_BYTES < 20 * MAX_STATE_BYTES

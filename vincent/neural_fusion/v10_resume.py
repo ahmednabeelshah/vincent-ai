@@ -2,6 +2,8 @@
 import hashlib
 import json
 import re
+import shutil
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -9,9 +11,17 @@ from pathlib import Path
 import torch
 
 MAX_STATE_BYTES = 1024**3
-MAX_SNAPSHOTS = 24
+MAX_SNAPSHOTS = 12
+CHECKPOINT_EVERY = 128
+MAX_CANDIDATES = 3
 MAX_RECORDS = 1024
 MAX_JSON_BYTES = 2*1024**2
+MAX_MARKER_BYTES = 4096
+# Includes incomplete attempts, payloads, and completion markers, not provider
+# filesystem metadata or transient local serialization. Never asserts quota.
+MAX_TRAIN_STORE_BYTES = MAX_SNAPSHOTS * MAX_STATE_BYTES + MAX_RECORDS * (MAX_JSON_BYTES + MAX_MARKER_BYTES)
+MAX_EVAL_STORE_BYTES = MAX_RECORDS * (MAX_JSON_BYTES + MAX_MARKER_BYTES)
+MAX_CANDIDATE_PAYLOAD_BYTES = MAX_CANDIDATES * MAX_STATE_BYTES
 
 
 def canonical(value):
@@ -54,8 +64,10 @@ class Store:
     A single reviewed executor lease is required. Incomplete attempts are
     preserved and ignored; malformed *completed* attempts fail closed.
     """
-    def __init__(self, root, identity):
+    def __init__(self, root, identity, *, allow_snapshots=True):
         self.root = Path(root)
+        self.allow_snapshots = allow_snapshots
+        self.byte_limit = MAX_TRAIN_STORE_BYTES if allow_snapshots else MAX_EVAL_STORE_BYTES
         self.identity = digest(identity)
         if self.root.is_symlink():
             raise ValueError("Invalid recovery directory")
@@ -90,6 +102,21 @@ class Store:
             raise ValueError("Conflicting completed recovery attempts")
         return valid[0] if valid else None
 
+    def stored_bytes(self):
+        """Count actual logical bytes, including interrupted attempts; reject foreign members."""
+        total = 0
+        entries = list(self.root.iterdir())
+        if len(entries) > MAX_RECORDS:
+            raise ValueError("Recovery storage attempt bound")
+        for d in entries:
+            if d.is_symlink() or not d.is_dir():
+                raise ValueError("Invalid recovery member")
+            for p in d.iterdir():
+                if p.is_symlink() or not p.is_file() or p.name not in ("payload", "complete.json"):
+                    raise ValueError("Invalid recovery storage file")
+                total += p.stat().st_size
+        return total
+
     def _write(self, name, writer, limit):
         if self._get(name, limit) is not None:
             raise FileExistsError("Preserve completed recovery record")
@@ -97,20 +124,33 @@ class Store:
         count = sum(p.name.startswith("step-") for p in entries)
         if len(entries) >= MAX_RECORDS or (name.startswith("step-") and count >= MAX_SNAPSHOTS):
             raise ValueError("Recovery storage attempt limit")
-        d = self.root / (name + "." + uuid.uuid4().hex)
-        d.mkdir()
-        p = d / "payload"
-        writer(p)
-        n = p.stat().st_size
-        if not 0 < n <= limit:
-            raise ValueError("Recovery payload exceeds bound")
-        h = file_sha(p)
-        raw = canonical(dict(name=name, identity=self.identity, bytes=n, sha256=h))
-        with (d / "complete.json").open("xb") as f:
-            f.write(raw)
-        if self._read(d, name, limit) is None:
-            raise ValueError("Recovery readback failed")
-        return p
+        if name.startswith("step-") and not self.allow_snapshots:
+            raise ValueError("Snapshots not allowed in evaluation store")
+        # Serialize off-volume, measure exact bytes, and reject before any
+        # persistent write. A failed copy leaves an incomplete bounded record.
+        # The existing single executor lease is required throughout.
+        with tempfile.TemporaryDirectory(prefix="vincent-v10-stage-", dir="/tmp") as tmp:
+            staged = Path(tmp) / "payload"
+            writer(staged)
+            n = staged.stat().st_size
+            if not 0 < n <= limit:
+                raise ValueError("Recovery payload exceeds bound")
+            h = file_sha(staged)
+            raw = canonical(dict(name=name, identity=self.identity, bytes=n, sha256=h))
+            if len(raw) > MAX_MARKER_BYTES or self.stored_bytes() + n + len(raw) > self.byte_limit:
+                raise ValueError("Recovery aggregate byte budget")
+            d = self.root / (name + "." + uuid.uuid4().hex)
+            d.mkdir()
+            p = d / "payload"
+            with staged.open("rb") as src, p.open("xb") as dst:
+                shutil.copyfileobj(src, dst, 1024**2)
+            if p.stat().st_size != n or file_sha(p) != h:
+                raise ValueError("Recovery payload readback failed")
+            with (d / "complete.json").open("xb") as f:
+                f.write(raw)
+            if self._read(d, name, limit) is None:
+                raise ValueError("Recovery readback failed")
+            return p
 
     def get_json(self, name):
         p = self._get(name, MAX_JSON_BYTES)
