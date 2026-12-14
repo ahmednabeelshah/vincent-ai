@@ -50,3 +50,15 @@ def test_real_native_27_peer_mixed_adapter_graph(tmp_path):
     saved=save_reload(candidate,tok,tmp_path/"expanded",ids,{"fixture_only":True})
     assert saved["reload_exact"] and saved["generated_tokens"]>0
     assert "peer_expansion" not in parent.config
+
+
+def test_v41_ue8m0_reference_block_scales():
+    from vincent.neural_fusion.all_peer_expansion import decode_ue8m0_fp8
+    # E4M3 0x38=1, 0xb8=-1; E8M0 127=1, 128=2, 126=0.5.
+    x=bytearray([0x38]*(64*64))
+    x[0]=0xb8
+    z=decode_ue8m0_fp8(bytes(x),(64,64),bytes([127,128,126,129]),(2,2))
+    assert z[0,0]==-1 and z[0,32]==2 and z[32,0]==0.5 and z[32,32]==4
+    assert torch.equal(z[1:32,:32],torch.ones(31,32))
+    with pytest.raises(ValueError):decode_ue8m0_fp8(bytes(x),(64,64),bytes([255,128,126,129]),(2,2))
+    with pytest.raises(ValueError):decode_ue8m0_fp8(bytes(x),(64,64),bytes([127]),(1,1))
