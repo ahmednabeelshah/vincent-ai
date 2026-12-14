@@ -18,7 +18,7 @@ def emit(path,result):
 class SmallFlat(nn.Module):
     def __init__(self):
         super().__init__()
-        self.net=nn.Sequential(nn.Linear(12,33),nn.SiLU(),nn.Linear(33,33),nn.SiLU(),nn.Linear(33,5))
+        self.net=nn.Sequential(nn.Linear(12,34),nn.SiLU(),nn.Linear(34,34),nn.SiLU(),nn.Linear(34,5))
     def forward(self,x):
         y=self.net(x);return y[:,:3],y[:,3:]
 
