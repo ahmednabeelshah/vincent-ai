@@ -1,6 +1,6 @@
 # Brief for parallel R&D workstreams (read fully before starting)
 
-> Historical CPU-only parallel R&D assignment brief. For current assignments, [AGENTS.md](../AGENTS.md) and the applicable HANDOFF.md are authoritative, including the permanent prompt-first coordination workflow. The environment, no-push rule, branch ownership, session trailer and CPU-only constraints below apply only to that historical workstream or an assignment that explicitly adopts them. Current executing agents commit and push authorized work and update handoffs; never touch main without authorization. The central coordinator verifies rather than takes over major execution.
+> Historical CPU-only parallel R&D assignment brief. For current assignments, [AGENTS.md](../AGENTS.md) and the applicable HANDOFF.md are authoritative, including the current GitHub-first execution workflow. The environment, no-push rule, branch ownership, session trailer and CPU-only constraints below apply only to that historical workstream or an assignment that explicitly adopts them. Current executing agents commit and push authorized work and update handoffs; never touch main without authorization. Central normal ChatGPT executes requested work directly and verifies GitHub Actions results by default; historical local-test instructions below do not override the current policy.
 
 ## Environment
 - Python with all deps: **`/opt/vvenv/bin/python`** (torch CPU, transformers, peft, numpy, sympy, scipy, pyyaml, fastapi, pytest). `pip install` into that venv is allowed for small pure-python dev deps.
