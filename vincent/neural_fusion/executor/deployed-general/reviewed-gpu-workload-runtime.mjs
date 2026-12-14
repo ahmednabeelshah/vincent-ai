@@ -48,12 +48,13 @@ export function createReviewedRuntime(env,{api,journal,freeEnrollment,inspect,ve
  }
  function inventory(now,runs){return {account:'secondary',project:'vincent',complete:true,observed_at:now,unresolved_submission:false,unresolved_cancellation:false,runs};}
  function list(){
-  return {status:'CONFIGURED',execution_enabled:enabled(),workloads:registry().map(p=>({workload_id:p.workload_id,commit:p.commit,accelerator:p.accelerator,timeout_seconds:p.timeout_seconds})),provider_capacity_verified:false,paid_compute:false};
+  return {status:'CONFIGURED',execution_enabled:enabled(),workloads:registry().map(p=>({workload_id:p.workload_id,commit:p.commit,accelerator:p.accelerator,timeout_seconds:p.timeout_seconds,approved:p.approved===true,admission_record_current:!!admissionEvidence(env,p,clock()),registration_state:p.approved!==true?'PENDING_INDEPENDENT_REVIEW':!admissionEvidence(env,p,clock())?'PENDING_PROVIDER_ADMISSION':'ADMISSION_RECORD_PRESENT'})),provider_capacity_verified:false,paid_compute:false};
  }
  async function submit(request,executeScope){
   if(executeScope!==true||!enabled()||!selector(request)||!freeEnrollment(env))return {status:'DENIED'};
   const records=registry(),p=records.find(r=>r.workload_id===request.workload_id);
   if(!p)return {status:'HOLD_WORKLOAD_NOT_REGISTERED'};
+  if(p.approved!==true)return {status:'HOLD_INDEPENDENT_REVIEW'};
   const now=clock(),ev=admissionEvidence(env,p,now);
   if(!ev)return {status:'HOLD_PROVIDER_ADMISSION'};
   const e=await inspect(env,api);
