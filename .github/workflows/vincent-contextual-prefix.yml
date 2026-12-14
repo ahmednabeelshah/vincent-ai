@@ -1,0 +1,39 @@
+name: Vincent contextual prefix capacity
+on:
+  push:
+    branches: [dev/v11-contiguous-transfer]
+    paths:
+      - 'experiments/intelligence_contextual_prefix.py'
+      - '.github/workflows/vincent-contextual-prefix.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-contextual-prefix
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install transformers==4.57.1 safetensors
+      - run: python experiments/intelligence_contextual_prefix.py --out prefix.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contextual-prefix-results
+          path: prefix.json
+          if-no-files-found: error
+          retention-days: 30
