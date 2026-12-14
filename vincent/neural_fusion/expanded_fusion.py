@@ -110,10 +110,11 @@ def kimi_specs(receipt):
             mid, hidden = shapes['gate_proj.weight']
             if shapes['up_proj.weight'] != (mid, hidden) or shapes['down_proj.weight'] != (hidden, mid):
                 raise ValueError('Expert shape mismatch')
-            blocks.append(dict(repo=row['repo'], revision=row['revision'], kind='swiglu_expert',
+            blocks.append(dict(repo=row['repo'], revision=row['revision'], kind='kimi_situ_expert_candidate',
                                block_id=f'layer-{layer}-expert-0', in_dim=hidden, mid_dim=mid,
                                out_dim=hidden, source_hashes=evidence,
-                               quant_format='MXFP4_REFERENCE_DECODED', rights_category='RESEARCH_REVIEW_REQUIRED'))
+                               quant_format='MXFP4_REFERENCE_DECODED', rights_category='RESEARCH_REVIEW_REQUIRED',
+                               activation='situ', semantics_verified=False))
         result[row['repo']] = blocks
     return result
 
@@ -122,37 +123,12 @@ def load_kimi_blocks(receipt, recovery, *, review):
     """Explicit rights review required before bounded source reads; no publication.
     Uses prior hash-checked reader and reference decoder, not publisher native parity.
     """
-    from .kimi_cross_layer_audit import inventory
-    from .kimi_mxfp4_reference import read, decode
-    from .source_review import get
-    specs = kimi_specs(receipt)
-    old = {r['repo']: r for r in receipt['sources']}
-    rows = {r['repo']: r for r in recovery['sources']}
-    result = {}
-    for repo, blocks in specs.items():
-        revision = old[repo]['revision']
-        if review.get(repo) != {'revision': revision, 'bounded_private_research_allowed': True}:
-            raise PermissionError('Missing source-specific research review')
-        if rows[repo]['revision'] != revision:
-            raise ValueError('Recovery revision drift')
-    for repo, blocks in specs.items():
-        item = inventory(rows[repo])
-        cfg = json.loads(get(item['url']('config.json'), cap=2*1024*1024))['text_config']['quantization_config']
-        q = cfg['config_groups']['group_0']['weights']
-        if cfg['format'] != 'mxfp4-pack-quantized' or q['group_size'] != 32 or q['num_bits'] != 4 or q['scale_dtype'] != 'torch.uint8':
-            raise ValueError('Unsupported format')
-        for spec in blocks:
-            weights = {}
-            for key in spec['source_hashes']:
-                if not key.endswith('.weight_packed'):
-                    continue
-                scale = key.rsplit('.', 1)[0] + '.weight_scale'
-                ev = old[repo]['tensor_evidence']
-                packed = read(item, key, ev[key]); sc = read(item, scale, ev[scale])
-                name = {'w1':'gate_proj.weight', 'w2':'down_proj.weight', 'w3':'up_proj.weight'}[key.split('.')[-2]]
-                weights[name] = torch.from_numpy(decode(packed, sc).astype('float32'))
-            result[(repo, spec['block_id'])] = weights
-    return specs, result
+    # Pinned K3/K3.1 configs specify hidden_act="situ", latent MoE and routed
+    # hidden width 3584. The current SwiGLU branch cannot represent that native
+    # computation. Retain the candidate receipts, but never silently substitute
+    # SiLU or interpret the weight triplet as an already verified expert.
+    kimi_specs(receipt)
+    raise ValueError("Kimi SiTU/latent-MoE semantics require a verified native adapter")
 
 
 def verify_expansion(parent, expanded, ids, labels):
