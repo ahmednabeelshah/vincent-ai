@@ -1,0 +1,102 @@
+{
+  "schema": "vincent-reviewed-v7-quality-v1",
+  "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+  "ci_run_id": 49191519653,
+  "ci_conclusion": "success",
+  "parent_run_id": 906575135843923,
+  "parent_review_digest": "1feb2ba8cd5d5fe6f05fdd57f3d0ccb9304a406df64173e1d05540f05d2f60b3",
+  "files": [
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+      "path": "notebooks/46_vincent_v7_paired_quality.py",
+      "kind": "source",
+      "sha256": "8dd40bfce2020d21f9d13d96b22db6b2c1a4a846cc5ab26bd0b2134229fa1c53"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+      "path": "vincent/neural_fusion/paired_checkpoint_eval.py",
+      "kind": "source",
+      "sha256": "15e2371edc4258af7357e7efccd6aaec7d5afad036bd15eec98146014e167180"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+      "path": "vincent/neural_fusion/ALL_PEER_A10G_V7_LIVE_RECEIPT.json",
+      "kind": "receipt",
+      "sha256": "0714caab0c21ef5a9fa5370a90e069ce617628dc7715ccb8cb79b66dc71b8fef"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+      "path": "vincent/neural_fusion/vincent_native/architecture.py",
+      "kind": "source",
+      "sha256": "20680eafae5bac3f3366f28d7822e62d417808160f9f1c6f67dbc6b04d0fd407"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+      "path": "vincent/neural_fusion/expanded_fusion.py",
+      "kind": "source",
+      "sha256": "d4e26f81cdbe550e29848f4b29aeeeead3150d726aedc15786ed0d3caab3b777"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+      "path": "vincent/neural_fusion/kimi_situ_expansion.py",
+      "kind": "source",
+      "sha256": "813a42335b89facaf2f80330f853373f078d2a8e11347ea0267ee53a002b28d7"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+      "path": "vincent/neural_fusion/vincent_native/training_and_datasets.py",
+      "kind": "source",
+      "sha256": "5b6f4ab6675087dc9951daf75cdb3f63b66f5f27527b1fbc88b927a73b6ef390"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+      "path": "vincent/neural_fusion/vincent_native/tokenizer.py",
+      "kind": "source",
+      "sha256": "3c908d33a4abd3adfe7e1b08f590d01748d7ab042c1dc2f5e9b54252beb943de"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+      "path": "vincent/neural_fusion/arithmetic_continuation.py",
+      "kind": "source",
+      "sha256": "6ff211b4f260f940bc4c9a79f11bcfbdca670aee7fb42452c268657d5f43e649"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+      "path": "vincent/neural_fusion/structured_arithmetic.py",
+      "kind": "source",
+      "sha256": "7538087fca155e331044aa6363553772a900e7f600239ce7aa21209acf62b07d"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+      "path": "vincent/neural_fusion/vincent_native/generated_references.py",
+      "kind": "source",
+      "sha256": "b0bb98bbacb4f5d2a80fa3a75801bd17fddeaca6592350d95fa9946f9c672e9c"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+      "path": "vincent/neural_fusion/vincent_native/pilot_acceptance.py",
+      "kind": "source",
+      "sha256": "ace0474b8c967adeda57544ab8034ae8c0b0ee2a6788dd84231d903046bff283"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+      "path": "vincent/neural_fusion/build_trading_corpus.py",
+      "kind": "source",
+      "sha256": "775a22fe89e892b36e067dc7ef5acb27b3d58db467067d6bdb59815c98a4efe4"
+    }
+  ],
+  "digest": "ed04679eb36f12d0c14b45a8f6d8c0d6f01508c8c6a193e588da9de3b0a9ca51"
+}
