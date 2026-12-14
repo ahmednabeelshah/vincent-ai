@@ -62,7 +62,7 @@ def install_blocks(model, specs, factory, *, tensors=None):
             if spec['repo'] != repo or spec['revision'] != loc[repo][2].revision:
                 raise ValueError('Peer/revision mismatch')
             key = spec['block_id']
-            if key in seen or spec['kind'] not in ('swiglu_expert', 'kimi_situ_expert', 'linear_projection_slice'):
+            if key in seen or spec['kind'] not in ('swiglu_expert', 'kimi_situ_expert', 'linear_projection_slice', 'clamped_swiglu_expert', 'mamba2_ssm_block', 'mla_latent_block'):
                 raise ValueError('Duplicate or unsupported block')
             seen.add(key)
     result = copy.deepcopy(model)
@@ -205,7 +205,12 @@ def restore_expanded_checkpoint(root, *, max_bytes=1024**3):
     config = json.loads((root / 'config.json').read_text())
     specs = config.pop('peer_expansion')
     from .kimi_situ_expansion import branch_factory
-    model = install_blocks(VincentNativeLM(config), specs, branch_factory)
+    if any(s['kind'] in ('clamped_swiglu_expert','mamba2_ssm_block','mla_latent_block') for ss in specs.values() for s in ss):
+        from ..fusion_research.quant_adapters import unified_branch_factory
+        factory = unified_branch_factory
+    else:
+        factory = branch_factory
+    model = install_blocks(VincentNativeLM(config), specs, factory)
     if list(model.peer_ids) != manifest['peer_ids'] or len(model.peer_ids) != manifest['peer_count']:
         raise ValueError('Checkpoint peer inventory mismatch')
     index = json.loads((root / 'model.safetensors.index.json').read_text())['weight_map']
