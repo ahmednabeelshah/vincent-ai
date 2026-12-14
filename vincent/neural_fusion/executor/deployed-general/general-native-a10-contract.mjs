@@ -382,3 +382,27 @@ export function v10ResultOK(q){
  const expected={panel_over_12:z.v8_correct>12,no_regressions:z.regressions_vs_v7===0,scanner_over_majority:s.v8_correct>11,fresh_over_family_majority:majority.candidate_correct>majority.majority_correct,fresh_significant_all:versions.every(v=>f.comparisons[v].mcnemar_p<0.05/versions.length&&f.comparisons[v].wins>f.comparisons[v].losses),transfer_over_0:total>0,peers_contribute:a.all_peers.delta>0&&a.all_peers.mcnemar_p<0.05};
  return !!(sameKeys(q.acceptance_checks,Object.keys(expected))&&Object.keys(expected).every(k=>q.acceptance_checks[k]===expected[k])&&q.quality_acceptance===Object.values(expected).every(Boolean));
 }
+
+// Read-only timeout evidence; raw logs, traceback, prompts and URLs are not returned.
+export function v10TimeoutEvidence(o){
+ const text=v=>typeof v==='string'?v.slice(-65536):'';
+ const logs=text(o?.logs),trace=text(o?.error_trace),error=text(o?.error);
+ const markers=[];
+ for(const line of logs.split(/\r?\n/)){
+  const m=/^V10_STAGE_(START|COMPLETE|PAUSED) ([a-zA-Z0-9_-]{1,80})(?: [0-9.]{1,20})?$/.exec(line.trim());
+  const k=/^V10_TRAIN_CHECKPOINT ([0-9]{1,4})$/.exec(line.trim());
+  if(m)markers.push({event:m[1],stage:m[2]});
+  if(k&&Number(k[1])>=1&&Number(k[1])<=1024)markers.push({event:'CHECKPOINT',step:Number(k[1])});
+ }
+ const hints=[];
+ for(const [stage,re] of [['training',/\bin train_v10_joint\b/],['evaluation',/\bin (batch_greedy|verified_generation|fresh_eval|transfer)\b/],['checkpoint_saving',/\bin (save_reload|preserve_private_checkpoint|save_vincent_checkpoint)\b/],['preparation',/\bin (training_curriculum|encode_curriculum_row|prepare_replay)\b/]]){
+  if(re.test(trace))hints.push(stage);
+ }
+ return {output_available:true,error_present:!!error,trace_present:!!trace,logs_available:!!logs,
+  logs_truncated:o?.logs_truncated===true||typeof o?.logs==='string'&&o.logs.length>65536,
+  notebook_result_present:typeof o?.notebook_output?.result==='string',
+  notebook_result_truncated:o?.notebook_output?.truncated===true,
+  error_code:typeof o?.error_code==='string'&&/^[A-Z0-9_-]{1,80}$/.test(o.error_code)?o.error_code:null,
+  stage_markers:markers.slice(-32),trace_stage_hints:hints,
+  timeout_stage_verified:false,checkpoint_inspected:false};
+}

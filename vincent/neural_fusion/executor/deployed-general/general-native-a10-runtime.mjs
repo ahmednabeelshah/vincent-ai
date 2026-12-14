@@ -3,7 +3,7 @@ import {inspectReadiness} from './general-readiness-evidence.mjs';
 import {makeGeneralDatabricksTransport} from './general-databricks-transport.mjs';
 import {settingsDigest} from './saved-job-launcher.mjs';
 import {digestHex} from './file-admission.mjs';
-import {nativeProfile,v10ResultOK} from './general-native-a10-contract.mjs';
+import {nativeProfile,v10ResultOK,v10TimeoutEvidence} from './general-native-a10-contract.mjs';
 const id=x=>Number.isSafeInteger(x)&&x>0;
 const terminal=new Set(['TERMINATED','SKIPPED','INTERNAL_ERROR']);
 export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport(env),clock=()=>Math.floor(Date.now()/1000),inspect=inspectReadiness,kind='a10'}={}){
@@ -216,6 +216,12 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
     const safe=raw.replace(/(?:Bearer\s+|(?:token|secret|password|api[_-]?key)\s*[:=]\s*)[^\s,;]+/gi,'[redacted]').replace(/https?:\/\/[^\s"'<>]+/gi,'[url]');
     out.failure={error:safe.slice(0,1600),error_code:String(o.error_code??'').slice(0,80)};
    }catch(e){out.failure={error:'Provider failure details unavailable',http_status:e.httpStatus??null};}
+  }
+  // Identity, registration, job settings, task source and terminal state have
+  // already been checked above. This is read-only and never launches a job.
+  if(kind==='v10functional'&&out.result==='TIMEDOUT'&&terminal.has(out.state)&&id(t.run_id)){
+   try{out.failure=v10TimeoutEvidence(await api.getOutput(t.run_id));}
+   catch(e){out.failure={output_available:false,http_status:e.httpStatus??null,timeout_stage_verified:false,checkpoint_inspected:false};}
   }
   if(kind==='stage'&&out.report){
    const q=out.report,files=q.files??{};

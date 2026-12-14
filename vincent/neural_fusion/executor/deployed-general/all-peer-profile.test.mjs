@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {nativeProfile,A10_RUNNER,v10ResultOK} from './general-native-a10-contract.mjs';
+import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence} from './general-native-a10-contract.mjs';
 const review=JSON.parse(readFileSync(new URL('../ALL_PEER_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
 const p=nativeProfile('allpeer');
 test('immutable all-peer profile and review identity',()=>{
@@ -153,4 +153,15 @@ test('V10 completion and quality are separate; forged acceptance is rejected',()
  for(const edit of [r=>r.quality_acceptance=true,r=>r.acceptance_checks.scanner_over_majority=true,r=>r.fresh_v10.comparisons.v8.mcnemar_p=0,r=>r.fresh_v10.provenance.exact_prompt_overlap=1,r=>delete r.fresh_v10.baselines.v9b,r=>r.promotion_allowed=true,r=>r.blocks=55,r=>r.checkpoint.bytes=2**31]){
   const bad=structuredClone(q);edit(bad);assert.equal(v10ResultOK(bad),false);
  }
+});
+
+
+test('V10 timeout evidence exposes only bounded allowlisted markers and trace hints',()=>{
+ const e=v10TimeoutEvidence({logs:'Bearer secret\nV10_STAGE_START joint_training\nV10_TRAIN_CHECKPOINT 64\nV10_TRAIN_CHECKPOINT 9999\nV10_STAGE_START password=secret\nV10_STAGE_COMPLETE joint_training 1.2',error_trace:'File "private", line 1, in train_v10_joint\npassword=private',error:'secret',error_code:'TIMEDOUT',notebook_output:{result:'private'}});
+ assert.deepEqual(e.stage_markers,[{event:'START',stage:'joint_training'},{event:'CHECKPOINT',step:64},{event:'COMPLETE',stage:'joint_training'}]);
+ assert.deepEqual(e.trace_stage_hints,['training']);assert.equal(e.timeout_stage_verified,false);
+ assert.equal(e.notebook_result_present,true);assert.equal(e.checkpoint_inspected,false);
+ assert.doesNotMatch(JSON.stringify(e),/secret|private|Bearer|password/);
+ const no=v10TimeoutEvidence({error_code:'password=secret'});
+ assert.equal(no.error_code,null);assert.equal(no.logs_available,false);assert.deepEqual(no.trace_stage_hints,[]);
 });
