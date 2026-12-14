@@ -55,6 +55,7 @@ export function stageJobOK(j){
 // Exact reviewed internal profiles, not a user-supplied endpoint or job configuration.
 export function nativeProfile(kind='a10'){
  if(kind==='a10')return {name:A10_NAME,commit:A10_COMMIT,path:A10_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:A10_TIMEOUT,request:A10_REQUEST,bundle:A10_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_A10_PREFLIGHT_ENABLED',settings:a10Settings,jobOK:a10JobOK,registered:'REGISTERED_A10',runStatus:'REGISTERED_A10_RUN'};
+ if(kind==='v10eval2')return {name:V10_EVAL2_NAME,commit:V10_FIRST_COMMIT,path:V10_FIRST_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:1800,request:V10_EVAL2_REQUEST,bundle:V10_FIRST_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_V10_EVAL2_ENABLED',settings:v10Eval2Settings,jobOK:v10Eval2JobOK,registered:'REGISTERED_V10_EVAL2',runStatus:'REGISTERED_V10_EVAL2_RUN'};
  if(kind==='v10eval1')return {name:V10_EVAL1_NAME,commit:V10_FIRST_COMMIT,path:V10_FIRST_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:1800,request:V10_EVAL1_REQUEST,bundle:V10_FIRST_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_V10_EVAL1_ENABLED',settings:v10Eval1Settings,jobOK:v10Eval1JobOK,registered:'REGISTERED_V10_EVAL1',runStatus:'REGISTERED_V10_EVAL1_RUN'};
  if(kind==='v10continue2')return {name:V10_CONTINUE2_NAME,commit:V10_FIRST_COMMIT,path:V10_FIRST_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:1800,request:V10_CONTINUE2_REQUEST,bundle:V10_FIRST_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_V10_CONTINUE2_ENABLED',settings:v10Continue2Settings,jobOK:v10Continue2JobOK,registered:'REGISTERED_V10_CONTINUE2',runStatus:'REGISTERED_V10_CONTINUE2_RUN'};
  if(kind==='v10first')return {name:V10_FIRST_NAME,commit:V10_FIRST_COMMIT,path:V10_FIRST_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:V10_FIRST_TIMEOUT,request:V10_FIRST_REQUEST,bundle:V10_FIRST_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_V10_FIRST_ENABLED',settings:v10FirstSettings,jobOK:v10FirstJobOK,registered:'REGISTERED_V10_FIRST',runStatus:'REGISTERED_V10_FIRST_RUN'};
@@ -625,6 +626,35 @@ export function v10Eval1PriorOK(q){
 }
 export function v10Eval1ResultOK(q){
  if(!(q?.stage==='evaluate'&&q.slot===1&&q.source_identity===V10_FIRST_SOURCE_IDENTITY&&q.candidate_manifest===V10_EVAL_CANDIDATE_MANIFEST&&q.progress_before?.records===0&&q.progress_before?.steps===0&&q.progress_after?.steps===0&&Number.isSafeInteger(q.progress_after?.records)&&q.progress_after.records>0&&q.progress_after.records<=1024&&q.promotion_allowed===false))return false;
+ if(q.status==='V10_STAGE_PAUSED')return q.quality_acceptance===false;
+ return q.checkpoint?.bytes===839101659&&v10StagedEvidenceOK(q,V10_EVAL_CANDIDATE_MANIFEST,q.checkpoint?.path===V10_EVAL_CANDIDATE_PATH);
+}
+
+// Fixed continuation: same candidate, source, evaluation namespace and acceptance predicates.
+export const V10_EVAL2_NAME='Vincent-Native-A10G-V10Evaluate2-b700679';
+export const V10_EVAL2_REQUEST='56565656565656565656565656565656';
+export function v10Eval2Settings(){
+ const s=v10FirstSettings();s.name=V10_EVAL2_NAME;
+ s.tasks[0].notebook_task.base_parameters={stage:'evaluate',slot:'2'};
+ return s;
+}
+export function v10Eval2JobOK(j){
+ const s=j?.settings,t=s?.tasks?.[0],n=t?.notebook_task,g=s?.git_source,e=s?.environments?.[0];
+ return !!(id(j?.job_id)&&j.run_as_user_name===A10_RUNNER&&s?.name===V10_EVAL2_NAME&&
+ s.timeout_seconds===V10_FIRST_TIMEOUT&&s.max_concurrent_runs===1&&s.queue?.enabled===false&&!s.schedule&&!s.trigger&&!s.continuous&&
+ (!s.parameters||s.parameters.length===0)&&(!s.job_clusters||s.job_clusters.length===0)&&
+ g?.git_url===A10_REPO&&g?.git_provider==='gitHub'&&g.git_commit===V10_FIRST_COMMIT&&!g.git_branch&&!g.git_tag&&
+ s.tasks?.length===1&&t.task_key==='vincent'&&t.timeout_seconds===V10_FIRST_TIMEOUT&&t.max_retries===0&&t.retry_on_timeout!==true&&
+ t.disable_auto_optimization===true&&t.environment_key==='gpu'&&t.compute?.hardware_accelerator==='GPU_1xA10'&&
+ !t.existing_cluster_id&&!t.new_cluster&&!t.job_cluster_key&&(!t.libraries||t.libraries.length===0)&&(!t.depends_on||t.depends_on.length===0)&&
+ n?.source==='GIT'&&n.notebook_path===V10_FIRST_PATH&&(n.base_parameters?.stage==='evaluate'&&n.base_parameters?.slot==='2'&&Object.keys(n.base_parameters).length===2)&&
+ s.environments?.length===1&&e.environment_key==='gpu'&&e.spec?.base_environment==='databricks_ai_v6'&&(!e.spec.dependencies||e.spec.dependencies.length===0));
+}
+export function v10Eval2PriorOK(q){
+ return v10Eval1ResultOK(q)&&q.status==='V10_STAGE_PAUSED'&&q.interrupted_stage==='ablate-blocks-0004'&&q.progress_after.records===267;
+}
+export function v10Eval2ResultOK(q){
+ if(!(q?.stage==='evaluate'&&q.slot===2&&q.source_identity===V10_FIRST_SOURCE_IDENTITY&&q.candidate_manifest===V10_EVAL_CANDIDATE_MANIFEST&&q.progress_before?.records===267&&q.progress_before?.steps===0&&q.progress_after?.steps===0&&Number.isSafeInteger(q.progress_after?.records)&&q.progress_after.records>267&&q.progress_after.records<=1024&&q.promotion_allowed===false))return false;
  if(q.status==='V10_STAGE_PAUSED')return q.quality_acceptance===false;
  return q.checkpoint?.bytes===839101659&&v10StagedEvidenceOK(q,V10_EVAL_CANDIDATE_MANIFEST,q.checkpoint?.path===V10_EVAL_CANDIDATE_PATH);
 }

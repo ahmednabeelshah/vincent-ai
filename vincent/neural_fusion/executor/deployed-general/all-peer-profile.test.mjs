@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK,v10StagedResultOK,v10SmokeResultOK,v10FirstResultOK,V10_FIRST_SOURCE_IDENTITY,v10Continue2PriorOK,v10Continue2ResultOK,v10Eval1PriorOK,v10Eval1ResultOK,V10_EVAL_CANDIDATE_MANIFEST,V10_EVAL_CANDIDATE_PATH} from './general-native-a10-contract.mjs';
+import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK,v10StagedResultOK,v10SmokeResultOK,v10FirstResultOK,V10_FIRST_SOURCE_IDENTITY,v10Continue2PriorOK,v10Continue2ResultOK,v10Eval1PriorOK,v10Eval1ResultOK,v10Eval2PriorOK,v10Eval2ResultOK,V10_EVAL_CANDIDATE_MANIFEST,V10_EVAL_CANDIDATE_PATH} from './general-native-a10-contract.mjs';
 const review=JSON.parse(readFileSync(new URL('../ALL_PEER_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
 const p=nativeProfile('allpeer');
 test('immutable all-peer profile and review identity',()=>{
@@ -162,6 +162,11 @@ test('V10 completion and quality are separate; forged acceptance is rejected',()
  Object.assign(eval1,{stage:'evaluate',slot:1,source_identity:V10_FIRST_SOURCE_IDENTITY,candidate_manifest:V10_EVAL_CANDIDATE_MANIFEST,checkpoint_manifest_sha256:V10_EVAL_CANDIDATE_MANIFEST,progress_before:{records:0,steps:0},progress_after:{records:440,steps:0}});
  Object.assign(eval1.checkpoint,{path:V10_EVAL_CANDIDATE_PATH,bytes:839101659,manifest_sha256:V10_EVAL_CANDIDATE_MANIFEST});
  assert.equal(v10Eval1ResultOK(eval1),true);
+ const eval2=structuredClone(eval1);eval2.slot=2;eval2.progress_before.records=267;
+ assert.equal(v10Eval2ResultOK(eval2),true);
+ for(const edit of [r=>r.slot=1,r=>r.progress_before.records=266,r=>r.progress_after.records=267,r=>r.progress_after.steps=1,r=>r.checkpoint.path='/tmp/other',r=>r.quality_acceptance=true]){
+  const bad=structuredClone(eval2);edit(bad);assert.equal(v10Eval2ResultOK(bad),false);
+ }
  assert.equal(v10StagedResultOK(eval1,V10_EVAL_CANDIDATE_MANIFEST),false);
  for(const edit of [r=>r.quality_acceptance=true,r=>r.acceptance_checks.peers_contribute=true,r=>r.checkpoint.path='/tmp/other',r=>r.checkpoint.bytes=1,r=>r.candidate_manifest='b'.repeat(64),r=>r.progress_after.steps=1,r=>r.progress_before.records=1,r=>r.slot=2]){
   const bad=structuredClone(eval1);edit(bad);assert.equal(v10Eval1ResultOK(bad),false);
@@ -314,4 +319,22 @@ test('fixed V10 evaluation only accepts exact trained candidate and monotone eva
  const q={status:'V10_STAGE_PAUSED',stage:'evaluate',slot:1,source_identity:V10_FIRST_SOURCE_IDENTITY,candidate_manifest:V10_EVAL_CANDIDATE_MANIFEST,progress_before:{steps:0,records:0},progress_after:{steps:0,records:42},quality_acceptance:false,promotion_allowed:false};
  assert.equal(v10Eval1ResultOK(q),true);
  for(const patch of [{progress_after:{steps:1,records:42}},{progress_after:{steps:0,records:0}},{candidate_manifest:'a'.repeat(64)},{quality_acceptance:true},{stage:'train'}])assert.equal(v10Eval1ResultOK({...q,...patch}),false);
+});
+
+
+test('V10 evaluation continuation pins exact pause and slot two only',()=>{
+ const p=nativeProfile('v10eval2'),first=nativeProfile('v10eval1');
+ assert.equal(p.commit,first.commit);assert.equal(p.bundle,first.bundle);assert.notEqual(p.request,first.request);
+ const j={job_id:13,run_as_user_name:A10_RUNNER,settings:p.settings()};assert.equal(p.jobOK(j),true);assert.equal(first.jobOK(j),false);
+ for(const params of [{stage:'train',slot:'2'},{stage:'evaluate',slot:'1'},{stage:'evaluate',slot:'3'},{stage:'evaluate',slot:'2',extra:'x'},{}]){
+  const bad=structuredClone(j);bad.settings.tasks[0].notebook_task.base_parameters=params;assert.equal(p.jobOK(bad),false);
+ }
+ const q={status:'V10_STAGE_PAUSED',interrupted_stage:'ablate-blocks-0004',stage:'evaluate',slot:1,source_identity:V10_FIRST_SOURCE_IDENTITY,candidate_manifest:V10_EVAL_CANDIDATE_MANIFEST,progress_before:{steps:0,records:0},progress_after:{steps:0,records:267},quality_acceptance:false,promotion_allowed:false};
+ assert.equal(v10Eval2PriorOK(q),true);
+ assert.equal(v10Eval2PriorOK({...q,interrupted_stage:'other'}),false);
+ assert.equal(v10Eval2PriorOK({...q,progress_after:{steps:0,records:266}}),false);
+ const next={...q,slot:2,progress_before:{steps:0,records:267},progress_after:{steps:0,records:350}};
+ assert.equal(v10Eval2ResultOK(next),true);
+ assert.equal(v10Eval2ResultOK({...next,progress_before:{steps:0,records:0}}),false);
+ assert.equal(v10Eval2ResultOK({...next,progress_after:{steps:0,records:267}}),false);
 });

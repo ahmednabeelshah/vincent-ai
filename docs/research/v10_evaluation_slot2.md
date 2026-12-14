@@ -1,0 +1,3 @@
+# V10 fixed evaluation continuation
+
+Resume exact source b7006799, candidate manifest 482adcf4a2c7d661bea4b181df4b62d0df9288f9cffd938bd182b5c6335e3566, and 267 existing evaluation records after verified terminal prior run 24405354338342. No training, no checkpoint replacement, no paid compute, no changed quality predicates. Same 2,151,677,952-byte total logical evaluation-store cap, no snapshots, one bounded 1800-second A10G invocation, native Free Edition admission and shared journal. Source reuses verified cached records. Slot 2 only; no automatic retry or slot 3 authorization. Report actual terminal evaluation or verified forward progress.
