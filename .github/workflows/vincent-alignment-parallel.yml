@@ -1,0 +1,57 @@
+name: Vincent learned alignment parallel batch
+on:
+  push:
+    branches: [dev/v11-contiguous-transfer]
+    paths:
+      - 'experiments/intelligence_alignment_batch.py'
+      - '.github/workflows/vincent-alignment-parallel.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-alignment-parallel
+  cancel-in-progress: false
+jobs:
+  research:
+    name: research (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        mode: [real_tracks, routing, quality, scale]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.mode == 'real_tracks' || matrix.mode == 'scale'
+        with:
+          ref: 4a453a38994dbec013e122fd6c84edaa3bc33969
+          path: native-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.mode == 'real_tracks'
+        with:
+          ref: 9fc244a5c4058aec477c338a7ea37a6cebe83574
+          path: prior
+          sparse-checkout: native-input-metadata/expert-chunks.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - if: matrix.mode == 'real_tracks'
+        run: python -m pip install numpy safetensors requests
+      - run: python experiments/intelligence_alignment_batch.py --mode "${{ matrix.mode }}" --native native-source --prior prior/native-input-metadata/expert-chunks.json --out "${{ matrix.mode }}.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alignment-${{ matrix.mode }}
+          path: "${{ matrix.mode }}.json"
+          if-no-files-found: error
+          retention-days: 30
