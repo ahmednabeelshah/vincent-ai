@@ -1,0 +1,282 @@
+{
+  "source_commit": "867870a2316587a104df53f3a68153458339dbdb",
+  "ci_run": 49281656068,
+  "ci_job": 151625756203,
+  "result": {
+    "schema": "vincent.synthetic.intelligence_screen.v1",
+    "runs": [
+      {
+        "seed": 0,
+        "teacher_rows": 960,
+        "student_rows": 240,
+        "held_rows": 576,
+        "held_sha256": "098aa0041c9769cadcec8f6af2a2c2e2ad942236cecbf908834a1bee14662891",
+        "training_sha256": "72e1e055d4c7b28ee9ebdd6ad86741fd9a968322988a1c43dbddebec42f611cc",
+        "student_sha256": "a2123f94904e9e5e300bdd5de26b5de22318cf5b970d80b32473c5e21f3a449e",
+        "held_disjoint": true,
+        "teacher_correct": [
+          536,
+          541
+        ],
+        "teacher_updates": 1000,
+        "teacher_presentations": 32000,
+        "teacher_seconds": 0.916,
+        "warmup_seconds": 0.0208,
+        "warmup_correct": 375,
+        "student_parameters": 291,
+        "chance_and_majority": 0.3333333333333333,
+        "arms": {
+          "sft": {
+            "correct": 392,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 0,
+            "seconds": 0.044,
+            "wins": 0,
+            "losses": 0
+          },
+          "single_kd": {
+            "correct": 379,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 0,
+            "seconds": 0.0559,
+            "wins": 11,
+            "losses": 24
+          },
+          "multi_kd": {
+            "correct": 387,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 0,
+            "seconds": 0.0564,
+            "wins": 15,
+            "losses": 20
+          },
+          "verified_self": {
+            "correct": 374,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 3116,
+            "seconds": 0.0618,
+            "wins": 32,
+            "losses": 50
+          },
+          "rlvr": {
+            "correct": 384,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 3105,
+            "seconds": 0.0659,
+            "wins": 40,
+            "losses": 48
+          }
+        },
+        "teacher_frozen_verified": true
+      },
+      {
+        "seed": 1,
+        "teacher_rows": 960,
+        "student_rows": 240,
+        "held_rows": 576,
+        "held_sha256": "ce6e83e6ba29910b6827dab9b4ae26c5a89324dede87f22f19af3e7700dd7948",
+        "training_sha256": "1cedd71c164ed5941aaa97738389278bf2789fa5e4a83ed17091cd9df40596c5",
+        "student_sha256": "84168348077b1c774e80954eb7d13d9b114f11c8ceadb2be5f9391e2cf7bb4de",
+        "held_disjoint": true,
+        "teacher_correct": [
+          535,
+          536
+        ],
+        "teacher_updates": 1000,
+        "teacher_presentations": 32000,
+        "teacher_seconds": 0.274,
+        "warmup_seconds": 0.021,
+        "warmup_correct": 377,
+        "student_parameters": 291,
+        "chance_and_majority": 0.3333333333333333,
+        "arms": {
+          "sft": {
+            "correct": 384,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 0,
+            "seconds": 0.0437,
+            "wins": 0,
+            "losses": 0
+          },
+          "single_kd": {
+            "correct": 358,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 0,
+            "seconds": 0.0575,
+            "wins": 19,
+            "losses": 45
+          },
+          "multi_kd": {
+            "correct": 362,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 0,
+            "seconds": 0.0572,
+            "wins": 13,
+            "losses": 35
+          },
+          "verified_self": {
+            "correct": 390,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 2916,
+            "seconds": 0.0619,
+            "wins": 46,
+            "losses": 40
+          },
+          "rlvr": {
+            "correct": 388,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 2926,
+            "seconds": 0.0661,
+            "wins": 52,
+            "losses": 48
+          }
+        },
+        "teacher_frozen_verified": true
+      },
+      {
+        "seed": 2,
+        "teacher_rows": 960,
+        "student_rows": 240,
+        "held_rows": 576,
+        "held_sha256": "34f39bf1184d079046b1e8cc3c20b6fdae6053774db16bb81b676b31c1b1074b",
+        "training_sha256": "90db03290dbaf7f55ec9f28bb5133b86767c56140d7286fac88da2396bf852df",
+        "student_sha256": "dd0cea42d25be9dc9a9e5a3cb408df3b440341557d4b06311a7ed898296f41f2",
+        "held_disjoint": true,
+        "teacher_correct": [
+          549,
+          547
+        ],
+        "teacher_updates": 1000,
+        "teacher_presentations": 32000,
+        "teacher_seconds": 0.2756,
+        "warmup_seconds": 0.0214,
+        "warmup_correct": 370,
+        "student_parameters": 291,
+        "chance_and_majority": 0.3333333333333333,
+        "arms": {
+          "sft": {
+            "correct": 388,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 0,
+            "seconds": 0.0443,
+            "wins": 0,
+            "losses": 0
+          },
+          "single_kd": {
+            "correct": 380,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 0,
+            "seconds": 0.0583,
+            "wins": 20,
+            "losses": 28
+          },
+          "multi_kd": {
+            "correct": 385,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 0,
+            "seconds": 0.0587,
+            "wins": 20,
+            "losses": 23
+          },
+          "verified_self": {
+            "correct": 367,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 3087,
+            "seconds": 0.0687,
+            "wins": 16,
+            "losses": 37
+          },
+          "rlvr": {
+            "correct": 366,
+            "updates": 160,
+            "presentations": 5120,
+            "verified_samples": 3100,
+            "seconds": 0.086,
+            "wins": 18,
+            "losses": 40
+          }
+        },
+        "teacher_frozen_verified": true
+      }
+    ],
+    "summary": {
+      "sft": {
+        "mean_accuracy": 0.6736111111111112,
+        "per_seed_accuracy": [
+          0.6805555555555556,
+          0.6666666666666666,
+          0.6736111111111112
+        ],
+        "wins": 0,
+        "losses": 0,
+        "student_seconds": 0.132
+      },
+      "single_kd": {
+        "mean_accuracy": 0.6464120370370371,
+        "per_seed_accuracy": [
+          0.6579861111111112,
+          0.6215277777777778,
+          0.6597222222222222
+        ],
+        "wins": 50,
+        "losses": 97,
+        "student_seconds": 0.1717
+      },
+      "multi_kd": {
+        "mean_accuracy": 0.65625,
+        "per_seed_accuracy": [
+          0.671875,
+          0.6284722222222222,
+          0.6684027777777778
+        ],
+        "wins": 48,
+        "losses": 78,
+        "student_seconds": 0.1723
+      },
+      "verified_self": {
+        "mean_accuracy": 0.654513888888889,
+        "per_seed_accuracy": [
+          0.6493055555555556,
+          0.6770833333333334,
+          0.6371527777777778
+        ],
+        "wins": 94,
+        "losses": 127,
+        "student_seconds": 0.1924
+      },
+      "rlvr": {
+        "mean_accuracy": 0.6585648148148148,
+        "per_seed_accuracy": [
+          0.6666666666666666,
+          0.6736111111111112,
+          0.6354166666666666
+        ],
+        "wins": 110,
+        "losses": 136,
+        "student_seconds": 0.218
+      }
+    },
+    "teachers_pass_80pct": true,
+    "all_three_seeds_gain_at_least_3pp": {
+      "single_kd": false,
+      "multi_kd": false,
+      "verified_self": false,
+      "rlvr": false
+    },
+    "production_acceptance": false
+  }
+}
