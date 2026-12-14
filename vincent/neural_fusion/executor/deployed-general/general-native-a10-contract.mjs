@@ -286,12 +286,12 @@ export function v8ProgressiveJobOK(j){
 }
 
 
-export const V9_RETENTION_NAME='Vincent-Native-A10G-V9Retention-c7d422c';
-export const V9_RETENTION_COMMIT='c7d422c56f711c5415926015f8abd0d6a40038ec';
+export const V9_RETENTION_NAME='Vincent-Native-A10G-V9Retention-04ef14e';
+export const V9_RETENTION_COMMIT='04ef14eebba35fd237d5d1ce214607cb740ec5e9';
 export const V9_RETENTION_PATH='notebooks/48_vincent_v9_retention_joint';
 export const V9_RETENTION_TIMEOUT=1800;
 export const V9_RETENTION_REQUEST='48484848484848484848484848484848';
-export const V9_RETENTION_BUNDLE='736777fda8f766ee6d0f04cbf0db0c4fcc7c64eaf9153cd06558a896d6a7273b';
+export const V9_RETENTION_BUNDLE='979fa2da8151a623ae811c592d12bf26b81f4a1d9c3eacfcc060abe32de63093';
 export function v9RetentionSettings(){
  return {name:V9_RETENTION_NAME,run_as:{service_principal_name:A10_RUNNER},git_source:{git_url:A10_REPO,git_provider:'gitHub',git_commit:V9_RETENTION_COMMIT},
  timeout_seconds:V9_RETENTION_TIMEOUT,max_concurrent_runs:1,queue:{enabled:false},environments:[{environment_key:'gpu',spec:{base_environment:'databricks_ai_v6'}}],
