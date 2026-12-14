@@ -1,0 +1,82 @@
+{
+  "schema": "vincent-reviewed-all-peer-v1",
+  "commit": "ee8c81a32b841700c8041372dac2dcd56ffcbcf0",
+  "ci_run_id": 49188931329,
+  "ci_conclusion": "success",
+  "cpu_run_id": 49184897485,
+  "parent_run_id": 813851299068764,
+  "parent_review_digest": "ce2437aef5ba4cab8d5dbc8c0c334f7f4f783f94164781a8202b1a69b2c6bed7",
+  "files": [
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "ee8c81a32b841700c8041372dac2dcd56ffcbcf0",
+      "path": "notebooks/45_vincent_all_peer_expansion_joint_pilot.py",
+      "kind": "source",
+      "sha256": "961d5e030c26a5ca784ce030387e9e971ca5a9a31b145970df5a347ffad77258"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "ee8c81a32b841700c8041372dac2dcd56ffcbcf0",
+      "path": "vincent/neural_fusion/all_peer_expansion.py",
+      "kind": "source",
+      "sha256": "f070afc31fe9496b0f8246892c04fb4b5f6e7176a0ed07364dceb273f0ed4dd5"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "ee8c81a32b841700c8041372dac2dcd56ffcbcf0",
+      "path": "vincent/neural_fusion/ALL_PEER_CPU_LIVE_RECEIPT.json",
+      "kind": "receipt",
+      "sha256": "d5746fc90f0b4bf40759884835784050bf0a7096622a9d7995e005e041cef737"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "ee8c81a32b841700c8041372dac2dcd56ffcbcf0",
+      "path": "vincent/neural_fusion/expanded_fusion.py",
+      "kind": "source",
+      "sha256": "d4e26f81cdbe550e29848f4b29aeeeead3150d726aedc15786ed0d3caab3b777"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "ee8c81a32b841700c8041372dac2dcd56ffcbcf0",
+      "path": "vincent/neural_fusion/kimi_situ_expansion.py",
+      "kind": "source",
+      "sha256": "813a42335b89facaf2f80330f853373f078d2a8e11347ea0267ee53a002b28d7"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "ee8c81a32b841700c8041372dac2dcd56ffcbcf0",
+      "path": "vincent/neural_fusion/real_glm_expansion.py",
+      "kind": "source",
+      "sha256": "ad5b0e2345a7245482eeb113bfff685b683349a9a7d6f3879790504b420f31aa"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "ee8c81a32b841700c8041372dac2dcd56ffcbcf0",
+      "path": "vincent/neural_fusion/vincent_native/architecture.py",
+      "kind": "source",
+      "sha256": "20680eafae5bac3f3366f28d7822e62d417808160f9f1c6f67dbc6b04d0fd407"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "ee8c81a32b841700c8041372dac2dcd56ffcbcf0",
+      "path": "vincent/neural_fusion/vincent_native/training_and_datasets.py",
+      "kind": "source",
+      "sha256": "5b6f4ab6675087dc9951daf75cdb3f63b66f5f27527b1fbc88b927a73b6ef390"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "ee8c81a32b841700c8041372dac2dcd56ffcbcf0",
+      "path": "vincent/neural_fusion/vincent_native/pilot_acceptance.py",
+      "kind": "source",
+      "sha256": "ace0474b8c967adeda57544ab8034ae8c0b0ee2a6788dd84231d903046bff283"
+    },
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "ee8c81a32b841700c8041372dac2dcd56ffcbcf0",
+      "path": "vincent/neural_fusion/vincent_native/functional_verification.py",
+      "kind": "source",
+      "sha256": "61d0025bdc90381e895590763bbc7c9208cb384a497f872a50466b04a52b5641"
+    }
+  ],
+  "digest": "53540eb256e9ea918ff51b6f5639c2b67fd0ed48baca11f107d897a07d164b59"
+}
