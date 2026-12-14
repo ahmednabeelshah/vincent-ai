@@ -1,5 +1,6 @@
 // Reusable, fail-closed reviewed GPU controller. No caller-selected code,
 // workspace, job ID, accelerator, notebook path, or runtime overrides.
+import {A10_RUNNER,A10_REPO} from './general-native-a10-contract.mjs';
 import {admitReviewedWorkload,reviewedSettings,exactReviewedSettings,workloadIdentity} from './reviewed-gpu-workload-contract.mjs';
 const id=x=>Number.isSafeInteger(x)&&x>0;
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join('|')===k.slice().sort().join('|');
@@ -98,9 +99,14 @@ export function createReviewedRuntime(env,{api,journal,freeEnrollment,inspect,ve
   if(!(rec?.run_id===request.run_id&&rec.approval_id===approval_id)&&!(cur?.run_id===request.run_id&&cur.approval_id===approval_id&&cur.recovery_required))return {status:'DENIED'};
   const job=await api.findReviewedJob(p);
   if(!id(job?.job_id)||!exactReviewedSettings(job.settings,p))return {status:'HOLD_JOB_SETTINGS'};
+  const settings_sha256=await digest(JSON.stringify(reviewedSettings(p)));
+  const expectedApproval=await digest(JSON.stringify([approval_id,settings_sha256,p.review_digest]));
+  if(cur?.run_id===request.run_id&&cur.approval_sha256!==expectedApproval)return {status:'HOLD_JOB_DIGEST'};
   const j=await api.getRun(request.run_id),t=j.tasks?.[0];
   if(j.run_id!==request.run_id||j.job_id!==job.job_id||j.run_type!=='JOB_RUN'||j.tasks?.length!==1||t?.task_key!=='vincent'||
      t.notebook_task?.source!=='GIT'||t.notebook_task?.notebook_path!==p.notebook_path||
+     (j.run_as_user_name!=null&&j.run_as_user_name!==A10_RUNNER)||
+     (j.git_source?.git_url!=null&&j.git_source.git_url!==A10_REPO)||
      (j.git_source?.git_commit!=null&&j.git_source.git_commit!==p.commit)||
      (j.git_source?.git_snapshot?.used_commit!=null&&j.git_source.git_snapshot.used_commit!==p.commit)||
      (t.compute?.hardware_accelerator!=null&&t.compute.hardware_accelerator!==p.accelerator))return {status:'HOLD_RUN_IDENTITY'};
