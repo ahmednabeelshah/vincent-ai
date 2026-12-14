@@ -24,7 +24,7 @@ test('owner authorization still requires exact immutable bundle and successful p
  const digest=await digestHex('SHA-256',JSON.stringify(files));
  const plan={...p,review_digest:digest};
  const row={...record,review_digest:digest,owner_authorization:{...owner,review_digest:digest}};
- const e={...env,VINCENT_GENERAL_REVIEWED_GPU_SOURCE_REVIEWS:JSON.stringify([row]),VINCENT_GITHUB_READ_TOKEN:'fixture-only'};
+ const e={...env,VINCENT_GENERAL_REVIEWED_GPU_SOURCE_REVIEWS:JSON.stringify([row]),VINCENT_GITHUB_READ_TOKEN:''};
  const ci={id:p.ci_run,head_sha:p.commit,status:'completed',conclusion:'success',repository:{full_name:'ahmednabeelshah/vincent-ai'}};
  const deps={review:async()=>({files,digest}),readSource:()=>async()=>{},fetcher:async()=>Response.json(ci)};
  assert.equal(await verifyReviewedSource(e,plan,deps),true);
