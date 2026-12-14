@@ -162,11 +162,13 @@ def test_workstream2_29_datasets_cleaning_dedup_decontam_and_memmap(tmp_path):
     assert res29["trading_first_enforced"] is True
     assert res29["general_phase_locked_until_trading_acceptance"] is True
 
-    rec = normalize_chat_record({"prompt": "Calc PnL", "response": "<think>Step 1</think>Net PnL = 10 USDT."})
+    rec = normalize_chat_record({"prompt": "Calculate net PnL", "response": "<think>Step 1</think>Net PnL = 10 USDT."})
     assert rec is not None and "<|vincent_think|>" in rec["messages"][-1]["content"]
     assert evaluate_record_quality(rec)["passed"] is True
-    bad = normalize_chat_record({"prompt": "Write code", "response": "def f(): raise NotImplementedError  # TODO"})
+    bad = normalize_chat_record({"prompt": "Write a Python function", "response": "def f(): raise NotImplementedError  # TODO"})
     assert evaluate_record_quality(bad)["passed"] is False
+    assert "stub_or_placeholder" in evaluate_record_quality(bad)["reasons"]
+    assert "too_short" in evaluate_record_quality(normalize_chat_record({"prompt": "Calc PnL", "response": "Net PnL equals 10 USDT."}))["reasons"]
 
     mh = MinHashDeduplicator(jaccard_threshold=0.8)
     s1 = "long bitcoin perpetual contract entry price fifty thousand stop loss one percent"
