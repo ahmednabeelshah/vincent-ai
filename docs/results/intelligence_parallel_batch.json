@@ -1,0 +1,486 @@
+{
+  "source_commit": "eeb9f4044791e422dd6a97648fa9f3704f665982",
+  "native_source": "34961a916c623d44af2c07060eae15300f49c67a",
+  "ci_run": 49286003032,
+  "results": [
+    {
+      "job_id": 151640720951,
+      "mode": "coverage",
+      "production_acceptance": false,
+      "result": {
+        "scope": "reconciled existing real-source evidence, no new weight acquisition",
+        "source_run": 49184897485,
+        "registered_identities": [
+          "Amazon-FMR/Ergo-bf16",
+          "MiniMaxAI/MiniMax-M2",
+          "MiniMaxAI/MiniMax-M2.1",
+          "MiniMaxAI/MiniMax-M2.5",
+          "MiniMaxAI/MiniMax-M3",
+          "MiniMaxAI/MiniMax-M3.1-Flash",
+          "Qwen/Qwen3-235B-A22B-Instruct-2507",
+          "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+          "Qwen/Qwen3-VL-235B-A22B-Instruct",
+          "deepseek-ai/DeepSeek-V3.1",
+          "deepseek-ai/DeepSeek-V3.2",
+          "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+          "mistralai/Devstral-2-123B-Instruct-2512",
+          "mistralai/Mistral-Large-3-675B-Instruct-2512",
+          "mistralai/Mistral-Large-4-1T-A52B",
+          "moonshotai/Kimi-K2-Thinking",
+          "moonshotai/Kimi-K2.5",
+          "moonshotai/Kimi-K3",
+          "moonshotai/Kimi-K3.1-Pro",
+          "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+          "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+          "openai/gpt-oss-120b",
+          "reflection/Beam-1.0-501B-A23B",
+          "zai-org/GLM-4.6",
+          "zai-org/GLM-4.7",
+          "zai-org/GLM-5",
+          "zai-org/GLM-5.3"
+        ],
+        "sampled_peers": 27,
+        "verified_blocks": 29,
+        "decoded_elements": 237772800,
+        "exact_reload": true,
+        "full_fusion": false,
+        "quality_accepted": false
+      }
+    },
+    {
+      "job_id": 151640721312,
+      "mode": "routing",
+      "production_acceptance": false,
+      "result": {
+        "scope": "synthetic operator bank, explicitly encoded routes, not LLM intent or actual source weights",
+        "registered_identities": 27,
+        "possible_pairs": 729,
+        "train_pairs": 583,
+        "held_pairs": 146,
+        "route_exact": 146,
+        "computation_exact": 146,
+        "reversed_order_exact": 6,
+        "parameters": 10518
+      }
+    },
+    {
+      "job_id": 151640721434,
+      "mode": "benchmark",
+      "production_acceptance": false,
+      "result": {
+        "scope": "existing native evaluation evidence, not fresh frontier comparison",
+        "v7_paired": {
+          "tested": 176,
+          "baseline_correct": 9,
+          "candidate_correct": 12,
+          "baseline_parsed": 161,
+          "candidate_parsed": 172,
+          "wins": 5,
+          "regressions": 2,
+          "mcnemar_exact_p": 0.453125
+        },
+        "v10_training_steps": 1024,
+        "v10_evaluation_records": 267,
+        "gpu_failure": "gpu-quota-denied",
+        "a10g_node_limit_at_observation": 0,
+        "frontier_comparison_available": false,
+        "reason": "private V10 incomplete; no matched independent leading-model outputs",
+        "quality_accepted": false
+      }
+    },
+    {
+      "job_id": 151640722186,
+      "mode": "confirmation",
+      "production_acceptance": false,
+      "result": {
+        "scope": "fresh synthetic compositions; matched optimizer steps, not equal FLOPs",
+        "runs": [
+          {
+            "seed": 31,
+            "partitions": [
+              {
+                "rows": 1296,
+                "sha256": "748a01563ec4b984b49ae571f6890da10f18c9cc742acfdd849f45b385e32b33"
+              },
+              {
+                "rows": 1973,
+                "sha256": "f0b39c91df178e838d0bbcbe1b141c35af592c9141df9bd7923448dee619ffb3"
+              },
+              {
+                "rows": 1080,
+                "sha256": "a157fce03fa819dab1b9071ad21827eb4fd6b18ec3542238ced96ddf7d8134f8"
+              },
+              {
+                "rows": 1080,
+                "sha256": "199487edd11064314d300aebf8101bfaf5ca8454144e4686f212973390938468"
+              }
+            ],
+            "arms": {
+              "large_flat": {
+                "parameters": 5317,
+                "seconds": 0.5696366619999935,
+                "accuracy": [
+                  0.9305626153945923,
+                  0.8240740895271301,
+                  0.7037037014961243
+                ]
+              },
+              "matched_flat": {
+                "parameters": 1807,
+                "seconds": 0.5421661800000095,
+                "accuracy": [
+                  0.9194120764732361,
+                  0.8148148059844971,
+                  0.699999988079071
+                ]
+              },
+              "unshared": {
+                "parameters": 1739,
+                "seconds": 1.015763419999999,
+                "accuracy": [
+                  0.909275233745575,
+                  0.9305555820465088,
+                  0.7657407522201538
+                ]
+              },
+              "shared": {
+                "parameters": 946,
+                "seconds": 0.8745006010000083,
+                "accuracy": [
+                  0.9224531054496765,
+                  0.9351851940155029,
+                  0.7731481194496155
+                ]
+              }
+            }
+          },
+          {
+            "seed": 32,
+            "partitions": [
+              {
+                "rows": 1296,
+                "sha256": "3090a9de117f1c96d563eca3319859a9d7761f4cd0e42ccdaba50da949d5f7b7"
+              },
+              {
+                "rows": 1970,
+                "sha256": "58e2596656081c09e901ce477875c8166506bbb834433fd94773b11845e79f01"
+              },
+              {
+                "rows": 1080,
+                "sha256": "36074655b08c083685dbd4b5f919c74817e615c935829b062bd03c887ba232c9"
+              },
+              {
+                "rows": 1080,
+                "sha256": "9dffe47023c9c49498c7c4b0c6dd5ba3953e44a4f4a364ea1e774c795ebeb037"
+              }
+            ],
+            "arms": {
+              "large_flat": {
+                "parameters": 5317,
+                "seconds": 0.5899835520000067,
+                "accuracy": [
+                  0.9269035458564758,
+                  0.7953703999519348,
+                  0.7185184955596924
+                ]
+              },
+              "matched_flat": {
+                "parameters": 1807,
+                "seconds": 0.5390288709999993,
+                "accuracy": [
+                  0.9274111390113831,
+                  0.7657407522201538,
+                  0.710185170173645
+                ]
+              },
+              "unshared": {
+                "parameters": 1739,
+                "seconds": 1.0162212219999986,
+                "accuracy": [
+                  0.9411167502403259,
+                  0.9268518686294556,
+                  0.7657407522201538
+                ]
+              },
+              "shared": {
+                "parameters": 946,
+                "seconds": 0.8689509790000045,
+                "accuracy": [
+                  0.5812183022499084,
+                  0.5833333134651184,
+                  0.5546296238899231
+                ]
+              }
+            }
+          },
+          {
+            "seed": 33,
+            "partitions": [
+              {
+                "rows": 1296,
+                "sha256": "ce09d6a480ffe4637c87054ce9d17c7482fce5bc0d3809ebafb0af046d432797"
+              },
+              {
+                "rows": 1972,
+                "sha256": "79a7c369d029239a5b152793b5f263121adbc4a92f3faaa787616d8849c213c9"
+              },
+              {
+                "rows": 1080,
+                "sha256": "5adb9417c7196c0af2ebffcfd35ef1ae1083d220af6d8d3c46c8bb4d6a4e6fce"
+              },
+              {
+                "rows": 1080,
+                "sha256": "dbf59b7b1b3fb07eff2a7bb27e723846a3eb11800a3daf317f92b7668bf88294"
+              }
+            ],
+            "arms": {
+              "large_flat": {
+                "parameters": 5317,
+                "seconds": 0.5582799860000023,
+                "accuracy": [
+                  0.9284989833831787,
+                  0.770370364189148,
+                  0.7055555582046509
+                ]
+              },
+              "matched_flat": {
+                "parameters": 1807,
+                "seconds": 0.5431458200000066,
+                "accuracy": [
+                  0.929513156414032,
+                  0.8120370507240295,
+                  0.6805555820465088
+                ]
+              },
+              "unshared": {
+                "parameters": 1739,
+                "seconds": 1.0150118419999927,
+                "accuracy": [
+                  0.9391480684280396,
+                  0.9509259462356567,
+                  0.800000011920929
+                ]
+              },
+              "shared": {
+                "parameters": 946,
+                "seconds": 0.9223086169999988,
+                "accuracy": [
+                  0.9391480684280396,
+                  0.9509259462356567,
+                  0.8064814805984497
+                ]
+              }
+            }
+          },
+          {
+            "seed": 34,
+            "partitions": [
+              {
+                "rows": 1296,
+                "sha256": "80fe0e9292a860b2bdfbc6e50735c2c252f3b0a45b6fd95a03a2c763f968ba92"
+              },
+              {
+                "rows": 1968,
+                "sha256": "9e07159317a13ba1a522b5ccfef264684f4e8e6b07cdbc247957de01b35b90b4"
+              },
+              {
+                "rows": 1080,
+                "sha256": "7430277763c8496701c5603a43ac24e19343c3d5133f0f6045caf3d51a5e9d81"
+              },
+              {
+                "rows": 1080,
+                "sha256": "0e959a5eff3f9a0709ea2c19515f75d998c6a3b5aa0909a2b63b46bdd8418e9b"
+              }
+            ],
+            "arms": {
+              "large_flat": {
+                "parameters": 5317,
+                "seconds": 0.5687051759999946,
+                "accuracy": [
+                  0.9308943152427673,
+                  0.7972221970558167,
+                  0.6898148059844971
+                ]
+              },
+              "matched_flat": {
+                "parameters": 1807,
+                "seconds": 0.5431111119999912,
+                "accuracy": [
+                  0.9156504273414612,
+                  0.8027777671813965,
+                  0.6814814805984497
+                ]
+              },
+              "unshared": {
+                "parameters": 1739,
+                "seconds": 1.0155351209999992,
+                "accuracy": [
+                  0.9263211488723755,
+                  0.9259259104728699,
+                  0.7972221970558167
+                ]
+              },
+              "shared": {
+                "parameters": 946,
+                "seconds": 0.8650779009999923,
+                "accuracy": [
+                  0.6773374080657959,
+                  0.635185182094574,
+                  0.5601851940155029
+                ]
+              }
+            }
+          },
+          {
+            "seed": 35,
+            "partitions": [
+              {
+                "rows": 1296,
+                "sha256": "a543fd1e3ab13003e26638048c7747a7ca8aa42b6726b174d7e0bc9fbff5f017"
+              },
+              {
+                "rows": 1964,
+                "sha256": "ab0f221d04c1185f5f854a4b61c56602870dde4640f871379058dbf2a53cf85b"
+              },
+              {
+                "rows": 1080,
+                "sha256": "3f050ba24a674d15a95b875824b0b4f0ff853d1fef026c029527ae2011d940d5"
+              },
+              {
+                "rows": 1080,
+                "sha256": "4aea69db008657adc28770002d658e39014709d459b3736ddaea8f42d444bc5a"
+              }
+            ],
+            "arms": {
+              "large_flat": {
+                "parameters": 5317,
+                "seconds": 0.5653279429999998,
+                "accuracy": [
+                  0.9332993626594543,
+                  0.7648147940635681,
+                  0.7481481432914734
+                ]
+              },
+              "matched_flat": {
+                "parameters": 1807,
+                "seconds": 0.5382784630000117,
+                "accuracy": [
+                  0.9317718744277954,
+                  0.7287036776542664,
+                  0.75
+                ]
+              },
+              "unshared": {
+                "parameters": 1739,
+                "seconds": 1.0197697060000053,
+                "accuracy": [
+                  0.9470468163490295,
+                  0.9379629492759705,
+                  0.8074073791503906
+                ]
+              },
+              "shared": {
+                "parameters": 946,
+                "seconds": 0.8714560210000002,
+                "accuracy": [
+                  0.8879836797714233,
+                  0.9009259343147278,
+                  0.7842592597007751
+                ]
+              }
+            }
+          }
+        ],
+        "means": {
+          "large_flat": [
+            0.9300317645072937,
+            0.7903703689575196,
+            0.7131481409072876
+          ],
+          "matched_flat": [
+            0.9247517347335815,
+            0.7848148107528686,
+            0.7044444441795349
+          ],
+          "unshared": [
+            0.9325816035270691,
+            0.9344444513320923,
+            0.7872222185134887
+          ],
+          "shared": [
+            0.8016281127929688,
+            0.8011111140251159,
+            0.6957407355308532
+          ]
+        },
+        "gates": {
+          "large_flat": {
+            "deltas": [
+              [
+                -0.021287381649017334,
+                0.10648149251937866,
+                0.06203705072402954
+              ],
+              [
+                0.014213204383850098,
+                0.13148146867752075,
+                0.047222256660461426
+              ],
+              [
+                0.01064908504486084,
+                0.1805555820465088,
+                0.09444445371627808
+              ],
+              [
+                -0.004573166370391846,
+                0.12870371341705322,
+                0.10740739107131958
+              ],
+              [
+                0.013747453689575195,
+                0.17314815521240234,
+                0.059259235858917236
+              ]
+            ],
+            "pass": false
+          },
+          "matched_flat": {
+            "deltas": [
+              [
+                -0.010136842727661133,
+                0.11574077606201172,
+                0.06574076414108276
+              ],
+              [
+                0.013705611228942871,
+                0.16111111640930176,
+                0.05555558204650879
+              ],
+              [
+                0.009634912014007568,
+                0.1388888955116272,
+                0.11944442987442017
+              ],
+              [
+                0.010670721530914307,
+                0.12314814329147339,
+                0.11574071645736694
+              ],
+              [
+                0.01527494192123413,
+                0.2092592716217041,
+                0.057407379150390625
+              ]
+            ],
+            "pass": true
+          }
+        }
+      }
+    }
+  ],
+  "failed_job": {
+    "id": 151640721595,
+    "error": "KeyError: source_hashes on unrelated receipt schema",
+    "correction_commit": "7f029e318016afc7b9d200463c654a7fc5b33eb4"
+  }
+}
