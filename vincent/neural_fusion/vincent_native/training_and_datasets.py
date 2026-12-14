@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import torch
 
 from ..fusion_architecture import blueprint
+from ..frontier_datasets import registered_primary_phases
 from .architecture import VincentNativeLM
 from .tokenizer import VincentNeutralTokenizer
 
@@ -35,6 +36,7 @@ def build_29_dataset_readiness_ledger() -> Dict[str, Any]:
     if len(bp["datasets"]) != 29:
         raise ValueError(f"Expected 29 registered datasets, got {len(bp['datasets'])}")
 
+    phases = registered_primary_phases()
     rows: List[Dict[str, Any]] = []
     phase1_candidates = 0
     phase2_candidates = 0
@@ -44,8 +46,7 @@ def build_29_dataset_readiness_ledger() -> Dict[str, Any]:
         ev = by_repo.get(repo, {})
         triage = ev.get("triage", "UNRESOLVED")
         status = ev.get("status", "UNKNOWN")
-        lower = repo.lower()
-        is_finance = any(k in lower for k in ("fin", "finance", "trade", "fino1"))
+        is_finance = phases[repo] == 1
         domain = "trading_and_finance" if is_finance else "general_reasoning_code_math"
         target_phase = 1 if is_finance else 2
         if target_phase == 1:
