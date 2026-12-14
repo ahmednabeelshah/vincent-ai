@@ -45,3 +45,16 @@ test('upstream HTTP and network failures remain fail closed with bounded diagnos
  await assert.rejects(()=>createGitHubSource({repositories:[request.repository],fetcher:async()=>new Response('rate limit',{status:403})})(request),/GitHub HTTP 403/);
  await assert.rejects(()=>createGitHubSource({repositories:[request.repository],fetcher:async()=>{throw Error('secret detail')}})(request),/^Error: GitHub network request failed$/);
 });
+
+test('optional server-only fine-grained credential is sent only on fixed-host nonredirecting reads',async()=>{
+ const token='github_pat_'+ 'X'.repeat(40);
+ const read=createGitHubSource({repositories:[request.repository],token,fetcher:async(url,options)=>{
+   assert.ok(url.startsWith('https://api.github.com/repos/owner/project/git/'));
+   assert.equal(options.redirect,'error');
+   assert.equal(options.headers.Authorization,'Bearer '+token);
+   return new Response('denied',{status:403});
+ }});
+ await assert.rejects(()=>read(request),/^Error: GitHub HTTP 403$/);
+ await assert.rejects(()=>read({...request,repository:'other/project'}),/denied/);
+ assert.throws(()=>createGitHubSource({repositories:[request.repository],token:'invalid'}),/credential invalid/);
+});

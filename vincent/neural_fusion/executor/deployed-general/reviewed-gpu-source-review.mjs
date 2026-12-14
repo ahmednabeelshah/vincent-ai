@@ -1,7 +1,7 @@
 // Trusted source-review adapter: exact immutable repository files and successful
 // CI on the reviewed commit. Caller input never supplies review or admission.
 import {reviewBundle,digestHex} from './file-admission.mjs';
-import {createGitHubSource} from './github-source.mjs';
+import {createGitHubSource,githubReadHeaders} from './github-source.mjs';
 const REPO='ahmednabeelshah/vincent-ai';
 const safePath=p=>typeof p==='string'&&p.length<=240&&p.includes('/')&&p.split('/').every(s=>/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(s));
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join('|')===k.slice().sort().join('|');
@@ -24,10 +24,10 @@ export async function verifyReviewedSource(env,p,{fetcher=(...a)=>globalThis.fet
  // notebooks/ prefix. The source adapter still enforces regular Git blobs.
  const roots=[...new Set(paths.map(s=>s.slice(0,s.lastIndexOf('/'))))];
  const entry=path=>({repository:REPO,commit:p.commit,path});
- const b=await review({policy:{repositories:{[REPO]:roots}},entry:entry(r.entry),dependencies:r.dependencies.map(entry),readBlob:readSource({repositories:[REPO],fetcher})});
+ const b=await review({policy:{repositories:{[REPO]:roots}},entry:entry(r.entry),dependencies:r.dependencies.map(entry),readBlob:readSource({repositories:[REPO],fetcher,token:env.VINCENT_GITHUB_READ_TOKEN})});
  if(b.digest!==p.review_digest||b.files?.[0]?.sha256!==p.source_sha256||b.files?.length!==paths.length||
  await digestHex('SHA-256',JSON.stringify(b.files))!==b.digest)return false;
- const res=await fetcher('https://api.github.com/repos/'+REPO+'/actions/runs/'+String(p.ci_run),{headers:{Accept:'application/vnd.github+json','User-Agent':'Vincent-Reviewed-GPU'},redirect:'error',signal:AbortSignal.timeout(7000)});
+ const res=await fetcher('https://api.github.com/repos/'+REPO+'/actions/runs/'+String(p.ci_run),{headers:githubReadHeaders(env.VINCENT_GITHUB_READ_TOKEN,'Vincent-Reviewed-GPU'),redirect:'error',signal:AbortSignal.timeout(7000)});
  if(!res.ok||!res.body){await res.body?.cancel();return false;}
  const reader=res.body.getReader(),parts=[];let size=0;
  try{while(true){const q=await reader.read();if(q.done)break;size+=q.value.length;if(size>262144)return false;parts.push(q.value);}}finally{await reader.cancel().catch(()=>{});}

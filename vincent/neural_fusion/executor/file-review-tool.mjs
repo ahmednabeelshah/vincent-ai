@@ -25,6 +25,6 @@ export async function reviewFileRequest(env,args,readSource=createGitHubSource) 
     policy:{repositories:{[repository]:roots}},
     entry:source(args.path),
     dependencies:args.dependencies.map(source),
-    readBlob:readSource({repositories:[repository]})
+    readBlob:readSource({repositories:[repository],token:env.VINCENT_GITHUB_READ_TOKEN})
   });
 }

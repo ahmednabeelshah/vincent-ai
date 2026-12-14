@@ -29,10 +29,20 @@ async function jsonBounded(response) {
 }
 
 // Fixed provider host, repository allowlist and immutable Git object traversal.
-// Does not accept a GitHub token or emit repository byte contents to MCP.
-export function createGitHubSource({repositories, fetcher=(...args)=>globalThis.fetch(...args)}) {
+// Optional server-only fine-grained read credential; never accept credentials in MCP arguments.
+export function githubReadHeaders(token,userAgent='Vincent-General-Source-Review'){
+  const headers={Accept:'application/vnd.github+json','User-Agent':userAgent};
+  if(token!==undefined&&token!==null&&token!==''){
+    if(typeof token!=='string'||token.length>256||!/^github_pat_[A-Za-z0-9_]+$/.test(token))
+      throw Error('GitHub read credential invalid');
+    headers.Authorization='Bearer '+token;
+  }
+  return headers;
+}
+export function createGitHubSource({repositories, fetcher=(...args)=>globalThis.fetch(...args),token}) {
   if(!Array.isArray(repositories)||repositories.some(x=>!repositoryName.test(x)))throw Error('Invalid repository policy');
   // Cache only immutable objects in this single source-review instance.
+  const headers=githubReadHeaders(token);
   const objects=new Map();
   return async function readBlob({repository,commit,path}) {
     const parts=typeof path==='string'?path.split('/'):[];
@@ -44,7 +54,7 @@ export function createGitHubSource({repositories, fetcher=(...args)=>globalThis.
       if(objects.size>=48)throw Error('GitHub request bound exceeded');
       let response;
       try{response=await fetcher('https://api.github.com/repos/'+repository+'/git/'+route,{
-        headers:{Accept:'application/vnd.github+json','User-Agent':'Vincent-General-Source-Review'},
+        headers,
         redirect:'error',signal:AbortSignal.timeout(7000)
       });}catch{throw Error('GitHub network request failed');}
       const object=await jsonBounded(response);objects.set(key,object);return object;
