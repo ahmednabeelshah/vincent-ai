@@ -1,0 +1,2248 @@
+VINCENT AI — DEEPSEEK SOURCE PACK
+Repository: ahmednabeelshah/vincent-ai
+Source snapshot: d967a00e5cba5cc673ffb3e1ebeb8fb45f731706 (dev/neural-fusion)
+Prepared: 2026-12-15
+
+ASSIGNMENT
+Work offline. Improve native intelligence through a focused first implementation: multi-teacher distillation with auditable teacher data and held-out comparisons, retention-aware reasoning/self-correction, and CPU tests. Study the real code below. Return complete new or replacement Python files with exact repo paths and tests. Do not claim execution or capability gains without evidence. Preserve existing models, datasets, checkpoints, interfaces and security. No external API calls, new GPU submissions, infrastructure changes, or main merge. Do not assume omitted modules are present in this attachment. List required additional files if an interface cannot be verified. Do not invent their contracts. Prioritize a working bounded implementation over seven broad unfinished features.
+
+SOURCE MANIFEST
+vincent/neural_fusion/vincent_native/architecture.py | Git blob 99de2137443076c93b834db8984ec4db686faebd | 26980 characters
+vincent/neural_fusion/vincent_native/alignment_and_compression.py | Git blob 7478ad55010a0709c64d992b6e810fbd67ca297f | 7488 characters
+vincent/neural_fusion/vincent_native/tokenizer.py | Git blob 5ec874f16d40e32a61a50b8f7fbd28362657ff77 | 12422 characters
+vincent/neural_fusion/native_contextual_research.py | Git blob 5e0002c0b6e8018d5e5ec420ae24f18cd018dbcf | 7811 characters
+vincent/engine/reasoning.py | Git blob 0a27536b684760150e7b72c8690dab067016b5d4 | 6130 characters
+tests/test_native_contextual_research.py | Git blob c3f5a0c87b8a92e9fdf50ecf3b79c1f7bba7a6f1 | 6186 characters
+vincent/neural_fusion/v10_fusion.py | Git blob c2c9fa3759cd041082287a7dba393a8db689f3bd | 15312 characters
+tests/test_v10_fusion.py | Git blob c2332d6b5437133565396a1b9e795a0d1b2388d4 | 8836 characters
+
+SCOPE LIMITATION: Selected source files, not full repository. Operational handoff excerpt below is selective; live GPU execution state is not part of this task. No credentials or deployment configurations included. Missing or excluded files: none among requested paths.
+
+RESEARCH HANDOFF EXCERPTS (filtered; historical, not live status)
+## 2026-12-14 — V10 evaluation slot 1: SUCCESS, safely paused; continuation required
+
+Run 24405354338342 / job 1124694869619994, provider/task SUCCESS, journal TERMINAL. Status workflow v10-evaluation-slot1-24405354338342-status-02 ended 08:44:13.963Z. Execution 1478s, total 1484.940s. Verified V10_STAGE_PAUSED at ablate-blocks-0004; progress records 0 -> 267, optimizer steps 0. Candidate manifest 482adcf4a2c7d661bea4b181df4b62d0df9288f9cffd938bd182b5c6335e3566, source identity 86294418075cf781ce35993d480c4a94c2c99ed5bcc00d24ec89c9f7a759a562. evaluation_verified=true, full_evaluation_complete=false, quality_accepted=false (not a completed quality verdict). Resume same immutable evaluation source b7006799 and candidate with reviewed fixed evaluate slot 2, exact prior receipt, 267 existing records and original predicates. Preserve storage cap and native Free Edition coordination; do not rerun training or slot 1. No intelligence improvement claim. Owner requested status check only; no new compute submitted.
+
+
+
+## 2026-12-14 — V10 FULL TRAINING VERIFIED SUCCESS; evaluation pending
+
+
+
+
+## 2026-12-14 — Contextual alignment research submitted
+
+Owner requested all next research tasks. Prior real-weight random/fixed-subspace bridges failed and are not repeated. Two small auxiliary Apache-2.0 pretrained encoders (sentence-transformers/all-MiniLM-L6-v2 revision 0b6dc4ef7c29dba0d2e99a5db0c855c3102310d8; all-MiniLM-L12-v2 revision a05860a77cef7b37e0048a7864658139bc18a854) selected for CPU method validation, not new registered peers or datasets. Source and workflow 510df56f9789b094a4b1fa827c77a218ade186c5 on dev/v11-contiguous-transfer; GitHub Actions run 49289946304, context job 151654466635 and independent lexical baseline 151654466154 both IN_PROGRESS at observation, setup and torch installation underway. Exact pinned public metadata/license/size verification, safetensors-only download capped 180 MiB per source, no remote code or API inference; frozen contextual features from 72 training, 18 calibration, 48 separately authored held test prompts without category-word anchors, 12 OOD prompts. Same standalone student architecture, 3 seeds, SFT/shuffled target/single-source/paired multi-source alignment, training-only PCA, calibration-only thresholds, replay retention vs no replay, frozen teacher centroid routing reference. Predeclared +2/48 held per seed vs both controls without increased wrong/OOD acceptance. No raw weights or activation upload, only metrics and hashes. Full registered-source contextual activations and actual V10 checkpoint are unavailable on small public CPU runners; no native transfer/quality claim. All 27 original sources, 29 datasets, checkpoints and admission gates preserved. No GPU, Databricks, local tests or paid fallback. Reconcile both terminal CI results and store exact logs; don't duplicate.
+
+
+
+
+## 2026-12-14 — Contextual alignment CPU batch completed; semantic ceiling and retention evidence
+
+GitHub Actions run 49289946304 both jobs TERMINATED SUCCESS (baseline 151654466154, context 151654466635). Source 510df56f9789b094a4b1fa827c77a218ade186c5. Complete measured results byte-verified at 187cd6d018e85a1945dd828d80e91949ebed2d5b, docs/results/intelligence_contextual_alignment.json, dev/v11-contiguous-transfer. Two actual full auxiliary pretrained encoders (MiniLM-L6-v2 22,713,216 and L12-v2 33,360,000 parameters, combined 56,073,216; 225,732,343 downloaded bytes), Apache-2.0 metadata/pinned revisions and file SHA256 verified; neither admitted to Vincent's 27-source registry. Cached actual contextual activations, 150 authored prompts; 72 train,18 calibration,48 held,12 OOD, disjoint strings and no held category names. Three seeds, standalone student 80,046 parameters. Mean held accuracy SFT 50.69%, shuffled 50.00%, single-source 51.39%, paired multi-source 53.47% (+2.78pp over SFT); frozen teacher centroid routing 46/48 (95.83%) first and multi, 45/48 second. Paired gain gate FAILED (insufficient consistent gain, wrong/OOD acceptance). Student inference requires no source models. Replay old-domain retention 32/72 vs 0/72 without replay; new-domain 41/72 vs 50/72, parent old-domain 45/72, so replay helped mitigate forgetting at new-task tradeoff, not full retention. Baseline independently reproduced all three SFT counts 23/24/26; its calibration abstains on all held prompts. No usable semantic router or source-specific transfer proven; the student feature bottleneck remains. Next: test bounded contextual student architecture and sequence-level/contrastive targets versus matched supervised and shuffled controls, expand independently held text diversity and OOD calibration. Transfer to registered 27 large sources requires authorized native contextual activation access; no such access verified, V10 remains incomplete. No GPU, Databricks execution, local tests, paid fallback, raw source/activation publication, private checkpoint changes, new registry admission, or promotion. Preserve all source/dataset identities and original quality gates.
+
+
+
+
+## 2026-12-14 — Maximum-output contextual prefix research submitted
+
+Owner requested maximum intelligence output. Source/workflow c40d0b4cb902c4cc23d22327be909f3266218b2c, dev/v11-contiguous-transfer; GitHub CPU run 49291473202/job 151659748461 IN_PROGRESS, checkout/setup complete and torch installation underway. Single shared acquisition/extraction of prior two pinned auxiliary MiniLM sources with exact file hashes checked before model load; frozen 2-layer and 4-layer prefixes and matched random 2-layer control, physically truncated forward checked against full-model intermediate features, trainable heads. Expanded authored 108 train,18 calibration,60 fresh held,48 previous diagnostic,12 OOD calibration and18 fresh OOD. Three seeds, ten student combinations (SFT, soft-target KD, joint paired relational/feature KD, shuffled controls), matched head/update budgets, confidence+prototype-distance threshold calibrated without test tuning; replay/no-replay/replay+old-logit retention. Predeclared per-seed +2/60 fresh cases over both SFT and shuffled with no increased wrong/OOD acceptance. Same auxiliary encoders, no additional registered source or dataset; prefix shares pretrained source weights in this research control, not a proposed privileged backbone for Vincent. Source/student contextual inference native to these compact models, not the 27 registered sources. No raw weights/activations published; no local, paid, GPU, private checkpoint or production action. Retrieve terminal PREFIX_RESULT, preserve exact evidence. V10 incomplete and all original gates preserved.
+
+
+
+
+
+============================================================================
+FILE: vincent/neural_fusion/vincent_native/architecture.py
+GIT BLOB: 99de2137443076c93b834db8984ec4db686faebd
+============================================================================
+"""Vincent-native standalone heterogeneous neural architecture and sharded checkpointing.
+
+No existing source model serves as the backbone. All peer models enter as
+first-class neural branches inside native Multi-Head Latent Attention +
+Heterogeneous Peer MoE layers, with end-to-end differentiable routing,
+ablation support, transactional sharded safetensors persistence, and standalone
+autoregressive text generation.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+from .alignment_and_compression import (
+    dequantize_int8_per_channel,
+    norm_spectral_bridge,
+    quantize_int8_per_channel,
+    spectral_bridge_basis,
+)
+from .tokenizer import VincentNeutralTokenizer
+
+CHECKPOINT_SCHEMA = "vincent-native-heterogeneous-lm-v1"
+
+
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with Path(path).open("rb") as f:
+        for chunk in iter(lambda: f.read(8 * 1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+class RMSNorm(nn.Module):
+    def __init__(self, dim: int, eps: float = 1e-6) -> None:
+        super().__init__()
+        self.eps = eps
+        self.weight = nn.Parameter(torch.ones(dim))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        rms = torch.rsqrt(x.pow(2).mean(dim=-1, keepdim=True) + self.eps)
+        return x * rms * self.weight
+
+
+def _apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
+    half = x.shape[-1] // 2
+    x1, x2 = x[..., :half], x[..., half:]
+    return torch.cat([x1 * cos - x2 * sin, x2 * cos + x1 * sin], dim=-1)
+
+
+class VincentLatentAttention(nn.Module):
+    """Native compressed-KV attention with QK-RMSNorm and RoPE."""
+
+    def __init__(
+        self,
+        d_model: int,
+        num_heads: int = 4,
+        kv_latent_dim: int = 64,
+        max_seq_len: int = 1024,
+    ) -> None:
+        super().__init__()
+        if d_model % num_heads != 0 or (d_model // num_heads) % 2 != 0:
+            raise ValueError("d_model must be divisible by num_heads with even head_dim")
+        self.d_model = d_model
+        self.num_heads = num_heads
+        self.head_dim = d_model // num_heads
+        self.kv_latent_dim = kv_latent_dim
+
+        self.q_proj = nn.Linear(d_model, d_model, bias=False)
+        self.kv_down = nn.Linear(d_model, kv_latent_dim, bias=False)
+        self.kv_norm = RMSNorm(kv_latent_dim)
+        self.k_up = nn.Linear(kv_latent_dim, d_model, bias=False)
+        self.v_up = nn.Linear(kv_latent_dim, d_model, bias=False)
+        self.o_proj = nn.Linear(d_model, d_model, bias=False)
+        self.q_norm = RMSNorm(self.head_dim)
+        self.k_norm = RMSNorm(self.head_dim)
+
+        inv_freq = 1.0 / (
+            10000.0 ** (torch.arange(0, self.head_dim, 2, dtype=torch.float32) / self.head_dim)
+        )
+        t = torch.arange(max_seq_len, dtype=torch.float32)
+        freqs = torch.outer(t, inv_freq)
+        self.register_buffer("rope_cos", freqs.cos()[None, None, :, :], persistent=False)
+        self.register_buffer("rope_sin", freqs.sin()[None, None, :, :], persistent=False)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        bsz, seqlen, _ = x.shape
+        q = self.q_proj(x).view(bsz, seqlen, self.num_heads, self.head_dim).transpose(1, 2)
+        kv_lat = self.kv_norm(self.kv_down(x))
+        k = self.k_up(kv_lat).view(bsz, seqlen, self.num_heads, self.head_dim).transpose(1, 2)
+        v = self.v_up(kv_lat).view(bsz, seqlen, self.num_heads, self.head_dim).transpose(1, 2)
+
+        q = self.q_norm(q)
+        k = self.k_norm(k)
+        cos = self.rope_cos[:, :, :seqlen, :].to(q.dtype)
+        sin = self.rope_sin[:, :, :seqlen, :].to(q.dtype)
+        q = _apply_rope(q, cos, sin)
+        k = _apply_rope(k, cos, sin)
+
+        attn_out = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+        attn_out = attn_out.transpose(1, 2).contiguous().view(bsz, seqlen, self.d_model)
+        return self.o_proj(attn_out)
+
+
+class HeterogeneousPeerBranch(nn.Module):
+    """Differentiable native wrapper for one heterogeneous peer model's neural weights."""
+
+    def __init__(self, spec: Dict[str, Any], d_model: int, *, use_int8: bool = True) -> None:
+        super().__init__()
+        self.repo: str = spec["repo"]
+        self.revision: str = spec["revision"]
+        self.kind: str = spec["kind"]
+        self.use_int8: bool = bool(use_int8)
+        self.d_model: int = d_model
+        self.in_dim: int = int(spec["in_dim"])
+        self.out_dim: int = int(spec["out_dim"])
+        self.mid_dim: int = int(spec.get("mid_dim", self.out_dim))
+
+        self.in_bridge = nn.Linear(d_model, self.in_dim, bias=False)
+        self.out_bridge = nn.Linear(self.out_dim, d_model, bias=False)
+        self.branch_norm = RMSNorm(d_model)
+        self.branch_scale = nn.Parameter(torch.tensor(0.25, dtype=torch.float32))
+
+        if self.kind == "swiglu_expert":
+            self._register_weight("gate", (self.mid_dim, self.in_dim))
+            self._register_weight("up", (self.mid_dim, self.in_dim))
+            self._register_weight("down", (self.out_dim, self.mid_dim))
+        elif self.kind == "matrix_proj":
+            self._register_weight("weight", (self.out_dim, self.in_dim))
+        elif self.kind == "norm_spectral":
+            self._register_weight("norm_weight", (self.in_dim,))
+        else:
+            raise ValueError(f"Unsupported peer kind: {self.kind}")
+
+    def _register_weight(self, name: str, shape: Tuple[int, ...]) -> None:
+        if self.use_int8:
+            self.register_buffer(f"{name}_q", torch.zeros(shape, dtype=torch.int8))
+            scale_shape = (shape[0],) if len(shape) == 2 else (1,)
+            self.register_buffer(f"{name}_scale", torch.ones(scale_shape, dtype=torch.float32))
+        else:
+            self.register_buffer(name, torch.zeros(shape, dtype=torch.float32))
+
+    def _get_weight(self, name: str, dtype: torch.dtype) -> torch.Tensor:
+        if self.use_int8:
+            return dequantize_int8_per_channel(
+                getattr(self, f"{name}_q"), getattr(self, f"{name}_scale"), dtype=dtype
+            )
+        return getattr(self, name).to(dtype)
+
+    def load_peer_tensors(
+        self,
+        tensors: Dict[str, torch.Tensor],
+        *,
+        seed: int = 261213,
+    ) -> Dict[str, Any]:
+        """Load real peer tensors and initialize bridges via spectral SVD alignment."""
+        quant_stats: Dict[str, Any] = {}
+        spectral_stats: Dict[str, float] = {}
+
+        with torch.no_grad():
+            if self.kind == "swiglu_expert":
+                gate = tensors["gate_proj.weight"]
+                up = tensors["up_proj.weight"]
+                down = tensors["down_proj.weight"]
+                self._assign_weight("gate", gate, quant_stats)
+                self._assign_weight("up", up, quant_stats)
+                self._assign_weight("down", down, quant_stats)
+
+                in_basis, e_in = spectral_bridge_basis(gate, self.d_model, side="input", seed=seed)
+                out_basis, e_out = spectral_bridge_basis(down, self.d_model, side="output", seed=seed + 1)
+                self.in_bridge.weight.copy_(in_basis.T)
+                self.out_bridge.weight.copy_(out_basis)
+                spectral_stats = {"input_svd_energy": e_in, "output_svd_energy": e_out}
+
+            elif self.kind == "matrix_proj":
+                w = tensors["weight"]
+                self._assign_weight("weight", w, quant_stats)
+                in_basis, e_in = spectral_bridge_basis(w, self.d_model, side="input", seed=seed)
+                out_basis, e_out = spectral_bridge_basis(w, self.d_model, side="output", seed=seed + 1)
+                self.in_bridge.weight.copy_(in_basis.T)
+                self.out_bridge.weight.copy_(out_basis)
+                spectral_stats = {"input_svd_energy": e_in, "output_svd_energy": e_out}
+
+            elif self.kind == "norm_spectral":
+                nw = tensors["norm_weight"]
+                self._assign_weight("norm_weight", nw, quant_stats)
+                in_basis = norm_spectral_bridge(nw, self.d_model, seed=seed)
+                out_basis = norm_spectral_bridge(nw, self.d_model, seed=seed + 3)
+                self.in_bridge.weight.copy_(in_basis.T)
+                self.out_bridge.weight.copy_(out_basis)
+                spectral_stats = {"norm_l2": float(torch.linalg.vector_norm(nw).item())}
+
+        return {"quantization": quant_stats, "spectral_alignment": spectral_stats}
+
+    def _assign_weight(self, name: str, tensor: torch.Tensor, stats: Dict[str, Any]) -> None:
+        if self.use_int8:
+            q, s, info = quantize_int8_per_channel(tensor)
+            getattr(self, f"{name}_q").copy_(q)
+            getattr(self, f"{name}_scale").copy_(s)
+            stats[name] = info
+        else:
+            getattr(self, name).copy_(tensor.to(torch.float32))
+            stats[name] = {"rel_l2_error": 0.0, "max_abs_error": 0.0, "fp32_bytes": tensor.numel() * 4}
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        v = self.in_bridge(x)
+        if self.kind == "swiglu_expert":
+            gate = self._get_weight("gate", x.dtype)
+            up = self._get_weight("up", x.dtype)
+            down = self._get_weight("down", x.dtype)
+            hidden = F.silu(F.linear(v, gate)) * F.linear(v, up)
+            peer_out = F.linear(hidden, down)
+        elif self.kind == "matrix_proj":
+            w = self._get_weight("weight", x.dtype)
+            peer_out = F.silu(F.linear(v, w))
+        elif self.kind == "norm_spectral":
+            nw = self._get_weight("norm_weight", x.dtype)
+            peer_out = F.silu(v * nw)
+        else:
+            raise ValueError(f"Unsupported peer kind: {self.kind}")
+        projected = self.out_bridge(peer_out)
+        return self.branch_scale * self.branch_norm(projected)
+
+
+class HeterogeneousPeerMoELayer(nn.Module):
+    """Native Transformer block: VincentLatentAttention + Learned Peer MoE Routing."""
+
+    def __init__(
+        self,
+        d_model: int,
+        num_heads: int,
+        kv_latent_dim: int,
+        peer_specs: Sequence[Dict[str, Any]],
+        *,
+        use_int8: bool = True,
+        max_seq_len: int = 1024,
+        top_k: Optional[int] = None,
+    ) -> None:
+        super().__init__()
+        self.d_model = d_model
+        self.attn_norm = RMSNorm(d_model)
+        self.attn = VincentLatentAttention(
+            d_model=d_model,
+            num_heads=num_heads,
+            kv_latent_dim=kv_latent_dim,
+            max_seq_len=max_seq_len,
+        )
+        self.moe_norm = RMSNorm(d_model)
+        self.peer_ids: Tuple[str, ...] = tuple(s["repo"] for s in peer_specs)
+        self.peers = nn.ModuleList(
+            HeterogeneousPeerBranch(s, d_model, use_int8=use_int8) for s in peer_specs
+        )
+        self.num_peers = len(self.peers)
+        self.top_k = min(top_k, self.num_peers) if top_k is not None else self.num_peers
+        self.router = nn.Linear(d_model, self.num_peers, bias=False)
+
+    def forward(
+        self,
+        x: torch.Tensor,
+        *,
+        omit_peer: Optional[str] = None,
+    ) -> Tuple[torch.Tensor, torch.Tensor, Dict[str, float]]:
+        x = x + self.attn(self.attn_norm(x))
+        h = self.moe_norm(x)
+
+        logits = self.router(h)
+        if self.num_peers == 1:
+            probs = torch.sigmoid(logits)
+            gates = probs
+            aux_loss = probs.new_zeros(())
+        else:
+            probs = F.softmax(logits, dim=-1)
+            if self.top_k < self.num_peers:
+                topk_vals, topk_idx = torch.topk(probs, self.top_k, dim=-1)
+                mask = torch.zeros_like(probs)
+                mask.scatter_(-1, topk_idx, topk_vals)
+                gates = mask / mask.sum(dim=-1, keepdim=True).clamp_min(1e-8)
+            else:
+                gates = probs
+            mean_prob = probs.mean(dim=(0, 1))
+            top1_frac = F.one_hot(probs.argmax(dim=-1), num_classes=self.num_peers).float().mean(dim=(0, 1))
+            aux_loss = self.num_peers * torch.sum(mean_prob * top1_frac)
+
+        mixed = torch.zeros_like(h)
+        routing_weights: Dict[str, float] = {}
+        for idx, (repo, peer) in enumerate(zip(self.peer_ids, self.peers)):
+            w = gates[..., idx : idx + 1]
+            routing_weights[repo] = float(w.mean().item())
+            if repo == omit_peer:
+                continue
+            if self.top_k < self.num_peers and float(w.max().item()) == 0.0:
+                continue
+            mixed = mixed + w * peer(h)
+
+        return x + mixed, aux_loss, routing_weights
+
+
+class VincentNativeLM(nn.Module):
+    """Standalone Vincent-native language model integrating all peer contributors."""
+
+    def __init__(self, config: Dict[str, Any]) -> None:
+        super().__init__()
+        if config.get("schema") != CHECKPOINT_SCHEMA or config.get("source_backbone") is not None:
+            raise ValueError("VincentNativeLM requires model-neutral config (source_backbone=None)")
+        self.config = json.loads(json.dumps(config))
+        self.vocab_size = int(config["vocab_size"])
+        self.d_model = int(config["d_model"])
+        self.num_heads = int(config["num_heads"])
+        self.kv_latent_dim = int(config["kv_latent_dim"])
+        self.max_seq_len = int(config["max_seq_len"])
+        self.use_int8 = bool(config.get("use_int8_peer_weights", True))
+        self.top_k = config.get("top_k")
+
+        self.embed = nn.Embedding(self.vocab_size, self.d_model)
+        self.layers = nn.ModuleList(
+            HeterogeneousPeerMoELayer(
+                d_model=self.d_model,
+                num_heads=self.num_heads,
+                kv_latent_dim=self.kv_latent_dim,
+                peer_specs=layer_specs,
+                use_int8=self.use_int8,
+                max_seq_len=self.max_seq_len,
+                top_k=self.top_k,
+            )
+            for layer_specs in config["layer_peer_specs"]
+        )
+        if config.get("rope_yarn_scale", 1.0) > 1.0:
+            from ...fusion_research.unified_training import apply_yarn_rope_scaling
+            apply_yarn_rope_scaling(self, self.max_seq_len, original_max_seq_len=int(config["rope_yarn_original_length"]), beta_fast=float(config["rope_yarn_beta_fast"]), beta_slow=float(config["rope_yarn_beta_slow"]))
+        self.final_norm = RMSNorm(self.d_model)
+        self.lm_head = nn.Linear(self.d_model, self.vocab_size, bias=False)
+
+        self.peer_ids: Tuple[str, ...] = tuple(
+            repo for layer in self.layers for repo in layer.peer_ids
+        )
+        if len(set(self.peer_ids)) != len(self.peer_ids):
+            raise ValueError("Duplicate peer across VincentNativeLM layers")
+
+    def iter_peers(self):
+        for layer_idx, layer in enumerate(self.layers):
+            for peer in layer.peers:
+                yield layer_idx, peer
+
+    def forward(
+        self,
+        input_ids: torch.Tensor,
+        *,
+        labels: Optional[torch.Tensor] = None,
+        omit_peer: Optional[str] = None,
+        aux_loss_coef: float = 0.01,
+    ) -> Dict[str, Any]:
+        if omit_peer is not None and omit_peer not in self.peer_ids:
+            raise ValueError(f"Unknown peer for ablation: {omit_peer}")
+        if input_ids.shape[1] > self.max_seq_len:
+            raise ValueError(
+                f"Sequence length {input_ids.shape[1]} exceeds max_seq_len {self.max_seq_len}"
+            )
+
+        h = self.embed(input_ids)
+        total_aux = h.new_zeros(())
+        routing_weights: Dict[str, float] = {}
+        for layer in self.layers:
+            h, layer_aux, layer_rw = layer(h, omit_peer=omit_peer)
+            total_aux = total_aux + layer_aux
+            routing_weights.update(layer_rw)
+
+        h = self.final_norm(h)
+        logits = self.lm_head(h)
+
+        out: Dict[str, Any] = {
+            "logits": logits,
+            "hidden": h,
+            "aux_loss": total_aux / max(len(self.layers), 1),
+            "routing_weights": routing_weights,
+        }
+        if labels is not None:
+            shift_logits = logits[:, :-1, :].contiguous()
+            shift_labels = labels[:, 1:].contiguous()
+            ce = F.cross_entropy(
+                shift_logits.view(-1, self.vocab_size),
+                shift_labels.view(-1),
+                ignore_index=-100,
+            )
+            out["ce_loss"] = ce
+            out["loss"] = ce + aux_loss_coef * out["aux_loss"]
+        return out
+
+    @torch.no_grad()
+    def generate(
+        self,
+        tokenizer: VincentNeutralTokenizer,
+        prompt: str,
+        *,
+        max_new_tokens: int = 32,
+        temperature: float = 0.0,
+    ) -> Dict[str, Any]:
+        """Standalone autoregressive generation using Vincent-native weights & tokenizer."""
+        self.eval()
+        rendered = tokenizer.render_chat(
+            [{"role": "user", "content": prompt}], add_generation_prompt=True
+        )
+        ids = tokenizer.encode(rendered)
+        if len(ids) >= self.max_seq_len:
+            ids = ids[-(self.max_seq_len - max_new_tokens - 1) :]
+        generated: List[int] = []
+        stop_ids = {tokenizer.eos_token_id, tokenizer.special_to_id["<|vincent_end|>"]}
+
+        device = next(self.parameters()).device
+        cur = torch.tensor([ids], dtype=torch.long, device=device)
+        for _ in range(max_new_tokens):
+            if cur.shape[1] >= self.max_seq_len:
+                break
+            logits = self.forward(cur)["logits"][:, -1, :]
+            if temperature <= 0.0:
+                next_tok = int(logits.argmax(dim=-1).item())
+            else:
+                probs = F.softmax(logits / temperature, dim=-1)
+                next_tok = int(torch.multinomial(probs, num_samples=1).item())
+            generated.append(next_tok)
+            cur = torch.cat([cur, torch.tensor([[next_tok]], dtype=torch.long, device=device)], dim=1)
+            if next_tok in stop_ids:
+                break
+
+        return {
+            "prompt_tokens": len(ids),
+            "generated_tokens": len(generated),
+            "generated_ids": generated,
+            "generated_text": tokenizer.decode(generated, skip_special_tokens=True),
+        }
+
+
+def build_vincent_native_model(
+    payloads: Sequence[Any],
+    *,
+    vocab_size: int,
+    d_model: int = 128,
+    num_heads: int = 4,
+    kv_latent_dim: int = 64,
+    num_layers: int = 3,
+    max_seq_len: int = 512,
+    use_int8_peer_weights: bool = True,
+    top_k: Optional[int] = None,
+    seed: int = 261213,
+) -> Tuple[VincentNativeLM, Dict[str, Any]]:
+    """Construct VincentNativeLM with balanced multi-peer routing per layer."""
+    if not payloads:
+        raise ValueError("At least one peer payload is required")
+    torch.manual_seed(seed)
+
+    ordered = sorted(payloads, key=lambda p: (p.kind, p.repo))
+    # Guarantee competitive multi-peer routing (>=2 peers/layer) whenever >=2 peers exist
+    max_multi_layers = max(1, len(ordered) // 2)
+    actual_layers = max(1, min(num_layers, max_multi_layers))
+    layer_buckets: List[List[Any]] = [[] for _ in range(actual_layers)]
+    for idx, p in enumerate(ordered):
+        layer_buckets[idx % actual_layers].append(p)
+
+    layer_peer_specs: List[List[Dict[str, Any]]] = []
+    for bucket in layer_buckets:
+        specs = []
+        for p in bucket:
+            if p.kind == "swiglu_expert":
+                gate = p.tensors["gate_proj.weight"]
+                in_dim, mid_dim, out_dim = int(gate.shape[1]), int(gate.shape[0]), int(gate.shape[1])
+            elif p.kind == "matrix_proj":
+                w = p.tensors["weight"]
+                in_dim, mid_dim, out_dim = int(w.shape[1]), int(w.shape[0]), int(w.shape[0])
+            elif p.kind == "norm_spectral":
+                nw = p.tensors["norm_weight"]
+                in_dim, mid_dim, out_dim = int(nw.shape[0]), int(nw.shape[0]), int(nw.shape[0])
+            else:
+                raise ValueError(f"Unknown peer kind: {p.kind}")
+            specs.append(
+                {
+                    "repo": p.repo,
+                    "revision": p.revision,
+                    "kind": p.kind,
+                    "quant_format": p.quant_format,
+                    "in_dim": in_dim,
+                    "mid_dim": mid_dim,
+                    "out_dim": out_dim,
+                    "rights_category": p.rights.get("resolution_category"),
+                    "source_hashes": p.source_hashes,
+                }
+            )
+        layer_peer_specs.append(specs)
+
+    config = {
+        "schema": CHECKPOINT_SCHEMA,
+        "architecture": "VincentNativeLM",
+        "source_backbone": None,
+        "external_model_routing": False,
+        "vocab_size": int(vocab_size),
+        "d_model": int(d_model),
+        "num_heads": int(num_heads),
+        "kv_latent_dim": int(kv_latent_dim),
+        "num_layers": actual_layers,
+        "max_seq_len": int(max_seq_len),
+        "use_int8_peer_weights": bool(use_int8_peer_weights),
+        "top_k": top_k,
+        "peer_count": len(ordered),
+        "layer_peer_specs": layer_peer_specs,
+    }
+
+    model = VincentNativeLM(config)
+    payload_by_repo = {p.repo: p for p in ordered}
+    integration_stats: Dict[str, Any] = {}
+    for idx, (_, peer_mod) in enumerate(model.iter_peers()):
+        p = payload_by_repo[peer_mod.repo]
+        integration_stats[p.repo] = peer_mod.load_peer_tensors(p.tensors, seed=seed + idx * 31)
+
+    total_params = sum(t.numel() for t in model.parameters())
+    total_buffers = sum(t.numel() for t in model.buffers())
+    build_report = {
+        "peer_count": len(ordered),
+        "num_layers": actual_layers,
+        "trainable_parameters": int(total_params),
+        "frozen_peer_elements": int(total_buffers),
+        "use_int8_peer_weights": bool(use_int8_peer_weights),
+        "per_peer_alignment_and_quant": integration_stats,
+    }
+    return model, build_report
+
+
+def save_vincent_checkpoint(
+    model: VincentNativeLM,
+    tokenizer: VincentNeutralTokenizer,
+    output_dir: Path,
+    *,
+    max_shard_bytes: int = 128 * 1024 * 1024,
+    extra_provenance: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Transactionally save a standalone sharded safetensors Vincent-native checkpoint."""
+    from safetensors.torch import save_file
+
+    out = Path(output_dir)
+    if out.exists() or out.is_symlink():
+        raise FileExistsError(f"Checkpoint destination already exists: {out}")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix=".vincent-ckpt-", dir=out.parent))
+
+    try:
+        state = {k: v.detach().cpu().contiguous() for k, v in model.state_dict().items()}
+        weight_map: Dict[str, str] = {}
+        shard_hashes: Dict[str, str] = {}
+        buf: Dict[str, torch.Tensor] = {}
+        buf_bytes = 0
+        total_bytes = 0
+
+        def flush() -> None:
+            nonlocal buf, buf_bytes
+            if not buf:
+                return
+            name = f"model-{len(shard_hashes) + 1:05d}.safetensors"
+            fpath = tmp / name
+            save_file(buf, str(fpath), metadata={"format": "pt", "schema": CHECKPOINT_SCHEMA})
+            with fpath.open("rb") as fh:
+                os.fsync(fh.fileno())
+            shard_hashes[name] = _file_sha256(fpath)
+            for k in buf:
+                weight_map[k] = name
+            buf = {}
+            buf_bytes = 0
+
+        for k in sorted(state):
+            t = state[k]
+            t_bytes = int(t.numel() * t.element_size())
+            if buf and buf_bytes + t_bytes > max_shard_bytes:
+                flush()
+            buf[k] = t
+            buf_bytes += t_bytes
+            total_bytes += t_bytes
+        flush()
+
+        index_doc = {
+            "metadata": {"total_size": total_bytes, "schema": CHECKPOINT_SCHEMA},
+            "weight_map": weight_map,
+        }
+        index_path = tmp / "model.safetensors.index.json"
+        index_path.write_text(json.dumps(index_doc, sort_keys=True, indent=2), encoding="utf-8")
+
+        cfg_path = tmp / "config.json"
+        cfg_path.write_text(json.dumps(model.config, sort_keys=True, indent=2), encoding="utf-8")
+
+        tok_sha = tokenizer.save(tmp / "tokenizer.json")
+
+        manifest = {
+            "schema": CHECKPOINT_SCHEMA,
+            "source_backbone": None,
+            "peer_count": len(model.peer_ids),
+            "peer_ids": list(model.peer_ids),
+            "tensor_count": len(weight_map),
+            "payload_bytes": total_bytes,
+            "shard_sha256": shard_hashes,
+            "index_sha256": _file_sha256(index_path),
+            "config_sha256": _file_sha256(cfg_path),
+            "tokenizer_file_sha256": tok_sha,
+            "extra_provenance": extra_provenance or {},
+        }
+        manifest_path = tmp / "provenance_manifest.json"
+        manifest_path.write_text(json.dumps(manifest, sort_keys=True, indent=2), encoding="utf-8")
+
+        os.replace(tmp, out)
+        return manifest
+    finally:
+        if tmp.exists():
+            shutil.rmtree(tmp)
+
+
+def load_vincent_checkpoint(ckpt_dir: Path) -> Tuple[VincentNativeLM, VincentNeutralTokenizer, Dict[str, Any]]:
+    """Verify every shard SHA-256 and restore a standalone VincentNativeLM from disk."""
+    from safetensors.torch import load_file
+
+    root = Path(ckpt_dir)
+    manifest = json.loads((root / "provenance_manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("schema") != CHECKPOINT_SCHEMA or manifest.get("source_backbone") is not None:
+        raise ValueError("Invalid Vincent checkpoint manifest")
+
+    if _file_sha256(root / "config.json") != manifest["config_sha256"]:
+        raise ValueError("Checkpoint config.json checksum mismatch")
+    if _file_sha256(root / "model.safetensors.index.json") != manifest["index_sha256"]:
+        raise ValueError("Checkpoint index checksum mismatch")
+    if _file_sha256(root / "tokenizer.json") != manifest["tokenizer_file_sha256"]:
+        raise ValueError("Checkpoint tokenizer checksum mismatch")
+
+    config = json.loads((root / "config.json").read_text(encoding="utf-8"))
+    tokenizer = VincentNeutralTokenizer.load(root / "tokenizer.json")
+    index = json.loads((root / "model.safetensors.index.json").read_text(encoding="utf-8"))["weight_map"]
+
+    state: Dict[str, torch.Tensor] = {}
+    for shard_name, expected_sha in manifest["shard_sha256"].items():
+        shard_path = root / shard_name
+        if _file_sha256(shard_path) != expected_sha:
+            raise ValueError(f"Checkpoint shard corrupted: {shard_name}")
+        loaded = load_file(str(shard_path), device="cpu")
+        for k, v in loaded.items():
+            if index.get(k) != shard_name:
+                raise ValueError(f"Index/shard mismatch on tensor {k}")
+            state[k] = v
+
+    if set(state) != set(index):
+        raise ValueError("Restored tensor keys do not match checkpoint index")
+
+    model = VincentNativeLM(config)
+    model.load_state_dict(state, strict=True)
+    return model, tokenizer, manifest
+
+END FILE: vincent/neural_fusion/vincent_native/architecture.py
+
+
+============================================================================
+FILE: vincent/neural_fusion/vincent_native/alignment_and_compression.py
+GIT BLOB: 7478ad55010a0709c64d992b6e810fbd67ca297f
+============================================================================
+"""Mathematically justified tensor alignment, exact deduplication, and compression.
+
+Strictly separates geometric metrics (exact bit equality, SVD subspace energy,
+Grassmannian overlap, INT8 quantization error) from functional intelligence claims.
+Never auto-prunes approximate duplicates.
+"""
+from __future__ import annotations
+
+from typing import Any, Dict, List, Sequence, Tuple
+
+from ..fusion_optimization import exact_equal, tensor_fingerprint
+
+
+def exact_deduplicate_peers(payloads: Sequence[Any]) -> Dict[str, Any]:
+    """Audit all peer tensors for bit-exact equality within matching semantic slots.
+
+    Never removes approximate duplicates. Records exact byte savings only when
+    slot schema and raw bits are provably identical.
+    """
+    seen: Dict[str, Tuple[str, Any, int]] = {}
+    exact_matches: List[Dict[str, Any]] = []
+    total_tensors = 0
+    total_bytes = 0
+    saved_bytes = 0
+
+    for peer in payloads:
+        for tname, tensor in peer.tensors.items():
+            total_tensors += 1
+            nbytes = int(tensor.numel() * tensor.element_size())
+            total_bytes += nbytes
+            semantic_slot = f"{peer.kind}:{tname}"
+            fp = tensor_fingerprint(tensor.detach().cpu().contiguous(), semantic_slot)
+            if fp in seen:
+                prev_repo, prev_tensor, _ = seen[fp]
+                if not exact_equal(prev_tensor, tensor):
+                    raise RuntimeError(f"Fingerprint collision between {prev_repo} and {peer.repo}")
+                saved_bytes += nbytes
+                exact_matches.append(
+                    {
+                        "semantic_slot": semantic_slot,
+                        "canonical_repo": prev_repo,
+                        "duplicate_repo": peer.repo,
+                        "fingerprint": fp,
+                        "bytes": nbytes,
+                    }
+                )
+            else:
+                seen[fp] = (peer.repo, tensor, nbytes)
+
+    return {
+        "total_tensors_audited": total_tensors,
+        "total_fp32_bytes": total_bytes,
+        "exact_duplicate_count": len(exact_matches),
+        "exact_duplicate_bytes_identified": saved_bytes,
+        "physical_storage_savings_realized": 0,
+        "exact_dedup_bytes_saved": 0,
+        "exact_matches": exact_matches,
+        "approximate_auto_pruning_performed": False,
+    }
+
+
+def spectral_bridge_basis(matrix, target_dim: int, *, side: str, seed: int = 261213):
+    """Compute a deterministic SVD-aligned orthonormal bridge basis (target_dim x feat_dim)."""
+    import torch
+
+    if matrix.ndim != 2:
+        raise ValueError("spectral_bridge_basis requires a 2D matrix")
+    m, n = matrix.shape
+    feat_dim = n if side == "input" else m
+    r = min(target_dim, m, n)
+    q = min(r + 8, m, n)
+
+    torch.manual_seed(seed)
+    w = matrix.detach().to(torch.float32)
+    u, s, v = torch.svd_lowrank(w, q=q, niter=2)
+    basis_full = v[:, :r].T if side == "input" else u[:, :r].T
+
+    frob_sq = float((w * w).sum().item())
+    captured_sq = float((s[:r] * s[:r]).sum().item())
+    energy_ratio = min(1.0, captured_sq / frob_sq) if frob_sq > 0.0 else 0.0
+
+    bridge = torch.zeros((target_dim, feat_dim), dtype=torch.float32)
+    bridge[:r, :] = basis_full
+    if r < target_dim:
+        g = torch.Generator().manual_seed(seed + 17)
+        rem = torch.randn((target_dim - r, feat_dim), generator=g, dtype=torch.float32)
+        if r > 0:
+            rem = rem - (rem @ basis_full.T) @ basis_full
+        norms = rem.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+        bridge[r:, :] = rem / norms
+
+    return bridge.contiguous(), energy_ratio
+
+
+def norm_spectral_bridge(norm_vec, target_dim: int, *, seed: int = 261213):
+    """Build deterministic energy-weighted bridge for 1D peer normalization tensors."""
+    import torch
+
+    if norm_vec.ndim != 1:
+        raise ValueError("norm_spectral_bridge requires a 1D tensor")
+    h = norm_vec.shape[0]
+    g = torch.Generator().manual_seed(seed)
+    raw = torch.randn((target_dim, h), generator=g, dtype=torch.float32)
+    profile = norm_vec.detach().to(torch.float32).abs()
+    profile = profile / profile.mean().clamp_min(1e-6)
+    weighted = raw * profile.unsqueeze(0)
+    if target_dim <= h:
+        q, _ = torch.linalg.qr(weighted.T, mode="reduced")
+        bridge = q.T[:target_dim, :].contiguous()
+    else:
+        bridge = (weighted / weighted.norm(dim=-1, keepdim=True).clamp_min(1e-8)).contiguous()
+    return bridge
+
+
+def quantize_int8_per_channel(weight):
+    """Symmetric per-output-channel INT8 quantization with measured reconstruction error."""
+    import torch
+
+    w = weight.detach().to(torch.float32).contiguous()
+    if w.ndim == 2:
+        max_abs = w.abs().amax(dim=1, keepdim=True).clamp_min(1e-8)
+        scale = (max_abs / 127.0).squeeze(1).contiguous()
+        q = torch.clamp(torch.round(w / scale.unsqueeze(1)), -127, 127).to(torch.int8).contiguous()
+        recon = q.to(torch.float32) * scale.unsqueeze(1)
+    elif w.ndim == 1:
+        max_abs = w.abs().amax().clamp_min(1e-8)
+        scale = (max_abs / 127.0).reshape(1).contiguous()
+        q = torch.clamp(torch.round(w / scale), -127, 127).to(torch.int8).contiguous()
+        recon = q.to(torch.float32) * scale
+    else:
+        raise ValueError(f"Unsupported quantization rank: {w.ndim}")
+
+    diff = w - recon
+    denom = float(torch.linalg.vector_norm(w).item())
+    rel_l2 = float(torch.linalg.vector_norm(diff).item()) / denom if denom > 0.0 else 0.0
+    max_err = float(diff.abs().max().item()) if diff.numel() else 0.0
+    return (
+        q,
+        scale,
+        {
+            "rel_l2_error": rel_l2,
+            "max_abs_error": max_err,
+            "fp32_bytes": w.numel() * 4,
+            "int8_bytes": q.numel() + scale.numel() * 4,
+        },
+    )
+
+
+def dequantize_int8_per_channel(q_weight, scale, dtype=None):
+    """Exact dequantization matching quantize_int8_per_channel."""
+    import torch
+
+    out_dtype = dtype or torch.float32
+    if q_weight.ndim == 2:
+        return q_weight.to(out_dtype) * scale.to(out_dtype).unsqueeze(1)
+    return q_weight.to(out_dtype) * scale.to(out_dtype)
+
+
+def grassmann_subspace_audit(subspaces: Dict[str, Any]) -> Dict[str, Any]:
+    """Measure pairwise subspace overlap (principal-angle mean cos^2) across peers."""
+    import torch
+
+    names = sorted(subspaces)
+    if len(names) < 2:
+        return {"pairs_checked": 0, "max_overlap": 0.0, "min_overlap": 0.0, "geometric_only": True}
+
+    ortho = {}
+    for name in names:
+        mat = subspaces[name].detach().to(torch.float32)
+        q, _ = torch.linalg.qr(mat, mode="reduced")
+        ortho[name] = q
+
+    overlaps = []
+    max_pair = None
+    max_val = -1.0
+    min_val = 2.0
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            a, b = ortho[names[i]], ortho[names[j]]
+            if a.shape[0] != b.shape[0]:
+                continue
+            s = torch.linalg.svdvals(a.T @ b)
+            val = float((s * s).mean().item())
+            overlaps.append(val)
+            if val > max_val:
+                max_val = val
+                max_pair = [names[i], names[j]]
+            if val < min_val:
+                min_val = val
+
+    return {
+        "pairs_checked": len(overlaps),
+        "mean_overlap": sum(overlaps) / len(overlaps) if overlaps else 0.0,
+        "max_overlap": max_val if overlaps else 0.0,
+        "min_overlap": min_val if overlaps else 0.0,
+        "max_overlap_pair": max_pair,
+        "geometric_only": True,
+    }
+
+END FILE: vincent/neural_fusion/vincent_native/alignment_and_compression.py
+
+
+============================================================================
+FILE: vincent/neural_fusion/vincent_native/tokenizer.py
+GIT BLOB: 5ec874f16d40e32a61a50b8f7fbd28362657ff77
+============================================================================
+"""Model-neutral Vincent byte-level BPE tokenizer and embedding-space alignment.
+
+No source model tokenizer is adopted as a backbone. Trains natively on staged
+corpora with guaranteed lossless UTF-8 round-trip, exact assistant-only loss
+masking (-100), and orthogonal Procrustes vocabulary-subspace alignment.
+"""
+from __future__ import annotations
+
+import collections
+import hashlib
+import json
+import re
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+SPECIAL_TOKENS: Tuple[str, ...] = (
+    "<|vincent_pad|>",
+    "<|vincent_bos|>",
+    "<|vincent_eos|>",
+    "<|vincent_system|>",
+    "<|vincent_user|>",
+    "<|vincent_assistant|>",
+    "<|vincent_end|>",
+    "<|vincent_think|>",
+    "<|vincent_end_think|>",
+)
+
+PRETOKEN_RE = re.compile(r"\s+|[A-Za-z0-9_]+|[^\sA-Za-z0-9_]+")
+
+
+class VincentNeutralTokenizer:
+    """Lossless byte-level BPE tokenizer owned natively by Vincent."""
+
+    def __init__(
+        self,
+        merges: Sequence[Tuple[int, int]],
+        special_tokens: Sequence[str] = SPECIAL_TOKENS,
+    ) -> None:
+        self.special_tokens: List[str] = list(special_tokens)
+        self.special_to_id: Dict[str, int] = {tok: i for i, tok in enumerate(self.special_tokens)}
+        self.byte_offset: int = len(self.special_tokens)
+        self.merges: List[Tuple[int, int]] = [(int(a), int(b)) for a, b in merges]
+        self.merge_to_id: Dict[Tuple[int, int], int] = {
+            pair: self.byte_offset + 256 + idx for idx, pair in enumerate(self.merges)
+        }
+        self.id_to_bytes: Dict[int, bytes] = {
+            self.byte_offset + b: bytes([b]) for b in range(256)
+        }
+        for pair, tid in self.merge_to_id.items():
+            self.id_to_bytes[tid] = self.id_to_bytes[pair[0]] + self.id_to_bytes[pair[1]]
+        self.id_to_special: Dict[int, str] = {i: tok for i, tok in enumerate(self.special_tokens)}
+        self.vocab_size: int = self.byte_offset + 256 + len(self.merges)
+        self._chunk_cache: Dict[bytes, Tuple[int, ...]] = {}
+        self._special_re = re.compile(
+            "(" + "|".join(re.escape(s) for s in self.special_tokens) + ")"
+        )
+
+    @property
+    def pad_token_id(self) -> int:
+        return self.special_to_id["<|vincent_pad|>"]
+
+    @property
+    def bos_token_id(self) -> int:
+        return self.special_to_id["<|vincent_bos|>"]
+
+    @property
+    def eos_token_id(self) -> int:
+        return self.special_to_id["<|vincent_eos|>"]
+
+    @classmethod
+    def train(
+        cls,
+        texts: Sequence[str],
+        *,
+        num_merges: int = 1024,
+        max_word_types: int = 12000,
+        min_pair_freq: int = 2,
+    ) -> "VincentNeutralTokenizer":
+        if not texts:
+            raise ValueError("Cannot train VincentNeutralTokenizer on empty corpus")
+        if num_merges < 0:
+            raise ValueError("num_merges must be non-negative")
+
+        byte_offset = len(SPECIAL_TOKENS)
+        word_counts: collections.Counter[Tuple[int, ...]] = collections.Counter()
+        for text in texts:
+            for chunk in PRETOKEN_RE.findall(text):
+                raw = chunk.encode("utf-8")
+                if raw:
+                    word_counts[tuple(byte_offset + b for b in raw)] += 1
+
+        top_words = word_counts.most_common(max_word_types)
+        words: List[List[int]] = [list(w) for w, _ in top_words]
+        freqs: List[int] = [c for _, c in top_words]
+
+        pair_counts: collections.Counter[Tuple[int, int]] = collections.Counter()
+        pair_to_words: Dict[Tuple[int, int], set[int]] = collections.defaultdict(set)
+        for idx, seq in enumerate(words):
+            f = freqs[idx]
+            for j in range(len(seq) - 1):
+                p = (seq[j], seq[j + 1])
+                pair_counts[p] += f
+                pair_to_words[p].add(idx)
+
+        merges: List[Tuple[int, int]] = []
+        next_id = byte_offset + 256
+
+        for _ in range(num_merges):
+            best_pair: Optional[Tuple[int, int]] = None
+            best_freq = min_pair_freq - 1
+            for pair, cnt in pair_counts.items():
+                if cnt > best_freq or (cnt == best_freq and best_pair is not None and pair < best_pair):
+                    best_freq = cnt
+                    best_pair = pair
+            if best_pair is None or best_freq < min_pair_freq:
+                break
+
+            merges.append(best_pair)
+            a, b = best_pair
+            affected = list(pair_to_words.pop(best_pair, ()))
+            pair_counts.pop(best_pair, None)
+
+            for w_idx in affected:
+                seq = words[w_idx]
+                if len(seq) < 2:
+                    continue
+                f = freqs[w_idx]
+                for j in range(len(seq) - 1):
+                    old_p = (seq[j], seq[j + 1])
+                    if old_p != best_pair:
+                        pair_counts[old_p] -= f
+                        if pair_counts[old_p] <= 0:
+                            pair_counts.pop(old_p, None)
+                            pair_to_words.pop(old_p, None)
+
+                merged: List[int] = []
+                i = 0
+                n = len(seq)
+                while i < n:
+                    if i + 1 < n and seq[i] == a and seq[i + 1] == b:
+                        merged.append(next_id)
+                        i += 2
+                    else:
+                        merged.append(seq[i])
+                        i += 1
+                words[w_idx] = merged
+
+                for j in range(len(merged) - 1):
+                    new_p = (merged[j], merged[j + 1])
+                    pair_counts[new_p] += f
+                    pair_to_words[new_p].add(w_idx)
+
+            next_id += 1
+
+        return cls(merges=merges, special_tokens=SPECIAL_TOKENS)
+
+    def _encode_chunk_bytes(self, raw: bytes) -> Tuple[int, ...]:
+        cached = self._chunk_cache.get(raw)
+        if cached is not None:
+            return cached
+        seq = [self.byte_offset + b for b in raw]
+        while len(seq) >= 2:
+            best_pos = -1
+            best_id = 1 << 30
+            for i in range(len(seq) - 1):
+                mid = self.merge_to_id.get((seq[i], seq[i + 1]))
+                if mid is not None and mid < best_id:
+                    best_id = mid
+                    best_pos = i
+            if best_pos < 0:
+                break
+            pair = (seq[best_pos], seq[best_pos + 1])
+            merged: List[int] = []
+            i = 0
+            n = len(seq)
+            while i < n:
+                if i + 1 < n and seq[i] == pair[0] and seq[i + 1] == pair[1]:
+                    merged.append(best_id)
+                    i += 2
+                else:
+                    merged.append(seq[i])
+                    i += 1
+            seq = merged
+        out = tuple(seq)
+        if len(self._chunk_cache) < 65536:
+            self._chunk_cache[raw] = out
+        return out
+
+    def encode(self, text: str, *, add_bos: bool = False, add_eos: bool = False) -> List[int]:
+        ids: List[int] = [self.bos_token_id] if add_bos else []
+        for segment in self._special_re.split(text):
+            if not segment:
+                continue
+            sid = self.special_to_id.get(segment)
+            if sid is not None:
+                ids.append(sid)
+            else:
+                for chunk in PRETOKEN_RE.findall(segment):
+                    ids.extend(self._encode_chunk_bytes(chunk.encode("utf-8")))
+        if add_eos:
+            ids.append(self.eos_token_id)
+        return ids
+
+    def decode(self, ids: Sequence[int], *, skip_special_tokens: bool = False) -> str:
+        out_parts: List[str] = []
+        byte_buf = bytearray()
+        for tid in ids:
+            tid_i = int(tid)
+            if tid_i in self.id_to_special:
+                if byte_buf:
+                    out_parts.append(byte_buf.decode("utf-8", errors="replace"))
+                    byte_buf.clear()
+                if not skip_special_tokens:
+                    out_parts.append(self.id_to_special[tid_i])
+            elif tid_i in self.id_to_bytes:
+                byte_buf.extend(self.id_to_bytes[tid_i])
+            else:
+                raise ValueError(f"Unknown token id: {tid_i}")
+        if byte_buf:
+            out_parts.append(byte_buf.decode("utf-8", errors="replace"))
+        return "".join(out_parts)
+
+    def render_chat(self, messages: Sequence[Dict[str, str]], *, add_generation_prompt: bool = False) -> str:
+        role_map = {
+            "system": "<|vincent_system|>",
+            "user": "<|vincent_user|>",
+            "assistant": "<|vincent_assistant|>",
+        }
+        parts = ["<|vincent_bos|>"]
+        for m in messages:
+            role = m.get("role")
+            content = m.get("content")
+            if role not in role_map or not isinstance(content, str) or not content.strip():
+                raise ValueError(f"Invalid chat message schema: {role!r}")
+            parts.append(role_map[role] + content + "<|vincent_end|>")
+        if add_generation_prompt:
+            parts.append("<|vincent_assistant|>")
+        else:
+            parts.append("<|vincent_eos|>")
+        return "".join(parts)
+
+    def encode_chat(
+        self,
+        messages: Sequence[Dict[str, str]],
+        *,
+        max_length: int = 512,
+    ) -> Optional[Dict[str, Any]]:
+        if len(messages) < 2 or messages[-1].get("role") != "assistant":
+            raise ValueError("Chat must terminate with an assistant turn")
+        prompt_text = self.render_chat(messages[:-1], add_generation_prompt=True)
+        full_text = self.render_chat(messages, add_generation_prompt=False)
+        prompt_ids = self.encode(prompt_text)
+        full_ids = self.encode(full_text)
+        if not prompt_ids or len(full_ids) <= len(prompt_ids) or full_ids[: len(prompt_ids)] != prompt_ids:
+            raise ValueError("Exact assistant prefix boundary failed")
+        if len(full_ids) > max_length:
+            return None
+        labels = [-100] * len(prompt_ids) + full_ids[len(prompt_ids) :]
+        return {
+            "input_ids": full_ids,
+            "labels": labels,
+            "prompt_tokens": len(prompt_ids),
+            "supervised_tokens": len(full_ids) - len(prompt_ids),
+        }
+
+    def sha256(self) -> str:
+        payload = json.dumps(
+            {"schema": "vincent-neutral-bpe-v1", "special_tokens": self.special_tokens, "merges": self.merges},
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        return hashlib.sha256(payload).hexdigest()
+
+    def save(self, path: Path) -> str:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        doc = {
+            "schema": "vincent-neutral-bpe-v1",
+            "source_tokenizer_backbone": None,
+            "vocab_size": self.vocab_size,
+            "special_tokens": self.special_tokens,
+            "merges": [list(p) for p in self.merges],
+            "tokenizer_sha256": self.sha256(),
+        }
+        raw = json.dumps(doc, sort_keys=True, indent=2).encode("utf-8")
+        path.write_bytes(raw)
+        return hashlib.sha256(raw).hexdigest()
+
+    @classmethod
+    def load(cls, path: Path) -> "VincentNeutralTokenizer":
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+        if doc.get("schema") != "vincent-neutral-bpe-v1" or doc.get("source_tokenizer_backbone") is not None:
+            raise ValueError("Invalid VincentNeutralTokenizer artifact")
+        tok = cls(merges=[tuple(p) for p in doc["merges"]], special_tokens=doc["special_tokens"])
+        if tok.sha256() != doc["tokenizer_sha256"]:
+            raise ValueError("Tokenizer checksum mismatch on reload")
+        return tok
+
+
+def align_embedding_spaces_procrustes(source_anchors, target_anchors):
+    """Solve orthogonal Procrustes min ||A Q - B||_F s.t. Q^T Q = I for vocabulary transfer."""
+    import torch
+
+    if source_anchors.ndim != 2 or target_anchors.ndim != 2:
+        raise ValueError("Anchor matrices must be 2D")
+    if source_anchors.shape[0] != target_anchors.shape[0] or source_anchors.shape[0] < 2:
+        raise ValueError("Anchor row count mismatch")
+    a = source_anchors.to(torch.float64)
+    b = target_anchors.to(torch.float64)
+    m = a.T @ b
+    u, _, vh = torch.linalg.svd(m, full_matrices=False)
+    q = (u @ vh).to(source_anchors.dtype)
+    residual = float(torch.linalg.norm(a @ q.to(torch.float64) - b) / max(float(torch.linalg.norm(b)), 1e-12))
+    return q, residual
+
+END FILE: vincent/neural_fusion/vincent_native/tokenizer.py
+
+
+============================================================================
+FILE: vincent/neural_fusion/native_contextual_research.py
+GIT BLOB: 5e0002c0b6e8018d5e5ec420ae24f18cd018dbcf
+============================================================================
+"""Experimental model-neutral native integration primitives, not a production route.
+
+Only captures Vincent's own contextual activations; source-native activation
+extraction requires separately admitted paired representations. No implicit
+source rights, full-layer transplant claim, checkpoint promotion or I/O.
+"""
+from contextlib import contextmanager
+import copy
+import hashlib
+import math
+import re
+from typing import Mapping
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+def _native(model):
+    if model.config.get("source_backbone") is not None or model.config.get("external_model_routing") is not False:
+        raise ValueError("Expected standalone model-neutral Vincent")
+    if not model.peer_ids or len(set(model.peer_ids))!=len(model.peer_ids):
+        raise ValueError("Invalid peer inventory")
+
+def _ids(model,ids):
+    if ids.ndim!=2 or ids.dtype!=torch.long or not 1<=ids.shape[0]<=16 or not 2<=ids.shape[1]<=min(model.max_seq_len,256):
+        raise ValueError("Bounded native token batch required")
+    if int(ids.min())<0 or int(ids.max())>=model.vocab_size:
+        raise ValueError("Token outside native vocabulary")
+
+def capture_native_context(model,ids,*,max_bytes=16*1024**2):
+    """Read-only contextual layer/peer outputs on an explicitly bounded batch.
+    Captures the native wrapped peer output, NOT publisher-model activations.
+    Sparse routing may omit a peer; missing peers are returned as missing.
+    """
+    _native(model);_ids(model,ids)
+    if not 0<max_bytes<=64*1024**2:raise ValueError("Capture byte bound")
+    seen={};used=0;handles=[]
+    def hook(name):
+        def save(_m,_a,out):
+            nonlocal used
+            t=out[0] if isinstance(out,tuple) else out
+            if not isinstance(t,torch.Tensor) or not torch.isfinite(t).all():
+                raise ValueError("Invalid contextual tensor")
+            if name in seen:raise ValueError("Repeated context capture")
+            used+=t.numel()*t.element_size()
+            if used>max_bytes:raise ValueError("Context byte cap exceeded")
+            seen[name]=t.detach().cpu().clone()
+        return save
+    try:
+        for i,l in enumerate(model.layers):
+            handles.append(l.register_forward_hook(hook(f"layer:{i}")))
+            for p in l.peers:
+                handles.append(p.register_forward_hook(hook("peer:"+p.repo)))
+        with torch.no_grad():out=model(ids)
+    finally:
+        for h in handles:h.remove()
+    return out,seen,{"bytes":used,"peers_captured":sum(k.startswith("peer:") for k in seen),
+                     "missing_peers":[p for p in model.peer_ids if "peer:"+p not in seen],
+                     "publisher_native_context":False}
+
+class StageBridge(nn.Module):
+    def __init__(self,width,rank):
+        super().__init__()
+        self.down=nn.Linear(width,rank,bias=False)
+        self.up=nn.Linear(rank,width,bias=False)
+        self.gain=nn.Parameter(torch.zeros(()))
+    def forward(self,x):
+        return x+self.gain.to(x.dtype)*self.up(F.silu(self.down(x)))
+
+class ContextualCandidate(nn.Module):
+    """Isolated copied parent with stage-specific residual bridges.
+    Exact zero-gain parity, no replacement of existing peer or checkpoint.
+    Research wrapper only: not compatible with old native checkpoint loader.
+    """
+    def __init__(self,parent,rank=8):
+        super().__init__();_native(parent)
+        if not 1<=rank<=min(parent.d_model,64):raise ValueError("Bridge rank")
+        self.base=copy.deepcopy(parent).requires_grad_(False)
+        self.bridges=nn.ModuleList(StageBridge(parent.d_model,rank) for _ in parent.layers)
+        ref=next(parent.parameters())
+        self.bridges.to(device=ref.device,dtype=ref.dtype)
+        self.peer_ids=parent.peer_ids
+        self.config=copy.deepcopy(parent.config)
+        self.rank=rank
+    def forward(self,ids,**kwargs):
+        _ids(self.base,ids)
+        handles=[]
+        def hook(bridge):
+            def apply(_m,_a,out):
+                h,aux,routes=out
+                return bridge(h),aux,routes
+            return apply
+        try:
+            for layer,bridge in zip(self.base.layers,self.bridges):
+                handles.append(layer.register_forward_hook(hook(bridge)))
+            return self.base(ids,**kwargs)
+        finally:
+            for handle in handles:handle.remove()
+
+def validated_paired_context(source,student,*,source_keys,student_keys,admitted,source_revision):
+    """Validate externally obtained paired context before training.
+    Refuses missing rights admission or misaligned exact context identifiers.
+    Does not certify that caller-supplied context truly originated at publisher.
+    """
+    if admitted is not True or not re.fullmatch("[0-9a-f]{40}",source_revision):
+        raise PermissionError("Explicit source admission and immutable revision required")
+    if tuple(source_keys)!=tuple(student_keys) or len(set(source_keys))!=len(source_keys):
+        raise ValueError("Context identity/order mismatch")
+    if source.ndim!=2 or student.ndim!=2 or len(source)!=len(student) or len(source)!=len(source_keys) or not 2<=len(source)<=4096:
+        raise ValueError("Invalid paired context shape")
+    if source.numel()+student.numel()>8*1024**2 or not torch.isfinite(source).all() or not torch.isfinite(student).all():
+        raise ValueError("Invalid or oversized paired context")
+    return source.detach(),student.detach()
+
+def retention_loss(candidate,parent,new_ids,new_labels,replay_ids,replay_labels,*,temperature=2.,strength=.4):
+    """New-task CE plus replay CE and old-logit preservation on replay tokens.
+    Caller owns split, rights and old-parent immutability; no optimizer step here.
+    """
+    if not math.isfinite(temperature) or not .5<=temperature<=4 or not math.isfinite(strength) or not 0<=strength<=1:
+        raise ValueError("Retention hyperparameters")
+    for ids,labels in ((new_ids,new_labels),(replay_ids,replay_labels)):
+        _ids(parent,ids)
+        if labels.shape!=ids.shape or labels.dtype!=torch.long or not (labels[:,1:]!=-100).any():
+            raise ValueError("Invalid supervised labels")
+        mask=labels!=-100
+        if ((labels[mask]<0)|(labels[mask]>=parent.vocab_size)).any():raise ValueError("Label outside vocabulary")
+    new=candidate(new_ids,labels=new_labels)["ce_loss"]
+    r=candidate(replay_ids,labels=replay_labels)
+    with torch.no_grad():old=parent(replay_ids)["logits"]
+    if old.shape!=r["logits"].shape:raise ValueError("Parent vocabulary mismatch")
+    mask=replay_labels[:,1:]!=-100
+    kl=F.kl_div(F.log_softmax(r["logits"][:,:-1][mask]/temperature,-1),
+                F.softmax(old[:,:-1][mask]/temperature,-1),reduction="batchmean")*temperature**2
+    loss=new+.5*r["ce_loss"]+strength*kl
+    if not torch.isfinite(loss):raise ValueError("Nonfinite loss")
+    return loss,{"new_ce":float(new.detach()),"replay_ce":float(r["ce_loss"].detach()),"old_kl":float(kl.detach())}
+
+def paired_exact_report(expected,parent_answers,candidate_answers):
+    """Strict aligned exact-match counts, not a frontier benchmark by itself."""
+    if not expected or len(expected)!=len(parent_answers) or len(expected)!=len(candidate_answers):
+        raise ValueError("Unaligned benchmark panel")
+    if any(not isinstance(x,str) for seq in (expected,parent_answers,candidate_answers) for x in seq):
+        raise ValueError("Expected text answers")
+    a=[x.strip()==y.strip() for x,y in zip(parent_answers,expected)]
+    b=[x.strip()==y.strip() for x,y in zip(candidate_answers,expected)]
+    return {"total":len(a),"parent_correct":sum(a),"candidate_correct":sum(b),
+            "wins":sum(not x and y for x,y in zip(a,b)),"regressions":sum(x and not y for x,y in zip(a,b)),
+            "retained_correct":sum(x and y for x,y in zip(a,b)),"quality_accepted":False}
+
+END FILE: vincent/neural_fusion/native_contextual_research.py
+
+
+============================================================================
+FILE: vincent/engine/reasoning.py
+GIT BLOB: 0a27536b684760150e7b72c8690dab067016b5d4
+============================================================================
+"""Adaptive test-time compute, self-consistency, calibration and tools.
+
+Self-consistency (Wang et al.): sample answers, pick the plurality. ADAPTIVE stopping (Aggarwal et al.):
+with n samples and top-answer count k, Beta(k+1, n-k+1) is the posterior of its frequency; stop when
+P(freq > 0.5) >= tau (default .95) or the budget is exhausted -> easy problems use 2-3 samples, hard ones up to max.
+Confidence of the final answer = posterior mean (k+1)/(n+2), then Platt/temperature-calibrated on held-out data.
+"""
+from __future__ import annotations
+
+import ast
+import math
+import operator
+from collections import Counter
+from dataclasses import dataclass
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+
+from ..verifiers import extract_final_answer, math_equal, run_python
+
+EFFORT = {  # reasoning_effort -> budget
+    "none": {"max_samples": 1, "verify": False, "decompose": False, "correct_rounds": 0, "tool": False},
+    "low": {"max_samples": 3, "verify": False, "decompose": False, "correct_rounds": 0, "tool": True},
+    "medium": {"max_samples": 5, "verify": True, "decompose": False, "correct_rounds": 1, "tool": True},
+    "high": {"max_samples": 9, "verify": True, "decompose": True, "correct_rounds": 2, "tool": True},
+}
+
+
+def beta_gt_half(k: int, n: int, grid: int = 2000) -> float:
+    """P(Beta(k+1, n-k+1) > .5) by numeric integration (no scipy)."""
+    xs = np.linspace(1e-6, 1 - 1e-6, grid)
+    lp = k * np.log(xs) + (n - k) * np.log1p(-xs)
+    p = np.exp(lp - lp.max())
+    return float(p[xs > .5].sum() / p.sum())
+
+
+def canon(ans: Optional[str]) -> str:
+    if ans is None:
+        return ""
+    return " ".join(str(ans).lower().replace(",", "").strip(" .$").split())
+
+
+def vote(answers: Sequence[str]) -> Tuple[str, int, int]:
+    """Plurality over canonicalised answers, merging numerically-equal ones. Returns (answer, count, n)."""
+    groups: List[List[str]] = []
+    for a in answers:
+        for g in groups:
+            if canon(a) == canon(g[0]) or (a and g[0] and math_equal(a, g[0]).ok):
+                g.append(a)
+                break
+        else:
+            groups.append([a])
+    best = max(groups, key=len) if groups else [""]
+    return best[0], len(best), len(answers)
+
+
+def adaptive_consistency(sample: Callable[[], str], max_samples: int, tau: Optional[float] = None, min_samples: int = 2,
+                         extract: Callable[[str], Optional[str]] = extract_final_answer) -> Dict[str, object]:
+    tau = tau if tau is not None else (0.85 if max_samples <= 3 else 0.95)   # small budgets: 2 unanimous samples suffice
+    texts, answers = [], []
+    for n in range(1, max_samples + 1):
+        t = sample()
+        texts.append(t)
+        answers.append(extract(t) or "")
+        if n >= min_samples:
+            ans, k, _ = vote(answers)
+            if beta_gt_half(k, n) >= tau:
+                break
+    ans, k, n = vote(answers)
+    text = next((t for t, a in zip(texts, answers) if canon(a) == canon(ans) or (a and ans and math_equal(a, ans).ok)), texts[0])
+    return {"answer": ans, "text": text, "samples": n, "agree": k, "confidence": (k + 1) / (n + 2), "answers": answers}
+
+
+class Calibrator:
+    """Platt scaling on logit(confidence): p' = sigmoid(a*logit(c)+b), fitted by full-batch gradient descent on the
+    (convex) NLL. GD is stable for lr < 2/L, L <= 0.25*lambda_max(mean [[x^2, x], [x, 1]]), x = logit(c) (|x| <= 9.2 after
+    clipping): the default lr=.1 is safe unless most confidences lie outside ~[0.012, 0.988]; 500 iters may under-fit
+    when x has a narrow range (slow direction)."""
+
+    def __init__(self):
+        self.a, self.b = 1.0, 0.0
+
+    @staticmethod
+    def _logit(c):
+        c = np.clip(np.asarray(c, float), 1e-4, 1 - 1e-4)
+        return np.log(c / (1 - c))
+
+    def fit(self, conf: Sequence[float], correct: Sequence[bool], iters: int = 500, lr: float = .1) -> "Calibrator":
+        x, y = self._logit(conf), np.asarray(correct, float)
+        a, b = 1.0, 0.0
+        for _ in range(iters):
+            p = 1 / (1 + np.exp(-(a * x + b)))
+            a -= lr * np.mean((p - y) * x)
+            b -= lr * np.mean(p - y)
+        self.a, self.b = float(a), float(b)
+        return self
+
+    def __call__(self, c: float) -> float:
+        return float(1 / (1 + np.exp(-(self.a * self._logit([c])[0] + self.b))))
+
+
+# ------------------------------------------------------------------ tools
+_OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+        ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod, ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos}
+
+
+def safe_calc(expr: str) -> float:
+    """Arithmetic-only AST evaluator (no names, calls or attributes); exponent capped to avoid DoS."""
+    def ev(n):
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):
+            return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in _OPS:
+            a, b = ev(n.left), ev(n.right)
+            if isinstance(n.op, ast.Pow) and abs(b) > 64:
+                raise ValueError("exponent too large")
+            return _OPS[type(n.op)](a, b)
+        if isinstance(n, ast.UnaryOp) and type(n.op) in _OPS:
+            return _OPS[type(n.op)](ev(n.operand))
+        raise ValueError("unsupported expression")
+    return ev(ast.parse(expr.strip(), mode="eval").body)
+
+
+TOOLS: Dict[str, Callable[[str], str]] = {
+    "calculator": lambda s: str(safe_calc(s)),
+    "python": lambda s: (lambda r: r.meta.get("stdout", "") if r.ok else "ERROR: " + r.detail)(run_python(s, 5.0)),
+}
+
+
+def run_tool_calls(text: str) -> Optional[str]:
+    """Parse `<tool:calculator>expr</tool>` / `<tool:python>code</tool>` calls in model output; return results block."""
+    import re
+    outs = []
+    for name, arg in re.findall(r"<tool:(\w+)>(.*?)</tool>", text, re.S):
+        if name in TOOLS:
+            try:
+                outs.append(f"[{name}] {TOOLS[name](arg)}")
+            except Exception as e:  # noqa: BLE001
+                outs.append(f"[{name}] ERROR {type(e).__name__}")
+    return "\n".join(outs) or None
+
+END FILE: vincent/engine/reasoning.py
+
+
+============================================================================
+FILE: tests/test_native_contextual_research.py
+GIT BLOB: c3f5a0c87b8a92e9fdf50ecf3b79c1f7bba7a6f1
+============================================================================
+import json
+from pathlib import Path
+from types import SimpleNamespace
+import pytest
+import torch
+from vincent.neural_fusion.vincent_native.architecture import build_vincent_native_model
+from vincent.neural_fusion.native_contextual_research import (
+    capture_native_context, ContextualCandidate, retention_loss, validated_paired_context, paired_exact_report)
+
+def fixture():
+    g=torch.Generator().manual_seed(99)
+    peers=[SimpleNamespace(repo=f"fixture/{i:02}",revision="a"*40,kind="matrix_proj",quant_format="F32",
+              tensors={"weight":torch.randn(8,8,generator=g)},source_hashes={"weight":"a"*64},
+              rights={"resolution_category":"FIXTURE"}) for i in range(27)]
+    model,_=build_vincent_native_model(peers,vocab_size=32,d_model=8,num_heads=2,kv_latent_dim=4,
+                num_layers=3,max_seq_len=32,use_int8_peer_weights=False)
+    return model,torch.randint(0,32,(2,8),generator=g)
+
+def test_native_capture():
+    m,x=fixture()
+    baseline=m(x)["logits"].detach()
+    out,ctx,r=capture_native_context(m,x)
+    assert torch.equal(out["logits"],baseline)
+    assert r["peers_captured"]==27 and not r["missing_peers"] and not r["publisher_native_context"]
+    assert len(ctx)==30 and all(v.shape==(2,8,8) for v in ctx.values())
+    with pytest.raises(ValueError,match="cap"):capture_native_context(m,x,max_bytes=1)
+    assert not any(p._forward_hooks for layer in m.layers for p in [layer,*layer.peers])
+    assert torch.equal(m(x)["logits"],baseline)
+
+def test_bridge_retention_and_reload(tmp_path):
+    m,x=fixture();m.eval()
+    original={k:v.detach().clone() for k,v in m.state_dict().items()}
+    c=ContextualCandidate(m,rank=4).eval()
+    assert c.peer_ids==m.peer_ids and torch.equal(c(x)["logits"],m(x)["logits"])
+    assert c.config["source_backbone"] is None
+    y=x.roll(1,0);labels=y.clone();labels[:,:2]=-100
+    opt=torch.optim.AdamW(c.bridges.parameters(),lr=.01)
+    for _ in range(4):
+        opt.zero_grad()
+        loss,r=retention_loss(c,m,y,labels,x,x)
+        loss.backward();opt.step()
+    assert all(b.gain.grad is not None and torch.isfinite(b.gain.grad) for b in c.bridges)
+    assert all(p.grad is None for p in c.base.parameters())
+    assert all(torch.equal(original[k],v) for k,v in m.state_dict().items())
+    assert all(torch.equal(original[k],v) for k,v in c.base.state_dict().items())
+    assert not torch.equal(c(x)["logits"],m(x)["logits"])
+    path=tmp_path/"bridges.pt";torch.save(c.bridges.state_dict(),path)
+    restored=ContextualCandidate(m,rank=4).eval()
+    restored.bridges.load_state_dict(torch.load(path,weights_only=True),strict=True)
+    assert torch.equal(c(x)["logits"],restored(x)["logits"])
+    with pytest.raises(ValueError,match="labels"):retention_loss(c,m,y,torch.full_like(y,-100),x,x)
+
+def test_paired_contract():
+    a=torch.randn(4,9);b=torch.randn(4,8);keys=["a","b","c","d"]
+    with pytest.raises(PermissionError):validated_paired_context(a,b,source_keys=keys,student_keys=keys,admitted=False,source_revision="a"*40)
+    with pytest.raises(ValueError,match="identity"):validated_paired_context(a,b,source_keys=keys,student_keys=keys[::-1],admitted=True,source_revision="a"*40)
+    x,y=validated_paired_context(a,b,source_keys=keys,student_keys=keys,admitted=True,source_revision="a"*40)
+    assert x.shape==(4,9) and y.shape==(4,8)
+    r=paired_exact_report(["2","3","4"],["2","x","4"],["2","3","x"])
+    assert r=={"total":3,"parent_correct":2,"candidate_correct":2,"wins":1,"regressions":1,"retained_correct":1,"quality_accepted":False}
+
+def test_real_source_core_context():
+    """Real sampled cores in native wrappers, not publisher-model context."""
+    from vincent.neural_fusion.real_glm_expansion import load_batch
+    from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
+    receipt=json.loads((Path(__file__).resolve().parents[1]/"vincent/neural_fusion/ALL_PEER_CPU_LIVE_RECEIPT.json").read_text())
+    specs,tensors,records=load_batch()
+    prior={(r["repo"],r["revision"]):r["source_hashes"] for r in receipt["report"]["source_evidence"] if r["repo"] in specs and r.get("kind")=="swiglu_expert"}
+    assert len(records)==len(prior)==2
+    payloads=[]
+    for r in records:
+        assert r["source_hashes"]==prior[(r["repo"],r["revision"])]
+        s=specs[r["repo"]][0]
+        payloads.append(SimpleNamespace(repo=r["repo"],revision=r["revision"],kind="swiglu_expert",
+            quant_format="BF16_LOSSLESS_FP32",tensors=tensors[(r["repo"],s["block_id"])],source_hashes=r["source_hashes"],
+            rights={"resolution_category":"PINNED_MIT_DECLARATION_PRIVATE_RESEARCH"}))
+    texts=["What is seven plus five?","Explain a logical contradiction.","Find an error in a function."]
+    tok=VincentNeutralTokenizer.train(texts,num_merges=8)
+    model,_=build_vincent_native_model(payloads,vocab_size=tok.vocab_size,d_model=8,num_heads=2,kv_latent_dim=4,
+                                      num_layers=1,max_seq_len=64,use_int8_peer_weights=True)
+    ids=torch.tensor([tok.encode(texts[0],add_bos=True,add_eos=True)])
+    out,ctx,r=capture_native_context(model,ids)
+    assert r["peers_captured"]==2 and r["missing_peers"]==[]
+    assert all(ctx["peer:"+p].abs().sum()>0 for p in model.peer_ids)
+    deltas={}
+    with torch.no_grad():
+        for p in model.peer_ids:
+            deltas[p]=float((out["logits"]-model(ids,omit_peer=p)["logits"]).abs().max())
+    assert all(v>0 for v in deltas.values())
+    c=ContextualCandidate(model,rank=4)
+    assert torch.equal(c(ids)["logits"],out["logits"])
+    loss,r_loss=retention_loss(c,model,ids,ids,ids,ids)
+    loss.backward()
+    assert c.bridges[0].gain.grad is not None and torch.isfinite(c.bridges[0].gain.grad)
+    print("NATIVE_CONTEXT_RESULT "+json.dumps({"sampled_real_cores":2,"decoded_elements":sum(r["decoded_elements"] for r in records),
+        "source_hashes_verified":True,"native_wrapped_context_count":r["peers_captured"],"publisher_native_context":False,
+        "ablation_max_logit_delta":deltas,"zero_gain_parity":True,"retention_loss_finite":True,
+        "bridge_gain_gradient":float(c.bridges[0].gain.grad),"native_checkpoint_trained":False,"quality_accepted":False}))
+
+END FILE: tests/test_native_contextual_research.py
+
+
+============================================================================
+FILE: vincent/neural_fusion/v10_fusion.py
+GIT BLOB: c2c9fa3759cd041082287a7dba393a8db689f3bd
+============================================================================
+"""Vincent V10 functional fusion corrections.
+
+Evidence (docs/research/v10_bottleneck_diagnosis.md) shows three defects in
+the V7 to V9B fusion path:
+
+1. Bridges are initialised by ``spectral_bridge_basis``. It maps student
+   residual coordinate i onto the i-th singular direction of the source
+   weight. Student coordinates carry no relation to source features, so a
+   pretrained source expert receives inputs it was never trained on, and its
+   stored knowledge is not addressable.
+2. Training gives the bridges no room to adapt. V9B used lr 2e-6, gains of
+   0.0005 and 4.5x KL to V7, which kept the model identical to V7.
+3. Training coverage is two arithmetic templates, and there is no
+   supervision of operation identity or operand extraction.
+
+This module implements the corrections in a model-neutral way. Every peer
+is treated identically, so no source backbone is privileged.
+
+* ``anchor_bridge``: ridge least-squares bridges fitted on paired anchor
+  representations (shared token strings, or paired activations on the same
+  inputs). In-bridges map student space to source space; out-bridges map
+  source space back to student space.
+* ``align_peer_branch``: applies anchor bridges to a
+  ``HeterogeneousPeerBranch``-shaped module (``in_bridge`` and
+  ``out_bridge`` Linear layers).
+* ``ReasoningAuxHeads``: operation-identity and operand-position heads that
+  supervise the shared residual stream. They are training-only and are
+  dropped at inference.
+* ``v10_param_groups``: separate learning rates for bridges and gains versus
+  the shared trunk.
+* ``v10_loss``: task CE, plus auxiliary CE, plus KL to the parent checkpoint
+  computed only on registered replay rows, so retention never suppresses
+  learning on new material.
+* ``gains_zeroed``: a context manager for causal ablation of fused
+  contributions.
+"""
+from __future__ import annotations
+
+import contextlib
+import math
+import unicodedata
+from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+__all__ = [
+    "normalize_token_string",
+    "shared_token_anchors",
+    "anchor_bridge",
+    "orthogonal_procrustes",
+    "align_peer_branch",
+    "ReasoningAuxHeads",
+    "v10_param_groups",
+    "v10_loss",
+    "gains_zeroed",
+    "bridge_alignment_report",
+]
+
+
+# ---------------------------------------------------------------------------
+# Anchors
+# ---------------------------------------------------------------------------
+
+_SPACE_MARKERS = ("▁", "Ġ", "##")
+
+
+def normalize_token_string(token: str) -> str:
+    """Canonical form used to match token strings across tokenizers.
+
+    SentencePiece (U+2581), byte-level BPE (U+0120) and WordPiece (##)
+    whitespace markers are removed, Unicode is NFKC-normalised and the result
+    is lowercased. Empty results do not match anything.
+    """
+    t = unicodedata.normalize("NFKC", token)
+    for marker in _SPACE_MARKERS:
+        if t.startswith(marker):
+            t = t[len(marker):]
+    return t.strip().lower()
+
+
+def shared_token_anchors(
+    student_vocab: Mapping[str, int],
+    source_vocab: Mapping[str, int],
+    *,
+    min_chars: int = 1,
+    exclude: Iterable[str] = (),
+) -> List[Tuple[int, int]]:
+    """Pairs ``(student_id, source_id)`` whose normalised strings match.
+
+    When several ids normalise to the same string, the lowest id is kept on
+    each side, which makes the result deterministic. Strings in ``exclude``
+    (for example special tokens) are skipped.
+    """
+    excluded = {normalize_token_string(x) for x in exclude}
+
+    def index(vocab: Mapping[str, int]) -> Dict[str, int]:
+        out: Dict[str, int] = {}
+        for tok, i in vocab.items():
+            key = normalize_token_string(tok)
+            if len(key) < min_chars or key in excluded:
+                continue
+            if key not in out or i < out[key]:
+                out[key] = int(i)
+        return out
+
+    s, r = index(student_vocab), index(source_vocab)
+    return sorted((s[k], r[k]) for k in s.keys() & r.keys())
+
+
+# ---------------------------------------------------------------------------
+# Bridges
+# ---------------------------------------------------------------------------
+
+def anchor_bridge(
+    src: torch.Tensor,
+    dst: torch.Tensor,
+    *,
+    ridge: float = 1e-2,
+    center: bool = True,
+) -> Tuple[torch.Tensor, Dict[str, float]]:
+    """Ridge least-squares map W with ``dst ~= src @ W``.
+
+    ``src`` is (n, d_in) and ``dst`` is (n, d_out). Returns W (d_in, d_out)
+    and fit statistics (training R^2, number of anchors, conditioning). The
+    ridge term is scaled by the mean squared singular value of ``src`` so it
+    is invariant to activation scale.
+    """
+    if src.ndim != 2 or dst.ndim != 2 or src.shape[0] != dst.shape[0]:
+        raise ValueError("anchor_bridge needs paired 2D anchors")
+    if src.shape[0] < 2:
+        raise ValueError("anchor_bridge needs at least two anchors")
+    x = src.detach().to(torch.float64)
+    y = dst.detach().to(torch.float64)
+    if center:
+        x = x - x.mean(0, keepdim=True)
+        y = y - y.mean(0, keepdim=True)
+    gram = x.T @ x
+    scale = torch.trace(gram) / max(1, gram.shape[0])
+    lam = ridge * float(scale) if float(scale) > 0 else ridge
+    w = torch.linalg.solve(gram + lam * torch.eye(gram.shape[0], dtype=gram.dtype), x.T @ y)
+    resid = y - x @ w
+    ss_res = float((resid ** 2).sum())
+    ss_tot = float((y ** 2).sum())
+    eig = torch.linalg.eigvalsh(gram + lam * torch.eye(gram.shape[0], dtype=gram.dtype))
+    stats = {
+        "anchors": int(src.shape[0]),
+        "r2": 1.0 - ss_res / ss_tot if ss_tot > 0 else 0.0,
+        "condition": float(eig.max() / eig.min().clamp_min(1e-30)),
+        "ridge_effective": lam,
+    }
+    return w.to(torch.float32), stats
+
+
+def orthogonal_procrustes(src: torch.Tensor, dst: torch.Tensor) -> torch.Tensor:
+    """Semi-orthogonal W (d_in, d_out) minimising ``||src @ W - dst||``.
+
+    This is useful when the bridge must preserve norms (no rescaling of the
+    source expert's input distribution).
+    """
+    if src.ndim != 2 or dst.ndim != 2 or src.shape[0] != dst.shape[0]:
+        raise ValueError("orthogonal_procrustes needs paired 2D anchors")
+    m = src.detach().to(torch.float64).T @ dst.detach().to(torch.float64)
+    u, _, vh = torch.linalg.svd(m, full_matrices=False)
+    return (u @ vh).to(torch.float32)
+
+
+def _rescale_to_unit_rms(w: torch.Tensor, src: torch.Tensor, target_rms: float) -> torch.Tensor:
+    out = src.to(torch.float32) @ w
+    rms = float(out.pow(2).mean().sqrt())
+    return w if rms <= 0 else w * (target_rms / rms)
+
+
+@torch.no_grad()
+def align_peer_branch(
+    branch: nn.Module,
+    student_anchor: torch.Tensor,
+    source_anchor: torch.Tensor,
+    *,
+    ridge: float = 1e-2,
+    match_source_rms: bool = True,
+) -> Dict[str, float]:
+    """Set ``branch.in_bridge`` and ``branch.out_bridge`` from paired anchors.
+
+    ``student_anchor`` (n, d_model) and ``source_anchor`` (n, d_src) are
+    representations of the same anchors (the same token strings or the same
+    inputs) in the student and source spaces. ``in_bridge`` is a Linear from
+    d_model to d_src, and ``out_bridge`` is a Linear from d_src to d_model.
+    Biases, if present, are zeroed. With ``match_source_rms`` the in-bridge
+    is rescaled so mapped anchors have the same RMS as genuine source
+    anchors, keeping the frozen expert in its trained input range.
+    """
+    w_in, s_in = anchor_bridge(student_anchor, source_anchor, ridge=ridge)
+    if match_source_rms:
+        target = float(source_anchor.to(torch.float32).pow(2).mean().sqrt())
+        w_in = _rescale_to_unit_rms(w_in, student_anchor, target)
+    w_out, s_out = anchor_bridge(source_anchor, student_anchor, ridge=ridge)
+    in_bridge, out_bridge = branch.in_bridge, branch.out_bridge
+    if tuple(in_bridge.weight.shape) != (w_in.shape[1], w_in.shape[0]):
+        raise ValueError("in_bridge shape does not match anchors")
+    if tuple(out_bridge.weight.shape) != (w_out.shape[1], w_out.shape[0]):
+        raise ValueError("out_bridge shape does not match anchors")
+    in_bridge.weight.copy_(w_in.T.to(in_bridge.weight.dtype))
+    out_bridge.weight.copy_(w_out.T.to(out_bridge.weight.dtype))
+    for lin in (in_bridge, out_bridge):
+        if getattr(lin, "bias", None) is not None:
+            lin.bias.zero_()
+    return {
+        "in_r2": s_in["r2"], "out_r2": s_out["r2"], "anchors": s_in["anchors"],
+        "in_condition": s_in["condition"], "out_condition": s_out["condition"],
+    }
+
+
+@torch.no_grad()
+def bridge_alignment_report(
+    in_bridge_weight: torch.Tensor,
+    student_anchor: torch.Tensor,
+    source_anchor: torch.Tensor,
+) -> Dict[str, float]:
+    """How well an existing in-bridge maps student anchors onto source anchors.
+
+    Returns mean cosine between mapped and genuine source anchors (centred)
+    and the linear-probe R^2 ceiling, so an SVD-energy bridge can be compared
+    with an anchor bridge on the same anchors.
+    """
+    x = student_anchor.to(torch.float32)
+    y = source_anchor.to(torch.float32)
+    mapped = x @ in_bridge_weight.to(torch.float32).T
+    mc = mapped - mapped.mean(0, keepdim=True)
+    yc = y - y.mean(0, keepdim=True)
+    cos = F.cosine_similarity(mc, yc, dim=-1)
+    _, stats = anchor_bridge(x, y)
+    return {"mean_cosine": float(cos.mean()), "probe_r2_ceiling": stats["r2"]}
+
+
+# ---------------------------------------------------------------------------
+# Auxiliary reasoning supervision
+# ---------------------------------------------------------------------------
+
+class ReasoningAuxHeads(nn.Module):
+    """Operation-identity and operand-position heads on the residual stream.
+
+    * ``op_logits`` classifies the operation of the whole prompt from the
+      mean-pooled hidden state of the prompt tokens.
+    * ``operand_logits`` tags each prompt token as O (not an operand) or as
+      operand slot 1..``max_operands``. This teaches the trunk where the
+      numbers it must combine are, without giving it the answer.
+
+    The heads are discarded at inference and add no parameters to the
+    deployed model.
+    """
+
+    def __init__(self, d_model: int, n_ops: int, max_operands: int = 3) -> None:
+        super().__init__()
+        self.n_ops = int(n_ops)
+        self.max_operands = int(max_operands)
+        self.op = nn.Sequential(nn.LayerNorm(d_model), nn.Linear(d_model, n_ops))
+        self.operand = nn.Sequential(nn.LayerNorm(d_model), nn.Linear(d_model, max_operands + 1))
+
+    def forward(self, hidden: torch.Tensor, prompt_mask: torch.Tensor) -> Dict[str, torch.Tensor]:
+        m = prompt_mask.to(hidden.dtype).unsqueeze(-1)
+        pooled = (hidden * m).sum(1) / m.sum(1).clamp_min(1.0)
+        return {"op_logits": self.op(pooled), "operand_logits": self.operand(hidden)}
+
+    @staticmethod
+    def loss(out: Mapping[str, torch.Tensor], op_label: torch.Tensor, operand_tags: torch.Tensor) -> torch.Tensor:
+        """``operand_tags`` uses -100 for positions outside the prompt."""
+        op = F.cross_entropy(out["op_logits"], op_label)
+        tags = out["operand_logits"]
+        opd = F.cross_entropy(tags.reshape(-1, tags.shape[-1]), operand_tags.reshape(-1), ignore_index=-100)
+        return op + opd
+
+
+# ---------------------------------------------------------------------------
+# Optimisation
+# ---------------------------------------------------------------------------
+
+_BRIDGE_KEYS = ("in_bridge", "out_bridge", "branch_scale", "branch_norm", "gains")
+
+
+def v10_param_groups(
+    model: nn.Module,
+    *,
+    trunk_lr: float,
+    bridge_lr: float,
+    aux: Optional[nn.Module] = None,
+    weight_decay: float = 0.0,
+    frozen_substrings: Sequence[str] = ("expert",),
+) -> List[Dict[str, object]]:
+    """Two learning-rate groups: bridges and gains, then the trunk.
+
+    Parameters whose names contain any of ``frozen_substrings`` (the
+    dequantised pretrained source experts by default) get
+    ``requires_grad=False`` so pretrained knowledge is preserved and only its
+    interface is learned. Auxiliary heads train at the bridge rate.
+    """
+    bridge, trunk = [], []
+    for name, p in model.named_parameters():
+        if any(s in name for s in frozen_substrings):
+            p.requires_grad_(False)
+            continue
+        if not p.requires_grad:
+            continue
+        (bridge if any(k in name for k in _BRIDGE_KEYS) else trunk).append(p)
+    groups: List[Dict[str, object]] = []
+    if trunk:
+        groups.append({"params": trunk, "lr": trunk_lr, "weight_decay": weight_decay, "name": "trunk"})
+    if bridge:
+        groups.append({"params": bridge, "lr": bridge_lr, "weight_decay": 0.0, "name": "bridges_and_gains"})
+    if aux is not None:
+        groups.append({"params": list(aux.parameters()), "lr": bridge_lr, "weight_decay": 0.0, "name": "aux_heads"})
+    if not groups:
+        raise ValueError("No trainable parameters")
+    return groups
+
+
+def v10_loss(
+    logits: torch.Tensor,
+    labels: torch.Tensor,
+    *,
+    parent_logits: Optional[torch.Tensor] = None,
+    replay_mask: Optional[torch.Tensor] = None,
+    aux_loss: Optional[torch.Tensor] = None,
+    kl_weight: float = 0.5,
+    aux_weight: float = 0.3,
+    temperature: float = 2.0,
+) -> Dict[str, torch.Tensor]:
+    """Task CE + aux CE + KL to the parent on replay rows only.
+
+    ``logits`` is (B, T, V) and ``labels`` (B, T) uses -100 for ignored
+    positions. ``replay_mask`` (B,) marks registered replay rows. KL is
+    averaged over supervised positions of replay rows. Rows that are new
+    curriculum are never pulled toward the parent, which was the V9B failure.
+    """
+    v = logits.shape[-1]
+    ce = F.cross_entropy(logits.reshape(-1, v), labels.reshape(-1), ignore_index=-100)
+    total = ce
+    out: Dict[str, torch.Tensor] = {"ce": ce.detach()}
+    if parent_logits is not None and replay_mask is not None and bool(replay_mask.any()):
+        pos = (labels != -100) & replay_mask.unsqueeze(1)
+        if bool(pos.any()):
+            t = float(temperature)
+            p_log = F.log_softmax(parent_logits[pos] / t, -1)
+            s_log = F.log_softmax(logits[pos] / t, -1)
+            kl = F.kl_div(s_log, p_log, log_target=True, reduction="batchmean") * t * t
+            total = total + kl_weight * kl
+            out["kl_replay"] = kl.detach()
+    if aux_loss is not None:
+        total = total + aux_weight * aux_loss
+        out["aux"] = aux_loss.detach()
+    out["loss"] = total
+    return out
+
+
+@contextlib.contextmanager
+def gains_zeroed(modules: Iterable[nn.Module], attr: str = "gain"):
+    """Temporarily zero a scalar or tensor gain on each module for ablation."""
+    saved = []
+    try:
+        with torch.no_grad():
+            for m in modules:
+                g = getattr(m, attr)
+                saved.append((m, g.detach().clone()))
+                g.zero_()
+        yield
+    finally:
+        with torch.no_grad():
+            for m, g in saved:
+                getattr(m, attr).copy_(g)
+
+
+def cosine_lr(step: int, total: int, *, warmup: int, floor: float = 0.1) -> float:
+    """Multiplier with linear warmup and cosine decay to ``floor``."""
+    if step < warmup:
+        return (step + 1) / max(1, warmup)
+    progress = (step - warmup) / max(1, total - warmup)
+    return floor + (1 - floor) * 0.5 * (1 + math.cos(math.pi * min(1.0, progress)))
+
+END FILE: vincent/neural_fusion/v10_fusion.py
+
+
+============================================================================
+FILE: tests/test_v10_fusion.py
+GIT BLOB: c2332d6b5437133565396a1b9e795a0d1b2388d4
+============================================================================
+import json
+import os
+import subprocess
+import sys
+
+import torch
+import torch.nn as nn
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from vincent.neural_fusion.v10_fusion import (  # noqa: E402
+    ReasoningAuxHeads, align_peer_branch, anchor_bridge, bridge_alignment_report, cosine_lr,
+    gains_zeroed, normalize_token_string, orthogonal_procrustes, shared_token_anchors,
+    v10_loss, v10_param_groups,
+)
+from vincent.neural_fusion.v10_fresh_eval import FAMILIES, fresh_v10_tasks, key, score  # noqa: E402
+from vincent.neural_fusion.vincent_native.architecture import HeterogeneousPeerBranch  # noqa: E402
+from vincent.neural_fusion.vincent_native.alignment_and_compression import spectral_bridge_basis  # noqa: E402
+
+
+def test_anchor_bridge_recovers_linear_map():
+    g = torch.Generator().manual_seed(0)
+    w = torch.randn(16, 24, generator=g)
+    x = torch.randn(400, 16, generator=g)
+    y = x @ w
+    est, stats = anchor_bridge(x, y, ridge=1e-6)
+    assert stats["r2"] > 0.999
+    assert torch.allclose(est, w, atol=1e-2)
+
+
+def test_orthogonal_procrustes_recovers_rotation():
+    g = torch.Generator().manual_seed(1)
+    q, _ = torch.linalg.qr(torch.randn(12, 12, generator=g))
+    x = torch.randn(200, 12, generator=g)
+    est = orthogonal_procrustes(x, x @ q)
+    assert torch.allclose(est, q, atol=1e-4)
+
+
+def test_shared_token_anchors_normalizes_markers():
+    student = {"▁price": 3, "fee": 4, "<s>": 0, "alpha": 9}
+    source = {"Ġprice": 10, "Fee": 11, "<s>": 1, "beta": 12}
+    pairs = shared_token_anchors(student, source, exclude=["<s>"])
+    assert pairs == [(3, 10), (4, 11)]
+    assert normalize_token_string("##Fee") == "fee"
+
+
+def _branch(d_model=12, d_src=20):
+    spec = {"repo": "toy/peer", "revision": "0" * 40, "kind": "swiglu_expert", "in_dim": d_src, "out_dim": d_src, "mid_dim": 32}
+    b = HeterogeneousPeerBranch(spec, d_model, use_int8=False)
+    g = torch.Generator().manual_seed(2)
+    b.load_peer_tensors({
+        "gate_proj.weight": torch.randn(32, d_src, generator=g),
+        "up_proj.weight": torch.randn(32, d_src, generator=g),
+        "down_proj.weight": torch.randn(d_src, 32, generator=g),
+    })
+    return b
+
+
+def test_align_peer_branch_beats_spectral_on_paired_anchors():
+    torch.manual_seed(3)
+    b = _branch()
+    # Ground truth: source space is a fixed linear image of student space.
+    true_map = torch.randn(12, 20)
+    student = torch.randn(300, 12)
+    source = student @ true_map + 0.01 * torch.randn(300, 20)
+    before = bridge_alignment_report(b.in_bridge.weight, student, source)["mean_cosine"]
+    stats = align_peer_branch(b, student, source)
+    after = bridge_alignment_report(b.in_bridge.weight, student, source)["mean_cosine"]
+    assert stats["in_r2"] > 0.99 and stats["anchors"] == 300
+    assert after > 0.99 and after > before + 0.5
+    # Forward still runs and gradients reach the bridges.
+    out = b(torch.randn(2, 5, 12)) if b.forward.__code__.co_argcount == 2 else None
+    if out is not None:
+        out.sum().backward()
+        assert b.in_bridge.weight.grad is not None
+
+
+def test_spectral_bridge_is_not_functionally_aligned():
+    # The repo's SVD-energy bridge ignores the student basis: its cosine with true source anchors is near zero.
+    torch.manual_seed(4)
+    gate = torch.randn(32, 20)
+    basis, _ = spectral_bridge_basis(gate, 12, side="input")
+    true_map = torch.randn(12, 20)
+    student = torch.randn(300, 12)
+    source = student @ true_map
+    cos = bridge_alignment_report(basis.T, student, source)["mean_cosine"]
+    assert abs(cos) < 0.35
+
+
+def test_v10_loss_kl_only_on_replay_rows():
+    torch.manual_seed(5)
+    logits = torch.randn(4, 6, 11, requires_grad=True)
+    parent = torch.randn(4, 6, 11)
+    labels = torch.randint(0, 11, (4, 6))
+    none = v10_loss(logits, labels, parent_logits=parent, replay_mask=torch.zeros(4, dtype=torch.bool))
+    assert "kl_replay" not in none and torch.allclose(none["loss"], none["ce"])
+    some = v10_loss(logits, labels, parent_logits=parent, replay_mask=torch.tensor([True, False, False, False]))
+    assert "kl_replay" in some and float(some["loss"].detach()) > float(some["ce"])
+    # KL equals zero when the replay row matches the parent exactly.
+    same = v10_loss(parent.clone(), labels, parent_logits=parent, replay_mask=torch.ones(4, dtype=torch.bool))
+    assert float(same["kl_replay"]) < 1e-6
+
+
+def test_param_groups_split_and_freeze():
+    class M(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.trunk = nn.Linear(4, 4)
+            self.in_bridge = nn.Linear(4, 4)
+            self.gains = nn.Parameter(torch.zeros(2))
+            self.expert = nn.Linear(4, 4)
+
+    m = M()
+    aux = ReasoningAuxHeads(4, 3)
+    groups = v10_param_groups(m, trunk_lr=1e-5, bridge_lr=1e-3, aux=aux)
+    names = {g["name"]: g for g in groups}
+    assert names["trunk"]["lr"] == 1e-5 and names["bridges_and_gains"]["lr"] == 1e-3
+    assert len(names["bridges_and_gains"]["params"]) == 3
+    assert not m.expert.weight.requires_grad
+
+
+def test_aux_heads_shapes_and_loss():
+    heads = ReasoningAuxHeads(8, 4, max_operands=2)
+    h = torch.randn(3, 7, 8)
+    out = heads(h, torch.ones(3, 7, dtype=torch.bool))
+    assert out["op_logits"].shape == (3, 4) and out["operand_logits"].shape == (3, 7, 3)
+    tags = torch.full((3, 7), -100); tags[:, 1] = 1; tags[:, 3] = 2; tags[:, 2] = 0
+    loss = ReasoningAuxHeads.loss(out, torch.tensor([0, 1, 3]), tags)
+    assert torch.isfinite(loss)
+
+
+def test_gains_zeroed_restores():
+    m = nn.Module(); m.gain = nn.Parameter(torch.tensor(0.7))
+    with gains_zeroed([m]):
+        assert float(m.gain) == 0.0
+    assert abs(float(m.gain) - 0.7) < 1e-7
+
+
+def test_cosine_lr_schedule():
+    assert cosine_lr(0, 100, warmup=10) == 0.1
+    assert abs(cosine_lr(10, 100, warmup=10) - 1.0) < 1e-9
+    assert abs(cosine_lr(99, 100, warmup=10, floor=0.1) - 0.1) < 0.01
+
+
+def test_fresh_eval_deterministic_and_screened():
+    t1, p1 = fresh_v10_tasks(per_family=10)
+    t2, p2 = fresh_v10_tasks(per_family=10)
+    assert t1 == t2 and p1["task_sha256"] == p2["task_sha256"]
+    assert len(t1) == 10 * len(FAMILIES) and len({t["id"] for t in t1}) == len(t1)
+    forbidden = [t1[0]["prompt"], t1[5]["prompt"]]
+    t3, p3 = fresh_v10_tasks(forbidden, per_family=10)
+    keys = {key(t["prompt"]) for t in t3}
+    assert key(forbidden[0]) not in keys and key(forbidden[1]) not in keys
+    assert p3["rejected"]["exact_overlap"] + p3["rejected"]["ngram_overlap"] >= 2
+
+
+def test_fresh_eval_screens_against_earlier_panels():
+    from vincent.neural_fusion.paired_checkpoint_eval import build_panels
+    from vincent.neural_fusion.v8_progressive import training_rows
+    tasks, _ = build_panels([], [])
+    forbidden = [t["prompt"] for t in tasks] + [r["messages"][0]["content"] for r in training_rows()]
+    fresh, prov = fresh_v10_tasks(forbidden, per_family=24)
+    assert prov["forbidden_prompts_checked"] == len(forbidden)
+    assert not {key(t["prompt"]) for t in fresh} & {key(f) for f in forbidden}
+
+
+def test_fresh_eval_answers_verified():
+    tasks, _ = fresh_v10_tasks(per_family=24)
+    for t in tasks:
+        if "Trace this Python" in t["prompt"]:
+            code = t["prompt"].split(chr(10), 1)[1].rsplit(" Give only", 1)[0]
+            import io, contextlib
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                exec(code, {})
+            assert buf.getvalue().strip() == t["expected"], t["prompt"]
+    perfect = score(tasks, [f"ANSWER: {t['expected']}" for t in tasks])
+    assert perfect["correct"] == len(tasks)
+    empty = score(tasks, ["" for _ in tasks])
+    assert empty["correct"] == 0
+
+
+def test_evidence_stats_script(tmp_path):
+    out = tmp_path / "s.json"
+    subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "v10_evidence_stats.py"), str(out)], check=True, capture_output=True)
+    d = json.loads(out.read_text())
+    assert d["versions"]["v9b"]["correct"] == 12 and d["paired_vs_v7"]["v9b"]["mcnemar_exact_p"] == 1.0
+    assert d["scanner"]["always_0_correct"] == 11
+    assert all(v["mcnemar_exact_p"] > 0.5 for v in d["paired_vs_v7"].values())
+
+
+def test_curriculum_disjoint_from_fresh_eval_and_spans_valid():
+    from vincent.neural_fusion.v10_curriculum import OPS, training_curriculum
+    fresh, _ = fresh_v10_tasks(per_family=24)
+    rows, prov = training_curriculum([t["prompt"] for t in fresh], n=2000)
+    assert len(rows) == 2000 and set(prov["per_op"]) == set(OPS)
+    assert not {key(r["messages"][0]["content"]) for r in rows} & {key(t["prompt"]) for t in fresh}
+    for r in rows[:300]:
+        p = r["messages"][0]["content"]
+        for s, e in r["operand_spans"]:
+            assert p[s:e].isdigit()
+        assert r["messages"][1]["content"].splitlines()[-1].startswith("ANSWER: ")
+
+END FILE: tests/test_v10_fusion.py
