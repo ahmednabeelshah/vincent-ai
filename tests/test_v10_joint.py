@@ -87,6 +87,7 @@ def test_resume_exact_cpu(tmp_path):
     from vincent.neural_fusion.v10_resume import Store
     model,tok,rows=_model()
     baseline=copy.deepcopy(model)
+    restored=copy.deepcopy(model)
     parent=copy.deepcopy(model).eval()
     cur=_encode(tok,rows[:12])
     replay=[dict(input_ids=r["input_ids"],labels=r["labels"]) for r in _encode(tok,rows[48:])]
@@ -102,7 +103,6 @@ def test_resume_exact_cpu(tmp_path):
             return 1000 if self.calls<=2 else 0
     paused=train_v10_joint(model,parent,tok,replay,cur,resume_store=store,budget=Stop(),checkpoint_every=2,**kwargs)
     assert not paused["complete"] and paused["steps"]==2
-    restored=copy.deepcopy(parent).requires_grad_(True)
     result=train_v10_joint(restored,parent,tok,replay,cur,resume_store=store,checkpoint_every=2,**kwargs)
     assert result["complete"] and result["steps"]==4
     assert result["last_window"]==full["last_window"]

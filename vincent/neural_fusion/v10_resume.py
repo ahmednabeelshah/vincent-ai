@@ -131,7 +131,9 @@ class Store:
         print("V10_STAGE_START", name, flush=True)
         value = fn()
         self.put_json(name, value)
-        print("V10_STAGE_COMPLETE", name, round(budget.clock()-started, 3), flush=True)
+        elapsed = round(budget.clock()-started, 3)
+        self.put_json("telemetry-"+name, dict(stage=name, seconds=elapsed))
+        print("V10_STAGE_COMPLETE", name, elapsed, flush=True)
         return value
 
     def save_step(self, step, state):

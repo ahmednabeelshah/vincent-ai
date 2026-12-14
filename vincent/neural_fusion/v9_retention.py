@@ -133,7 +133,7 @@ def compare(rows, baseline):
                           for f in sorted({r["family"] for r in details})})
 
 
-def transfer(model, tok, forbidden):
+def transfer(model, tok, forbidden, *, generate=None):
     from .paired_checkpoint_eval import batch_greedy
     from .build_trading_corpus import normalized
     from .vincent_native.pilot_acceptance import numeric_answer
@@ -152,7 +152,7 @@ def transfer(model, tok, forbidden):
     if set(map(normalized,prompts)) & set(map(normalized,forbidden)):
         raise ValueError("Transfer prompt overlap")
     start = time.monotonic()
-    answers = batch_greedy(model,tok,prompts)
+    answers = (generate or batch_greedy)(model,tok,prompts)
     correct = Counter()
     for (category,_,y),out in zip(tasks,answers,strict=True):
         correct[category] += int(numeric_answer(out["generated_text"]) == y)

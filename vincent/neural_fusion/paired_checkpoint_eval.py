@@ -90,7 +90,7 @@ def verified_checkpoint(root,expected):
     return m
 
 @torch.inference_mode()
-def batch_greedy(model,tok,prompts,*,max_new_tokens=64,batch_size=4):
+def batch_greedy(model,tok,prompts,*,max_new_tokens=64,batch_size=4,progress_check=None):
     """Right-pad only future positions; gather each row's own causal position.
     No truncated prompt or extra tokens beyond its context budget. Verify
     against the original unbatched generate on representative real prompts.
@@ -108,6 +108,7 @@ def batch_greedy(model,tok,prompts,*,max_new_tokens=64,batch_size=4):
         indexes=order[start:start+batch_size]; sequences=[list(encoded[i]) for i in indexes]
         outputs=[[] for _ in indexes];done=[False]*len(indexes)
         for _ in range(max_new_tokens):
+            if progress_check is not None:progress_check()
             width=max(map(len,sequences))
             cur=torch.full((len(indexes),width),tok.pad_token_id,dtype=torch.long,device=dev)
             for i,row in enumerate(sequences):cur[i,:len(row)]=torch.tensor(row,dtype=torch.long,device=dev)
