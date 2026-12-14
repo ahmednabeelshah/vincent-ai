@@ -34,9 +34,12 @@ class LatentKVCache:
         self.d_model = d_model
         self.kv_latent_dim = kv_latent_dim
         self.latents: List[Optional[torch.Tensor]] = [None] * num_layers
+        self.prefix_ids: Optional[torch.Tensor] = None
 
     @property
     def seq_len(self) -> int:
+        if self.prefix_ids is not None:
+            return int(self.prefix_ids.shape[1])
         return int(self.latents[0].shape[1]) if self.latents and self.latents[0] is not None else 0
 
     def update(self, layer_idx: int, new_kv_latent: torch.Tensor) -> torch.Tensor:
@@ -46,11 +49,17 @@ class LatentKVCache:
         return combined
 
     def memory_report(self) -> Dict[str, Any]:
+        if self.prefix_ids is not None:
+            return {"cached_tokens": self.seq_len, "cache_mode": "full_prefix_recompute",
+                    "prefix_storage_bytes": self.prefix_ids.numel() * self.prefix_ids.element_size(),
+                    "compressed_cache_bytes": 0, "equivalent_uncompressed_kv_bytes": 0,
+                    "kv_cache_compression_ratio": 1.0}
         cached_bytes = sum(int(t.numel() * t.element_size()) for t in self.latents if t is not None)
         # Standard uncompressed K+V would store 2 * d_model per token per layer
         compression_ratio = (2.0 * self.d_model) / max(float(self.kv_latent_dim), 1.0)
         return {
             "cached_tokens": self.seq_len,
+            "cache_mode": "latent_kv",
             "compressed_cache_bytes": cached_bytes,
             "equivalent_uncompressed_kv_bytes": int(round(cached_bytes * compression_ratio)),
             "kv_cache_compression_ratio": round(compression_ratio, 2),
@@ -128,7 +137,13 @@ class VincentStandaloneEngine:
         self.tokenizer = tokenizer
         self.manifest = manifest or {}
         self.device = next(model.parameters()).device
+        self.sequence_dependent_peers = any(
+            getattr(m, "kind", None) in {"mamba2_ssm_block", "mla_latent_block"}
+            for m in model.modules()
+        )
         if sparse_top_k is not None:
+            if int(sparse_top_k) < 1:
+                raise ValueError("sparse_top_k must be positive")
             for layer in self.model.layers:
                 layer.top_k = min(int(sparse_top_k), layer.num_peers)
 
@@ -152,7 +167,21 @@ class VincentStandaloneEngine:
         input_ids: torch.Tensor,
         cache: LatentKVCache,
     ) -> torch.Tensor:
-        h = self.model.embed(input_ids.to(self.device))
+        input_ids = input_ids.to(self.device)
+        if input_ids.ndim != 2 or input_ids.shape[1] < 1 or cache.seq_len + input_ids.shape[1] > self.model.max_seq_len:
+            raise ValueError("Invalid incremental sequence length")
+        # The experimental Mamba/MLA peer blocks mix history themselves. Until
+        # their own state cache is verified, recompute their full prefix exactly.
+        if self.sequence_dependent_peers:
+            if any(t is not None for t in cache.latents):
+                raise ValueError("Cache mode mismatch")
+            prefix = input_ids if cache.prefix_ids is None else torch.cat([cache.prefix_ids, input_ids], dim=1)
+            out = self.model(prefix)["logits"][:, -input_ids.shape[1]:, :]
+            cache.prefix_ids = prefix.detach()
+            return out
+        if cache.prefix_ids is not None:
+            raise ValueError("Cache mode mismatch")
+        h = self.model.embed(input_ids)
         for idx, layer in enumerate(self.model.layers):
             h = h + _attn_forward_cached(layer.attn, layer.attn_norm(h), cache, idx)
             m = layer.moe_norm(h)
@@ -188,8 +217,11 @@ class VincentStandaloneEngine:
         """Incremental KV-cached token generator yielding exact token deltas & telemetry."""
         rendered = self.tokenizer.render_chat(messages, add_generation_prompt=True)
         prompt_ids = self.tokenizer.encode(rendered)
-        if len(prompt_ids) >= self.model.max_seq_len:
-            prompt_ids = prompt_ids[-(self.model.max_seq_len - max_new_tokens - 1) :]
+        if not 1 <= max_new_tokens < self.model.max_seq_len:
+            raise ValueError("Invalid generation token budget")
+        prompt_budget = self.model.max_seq_len - max_new_tokens
+        if len(prompt_ids) > prompt_budget:
+            prompt_ids = prompt_ids[-prompt_budget:]
 
         cache = LatentKVCache(len(self.model.layers), self.model.d_model, self.model.kv_latent_dim)
         stop_ids = {self.tokenizer.eos_token_id, self.tokenizer.special_to_id["<|vincent_end|>"]}
@@ -376,6 +408,7 @@ def run_production_readiness_checks(
         "peer_count": len(engine.model.peer_ids),
         "kv_cache_max_abs_error": max_cache_err,
         "kv_cache_compression_ratio": cache.memory_report()["kv_cache_compression_ratio"],
+        "cache_mode": cache.memory_report()["cache_mode"],
         "openai_models_count": len(models_resp["data"]),
         "openai_usage": comp_resp["usage"],
         "sse_chunk_count": len(sse_lines),
