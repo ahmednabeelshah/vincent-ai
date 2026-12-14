@@ -349,3 +349,19 @@ def test_multi_wave_active_parent_and_stateful_cache(tmp_path):
     save_vincent_checkpoint(second,tok,ckpt)
     restored,_=VincentStandaloneEngine.from_checkpoint(ckpt)
     assert torch.equal(restored.model(x)["logits"],second(x)["logits"])
+
+
+def test_parent_context_preserves_registered_real_source_coverage():
+    from vincent.neural_fusion.vincent_native.training_and_datasets import select_pilot_rows
+    tok=VincentNeutralTokenizer.train(["abc"],num_merges=0)
+    rows=[{"id":"short","messages":[{"role":"user","content":"Gross 10, fee 1?"},{"role":"assistant","content":"Net 9."}],
+           "provenance":{"split":"validation","source_kind":"synthetic_reference"}},
+          {"id":"long","messages":[{"role":"user","content":"Detailed source context: "+"x"*320},{"role":"assistant","content":"Net 9."}],
+           "provenance":{"split":"validation","source_kind":"verified_real_reference"}}]
+    assert tok.encode_chat(rows[1]["messages"],max_length=256) is None
+    assert tok.encode_chat(rows[1]["messages"],max_length=512) is not None
+    with pytest.raises(ValueError,match="verified_real_reference"):
+        select_pilot_rows(tok,rows,max_length=256,per_kind=1)
+    selected,counts=select_pilot_rows(tok,rows,max_length=512,per_kind=1)
+    assert len(selected)==2 and set(counts)=={"synthetic_reference","verified_real_reference"}
+    assert all(v["selected"]==1 for v in counts.values())
