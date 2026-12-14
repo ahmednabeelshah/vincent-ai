@@ -36,24 +36,93 @@
     }
   },
   "latest_observation": {
-    "id": "v10-continuation-slot2-486702915634907-status-01",
-    "end": "2026-12-14T07:48:13.849Z",
+    "id": "v10-continuation-slot2-486702915634907-status-02",
+    "end": "2026-12-14T08:02:54.139Z",
     "output": {
       "status": "REGISTERED_V10_CONTINUE2_RUN",
       "run_id": 486702915634907,
       "job_id": 995753503242406,
-      "state": "RUNNING",
-      "result": null,
+      "state": "TERMINATED",
+      "result": "SUCCESS",
       "setup_duration_ms": 7000,
-      "execution_duration_ms": 0,
-      "run_duration_ms": 17526,
-      "task_state": "RUNNING",
-      "task_result": null,
-      "provider_message": "In run"
+      "execution_duration_ms": 814000,
+      "run_duration_ms": 822391,
+      "task_state": "TERMINATED",
+      "task_result": "SUCCESS",
+      "provider_message": "",
+      "journal_status": "TERMINAL",
+      "report": {
+        "status": "V10_TRAINING_COMPLETE",
+        "steps": 1024,
+        "checkpoint_manifest_sha256": "482adcf4a2c7d661bea4b181df4b62d0df9288f9cffd938bd182b5c6335e3566",
+        "checkpoint_path": "/Volumes/workspace/default/vincent_checkpoints/native_sampled_functional_fusion_v10_bounded_v2/candidates/b1429e3187ba463e8fe1f7275258ea93",
+        "checkpoint_bytes": 839101659,
+        "reload_exact": true,
+        "quality_acceptance": false,
+        "promotion_allowed": false,
+        "stage": "train",
+        "slot": 2,
+        "source_identity": "86294418075cf781ce35993d480c4a94c2c99ed5bcc00d24ec89c9f7a759a562",
+        "progress_before": {
+          "records": 68,
+          "steps": 128
+        },
+        "progress_after": {
+          "records": 76,
+          "steps": 1024
+        },
+        "candidate_manifest": null,
+        "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773"
+      },
+      "continuation_verified": true,
+      "full_training_complete": true
     }
   },
-  "full_training_complete": false,
+  "full_training_complete": true,
   "evaluation_complete": false,
   "quality_acceptance": false,
-  "promotion_allowed": false
+  "promotion_allowed": false,
+  "terminal_observation": {
+    "id": "v10-continuation-slot2-486702915634907-status-02",
+    "end": "2026-12-14T08:02:54.139Z",
+    "output": {
+      "status": "REGISTERED_V10_CONTINUE2_RUN",
+      "run_id": 486702915634907,
+      "job_id": 995753503242406,
+      "state": "TERMINATED",
+      "result": "SUCCESS",
+      "setup_duration_ms": 7000,
+      "execution_duration_ms": 814000,
+      "run_duration_ms": 822391,
+      "task_state": "TERMINATED",
+      "task_result": "SUCCESS",
+      "provider_message": "",
+      "journal_status": "TERMINAL",
+      "report": {
+        "status": "V10_TRAINING_COMPLETE",
+        "steps": 1024,
+        "checkpoint_manifest_sha256": "482adcf4a2c7d661bea4b181df4b62d0df9288f9cffd938bd182b5c6335e3566",
+        "checkpoint_path": "/Volumes/workspace/default/vincent_checkpoints/native_sampled_functional_fusion_v10_bounded_v2/candidates/b1429e3187ba463e8fe1f7275258ea93",
+        "checkpoint_bytes": 839101659,
+        "reload_exact": true,
+        "quality_acceptance": false,
+        "promotion_allowed": false,
+        "stage": "train",
+        "slot": 2,
+        "source_identity": "86294418075cf781ce35993d480c4a94c2c99ed5bcc00d24ec89c9f7a759a562",
+        "progress_before": {
+          "records": 68,
+          "steps": 128
+        },
+        "progress_after": {
+          "records": 76,
+          "steps": 1024
+        },
+        "candidate_manifest": null,
+        "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773"
+      },
+      "continuation_verified": true,
+      "full_training_complete": true
+    }
+  }
 }
