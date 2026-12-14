@@ -3,7 +3,7 @@ import {inspectReadiness} from './general-readiness-evidence.mjs';
 import {makeGeneralDatabricksTransport} from './general-databricks-transport.mjs';
 import {settingsDigest} from './saved-job-launcher.mjs';
 import {digestHex} from './file-admission.mjs';
-import {nativeProfile,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK,v10SmokeResultOK} from './general-native-a10-contract.mjs';
+import {nativeProfile,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK,v10SmokeResultOK,v10FirstResultOK,V10_FIRST_SOURCE_IDENTITY} from './general-native-a10-contract.mjs';
 const id=x=>Number.isSafeInteger(x)&&x>0;
 const terminal=new Set(['TERMINATED','SKIPPED','INTERNAL_ERROR']);
 export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport(env),clock=()=>Math.floor(Date.now()/1000),inspect=inspectReadiness,kind='a10'}={}){
@@ -11,6 +11,18 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
  const {commit:A10_COMMIT,path:A10_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:A10_TIMEOUT,request:A10_REQUEST,bundle:A10_BUNDLE,jobOK:a10JobOK}=profile;
  const enabled=()=>env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'&&env[profile.gate]==='true'&&!!freeEditionEnrollment(env);
  async function reviewed(){
+  if(kind==='v10first'){
+   const a=env.VINCENT_GENERAL_NATIVE_V10_FIRST_REVIEW,b=env.VINCENT_GENERAL_NATIVE_V10_FIRST_REVIEW_CONT;
+   if(typeof a!=='string'||typeof b!=='string'||!a||!b||a.length>5000||b.length>5000)return false;
+   const r=JSON.parse(a+b);
+   if(!(r?.schema==='vincent-reviewed-v10-first-slice-v1'&&r.commit===A10_COMMIT&&r.digest===A10_BUNDLE&&r.source_identity===V10_FIRST_SOURCE_IDENTITY&&r.ci_run_id===49235944456&&r.ci_conclusion==='success'&&r.smoke_run_id===6389979356549&&r.parent_run_id===751481939634951&&r.base_source_commit==='38efb3c7d8734a326a278387095f15e998ac73f2'&&r.base_source_manifest_digest==='b122ab35e62b7b02cadb7784bb23c1d0a00881f04edab41a7fd2fd43b1bdde6e'&&r.stage==='train'&&r.slot===1&&r.target_steps===1024&&r.max_slice_steps===128&&r.storage_limit_bytes===1342177280&&r.max_snapshots===1&&r.remote_quota_verified===false&&r.paid_compute===false&&Array.isArray(r.files)&&r.files.length===17&&r.files[0].path===A10_PATH+'.py'&&new Set(r.files.map(x=>x.path)).size===17&&r.files.every(x=>x.repository==='ahmednabeelshah/vincent-ai'&&x.commit===A10_COMMIT&&/^[a-f0-9]{64}$/.test(x.sha256))&&await digestHex('SHA-256',JSON.stringify(r.files))===A10_BUNDLE))return false;
+   const [j,k]=await Promise.all([api.getRun(r.smoke_run_id),api.getRun(r.parent_run_id)]);
+   if(j.run_id!==r.smoke_run_id||j.job_id!==671374001062646||k.run_id!==r.parent_run_id||k.job_id!==120904808738968||[j,k].some(v=>v.state?.result_state!=='SUCCESS'||v.state?.life_cycle_state!=='TERMINATED'||v.tasks?.length!==1||v.tasks[0].state?.result_state!=='SUCCESS'))return false;
+   const [o,p]=await Promise.all([api.getOutput(j.tasks[0].run_id),api.getOutput(k.tasks[0].run_id)]);
+   if(o.notebook_output?.truncated||p.notebook_output?.truncated)return false;
+   const q=JSON.parse(o.notebook_output.result),z=JSON.parse(p.notebook_output.result),runner=await digestHex('SHA-256',A10_RUNNER);
+   return v10SmokeResultOK(q)&&q.exact_resume_parity===true&&q.effective_runner_sha256===runner&&q.snapshot_bytes[0]===883527303&&q.snapshot_bytes[1]===883527431&&z.status==='A10G_V9B_RECOVERY_COMPLETED'&&z.peers===27&&z.post_training_blocks===56&&z.reload_exact===true&&z.checkpoint?.manifest_sha256==='bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661'&&z.checkpoint.public_distribution===false&&z.effective_runner_sha256===runner;
+  }
   if(kind==='v10smoke'){
    const r=JSON.parse(env.VINCENT_GENERAL_NATIVE_V10_SMOKE_REVIEW??'null');
    if(!(r?.schema==='vincent-reviewed-v10-gpu-recovery-smoke-v1'&&r.commit===A10_COMMIT&&r.digest===A10_BUNDLE&&r.ci_run_id===49232893964&&r.ci_conclusion==='success'&&r.base_source_commit==='38efb3c7d8734a326a278387095f15e998ac73f2'&&r.base_source_manifest_digest==='b122ab35e62b7b02cadb7784bb23c1d0a00881f04edab41a7fd2fd43b1bdde6e'&&r.parent_run_id===751481939634951&&r.teacher_run_id===906575135843923&&r.persistent_writes===false&&r.paid_compute===false&&Array.isArray(r.files)&&r.files.length===1&&r.files[0].repository==='ahmednabeelshah/vincent-ai'&&r.files[0].commit===A10_COMMIT&&r.files[0].path===A10_PATH+'.py'&&await digestHex('SHA-256',JSON.stringify(r.files))===A10_BUNDLE))return false;
@@ -175,7 +187,7 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
   return r?.schema==='vincent-immutable-source-review-v1'&&r.commit===A10_COMMIT&&r.path===A10_PATH+'.py'&&
     r.repository==='ahmednabeelshah/vincent-ai'&&r.bundle_digest===A10_BUNDLE&&r.review_workflow==='vincent-native-runtime-check-20261213-v41';
  }
- const approvalDigest=(jobId,sha)=>digestHex('SHA-256',JSON.stringify([kind==='a10'?'vincent-native-a10-preflight-v1':kind==='v10smoke'?'vincent-native-v10-gpu-recovery-smoke-v1':kind==='v10inventory'?'vincent-native-v10-inventory-v1':kind==='stage'?'vincent-native-input-stage-v1':kind==='arith'?'vincent-native-arithmetic-v1':kind==='structured'?'vincent-native-structured-v1':kind==='digit'?'vincent-native-digit-v1':kind==='composition'?'vincent-native-composition-v1':kind==='allpeer'?'vincent-native-all-peer-v1':kind==='allpeer2'?'vincent-native-all-peer-v2':kind==='v7quality'?'vincent-native-v7-quality-v1':kind==='v10functional'?'vincent-native-v10-functional-fusion-v1':kind==='v9brecovery'?'vincent-native-v9b-recovery-v1':kind==='v9retention'?'vincent-native-v9-retention-v1':kind==='v8progressive'?'vincent-native-v8-progressive-v1':'vincent-native-a10-pilot-v1',jobId,A10_REQUEST,A10_BUNDLE,sha]));
+ const approvalDigest=(jobId,sha)=>digestHex('SHA-256',JSON.stringify([kind==='a10'?'vincent-native-a10-preflight-v1':kind==='v10first'?'vincent-native-v10-first-slice-v1':kind==='v10smoke'?'vincent-native-v10-gpu-recovery-smoke-v1':kind==='v10inventory'?'vincent-native-v10-inventory-v1':kind==='stage'?'vincent-native-input-stage-v1':kind==='arith'?'vincent-native-arithmetic-v1':kind==='structured'?'vincent-native-structured-v1':kind==='digit'?'vincent-native-digit-v1':kind==='composition'?'vincent-native-composition-v1':kind==='allpeer'?'vincent-native-all-peer-v1':kind==='allpeer2'?'vincent-native-all-peer-v2':kind==='v7quality'?'vincent-native-v7-quality-v1':kind==='v10functional'?'vincent-native-v10-functional-fusion-v1':kind==='v9brecovery'?'vincent-native-v9b-recovery-v1':kind==='v9retention'?'vincent-native-v9-retention-v1':kind==='v8progressive'?'vincent-native-v8-progressive-v1':'vincent-native-a10-pilot-v1',jobId,A10_REQUEST,A10_BUNDLE,sha]));
  async function register(){
   if(!enabled()||!await reviewed())return {status:'DENIED'};
   const e=await inspect(env,api);
@@ -191,7 +203,7 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
   const job=await api.findNativeA10Job(kind);
   if(job?.job_id!==reg.job_id||!a10JobOK(job)||await settingsDigest(job.settings)!==reg.canonical_digest)return {status:'HOLD_JOB_SETTINGS'};
   const history=await api.listNativeA10Runs(job.job_id,kind);
-  if(history.length)return {status:kind==='v10smoke'?'EXISTING_V10_SMOKE_RUN':kind==='v10inventory'?'EXISTING_V10_INVENTORY_RUN':kind==='stage'?'EXISTING_STAGE_RUN':kind==='pilot'?'EXISTING_PILOT_RUN':kind==='arith'?'EXISTING_ARITH_RUN':kind==='structured'?'EXISTING_STRUCT_RUN':kind==='digit'?'EXISTING_DIGIT_RUN':kind==='composition'?'EXISTING_COMP_RUN':kind==='allpeer'?'EXISTING_ALL_PEER_RUN':kind==='allpeer2'?'EXISTING_ALL_PEER_RETRY_RUN':kind==='v7quality'?'EXISTING_V7_QUALITY_RUN':kind==='v10functional'?'EXISTING_V10_FUNCTIONAL_RUN':kind==='v9brecovery'?'EXISTING_V9B_RECOVERY_RUN':kind==='v9retention'?'EXISTING_V9_RETENTION_RUN':kind==='v8progressive'?'EXISTING_V8_PROGRESSIVE_RUN':'EXISTING_A10_RUN',...history[0],job_id:job.job_id};
+  if(history.length)return {status:kind==='v10first'?'EXISTING_V10_FIRST_RUN':kind==='v10smoke'?'EXISTING_V10_SMOKE_RUN':kind==='v10inventory'?'EXISTING_V10_INVENTORY_RUN':kind==='stage'?'EXISTING_STAGE_RUN':kind==='pilot'?'EXISTING_PILOT_RUN':kind==='arith'?'EXISTING_ARITH_RUN':kind==='structured'?'EXISTING_STRUCT_RUN':kind==='digit'?'EXISTING_DIGIT_RUN':kind==='composition'?'EXISTING_COMP_RUN':kind==='allpeer'?'EXISTING_ALL_PEER_RUN':kind==='allpeer2'?'EXISTING_ALL_PEER_RETRY_RUN':kind==='v7quality'?'EXISTING_V7_QUALITY_RUN':kind==='v10functional'?'EXISTING_V10_FUNCTIONAL_RUN':kind==='v9brecovery'?'EXISTING_V9B_RECOVERY_RUN':kind==='v9retention'?'EXISTING_V9_RETENTION_RUN':kind==='v8progressive'?'EXISTING_V8_PROGRESSIVE_RUN':'EXISTING_A10_RUN',...history[0],job_id:job.job_id};
   const active=await api.listActiveRuns(),now=clock();
   if(active.length)return {status:'HOLD_ACTIVE_RUN'};
   const approval_sha256=await approvalDigest(job.job_id,reg.canonical_digest);
@@ -237,9 +249,13 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
   }
   // Identity, registration, job settings, task source and terminal state have
   // already been checked above. This is read-only and never launches a job.
-  if((kind==='v10functional'||kind==='v10smoke')&&out.result==='TIMEDOUT'&&terminal.has(out.state)&&id(t.run_id)){
+  if((kind==='v10functional'||kind==='v10smoke'||kind==='v10first')&&out.result==='TIMEDOUT'&&terminal.has(out.state)&&id(t.run_id)){
    try{out.failure=v10TimeoutEvidence(await api.getOutput(t.run_id));}
    catch(e){out.failure={output_available:false,http_status:e.httpStatus??null,timeout_stage_verified:false,checkpoint_inspected:false};}
+  }
+  if(kind==='v10first'&&out.report){
+   out.first_slice_verified=v10FirstResultOK(out.report)&&out.report.effective_runner_sha256===await digestHex('SHA-256',A10_RUNNER);
+   out.full_training_complete=false;
   }
   if(kind==='v10smoke'&&out.report){
    out.smoke_report_verified=v10SmokeResultOK(out.report)&&out.report.effective_runner_sha256===await digestHex('SHA-256',A10_RUNNER);

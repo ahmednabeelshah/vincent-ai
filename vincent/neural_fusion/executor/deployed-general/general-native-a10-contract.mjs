@@ -55,6 +55,7 @@ export function stageJobOK(j){
 // Exact reviewed internal profiles, not a user-supplied endpoint or job configuration.
 export function nativeProfile(kind='a10'){
  if(kind==='a10')return {name:A10_NAME,commit:A10_COMMIT,path:A10_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:A10_TIMEOUT,request:A10_REQUEST,bundle:A10_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_A10_PREFLIGHT_ENABLED',settings:a10Settings,jobOK:a10JobOK,registered:'REGISTERED_A10',runStatus:'REGISTERED_A10_RUN'};
+ if(kind==='v10first')return {name:V10_FIRST_NAME,commit:V10_FIRST_COMMIT,path:V10_FIRST_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:V10_FIRST_TIMEOUT,request:V10_FIRST_REQUEST,bundle:V10_FIRST_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_V10_FIRST_ENABLED',settings:v10FirstSettings,jobOK:v10FirstJobOK,registered:'REGISTERED_V10_FIRST',runStatus:'REGISTERED_V10_FIRST_RUN'};
  if(kind==='v10smoke')return {name:V10_SMOKE_NAME,commit:V10_SMOKE_COMMIT,path:V10_SMOKE_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:V10_SMOKE_TIMEOUT,request:V10_SMOKE_REQUEST,bundle:V10_SMOKE_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_V10_SMOKE_ENABLED',settings:v10SmokeSettings,jobOK:v10SmokeJobOK,registered:'REGISTERED_V10_SMOKE',runStatus:'REGISTERED_V10_SMOKE_RUN'};
  if(kind==='v10inventory')return {name:V10_INVENTORY_NAME,commit:V10_INVENTORY_COMMIT,path:V10_INVENTORY_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:V10_INVENTORY_TIMEOUT,request:V10_INVENTORY_REQUEST,bundle:V10_INVENTORY_BUNDLE,accelerator:null,gate:'VINCENT_GENERAL_NATIVE_V10_INVENTORY_ENABLED',settings:v10InventorySettings,jobOK:v10InventoryJobOK,registered:'REGISTERED_V10_INVENTORY',runStatus:'REGISTERED_V10_INVENTORY_RUN'};
  if(kind==='stage')return {name:STAGE_NAME,commit:STAGE_COMMIT,path:STAGE_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:STAGE_TIMEOUT,request:STAGE_REQUEST,bundle:STAGE_BUNDLE,accelerator:null,gate:'VINCENT_GENERAL_NATIVE_STAGE_ENABLED',settings:stageSettings,jobOK:stageJobOK,registered:'REGISTERED_STAGE',runStatus:'REGISTERED_STAGE_RUN'};
@@ -520,4 +521,40 @@ export function v10SmokeResultOK(q){
  q.parent_manifest==='bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661'&&q.peers===27&&q.resumed_steps===2&&q.total_optimizer_steps===4&&
  typeof q.exact_resume_parity==='boolean'&&Array.isArray(q.snapshot_bytes)&&q.snapshot_bytes.length===2&&q.snapshot_bytes.every(n=>Number.isSafeInteger(n)&&n>0&&n<=1024**3)&&
  Number.isSafeInteger(q.peak_reserved_bytes)&&q.peak_reserved_bytes>0&&q.peak_reserved_bytes<=24*1024**3&&q.persistent_writes===false&&q.remote_quota_verified===false&&q.quality_acceptance===false&&q.promotion_allowed===false);
+}
+
+// One fixed real-training slice. The larger staged profile stays gated.
+export const V10_FIRST_NAME='Vincent-Native-A10G-V10FirstSlice-b700679';
+export const V10_FIRST_COMMIT='b7006799d2ff00c1ef1abcc68debd0bcb98eca97';
+export const V10_FIRST_PATH='notebooks/51_vincent_v10_resumable';
+export const V10_FIRST_TIMEOUT=1800;
+export const V10_FIRST_REQUEST='51515151515151515151515151515151';
+export const V10_FIRST_BUNDLE='01d2e50d29324487ed9d4be1bc490607cf1496cb5bf44ebbd61446adde6535f8';
+export function v10FirstSettings(){
+ return {name:V10_FIRST_NAME,run_as:{service_principal_name:A10_RUNNER},git_source:{git_url:A10_REPO,git_provider:'gitHub',git_commit:V10_FIRST_COMMIT},
+ timeout_seconds:V10_FIRST_TIMEOUT,max_concurrent_runs:1,queue:{enabled:false},environments:[{environment_key:'gpu',spec:{base_environment:'databricks_ai_v6'}}],
+ tasks:[{task_key:'vincent',notebook_task:{source:'GIT',notebook_path:V10_FIRST_PATH},compute:{hardware_accelerator:'GPU_1xA10'},environment_key:'gpu',timeout_seconds:V10_FIRST_TIMEOUT,max_retries:0,retry_on_timeout:false,disable_auto_optimization:true}]};
+}
+export function v10FirstJobOK(j){
+ const s=j?.settings,t=s?.tasks?.[0],n=t?.notebook_task,g=s?.git_source,e=s?.environments?.[0];
+ return !!(id(j?.job_id)&&j.run_as_user_name===A10_RUNNER&&s?.name===V10_FIRST_NAME&&
+ s.timeout_seconds===V10_FIRST_TIMEOUT&&s.max_concurrent_runs===1&&s.queue?.enabled===false&&!s.schedule&&!s.trigger&&!s.continuous&&
+ (!s.parameters||s.parameters.length===0)&&(!s.job_clusters||s.job_clusters.length===0)&&
+ g?.git_url===A10_REPO&&g?.git_provider==='gitHub'&&g.git_commit===V10_FIRST_COMMIT&&!g.git_branch&&!g.git_tag&&
+ s.tasks?.length===1&&t.task_key==='vincent'&&t.timeout_seconds===V10_FIRST_TIMEOUT&&t.max_retries===0&&t.retry_on_timeout!==true&&
+ t.disable_auto_optimization===true&&t.environment_key==='gpu'&&t.compute?.hardware_accelerator==='GPU_1xA10'&&
+ !t.existing_cluster_id&&!t.new_cluster&&!t.job_cluster_key&&(!t.libraries||t.libraries.length===0)&&(!t.depends_on||t.depends_on.length===0)&&
+ n?.source==='GIT'&&n.notebook_path===V10_FIRST_PATH&&(!n.base_parameters||Object.keys(n.base_parameters).length===0)&&
+ s.environments?.length===1&&e.environment_key==='gpu'&&e.spec?.base_environment==='databricks_ai_v6'&&(!e.spec.dependencies||e.spec.dependencies.length===0));
+}
+
+
+export const V10_FIRST_SOURCE_IDENTITY='86294418075cf781ce35993d480c4a94c2c99ed5bcc00d24ec89c9f7a759a562';
+export function v10FirstResultOK(q){
+ return !!(q?.status==='V10_TRAINING_PAUSED'&&q.stage==='train'&&q.slot===1&&q.first_slice===true&&q.source_identity===V10_FIRST_SOURCE_IDENTITY&&
+ q.target_steps===1024&&Number.isSafeInteger(q.steps)&&q.steps>0&&q.steps<=128&&q.progress_before?.steps===0&&q.progress_before?.records===0&&
+ q.progress_after?.steps===q.steps&&Number.isSafeInteger(q.progress_after?.records)&&q.progress_after.records>0&&q.progress_after.records<=1024&&
+ q.checkpoint_readback_verified===true&&q.storage_limit_bytes===1342177280&&Number.isSafeInteger(q.storage_bytes)&&q.storage_bytes>0&&q.storage_bytes<=q.storage_limit_bytes&&
+ q.remote_quota_verified===false&&q.gpu==='NVIDIA A10G'&&Number.isSafeInteger(q.peak_reserved_bytes)&&q.peak_reserved_bytes>0&&q.peak_reserved_bytes<=24*1024**3&&
+ q.quality_acceptance===false&&q.promotion_allowed===false&&q.candidate_manifest===null);
 }

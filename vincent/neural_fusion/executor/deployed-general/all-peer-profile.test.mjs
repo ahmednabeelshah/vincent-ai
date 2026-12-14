@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK,v10StagedResultOK,v10SmokeResultOK} from './general-native-a10-contract.mjs';
+import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK,v10StagedResultOK,v10SmokeResultOK,v10FirstResultOK,V10_FIRST_SOURCE_IDENTITY} from './general-native-a10-contract.mjs';
 const review=JSON.parse(readFileSync(new URL('../ALL_PEER_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
 const p=nativeProfile('allpeer');
 test('immutable all-peer profile and review identity',()=>{
@@ -253,4 +253,22 @@ test('one-shot recovery smoke fixed profile and result never certify quota or in
  for(const patch of [{persistent_writes:true},{quality_acceptance:true},{remote_quota_verified:true},{promotion_allowed:true},{snapshot_bytes:[1024**3+1,1]},{exact_resume_parity:'true'}]){
   assert.equal(v10SmokeResultOK({...report,...patch}),false);
  }
+});
+
+
+test('bounded V10 first slice is fixed and cannot certify full training or quota',()=>{
+ const p=nativeProfile('v10first');
+ const r=JSON.parse(readFileSync(new URL('../V10_FIRST_SLICE_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
+ assert.equal(p.commit,r.commit);assert.equal(p.bundle,r.digest);
+ assert.equal(createHash('sha256').update(JSON.stringify(r.files)).digest('hex'),p.bundle);
+ assert.equal(p.timeout,1800);assert.equal(p.accelerator,'GPU_1xA10');
+ assert.notEqual(p.request,nativeProfile('v10smoke').request);
+ const job={job_id:10,run_as_user_name:A10_RUNNER,settings:p.settings()};
+ assert.equal(p.jobOK(job),true);
+ for(const edit of [j=>j.settings.tasks[0].notebook_task.base_parameters={slot:'2'},j=>j.settings.tasks[0].compute.hardware_accelerator='GPU_1xRTX6000',j=>j.settings.tasks[0].max_retries=1,j=>j.settings.timeout_seconds=3600,j=>j.settings.queue.enabled=true]){
+  const j=structuredClone(job);edit(j);assert.equal(p.jobOK(j),false);
+ }
+ const report={status:'V10_TRAINING_PAUSED',stage:'train',slot:1,first_slice:true,source_identity:V10_FIRST_SOURCE_IDENTITY,target_steps:1024,steps:128,progress_before:{steps:0,records:0},progress_after:{steps:128,records:67},checkpoint_readback_verified:true,storage_limit_bytes:1342177280,storage_bytes:1000000000,remote_quota_verified:false,gpu:'NVIDIA A10G',peak_reserved_bytes:6000000000,quality_acceptance:false,promotion_allowed:false,candidate_manifest:null};
+ assert.equal(v10FirstResultOK(report),true);
+ for(const patch of [{steps:129},{slot:2},{storage_bytes:1342177281},{remote_quota_verified:true},{checkpoint_readback_verified:false},{quality_acceptance:true},{candidate_manifest:'0'.repeat(64)},{progress_before:{steps:1,records:1}}])assert.equal(v10FirstResultOK({...report,...patch}),false);
 });
