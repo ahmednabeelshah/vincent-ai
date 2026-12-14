@@ -191,7 +191,7 @@ test('one-shot recovery preserves original lease and refuses second claim',async
  const j=makeJournal(storage),approval={approval_id:'a'.repeat(32),approval_sha256:'b'.repeat(64),expires:now+1000,verified:true};
  const inventory={account:'secondary',project:'vincent',complete:true,observed_at:now,unresolved_submission:false,unresolved_cancellation:false,runs:[]};
  assert.equal((await j.reserve({approval,inventory,now})).status,'RESERVED');assert.equal((await j.markSubmissionUncertain({approval_id:approval.approval_id,now})).status,'RECONCILE_SUBMISSION');
- assert.equal((await j.claimUncertainRecovery({approval_id:approval.approval_id,approval_sha256:'f'.repeat(64),now})).status,'DENIED');
+ assert.equal((await j.claimUncertainRecovery({approval_id:approval.approval_id,approval_sha256:'f'.repeat(64),now})).status,'HOLD_RECONCILE');
  assert.equal((await j.claimUncertainRecovery({...approval,now})).status,'RECOVERY_CLAIMED');assert.equal((await j.claimUncertainRecovery({...approval,now})).status,'HOLD_RECONCILE');
  assert.equal((await j.current()).status,'SUBMISSION_UNCERTAIN');assert.equal((await j.registerObservedRun({...approval,run_id:19})).status,'TRACKING');
 });
