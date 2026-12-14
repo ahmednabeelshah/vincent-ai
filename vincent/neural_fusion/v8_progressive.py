@@ -53,7 +53,8 @@ def wave_plan(receipt):
 
 def acquire_one(e,row):
     if row["repo"]!=e["repo"] or row["revision"]!=e["revision"]:raise ValueError("Revision drift")
-    item=index_inventory(row)
+    audit={r["repo"]:r for r in json.loads((ROOT/"all_candidate_audit_receipt_2026-12-13.json").read_text())["models"]}
+    item=index_inventory(row,audit[e["repo"]].get("index"))
     if item["index_sha256"]!=e["index_sha256"] or item["index"][e["slot"]]!=e["shard"]:raise ValueError("Pinned index drift")
     sizes={x["name"]:x["bytes"] for x in item["shards"]};cache={}
     def read_header(slot,shard,expected):
@@ -132,10 +133,16 @@ def training_rows(seed=261218):
             elif family=="funding":p=f"A fictional position pays {a} USDT in funding for each of {b} periods. Calculate total funding.";y=a*b
             elif family=="risk":p=f"A portfolio falls by {a} USDT from {b*100} USDT. Calculate percentage drawdown.";y=Fraction(a,b)
             elif family=="scanner":
-                if i%4==0:a=b
-                elif i%4 in (1,2):a,b=min(a,b),max(a,b)
-                else:a,b=max(a,b),min(a,b)
-                p=f"Toy scanner: volume {b}, threshold {a}. Strict rule is volume greater than threshold. Return 1 if passes, otherwise 0.";y=int(b>a)
+                if i<64:
+                    if i%4==0:a=b=101+i
+                    elif i%4 in (1,2):a,b=min(a,b),max(a,b)
+                    else:a,b=max(a,b),min(a,b)
+                    p=f"Toy scanner: volume {b}, threshold {a}. Strict rule is volume greater than threshold. Return 1 if passes, otherwise 0.";y=int(b>a)
+                else:
+                    a,b=min(a,b),max(a,b)
+                    price=b+1+i if i%4 in (1,2) else b
+                    if i%4==3:a=b+1;price=b+1+i
+                    p=f"Toy scanner: threshold {a}, final volume {b}, price metric {price}. Accept only if volume is at least threshold AND price metric is strictly greater than volume. Return 1 if passes, otherwise 0.";y=int(b>=a and price>b)
             p+=" Round to four decimal places if needed. Give only the final ANSWER: line."
             out.append(dict(id="v8-train:"+sha(p.encode()),messages=[dict(role="user",content=p),dict(role="assistant",content="ANSWER: "+round_4(y))],provenance=dict(split="train",source_kind="generated_reference",family=family,exact_answer=round_4(y))))
     if len(out)!=512 or len({x["id"] for x in out})!=512:raise ValueError("Generated identity collision")
