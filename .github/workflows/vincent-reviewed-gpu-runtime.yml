@@ -1,0 +1,30 @@
+name: Vincent reviewed GPU runtime integration
+on:
+  push:
+    branches: [dev/vincent-executor-completion]
+    paths:
+      - 'vincent/neural_fusion/executor/deployed-general/reviewed-gpu-*.mjs'
+      - 'vincent/neural_fusion/executor/deployed-general/general-worker.mjs'
+      - 'vincent/neural_fusion/executor/deployed-general/general-production-entry.mjs'
+      - 'vincent/neural_fusion/executor/deployed-general/general-databricks-transport.mjs'
+      - '.github/workflows/vincent-reviewed-gpu-runtime.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          cd vincent/neural_fusion/executor/deployed-general
+          node --check general-production-entry.mjs
+          node --check general-worker.mjs
+          node --check general-databricks-transport.mjs
+          node --check reviewed-gpu-source-review.mjs
+          node --test reviewed-gpu-workload-contract.test.mjs reviewed-gpu-workload-runtime.test.mjs all-peer-profile.test.mjs
