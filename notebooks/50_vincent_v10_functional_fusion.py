@@ -1,7 +1,7 @@
 # Databricks notebook source
 """Private V10: functional fusion corrections on the V9B parent, one A10G, Free Edition.
 
-Read-only parents (V7, V9B), fixed source revision, no external inference or paid
+Read-only parents (V7 through V9B), fixed source revision, no external inference or paid
 fallback. Preserves every earlier checkpoint; writes only a new V10 directory.
 
 Corrections versus V9B (see docs/research/v10_bottleneck_diagnosis.md):
@@ -9,10 +9,10 @@ Corrections versus V9B (see docs/research/v10_bottleneck_diagnosis.md):
 * KL to the parent applies only to registered replay rows (weight 0.5);
 * an 11-operation curriculum with multistep traces replaces the 2-template traces;
 * operation and operand auxiliary heads supervise the residual stream (training only);
-* acceptance uses a fresh, screened 168-task V10 panel scored for V10 and V7 with
+* acceptance uses a fresh, screened 168-task V10 panel scored for V10 and V7 through V9B with
   paired exact McNemar tests and Wilson intervals, plus causal ablations.
 """
-import copy,gc,hashlib,json,math,sys,tempfile,time
+import copy,gc,hashlib,json,math,random,secrets,sys,tempfile,time
 from math import comb
 from pathlib import Path
 root=next((p for p in [Path.cwd(),*Path.cwd().parents] if (p/"vincent/neural_fusion/v10_joint.py").is_file()),None)
@@ -23,6 +23,7 @@ from vincent.neural_fusion.v8_progressive import prepare_replay,training_rows,sc
 from vincent.neural_fusion.v9_retention import transfer
 from vincent.neural_fusion.v10_curriculum import training_curriculum
 from vincent.neural_fusion.v10_fresh_eval import fresh_v10_tasks,score as fresh_score
+from vincent.neural_fusion.v10_acceptance import correctness,majority_report,paired,temporary_zero
 from vincent.neural_fusion.v10_joint import encode_curriculum_row,train_v10_joint,router_entropy
 from vincent.neural_fusion.paired_checkpoint_eval import V7_MANIFEST,verified_checkpoint,build_panels,verified_generation,additional_validation,validation_ce,batch_greedy
 from vincent.neural_fusion.expanded_fusion import restore_expanded_checkpoint,PeerBlockBank
@@ -37,6 +38,8 @@ dest=volume/"native_sampled_functional_fusion_v10"
 V9B_MANIFEST="bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
 verified_checkpoint(parent_path,V9B_MANIFEST)
 verified_checkpoint(v7_path,V7_MANIFEST)
+prior_paths={"v7":(v7_path,V7_MANIFEST),"v8":(volume/"native_sampled_progressive_v8","d065cb086e17158385372bb052facc9693e118b898e93eafdb60cc648c20fce1"),"v9":(volume/"native_sampled_retention_v9","4d1c42f8588a07aae6a9daf76b6fc5af245c93dc97d5e0b32f0867a8bd6178dd"),"v9b":(parent_path,V9B_MANIFEST)}
+for path,manifest in prior_paths.values():verified_checkpoint(path,manifest)
 prior_report_path=volume/"native_sampled_v7_paired_quality_v1/paired-report.json"
 if sha(prior_report_path)!="83860a38b8a820accb777e1d13224545e2631854f062c4e60b88109afa0c73fa":raise ValueError("Paired evidence drift")
 prior_quality=json.loads(prior_report_path.read_text())
@@ -60,8 +63,16 @@ tasks,provenance=build_panels(train,val)
 held,held_coverage=additional_validation(tok,val)
 if len(tasks)!=176:raise ValueError("Unexpected fixed evaluation coverage")
 forbidden=[r["messages"][0]["content"] for r in train+val+training_rows()]+[t["prompt"] for t in tasks]
-fresh,fresh_prov=fresh_v10_tasks(forbidden,per_family=24)
-curriculum,curriculum_prov=training_curriculum(forbidden+[t["prompt"] for t in fresh],n=8192)
+# Reconstruct the prior V9/V9B deterministic training prompts for screening.
+prior_rng=random.Random(261219)
+for i in range(256):
+    a,b=1100+i,prior_rng.randrange(1000,1600)
+    if i<128:
+        forbidden.append(f"Subtract {a} from {b}. Show the expression then the answer.")
+    else:
+        fee=prior_rng.randrange(1,20)
+        forbidden.append(f"A fictional trade earns {a} per unit on {b} units with total fees {fee}. Show the net profit expression then the answer.")
+curriculum,curriculum_prov=training_curriculum(forbidden,n=8192)
 replay=[r for k in sorted(groups) for r in groups[k]]
 if not replay:raise ValueError("Missing registered replay")
 encoded=[]
@@ -69,6 +80,7 @@ for r in curriculum:
     ids_,labels_,tags=encode_curriculum_row(tok,r,candidate.max_seq_len)
     encoded.append(dict(input_ids=ids_,labels=labels_,tags=tags,op=r["op"]))
 candidate=candidate.cuda();teacher=teacher.cuda()
+@torch.no_grad()
 def fresh_eval(model):
     outs=batch_greedy(model,tok,[t["prompt"] for t in fresh])
     return fresh_score(fresh,[o["generated_text"] for o in outs])
@@ -76,35 +88,44 @@ def mcnemar(b,c):
     n=b+c
     return 1.0 if n==0 else min(1.0,2*sum(comb(n,i) for i in range(min(b,c)+1))/2**n)
 router_before=router_entropy(candidate,ids.cuda())
-v7_fresh=fresh_eval(teacher)
 pre_ce=validation_ce(candidate,tok,held)
 training=train_v10_joint(candidate,teacher,tok,replay,encoded,steps=1024,replay_per_step=2,curriculum_per_step=6,trunk_lr=2e-5,bridge_lr=3e-4,kl_weight=0.5,aux_weight=0.3)
 del teacher;gc.collect();torch.cuda.empty_cache()
+# Draw the held-out seed only after training; no score-based resampling.
+heldout_seed=secrets.randbits(63)
+fresh,fresh_prov=fresh_v10_tasks(forbidden+[r["messages"][0]["content"] for r in curriculum],seed=heldout_seed,per_family=24)
+fresh_prov.update(seed_drawn_after_training=True,external_independent=False,scope="local post-training held-out; exact and 8-gram screen of known prompts only")
 post_ce=validation_ce(candidate,tok,held)
 outputs,parity=verified_generation(candidate,tok,tasks,batch_size=4)
 panel=score_against_v7(tasks,outputs,prior_quality)
 panel_summary={k:v for k,v in panel.items() if k!="details"}
 panel_summary["mcnemar_vs_v7_p"]=mcnemar(panel["overall"]["wins_vs_v7"],panel["overall"]["regressions_vs_v7"])
 v10_fresh=fresh_eval(candidate)
-a={d["id"]:d["correct"] for d in v10_fresh["details"]};b={d["id"]:d["correct"] for d in v7_fresh["details"]}
-wins=sum(a[k] and not b[k] for k in a);losses=sum(b[k] and not a[k] for k in a)
-fresh_summary=dict(v10={k:v for k,v in v10_fresh.items() if k!="details"},v7={k:v for k,v in v7_fresh.items() if k!="details"},wins_vs_v7=wins,regressions_vs_v7=losses,mcnemar_p=mcnemar(wins,losses),provenance=fresh_prov)
-# Causal ablations on the fresh panel: expansion gains zeroed, then every peer branch scale zeroed.
+# Evaluate all immutable predecessors serially; keep only one GPU model resident.
+candidate=candidate.cpu();gc.collect();torch.cuda.empty_cache()
+prior_fresh={}
+for version,(path,manifest) in prior_paths.items():
+    baseline,baseline_tok,_=restore_expanded_checkpoint(path)
+    if baseline_tok.sha256()!=tok.sha256():raise ValueError("Baseline tokenizer mismatch")
+    baseline=baseline.cuda()
+    prior_fresh[version]=fresh_eval(baseline)
+    del baseline,baseline_tok;gc.collect();torch.cuda.empty_cache()
+candidate=candidate.cuda()
+comparisons={v:paired(v10_fresh,b) for v,b in prior_fresh.items()}
+majorities=majority_report(fresh,v10_fresh)
+fresh_summary=dict(v10={k:v for k,v in v10_fresh.items() if k!="details"},
+    baselines={v:{k:x for k,x in b.items() if k!="details"} for v,b in prior_fresh.items()},
+    comparisons=comparisons,majority=majorities,provenance=fresh_prov)
+# Each intervention starts at the intact model, and restores on every exit.
 banks=[p for _,p in candidate.iter_peers() if isinstance(p,PeerBlockBank)]
-saved=[p.gains.detach().clone() for p in banks]
-with torch.no_grad():
-    for p in banks:p.gains.zero_()
-ablate_blocks=fresh_eval(candidate)["correct"]
-scales=[(p,p.branch_scale.detach().clone()) for _,p in candidate.iter_peers()]
-with torch.no_grad():
-    for p,_ in scales:p.branch_scale.zero_()
-ablate_all=fresh_eval(candidate)["correct"]
-with torch.no_grad():
-    for p,g in zip(banks,saved):p.gains.copy_(g)
-    for p,s in scales:p.branch_scale.copy_(s)
-if fresh_eval(candidate)["correct"]!=v10_fresh["correct"]:raise ValueError("Ablation restore mismatch")
-ablations=dict(full=v10_fresh["correct"],expansion_gains_zeroed=ablate_blocks,all_peer_branches_zeroed=ablate_all,
-    expansion_contribution=v10_fresh["correct"]-ablate_blocks,peer_contribution=v10_fresh["correct"]-ablate_all)
+with torch.no_grad(),temporary_zero([p.gains for p in banks]):
+    ablate_blocks=fresh_eval(candidate)
+if correctness(fresh_eval(candidate))!=correctness(v10_fresh):raise ValueError("Expansion ablation restore mismatch")
+with torch.no_grad(),temporary_zero([p.branch_scale for _,p in candidate.iter_peers()]):
+    ablate_all=fresh_eval(candidate)
+if correctness(fresh_eval(candidate))!=correctness(v10_fresh):raise ValueError("Peer ablation restore mismatch")
+ablations=dict(expansion=paired(v10_fresh,ablate_blocks),all_peers=paired(v10_fresh,ablate_all),
+    scope="aggregate branch intervention; not source-specific knowledge transfer")
 transfer_v10=transfer(candidate,tok,forbidden)
 x=ids.cuda();y=labels.cuda()
 peer_audit=verify_peer_functional_contributions(candidate,x,y)
@@ -112,9 +133,20 @@ router_after=router_entropy(candidate,x)
 if peer_audit["peer_count_verified"]!=27:raise ValueError("Post-training peer coverage")
 ledger=build_29_dataset_readiness_ledger()
 if ledger["total_datasets"]!=29 or ledger["admitted_external_datasets"]!=0:raise ValueError("Dataset scope drift")
+scanner=panel["families"]["scanner"]
+if scanner["tested"]!=20:raise ValueError("Scanner panel drift")
+fixed_scanner_tasks=[t for t in tasks if t["family"]=="scanner"]
+fixed_scanner_result=dict(tested=20,correct=scanner["v8_correct"],details=[
+    dict(id=r["id"],correct=r["v8_correct"]) for r in panel["details"] if r["family"]=="scanner"])
+scanner_majority=majority_report(fixed_scanner_tasks,fixed_scanner_result)
+if scanner_majority["majority_correct"]!=11:raise ValueError("Scanner majority drift")
+panel_summary["scanner_majority"]=scanner_majority
 beats=dict(panel_over_12=panel["overall"]["v8_correct"]>12,no_regressions=panel["overall"]["regressions_vs_v7"]==0,
-    fresh_significant=fresh_summary["mcnemar_p"]<0.05 and wins>losses,transfer_over_0=sum(transfer_v10["correct"].values())>0,
-    peers_contribute=ablations["peer_contribution"]>0)
+    scanner_over_majority=scanner["v8_correct"]>11,
+    fresh_over_family_majority=majorities["candidate_correct"]>majorities["majority_correct"],
+    fresh_significant_all=all(c["mcnemar_p"]<0.05/len(comparisons) and c["wins"]>c["losses"] for c in comparisons.values()),
+    transfer_over_0=sum(transfer_v10["correct"].values())>0,
+    peers_contribute=ablations["all_peers"]["delta"]>0 and ablations["all_peers"]["mcnemar_p"]<0.05)
 candidate=candidate.cpu();gc.collect();torch.cuda.empty_cache()
 with tempfile.TemporaryDirectory(prefix="vincent-v10-") as tmp:
     cp=Path(tmp)/"candidate"
@@ -124,6 +156,7 @@ report=dict(status="A10G_V10_FUNCTIONAL_FUSION_COMPLETED",source_v9b_run=7514819
     parent_manifest_sha256=V9B_MANIFEST,peers=27,blocks=56,training=training,curriculum=curriculum_prov,registered_replay_coverage=coverage,
     router_before=router_before,router_after=router_after,additional_validation_before=pre_ce,additional_validation_after=post_ce,validation_coverage=held_coverage,
     panel_176=panel_summary,fresh_v10=fresh_summary,ablations=ablations,transfer_v10=transfer_v10,acceptance_checks=beats,
+    fresh_item_evidence=dict(v10=v10_fresh["details"],baselines={v:b["details"] for v,b in prior_fresh.items()},expansion=ablate_blocks["details"],all_peers=ablate_all["details"]),
     task_provenance=provenance,unbatched_generation_parity_checks=parity,peer_verification=peer_audit,**saved_ck,checkpoint=private,
     retained_datasets=29,external_datasets_admitted=0,full_fusion=False,quality_acceptance=all(beats.values()),general_phase_locked=True,
     promotion_allowed=False,production_ready=False,gpu=torch.cuda.get_device_name(0),peak_reserved_bytes=torch.cuda.max_memory_reserved(),
@@ -132,7 +165,7 @@ p=dest/"v10-report.json"
 raw=json.dumps(report,sort_keys=True,indent=2,allow_nan=False)
 with p.open("x") as f:f.write(raw)
 if p.read_text()!=raw:raise ValueError("Report readback mismatch")
-summary={k:v for k,v in report.items() if k not in ("peer_verification","checkpoint","task_provenance")}
+summary={k:v for k,v in report.items() if k not in ("peer_verification","checkpoint","task_provenance","fresh_item_evidence")}
 summary["checkpoint"]={k:private[k] for k in ("status","path","bytes","manifest_sha256","public_distribution")}
 summary["report_sha256"]=sha(p)
 dbutils.notebook.exit(json.dumps(summary,allow_nan=False))
