@@ -64,27 +64,31 @@ export function createReviewedRuntime(env,{api,journal,freeEnrollment,inspect,ve
   const approval_id=await identity(approved);
   const cur=await journal.current();
   if(cur?.status!=='IDLE')return {status:'HOLD_JOURNAL',state:cur?.status,run_id:cur?.run_id??null};
-  // Registration is only metadata. Job settings and empty run history are
-  // rechecked immediately before submission, under the shared atomic lease.
-  const {job,created}=await api.ensureReviewedJob(approved);
-  if(!id(job?.job_id)||!exactReviewedSettings(job.settings,approved))return {status:'HOLD_JOB_SETTINGS'};
-  const history=await api.listReviewedRuns(job.job_id,approved);
-  if(history.length)return {status:'EXISTING_REVIEWED_RUN',job_id:job.job_id,run_id:history[0].run_id,state:history[0].state};
+  // Inspect existing metadata before the shared lease; serialize creation
+  // and submission under that lease. Ambiguous creation is never retried.
+  const existing=await api.findReviewedJob(approved);
+  if(existing){
+   if(!id(existing.job_id)||!exactReviewedSettings(existing.settings,approved))return {status:'HOLD_JOB_SETTINGS'};
+   const h=await api.listReviewedRuns(existing.job_id,approved);
+   if(h.length)return {status:'EXISTING_REVIEWED_RUN',job_id:existing.job_id,run_id:h[0].run_id,state:h[0].state};
+  }
   const active=await api.listActiveRuns(),t=clock();
   if(active.length)return {status:'HOLD_ACTIVE_RUN'};
-  const currentEvidence=admissionEvidence(env,approved,t);
-  if(!currentEvidence)return {status:'HOLD_PROVIDER_ADMISSION'};
+  if(!admissionEvidence(env,approved,t))return {status:'HOLD_PROVIDER_ADMISSION'};
   const settings_sha256=await digest(JSON.stringify(reviewedSettings(approved)));
-  const approval_sha256=await digest(JSON.stringify([approval_id,job.job_id,settings_sha256,approved.review_digest]));
+  const approval_sha256=await digest(JSON.stringify([approval_id,settings_sha256,approved.review_digest]));
   const lease=await journal.reserve({approval:{approval_id,approval_sha256,expires:t+approved.timeout_seconds+120,verified:true},inventory:inventory(t,active),now:t});
   if(lease?.status!=='RESERVED')return {status:lease?.status??'HOLD_LEASE'};
   if((await journal.markSubmissionUncertain({approval_id,now:clock()}))?.status!=='RECONCILE_SUBMISSION')return {status:'HOLD_RECONCILE'};
+  let job,created;
   try{
+   ({job,created}=await api.ensureReviewedJob(approved));
+   if(!id(job?.job_id)||!exactReviewedSettings(job.settings,approved))return {status:'RECONCILE_SUBMISSION'};
    const run=await api.runReviewedJob({job_id:job.job_id,idempotency_token:approval_sha256},approved);
    if(!id(run?.run_id))return {status:'RECONCILE_SUBMISSION',job_id:job.job_id};
    const tracked=await journal.registerObservedRun({approval_id,approval_sha256,run_id:run.run_id});
    return {status:tracked?.status==='TRACKING'?'SUBMITTED':'RECONCILE_SUBMISSION',workload_id:approved.workload_id,job_id:job.job_id,run_id:run.run_id,created,settings_sha256,accelerator:approved.accelerator,paid_compute:false};
-  }catch(e){return {status:'RECONCILE_SUBMISSION',job_id:job.job_id,provider_http_status:Number.isInteger(e?.httpStatus)?e.httpStatus:null};}
+  }catch(e){return {status:'RECONCILE_SUBMISSION',job_id:job?.job_id??null,provider_http_status:Number.isInteger(e?.httpStatus)?e.httpStatus:null};}
  }
  async function status(request,executeScope){
   if(executeScope!==true||!exact(request,['workload_id','run_id'])||!selector({workload_id:request.workload_id})||!id(request.run_id))return {status:'DENIED'};
