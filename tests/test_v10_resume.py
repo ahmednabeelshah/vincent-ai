@@ -73,3 +73,20 @@ def test_readonly_inventory_partial_and_complete(tmp_path):
     assert before=={p.name:file_sha(p) for p in root.iterdir()}
     (root/"config.json").write_text("corrupt")
     assert inspect_original_checkpoint(root)["checkpoint_status"]=="INVALID_OR_INCOMPLETE"
+
+
+def test_live_cpu_inventory_has_no_write_and_never_claims_capacity(tmp_path):
+    from vincent.neural_fusion.v10_inventory import inventory,original
+    before=list(tmp_path.iterdir())
+    result=inventory(tmp_path)
+    assert result["original"]["checkpoint_status"]=="ABSENT"
+    assert result["continuation"]["status"]=="ABSENT"
+    assert result["remote_storage_capacity_verified"] is False
+    assert result["mount_observation"]["authoritative_remote_quota"] is False
+    assert list(tmp_path.iterdir())==before
+    cp=tmp_path/"native_sampled_functional_fusion_v10"
+    cp.mkdir()
+    (cp/"shard.safetensors").write_bytes(b"partial")
+    assert inventory(tmp_path)["original"]["checkpoint_status"]=="PARTIAL_NO_COMPLETION_MARKER"
+    (cp/"link").symlink_to(tmp_path)
+    assert original(cp)["checkpoint_status"]=="INVALID_OR_INCOMPLETE"
