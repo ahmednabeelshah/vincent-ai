@@ -360,3 +360,25 @@ export function v10FunctionalJobOK(j){
  s.environments?.length===1&&e.environment_key==='gpu'&&e.spec?.base_environment==='databricks_ai_v6'&&(!e.spec.dependencies||e.spec.dependencies.length===0));
 }
 
+
+export function v10ResultOK(q){
+ const n=(v,max)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
+ const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+ const versions=['v7','v8','v9','v9b'];
+ const sameKeys=(o,keys)=>o&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+ const count=(r,total)=>r?.tested===total&&n(r.correct,total);
+ const pair=(r,total)=>{
+   if(!r||!n(r.wins,total)||!n(r.losses,total)||r.wins+r.losses>total||r.delta!==r.wins-r.losses)return false;
+   const d=r.wins+r.losses,m=Math.min(r.wins,r.losses);let term=1,sum=1;
+   for(let i=1;i<=m;i++){term*= (d-i+1)/i;sum+=term;}
+   const p=d?Math.min(1,2*sum/2**d):1;
+   return Number.isFinite(r.mcnemar_p)&&Math.abs(r.mcnemar_p-p)<1e-12;
+ };
+ const ck=q?.checkpoint,t=q?.training,f=q?.fresh_v10,z=q?.panel_176?.overall,s=q?.panel_176?.families?.scanner,a=q?.ablations,transfer=q?.transfer_v10;
+ if(!(q?.status==='A10G_V10_FUNCTIONAL_FUSION_COMPLETED'&&q.gpu==='NVIDIA A10G'&&q.source_v9b_run===751481939634951&&q.source_v9_run===1053047541403595&&q.source_v7_run===906575135843923&&q.parent_manifest_sha256==='bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661'&&q.peers===27&&q.blocks===56&&q.retained_datasets===29&&q.external_datasets_admitted===0&&q.reload_exact===true&&q.full_fusion===false&&q.general_phase_locked===true&&q.promotion_allowed===false&&q.production_ready===false&&hex(q.report_sha256)&&ck?.status==='PRIVATE_CHECKPOINT_READBACK_VERIFIED'&&ck.path==='/Volumes/workspace/default/vincent_checkpoints/native_sampled_functional_fusion_v10'&&Number.isSafeInteger(ck.bytes)&&ck.bytes>0&&ck.bytes<=1073741824&&hex(ck.manifest_sha256)&&ck.manifest_sha256===q.checkpoint_manifest_sha256&&ck.public_distribution===false&&t?.steps===1024&&t.presentations===8192&&t.replay_presentations===2048&&t.curriculum_presentations===6144&&Number.isFinite(t.seconds)&&t.seconds>0&&Number.isSafeInteger(q.peak_reserved_bytes)&&q.peak_reserved_bytes>0&&q.peak_reserved_bytes<=24*1024**3&&Number.isFinite(q.elapsed_seconds)&&q.elapsed_seconds>=t.seconds&&q.elapsed_seconds<=V10_FUNCTIONAL_TIMEOUT&&q.additional_validation_before?.rows===57&&q.additional_validation_after?.rows===57&&Number.isFinite(q.additional_validation_before.ce)&&Number.isFinite(q.additional_validation_after.ce)))return false;
+ if(!(z?.tested===176&&z.v7_correct===12&&n(z.v8_correct,176)&&n(z.regressions_vs_v7,12)&&n(z.wins_vs_v7,164)&&z.v8_correct-12===z.wins_vs_v7-z.regressions_vs_v7&&s?.tested===20&&n(s.v8_correct,20)&&q.panel_176.scanner_majority?.majority_correct===11&&q.panel_176.scanner_majority?.candidate_correct===s.v8_correct&&count(f?.v10,168)&&sameKeys(f.baselines,versions)&&sameKeys(f.comparisons,versions)&&versions.every(v=>count(f.baselines[v],168)&&pair(f.comparisons[v],168)&&f.comparisons[v].delta===f.v10.correct-f.baselines[v].correct&&f.comparisons[v].wins<=f.v10.correct&&f.comparisons[v].losses<=f.baselines[v].correct)&&f.provenance?.seed_drawn_after_training===true&&f.provenance?.external_independent===false&&f.provenance?.exact_prompt_overlap===0&&f.provenance?.ngram_overlap===0&&hex(f.provenance?.task_sha256)&&pair(a?.expansion,168)&&pair(a?.all_peers,168)&&[a.expansion,a.all_peers].every(x=>x.wins<=f.v10.correct&&x.losses<=168-f.v10.correct)&&transfer?.tested===24&&transfer.correct&&Object.values(transfer.correct).every(x=>n(x,24))))return false;
+ const majority=f.majority, families=Object.values(majority?.families??{}),total=Object.values(transfer.correct).reduce((x,y)=>x+y,0);
+ if(!(families.length===7&&families.every(x=>x.tested===24&&n(x.majority_correct,24)&&x.majority_correct>0&&n(x.candidate_correct,24))&&majority.majority_correct===families.reduce((x,y)=>x+y.majority_correct,0)&&majority.candidate_correct===f.v10.correct&&majority.candidate_correct===families.reduce((x,y)=>x+y.candidate_correct,0)&&n(total,24)))return false;
+ const expected={panel_over_12:z.v8_correct>12,no_regressions:z.regressions_vs_v7===0,scanner_over_majority:s.v8_correct>11,fresh_over_family_majority:majority.candidate_correct>majority.majority_correct,fresh_significant_all:versions.every(v=>f.comparisons[v].mcnemar_p<0.05/versions.length&&f.comparisons[v].wins>f.comparisons[v].losses),transfer_over_0:total>0,peers_contribute:a.all_peers.delta>0&&a.all_peers.mcnemar_p<0.05};
+ return !!(sameKeys(q.acceptance_checks,Object.keys(expected))&&Object.keys(expected).every(k=>q.acceptance_checks[k]===expected[k])&&q.quality_acceptance===Object.values(expected).every(Boolean));
+}
