@@ -1,0 +1,44 @@
+name: Vincent V11 contiguous transfer CPU research
+on:
+  push:
+    branches: [dev/v11-contiguous-transfer]
+    paths:
+      - '.github/workflows/vincent-v11-transfer.yml'
+      - 'experiments/v11_contiguous_transfer.py'
+      - 'vincent/neural_fusion/v11_contiguous.py'
+      - 'tests/test_v11_contiguous.py'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-v11-transfer
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        seed: [0, 1, 2]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install numpy safetensors pytest
+      - run: python -m pytest -q tests/test_v11_contiguous.py
+      - run: python experiments/v11_contiguous_transfer.py --seed ${{ matrix.seed }} --out v11-seed-${{ matrix.seed }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v11-seed-${{ matrix.seed }}
+          path: v11-seed-${{ matrix.seed }}.json
+          if-no-files-found: error
+          retention-days: 30
