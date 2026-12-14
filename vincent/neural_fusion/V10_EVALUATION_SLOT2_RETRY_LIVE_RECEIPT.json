@@ -22,5 +22,24 @@
   "paid_compute": false,
   "execution_duration_ms": 0,
   "observed_run_duration_ms": 23993,
-  "quality_accepted": false
+  "quality_accepted": false,
+  "terminal_observation": {
+    "status_instance": "v10-evaluation-slot2-retry-899729965343348-status-02",
+    "observed_at": "2026-12-14T11:45:40.183Z",
+    "state": "INTERNAL_ERROR",
+    "result": "TIMEDOUT",
+    "task_state": "INTERNAL_ERROR",
+    "task_result": "TIMEDOUT",
+    "journal_status": "TERMINAL",
+    "setup_duration_ms": 1827000,
+    "execution_duration_ms": 0,
+    "run_duration_ms": 1828149,
+    "provider_code": "gpu-quota-denied",
+    "configured_a10g_node_limit": 0,
+    "notebook_result_present": false,
+    "checkpoint_inspected": false,
+    "new_evaluation_progress_verified": false,
+    "full_evaluation_complete": false,
+    "quality_accepted": false
+  }
 }
