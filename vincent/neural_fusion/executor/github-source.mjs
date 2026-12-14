@@ -6,8 +6,8 @@ const repositoryName = /^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/;
 const limit = 2 * 1024 * 1024;
 
 async function jsonBounded(response) {
-  if(!response.ok||!response.body||Number(response.headers.get('Content-Length')||0)>limit)
-    throw Error('GitHub object unavailable');
+  if(!response.ok){await response.body?.cancel();throw Error('GitHub HTTP '+response.status);}
+  if(!response.body||Number(response.headers.get('Content-Length')||0)>limit){await response.body?.cancel();throw Error('GitHub object unavailable');}
   const reader=response.body.getReader();
   const buffer=[];
   let total=0;
@@ -30,16 +30,25 @@ async function jsonBounded(response) {
 
 // Fixed provider host, repository allowlist and immutable Git object traversal.
 // Does not accept a GitHub token or emit repository byte contents to MCP.
-export function createGitHubSource({repositories, fetcher=globalThis.fetch}) {
+export function createGitHubSource({repositories, fetcher=(...args)=>globalThis.fetch(...args)}) {
   if(!Array.isArray(repositories)||repositories.some(x=>!repositoryName.test(x)))throw Error('Invalid repository policy');
+  // Cache only immutable objects in this single source-review instance.
+  const objects=new Map();
   return async function readBlob({repository,commit,path}) {
     const parts=typeof path==='string'?path.split('/'):[];
     if(!repositories.includes(repository)||!sha.test(commit)||!parts.length||parts.length>8||
       !parts.every(x=>pathPart.test(x))||path.length>240)throw Error('GitHub source denied');
-    const request=async route=>jsonBounded(await fetcher('https://api.github.com/repos/'+repository+'/git/'+route,{
-      headers:{Accept:'application/vnd.github+json','User-Agent':'Vincent-General-Source-Review'},
-      redirect:'error',signal:AbortSignal.timeout(7000)
-    }));
+    const request=async route=>{
+      const key=repository+'/'+route;
+      if(objects.has(key))return objects.get(key);
+      if(objects.size>=48)throw Error('GitHub request bound exceeded');
+      let response;
+      try{response=await fetcher('https://api.github.com/repos/'+repository+'/git/'+route,{
+        headers:{Accept:'application/vnd.github+json','User-Agent':'Vincent-General-Source-Review'},
+        redirect:'error',signal:AbortSignal.timeout(7000)
+      });}catch{throw Error('GitHub network request failed');}
+      const object=await jsonBounded(response);objects.set(key,object);return object;
+    };
     const revision=await request('commits/'+commit);
     if(revision.sha!==commit||!sha.test(revision.tree?.sha))throw Error('Commit mismatch');
     let digest=revision.tree.sha, leaf;
