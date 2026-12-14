@@ -73,33 +73,10 @@ def verify_exact_token(response: str, expected: str) -> bool:
 
 
 def verify_python_sandbox(response: str, test_harness: str, *, timeout_s: float = 4.0) -> Tuple[bool, str]:
-    """Execute generated Python code against hidden tests in an isolated subprocess."""
-    match = _CODE_BLOCK_RE.search(response)
-    code = match.group(1) if match else response
-    if not code.strip():
-        return False, "empty_code"
-
-    script = code + "\n\n" + test_harness + "\n"
-    with tempfile.TemporaryDirectory(prefix="vincent-eval-sandbox-") as tmp:
-        fpath = Path(tmp) / "candidate.py"
-        fpath.write_text(script, encoding="utf-8")
-        env = {"PATH": os.environ.get("PATH", ""), "PYTHONNOUSERSITE": "1"}
-        try:
-            proc = subprocess.run(
-                [sys.executable, "-I", str(fpath)],
-                cwd=tmp,
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=timeout_s,
-                check=False,
-            )
-            if proc.returncode == 0:
-                return True, "passed"
-            return False, (proc.stderr or proc.stdout or f"exit_{proc.returncode}")[:240]
-        except subprocess.TimeoutExpired:
-            return False, "timeout"
-
+    """Fail closed: subprocess -I is not an isolation boundary.
+    Only an independently provisioned restricted evaluator may execute model code.
+    """
+    return False, "isolated_executor_unavailable"
 
 def verify_json_constraints(response: str, required_keys: Sequence[str], forbidden_word: str) -> bool:
     if forbidden_word.lower() in response.lower():
@@ -471,6 +448,8 @@ def evaluate_candidate(
         "schema": "vincent-independent-eval-report-v1",
         "elapsed_seconds": round(time.perf_counter() - t0, 3),
         "contamination_clean": len(contaminated_ids) == 0,
+        "fresh_external_acceptance": False,
+        "coding_execution_available": False,
         "contaminated_tasks": contaminated_ids,
         "overall": {"passed": total_ok, "total": len(per_task), **overall},
         "domain_scores": domain_scores,
@@ -501,9 +480,10 @@ def evaluate_acceptance_gates(
     science_rate = float(doms.get("science_and_knowledge", {}).get("rate", 0.0))
     inst_rate = float(doms.get("instruction_self_correction_long_context", {}).get("rate", 0.0))
 
-    phase1_passed = clean and peer_ok and (trading_rate >= phase1_trading_min) and (math_rate >= phase1_math_min)
+    phase1_passed = report.get("fresh_external_acceptance") is True and clean and peer_ok and (trading_rate >= phase1_trading_min) and (math_rate >= phase1_math_min)
     phase2_passed = (
         phase1_passed
+        and report.get("coding_execution_available") is True
         and (coding_rate >= phase2_coding_min)
         and (science_rate >= phase2_science_min)
         and (inst_rate >= phase2_instruction_min)
