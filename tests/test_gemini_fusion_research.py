@@ -411,3 +411,68 @@ def test_dataset_primary_phase_uses_declared_domains():
     assert {r["repo"]:r["target_phase"] for r in native["datasets"]}==phases
     assert {r["repo"]:1 if r["phase"]=="phase_1_trading_finance" else 2 for r in research["datasets"]}==phases
     assert all(r["retained"] and not r["admitted_for_training"] for r in research["datasets"])
+
+
+def test_v8_disjoint_source_plan_and_balanced_replay():
+    from collections import Counter
+    from vincent.neural_fusion.v8_progressive import wave_plan,next_window,training_rows
+    from vincent.neural_fusion.paired_checkpoint_eval import build_panels
+    from vincent.neural_fusion.build_trading_corpus import digest,normalized
+    receipt=json.loads(Path("vincent/neural_fusion/ALL_PEER_CPU_LIVE_RECEIPT.json").read_text())
+    todo,held=wave_plan(receipt)
+    assert len(todo)==18 and len({r["repo"] for r in todo})==18 and len({r[0] for r in held})==9
+    for e in todo:
+        assert e["next_count"]==e["row_count"]
+        assert e["next_start"]+e["next_count"]<=e["row_start"] or e["next_start"]>=e["row_start"]+e["row_count"]
+        assert e["next_start"]+e["next_count"]<=e["source_shape"][0]
+    assert next_window(512,384,128)==(256,128) and next_window(128,0,128) is None
+    with pytest.raises(ValueError):next_window(512,3,128,32)
+    rows=training_rows()
+    assert len(rows)==512 and len({r["id"] for r in rows})==512
+    assert Counter(r["provenance"]["family"] for r in rows)["scanner"]==128
+    assert Counter(r["provenance"]["exact_answer"] for r in rows if r["provenance"]["family"]=="scanner")=={"0.0000":64,"1.0000":64}
+    assert sum("AND" in r["messages"][0]["content"] for r in rows)==64
+    tasks,_=build_panels([],[])
+    assert not ({digest(normalized(r["messages"][0]["content"])) for r in rows}&{digest(normalized(t["prompt"])) for t in tasks})
+
+def test_v8_reads_only_disjoint_verified_indexed_rows(monkeypatch):
+    import hashlib,struct
+    from vincent.neural_fusion import v8_progressive as v
+    repo="Amazon-FMR/Ergo-bf16";rev="a"*40;slot="layers.1.attention.wo.weight"
+    a=np.arange(32*16,dtype="<f4").reshape(32,16)
+    header=json.dumps({slot:{"dtype":"F32","shape":[32,16],"data_offsets":[0,a.nbytes]}}).encode()
+    raw=struct.pack("<Q",len(header))+header+a.tobytes()
+    h=lambda x:hashlib.sha256(x).hexdigest()
+    seen=[]
+    class Reader:
+        def __init__(self,url,size,cap):
+            assert size==len(raw)
+            self.pos=0;self.transferred=0
+        def read(self,n):
+            seen.append((self.pos,n))
+            out=raw[self.pos:self.pos+n];self.pos+=len(out);self.transferred+=len(out);return out
+        def seek(self,p):self.pos=p
+    monkeypatch.setattr(v,"BoundedRange",Reader)
+    monkeypatch.setattr(v,"index_inventory",lambda row,preferred=None:dict(index={slot:"s"},index_sha256="b"*64,shards=[{"name":"s","bytes":len(raw)}],url=lambda n:n))
+    e=dict(repo=repo,revision=rev,slot=slot,shard="s",source_shape=[32,16],row_start=0,row_count=16,next_start=16,next_count=16,index_sha256="b"*64,header_sha256=h(header),quant_format="F32",sha256=h(a[:16].tobytes()))
+    spec,w,p=v.acquire_one(e,dict(repo=repo,revision=rev))
+    assert torch.equal(w["weight"],torch.from_numpy(a[16:]))
+    assert seen==[(0,8),(8,len(header)),(8+len(header)+16*16*4,16*16*4)]
+    assert p["prior_sha256"]!=p["sha256"] and spec["row_start"]==16
+    with pytest.raises(ValueError,match="Overlapping"):v.acquire_one({**e,"next_start":0},dict(repo=repo,revision=rev))
+
+def test_v8_reuses_exact_prior_scores_and_counts_regression():
+    from vincent.neural_fusion.paired_checkpoint_eval import build_panels,score_pairs
+    from vincent.neural_fusion.v8_progressive import score_against_v7
+    tasks,provenance=build_panels([],[])
+    out=lambda t:{"generated_text":t,"generated_ids":[1]}
+    yes=[out("ANSWER: "+t["expected"]) for t in tasks]
+    old=list(yes);old[0]=out("not parsed")
+    p=score_pairs(tasks,yes,old)
+    p.update(schema="vincent-v3-v7-paired-quality-v1",provenance=provenance)
+    new=list(yes);new[1]=out("ANSWER: 9999999")
+    result=score_against_v7(tasks,new,p)
+    assert result["overall"]["v7_correct"]==175 and result["overall"]["v8_correct"]==175
+    assert result["overall"]["wins_vs_v7"]==1 and result["overall"]["regressions_vs_v7"]==1
+    assert result["overall"]["v3_to_v7_regressions_recovered"]==1 and not result["promotion_allowed"]
+    with pytest.raises(ValueError,match="identity"):score_against_v7(tasks,new,{**p,"provenance":{"task_sha256":"bad"}})
