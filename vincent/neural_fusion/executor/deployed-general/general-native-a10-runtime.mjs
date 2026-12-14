@@ -147,7 +147,7 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
    try{
     const o=await api.getOutput(t.run_id);
     const raw=String(o.error??o.error_trace??'');
-    const safe=raw.replace(/(?:Bearer\\s+|(?:token|secret|password|api[_-]?key)\\s*[:=]\\s*)[^\\s,;]+/gi,'[redacted]').replace(/https?:\\/\\/[^\\s"'<>]+/gi,'[url]');
+    const safe=raw.replace(/(?:Bearer\s+|(?:token|secret|password|api[_-]?key)\s*[:=]\s*)[^\s,;]+/gi,'[redacted]').replace(/https?:\/\/[^\s"'<>]+/gi,'[url]');
     out.failure={error:safe.slice(0,1600),error_code:String(o.error_code??'').slice(0,80)};
    }catch(e){out.failure={error:'Provider failure details unavailable',http_status:e.httpStatus??null};}
   }
