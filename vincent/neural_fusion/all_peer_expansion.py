@@ -22,7 +22,7 @@ from .compatibility_probe import parse_header, HEADER_CAP
 from .phase1_preflight import BoundedRange, metadata
 from .source_review import get
 from .fusion_architecture import blueprint
-from .minimax_fp8_scale_audit import read_tensor, scaled_matrix
+from .minimax_fp8_scale_audit import read_tensor, scaled_matrix, decode_e4m3fn
 from .minimax_expert_function import torch_scaled
 from .real_glm_expansion import load_new_expert, PINNED as GLM, PARENT_SHA
 from .kimi_situ_expansion import load_blocks, PINNED as KIMI, branch_factory
@@ -125,37 +125,94 @@ def slice_extent(shape,dtype,offsets,key,limit=CAP):
     start=int(digest(key.encode())[:8],16)%(m-rows+1)
     return start,rows,a+start*n*unit,rows*n*unit
 
+V41_REPO="deepseek-ai/DeepSeek-V4.1-Flash-1017"
+V41_CONFIG_SHA="8be45ce0476004a3f529fd896115a4a2e800a129ad2d3ec05b16050f52e21879"
+
+def decode_ue8m0_fp8(raw,shape,scale_raw,scale_shape):
+    """Reference E4M3 finite values times E8M0 power-of-two block scales.
+    Independent NumPy and Torch E4M3 paths; not publisher quantized kernel parity.
+    """
+    m,n=shape
+    if scale_shape!=((m+31)//32,(n+31)//32):raise ValueError("UE8M0 scale layout mismatch")
+    exponent=np.frombuffer(scale_raw,dtype=np.uint8)
+    if exponent.size!=math.prod(scale_shape) or np.any(exponent==255):raise ValueError("UE8M0 scale schema")
+    scales=np.exp2(exponent.astype(np.float32)-127).reshape(scale_shape)
+    factors=np.repeat(np.repeat(scales,32,axis=0),32,axis=1)[:m,:n]
+    a=torch.from_numpy(decode_e4m3fn(raw,shape)*factors)
+    b=torch.from_numpy(np.frombuffer(raw,dtype=np.uint8).copy()).view(torch.float8_e4m3fn).float().reshape(shape)*torch.from_numpy(factors.copy())
+    if not torch.isfinite(a).all() or not torch.equal(a,b):raise ValueError("FP8 UE8M0 decode mismatch")
+    return a.contiguous()
+
 def load_projection(row,prior):
     repo,rev=row["repo"],row["revision"]
     excluded={p["slot"] for p in prior.get("probes",[]) if p.get("payload_read")}
     item=index_inventory(row,prior.get("index"))
     sizes={x["name"]:x["bytes"] for x in item["shards"]}
     cache={};attempts=[]
-    for key in candidates(item["index"],excluded):
+    def header_for(key):
         shard=item["index"][key]
         if shard not in cache:
+            if len(cache)>=MAX_HEADERS+4:raise ValueError("Header count cap")
             reader=BoundedRange(item["url"](shard),sizes[shard],cap=8+HEADER_CAP+CAP)
             length=struct.unpack("<Q",reader.read(8))[0]
             if not 0<length<=HEADER_CAP:raise ValueError("Header bound")
             raw=reader.read(length)
             cache[shard]=(reader,length,parse_header(raw,sizes[shard]),digest(raw))
         reader,length,header,header_sha=cache[shard]
-        entry=header[key]
+        return reader,length,header[key],header_sha,shard
+    fp8_config=None
+    for key in candidates(item["index"],excluded):
+        reader,length,entry,header_sha,shard=header_for(key)
         extent=slice_extent(entry["shape"],entry["dtype"],entry["data_offsets"],key)
-        if extent is None:
+        hashes={};extra={};source_bytes=0
+        if extent is not None:
+            start,n,offset,byte_count=extent
+            reader.seek(8+length+offset);raw=reader.read(byte_count)
+            tensor=_decode_safetensors_raw(raw,entry["dtype"],[n,entry["shape"][1]])
+            source_bytes=len(raw);fmt=entry["dtype"]
+        elif repo==V41_REPO and entry["dtype"]=="F8_E4M3" and len(entry["shape"])==2:
+            # The pinned V4.1 config uses 32x32 blocks with UE8M0 scales.
+            if fp8_config is None:
+                cfg_raw=get(item["url"]("config.json"),cap=2*1024**2)
+                if digest(cfg_raw)!=V41_CONFIG_SHA:raise ValueError("V4.1 pinned config drift")
+                q=json.loads(cfg_raw)["quantization_config"]
+                if q.get("quant_method")!="fp8" or q.get("weight_block_size")!=[32,32] or q.get("scale_fmt")!="ue8m0":
+                    raise ValueError("Unknown V4.1 FP8 semantics")
+                fp8_config=True
+            m,width=entry["shape"];a,b=entry["data_offsets"]
+            n=min(MAX_ROWS,(m//32)*32,(CAP//max(width,1)//32)*32)
+            if n<32 or not 16<=width<=32768 or b-a!=m*width:
+                attempts.append({"slot":key,"dtype":entry["dtype"],"reason":"FP8 shape"});continue
+            base=key.removesuffix(".weight")
+            scale_names=[k for k in dict.fromkeys((key+"_scale_inv",key+"_scale",base+".scale",base+".scale_inv",base+".weight_scale_inv",base+".weight_scale")) if k in item["index"]]
+            valid=[]
+            for sk in scale_names:
+                sr,sl,se,sh,ss=header_for(sk)
+                if se["dtype"] in ("U8","F8_E8M0","F8_E8M0FNU") and se["shape"]==[(m+31)//32,(width+31)//32] and se["data_offsets"][1]-se["data_offsets"][0]==math.prod(se["shape"]):
+                    valid.append((sk,sr,sl,se,sh,ss))
+            if len(valid)!=1:
+                attempts.append({"slot":key,"dtype":entry["dtype"],"reason":"scale companion unavailable or ambiguous","scale_candidates":scale_names});continue
+            sk,sr,sl,se,sh,ss=valid[0]
+            start=32*(int(digest(key.encode())[:8],16)%((m-n)//32+1))
+            reader.seek(8+length+a+start*width);raw=reader.read(n*width)
+            sw=se["shape"][1];sa=se["data_offsets"][0];sc=n//32
+            sr.seek(8+sl+sa+(start//32)*sw);scale=sr.read(sc*sw)
+            tensor=decode_ue8m0_fp8(raw,(n,width),scale,(sc,sw))
+            source_bytes=len(raw)+len(scale);fmt="FP8_E4M3_UE8M0_BLOCK32_REFERENCE_DECODED"
+            scale_id="rows:"+sk+":"+str(start//32)+":"+str(sc)
+            hashes[scale_id]=digest(scale)
+            extra=dict(scale_slot=sk,scale_shard=ss,scale_sha256=digest(scale),scale_header_sha256=sh,scale_row_start=start//32,scale_row_count=sc)
+        else:
             attempts.append({"slot":key,"dtype":entry["dtype"]});continue
-        start,n,offset,byte_count=extent
-        reader.seek(8+length+offset);raw=reader.read(byte_count)
-        tensor=_decode_safetensors_raw(raw,entry["dtype"],[n,entry["shape"][1]])
         if not torch.count_nonzero(tensor).item():continue
-        slot_id="rows:"+key+":"+str(start)+":"+str(n)
+        slot_id="rows:"+key+":"+str(start)+":"+str(n);hashes[slot_id]=digest(raw)
         spec=dict(repo=repo,revision=rev,kind="linear_projection_slice",block_id=slot_id,in_dim=tensor.shape[1],out_dim=n,mid_dim=n,
-            source_hashes={slot_id:digest(raw)},quant_format=entry["dtype"],rights_category="OWNER_RETAINED_RESEARCH_INVENTORY",
+            source_hashes=hashes,quant_format=fmt,rights_category="OWNER_RETAINED_RESEARCH_INVENTORY",
             source_slot=key,source_shape=entry["shape"],row_start=start,row_count=n,projection_scope="source_linear_rows_not_full_layer")
         evidence=dict(repo=repo,revision=rev,kind=spec["kind"],slot=key,shard=shard,source_shape=entry["shape"],row_start=start,row_count=n,
-            source_bytes=len(raw),decoded_elements=tensor.numel(),sha256=digest(raw),header_sha256=header_sha,index_sha256=item["index_sha256"],first_read_tensor_hashes=True)
+            source_bytes=source_bytes,decoded_elements=tensor.numel(),sha256=digest(raw),header_sha256=header_sha,index_sha256=item["index_sha256"],first_read_tensor_hashes=True,quant_format=fmt,**extra)
         return [spec],{(repo,slot_id):{"weight":tensor}},[evidence]
-    raise ValueError("No compatible nonzero plaintext projection within bounded header search: "+repo+" "+str(attempts[:6]))
+    raise ValueError("No compatible nonzero projection within bounded header search: "+repo+" "+str(attempts[:6]))
 
 def load_m2(row,old):
     repo,rev=row["repo"],row["revision"]
