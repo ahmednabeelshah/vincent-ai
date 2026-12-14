@@ -57,10 +57,10 @@
   "source_review_status": "AUTHENTICATED_IMMUTABLE_BUNDLE_VERIFIED",
   "independent_review_verified": false,
   "provider_admission_verified": false,
-  "live_registered": false,
+  "live_registered": true,
   "gpu_submitted": false,
   "quality_accepted": false,
-  "decision": "HOLD: authenticated source integrity and CPU CI verified; independent execution review and current provider admission not established",
+  "decision": "HOLD: pending candidate registered; source and CI verified; independent reviewer and genuine current provider admission required. No additional owner credential setup. Do not approve as author or manufacture evidence.",
   "source_review_receipt": {
     "files": [
       {
@@ -93,5 +93,15 @@
       }
     ],
     "digest": "e164396992a3bcde22cbee0f6855d7ef9d3b05e6c5c0f9140c47050f64ed1c44"
+  },
+  "live_registration": {
+    "deployment": "640a3214-d96f-4cff-81c4-66913cc02c77",
+    "version": "3e714069-a25e-4362-a81d-823c91670669",
+    "source_commit": "0c268c7acdc2ff1b748a0fd128c23c40c377b67d",
+    "ci_run": 49304955818,
+    "tests_passed": 34,
+    "approved": false,
+    "registration_state": "PENDING_INDEPENDENT_REVIEW",
+    "admission_record_current": false
   }
 }
