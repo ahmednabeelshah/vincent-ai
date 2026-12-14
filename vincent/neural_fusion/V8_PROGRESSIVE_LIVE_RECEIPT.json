@@ -1,0 +1,365 @@
+{
+  "schema": "vincent-v8-progressive-live-receipt-v1",
+  "source_commit": "8140660bf1b33527d3865e9930d3f05c427d51fd",
+  "review_digest": "8dfd19f76cbdb3b8d94b54e62f57c45842ddae98475d3404eb04d8bf8f1be5f5",
+  "workflow_instance": "v8-progressive-326076677643233-status-04",
+  "provider": {
+    "status": "REGISTERED_V8_PROGRESSIVE_RUN",
+    "run_id": 326076677643233,
+    "job_id": 995427197956787,
+    "state": "TERMINATED",
+    "result": "SUCCESS",
+    "setup_duration_ms": 11000,
+    "execution_duration_ms": 199000,
+    "run_duration_ms": 211379,
+    "task_state": "TERMINATED",
+    "task_result": "SUCCESS",
+    "provider_message": "",
+    "journal_status": "TERMINAL",
+    "report": {
+      "status": "A10G_V8_PROGRESSIVE_COMPLETED",
+      "source_v7_run": 906575135843923,
+      "source_quality_run": 523821585112837,
+      "parent_manifest_sha256": "d9c0a85919330e0f1034579e5b22bfc9c6c89c0fc5f551d6fb022965e617b8fd",
+      "peers": 27,
+      "prior_blocks": 29,
+      "new_blocks": 18,
+      "post_training_blocks": 47,
+      "post_training_peers": 27,
+      "parent_parity": true,
+      "deferred": [
+        [
+          "MiniMaxAI/MiniMax-M2",
+          "expert_core_retained"
+        ],
+        [
+          "MiniMaxAI/MiniMax-M2.1",
+          "expert_core_retained"
+        ],
+        [
+          "MiniMaxAI/MiniMax-M2.5",
+          "expert_core_retained"
+        ],
+        [
+          "mistralai/Mistral-Large-4-1T-A52B",
+          "no_full_disjoint_window_in_existing_operator"
+        ],
+        [
+          "moonshotai/Kimi-K3",
+          "expert_core_retained"
+        ],
+        [
+          "moonshotai/Kimi-K3.1-Pro",
+          "expert_core_retained"
+        ],
+        [
+          "zai-org/GLM-4.6",
+          "expert_core_retained"
+        ],
+        [
+          "zai-org/GLM-4.7",
+          "expert_core_retained"
+        ],
+        [
+          "zai-org/GLM-5",
+          "no_full_disjoint_window_in_existing_operator"
+        ]
+      ],
+      "new_decoded_elements": 14426112,
+      "new_payload_bytes": 28688544,
+      "source_range_bytes": 31609070,
+      "training": {
+        "steps": 256,
+        "presentations": 1024,
+        "distinct_examples": 1024,
+        "generated_presentations": 512,
+        "registered_presentations": {
+          "synthetic_reference": 256,
+          "verified_real_reference": 256
+        },
+        "generated_families": {
+          "divide": 48,
+          "pnl": 48,
+          "add": 48,
+          "margin": 48,
+          "subtract": 48,
+          "scanner": 128,
+          "multiply": 48,
+          "risk": 48,
+          "funding": 48
+        },
+        "first_loss": 1.2143282890319824,
+        "last_loss": 0.982278048992157,
+        "fresh_optimizer": true
+      },
+      "registered_replay_coverage": {
+        "synthetic_reference": {
+          "available": 29862,
+          "scanned": 275,
+          "selected": 256,
+          "too_long_in_scanned": 19,
+          "selected_families": {
+            "registered": 256
+          }
+        },
+        "verified_real_reference": {
+          "available": 391,
+          "scanned": 328,
+          "selected": 256,
+          "too_long_in_scanned": 72,
+          "selected_families": {
+            "registered": 256
+          }
+        }
+      },
+      "excluded_previous_v7_train": 256,
+      "additional_validation_before": {
+        "ce": 1.6071224918258538,
+        "supervised_tokens": 7491,
+        "rows": 57
+      },
+      "additional_validation_after": {
+        "ce": 1.5576777524391778,
+        "supervised_tokens": 7491,
+        "rows": 57
+      },
+      "validation_coverage": {
+        "synthetic_reference": {
+          "available": 1968,
+          "scanned": 35,
+          "selected": 32,
+          "too_long_in_scanned": 3,
+          "selected_families": {
+            "registered": 32
+          }
+        },
+        "verified_real_reference": {
+          "available": 37,
+          "scanned": 37,
+          "selected": 25,
+          "too_long_in_scanned": 12,
+          "selected_families": {
+            "registered": 25
+          }
+        }
+      },
+      "task_provenance": {
+        "exact_prompt_overlap": 0,
+        "task_sha256": "99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec",
+        "training_prompt_keys_checked": 34285,
+        "fresh_external_acceptance": false
+      },
+      "unbatched_generation_parity_checks": 6,
+      "reload_exact": true,
+      "generated_tokens": 4,
+      "checkpoint_payload_bytes": 653927672,
+      "checkpoint_manifest_sha256": "d065cb086e17158385372bb052facc9693e118b898e93eafdb60cc648c20fce1",
+      "retained_datasets": 29,
+      "external_datasets_admitted": 0,
+      "full_fusion": false,
+      "quality_acceptance": false,
+      "general_phase_locked": true,
+      "promotion_allowed": false,
+      "production_ready": false,
+      "gpu": "NVIDIA A10G",
+      "peak_reserved_bytes": 5981077504,
+      "elapsed_seconds": 164.125,
+      "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773",
+      "checkpoint": {
+        "status": "PRIVATE_CHECKPOINT_READBACK_VERIFIED",
+        "path": "/Volumes/workspace/default/vincent_checkpoints/native_sampled_progressive_v8",
+        "bytes": 654107986,
+        "manifest_sha256": "d065cb086e17158385372bb052facc9693e118b898e93eafdb60cc648c20fce1",
+        "public_distribution": false
+      },
+      "quality": {
+        "overall": {
+          "tested": 176,
+          "v3_correct": 9,
+          "v7_correct": 12,
+          "v8_correct": 9,
+          "v8_parsed": 163,
+          "wins_vs_v7": 7,
+          "regressions_vs_v7": 10,
+          "v3_regressions_remaining": 7,
+          "v3_to_v7_regressions_recovered": 2
+        },
+        "panels": {
+          "legacy_32": {
+            "tested": 32,
+            "v3_correct": 2,
+            "v7_correct": 0,
+            "v8_correct": 2,
+            "v8_parsed": 19,
+            "wins_vs_v7": 2,
+            "regressions_vs_v7": 0,
+            "v3_regressions_remaining": 0,
+            "v3_to_v7_regressions_recovered": 2
+          },
+          "post_checkpoint_paraphrases": {
+            "tested": 72,
+            "v3_correct": 2,
+            "v7_correct": 5,
+            "v8_correct": 3,
+            "v8_parsed": 72,
+            "wins_vs_v7": 1,
+            "regressions_vs_v7": 3,
+            "v3_regressions_remaining": 2,
+            "v3_to_v7_regressions_recovered": 0
+          },
+          "structured_72": {
+            "tested": 72,
+            "v3_correct": 5,
+            "v7_correct": 7,
+            "v8_correct": 4,
+            "v8_parsed": 72,
+            "wins_vs_v7": 4,
+            "regressions_vs_v7": 7,
+            "v3_regressions_remaining": 5,
+            "v3_to_v7_regressions_recovered": 0
+          }
+        },
+        "families": {
+          "add": {
+            "tested": 16,
+            "v3_correct": 0,
+            "v7_correct": 0,
+            "v8_correct": 0,
+            "v8_parsed": 16,
+            "wins_vs_v7": 0,
+            "regressions_vs_v7": 0,
+            "v3_regressions_remaining": 0,
+            "v3_to_v7_regressions_recovered": 0
+          },
+          "divide": {
+            "tested": 16,
+            "v3_correct": 1,
+            "v7_correct": 1,
+            "v8_correct": 0,
+            "v8_parsed": 16,
+            "wins_vs_v7": 0,
+            "regressions_vs_v7": 1,
+            "v3_regressions_remaining": 1,
+            "v3_to_v7_regressions_recovered": 0
+          },
+          "funding": {
+            "tested": 20,
+            "v3_correct": 0,
+            "v7_correct": 0,
+            "v8_correct": 0,
+            "v8_parsed": 19,
+            "wins_vs_v7": 0,
+            "regressions_vs_v7": 0,
+            "v3_regressions_remaining": 0,
+            "v3_to_v7_regressions_recovered": 0
+          },
+          "margin": {
+            "tested": 20,
+            "v3_correct": 0,
+            "v7_correct": 0,
+            "v8_correct": 0,
+            "v8_parsed": 20,
+            "wins_vs_v7": 0,
+            "regressions_vs_v7": 0,
+            "v3_regressions_remaining": 0,
+            "v3_to_v7_regressions_recovered": 0
+          },
+          "microstructure": {
+            "tested": 4,
+            "v3_correct": 0,
+            "v7_correct": 0,
+            "v8_correct": 0,
+            "v8_parsed": 0,
+            "wins_vs_v7": 0,
+            "regressions_vs_v7": 0,
+            "v3_regressions_remaining": 0,
+            "v3_to_v7_regressions_recovered": 0
+          },
+          "multiply": {
+            "tested": 16,
+            "v3_correct": 0,
+            "v7_correct": 0,
+            "v8_correct": 0,
+            "v8_parsed": 16,
+            "wins_vs_v7": 0,
+            "regressions_vs_v7": 0,
+            "v3_regressions_remaining": 0,
+            "v3_to_v7_regressions_recovered": 0
+          },
+          "pnl": {
+            "tested": 20,
+            "v3_correct": 1,
+            "v7_correct": 1,
+            "v8_correct": 0,
+            "v8_parsed": 20,
+            "wins_vs_v7": 0,
+            "regressions_vs_v7": 1,
+            "v3_regressions_remaining": 1,
+            "v3_to_v7_regressions_recovered": 0
+          },
+          "research": {
+            "tested": 4,
+            "v3_correct": 0,
+            "v7_correct": 0,
+            "v8_correct": 0,
+            "v8_parsed": 3,
+            "wins_vs_v7": 0,
+            "regressions_vs_v7": 0,
+            "v3_regressions_remaining": 0,
+            "v3_to_v7_regressions_recovered": 0
+          },
+          "risk": {
+            "tested": 20,
+            "v3_correct": 0,
+            "v7_correct": 1,
+            "v8_correct": 0,
+            "v8_parsed": 17,
+            "wins_vs_v7": 0,
+            "regressions_vs_v7": 1,
+            "v3_regressions_remaining": 0,
+            "v3_to_v7_regressions_recovered": 0
+          },
+          "scanner": {
+            "tested": 20,
+            "v3_correct": 7,
+            "v7_correct": 8,
+            "v8_correct": 9,
+            "v8_parsed": 20,
+            "wins_vs_v7": 7,
+            "regressions_vs_v7": 6,
+            "v3_regressions_remaining": 5,
+            "v3_to_v7_regressions_recovered": 2
+          },
+          "sizing": {
+            "tested": 4,
+            "v3_correct": 0,
+            "v7_correct": 0,
+            "v8_correct": 0,
+            "v8_parsed": 0,
+            "wins_vs_v7": 0,
+            "regressions_vs_v7": 0,
+            "v3_regressions_remaining": 0,
+            "v3_to_v7_regressions_recovered": 0
+          },
+          "subtract": {
+            "tested": 16,
+            "v3_correct": 0,
+            "v7_correct": 1,
+            "v8_correct": 0,
+            "v8_parsed": 16,
+            "wins_vs_v7": 0,
+            "regressions_vs_v7": 1,
+            "v3_regressions_remaining": 0,
+            "v3_to_v7_regressions_recovered": 0
+          }
+        },
+        "fresh_external_acceptance": false,
+        "quality_acceptance": false,
+        "promotion_allowed": false,
+        "general_phase_locked": true
+      },
+      "report_sha256": "1062b503408146c2e9f5c1c9ec839cb83ecfc8953d794428f9d5d9fe72b08a77"
+    },
+    "v8_progressive_verified": true
+  }
+}
