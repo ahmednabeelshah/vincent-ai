@@ -127,3 +127,23 @@ test('native transport independently rejects unauthorized mutation and uses only
  assert.deepEqual(await api.runReviewedJob({job_id:17,idempotency_token:'d'.repeat(64)},p),{run_id:19});
  assert.equal(calls.filter(([path])=>path==='/api/2.2/jobs/run-now').length,1);
 });
+
+
+test('malformed admission remains visible as a hold, with no native fallback or mutation',async()=>{
+ const f=fixture({envPatch:{...nativeEnv,VINCENT_GENERAL_REVIEWED_GPU_ADMISSION:'not-json'}});
+ assert.equal(admissionEvidence(f.env,p,now),null);
+ assert.equal(f.runtime.list().workloads[0].registration_state,'PENDING_PROVIDER_ADMISSION');
+ assert.equal((await f.runtime.submit(request,true)).status,'HOLD_PROVIDER_ADMISSION');
+ assert.deepEqual(f.calls,[]);
+});
+test('only literal true constitutes verified Free Edition enrollment',async()=>{
+ for(const free of ['false','true',1,{},[]]){
+  const f=fixture({envPatch:nativeEnv,free});
+  assert.equal(f.runtime.list().workloads[0].registration_state,'PENDING_PROVIDER_ADMISSION');
+  assert.equal((await f.runtime.submit(request,true)).status,'DENIED');
+  assert.deepEqual(f.calls,[]);
+  const env={...f.env,VINCENT_GENERAL_EXEC_CLIENT_ID:'15e99066-240e-4337-9ba3-c3bfdc164ed7',VINCENT_GENERAL_EXEC_CLIENT_SECRET:'fixture-only-not-a-real-secret'};
+  const api=makeGeneralDatabricksTransport(env,{clock:()=>now,freeEnrollment:()=>free,fetcher:async()=>{assert.fail('unexpected provider call')}});
+  await assert.rejects(api.ensureReviewedJob(p));
+ }
+});

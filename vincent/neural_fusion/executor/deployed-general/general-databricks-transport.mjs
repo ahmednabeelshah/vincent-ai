@@ -92,7 +92,7 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   // exactly, even when called internally. Mutation requires current admission.
   const rows=loadReviewedRegistry(env).filter(r=>r.workload_id===p?.workload_id);
   if(rows.length!==1||JSON.stringify(rows[0])!==JSON.stringify(p))fail();
-  if(mutation&&(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env.VINCENT_GENERAL_REVIEWED_GPU_ENABLED!=='true'||!submissionAuthority(env,p,clock(),!!freeEnrollment(env))))fail();
+  if(mutation&&(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env.VINCENT_GENERAL_REVIEWED_GPU_ENABLED!=='true'||!submissionAuthority(env,p,clock(),freeEnrollment(env)===true)))fail();
   return reviewedSettings(p);
  }
  async function readReviewed(jobId,p){

@@ -26,7 +26,8 @@ export function admissionEvidence(env,p,now){
  // tied to the exact workload, not inferred from an owner grant or a new job.
  const raw=env.VINCENT_GENERAL_REVIEWED_GPU_ADMISSION;
  if(typeof raw!=='string'||raw.length>32768)return null;
- const records=JSON.parse(raw);
+ let records;
+ try{records=JSON.parse(raw);}catch{return null;}
  if(!Array.isArray(records)||records.length>32)return null;
  const match=records.filter(x=>x?.workload_id===p.workload_id);
  if(match.length!==1)return null;
@@ -74,14 +75,14 @@ export function createReviewedRuntime(env,{api,journal,freeEnrollment,inspect,ve
  }
  function inventory(now,runs){return {account:'secondary',project:'vincent',complete:true,observed_at:now,unresolved_submission:false,unresolved_cancellation:false,runs};}
  function list(){
-  return {status:'CONFIGURED',execution_enabled:enabled(),workloads:registry().map(p=>({workload_id:p.workload_id,commit:p.commit,accelerator:p.accelerator,timeout_seconds:p.timeout_seconds,approved:p.approved===true,admission_record_current:!!admissionEvidence(env,p,clock()),registration_state:p.approved!==true?'PENDING_INDEPENDENT_REVIEW':admissionEvidence(env,p,clock())?'ADMISSION_RECORD_PRESENT':submissionAuthority(env,p,clock(),!!freeEnrollment(env))?.mode==='NATIVE_FREE_EDITION_REQUEST'?'NATIVE_REQUEST_AUTHORIZED':'PENDING_PROVIDER_ADMISSION'})),provider_capacity_verified:false,paid_compute:false};
+  return {status:'CONFIGURED',execution_enabled:enabled(),workloads:registry().map(p=>({workload_id:p.workload_id,commit:p.commit,accelerator:p.accelerator,timeout_seconds:p.timeout_seconds,approved:p.approved===true,admission_record_current:!!admissionEvidence(env,p,clock()),registration_state:p.approved!==true?'PENDING_INDEPENDENT_REVIEW':admissionEvidence(env,p,clock())?'ADMISSION_RECORD_PRESENT':submissionAuthority(env,p,clock(),freeEnrollment(env)===true)?.mode==='NATIVE_FREE_EDITION_REQUEST'?'NATIVE_REQUEST_AUTHORIZED':'PENDING_PROVIDER_ADMISSION'})),provider_capacity_verified:false,paid_compute:false};
  }
  async function submit(request,executeScope){
-  if(executeScope!==true||!enabled()||!selector(request)||!freeEnrollment(env))return {status:'DENIED'};
+  if(executeScope!==true||!enabled()||!selector(request)||freeEnrollment(env)!==true)return {status:'DENIED'};
   const records=registry(),p=records.find(r=>r.workload_id===request.workload_id);
   if(!p)return {status:'HOLD_WORKLOAD_NOT_REGISTERED'};
   if(p.approved!==true)return {status:'HOLD_INDEPENDENT_REVIEW'};
-  const now=clock(),ev=submissionAuthority(env,p,now,!!freeEnrollment(env));
+  const now=clock(),ev=submissionAuthority(env,p,now,freeEnrollment(env)===true);
   if(!ev)return {status:'HOLD_PROVIDER_ADMISSION'};
   const e=await inspect(env,api);
   const ready=e.status==='SCOPED_EVIDENCE_VERIFIED'&&e.runner_verified===true&&e.general_executor_oauth_verified===true&&e.both_registries_idle===true&&e.visible_active_count===0;
@@ -102,7 +103,7 @@ export function createReviewedRuntime(env,{api,journal,freeEnrollment,inspect,ve
   }
   const active=await api.listActiveRuns(),t=clock();
   if(active.length)return {status:'HOLD_ACTIVE_RUN'};
-  if(submissionAuthority(env,approved,t,!!freeEnrollment(env))?.mode!==ev.mode)return {status:'HOLD_PROVIDER_ADMISSION'};
+  if(submissionAuthority(env,approved,t,freeEnrollment(env)===true)?.mode!==ev.mode)return {status:'HOLD_PROVIDER_ADMISSION'};
   const settings_sha256=await digest(JSON.stringify(reviewedSettings(approved)));
   const approval_sha256=await digest(JSON.stringify([approval_id,settings_sha256,approved.review_digest]));
   const lease=await journal.reserve({approval:{approval_id,approval_sha256,expires:t+approved.timeout_seconds+120,verified:true},inventory:inventory(t,active),now:t});
