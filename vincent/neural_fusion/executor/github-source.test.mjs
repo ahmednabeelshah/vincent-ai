@@ -24,3 +24,24 @@ test('traverses fixed Git objects and verifies regular blob bytes',async()=>{
  await assert.rejects(()=>provider('100644',Buffer.from('print(2)').toString('base64'))(request),/integrity/);
  await assert.rejects(()=>provider()({...request,repository:'other/project'}),/denied/);
 });
+
+test('default runtime fetch retains global receiver and caches immutable objects',async()=>{
+ const old=globalThis.fetch;let calls=0;
+ const objects={
+  ['commits/'+commit]:{sha:commit,tree:{sha:tree}},
+  ['trees/'+tree]:{sha:tree,truncated:false,tree:[{path:'folder',mode:'040000',type:'tree',sha:sub}]},
+  ['trees/'+sub]:{sha:sub,truncated:false,tree:[{path:'job.py',mode:'100644',type:'blob',sha:blob,size:body.length}]},
+  ['blobs/'+blob]:{sha:blob,encoding:'base64',content:body.toString('base64')}
+ };
+ try{
+  globalThis.fetch=async function(url,options){assert.equal(this,globalThis);calls++;return Response.json(objects[url.split('/git/')[1]]);};
+  const read=createGitHubSource({repositories:[request.repository]});
+  assert.deepEqual(Buffer.from((await read(request)).bytes),body);
+  assert.deepEqual(Buffer.from((await read(request)).bytes),body);
+  assert.equal(calls,4);
+ }finally{globalThis.fetch=old;}
+});
+test('upstream HTTP and network failures remain fail closed with bounded diagnostic',async()=>{
+ await assert.rejects(()=>createGitHubSource({repositories:[request.repository],fetcher:async()=>new Response('rate limit',{status:403})})(request),/GitHub HTTP 403/);
+ await assert.rejects(()=>createGitHubSource({repositories:[request.repository],fetcher:async()=>{throw Error('secret detail')}})(request),/^Error: GitHub network request failed$/);
+});
