@@ -67,10 +67,49 @@
       "provider_message": "In run"
     }
   },
-  "smoke_passed": null,
+  "smoke_passed": true,
   "remote_quota_verified": false,
   "full_staged_training_admitted": false,
   "persistent_writes_planned": false,
   "quality_acceptance": false,
-  "promotion_allowed": false
+  "promotion_allowed": false,
+  "terminal_observation": {
+    "instance": "v10-gpu-recovery-smoke-6389979356549-status-02",
+    "completed_at": "2026-12-14T07:17:38.996Z",
+    "output": {
+      "status": "REGISTERED_V10_SMOKE_RUN",
+      "run_id": 6389979356549,
+      "job_id": 671374001062646,
+      "state": "TERMINATED",
+      "result": "SUCCESS",
+      "setup_duration_ms": 12000,
+      "execution_duration_ms": 80000,
+      "run_duration_ms": 93453,
+      "task_state": "TERMINATED",
+      "task_result": "SUCCESS",
+      "provider_message": "",
+      "journal_status": "TERMINAL",
+      "report": {
+        "status": "V10_GPU_RECOVERY_SMOKE_COMPLETED",
+        "gpu": "NVIDIA A10G",
+        "parent_manifest": "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661",
+        "peers": 27,
+        "resumed_steps": 2,
+        "total_optimizer_steps": 4,
+        "exact_resume_parity": true,
+        "snapshot_bytes": [
+          883527303,
+          883527431
+        ],
+        "peak_reserved_bytes": 5316280320,
+        "persistent_writes": false,
+        "remote_quota_verified": false,
+        "quality_acceptance": false,
+        "promotion_allowed": false,
+        "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773"
+      },
+      "smoke_report_verified": true,
+      "gpu_recovery_smoke_passed": true
+    }
+  }
 }
