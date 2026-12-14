@@ -1,0 +1,27 @@
+name: Vincent source review reliability repair
+on:
+  push:
+    branches: [dev/vincent-executor-completion]
+    paths:
+      - '.github/workflows/vincent-source-review-repair.yml'
+      - 'vincent/neural_fusion/executor/github-source.mjs'
+      - 'vincent/neural_fusion/executor/github-source.test.mjs'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          cd vincent/neural_fusion/executor
+          node --test github-source.test.mjs file-admission.test.mjs
+          cd deployed-general
+          node --check general-worker.mjs
+          node --test reviewed-gpu-workload-contract.test.mjs reviewed-gpu-workload-runtime.test.mjs all-peer-profile.test.mjs
