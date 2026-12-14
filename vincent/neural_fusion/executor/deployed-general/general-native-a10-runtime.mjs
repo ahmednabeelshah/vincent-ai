@@ -143,6 +143,14 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
    if(!a.length)out.journal_status=(await journal.observeTerminal({approval_id:A10_REQUEST,run_id:runId,now,inventory:{account:'secondary',project:'vincent',complete:true,observed_at:now,unresolved_submission:false,unresolved_cancellation:false,runs:[{run_id:runId,state:out.state}]}})).status;
   }
   if(out.result==='SUCCESS'&&id(t.run_id)){const o=await api.getOutput(t.run_id);if(!o.notebook_output?.truncated&&typeof o.notebook_output?.result==='string'&&o.notebook_output.result.length<32768){try{out.report=JSON.parse(o.notebook_output.result);}catch{out.report_status='INVALID_JSON';}}}
+  if(kind==='allpeer'&&out.result==='FAILED'&&id(t.run_id)){
+   try{
+    const o=await api.getOutput(t.run_id);
+    const raw=String(o.error??o.error_trace??'');
+    const safe=raw.replace(/(?:Bearer\\s+|(?:token|secret|password|api[_-]?key)\\s*[:=]\\s*)[^\\s,;]+/gi,'[redacted]').replace(/https?:\\/\\/[^\\s"'<>]+/gi,'[url]');
+    out.failure={error:safe.slice(0,1600),error_code:String(o.error_code??'').slice(0,80)};
+   }catch(e){out.failure={error:'Provider failure details unavailable',http_status:e.httpStatus??null};}
+  }
   if(kind==='stage'&&out.report){
    const q=out.report,files=q.files??{};
    const expected={'expert-chunks.json':'c93c282cbfc62ca9efea2b2173c45c8b1fb5b6b8336a516e5b99208edf94f646',
