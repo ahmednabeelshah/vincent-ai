@@ -1,0 +1,335 @@
+{
+  "schema": "vincent-v9-retention-live-v1",
+  "executor_commit": "501b7ce36347c40276ccc2bc8c4baf16f617b0b9",
+  "executor_ci": 49196727765,
+  "source_ci": 49196619072,
+  "workflow": "vincent-native-all-peer-executor",
+  "deployment_id": "57933444-1d4a-43e0-94c8-edc1f41ad42d",
+  "version_id": "36397857-88da-482e-9b13-916c11056d5f",
+  "rollback_version_id": "13539b4d-f5b7-4030-8deb-8c60b0f5b6c5",
+  "launch_instance": "cf_41089330604de3d018c0dcb3be5677a1c410e23f12a6e9dd7464237f6344ac96",
+  "status_instance": "v9-retention-1053047541403595-status-9",
+  "launch": {
+    "status": "SUBMITTED",
+    "job_id": 573653954233933,
+    "run_id": 1053047541403595,
+    "accelerator": "GPU_1xA10",
+    "settings_digest": "a550477005d8e0b3a0f23eecad0514ec245283256078f67af6860c606b9dd734",
+    "registration": {
+      "status": "REGISTERED_V9_RETENTION",
+      "job_id": 573653954233933,
+      "canonical_digest": "a550477005d8e0b3a0f23eecad0514ec245283256078f67af6860c606b9dd734",
+      "created": true,
+      "source_commit": "04ef14eebba35fd237d5d1ce214607cb740ec5e9",
+      "bundle_digest": "979fa2da8151a623ae811c592d12bf26b81f4a1d9c3eacfcc060abe32de63093",
+      "accelerator": "GPU_1xA10",
+      "timeout_seconds": 1800,
+      "paid_compute": false
+    }
+  },
+  "provider": {
+    "status": "REGISTERED_V9_RETENTION_RUN",
+    "run_id": 1053047541403595,
+    "job_id": 573653954233933,
+    "state": "TERMINATED",
+    "result": "SUCCESS",
+    "setup_duration_ms": 12000,
+    "execution_duration_ms": 303000,
+    "run_duration_ms": 316358,
+    "task_state": "TERMINATED",
+    "task_result": "SUCCESS",
+    "provider_message": "",
+    "journal_status": "TERMINAL",
+    "report": {
+      "status": "A10G_V9_RETENTION_COMPLETED",
+      "source_v8_run": 326076677643233,
+      "transfer_diagnostics": {
+        "v7": {
+          "correct": {
+            "logic": 0,
+            "code": 0,
+            "language": 0,
+            "trading": 0,
+            "math": 0,
+            "knowledge": 0
+          },
+          "tested": 24,
+          "seconds": 3.4464022019999447,
+          "scope": "local exact-prompt screened diagnostics only"
+        },
+        "v8": {
+          "correct": {
+            "logic": 0,
+            "code": 0,
+            "language": 0,
+            "trading": 0,
+            "math": 0,
+            "knowledge": 0
+          },
+          "tested": 24,
+          "seconds": 4.6699247859999105,
+          "scope": "local exact-prompt screened diagnostics only"
+        },
+        "v9": {
+          "correct": {
+            "logic": 0,
+            "code": 0,
+            "language": 0,
+            "trading": 0,
+            "math": 0,
+            "knowledge": 0
+          },
+          "tested": 24,
+          "seconds": 3.9379150740001023,
+          "scope": "local exact-prompt screened diagnostics only"
+        }
+      },
+      "source_v7_run": 906575135843923,
+      "source_quality_run": 523821585112837,
+      "parent_manifest_sha256": "d065cb086e17158385372bb052facc9693e118b898e93eafdb60cc648c20fce1",
+      "peers": 27,
+      "prior_blocks": 47,
+      "new_blocks": 9,
+      "post_training_blocks": 56,
+      "post_training_peers": 27,
+      "parent_parity": true,
+      "deferred": [],
+      "new_decoded_elements": 156041216,
+      "new_payload_bytes": 172599424,
+      "source_range_bytes": null,
+      "training": {
+        "steps": 256,
+        "presentations": 1280,
+        "registered_presentations": {
+          "synthetic_reference": 256,
+          "verified_real_reference": 256
+        },
+        "generated_presentations": 768,
+        "teacher": "V7_registered_only",
+        "first_loss": 1.3110365867614746,
+        "last_loss": 1.1177420616149902,
+        "mean_kl": 0.05000042812753236,
+        "final_lr": 0.000003000000000000001,
+        "seconds": 137.80954137999993,
+        "examples_per_second": 9.288181262213854
+      },
+      "registered_replay_coverage": {
+        "synthetic_reference": {
+          "available": 29862,
+          "scanned": 275,
+          "selected": 256,
+          "too_long_in_scanned": 19,
+          "selected_families": {
+            "registered": 256
+          }
+        },
+        "verified_real_reference": {
+          "available": 391,
+          "scanned": 328,
+          "selected": 256,
+          "too_long_in_scanned": 72,
+          "selected_families": {
+            "registered": 256
+          }
+        }
+      },
+      "excluded_previous_v7_train": 256,
+      "additional_validation_before": {
+        "ce": 1.5567346956904622,
+        "supervised_tokens": 7491,
+        "rows": 57
+      },
+      "additional_validation_after": {
+        "ce": 1.543546256801344,
+        "supervised_tokens": 7491,
+        "rows": 57
+      },
+      "validation_coverage": {
+        "synthetic_reference": {
+          "available": 1968,
+          "scanned": 35,
+          "selected": 32,
+          "too_long_in_scanned": 3,
+          "selected_families": {
+            "registered": 32
+          }
+        },
+        "verified_real_reference": {
+          "available": 37,
+          "scanned": 37,
+          "selected": 25,
+          "too_long_in_scanned": 12,
+          "selected_families": {
+            "registered": 25
+          }
+        }
+      },
+      "task_provenance": {
+        "exact_prompt_overlap": 0,
+        "task_sha256": "99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec",
+        "training_prompt_keys_checked": 34285,
+        "fresh_external_acceptance": false
+      },
+      "unbatched_generation_parity_checks": 6,
+      "reload_exact": true,
+      "generated_tokens": 4,
+      "checkpoint_payload_bytes": 838896448,
+      "checkpoint_manifest_sha256": "4d1c42f8588a07aae6a9daf76b6fc5af245c93dc97d5e0b32f0867a8bd6178dd",
+      "retained_datasets": 29,
+      "external_datasets_admitted": 0,
+      "full_fusion": false,
+      "quality_acceptance": false,
+      "general_phase_locked": true,
+      "promotion_allowed": false,
+      "production_ready": false,
+      "gpu": "NVIDIA A10G",
+      "peak_reserved_bytes": 9590276096,
+      "elapsed_seconds": 259.097,
+      "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773",
+      "checkpoint": {
+        "status": "PRIVATE_CHECKPOINT_READBACK_VERIFIED",
+        "path": "/Volumes/workspace/default/vincent_checkpoints/native_sampled_retention_v9",
+        "bytes": 839101658,
+        "manifest_sha256": "4d1c42f8588a07aae6a9daf76b6fc5af245c93dc97d5e0b32f0867a8bd6178dd",
+        "public_distribution": false
+      },
+      "quality": {
+        "overall": {
+          "tested": 176,
+          "v7_correct": 12,
+          "regressions_vs_v7": 8,
+          "wins_vs_v7": 6,
+          "v8_correct": 9,
+          "regressions_vs_v8": 1,
+          "wins_vs_v8": 2,
+          "v9_correct": 10
+        },
+        "quality_acceptance": false,
+        "families": {
+          "add": {
+            "tested": 16,
+            "v7_correct": 0,
+            "regressions_vs_v7": 0,
+            "wins_vs_v7": 0,
+            "v8_correct": 0,
+            "regressions_vs_v8": 0,
+            "wins_vs_v8": 0,
+            "v9_correct": 0
+          },
+          "divide": {
+            "tested": 16,
+            "v7_correct": 1,
+            "regressions_vs_v7": 1,
+            "wins_vs_v7": 0,
+            "v8_correct": 0,
+            "regressions_vs_v8": 0,
+            "wins_vs_v8": 0,
+            "v9_correct": 0
+          },
+          "funding": {
+            "tested": 20,
+            "v7_correct": 0,
+            "regressions_vs_v7": 0,
+            "wins_vs_v7": 0,
+            "v8_correct": 0,
+            "regressions_vs_v8": 0,
+            "wins_vs_v8": 0,
+            "v9_correct": 0
+          },
+          "margin": {
+            "tested": 20,
+            "v7_correct": 0,
+            "regressions_vs_v7": 0,
+            "wins_vs_v7": 0,
+            "v8_correct": 0,
+            "regressions_vs_v8": 0,
+            "wins_vs_v8": 0,
+            "v9_correct": 0
+          },
+          "microstructure": {
+            "tested": 4,
+            "v7_correct": 0,
+            "regressions_vs_v7": 0,
+            "wins_vs_v7": 0,
+            "v8_correct": 0,
+            "regressions_vs_v8": 0,
+            "wins_vs_v8": 0,
+            "v9_correct": 0
+          },
+          "multiply": {
+            "tested": 16,
+            "v7_correct": 0,
+            "regressions_vs_v7": 0,
+            "wins_vs_v7": 0,
+            "v8_correct": 0,
+            "regressions_vs_v8": 0,
+            "wins_vs_v8": 0,
+            "v9_correct": 0
+          },
+          "pnl": {
+            "tested": 20,
+            "v7_correct": 1,
+            "regressions_vs_v7": 1,
+            "wins_vs_v7": 0,
+            "v8_correct": 0,
+            "regressions_vs_v8": 0,
+            "wins_vs_v8": 0,
+            "v9_correct": 0
+          },
+          "research": {
+            "tested": 4,
+            "v7_correct": 0,
+            "regressions_vs_v7": 0,
+            "wins_vs_v7": 0,
+            "v8_correct": 0,
+            "regressions_vs_v8": 0,
+            "wins_vs_v8": 0,
+            "v9_correct": 0
+          },
+          "risk": {
+            "tested": 20,
+            "v7_correct": 1,
+            "regressions_vs_v7": 1,
+            "wins_vs_v7": 0,
+            "v8_correct": 0,
+            "regressions_vs_v8": 0,
+            "wins_vs_v8": 0,
+            "v9_correct": 0
+          },
+          "scanner": {
+            "tested": 20,
+            "v7_correct": 8,
+            "regressions_vs_v7": 4,
+            "wins_vs_v7": 6,
+            "v8_correct": 9,
+            "regressions_vs_v8": 1,
+            "wins_vs_v8": 2,
+            "v9_correct": 10
+          },
+          "sizing": {
+            "tested": 4,
+            "v7_correct": 0,
+            "regressions_vs_v7": 0,
+            "wins_vs_v7": 0,
+            "v8_correct": 0,
+            "regressions_vs_v8": 0,
+            "wins_vs_v8": 0,
+            "v9_correct": 0
+          },
+          "subtract": {
+            "tested": 16,
+            "v7_correct": 1,
+            "regressions_vs_v7": 1,
+            "wins_vs_v7": 0,
+            "v8_correct": 0,
+            "regressions_vs_v8": 0,
+            "wins_vs_v8": 0,
+            "v9_correct": 0
+          }
+        }
+      },
+      "report_sha256": "a3cf5930448a4e5bf3db423c72b8194d62cdba3062b90d11755d2f4b37470482"
+    },
+    "v9_retention_verified": true
+  }
+}
