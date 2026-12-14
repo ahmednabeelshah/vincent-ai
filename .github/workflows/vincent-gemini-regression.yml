@@ -1,13 +1,15 @@
 name: Vincent Gemini integration regression
 on:
   push:
-    branches: [dev/gemini-fusion-research]
+    branches: [dev/neural-fusion]
     paths:
       - '.github/workflows/vincent-gemini-regression.yml'
       - 'vincent/fusion_research/**'
       - 'vincent/neural_fusion/expanded_fusion.py'
       - 'vincent/neural_fusion/vincent_native/architecture.py'
       - 'tests/test_gemini_fusion_research.py'
+      - 'notebooks/45_vincent_all_peer_expansion_joint_pilot.py'
+      - 'vincent/neural_fusion/ALL_PEER_CPU_LIVE_RECEIPT.json'
 permissions:
   contents: read
 concurrency:
@@ -31,4 +33,16 @@ jobs:
       - run: python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install numpy safetensors pytest
       - run: python -m pytest -q tests/test_expanded_fusion.py tests/test_native_expanded_fusion.py tests/test_all_peer_expansion.py tests/test_gemini_fusion_research.py
+      - run: |
+          python -m py_compile notebooks/45_vincent_all_peer_expansion_joint_pilot.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path("vincent/neural_fusion/ALL_PEER_CPU_LIVE_RECEIPT.json").read_text())
+          p=r["report"]
+          assert r["run_id"]==49184897485 and r["conclusion"]=="success"
+          assert p["peers"]==27 and p["blocks_verified"]==29 and p["decoded_elements"]==237772800
+          assert p["reload_exact"] and len(p["source_evidence"])==29
+          print("Verified pinned all-peer CPU receipt and notebook compilation")
+          PY
       # Synthetic offline research fixtures only. No source weight downloads or untrusted code execution.
