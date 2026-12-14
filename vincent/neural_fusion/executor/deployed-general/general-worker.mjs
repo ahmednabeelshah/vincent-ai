@@ -201,7 +201,7 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   if(![...defs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs].some(d=>d.name===n)||!exact(a,n==='vincent_general_review_file'?['commit','path','dependencies']:n==='vincent_general_run_status'?['run_id']:n==='vincent_general_execute'?['approval_id']:n==='vincent_general_execute_job'?['request_id','workload_id','timeout_seconds','parameters']:[]))return error(rid,-32602,'Invalid tool or arguments');
   if(n==='vincent_general_review_file'){
    try{return result(rid,content(await reviewFileRequest(env,a)));}
-   catch{return result(rid,{isError:true,content:[{type:'text',text:'File review rejected or source unavailable'}]});}
+   catch(e){const m=String(e?.message??'');const safe=/^GitHub HTTP [1-5][0-9]{2}$/.test(m)||['GitHub network request failed','GitHub object unavailable','GitHub request bound exceeded','GitHub object exceeds size limit','GitHub source denied','Commit mismatch','Incomplete Git tree','Missing path','Non-directory path','Non-regular or oversized file','Blob response mismatch','Blob integrity mismatch','Source outside authorized immutable repository scope','File review unavailable','File review policy invalid'].includes(m);return result(rid,{isError:true,content:[{type:'text',text:'File review rejected: '+(safe?m:'SOURCE_REVIEW_FAILED')}]});}
   }
   if(n==='vincent_general_connection_probe'){
    try{return result(rid,content(await connectionProbe(env)));}catch{return result(rid,{isError:true,content:[{type:'text',text:'Databricks connection probe failed; verify OAuth and job visibility'}]});}
