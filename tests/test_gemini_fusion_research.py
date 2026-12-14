@@ -476,3 +476,17 @@ def test_v8_reuses_exact_prior_scores_and_counts_regression():
     assert result["overall"]["wins_vs_v7"]==1 and result["overall"]["regressions_vs_v7"]==1
     assert result["overall"]["v3_to_v7_regressions_recovered"]==1 and not result["promotion_allowed"]
     with pytest.raises(ValueError,match="identity"):score_against_v7(tasks,new,{**p,"provenance":{"task_sha256":"bad"}})
+
+
+def test_deferred_expert_selection_requires_complete_unused_depth():
+    from vincent.neural_fusion.v9_deferred_wave import DEFERRED,choose_expert,used_slots
+    assert len(DEFERRED)==9
+    parts=["mlp.experts.{expert}."+k+".weight" for k in ("gate_proj","up_proj","down_proj")]
+    index={f"model.layers.{i}."+p.format(expert=2):"shard" for i in (3,20,30,40) for p in parts}
+    del index["model.layers.30.mlp.experts.2.down_proj.weight"]
+    used={"model.layers.3.mlp.experts.2.gate_proj.weight","model.layers.20.mlp.experts.1.up_proj.weight"}
+    depth,slots=choose_expert(index,used,"model.layers.",2,parts,30)
+    assert depth==40 and len(slots)==3 and all(k in index for k in slots)
+    with pytest.raises(ValueError):choose_expert(index,used|set(slots),"model.layers.",2,parts,30)
+    model=SimpleNamespace(config={"layer_peer_specs":[[{"repo":"x","source_hashes":{"base.weight":"a"}}]],"peer_expansion":{"x":[{"source_hashes":{"rows:foo.weight:1:2":"b"},"source_slot":"bar.weight"}]}})
+    assert used_slots(model,"x")=={"base.weight","foo.weight","bar.weight"}
