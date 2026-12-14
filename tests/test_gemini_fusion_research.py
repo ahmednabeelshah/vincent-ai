@@ -395,3 +395,19 @@ def test_v7_batch_greedy_matches_unbatched_fixture():
     batched=batch_greedy(parent,tok,prompts,max_new_tokens=4,batch_size=2)
     assert [x["generated_ids"] for x in batched]==[parent.generate(tok,p,max_new_tokens=4)["generated_ids"] for p in prompts]
     with pytest.raises(ValueError,match="context"):batch_greedy(parent,tok,["x"*100],max_new_tokens=4)
+
+
+def test_dataset_primary_phase_uses_declared_domains():
+    from vincent.neural_fusion.frontier_datasets import registered_primary_phases
+    from vincent.neural_fusion.vincent_native.training_and_datasets import build_29_dataset_readiness_ledger
+    phases=registered_primary_phases()
+    assert len(phases)==29 and sum(v==1 for v in phases.values())==3
+    assert phases["GenueAI/Matrix2-FineTune"]==2
+    assert phases["TheFinAI/FinCoT"]==1
+    native=build_29_dataset_readiness_ledger()
+    research=resolve_all_29_datasets()
+    assert native["admitted_external_datasets"]==0
+    assert native["phase1_trading_finance_candidates"]==research["phase_1_trading_finance_count"]==3
+    assert {r["repo"]:r["target_phase"] for r in native["datasets"]}==phases
+    assert {r["repo"]:1 if r["phase"]=="phase_1_trading_finance" else 2 for r in research["datasets"]}==phases
+    assert all(r["retained"] and not r["admitted_for_training"] for r in research["datasets"])
