@@ -306,3 +306,46 @@ def test_workstream4_and_5_eval_gates_kvcache_and_full_suite(tmp_path):
     assert summary["workstream_5_production_readiness"]["kv_cache_max_abs_error"] < 1e-4
     assert summary["workstream_5_production_readiness"]["sse_terminates_done"] is True
     assert summary["workstream_5_production_readiness"]["production_backend_modified"] is False
+
+
+def test_multi_wave_active_parent_and_stateful_cache(tmp_path):
+    tok = VincentNeutralTokenizer.train(["Net profit and margin"], num_merges=8)
+    g = torch.Generator().manual_seed(617)
+    repo = "fixture/stateful"
+    rev = "b" * 40
+    parent, _ = build_vincent_native_model(
+        [SimpleNamespace(repo=repo, revision=rev, kind="matrix_proj", quant_format="F32",
+            tensors={"weight":torch.randn(12,12,generator=g)},source_hashes={"w":"a"*64},
+            rights={"resolution_category":"FIXTURE"})],
+        vocab_size=tok.vocab_size,d_model=8,num_heads=2,kv_latent_dim=4,num_layers=1,max_seq_len=64)
+    x=torch.randint(0,tok.vocab_size,(1,9),generator=g)
+    def spec(block,kind,mid):
+        return dict(repo=repo,revision=rev,kind=kind,block_id=block,in_dim=12,mid_dim=mid,out_dim=12)
+    a={repo:[spec("one","swiglu_expert",12)]}
+    aw={(repo,"one"):{"gate_proj.weight":torch.randn(12,12,generator=g),"up_proj.weight":torch.randn(12,12,generator=g),"down_proj.weight":torch.randn(12,12,generator=g)}}
+    first,_=graft_progressive_wave(parent,a,aw,x,x)
+    bank=next(p for _,p in first.iter_peers())
+    with torch.no_grad():bank.gains.fill_(0.2)
+    expected=first(x)["logits"].detach()
+    b={repo:[spec("two","mamba2_ssm_block",8)]}
+    bw={(repo,"two"):{"in_proj.weight":torch.randn(16,12,generator=g),"out_proj.weight":torch.randn(12,8,generator=g)}}
+    second,report=graft_progressive_wave(first,b,bw,x,x)
+    assert report["multi_wave_append"] and report["blocks_verified"]==1
+    assert report["details"][0]["gradient_norm"]>0 and report["details"][0]["logit_delta"]>0
+    assert torch.equal(first(x)["logits"],expected)
+    assert torch.equal(second(x)["logits"],expected)
+    with pytest.raises(ValueError,match="Duplicate"):graft_progressive_wave(second,b,bw,x,x)
+    p=next(p for _,p in second.iter_peers())
+    with torch.no_grad():p.gains[1]=0.125
+    engine=VincentStandaloneEngine(second,tok)
+    cache=LatentKVCache(len(second.layers),second.d_model,second.kv_latent_dim)
+    with torch.no_grad():
+        actual=torch.cat([engine.forward_cached(x[:,:6],cache),engine.forward_cached(x[:,6:],cache)],dim=1)
+        assert torch.allclose(actual,second(x)["logits"],atol=1e-5,rtol=1e-5)
+    assert cache.memory_report()["cache_mode"]=="full_prefix_recompute"
+    assert cache.seq_len==x.shape[1]
+    assert cache.memory_report()["compressed_cache_bytes"]==0
+    ckpt=tmp_path/"multi_wave"
+    save_vincent_checkpoint(second,tok,ckpt)
+    restored,_=VincentStandaloneEngine.from_checkpoint(ckpt)
+    assert torch.equal(restored.model(x)["logits"],second(x)["logits"])
