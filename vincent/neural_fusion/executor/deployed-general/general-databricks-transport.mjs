@@ -1,7 +1,7 @@
 import {settingsDigest} from './saved-job-launcher.mjs';
 import {nativeProfile} from './general-native-a10-contract.mjs';
 import {reviewedSettings,exactReviewedSettings} from './reviewed-gpu-workload-contract.mjs';
-import {loadReviewedRegistry,admissionEvidence} from './reviewed-gpu-workload-runtime.mjs';
+import {loadReviewedRegistry,submissionAuthority} from './reviewed-gpu-workload-runtime.mjs';
 // Secondary-only Databricks transport for the reviewed general job controller.
 // No public HTTP dispatch. Never call submit except through the signed-manifest,
 // evidence and shared-journal controller. No generic API proxy, retries or redirects.
@@ -47,7 +47,7 @@ export function validSubmitPayload(p){
  n.base_parameters?.CONFIRM_GPU===(t.task_key==='validate'?'I-AUTHORIZE-GPU-VALIDATION':'I-AUTHORIZE-GPU-TRAINING')&&
  /^\d{1,12}$/.test(n.base_parameters?.AUTH_EXPIRES_UNIX||'');
 }
-export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.fetch(...a),clock=()=>Math.floor(Date.now()/1000)}={}){
+export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.fetch(...a),clock=()=>Math.floor(Date.now()/1000),freeEnrollment=()=>false}={}){
  const cid=env.VINCENT_GENERAL_EXEC_CLIENT_ID,secret=env.VINCENT_GENERAL_EXEC_CLIENT_SECRET;
  if(cid!==EXECUTOR||!token(secret)||secret.length>2048)fail();
  let access,expiry=0;
@@ -92,7 +92,7 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   // exactly, even when called internally. Mutation requires current admission.
   const rows=loadReviewedRegistry(env).filter(r=>r.workload_id===p?.workload_id);
   if(rows.length!==1||JSON.stringify(rows[0])!==JSON.stringify(p))fail();
-  if(mutation&&(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env.VINCENT_GENERAL_REVIEWED_GPU_ENABLED!=='true'||!admissionEvidence(env,p,clock())))fail();
+  if(mutation&&(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env.VINCENT_GENERAL_REVIEWED_GPU_ENABLED!=='true'||!submissionAuthority(env,p,clock(),!!freeEnrollment(env))))fail();
   return reviewedSettings(p);
  }
  async function readReviewed(jobId,p){

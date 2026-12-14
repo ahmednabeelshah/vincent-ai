@@ -29,3 +29,12 @@ test('exact readback rejects modified GPU, parameters, runner, retry and commit'
  const a=admitReviewedWorkload(request,[p],ready);
  for(const mutate of [s=>s.tasks[0].compute.hardware_accelerator='GPU_1xRTX6000',s=>s.tasks[0].notebook_task.base_parameters={path:'x'},s=>s.run_as.service_principal_name='other',s=>s.tasks[0].max_retries=1,s=>s.git_source.git_commit='e'.repeat(40)]){const s=reviewedSettings(a);mutate(s);assert.equal(exactReviewedSettings(s,a),false)}
 });
+
+test('native request authorization is not capacity verification and is restricted to nonpersistent A10 under 900 seconds',()=>{
+ const native={...ready,provider_admission_permitted:false,native_submission_authorized:true};
+ assert.doesNotThrow(()=>admitReviewedWorkload(request,[p],native));
+ for(const patch of [{persistent_storage:true},{timeout_seconds:901},{accelerator:'GPU_1xRTX6000',memory_bound_verified:true},{approved:false},{paid_compute:true}]){
+  assert.throws(()=>admitReviewedWorkload(request,[{...p,...patch}],native));
+ }
+ assert.throws(()=>admitReviewedWorkload(request,[p],{...native,source_review_verified:false}));
+});

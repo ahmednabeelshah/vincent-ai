@@ -21,7 +21,8 @@ export function admitReviewedWorkload(request,registry,readiness){
  // The trusted runtime must obtain these independently from live evidence,
  // not assert them based on standing approval or the caller's request.
  if(readiness?.execute_scope!==true||readiness?.free_enrollment_verified!==true||readiness?.shared_registry_idle!==true||
- readiness?.source_review_verified!==true||readiness?.provider_admission_permitted!==true||
+ readiness?.source_review_verified!==true||
+ !(readiness?.provider_admission_permitted===true||(readiness?.native_submission_authorized===true&&readiness?.provider_admission_permitted===false&&p.accelerator==='GPU_1xA10'&&p.persistent_storage===false&&p.timeout_seconds<=900))||
  readiness?.duplicate_or_unreconciled!==false)throw Error('runtime admission unavailable');
  if(p.persistent_storage&&(readiness.storage_verified!==true||readiness.credit_coverage_verified!==true))throw Error('persistent workload admission unavailable');
  return Object.freeze({...p});

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {A10_REPO,A10_RUNNER} from './general-native-a10-contract.mjs';
 import {reviewedSettings,workloadIdentity} from './reviewed-gpu-workload-contract.mjs';
-import {createReviewedRuntime,loadReviewedRegistry,admissionEvidence} from './reviewed-gpu-workload-runtime.mjs';
+import {createReviewedRuntime,loadReviewedRegistry,admissionEvidence,submissionAuthority} from './reviewed-gpu-workload-runtime.mjs';
 const digest=async s=>createHash('sha256').update(s).digest('hex');
 const now=1800000000;
 const p={workload_id:'context-native-pilot',repo:A10_REPO,commit:'a'.repeat(40),notebook_path:'research/native/pilot',source_sha256:'b'.repeat(64),review_digest:'c'.repeat(64),ci_run:101,ci_success:true,accelerator:'GPU_1xA10',timeout_seconds:900,memory_bound_verified:false,persistent_storage:false,approved:true,paid_compute:false};
@@ -72,4 +72,32 @@ test('registered pending review stays visible and cannot launch even with admiss
  assert.deepEqual(f.calls,[]);
  const g=fixture({envPatch:{VINCENT_GENERAL_REVIEWED_GPU_ADMISSION:'[]'}});
  assert.equal(g.runtime.list().workloads[0].registration_state,'PENDING_PROVIDER_ADMISSION');
+});
+
+const nativePolicy={schema:'vincent-native-free-a10-submission-v1',workloads:[{workload_id:p.workload_id,commit:p.commit,review_digest:p.review_digest,source_sha256:p.source_sha256,timeout_seconds:p.timeout_seconds}]};
+const nativeEnv={VINCENT_GENERAL_REVIEWED_GPU_ADMISSION:'[]',VINCENT_GENERAL_NATIVE_ADMISSION_POLICY:JSON.stringify(nativePolicy)};
+test('explicit bounded native admission policy can request allocation without pretending quota evidence exists',async()=>{
+ const f=fixture({envPatch:nativeEnv});
+ const a=submissionAuthority(f.env,p,now,true);
+ assert.equal(a.mode,'NATIVE_FREE_EDITION_REQUEST');assert.equal(a.provider_admission_permitted,false);
+ const r=await f.runtime.submit(request,true);
+ assert.equal(r.status,'SUBMITTED');assert.equal(r.submission_policy,'NATIVE_FREE_EDITION_REQUEST');assert.equal(r.provider_capacity_verified,false);
+ assert.deepEqual(f.calls,['find','reserve','uncertain','ensure','run','register']);
+});
+test('native policy does not override expired, denied, malformed or duplicate admission, independent review or provider refusal',async()=>{
+ for(const opts of [
+  {envPatch:{...nativeEnv,VINCENT_GENERAL_REVIEWED_GPU_ADMISSION:JSON.stringify([{...evidence,provider_admission_permitted:false}])}},
+  {envPatch:{...nativeEnv,VINCENT_GENERAL_REVIEWED_GPU_ADMISSION:JSON.stringify([{...evidence,expires:now}])}},
+  {envPatch:{...nativeEnv,VINCENT_GENERAL_REVIEWED_GPU_ADMISSION:'not-json'}},
+  {envPatch:{...nativeEnv,VINCENT_GENERAL_NATIVE_ADMISSION_POLICY:JSON.stringify({...nativePolicy,workloads:[nativePolicy.workloads[0],nativePolicy.workloads[0]]})}},
+  {envPatch:nativeEnv,plan:{...p,persistent_storage:true}},{envPatch:nativeEnv,plan:{...p,timeout_seconds:901}},
+  {envPatch:nativeEnv,plan:{...p,accelerator:'GPU_1xRTX6000',memory_bound_verified:true}},
+  {envPatch:nativeEnv,plan:{...p,approved:false}},{envPatch:nativeEnv,source:false},{envPatch:nativeEnv,free:false}
+ ]){
+  const f=fixture(opts);assert.notEqual((await f.runtime.submit(request,true)).status,'SUBMITTED');assert.deepEqual(f.calls,[]);
+ }
+ const g=fixture({envPatch:nativeEnv,apiPatch:{runReviewedJob:async()=>{const e=Error('native quota denied');e.httpStatus=429;throw e}}});
+ const denied=await g.runtime.submit(request,true);
+ assert.equal(denied.status,'RECONCILE_SUBMISSION');assert.equal(denied.provider_http_status,429);
+ assert.equal((await g.runtime.submit(request,true)).status,'HOLD_JOURNAL');assert.equal(g.calls.filter(x=>x==='reserve').length,1);
 });
