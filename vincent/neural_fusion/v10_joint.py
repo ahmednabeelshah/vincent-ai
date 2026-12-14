@@ -113,7 +113,7 @@ def router_entropy(model, x) -> Dict[str, float]:
 def train_v10_joint(model, parent, tok, replay_rows: List[Dict], curriculum_rows: List[Dict], *,
                     steps: int = 1024, replay_per_step: int = 2, curriculum_per_step: int = 6,
                     trunk_lr: float = 2e-5, bridge_lr: float = 3e-4, kl_weight: float = 0.5,
-                    aux_weight: float = 0.3, seed: int = 261232) -> Dict[str, object]:
+                    aux_weight: float = 0.3, seed: int = 261232, resume_store=None, budget=None, checkpoint_every: int = 64) -> Dict[str, object]:
     """Joint V10 optimisation. Rows must already carry ``input_ids`` and ``labels``.
 
     Curriculum rows also carry ``tags`` and ``op``. Replay rows are the
@@ -134,7 +134,56 @@ def train_v10_joint(model, parent, tok, replay_rows: List[Dict], curriculum_rows
     model.train()
     t0 = time.monotonic()
     probe_x = None
-    for step in range(steps):
+    start_step = 0
+    elapsed_prior = 0.0
+    if resume_store is not None:
+        if not 1 <= checkpoint_every <= 1024:
+            raise ValueError("Invalid checkpoint interval")
+        from .v10_resume import digest
+        identity = digest(dict(replay=replay_rows, curriculum=curriculum_rows, steps=steps,
+            replay_per_step=replay_per_step,curriculum_per_step=curriculum_per_step,
+            trunk_lr=trunk_lr,bridge_lr=bridge_lr,kl_weight=kl_weight,aux_weight=aux_weight,seed=seed))
+        state = resume_store.latest_step()
+        if state is not None:
+            if state["training_identity"] != identity or not 0 < state["next_step"] <= steps:
+                raise ValueError("Training resume identity mismatch")
+            named = dict(model.named_parameters())
+            if set(state["parameters"]) != {n for n,p in named.items() if p.requires_grad}:
+                raise ValueError("Training resume parameter coverage")
+            with torch.no_grad():
+                for n, p in state["parameters"].items():
+                    named[n].copy_(p)
+            aux.load_state_dict(state["aux"], strict=True)
+            opt.load_state_dict(state["optimizer"])
+            g.set_state(state["generator"])
+            torch.set_rng_state(state["cpu_rng"])
+            if device.type == "cuda":
+                torch.cuda.set_rng_state(state["cuda_rng"], device=device)
+            history, sources = state["history"], Counter(state["sources"])
+            probe_x = state["probe_x"].to(device)
+            start_step, elapsed_prior = state["next_step"], state["seconds"]
+            if len(history) != start_step:
+                raise ValueError("Training resume history mismatch")
+    last_saved = start_step
+
+    def save_progress(next_step):
+        nonlocal last_saved
+        if resume_store is None or next_step == last_saved:
+            return
+        resume_store.save_step(next_step, dict(next_step=next_step, training_identity=identity,
+            parameters={n:p.detach().cpu() for n,p in model.named_parameters() if p.requires_grad},
+            aux=aux.state_dict(), optimizer=opt.state_dict(), generator=g.get_state(),
+            cpu_rng=torch.get_rng_state(), cuda_rng=torch.cuda.get_rng_state(device) if device.type=="cuda" else None,
+            history=history,sources=dict(sources),probe_x=probe_x.cpu(),
+            seconds=elapsed_prior+time.monotonic()-t0))
+        last_saved = next_step
+        print("V10_TRAIN_CHECKPOINT",next_step,flush=True)
+
+    for step in range(start_step, steps):
+        if budget is not None and budget.remaining() <= 240:
+            save_progress(step)
+            model.eval()
+            return {"complete":False,"steps":step,"target_steps":steps,"seconds":elapsed_prior+time.monotonic()-t0}
         mult = cosine_lr(step, steps, warmup=max(1, steps // 32))
         for pg, b in zip(opt.param_groups, base):
             pg["lr"] = b * mult
@@ -169,13 +218,15 @@ def train_v10_joint(model, parent, tok, replay_rows: List[Dict], curriculum_rows
         torch.nn.utils.clip_grad_norm_(params, 1.0, error_if_nonfinite=True)
         opt.step()
         history.append({k: float(v.detach()) for k, v in parts.items()})
+        if resume_store is not None and ((step+1) % checkpoint_every == 0 or step+1 == steps):
+            save_progress(step+1)
     model.eval()
-    seconds = time.monotonic() - t0
+    seconds = elapsed_prior + time.monotonic() - t0
     first = history[: max(1, steps // 16)]
     last = history[-max(1, steps // 16):]
     mean = lambda hs, k: sum(h.get(k, 0.0) for h in hs) / len(hs)  # noqa: E731
     return {
-        "steps": steps, "presentations": steps * (replay_per_step + curriculum_per_step),
+        "complete": True, "steps": steps, "presentations": steps * (replay_per_step + curriculum_per_step),
         "replay_presentations": steps * replay_per_step, "curriculum_presentations": steps * curriculum_per_step,
         "trunk_lr": trunk_lr, "bridge_lr": bridge_lr, "kl_weight": kl_weight, "aux_weight": aux_weight,
         "first_window": {k: mean(first, k) for k in ("loss", "ce", "kl_replay", "aux")},

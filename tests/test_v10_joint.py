@@ -81,3 +81,29 @@ def test_router_entropy_uniform_router_is_one():
     x = torch.tensor([tok.encode("What is margin?")])
     r = router_entropy(model, x)
     assert abs(r["mean_normalized_entropy"] - 1.0) < 1e-5
+
+
+def test_resume_exact_cpu(tmp_path):
+    from vincent.neural_fusion.v10_resume import Store
+    model,tok,rows=_model()
+    baseline=copy.deepcopy(model)
+    parent=copy.deepcopy(model).eval()
+    cur=_encode(tok,rows[:12])
+    replay=[dict(input_ids=r["input_ids"],labels=r["labels"]) for r in _encode(tok,rows[48:])]
+    kwargs=dict(steps=4,replay_per_step=1,curriculum_per_step=2)
+    torch.manual_seed(77)
+    full=train_v10_joint(baseline,parent,tok,replay,cur,**kwargs)
+    torch.manual_seed(77)
+    store=Store(tmp_path,{"fixture":"resume"})
+    class Stop:
+        calls=0
+        def remaining(self):
+            self.calls+=1
+            return 1000 if self.calls<=2 else 0
+    paused=train_v10_joint(model,parent,tok,replay,cur,resume_store=store,budget=Stop(),checkpoint_every=2,**kwargs)
+    assert not paused["complete"] and paused["steps"]==2
+    restored=copy.deepcopy(parent).requires_grad_(True)
+    result=train_v10_joint(restored,parent,tok,replay,cur,resume_store=store,checkpoint_every=2,**kwargs)
+    assert result["complete"] and result["steps"]==4
+    assert result["last_window"]==full["last_window"]
+    assert all(torch.equal(v,restored.state_dict()[k]) for k,v in baseline.state_dict().items())

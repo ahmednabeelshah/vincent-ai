@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/vincent-v10-acceptance.yml'
       - 'notebooks/50_vincent_v10_functional_fusion.py'
+      - 'notebooks/51_vincent_v10_resumable.py'
       - 'vincent/neural_fusion/v10_*.py'
       - 'tests/test_v10_*.py'
 permissions:
@@ -30,4 +31,4 @@ jobs:
       - run: python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install numpy safetensors pytest
       - run: python -m py_compile notebooks/50_vincent_v10_functional_fusion.py
-      - run: python -m pytest -q tests/test_v10_acceptance.py tests/test_v10_fusion.py tests/test_v10_joint.py tests/test_expanded_fusion.py
+      - run: python -m pytest -q tests/test_v10_acceptance.py tests/test_v10_fusion.py tests/test_v10_joint.py tests/test_v10_resume.py tests/test_expanded_fusion.py
