@@ -490,3 +490,13 @@ def test_deferred_expert_selection_requires_complete_unused_depth():
     with pytest.raises(ValueError):choose_expert(index,used|set(slots),"model.layers.",2,parts,30)
     model=SimpleNamespace(config={"layer_peer_specs":[[{"repo":"x","source_hashes":{"base.weight":"a"}}]],"peer_expansion":{"x":[{"source_hashes":{"rows:foo.weight:1:2":"b"},"source_slot":"bar.weight"}]}})
     assert used_slots(model,"x")=={"base.weight","foo.weight","bar.weight"}
+
+def test_v9_joint_entrypoint():
+    import runpy
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    notebook = root / "notebooks/48_vincent_v9_retention_joint.py"
+    compile(notebook.read_text(), str(notebook), "exec")
+    case = runpy.run_path(str(root / "tests/test_v9_retention.py"))["TestRetention"]
+    for name in sorted(n for n in dir(case) if n.startswith("test_")):
+        case(name).debug()
