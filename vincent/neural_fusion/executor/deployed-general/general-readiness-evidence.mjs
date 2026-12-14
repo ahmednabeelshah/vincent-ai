@@ -29,6 +29,18 @@ export async function inspectReadiness(env,api=makeGeneralDatabricksTransport(en
 export class VincentGeneralReadinessEvidence extends WorkflowEntrypoint {
  async run(event,step){
   const op=typeof event.payload==='string'?JSON.parse(event.payload).operation:event.payload?.operation;
+  if(['native-all-peer-v1','native-all-peer-status-v1'].includes(op)){
+   const runtime=createA10Runtime(this.env,{kind:'allpeer',journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
+   const config={retries:{limit:0,delay:'1 second'},timeout:'2 minutes'};
+   if(op==='native-all-peer-status-v1'){
+    const p=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;
+    return step.do(op,config,()=>runtime.status(p.run_id));
+   }
+   const registration=await step.do('register reviewed all-peer continuation',config,()=>runtime.register());
+   if(registration.status!=='REGISTERED_ALL_PEER')return registration;
+   const launch=await step.do('submit through shared journal',config,()=>runtime.submit(registration));
+   return {...launch,registration};
+  }
   if(['native-composition-v1','native-composition-status-v1'].includes(op)){
    const runtime=createA10Runtime(this.env,{kind:'composition',journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
    const config={retries:{limit:0,delay:'1 second'},timeout:'2 minutes'};
