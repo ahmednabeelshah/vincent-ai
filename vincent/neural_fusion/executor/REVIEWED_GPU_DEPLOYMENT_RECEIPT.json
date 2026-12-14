@@ -1,0 +1,33 @@
+{
+  "schema": "vincent-reviewed-gpu-deployment-v1",
+  "source_commit": "4e5674593c171eb54ffdf794f6e8eb46937ef51d",
+  "ci_run": 49297046934,
+  "ci_job": 151679100568,
+  "tests_passed": 33,
+  "tests_failed": 0,
+  "worker": "vincent-general-mcp",
+  "deployment": "31799f9b-8afa-4d69-8488-27a62c997133",
+  "version": "120db519-85db-4994-b58b-84797ac6ec72",
+  "rollback_version": "8e039eec-5b74-4fdc-a79c-b4d2db323724",
+  "deployment_verified": true,
+  "traffic_percent": 100,
+  "modules": 29,
+  "existing_bindings_preserved": 59,
+  "new_bindings": 4,
+  "original_runtime_and_handlers_preserved": true,
+  "tools_wired": true,
+  "execution_gate_enabled": true,
+  "approved_workloads": 0,
+  "source_reviews": 0,
+  "current_admission_records": 0,
+  "authenticated_mcp_call_verified": false,
+  "legacy_gpu_connector_unchanged": true,
+  "provider_quota_verified": false,
+  "gpu_job_submitted": false,
+  "paid_compute": false,
+  "remaining": [
+    "fresh independent source review and matching CI for a distinct useful workload",
+    "trusted current provider admission evidence",
+    "authenticated General MCP tool refresh/readback; do not use old fixed-plan denial as a reason to bypass controls"
+  ]
+}
