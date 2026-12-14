@@ -287,9 +287,12 @@ def test_workstream4_and_5_eval_gates_kvcache_and_full_suite(tmp_path):
 
     rep_oracle = evaluate_candidate(oracle, tasks=tasks)
     rep_zero = evaluate_candidate(lambda _: "unknown", tasks=tasks)
-    assert rep_oracle["overall"]["rate"] == 1.0 and rep_oracle["contamination_clean"] is True
+    assert rep_oracle["overall"]["passed"] == len(tasks) - 3 and rep_oracle["contamination_clean"] is True
+    assert rep_oracle["coding_execution_available"] is False
+    assert all(t["detail"] == "isolated_executor_unavailable" and not t["passed"] for t in rep_oracle["per_task"] if t["domain"] == "coding_and_autonomous")
+    assert not rep_oracle["acceptance_gates"]["phase_1_trading_acceptance_passed"]
     cmp = compare_eval_reports(rep_zero, rep_oracle)
-    assert cmp["candidate_wins"] == len(tasks) and cmp["candidate_regressions"] == 0 and cmp["non_regressing"]
+    assert cmp["candidate_wins"] == len(tasks) - 3 and cmp["candidate_regressions"] == 0 and cmp["non_regressing"]
 
     # End-to-end 5-workstream runner including all 27 peer profiles, 29 datasets, KV-cache & OpenAI adapter
     summary = run_all_five_workstreams(tmp_path / "suite")
