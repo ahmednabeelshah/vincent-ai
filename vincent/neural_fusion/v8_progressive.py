@@ -188,3 +188,31 @@ def train_joint(model,tok,groups,generated,*,steps=256):
         sources.update(z["source_kind"] for z in rr)
         families.update(z["family"] for z in gg);losses.append(float(loss.detach()))
     return dict(steps=steps,presentations=4*steps,distinct_examples=len(seen),generated_presentations=sum(families.values()),registered_presentations=dict(sources),generated_families=dict(families),first_loss=losses[0],last_loss=losses[-1],fresh_optimizer=True)
+
+
+def score_against_v7(tasks,outputs,prior):
+    from decimal import Decimal
+    from .vincent_native.pilot_acceptance import numeric_answer
+    from .paired_checkpoint_eval import canonical_hash
+    if prior.get("schema")!="vincent-v3-v7-paired-quality-v1" or prior["provenance"]["task_sha256"]!=canonical_hash(tasks) or len(tasks)!=176 or len(outputs)!=176:
+        raise ValueError("Prior evaluation identity mismatch")
+    old={r["id"]:r for r in prior["details"]}
+    if len(old)!=176 or set(old)!={t["id"] for t in tasks}:raise ValueError("Incomplete prior panel")
+    details=[]
+    for t,o in zip(tasks,outputs):
+        p=old[t["id"]]
+        if any(t[k]!=p[k] for k in ("panel","family","expected")):raise ValueError("Prior task drift")
+        a=numeric_answer(o["generated_text"]);expected=Decimal(t["expected"])
+        details.append(dict(id=t["id"],panel=t["panel"],family=t["family"],expected=t["expected"],
+            v3_correct=p["baseline_correct"],v7_correct=p["candidate_correct"],v8_correct=a==expected,
+            v8_parsed=a is not None,v8_answer=None if a is None else str(a),v8_reply_sha256=canonical_hash(o["generated_ids"])))
+    def counts(rows):
+        return dict(tested=len(rows),v3_correct=sum(r["v3_correct"] for r in rows),v7_correct=sum(r["v7_correct"] for r in rows),
+            v8_correct=sum(r["v8_correct"] for r in rows),v8_parsed=sum(r["v8_parsed"] for r in rows),
+            wins_vs_v7=sum(not r["v7_correct"] and r["v8_correct"] for r in rows),
+            regressions_vs_v7=sum(r["v7_correct"] and not r["v8_correct"] for r in rows),
+            v3_regressions_remaining=sum(r["v3_correct"] and not r["v8_correct"] for r in rows),
+            v3_to_v7_regressions_recovered=sum(r["v3_correct"] and not r["v7_correct"] and r["v8_correct"] for r in rows))
+    panels={p:counts([r for r in details if r["panel"]==p]) for p in sorted({r["panel"] for r in details})}
+    return dict(overall=counts(details),panels=panels,families={f:counts([r for r in details if r["family"]==f]) for f in sorted({r["family"] for r in details})},details=details,
+        fresh_external_acceptance=False,quality_acceptance=False,promotion_allowed=False,general_phase_locked=True)
