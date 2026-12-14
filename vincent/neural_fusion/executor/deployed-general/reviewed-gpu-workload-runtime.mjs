@@ -1,0 +1,111 @@
+// Reusable, fail-closed reviewed GPU controller. No caller-selected code,
+// workspace, job ID, accelerator, notebook path, or runtime overrides.
+import {admitReviewedWorkload,reviewedSettings,exactReviewedSettings,workloadIdentity} from './reviewed-gpu-workload-contract.mjs';
+const id=x=>Number.isSafeInteger(x)&&x>0;
+const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join('|')===k.slice().sort().join('|');
+const hex=(v,n)=>typeof v==='string'&&v.length===n&&/^[0-9a-f]+$/.test(v);
+const terminal=new Set(['TERMINATED','SKIPPED','INTERNAL_ERROR']);
+const selector=x=>exact(x,['workload_id'])&&typeof x.workload_id==='string'&&/^[a-z0-9][a-z0-9-]{2,63}$/.test(x.workload_id);
+export const reviewedDefinitions=[
+ {name:'vincent_general_reviewed_gpu_workloads',description:'List protected reviewed GPU workload identities and execution gate. No compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
+ {name:'vincent_general_reviewed_gpu_submit',description:'Submit an independently reviewed workload from the administrator registry through the existing free-only coordinated executor. No caller job, folder or settings overrides.',inputSchema:{type:'object',properties:{workload_id:{type:'string',pattern:'^[a-z0-9][a-z0-9-]{2,63}$'}},required:['workload_id'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true,openWorldHint:true}},
+ {name:'vincent_general_reviewed_gpu_status',description:'Read and reconcile a registered reviewed GPU run, without submitting or canceling compute.',inputSchema:{type:'object',properties:{workload_id:{type:'string',pattern:'^[a-z0-9][a-z0-9-]{2,63}$'},run_id:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}},required:['workload_id','run_id'],additionalProperties:false},annotations:{readOnlyHint:false,idempotentHint:true,openWorldHint:true}}
+];
+export function loadReviewedRegistry(env){
+ const raw=env.VINCENT_GENERAL_REVIEWED_GPU_REGISTRY??'[]';
+ if(typeof raw!=='string'||raw.length>32768)throw Error('registry unavailable');
+ const r=JSON.parse(raw);
+ if(!Array.isArray(r)||r.length>32)throw Error('registry unavailable');
+ const keys=r.map(p=>p?.workload_id),identities=r.map(p=>[p?.commit,p?.notebook_path,p?.accelerator].join(':'));
+ if(new Set(keys).size!==keys.length||new Set(identities).size!==identities.length)throw Error('duplicate workload');
+ return r;
+}
+export function admissionEvidence(env,p,now){
+ // Independently reviewed provider admission evidence is time-bounded and
+ // tied to the exact workload, not inferred from an owner grant or a new job.
+ const raw=env.VINCENT_GENERAL_REVIEWED_GPU_ADMISSION;
+ if(typeof raw!=='string'||raw.length>32768)return null;
+ const records=JSON.parse(raw);
+ if(!Array.isArray(records)||records.length>32)return null;
+ const match=records.filter(x=>x?.workload_id===p.workload_id);
+ if(match.length!==1)return null;
+ const e=match[0];
+ if(!exact(e,['workload_id','commit','review_digest','accelerator','observed_at','expires','evidence_sha256','provider_admission_permitted','storage_verified','credit_coverage_verified','duplicate_or_unreconciled'])||
+ e.commit!==p.commit||e.review_digest!==p.review_digest||e.accelerator!==p.accelerator||
+ !hex(e.evidence_sha256,64)||!Number.isSafeInteger(e.observed_at)||!Number.isSafeInteger(e.expires)||
+ e.observed_at>now||now-e.observed_at>3600||e.expires<=now+p.timeout_seconds||e.expires-e.observed_at>7200||
+ e.provider_admission_permitted!==true||e.duplicate_or_unreconciled!==false||
+ typeof e.storage_verified!=='boolean'||typeof e.credit_coverage_verified!=='boolean')return null;
+ return e;
+}
+export function createReviewedRuntime(env,{api,journal,freeEnrollment,inspect,verifySource,digest,clock=()=>Math.floor(Date.now()/1000)}){
+ const enabled=()=>env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'&&env.VINCENT_GENERAL_REVIEWED_GPU_ENABLED==='true';
+ const registry=()=>loadReviewedRegistry(env);
+ async function identity(p){
+  const approval_id=(await digest(workloadIdentity(p))).slice(0,32);
+  return approval_id;
+ }
+ function inventory(now,runs){return {account:'secondary',project:'vincent',complete:true,observed_at:now,unresolved_submission:false,unresolved_cancellation:false,runs};}
+ function list(){
+  return {status:'CONFIGURED',execution_enabled:enabled(),workloads:registry().map(p=>({workload_id:p.workload_id,commit:p.commit,accelerator:p.accelerator,timeout_seconds:p.timeout_seconds})),provider_capacity_verified:false,paid_compute:false};
+ }
+ async function submit(request,executeScope){
+  if(executeScope!==true||!enabled()||!selector(request)||!freeEnrollment(env))return {status:'DENIED'};
+  const records=registry(),p=records.find(r=>r.workload_id===request.workload_id);
+  if(!p)return {status:'HOLD_WORKLOAD_NOT_REGISTERED'};
+  const now=clock(),ev=admissionEvidence(env,p,now);
+  if(!ev)return {status:'HOLD_PROVIDER_ADMISSION'};
+  const e=await inspect(env,api);
+  const ready=e.status==='SCOPED_EVIDENCE_VERIFIED'&&e.runner_verified===true&&e.general_executor_oauth_verified===true&&e.both_registries_idle===true&&e.visible_active_count===0;
+  if(!ready)return {status:'HOLD_MANAGED_INVENTORY'};
+  const source=await verifySource(env,p);
+  if(source!==true)return {status:'HOLD_SOURCE_REVIEW'};
+  const approved=admitReviewedWorkload(request,records,{execute_scope:true,free_enrollment_verified:true,shared_registry_idle:true,source_review_verified:true,provider_admission_permitted:true,duplicate_or_unreconciled:false,storage_verified:ev.storage_verified,credit_coverage_verified:ev.credit_coverage_verified});
+  const approval_id=await identity(approved);
+  const cur=await journal.current();
+  if(cur?.status!=='IDLE')return {status:'HOLD_JOURNAL',state:cur?.status,run_id:cur?.run_id??null};
+  // Registration is only metadata. Job settings and empty run history are
+  // rechecked immediately before submission, under the shared atomic lease.
+  const {job,created}=await api.ensureReviewedJob(approved);
+  if(!id(job?.job_id)||!exactReviewedSettings(job.settings,approved))return {status:'HOLD_JOB_SETTINGS'};
+  const history=await api.listReviewedRuns(job.job_id,approved);
+  if(history.length)return {status:'EXISTING_REVIEWED_RUN',job_id:job.job_id,run_id:history[0].run_id,state:history[0].state};
+  const active=await api.listActiveRuns(),t=clock();
+  if(active.length)return {status:'HOLD_ACTIVE_RUN'};
+  const currentEvidence=admissionEvidence(env,approved,t);
+  if(!currentEvidence)return {status:'HOLD_PROVIDER_ADMISSION'};
+  const settings_sha256=await digest(JSON.stringify(reviewedSettings(approved)));
+  const approval_sha256=await digest(JSON.stringify([approval_id,job.job_id,settings_sha256,approved.review_digest]));
+  const lease=await journal.reserve({approval:{approval_id,approval_sha256,expires:t+approved.timeout_seconds+120,verified:true},inventory:inventory(t,active),now:t});
+  if(lease?.status!=='RESERVED')return {status:lease?.status??'HOLD_LEASE'};
+  if((await journal.markSubmissionUncertain({approval_id,now:clock()}))?.status!=='RECONCILE_SUBMISSION')return {status:'HOLD_RECONCILE'};
+  try{
+   const run=await api.runReviewedJob({job_id:job.job_id,idempotency_token:approval_sha256},approved);
+   if(!id(run?.run_id))return {status:'RECONCILE_SUBMISSION',job_id:job.job_id};
+   const tracked=await journal.registerObservedRun({approval_id,approval_sha256,run_id:run.run_id});
+   return {status:tracked?.status==='TRACKING'?'SUBMITTED':'RECONCILE_SUBMISSION',workload_id:approved.workload_id,job_id:job.job_id,run_id:run.run_id,created,settings_sha256,accelerator:approved.accelerator,paid_compute:false};
+  }catch(e){return {status:'RECONCILE_SUBMISSION',job_id:job.job_id,provider_http_status:Number.isInteger(e?.httpStatus)?e.httpStatus:null};}
+ }
+ async function status(request,executeScope){
+  if(executeScope!==true||!exact(request,['workload_id','run_id'])||!selector({workload_id:request.workload_id})||!id(request.run_id))return {status:'DENIED'};
+  const p=registry().find(r=>r.workload_id===request.workload_id);
+  if(!p)return {status:'DENIED'};
+  const approval_id=await identity(p),rec=await journal.lookupRun({run_id:request.run_id}),cur=await journal.current();
+  if(!(rec?.run_id===request.run_id&&rec.approval_id===approval_id)&&!(cur?.run_id===request.run_id&&cur.approval_id===approval_id&&cur.recovery_required))return {status:'DENIED'};
+  const job=await api.findReviewedJob(p);
+  if(!id(job?.job_id)||!exactReviewedSettings(job.settings,p))return {status:'HOLD_JOB_SETTINGS'};
+  const j=await api.getRun(request.run_id),t=j.tasks?.[0];
+  if(j.run_id!==request.run_id||j.job_id!==job.job_id||j.run_type!=='JOB_RUN'||j.tasks?.length!==1||t?.task_key!=='vincent'||
+     t.notebook_task?.source!=='GIT'||t.notebook_task?.notebook_path!==p.notebook_path||
+     (j.git_source?.git_commit!=null&&j.git_source.git_commit!==p.commit)||
+     (j.git_source?.git_snapshot?.used_commit!=null&&j.git_source.git_snapshot.used_commit!==p.commit)||
+     (t.compute?.hardware_accelerator!=null&&t.compute.hardware_accelerator!==p.accelerator))return {status:'HOLD_RUN_IDENTITY'};
+  const out={status:'REGISTERED_REVIEWED_RUN',workload_id:p.workload_id,job_id:job.job_id,run_id:j.run_id,state:j.state?.life_cycle_state,result:j.state?.result_state??null,execution_duration_ms:j.execution_duration??null,quality_accepted:false};
+  if(terminal.has(out.state)&&cur?.run_id===j.run_id){
+   const active=await api.listActiveRuns(),now=clock();
+   if(!active.length)out.journal_status=(await journal.observeTerminal({approval_id,run_id:j.run_id,now,inventory:inventory(now,[{run_id:j.run_id,state:out.state}])})).status;
+  }
+  return out;
+ }
+ return {list,submit,status};
+}
