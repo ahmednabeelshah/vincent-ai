@@ -92,8 +92,9 @@ pre_ce=validation_ce(candidate,tok,held)
 training=train_v10_joint(candidate,teacher,tok,replay,encoded,steps=1024,replay_per_step=2,curriculum_per_step=6,trunk_lr=2e-5,bridge_lr=3e-4,kl_weight=0.5,aux_weight=0.3)
 del teacher;gc.collect();torch.cuda.empty_cache()
 # Draw the held-out seed only after training; no score-based resampling.
-heldout_seed=secrets.randbits(63)
-fresh,fresh_prov=fresh_v10_tasks(forbidden+[r["messages"][0]["content"] for r in curriculum],seed=heldout_seed,per_family=24)
+heldout_seed=secrets.randbits(48)
+training_and_known_prompts=forbidden+[r["messages"][0]["content"] for r in curriculum]
+fresh,fresh_prov=fresh_v10_tasks(training_and_known_prompts,seed=heldout_seed,per_family=24)
 fresh_prov.update(seed_drawn_after_training=True,external_independent=False,scope="local post-training held-out; exact and 8-gram screen of known prompts only")
 post_ce=validation_ce(candidate,tok,held)
 outputs,parity=verified_generation(candidate,tok,tasks,batch_size=4)
@@ -121,16 +122,17 @@ banks=[p for _,p in candidate.iter_peers() if isinstance(p,PeerBlockBank)]
 with torch.no_grad(),temporary_zero([p.gains for p in banks]):
     ablate_blocks=fresh_eval(candidate)
 if correctness(fresh_eval(candidate))!=correctness(v10_fresh):raise ValueError("Expansion ablation restore mismatch")
-with torch.no_grad(),temporary_zero([p.branch_scale for _,p in candidate.iter_peers()]):
+with torch.no_grad(),temporary_zero([p.gains for p in banks]+[p.branch_scale for _,p in candidate.iter_peers()]):
     ablate_all=fresh_eval(candidate)
 if correctness(fresh_eval(candidate))!=correctness(v10_fresh):raise ValueError("Peer ablation restore mismatch")
 ablations=dict(expansion=paired(v10_fresh,ablate_blocks),all_peers=paired(v10_fresh,ablate_all),
     scope="aggregate branch intervention; not source-specific knowledge transfer")
-transfer_v10=transfer(candidate,tok,forbidden)
+transfer_v10=transfer(candidate,tok,training_and_known_prompts+[t["prompt"] for t in fresh])
 x=ids.cuda();y=labels.cuda()
 peer_audit=verify_peer_functional_contributions(candidate,x,y)
 router_after=router_entropy(candidate,x)
-if peer_audit["peer_count_verified"]!=27:raise ValueError("Post-training peer coverage")
+actual_blocks=sum(len(p.blocks) for p in banks)
+if peer_audit["peer_count_verified"]!=27 or actual_blocks!=56:raise ValueError("Post-training peer/block coverage")
 ledger=build_29_dataset_readiness_ledger()
 if ledger["total_datasets"]!=29 or ledger["admitted_external_datasets"]!=0:raise ValueError("Dataset scope drift")
 scanner=panel["families"]["scanner"]
@@ -153,7 +155,7 @@ with tempfile.TemporaryDirectory(prefix="vincent-v10-") as tmp:
     saved_ck=save_reload(candidate,tok,cp,ids,{"parent_manifest_sha256":V9B_MANIFEST,"private_research_only":True,"full_fusion":False,"promoted":False,"joint_steps":1024})
     private=preserve_private_checkpoint(cp,dest,max_bytes=1024**3)
 report=dict(status="A10G_V10_FUNCTIONAL_FUSION_COMPLETED",source_v9b_run=751481939634951,source_v9_run=1053047541403595,source_v7_run=906575135843923,
-    parent_manifest_sha256=V9B_MANIFEST,peers=27,blocks=56,training=training,curriculum=curriculum_prov,registered_replay_coverage=coverage,
+    parent_manifest_sha256=V9B_MANIFEST,peers=peer_audit["peer_count_verified"],blocks=actual_blocks,training=training,curriculum=curriculum_prov,registered_replay_coverage=coverage,
     router_before=router_before,router_after=router_after,additional_validation_before=pre_ce,additional_validation_after=post_ce,validation_coverage=held_coverage,
     panel_176=panel_summary,fresh_v10=fresh_summary,ablations=ablations,transfer_v10=transfer_v10,acceptance_checks=beats,
     fresh_item_evidence=dict(v10=v10_fresh["details"],baselines={v:b["details"] for v,b in prior_fresh.items()},expansion=ablate_blocks["details"],all_peers=ablate_all["details"]),
