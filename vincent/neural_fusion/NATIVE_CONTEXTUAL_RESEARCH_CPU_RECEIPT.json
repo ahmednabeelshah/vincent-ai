@@ -1,0 +1,38 @@
+{
+  "source_commit": "d5ab1ac1aa1a694d5e0ebdae46801626321bbf5a",
+  "ci_run": 49293088189,
+  "records": [
+    {
+      "job_id": 151665319128,
+      "conclusion": "success",
+      "pytest": [
+        "2026-12-14T13:06:49.6895561Z 1 passed, 3 deselected in 3.72s"
+      ],
+      "result": {
+        "sampled_real_cores": 2,
+        "decoded_elements": 47185920,
+        "source_hashes_verified": true,
+        "native_wrapped_context_count": 2,
+        "publisher_native_context": false,
+        "ablation_max_logit_delta": {
+          "zai-org/GLM-4.6": 0.3227905333042145,
+          "zai-org/GLM-4.7": 0.39796024560928345
+        },
+        "zero_gain_parity": true,
+        "retention_loss_finite": true,
+        "bridge_gain_gradient": -0.011660827323794365,
+        "native_checkpoint_trained": false,
+        "quality_accepted": false
+      }
+    },
+    {
+      "job_id": 151665319560,
+      "conclusion": "success",
+      "pytest": [
+        "2026-12-14T13:06:47.4508038Z 3 passed, 1 deselected in 3.19s"
+      ],
+      "result": null
+    }
+  ],
+  "quality_accepted": false
+}
