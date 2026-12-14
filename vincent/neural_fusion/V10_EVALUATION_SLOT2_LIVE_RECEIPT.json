@@ -1,0 +1,60 @@
+{
+  "schema": "vincent-v10-evaluation-slot2-live-receipt-v1",
+  "source_commit": "b7006799d2ff00c1ef1abcc68debd0bcb98eca97",
+  "executor_commit": "500d0555a7d7dcd81f8795538d625878bd2016c9",
+  "executor_ci_run": 49247774135,
+  "executor_tests_passed": 21,
+  "prior_run_id": 24405354338342,
+  "prior_evaluation_records": 267,
+  "candidate_manifest": "482adcf4a2c7d661bea4b181df4b62d0df9288f9cffd938bd182b5c6335e3566",
+  "deployment": {
+    "id": "ce8e6fe6-bd91-45fd-b7cd-3f1e6621452c",
+    "version": "699f8313-d4eb-4d2c-baed-71f1ae30e2d0",
+    "rollback_version": "a2500b7f-ce05-4a77-96c9-6ceec2bffaef",
+    "preserved_modules": 26,
+    "preserved_bindings": 56
+  },
+  "launch": {
+    "id": "v10-evaluation-slot2-b700679-01",
+    "end": "2026-12-14T08:50:20.351Z",
+    "output": {
+      "status": "SUBMITTED",
+      "job_id": 100756112870191,
+      "run_id": 440211184674865,
+      "accelerator": "GPU_1xA10",
+      "settings_digest": "0e86177b104df5994fb514185fb51ee02e243eff5635f68b5aebec8652108ec6",
+      "registration": {
+        "status": "REGISTERED_V10_EVAL2",
+        "job_id": 100756112870191,
+        "canonical_digest": "0e86177b104df5994fb514185fb51ee02e243eff5635f68b5aebec8652108ec6",
+        "created": true,
+        "source_commit": "b7006799d2ff00c1ef1abcc68debd0bcb98eca97",
+        "bundle_digest": "01d2e50d29324487ed9d4be1bc490607cf1496cb5bf44ebbd61446adde6535f8",
+        "accelerator": "GPU_1xA10",
+        "timeout_seconds": 1800,
+        "paid_compute": false
+      }
+    }
+  },
+  "latest_observation": {
+    "id": "v10-evaluation-slot2-440211184674865-status-01",
+    "end": "2026-12-14T08:50:37.147Z",
+    "output": {
+      "status": "REGISTERED_V10_EVAL2_RUN",
+      "run_id": 440211184674865,
+      "job_id": 100756112870191,
+      "state": "RUNNING",
+      "result": null,
+      "setup_duration_ms": 0,
+      "execution_duration_ms": 0,
+      "run_duration_ms": 16856,
+      "task_state": "PENDING",
+      "task_result": null,
+      "provider_message": ""
+    }
+  },
+  "full_training_complete": true,
+  "full_evaluation_complete": false,
+  "quality_acceptance": null,
+  "promotion_allowed": false
+}
