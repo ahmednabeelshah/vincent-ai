@@ -55,6 +55,7 @@ export function stageJobOK(j){
 // Exact reviewed internal profiles, not a user-supplied endpoint or job configuration.
 export function nativeProfile(kind='a10'){
  if(kind==='a10')return {name:A10_NAME,commit:A10_COMMIT,path:A10_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:A10_TIMEOUT,request:A10_REQUEST,bundle:A10_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_A10_PREFLIGHT_ENABLED',settings:a10Settings,jobOK:a10JobOK,registered:'REGISTERED_A10',runStatus:'REGISTERED_A10_RUN'};
+ if(kind==='v10inventory')return {name:V10_INVENTORY_NAME,commit:V10_INVENTORY_COMMIT,path:V10_INVENTORY_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:V10_INVENTORY_TIMEOUT,request:V10_INVENTORY_REQUEST,bundle:V10_INVENTORY_BUNDLE,accelerator:null,gate:'VINCENT_GENERAL_NATIVE_V10_INVENTORY_ENABLED',settings:v10InventorySettings,jobOK:v10InventoryJobOK,registered:'REGISTERED_V10_INVENTORY',runStatus:'REGISTERED_V10_INVENTORY_RUN'};
  if(kind==='stage')return {name:STAGE_NAME,commit:STAGE_COMMIT,path:STAGE_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:STAGE_TIMEOUT,request:STAGE_REQUEST,bundle:STAGE_BUNDLE,accelerator:null,gate:'VINCENT_GENERAL_NATIVE_STAGE_ENABLED',settings:stageSettings,jobOK:stageJobOK,registered:'REGISTERED_STAGE',runStatus:'REGISTERED_STAGE_RUN'};
  if(kind==='pilot')return {name:PILOT_NAME,commit:PILOT_COMMIT,path:PILOT_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:PILOT_TIMEOUT,request:PILOT_REQUEST,bundle:PILOT_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_PILOT_ENABLED',settings:pilotSettings,jobOK:pilotJobOK,registered:'REGISTERED_PILOT',runStatus:'REGISTERED_PILOT_RUN'};
  if(kind==='arith')return {name:ARITH_NAME,commit:ARITH_COMMIT,path:ARITH_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:ARITH_TIMEOUT,request:ARITH_REQUEST,bundle:ARITH_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_ARITH_ENABLED',settings:arithSettings,jobOK:arithJobOK,registered:'REGISTERED_ARITH',runStatus:'REGISTERED_ARITH_RUN'};
@@ -408,4 +409,41 @@ export function v10TimeoutEvidence(o){
   error_code:['TIMEDOUT','TIMEOUT','INTERNAL_ERROR','UNKNOWN','USER_ERROR','INVALID_PARAMETER_VALUE','PERMISSION_DENIED','RESOURCE_DOES_NOT_EXIST','RUN_EXECUTION_ERROR'].includes(o?.error_code)?o.error_code:null,
   stage_markers:markers.slice(-32),trace_stage_hints:hints,
   timeout_stage_verified:false,checkpoint_inspected:false};
+}
+
+// Fixed one-shot read-only CPU inventory, same enrolled workspace and runner.
+export const V10_INVENTORY_NAME='Vincent-Native-CPU-V10Inventory-bc9109c';
+export const V10_INVENTORY_COMMIT='bc9109cdb91f201fa06323abdfefc88468cc5637';
+export const V10_INVENTORY_PATH='notebooks/52_vincent_v10_readonly_inventory';
+export const V10_INVENTORY_TIMEOUT=900;
+export const V10_INVENTORY_REQUEST='52105210521052105210521052105210';
+export const V10_INVENTORY_BUNDLE='fb5d188b9a1b9c0a65934dece612cbceeeef674e9c1e69172782b1040ceca7e0';
+export function v10InventorySettings(){
+ return {name:V10_INVENTORY_NAME,run_as:{service_principal_name:A10_RUNNER},git_source:{git_url:A10_REPO,git_provider:'gitHub',git_commit:V10_INVENTORY_COMMIT},
+ timeout_seconds:V10_INVENTORY_TIMEOUT,max_concurrent_runs:1,queue:{enabled:false},
+ environments:[{environment_key:'default',spec:{environment_version:'6'}}],
+ tasks:[{task_key:'vincent',notebook_task:{source:'GIT',notebook_path:V10_INVENTORY_PATH},environment_key:'default',
+ timeout_seconds:V10_INVENTORY_TIMEOUT,max_retries:0,retry_on_timeout:false,disable_auto_optimization:true}]};
+}
+export function v10InventoryJobOK(j){
+ const s=j?.settings,t=s?.tasks?.[0],n=t?.notebook_task,g=s?.git_source,e=s?.environments?.[0];
+ return !!(id(j?.job_id)&&j.run_as_user_name===A10_RUNNER&&s?.name===V10_INVENTORY_NAME&&
+ s.timeout_seconds===V10_INVENTORY_TIMEOUT&&s.max_concurrent_runs===1&&s.queue?.enabled===false&&!s.schedule&&!s.trigger&&!s.continuous&&
+ (!s.parameters||s.parameters.length===0)&&(!s.job_clusters||s.job_clusters.length===0)&&
+ g?.git_url===A10_REPO&&g?.git_provider==='gitHub'&&g.git_commit===V10_INVENTORY_COMMIT&&!g.git_branch&&!g.git_tag&&
+ s.tasks?.length===1&&t.task_key==='vincent'&&t.timeout_seconds===V10_INVENTORY_TIMEOUT&&t.max_retries===0&&t.retry_on_timeout!==true&&
+ t.disable_auto_optimization===true&&t.environment_key==='default'&&!t.compute?.hardware_accelerator&&
+ !t.existing_cluster_id&&!t.new_cluster&&!t.job_cluster_key&&(!t.libraries||t.libraries.length===0)&&(!t.depends_on||t.depends_on.length===0)&&
+ n?.source==='GIT'&&n.notebook_path===V10_INVENTORY_PATH&&(!n.base_parameters||Object.keys(n.base_parameters).length===0)&&
+ s.environments?.length===1&&e.environment_key==='default'&&e.spec?.environment_version==='6'&&!e.spec?.base_environment&&(!e.spec.dependencies||e.spec.dependencies.length===0));
+}
+
+export function v10InventoryResultOK(q){
+ const statuses=['ABSENT','INVALID_PATH','PARTIAL_NO_COMPLETION_MARKER','INVENTORY_SIZE_BOUND','STRUCTURAL_READBACK_VERIFIED','INVALID_OR_INCOMPLETE'];
+ const continuation=['ABSENT','INVALID_PATH','PRESENT_NOT_FULLY_HASHED','INVALID_OR_BOUNDED'];
+ return !!(q?.status==='V10_READONLY_INVENTORY_COMPLETED'&&q.read_only===true&&q.training_performed===false&&q.gpu_requested===false&&
+  statuses.includes(q.original?.checkpoint_status)&&q.original.provider_run_bound===false&&
+  continuation.includes(q.continuation?.status)&&q.remote_storage_capacity_verified===false&&
+  q.mount_observation?.authoritative_remote_quota===false&&
+  (q.mount_observation.available_bytes===null||Number.isSafeInteger(q.mount_observation.available_bytes)&&q.mount_observation.available_bytes>=0));
 }

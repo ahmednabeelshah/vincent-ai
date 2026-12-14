@@ -29,6 +29,17 @@ export async function inspectReadiness(env,api=makeGeneralDatabricksTransport(en
 export class VincentGeneralReadinessEvidence extends WorkflowEntrypoint {
  async run(event,step){
   const op=typeof event.payload==='string'?JSON.parse(event.payload).operation:event.payload?.operation;
+  if(['native-v10-inventory-v1','native-v10-inventory-status-v1'].includes(op)){
+   const runtime=createA10Runtime(this.env,{kind:'v10inventory',journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
+   const config={retries:{limit:0,delay:'1 second'},timeout:'2 minutes'};
+   const p=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;
+   if(op==='native-v10-inventory-status-v1')return step.do(op,config,()=>runtime.status(p.run_id));
+   if(Object.keys(p).length!==1)return {status:'DENIED'};
+   const registration=await step.do('register fixed read-only CPU inventory',config,()=>runtime.register());
+   if(registration.status!=='REGISTERED_V10_INVENTORY')return registration;
+   const launch=await step.do('submit fixed inventory via shared journal',config,()=>runtime.submit(registration));
+   return {...launch,registration};
+  }
   if(['native-v10-functional-fusion-v1','native-v10-functional-fusion-status-v1'].includes(op)){
    const runtime=createA10Runtime(this.env,{kind:'v10functional',journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
    const config={retries:{limit:0,delay:'1 second'},timeout:'2 minutes'};

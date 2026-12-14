@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence} from './general-native-a10-contract.mjs';
+import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK} from './general-native-a10-contract.mjs';
 const review=JSON.parse(readFileSync(new URL('../ALL_PEER_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
 const p=nativeProfile('allpeer');
 test('immutable all-peer profile and review identity',()=>{
@@ -164,4 +164,20 @@ test('V10 timeout evidence exposes only bounded allowlisted markers and trace hi
  assert.doesNotMatch(JSON.stringify(e),/secret|private|Bearer|password|sensitiveToken123/);
  const no=v10TimeoutEvidence({error_code:'password=secret'});
  assert.equal(no.error_code,null);assert.equal(no.logs_available,false);assert.deepEqual(no.trace_stage_hints,[]);
+});
+
+
+test('V10 inventory is fixed CPU only, no overrides, and cannot certify remote capacity',()=>{
+ const p=nativeProfile('v10inventory');
+ assert.equal(p.commit,'bc9109cdb91f201fa06323abdfefc88468cc5637');assert.equal(p.bundle,'fb5d188b9a1b9c0a65934dece612cbceeeef674e9c1e69172782b1040ceca7e0');assert.equal(p.accelerator,null);assert.equal(p.timeout,900);
+ assert.notEqual(p.request,nativeProfile('v10functional').request);
+ const valid={job_id:8,run_as_user_name:A10_RUNNER,settings:p.settings()};
+ assert.equal(p.jobOK(valid),true);
+ for(const edit of [j=>j.settings.tasks[0].compute={hardware_accelerator:'GPU_1xA10'},j=>j.settings.tasks[0].notebook_task.base_parameters={stage:'train'},j=>j.settings.timeout_seconds=1800,j=>j.settings.tasks[0].max_retries=1,j=>j.settings.git_source.git_commit='a'.repeat(40)]){
+  const j=structuredClone(valid);edit(j);assert.equal(p.jobOK(j),false);
+ }
+ const report={status:'V10_READONLY_INVENTORY_COMPLETED',read_only:true,training_performed:false,gpu_requested:false,original:{checkpoint_status:'ABSENT',provider_run_bound:false},continuation:{status:'ABSENT'},mount_observation:{available_bytes:100000,authoritative_remote_quota:false},remote_storage_capacity_verified:false};
+ assert.equal(v10InventoryResultOK(report),true);
+ assert.equal(v10InventoryResultOK({...report,remote_storage_capacity_verified:true}),false);
+ assert.equal(v10InventoryResultOK({...report,gpu_requested:true}),false);
 });
