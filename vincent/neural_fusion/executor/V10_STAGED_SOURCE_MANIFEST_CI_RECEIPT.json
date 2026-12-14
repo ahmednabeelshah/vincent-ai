@@ -1,0 +1,20 @@
+{
+  "schema": "vincent-v10-source-manifest-ci-receipt-v1",
+  "source_commit": "38efb3c7d8734a326a278387095f15e998ac73f2",
+  "tested_ci_run_id": 49230221397,
+  "manifest_source_commit": "093ab06a74c7c7e983008ea4935098e7d1f27388",
+  "manifest_ci_run_id": 49231717060,
+  "manifest_job_id": 151456936760,
+  "artifact_id": 16725771578,
+  "artifact_name": "v10-reviewed-source-manifest",
+  "artifact_retention_days": 30,
+  "source_bytes": 2017857,
+  "source_identity": "a7b52f97674e4ec8cf9bf7970842ac28214a5ad7cf25e207a38dc01cc4204f3e",
+  "bundle_digest": "b122ab35e62b7b02cadb7784bb23c1d0a00881f04edab41a7fd2fd43b1bdde6e",
+  "ci_conclusion": "success",
+  "tests_passed": 40,
+  "warnings": 1,
+  "admission_verified": false,
+  "promotion_allowed": false,
+  "notes": "Verified from completed GitHub Actions job and log. Artifact contains source hashes only, not model weights. Rebuild using scripts/build_v10_recovery_bundle.py on dev/v10-storage-bounds; artifact expiration does not invalidate immutable Git source or digest. Source manifest is not a deployment approval, authoritative remote quota, or GPU availability receipt."
+}

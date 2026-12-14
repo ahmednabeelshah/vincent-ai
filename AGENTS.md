@@ -3,6 +3,10 @@
 Owner-approved working standard for ChatGPT, Codex, Claude Code, Gemini and other engineering agents.
 This is a persistent operating preference, not an unrestricted grant of provider permissions.
 
+## Infrastructure-first completion priority — owner directive, 2026-12-14
+
+Before starting new intelligence experiments, complete all known essential core and GPU execution infrastructure in one coordinated batch wherever permissions and dependencies permit. Make GitHub the durable recovery and software testing surface so chat/local execution limits and temporary GPU exhaustion do not force a restart. Persist immutable source, CI evidence, bounded resumable stage settings and handoffs; regenerate expired artifacts from Git. Do not confuse offline contract tests with deployed provider readiness. Finish safe independent work first, report only genuine outstanding access/capacity blockers, preserve active work, prior checkpoints, no paid fallback and existing safeguards. No routine delegation or repeated approval requests.
+
 ## Permanent GitHub-first execution — latest owner directive, 2026-12-14
 
 This replaces the earlier prompt-first, discussion-only rule for the central ChatGPT chat. It does not supersede security, provider, cost, quality, branch, or active-work constraints.
