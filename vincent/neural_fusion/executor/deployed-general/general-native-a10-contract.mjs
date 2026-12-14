@@ -55,6 +55,7 @@ export function stageJobOK(j){
 // Exact reviewed internal profiles, not a user-supplied endpoint or job configuration.
 export function nativeProfile(kind='a10'){
  if(kind==='a10')return {name:A10_NAME,commit:A10_COMMIT,path:A10_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:A10_TIMEOUT,request:A10_REQUEST,bundle:A10_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_A10_PREFLIGHT_ENABLED',settings:a10Settings,jobOK:a10JobOK,registered:'REGISTERED_A10',runStatus:'REGISTERED_A10_RUN'};
+ if(kind==='v10eval2retry')return {...nativeProfile('v10eval2'),name:V10_EVAL2_RETRY_NAME,request:V10_EVAL2_RETRY_REQUEST,gate:'VINCENT_GENERAL_NATIVE_V10_EVAL2_RETRY_ENABLED',settings:v10Eval2RetrySettings,jobOK:v10Eval2RetryJobOK,registered:'REGISTERED_V10_EVAL2_RETRY',runStatus:'REGISTERED_V10_EVAL2_RETRY_RUN'};
  if(kind==='v10eval2')return {name:V10_EVAL2_NAME,commit:V10_FIRST_COMMIT,path:V10_FIRST_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:1800,request:V10_EVAL2_REQUEST,bundle:V10_FIRST_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_V10_EVAL2_ENABLED',settings:v10Eval2Settings,jobOK:v10Eval2JobOK,registered:'REGISTERED_V10_EVAL2',runStatus:'REGISTERED_V10_EVAL2_RUN'};
  if(kind==='v10eval1')return {name:V10_EVAL1_NAME,commit:V10_FIRST_COMMIT,path:V10_FIRST_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:1800,request:V10_EVAL1_REQUEST,bundle:V10_FIRST_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_V10_EVAL1_ENABLED',settings:v10Eval1Settings,jobOK:v10Eval1JobOK,registered:'REGISTERED_V10_EVAL1',runStatus:'REGISTERED_V10_EVAL1_RUN'};
  if(kind==='v10continue2')return {name:V10_CONTINUE2_NAME,commit:V10_FIRST_COMMIT,path:V10_FIRST_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:1800,request:V10_CONTINUE2_REQUEST,bundle:V10_FIRST_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_V10_CONTINUE2_ENABLED',settings:v10Continue2Settings,jobOK:v10Continue2JobOK,registered:'REGISTERED_V10_CONTINUE2',runStatus:'REGISTERED_V10_CONTINUE2_RUN'};
@@ -658,3 +659,10 @@ export function v10Eval2ResultOK(q){
  if(q.status==='V10_STAGE_PAUSED')return q.quality_acceptance===false;
  return q.checkpoint?.bytes===839101659&&v10StagedEvidenceOK(q,V10_EVAL_CANDIDATE_MANIFEST,q.checkpoint?.path===V10_EVAL_CANDIDATE_PATH);
 }
+
+// One owner-authorized replacement for a proven zero-execution allocation failure.
+export const V10_EVAL2_RETRY_NAME='Vincent-Native-A10G-V10Evaluate2Retry-b700679';
+export const V10_EVAL2_RETRY_REQUEST='57575757575757575757575757575757';
+export function v10Eval2RetrySettings(){const s=v10Eval2Settings();s.name=V10_EVAL2_RETRY_NAME;return s;}
+export function v10Eval2RetryJobOK(j){return j?.settings?.name===V10_EVAL2_RETRY_NAME&&v10Eval2JobOK({...j,settings:{...j.settings,name:V10_EVAL2_NAME}});}
+export function v10Eval2AllocationFailureOK(j){const t=j?.tasks?.[0];return !!(j?.run_id===440211184674865&&j.job_id===100756112870191&&j.run_type==='JOB_RUN'&&j.state?.life_cycle_state==='INTERNAL_ERROR'&&j.state?.result_state==='TIMEDOUT'&&j.execution_duration===0&&j.setup_duration===1833000&&j.tasks?.length===1&&t?.task_key==='vincent'&&t.state?.life_cycle_state==='INTERNAL_ERROR'&&t.state?.result_state==='TIMEDOUT'&&t.notebook_task?.source==='GIT'&&t.notebook_task?.notebook_path===V10_FIRST_PATH&&/RESOURCE_EXHAUSTED/.test(String(t.state?.state_message??j.state?.state_message??''))&&/gpu-quota-denied/.test(String(t.state?.state_message??j.state?.state_message??'')));}

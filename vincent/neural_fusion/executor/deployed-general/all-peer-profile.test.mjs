@@ -338,3 +338,15 @@ test('V10 evaluation continuation pins exact pause and slot two only',()=>{
  assert.equal(v10Eval2ResultOK({...next,progress_before:{steps:0,records:0}}),false);
  assert.equal(v10Eval2ResultOK({...next,progress_after:{steps:0,records:267}}),false);
 });
+
+import {v10Eval2AllocationFailureOK} from './general-native-a10-contract.mjs';
+test('one bounded V10 retry accepts only exact zero-execution quota failure and immutable slot 2',()=>{
+ const p=nativeProfile('v10eval2retry'),old=nativeProfile('v10eval2');
+ assert.notEqual(p.request,old.request);assert.notEqual(p.name,old.name);assert.notEqual(p.gate,old.gate);assert.equal(p.commit,old.commit);assert.equal(p.bundle,old.bundle);assert.equal(p.timeout,1800);assert.equal(p.accelerator,'GPU_1xA10');
+ const j={job_id:15,run_as_user_name:A10_RUNNER,settings:p.settings()};assert.equal(p.jobOK(j),true);assert.equal(old.jobOK(j),false);
+ for(const edit of [x=>x.settings.tasks[0].notebook_task.base_parameters={stage:'train',slot:'2'},x=>x.settings.tasks[0].max_retries=1,x=>x.settings.tasks[0].compute.hardware_accelerator='GPU_1xRTX6000']){const b=structuredClone(j);edit(b);assert.equal(p.jobOK(b),false);}
+ const state={life_cycle_state:'INTERNAL_ERROR',result_state:'TIMEDOUT',state_message:'RESOURCE_EXHAUSTED [ai-compute:gpu-quota-denied]'};
+ const f={run_id:440211184674865,job_id:100756112870191,run_type:'JOB_RUN',state,execution_duration:0,setup_duration:1833000,tasks:[{task_key:'vincent',state,notebook_task:{source:'GIT',notebook_path:p.path}}]};
+ assert.equal(v10Eval2AllocationFailureOK(f),true);
+ for(const patch of [{execution_duration:1},{run_id:1},{job_id:1},{state:{...state,result_state:'SUCCESS'}},{tasks:[{...f.tasks[0],state:{...state,state_message:'ordinary timeout'}}]}])assert.equal(v10Eval2AllocationFailureOK({...f,...patch}),false);
+});
