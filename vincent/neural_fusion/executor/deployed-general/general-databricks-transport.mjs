@@ -129,7 +129,10 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    const expected=reviewedSettings(p),actual=job.settings;
    const differences=Object.keys(expected).filter(k=>JSON.stringify(expected[k])!==JSON.stringify(actual[k]));
    const extra=Object.keys(actual).filter(k=>!(k in expected));
-   return {status:'MATCHING_JOB_OBSERVED',job_id,settings_verified:exactReviewedSettings(actual,p),runner_verified:job.run_as_user_name===RUNNER,history_complete:!r.next_page_token&&r.has_more!==true,runs,visible_active_count:active.length,settings_difference_keys:differences,extra_settings_keys:extra,compute_submitted:false};
+   const task=actual.tasks?.[0]??{},expectedTask=expected.tasks[0];
+   const task_difference_keys=Object.keys(expectedTask).filter(k=>JSON.stringify(expectedTask[k])!==JSON.stringify(task[k]));
+   const extra_task_keys=Object.keys(task).filter(k=>!(k in expectedTask));
+   return {status:'MATCHING_JOB_OBSERVED',job_id,settings_verified:exactReviewedSettings(actual,p),runner_verified:job.run_as_user_name===RUNNER,history_complete:!r.next_page_token&&r.has_more!==true,runs,visible_active_count:active.length,settings_difference_keys:differences,extra_settings_keys:extra,task_difference_keys,extra_task_keys,compute_submitted:false};
   },
   async findReviewedJob(p){const j=await findReviewed(p);return j===null?null:readReviewed(j,p);},
   async ensureReviewedJob(p){

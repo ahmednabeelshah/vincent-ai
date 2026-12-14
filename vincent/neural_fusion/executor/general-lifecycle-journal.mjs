@@ -79,6 +79,15 @@ export function makeJournal(storage){
    r.state='SUBMISSION_UNCERTAIN';
    return change('RECONCILE_SUBMISSION');
   }),
+  // Retain the original consumed approval and active lease. Only one explicit
+  // resume attempt may use its original provider idempotency token.
+  claimUncertainRecovery:({approval_id,approval_sha256,now}={})=>mutate(s=>{
+   if(!hex(approval_id,32)||!hex(approval_sha256,64)||!validClock(now)||s.lease!==approval_id)return invalid();
+   const r=s.records[approval_id];
+   if(r.state!=='SUBMISSION_UNCERTAIN'||r.approval_sha256!==approval_sha256||r.run_id||r.recovery_attempted_at!==undefined||now<r.reserved_at)return response('HOLD_RECONCILE');
+   r.recovery_attempted_at=now;
+   return change('RECOVERY_CLAIMED');
+  }),
   registerObservedRun:({approval_id,run_id,approval_sha256}={})=>mutate(s=>{
    if(!hex(approval_id,32)||!id(run_id)||!hex(approval_sha256,64)||s.lease!==approval_id)return invalid();
    const r=s.records[approval_id];

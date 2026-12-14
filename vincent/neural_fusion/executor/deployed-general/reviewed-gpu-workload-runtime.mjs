@@ -85,8 +85,31 @@ export function createReviewedRuntime(env,{api,journal,freeEnrollment,inspect,ve
   const now=clock(),ev=submissionAuthority(env,p,now,freeEnrollment(env)===true);
   if(!ev)return {status:'HOLD_PROVIDER_ADMISSION'};
   const e=await inspect(env,api);
-  const ready=e.status==='SCOPED_EVIDENCE_VERIFIED'&&e.runner_verified===true&&e.general_executor_oauth_verified===true&&e.both_registries_idle===true&&e.visible_active_count===0;
+  const ready=e.status==='SCOPED_EVIDENCE_VERIFIED'&&e.runner_verified===true&&e.general_executor_oauth_verified===true&&e.visible_active_count===0;
   if(!ready)return {status:'HOLD_MANAGED_INVENTORY'};
+  if(e.both_registries_idle!==true){
+   // Explicit resubmission of the same registered immutable workload, under
+   // the original shared lease and idempotency token. Never clear either lease.
+   if(p.accelerator!=='GPU_1xA10'||p.persistent_storage!==false||p.timeout_seconds>900||
+     typeof journal.inspectUncertain!=='function'||typeof journal.claimUncertainRecovery!=='function')return {status:'HOLD_MANAGED_INVENTORY'};
+   const approval_id=await identity(p),settings_sha256=await digest(JSON.stringify(reviewedSettings(p)));
+   const approval_sha256=await digest(JSON.stringify([approval_id,settings_sha256,p.review_digest]));
+   if(await journal.inspectUncertain({approval_id,approval_sha256})!==true)return {status:'HOLD_RECONCILE'};
+   if(await verifySource(env,p)!==true)return {status:'HOLD_SOURCE_REVIEW'};
+   const proof=await api.inspectReviewedSubmission(p);
+   if(proof?.status!=='MATCHING_JOB_OBSERVED'||!id(proof.job_id)||proof.settings_verified!==true||proof.runner_verified!==true||
+     proof.history_complete!==true||!Array.isArray(proof.runs)||proof.runs.length||proof.visible_active_count!==0)return {status:'HOLD_RECOVERY_EVIDENCE',job_id:proof?.job_id??null,settings_difference_keys:proof?.settings_difference_keys??[],task_difference_keys:proof?.task_difference_keys??[],extra_task_keys:proof?.extra_task_keys??[]};
+   const approved=admitReviewedWorkload(request,records,{execute_scope:true,free_enrollment_verified:true,same_uncertain_lease_verified:true,source_review_verified:true,provider_admission_permitted:ev.provider_admission_permitted,native_submission_authorized:ev.mode==='NATIVE_FREE_EDITION_REQUEST',duplicate_or_unreconciled:false,storage_verified:ev.storage_verified,credit_coverage_verified:ev.credit_coverage_verified});
+   if(submissionAuthority(env,approved,clock(),freeEnrollment(env)===true)?.mode!==ev.mode)return {status:'HOLD_PROVIDER_ADMISSION'};
+   const claim=await journal.claimUncertainRecovery({approval_id,approval_sha256,now:clock()});
+   if(claim?.status!=='RECOVERY_CLAIMED')return {status:'HOLD_RECONCILE'};
+   try{
+    const run=await api.runReviewedJob({job_id:proof.job_id,idempotency_token:approval_sha256},approved);
+    if(!id(run?.run_id))return {status:'RECONCILE_SUBMISSION',job_id:proof.job_id};
+    const tracked=await journal.registerObservedRun({approval_id,approval_sha256,run_id:run.run_id});
+    return {status:tracked?.status==='TRACKING'?'SUBMITTED':'RECONCILE_SUBMISSION',workload_id:p.workload_id,job_id:proof.job_id,run_id:run.run_id,recovered:true,created:false,settings_sha256,accelerator:p.accelerator,submission_policy:ev.mode,provider_capacity_verified:false,paid_compute:false};
+   }catch(e){return {status:'RECONCILE_SUBMISSION',job_id:proof.job_id,provider_http_status:Number.isInteger(e?.httpStatus)?e.httpStatus:null};}
+  }
   const source=await verifySource(env,p);
   if(source!==true)return {status:'HOLD_SOURCE_REVIEW'};
   const approved=admitReviewedWorkload(request,records,{execute_scope:true,free_enrollment_verified:true,shared_registry_idle:true,source_review_verified:true,provider_admission_permitted:ev.provider_admission_permitted,native_submission_authorized:ev.mode==='NATIVE_FREE_EDITION_REQUEST',duplicate_or_unreconciled:false,storage_verified:ev.storage_verified,credit_coverage_verified:ev.credit_coverage_verified});

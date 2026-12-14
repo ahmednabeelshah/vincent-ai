@@ -38,3 +38,10 @@ test('native request authorization is not capacity verification and is restricte
  }
  assert.throws(()=>admitReviewedWorkload(request,[p],{...native,source_review_verified:false}));
 });
+
+test('documented neutral provider readback defaults are accepted, material changes remain denied',()=>{
+ const s=reviewedSettings(p);s.format='MULTI_TASK';s.email_notifications={};s.webhook_notifications={};
+ Object.assign(s.tasks[0],{run_if:'ALL_SUCCESS',email_notifications:{},webhook_notifications:{},min_retry_interval_millis:0,disabled:false});s.tasks[0].notebook_task.base_parameters={};
+ assert.equal(exactReviewedSettings(s,p),true);
+ for(const mutate of [s=>s.tasks[0].notebook_task.base_parameters={x:'1'},s=>s.tasks[0].email_notifications={on_failure:['someone']},s=>s.tasks[0].run_if='ALL_DONE',s=>s.tasks[0].max_retries=1,s=>s.format='SINGLE_TASK',s=>s.schedule={},s=>s.tasks[0].compute.hardware_accelerator='GPU_1xRTX6000']){const x=structuredClone(s);mutate(x);assert.equal(exactReviewedSettings(x,p),false);}
+});

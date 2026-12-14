@@ -168,3 +168,30 @@ test('read-only submission diagnosis reports mismatched settings without creatin
  assert.equal(out.history_complete,true);assert.equal(out.compute_submitted,false);
  assert.equal(calls.filter(([path,method])=>method==='POST'&&path!=='/oidc/v1/token').length,0);
 });
+
+test('explicit retry resumes only the matching uncertain approval with full empty history and original token',async()=>{
+ const approval_id=(await digest(workloadIdentity(p))).slice(0,32);
+ const token=await digest(JSON.stringify([approval_id,await digest(JSON.stringify(reviewedSettings(p))),p.review_digest]));
+ let claim=0,launch=0;
+ const proof={status:'MATCHING_JOB_OBSERVED',job_id:17,settings_verified:true,runner_verified:true,history_complete:true,runs:[],visible_active_count:0};
+ const {env}=fixture({envPatch:nativeEnv});
+ const api={inspectReviewedSubmission:async()=>proof,runReviewedJob:async x=>{assert.deepEqual(x,{job_id:17,idempotency_token:token});launch++;return {run_id:19}}};
+ const journal={inspectUncertain:async x=>x.approval_id===approval_id&&x.approval_sha256===token,claimUncertainRecovery:async()=>({status:++claim===1?'RECOVERY_CLAIMED':'HOLD_RECONCILE'}),registerObservedRun:async x=>{assert.equal(x.approval_sha256,token);return {status:'TRACKING'}}};
+ const runtime=createReviewedRuntime(env,{api,journal,freeEnrollment:()=>true,inspect:async()=>({status:'SCOPED_EVIDENCE_VERIFIED',runner_verified:true,general_executor_oauth_verified:true,both_registries_idle:false,visible_active_count:0}),verifySource:async()=>true,digest,clock:()=>now});
+ assert.equal((await runtime.submit(request,false)).status,'DENIED');
+ proof.history_complete=false;assert.equal((await runtime.submit(request,true)).status,'HOLD_RECOVERY_EVIDENCE');proof.history_complete=true;
+ proof.runs=[{run_id:19}];assert.equal((await runtime.submit(request,true)).status,'HOLD_RECOVERY_EVIDENCE');proof.runs=[];
+ assert.equal((await runtime.submit(request,true)).status,'SUBMITTED');
+ assert.equal((await runtime.submit(request,true)).status,'HOLD_RECONCILE');assert.equal(launch,1);
+});
+
+import {makeJournal} from '../general-lifecycle-journal.mjs';
+test('one-shot recovery preserves original lease and refuses second claim',async()=>{
+ let value;const storage={transaction:async fn=>fn({get:async()=>structuredClone(value),put:async(_k,v)=>{value=structuredClone(v)}})};
+ const j=makeJournal(storage),approval={approval_id:'a'.repeat(32),approval_sha256:'b'.repeat(64),expires:now+1000,verified:true};
+ const inventory={account:'secondary',project:'vincent',complete:true,observed_at:now,unresolved_submission:false,unresolved_cancellation:false,runs:[]};
+ assert.equal((await j.reserve({approval,inventory,now})).status,'RESERVED');assert.equal((await j.markSubmissionUncertain({approval_id:approval.approval_id,now})).status,'RECONCILE_SUBMISSION');
+ assert.equal((await j.claimUncertainRecovery({approval_id:approval.approval_id,approval_sha256:'f'.repeat(64),now})).status,'DENIED');
+ assert.equal((await j.claimUncertainRecovery({...approval,now})).status,'RECOVERY_CLAIMED');assert.equal((await j.claimUncertainRecovery({...approval,now})).status,'HOLD_RECONCILE');
+ assert.equal((await j.current()).status,'SUBMISSION_UNCERTAIN');assert.equal((await j.registerObservedRun({...approval,run_id:19})).status,'TRACKING');
+});
