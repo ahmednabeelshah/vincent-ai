@@ -103,6 +103,9 @@ def apply_yarn_rope_scaling(
     model.max_seq_len = int(target_max_seq_len)
     model.config["max_seq_len"] = int(target_max_seq_len)
     model.config["rope_yarn_scale"] = scale
+    model.config["rope_yarn_original_length"] = orig_len
+    model.config["rope_yarn_beta_fast"] = beta_fast
+    model.config["rope_yarn_beta_slow"] = beta_slow
     return {
         "original_max_seq_len": orig_len,
         "target_max_seq_len": target_max_seq_len,
