@@ -391,7 +391,10 @@ export function v10TimeoutEvidence(o){
  for(const line of logs.split(/\r?\n/)){
   const m=/^V10_STAGE_(START|COMPLETE|PAUSED) ([a-zA-Z0-9_-]{1,80})(?: [0-9.]{1,20})?$/.exec(line.trim());
   const k=/^V10_TRAIN_CHECKPOINT ([0-9]{1,4})$/.exec(line.trim());
-  if(m)markers.push({event:m[1],stage:m[2]});
+  // Restrict telemetry to fixed notebook stages and numeric batch offsets.
+  const known=m&&(/^(training_preparation|curriculum_encoding|joint_training|training_checkpoint|generation|final_integrity|router-before|router-after|validation-before|validation-after|fresh-panel|peer-audit|transfer|baseline-load-(v7|v8|v9|v9b))$/.test(m[2])||
+   /^(curriculum|fixed|fixed-parity|fresh-v10|fresh-v7|fresh-v8|fresh-v9|fresh-v9b|ablate-blocks|restore-blocks|ablate-all|restore-all|transfer-items)-[0-9]{4}$/.test(m[2]));
+  if(known)markers.push({event:m[1],stage:m[2]});
   if(k&&Number(k[1])>=1&&Number(k[1])<=1024)markers.push({event:'CHECKPOINT',step:Number(k[1])});
  }
  const hints=[];
@@ -402,7 +405,7 @@ export function v10TimeoutEvidence(o){
   logs_truncated:o?.logs_truncated===true||typeof o?.logs==='string'&&o.logs.length>65536,
   notebook_result_present:typeof o?.notebook_output?.result==='string',
   notebook_result_truncated:o?.notebook_output?.truncated===true,
-  error_code:typeof o?.error_code==='string'&&/^[A-Z0-9_-]{1,80}$/.test(o.error_code)?o.error_code:null,
+  error_code:['TIMEDOUT','TIMEOUT','INTERNAL_ERROR','UNKNOWN','USER_ERROR','INVALID_PARAMETER_VALUE','PERMISSION_DENIED','RESOURCE_DOES_NOT_EXIST','RUN_EXECUTION_ERROR'].includes(o?.error_code)?o.error_code:null,
   stage_markers:markers.slice(-32),trace_stage_hints:hints,
   timeout_stage_verified:false,checkpoint_inspected:false};
 }

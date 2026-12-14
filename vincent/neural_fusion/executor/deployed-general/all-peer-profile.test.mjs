@@ -157,11 +157,11 @@ test('V10 completion and quality are separate; forged acceptance is rejected',()
 
 
 test('V10 timeout evidence exposes only bounded allowlisted markers and trace hints',()=>{
- const e=v10TimeoutEvidence({logs:'Bearer secret\nV10_STAGE_START joint_training\nV10_TRAIN_CHECKPOINT 64\nV10_TRAIN_CHECKPOINT 9999\nV10_STAGE_START password=secret\nV10_STAGE_COMPLETE joint_training 1.2',error_trace:'File "private", line 1, in train_v10_joint\npassword=private',error:'secret',error_code:'TIMEDOUT',notebook_output:{result:'private'}});
+ const e=v10TimeoutEvidence({logs:'Bearer secret\nV10_STAGE_START joint_training\nV10_TRAIN_CHECKPOINT 64\nV10_TRAIN_CHECKPOINT 9999\nV10_STAGE_START password=secret\nV10_STAGE_START sensitiveToken123\nV10_STAGE_COMPLETE joint_training 1.2',error_trace:'File "private", line 1, in train_v10_joint\npassword=private',error:'secret',error_code:'TIMEDOUT',notebook_output:{result:'private'}});
  assert.deepEqual(e.stage_markers,[{event:'START',stage:'joint_training'},{event:'CHECKPOINT',step:64},{event:'COMPLETE',stage:'joint_training'}]);
  assert.deepEqual(e.trace_stage_hints,['training']);assert.equal(e.timeout_stage_verified,false);
  assert.equal(e.notebook_result_present,true);assert.equal(e.checkpoint_inspected,false);
- assert.doesNotMatch(JSON.stringify(e),/secret|private|Bearer|password/);
+ assert.doesNotMatch(JSON.stringify(e),/secret|private|Bearer|password|sensitiveToken123/);
  const no=v10TimeoutEvidence({error_code:'password=secret'});
  assert.equal(no.error_code,null);assert.equal(no.logs_available,false);assert.deepEqual(no.trace_stage_hints,[]);
 });
