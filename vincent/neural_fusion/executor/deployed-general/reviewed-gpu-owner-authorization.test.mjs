@@ -31,3 +31,12 @@ test('owner authorization still requires exact immutable bundle and successful p
  assert.equal(await verifyReviewedSource(e,plan,{...deps,fetcher:async()=>Response.json({...ci,conclusion:'failure'})}),false);
  assert.equal(await verifyReviewedSource(e,plan,{...deps,review:async()=>({files,digest:'f'.repeat(64)})}),false);
 });
+
+
+// Production wiring must adapt the verified policy object (or null) to the strict boolean contract.
+test('production reviewed factory wires explicit boolean enrollment into runtime and transport',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const source=await readFile(new URL('./general-production-entry.mjs',import.meta.url),'utf8');
+ assert.match(source,/const reviewedFreeEnrollment=env=>freeEditionEnrollment\(env\)!==null;/);
+ assert.equal((source.match(/freeEnrollment:reviewedFreeEnrollment/g)||[]).length,2);
+});

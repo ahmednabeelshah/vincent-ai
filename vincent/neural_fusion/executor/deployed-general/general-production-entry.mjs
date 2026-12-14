@@ -14,7 +14,8 @@ import {connectionProbe} from './general-connection-probe.mjs';
 import {createStandingRuntime} from './general-standing-runtime.mjs';
 import {monitorRun,monitorConfigured} from './general-owner-monitor.mjs';
 export {VincentGpuJournal} from './general-journal-do.mjs';
-const reviewedFactory=env=>createReviewedRuntime(env,{api:makeGeneralDatabricksTransport(env,{freeEnrollment:freeEditionEnrollment}),journal:coordinatedJournal(env),freeEnrollment:freeEditionEnrollment,inspect:inspectReadiness,verifySource:verifyReviewedSource,digest:x=>digestHex('SHA-256',x)});
+const reviewedFreeEnrollment=env=>freeEditionEnrollment(env)!==null;
+const reviewedFactory=env=>createReviewedRuntime(env,{api:makeGeneralDatabricksTransport(env,{freeEnrollment:reviewedFreeEnrollment}),journal:coordinatedJournal(env),freeEnrollment:reviewedFreeEnrollment,inspect:inspectReadiness,verifySource:verifyReviewedSource,digest:x=>digestHex('SHA-256',x)});
 export default createWorker({reviewedFactory,nativeFactory:env=>createNativeRuntime(env,{journal:coordinatedJournal(env)}),connectionProbe,monitor:monitorRun,monitorReady:monitorConfigured,standingFactory:(env,opts)=>createStandingRuntime(env,{...opts,journalFactory:coordinatedJournal}),runtimeFactory:(env,opts)=>createProductionRuntime(env,{...opts,journalFactory:coordinatedJournal})});
 
 export {VincentGeneralReadinessEvidence} from './general-readiness-evidence.mjs';
