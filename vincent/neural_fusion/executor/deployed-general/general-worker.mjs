@@ -126,8 +126,9 @@ const result=(id,r)=>json({jsonrpc:'2.0',id,result:r});
 const content=x=>({content:[{type:'text',text:JSON.stringify(x)}]});
 import {verifyPreflight} from './general-preflight-registration.mjs';
 import {statusDefinition} from './general-native-runtime.mjs';
+import {reviewedDefinitions} from './reviewed-gpu-workload-runtime.mjs';
 const preflightDefinition={name:'vincent_general_verify_preflight',description:'Verify protected GPU preflight registration and historical bounded storage evidence without starting compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}};
-export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeReadAPI,runtimeFactory=null,connectionProbe=null,standingFactory=null,nativeFactory=null,monitor=null,monitorReady=null}={}){
+export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeReadAPI,runtimeFactory=null,connectionProbe=null,standingFactory=null,nativeFactory=null,monitor=null,monitorReady=null,reviewedFactory=null}={}){
  return {async fetch(req,env){
   const u=new URL(req.url),cfg=config(env);
   const valid=!!cfg&&cfg.resource===RESOURCE&&u.origin===new URL(RESOURCE).origin;
@@ -169,9 +170,20 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
    {name:'vincent_general_workloads',description:'List standing-authorized reviewed workloads and allowed chat-supplied parameters.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
    {name:'vincent_general_execute_job',description:'Run an owner-authorized reviewed workload using chat-supplied runtime and bounded parameters; stable request ID required.',inputSchema:{type:'object',properties:{request_id:{type:'string',pattern:'^[a-f0-9]{32}$'},workload_id:{type:'string',maxLength:64},timeout_seconds:{type:'integer',minimum:600,maximum:43200},parameters:{type:'object',additionalProperties:{anyOf:[{type:'string'},{type:'number'}]},maxProperties:24}},required:['request_id','workload_id','timeout_seconds','parameters'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true,openWorldHint:true}}
   ]:[];
-  if(m.method==='tools/list')return result(rid,{tools:[...defs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs,preflightDefinition,submitPreflightDefinition,statusDefinition]});
+  if(m.method==='tools/list')return result(rid,{tools:[...defs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs,...(reviewedFactory?reviewedDefinitions:[]),preflightDefinition,submitPreflightDefinition,statusDefinition]});
   if(m.method!=='tools/call')return error(rid,-32601,'Method not found');
   const n=m.params?.name,a=m.params?.arguments??{};
+  if(reviewedFactory&&reviewedDefinitions.some(d=>d.name===n)){
+   try{
+    if(n==='vincent_general_reviewed_gpu_workloads'){
+     if(!exact(a,[]))return error(rid,-32602,'Invalid arguments');
+     return result(rid,content(reviewedFactory(env).list()));
+    }
+    if(!await opts.verifyExecuteScope(req.headers.get('Authorization')))return result(rid,content({status:'DENIED'}));
+    const reviewed=reviewedFactory(env);
+    return result(rid,content(n==='vincent_general_reviewed_gpu_submit'?await reviewed.submit(a,true):await reviewed.status(a,true)));
+   }catch{return result(rid,content({status:'HOLD_REVIEWED_WORKLOAD'}));}
+  }
   if(n===submitPreflightDefinition.name){
    try{const native=nativeFactory?.(env);if(!native)return result(rid,content({status:'HOLD_CONFIGURATION'}));
     return result(rid,content(await native.submit(a,req.headers.get('Authorization'),opts.verifyExecuteScope)));}
