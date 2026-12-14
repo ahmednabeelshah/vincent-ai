@@ -35,14 +35,14 @@ from vincent.neural_fusion.vincent_native.functional_verification import verify_
 from vincent.neural_fusion.vincent_native.training_and_datasets import load_verified_trading_corpus,load_pinned_validation,partition_pilot_rows,build_29_dataset_readiness_ledger
 from vincent.neural_fusion.vincent_native.pilot_acceptance import preserve_private_checkpoint,sha
 from vincent.neural_fusion.v10_resume import (Budget, Store, StagePaused, digest as recovery_digest,
-    resumable_generation, CHECKPOINT_EVERY, MAX_CANDIDATES)
+    resumable_generation, CHECKPOINT_EVERY, MAX_CANDIDATES, FIRST_SLICE_STEPS, FIRST_SLICE_MAX_BYTES)
 import uuid
 
-def main(mode,invocation):
+def main(mode,invocation,slot):
     volume=Path("/Volumes/workspace/default/vincent_checkpoints")
     v7_path=volume/"native_sampled_all_peer_expansion_v7"
     parent_path=volume/"native_sampled_recovery_v9b"
-    recovery_root=volume/"native_sampled_functional_fusion_v10_resumable_v1"
+    recovery_root=volume/"native_sampled_functional_fusion_v10_bounded_v2"
     budget=Budget(1500)
     source_paths=["notebooks/51_vincent_v10_resumable.py","vincent/neural_fusion/v10_resume.py",
         "vincent/neural_fusion/v10_joint.py","vincent/neural_fusion/v10_fusion.py",
@@ -65,8 +65,13 @@ def main(mode,invocation):
     prior_quality=json.loads(prior_report_path.read_text())
     inputs=volume/"native_unification_inputs_v2"
     # Original V10 and all predecessors are immutable. This continuation has its own namespace.
+    first_slice = mode=="train" and slot==1
+    # First job is create-only in a new namespace, not an authorization to
+    # allocate the entire multi-stage store. Refuse any existing namespace.
+    if first_slice and (recovery_root.exists() or recovery_root.is_symlink()):
+        raise ValueError("First slice namespace already exists; reconcile")
     store=Store(recovery_root/"training",dict(source=source_identity,parent=V9B_MANIFEST,
-        prior={k:m for k,(_,m) in prior_paths.items()},steps=1024))
+        prior={k:m for k,(_,m) in prior_paths.items()},steps=1024),first_slice=first_slice)
     if mode=="train":
         invocation.update(store=store,progress_before=store.progress())
     trained=store.get_json("trained")
@@ -147,10 +152,22 @@ def main(mode,invocation):
         pre_ce=store.cached("validation-before",budget,lambda:validation_ce(candidate,tok,held))
         print("V10_STAGE_START joint_training",flush=True)
         training=train_v10_joint(candidate,teacher,tok,replay,encoded,steps=1024,replay_per_step=2,curriculum_per_step=6,
-            trunk_lr=2e-5,bridge_lr=3e-4,kl_weight=0.5,aux_weight=0.3,resume_store=store,budget=budget,checkpoint_every=CHECKPOINT_EVERY)
+            trunk_lr=2e-5,bridge_lr=3e-4,kl_weight=0.5,aux_weight=0.3,resume_store=store,budget=budget,checkpoint_every=CHECKPOINT_EVERY,stop_after_step=FIRST_SLICE_STEPS if first_slice else None)
         if not training["complete"]:
-            return dict(status="V10_TRAINING_PAUSED",steps=training["steps"],target_steps=1024,
+            result=dict(status="V10_TRAINING_PAUSED",steps=training["steps"],target_steps=1024,
                 quality_acceptance=False,promotion_allowed=False)
+            if first_slice:
+                state=store.latest_step()
+                if training["steps"]>0 and (state is None or state["next_step"]!=training["steps"]):
+                    raise ValueError("First slice checkpoint readback missing")
+                result.update(first_slice=True,checkpoint_readback_verified=state is not None,
+                    storage_bytes=store.stored_bytes(),storage_limit_bytes=FIRST_SLICE_MAX_BYTES,
+                    remote_quota_verified=False,peak_reserved_bytes=torch.cuda.max_memory_reserved(),
+                    gpu=torch.cuda.get_device_name(0))
+                del state
+            return result
+        if first_slice:
+            raise ValueError("First slice cannot complete the full training schedule")
         del teacher;gc.collect();torch.cuda.empty_cache()
         budget.check("training_checkpoint",reserve=240)
         print("V10_STAGE_START training_checkpoint",flush=True)
@@ -300,7 +317,7 @@ slot=dbutils.widgets.get("slot")
 if stage not in ("train","evaluate") or slot not in ("1","2","3"):raise ValueError("Invalid fixed V10 stage/slot")
 invocation={}
 try:
-    result=main(stage,invocation)
+    result=main(stage,invocation,int(slot))
 except StagePaused as e:
     print("V10_STAGE_PAUSED",str(e),flush=True)
     result=dict(status="V10_STAGE_PAUSED",interrupted_stage=str(e),quality_acceptance=False,promotion_allowed=False)

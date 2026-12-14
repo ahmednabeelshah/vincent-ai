@@ -148,3 +148,14 @@ def test_reduced_payload_allowance_and_checkpoint_schedule():
     assert CHECKPOINT_EVERY == 128
     assert MAX_SNAPSHOTS >= 1024 // CHECKPOINT_EVERY + 3
     assert MAX_TRAIN_STORE_BYTES + MAX_EVAL_STORE_BYTES + MAX_CANDIDATE_PAYLOAD_BYTES < 20 * MAX_STATE_BYTES
+
+
+def test_first_slice_storage_has_strict_single_snapshot_cap(tmp_path):
+    from vincent.neural_fusion.v10_resume import FIRST_SLICE_MAX_BYTES
+    store=Store(tmp_path,{"fixture":"single"},first_slice=True)
+    assert store.byte_limit==FIRST_SLICE_MAX_BYTES
+    store.save_step(1,{"next_step":1,"weights":torch.arange(3)})
+    with pytest.raises(ValueError,match="attempt limit"):
+        store.save_step(2,{"next_step":2,"weights":torch.arange(3)})
+    assert store.latest_step()["next_step"]==1
+    assert len(list(tmp_path.glob("step-*")))==1

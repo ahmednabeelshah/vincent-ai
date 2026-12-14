@@ -113,12 +113,14 @@ def router_entropy(model, x) -> Dict[str, float]:
 def train_v10_joint(model, parent, tok, replay_rows: List[Dict], curriculum_rows: List[Dict], *,
                     steps: int = 1024, replay_per_step: int = 2, curriculum_per_step: int = 6,
                     trunk_lr: float = 2e-5, bridge_lr: float = 3e-4, kl_weight: float = 0.5,
-                    aux_weight: float = 0.3, seed: int = 261232, resume_store=None, budget=None, checkpoint_every: int = 64) -> Dict[str, object]:
+                    aux_weight: float = 0.3, seed: int = 261232, resume_store=None, budget=None, checkpoint_every: int = 64, stop_after_step: int | None = None) -> Dict[str, object]:
     """Joint V10 optimisation. Rows must already carry ``input_ids`` and ``labels``.
 
     Curriculum rows also carry ``tags`` and ``op``. Replay rows are the
     registered trading replay, the only rows pulled toward ``parent``.
     """
+    if stop_after_step is not None and (type(stop_after_step) is not int or not 1 <= stop_after_step <= steps or resume_store is None):
+        raise ValueError("Bounded training slice requires a valid stop and recovery store")
     if not replay_rows or not curriculum_rows:
         raise ValueError("Replay and curriculum rows are both required")
     device = next(model.parameters()).device
@@ -179,8 +181,10 @@ def train_v10_joint(model, parent, tok, replay_rows: List[Dict], curriculum_rows
         last_saved = next_step
         print("V10_TRAIN_CHECKPOINT",next_step,flush=True)
 
+    if stop_after_step is not None and start_step > stop_after_step:
+        raise ValueError("Recovery state exceeds reviewed slice")
     for step in range(start_step, steps):
-        if budget is not None and budget.remaining() <= 240:
+        if (stop_after_step is not None and step >= stop_after_step) or (budget is not None and budget.remaining() <= 240):
             save_progress(step)
             model.eval()
             return {"complete":False,"steps":step,"target_steps":steps,"seconds":elapsed_prior+time.monotonic()-t0}

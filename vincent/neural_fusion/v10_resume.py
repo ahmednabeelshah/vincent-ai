@@ -22,6 +22,8 @@ MAX_MARKER_BYTES = 4096
 MAX_TRAIN_STORE_BYTES = MAX_SNAPSHOTS * MAX_STATE_BYTES + MAX_RECORDS * (MAX_JSON_BYTES + MAX_MARKER_BYTES)
 MAX_EVAL_STORE_BYTES = MAX_RECORDS * (MAX_JSON_BYTES + MAX_MARKER_BYTES)
 MAX_CANDIDATE_PAYLOAD_BYTES = MAX_CANDIDATES * MAX_STATE_BYTES
+FIRST_SLICE_MAX_BYTES = MAX_STATE_BYTES + 256*1024**2
+FIRST_SLICE_STEPS = 128
 
 
 def canonical(value):
@@ -64,10 +66,13 @@ class Store:
     A single reviewed executor lease is required. Incomplete attempts are
     preserved and ignored; malformed *completed* attempts fail closed.
     """
-    def __init__(self, root, identity, *, allow_snapshots=True):
+    def __init__(self, root, identity, *, allow_snapshots=True, first_slice=False):
         self.root = Path(root)
         self.allow_snapshots = allow_snapshots
-        self.byte_limit = MAX_TRAIN_STORE_BYTES if allow_snapshots else MAX_EVAL_STORE_BYTES
+        if first_slice and not allow_snapshots:
+            raise ValueError("First slice requires training storage")
+        self.snapshot_limit = 1 if first_slice else MAX_SNAPSHOTS
+        self.byte_limit = FIRST_SLICE_MAX_BYTES if first_slice else (MAX_TRAIN_STORE_BYTES if allow_snapshots else MAX_EVAL_STORE_BYTES)
         self.identity = digest(identity)
         if self.root.is_symlink():
             raise ValueError("Invalid recovery directory")
@@ -122,7 +127,7 @@ class Store:
             raise FileExistsError("Preserve completed recovery record")
         entries = list(self.root.iterdir())
         count = sum(p.name.startswith("step-") for p in entries)
-        if len(entries) >= MAX_RECORDS or (name.startswith("step-") and count >= MAX_SNAPSHOTS):
+        if len(entries) >= MAX_RECORDS or (name.startswith("step-") and count >= self.snapshot_limit):
             raise ValueError("Recovery storage attempt limit")
         if name.startswith("step-") and not self.allow_snapshots:
             raise ValueError("Snapshots not allowed in evaluation store")
