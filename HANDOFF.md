@@ -1,3 +1,48 @@
+## Latest · 2026-12-14 · V10 functional fusion: diagnosed, implemented, CPU-tested, GPU not executed
+
+Branch dev/neural-fusion on parent ab2b859 (executor parent 52d9516). Full report: docs/research/v10_bottleneck_diagnosis.md. No V10 GPU run, no new checkpoint, no promotion. V7, V8, V9 and V9B untouched.
+
+Commits on dev/neural-fusion (all verified byte-identical after push by anonymous fetch and cmp):
+- 25629e838a7d67972a72d2dfb5f1692a4d3c6429: v10_fusion, v10_fresh_eval, v10_curriculum, evidence stats script, test_v10_fusion.
+- 665779ea6c35cf394696a1c5547720e07dc008e4: v10_joint, test_v10_joint, notebook 50.
+- 0371bef89414970b9e9190b59c3f59ce68f89b6f: experiment script, diagnosis report, evidence stats JSON.
+- f95a333de472f61d0c0bf9572f012dfd96ec93ba: experiment result receipts. Pin the V10 GPU profile to this commit (or later).
+
+Evidence re-analysis (scripts/v10_evidence_stats.py, docs/results/v10_evidence_stats.json):
+- V7, V8, V9 and V9B score 12, 9, 10 and 12 out of 176. Exact McNemar against V7: p = 0.63, 0.79 and 1.00. No version differs from V7.
+- Scanner labels are 11 zeros and 9 ones, so always answering 0 scores 11/20, above the best recorded 10/20.
+- Outside scanner, at most 4/156 items are correct. Seven families are 0 for every version, and transfer is 0/24 for every version.
+
+Diagnosis:
+- SVD-energy bridges are not functional alignment.
+- The dense softmax over about 9 peers, times branch_scale 0.25, dilutes each source to about 1%. Gains start at 0 (V9B 0.0005).
+- V9B used lr 2e-6 with 4x KL on every row, which froze learning.
+- Coverage was 256 traces from 2 templates, with no operation or operand supervision.
+- Ablations measured logit deltas, not accuracy.
+
+Controlled CPU experiment, 3 seeds (experiments/v10_bridge_alignment.py, docs/results/v10_bridge_alignment.json and v10_bridge_alignment_followup.json):
+- A source that knows 100% of the task, grafted into a student at 15.84% held-out accuracy, transfers nothing under SVD, random, embedding-anchor or activation-anchor bridges (15.5 to 16.0%, all p > 0.1). The V9B regime keeps the gain at or below 0.0003.
+- Two-interface anchor alignment raises the anchor cosine from about 0 to 0.72.
+- With the graft forced to carry the computation, zero-shot accuracy is 8.7% versus 5.2% for SVD (chance 4.3%). Trained accuracy is 16.2% versus 14.0% for SVD, higher in all 3 seeds.
+- None of this beats the student baseline (p = 0.41). Transfer is not achieved. Interface addressability improved.
+
+Implemented and tested:
+- vincent/neural_fusion/v10_fusion.py: anchor and Procrustes bridges, shared-token anchors, align_peer_branch, operation and operand aux heads, two-rate param groups, replay-only KL, gain ablation.
+- v10_curriculum.py: 11 operations with multistep traces, screened.
+- v10_fresh_eval.py: 168 fresh tasks in 7 families, exact-key and 8-gram screened, Wilson intervals.
+- v10_joint.py: bridge lr 3e-4, trunk lr 2e-5, KL 0.5 on replay only, router entropy telemetry.
+- notebooks/50_vincent_v10_functional_fusion.py: A10G runner from V9B. Writes only native_sampled_functional_fusion_v10. Paired V7 McNemar on the 176 and fresh panels, gain-zero and all-peer ablations.
+- tests/test_v10_fusion.py and tests/test_v10_joint.py: 18 tests on the real VincentNativeLM with 27 synthetic peers. Run on a fresh checkout of f95a333: 25 passed, together with the V9, V9B and expanded-fusion tests (torch 2.15 CPU).
+
+Datasets: 29 retained, 0 admitted. Unchanged holds: 3 finance (access, noncommercial, mixed terms) and 26 general locked. No restriction was bypassed.
+
+GPU blocker:
+- This session has no Cloudflare deploy access, no vincent-general-mcp connector, no Auth0 execute token and no Databricks credentials.
+- Next step: an agent with that access adds a v10_functional_fusion profile to general-native-a10-contract.mjs and general-native-a10-runtime.mjs on dev/vincent-executor-completion. Pin it to f95a333 or later and require status A10G_V10_FUNCTIONAL_FUSION_COMPLETED, 27 peers, 56 blocks, 29 retained, 0 admitted and promotion_allowed false.
+- Then pass CI, redeploy, submit once to GPU_1xA10 and commit the receipt. Accept only if every entry in acceptance_checks is true, and report failure honestly otherwise.
+
+Acceptance objectives (beat 12/176, preserve correct items, beat scanner 10/20, beat transfer 0/24): not run. Expected effect is uncertain given the toy-scale negative transfer result. Stronger options that need approval: source embedding rows for shared-token anchors, contiguous source sub-path grafts, or licence-cleared offline distillation.
+
 ## Latest · 2026-12-14 · V9B terminal, no promotion
 
 Source dev/neural-fusion da15511ed449d92397bb1729e6f7dd7d09905f69 CI 49197675709 job 151347478765 passed 27 tests. Executor dev/vincent-executor-completion 91930e3ea6ac60ef65ffa1a6517aff022f8f8af9 CI 49197812628 success. Cloudflare deployment 30e6c6db-08b9-4c06-ab21-00081fa5a606 version 77f12102-6c5e-49de-ac23-2dd37f95ad2e. Free Edition A10G job 120904808738968 run 751481939634951 provider/task SUCCESS journal TERMINAL v9b_recovery_verified=true. Do not resubmit. Receipt vincent/neural_fusion/V9B_RECOVERY_LIVE_RECEIPT.json neural d879c4017060405a28601db9446a06c612088080 executor 62efb7559914e3d48303df2c9b0702b2747f1946. Six local tests including both receipt audits passed, neural 4627bdef1b1658c088be5aa4362cbe9318ddf55f.
