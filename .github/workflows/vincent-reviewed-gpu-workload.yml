@@ -1,0 +1,22 @@
+name: Vincent reviewed GPU workload contract
+on:
+  push:
+    branches: [dev/vincent-executor-completion]
+    paths:
+      - 'vincent/neural_fusion/executor/deployed-general/reviewed-gpu-workload-contract.mjs'
+      - 'vincent/neural_fusion/executor/deployed-general/reviewed-gpu-workload-contract.test.mjs'
+      - '.github/workflows/vincent-reviewed-gpu-workload.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test vincent/neural_fusion/executor/deployed-general/reviewed-gpu-workload-contract.test.mjs vincent/neural_fusion/executor/deployed-general/all-peer-profile.test.mjs
