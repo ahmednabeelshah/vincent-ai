@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-14",
+  "source": "3dfa3d0a5491d8c397be3485ebdd0e1e2d651b1e",
+  "tests": "9c59de7b71db36369fc96326ef278ada07611347",
+  "local_unittest_passed": 4,
+  "registered": 29,
+  "admitted": 0,
+  "triage": {
+    "HOLD_NONCOMMERCIAL": 1,
+    "HOLD_ACCESS": 1,
+    "HOLD_CUSTOM_OR_MIXED_TERMS": 7,
+    "REVIEW_UPSTREAM_RIGHTS": 16,
+    "HOLD_UNAVAILABLE": 1,
+    "HOLD_LICENSE_MISSING": 3
+  },
+  "general_phase_locked": 26,
+  "finance": [
+    {
+      "repo": "TheFinAI/FinCoT",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_NONCOMMERCIAL",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 8,
+        "split_risk": 1
+      },
+      "phase": 1,
+      "admitted": false,
+      "card_license": "CC BY-NC-SA 4.0",
+      "additional_checks": [
+        "gated",
+        "noncommercial",
+        "seven upstream datasets",
+        "GPT-4o terms"
+      ],
+      "card_url": "https://huggingface.co/datasets/TheFinAI/FinCoT"
+    },
+    {
+      "repo": "TheFinAI/Fino1_Reasoning_Path_FinQA_v2",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_ACCESS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 7,
+        "split_risk": 1
+      },
+      "phase": 1,
+      "admitted": false,
+      "card_license": "CC BY 4.0",
+      "additional_checks": [
+        "gated",
+        "six upstream datasets",
+        "GPT-4o terms"
+      ],
+      "card_url": "https://huggingface.co/datasets/TheFinAI/Fino1_Reasoning_Path_FinQA_v2"
+    },
+    {
+      "repo": "xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 3,
+        "split_risk": 0
+      },
+      "phase": 1,
+      "admitted": false,
+      "card_license": "other",
+      "additional_checks": [
+        "Gemini output rights",
+        "publisher grant"
+      ],
+      "card_url": "https://huggingface.co/datasets/xtools-at/Gemini-4-Hydrogen-Finance-2350x"
+    }
+  ],
+  "public_schema_probe": {
+    "repo": "xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+    "source": "Publisher card illustration only. Not a verified dataset row.",
+    "tokenizer": "Native byte tokenizer without merges, not the checkpoint tokenizer.",
+    "protected_prompts": "Single fixture only. No benchmark clearance.",
+    "provisional_counts_only": {
+      "counts": {
+        "duplicate": 0,
+        "train": 1,
+        "tokens": 162
+      },
+      "tokenizer_sha256": "613b118db20a19d11f832af87e0ec99e174a88e66cdc8d84048dc38431637055",
+      "admitted": false,
+      "contamination_clearance": false
+    }
+  },
+  "external_shards_read": 0
+}
