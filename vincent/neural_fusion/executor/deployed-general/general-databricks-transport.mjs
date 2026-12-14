@@ -1,7 +1,7 @@
 import {settingsDigest} from './saved-job-launcher.mjs';
 import {nativeProfile} from './general-native-a10-contract.mjs';
 import {reviewedSettings,exactReviewedSettings} from './reviewed-gpu-workload-contract.mjs';
-import {loadReviewedRegistry,admissionEvidence} from './reviewed-gpu-workload-runtime.mjs';
+import {loadReviewedRegistry,submissionAuthority} from './reviewed-gpu-workload-runtime.mjs';
 // Secondary-only Databricks transport for the reviewed general job controller.
 // No public HTTP dispatch. Never call submit except through the signed-manifest,
 // evidence and shared-journal controller. No generic API proxy, retries or redirects.
@@ -47,7 +47,7 @@ export function validSubmitPayload(p){
  n.base_parameters?.CONFIRM_GPU===(t.task_key==='validate'?'I-AUTHORIZE-GPU-VALIDATION':'I-AUTHORIZE-GPU-TRAINING')&&
  /^\d{1,12}$/.test(n.base_parameters?.AUTH_EXPIRES_UNIX||'');
 }
-export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.fetch(...a),clock=()=>Math.floor(Date.now()/1000)}={}){
+export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.fetch(...a),clock=()=>Math.floor(Date.now()/1000),freeEnrollment=()=>false}={}){
  const cid=env.VINCENT_GENERAL_EXEC_CLIENT_ID,secret=env.VINCENT_GENERAL_EXEC_CLIENT_SECRET;
  if(cid!==EXECUTOR||!token(secret)||secret.length>2048)fail();
  let access,expiry=0;
@@ -92,7 +92,7 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   // exactly, even when called internally. Mutation requires current admission.
   const rows=loadReviewedRegistry(env).filter(r=>r.workload_id===p?.workload_id);
   if(rows.length!==1||JSON.stringify(rows[0])!==JSON.stringify(p))fail();
-  if(mutation&&(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env.VINCENT_GENERAL_REVIEWED_GPU_ENABLED!=='true'||!admissionEvidence(env,p,clock())))fail();
+  if(mutation&&(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env.VINCENT_GENERAL_REVIEWED_GPU_ENABLED!=='true'||!submissionAuthority(env,p,clock(),freeEnrollment(env)===true)))fail();
   return reviewedSettings(p);
  }
  async function readReviewed(jobId,p){
@@ -114,6 +114,26 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   }fail();
  }
  return Object.freeze({
+  // Reconcile exact registered job identity without requiring a successful settings readback.
+  // This path is read-only; it never creates a job, clears a lease or submits compute.
+  async inspectReviewedSubmission(p){
+   await reviewedProfile(p);
+   const job_id=await findReviewed(p);
+   const active=await this.listActiveRuns();
+   if(job_id===null)return {status:'NO_VISIBLE_MATCHING_JOB',job_id:null,visible_active_count:active.length,compute_submitted:false};
+   const job=await jobCall('get',{job_id:String(job_id)});
+   if(job.job_id!==job_id||job.settings?.name!==reviewedSettings(p).name)fail();
+   const r=await call('list',{job_id:String(job_id),limit:'25'});
+   if(!Array.isArray(r.runs)&&!(r.runs===undefined&&!r.next_page_token&&r.has_more!==true))fail();
+   const runs=(r.runs||[]).map(x=>{if(!id(x.run_id)||x.job_id!==job_id||typeof x.state?.life_cycle_state!=='string')fail();return {run_id:x.run_id,state:x.state.life_cycle_state};});
+   const expected=reviewedSettings(p),actual=job.settings;
+   const differences=Object.keys(expected).filter(k=>JSON.stringify(expected[k])!==JSON.stringify(actual[k]));
+   const extra=Object.keys(actual).filter(k=>!(k in expected));
+   const task=actual.tasks?.[0]??{},expectedTask=expected.tasks[0];
+   const task_difference_keys=Object.keys(expectedTask).filter(k=>JSON.stringify(expectedTask[k])!==JSON.stringify(task[k]));
+   const extra_task_keys=Object.keys(task).filter(k=>!(k in expectedTask));
+   return {status:'MATCHING_JOB_OBSERVED',job_id,settings_verified:exactReviewedSettings(actual,p),runner_verified:job.run_as_user_name===RUNNER,history_complete:!r.next_page_token&&r.has_more!==true,runs,visible_active_count:active.length,settings_difference_keys:differences,extra_settings_keys:extra,task_difference_keys,extra_task_keys,compute_submitted:false};
+  },
   async findReviewedJob(p){const j=await findReviewed(p);return j===null?null:readReviewed(j,p);},
   async ensureReviewedJob(p){
    const s=await reviewedProfile(p,true),existing=await findReviewed(p);

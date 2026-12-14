@@ -6,6 +6,8 @@ import {runIsolatedCoordinatorSmoke} from './general-coordinator-smoke.mjs';
 import {WorkflowEntrypoint} from 'cloudflare:workers';
 import {makeGeneralDatabricksTransport} from './general-databricks-transport.mjs';
 import {sharedJournal} from './general-journal-do.mjs';
+import {loadReviewedRegistry} from './reviewed-gpu-workload-runtime.mjs';
+import {workloadIdentity,reviewedSettings} from './reviewed-gpu-workload-contract.mjs';
 const RUN=861318360200954,JOB=907556278719335,PATH='notebooks/34_vincent_storage_preflight',RUNNER='25bdd244-46f5-4d44-a661-d040d7624235';
 const digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x))),b=>b.toString(16).padStart(2,'0')).join('');
 export async function inspectReadiness(env,api=makeGeneralDatabricksTransport(env)){
@@ -29,6 +31,21 @@ export async function inspectReadiness(env,api=makeGeneralDatabricksTransport(en
 export class VincentGeneralReadinessEvidence extends WorkflowEntrypoint {
  async run(event,step){
   const op=typeof event.payload==='string'?JSON.parse(event.payload).operation:event.payload?.operation;
+  if(op==='reviewed-a10-reconcile-readonly-v1'){
+   const input=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;
+   if(Object.keys(input).length!==1)return {status:'DENIED'};
+   return step.do('inspect exact registered A10G job and both journals',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>{
+    const p=loadReviewedRegistry(this.env).find(x=>x.workload_id==='native-context-bridge-device-v1');
+    if(!p||p.approved!==true||p.paid_compute!==false||p.accelerator!=='GPU_1xA10')return {status:'DENIED'};
+    const local=await sharedJournal(this.env).current();
+    const shared=await this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary').generalCoordinationStatus();
+    const approval_id=(await digest(workloadIdentity(p))).slice(0,32);
+    const approval_sha256=await digest(JSON.stringify([approval_id,await digest(JSON.stringify(reviewedSettings(p))),p.review_digest]));
+    const journal={local_status:local?.status,shared_status:shared?.status,local_matches:local?.approval_id===approval_id&&local?.approval_sha256===approval_sha256,shared_matches:shared?.approval_id===approval_id&&shared?.approval_sha256===approval_sha256,local_run_id:local?.run_id??null,shared_run_id:shared?.run_id??null};
+    try{return {journal,...await makeGeneralDatabricksTransport(this.env).inspectReviewedSubmission(p)};}
+    catch(e){return {status:'HOLD_PROVIDER_READ',journal,http_status:Number.isInteger(e?.httpStatus)?e.httpStatus:null,compute_submitted:false};}
+   });
+  }
   if(['native-v10-evaluation-slot2-retry-v1','native-v10-evaluation-slot2-retry-status-v1'].includes(op)){
    const p=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;
    const runtime=createA10Runtime(this.env,{kind:'v10eval2retry',journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
