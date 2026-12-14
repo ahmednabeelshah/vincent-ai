@@ -1,7 +1,7 @@
 // Reusable, fail-closed reviewed GPU controller. No caller-selected code,
 // workspace, job ID, accelerator, notebook path, or runtime overrides.
 import {A10_RUNNER,A10_REPO} from './general-native-a10-contract.mjs';
-import {admitReviewedWorkload,reviewedSettings,exactReviewedSettings,workloadIdentity} from './reviewed-gpu-workload-contract.mjs';
+import {admitReviewedWorkload,reviewedSettings,exactReviewedSettings,workloadIdentity,timeoutRetry,TIMEOUT_RETRY_RUN} from './reviewed-gpu-workload-contract.mjs';
 const id=x=>Number.isSafeInteger(x)&&x>0;
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join('|')===k.slice().sort().join('|');
 const hex=(v,n)=>typeof v==='string'&&v.length===n&&/^[0-9a-f]+$/.test(v);
@@ -50,7 +50,7 @@ export function submissionAuthority(env,p,now,freeEnrollmentVerified){
  try{
   const existing=admissionEvidence(env,p,now);
   if(existing)return {mode:'VERIFIED_ADMISSION_RECORD',provider_admission_permitted:true,storage_verified:existing.storage_verified,credit_coverage_verified:existing.credit_coverage_verified};
-  if(p.accelerator!=='GPU_1xA10'||p.persistent_storage!==false||!id(p.timeout_seconds)||p.timeout_seconds>900)return null;
+  if(p.accelerator!=='GPU_1xA10'||p.persistent_storage!==false||!id(p.timeout_seconds)||(p.timeout_seconds>900&&!timeoutRetry(p)))return null;
   const raw=env.VINCENT_GENERAL_REVIEWED_GPU_ADMISSION;
   if(typeof raw!=='string'||raw.length>32768)return null;
   const records=JSON.parse(raw);
@@ -118,8 +118,11 @@ export function createReviewedRuntime(env,{api,journal,freeEnrollment,inspect,ve
   if(cur?.status!=='IDLE')return {status:'HOLD_JOURNAL',state:cur?.status,run_id:cur?.run_id??null};
   // Inspect existing metadata before the shared lease; serialize creation
   // and submission under that lease. Ambiguous creation is never retried.
-  const existing=await api.findReviewedJob(approved);
-  if(existing){
+  const retry=timeoutRetry(approved);
+  if(retry&&typeof api.prepareTimeoutRetry!=='function')return {status:'HOLD_RETRY_TRANSPORT'};
+  const existing=retry?await api.prepareTimeoutRetry(approved,false):await api.findReviewedJob(approved);
+  if(retry&&!existing)return {status:'HOLD_RETRY_EVIDENCE'};
+  if(existing&&!retry){
    if(!id(existing.job_id)||!exactReviewedSettings(existing.settings,approved))return {status:'HOLD_JOB_SETTINGS'};
    const h=await api.listReviewedRuns(existing.job_id,approved);
    if(h.length)return {status:'EXISTING_REVIEWED_RUN',job_id:existing.job_id,run_id:h[0].run_id,state:h[0].state};
@@ -134,7 +137,7 @@ export function createReviewedRuntime(env,{api,journal,freeEnrollment,inspect,ve
   if((await journal.markSubmissionUncertain({approval_id,now:clock()}))?.status!=='RECONCILE_SUBMISSION')return {status:'HOLD_RECONCILE'};
   let job,created;
   try{
-   ({job,created}=await api.ensureReviewedJob(approved));
+   if(retry){job=await api.prepareTimeoutRetry(approved,true);created=false;}else ({job,created}=await api.ensureReviewedJob(approved));
    if(!id(job?.job_id)||!exactReviewedSettings(job.settings,approved))return {status:'RECONCILE_SUBMISSION'};
    const run=await api.runReviewedJob({job_id:job.job_id,idempotency_token:approval_sha256},approved);
    if(!id(run?.run_id))return {status:'RECONCILE_SUBMISSION',job_id:job.job_id};
@@ -146,7 +149,7 @@ export function createReviewedRuntime(env,{api,journal,freeEnrollment,inspect,ve
   if(executeScope!==true||!exact(request,['workload_id','run_id'])||!selector({workload_id:request.workload_id})||!id(request.run_id))return {status:'DENIED'};
   const p=registry().find(r=>r.workload_id===request.workload_id);
   if(!p)return {status:'DENIED'};
-  const approval_id=await identity(p),rec=await journal.lookupRun({run_id:request.run_id}),cur=await journal.current();
+  const approval_id=await identity(timeoutRetry(p)&&request.run_id===TIMEOUT_RETRY_RUN?{...p,timeout_seconds:900}:p),rec=await journal.lookupRun({run_id:request.run_id}),cur=await journal.current();
   if(!(rec?.run_id===request.run_id&&rec.approval_id===approval_id)&&!(cur?.run_id===request.run_id&&cur.approval_id===approval_id&&cur.recovery_required))return {status:'DENIED'};
   const job=await api.findReviewedJob(p);
   if(!id(job?.job_id)||!exactReviewedSettings(job.settings,p))return {status:'HOLD_JOB_SETTINGS'};

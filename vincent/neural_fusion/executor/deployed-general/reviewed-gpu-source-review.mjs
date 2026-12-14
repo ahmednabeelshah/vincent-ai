@@ -1,6 +1,7 @@
 // Trusted source-review adapter: exact immutable repository files and successful
 // CI on the reviewed commit. Caller input never supplies review or admission.
 import {reviewBundle,digestHex} from './file-admission.mjs';
+import {timeoutRetry} from './reviewed-gpu-workload-contract.mjs';
 import {createGitHubSource,githubReadHeaders} from './github-source.mjs';
 const REPO='ahmednabeelshah/vincent-ai';
 const safePath=p=>typeof p==='string'&&p.length<=240&&p.includes('/')&&p.split('/').every(s=>/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(s));
@@ -13,7 +14,7 @@ export function sourceAuthorization(env,p,r){
  if(env.VINCENT_GENERAL_SOURCE_AUTHORIZATION_MODE!=='single-owner-v1'||
  !exact(r,[...common,'owner_authorization'])||p.approved!==true||p.paid_compute!==false||
  p.accelerator!=='GPU_1xA10'||p.persistent_storage!==false||
- !Number.isSafeInteger(p.timeout_seconds)||p.timeout_seconds<1||p.timeout_seconds>900)return null;
+ !Number.isSafeInteger(p.timeout_seconds)||p.timeout_seconds<1||(p.timeout_seconds>900&&!timeoutRetry(p)))return null;
  const a=r.owner_authorization;
  if(!exact(a,['owner','owner_id','workload_id','commit','review_digest','source_sha256','ci_run','timeout_seconds'])||
  a.owner!=='ahmednabeelshah'||a.owner_id!=='264768073'||a.workload_id!==p.workload_id||

@@ -195,3 +195,29 @@ test('one-shot recovery preserves original lease and refuses second claim',async
  assert.equal((await j.claimUncertainRecovery({...approval,now})).status,'RECOVERY_CLAIMED');assert.equal((await j.claimUncertainRecovery({...approval,now})).status,'HOLD_RECONCILE');
  assert.equal((await j.current()).status,'SUBMISSION_UNCERTAIN');assert.equal((await j.registerObservedRun({...approval,run_id:19})).status,'TRACKING');
 });
+
+import {timeoutRetry,TIMEOUT_RETRY_JOB,TIMEOUT_RETRY_RUN} from './reviewed-gpu-workload-contract.mjs';
+const retryPlan={...p,workload_id:'native-context-bridge-device-v1',commit:'75b41de92529874d19dade3abed18e8ce1a7a964',source_sha256:'6c7a1ecb7e1df4e060fb07b838734653c09e4a46dea41129b5b263a0aa06c381',review_digest:'e164396992a3bcde22cbee0f6855d7ef9d3b05e6c5c0f9140c47050f64ed1c44',ci_run:49300588502,notebook_path:'notebooks/research/vincent_context_bridge_device_validation',timeout_seconds:1800};
+test('only exact owner-authorized 1800s retry uses existing job, new token and a fresh lease',async()=>{
+ assert.equal(timeoutRetry(retryPlan),true);assert.equal(timeoutRetry({...retryPlan,commit:'d'.repeat(40)}),false);
+ assert.notEqual(workloadIdentity(retryPlan),workloadIdentity({...retryPlan,timeout_seconds:900}));
+ const envPatch={VINCENT_GENERAL_REVIEWED_GPU_ADMISSION:'[]',VINCENT_GENERAL_NATIVE_ADMISSION_POLICY:JSON.stringify({schema:'vincent-native-free-a10-submission-v1',workloads:[{workload_id:retryPlan.workload_id,commit:retryPlan.commit,review_digest:retryPlan.review_digest,source_sha256:retryPlan.source_sha256,timeout_seconds:1800}]})};
+ const calls=[];const f=fixture({plan:retryPlan,envPatch,apiPatch:{prepareTimeoutRetry:async(p,mutate)=>{calls.push(mutate);return {job_id:TIMEOUT_RETRY_JOB,settings:reviewedSettings({...p,timeout_seconds:mutate?1800:900})}},ensureReviewedJob:async()=>assert.fail('no new job'),runReviewedJob:async x=>{assert.equal(x.job_id,TIMEOUT_RETRY_JOB);assert.equal(x.idempotency_token.length,64);return {run_id:19}}}});
+ assert.equal((await f.runtime.submit({workload_id:retryPlan.workload_id},true)).status,'SUBMITTED');assert.deepEqual(calls,[false,true]);
+});
+test('retry transport updates only timeout settings after exact prior zero-compute timeout',async()=>{
+ const env={VINCENT_GENERAL_EXEC_CLIENT_ID:'15e99066-240e-4337-9ba3-c3bfdc164ed7',VINCENT_GENERAL_EXEC_CLIENT_SECRET:'fixture-only',VINCENT_GENERAL_EXECUTION_ENABLED:'true',VINCENT_GENERAL_REVIEWED_GPU_ENABLED:'true',VINCENT_GENERAL_REVIEWED_GPU_REGISTRY:JSON.stringify([retryPlan]),VINCENT_GENERAL_REVIEWED_GPU_ADMISSION:'[]',VINCENT_GENERAL_NATIVE_ADMISSION_POLICY:JSON.stringify({schema:'vincent-native-free-a10-submission-v1',workloads:[{workload_id:retryPlan.workload_id,commit:retryPlan.commit,review_digest:retryPlan.review_digest,source_sha256:retryPlan.source_sha256,timeout_seconds:1800}]})};
+ let settings=reviewedSettings({...retryPlan,timeout_seconds:900}),duration=0,updates=0;
+ const fetcher=async(url,opts)=>{
+ const u=new URL(url);if(u.pathname==='/oidc/v1/token')return Response.json({access_token:'fixture-token',token_type:'bearer',expires_in:3600,scope:'jobs'});
+ if(u.pathname.endsWith('/jobs/list'))return Response.json({jobs:[{job_id:TIMEOUT_RETRY_JOB,settings:{name:settings.name}}]});
+ if(u.pathname.endsWith('/jobs/get'))return Response.json({job_id:TIMEOUT_RETRY_JOB,run_as_user_name:A10_RUNNER,settings});
+ if(u.pathname.endsWith('/runs/list'))return Response.json({runs:u.searchParams.has('active_only')?[]:[{run_id:TIMEOUT_RETRY_RUN,job_id:TIMEOUT_RETRY_JOB}]});
+ if(u.pathname.endsWith('/runs/get'))return Response.json({run_id:TIMEOUT_RETRY_RUN,job_id:TIMEOUT_RETRY_JOB,run_type:'JOB_RUN',state:{life_cycle_state:'INTERNAL_ERROR',result_state:'TIMEDOUT'},execution_duration:duration,tasks:[{task_key:'vincent',notebook_task:{source:'GIT',notebook_path:retryPlan.notebook_path}}]});
+ if(u.pathname.endsWith('/jobs/update')){const b=JSON.parse(opts.body);assert.deepEqual(b,{job_id:TIMEOUT_RETRY_JOB,new_settings:{timeout_seconds:1800,tasks:reviewedSettings(retryPlan).tasks}});settings={...settings,...b.new_settings};updates++;return Response.json({});}
+ assert.fail('unexpected mutation '+u.pathname);
+ };
+ const api=makeGeneralDatabricksTransport(env,{fetcher,freeEnrollment:()=>true,clock:()=>now});
+ duration=1;await assert.rejects(api.prepareTimeoutRetry(retryPlan,true));assert.equal(updates,0);
+ duration=0;assert.equal((await api.prepareTimeoutRetry(retryPlan,true)).settings.timeout_seconds,1800);assert.equal(updates,1);
+});
