@@ -11,6 +11,16 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
  const {commit:A10_COMMIT,path:A10_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:A10_TIMEOUT,request:A10_REQUEST,bundle:A10_BUNDLE,jobOK:a10JobOK}=profile;
  const enabled=()=>env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'&&env[profile.gate]==='true'&&!!freeEditionEnrollment(env);
  async function reviewed(){
+  if(kind==='allpeer'){
+   const r=JSON.parse(env.VINCENT_GENERAL_NATIVE_ALL_PEER_REVIEW??'null');
+   if(!(r?.schema==='vincent-reviewed-all-peer-v1'&&r.commit===A10_COMMIT&&r.digest===A10_BUNDLE&&r.ci_run_id===49188931329&&r.ci_conclusion==='success'&&r.cpu_run_id===49184897485&&r.parent_run_id===813851299068764&&r.parent_review_digest==='ce2437aef5ba4cab8d5dbc8c0c334f7f4f783f94164781a8202b1a69b2c6bed7'&&Array.isArray(r.files)&&r.files.length===10&&r.files[0].path===A10_PATH+'.py'&&r.files.every(x=>x.commit===A10_COMMIT&&x.repository==='ahmednabeelshah/vincent-ai'&&/^[a-f0-9]{64}$/.test(x.sha256))&&await digestHex('SHA-256',JSON.stringify(r.files))===A10_BUNDLE))return false;
+   const j=await api.getRun(r.parent_run_id);
+   if(j.job_id!==251955271072327||j.state?.result_state!=='SUCCESS'||j.tasks?.length!==1)return false;
+   const o=await api.getOutput(j.tasks[0].run_id);
+   if(o.notebook_output?.truncated)return false;
+   const q=JSON.parse(o.notebook_output.result);
+   return q.status==='A10G_STRUCTURED_ARITHMETIC_COMPLETED'&&q.checkpoint_reload_exact===true&&q.peer_count===27&&q.checkpoint?.manifest_sha256==='94beaddce5053f7e83e2eac15255feecff796135817fe82173aa205bf754310a'&&q.effective_runner_sha256===await digestHex('SHA-256',A10_RUNNER);
+  }
   if(kind==='composition'){
    const r=JSON.parse(env.VINCENT_GENERAL_NATIVE_COMP_REVIEW??'null');
    if(!(r?.schema==='vincent-reviewed-composition-v1'&&r.commit===A10_COMMIT&&r.digest===A10_BUNDLE&&r.ci_run_id===49143901495&&r.ci_conclusion==='success'&&r.parent_run_id===591691024724730&&r.parent_review_digest==='f93809ad483789d1bbe0602f80546c45931b9843b7353c5711b7056d466d35ef'&&Array.isArray(r.files)&&r.files.length===2&&r.files[0].path===A10_PATH+'.py'&&r.files.every(x=>x.commit===A10_COMMIT&&x.repository==='ahmednabeelshah/vincent-ai')&&await digestHex('SHA-256',JSON.stringify(r.files))===A10_BUNDLE))return false;
@@ -81,7 +91,7 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
   return r?.schema==='vincent-immutable-source-review-v1'&&r.commit===A10_COMMIT&&r.path===A10_PATH+'.py'&&
     r.repository==='ahmednabeelshah/vincent-ai'&&r.bundle_digest===A10_BUNDLE&&r.review_workflow==='vincent-native-runtime-check-20261213-v41';
  }
- const approvalDigest=(jobId,sha)=>digestHex('SHA-256',JSON.stringify([kind==='a10'?'vincent-native-a10-preflight-v1':kind==='stage'?'vincent-native-input-stage-v1':kind==='arith'?'vincent-native-arithmetic-v1':kind==='structured'?'vincent-native-structured-v1':kind==='digit'?'vincent-native-digit-v1':kind==='composition'?'vincent-native-composition-v1':'vincent-native-a10-pilot-v1',jobId,A10_REQUEST,A10_BUNDLE,sha]));
+ const approvalDigest=(jobId,sha)=>digestHex('SHA-256',JSON.stringify([kind==='a10'?'vincent-native-a10-preflight-v1':kind==='stage'?'vincent-native-input-stage-v1':kind==='arith'?'vincent-native-arithmetic-v1':kind==='structured'?'vincent-native-structured-v1':kind==='digit'?'vincent-native-digit-v1':kind==='composition'?'vincent-native-composition-v1':kind==='allpeer'?'vincent-native-all-peer-v1':'vincent-native-a10-pilot-v1',jobId,A10_REQUEST,A10_BUNDLE,sha]));
  async function register(){
   if(!enabled()||!await reviewed())return {status:'DENIED'};
   const e=await inspect(env,api);
@@ -97,7 +107,7 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
   const job=await api.findNativeA10Job(kind);
   if(job?.job_id!==reg.job_id||!a10JobOK(job)||await settingsDigest(job.settings)!==reg.canonical_digest)return {status:'HOLD_JOB_SETTINGS'};
   const history=await api.listNativeA10Runs(job.job_id,kind);
-  if(history.length)return {status:kind==='stage'?'EXISTING_STAGE_RUN':kind==='pilot'?'EXISTING_PILOT_RUN':kind==='arith'?'EXISTING_ARITH_RUN':kind==='structured'?'EXISTING_STRUCT_RUN':kind==='digit'?'EXISTING_DIGIT_RUN':kind==='composition'?'EXISTING_COMP_RUN':'EXISTING_A10_RUN',...history[0],job_id:job.job_id};
+  if(history.length)return {status:kind==='stage'?'EXISTING_STAGE_RUN':kind==='pilot'?'EXISTING_PILOT_RUN':kind==='arith'?'EXISTING_ARITH_RUN':kind==='structured'?'EXISTING_STRUCT_RUN':kind==='digit'?'EXISTING_DIGIT_RUN':kind==='composition'?'EXISTING_COMP_RUN':kind==='allpeer'?'EXISTING_ALL_PEER_RUN':'EXISTING_A10_RUN',...history[0],job_id:job.job_id};
   const active=await api.listActiveRuns(),now=clock();
   if(active.length)return {status:'HOLD_ACTIVE_RUN'};
   const approval_sha256=await approvalDigest(job.job_id,reg.canonical_digest);
@@ -172,6 +182,10 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
   if(kind==='composition'&&out.report){
    const q=out.report,e=q.results;
    out.composition_verified=q.status==='A10G_NUMERICAL_COMPOSITION_COMPLETED'&&q.gpu==='NVIDIA A10G'&&q.parent_manifest_sha256==='94beaddce5053f7e83e2eac15255feecff796135817fe82173aa205bf754310a'&&q.digit_component_sha256==='48c8800d7ad93cd6fe2f140148079943ea340240ed9f6a9d3ff9e2729a3e1b86'&&e?.division?.tested===208&&e.rounded_ratio?.tested===208&&e.structured_routed?.tested===72&&e.financial?.tested===128&&e.unsupported?.tested===8&&e.grammar_based_routing===true&&e.learned_language_routing===false&&e.free_form_acceptance===false&&q.cpu_gpu_table_parity===true&&q.parent_weights_changed===false&&/^[a-f0-9]{64}$/.test(q.private_report_sha256??'')&&q.production_ready===false&&q.promotion_allowed===false&&q.effective_runner_sha256===await digestHex('SHA-256',A10_RUNNER);
+  }
+  if(kind==='allpeer'&&out.report){
+   const q=out.report,ck=q.checkpoint;
+   out.all_peer_verified=q.status==='A10G_ALL_PEER_EXPANSION_COMPLETED'&&q.gpu==='NVIDIA A10G'&&q.parent_manifest_sha256==='94beaddce5053f7e83e2eac15255feecff796135817fe82173aa205bf754310a'&&q.source_cpu_run===49184897485&&q.source_evidence_exact===true&&q.peers===27&&q.peers_expanded===27&&q.new_blocks===29&&q.blocks_verified===29&&q.complete_sampled_expert_blocks===9&&q.projection_slices===20&&q.decoded_elements===237772800&&q.parent_parity===true&&q.reload_exact===true&&q.trained===true&&q.training_steps===128&&q.unique_train_examples_visited>0&&q.unique_train_examples_visited<=256&&q.post_training_peer_count===27&&q.post_training_blocks===29&&q.training_rows_staged===30509&&q.validation_rows_staged===2069&&q.retained_datasets===29&&q.external_datasets_admitted===0&&[q.parent_validation_ce,q.expanded_validation_ce,q.trained_validation_ce].every(Number.isFinite)&&ck?.status==='PRIVATE_CHECKPOINT_READBACK_VERIFIED'&&ck.path==='/Volumes/workspace/default/vincent_checkpoints/native_sampled_all_peer_expansion_v7'&&ck.bytes>0&&ck.bytes<=1073741824&&ck.manifest_sha256===q.checkpoint_manifest_sha256&&/^[a-f0-9]{64}$/.test(ck.manifest_sha256??'')&&ck.public_distribution===false&&q.full_fusion===false&&q.quality_acceptance===false&&q.general_phase_locked===true&&q.production_ready===false&&q.promotion_allowed===false&&/^[a-f0-9]{64}$/.test(q.report_sha256??'')&&q.effective_runner_sha256===await digestHex('SHA-256',A10_RUNNER);
   }
   return out;
  }
