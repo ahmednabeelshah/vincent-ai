@@ -35,10 +35,10 @@ def dataset(seed):
     for key in sorted(groups):
         rows = groups[key]
         rng.shuffle(rows)
-        assert len(rows) >= 160
-        teacher.extend(rows[:100])
+        assert len(rows) >= 128
+        teacher.extend(rows[:80])
         student.extend(rows[:20])
-        held.extend(rows[100:160])
+        held.extend(rows[80:128])
     for rows in (teacher, student, held):
         rng.shuffle(rows)
     assert set(student) <= set(teacher)
