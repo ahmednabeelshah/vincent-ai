@@ -63,6 +63,7 @@ export function nativeProfile(kind='a10'){
  if(kind==='composition')return {name:COMP_NAME,commit:COMP_COMMIT,path:COMP_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:COMP_TIMEOUT,request:COMP_REQUEST,bundle:COMP_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_COMP_ENABLED',settings:compSettings,jobOK:compJobOK,registered:'REGISTERED_COMP',runStatus:'REGISTERED_COMP_RUN'};
  if(kind==='allpeer')return {name:ALL_PEER_NAME,commit:ALL_PEER_COMMIT,path:ALL_PEER_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:ALL_PEER_TIMEOUT,request:ALL_PEER_REQUEST,bundle:ALL_PEER_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_ALL_PEER_ENABLED',settings:allPeerSettings,jobOK:allPeerJobOK,registered:'REGISTERED_ALL_PEER',runStatus:'REGISTERED_ALL_PEER_RUN'};
  if(kind==='allpeer2')return {name:ALL_PEER_RETRY_NAME,commit:ALL_PEER_RETRY_COMMIT,path:ALL_PEER_RETRY_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:ALL_PEER_RETRY_TIMEOUT,request:ALL_PEER_RETRY_REQUEST,bundle:ALL_PEER_RETRY_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_ALL_PEER_RETRY_ENABLED',settings:allPeerRetrySettings,jobOK:allPeerRetryJobOK,registered:'REGISTERED_ALL_PEER_RETRY',runStatus:'REGISTERED_ALL_PEER_RETRY_RUN'};
+ if(kind==='v7quality')return {name:V7_QUALITY_NAME,commit:V7_QUALITY_COMMIT,path:V7_QUALITY_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:V7_QUALITY_TIMEOUT,request:V7_QUALITY_REQUEST,bundle:V7_QUALITY_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_NATIVE_V7_QUALITY_ENABLED',settings:v7QualitySettings,jobOK:v7QualityJobOK,registered:'REGISTERED_V7_QUALITY',runStatus:'REGISTERED_V7_QUALITY_RUN'};
  throw Error('Unknown native workload profile');
 }
 
@@ -231,5 +232,29 @@ export function allPeerRetryJobOK(j){
  t.disable_auto_optimization===true&&t.environment_key==='gpu'&&t.compute?.hardware_accelerator==='GPU_1xA10'&&
  !t.existing_cluster_id&&!t.new_cluster&&!t.job_cluster_key&&(!t.libraries||t.libraries.length===0)&&(!t.depends_on||t.depends_on.length===0)&&
  n?.source==='GIT'&&n.notebook_path===ALL_PEER_RETRY_PATH&&(!n.base_parameters||Object.keys(n.base_parameters).length===0)&&
+ s.environments?.length===1&&e.environment_key==='gpu'&&e.spec?.base_environment==='databricks_ai_v6'&&(!e.spec.dependencies||e.spec.dependencies.length===0));
+}
+
+export const V7_QUALITY_NAME='Vincent-Native-A10G-V7Quality-f65b04c';
+export const V7_QUALITY_COMMIT='f65b04cd1b7ea8984ff87dbcd3e2528790a1c819';
+export const V7_QUALITY_PATH='notebooks/46_vincent_v7_paired_quality';
+export const V7_QUALITY_TIMEOUT=1800;
+export const V7_QUALITY_REQUEST='46464646464646464646464646464646';
+export const V7_QUALITY_BUNDLE='ed04679eb36f12d0c14b45a8f6d8c0d6f01508c8c6a193e588da9de3b0a9ca51';
+export function v7QualitySettings(){
+ return {name:V7_QUALITY_NAME,run_as:{service_principal_name:A10_RUNNER},git_source:{git_url:A10_REPO,git_provider:'gitHub',git_commit:V7_QUALITY_COMMIT},
+ timeout_seconds:V7_QUALITY_TIMEOUT,max_concurrent_runs:1,queue:{enabled:false},environments:[{environment_key:'gpu',spec:{base_environment:'databricks_ai_v6'}}],
+ tasks:[{task_key:'vincent',notebook_task:{source:'GIT',notebook_path:V7_QUALITY_PATH},compute:{hardware_accelerator:'GPU_1xA10'},environment_key:'gpu',timeout_seconds:V7_QUALITY_TIMEOUT,max_retries:0,retry_on_timeout:false,disable_auto_optimization:true}]};
+}
+export function v7QualityJobOK(j){
+ const s=j?.settings,t=s?.tasks?.[0],n=t?.notebook_task,g=s?.git_source,e=s?.environments?.[0];
+ return !!(id(j?.job_id)&&j.run_as_user_name===A10_RUNNER&&s?.name===V7_QUALITY_NAME&&
+ s.timeout_seconds===V7_QUALITY_TIMEOUT&&s.max_concurrent_runs===1&&s.queue?.enabled===false&&!s.schedule&&!s.trigger&&!s.continuous&&
+ (!s.parameters||s.parameters.length===0)&&(!s.job_clusters||s.job_clusters.length===0)&&
+ g?.git_url===A10_REPO&&g?.git_provider==='gitHub'&&g.git_commit===V7_QUALITY_COMMIT&&!g.git_branch&&!g.git_tag&&
+ s.tasks?.length===1&&t.task_key==='vincent'&&t.timeout_seconds===V7_QUALITY_TIMEOUT&&t.max_retries===0&&t.retry_on_timeout!==true&&
+ t.disable_auto_optimization===true&&t.environment_key==='gpu'&&t.compute?.hardware_accelerator==='GPU_1xA10'&&
+ !t.existing_cluster_id&&!t.new_cluster&&!t.job_cluster_key&&(!t.libraries||t.libraries.length===0)&&(!t.depends_on||t.depends_on.length===0)&&
+ n?.source==='GIT'&&n.notebook_path===V7_QUALITY_PATH&&(!n.base_parameters||Object.keys(n.base_parameters).length===0)&&
  s.environments?.length===1&&e.environment_key==='gpu'&&e.spec?.base_environment==='databricks_ai_v6'&&(!e.spec.dependencies||e.spec.dependencies.length===0));
 }
