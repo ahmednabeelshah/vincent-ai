@@ -365,3 +365,33 @@ def test_parent_context_preserves_registered_real_source_coverage():
     selected,counts=select_pilot_rows(tok,rows,max_length=512,per_kind=1)
     assert len(selected)==2 and set(counts)=={"synthetic_reference","verified_real_reference"}
     assert all(v["selected"]==1 for v in counts.values())
+
+
+def test_v7_paired_panel_coverage_and_strict_scoring():
+    from vincent.neural_fusion.paired_checkpoint_eval import build_panels,score_pairs,fresh_tasks
+    from collections import Counter
+    tasks,provenance=build_panels([],[])
+    assert len(tasks)==176 and provenance["exact_prompt_overlap"]==0
+    assert Counter(t["panel"] for t in tasks)=={"legacy_32":32,"structured_72":72,"post_checkpoint_paraphrases":72}
+    assert Counter(t["expected"] for t in fresh_tasks() if t["family"]=="scanner")=={"0.0000":4,"1.0000":4}
+    assert fresh_tasks()==fresh_tasks()
+    out=lambda t:{"generated_text":t,"generated_ids":[1]}
+    b=[out("ANSWER: "+t["expected"]) for t in tasks]
+    c=list(b);c[0]=out("ANSWER: 999999999");c[1]=out("ANSWER: "+tasks[1]["expected"]+"\nANSWER: "+tasks[1]["expected"])
+    score=score_pairs(tasks,b,c)
+    assert score["overall"]["baseline_correct"]==176 and score["overall"]["candidate_correct"]==174
+    assert score["overall"]["regressions"]==2 and not score["non_regression"] and not score["quality_acceptance"]
+    assert score["general_phase_locked"] and not score["promotion_allowed"]
+    with pytest.raises(ValueError,match="Incomplete"):score_pairs(tasks,b,c[:-1])
+    with pytest.raises(ValueError,match="overlap"):build_panels([{"messages":[{"content":tasks[-1]["prompt"]}]}],[])
+
+def test_v7_batch_greedy_matches_unbatched_fixture():
+    from vincent.neural_fusion.paired_checkpoint_eval import batch_greedy
+    torch.set_num_threads(1)
+    tok=VincentNeutralTokenizer.train(["Net profit and margin"],num_merges=8)
+    g=torch.Generator().manual_seed(10)
+    parent,_=build_vincent_native_model([SimpleNamespace(repo="fixture/peer",revision="b"*40,kind="matrix_proj",quant_format="F32",tensors={"weight":torch.randn(8,8,generator=g)},source_hashes={"weight":"a"*64},rights={"resolution_category":"FIXTURE"})],vocab_size=tok.vocab_size,d_model=8,num_heads=2,kv_latent_dim=4,num_layers=1,max_seq_len=64)
+    prompts=["Margin?","How much profit?","Fee?"]
+    batched=batch_greedy(parent,tok,prompts,max_new_tokens=4,batch_size=2)
+    assert [x["generated_ids"] for x in batched]==[parent.generate(tok,p,max_new_tokens=4)["generated_ids"] for p in prompts]
+    with pytest.raises(ValueError,match="context"):batch_greedy(parent,tok,["x"*100],max_new_tokens=4)
