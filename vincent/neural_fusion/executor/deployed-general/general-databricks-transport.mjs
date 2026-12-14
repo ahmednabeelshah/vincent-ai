@@ -1,5 +1,7 @@
 import {settingsDigest} from './saved-job-launcher.mjs';
 import {nativeProfile} from './general-native-a10-contract.mjs';
+import {reviewedSettings,exactReviewedSettings} from './reviewed-gpu-workload-contract.mjs';
+import {loadReviewedRegistry,admissionEvidence} from './reviewed-gpu-workload-runtime.mjs';
 // Secondary-only Databricks transport for the reviewed general job controller.
 // No public HTTP dispatch. Never call submit except through the signed-manifest,
 // evidence and shared-journal controller. No generic API proxy, retries or redirects.
@@ -85,7 +87,52 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   if(j.job_id!==jobId||!a10JobOK(j))fail();
   return j;
  }
+ async function reviewedProfile(p,mutation=false){
+  // No new generic provider proxy. Every profile must match trusted registry
+  // exactly, even when called internally. Mutation requires current admission.
+  const rows=loadReviewedRegistry(env).filter(r=>r.workload_id===p?.workload_id);
+  if(rows.length!==1||JSON.stringify(rows[0])!==JSON.stringify(p))fail();
+  if(mutation&&(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env.VINCENT_GENERAL_REVIEWED_GPU_ENABLED!=='true'||!admissionEvidence(env,p,clock())))fail();
+  return reviewedSettings(p);
+ }
+ async function readReviewed(jobId,p){
+  if(!id(jobId))fail();
+  await reviewedProfile(p);
+  const j=await jobCall('get',{job_id:String(jobId)});
+  if(j.job_id!==jobId||j.run_as_user_name!==RUNNER||!exactReviewedSettings(j.settings,p))fail();
+  return j;
+ }
+ async function findReviewed(p){
+  const s=await reviewedProfile(p),name=s.name,ids=[],tokens=new Set();let next;
+  for(let page=0;page<20;page++){
+   const r=await jobCall('list',{name,limit:'25',...(next?{page_token:next}:{})});
+   if(!Array.isArray(r.jobs)&&!(r.jobs===undefined&&!r.next_page_token&&r.has_more!==true))fail();
+   for(const j of r.jobs||[])if(j.settings?.name===name){if(!id(j.job_id))fail();ids.push(j.job_id);}
+   next=r.next_page_token;
+   if(!next){if(r.has_more===true||ids.length>1)fail();return ids[0]??null;}
+   if(typeof next!=='string'||next.length>4096||tokens.has(next))fail();tokens.add(next);
+  }fail();
+ }
  return Object.freeze({
+  async findReviewedJob(p){const j=await findReviewed(p);return j===null?null:readReviewed(j,p);},
+  async ensureReviewedJob(p){
+   const s=await reviewedProfile(p,true),existing=await findReviewed(p);
+   if(existing!==null)return {job:await readReviewed(existing,p),created:false};
+   const r=await jobCall('create',null,s);if(!id(r.job_id))fail();
+   return {job:await readReviewed(r.job_id,p),created:true};
+  },
+  async listReviewedRuns(jobId,p){
+   await readReviewed(jobId,p);const r=await call('list',{job_id:String(jobId),limit:'1'});
+   if(!Array.isArray(r.runs)&&!(r.runs===undefined&&!r.next_page_token&&r.has_more!==true))fail();
+   return (r.runs||[]).map(x=>{if(!id(x.run_id)||x.job_id!==jobId)fail();return {run_id:x.run_id,state:x.state?.life_cycle_state};});
+  },
+  async runReviewedJob(payload,p){
+   await reviewedProfile(p,true);
+   if(!exact(payload,['job_id','idempotency_token'])||!id(payload.job_id)||!hex(payload.idempotency_token,64))fail();
+   if((await this.listActiveRuns()).length||(await this.listReviewedRuns(payload.job_id,p)).length)fail();
+   await reviewedProfile(p,true);
+   const r=await jobCall('run-now',null,payload);if(!id(r.run_id))fail();return {run_id:r.run_id};
+  },
   async findNativeA10Job(kind='a10'){const j=await findA10(kind);return j===null?null:readA10(j,kind);},
   async ensureNativeA10Job(kind='a10'){
    const profile=nativeProfile(kind);
