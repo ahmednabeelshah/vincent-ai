@@ -74,7 +74,7 @@ export function createReviewedRuntime(env,{api,journal,freeEnrollment,inspect,ve
  }
  function inventory(now,runs){return {account:'secondary',project:'vincent',complete:true,observed_at:now,unresolved_submission:false,unresolved_cancellation:false,runs};}
  function list(){
-  return {status:'CONFIGURED',execution_enabled:enabled(),workloads:registry().map(p=>({workload_id:p.workload_id,commit:p.commit,accelerator:p.accelerator,timeout_seconds:p.timeout_seconds,approved:p.approved===true,admission_record_current:!!admissionEvidence(env,p,clock()),registration_state:p.approved!==true?'PENDING_INDEPENDENT_REVIEW':!admissionEvidence(env,p,clock())?'PENDING_PROVIDER_ADMISSION':'ADMISSION_RECORD_PRESENT'})),provider_capacity_verified:false,paid_compute:false};
+  return {status:'CONFIGURED',execution_enabled:enabled(),workloads:registry().map(p=>({workload_id:p.workload_id,commit:p.commit,accelerator:p.accelerator,timeout_seconds:p.timeout_seconds,approved:p.approved===true,admission_record_current:!!admissionEvidence(env,p,clock()),registration_state:p.approved!==true?'PENDING_INDEPENDENT_REVIEW':admissionEvidence(env,p,clock())?'ADMISSION_RECORD_PRESENT':submissionAuthority(env,p,clock(),!!freeEnrollment(env))?.mode==='NATIVE_FREE_EDITION_REQUEST'?'NATIVE_REQUEST_AUTHORIZED':'PENDING_PROVIDER_ADMISSION'})),provider_capacity_verified:false,paid_compute:false};
  }
  async function submit(request,executeScope){
   if(executeScope!==true||!enabled()||!selector(request)||!freeEnrollment(env))return {status:'DENIED'};

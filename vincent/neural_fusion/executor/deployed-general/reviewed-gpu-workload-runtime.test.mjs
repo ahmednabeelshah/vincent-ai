@@ -101,3 +101,29 @@ test('native policy does not override expired, denied, malformed or duplicate ad
  assert.equal(denied.status,'RECONCILE_SUBMISSION');assert.equal(denied.provider_http_status,429);
  assert.equal((await g.runtime.submit(request,true)).status,'HOLD_JOURNAL');assert.equal(g.calls.filter(x=>x==='reserve').length,1);
 });
+
+import {makeGeneralDatabricksTransport} from './general-databricks-transport.mjs';
+test('native transport independently rejects unauthorized mutation and uses only approved exact provider endpoints and settings',async()=>{
+ const f=fixture({envPatch:nativeEnv});
+ const env={...f.env,VINCENT_GENERAL_EXEC_CLIENT_ID:'15e99066-240e-4337-9ba3-c3bfdc164ed7',VINCENT_GENERAL_EXEC_CLIENT_SECRET:'fixture-only-not-a-real-secret'};
+ const calls=[];const settings=reviewedSettings(p);
+ const fetcher=async(url,opts)=>{
+  const u=new URL(url);calls.push([u.pathname,opts.method]);assert.equal(u.hostname,'dbc-4f65fcb3-c7e8.cloud.databricks.com');assert.equal(opts.redirect,'error');
+  if(u.pathname==='/oidc/v1/token')return Response.json({access_token:'fixture-token',token_type:'bearer',expires_in:3600,scope:'jobs'});
+  if(u.pathname==='/api/2.2/jobs/list')return Response.json({jobs:[]});
+  if(u.pathname==='/api/2.2/jobs/create'){assert.deepEqual(JSON.parse(opts.body),settings);return Response.json({job_id:17});}
+  if(u.pathname==='/api/2.2/jobs/get'){assert.equal(u.searchParams.get('job_id'),'17');return Response.json({job_id:17,run_as_user_name:A10_RUNNER,settings});}
+  if(u.pathname==='/api/2.2/jobs/runs/list')return Response.json({runs:[]});
+  if(u.pathname==='/api/2.2/jobs/run-now'){assert.deepEqual(JSON.parse(opts.body),{job_id:17,idempotency_token:'d'.repeat(64)});return Response.json({run_id:19});}
+  throw Error('unexpected endpoint');
+ };
+ for(const [e,free,plan] of [[env,()=>false,p],[env,()=>true,{...p,timeout_seconds:60}],[{...env,VINCENT_GENERAL_NATIVE_ADMISSION_POLICY:''},()=>true,p]]){
+  const api=makeGeneralDatabricksTransport(e,{clock:()=>now,fetcher,freeEnrollment:free});
+  await assert.rejects(api.ensureReviewedJob(plan));assert.deepEqual(calls,[]);
+ }
+ const api=makeGeneralDatabricksTransport(env,{clock:()=>now,fetcher,freeEnrollment:()=>true});
+ assert.equal(f.runtime.list().workloads[0].registration_state,'NATIVE_REQUEST_AUTHORIZED');
+ assert.equal((await api.ensureReviewedJob(p)).job.job_id,17);
+ assert.deepEqual(await api.runReviewedJob({job_id:17,idempotency_token:'d'.repeat(64)},p),{run_id:19});
+ assert.equal(calls.filter(([path])=>path==='/api/2.2/jobs/run-now').length,1);
+});
