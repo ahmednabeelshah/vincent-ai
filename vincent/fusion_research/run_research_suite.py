@@ -19,6 +19,7 @@ from ..neural_fusion.vincent_native.architecture import build_vincent_native_mod
 from ..neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
 from .compression_dedup import (
     ChunkedTensorDeduplicator,
+    ChunkedTensorDeduplicator,
     compress_low_rank_plus_quantized,
     decompress_low_rank_plus_quantized,
     measure_compression_distortion,
