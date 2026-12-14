@@ -147,3 +147,24 @@ test('only literal true constitutes verified Free Edition enrollment',async()=>{
   await assert.rejects(api.ensureReviewedJob(p));
  }
 });
+
+test('read-only submission diagnosis reports mismatched settings without creating or running jobs',async()=>{
+ const f=fixture({envPatch:nativeEnv});
+ const env={...f.env,VINCENT_GENERAL_EXEC_CLIENT_ID:'15e99066-240e-4337-9ba3-c3bfdc164ed7',VINCENT_GENERAL_EXEC_CLIENT_SECRET:'fixture-only-not-a-real-secret'};
+ const calls=[];const s=reviewedSettings(p);
+ const fetcher=async(url,opts)=>{
+  const u=new URL(url);calls.push([u.pathname,opts.method]);
+  if(u.pathname==='/oidc/v1/token')return Response.json({access_token:'fixture-token',token_type:'bearer',expires_in:3600,scope:'jobs'});
+  assert.equal(opts.method,'GET');
+  if(u.pathname==='/api/2.2/jobs/list')return Response.json({jobs:[{job_id:17,settings:{name:s.name}}]});
+  if(u.pathname==='/api/2.2/jobs/get')return Response.json({job_id:17,run_as_user_name:A10_RUNNER,settings:{...s,description:'provider metadata'}});
+  if(u.pathname==='/api/2.2/jobs/runs/list')return Response.json({runs:[]});
+  assert.fail('unexpected provider operation');
+ };
+ const api=makeGeneralDatabricksTransport(env,{fetcher,clock:()=>now});
+ const out=await api.inspectReviewedSubmission(p);
+ assert.equal(out.status,'MATCHING_JOB_OBSERVED');assert.equal(out.job_id,17);
+ assert.equal(out.settings_verified,false);assert.deepEqual(out.extra_settings_keys,['description']);
+ assert.equal(out.history_complete,true);assert.equal(out.compute_submitted,false);
+ assert.equal(calls.filter(([path,method])=>method==='POST'&&path!=='/oidc/v1/token').length,0);
+});

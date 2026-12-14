@@ -114,6 +114,23 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   }fail();
  }
  return Object.freeze({
+  // Reconcile exact registered job identity without requiring a successful settings readback.
+  // This path is read-only; it never creates a job, clears a lease or submits compute.
+  async inspectReviewedSubmission(p){
+   await reviewedProfile(p);
+   const job_id=await findReviewed(p);
+   const active=await this.listActiveRuns();
+   if(job_id===null)return {status:'NO_VISIBLE_MATCHING_JOB',job_id:null,visible_active_count:active.length,compute_submitted:false};
+   const job=await jobCall('get',{job_id:String(job_id)});
+   if(job.job_id!==job_id||job.settings?.name!==reviewedSettings(p).name)fail();
+   const r=await call('list',{job_id:String(job_id),limit:'25'});
+   if(!Array.isArray(r.runs)&&!(r.runs===undefined&&!r.next_page_token&&r.has_more!==true))fail();
+   const runs=(r.runs||[]).map(x=>{if(!id(x.run_id)||x.job_id!==job_id||typeof x.state?.life_cycle_state!=='string')fail();return {run_id:x.run_id,state:x.state.life_cycle_state};});
+   const expected=reviewedSettings(p),actual=job.settings;
+   const differences=Object.keys(expected).filter(k=>JSON.stringify(expected[k])!==JSON.stringify(actual[k]));
+   const extra=Object.keys(actual).filter(k=>!(k in expected));
+   return {status:'MATCHING_JOB_OBSERVED',job_id,settings_verified:exactReviewedSettings(actual,p),runner_verified:job.run_as_user_name===RUNNER,history_complete:!r.next_page_token&&r.has_more!==true,runs,visible_active_count:active.length,settings_difference_keys:differences,extra_settings_keys:extra,compute_submitted:false};
+  },
   async findReviewedJob(p){const j=await findReviewed(p);return j===null?null:readReviewed(j,p);},
   async ensureReviewedJob(p){
    const s=await reviewedProfile(p,true),existing=await findReviewed(p);
