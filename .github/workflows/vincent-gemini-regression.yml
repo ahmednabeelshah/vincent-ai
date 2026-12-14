@@ -10,6 +10,8 @@ on:
       - 'tests/test_gemini_fusion_research.py'
       - 'notebooks/45_vincent_all_peer_expansion_joint_pilot.py'
       - 'notebooks/46_vincent_v7_paired_quality.py'
+      - 'notebooks/47_vincent_v8_progressive_joint.py'
+      - 'vincent/neural_fusion/v8_progressive.py'
       - 'vincent/neural_fusion/paired_checkpoint_eval.py'
       - 'vincent/neural_fusion/ALL_PEER_CPU_LIVE_RECEIPT.json'
 permissions:
@@ -36,7 +38,7 @@ jobs:
       - run: python -m pip install numpy safetensors pytest
       - run: python -m pytest -q tests/test_expanded_fusion.py tests/test_native_expanded_fusion.py tests/test_all_peer_expansion.py tests/test_gemini_fusion_research.py
       - run: |
-          python -m py_compile notebooks/45_vincent_all_peer_expansion_joint_pilot.py notebooks/46_vincent_v7_paired_quality.py
+          python -m py_compile notebooks/45_vincent_all_peer_expansion_joint_pilot.py notebooks/46_vincent_v7_paired_quality.py notebooks/47_vincent_v8_progressive_joint.py
           python - <<'PY'
           import json
           from pathlib import Path
