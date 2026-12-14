@@ -1,5 +1,10 @@
 # AGENTS.md — Vincent AI standing engineering workflow
 
+## Workload-independent GPU execution — owner directive, 2026-12-14
+
+Do not make Vincent GPU execution permanently dependent on a single saved job, job ID, or notebook folder. Use a reusable server-controlled registry of reviewed workloads; select by logical workload identity, derive the immutable repository commit, reviewed entrypoint, source digest, accelerator and bounded settings from trusted server configuration, and allow different reviewed entrypoints across the Vincent repository. The caller must not supply arbitrary notebook paths, provider settings, credentials or workspace overrides. Retain scoped execution, source/CI review, Free Edition and applicable storage admission, exact settings readback, shared registry reservation, stable idempotency, no automatic retry or quota bypass, no paid fallback, checkpoint isolation, and all acceptance gates. Do not interpret a prior failure of one job as proof that every workload or accelerator is unavailable, or use a different job/folder to evade a native quota refusal. This is the desired standing policy; until the generalized runtime and MCP tool are authorized, deployed and independently verified, the existing live fixed-plan restrictions still apply. No repeated routine owner approval once a workload is technically admitted under the standing grant.
+
+
 Owner-approved working standard for ChatGPT, Codex, Claude Code, Gemini and other engineering agents.
 This is a persistent operating preference, not an unrestricted grant of provider permissions.
 
