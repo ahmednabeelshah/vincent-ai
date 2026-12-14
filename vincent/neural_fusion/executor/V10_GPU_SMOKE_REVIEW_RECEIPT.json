@@ -1,0 +1,21 @@
+{
+  "schema": "vincent-reviewed-v10-gpu-recovery-smoke-v1",
+  "commit": "fd1346c35bc36c0bfc93502bff7703b57c33e4d3",
+  "digest": "ba71e3bee7164e18ff2e3f54a48880971179570531cb001e57cf145b3f362656",
+  "ci_run_id": 49232893964,
+  "ci_conclusion": "success",
+  "base_source_commit": "38efb3c7d8734a326a278387095f15e998ac73f2",
+  "base_source_manifest_digest": "b122ab35e62b7b02cadb7784bb23c1d0a00881f04edab41a7fd2fd43b1bdde6e",
+  "parent_run_id": 751481939634951,
+  "teacher_run_id": 906575135843923,
+  "files": [
+    {
+      "repository": "ahmednabeelshah/vincent-ai",
+      "commit": "fd1346c35bc36c0bfc93502bff7703b57c33e4d3",
+      "path": "notebooks/53_vincent_v10_gpu_recovery_smoke.py",
+      "sha256": "e3b213f194bc2c51faca68faffc40387c6cbe72abc8dae40bd58263bbf1afaa5"
+    }
+  ],
+  "persistent_writes": false,
+  "paid_compute": false
+}

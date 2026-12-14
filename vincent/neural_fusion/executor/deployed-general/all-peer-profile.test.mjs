@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK,v10StagedResultOK} from './general-native-a10-contract.mjs';
+import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK,v10StagedResultOK,v10SmokeResultOK} from './general-native-a10-contract.mjs';
 const review=JSON.parse(readFileSync(new URL('../ALL_PEER_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
 const p=nativeProfile('allpeer');
 test('immutable all-peer profile and review identity',()=>{
@@ -232,4 +232,25 @@ test('evaluation requires exact completed training and immutable candidate',()=>
  assert.equal(decide([done,ev]).slot,2);assert.equal(decide([ev]).reason,'LEDGER_IDENTITY_MISMATCH');
  assert.equal(decide([done,{...ev,report:{...ev.report,candidate_manifest:'0'.repeat(64)}}]).reason,'CANDIDATE_MISMATCH');
  assert.equal(decide([{...done,report:{...done.report,reload_exact:false}}]).reason,'TRAINING_COMPLETION_INVALID');
+});
+
+
+test('one-shot recovery smoke fixed profile and result never certify quota or intelligence',()=>{
+ const p=nativeProfile('v10smoke');
+ const r=JSON.parse(readFileSync(new URL('../V10_GPU_SMOKE_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
+ assert.equal(p.commit,r.commit);assert.equal(p.bundle,r.digest);
+ assert.equal(createHash('sha256').update(JSON.stringify(r.files)).digest('hex'),p.bundle);
+ assert.equal(p.timeout,900);assert.equal(p.accelerator,'GPU_1xA10');
+ assert.notEqual(p.request,nativeProfile('v10functional').request);
+ const valid={job_id:9,run_as_user_name:A10_RUNNER,settings:p.settings()};
+ assert.equal(p.jobOK(valid),true);assert.equal(nativeProfile('v10functional').jobOK(valid),false);
+ for(const edit of [j=>j.settings.tasks[0].notebook_task.base_parameters={override:'x'},j=>j.settings.tasks[0].compute.hardware_accelerator='GPU_1xRTX6000',j=>j.settings.tasks[0].max_retries=1,j=>j.settings.timeout_seconds=1800,j=>j.settings.queue.enabled=true]){
+  const j=structuredClone(valid);edit(j);assert.equal(p.jobOK(j),false);
+ }
+ const report={status:'V10_GPU_RECOVERY_SMOKE_COMPLETED',gpu:'NVIDIA A10G',parent_manifest:'bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661',peers:27,resumed_steps:2,total_optimizer_steps:4,exact_resume_parity:true,snapshot_bytes:[100,110],peak_reserved_bytes:1000,persistent_writes:false,remote_quota_verified:false,quality_acceptance:false,promotion_allowed:false};
+ assert.equal(v10SmokeResultOK(report),true);
+ assert.equal(v10SmokeResultOK({...report,exact_resume_parity:false}),true);
+ for(const patch of [{persistent_writes:true},{quality_acceptance:true},{remote_quota_verified:true},{promotion_allowed:true},{snapshot_bytes:[1024**3+1,1]},{exact_resume_parity:'true'}]){
+  assert.equal(v10SmokeResultOK({...report,...patch}),false);
+ }
 });
