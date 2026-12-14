@@ -7,6 +7,7 @@ on:
       - 'notebooks/50_vincent_v10_functional_fusion.py'
       - 'notebooks/51_vincent_v10_resumable.py'
       - 'notebooks/52_vincent_v10_readonly_inventory.py'
+      - 'notebooks/53_vincent_v10_gpu_recovery_smoke.py'
       - 'vincent/neural_fusion/v10_*.py'
       - 'tests/test_v10_*.py'
       - 'scripts/build_v10_recovery_bundle.py'
@@ -32,7 +33,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install numpy safetensors pytest
-      - run: python -m py_compile notebooks/50_vincent_v10_functional_fusion.py notebooks/51_vincent_v10_resumable.py notebooks/52_vincent_v10_readonly_inventory.py
+      - run: python -m py_compile notebooks/50_vincent_v10_functional_fusion.py notebooks/51_vincent_v10_resumable.py notebooks/52_vincent_v10_readonly_inventory.py notebooks/53_vincent_v10_gpu_recovery_smoke.py
       - run: python -m pytest -q tests/test_v10_acceptance.py tests/test_v10_fusion.py tests/test_v10_joint.py tests/test_v10_resume.py tests/test_expanded_fusion.py tests/test_v10_recovery_bundle.py
       - uses: actions/checkout@v4
         if: github.ref == 'refs/heads/dev/v10-storage-bounds'
