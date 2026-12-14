@@ -9,6 +9,7 @@ on:
       - 'notebooks/52_vincent_v10_readonly_inventory.py'
       - 'vincent/neural_fusion/v10_*.py'
       - 'tests/test_v10_*.py'
+      - 'scripts/build_v10_recovery_bundle.py'
 permissions:
   contents: read
 concurrency:
@@ -32,4 +33,20 @@ jobs:
       - run: python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install numpy safetensors pytest
       - run: python -m py_compile notebooks/50_vincent_v10_functional_fusion.py notebooks/51_vincent_v10_resumable.py notebooks/52_vincent_v10_readonly_inventory.py
-      - run: python -m pytest -q tests/test_v10_acceptance.py tests/test_v10_fusion.py tests/test_v10_joint.py tests/test_v10_resume.py tests/test_expanded_fusion.py
+      - run: python -m pytest -q tests/test_v10_acceptance.py tests/test_v10_fusion.py tests/test_v10_joint.py tests/test_v10_resume.py tests/test_expanded_fusion.py tests/test_v10_recovery_bundle.py
+      - uses: actions/checkout@v4
+        if: github.ref == 'refs/heads/dev/v10-storage-bounds'
+        with:
+          ref: 38efb3c7d8734a326a278387095f15e998ac73f2
+          path: reviewed-v10-source
+          persist-credentials: false
+      - name: Build immutable source recovery evidence
+        if: github.ref == 'refs/heads/dev/v10-storage-bounds'
+        run: python scripts/build_v10_recovery_bundle.py --root reviewed-v10-source --output v10-source-manifest.json
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/dev/v10-storage-bounds'
+        with:
+          name: v10-reviewed-source-manifest
+          path: v10-source-manifest.json
+          if-no-files-found: error
+          retention-days: 30
