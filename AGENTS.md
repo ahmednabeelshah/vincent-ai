@@ -3,12 +3,31 @@
 Owner-approved working standard for ChatGPT, Codex, Claude Code, Gemini and other engineering agents.
 This is a persistent operating preference, not an unrestricted grant of provider permissions.
 
+## Permanent prompt-first coordination — owner directive, 2026-12-14
+
+This supersedes earlier instructions to execute major work directly in the central discussion chat. It does not supersede security, provider, cost, quality, or branch constraints.
+
+- The central ChatGPT discussion is the coordinator: concise English discussion (including when the owner speaks Hindi), planning, selection of the most suitable available AI and model, consolidated execution prompts, independent evidence verification, and progress tracking. Minimize context consumption; keep detailed execution logs in GitHub rather than the coordinator chat.
+- Delegate all major development, debugging, training, deployment and infrastructure work through comprehensive execution prompts to Claude Code, Codex, Gemini, or a separate ChatGPT session. The coordinator does not implement or launch major workloads unless the owner explicitly requests direct execution in that chat. Routine read-only verification and documentation/coordination are allowed.
+- Each assignment includes the authoritative repository, branches and pinned starting evidence; scope and dependent tasks; acceptance criteria, permissions, resource limits and preservation rules; and evidence/handoff deliverables. Select the strongest suitable model and tool access for the actual task, not a fixed provider. Avoid unnecessary branches, duplicated tasks or repeated approvals. Parallelize genuinely independent assignments with clear ownership.
+- The assigned executing AI follows the outcome-first execution section below: implement, debug, test, deploy and execute where authorized, verify provider results, commit and push, and update applicable HANDOFF.md files. Return exact commits, tests, run IDs, checkpoint/artifact references, deployment and rollback evidence where applicable, and unresolved limitations. Do not stop at a plan, submission, or unverified success. Report a real blocker rather than circumventing permissions or quotas.
+- The coordinator independently reconciles the executor's claims against GitHub, Databricks and Cloudflare wherever applicable; distinguish implemented, tested, deployed, submitted, running, completed and quality-accepted. Reuse existing verified evidence; do not rerun successful work merely to confirm it. If corrections are required, issue one consolidated follow-up execution prompt instead of silently taking over implementation.
+- Preserve Vincent's architecture, all previous training checkpoints, existing security controls, account isolation, 27 registered peers and 29 registered datasets, no paid compute, and main/production boundaries. No new permissions or spending authority arise from this workflow.
+
+### Fresh-chat recovery contract
+
+Owner's exact resume phrase: **Continue Vincent AI under the permanent prompt-first workflow.**
+
+Repository: https://github.com/ahmednabeelshah/vincent-ai
+
+A fresh coordinator chat receiving that phrase must retrieve the current AGENTS.md and HANDOFF.md from `dev/neural-fusion` and `dev/vincent-executor-completion`, reconcile newer relevant branches, receipts and live run status as needed, and recover current assignments, checkpoints, unfinished tasks and verified outcomes directly from GitHub. No prior transcript is required. Do not automatically start major execution; report the latest state and coordinate the next assignment. If GitHub access is unavailable, disclose it rather than guessing. Executing agents explicitly assigned a task resume the relevant branch and execute under the same standing policy.
+
 ## Start here
 - Read this file and the applicable HANDOFF.md before editing or running anything. For current neural/model work use `dev/neural-fusion`; for the enabled native GPU executor use `dev/vincent-executor-completion`; reconcile any newer work on other branches. GitHub is the source of truth, not a stale chat summary.
 - Recover the latest commits, execution receipts, existing run IDs, checkpoints and unfinished tasks. Check live state only where necessary. Reuse completed work; do not restart from scratch or duplicate jobs.
-- Follow the owner's actual requested outcome and existing standing authorization. State a short plan for substantial work, then execute it.
+- Follow the owner's actual requested outcome and existing standing authorization. State a short plan for substantial work; the assigned executor executes it. The coordinator delegates unless explicitly asked to execute.
 
-## Outcome-first execution
+## Outcome-first execution (assigned executing AI)
 - Complete related work as one coordinated execution sequence: recover existing state, implement all safely dependent changes, run parallel independent checks, deploy and execute where authorized, reconcile provider results, and persist evidence before reporting. Do not deliberately split an actionable sequence into repeated user prompts. If a provider run is still active, preserve its exact run ID and status and never claim it completed; resume that run instead of launching duplicates.
 - Prefer completing the requested outcome to a plan, explanation, isolated component, or another diagnostic report. When implementation is requested, implement, integrate, test, deploy and verify the real result where tools, permissions and prerequisites permit.
 - Work through dependent steps in one coordinated session; batch independent work where safe. When an ordinary error occurs, inspect the concrete cause, repair it, rerun the relevant tests and continue. Avoid repetitive audits, redundant guards and unnecessary handoffs to another agent.
@@ -26,7 +45,7 @@ This is a persistent operating preference, not an unrestricted grant of provider
 ## Evidence and continuity
 - Distinguish code implemented, tested, deployed, submitted, running and completed. Tests with mocks are not live execution; provider SUCCESS is not necessarily a passing notebook/model quality gate. Verify provider-side state and outputs, actual checkpoint/reload or quality evidence as applicable.
 - Commit and push coherent changes incrementally. Update HANDOFF.md with authoritative branch/commit, completed work, test and deployment results, run IDs, artifact/checkpoint references, limitations and the next concrete action. Keep the latest result easy to find; another agent must be able to resume without redoing work.
-- For Vincent neural work, retain the model-neutral standalone objective, all 27 registered peers and 29 datasets unless the owner changes scope. No privileged existing backbone, individual-model fine-tunes, API ensemble or claim that a sampled prototype proves full fusion. Trading specialization first, then general-purpose acceptance. Respect source/data rights.
+- For Vincent neural work, retain the model-neutral standalone objective, all 27 registered peers and 29 datasets unless the owner changes scope. No privileged existing backbone, individual-model fine-tunes, API ensemble or claim that a sampled prototype proves full fusion. Trading specialization first, then general-purpose acceptance. Respect source/data rights. Owner clarified 2026-12-14 that the current 27-source list has already undergone licensing selection: retain every registered model, reuse existing license evidence, and do not repeatedly review or exclude models because their architectures differ. Implement the correct architecture-specific adapter; distinguish retention from verified integration and do not claim rights or full graph parity beyond evidence.
 - Communicate in concise English even when the owner speaks Hindi. Give meaningful progress and a concise evidence-backed final result. No superficial progress claims, unnecessary questionnaires or repeated prompts for the same task.
 
 ## Definition of done
