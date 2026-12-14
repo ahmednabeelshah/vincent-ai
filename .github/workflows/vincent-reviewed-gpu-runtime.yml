@@ -1,7 +1,7 @@
 name: Vincent reviewed GPU runtime integration
 on:
   push:
-    branches: [dev/vincent-executor-completion]
+    branches: [dev/vincent-executor-completion, review/native-gpu-admission-candidate]
     paths:
       - 'vincent/neural_fusion/executor/deployed-general/reviewed-gpu-*.mjs'
       - 'vincent/neural_fusion/executor/deployed-general/general-worker.mjs'
