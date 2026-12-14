@@ -45,3 +45,17 @@ test('corrected all-peer V2 is separately pinned; historical V1 retained',()=>{
  assert.equal(p.jobOK(j),false);
  assert.equal(v2.jobOK({job_id:1,run_as_user_name:A10_RUNNER,settings:p.settings()}),false);
 });
+
+test('V7 read-only quality job pins verified parent and exact source',()=>{
+ const q=nativeProfile('v7quality');
+ const r=JSON.parse(readFileSync(new URL('../V7_QUALITY_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
+ assert.equal(q.commit,r.commit);assert.equal(q.bundle,r.digest);
+ assert.equal(createHash('sha256').update(JSON.stringify(r.files)).digest('hex'),q.bundle);
+ assert.equal(r.parent_run_id,906575135843923);assert.equal(r.files.length,13);
+ assert.equal(q.timeout,1800);assert.equal(q.accelerator,'GPU_1xA10');
+ assert.notEqual(q.request,nativeProfile('allpeer2').request);
+ const j={job_id:3,run_as_user_name:A10_RUNNER,settings:q.settings()};
+ assert.equal(q.jobOK(j),true);assert.equal(nativeProfile('allpeer2').jobOK(j),false);
+ j.settings.tasks[0].notebook_task.base_parameters={train:'true'};
+ assert.equal(q.jobOK(j),false);
+});
