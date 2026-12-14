@@ -5,6 +5,22 @@ import {createGitHubSource,githubReadHeaders} from './github-source.mjs';
 const REPO='ahmednabeelshah/vincent-ai';
 const safePath=p=>typeof p==='string'&&p.length<=240&&p.includes('/')&&p.split('/').every(s=>/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(s));
 const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join('|')===k.slice().sort().join('|');
+// Protected owner approval is an alternative authorization, not a claim of
+// independent review. It is deliberately limited to bounded nonpersistent A10G.
+export function sourceAuthorization(env,p,r){
+ const common=['workload_id','commit','entry','dependencies','review_digest','ci_run'];
+ if(exact(r,[...common,'independent_review_verified'])&&r.independent_review_verified===true)return 'INDEPENDENT_REVIEW';
+ if(env.VINCENT_GENERAL_SOURCE_AUTHORIZATION_MODE!=='single-owner-v1'||
+ !exact(r,[...common,'owner_authorization'])||p.approved!==true||p.paid_compute!==false||
+ p.accelerator!=='GPU_1xA10'||p.persistent_storage!==false||
+ !Number.isSafeInteger(p.timeout_seconds)||p.timeout_seconds<1||p.timeout_seconds>900)return null;
+ const a=r.owner_authorization;
+ if(!exact(a,['owner','owner_id','workload_id','commit','review_digest','source_sha256','ci_run','timeout_seconds'])||
+ a.owner!=='ahmednabeelshah'||a.owner_id!=='264768073'||a.workload_id!==p.workload_id||
+ a.commit!==p.commit||a.review_digest!==p.review_digest||a.source_sha256!==p.source_sha256||
+ a.ci_run!==p.ci_run||a.timeout_seconds!==p.timeout_seconds)return null;
+ return 'SINGLE_OWNER_AUTHORIZATION';
+}
 export async function verifyReviewedSource(env,p,{fetcher=(...a)=>globalThis.fetch(...a),readSource=createGitHubSource,review=reviewBundle}={}){
  try{
  const raw=env.VINCENT_GENERAL_REVIEWED_GPU_SOURCE_REVIEWS;
@@ -13,8 +29,8 @@ export async function verifyReviewedSource(env,p,{fetcher=(...a)=>globalThis.fet
  const rows=rs.filter(r=>r?.workload_id===p.workload_id);
  if(rows.length!==1)return false;
  const r=rows[0];
- if(!exact(r,['workload_id','commit','entry','dependencies','review_digest','ci_run','independent_review_verified'])||
- r.commit!==p.commit||r.review_digest!==p.review_digest||r.ci_run!==p.ci_run||r.independent_review_verified!==true||
+ if(!sourceAuthorization(env,p,r)||
+ r.commit!==p.commit||r.review_digest!==p.review_digest||r.ci_run!==p.ci_run||
  !safePath(r.entry)||!['.py','.ipynb'].some(s=>r.entry.endsWith(s))||
  !(r.entry===p.notebook_path||r.entry===p.notebook_path+'.py'||r.entry===p.notebook_path+'.ipynb')||
  !Array.isArray(r.dependencies)||r.dependencies.length>3||!r.dependencies.every(safePath))return false;
