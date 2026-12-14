@@ -62,7 +62,7 @@ def install_blocks(model, specs, factory, *, tensors=None):
             if spec['repo'] != repo or spec['revision'] != loc[repo][2].revision:
                 raise ValueError('Peer/revision mismatch')
             key = spec['block_id']
-            if key in seen or spec['kind'] not in ('swiglu_expert', 'kimi_situ_expert'):
+            if key in seen or spec['kind'] not in ('swiglu_expert', 'kimi_situ_expert', 'linear_projection_slice'):
                 raise ValueError('Duplicate or unsupported block')
             seen.add(key)
     result = copy.deepcopy(model)
