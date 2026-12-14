@@ -44,3 +44,32 @@ def test_budget_cache_and_batch_resume(tmp_path):
     assert [r["generated_text"] for r in result] == prompts
     with pytest.raises(FileExistsError):
         s.put_json("panel-0000", [])
+
+
+def test_readonly_inventory_partial_and_complete(tmp_path):
+    import json
+    from vincent.neural_fusion.v10_resume import inspect_original_checkpoint, file_sha
+    root=tmp_path/"original"
+    assert inspect_original_checkpoint(root)["checkpoint_status"]=="ABSENT"
+    root.mkdir()
+    (root/"model-00001.safetensors").write_bytes(b"fixture")
+    assert inspect_original_checkpoint(root)["checkpoint_status"]=="PARTIAL_NO_COMPLETION_MARKER"
+    for n in ("config.json","model.safetensors.index.json","tokenizer.json"):
+        (root/n).write_text("{}")
+    files={p.name:file_sha(p) for p in root.iterdir()}
+    manifest={"shard_sha256":{"model-00001.safetensors":files["model-00001.safetensors"]},
+              "config_sha256":files["config.json"],"index_sha256":files["model.safetensors.index.json"],
+              "tokenizer_file_sha256":files["tokenizer.json"]}
+    (root/"provenance_manifest.json").write_text(json.dumps(manifest))
+    h=file_sha(root/"provenance_manifest.json")
+    files["provenance_manifest.json"]=h
+    (root/"VINCent_COMPLETE.json").write_text(json.dumps({"status":"PRIVATE_CHECKPOINT_READBACK_VERIFIED",
+        "manifest_sha256":h,"public_distribution":False,"files":files,"bytes":sum((root/n).stat().st_size for n in files)}))
+    (root/"v10-report.json").write_text(json.dumps({"checkpoint_manifest_sha256":h,"status":"A10G_V10_FUNCTIONAL_FUSION_COMPLETED"}))
+    before={p.name:file_sha(p) for p in root.iterdir()}
+    result=inspect_original_checkpoint(root)
+    assert result["checkpoint_status"]=="STRUCTURAL_READBACK_VERIFIED"
+    assert result["report_matches_manifest"] and not result["provider_run_bound"]
+    assert before=={p.name:file_sha(p) for p in root.iterdir()}
+    (root/"config.json").write_text("corrupt")
+    assert inspect_original_checkpoint(root)["checkpoint_status"]=="INVALID_OR_INCOMPLETE"

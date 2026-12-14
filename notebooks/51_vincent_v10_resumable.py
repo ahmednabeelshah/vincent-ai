@@ -47,7 +47,11 @@ def main(mode):
         "vincent/neural_fusion/v10_joint.py","vincent/neural_fusion/v10_fusion.py",
         "vincent/neural_fusion/v10_curriculum.py","vincent/neural_fusion/v10_fresh_eval.py",
         "vincent/neural_fusion/v10_acceptance.py","vincent/neural_fusion/paired_checkpoint_eval.py",
-        "vincent/neural_fusion/v9_retention.py"]
+        "vincent/neural_fusion/v9_retention.py","vincent/neural_fusion/v8_progressive.py",
+        "vincent/neural_fusion/all_peer_expansion.py","vincent/neural_fusion/expanded_fusion.py",
+        "vincent/neural_fusion/vincent_native/functional_verification.py",
+        "vincent/neural_fusion/vincent_native/pilot_acceptance.py",
+        "vincent/neural_fusion/vincent_native/training_and_datasets.py"]
     source_identity=recovery_digest({p:sha(root/p) for p in source_paths})
     V9B_MANIFEST="bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
     verified_checkpoint(parent_path,V9B_MANIFEST)
@@ -99,6 +103,12 @@ def main(mode):
     if not replay:raise ValueError("Missing registered replay")
     # Fixed full curriculum and replay identity; no re-drawing after a pause.
     data_identity=recovery_digest(dict(curriculum=curriculum,replay=replay,tasks=tasks,tokenizer=tok.sha256()))
+    input_identity=store.get_json("input-identity")
+    if input_identity is None:
+        if mode!="train":raise ValueError("Missing training input identity")
+        store.put_json("input-identity",{"sha256":data_identity})
+    elif input_identity!={"sha256":data_identity}:
+        raise ValueError("Recovery input identity mismatch")
     if trained is not None and trained["data_identity"]!=data_identity:
         raise ValueError("Training/evaluation data identity mismatch")
     def guarded_generate(model,tok,prompts,**kwargs):
@@ -111,11 +121,19 @@ def main(mode):
         return 1.0 if n==0 else min(1.0,2*sum(comb(n,i) for i in range(min(b,c)+1))/2**n)
     if mode=="train":
         print("V10_STAGE_START training_preparation",flush=True)
+        def encode_chunk(rows):
+            result=[]
+            for r in rows:
+                budget.check("curriculum_encoding",reserve=240)
+                ids_,labels_,tags=encode_curriculum_row(tok,r,candidate.max_seq_len)
+                result.append(dict(input_ids=ids_,labels=labels_,tags=tags,op=r["op"]))
+            return result
         encoded=[]
-        for r in curriculum:
-            budget.check("curriculum_encoding",reserve=240)
-            ids_,labels_,tags=encode_curriculum_row(tok,r,candidate.max_seq_len)
-            encoded.append(dict(input_ids=ids_,labels=labels_,tags=tags,op=r["op"]))
+        for start in range(0,len(curriculum),128):
+            chunk=curriculum[start:start+128]
+            values=store.cached(f"curriculum-{start:04d}",budget,lambda:encode_chunk(chunk))
+            if len(values)!=len(chunk):raise ValueError("Incomplete encoded curriculum")
+            encoded.extend(values)
         teacher,teacher_tok,_=restore_expanded_checkpoint(v7_path)
         if tok.sha256()!=teacher_tok.sha256():raise ValueError("Tokenizer identity")
         candidate=candidate.cuda();teacher=teacher.cuda()

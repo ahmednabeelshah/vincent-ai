@@ -179,3 +179,58 @@ def resumable_generation(store, budget, name, model, tok, prompts, generate, bat
         for i, out in zip(indexes, outputs):
             result[i] = out
     return result
+
+
+def inspect_original_checkpoint(path):
+    """Read-only structural inventory; never attributes a checkpoint to a run.
+
+    Use only the fixed original V10 path under an authorized volume identity.
+    Missing files do not prove training failed or that driver-local files never existed.
+    """
+    root = Path(path)
+    report = root / "v10-report.json"
+    result = dict(checkpoint_status="ABSENT", report_present=False,
+                  report_sha256=None, report_matches_manifest=False, provider_run_bound=False)
+    if root.is_symlink():
+        result["checkpoint_status"]="INVALID_PATH"
+        return result
+    if not root.exists():
+        return result
+    if not root.is_dir():
+        result["checkpoint_status"]="INVALID_PATH"
+        return result
+    entries=list(root.iterdir())
+    if len(entries)>64 or any(p.is_symlink() or not p.is_file() for p in entries):
+        result["checkpoint_status"]="INVENTORY_BOUND_OR_INVALID_MEMBER"
+        return result
+    total=sum(p.stat().st_size for p in entries)
+    result.update(file_count=len(entries), observed_bytes=total, report_present=report.is_file())
+    if total>MAX_STATE_BYTES+MAX_JSON_BYTES:
+        result["checkpoint_status"]="INVENTORY_SIZE_BOUND"
+        return result
+    marker=root/"VINCent_COMPLETE.json"
+    manifest=root/"provenance_manifest.json"
+    if not marker.is_file() or not manifest.is_file():
+        result["checkpoint_status"]="PARTIAL_NO_COMPLETION_MARKER"
+        return result
+    if marker.stat().st_size>MAX_JSON_BYTES or manifest.stat().st_size>MAX_JSON_BYTES:
+        result["checkpoint_status"]="INVALID_METADATA_SIZE"
+        return result
+    try:
+        from .paired_checkpoint_eval import verified_checkpoint
+        manifest_hash=file_sha(manifest)
+        verified_checkpoint(root,manifest_hash)
+    except (ValueError,KeyError,TypeError,OSError):
+        result["checkpoint_status"]="INVALID_OR_INCOMPLETE"
+        return result
+    result.update(checkpoint_status="STRUCTURAL_READBACK_VERIFIED",manifest_sha256=manifest_hash)
+    if report.is_file() and report.stat().st_size<=MAX_JSON_BYTES:
+        try:
+            metadata=json.loads(report.read_text())
+            result["report_sha256"]=file_sha(report)
+            result["report_matches_manifest"]=bool(isinstance(metadata,dict)
+                and metadata.get("checkpoint_manifest_sha256")==manifest_hash
+                and metadata.get("status")=="A10G_V10_FUNCTIONAL_FUSION_COMPLETED")
+        except (ValueError,TypeError,OSError):
+            pass
+    return result
