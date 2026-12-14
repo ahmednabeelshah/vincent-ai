@@ -1,0 +1,925 @@
+{
+  "source_commit": "7503d141b99b47782c4ae70a8c644be8c3876046",
+  "ci_run": 49288403974,
+  "results": [
+    {
+      "job_id": 151649106006,
+      "mode": "real_tracks",
+      "production_acceptance": false,
+      "result": {
+        "scope": "five sampled real expert cores, fixed subspace and trainable stage-specific maps, synthetic task; no native language transfer",
+        "source_records": [
+          {
+            "repo": "zai-org/GLM-4.6",
+            "revision": "be72194883d968d7923a07e2f61681ea9a2826d1",
+            "source_bytes": 47185920,
+            "decoded_elements": 23592960,
+            "source_hashes": {
+              "model.layers.3.mlp.experts.2.gate_proj.weight": "dc002f28a1630f4fd6766422b7e9d6b4a932d6dc8dd3e7e35511c8287eb4acbf",
+              "model.layers.3.mlp.experts.2.up_proj.weight": "198db56620de05b592ff5c771b227be5c2b21054752652bfc94a986167455365",
+              "model.layers.3.mlp.experts.2.down_proj.weight": "af09010cd3d3c645e6cc6bbea2f23d56abf9e7ed43279d643112e162968c40c5"
+            },
+            "publisher_card_sha256": "d96ae299bba652f051a0c2c3ac037abbeb06ad7804b17844d62662c70a0d276f",
+            "first_read_tensor_hashes": true
+          },
+          {
+            "repo": "zai-org/GLM-4.7",
+            "revision": "602d01efcdd332c5238ca4bcede555defbe83eb7",
+            "source_bytes": 47185920,
+            "decoded_elements": 23592960,
+            "source_hashes": {
+              "model.layers.3.mlp.experts.2.gate_proj.weight": "d7a4b3d1260eb20c4ecc801f82f464aa044d7864a10f38caed0460a129ddde39",
+              "model.layers.3.mlp.experts.2.up_proj.weight": "7ef92a51fa52b1985115e7e9a772b287cc9f94a976a76d15a8b28765640dd870",
+              "model.layers.3.mlp.experts.2.down_proj.weight": "0fbcd3fc7fad8d730d842d09d54de3f07d2e1d4e29962dffd960f462785d85ad"
+            },
+            "publisher_card_sha256": "ad072cbe81374f18149a107f2e1cbed93f27a6b220409a6bb34ba97a4d36757e",
+            "first_read_tensor_hashes": true
+          },
+          {
+            "repo": "MiniMaxAI/MiniMax-M2",
+            "revision": "2a6104622dd83ee7e424e7d218736021a56745bd",
+            "kind": "swiglu_expert",
+            "source_bytes": 14159232,
+            "decoded_elements": 14155776,
+            "source_hashes": {
+              "model.layers.61.block_sparse_moe.experts.1.w1.weight": "6337a87f79f33b1af564e534701abbbe2ac8112a1083f2d8fa9bdc13105b1047",
+              "model.layers.61.block_sparse_moe.experts.1.w1.weight_scale_inv": "e8c9d38117ef7d1ebcb11f3aab5d302ec483a5c4c1f6fa79043135852cbdd4e5",
+              "model.layers.61.block_sparse_moe.experts.1.w2.weight": "8b7887e5aa9221f9fc03ead045d3ca36284d97d74b264560c354ce9e91455afe",
+              "model.layers.61.block_sparse_moe.experts.1.w2.weight_scale_inv": "2f7dd34ba48b3921c8cb4559e84fc2b255fa9afabd0b145eaf00efa40164cf91",
+              "model.layers.61.block_sparse_moe.experts.1.w3.weight": "831013342d382aab458dcc242678c744480f203a89825ce2edf1cff79e9624a6",
+              "model.layers.61.block_sparse_moe.experts.1.w3.weight_scale_inv": "c188bd36ca5c2ef61a3991095c7cf4675a594336975e3db4f5955837307395c4"
+            },
+            "prior_hashes_verified": true
+          },
+          {
+            "repo": "MiniMaxAI/MiniMax-M2.1",
+            "revision": "369ab97103ad5fa93f79081d1733529520d408fa",
+            "kind": "swiglu_expert",
+            "source_bytes": 14159232,
+            "decoded_elements": 14155776,
+            "source_hashes": {
+              "model.layers.61.block_sparse_moe.experts.1.w1.weight": "8dd62462939e813cf2709c3411ef33b4723e0042c75c8fcd2a27230665256d12",
+              "model.layers.61.block_sparse_moe.experts.1.w1.weight_scale_inv": "554788ef4faccc41fe4936904f9438538f2f11776d9f611de588e612786072aa",
+              "model.layers.61.block_sparse_moe.experts.1.w2.weight": "55cba67fd7f6e4edaead436ed32d133ba4d99f01de45aa7c2ed9386583d83341",
+              "model.layers.61.block_sparse_moe.experts.1.w2.weight_scale_inv": "19cb0ec0555251ad3fc6e310bb1e012c3dcbe2c5f2c8fc77ccd8647ad34e8f19",
+              "model.layers.61.block_sparse_moe.experts.1.w3.weight": "043b0a4ff4a335a1950fdecb3110a1b97f02be41cc1f271bdfb577f7f4071b3e",
+              "model.layers.61.block_sparse_moe.experts.1.w3.weight_scale_inv": "d6a828ddd2af17021a26f7ba0cc668a473cbff4ced1414b30186532696b3cd02"
+            },
+            "prior_hashes_verified": true
+          },
+          {
+            "repo": "MiniMaxAI/MiniMax-M2.5",
+            "revision": "36f171c15db66576b4b40a4011eb77fe9ac770c2",
+            "kind": "swiglu_expert",
+            "source_bytes": 14159232,
+            "decoded_elements": 14155776,
+            "source_hashes": {
+              "model.layers.61.block_sparse_moe.experts.1.w1.weight": "76a91d252e1dfbae6b20e625a39a3aa6ea8e5cf1e60d199c65cea123b0a121ec",
+              "model.layers.61.block_sparse_moe.experts.1.w1.weight_scale_inv": "4962b78be505e63d3942d0be24a242bc5352ad621f9ba1a954a72a2de3ca5e2e",
+              "model.layers.61.block_sparse_moe.experts.1.w2.weight": "0a236688c26ab7ab9efc2066b5d94cb9da35834f964d30206e07c60983a06c5d",
+              "model.layers.61.block_sparse_moe.experts.1.w2.weight_scale_inv": "e2f27399b9c75428382c0d0291defe71a921a7fca215cfd403d4f58db1e1a455",
+              "model.layers.61.block_sparse_moe.experts.1.w3.weight": "759c7e8d8d2dff0b832cd36a9db462d12692d1de6bb386b4e403d250f8652ba0",
+              "model.layers.61.block_sparse_moe.experts.1.w3.weight_scale_inv": "def6076b6f80a8af320fefc1f15b600f50500efd3c4276ab180b4a54910f9c0b"
+            },
+            "prior_hashes_verified": true
+          }
+        ],
+        "source_elements": 89653248,
+        "source_bytes": 136849536,
+        "projected_frozen_unchanged": true,
+        "depth_order": [
+          "zai-org/GLM-4.6",
+          "zai-org/GLM-4.7",
+          "MiniMaxAI/MiniMax-M2",
+          "MiniMaxAI/MiniMax-M2.1",
+          "MiniMaxAI/MiniMax-M2.5"
+        ],
+        "runs": [
+          {
+            "seed": 41,
+            "partitions": [
+              {
+                "rows": 1296,
+                "sha256": "28227e624026d16eb0de6aeb109606b1e8df25f87ab7b8245c8d3281dfb0b5b2"
+              },
+              {
+                "rows": 1974,
+                "sha256": "7fae17eaba038f57d9b246772709fb9fd456287842cd229576a763946f608ef4"
+              },
+              {
+                "rows": 1080,
+                "sha256": "b09d1cab658385b98d25fdf945f82a779a64405aadd4079a74501b91225aade3"
+              },
+              {
+                "rows": 1080,
+                "sha256": "56bf76c3c9e2e6e5df28401b1aad859f2c6dbe7bd4b50c5ed0c0427dc76fd3c4"
+              }
+            ],
+            "arms": {
+              "2_real": {
+                "correct": [
+                  1588,
+                  697,
+                  681
+                ],
+                "trainable": 665,
+                "seconds": 0.24508125299996664,
+                "bridge_grad_norm": [
+                  1.5221608877182007,
+                  0.6183646321296692
+                ],
+                "gains": [
+                  0.42241543531417847,
+                  0.705481231212616
+                ]
+              },
+              "2_scrambled": {
+                "correct": [
+                  1684,
+                  786,
+                  675
+                ],
+                "trainable": 665,
+                "seconds": 0.2350851770000304,
+                "bridge_grad_norm": [
+                  1.2608951330184937,
+                  0.9099136590957642
+                ],
+                "gains": [
+                  0.2842276990413666,
+                  0.7814011573791504
+                ]
+              },
+              "2_identity": {
+                "correct": [
+                  1540,
+                  710,
+                  642
+                ],
+                "trainable": 665,
+                "seconds": 0.1324249590000477,
+                "bridge_grad_norm": [
+                  1.0492128133773804,
+                  0.5436839461326599
+                ],
+                "gains": [
+                  0.7422330975532532,
+                  0.8364897966384888
+                ]
+              },
+              "3_real": {
+                "correct": [
+                  1635,
+                  697,
+                  662
+                ],
+                "trainable": 978,
+                "seconds": 0.3174783069999876,
+                "bridge_grad_norm": [
+                  1.2897645235061646,
+                  0.7543850541114807,
+                  0.4392145574092865
+                ],
+                "gains": [
+                  0.2729397714138031,
+                  0.34390023350715637,
+                  0.5910052061080933
+                ]
+              },
+              "3_scrambled": {
+                "correct": [
+                  1684,
+                  838,
+                  707
+                ],
+                "trainable": 978,
+                "seconds": 0.32560585400000264,
+                "bridge_grad_norm": [
+                  0.7503902912139893,
+                  1.2368159294128418,
+                  0.4728810787200928
+                ],
+                "gains": [
+                  0.1520652174949646,
+                  0.3405919075012207,
+                  0.639556884765625
+                ]
+              },
+              "3_identity": {
+                "correct": [
+                  1543,
+                  795,
+                  672
+                ],
+                "trainable": 978,
+                "seconds": 0.16554819399999587,
+                "bridge_grad_norm": [
+                  1.007099986076355,
+                  0.7863849997520447,
+                  0.4094654619693756
+                ],
+                "gains": [
+                  0.6123159527778625,
+                  0.6660869121551514,
+                  0.6302744150161743
+                ]
+              },
+              "5_real": {
+                "correct": [
+                  1587,
+                  694,
+                  638
+                ],
+                "trainable": 1604,
+                "seconds": 0.4818702669999766,
+                "bridge_grad_norm": [
+                  1.0004549026489258,
+                  0.8699462413787842,
+                  0.7354311347007751,
+                  0.24488584697246552,
+                  0.23761579394340515
+                ],
+                "gains": [
+                  0.18270550668239594,
+                  0.27878305315971375,
+                  0.40010866522789,
+                  0.2562103271484375,
+                  0.44128286838531494
+                ]
+              },
+              "5_scrambled": {
+                "correct": [
+                  1636,
+                  837,
+                  684
+                ],
+                "trainable": 1604,
+                "seconds": 0.538222133999966,
+                "bridge_grad_norm": [
+                  0.22112949192523956,
+                  0.9368138909339905,
+                  0.8299528360366821,
+                  0.3974691927433014,
+                  0.22607377171516418
+                ],
+                "gains": [
+                  0.06266484409570694,
+                  0.1900438517332077,
+                  0.3204560875892639,
+                  0.4754580557346344,
+                  0.3821030259132385
+                ]
+              },
+              "5_identity": {
+                "correct": [
+                  1544,
+                  786,
+                  702
+                ],
+                "trainable": 1604,
+                "seconds": 0.24327717799997117,
+                "bridge_grad_norm": [
+                  0.6329705119132996,
+                  0.7688856720924377,
+                  0.41350969672203064,
+                  0.44653958082199097,
+                  0.3901970684528351
+                ],
+                "gains": [
+                  0.4392945170402527,
+                  0.5662457346916199,
+                  0.3897531032562256,
+                  0.4260219633579254,
+                  0.6629054546356201
+                ]
+              }
+            }
+          },
+          {
+            "seed": 42,
+            "partitions": [
+              {
+                "rows": 1296,
+                "sha256": "4d8873749f436799174443870ab2b16ffef50965e808f1f06a41755d1bf2398d"
+              },
+              {
+                "rows": 1967,
+                "sha256": "4fe09baf87f5b6e08a9e0f7957e363370ee4a0206c797f44bb86cd798d2cdb31"
+              },
+              {
+                "rows": 1080,
+                "sha256": "de848829776ee3f9bb555740179fa407137eeac4daa0bb8bd2736b18d41659e2"
+              },
+              {
+                "rows": 1080,
+                "sha256": "d8db2dc9ee3a909dcd2ecfe0562e8d10db02b9cf0ebdf1a420d50e480c98f5e7"
+              }
+            ],
+            "arms": {
+              "2_real": {
+                "correct": [
+                  1702,
+                  868,
+                  725
+                ],
+                "trainable": 665,
+                "seconds": 0.23497951500002046,
+                "bridge_grad_norm": [
+                  1.5170748233795166,
+                  0.5576315522193909
+                ],
+                "gains": [
+                  0.40068718791007996,
+                  0.636684238910675
+                ]
+              },
+              "2_scrambled": {
+                "correct": [
+                  1699,
+                  785,
+                  687
+                ],
+                "trainable": 665,
+                "seconds": 0.23410058399997524,
+                "bridge_grad_norm": [
+                  1.2249819040298462,
+                  1.2092193365097046
+                ],
+                "gains": [
+                  0.28376486897468567,
+                  0.7043644189834595
+                ]
+              },
+              "2_identity": {
+                "correct": [
+                  1394,
+                  625,
+                  618
+                ],
+                "trainable": 665,
+                "seconds": 0.12824033399999735,
+                "bridge_grad_norm": [
+                  0.3901122510433197,
+                  0.21782656013965607
+                ],
+                "gains": [
+                  0.5896870493888855,
+                  0.6999638676643372
+                ]
+              },
+              "3_real": {
+                "correct": [
+                  1717,
+                  856,
+                  752
+                ],
+                "trainable": 978,
+                "seconds": 0.31989234899998564,
+                "bridge_grad_norm": [
+                  1.317145586013794,
+                  0.7676913738250732,
+                  0.5320987105369568
+                ],
+                "gains": [
+                  0.34998470544815063,
+                  0.45902910828590393,
+                  0.4825092554092407
+                ]
+              },
+              "3_scrambled": {
+                "correct": [
+                  1715,
+                  735,
+                  741
+                ],
+                "trainable": 978,
+                "seconds": 0.3214360860000056,
+                "bridge_grad_norm": [
+                  0.9399992227554321,
+                  1.3919527530670166,
+                  0.4114192724227905
+                ],
+                "gains": [
+                  0.18609388172626495,
+                  0.37887194752693176,
+                  0.5796092748641968
+                ]
+              },
+              "3_identity": {
+                "correct": [
+                  1415,
+                  662,
+                  620
+                ],
+                "trainable": 978,
+                "seconds": 0.16548419400004377,
+                "bridge_grad_norm": [
+                  0.2528659999370575,
+                  0.23605813086032867,
+                  0.3201562762260437
+                ],
+                "gains": [
+                  0.40823376178741455,
+                  0.5478628277778625,
+                  0.6460599303245544
+                ]
+              },
+              "5_real": {
+                "correct": [
+                  1698,
+                  809,
+                  699
+                ],
+                "trainable": 1604,
+                "seconds": 0.49746459499999673,
+                "bridge_grad_norm": [
+                  1.2131954431533813,
+                  0.6174993515014648,
+                  0.7181563377380371,
+                  0.40527135133743286,
+                  0.25225526094436646
+                ],
+                "gains": [
+                  0.22710202634334564,
+                  0.23529675602912903,
+                  0.232346311211586,
+                  0.4324112832546234,
+                  0.4828425645828247
+                ]
+              },
+              "5_scrambled": {
+                "correct": [
+                  1673,
+                  780,
+                  700
+                ],
+                "trainable": 1604,
+                "seconds": 0.5004747920000341,
+                "bridge_grad_norm": [
+                  0.7602570652961731,
+                  1.113580346107483,
+                  0.5781996250152588,
+                  0.4446094334125519,
+                  0.17488566040992737
+                ],
+                "gains": [
+                  0.14694012701511383,
+                  0.2596706748008728,
+                  0.2266855686903,
+                  0.3572511672973633,
+                  0.42692965269088745
+                ]
+              },
+              "5_identity": {
+                "correct": [
+                  1535,
+                  687,
+                  637
+                ],
+                "trainable": 1604,
+                "seconds": 0.26863406999996187,
+                "bridge_grad_norm": [
+                  0.3068850338459015,
+                  0.24167649447917938,
+                  0.45971953868865967,
+                  0.23848120868206024,
+                  0.1393771767616272
+                ],
+                "gains": [
+                  0.3183407187461853,
+                  0.32221120595932007,
+                  0.4955313205718994,
+                  0.5044087767601013,
+                  0.46536821126937866
+                ]
+              }
+            }
+          },
+          {
+            "seed": 43,
+            "partitions": [
+              {
+                "rows": 1296,
+                "sha256": "2db2b3f9a9641590a76b09ed4a5b4ad77cf4ee03cbad835a07267fbf76985730"
+              },
+              {
+                "rows": 1966,
+                "sha256": "743d80419b274c2b162f26ba851ae7f021447271b2034eef5d25ae1e9f74d41e"
+              },
+              {
+                "rows": 1080,
+                "sha256": "39175ce983162db1c5e00de4bff86c491dca567735f66ca7a7e2db847f843648"
+              },
+              {
+                "rows": 1080,
+                "sha256": "cfbb9a97381cde69a9f1864832bff231e988121fb2ccb6af31707a6ca524361c"
+              }
+            ],
+            "arms": {
+              "2_real": {
+                "correct": [
+                  1686,
+                  781,
+                  703
+                ],
+                "trainable": 665,
+                "seconds": 0.243052978000037,
+                "bridge_grad_norm": [
+                  1.196363925933838,
+                  1.210998773574829
+                ],
+                "gains": [
+                  0.26971787214279175,
+                  0.7667161822319031
+                ]
+              },
+              "2_scrambled": {
+                "correct": [
+                  1692,
+                  752,
+                  698
+                ],
+                "trainable": 665,
+                "seconds": 0.24539028700002063,
+                "bridge_grad_norm": [
+                  1.7811226844787598,
+                  0.26820671558380127
+                ],
+                "gains": [
+                  0.5454142689704895,
+                  0.5779038667678833
+                ]
+              },
+              "2_identity": {
+                "correct": [
+                  1293,
+                  621,
+                  563
+                ],
+                "trainable": 665,
+                "seconds": 0.13061839499999905,
+                "bridge_grad_norm": [
+                  0.5606204271316528,
+                  0.18166574835777283
+                ],
+                "gains": [
+                  0.6881037354469299,
+                  0.5644723773002625
+                ]
+              },
+              "3_real": {
+                "correct": [
+                  1669,
+                  785,
+                  691
+                ],
+                "trainable": 978,
+                "seconds": 0.3284746220000443,
+                "bridge_grad_norm": [
+                  0.6652077436447144,
+                  1.4118000268936157,
+                  0.3438086211681366
+                ],
+                "gains": [
+                  0.17726342380046844,
+                  0.5180227756500244,
+                  0.5640214681625366
+                ]
+              },
+              "3_scrambled": {
+                "correct": [
+                  1679,
+                  746,
+                  681
+                ],
+                "trainable": 978,
+                "seconds": 0.32732638399994585,
+                "bridge_grad_norm": [
+                  1.7020436525344849,
+                  0.4555323123931885,
+                  0.35485708713531494
+                ],
+                "gains": [
+                  0.4097732603549957,
+                  0.3241928815841675,
+                  0.5514464974403381
+                ]
+              },
+              "3_identity": {
+                "correct": [
+                  1468,
+                  665,
+                  618
+                ],
+                "trainable": 978,
+                "seconds": 0.16873418500000525,
+                "bridge_grad_norm": [
+                  0.7679774165153503,
+                  0.3559466302394867,
+                  0.17103706300258636
+                ],
+                "gains": [
+                  0.6218516826629639,
+                  0.477326363325119,
+                  0.6363173127174377
+                ]
+              },
+              "5_real": {
+                "correct": [
+                  1677,
+                  745,
+                  669
+                ],
+                "trainable": 1604,
+                "seconds": 0.4988679900000079,
+                "bridge_grad_norm": [
+                  0.49115386605262756,
+                  1.4366215467453003,
+                  0.1927134096622467,
+                  0.29306527972221375,
+                  0.17355389893054962
+                ],
+                "gains": [
+                  0.11462058126926422,
+                  0.29682350158691406,
+                  0.1168970912694931,
+                  0.40989962220191956,
+                  0.5569100379943848
+                ]
+              },
+              "5_scrambled": {
+                "correct": [
+                  1692,
+                  716,
+                  666
+                ],
+                "trainable": 1604,
+                "seconds": 0.49779109899998275,
+                "bridge_grad_norm": [
+                  1.7312490940093994,
+                  0.31802764534950256,
+                  0.34990981221199036,
+                  0.29862263798713684,
+                  0.22569969296455383
+                ],
+                "gains": [
+                  0.28790754079818726,
+                  0.15592005848884583,
+                  0.2283766120672226,
+                  0.35650452971458435,
+                  0.5285637378692627
+                ]
+              },
+              "5_identity": {
+                "correct": [
+                  1598,
+                  777,
+                  681
+                ],
+                "trainable": 1604,
+                "seconds": 0.24261949199996025,
+                "bridge_grad_norm": [
+                  1.1661654710769653,
+                  0.6678086519241333,
+                  0.5718773603439331,
+                  0.1636652797460556,
+                  0.11144758760929108
+                ],
+                "gains": [
+                  0.5028508901596069,
+                  0.407566100358963,
+                  0.6028629541397095,
+                  0.44413304328918457,
+                  0.5364503860473633
+                ]
+              }
+            }
+          }
+        ],
+        "summary": {
+          "2_real": [
+            0.8424379551205772,
+            0.724074074074074,
+            0.6509259259259259
+          ],
+          "2_scrambled": [
+            0.8591576003247933,
+            0.7169753086419753,
+            0.6358024691358025
+          ],
+          "2_identity": [
+            0.7155052851485991,
+            0.6037037037037037,
+            0.5626543209876543
+          ],
+          "3_real": [
+            0.8500340721065712,
+            0.721604938271605,
+            0.6496913580246914
+          ],
+          "3_scrambled": [
+            0.8596648681758378,
+            0.7157407407407407,
+            0.6570987654320988
+          ],
+          "3_identity": [
+            0.7492416645634354,
+            0.6549382716049382,
+            0.5895061728395062
+          ],
+          "5_real": [
+            0.8400653010409805,
+            0.6938271604938272,
+            0.6191358024691359
+          ],
+          "5_scrambled": [
+            0.8466461976415122,
+            0.7200617283950618,
+            0.6327160493827161
+          ],
+          "5_identity": [
+            0.7917874327401134,
+            0.6944444444444443,
+            0.6234567901234568
+          ]
+        },
+        "gates": {
+          "2": {
+            "pass": false
+          },
+          "3": {
+            "pass": false
+          },
+          "5": {
+            "pass": false
+          }
+        },
+        "metric_order": [
+          "seen",
+          "held_composition",
+          "shift"
+        ],
+        "elapsed": 26.63068444099997
+      }
+    },
+    {
+      "job_id": 151649106510,
+      "mode": "routing",
+      "production_acceptance": false,
+      "result": {
+        "scope": "six synthetic text intent classes; not 27 model specialization labels",
+        "anchored": {
+          "total": 144,
+          "correct": 140,
+          "accepted": 40,
+          "wrong_accepted": 0
+        },
+        "implicit_unseen_synonym": {
+          "total": 144,
+          "correct": 18,
+          "accepted": 0,
+          "wrong_accepted": 0
+        },
+        "ood_total": 6,
+        "ood_accepted": 0,
+        "threshold": 0.8,
+        "train_rows": 216
+      }
+    },
+    {
+      "job_id": 151649106528,
+      "mode": "scale",
+      "production_acceptance": false,
+      "result": {
+        "scope": "synthetic sparse path mechanics, existing real registry only",
+        "source_identities": 27,
+        "prior_real_blocks": 29,
+        "checks": {
+          "2": {
+            "active_gradients": 2,
+            "inactive": 25,
+            "exact_reload": true
+          },
+          "3": {
+            "active_gradients": 3,
+            "inactive": 24,
+            "exact_reload": true
+          },
+          "5": {
+            "active_gradients": 5,
+            "inactive": 22,
+            "exact_reload": true
+          },
+          "27": {
+            "active_gradients": 27,
+            "inactive": 0,
+            "exact_reload": true
+          }
+        },
+        "all_27_real_weight_training": false
+      }
+    },
+    {
+      "job_id": 151649106542,
+      "mode": "quality",
+      "production_acceptance": false,
+      "result": {
+        "scope": "exhaustive toy Boolean composition, no frontier scores",
+        "train_total": 96,
+        "held_total": 32,
+        "runs": [
+          {
+            "flat": {
+              "train_correct": 96,
+              "held_correct": 30,
+              "parameters": 938
+            },
+            "shared": {
+              "train_correct": 96,
+              "held_correct": 30,
+              "parameters": 133
+            },
+            "unshared": {
+              "train_correct": 96,
+              "held_correct": 32,
+              "parameters": 262
+            }
+          },
+          {
+            "flat": {
+              "train_correct": 96,
+              "held_correct": 32,
+              "parameters": 938
+            },
+            "shared": {
+              "train_correct": 96,
+              "held_correct": 30,
+              "parameters": 133
+            },
+            "unshared": {
+              "train_correct": 96,
+              "held_correct": 32,
+              "parameters": 262
+            }
+          },
+          {
+            "flat": {
+              "train_correct": 96,
+              "held_correct": 32,
+              "parameters": 938
+            },
+            "shared": {
+              "train_correct": 96,
+              "held_correct": 32,
+              "parameters": 133
+            },
+            "unshared": {
+              "train_correct": 96,
+              "held_correct": 32,
+              "parameters": 262
+            }
+          },
+          {
+            "flat": {
+              "train_correct": 96,
+              "held_correct": 31,
+              "parameters": 938
+            },
+            "shared": {
+              "train_correct": 96,
+              "held_correct": 30,
+              "parameters": 133
+            },
+            "unshared": {
+              "train_correct": 96,
+              "held_correct": 27,
+              "parameters": 262
+            }
+          },
+          {
+            "flat": {
+              "train_correct": 96,
+              "held_correct": 31,
+              "parameters": 938
+            },
+            "shared": {
+              "train_correct": 96,
+              "held_correct": 32,
+              "parameters": 133
+            },
+            "unshared": {
+              "train_correct": 96,
+              "held_correct": 32,
+              "parameters": 262
+            }
+          }
+        ],
+        "held_mean": {
+          "flat": 0.975,
+          "shared": 0.9625,
+          "unshared": 0.96875
+        }
+      }
+    }
+  ]
+}
