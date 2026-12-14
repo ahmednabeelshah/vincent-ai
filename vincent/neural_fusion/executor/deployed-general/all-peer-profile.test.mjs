@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK} from './general-native-a10-contract.mjs';
+import {nativeProfile,A10_RUNNER,v10ResultOK,v10TimeoutEvidence,v10InventoryResultOK,v10StagedResultOK} from './general-native-a10-contract.mjs';
 const review=JSON.parse(readFileSync(new URL('../ALL_PEER_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
 const p=nativeProfile('allpeer');
 test('immutable all-peer profile and review identity',()=>{
@@ -150,6 +150,16 @@ test('V10 completion and quality are separate; forged acceptance is rejected',()
  const versions=['v7','v8','v9','v9b'],hex='a'.repeat(64),p=()=>({wins:0,losses:0,delta:0,mcnemar_p:1}),count=()=>({tested:168,correct:0});
  const q={status:'A10G_V10_FUNCTIONAL_FUSION_COMPLETED',gpu:'NVIDIA A10G',source_v9b_run:751481939634951,source_v9_run:1053047541403595,source_v7_run:906575135843923,parent_manifest_sha256:'bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661',peers:27,blocks:56,retained_datasets:29,external_datasets_admitted:0,reload_exact:true,full_fusion:false,general_phase_locked:true,promotion_allowed:false,production_ready:false,report_sha256:hex,checkpoint_manifest_sha256:hex,checkpoint:{status:'PRIVATE_CHECKPOINT_READBACK_VERIFIED',path:'/Volumes/workspace/default/vincent_checkpoints/native_sampled_functional_fusion_v10',bytes:100,manifest_sha256:hex,public_distribution:false},training:{steps:1024,presentations:8192,replay_presentations:2048,curriculum_presentations:6144,seconds:100},peak_reserved_bytes:1000,elapsed_seconds:200,additional_validation_before:{rows:57,ce:2},additional_validation_after:{rows:57,ce:2},panel_176:{overall:{tested:176,v7_correct:12,v8_correct:12,regressions_vs_v7:0,wins_vs_v7:0},families:{scanner:{tested:20,v8_correct:11}},scanner_majority:{majority_correct:11,candidate_correct:11}},fresh_v10:{v10:count(),baselines:Object.fromEntries(versions.map(v=>[v,count()])),comparisons:Object.fromEntries(versions.map(v=>[v,p()])),provenance:{seed_drawn_after_training:true,external_independent:false,exact_prompt_overlap:0,ngram_overlap:0,task_sha256:hex},majority:{majority_correct:7,candidate_correct:0,families:Object.fromEntries(Array.from({length:7},(_,i)=>[i,{tested:24,majority_correct:1,candidate_correct:0}]))}},ablations:{expansion:p(),all_peers:p()},transfer_v10:{tested:24,correct:{logic:0}},acceptance_checks:{panel_over_12:false,no_regressions:true,scanner_over_majority:false,fresh_over_family_majority:false,fresh_significant_all:false,transfer_over_0:false,peers_contribute:false},quality_acceptance:false};
  assert.equal(v10ResultOK(q),true);
+ const staged=structuredClone(q);
+ staged.status='A10G_V10_RESUMABLE_EVALUATION_COMPLETED';
+ staged.training.complete=true;
+ staged.evaluation_invocation_seconds=100;
+ staged.checkpoint.path='/Volumes/workspace/default/vincent_checkpoints/native_sampled_functional_fusion_v10_resumable_v1/candidates/'+'a'.repeat(32);
+ assert.equal(v10StagedResultOK(staged,hex),true);
+ assert.equal(v10ResultOK(staged),false);
+ assert.equal(v10StagedResultOK(staged,'b'.repeat(64)),false);
+ staged.quality_acceptance=true;
+ assert.equal(v10StagedResultOK(staged,hex),false);
  for(const edit of [r=>r.quality_acceptance=true,r=>r.acceptance_checks.scanner_over_majority=true,r=>r.fresh_v10.comparisons.v8.mcnemar_p=0,r=>r.fresh_v10.provenance.exact_prompt_overlap=1,r=>delete r.fresh_v10.baselines.v9b,r=>r.promotion_allowed=true,r=>r.blocks=55,r=>r.checkpoint.bytes=2**31]){
   const bad=structuredClone(q);edit(bad);assert.equal(v10ResultOK(bad),false);
  }
@@ -180,4 +190,44 @@ test('V10 inventory is fixed CPU only, no overrides, and cannot certify remote c
  assert.equal(v10InventoryResultOK(report),true);
  assert.equal(v10InventoryResultOK({...report,remote_storage_capacity_verified:true}),false);
  assert.equal(v10InventoryResultOK({...report,gpu_requested:true}),false);
+});
+
+import {nextStagedAction,stagedSettings,stagedJobOK,STAGED_COMMIT,STAGED_CI_RUN,REQUIRED_LOGICAL_BYTES,MAX_TOTAL_SECONDS} from './general-v10-staged-contract.mjs';
+const stageReview={commit:STAGED_COMMIT,ci_run_id:STAGED_CI_RUN,ci_conclusion:'success',source_identity:'a'.repeat(64),bundle_digest:'b'.repeat(64),runner_sha256:'c'.repeat(64),workspace:'test-fixture'};
+const stageCapacity={workspace:stageReview.workspace,bundle_digest:stageReview.bundle_digest,provider_enrollment:'FREE_EDITION',paid_compute:false,remote_quota_verified:true,gpu_availability_verified:true,authoritative_remaining_bytes:REQUIRED_LOGICAL_BYTES,accelerator:'GPU_1xA10',observed_at:100,evidence_digest:'d'.repeat(64)};
+const decide=(receipts=[],capacity=stageCapacity,review=stageReview)=>nextStagedAction({review,capacity,receipts,now:101});
+const receipt=(stage,slot,before,after,extra={})=>({stage,slot,run_id:slot+(stage==='train'?100:200),job_id:slot+(stage==='train'?300:400),workspace:stageReview.workspace,source_commit:STAGED_COMMIT,bundle_digest:stageReview.bundle_digest,paid_compute:false,journal_status:'TERMINAL',state:'TERMINATED',result:'SUCCESS',task_result:'SUCCESS',
+ job:{job_id:slot+(stage==='train'?300:400),run_as_user_name:A10_RUNNER,settings:stagedSettings(stage,slot)},
+ report:{stage,slot,source_identity:stageReview.source_identity,effective_runner_sha256:stageReview.runner_sha256,promotion_allowed:false,quality_acceptance:false,status:'V10_STAGE_PAUSED',progress_before:before,progress_after:after,...extra}});
+test('staged infrastructure is fixed, bounded and incapable of granting launch authority',()=>{
+ assert.equal(MAX_TOTAL_SECONDS,10800);
+ const q=decide();assert.equal(q.stage,'train');assert.equal(q.slot,1);assert.equal(q.launch_authorized,false);
+ assert.throws(()=>stagedSettings('arbitrary',1));assert.throws(()=>stagedSettings('train',4));
+ const j={job_id:1,run_as_user_name:A10_RUNNER,settings:stagedSettings('train',1)};
+ assert.equal(stagedJobOK(j,'train',1),true);assert.equal(stagedJobOK(j,'train',2),false);
+ j.settings.tasks[0].notebook_task.base_parameters.extra='override';assert.equal(stagedJobOK(j,'train',1),false);
+ for(const patch of [{remote_quota_verified:false},{gpu_availability_verified:false},{paid_compute:true},{observed_at:999},{observed_at:-1000},{authoritative_remaining_bytes:1},{workspace:'other'},{bundle_digest:'e'.repeat(64)}]){
+  assert.equal(decide([],{...stageCapacity,...patch}).reason,'PROVIDER_CAPACITY_REQUIRED');
+ }
+ assert.equal(decide([],stageCapacity,{...stageReview,ci_conclusion:'failure'}).reason,'IMMUTABLE_REVIEW_REQUIRED');
+});
+test('staged ledger prevents duplicate, ambiguous, unproductive and out-of-order jobs',()=>{
+ const zero={records:0,steps:0},one={records:10,steps:128},two={records:20,steps:256},three={records:30,steps:384};
+ const a=receipt('train',1,zero,one),b=receipt('train',2,one,two),c=receipt('train',3,two,three);
+ assert.equal(decide([a]).slot,2);assert.equal(decide([a,b]).slot,3);assert.equal(decide([a,b,c]).reason,'STAGE_INVOCATION_CAP');
+ assert.equal(decide([a,a]).reason,'LEDGER_IDENTITY_MISMATCH');
+ assert.equal(decide([b]).reason,'LEDGER_IDENTITY_MISMATCH');
+ assert.equal(decide([{...a,journal_status:'ACTIVE'}]).reason,'RECONCILE_EXISTING_RUN');
+ assert.equal(decide([{...a,result:'TIMEDOUT'}]).reason,'TERMINAL_FAILURE_REVIEW');
+ assert.equal(decide([receipt('train',1,zero,zero)]).reason,'NO_VERIFIED_PROGRESS');
+ assert.equal(decide([receipt('train',1,one,two)]).reason,'REPORT_OR_PROGRESS_MISMATCH');
+});
+test('evaluation requires exact completed training and immutable candidate',()=>{
+ const zero={records:0,steps:0},full={records:100,steps:1024},manifest='f'.repeat(64);
+ const done=receipt('train',1,zero,full,{status:'V10_TRAINING_COMPLETE',steps:1024,checkpoint_manifest_sha256:manifest,checkpoint_path:'/Volumes/workspace/default/vincent_checkpoints/native_sampled_functional_fusion_v10_resumable_v1/candidates/'+'a'.repeat(32),checkpoint_bytes:100,reload_exact:true});
+ const q=decide([done]);assert.equal(q.stage,'evaluate');assert.equal(q.slot,1);assert.equal(q.candidate_manifest,manifest);
+ const ev=receipt('evaluate',1,zero,{records:12,steps:0},{candidate_manifest:manifest});
+ assert.equal(decide([done,ev]).slot,2);assert.equal(decide([ev]).reason,'LEDGER_IDENTITY_MISMATCH');
+ assert.equal(decide([done,{...ev,report:{...ev.report,candidate_manifest:'0'.repeat(64)}}]).reason,'CANDIDATE_MISMATCH');
+ assert.equal(decide([{...done,report:{...done.report,reload_exact:false}}]).reason,'TRAINING_COMPLETION_INVALID');
 });
