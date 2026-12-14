@@ -1,0 +1,61 @@
+{
+  "source_commit": "7f029e318016afc7b9d200463c654a7fc5b33eb4",
+  "ci_run": 49286311397,
+  "ci_job": 151641800930,
+  "result": {
+    "mode": "real_experts",
+    "production_acceptance": false,
+    "result": {
+      "scope": "two real frozen GLM expert cores, serial fixed random bridges, synthetic probe; not trained Vincent or language transfer",
+      "source_records": [
+        {
+          "repo": "zai-org/GLM-4.6",
+          "revision": "be72194883d968d7923a07e2f61681ea9a2826d1",
+          "source_bytes": 47185920,
+          "decoded_elements": 23592960,
+          "source_hashes": {
+            "model.layers.3.mlp.experts.2.gate_proj.weight": "dc002f28a1630f4fd6766422b7e9d6b4a932d6dc8dd3e7e35511c8287eb4acbf",
+            "model.layers.3.mlp.experts.2.up_proj.weight": "198db56620de05b592ff5c771b227be5c2b21054752652bfc94a986167455365",
+            "model.layers.3.mlp.experts.2.down_proj.weight": "af09010cd3d3c645e6cc6bbea2f23d56abf9e7ed43279d643112e162968c40c5"
+          },
+          "publisher_card_sha256": "d96ae299bba652f051a0c2c3ac037abbeb06ad7804b17844d62662c70a0d276f",
+          "first_read_tensor_hashes": true
+        },
+        {
+          "repo": "zai-org/GLM-4.7",
+          "revision": "602d01efcdd332c5238ca4bcede555defbe83eb7",
+          "source_bytes": 47185920,
+          "decoded_elements": 23592960,
+          "source_hashes": {
+            "model.layers.3.mlp.experts.2.gate_proj.weight": "d7a4b3d1260eb20c4ecc801f82f464aa044d7864a10f38caed0460a129ddde39",
+            "model.layers.3.mlp.experts.2.up_proj.weight": "7ef92a51fa52b1985115e7e9a772b287cc9f94a976a76d15a8b28765640dd870",
+            "model.layers.3.mlp.experts.2.down_proj.weight": "0fbcd3fc7fad8d730d842d09d54de3f07d2e1d4e29962dffd960f462785d85ad"
+          },
+          "publisher_card_sha256": "ad072cbe81374f18149a107f2e1cbed93f27a6b220409a6bb34ba97a4d36757e",
+          "first_read_tensor_hashes": true
+        }
+      ],
+      "decoded_elements": 47185920,
+      "hashes_match_previous_receipt": true,
+      "scores": {
+        "serial": {
+          "correct": 34,
+          "total": 64
+        },
+        "reversed": {
+          "correct": 38,
+          "total": 64
+        },
+        "scrambled": {
+          "correct": 33,
+          "total": 64
+        },
+        "identity": {
+          "correct": 53,
+          "total": 64
+        }
+      },
+      "weights_published": false
+    }
+  }
+}
