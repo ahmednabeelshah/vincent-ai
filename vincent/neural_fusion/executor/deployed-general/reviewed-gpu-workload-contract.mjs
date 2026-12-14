@@ -27,7 +27,7 @@ export function admitReviewedWorkload(request,registry,readiness){
  return Object.freeze({...p});
 }
 export function reviewedSettings(p){
- return {name:'Vincent-Reviewed-'+p.workload_id,run_as:{service_principal_name:A10_RUNNER},
+ return {name:'Vincent-Reviewed-'+p.commit.slice(0,16)+'-'+p.source_sha256.slice(0,16)+'-'+p.accelerator,run_as:{service_principal_name:A10_RUNNER},
  git_source:{git_url:A10_REPO,git_provider:'gitHub',git_commit:p.commit},timeout_seconds:p.timeout_seconds,
  max_concurrent_runs:1,queue:{enabled:false},environments:[{environment_key:'gpu',spec:{base_environment:'databricks_ai_v6'}}],
  tasks:[{task_key:'vincent',notebook_task:{source:'GIT',notebook_path:p.notebook_path},
@@ -41,5 +41,5 @@ export function exactReviewedSettings(actual,p){
 // Stable logical identity, not a provider job ID or notebook folder.
 // A failed/ambiguous allocation must be reconciled separately; no retry override.
 export function workloadIdentity(p){
- return ['vincent-reviewed-v1',p.workload_id,p.commit,p.review_digest,p.accelerator].join(':');
+ return ['vincent-reviewed-v1',p.repo,p.commit,p.notebook_path,p.accelerator].join(':');
 }
