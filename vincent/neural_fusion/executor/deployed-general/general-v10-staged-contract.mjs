@@ -6,6 +6,12 @@ import {A10_RUNNER,A10_REPO,v10StagedResultOK} from './general-native-a10-contra
 
 export const STAGED_COMMIT='38efb3c7d8734a326a278387095f15e998ac73f2';
 export const STAGED_CI_RUN=49230221397;
+export const STAGED_MANIFEST_RUN=49231717060;
+export const STAGED_MANIFEST_ARTIFACT=16725771578;
+export const STAGED_BUNDLE_DIGEST='b122ab35e62b7b02cadb7784bb23c1d0a00881f04edab41a7fd2fd43b1bdde6e';
+export const STAGED_SOURCE_IDENTITY='a7b52f97674e4ec8cf9bf7970842ac28214a5ad7cf25e207a38dc01cc4204f3e';
+export const STAGED_RUNNER_SHA256='a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773';
+export const STAGED_WORKSPACE='7474647262437809';
 export const STAGED_PATH='notebooks/51_vincent_v10_resumable';
 export const STAGE_TIMEOUT=1800;
 export const MAX_STAGE_SLOTS=3;
@@ -39,7 +45,9 @@ export function nextStagedAction({review,capacity,receipts,now}={}){
  // All evidence MUST come from trusted runtime adapters, not public requests.
  // This offline contract is deliberately unable to grant launch permission.
  if(!(review?.commit===STAGED_COMMIT&&review.ci_run_id===STAGED_CI_RUN&&review.ci_conclusion==='success'&&
- hex(review.source_identity)&&hex(review.bundle_digest)&&hex(review.runner_sha256)&&typeof review.workspace==='string'&&review.workspace))
+ review.manifest_ci_run_id===STAGED_MANIFEST_RUN&&review.manifest_artifact_id===STAGED_MANIFEST_ARTIFACT&&
+ review.source_identity===STAGED_SOURCE_IDENTITY&&review.bundle_digest===STAGED_BUNDLE_DIGEST&&
+ review.runner_sha256===STAGED_RUNNER_SHA256&&review.workspace===STAGED_WORKSPACE))
  return hold('IMMUTABLE_REVIEW_REQUIRED');
  if(!Array.isArray(receipts)||receipts.length>2*MAX_STAGE_SLOTS)return hold('LEDGER_INVALID');
  let stage='train',slot=1,manifest=null,last={records:0,steps:0},finished=false,accepted=false;

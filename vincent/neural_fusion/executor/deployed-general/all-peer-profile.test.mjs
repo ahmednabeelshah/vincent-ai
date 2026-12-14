@@ -192,8 +192,8 @@ test('V10 inventory is fixed CPU only, no overrides, and cannot certify remote c
  assert.equal(v10InventoryResultOK({...report,gpu_requested:true}),false);
 });
 
-import {nextStagedAction,stagedSettings,stagedJobOK,STAGED_COMMIT,STAGED_CI_RUN,REQUIRED_LOGICAL_BYTES,MAX_TOTAL_SECONDS} from './general-v10-staged-contract.mjs';
-const stageReview={commit:STAGED_COMMIT,ci_run_id:STAGED_CI_RUN,ci_conclusion:'success',source_identity:'a'.repeat(64),bundle_digest:'b'.repeat(64),runner_sha256:'c'.repeat(64),workspace:'test-fixture'};
+import {nextStagedAction,stagedSettings,stagedJobOK,STAGED_COMMIT,STAGED_CI_RUN,STAGED_MANIFEST_RUN,STAGED_MANIFEST_ARTIFACT,STAGED_BUNDLE_DIGEST,STAGED_SOURCE_IDENTITY,STAGED_RUNNER_SHA256,STAGED_WORKSPACE,REQUIRED_LOGICAL_BYTES,MAX_TOTAL_SECONDS} from './general-v10-staged-contract.mjs';
+const stageReview={commit:STAGED_COMMIT,ci_run_id:STAGED_CI_RUN,ci_conclusion:'success',manifest_ci_run_id:STAGED_MANIFEST_RUN,manifest_artifact_id:STAGED_MANIFEST_ARTIFACT,source_identity:STAGED_SOURCE_IDENTITY,bundle_digest:STAGED_BUNDLE_DIGEST,runner_sha256:STAGED_RUNNER_SHA256,workspace:STAGED_WORKSPACE};
 const stageCapacity={workspace:stageReview.workspace,bundle_digest:stageReview.bundle_digest,provider_enrollment:'FREE_EDITION',paid_compute:false,remote_quota_verified:true,gpu_availability_verified:true,authoritative_remaining_bytes:REQUIRED_LOGICAL_BYTES,accelerator:'GPU_1xA10',observed_at:100,evidence_digest:'d'.repeat(64)};
 const decide=(receipts=[],capacity=stageCapacity,review=stageReview)=>nextStagedAction({review,capacity,receipts,now:101});
 const receipt=(stage,slot,before,after,extra={})=>({stage,slot,run_id:slot+(stage==='train'?100:200),job_id:slot+(stage==='train'?300:400),workspace:stageReview.workspace,source_commit:STAGED_COMMIT,bundle_digest:stageReview.bundle_digest,paid_compute:false,journal_status:'TERMINAL',state:'TERMINATED',result:'SUCCESS',task_result:'SUCCESS',
@@ -209,7 +209,9 @@ test('staged infrastructure is fixed, bounded and incapable of granting launch a
  for(const patch of [{remote_quota_verified:false},{gpu_availability_verified:false},{paid_compute:true},{observed_at:999},{observed_at:-1000},{authoritative_remaining_bytes:1},{workspace:'other'},{bundle_digest:'e'.repeat(64)}]){
   assert.equal(decide([],{...stageCapacity,...patch}).reason,'PROVIDER_CAPACITY_REQUIRED');
  }
- assert.equal(decide([],stageCapacity,{...stageReview,ci_conclusion:'failure'}).reason,'IMMUTABLE_REVIEW_REQUIRED');
+ for(const patch of [{ci_conclusion:'failure'},{source_identity:'0'.repeat(64)},{bundle_digest:'0'.repeat(64)},{runner_sha256:'0'.repeat(64)},{workspace:'other'},{manifest_artifact_id:1},{manifest_ci_run_id:1}]){
+  assert.equal(decide([],stageCapacity,{...stageReview,...patch}).reason,'IMMUTABLE_REVIEW_REQUIRED');
+ }
 });
 test('staged ledger prevents duplicate, ambiguous, unproductive and out-of-order jobs',()=>{
  const zero={records:0,steps:0},one={records:10,steps:128},two={records:20,steps:256},three={records:30,steps:384};
