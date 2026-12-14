@@ -90,3 +90,16 @@ def test_live_cpu_inventory_has_no_write_and_never_claims_capacity(tmp_path):
     assert inventory(tmp_path)["original"]["checkpoint_status"]=="PARTIAL_NO_COMPLETION_MARKER"
     (cp/"link").symlink_to(tmp_path)
     assert original(cp)["checkpoint_status"]=="INVALID_OR_INCOMPLETE"
+
+
+def test_progress_counts_completed_records_not_partial_or_telemetry(tmp_path):
+    store=Store(tmp_path,{"fixture":"progress"})
+    assert store.progress()=={"records":0,"steps":0}
+    store.put_json("curriculum-0000",{"n":1})
+    store.put_json("telemetry-curriculum-0000",{"seconds":1})
+    (tmp_path/"curriculum-0001.partial").mkdir()
+    store.save_step(64,{"next_step":64,"weights":torch.arange(4)})
+    assert store.progress()=={"records":2,"steps":64}
+    marker=next(tmp_path.glob("step-0064.*/complete.json"))
+    marker.write_text("{}")
+    with pytest.raises(ValueError):store.progress()

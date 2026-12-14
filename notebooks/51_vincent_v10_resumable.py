@@ -37,7 +37,7 @@ from vincent.neural_fusion.vincent_native.pilot_acceptance import preserve_priva
 from vincent.neural_fusion.v10_resume import Budget, Store, StagePaused, digest as recovery_digest, resumable_generation
 import uuid
 
-def main(mode):
+def main(mode,invocation):
     volume=Path("/Volumes/workspace/default/vincent_checkpoints")
     v7_path=volume/"native_sampled_all_peer_expansion_v7"
     parent_path=volume/"native_sampled_recovery_v9b"
@@ -53,6 +53,7 @@ def main(mode):
         "vincent/neural_fusion/vincent_native/pilot_acceptance.py",
         "vincent/neural_fusion/vincent_native/training_and_datasets.py"]
     source_identity=recovery_digest({p:sha(root/p) for p in source_paths})
+    invocation["source_identity"]=source_identity
     V9B_MANIFEST="bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
     verified_checkpoint(parent_path,V9B_MANIFEST)
     verified_checkpoint(v7_path,V7_MANIFEST)
@@ -65,13 +66,17 @@ def main(mode):
     # Original V10 and all predecessors are immutable. This continuation has its own namespace.
     store=Store(recovery_root/"training",dict(source=source_identity,parent=V9B_MANIFEST,
         prior={k:m for k,(_,m) in prior_paths.items()},steps=1024))
+    if mode=="train":
+        invocation.update(store=store,progress_before=store.progress())
     trained=store.get_json("trained")
     if mode=="evaluate" and trained is None:
         raise ValueError("Training completion receipt required before evaluation")
     if mode=="train" and trained is not None:
         verified_checkpoint(Path(trained["checkpoint"]["path"]),trained["checkpoint_manifest_sha256"])
         return dict(status="V10_TRAINING_COMPLETE_REUSED",checkpoint_manifest_sha256=trained["checkpoint_manifest_sha256"],
-            steps=trained["training"]["steps"],quality_acceptance=False,promotion_allowed=False)
+            checkpoint_path=trained["checkpoint"]["path"],checkpoint_bytes=trained["checkpoint"]["bytes"],
+            reload_exact=trained["reload_exact"],steps=trained["training"]["steps"],
+            quality_acceptance=False,promotion_allowed=False)
     if not torch.cuda.is_available() or torch.cuda.device_count()!=1 or "A10G" not in torch.cuda.get_device_name(0):raise RuntimeError("One authorized A10G required")
     if torch.cuda.mem_get_info()[0]<12*1024**3:raise RuntimeError("Insufficient bounded pilot headroom")
     torch.set_num_threads(2);torch.manual_seed(261232);torch.backends.cuda.matmul.allow_tf32=False;torch.backends.cudnn.allow_tf32=False
@@ -165,6 +170,7 @@ def main(mode):
         store.put_json("trained",trained)
         print("V10_STAGE_COMPLETE training_checkpoint",flush=True)
         return dict(status="V10_TRAINING_COMPLETE",steps=1024,checkpoint_manifest_sha256=saved_ck["checkpoint_manifest_sha256"],
+            checkpoint_path=private["path"],checkpoint_bytes=private["bytes"],reload_exact=saved_ck["reload_exact"],
             quality_acceptance=False,promotion_allowed=False)
     # Evaluation loads the verified frozen candidate; never invokes training.
     dest=Path(trained["checkpoint"]["path"])
@@ -181,6 +187,7 @@ def main(mode):
     private=trained["checkpoint"]
     eval_store=Store(recovery_root/"evaluation",dict(source=source_identity,data=data_identity,
         candidate=trained["checkpoint_manifest_sha256"],seed=trained["heldout_seed"]))
+    invocation.update(store=eval_store,progress_before=eval_store.progress(),candidate_manifest=trained["checkpoint_manifest_sha256"])
     completed=eval_store.get_json("final-summary")
     if completed is not None:return completed
     heldout_seed=trained["heldout_seed"]
@@ -286,11 +293,20 @@ def main(mode):
 
 # Only these two explicit, fixed operations are allowed in a future reviewed profile.
 dbutils.widgets.dropdown("stage","train",["train","evaluate"])
+dbutils.widgets.dropdown("slot","1",["1","2","3"])
 stage=dbutils.widgets.get("stage")
-if stage not in ("train","evaluate"):raise ValueError("Invalid fixed V10 stage")
+slot=dbutils.widgets.get("slot")
+if stage not in ("train","evaluate") or slot not in ("1","2","3"):raise ValueError("Invalid fixed V10 stage/slot")
+invocation={}
 try:
-    result=main(stage)
+    result=main(stage,invocation)
 except StagePaused as e:
     print("V10_STAGE_PAUSED",str(e),flush=True)
-    result=dict(status="V10_STAGE_PAUSED",stage=stage,interrupted_stage=str(e),quality_acceptance=False,promotion_allowed=False)
+    result=dict(status="V10_STAGE_PAUSED",interrupted_stage=str(e),quality_acceptance=False,promotion_allowed=False)
+active_store=invocation.get("store")
+before=invocation.get("progress_before",{"records":0,"steps":0})
+after=active_store.progress() if active_store is not None else before
+result.update(stage=stage,slot=int(slot),source_identity=invocation.get("source_identity"),
+    progress_before=before,progress_after=after,candidate_manifest=invocation.get("candidate_manifest"),
+    effective_runner_sha256=hashlib.sha256(spark.sql("SELECT current_user() AS runner").first()["runner"].encode()).hexdigest())
 dbutils.notebook.exit(json.dumps(result,allow_nan=False))

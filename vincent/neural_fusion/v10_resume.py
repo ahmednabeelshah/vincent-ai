@@ -136,6 +136,32 @@ class Store:
         print("V10_STAGE_COMPLETE", name, elapsed, flush=True)
         return value
 
+    def progress(self):
+        """Count distinct completed records; not a substitute for payload readback."""
+        entries=list(self.root.iterdir())
+        if len(entries)>MAX_RECORDS:raise ValueError("Recovery storage attempt bound")
+        complete=set()
+        latest=0
+        for d in entries:
+            if d.is_symlink() or not d.is_dir():raise ValueError("Invalid recovery member")
+            name=d.name.rsplit(".",1)[0]
+            if not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}",name):raise ValueError("Invalid recovery name")
+            m=d/"complete.json"
+            if not m.exists():continue
+            p=d/"payload"
+            if m.is_symlink() or not m.is_file() or m.stat().st_size>4096 or p.is_symlink() or not p.is_file():
+                raise ValueError("Invalid recovery marker")
+            v=json.loads(m.read_text())
+            limit=MAX_STATE_BYTES if name.startswith("step-") else MAX_JSON_BYTES
+            if v.get("name")!=name or v.get("identity")!=self.identity or not 0<v.get("bytes",0)<=limit or p.stat().st_size!=v["bytes"] or not re.fullmatch(r"[a-f0-9]{64}",v.get("sha256","")) or name in complete:
+                raise ValueError("Recovery marker mismatch")
+            complete.add(name)
+            if name.startswith("step-"):
+                if not re.fullmatch(r"step-[0-9]{4}",name) or not 1<=int(name[5:])<=1024:
+                    raise ValueError("Recovery step mismatch")
+                latest=max(latest,int(name[5:]))
+        return {"records":sum(not x.startswith("telemetry-") for x in complete),"steps":latest}
+
     def save_step(self, step, state):
         if not 1 <= step <= 1024 or state.get("next_step") != step:
             raise ValueError("Invalid snapshot step")
