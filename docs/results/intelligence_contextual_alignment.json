@@ -1,0 +1,450 @@
+{
+  "source_commit": "510df56f9789b094a4b1fa827c77a218ade186c5",
+  "ci_run": 49289946304,
+  "results": [
+    {
+      "job_id": 151654466154,
+      "mode": "baseline",
+      "result": {
+        "scope": "lexical standalone student; authored panel not externally blinded",
+        "partitions": {
+          "counts": [
+            72,
+            18,
+            48,
+            12
+          ],
+          "sha256": [
+            "14b38691a47e4a6a6706a300a93120ba5b75b9080ab1ce2a76a75fe4dfa1eb66",
+            "231d9b4f8b9b1d0350060b07b89611e0250babc7faeef32c23227074e168f79a",
+            "e46de6738f9ce4f25f586850b18db1cccacf4da4bbb57f8c05bb92b624619c28",
+            "f2661886b74505ca63277235029f440afce1923889fcd17b2448b75764ea4296"
+          ]
+        },
+        "runs": [
+          {
+            "held_correct": 23,
+            "held_total": 48,
+            "accepted": 0,
+            "wrong_accepted": 0,
+            "ood_accepted": 0,
+            "ood_total": 12,
+            "threshold": 1.01,
+            "per_class_correct": [
+              5,
+              3,
+              2,
+              5,
+              1,
+              7
+            ]
+          },
+          {
+            "held_correct": 24,
+            "held_total": 48,
+            "accepted": 0,
+            "wrong_accepted": 0,
+            "ood_accepted": 0,
+            "ood_total": 12,
+            "threshold": 1.01,
+            "per_class_correct": [
+              4,
+              3,
+              3,
+              6,
+              0,
+              8
+            ]
+          },
+          {
+            "held_correct": 26,
+            "held_total": 48,
+            "accepted": 0,
+            "wrong_accepted": 0,
+            "ood_accepted": 0,
+            "ood_total": 12,
+            "threshold": 1.01,
+            "per_class_correct": [
+              6,
+              4,
+              2,
+              4,
+              2,
+              8
+            ]
+          }
+        ]
+      },
+      "production_acceptance": false,
+      "elapsed_seconds": 1.382552939
+    },
+    {
+      "job_id": 151654466635,
+      "mode": "context",
+      "result": {
+        "scope": "auxiliary full pretrained encoder contextual features, standalone student, not registered Vincent peers or frontier benchmark",
+        "sources": [
+          {
+            "repo": "sentence-transformers/all-MiniLM-L6-v2",
+            "revision": "0b6dc4ef7c29dba0d2e99a5db0c855c3102310d8",
+            "license": "apache-2.0",
+            "parameters": 22713216,
+            "file_sha256": {
+              "config.json": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41",
+              "model.safetensors": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
+              "special_tokens_map.json": "303df45a03609e4ead04bc3dc1536d0ab19b5358db685b6f3da123d05ec200e3",
+              "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+              "tokenizer_config.json": "acb92769e8195aabd29b7b2137a9e6d6e25c476a4f15aa4355c233426c61576b",
+              "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+            },
+            "bytes": 91567205,
+            "contextual_shape": [
+              150,
+              384
+            ]
+          },
+          {
+            "repo": "sentence-transformers/all-MiniLM-L12-v2",
+            "revision": "a05860a77cef7b37e0048a7864658139bc18a854",
+            "license": "apache-2.0",
+            "parameters": 33360000,
+            "file_sha256": {
+              "config.json": "bc451f333af67312ba0de5018ef1c9ba663cb18549443e568f0bd35262dc1c48",
+              "model.safetensors": "d2d541e5f101695ae495eacd867a8d025ecfe8f9674fb23aa6cf93cdb60a5542",
+              "special_tokens_map.json": "303df45a03609e4ead04bc3dc1536d0ab19b5358db685b6f3da123d05ec200e3",
+              "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+              "tokenizer_config.json": "fba7637034542f691ef4b1ad735d664971e8d9723012a1973d4ee985742e8e72",
+              "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+            },
+            "bytes": 134165138,
+            "contextual_shape": [
+              150,
+              384
+            ]
+          }
+        ],
+        "partitions": {
+          "counts": [
+            72,
+            18,
+            48,
+            12
+          ],
+          "sha256": [
+            "14b38691a47e4a6a6706a300a93120ba5b75b9080ab1ce2a76a75fe4dfa1eb66",
+            "231d9b4f8b9b1d0350060b07b89611e0250babc7faeef32c23227074e168f79a",
+            "e46de6738f9ce4f25f586850b18db1cccacf4da4bbb57f8c05bb92b624619c28",
+            "f2661886b74505ca63277235029f440afce1923889fcd17b2448b75764ea4296"
+          ]
+        },
+        "runs": [
+          {
+            "seed": 81,
+            "arms": {
+              "sft": {
+                "held_correct": 23,
+                "held_total": 48,
+                "accepted": 0,
+                "wrong_accepted": 0,
+                "ood_accepted": 0,
+                "ood_total": 12,
+                "threshold": 1.01,
+                "per_class_correct": [
+                  5,
+                  3,
+                  2,
+                  5,
+                  1,
+                  7
+                ],
+                "held_alignment_mse": 0.8958560228347778,
+                "parameters": 80046
+              },
+              "shuffled": {
+                "held_correct": 25,
+                "held_total": 48,
+                "accepted": 10,
+                "wrong_accepted": 2,
+                "ood_accepted": 3,
+                "ood_total": 12,
+                "threshold": 0.99,
+                "per_class_correct": [
+                  5,
+                  4,
+                  2,
+                  6,
+                  1,
+                  7
+                ],
+                "held_alignment_mse": 1.461209774017334,
+                "parameters": 80046
+              },
+              "single": {
+                "held_correct": 25,
+                "held_total": 48,
+                "accepted": 11,
+                "wrong_accepted": 4,
+                "ood_accepted": 3,
+                "ood_total": 12,
+                "threshold": 0.99,
+                "per_class_correct": [
+                  5,
+                  3,
+                  2,
+                  7,
+                  1,
+                  7
+                ],
+                "held_alignment_mse": 1.0246315002441406,
+                "parameters": 80046
+              },
+              "paired_multi": {
+                "held_correct": 25,
+                "held_total": 48,
+                "accepted": 10,
+                "wrong_accepted": 3,
+                "ood_accepted": 3,
+                "ood_total": 12,
+                "threshold": 0.99,
+                "per_class_correct": [
+                  5,
+                  3,
+                  2,
+                  6,
+                  2,
+                  7
+                ],
+                "held_alignment_mse": 1.0052202939987183,
+                "parameters": 80046
+              }
+            },
+            "retention": {
+              "parent": [
+                16,
+                0
+              ],
+              "no_replay": [
+                0,
+                16
+              ],
+              "replay": [
+                10,
+                14
+              ]
+            }
+          },
+          {
+            "seed": 82,
+            "arms": {
+              "sft": {
+                "held_correct": 24,
+                "held_total": 48,
+                "accepted": 0,
+                "wrong_accepted": 0,
+                "ood_accepted": 0,
+                "ood_total": 12,
+                "threshold": 1.01,
+                "per_class_correct": [
+                  4,
+                  3,
+                  3,
+                  6,
+                  0,
+                  8
+                ],
+                "held_alignment_mse": 0.8716616034507751,
+                "parameters": 80046
+              },
+              "shuffled": {
+                "held_correct": 21,
+                "held_total": 48,
+                "accepted": 0,
+                "wrong_accepted": 0,
+                "ood_accepted": 0,
+                "ood_total": 12,
+                "threshold": 1.01,
+                "per_class_correct": [
+                  2,
+                  3,
+                  3,
+                  6,
+                  0,
+                  7
+                ],
+                "held_alignment_mse": 1.4514011144638062,
+                "parameters": 80046
+              },
+              "single": {
+                "held_correct": 23,
+                "held_total": 48,
+                "accepted": 13,
+                "wrong_accepted": 5,
+                "ood_accepted": 3,
+                "ood_total": 12,
+                "threshold": 0.99,
+                "per_class_correct": [
+                  5,
+                  3,
+                  2,
+                  6,
+                  0,
+                  7
+                ],
+                "held_alignment_mse": 1.0370477437973022,
+                "parameters": 80046
+              },
+              "paired_multi": {
+                "held_correct": 24,
+                "held_total": 48,
+                "accepted": 0,
+                "wrong_accepted": 0,
+                "ood_accepted": 0,
+                "ood_total": 12,
+                "threshold": 1.01,
+                "per_class_correct": [
+                  5,
+                  3,
+                  2,
+                  6,
+                  0,
+                  8
+                ],
+                "held_alignment_mse": 1.0202326774597168,
+                "parameters": 80046
+              }
+            },
+            "retention": {
+              "parent": [
+                16,
+                0
+              ],
+              "no_replay": [
+                0,
+                17
+              ],
+              "replay": [
+                12,
+                14
+              ]
+            }
+          },
+          {
+            "seed": 83,
+            "arms": {
+              "sft": {
+                "held_correct": 26,
+                "held_total": 48,
+                "accepted": 0,
+                "wrong_accepted": 0,
+                "ood_accepted": 0,
+                "ood_total": 12,
+                "threshold": 1.01,
+                "per_class_correct": [
+                  6,
+                  4,
+                  2,
+                  4,
+                  2,
+                  8
+                ],
+                "held_alignment_mse": 0.9329488277435303,
+                "parameters": 80046
+              },
+              "shuffled": {
+                "held_correct": 26,
+                "held_total": 48,
+                "accepted": 9,
+                "wrong_accepted": 2,
+                "ood_accepted": 3,
+                "ood_total": 12,
+                "threshold": 0.99,
+                "per_class_correct": [
+                  4,
+                  4,
+                  2,
+                  6,
+                  3,
+                  7
+                ],
+                "held_alignment_mse": 1.4542912244796753,
+                "parameters": 80046
+              },
+              "single": {
+                "held_correct": 26,
+                "held_total": 48,
+                "accepted": 10,
+                "wrong_accepted": 4,
+                "ood_accepted": 4,
+                "ood_total": 12,
+                "threshold": 0.99,
+                "per_class_correct": [
+                  6,
+                  4,
+                  2,
+                  4,
+                  2,
+                  8
+                ],
+                "held_alignment_mse": 0.9973658323287964,
+                "parameters": 80046
+              },
+              "paired_multi": {
+                "held_correct": 28,
+                "held_total": 48,
+                "accepted": 11,
+                "wrong_accepted": 4,
+                "ood_accepted": 4,
+                "ood_total": 12,
+                "threshold": 0.99,
+                "per_class_correct": [
+                  6,
+                  4,
+                  2,
+                  6,
+                  2,
+                  8
+                ],
+                "held_alignment_mse": 0.9979231357574463,
+                "parameters": 80046
+              }
+            },
+            "retention": {
+              "parent": [
+                13,
+                0
+              ],
+              "no_replay": [
+                0,
+                17
+              ],
+              "replay": [
+                10,
+                13
+              ]
+            }
+          }
+        ],
+        "means": {
+          "sft": 0.5069444444444444,
+          "shuffled": 0.5,
+          "single": 0.5138888888888888,
+          "paired_multi": 0.5347222222222222
+        },
+        "teacher_held_correct": {
+          "first": 46,
+          "second": 45,
+          "multi": 46
+        },
+        "paired_multi_gate": false,
+        "source_models_required_at_student_inference": false,
+        "retention_old_new_totals": [
+          24,
+          24
+        ],
+        "all_27_transfer_verified": false
+      },
+      "production_acceptance": false,
+      "elapsed_seconds": 10.594945172000003
+    }
+  ]
+}
