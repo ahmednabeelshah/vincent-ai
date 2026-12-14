@@ -59,3 +59,17 @@ test('V7 read-only quality job pins verified parent and exact source',()=>{
  j.settings.tasks[0].notebook_task.base_parameters={train:'true'};
  assert.equal(q.jobOK(j),false);
 });
+
+test('V8 progressive workload pins parent and quality receipts with unchanged job safeguards',()=>{
+ const q=nativeProfile('v8progressive');
+ const r=JSON.parse(readFileSync(new URL('../V8_PROGRESSIVE_REVIEW_RECEIPT.json',import.meta.url),'utf8'));
+ assert.equal(q.commit,r.commit);assert.equal(q.bundle,r.digest);
+ assert.equal(createHash('sha256').update(JSON.stringify(r.files)).digest('hex'),q.bundle);
+ assert.equal(r.parent_run_id,906575135843923);assert.equal(r.quality_run_id,523821585112837);assert.equal(r.files.length,13);
+ assert.equal(q.timeout,1800);assert.equal(q.accelerator,'GPU_1xA10');
+ assert.notEqual(q.request,nativeProfile('v7quality').request);
+ const j={job_id:4,run_as_user_name:A10_RUNNER,settings:q.settings()};
+ assert.equal(q.jobOK(j),true);assert.equal(nativeProfile('v7quality').jobOK(j),false);
+ j.settings.tasks[0].notebook_task.base_parameters={override:'true'};
+ assert.equal(q.jobOK(j),false);
+});
