@@ -54,11 +54,44 @@
   "timeout_seconds": 900,
   "persistent_storage": false,
   "paid_compute": false,
-  "source_review_status": "MCP_REJECTED_OR_UNAVAILABLE",
+  "source_review_status": "AUTHENTICATED_IMMUTABLE_BUNDLE_VERIFIED",
   "independent_review_verified": false,
   "provider_admission_verified": false,
   "live_registered": false,
   "gpu_submitted": false,
   "quality_accepted": false,
-  "decision": "HOLD: do not insert a reviewed approval or provider admission without genuine evidence"
+  "decision": "HOLD: authenticated source integrity and CPU CI verified; independent execution review and current provider admission not established",
+  "source_review_receipt": {
+    "files": [
+      {
+        "repository": "ahmednabeelshah/vincent-ai",
+        "commit": "75b41de92529874d19dade3abed18e8ce1a7a964",
+        "path": "notebooks/research/vincent_context_bridge_device_validation.py",
+        "kind": "python",
+        "sha256": "6c7a1ecb7e1df4e060fb07b838734653c09e4a46dea41129b5b263a0aa06c381"
+      },
+      {
+        "repository": "ahmednabeelshah/vincent-ai",
+        "commit": "75b41de92529874d19dade3abed18e8ce1a7a964",
+        "path": "vincent/neural_fusion/native_contextual_research.py",
+        "kind": "python",
+        "sha256": "3fc94284af7d9464262c7b3e1f3d746745503353f773513ba705d0b272be2f04"
+      },
+      {
+        "repository": "ahmednabeelshah/vincent-ai",
+        "commit": "75b41de92529874d19dade3abed18e8ce1a7a964",
+        "path": "vincent/neural_fusion/real_glm_expansion.py",
+        "kind": "python",
+        "sha256": "ad5b0e2345a7245482eeb113bfff685b683349a9a7d6f3879790504b420f31aa"
+      },
+      {
+        "repository": "ahmednabeelshah/vincent-ai",
+        "commit": "75b41de92529874d19dade3abed18e8ce1a7a964",
+        "path": "vincent/neural_fusion/vincent_native/architecture.py",
+        "kind": "python",
+        "sha256": "20680eafae5bac3f3366f28d7822e62d417808160f9f1c6f67dbc6b04d0fd407"
+      }
+    ],
+    "digest": "e164396992a3bcde22cbee0f6855d7ef9d3b05e6c5c0f9140c47050f64ed1c44"
+  }
 }
