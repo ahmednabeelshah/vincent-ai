@@ -3,11 +3,13 @@ import argparse
 import json
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 import torch
 from private_checkpoint import inventory, restore
 from fixture_writer import write_fixture
+from import_private_checkpoint import import_archive
 from model_bridge import VincentVulkanMode
 from vk_backend import Vulkan, torch_matmul
 from vincent.neural_fusion.vincent_native.architecture import VincentNativeLM, CHECKPOINT_SCHEMA, save_vincent_checkpoint
@@ -57,7 +59,15 @@ def main():
                 assert set(state)==set(model.state_dict())
                 for k,t in state.items():assert torch.equal(t,model.state_dict()[k]),k
         receipt=preserve_private_checkpoint(root/"source",root/"private")
-        restored,_,info=restore(root/"private",receipt["manifest_sha256"],receipt["bytes"])
+        with zipfile.ZipFile(root/"private.zip","w",compression=zipfile.ZIP_DEFLATED) as z:
+            for member in (root/"private").iterdir():
+                z.write(member,"candidate/"+member.name)
+        imported=import_archive(root/"private.zip",root/"imported",receipt["manifest_sha256"],receipt["bytes"])
+        assert imported["peers"]==27 and imported["blocks"]==56
+        try:import_archive(root/"private.zip",root/"imported",receipt["manifest_sha256"],receipt["bytes"])
+        except FileExistsError:pass
+        else:raise AssertionError("Importer overwrote destination")
+        restored,_,info=restore(root/"imported",receipt["manifest_sha256"],receipt["bytes"])
         assert info["peers"]==27 and info["blocks"]==56
         for k,t in model.state_dict().items():assert torch.equal(t,restored.state_dict()[k]),k
         with Vulkan(args.build,allow_software=args.allow_software) as vk:
