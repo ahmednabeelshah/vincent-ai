@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 import torch
 from private_checkpoint import inventory, restore
+from fixture_writer import write_fixture
 from model_bridge import VincentVulkanMode
 from vk_backend import Vulkan, torch_matmul
 from vincent.neural_fusion.vincent_native.architecture import VincentNativeLM, CHECKPOINT_SCHEMA, save_vincent_checkpoint
@@ -19,6 +20,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--build",type=Path,default=Path.home()/".cache/vincent-vulkan")
     p.add_argument("--allow-software",action="store_true")
+    p.add_argument('--official-writer',action='store_true')
     args=p.parse_args()
     torch.manual_seed(42);torch.set_num_threads(2)
     tok=VincentNeutralTokenizer.train(["Fixture only. Synthetic neural graph."],num_merges=8)
@@ -41,7 +43,19 @@ def main():
     ids=torch.tensor([[1,2,3]])
     with tempfile.TemporaryDirectory() as d:
         root=Path(d)
-        save_vincent_checkpoint(model,tok,root/"source")
+        if args.official_writer:
+            save_vincent_checkpoint(model,tok,root/"source")
+        else:
+            write_fixture(model,tok,root/"source")
+            # Cross-check against the official reader when it is installed (CI).
+            try:
+                from safetensors.torch import load_file
+            except ModuleNotFoundError as e:
+                if e.name!="safetensors":raise
+            else:
+                state=load_file(str(root/"source/model-00001.safetensors"))
+                assert set(state)==set(model.state_dict())
+                for k,t in state.items():assert torch.equal(t,model.state_dict()[k]),k
         receipt=preserve_private_checkpoint(root/"source",root/"private")
         restored,_,info=restore(root/"private",receipt["manifest_sha256"],receipt["bytes"])
         assert info["peers"]==27 and info["blocks"]==56
@@ -70,6 +84,7 @@ def main():
             assert mode.linear_calls>100 and mode.attention_calls>3
             print(json.dumps(dict(status="PASS",hardware=vk.device_type in (1,2),device=vk.device,
                 fixture_peers=27,fixture_blocks=56,adapter_kinds=kinds,streaming_restore_exact=True,
+                fixture_writer="official" if args.official_writer else "portable",
                 expanded_logits_gradients_parity=True,large_gemm_cases=3,dispatches=vk.dispatches,
                 max_logit_error=float((out["logits"]-ref["logits"]).detach().abs().max()),
                 real_v10_evaluated=False),indent=2))
