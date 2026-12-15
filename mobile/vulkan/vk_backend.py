@@ -89,14 +89,39 @@ def torch_matmul(backend, a, b):
     def raw(x,y,ta=False,tb=False):
         if any(t.device.type!="cpu" or t.dtype!=torch.float32 or t.ndim!=2 for t in (x,y)):
             raise ValueError("Only rank-2 CPU FP32 storage is supported")
-        x,y=x.contiguous(),y.contiguous()
-        m,k=(x.shape[1],x.shape[0]) if ta else x.shape
-        kb,n=(y.shape[1],y.shape[0]) if tb else y.shape
-        if k!=kb or any(not 1<=d<=4096 for d in (m,n,k)) or 4*(m*k+k*n+m*n)>64*1024**2:
-            raise ValueError("Invalid or oversized GEMM")
+        if ta: x=x.t()
+        if tb: y=y.t()
+        m,k=x.shape
+        kb,n=y.shape
+        if k!=kb or not all(d>0 for d in (m,n,k)):
+            raise ValueError("Invalid GEMM")
+        # Keep the existing shader/resource cap. Split oversized matrices exactly
+        # into FP32 partial products; only their accumulation is host-side.
+        def dispatch(a,b):
+            mm,kk=a.shape
+            nn=b.shape[1]
+            at=not a.is_contiguous() and a.t().is_contiguous()
+            bt=not b.is_contiguous() and b.t().is_contiguous()
+            aa=a.t().contiguous() if at else a.contiguous()
+            bb=b.t().contiguous() if bt else b.contiguous()
+            out=torch.empty((mm,nn),dtype=torch.float32,device="cpu")
+            backend._dispatch(C.cast(aa.data_ptr(),PTR),C.cast(bb.data_ptr(),PTR),
+                              C.cast(out.data_ptr(),PTR),mm,nn,kk,at,bt)
+            return out
+        if max(m,n,k)<=4096 and 4*(m*k+k*n+m*n)<=64*1024**2:
+            return dispatch(x,y)
+        if max(m,n,k)>65536 or 4*m*n>128*1024**2:
+            raise ValueError("Host output resource cap exceeded")
         out=torch.empty((m,n),dtype=torch.float32,device="cpu")
-        backend._dispatch(C.cast(x.data_ptr(),PTR),C.cast(y.data_ptr(),PTR),
-                          C.cast(out.data_ptr(),PTR),m,n,k,ta,tb)
+        block=1024
+        for i in range(0,m,block):
+            for j in range(0,n,block):
+                acc=None
+                for t in range(0,k,block):
+                    part=dispatch(x[i:i+block,t:t+block],y[t:t+block,j:j+block])
+                    if acc is None: acc=part
+                    else: acc.add_(part)
+                out[i:i+block,j:j+block].copy_(acc)
         return out
     class Matmul(torch.autograd.Function):
         @staticmethod
