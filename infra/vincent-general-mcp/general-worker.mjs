@@ -231,12 +231,16 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   }
   if(n==='vincent_general_approved_plans')return result(rid,content({plans:runtime?await runtime.listApproved():[]}));
   if(n==='vincent_general_reconcile'&&researchFactory&&await authenticate(req.headers.get('Authorization'),cfg,EXEC)){
+   let phase='RESEARCH_FACTORY';
    try{
     const {api,journal,arm}=researchFactory(env);
+    phase="RESEARCH_RECONCILE";
     const outcome=await reconcileResearch(api,journal,await researchIds());
+    phase='ARM';
     if(outcome.status==='TRACKING')return result(rid,content({...outcome,monitoring:await arm(outcome.run_id)}));
     if(outcome.status!=='NO_RESEARCH_LEASE')return result(rid,content(outcome));
-   }catch{return result(rid,content({status:'HOLD_RECONCILE'}));}
+   }catch(e){return result(rid,content({status:'HOLD_RECONCILE',phase,
+    alarm_error:/alarm/i.test(e.message),rpc_error:/rpc|serializ|stub/i.test(e.message),http_status:e.httpStatus??null}));}
   }
   if(n==='vincent_general_execute'||n==='vincent_general_reconcile'){
    if(!(n==='vincent_general_execute'?runtime:lifecycle)||!await authenticate(req.headers.get('Authorization'),cfg,EXEC))return result(rid,{isError:true,content:[{type:'text',text:'Execution not authorized or not provisioned'}]});

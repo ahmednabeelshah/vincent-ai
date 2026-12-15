@@ -17,12 +17,14 @@ export function researchMonitor(storage,journal,read,close,now=Date.now){
   },
   async arm(id){
    if(!await eligible(id))return false;
-   return storage.transaction(async tx=>{
+   const scheduled=await storage.getAlarm();
+   const needsAlarm=await storage.transaction(async tx=>{
     const old=await tx.get(key);
     if(old?.run_id!==id)await tx.put(key,{run_id:id,checks:0,failures:0});
-    if(old?.run_id!==id||await tx.getAlarm()===null)await tx.setAlarm(now()+10000);
-    return true;
+    return old?.run_id!==id||scheduled===null;
    });
+   if(needsAlarm)await storage.setAlarm(now()+10000);
+   return (await storage.getAlarm())!==null;
   },
   async tick(){
    const m=await storage.get(key);
@@ -39,14 +41,15 @@ export function researchMonitor(storage,journal,read,close,now=Date.now){
      done=result?.status==='TERMINAL';update.reconciled=done;
     }
    }catch{update={failures:m.failures+1,last_error_ms:now()};}
-   await storage.transaction(async tx=>{
+   const reschedule=await storage.transaction(async tx=>{
     const latest=await tx.get(key);
     if(latest?.run_id!==id)return;
     await tx.put(key,{...latest,...update});
     // No compute mutation on errors. Stop on repeated access failures and
     // retain the lease. An authenticated reconciliation can re-arm monitoring.
-    if(!done&&update.failures<3)await tx.setAlarm(now()+(update.failures?600000:300000));
+    return !done&&update.failures<3;
    });
+   if(reschedule)await storage.setAlarm(now()+(update.failures?600000:300000));
   }
  };
 }

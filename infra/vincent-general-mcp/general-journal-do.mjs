@@ -31,7 +31,7 @@ export class VincentGpuJournal extends DurableObject {
  async registerObservedRun(x){
   const receipt=await this.journal.registerObservedRun(x);
   if(receipt.status==='TRACKING'&&(await this.journal.researchIds()).includes(x.run_id))
-   await this.monitor.arm(x.run_id);
+   try{await this.monitor.arm(x.run_id);}catch{return {...receipt,monitoring:false};}
   return receipt;
  }
  markCancellationUncertain(x){return this.journal.markCancellationUncertain(x);}
