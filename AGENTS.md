@@ -1,3 +1,11 @@
+## Mandatory incremental GitHub checkpoints — owner directive, 2026-12-15
+
+Every Vincent AI chat and every executing/coordinating agent must persist a GitHub progress checkpoint immediately after each meaningful step, not only at the end of a task or chat. This includes read-only recovery, status checks (including RUNNING/PENDING/PAUSED or unchanged but newly observed state), diagnoses, decisions, code changes, tests, submissions, failures, blocked operations, user-provided Termux/dbx receipts, and terminal results. Do not wait for a job to finish before documenting its current state. Repeated identical status observations may be recorded concisely with the observation time; do not restart or duplicate work merely to create a checkpoint.
+
+- Before proceeding to the next major step or ending the turn, commit/push a concise latest-first HANDOFF.md entry on the relevant development branch, synchronize the neural-fusion and executor handoffs when both are affected, and update the V11 consolidated handoff when relevant. Preserve prior history and use current blob SHAs/branch heads to avoid overwriting concurrent work. Code changes and their evidence may share a commit when appropriate.
+- Each checkpoint records observation date/time when known, branch/source commit, actual operation or result, job/run/task IDs when applicable, evidence source (provider-verified, owner-reported, CI, or unverified), outstanding blockers, next exact action, and explicit restrictions against duplicating active or completed work. Record pending state as pending; never imply successful execution or scientific acceptance from submission alone. Never store credentials, tokens or private checkpoint contents.
+- Verify that the GitHub write landed by reading back the new entry or commit. If access or a conflict prevents persistence, report the exact blocker and retain a concise recoverable checkpoint in the response; do not claim synchronization succeeded. Recover from current GitHub handoffs at the beginning of every new chat. This rule applies across all agents and chats, including owner-operated Termux DBX steps; it does not authorize new compute or production changes. Do not merge main merely to record progress.
+
 # AGENTS.md — Vincent AI standing engineering workflow
 
 ## Permanent owner-operated Databricks CLI workflow — 2026-12-15
