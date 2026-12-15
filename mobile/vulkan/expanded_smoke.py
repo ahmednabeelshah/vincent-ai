@@ -68,6 +68,12 @@ def main():
         except FileExistsError:pass
         else:raise AssertionError("Importer overwrote destination")
         restored,_,info=restore(root/"imported",receipt["manifest_sha256"],receipt["bytes"])
+        from stream_v10 import restore_stream
+        streamed=restore_stream(lambda name:(root/"private"/name).open("rb"),
+                                receipt["manifest_sha256"],receipt["bytes"])
+        for k,t in model.state_dict().items():
+            assert torch.equal(t,streamed.state_dict()[k]),k
+        del streamed
         assert info["peers"]==27 and info["blocks"]==56
         for k,t in model.state_dict().items():assert torch.equal(t,restored.state_dict()[k]),k
         with Vulkan(args.build,allow_software=args.allow_software) as vk:
