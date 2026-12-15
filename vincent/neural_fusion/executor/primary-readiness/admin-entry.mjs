@@ -6,6 +6,10 @@ import {secondWorkspace} from './workspace-inventory.mjs';
 import { probe, recoveryProbe } from './admin-probe.mjs';
 export class VincentReadOnlyProbe extends WorkflowEntrypoint {
  async run(event,step){
+  if(event.payload?.operation==='verify-primary-volume-write-v1'||event.payload==='{"operation":"verify-primary-volume-write-v1"}')return step.do('verify bounded primary write readback',{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},async()=>{
+   const profile=secondWorkspace(this.env,PIN.host);if(!profile)return {status:'UNCONFIGURED'};
+   return makeDatabricks(this.env,fetch,profile).verifyPrimaryWrite();
+  });
   if(event.payload?.operation==='inspect-primary-volume-v1'||event.payload==='{"operation":"inspect-primary-volume-v1"}')return step.do('read exact primary volume',{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},async()=>{
    const profile=secondWorkspace(this.env,PIN.host);if(!profile)return {status:'UNCONFIGURED'};
    return makeDatabricks(this.env,fetch,profile).probePrimaryStorage();

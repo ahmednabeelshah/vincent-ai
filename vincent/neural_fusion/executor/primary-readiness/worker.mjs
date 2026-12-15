@@ -3,7 +3,7 @@ import {PROBE_SOURCE} from './frontier-runtime-probe.mjs';
 import {SCORE_SOURCE,scorePreflight,submitScore,scoreStatus} from './cpu-score-recovery.mjs';
 import {probeGlmMetadata,probeVolumeDirectory,inspectVolume} from './acquisition-preflight.mjs';
 import {discoverWorkspaces,secondWorkspace} from './workspace-inventory.mjs';
-import {probePrimaryStorage} from './primary-storage-readiness.mjs';
+import {probePrimaryStorage,verifyPrimaryWrite} from './primary-storage-readiness.mjs';
 import {evaluationGrant,evaluationPlan,evaluationStatus,evaluationProbe,evaluationHold,PREDECESSOR_RUN} from './evaluation-plan.mjs';
 import {standingConsent} from './standing-consent.mjs';
 import {cpuCapabilities,cpuSubmit,cpuStatus,activeInventory,CPU_NOTEBOOK_SOURCE} from './cpu-acquisition.mjs';
@@ -308,6 +308,7 @@ export function makeDatabricks(env,fetcher=runtimeFetch,profile=null){
   return {complete,vincent_jobs:found,queue:{job_id:queue.job_id,run_as_visible:!!queue.run_as_user_name},capacity_verified:false};
  },ensureGlmPilotNotebook,frontierProbeNotebookPath,ensureFrontierProbeNotebook,scoreNotebookPath,ensureScoreNotebook,readEvaluationFile,probeAcquisitionDirectory:async()=>probeVolumeDirectory(fetcher,apiHost,await token('files')),
  probePrimaryStorage:async()=>{if(!profile)throw Error('Primary profile required');return probePrimaryStorage(fetcher,apiHost,await token('files'));},
+ verifyPrimaryWrite:async()=>{if(!profile)throw Error('Primary profile required');return verifyPrimaryWrite(fetcher,apiHost,await token('files'));},
  getEvaluationRepo:async path=>{
   const obj=await call('2.0/workspace/get-status',{path});
   if(!idOK(obj.object_id)||!(obj.object_type==='REPO'||obj.directory_info?.is_git_folder))deny();
