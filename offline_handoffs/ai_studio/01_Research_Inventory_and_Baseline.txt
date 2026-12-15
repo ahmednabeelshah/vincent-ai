@@ -1,0 +1,2753 @@
+VINCENT AI STUDIO — PART 1: INVENTORY AND BASELINE
+Pinned source: c035aa83ccd7d80a8814ee602b378b4bbe37cce9. Historical evidence, not current live evaluation. Registered models/datasets are not necessarily admitted. Muse is excluded from active scope. Claude is hardening core V11 separately. Do not overwrite existing core files.
+Files: 13
+Omitted: none
+
+=================================================================
+FILE: vincent/neural_fusion/frontier_first_priority.json
+BLOB: b3c3e38b4e5691d03af201e491b22e8dd1850e7b
+=================================================================
+{
+  "schema": 1,
+  "date": "2026-12-12",
+  "status": "priority_plan_only_not_applied_to_active_run",
+  "active_job": 182888777585188,
+  "active_run": 874538530242099,
+  "owner_direction": "Acquire and independently test major frontier models first. Defer every smaller/specialized model including Qwen3-32B, Olmo 3-32B, GPT-OSS-20B and Ministral 3B; preserve existing downloads. Revisit small-model selection only after frontier tests and user direction.",
+  "phase1": {
+    "existing_queue_major_models": [
+      {
+        "index": 1,
+        "id": "zai.glm-5",
+        "repo": "zai-org/GLM-5",
+        "kind": "model"
+      },
+      {
+        "index": 2,
+        "id": "deepseek.v3.2",
+        "repo": "deepseek-ai/DeepSeek-V3.2",
+        "kind": "model"
+      },
+      {
+        "index": 3,
+        "id": "moonshotai.kimi-k2-thinking",
+        "repo": "moonshotai/Kimi-K2-Thinking",
+        "kind": "model"
+      },
+      {
+        "index": 4,
+        "id": "openai.gpt-oss-120b",
+        "repo": "openai/gpt-oss-120b",
+        "kind": "model"
+      },
+      {
+        "index": 5,
+        "id": "zai.glm-4.7",
+        "repo": "zai-org/GLM-4.7",
+        "kind": "model"
+      },
+      {
+        "index": 6,
+        "id": "deepseek.v3.1",
+        "repo": "deepseek-ai/DeepSeek-V3.1",
+        "kind": "model"
+      },
+      {
+        "index": 7,
+        "id": "qwen.qwen3-235b-a22b-2507",
+        "repo": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+        "kind": "model"
+      },
+      {
+        "index": 9,
+        "id": "nvidia.nemotron-super-3-120b",
+        "repo": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+        "kind": "model"
+      },
+      {
+        "index": 10,
+        "id": "zai.glm-4.6",
+        "repo": "zai-org/GLM-4.6",
+        "kind": "model"
+      },
+      {
+        "index": 13,
+        "id": "qwen.qwen3-coder-480b-a35b-instruct",
+        "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+        "kind": "model"
+      },
+      {
+        "index": 14,
+        "id": "mistral.devstral-2-123b",
+        "repo": "mistralai/Devstral-2-123B-Instruct-2512",
+        "kind": "model"
+      },
+      {
+        "index": 15,
+        "id": "minimax.minimax-m2.5",
+        "repo": "MiniMaxAI/MiniMax-M2.5",
+        "kind": "model"
+      },
+      {
+        "index": 16,
+        "id": "minimax.minimax-m2.1",
+        "repo": "MiniMaxAI/MiniMax-M2.1",
+        "kind": "model"
+      },
+      {
+        "index": 17,
+        "id": "minimax.minimax-m2",
+        "repo": "MiniMaxAI/MiniMax-M2",
+        "kind": "model"
+      },
+      {
+        "index": 19,
+        "id": "moonshotai.kimi-k2.5",
+        "repo": "moonshotai/Kimi-K2.5",
+        "kind": "model"
+      },
+      {
+        "index": 20,
+        "id": "mistral.mistral-large-3-675b-instruct",
+        "repo": "mistralai/Mistral-Large-3-675B-Instruct-2512",
+        "kind": "model"
+      },
+      {
+        "index": 32,
+        "id": "qwen.qwen3-vl-235b-a22b-instruct",
+        "repo": "Qwen/Qwen3-VL-235B-A22B-Instruct",
+        "kind": "model"
+      },
+      {
+        "index": 34,
+        "id": "moonshotai.kimi-k3.1-pro",
+        "repo": "moonshotai/Kimi-K3.1-Pro",
+        "kind": "model"
+      },
+      {
+        "index": 35,
+        "id": "moonshotai.kimi-k3",
+        "repo": "moonshotai/Kimi-K3",
+        "kind": "model"
+      },
+      {
+        "index": 36,
+        "id": "zai-org.glm-5.3",
+        "repo": "zai-org/GLM-5.3",
+        "kind": "model"
+      },
+      {
+        "index": 37,
+        "id": "deepseek-ai.deepseek-v4.1-flash-1017",
+        "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        "kind": "model"
+      }
+    ],
+    "additional_major_candidates": [
+      {
+        "name": "Amazon Ergo",
+        "url": "https://huggingface.co/Amazon-FMR/Ergo-bf16",
+        "notes": "1.1T/55B active; original BF16; custom license review"
+      },
+      {
+        "name": "Mistral Large 4",
+        "url": "https://mistral.ai/news/mistral-large-4-oss/",
+        "notes": "1.05T/52B active; custom license review; resolve exact weight repository",
+        "repo": "mistralai/Mistral-Large-4-1T-A52B",
+        "publisher_repo_url": "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B",
+        "identity_status": "publisher_listing_found_pending_pinned_metadata"
+      },
+      {
+        "name": "Reflection Beam",
+        "url": "https://reflection.ai/blog/beam-is-available",
+        "notes": "501B; publisher announces Apache 2.0; resolve exact weight repository",
+        "repo": "reflection/Beam-1.0-501B-A23B",
+        "publisher_repo_url": "https://huggingface.co/reflection/Beam-1.0-501B-A23B",
+        "identity_status": "publisher_listing_found_pending_pinned_metadata"
+      },
+      {
+        "name": "Nemotron 3 Ultra",
+        "url": "https://research.nvidia.com/labs/nemotron/Nemotron-3-Ultra/",
+        "notes": "550B/55B active; base, BF16 posttrained, GenRM reward model; resolve exact variants",
+        "repo": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+        "publisher_repo_url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+        "identity_status": "publisher_listing_found_pending_pinned_metadata"
+      },
+      {
+        "repo": "MiniMaxAI/MiniMax-M3.1-Flash",
+        "url": "https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash"
+      },
+      {
+        "repo": "MiniMaxAI/MiniMax-M3",
+        "url": "https://huggingface.co/MiniMaxAI/MiniMax-M3"
+      }
+    ],
+    "candidate_status": "Preflight pinned revision, access, licensing, checksum, payload and storage constraints before admission; no confirmed availability or benchmark superiority inferred.",
+    "owner_exclusions": [
+      {
+        "repo": "meta-models/Muse-Spark-Open-816B-A42B",
+        "reason": "Owner requested removal 2026-12-13; excludes all Muse Spark checkpoint formats from active fusion.",
+        "historical_evidence_retained": true
+      }
+    ]
+  },
+  "phase2": {
+    "objective": "Independent personal testing on identical unseen prompts; record accuracy, reasoning, coding, multimodal capability, speed, memory and context; compare with GPT, Claude, Gemini without training on test questions."
+  },
+  "phase3": {
+    "deferred_existing_queue": [
+      {
+        "id": "mistral.ministral-3-3b-instruct",
+        "repo": "mistralai/Ministral-3-3B-Instruct-2512",
+        "kind": "model",
+        "revision": "d07744a1b69c36ce86636d90ac03c7ca710d40d4"
+      },
+      {
+        "id": "mistral.magistral-small-2509",
+        "repo": "mistralai/Magistral-Small-2509",
+        "kind": "model"
+      },
+      {
+        "id": "qwen.qwen3-32b",
+        "repo": "Qwen/Qwen3-32B",
+        "kind": "model"
+      },
+      {
+        "id": "qwen.qwen3-coder-next",
+        "repo": "Qwen/Qwen3-Coder-Next",
+        "kind": "model"
+      },
+      {
+        "id": "qwen.qwen3-coder-30b-a3b-instruct",
+        "repo": "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+        "kind": "model"
+      },
+      {
+        "id": "google.gemma-3-27b-it",
+        "repo": "google/gemma-3-27b-it",
+        "kind": "model"
+      },
+      {
+        "id": "qwen.qwen3-next-80b-a3b-instruct",
+        "repo": "Qwen/Qwen3-Next-80B-A3B-Instruct",
+        "kind": "model"
+      },
+      {
+        "id": "openai.gpt-oss-20b",
+        "repo": "openai/gpt-oss-20b",
+        "kind": "model"
+      },
+      {
+        "id": "zai.glm-4.7-flash",
+        "repo": "zai-org/GLM-4.7-Flash",
+        "kind": "model"
+      },
+      {
+        "id": "mistral.ministral-3-14b-instruct",
+        "repo": "mistralai/Ministral-3-14B-Instruct-2512",
+        "kind": "model"
+      },
+      {
+        "id": "google.gemma-3-12b-it",
+        "repo": "google/gemma-3-12b-it",
+        "kind": "model"
+      },
+      {
+        "id": "nvidia.nemotron-nano-3-30b",
+        "repo": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16",
+        "kind": "model"
+      },
+      {
+        "id": "nvidia.nemotron-nano-12b-v2",
+        "repo": "nvidia/NVIDIA-Nemotron-Nano-12B-v2",
+        "kind": "model"
+      },
+      {
+        "id": "mistral.ministral-3-8b-instruct",
+        "repo": "mistralai/Ministral-3-8B-Instruct-2512",
+        "kind": "model"
+      },
+      {
+        "id": "nvidia.nemotron-nano-9b-v2",
+        "repo": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+        "kind": "model"
+      },
+      {
+        "id": "google.gemma-3-4b-it",
+        "repo": "google/gemma-3-4b-it",
+        "kind": "model"
+      },
+      {
+        "id": "writer.palmyra-vision-7b",
+        "repo": "Writer/palmyra-vision",
+        "kind": "model"
+      }
+    ],
+    "deferred_new_models": [
+      "allenai/Olmo-3-1125-32B",
+      "allenai/Olmo-3-32B-Think",
+      "Qwen4-35B-A3B",
+      "Qwen AgentWorld 35B"
+    ],
+    "datasets": [
+      {
+        "id": "manusagents.gpt-5.5-gemini-3.1-pro-grok-4-claude-fable-5-mythos-5-qwen-3.7-max-and-more-distillation-dataset",
+        "repo": "Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+        "kind": "dataset"
+      },
+      {
+        "id": "resmp-dev.fable-gpt-5.5-distillation-traces",
+        "repo": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+        "kind": "dataset"
+      },
+      {
+        "id": "attentionallyouneed.vibe-coding-claude-fable-5",
+        "repo": "attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+        "kind": "dataset"
+      },
+      {
+        "id": "open-thoughts.openthoughts3-1.2m",
+        "repo": "open-thoughts/OpenThoughts3-1.2M",
+        "kind": "dataset"
+      },
+      {
+        "id": "nvidia.openmathreasoning",
+        "repo": "nvidia/OpenMathReasoning",
+        "kind": "dataset"
+      },
+      {
+        "id": "nvidia.opencodereasoning",
+        "repo": "nvidia/OpenCodeReasoning",
+        "kind": "dataset"
+      },
+      {
+        "id": "nvidia.llama-nemotron-post-training-dataset",
+        "repo": "nvidia/Llama-Nemotron-Post-Training-Dataset",
+        "kind": "dataset"
+      }
+    ],
+    "note": "Keep dataset and architecture catalogues; prioritize frontier model acquisition and personal testing, defer new smaller-model downloads until owner revisits. Preserve already acquired Ministral 3B."
+  },
+  "live_transition": "Do not cancel the currently running major task, overwrite its notebook, delete any checkpoint or launch a duplicate. Current run's dependency graph is unchanged; the existing connector does not expose an authorized task reorder/update operation. A reviewed transition is required to enforce this priority on live execution."
+}
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/frontier_dataset_registry.json
+BLOB: e1c3dcbcacc81023a90befb925d38d71aced6a67
+=================================================================
+{
+  "schema": 1,
+  "date": "2026-12-13",
+  "status": "discovery_candidates_not_admitted",
+  "policy": "All eligible sources considered for both phases; trading first. Community labels do not authenticate teacher origin. No unreviewed use.",
+  "datasets": [
+    {
+      "repo": "Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "origin": "prior_registry",
+      "domains": [
+        "reasoning",
+        "math",
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "origin": "prior_registry",
+      "domains": [
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "origin": "prior_registry",
+      "domains": [
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "open-thoughts/OpenThoughts3-1.2M",
+      "origin": "prior_registry",
+      "domains": [
+        "math",
+        "code",
+        "science"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/open-thoughts/OpenThoughts3-1.2M",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/OpenMathReasoning",
+      "origin": "prior_registry",
+      "domains": [
+        "math"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/nvidia/OpenMathReasoning",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/OpenCodeReasoning",
+      "origin": "prior_registry",
+      "domains": [
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/nvidia/OpenCodeReasoning",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "origin": "prior_registry",
+      "domains": [
+        "reasoning",
+        "math",
+        "code",
+        "instruction"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-220k",
+      "origin": "publisher",
+      "domains": [
+        "math"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/open-r1/OpenR1-Math-220k",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "open-r1/Mixture-of-Thoughts",
+      "origin": "publisher",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/open-r1/Mixture-of-Thoughts",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/Nemotron-Post-Training-Dataset-v1",
+      "origin": "publisher",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/nvidia/Nemotron-Post-Training-Dataset-v1",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-Raw",
+      "origin": "publisher",
+      "domains": [
+        "math"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/open-r1/OpenR1-Math-Raw",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "r0b0tlab/qwen3.8-max-glm5.2-kimi-k3-distillation",
+      "origin": "community",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/r0b0tlab/qwen3.8-max-glm5.2-kimi-k3-distillation",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "Manusagents/Omni-Frontier-Distillation-SFT-Cyber-security-Coding-dataset-collection-v2",
+      "origin": "community",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/Manusagents/Omni-Frontier-Distillation-SFT-Cyber-security-Coding-dataset-collection-v2",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "SHSLabs/Omni-Frontier-Distillation-SFT-Cyber-Coding-Med-dataset-collection",
+      "origin": "community",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/SHSLabs/Omni-Frontier-Distillation-SFT-Cyber-Coding-Med-dataset-collection",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "Jackrong/DeepSeek-V4.1-Flash-Nemotron-Competitive-Coding-Distill",
+      "origin": "community",
+      "domains": [
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/Jackrong/DeepSeek-V4.1-Flash-Nemotron-Competitive-Coding-Distill",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "Jackrong/Agent-SWE-Traces-Qwen3.8-Flash",
+      "origin": "community",
+      "domains": [
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/Jackrong/Agent-SWE-Traces-Qwen3.8-Flash",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "Jackrong/Qwen3.8-Flash-Next-Distill",
+      "origin": "community",
+      "domains": [
+        "reasoning",
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/Jackrong/Qwen3.8-Flash-Next-Distill",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+      "origin": "community",
+      "domains": [
+        "finance"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "MoreThought/Fable-5.1-Max-Reasoning-Filtered-10000x",
+      "origin": "community",
+      "domains": [
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/MoreThought/Fable-5.1-Max-Reasoning-Filtered-10000x",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "GenueAI/Matrix2-FineTune",
+      "origin": "community",
+      "domains": [
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/GenueAI/Matrix2-FineTune",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "GenueAI/Matrix2-Pretrain-25k",
+      "origin": "community",
+      "domains": [
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/GenueAI/Matrix2-Pretrain-25k",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k2.6-glm-5.1",
+      "origin": "community",
+      "domains": [
+        "reasoning"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k2.6-glm-5.1",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "TheFinAI/Fino1_Reasoning_Path_FinQA_v2",
+      "origin": "research",
+      "domains": [
+        "finance",
+        "math"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/TheFinAI/Fino1_Reasoning_Path_FinQA_v2",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "TheFinAI/FinCoT",
+      "origin": "research",
+      "domains": [
+        "finance"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/TheFinAI/FinCoT",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false,
+      "restriction": "Noncommercial license reported by dataset card; hold for app use unless rights established."
+    },
+    {
+      "repo": "greghavens/glm-5.2-coding-and-debugging-traces",
+      "origin": "community",
+      "domains": [
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/greghavens/glm-5.2-coding-and-debugging-traces",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "greghavens/kimi-k3-coding-and-debugging-traces",
+      "origin": "community",
+      "domains": [
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/greghavens/kimi-k3-coding-and-debugging-traces",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "greghavens/fable-5-coding-and-debugging-traces",
+      "origin": "community",
+      "domains": [
+        "code"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/greghavens/fable-5-coding-and-debugging-traces",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "TeichAI/deepseek-v3.2-speciale-openr1-math-3k",
+      "origin": "community",
+      "domains": [
+        "math"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/TeichAI/deepseek-v3.2-speciale-openr1-math-3k",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    },
+    {
+      "repo": "PrimeIntellect/NuminaMath-QwQ-CoT-5M",
+      "origin": "community",
+      "domains": [
+        "math"
+      ],
+      "status": "pending_review",
+      "url": "https://huggingface.co/datasets/PrimeIntellect/NuminaMath-QwQ-CoT-5M",
+      "phases": [
+        1,
+        2
+      ],
+      "revision": null,
+      "license_review": null,
+      "provenance_review": null,
+      "training_approved": false
+    }
+  ]
+}
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/active_source_terms_summary_2026-12-13.json
+BLOB: 1af7c4bbcd0ba7158f84e92b4d262c8e38d157b1
+=================================================================
+{
+  "status": "ALL_ACTIVE_PINNED_SOURCE_TERMS",
+  "sources": [
+    {
+      "repo": "zai-org/GLM-5",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "mit"
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V3.2",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "declared_license": "mit"
+    },
+    {
+      "repo": "moonshotai/Kimi-K2-Thinking",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "openai/gpt-oss-120b",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja",
+        "special_tokens_map.json"
+      ],
+      "declared_license": "apache-2.0"
+    },
+    {
+      "repo": "zai-org/GLM-4.7",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "mit"
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V3.1",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "declared_license": "mit"
+    },
+    {
+      "repo": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "declared_license": "apache-2.0"
+    },
+    {
+      "repo": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja",
+        "special_tokens_map.json"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "zai-org/GLM-4.6",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "mit"
+    },
+    {
+      "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "apache-2.0"
+    },
+    {
+      "repo": "mistralai/Devstral-2-123B-Instruct-2512",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "params.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.5",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.1",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "moonshotai/Kimi-K2.5",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "mistralai/Mistral-Large-3-675B-Instruct-2512",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "params.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja",
+        "special_tokens_map.json"
+      ],
+      "declared_license": "apache-2.0"
+    },
+    {
+      "repo": "Qwen/Qwen3-VL-235B-A22B-Instruct",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "declared_license": "apache-2.0"
+    },
+    {
+      "repo": "moonshotai/Kimi-K3.1-Pro",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer_config.json"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "moonshotai/Kimi-K3",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer_config.json"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "zai-org/GLM-5.3",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "mit"
+    },
+    {
+      "repo": "Amazon-FMR/Ergo-bf16",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer.model",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "mistralai/Mistral-Large-4-1T-A52B",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "params.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "reflection/Beam-1.0-501B-A23B",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "apache-2.0"
+    },
+    {
+      "repo": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja",
+        "special_tokens_map.json"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M3.1-Flash",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja",
+        "special_tokens_map.json"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M3",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja",
+        "special_tokens_map.json"
+      ],
+      "declared_license": "other"
+    }
+  ],
+  "run_id": 49064435577
+}
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/dataset_evidence_receipt_2026-12-13.json
+BLOB: 168611966dd6f84af094cef151ecbddc5b8f81d3
+=================================================================
+{
+  "sources": [
+    {
+      "repo": "Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 9,
+        "rights": 8,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "status": "NO_PINNED_ACCESS",
+      "triage": "HOLD_UNAVAILABLE",
+      "evidence_counts": {}
+    },
+    {
+      "repo": "attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "status": "CARD_UNAVAILABLE",
+      "triage": "HOLD_LICENSE_MISSING",
+      "evidence_counts": {}
+    },
+    {
+      "repo": "open-thoughts/OpenThoughts3-1.2M",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 0,
+        "rights": 1,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "nvidia/OpenMathReasoning",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 0,
+        "rights": 2,
+        "split_risk": 4
+      }
+    },
+    {
+      "repo": "nvidia/OpenCodeReasoning",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 1,
+        "rights": 10,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 1,
+        "rights": 5,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-220k",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 2,
+        "rights": 3,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "open-r1/Mixture-of-Thoughts",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_LICENSE_MISSING",
+      "evidence_counts": {
+        "provenance": 0,
+        "rights": 0,
+        "split_risk": 2
+      }
+    },
+    {
+      "repo": "nvidia/Nemotron-Post-Training-Dataset-v1",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 1,
+        "rights": 6,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-Raw",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 1,
+        "rights": 3,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "r0b0tlab/qwen3.8-max-glm5.2-kimi-k3-distillation",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 15,
+        "rights": 4,
+        "split_risk": 2
+      }
+    },
+    {
+      "repo": "Manusagents/Omni-Frontier-Distillation-SFT-Cyber-security-Coding-dataset-collection-v2",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 8,
+        "rights": 11,
+        "split_risk": 25
+      }
+    },
+    {
+      "repo": "SHSLabs/Omni-Frontier-Distillation-SFT-Cyber-Coding-Med-dataset-collection",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 8,
+        "rights": 11,
+        "split_risk": 25
+      }
+    },
+    {
+      "repo": "Jackrong/DeepSeek-V4.1-Flash-Nemotron-Competitive-Coding-Distill",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 7,
+        "rights": 7,
+        "split_risk": 3
+      }
+    },
+    {
+      "repo": "Jackrong/Agent-SWE-Traces-Qwen3.8-Flash",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 4,
+        "split_risk": 25
+      }
+    },
+    {
+      "repo": "Jackrong/Qwen3.8-Flash-Next-Distill",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 9,
+        "rights": 3,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 3,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "MoreThought/Fable-5.1-Max-Reasoning-Filtered-10000x",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 1,
+        "rights": 1,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "GenueAI/Matrix2-FineTune",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 2,
+        "rights": 3,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "GenueAI/Matrix2-Pretrain-25k",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 3,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k2.6-glm-5.1",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS",
+      "evidence_counts": {
+        "provenance": 5,
+        "rights": 3,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "TheFinAI/Fino1_Reasoning_Path_FinQA_v2",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_ACCESS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 7,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "TheFinAI/FinCoT",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_NONCOMMERCIAL",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 8,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "greghavens/glm-5.2-coding-and-debugging-traces",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 6,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "greghavens/kimi-k3-coding-and-debugging-traces",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 6,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "greghavens/fable-5-coding-and-debugging-traces",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 3,
+        "rights": 6,
+        "split_risk": 1
+      }
+    },
+    {
+      "repo": "TeichAI/deepseek-v3.2-speciale-openr1-math-3k",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "HOLD_LICENSE_MISSING",
+      "evidence_counts": {
+        "provenance": 0,
+        "rights": 0,
+        "split_risk": 0
+      }
+    },
+    {
+      "repo": "PrimeIntellect/NuminaMath-QwQ-CoT-5M",
+      "status": "PINNED_CARD_EVIDENCE",
+      "triage": "REVIEW_UPSTREAM_RIGHTS",
+      "evidence_counts": {
+        "provenance": 1,
+        "rights": 1,
+        "split_risk": 0
+      }
+    }
+  ],
+  "admitted": 0,
+  "run_id": 49055232084
+}
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/structured_split_receipt_2026-12-13.json
+BLOB: 0bea6c754f5c2b055f2e4784d53a58a0f893f17f
+=================================================================
+{
+  "status": "STRUCTURED_REFERENCE_SPLIT_REPAIRED",
+  "prior_sha256": "de12fa2bb561a5d7d753b5167fe18cbaac0ce2ebd53b90fd96dbf40376245a3c",
+  "output_sha256": "de12fa2bb561a5d7d753b5167fe18cbaac0ce2ebd53b90fd96dbf40376245a3c",
+  "counts": {
+    "retained": 30509
+  },
+  "coverage": {
+    "parameter_signature": 29990,
+    "trade_id": 510,
+    "timed_trade": 510,
+    "unstructured": 9
+  },
+  "heldout_parameter_signatures": 4718,
+  "heldout_trade_ids": 57,
+  "earliest_heldout_trade_created_ms": 1796533374783,
+  "heldout_unstructured_rows": 14,
+  "arbitrary_semantic_equivalence_verified": false,
+  "training_performed": false,
+  "run_id": 49066176392
+}
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/frontier_datasets.py
+BLOB: 060d6e26f737cb10ac558b4f243c8fc3b62caec4
+=================================================================
+"""Frontier dataset metadata audit and training admission, no automatic downloads."""
+import json
+import re
+from pathlib import Path
+from urllib.request import urlopen, Request
+from urllib.parse import quote
+
+REGISTRY=Path(__file__).with_name("frontier_dataset_registry.json")
+DOMAINS={"finance","math","reasoning","code","instruction","science"}
+SHA=re.compile(r"[a-f0-9]{40}")
+PERMITTED_PHASE1={"finance","math","reasoning","code","instruction"}
+def candidates():
+    rows=json.loads(REGISTRY.read_text())["datasets"]
+    repos=[r["repo"] for r in rows]
+    if len(set(repos))!=len(repos) or any(not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",r) for r in repos):
+        raise ValueError("Dataset identity collision")
+    if any(r["phases"]!=[1,2] or not set(r["domains"])<=DOMAINS for r in rows):
+        raise ValueError("Phase or domain policy drift")
+    return rows
+
+def registered_primary_phases():
+    """Use the owner's declared domain inventory, never filename substrings.
+    Primary target phase is scheduling metadata, not proof of row eligibility.
+    Both phases remain registered; actual admission requires existing gates.
+    """
+    return {r["repo"]:1 if "finance" in r["domains"] else 2 for r in candidates()}
+
+def metadata_receipt(repo, info):
+    if info.get("id")!=repo or not SHA.fullmatch(str(info.get("sha",""))):
+        raise ValueError("Publisher metadata identity mismatch")
+    card=info.get("cardData") or {}
+    return {"repo":repo,"revision":info["sha"],"gated":info.get("gated"),"private":info.get("private"),
+            "license_declared":card.get("license"),"file_count":len(info.get("siblings") or []),
+            "status":"METADATA_ONLY","training_approved":False}
+
+def audit_public_metadata():
+    results=[]
+    for row in candidates():
+        repo=row["repo"]
+        try:
+            with urlopen(Request("https://huggingface.co/api/datasets/"+quote(repo,safe="/"),headers={"Accept":"application/json","User-Agent":"Vincent-dataset-metadata-audit/1"}),timeout=8) as r:
+                raw=r.read(2*1024*1024+1)
+                if len(raw)>2*1024*1024: raise ValueError("Metadata exceeds limit")
+            results.append(metadata_receipt(repo,json.loads(raw)))
+        except Exception as e:
+            results.append({"repo":repo,"status":"METADATA_UNAVAILABLE","error":type(e).__name__,"training_approved":False})
+    return results
+
+def admission(row, evidence, phase):
+    if phase not in (1,2): raise ValueError("Unknown phase")
+    if row not in candidates(): return "HOLD_UNREGISTERED"
+    if phase==2 and evidence.get("trading_phase_accepted") is not True:
+        return "HOLD_TRADING_ACCEPTANCE"
+    if evidence.get("repo")!=row["repo"] or not SHA.fullmatch(str(evidence.get("revision",""))):
+        return "HOLD_IDENTITY"
+    for key in ("access_verified","license_reviewed","commercial_training_permitted","upstream_provenance_verified","schema_verified","contamination_audited","privacy_audited"):
+        if evidence.get(key) is not True:
+            return "HOLD_"+key.upper()
+    if evidence.get("row_verifier_ready") is not True:
+        return "HOLD_ROW_VERIFIER"
+    if phase==1 and not PERMITTED_PHASE1.intersection(evidence.get("verified_domains",[])):
+        return "HOLD_PHASE1_DOMAIN"
+    return "ELIGIBLE_FOR_VERIFIED_ROW_SELECTION"
+
+if __name__=="__main__":
+    import argparse
+    p=argparse.ArgumentParser()
+    p.add_argument("--metadata-only",action="store_true")
+    args=p.parse_args()
+    print(json.dumps(audit_public_metadata() if args.metadata_only else candidates(),indent=2))
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/fusion_architecture.py
+BLOB: cbd1e9124cbad3ff15e7a34ff1b63f57d7e6da29
+=================================================================
+"""Fusion-first architecture: complete source inventory, conservative pair screening,
+and evidence-gated weight/knowledge consolidation. No external model routing."""
+import itertools,json,re
+from pathlib import Path
+from .source_review import model_inventory
+from .frontier_datasets import candidates
+
+ROOT=Path(__file__).parent
+REVIEW=ROOT/"resolved_source_review_receipt_2026-12-13.json"
+RECOVERY=ROOT/"phase1_preflight_receipt_2026-12-13.json"
+DIMENSIONS=("num_hidden_layers","num_experts_per_tok","num_local_experts","n_routed_experts")
+SHA=re.compile(r"[a-f0-9]{40}")
+
+def sources():
+    audit={x["repo"]:x for x in json.loads(REVIEW.read_text())["student_candidates"]}
+    recovery={x["repo"]:x for x in json.loads(RECOVERY.read_text())["recovery"]}
+    rows=[]
+    for row in model_inventory():
+        repo=row["repo"]; a=audit.get(repo,{}); r=recovery.get(repo,{})
+        arch=a.get("architecture") or {}
+        rows.append({"repo":repo,"tier":row["tier"],"revision":r.get("revision") or a.get("revision"),
+                     "architecture":arch,"metadata_status":r.get("status") or a.get("status"),
+                     "declared_license":a.get("license_declared"),"integrated":False})
+    if len(rows)!=27 or len({x["repo"] for x in rows})!=27:raise ValueError("Source coverage drift")
+    return rows
+
+def pair_screen(a,b):
+    x,y=a["architecture"],b["architecture"]
+    if not x.get("model_type") or not y.get("model_type"):
+        route="HOLD_ARCHITECTURE_METADATA"
+    elif x["model_type"]!=y["model_type"]:
+        route="CROSS_ARCHITECTURE_DISTILLATION"
+    elif any(x.get(k) is not None and y.get(k) is not None and x[k]!=y[k] for k in DIMENSIONS):
+        route="DIMENSION_MISMATCH_DISTILLATION"
+    elif any(x.get(k) is not None and y.get(k) is not None for k in ("num_hidden_layers",)):
+        route="COMPATIBILITY_AUDIT_REQUIRED"
+    else:
+        route="COMPATIBILITY_METADATA_INCOMPLETE"
+    return {"sources":[a["repo"],b["repo"]],"route":route,
+            "direct_merge_authorized":False,"quantization_identical":x.get("quantization_config")==y.get("quantization_config")}
+
+def blueprint():
+    rows=sources()
+    pairs=[pair_screen(a,b) for a,b in itertools.combinations(rows,2)]
+    return {"architecture":"Vincent Unified Neural Fusion","stage":"FUSION_FIRST",
+            "standalone_source_training":False,"standalone_gpt_oss_execution_paused":True,
+            "individual_model_execution_plans":"CANCELLED_AS_ACTIVE_ROADMAP",
+            "optimization":{"priority":"minimum_wall_clock_and_resources_subject_to_quality",
+              "implemented":["semantic_slot_exact_fingerprints","bit_exact_deduplication","unique_input_chunked_fusion","dependency_bound_immutable_receipts","reference_prompt_deduplication","bounded_parallel_DAG_execution","verified_common_ancestor_delta_candidate","exact_expert_permutation_discovery","exact_cross_corpus_groups","bounded_real_checkpoint_header_probe","CPU_acceleration_microbenchmark","training_performance_preflight_contract"],
+              "next":["full_pinned_tensor_manifest_and_rights_evidence","actual_expert_alignment_and_graph_validation","real_checkpoint_weight_deduplication","cross_corpus_semantic_review","unified_checkpoint_construction","representative_hardware_training_pilot","fresh_end_to_end_acceptance"],
+              "never_auto_prune_approximate_duplicates":True,"never_skip_final_model_validation":True},
+            "target":"one independently executable checkpoint with a single tokenizer and native internal computation",
+            "target_backbone_selected":False,"source_backbone_permitted":False,"external_model_routing":False,
+            "models":rows,"datasets":[{"repo":x["repo"],"phases":[1,2],"retained":True,"admitted":False} for x in candidates()],
+            "preserved_prior_teacher":{"repo":"Qwen/Qwen3-32B","checkpoint_step":900,"repeat_training":False},
+            "pair_screen":pairs,
+            "stages":["source_compatibility_and_rights","verified_same_lineage_weight_merge_where_possible","independently_verified_cross_architecture_response_distillation","unified_trading_training","fresh_trading_acceptance","general_purpose_training"],
+            "direct_merge_requirements":["pinned_source_revisions","common_ancestry","tokenizer_identity","tensor_shape_dtype_and_semantics","expert_alignment","compatible_quantization_or_verified_conversion","training_rights","independent_validation"],
+            "general_phase_locked":True,"weights_fused":False,"training_performed":False}
+
+def merge_gate(evidence):
+    revisions=evidence.get("revisions")
+    if not isinstance(revisions,list) or len(revisions)<2 or len(set(revisions))!=len(revisions) or any(not isinstance(r,str) or not SHA.fullmatch(r) for r in revisions):return "HOLD_IDENTITY"
+    for key in ("common_ancestry_verified","tokenizer_verified","tensor_schema_verified","tensor_semantics_verified","expert_alignment_verified","numeric_format_verified","training_rights_verified","independent_validation_protocol_ready"):
+        if evidence.get(key) is not True:return "HOLD_"+key.upper()
+    return "VERIFIED_MERGE_CANDIDATE"
+
+def merge_weights(states,coefficients,evidence):
+    """Real neural tensor averaging for verified same-lineage states only."""
+    if merge_gate(evidence)!="VERIFIED_MERGE_CANDIDATE":raise ValueError("Merge evidence incomplete")
+    states=list(states)
+    if len(states)!=len(evidence["revisions"]):raise ValueError("Source/evidence count mismatch")
+    from .weights import fuse_state_dicts
+    return fuse_state_dicts(states,coefficients,verified_lineage=True)
+
+if __name__=="__main__":
+    print(json.dumps(blueprint(),indent=2))
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/vincent_native/training_and_datasets.py
+BLOB: 8b0cb14f381dbc2622b0b372868e293f32e4dd8f
+=================================================================
+"""29-dataset readiness ledger and trading-first joint fine-tuning pilot.
+
+Preserves all 29 registered datasets. Trading specialization (Phase 1) runs first;
+General-Purpose Phase 2 remains locked until fresh trading acceptance passes.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import random
+from collections import Counter, defaultdict
+from ..build_trading_corpus import normalized, digest
+from ..unified_trading import PINNED_COMMIT
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+import torch
+
+from ..fusion_architecture import blueprint
+from ..frontier_datasets import registered_primary_phases
+from .architecture import VincentNativeLM
+from .tokenizer import VincentNeutralTokenizer
+
+NF_ROOT = Path(__file__).resolve().parent.parent
+
+
+def build_29_dataset_readiness_ledger() -> Dict[str, Any]:
+    """Classify all 29 registered datasets for Phase 1 (trading) and Phase 2 (general)."""
+    bp = blueprint()
+    ds_receipt = json.loads(
+        (NF_ROOT / "dataset_evidence_receipt_2026-12-13.json").read_text(encoding="utf-8")
+    )
+    by_repo = {row["repo"]: row for row in ds_receipt["sources"]}
+
+    if len(bp["datasets"]) != 29:
+        raise ValueError(f"Expected 29 registered datasets, got {len(bp['datasets'])}")
+
+    phases = registered_primary_phases()
+    rows: List[Dict[str, Any]] = []
+    phase1_candidates = 0
+    phase2_candidates = 0
+
+    for item in bp["datasets"]:
+        repo = item["repo"]
+        ev = by_repo.get(repo, {})
+        triage = ev.get("triage", "UNRESOLVED")
+        status = ev.get("status", "UNKNOWN")
+        is_finance = phases[repo] == 1
+        domain = "trading_and_finance" if is_finance else "general_reasoning_code_math"
+        target_phase = 1 if is_finance else 2
+        if target_phase == 1:
+            phase1_candidates += 1
+        else:
+            phase2_candidates += 1
+
+        rows.append(
+            {
+                "repo": repo,
+                "domain": domain,
+                "target_phase": target_phase,
+                "retained": True,
+                "evidence_status": status,
+                "rights_triage": triage,
+                "evidence_counts": ev.get("evidence_counts", {}),
+                "admitted_for_training": False,
+                "admission_gate": "requires_upstream_rights_and_decontamination_clearance",
+            }
+        )
+
+    return {
+        "status": "ALL_29_DATASETS_RETAINED_AND_CLASSIFIED",
+        "total_datasets": len(rows),
+        "phase1_trading_finance_candidates": phase1_candidates,
+        "phase2_general_candidates": phase2_candidates,
+        "admitted_external_datasets": 0,
+        "trading_first_enforced": True,
+        "general_phase_locked": True,
+        "staged_internal_trading_corpus": {
+            "artifact": "repaired-reference-corpus",
+            "verified_rows": 30509,
+            "structured_leakage_detected": 0,
+        },
+        "datasets": rows,
+    }
+
+
+def load_verified_trading_corpus(
+    corpus_dir: Optional[Path] = None,
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Verify repaired-reference-corpus SHA-256 and load immutable trading conversations."""
+    if corpus_dir is not None:
+        if not (Path(corpus_dir) / "reference-structured-clean.jsonl").is_file():
+            raise FileNotFoundError("Explicit reviewed training corpus is missing")
+        corpus_dir = Path(corpus_dir)
+        saved = json.loads(
+            (NF_ROOT / "structured_split_receipt_2026-12-13.json").read_text(encoding="utf-8")
+        )
+        source = corpus_dir / "reference-structured-clean.jsonl"
+        receipt = json.loads((corpus_dir / "receipt.json").read_text(encoding="utf-8"))
+
+        h = hashlib.sha256()
+        with source.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(8 * 1024 * 1024), b""):
+                h.update(chunk)
+        actual_sha = h.hexdigest()
+
+        if (
+            receipt.get("status") != "STRUCTURED_REFERENCE_SPLIT_REPAIRED"
+            or actual_sha != saved["output_sha256"]
+            or receipt.get("output_sha256") != saved["output_sha256"]
+            or receipt["counts"]["retained"] != 30509
+        ):
+            raise ValueError("Repaired trading reference corpus identity verification failed")
+
+        rows: List[Dict[str, Any]] = []
+        with source.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                rows.append(json.loads(line))
+        if any(row.get("provenance", {}).get("split") != "train" for row in rows):
+            raise ValueError("Non-training row in pinned training corpus")
+        if len(rows) != 30509:
+            raise ValueError(f"Expected 30509 trading rows, found {len(rows)}")
+
+        return rows, {
+            "source": "repaired-reference-corpus",
+            "corpus_sha256": actual_sha,
+            "row_count": len(rows),
+        }
+
+    # Deterministic in-repo trading reference fallback when running under existing workflow without corpus artifact
+    fallback_rows = []
+    for i in range(64):
+        gross = 10 + (i % 19) * 3
+        fee = 1 + (i % 4)
+        net = gross - fee
+        risk_bps = 50 + (i % 7) * 25
+        fallback_rows.append(
+            {
+                "id": f"deterministic-trading-{i:03d}",
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": (
+                            f"Evaluate paper trade #{i}: gross PnL {gross} USDT, taker fee {fee} USDT, "
+                            f"stop-loss {risk_bps} bps. Compute net PnL and fee impact."
+                        ),
+                    },
+                    {
+                        "role": "assistant",
+                        "content": (
+                            f"Net PnL = {gross} - {fee} = {net} USDT; fee drag = {fee}/{gross} "
+                            f"({fee / gross:.4f}); stop-loss bound = {risk_bps} bps."
+                        ),
+                    },
+                ],
+                "provenance": {
+                    "split": "train" if i < 56 else "validation",
+                    "source_kind": "synthetic_reference",
+                },
+            }
+        )
+    return fallback_rows, {
+        "source": "deterministic_in_repo_trading_reference_fallback",
+        "corpus_sha256": None,
+        "row_count": len(fallback_rows),
+    }
+
+
+# The validation bytes are pinned by the original corpus audit (Actions run
+# 49065459209 / corpus job 150926603350). Never read either test split here.
+VALIDATION_ASSETS = (
+    ("corpus_v1/validation.jsonl", "0f17129a923f969effcd04adb64c0ca5f5807e609687fa97258a5da4217a7343", 2000, "synthetic_reference"),
+    ("real_v2/validation.jsonl", "855ae23f282700bc0fa8316b5f005e3400ce451b593f71b094854d36d14ca3f0", 69, "verified_real_reference"),
+)
+
+
+def load_pinned_validation(root: Path) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Load original validation only, independently of the repaired training file."""
+    root = Path(root).resolve()
+    rows = []
+    assets = []
+    for rel, expected, count, kind in VALIDATION_ASSETS:
+        path = (root / "data" / "quant" / rel).resolve()
+        if not path.is_relative_to(root) or not path.is_file():
+            raise ValueError("Pinned validation asset missing: " + rel)
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != expected:
+            raise ValueError("Pinned validation asset hash mismatch: " + rel)
+        items = [json.loads(line) for line in raw.decode("utf-8").splitlines()]
+        if len(items) != count:
+            raise ValueError("Pinned validation row count mismatch")
+        for row in items:
+            if row.get("split") != "validation" or not all(
+                isinstance(row.get(k), str) and row[k].strip()
+                for k in ("id", "prompt", "reference")
+            ):
+                raise ValueError("Unexpected validation schema")
+            rows.append({
+                "id": "validation:" + row["id"],
+                "messages": [
+                    {"role": "user", "content": row["prompt"]},
+                    {"role": "assistant", "content": row["reference"]},
+                ],
+                "provenance": {"split": "validation", "source_kind": kind,
+                               "source_sha256": expected, "source_commit": PINNED_COMMIT},
+            })
+        assets.append({"path": rel, "rows": count, "sha256": expected})
+    return rows, {"source_commit": PINNED_COMMIT, "row_count": len(rows), "assets": assets,
+                  "frozen_test_opened": False, "previously_registered_validation": True}
+
+
+def partition_pilot_rows(rows: Sequence[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """No train/validation mixing, including tokenizer input and diagnostic chats."""
+    parts = {"train": [], "validation": []}
+    keys = {"train": set(), "validation": set()}
+    ids = set()
+    for row in rows:
+        provenance = row.get("provenance", {})
+        split = provenance.get("split")
+        if split not in parts or provenance.get("source_kind") not in (
+            "synthetic_reference", "verified_real_reference", "generated_reference"
+        ):
+            raise ValueError("Unapproved split or source")
+        rid = row.get("id")
+        if not isinstance(rid, str) or not rid or rid in ids:
+            raise ValueError("Missing or duplicate row identity")
+        ids.add(rid)
+        messages = row["messages"]
+        if len(messages) != 2 or [m.get("role") for m in messages] != ["user", "assistant"]:
+            raise ValueError("Unexpected reference chat schema")
+        prompt = messages[0]["content"]
+        key = digest(normalized(prompt))
+        keys[split].add(key)
+        parts[split].append(row)
+    if not parts["train"] or not parts["validation"]:
+        raise ValueError("Both explicitly disjoint train and validation inputs required")
+    if keys["train"] & keys["validation"]:
+        raise ValueError("Train/validation normalized prompt overlap")
+    return parts["train"], parts["validation"]
+
+
+def select_pilot_rows(tokenizer, rows, *, max_length, per_kind, seed=261213):
+    # Seeded order across the whole corpus; round-robin across source and
+    # generated task families. Never let one source consume all early steps.
+    groups = defaultdict(list)
+    for row in rows:
+        p = row["provenance"]
+        groups[(p["source_kind"], p.get("family", "registered"))].append(row)
+    rng = random.Random(seed)
+    for group in groups.values():
+        rng.shuffle(group)
+    sources = {}
+    for kind in sorted({key[0] for key in groups}):
+        keys = sorted(key for key in groups if key[0] == kind)
+        selected, cursor = [], {key: 0 for key in keys}
+        scanned = too_long = 0
+        families = Counter()
+        while len(selected) < per_kind:
+            progressed = False
+            for key in keys:
+                group = groups[key]
+                while cursor[key] < len(group):
+                    row = group[cursor[key]]
+                    cursor[key] += 1
+                    scanned += 1
+                    progressed = True
+                    enc = tokenizer.encode_chat(row["messages"], max_length=max_length)
+                    if enc is None:
+                        too_long += 1
+                        continue
+                    selected.append({**enc, "row_id": row["id"], "source_kind": kind, "family": key[1]})
+                    families[key[1]] += 1
+                    break
+                if len(selected) >= per_kind:
+                    break
+            if not progressed:
+                break
+        if not selected:
+            raise ValueError("No encodable examples for registered source kind: " + kind)
+        sources[kind] = (selected, {"available": sum(len(groups[key]) for key in keys),
+                                  "scanned": scanned, "selected": len(selected),
+                                  "too_long_in_scanned": too_long, "selected_families": dict(families)})
+    # Interleave sources so a small bounded pilot exercises every source.
+    result = []
+    for i in range(max(len(v[0]) for v in sources.values())):
+        for kind in sorted(sources):
+            if i < len(sources[kind][0]):
+                result.append(sources[kind][0][i])
+    return result, {k: v[1] for k, v in sources.items()}
+
+
+def _collate_batch(
+    encoded_rows: Sequence[Dict[str, Any]],
+    pad_id: int,
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    max_len = max(len(r["input_ids"]) for r in encoded_rows)
+    bsz = len(encoded_rows)
+    input_ids = torch.full((bsz, max_len), pad_id, dtype=torch.long)
+    labels = torch.full((bsz, max_len), -100, dtype=torch.long)
+    for i, r in enumerate(encoded_rows):
+        n = len(r["input_ids"])
+        input_ids[i, :n] = torch.tensor(r["input_ids"], dtype=torch.long)
+        labels[i, :n] = torch.tensor(r["labels"], dtype=torch.long)
+    return input_ids, labels
+
+
+def run_trading_finetune_pilot(
+    model: VincentNativeLM,
+    tokenizer: VincentNeutralTokenizer,
+    corpus_rows: Sequence[Dict[str, Any]],
+    *,
+    steps: int = 8,
+    batch_size: int = 2,
+    max_length: int = 192,
+    lr: float = 3e-3,
+    train_per_kind: int = 48,
+    validation_per_kind: int = 8,
+    seed: int = 261213,
+) -> Dict[str, Any]:
+    """Joint optimization with explicitly separate, bounded validation."""
+    train_rows, val_rows = partition_pilot_rows(corpus_rows)
+    if not 1 <= train_per_kind <= 4096 or not 1 <= validation_per_kind <= 1024 or not 1 <= batch_size <= 8:
+        raise ValueError("Pilot selection bounds")
+    train_split, train_counts = select_pilot_rows(tokenizer, train_rows, max_length=max_length, per_kind=train_per_kind, seed=seed)
+    eval_split, val_counts = select_pilot_rows(tokenizer, val_rows, max_length=max_length, per_kind=validation_per_kind, seed=seed + 1)
+    if len(train_split) < batch_size or len(eval_split) < 4:
+        raise ValueError("Insufficient encodable train or validation examples")
+    device = next(model.parameters()).device
+
+    def _eval_ce() -> float:
+        model.eval()
+        total_loss, total_tokens = 0.0, 0
+        with torch.no_grad():
+            for start in range(0, len(eval_split), batch_size):
+                ex, ey = (t.to(device) for t in _collate_batch(eval_split[start:start + batch_size], tokenizer.pad_token_id))
+                n = int((ey[:, 1:] != -100).sum().item())
+                loss = float(model(ex, labels=ey)["ce_loss"].item())
+                if n < 1 or not math.isfinite(loss):
+                    raise ValueError("Invalid validation loss")
+                total_loss += loss * n
+                total_tokens += n
+        return total_loss / total_tokens
+
+    pre_eval_ce = _eval_ce()
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    opt = torch.optim.AdamW(trainable, lr=lr, weight_decay=0.01)
+
+    step_losses: List[float] = []
+    visited = set()
+    seen_sources, seen_families = Counter(), Counter()
+    model.train()
+    for step in range(steps):
+        start = (step * batch_size) % len(train_split)
+        batch_rows = [train_split[(start + i) % len(train_split)] for i in range(batch_size)]
+        for row in batch_rows:
+            visited.add(row["row_id"])
+            seen_sources[row["source_kind"]] += 1
+            seen_families[row["family"]] += 1
+        bx, by = (t.to(device) for t in _collate_batch(batch_rows, tokenizer.pad_token_id))
+        opt.zero_grad(set_to_none=True)
+        out = model(bx, labels=by)
+        loss = out["loss"]
+        if not torch.isfinite(loss).item():
+            raise ValueError(f"Non-finite training loss at step {step}")
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(trainable, 1.0)
+        opt.step()
+        step_losses.append(float(out["ce_loss"].item()))
+
+    post_eval_ce = _eval_ce()
+    return {
+        "status": "TRADING_FIRST_JOINT_PILOT_VERIFIED",
+        "steps": steps,
+        "batch_size": batch_size,
+        "max_length": max_length,
+        "train_examples_staged": len(train_split),
+        "unique_train_examples_visited": len(visited),
+        "train_example_presentations": steps * batch_size,
+        "train_presentations_by_source": dict(seen_sources),
+        "train_presentations_by_family": dict(seen_families),
+        "selection_seed": seed,
+        "heldout_eval_examples": len(eval_split),
+        "validation_source_counts": val_counts,
+        "training_source_counts": train_counts,
+        "exact_normalized_train_validation_overlap": 0,
+        "validation_selection": "deterministic seeded stratification over full registered validation and generated family pools; not fresh external acceptance",
+        "independent_fresh_acceptance_claimed": False,
+        "initial_train_ce_loss": step_losses[0],
+        "final_train_ce_loss": step_losses[-1],
+        "pre_pilot_heldout_ce_loss": pre_eval_ce,
+        "post_pilot_heldout_ce_loss": post_eval_ce,
+        "pre_pilot_heldout_perplexity": float(math.exp(min(pre_eval_ce, 20.0))),
+        "post_pilot_heldout_perplexity": float(math.exp(min(post_eval_ce, 20.0))),
+        "train_loss_reduced": step_losses[-1] < step_losses[0],
+        "heldout_loss_reduced": post_eval_ce < pre_eval_ce,
+        "step_ce_losses": step_losses,
+        "note": "Disjoint registered validation is not fresh external acceptance. Loss alone does not establish trading correctness or retained source intelligence.",
+        "frontier_intelligence_claimed": False,
+        "general_phase_locked": True,
+    }
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/unified_trading.py
+BLOB: 9be781ec36f9976785538368654a6b8e3fe491d9
+=================================================================
+"""Unified Vincent training inputs and source planning, not an inference router.
+No model downloads, teacher API requests, GPU jobs, or evaluation data ingestion.
+"""
+import gzip
+import hashlib
+import json
+import re
+from pathlib import Path
+from .cloud_execution import frontier_queue, fusion_route
+from .source_review import model_inventory
+from .frontier_datasets import candidates
+
+PINNED_COMMIT = "453ea2fa12756f00f5e40b0d58a2216a8e20d9a2"
+TRAIN_ASSETS = (
+    ("data/quant/corpus_v1/train_chat.jsonl.gz",
+     "739a4cab82171dc8171a86b4e067c8942ac0488c7958ccedd148323075e8d0a2", 29990, "synthetic_reference"),
+    ("data/quant/real_v2/train.jsonl",
+     "a44047ea7f36b50f3c2af5fd70c754e4faae63e8adcefe3f094e0c6075acda92", 519, "verified_real_reference"),
+)
+FAMILIES = ("funding", "margin", "micro", "pnl", "research", "risk", "scanner", "sizing")
+
+def source_plan():
+    """Registry only; a planned teacher is not a validated contribution."""
+    return {"phase":"trading_first","target":"single_standalone_student_checkpoint",
+            "student_selected":False,"individual_finetuning_required":False,
+            "source_models":[{"repo":r["repo"],"route":"pending_license_runtime_and_validation",
+                              "contribution_verified":False} for r in frontier_queue()],
+            "additional_frontier_models":[{**r,"contribution_verified":False,"route":"pending_identity_license_runtime_and_validation"} for r in model_inventory() if r["tier"]=="frontier_additional"],
+            "dataset_sources":[{"repo":r["repo"],"phases":[1,2],"status":"retained_for_review","training_approved":False} for r in candidates()],
+            "prior_teacher":{"repo":"Qwen/Qwen3-32B","checkpoint_step":900,
+                             "training_frozen":True,"promotable":False},
+            "general_phase_locked":True}
+
+def contribution_route(evidence):
+    if not (evidence.get("license_reviewed") is True and evidence.get("training_use_permitted") is True):
+        return "HOLD_LICENSE"
+    if not re.fullmatch(r"[a-f0-9]{40}",str(evidence.get("revision",""))):
+        return "HOLD_IDENTITY"
+    if evidence.get("independent_validation_passed") is not True:
+        return "HOLD_VALIDATION"
+    if evidence.get("checkpoint_access_verified") is True:
+        route=fusion_route(same_lineage=evidence.get("same_lineage"),
+             tensor_schema_match=evidence.get("tensor_schema_match"),
+             tokenizer_match=evidence.get("tokenizer_match"),license_compatible=True)
+        if route=="SAME_LINEAGE_FUSION_CANDIDATE": return route
+    if evidence.get("verified_training_outputs_available") is True:
+        return "RESPONSE_DISTILLATION_CANDIDATE"
+    return "HOLD_TEACHER_OUTPUTS"
+
+def _hash_file(path):
+    h=hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda:f.read(1024*1024),b""): h.update(chunk)
+    return h.hexdigest()
+
+def reference_rows(root):
+    """Only immutable allowlisted training files; never scan test/validation folders."""
+    root=Path(root).resolve()
+    for rel,digest,count,kind in TRAIN_ASSETS:
+        p=(root/rel).resolve()
+        if not p.is_relative_to(root) or _hash_file(p)!=digest:
+            raise ValueError("Pinned training asset mismatch: "+rel)
+        opener=gzip.open if p.suffix==".gz" else open
+        seen=0
+        with opener(p,"rt",encoding="utf-8") as f:
+            for line in f:
+                r=json.loads(line)
+                if r.get("split","train")!="train": raise ValueError("Non-training row")
+                prompt=r.get("prompt")
+                answer=r.get("response") if kind=="synthetic_reference" else r.get("reference")
+                if not isinstance(prompt,str) or not prompt.strip() or not isinstance(answer,str) or not answer.strip():
+                    raise ValueError("Missing prompt/reference")
+                seen+=1
+                yield {"prompt":prompt,"completion":answer,"source_kind":kind,
+                       "source_commit":PINNED_COMMIT,"source_sha256":digest,"split":"train"}
+        if seen!=count: raise ValueError("Pinned row count mismatch")
+
+def audit_reference_assets(root):
+    counts={}
+    for row in reference_rows(root):
+        k=row["source_kind"]; counts[k]=counts.get(k,0)+1
+    return {"status":"REFERENCE_INPUTS_VERIFIED","counts":counts,"total":sum(counts.values()),
+            "teacher_outputs_verified":False,"training_performed":False}
+
+def accept_teacher_response(*, prompt, response, source, independent_verifier, training_prompt_hashes, excluded_prompt_hashes):
+    """Independent verifier must check the response, not teacher confidence.
+    Prompt allowlist and exclusions must be constructed by trusted dataset tooling.
+    Exact hashes supplement, not replace, semantic/time-based decontamination.
+    """
+    if contribution_route(source)!="RESPONSE_DISTILLATION_CANDIDATE":
+        raise ValueError("Teacher source not verified")
+    if not isinstance(prompt,str) or not isinstance(response,str) or not prompt.strip() or not response.strip():
+        raise ValueError("Empty training candidate")
+    key=hashlib.sha256(prompt.encode()).hexdigest()
+    if key not in training_prompt_hashes or key in excluded_prompt_hashes:
+        raise ValueError("Prompt not approved for training")
+    if independent_verifier(prompt,response) is not True:
+        raise ValueError("Teacher response failed independent verification")
+    return {"prompt":prompt,"completion":response,"source_repo":source["repo"],
+            "source_revision":source["revision"],"split":"train","source_kind":"verified_teacher"}
+
+if __name__=="__main__":
+    import argparse
+    p=argparse.ArgumentParser()
+    p.add_argument("--audit-root",type=Path)
+    a=p.parse_args()
+    print(json.dumps(audit_reference_assets(a.audit_root) if a.audit_root else source_plan(),indent=2))
+
+END FILE
+
+
+=================================================================
+FILE: docs/results/v10_evidence_stats.json
+BLOB: c1cf2b4423e0792ab8ea5dd8b71ac65ff4ac6f3d
+=================================================================
+{"conclusions":["No version differs from V7 at any conventional significance level (all exact McNemar p >= 0.6).","Scanner is a binary task: always answering 0 scores 11/20, above the best measured 10/20, so no scanner score shows learned comparison.","Outside scanner, every version answers at most 4 of 156 items, and seven math or trading families are 0 for all versions.","Measured quality differences between V7, V8, V9 and V9B are therefore indistinguishable from noise."],"families_all_zero":["add","funding","margin","microstructure","multiply","research","sizing"],"non_scanner":{"per_version":{"v7":{"correct":4,"rate":0.02564102564102564,"wilson95":[0.010015466073008981,0.0640670586240257]},"v8":{"correct":0,"rate":0.0,"wilson95":[0.0,0.024032931437414938]},"v9":{"correct":0,"rate":0.0,"wilson95":[0.0,0.024032931437414938]},"v9b":{"correct":4,"rate":0.02564102564102564,"wilson95":[0.010015466073008981,0.0640670586240257]}},"tested":156},"paired_vs_v7":{"v8":{"mcnemar_exact_p":0.629058837890625,"regressions":10,"wins":7},"v9":{"mcnemar_exact_p":0.79052734375,"regressions":8,"wins":6},"v9b":{"mcnemar_exact_p":1.0,"regressions":0,"wins":0}},"panel_size":176,"scanner":{"always_0_correct":11,"always_1_correct":9,"chance_expected_correct":10.0,"expected_label_counts":{"0":11,"1":9},"per_version":{"v7":{"correct":8,"p_ge_by_chance":0.8684120178222656,"wilson95":[0.21880653237281705,0.6134184992377469]},"v8":{"correct":9,"p_ge_by_chance":0.7482776641845703,"wilson95":[0.2581978582556243,0.6579146575496577]},"v9":{"correct":10,"p_ge_by_chance":0.5880985260009766,"wilson95":[0.2992980081982123,0.7007019918017877]},"v9b":{"correct":8,"p_ge_by_chance":0.8684120178222656,"wilson95":[0.21880653237281705,0.6134184992377469]}},"task_type":"binary 0/1 output","tested":20},"schema":"vincent.v10.evidence_stats.v1","source_receipts":{"v8":"vincent/neural_fusion/V8_PROGRESSIVE_LIVE_RECEIPT.json","v9":"vincent/neural_fusion/V9_RETENTION_LIVE_RECEIPT.json","v9b":"vincent/neural_fusion/V9B_RECOVERY_LIVE_RECEIPT.json"},"versions":{"v7":{"correct":12,"rate":0.06818181818181818,"wilson95":[0.03942978702725185,0.11538133941302393]},"v8":{"correct":9,"rate":0.05113636363636364,"wilson95":[0.027133181805272043,0.09431522594185673]},"v9":{"correct":10,"rate":0.056818181818181816,"wilson95":[0.03115194586302144,0.10141736811515631]},"v9b":{"correct":12,"rate":0.06818181818181818,"wilson95":[0.03942978702725185,0.11538133941302393]}}}
+
+END FILE
+
+
+=================================================================
+FILE: docs/research/v10_bottleneck_diagnosis.md
+BLOB: d57f5a521e7b664ca1742666e677c4b44571b59f
+=================================================================
+# Vincent V10: intelligence bottleneck diagnosis, controlled experiments and corrections
+
+Date 2026-12-14. Branch `dev/neural-fusion`, parent commit `ab2b859`. Status: implemented and CPU-tested.
+**No V10 GPU run was executed** (see "GPU execution blocker"). No quality acceptance is claimed.
+
+## 1. Baseline evidence, re-analysed (no reruns)
+
+Source: committed live receipts for V8 (run 326076677643233), V9 (run 1053047541403595) and
+V9B (run 751481939634951). Script `scripts/v10_evidence_stats.py`, output `docs/results/v10_evidence_stats.json`.
+
+| Version | Correct / 176 | Wilson 95% | vs V7 wins / losses | exact McNemar p | Non-scanner correct / 156 |
+|---|---|---|---|---|---|
+| V7  | 12 | 3.9% to 11.5% | n/a | n/a | 4 |
+| V8  | 9  | 2.7% to 9.4%  | 7 / 10 | 0.63 | 0 |
+| V9  | 10 | 3.1% to 10.1% | 6 / 8  | 0.79 | 0 |
+| V9B | 12 | 3.9% to 11.5% | 0 / 0  | 1.00 | 4 |
+
+* No version differs from V7 at any conventional significance level. The V8 and V9 "regressions"
+  and "wins" are noise.
+* Scanner is a binary task. Its 20 labels are 11 zeros and 9 ones (recomputed locally from
+  `paired_checkpoint_eval.build_panels`). A model that always answers 0 scores 11/20, which beats
+  the best recorded scanner score of 10/20. The scanner results therefore show no learned comparison.
+* Seven families are 0 for every version: add, multiply, funding, margin, microstructure,
+  research and sizing. The 24-task transfer diagnostic is 0/24 for every version.
+
+Conclusion: V7 to V9B show no measurable reasoning ability beyond chance-level binary answers and
+four isolated non-scanner items.
+
+## 2. Code-level diagnosis
+
+1. **Representation incompatibility.** `HeterogeneousPeerBranch.load_peer_tensors` sets bridges with
+   `spectral_bridge_basis`. It maps student coordinate i onto the i-th singular direction of the source
+   weight. Student coordinates have no relation to source features, so the frozen expert receives
+   inputs from a distribution it was never trained on. A unit test
+   (`test_spectral_bridge_is_not_functionally_aligned`) shows the SVD bridge has near-zero cosine with
+   the true source image of student anchors.
+2. **Weak neural contributions.** Peers are mixed by a dense softmax over about 9 peers per layer
+   (`top_k=None`), times `branch_scale` 0.25. Expansion blocks start at gain 0 (V9B: 0.0005). Each
+   source's contribution is therefore about 1% of the residual update. Router entropy was never
+   measured. V10 adds `v10_joint.router_entropy` telemetry instead of assuming either collapse or
+   dilution.
+3. **Training regime prevented learning.** V9B used one learning rate of 2e-6 (final 2e-7), plus
+   0.5 KL and 3.5 KL to V7 on every row, including new reasoning rows. Loss went from 2.419 to 2.428,
+   mean KL was 0.0019, and V9B matched V7 item for item. V9 at 3e-5 moved the loss (1.311 to 1.118)
+   but not the quality.
+4. **Insufficient coverage.** Each run had 256 steps and 1280 presentations. The 256 reasoning
+   traces came from two templates (subtract, and profit = a*b - fee). There was no operation or
+   operand supervision, and no multistep traces.
+5. **Knowledge-transfer failure.** Ablations reported nonzero logit deltas but never measured task
+   accuracy with gains removed. A nonzero delta shows a connection, not useful transfer.
+
+## 3. Controlled CPU experiments (3 seeds each)
+
+Script `experiments/v10_bridge_alignment.py`. It reproduces the fusion pattern at toy scale.
+
+* **Source:** an independent transformer (width 64) that knows modular add, subtract and multiply
+  mod 23 under paraphrased templates. It scores 100% on held-out inputs.
+* **Student:** a narrower transformer (width 48) trained on 25% of the triples. It reaches 100% on
+  seen triples and about 16% on held-out triples (chance is 4.3%).
+* **Stage 2:** the source FFN is grafted, frozen, beside the student FFN through bridges and a gain,
+  then training continues on the same data. Any held-out gain must come from the source.
+
+Held-out items are 1191 per seed, rendered with unseen templates.
+
+### 3a. Additive graft (`docs/results/v10_bridge_alignment.json`)
+
+| Condition | Held-out acc (mean ± sd) | Anchor cosine | Gain-zero contribution | vs no graft (pooled McNemar p) |
+|---|---|---|---|---|
+| no_graft | 15.84 ± 0.46% | n/a | n/a | n/a |
+| no_graft_aux | 15.67 ± 1.22% | n/a | n/a | 0.65 |
+| graft_random | 15.59 ± 0.32% | 0.005 | -0.08 pt | 0.21 |
+| graft_svd (V7 to V9B method) | 15.53 ± 0.37% | -0.015 | +0.03 pt | 0.12 |
+| graft_svd_v9b (V9B regime) | 15.98 ± 0.57% | -0.015 | 0.00 pt (gain stays at or below 0.0003) | 0.60 |
+| graft_anchor_emb | 15.67 ± 0.39% | -0.002 | +0.20 pt | 0.43 |
+| graft_anchor_act | 15.84 ± 0.51% | 0.407 | +0.03 pt | 1.00 |
+| graft_anchor_act_aux | 16.04 ± 1.14% | 0.407 | +0.17 pt | 0.55 |
+
+No condition transfers. Once the student fits its training data, it gets no gradient incentive to
+read the graft. This reproduces the real V7 to V9B signature: tiny effective gains, nonzero but
+useless contributions, no quality change. The V9B regime freezes the graft completely (final gain at most 0.0003).
+
+### 3b. Interface alignment and forced use (`docs/results/v10_bridge_alignment_followup.json`, anchors from seen prompts only)
+
+`anchor_io` fits the in-bridge on paired mid-layer residuals. It fits the out-bridge from the
+expert output to the student's own FFN output, so both interfaces are aligned. `*_replace` switches
+the student FFN off, so the graft must carry the computation.
+
+| Condition | Zero-shot held-out after attach | Held-out after training | Gain-zero contribution | Anchor cosine |
+|---|---|---|---|---|
+| no_graft | n/a | 15.84% | n/a | n/a |
+| graft_anchor_io (additive) | 16.0% | 15.95 ± 0.29% | +0.3 pt | 0.723 |
+| graft_anchor_io_replace | **8.7%** | **16.23 ± 0.48%** | +11.3 pt | 0.723 |
+| graft_svd_replace | 5.2% | 13.97 ± 1.10% | +8.6 pt | -0.012 |
+| graft_random_replace | 5.0% | 13.71 ± 0.75% | +7.9 pt | 0.009 |
+| graft_anchor_act_replace | 5.0% | 12.87 ± 1.18% | +7.1 pt | 0.406 |
+
+* Aligning both interfaces from anchors raises source-space cosine from about 0 to 0.72. It makes
+  the frozen source block partly usable with no training: 8.7% zero-shot against 5.0 to 5.2% for
+  SVD or random bridges, with 4.3% chance.
+* Under forced use, anchor bridges beat SVD bridges in all three seeds (16.0, 16.0, 16.8 against
+  12.9, 13.9, 15.1). Item-level paired tests between these two conditions were not recorded.
+* No condition beats the student baseline. anchor_io_replace scores 16.23% against 15.84%
+  (pooled McNemar p = 0.41), while the source scores 100%. A frozen FFN slice keyed on its own
+  model's attention features cannot be made to transfer its knowledge by linear bridges alone.
+
+## 4. What this means for the real 27-peer model
+
+* The SVD-energy bridge is not a functional alignment and should be replaced. Anchor alignment is
+  measurably better at addressing a frozen source block, but on its own it does not produce transfer.
+* The pretrained blocks are FFN, attention-projection and norm slices separated from their own
+  embeddings and attention. The evidence predicts that bridge training on data the model already
+  fits will keep source contributions near zero, whatever their parameter count.
+* Transfer needs a training signal on items the trunk cannot already solve: a broad, verified,
+  multistep curriculum with operation and operand supervision. It also needs bridges and gains free
+  to learn (their own learning rate) and retention restricted to replay rows. V10 implements these.
+  Whether they produce transfer at real scale is untested.
+* Stronger options, each needing owner or coordinator approval and evidence before adoption:
+  1. Acquire each source's token-embedding rows and tokenizer through the existing reviewed
+     range-read path, then fit anchor bridges on shared token strings
+     (`v10_fusion.shared_token_anchors` and `align_peer_branch`).
+  2. Graft contiguous source sub-paths (embedding to attention to FFN) instead of isolated slices.
+  3. Offline distillation from full source models on verified prompts, if their licences allow it.
+     This would be a change of strategy, not fusion of the existing slices.
+
+## 5. Implemented corrections (CPU-tested)
+
+| File | Purpose |
+|---|---|
+| `vincent/neural_fusion/v10_fusion.py` | Anchor ridge and Procrustes bridges, shared-token anchors, `align_peer_branch`, alignment report, operation and operand auxiliary heads, two-rate parameter groups, replay-only KL loss, gain ablation context, cosine schedule |
+| `vincent/neural_fusion/v10_curriculum.py` | 11-operation curriculum (add, subtract, multiply, divide, percent, PnL, sizing, funding, margin, two- and three-step) with traces, operation labels and operand spans, screened against evaluation prompts |
+| `vincent/neural_fusion/v10_fresh_eval.py` | Fresh 7-family panel (operation identification, operand extraction, multistep math, trading multistep, logic, code tracing, language). Exact-key and 8-gram body screen against all earlier training and evaluation prompts, exact scoring, Wilson intervals |
+| `vincent/neural_fusion/v10_joint.py` | Real-model V10 joint loop: bridge lr 3e-4, trunk lr 2e-5, KL 0.5 on replay only, aux heads, router telemetry |
+| `notebooks/50_vincent_v10_functional_fusion.py` | A10G runner: verifies V7 and V9B, trains from V9B, scores the 176 panel against V7 with McNemar, scores the fresh panel for V10 and V7 (paired), runs gain-zero and all-peer ablations, saves only to a new directory |
+| `experiments/v10_bridge_alignment.py` | The controlled experiment above |
+| `scripts/v10_evidence_stats.py` | Receipt statistics above |
+| `tests/test_v10_fusion.py`, `tests/test_v10_joint.py` | 18 tests, including real `VincentNativeLM` with 27 synthetic peers and 3 expansion blocks |
+
+Local test result: `pytest tests/test_v10_fusion.py tests/test_v10_joint.py tests/test_v9_retention.py tests/test_v9b_live_receipt.py tests/test_native_expanded_fusion.py` gave 25 passed (CPU, torch 2.15).
+
+## 6. Datasets
+
+The ledger from `build_29_dataset_readiness_ledger` is unchanged: 29 retained, 0 admitted.
+
+* **Phase 1, trading and finance (3):** HOLD_ACCESS, HOLD_NONCOMMERCIAL and HOLD_CUSTOM_OR_MIXED_TERMS.
+* **Phase 2, general (26), locked by the trading-first gate:**
+  * 16 REVIEW_UPSTREAM_RIGHTS
+  * 6 HOLD_CUSTOM_OR_MIXED_TERMS
+  * 3 HOLD_LICENSE_MISSING
+  * 1 HOLD_UNAVAILABLE
+
+This session cannot reach Hugging Face (blocked by the network policy) and holds no
+rights-clearance evidence. No dataset was admitted and no restriction was bypassed. V10 training
+uses only the registered replay and programmatically generated, verified curriculum rows.
+
+## 7. GPU execution blocker and exact next action
+
+V10 needs a new workload kind registered in the deployed Cloudflare Worker `vincent-general-mcp`
+(`general-native-a10-contract.mjs` and `general-native-a10-runtime.mjs` on
+`dev/vincent-executor-completion`). It needs a Worker redeploy and an Auth0 bearer token with the
+execute scope. This session has no Cloudflare deploy access, no `vincent-general-mcp` connector, no
+Auth0 token and no Databricks credentials, so no V10 run was submitted. Nothing was bypassed.
+
+Next action for an agent with that access:
+1. Add a `v10_functional_fusion` profile pinned to the commit that contains notebook 50, listing
+   the reviewed bundle files: `v10_fusion.py`, `v10_curriculum.py`, `v10_fresh_eval.py`,
+   `v10_joint.py` and the notebook, plus the existing dependencies of notebook 49. Its predicate
+   must require `status == "A10G_V10_FUNCTIONAL_FUSION_COMPLETED"`, 27 peers, 56 blocks, 29
+   retained, 0 admitted and `promotion_allowed == false`.
+2. Pass CI, redeploy, and submit once to Free Edition `GPU_1xA10`.
+3. Commit the live receipt.
+4. Accept only if all of `acceptance_checks` are true. Otherwise report the measured failure.
+
+Preserve V7, V8, V9 and V9B. The notebook refuses to overwrite an existing V10 directory.
+
+## 8. Acceptance objectives: status
+
+| Objective | Status |
+|---|---|
+| Beat V9B 12/176 | Not run |
+| Preserve previously correct items | Not run |
+| Beat scanner 10/20 | Not run. 10/20 is below the always-0 baseline of 11/20, so it is a weak target |
+| Beat transfer 0/24 | Not run |
+| Ablation-confirmed transfer | Toy scale: not achieved. Interface addressability improved |
+| Fresh uncontaminated tasks with uncertainty | Implemented (168 tasks, screened, Wilson and McNemar); not yet run on V10 |
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/v10_acceptance.py
+BLOB: 321a790a9ca9860e491bf665b6b6a4273e58db7a
+=================================================================
+"""Fail-closed V10 acceptance helpers; no provider or model dependencies."""
+from collections import Counter, defaultdict
+from contextlib import contextmanager
+from math import comb
+
+
+def correctness(result):
+    rows = result["details"]
+    values = {r["id"]: r["correct"] for r in rows}
+    if not rows or len(values) != len(rows) or any(type(v) is not bool for v in values.values()):
+        raise ValueError("Invalid evaluation identities or correctness")
+    if result["tested"] != len(rows) or result["correct"] != sum(values.values()):
+        raise ValueError("Evaluation counts disagree")
+    return values
+
+
+def paired(candidate, baseline):
+    a, b = correctness(candidate), correctness(baseline)
+    if a.keys() != b.keys():
+        raise ValueError("Paired panel identity mismatch")
+    wins = sum(a[k] and not b[k] for k in a)
+    losses = sum(b[k] and not a[k] for k in a)
+    n = wins + losses
+    p = min(1.0, 2 * sum(comb(n, i) for i in range(min(wins, losses) + 1)) / 2**n) if n else 1.0
+    return dict(wins=wins, losses=losses, delta=wins-losses, mcnemar_p=p)
+
+
+def majority_report(tasks, result):
+    answers = defaultdict(Counter)
+    by_family = defaultdict(int)
+    correct = correctness(result)
+    if len(tasks) != len(correct) or {t["id"] for t in tasks} != correct.keys():
+        raise ValueError("Majority panel identity mismatch")
+    for t in tasks:
+        family = t["family"]
+        answers[family][str(t["expected"]).strip().lower().replace(" ", "")] += 1
+        by_family[family] += int(correct[t["id"]])
+    families = {}
+    for family, counts in sorted(answers.items()):
+        label, count = sorted(counts.items(), key=lambda x: (-x[1], x[0]))[0]
+        families[family] = dict(tested=sum(counts.values()), majority_label=label,
+                                majority_correct=count, candidate_correct=by_family[family])
+    return dict(families=families, majority_correct=sum(x["majority_correct"] for x in families.values()),
+                candidate_correct=sum(by_family.values()), scope="descriptive per-family oracle constant baseline")
+
+
+@contextmanager
+def temporary_zero(tensors):
+    """Caller supplies no-grad scope; restore even after partial mutation or exception."""
+    tensors = list(tensors)
+    if not tensors or len({id(t) for t in tensors}) != len(tensors):
+        raise ValueError("Invalid ablation tensor inventory")
+    saved = [t.detach().clone() for t in tensors]
+    try:
+        for t in tensors:
+            t.zero_()
+        yield
+    finally:
+        for t, value in zip(tensors, saved):
+            t.copy_(value)
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/paired_checkpoint_eval.py
+BLOB: 69edc7cd56046b5f34948459e30127e3f7f2bde4
+=================================================================
+"""Paired V3/V7 research evaluation; no training or external inference.
+
+Legacy arithmetic panels are regression tests. New paraphrased arithmetic
+probes were created after V7's immutable checkpoint; they are developer-authored
+diagnostics, not independent external acceptance. All generated replies remain
+private. Never unlock general training solely from this report.
+"""
+from __future__ import annotations
+import hashlib
+import json
+import math
+import random
+from collections import defaultdict
+from decimal import Decimal
+from fractions import Fraction
+from pathlib import Path
+
+import torch
+
+from .arithmetic_continuation import curriculum
+from .structured_arithmetic import make_curriculum
+from .build_trading_corpus import normalized, digest
+from .vincent_native.generated_references import round_4
+from .vincent_native.pilot_acceptance import numeric_answer, sha
+from .vincent_native.training_and_datasets import select_pilot_rows, _collate_batch
+
+V3_MANIFEST = "94beaddce5053f7e83e2eac15255feecff796135817fe82173aa205bf754310a"
+V7_MANIFEST = "d9c0a85919330e0f1034579e5b22bfc9c6c89c0fc5f551d6fb022965e617b8fd"
+FAMILIES = ("add","subtract","multiply","divide","margin","pnl","funding","risk","scanner")
+
+def canonical_hash(value):
+    return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()).hexdigest()
+
+def fresh_tasks(seed=261217, per_family=8):
+    if not 1 <= per_family <= 32: raise ValueError("Diagnostic bound")
+    rng=random.Random(seed);result=[]
+    for family in FAMILIES:
+        for i in range(per_family):
+            a,b=rng.sample(range(31,97),2)
+            if family=="add": p=f"Combine {a} with {b}. What is their total?"; y=a+b
+            elif family=="subtract": p=f"Take {a} away from {b}. What remains?"; y=b-a
+            elif family=="multiply": p=f"There are {b} equal groups, each containing {a} units. How many units altogether?"; y=a*b
+            elif family=="divide": p=f"Split {a} equally among {b} groups. How many units per group?"; y=Fraction(a,b)
+            elif family=="margin": p=f"For a hypothetical position, leverage is {b}x and notional is {a*100} USDT. Ignoring fees, find initial margin in USDT."; y=Fraction(a*100,b)
+            elif family=="pnl": p=f"Fees are {a} USDT and gross profit is {b} USDT in a paper trade. What is net profit in USDT?"; y=b-a
+            elif family=="funding": p=f"A fictional contract pays {a} USDT each period for {b} periods. Find the total payment in USDT."; y=a*b
+            elif family=="risk": p=f"A fictional portfolio lost {a} USDT from a peak of {b*10} USDT. What percentage drawdown is this?"; y=Fraction(100*a,b*10)
+            elif family=="scanner":
+                # Balanced true/false plus equality boundaries.
+                a,b=(a,a) if i%4==0 else (min(a,b),max(a,b)) if i%4 in (1,2) else (max(a,b),min(a,b))
+                p=f"The threshold is {a} and observed volume is {b}. A toy rule passes only when volume exceeds threshold, not on equality. Output 1 for pass, 0 otherwise."; y=int(b>a)
+            p+=" Round if needed to four decimal places. Give only the final ANSWER: line."
+            result.append(dict(id="v7-fresh:"+hashlib.sha256(p.encode()).hexdigest(),panel="post_checkpoint_paraphrases",family=family,prompt=p,expected=round_4(y)))
+    if len({x["id"] for x in result})!=len(result):raise ValueError("Duplicate generated diagnostic")
+    return result
+
+def build_panels(registered_train,registered_val):
+    old_train,old_eval,_=curriculum()
+    structured_train,structured_eval=make_curriculum()
+    def prompt(row):return row["messages"][0]["content"]
+    def convert(row,panel):
+        return dict(id=row["id"],panel=panel,family=row["provenance"]["family"],prompt=prompt(row),expected=row["provenance"]["exact_answer"])
+    tasks=[convert(r,"legacy_32") for r in old_eval]+[convert(r,"structured_72") for r in structured_eval]+fresh_tasks()
+    train_keys={digest(normalized(prompt(r))) for r in [*registered_train,*old_train,*structured_train]}
+    known_keys=train_keys|{digest(normalized(prompt(r))) for r in [*registered_val,*old_eval,*structured_eval]}
+    ids=set();keys=set()
+    for t in tasks:
+        key=digest(normalized(t["prompt"]))
+        if t["id"] in ids or key in keys or key in train_keys or (t["panel"]=="post_checkpoint_paraphrases" and key in known_keys):
+            raise ValueError("Evaluation exact prompt overlap: "+t["id"])
+        ids.add(t["id"]);keys.add(key)
+    return tasks,dict(exact_prompt_overlap=0,task_sha256=canonical_hash(tasks),training_prompt_keys_checked=len(train_keys),fresh_external_acceptance=False)
+
+def verified_checkpoint(root,expected):
+    root=Path(root)
+    marker=json.loads((root/"VINCent_COMPLETE.json").read_text())
+    if marker.get("status")!="PRIVATE_CHECKPOINT_READBACK_VERIFIED" or marker.get("manifest_sha256")!=expected or sha(root/"provenance_manifest.json")!=expected:
+        raise ValueError("Checkpoint identity mismatch")
+    m=json.loads((root/"provenance_manifest.json").read_text())
+    files={**m["shard_sha256"],"config.json":m["config_sha256"],"model.safetensors.index.json":m["index_sha256"],"tokenizer.json":m["tokenizer_file_sha256"],"provenance_manifest.json":expected}
+    if marker.get("files")!=files or marker.get("public_distribution") is not False:
+        raise ValueError("Checkpoint marker coverage mismatch")
+    total=0
+    for name,h in files.items():
+        p=root/name
+        if Path(name).name!=name or p.is_symlink() or not p.is_file():raise ValueError("Invalid checkpoint member")
+        total+=p.stat().st_size
+        if total>1024**3 or sha(p)!=h:raise ValueError("Checkpoint readback mismatch")
+    if marker.get("bytes")!=total:raise ValueError("Checkpoint byte count mismatch")
+    return m
+
+@torch.inference_mode()
+def batch_greedy(model,tok,prompts,*,max_new_tokens=64,batch_size=4,progress_check=None):
+    """Right-pad only future positions; gather each row's own causal position.
+    No truncated prompt or extra tokens beyond its context budget. Verify
+    against the original unbatched generate on representative real prompts.
+    """
+    if not 1<=batch_size<=8 or not 1<=max_new_tokens<=128:raise ValueError("Generation bounds")
+    model.eval();dev=next(model.parameters()).device
+    stop={tok.eos_token_id,tok.special_to_id["<|vincent_end|>"]}
+    encoded=[tok.encode(tok.render_chat([{"role":"user","content":p}],add_generation_prompt=True)) for p in prompts]
+    if any(not ids or len(ids)+max_new_tokens>model.max_seq_len for ids in encoded):
+        raise ValueError("Evaluation prompt exceeds untruncated context")
+    result=[None]*len(prompts)
+    # Length sorting reduces padding while preserving canonical output order.
+    order=sorted(range(len(prompts)),key=lambda i:(len(encoded[i]),i))
+    for start in range(0,len(order),batch_size):
+        indexes=order[start:start+batch_size]; sequences=[list(encoded[i]) for i in indexes]
+        outputs=[[] for _ in indexes];done=[False]*len(indexes)
+        for _ in range(max_new_tokens):
+            if progress_check is not None:progress_check()
+            width=max(map(len,sequences))
+            cur=torch.full((len(indexes),width),tok.pad_token_id,dtype=torch.long,device=dev)
+            for i,row in enumerate(sequences):cur[i,:len(row)]=torch.tensor(row,dtype=torch.long,device=dev)
+            positions=torch.tensor([len(r)-1 for r in sequences],device=dev)
+            logits=model(cur)["logits"][torch.arange(len(indexes),device=dev),positions,:]
+            if not torch.isfinite(logits).all():raise ValueError("Nonfinite generation")
+            ids=logits.argmax(-1).tolist()
+            for i,n in enumerate(ids):
+                if not done[i]:
+                    outputs[i].append(n);sequences[i].append(n)
+                    done[i]=n in stop
+            if all(done):break
+        for i,idx in enumerate(indexes):
+            result[idx]={"generated_ids":outputs[i],"generated_text":tok.decode(outputs[i],skip_special_tokens=True)}
+    return result
+
+def verified_generation(model,tok,tasks,batch_size=4):
+    prompts=[t["prompt"] for t in tasks]
+    out=batch_greedy(model,tok,prompts,batch_size=batch_size)
+    sample=[]
+    for panel in sorted({t["panel"] for t in tasks}):
+        inds=[i for i,t in enumerate(tasks) if t["panel"]==panel]
+        sample.extend([inds[0],inds[-1]])
+    for i in sorted(set(sample)):
+        one=model.generate(tok,prompts[i],max_new_tokens=64,temperature=0.0)
+        if one["generated_ids"]!=out[i]["generated_ids"]:
+            raise ValueError("Batched greedy parity mismatch: "+tasks[i]["id"])
+    return out,len(set(sample))
+
+def score_pairs(tasks,base_outputs,candidate_outputs):
+    if not tasks or len(tasks)!=len(base_outputs) or len(tasks)!=len(candidate_outputs) or len({t["id"] for t in tasks})!=len(tasks):
+        raise ValueError("Incomplete or duplicate paired panel")
+    details=[]
+    for t,b,c in zip(tasks,base_outputs,candidate_outputs):
+        expected=Decimal(t["expected"])
+        a=numeric_answer(b["generated_text"]);z=numeric_answer(c["generated_text"])
+        details.append(dict(id=t["id"],panel=t["panel"],family=t["family"],expected=t["expected"],
+          baseline_correct=a==expected,candidate_correct=z==expected,baseline_parsed=a is not None,candidate_parsed=z is not None,
+          baseline_answer=None if a is None else str(a),candidate_answer=None if z is None else str(z),
+          baseline_reply_sha256=canonical_hash(b["generated_ids"]),candidate_reply_sha256=canonical_hash(c["generated_ids"])))
+    def counts(rows):
+        n=len(rows);wins=sum(not x["baseline_correct"] and x["candidate_correct"] for x in rows)
+        losses=sum(x["baseline_correct"] and not x["candidate_correct"] for x in rows);d=wins+losses
+        p=min(1.0,2*sum(math.comb(d,k) for k in range(min(wins,losses)+1))/2**d) if d else 1.0
+        return dict(tested=n,baseline_correct=sum(x["baseline_correct"] for x in rows),candidate_correct=sum(x["candidate_correct"] for x in rows),baseline_parsed=sum(x["baseline_parsed"] for x in rows),candidate_parsed=sum(x["candidate_parsed"] for x in rows),wins=wins,regressions=losses,mcnemar_exact_p=p)
+    panels={p:counts([x for x in details if x["panel"]==p]) for p in sorted({x["panel"] for x in details})}
+    family={f:counts([x for x in details if x["family"]==f]) for f in sorted({x["family"] for x in details})}
+    overall=counts(details)
+    return dict(overall=overall,panels=panels,families=family,details=details,
+        non_regression=overall["regressions"]==0,quality_acceptance=False,fresh_external_acceptance=False,promotion_allowed=False,general_phase_locked=True)
+
+def additional_validation(tok,rows,max_length=512):
+    # Exclude the exact subset used by the V7 joint pilot; these are still
+    # previously registered validation rows, not independent frozen tests.
+    previous,_=select_pilot_rows(tok,rows,max_length=max_length,per_kind=32,seed=261214)
+    excluded={x["row_id"] for x in previous}
+    more=[];coverage={}
+    for kind in sorted({r["provenance"]["source_kind"] for r in rows}):
+        remaining=[r for r in rows if r["id"] not in excluded and r["provenance"]["source_kind"]==kind]
+        if not remaining:
+            coverage[kind]={"available":0,"selected":0};continue
+        try:
+            selected,counts=select_pilot_rows(tok,remaining,max_length=max_length,per_kind=32,seed=261217)
+        except ValueError as exc:
+            if str(exc)!="No encodable examples for registered source kind: "+kind:raise
+            coverage[kind]={"available":len(remaining),"selected":0,"too_long_in_scanned":len(remaining)};continue
+        more.extend(selected);coverage.update(counts)
+    if not more or excluded&{r["row_id"] for r in more}:raise ValueError("Empty or overlapping validation")
+    return more,coverage
+
+@torch.inference_mode()
+def validation_ce(model,tok,rows):
+    model.eval();device=next(model.parameters()).device
+    total=0.;n=0
+    for start in range(0,len(rows),2):
+        x,y=(a.to(device) for a in _collate_batch(rows[start:start+2],tok.pad_token_id))
+        count=int((y[:,1:]!=-100).sum())
+        v=float(model(x,labels=y)["ce_loss"])
+        if count<1 or not math.isfinite(v):raise ValueError("Invalid CE")
+        total+=count*v;n+=count
+    if n==0:raise ValueError("Empty validation")
+    return dict(ce=total/n,supervised_tokens=n,rows=len(rows))
+
+END FILE
