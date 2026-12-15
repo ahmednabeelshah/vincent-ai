@@ -160,12 +160,14 @@ def test_resume_matches_uninterrupted_and_rejects_corruption(native, tmp_path):
     count = iter(range(1000))
 
     def clock():
-        # Trigger pause during the second attempted SFT step.
+        # The first budget check is at t=3; the second is at t=6.
+        # With a six-second budget and one-second reserve, only the first
+        # update is admitted, forcing a deterministic checkpoint boundary.
         return next(count) * 3
 
     paused_journal = journal("resume")
     paused = train_slice(partial, native[3], schedule, journal=paused_journal,
-                         budget=Budget(8, clock=clock), **options)
+                         budget=Budget(6, clock=clock), **options)
     assert paused["status"] == "TRAINING_PAUSED" and paused["updates"] == 1
     assert paused_journal.names()
     entry = paused_journal.get(max(paused_journal.names()))[0]
