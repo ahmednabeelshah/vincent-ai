@@ -1,0 +1,24 @@
+name: Vincent V10 CPU executor
+on:
+  push:
+    branches: [dev/vincent-executor-completion]
+    paths:
+      - 'vincent/neural_fusion/executor/deployed-general/**'
+      - '.github/workflows/v10-cpu-executor.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          cd vincent/neural_fusion/executor/deployed-general
+          node --check general-native-a10-contract.mjs
+          node --check general-native-a10-runtime.mjs
+          node --check general-readiness-evidence.mjs
+          node --test v10-cpu-executor.test.mjs

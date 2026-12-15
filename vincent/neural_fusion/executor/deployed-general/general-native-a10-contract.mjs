@@ -54,6 +54,7 @@ export function stageJobOK(j){
 }
 // Exact reviewed internal profiles, not a user-supplied endpoint or job configuration.
 export function nativeProfile(kind='a10'){
+ if(kind==='v10cpu')return {name:V10_CPU_NAME,commit:V10_CPU_COMMIT,path:V10_CPU_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:V10_CPU_TIMEOUT,request:V10_CPU_REQUEST,bundle:V10_CPU_BUNDLE,accelerator:null,gate:'VINCENT_GENERAL_NATIVE_V10_CPU_ENABLED',settings:v10CPUSettings,jobOK:v10CPUJobOK,registered:'REGISTERED_V10_CPU',runStatus:'REGISTERED_V10_CPU_RUN'};
  if(kind==='a10')return {name:A10_NAME,commit:A10_COMMIT,path:A10_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:A10_TIMEOUT,request:A10_REQUEST,bundle:A10_BUNDLE,accelerator:'GPU_1xA10',gate:'VINCENT_GENERAL_A10_PREFLIGHT_ENABLED',settings:a10Settings,jobOK:a10JobOK,registered:'REGISTERED_A10',runStatus:'REGISTERED_A10_RUN'};
  if(kind==='v10eval2recover')return {...nativeProfile('v10eval2retry'),request:'58585858585858585858585858585858',gate:'VINCENT_GENERAL_NATIVE_V10_EVAL2_RETRY_ENABLED',registered:'REGISTERED_V10_EVAL2_RECOVER',runStatus:'REGISTERED_V10_EVAL2_RECOVER_RUN'};
  if(kind==='v10eval2retry')return {...nativeProfile('v10eval2'),name:V10_EVAL2_RETRY_NAME,request:V10_EVAL2_RETRY_REQUEST,gate:'VINCENT_GENERAL_NATIVE_V10_EVAL2_RETRY_ENABLED',settings:v10Eval2RetrySettings,jobOK:v10Eval2RetryJobOK,registered:'REGISTERED_V10_EVAL2_RETRY',runStatus:'REGISTERED_V10_EVAL2_RETRY_RUN'};
@@ -686,3 +687,38 @@ export const V10_ALLOCATION_TERMINAL_RECEIPTS=Object.freeze({
 });
 export function v10AllocationJournalOK(kind,record){const r=V10_ALLOCATION_TERMINAL_RECEIPTS[kind];return !!(r&&record?.status==='TERMINAL'&&record.approval_id===r.approval_id&&record.run_id===r.run_id);}
 export function v10AllocationHistoryEvidenceOK(kind,history,record,run,readStatus){const r=V10_ALLOCATION_TERMINAL_RECEIPTS[kind];if(!r||!Array.isArray(history)||!v10AllocationJournalOK(kind,record))return false;if(history.length===0)return run==null&&readStatus===400;if(history.length!==1||history[0].run_id!==r.run_id||history[0].state!=='INTERNAL_ERROR'||readStatus!=null)return false;return kind==='v10eval2'?v10Eval2AllocationFailureOK(run):v10Eval2RecoveryFailureOK(run);}
+
+export const V10_CPU_NAME='Vincent-Native-CPU-V10Evaluation-e2fb991';
+export const V10_CPU_COMMIT='e2fb99124df80d7e1f564031101f382a9de1d867';
+export const V10_CPU_PATH='notebooks/56_vincent_v10_cpu_resume';
+export const V10_CPU_TIMEOUT=1800;
+export const V10_CPU_REQUEST='56565656565656565656565656565656';
+export const V10_CPU_BUNDLE='b7bca9efe0cdcff21f6122723e38473f1e4e55871eba40b50bbbab32d7da9f4d';
+export const V10_CPU_REVIEW=Object.freeze({"schema":"vincent-v10-cpu-continuation-review-v1","commit":"e2fb99124df80d7e1f564031101f382a9de1d867","source_ci_run":49490321931,"source_ci_conclusion":"success","source_identity":"86294418075cf781ce35993d480c4a94c2c99ed5bcc00d24ec89c9f7a759a562","candidate":"482adcf4a2c7d661bea4b181df4b62d0df9288f9cffd938bd182b5c6335e3566","prior_run":24405354338342,"prior_records":267,"timeout_seconds":1800,"paid_compute":false});
+export function v10CPUSettings(){
+ return {name:V10_CPU_NAME,run_as:{service_principal_name:A10_RUNNER},git_source:{git_url:A10_REPO,git_provider:'gitHub',git_commit:V10_CPU_COMMIT},
+ timeout_seconds:V10_CPU_TIMEOUT,max_concurrent_runs:1,queue:{enabled:false},
+ environments:[{environment_key:'default',spec:{environment_version:'6'}}],
+ tasks:[{task_key:'vincent',notebook_task:{source:'GIT',notebook_path:V10_CPU_PATH},environment_key:'default',
+ timeout_seconds:V10_CPU_TIMEOUT,max_retries:0,retry_on_timeout:false,disable_auto_optimization:true}]};
+}
+export function v10CPUJobOK(j){
+ const s=j?.settings,t=s?.tasks?.[0],n=t?.notebook_task,g=s?.git_source,e=s?.environments?.[0];
+ return !!(id(j?.job_id)&&j.run_as_user_name===A10_RUNNER&&s?.name===V10_CPU_NAME&&
+ s.timeout_seconds===V10_CPU_TIMEOUT&&s.max_concurrent_runs===1&&s.queue?.enabled===false&&!s.schedule&&!s.trigger&&!s.continuous&&
+ (!s.parameters||s.parameters.length===0)&&(!s.job_clusters||s.job_clusters.length===0)&&
+ g?.git_url===A10_REPO&&g?.git_provider==='gitHub'&&g.git_commit===V10_CPU_COMMIT&&!g.git_branch&&!g.git_tag&&
+ s.tasks?.length===1&&t.task_key==='vincent'&&t.timeout_seconds===V10_CPU_TIMEOUT&&t.max_retries===0&&t.retry_on_timeout!==true&&
+ t.disable_auto_optimization===true&&t.environment_key==='default'&&!t.compute?.hardware_accelerator&&
+ !t.existing_cluster_id&&!t.new_cluster&&!t.job_cluster_key&&(!t.libraries||t.libraries.length===0)&&(!t.depends_on||t.depends_on.length===0)&&
+ n?.source==='GIT'&&n.notebook_path===V10_CPU_PATH&&(!n.base_parameters||Object.keys(n.base_parameters).length===0)&&
+ s.environments?.length===1&&e.environment_key==='default'&&e.spec?.environment_version==='6'&&!e.spec?.base_environment&&(!e.spec.dependencies||e.spec.dependencies.length===0));
+}
+
+
+export function v10CPUResultOK(q){
+ const p=q?.progress_after,b=q?.progress_before;
+ return !!(q?.evaluation_backend==='cpu'&&q.new_optimizer_steps===0&&q.source_identity===V10_CPU_REVIEW.source_identity&&q.candidate_manifest===V10_CPU_REVIEW.candidate&&q.original_gpu_progress?.records>=267&&q.original_gpu_progress.steps===0&&q.promotion_allowed===false&&p?.steps===0&&b?.steps===0&&Number.isSafeInteger(p?.records)&&p.records>=b.records&&(
+ (q.status==='V10_STAGE_PAUSED'&&q.quality_acceptance===false&&typeof q.interrupted_stage==='string')||
+ (q.status==='CPU_V10_RESUMABLE_EVALUATION_COMPLETED'&&q.cpu_gpu_exact_parity_items===168&&q.peers===27&&q.blocks===56&&q.training?.steps===1024&&q.retained_datasets===29&&q.external_datasets_admitted===0&&q.gpu===null&&q.peak_reserved_bytes===0&&Object.keys(q.acceptance_checks??{}).length===7&&Object.values(q.acceptance_checks).every(x=>typeof x==='boolean')&&q.quality_acceptance===Object.values(q.acceptance_checks).every(Boolean))));
+}

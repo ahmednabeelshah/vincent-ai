@@ -31,6 +31,20 @@ export async function inspectReadiness(env,api=makeGeneralDatabricksTransport(en
 export class VincentGeneralReadinessEvidence extends WorkflowEntrypoint {
  async run(event,step){
   const op=typeof event.payload==='string'?JSON.parse(event.payload).operation:event.payload?.operation;
+  if(['native-v10-cpu-evaluation-v1','native-v10-cpu-evaluation-status-v1'].includes(op)){
+   const p=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;
+   const runtime=createA10Runtime(this.env,{kind:'v10cpu',journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
+   const config={retries:{limit:0,delay:'1 second'},timeout:'2 minutes'};
+   if(op==='native-v10-cpu-evaluation-status-v1'){
+    if(Object.keys(p).length!==2)return {status:'DENIED'};
+    return step.do(op,config,()=>runtime.status(p.run_id));
+   }
+   if(Object.keys(p).length!==1)return {status:'DENIED'};
+   const registration=await step.do('register bounded CPU evaluation only',config,()=>runtime.register());
+   if(registration.status!=='REGISTERED_V10_CPU')return registration;
+   const launch=await step.do('submit CPU evaluation through existing coordinated journal',config,()=>runtime.submit(registration));
+   return {...launch,registration};
+  }
   if(op==='reviewed-a10-reconcile-readonly-v1'){
    const input=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;
    if(Object.keys(input).length!==1)return {status:'DENIED'};
