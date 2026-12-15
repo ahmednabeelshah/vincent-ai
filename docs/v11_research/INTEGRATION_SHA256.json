@@ -1,0 +1,211 @@
+{
+  "claude_snapshot": "cf269aa34e992acafba775c43e667a7c1ec82d92",
+  "execution_snapshot": "ca786180a3a890ee23b0cec72b01ed8f683a6945",
+  "files": {
+    ".github/workflows/vincent-v11-research-ci.yml": {
+      "bytes": 1592,
+      "sha256": "f69697b693fa9e1ecdf2834b9cae9080022d14f29a4fe9ab0be71e7b97310990"
+    },
+    "configs/v11_research/model_dataset_governance_policy.json": {
+      "bytes": 823,
+      "sha256": "4e8824449bd7dc8d87e652fc2011b9e7a40fb9d93d4ca0c08d63186d4530d480"
+    },
+    "configs/v11_research/v11_a10g_training_config.json": {
+      "bytes": 721,
+      "sha256": "aa3ac6dee52f818580b657e2e4eee55eec5ef55617ffdc2621b17aadd4c00062"
+    },
+    "configs/v11_research/v11_cpu_screening_config.json": {
+      "bytes": 114,
+      "sha256": "e8b4e84b68b477c6752a711f7883ed565af0932079166e25f5241c895ceb2e37"
+    },
+    "notebooks/54_vincent_v11_execution.py": {
+      "bytes": 878,
+      "sha256": "d3a49ac10ad1e1e5c8e7fa825154dde50b8a697ca7d834aed1c96b903535eb8c"
+    },
+    "notebooks/55_vincent_v10_cached_baseline.py": {
+      "bytes": 632,
+      "sha256": "631485c5a4030badeb1234949b38134c08df6d6ece73b1e17aee3b6c3318cf49"
+    },
+    "notebooks/v11_research/01_v11_cpu_first_screening_and_audit.ipynb": {
+      "bytes": 3144,
+      "sha256": "3da9d0179e411b8eaa72b0dc6a2fe136708dda449db75d253bf8533f127c531c"
+    },
+    "notebooks/v11_research/02_v11_a10g_resumable_distillation_and_eval.ipynb": {
+      "bytes": 2891,
+      "sha256": "3070506e44fda4e71ef14c8a27dd1a3e027a92a99a4d0b360f3797b5ee619df9"
+    },
+    "requirements-v11-research.txt": {
+      "bytes": 298,
+      "sha256": "6d7b9292fc121037350660d9307a43224636cf51431df999265c4aac9b3222ed"
+    },
+    "scripts/v11_research/build_databricks_notebooks.py": {
+      "bytes": 7253,
+      "sha256": "28ce71b51aaf9d26ac063c6beaedba9d71ddf34a789edee6d53bc223fe6f825b"
+    },
+    "scripts/v11_research/package_research_deliverable.py": {
+      "bytes": 2268,
+      "sha256": "062c3c4a612873e48a7b47d39ba759ff53c98c864949dd02bafe151d6ea88e37"
+    },
+    "scripts/v11_research/run_cpu_screening_experiment.py": {
+      "bytes": 1150,
+      "sha256": "5eb014921b3db03a2ec09264ce6720cd735b2056d71e1f9ef624a9d43becd37e"
+    },
+    "tests/test_v11_adversarial_inference_memory.py": {
+      "bytes": 3898,
+      "sha256": "5243d2f9144a3973f72fb9fa0f77dac3c799087de2b6b70c7f0e97881c2c19a1"
+    },
+    "tests/test_v11_adversarial_reasoning.py": {
+      "bytes": 3201,
+      "sha256": "537332fc747f22857549964f4a1661ca1e6bc8f2eacce84d34403e9cc957474e"
+    },
+    "tests/test_v11_adversarial_sandbox.py": {
+      "bytes": 4617,
+      "sha256": "29c9188c32bfb26775cb4aad02c9db0e3983073fa6d90fdbffd0167d092ac271"
+    },
+    "tests/test_v11_adversarial_trainer.py": {
+      "bytes": 4592,
+      "sha256": "c69dd4547eb7a42ca6126b9a30e5dca8eba34cb69920adfbc490d2520f85d30e"
+    },
+    "tests/test_v11_benchmarks.py": {
+      "bytes": 4373,
+      "sha256": "6df59afa4c1159f77afe550cda4d410602f6a8ace0aa5334ed07c74316d50ec7"
+    },
+    "tests/test_v11_coding_agent.py": {
+      "bytes": 3079,
+      "sha256": "2e3f132d4d8f5824788786636304a2afef24175f4129b2da169dcf2720e21389"
+    },
+    "tests/test_v11_context_memory.py": {
+      "bytes": 4934,
+      "sha256": "5d6b6b1134170b29091e394b2ddc5fd7eaf21f0e99cb5fed64f892e3c5a71872"
+    },
+    "tests/test_v11_distillation.py": {
+      "bytes": 17029,
+      "sha256": "4871585aa6073f5ef8ddfa515c7285f2cac1a4d3bed7463ca25d8e63555c4055"
+    },
+    "tests/test_v11_distillation_hardening.py": {
+      "bytes": 9530,
+      "sha256": "65ef462aa6751167dc426e9fa513a4d1f81d253e5caf542741665e4db179913f"
+    },
+    "tests/test_v11_execution.py": {
+      "bytes": 14119,
+      "sha256": "ac1d0ccf4f7e655b72020f7b4ff6d3009fab8d880c3c7081b7a4678b64d17fff"
+    },
+    "tests/test_v11_inference.py": {
+      "bytes": 5439,
+      "sha256": "fb5a68391d8b6ddecf3872d5a5bc44c8f195c501e0249cb1cc0661cd257ed8e5"
+    },
+    "tests/test_v11_integration.py": {
+      "bytes": 2466,
+      "sha256": "29d6d2801961597faa9f353c7eb2df4ad479f19ed61d363068f98d12c8aafb43"
+    },
+    "tests/test_v11_reasoning.py": {
+      "bytes": 5566,
+      "sha256": "2195fa9990194e6bddd7bbc41a48ba8d18495a623e0d6f01056d1f692b873747"
+    },
+    "tests/test_v11_trainer.py": {
+      "bytes": 4114,
+      "sha256": "f2f162c3ee73443a7233c7e73123dea3ea0a3c919b102defd3d516b9408c4b8c"
+    },
+    "tests/v11_research/__init__.py": {
+      "bytes": 76,
+      "sha256": "b4b65ef15916d3282c56bc5369a633991074c824c7c122cb0559d71d6e79e5ba"
+    },
+    "tests/v11_research/test_eval_notebooks_and_adversarial.py": {
+      "bytes": 7270,
+      "sha256": "2b4a86b65cb70e2dc770baca316bdacacb13dde483c1a3538c2f59fe4d8bb9f6"
+    },
+    "tests/v11_research/test_ledger_and_cache.py": {
+      "bytes": 7726,
+      "sha256": "097bc2c7db7ca12a7b29f5b032561bad37792004c14e84912c9e824ce9703e6f"
+    },
+    "tests/v11_research/test_tokenizer_and_training.py": {
+      "bytes": 10213,
+      "sha256": "2ddfe8133187e922de6e98c95e49e737333f5e84885541a692fe406a128738ff"
+    },
+    "vincent/neural_fusion/v10_cached_baseline.py": {
+      "bytes": 7048,
+      "sha256": "93c1bc9caed24ea3339e26c5abfc008d0cf0c1b1a149c3dff20a352c1dd58482"
+    },
+    "vincent/neural_fusion/v10_resume.py": {
+      "bytes": 11448,
+      "sha256": "d025f76952f241a9b61cc5f2b38a606e4684a99127f93c34da0c738c14a0605c"
+    },
+    "vincent/neural_fusion/v11_benchmarks.py": {
+      "bytes": 18804,
+      "sha256": "4735f3dae930e0151dba18082a51359a6a4ef73672a10037576e7f4d33b52a11"
+    },
+    "vincent/neural_fusion/v11_coding_agent.py": {
+      "bytes": 21099,
+      "sha256": "f4ca670e62791f25929a6dc0c277cbe79eae68cb99fc41f2d5ca94e98f2b9ad5"
+    },
+    "vincent/neural_fusion/v11_context_memory.py": {
+      "bytes": 21041,
+      "sha256": "bbc6d090d94335c50aaa4ac1123206746ef54d581cafeed1c8872a88e1cf209b"
+    },
+    "vincent/neural_fusion/v11_databricks.py": {
+      "bytes": 9461,
+      "sha256": "3b110f71be637d088b65097fd68d0410a25cdbfafd1d3bbb74eecb5ad892937d"
+    },
+    "vincent/neural_fusion/v11_distillation.py": {
+      "bytes": 63235,
+      "sha256": "46106550f0154602f43723f5903a4bae7068c370c43fab338800980d16c398af"
+    },
+    "vincent/neural_fusion/v11_execution.py": {
+      "bytes": 11378,
+      "sha256": "148e099f342489367bdc542c0ae025e457704c0d077af656e0e746a17a90119f"
+    },
+    "vincent/neural_fusion/v11_inference.py": {
+      "bytes": 21527,
+      "sha256": "d8416f56c18587cd659dfcdd6e5018dd3394a9875c4cdbb35536b0deaf954f6a"
+    },
+    "vincent/neural_fusion/v11_job_inputs.py": {
+      "bytes": 3485,
+      "sha256": "4093fccfcc13c8f9aa222eec0df984134e5f5b655233829106c12d078ec36300"
+    },
+    "vincent/neural_fusion/v11_pipeline.py": {
+      "bytes": 7063,
+      "sha256": "092c2957ccfb0e019e2f6fcc9f0217ae4b7ccb53610041b5ffb1fffac3f9e7bd"
+    },
+    "vincent/neural_fusion/v11_reasoning.py": {
+      "bytes": 27981,
+      "sha256": "25057a7604022619a9800d4b6e42f0d0f1b7f6a9335c5de625fe17bc9433e44f"
+    },
+    "vincent/neural_fusion/v11_trainer.py": {
+      "bytes": 28031,
+      "sha256": "f7625b1068ba0567eb422aca050e87445f605877a12abc59f4b7ba97ab2ee350"
+    },
+    "vincent/v11_research/__init__.py": {
+      "bytes": 852,
+      "sha256": "5eabc29e9c1750b29345ceac9f5b786fae4fc14e8c325413bcfd62d3af250707"
+    },
+    "vincent/v11_research/eval_suite.py": {
+      "bytes": 30782,
+      "sha256": "8d60a5a3d21d1b4e0ce0eb04a7fc32cbe293021a6a8c9ed4fc4dc419957601be"
+    },
+    "vincent/v11_research/experiments.py": {
+      "bytes": 22323,
+      "sha256": "c76c7fbef82bc24b54b4f5cb1438eac7dadaf956943fcd63528b36b8f1fa1e90"
+    },
+    "vincent/v11_research/ledger_audit.py": {
+      "bytes": 28242,
+      "sha256": "70e92163e21e39da353035518a644cf4dbeb8ff96ca2d1ee553ec5bfc077a58d"
+    },
+    "vincent/v11_research/teacher_cache.py": {
+      "bytes": 31296,
+      "sha256": "1e525ed68e1aed74d29c1135921bbdd5ee5192fcab69fb9b8136c0079f7491af"
+    },
+    "vincent/v11_research/tokenizer_alignment.py": {
+      "bytes": 21609,
+      "sha256": "4e09e2cd515804450ad127b1c18dea12644c7f3f5738c99dd04945862c0b124a"
+    },
+    "vincent/v11_research/torch_v11_adapter.py": {
+      "bytes": 8692,
+      "sha256": "375d248be71627be8b0ac8173df0ada5c950ec21dc138db6bdb94b8fabfa86d1"
+    },
+    "vincent/v11_research/training_optimizer.py": {
+      "bytes": 43539,
+      "sha256": "6bab254b533da3c991ea07e43eee85acd61ea0e736be099ebeb34e9909f31d32"
+    }
+  },
+  "source_commit": "bb7d95bff4b7d526a15ecd7d7e4c8da41d1d7b7c"
+}

@@ -24,3 +24,16 @@ In an interactive notebook, set `vincent_git_root` if the working directory is o
 Use the existing plan and pin the source and the plan through the execution infrastructure described in [V11 execution](../research/v11_execution.md). A teacher entry can specify `format: "research-cache"`, the sibling JSON `file`, the complete file's `sha256` and the reviewed `license_receipt_sha256`. Core-format teacher inputs retain their existing contract. Both require authorized input provenance. The research cache format accepts only training and replay rows. An evaluation entry with `format: "research-seven-domain"` uses the research verifier and explicitly records unscored coding task IDs. The synthetic fixture cache exists for CI and screening.
 
 Live Databricks, the private V10 candidate, real teacher caches, CUDA numerical parity, and production capability remain outside the validation evidence from GitHub CI.
+
+## Verified GitHub results
+
+| Experiment | SFT held-out CE | Multi-teacher held-out CE | Evidence |
+|---|---:|---:|---|
+| Original protocol, 3 seeds | 1.90184 | 2.21480 | [Reproduction job](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/49454608582/job/152236339907) |
+| Independent protocol, 5 seeds | 2.185941 | 2.594406 | [Screening job](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/49456114320/job/152241427817) |
+
+Mean paired KD-minus-SFT difference was +0.40847 CE, with a 95% seed-bootstrap interval of +0.27443 to +0.56894. KD-minus-shuffled was −0.01422 CE, with interval −0.03508 to +0.00625. Independent retention CE was 2.842075 for the synthetic parent, 1.945185 for SFT and 2.387030 for multi-teacher KD. Both trained arms improved on the parent on the retention panel. SFT performed better than KD there as well.
+
+GitHub Actions [49456114320](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/49456114320) passed both jobs for source `bb7d95bff4b7d526a15ecd7d7e4c8da41d1d7b7c`. Regression job 152241428203 passed 149 tests with one existing V10 tensor-conversion warning. It exercised real PyTorch CPU training and checkpoint reload on fixtures, the reviewed plan bridge, and both notebook sources. The [artifact](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/49456114320/artifacts/16840840212) ZIP SHA-256 is `422898dccda48f12ea31d6512d9753630e0a5d75b65a672518a624bbced642aa`. The [exact JSON result](independent_cpu_screening_results.json) is retained here.
+
+The model and dataset identities match the canonical inventories exactly. [Integration source hashes](INTEGRATION_SHA256.json) pin the tested files. The root Claude manifest remains a historical record of the Claude snapshot. The trainer on this branch carries the bounded-execution changes from the Codex execution branch.

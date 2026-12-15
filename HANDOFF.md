@@ -792,3 +792,20 @@ Created isolated review branches pinned to baseline 8b6e6d30ea26a8603a5fb8908eee
 ## 2026-12-14 — Owner-requested Cloudflare MCP code activation
 
 Owner explicitly requested immediate MCP activation and Cloudflare-only hosting. Deployed tested source 0e3240cbbe3c81189d25566351bd75032717021c (CI 49307781280/job 151716798286 success 38/38) to existing Cloudflare General Worker only, deployment 0d4aa821-86dc-4c9a-bb0b-9d903c487def/version 4322e799-5f91-4b52-b639-a4a8d1217aa0 active at 100%, rollback 3e714069-a25e-4362-a81d-823c91670669. All 64 prior bindings, runtime and named handlers preserved; exact four-module replacement verified. New native request path remains dormant because independent approval and native policy are absent; registry approved=false, admission and source approval arrays empty. No GPU submission, no Vercel resources used, no paid compute or checkpoint changes. Owner-requested deployment is not independent workload review. Do not claim autonomous GPU execution has been activated.
+
+
+## 2026-12-15 — AI Studio V11 research integrated and validated
+
+Branch `dev/codex-v11-research-integration` reconciles Claude's hardened snapshot `cf269aa34e992acafba775c43e667a7c1ec82d92` with the existing execution branch at `ca786180a3a890ee23b0cec72b01ed8f683a6945`. AI Studio's reference-pack head was `ea77f0547355d864019d5194f814bd67753a035c`. All 26 payload digests matched the 27-file archive. The canonical model and dataset identities matched all 27 models and 29 datasets exactly. The imported handoff lives under `docs/v11_research/`.
+
+| Source commit | Delivery |
+|---|---|
+| `7c7145dd5649a294ef15d5f151136d9f8635e471` | Reconciled Claude core with the bounded execution branch |
+| `10767349f6ecab69ae1d7ae5e9bba846c2e98311` | Imported and reproduced the original synthetic CPU protocol |
+| `e9b54340f26550cf13663175129875c7689a5919` | Integrated reviewed caches and notebooks and ran updated controls |
+| `f448b36eba9ede5ea1232833545aa0be112b4dfa` | Reconciled updated Claude handoff and verified the cache adapters |
+| `bb7d95bff4b7d526a15ecd7d7e4c8da41d1d7b7c` | Validated the final notebook sources and repaired the notebook regression fixture |
+
+[Final CI](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/49456114320) passed both jobs. Regression job 152241428203 reported 149 passed with one existing V10 warning. Screening job 152241427817 published artifact 16840840212. [Original reproduction](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/49454608582) matched the 3-seed held-out CE of 1.90184 for SFT and 2.21480 for multi-teacher KD. The corrected 5-seed panel measured 2.185941 for SFT and 2.594406 for KD, with paired KD-minus-SFT +0.40847 CE and a 95% seed-bootstrap interval of +0.27443 to +0.56894. KD showed no clear advantage over shuffled targets. CPU resume was bit-identical. See the [integration audit and test scope](docs/v11_research/INTEGRATION.md) and [raw CI results](docs/v11_research/independent_cpu_screening_results.json).
+
+The research notebooks reuse the reviewed Jobs scheduler and private Volume journal. GitHub CPU fixtures verify code and checkpoint behavior. Live Databricks and CUDA remain unverified and require authorized Free Edition access and approved real teacher inputs. The research coding prompts remain unscored pending a separately isolated runner. These synthetic CE results support using SFT as the control in later admitted work and establish no production or V10 capability measurement. The prior execution handoff owns V10 recovery. No provider job, GPU training, deployment, main merge, model change or checkpoint mutation took place.

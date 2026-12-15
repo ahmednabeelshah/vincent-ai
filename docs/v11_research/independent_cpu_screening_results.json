@@ -1,0 +1,362 @@
+{
+  "dataset_sha256": "6811d3723e1d7ab1b999dd6bf10ee64f298fb72367645b938349fc3d79b7107b",
+  "engineering_verifications": {
+    "completed_arm_cache_hits": 0,
+    "exact_mid_run_resume_bit_identical": true,
+    "parent_weights_immutable_all_seeds": true
+  },
+  "evidence_classification": "SYNTHETIC_CPU_SCREENING_ONLY",
+  "governance_ledger_sha256": "39632d21204e3bbda0bb4f557d601d0659e28b30ced674e0244dc28621ad15ee",
+  "leakage_audit": {
+    "contamination_clean": true,
+    "exact_leaks": [],
+    "heldout_checked": 28,
+    "ngram_leaks": [],
+    "ngram_n": 5,
+    "parameter_signature_leaks": [],
+    "schema": "vincent.v11.split_leakage_audit.v1",
+    "train_or_replay_checked": 20
+  },
+  "logit_fusion_audit": {
+    "fused_records": 12,
+    "mean_mapped_mass": 1.0,
+    "mean_teacher_jsd": 0.0206,
+    "schema": "vincent.v11.cached_teacher_fusion_audit.v1",
+    "sequence_level_records": 0,
+    "teacher_count": 2,
+    "teachers": [
+      {
+        "estimated_bytes": 2414,
+        "rows": 12,
+        "shard_sha256": "64c93dffca5ec3e9b82c5dc27e267a89e993ddbf66211c68e1c5bab2f33e0908",
+        "source_repo": "synthetic/peer-spm-fixture",
+        "source_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "split_counts": {
+          "train": 12
+        },
+        "supervision_mode": "top_k_logits",
+        "teacher_id": "synth_teacher_spm",
+        "verified": true,
+        "vocab_coverage_ratio": 0.8,
+        "vocab_map_sha256": "788eb6dca86b1d08e65983fa53a0ffaab4efe211524b1a9b5fc590b0fa6658fa"
+      },
+      {
+        "estimated_bytes": 4483,
+        "rows": 12,
+        "shard_sha256": "bf2b9c39eb6cb48c53c53927d3f142fbfc9e28c138d6372151548a59acab42d4",
+        "source_repo": "synthetic/peer-bpe-fixture",
+        "source_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "split_counts": {
+          "train": 12
+        },
+        "supervision_mode": "top_k_logits",
+        "teacher_id": "synth_teacher_bpe",
+        "verified": true,
+        "vocab_coverage_ratio": 0.8824,
+        "vocab_map_sha256": "2350d792783f8158838205aac2c69584f84c8751fa830806ab79934dafcce935"
+      }
+    ],
+    "top_k_logits_records": 12
+  },
+  "max_steps_per_arm": 24,
+  "metric": "teacher-forced answer-token cross-entropy",
+  "negative_transfer": "NEGATIVE_TRANSFER",
+  "negative_transfer_margin_ce": 0.05,
+  "optimizer_budget": {
+    "adaptive_selection": false,
+    "additional_cost": "KD objective arithmetic and the separate synthetic parent warm-up",
+    "matched_sampling": "same ordered sequences and token shapes per seed across every update arm",
+    "replay_sequences": 72,
+    "train_sequences": 72,
+    "updates": 24
+  },
+  "paired_candidate_minus_control_ce": {
+    "heldout_kd_vs_sft": {
+      "ci_high": 0.56894,
+      "ci_low": 0.27443,
+      "mean_diff": 0.40847
+    },
+    "heldout_kd_vs_shuffled": {
+      "ci_high": 0.00625,
+      "ci_low": -0.03508,
+      "mean_diff": -0.01422
+    },
+    "retention_kd_vs_parent": {
+      "ci_high": -0.34406,
+      "ci_low": -0.56352,
+      "mean_diff": -0.45504
+    },
+    "retention_kd_vs_sft": {
+      "ci_high": 0.55583,
+      "ci_low": 0.34646,
+      "mean_diff": 0.44185
+    }
+  },
+  "per_seed": [
+    {
+      "scratch_sft_control": {
+        "heldout_ce": 2.571502,
+        "replay_ce": 2.821011,
+        "retention_ce": 2.815403,
+        "student_sha256": "64107c08d44af564c6b28845de2b9f2ccf105322a0e8184ff64c889e5a8b7acc",
+        "updates": 24
+      },
+      "seed": 11,
+      "sft_only_control": {
+        "heldout_ce": 1.994774,
+        "replay_ce": 1.856896,
+        "retention_ce": 1.852252,
+        "student_sha256": "dbbca6c03f83a4e175a2643c6a603fe7f3f0f9377eaa3dd0887f6d04a29b67b4",
+        "updates": 24
+      },
+      "shuffled_teacher_control": {
+        "heldout_ce": 2.242306,
+        "replay_ce": 2.142756,
+        "retention_ce": 2.170216,
+        "student_sha256": "087103a7d3f571c6700b86342a36aec8a8298c51a1b4f2b8ea9636bc79828d97",
+        "updates": 24
+      },
+      "synthetic_parent": {
+        "heldout_ce": 3.441969,
+        "replay_ce": 2.773802,
+        "retention_ce": 2.778342
+      },
+      "v11_multi_teacher_kd": {
+        "heldout_ce": 2.206287,
+        "replay_ce": 2.14011,
+        "retention_ce": 2.17498,
+        "student_sha256": "7208933c0176f24a7123a7632f7afc4c3e88c90154d909a037502d789cd9370e",
+        "updates": 24
+      },
+      "v11_sequence_level_kd": {
+        "heldout_ce": 1.994774,
+        "replay_ce": 1.856896,
+        "retention_ce": 1.852252,
+        "student_sha256": "dbbca6c03f83a4e175a2643c6a603fe7f3f0f9377eaa3dd0887f6d04a29b67b4",
+        "updates": 24
+      }
+    },
+    {
+      "scratch_sft_control": {
+        "heldout_ce": 2.744438,
+        "replay_ce": 2.973608,
+        "retention_ce": 2.97352,
+        "student_sha256": "42c4b6fb31fdd651d079945b3c9501920ace9905fca662a6bb8723648cac2707",
+        "updates": 24
+      },
+      "seed": 29,
+      "sft_only_control": {
+        "heldout_ce": 2.44143,
+        "replay_ce": 2.186548,
+        "retention_ce": 2.190553,
+        "student_sha256": "7023264e0c956fd1c8299b1cba9a8b37a2483cfb61d368e404e03e1285dc853c",
+        "updates": 24
+      },
+      "shuffled_teacher_control": {
+        "heldout_ce": 2.823809,
+        "replay_ce": 2.549609,
+        "retention_ce": 2.560336,
+        "student_sha256": "9ff3432b921defe1108006dd4211b252eb4b5e8a79229795483744fbf3223f31",
+        "updates": 24
+      },
+      "synthetic_parent": {
+        "heldout_ce": 3.817757,
+        "replay_ce": 2.887663,
+        "retention_ce": 2.887073
+      },
+      "v11_multi_teacher_kd": {
+        "heldout_ce": 2.775102,
+        "replay_ce": 2.532529,
+        "retention_ce": 2.544278,
+        "student_sha256": "c8cd76f4c106c893f48d2b1a9b2ce3f4c1df5b0934f038b049d61941deb5d1eb",
+        "updates": 24
+      },
+      "v11_sequence_level_kd": {
+        "heldout_ce": 2.44143,
+        "replay_ce": 2.186548,
+        "retention_ce": 2.190553,
+        "student_sha256": "7023264e0c956fd1c8299b1cba9a8b37a2483cfb61d368e404e03e1285dc853c",
+        "updates": 24
+      }
+    },
+    {
+      "scratch_sft_control": {
+        "heldout_ce": 2.548045,
+        "replay_ce": 2.710569,
+        "retention_ce": 2.699906,
+        "student_sha256": "ecb6fc27063f0dad4a79f9657dc16ada7a133f668b7391eb432be7d26b9cbabf",
+        "updates": 24
+      },
+      "seed": 47,
+      "sft_only_control": {
+        "heldout_ce": 2.391231,
+        "replay_ce": 2.085799,
+        "retention_ce": 2.083596,
+        "student_sha256": "8f9008dc89500f6f2b38d7db497e52d503132f5edc21e06968195ad0b367687e",
+        "updates": 24
+      },
+      "shuffled_teacher_control": {
+        "heldout_ce": 2.702929,
+        "replay_ce": 2.437482,
+        "retention_ce": 2.451872,
+        "student_sha256": "75552d1e2d19d33f7e8b2e656d1b1be37b278c62dc484dc708e85222de8141b6",
+        "updates": 24
+      },
+      "synthetic_parent": {
+        "heldout_ce": 4.079062,
+        "replay_ce": 3.002583,
+        "retention_ce": 3.002878
+      },
+      "v11_multi_teacher_kd": {
+        "heldout_ce": 2.698962,
+        "replay_ce": 2.446361,
+        "retention_ce": 2.463013,
+        "student_sha256": "6daa2e170236200a7f89272da97cc420adf23b7e9acca112d2c1dbda0268449d",
+        "updates": 24
+      },
+      "v11_sequence_level_kd": {
+        "heldout_ce": 2.391231,
+        "replay_ce": 2.085799,
+        "retention_ce": 2.083596,
+        "student_sha256": "8f9008dc89500f6f2b38d7db497e52d503132f5edc21e06968195ad0b367687e",
+        "updates": 24
+      }
+    },
+    {
+      "scratch_sft_control": {
+        "heldout_ce": 2.72264,
+        "replay_ce": 2.903258,
+        "retention_ce": 2.884966,
+        "student_sha256": "54d019e88ac15cbef09a3a14cf6c31720cda5f27105a2e9b10dcaec459a1031c",
+        "updates": 24
+      },
+      "seed": 61,
+      "sft_only_control": {
+        "heldout_ce": 2.20655,
+        "replay_ce": 2.072075,
+        "retention_ce": 2.067202,
+        "student_sha256": "55a2f37b6b47f48b5c84dcd2278558a3876a96bc6901e2c12bdd139039c8a3d0",
+        "updates": 24
+      },
+      "shuffled_teacher_control": {
+        "heldout_ce": 2.873579,
+        "replay_ce": 2.650492,
+        "retention_ce": 2.659956,
+        "student_sha256": "dd2683917771d5ac289541d84718cfd2d472cfe51fa3951a5822aa81324fcbec",
+        "updates": 24
+      },
+      "synthetic_parent": {
+        "heldout_ce": 3.561486,
+        "replay_ce": 2.951463,
+        "retention_ce": 2.948453
+      },
+      "v11_multi_teacher_kd": {
+        "heldout_ce": 2.88032,
+        "replay_ce": 2.677694,
+        "retention_ce": 2.690399,
+        "student_sha256": "e09f52439c122a9d77fc656dc4b8a73455e48d0854e3d458c12e727951f82ac3",
+        "updates": 24
+      },
+      "v11_sequence_level_kd": {
+        "heldout_ce": 2.20655,
+        "replay_ce": 2.072075,
+        "retention_ce": 2.067202,
+        "student_sha256": "55a2f37b6b47f48b5c84dcd2278558a3876a96bc6901e2c12bdd139039c8a3d0",
+        "updates": 24
+      }
+    },
+    {
+      "scratch_sft_control": {
+        "heldout_ce": 2.24238,
+        "replay_ce": 2.433602,
+        "retention_ce": 2.428421,
+        "student_sha256": "8b862cbcb754133a251c97785e38194240c779e49ef0fffda62ab978d51b9468",
+        "updates": 24
+      },
+      "seed": 83,
+      "sft_only_control": {
+        "heldout_ce": 1.895718,
+        "replay_ce": 1.537498,
+        "retention_ce": 1.53232,
+        "student_sha256": "639a2f9562aa3123f21b4461b6d18de2fa67aa6e1af1cbb96f5e562addd3dcc0",
+        "updates": 24
+      },
+      "shuffled_teacher_control": {
+        "heldout_ce": 2.400487,
+        "replay_ce": 2.015501,
+        "retention_ce": 2.032058,
+        "student_sha256": "a0677a19bbd28ead9204c41ec9ee44e14d10083bdb73995899521aeae533691c",
+        "updates": 24
+      },
+      "synthetic_parent": {
+        "heldout_ce": 3.495974,
+        "replay_ce": 2.591242,
+        "retention_ce": 2.593628
+      },
+      "v11_multi_teacher_kd": {
+        "heldout_ce": 2.411358,
+        "replay_ce": 2.03858,
+        "retention_ce": 2.06248,
+        "student_sha256": "e9cd6585f551e81ea6cdb973403948f71836ad72b4d58d6d2e8fdad3826daa38",
+        "updates": 24
+      },
+      "v11_sequence_level_kd": {
+        "heldout_ce": 1.895718,
+        "replay_ce": 1.537498,
+        "retention_ce": 1.53232,
+        "student_sha256": "639a2f9562aa3123f21b4461b6d18de2fa67aa6e1af1cbb96f5e562addd3dcc0",
+        "updates": 24
+      }
+    }
+  ],
+  "record_counts": {
+    "heldout": 24,
+    "replay": 4,
+    "retention": 4,
+    "train": 12,
+    "validation": 4
+  },
+  "retention_transfer": "IMPROVEMENT",
+  "schema": "vincent.v11.cpu_screening_experiment.v2",
+  "seeds": [
+    11,
+    29,
+    47,
+    61,
+    83
+  ],
+  "summary_by_arm": {
+    "scratch_sft_control": {
+      "mean_heldout_ce": 2.565801,
+      "mean_replay_ce": 2.76841,
+      "mean_retention_ce": 2.760443
+    },
+    "sft_only_control": {
+      "mean_heldout_ce": 2.185941,
+      "mean_replay_ce": 1.947763,
+      "mean_retention_ce": 1.945185
+    },
+    "shuffled_teacher_control": {
+      "mean_heldout_ce": 2.608622,
+      "mean_replay_ce": 2.359168,
+      "mean_retention_ce": 2.374888
+    },
+    "synthetic_parent": {
+      "mean_heldout_ce": 3.67925,
+      "mean_replay_ce": 2.841351,
+      "mean_retention_ce": 2.842075
+    },
+    "v11_multi_teacher_kd": {
+      "mean_heldout_ce": 2.594406,
+      "mean_replay_ce": 2.367055,
+      "mean_retention_ce": 2.38703
+    },
+    "v11_sequence_level_kd": {
+      "mean_heldout_ce": 2.185941,
+      "mean_replay_ce": 1.947763,
+      "mean_retention_ce": 1.945185
+    }
+  },
+  "teacher_sha256": "d64f33f7451407a5f5e6d6bcee43cef89067c643bb11d63ecf08fb9f41317c6f",
+  "tokenizer_sha256": "c3b91488e5fa4b0f6b8a559e67303024e5753d85ece73e7cc957556ce047e841"
+}
