@@ -253,10 +253,18 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   async researchPrior(runId){
    if(!id(runId))fail();
    const r=await this.getRun(runId);
-   if(!id(r.job_id)||!terminal.has(r.state?.life_cycle_state)||!['CANCELED','TIMEDOUT','FAILED'].includes(r.state.result_state)||
-      /quota|resource.limit|billing|credit.exhaust/i.test([r.state.state_message,...(r.tasks||[]).map(t=>t.state?.state_message)].join(' ')))return false;
-   const q=await call('list',{job_id:String(r.job_id),limit:'1'});
-   return q.runs?.length===1&&q.runs[0].run_id===runId&&q.runs[0].job_id===r.job_id&&terminal.has(q.runs[0].state?.life_cycle_state);
+   if(!id(r.job_id)||!terminal.has(r.state?.life_cycle_state)||!['CANCELED','TIMEDOUT','FAILED'].includes(r.state.result_state))
+    return {ok:false,reason:'PRIOR_IDENTITY'};
+   const messages=[r.state.state_message,...(r.tasks||[]).map(t=>t.state?.state_message)].join(' ');
+   const quota=/quota|resource.limit|billing|credit.exhaust/i.test(messages);
+   const q=await call('list',{job_id:String(r.job_id),limit:'25'});
+   const latest=q.runs?.[0];
+   const matches=latest?.run_id===runId&&latest.job_id===r.job_id&&terminal.has(latest.state?.life_cycle_state);
+   const ok=matches&&!quota;
+   return {ok,job_id:r.job_id,reason:quota?'QUOTA_SIGNAL':matches?'TERMINAL_VERIFIED':'HISTORY_MISMATCH',
+     latest_matches:matches,visible_count:q.runs?.length??0,prior_result:r.state.result_state,
+     quota_signal:quota,capacity_wait:/waiting|pending|allocat/i.test(messages),
+     canceled_by_user:/cancel(?:ed|led) by|user request/i.test(messages)};
   },
   async findResearch(name){
    if(!/^Vincent-Reviewed-[a-f0-9]{16}-[a-f0-9]{16}-GPU_1xA10$/.test(name))fail();

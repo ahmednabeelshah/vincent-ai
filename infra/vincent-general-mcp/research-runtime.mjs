@@ -91,12 +91,13 @@ export async function executeResearch(env,a,{api,journal,inspect,ids,enabled=res
         general:ready.general_journal_status,legacy:ready.legacy_registry_status};
     if((await journal.current()).status!=='IDLE')return {status:'HOLD_LEASE'};
     stage='PRIOR';
-    if(p.prior_run_id&&!await api.researchPrior(p.prior_run_id))return {status:'HOLD_PRIOR'};
+    const prior=p.prior_run_id?await api.researchPrior(p.prior_run_id):null;
+    if(p.prior_run_id&&prior?.ok!==true)return {status:'HOLD_PRIOR',prior};
     stage='LOOKUP';
     let job=await api.findResearch(settings.name);
     if(job&&!verifyJob(job,profile))return {status:'HOLD_SETTINGS'};
     if(job&&!await api.researchUnused(job.job_id))return {status:'HOLD_HISTORY'};
-    const info={commit:p.commit,digest:p.digest,accelerator:profile.accelerator,paid_compute:false,
+    const info={prior,commit:p.commit,digest:p.digest,accelerator:profile.accelerator,paid_compute:false,
       job_timeout_seconds:0,task_timeout_seconds:0};
     if(p.action==='prepare')return {status:'READY',...info,existing_job_id:job?.job_id??null,compute_submitted:false};
     if((await api.listActiveRuns()).length)return {status:'HOLD_ACTIVE_RUN'};
@@ -112,7 +113,7 @@ export async function executeResearch(env,a,{api,journal,inspect,ids,enabled=res
     if(!id(job_id)||job?.job_id!==job_id||!verifyJob(job,profile))
       return {status:'HOLD_READBACK',job_id,keys:Object.keys(job?.settings??{}),task_keys:Object.keys(job?.settings?.tasks?.[0]??{}),
         runner_matches:job?.run_as_user_name===A10_RUNNER};
-    if(!await api.researchUnused(job_id)||(p.prior_run_id&&!await api.researchPrior(p.prior_run_id))||
+    if(!await api.researchUnused(job_id)||(p.prior_run_id&&(await api.researchPrior(p.prior_run_id))?.ok!==true)||
        (await api.listActiveRuns()).length||!enabled(env))return {status:'HOLD_HISTORY',job_id};
     stage='MARK';
     if((await journal.markSubmissionUncertain({approval_id,now:clock()})).status!=='RECONCILE_SUBMISSION')

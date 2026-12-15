@@ -75,3 +75,11 @@ test('connector rejects missing read scope and read-only execution',async()=>{
  assert.equal(JSON.parse((await (await rpc('Bearer read')).json()).result.content[0].text).status,'DENIED');
  assert.equal(calls,0);
 });
+test('unresolved, quota and stale prior receipts hold before reserve',async()=>{
+ for(const proof of [null,{}, {ok:false,reason:'QUOTA_SIGNAL'},{ok:false,reason:'HISTORY_MISMATCH'}]){
+  const f=fixture();f.ids=[12];f.api.researchPrior=async()=>proof;
+  const result=await executeResearch({},{...request,parameters:{...request.parameters,prior_run_id:12}},f);
+  assert.equal(result.status,'HOLD_PRIOR');assert.equal(f.starts(),0);
+  assert.equal((await f.journal.current()).status,'IDLE');
+ }
+});
