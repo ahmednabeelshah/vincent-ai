@@ -44,10 +44,11 @@ def _locations(model):
             for i, p in enumerate(layer.peers)}
 
 
-def install_blocks(model, specs, factory, *, tensors=None):
+def install_blocks(model, specs, factory, *, tensors=None, copy_parent=True):
     """Install on a copy, never overwrite the supplied parent. Specs bind each block
     to its original peer/revision; factory must construct a compatible neural module.
     No optimizer step and no implicit authorization for source use.
+    copy_parent=False is reserved for a newly constructed, unshared restore model.
     """
     if model.config.get('source_backbone') is not None or model.config.get('peer_expansion'):
         raise ValueError('Expected unexpanded model-neutral parent')
@@ -65,7 +66,7 @@ def install_blocks(model, specs, factory, *, tensors=None):
             if key in seen or spec['kind'] not in ('swiglu_expert', 'kimi_situ_expert', 'linear_projection_slice', 'clamped_swiglu_expert', 'mamba2_ssm_block', 'mla_latent_block'):
                 raise ValueError('Duplicate or unsupported block')
             seen.add(key)
-    result = copy.deepcopy(model)
+    result = copy.deepcopy(model) if copy_parent else model
     loc = _locations(result)
     for repo, blocks in specs.items():
         layer, i, base = loc[repo]
