@@ -1,0 +1,251 @@
+{
+  "schema": "vincent.v11.research_deliverable_manifest.v1",
+  "archive_name": "Vincent_V11_AI_Studio_Research.zip",
+  "proposed_branch": "dev/ai-studio-v11-research",
+  "pinned_base_commit": "c035aa83ccd7d80a8814ee602b378b4bbe37cce9",
+  "total_manifested_files": 26,
+  "total_archive_entries": 27,
+  "total_uncompressed_bytes": 304607,
+  "excluded_artifacts": [
+    "frontend web/ and server.ts",
+    "node_modules/",
+    "credentials / .env",
+    "unrelated prior archives and assets"
+  ],
+  "files": [
+    {
+      "repo_path": "vincent/v11_research/__init__.py",
+      "workspace_source": "vincent/v11_research/__init__.py",
+      "category": "Python Source",
+      "bytes": 852,
+      "lines": 23,
+      "sha256": "5eabc29e9c1750b29345ceac9f5b786fae4fc14e8c325413bcfd62d3af250707",
+      "role": "Additive V11 research package initializer & pinned provenance constants"
+    },
+    {
+      "repo_path": "vincent/v11_research/ledger_audit.py",
+      "workspace_source": "vincent/v11_research/ledger_audit.py",
+      "category": "Python Source",
+      "bytes": 28239,
+      "lines": 522,
+      "sha256": "45d42d714cda5232b3835c3cfbcac4263dc5283f23902f090a2a55225e9e52b3",
+      "role": "Verbatim 27-model & 29-dataset governance ledger, transfer eligibility audit, fail-closed admission gate"
+    },
+    {
+      "repo_path": "vincent/v11_research/tokenizer_alignment.py",
+      "workspace_source": "vincent/v11_research/tokenizer_alignment.py",
+      "category": "Python Source",
+      "bytes": 20710,
+      "lines": 542,
+      "sha256": "0361ac4180d337d817a1d36861fb8965a4edee7a2fc2fda1435e4d8402af7328",
+      "role": "Neutral UTF-8 byte tokenizer, exact byte-span round-trip verifier, cross-tokenizer vocab projection & sequence-level fallback"
+    },
+    {
+      "repo_path": "vincent/v11_research/teacher_cache.py",
+      "workspace_source": "vincent/v11_research/teacher_cache.py",
+      "category": "Python Source",
+      "bytes": 29647,
+      "lines": 698,
+      "sha256": "86655b2029a6a43b737e7b4d5a4c0f21d63726e7a7ffc8147f92bad2dc046ae6",
+      "role": "Immutable cached multi-teacher shard schema (top_k_logits + sequence_level), provenance/license validation, JSD fusion, leakage screening"
+    },
+    {
+      "repo_path": "vincent/v11_research/training_optimizer.py",
+      "workspace_source": "vincent/v11_research/training_optimizer.py",
+      "category": "Python Source",
+      "bytes": 41856,
+      "lines": 1038,
+      "sha256": "6f6c1b3d76579329e5b1f25f1b0c074cfbd4d8c43d09ddfd44f3158a78a2aa21",
+      "role": "CPU-first hardware/memory budget estimator, AdaptiveCosinePlateauLR, EarlyStoppingController, BudgetGuard, RunCacheRegistry, resumable neural student"
+    },
+    {
+      "repo_path": "vincent/v11_research/torch_v11_adapter.py",
+      "workspace_source": "vincent/v11_research/torch_v11_adapter.py",
+      "category": "Python Source",
+      "bytes": 12528,
+      "lines": 314,
+      "sha256": "133a744b0ca70645f7d47b1acac4e8352d6d81bc8e79932ad94cd48b01259387",
+      "role": "Additive PyTorch & NVIDIA A10G (24 GiB) adapter bridging cached shards & adaptive training to Claude's core V11 modules"
+    },
+    {
+      "repo_path": "vincent/v11_research/eval_suite.py",
+      "workspace_source": "vincent/v11_research/eval_suite.py",
+      "category": "Python Source",
+      "bytes": 31173,
+      "lines": 740,
+      "sha256": "af67ce7d14420cf435c24fb3fe5fe5f5bb204aa568ab180a02b28dd60061e345",
+      "role": "7-domain held-out evaluation suite (math, reasoning, coding sandbox, trading, instruction, long-context, memory), majority/chance controls & paired statistics"
+    },
+    {
+      "repo_path": "vincent/v11_research/experiments.py",
+      "workspace_source": "vincent/v11_research/experiments.py",
+      "category": "Python Source",
+      "bytes": 29001,
+      "lines": 577,
+      "sha256": "b0700cefabb64b060116745b1fe1dfa8916e4b9c3ec25e3e425cd352a87ee3f9",
+      "role": "Multi-seed compute-matched CPU screening runner (V10 parent vs SFT vs Shuffled vs Sequence-KD vs Multi-Teacher KD) & honest report builder"
+    },
+    {
+      "repo_path": "scripts/v11_research/build_databricks_notebooks.py",
+      "workspace_source": "scripts/v11_research/build_databricks_notebooks.py",
+      "category": "Scripts",
+      "bytes": 15442,
+      "lines": 305,
+      "sha256": "908391162a3d3cb03b553df03ee920ef8a09b29a06ea466587bee3053cd17e18",
+      "role": "Databricks .ipynb notebook builder & AST/cell-contract validator"
+    },
+    {
+      "repo_path": "scripts/v11_research/run_cpu_screening_experiment.py",
+      "workspace_source": "scripts/v11_research/run_cpu_screening_experiment.py",
+      "category": "Scripts",
+      "bytes": 2019,
+      "lines": 64,
+      "sha256": "b210bac68084fce12055e4be2004e8762a358b52a298ed10dc60a021b428baeb",
+      "role": "CLI runner executing full governance audit & compute-matched CPU screening"
+    },
+    {
+      "repo_path": "scripts/v11_research/package_research_deliverable.py",
+      "workspace_source": "scripts/v11_research/package_research_deliverable.py",
+      "category": "Scripts",
+      "bytes": 10691,
+      "lines": 142,
+      "sha256": "22b59279dddd76691d528e6b9c1ff4793c54847e5a8f463ecc26f1274467199d",
+      "role": "Deterministic SHA-256 manifest builder & Vincent_V11_AI_Studio_Research.zip packager/verifier"
+    },
+    {
+      "repo_path": "notebooks/v11_research/01_v11_cpu_first_screening_and_audit.ipynb",
+      "workspace_source": "notebooks/v11_research/01_v11_cpu_first_screening_and_audit.ipynb",
+      "category": "Databricks Notebooks",
+      "bytes": 5494,
+      "lines": 134,
+      "sha256": "62371403976ce381cf3dcd17d4a5366ab8331df72a73910108d159c936d07f4d",
+      "role": "Databricks notebook 1: %pip install numba, restartPython, 27/29 audit, CPU screening, consolidated final cell"
+    },
+    {
+      "repo_path": "notebooks/v11_research/02_v11_a10g_resumable_distillation_and_eval.ipynb",
+      "workspace_source": "notebooks/v11_research/02_v11_a10g_resumable_distillation_and_eval.ipynb",
+      "category": "Databricks Notebooks",
+      "bytes": 7485,
+      "lines": 176,
+      "sha256": "e391e01a8e87346eacd6e0ac70d8e87643a927f7896fb209463a3ca148e7b000",
+      "role": "Databricks notebook 2: %pip install numba, restartPython, conservative A10G 24 GiB resumable training & 7-domain eval"
+    },
+    {
+      "repo_path": "configs/v11_research/v11_cpu_screening_config.json",
+      "workspace_source": "configs/v11_research/v11_cpu_screening_config.json",
+      "category": "Configs",
+      "bytes": 1018,
+      "lines": 33,
+      "sha256": "9b43d35f067c9dc5578265286ee14d5f3c53251c770048be49417d2164c87027",
+      "role": "CPU-first multi-seed compute-matched screening hyperparameters"
+    },
+    {
+      "repo_path": "configs/v11_research/v11_a10g_training_config.json",
+      "workspace_source": "configs/v11_research/v11_a10g_training_config.json",
+      "category": "Configs",
+      "bytes": 1770,
+      "lines": 57,
+      "sha256": "6a43f6ca42cf50574f80eccb4c2561c43ed39df8e6887eb6d160478c3207bdec",
+      "role": "Conservative NVIDIA A10G (21.6 GiB cap) resumable training & teacher cache policy"
+    },
+    {
+      "repo_path": "configs/v11_research/model_dataset_governance_policy.json",
+      "workspace_source": "configs/v11_research/model_dataset_governance_policy.json",
+      "category": "Configs",
+      "bytes": 823,
+      "lines": 16,
+      "sha256": "4e8824449bd7dc8d87e652fc2011b9e7a40fb9d93d4ca0c08d63186d4530d480",
+      "role": "27-model / 29-dataset non-admission governance policy specification"
+    },
+    {
+      "repo_path": "tests/v11_research/__init__.py",
+      "workspace_source": "tests/v11_research/__init__.py",
+      "category": "Tests",
+      "bytes": 76,
+      "lines": 1,
+      "sha256": "b4b65ef15916d3282c56bc5369a633991074c824c7c122cb0559d71d6e79e5ba",
+      "role": "V11 additive research test suite initializer"
+    },
+    {
+      "repo_path": "tests/v11_research/test_ledger_and_cache.py",
+      "workspace_source": "tests/v11_research/test_ledger_and_cache.py",
+      "category": "Tests",
+      "bytes": 7253,
+      "lines": 160,
+      "sha256": "b80d1b02773f8d58fa61eac88108bf33011cf1e772cc752c72233cf5f494dda7",
+      "role": "Unit & adversarial tests for 27/29 ledger, admission gates, cached shards, tamper & leakage rejection"
+    },
+    {
+      "repo_path": "tests/v11_research/test_tokenizer_and_training.py",
+      "workspace_source": "tests/v11_research/test_tokenizer_and_training.py",
+      "category": "Tests",
+      "bytes": 9734,
+      "lines": 195,
+      "sha256": "f93ad23e2f6bb06557e5ce0db0d70923f14aba40545190eb0af7071bc6f39205",
+      "role": "Unit & adversarial tests for Unicode byte spans, adaptive LR, gradcheck, NaN rollback, exact resume & A10G preflight"
+    },
+    {
+      "repo_path": "tests/v11_research/test_eval_notebooks_and_adversarial.py",
+      "workspace_source": "tests/v11_research/test_eval_notebooks_and_adversarial.py",
+      "category": "Tests",
+      "bytes": 7146,
+      "lines": 155,
+      "sha256": "79f2131cbeb5be71df42a2a3ed2ff15f5ed84b8f1954279f6b3af76985a6f04e",
+      "role": "Unit & adversarial tests for 7-domain eval, coding sandbox escapes/timeouts, Databricks notebook contract & screening runner"
+    },
+    {
+      "repo_path": "docs/v11_research/V11_MODEL_DATASET_AUDIT.md",
+      "workspace_source": "docs/v11_research/V11_MODEL_DATASET_AUDIT.md",
+      "category": "Reports",
+      "bytes": 12428,
+      "lines": 92,
+      "sha256": "e7a55cb3181648527de62685366fb26e553fbea8febedd85b39033178b1ec242",
+      "role": "Complete Markdown audit of all 27 registered models and 29 registered datasets"
+    },
+    {
+      "repo_path": "docs/v11_research/V11_TRAINING_AND_EVAL_REPORT.md",
+      "workspace_source": "docs/v11_research/V11_TRAINING_AND_EVAL_REPORT.md",
+      "category": "Reports",
+      "bytes": 3585,
+      "lines": 43,
+      "sha256": "bcd16e9c1f61af8547ee4c557854abad5ace8ba364dc619e0173d7c510c66ee5",
+      "role": "Measured CPU screening results, historical V7-V9B context, analytical A10G estimates & honest limitations"
+    },
+    {
+      "repo_path": "docs/v11_research/v11_cpu_screening_results.json",
+      "workspace_source": "docs/v11_research/v11_cpu_screening_results.json",
+      "category": "Reports",
+      "bytes": 10843,
+      "lines": 366,
+      "sha256": "02d9a5893156bb457050656996b7714232574c49b22f93f44986dcf0226a12dc",
+      "role": "Machine-readable JSON output from the 3-seed compute-matched CPU screening experiment"
+    },
+    {
+      "repo_path": "docs/v11_research/CLAUDE_INTEGRATION_DEPENDENCIES.md",
+      "workspace_source": "docs/v11_research/CLAUDE_INTEGRATION_DEPENDENCIES.md",
+      "category": "Reports",
+      "bytes": 4226,
+      "lines": 51,
+      "sha256": "6ce64cc7badd351f3279b2a3eaba52787aa155263b40686eed13410ff8a90a43",
+      "role": "Parallel development boundary & explicit interface contract with Claude's core V11 hardening"
+    },
+    {
+      "repo_path": "requirements-v11-research.txt",
+      "workspace_source": "requirements-v11-research.txt",
+      "category": "Requirements",
+      "bytes": 537,
+      "lines": 13,
+      "sha256": "879070f29bb95fe5fac51880906717aa9e892c448eb462b4390884865f2ba708",
+      "role": "Zero-dependency CPU stdlib note + optional Databricks/A10G PyTorch requirements"
+    },
+    {
+      "repo_path": "HANDOFF.md",
+      "workspace_source": "docs/v11_research/HANDOFF.md",
+      "category": "Handoff & Manifest",
+      "bytes": 10031,
+      "lines": 105,
+      "sha256": "9b3a648c595a67f53cd5eff107d6c59e404733095d07908757e010c46ac72ec4",
+      "role": "Complete integration instructions, verified test counts, and honest scope limits for dev/ai-studio-v11-research"
+    }
+  ]
+}

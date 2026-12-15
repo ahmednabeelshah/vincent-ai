@@ -1,0 +1,49 @@
+name: Vincent V11 research integration
+on:
+  push:
+    branches: [dev/codex-v11-research-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-v11-research-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  screening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/v11_research/run_cpu_screening_experiment.py | tee "$RUNNER_TEMP/screening-summary.json"
+      - name: Verify original benchmark reproduction
+        run: git diff --exit-code -- docs/v11_research/V11_TRAINING_AND_EVAL_REPORT.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v11-research-screening
+          path: |
+            ${{ runner.temp }}/screening-summary.json
+            docs/v11_research/v11_cpu_screening_results.json
+          if-no-files-found: error
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install numpy scipy safetensors pytest nbformat numba
+      - run: python -m compileall -q vincent/v11_research scripts/v11_research
+      - run: python -m pytest -q -p no:cacheprovider tests/test_v11_*.py tests/test_v10_*.py tests/test_native_contextual_research.py tests/test_expanded_fusion.py
