@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import memory_store
+import native_runtime
 
 # --------------------------------------------------------------------------
 # Identity
@@ -377,7 +378,7 @@ def available_models() -> List[str]:
 
 
 def label_for(key: str) -> str:
-    return REGISTRY.get(key, {}).get("label", key)
+    return native_runtime.MODELS.get(key) or REGISTRY.get(key, {}).get("label", key)
 
 
 def _model_unavailable(e: Exception) -> bool:
@@ -904,11 +905,70 @@ def _find_deepen_source(history: List[Dict[str, str]]) -> Optional[Tuple[str, st
     return None
 
 
+def native_request(message, history=None, model="auto", exclude_models=None, verify=False,
+                   max_tokens=None, temperature=None, extra_system="", frontier_mode=False,
+                   deepen=False, time_budget_s=WEB_TIME_BUDGET_S):
+    """Select the local runtime only for explicit native models or compatible auto requests."""
+    explicit = model in native_runtime.MODELS
+    if not explicit and (model not in (None, "", "auto") or ((deepen or frontier_mode) and available_models())):
+        return None
+    configured = native_runtime.configured_models()
+    excluded = set(exclude_models or ())
+    choices = tuple(key for key in ((model,) if explicit else configured) if key not in excluded)
+    if explicit and (not choices or model not in configured):
+        raise native_runtime.Unavailable("Requested native checkpoint is unavailable")
+    if not choices:
+        return None
+    if not isinstance(message, str) or not message.strip() or len(message) > 32000:
+        raise ValueError("Native user message must contain 1 to 32000 characters")
+    if max_tokens is not None and (type(max_tokens) is not int or not 1 <= max_tokens <= 8192):
+        raise ValueError("Native max_tokens must be between 1 and 8192")
+    if temperature is not None and not 0 <= temperature <= 2:
+        raise ValueError("Native temperature must be between 0 and 2")
+    system = SYSTEM_PROMPT + (f"\n\nAdditional instructions from the user:\n{extra_system[:4000]}" if extra_system else "")
+    recent = _sanitize_history(history)
+    if deepen:
+        if not _find_deepen_source(recent):
+            raise ValueError("nothing to deepen: no previous assistant answer in history")
+        message = "Expand the previous assistant answer into a complete, production-grade response. " + message
+    messages = [{"role": "system", "content": system}, *recent,
+                {"role": "user", "content": message}]
+    return native_runtime.Request(messages, choices, 0.0 if temperature is None else temperature,
+                                  max_tokens or 256, verify, time_budget_s, scrub_identity)
+
+
+def _native_chat(req):
+    parts = []
+    for event in native_runtime.runtime.stream(req):
+        if isinstance(event, str):
+            parts.append(event)
+        else:
+            result = event
+    text = "".join(parts)
+    task = classify_intent(req.messages[-1]["content"])
+    verified = result.verification == "passed"
+    return {
+        "reply": text, "model": result.model, "model_label": label_for(result.model),
+        "intent": task, "task": task, "models_used": [result.model], "frontier": False, "pipeline": [],
+        "memory": {"used": result.memory_count, "scores": [], "method": "semantic" if result.memory_count else None,
+                   "saved": False, "id": None},
+        "verified": verified, "verification": {"status": result.verification, "verdict": None, "stubs": find_stubs(text)},
+        "degraded": result.fallback, "degraded_reasons": ["native checkpoint fallback"] if result.fallback else [],
+        "attempts": [], "stage_timings_ms": {"total": result.timing["total_ms"]}, "total_ms": result.timing["total_ms"],
+        "finish_reason": result.finish, "usage": result.usage,
+    }
+
+
 def chat(message: str, history: Optional[List[Dict[str, Any]]] = None, model: str = "auto",
          exclude_models: Optional[List[str]] = None, verify: bool = False,
          max_tokens: Optional[int] = None, temperature: Optional[float] = None,
          extra_system: str = "", frontier_mode: bool = False, deepen: bool = False,
          autosave: bool = True, time_budget_s: float = WEB_TIME_BUDGET_S, fast_audit: bool = False) -> Dict[str, Any]:
+    local = native_request(message, history=history, model=model, exclude_models=exclude_models,
+                           verify=verify, max_tokens=max_tokens, temperature=temperature, extra_system=extra_system,
+                           frontier_mode=frontier_mode, deepen=deepen, time_budget_s=time_budget_s)
+    if local is not None:
+        return _native_chat(local)
     t_start = time.perf_counter()
     usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0, "calls": 0, "estimated": 0}
     _USAGE.set(usage)

@@ -17,6 +17,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 from pydantic import BaseModel, Field  # noqa: E402
 
 import memory_store  # noqa: E402
+import native_runtime  # noqa: E402
 import orchestrator  # noqa: E402
 
 app = FastAPI(title="Vincent", version="1.0.0")
@@ -89,6 +90,10 @@ def _run(**kw):
         return orchestrator.chat(**kw)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except native_runtime.Busy as e:
+        raise HTTPException(status_code=503, detail=str(e), headers={"Retry-After": "1"})
+    except native_runtime.Unavailable as e:
+        raise HTTPException(status_code=502, detail=str(e))
     except orchestrator.ModelError as e:
         raise HTTPException(status_code=502, detail=str(e))
 
@@ -98,21 +103,28 @@ def health():
     problem = orchestrator.databricks_config_problem() if os.environ.get("DATABRICKS_TOKEN") else None
     warnings = ([problem] if problem else []) + (
         [] if auth_configured() or anonymous_allowed() else ["VINCENT_API_KEY not set: authenticated endpoints return 503"])
-    return {"status": "ok", "name": "Vincent", "backends": len(orchestrator.available_models()),
+    return {"status": "ok", "name": "Vincent", "backends": len(orchestrator.available_models()) + len(native_runtime.configured_models()),
             **({"warnings": warnings} if warnings else {})}
 
 
 @app.get("/api/models", dependencies=[Depends(require_key)])
 def models():
-    avail = set(orchestrator.available_models())
+    native = native_runtime.configured_models()
+    avail = set(orchestrator.available_models()).union(native)
     return {
         "auto": True,
         "tasks": orchestrator.TASKS,
         "models": [
             {"id": k, "label": orchestrator.label_for(k), "available": k in avail}
-            for k in orchestrator.REGISTRY
+            for k in (*orchestrator.REGISTRY, *native)
         ],
     }
+
+
+@app.get("/api/runtime", dependencies=[Depends(require_key)])
+def runtime_diagnostics():
+    # Operational aggregates, with no prompts, completion text, paths or credentials.
+    return native_runtime.runtime.diagnostics()
 
 
 @app.post("/api/chat", dependencies=[Depends(require_key)])
@@ -152,6 +164,7 @@ def save_memory(body: MemoryIn):
         [m for m in body.models_used if m in orchestrator.REGISTRY], "manual")
     if not res:
         raise HTTPException(status_code=502, detail="Could not save to memory")
+    native_runtime.runtime.remember(body.instruction, orchestrator.scrub_identity(body.output))
     return {"saved": not res["duplicate"], **res}
 
 
@@ -178,7 +191,7 @@ def training_data(request: Request, format: str = "alpaca", limit: int = 0,
 
 @app.get("/v1/models", dependencies=[Depends(require_key)])
 def oai_models():
-    ids = ["vincent"] + [f"vincent-{k}" for k in orchestrator.available_models()]
+    ids = ["vincent"] + [f"vincent-{k}" for k in (*orchestrator.available_models(), *native_runtime.configured_models())]
     return {"object": "list", "data": [{"id": i, "object": "model", "owned_by": "vincent"} for i in ids]}
 
 
@@ -194,31 +207,87 @@ def oai_chat(body: OAIChatIn):
         raise HTTPException(status_code=400, detail="empty user message")
     name = body.model or "vincent"
     key = name[len("vincent-"):] if name.startswith("vincent-") else "auto"
-    if key not in orchestrator.REGISTRY:
+    if key not in orchestrator.REGISTRY and key not in native_runtime.MODELS:
         key = "auto"
-    res = _run(
-        message=last, history=convo[:-1], model=key, verify=body.verify,
-        max_tokens=body.max_tokens, temperature=body.temperature, frontier_mode=body.frontier_mode,
-        extra_system="\n".join(p for p in system_parts if p),
-    )
+    kwargs = dict(message=last, history=convo[:-1], model=key, verify=body.verify,
+                  max_tokens=body.max_tokens, temperature=body.temperature, frontier_mode=body.frontier_mode,
+                  extra_system="\n".join(p for p in system_parts if p))
     cid, created = f"chatcmpl-{uuid.uuid4().hex[:24]}", int(time.time())
     if body.stream:
-        def gen():
-            def chunk(delta, finish=None):
-                return "data: " + json.dumps({
-                    "id": cid, "object": "chat.completion.chunk", "created": created, "model": "vincent",
-                    "choices": [{"index": 0, "delta": delta, "finish_reason": finish}],
-                }) + "\n\n"
-            yield chunk({"role": "assistant", "content": ""})
-            yield chunk({"content": res["reply"]})
-            yield chunk({}, "stop")
-            yield "data: [DONE]\n\n"
-        return StreamingResponse(gen(), media_type="text/event-stream")
+        options = (getattr(body, "model_extra", None) or {}).get("stream_options")
+        return _stream_chat(cid, created, kwargs, isinstance(options, dict) and options.get("include_usage") is True)
+    res = _run(**kwargs)
     return JSONResponse({
         "id": cid, "object": "chat.completion", "created": created, "model": "vincent",
-        "choices": [{"index": 0, "message": {"role": "assistant", "content": res["reply"]}, "finish_reason": "stop"}],
+        "choices": [{"index": 0, "message": {"role": "assistant", "content": res["reply"]}, "finish_reason": res.get("finish_reason", "stop")}],
         "usage": {k: (res.get("usage") or {}).get(k, 0) for k in ("prompt_tokens", "completion_tokens", "total_tokens")},
     })
+
+
+class _ChatStreamingResponse(StreamingResponse):
+    def __init__(self, events, stream):
+        super().__init__(events, media_type="text/event-stream",
+                         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+        self._native_stream = stream
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            # The primed iterator also needs closing if a disconnect arrives
+            # before Starlette starts or finishes consuming the response body.
+            if self._native_stream is not None:
+                self._native_stream.close()
+
+
+def _stream_chat(cid, created, kwargs, include_usage):
+    def chunk(delta, finish=None, usage=None):
+        return "data: " + json.dumps({
+            "id": cid, "object": "chat.completion.chunk", "created": created, "model": "vincent",
+            "choices": [{"index": 0, "delta": delta, "finish_reason": finish}] if usage is None else [],
+            **({"usage": usage} if usage is not None else {}),
+        }) + "\n\n"
+
+    try:
+        request = orchestrator.native_request(**kwargs)
+        if request is not None:
+            stream = native_runtime.runtime.stream(request)
+            # Resolve cold load and first output while an HTTP status can still be sent.
+            first = next(stream)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except native_runtime.Busy as e:
+        raise HTTPException(status_code=503, detail=str(e), headers={"Retry-After": "1"})
+    except native_runtime.Unavailable as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+    if request is None:
+        res = _run(**kwargs)
+
+    def events():
+        try:
+            yield chunk({"role": "assistant", "content": ""})
+            if request is None:
+                yield chunk({"content": res["reply"]})
+                yield chunk({}, "stop")
+            else:
+                yield chunk({"content": first})
+                for event in stream:
+                    if isinstance(event, str):
+                        yield chunk({"content": event})
+                    else:
+                        yield chunk({}, event.finish)
+                        if include_usage:
+                            usage = {k: event.usage[k] for k in ("prompt_tokens", "completion_tokens", "total_tokens")}
+                            yield chunk({}, usage=usage)
+        except native_runtime.Unavailable:
+            yield 'data: {"error":{"type":"server_error","message":"Native inference interrupted"}}\n\n'
+        finally:
+            if request is not None:
+                stream.close()
+        yield "data: [DONE]\n\n"
+
+    return _ChatStreamingResponse(events(), stream if request is not None else None)
 
 
 @app.get("/", response_class=HTMLResponse)
