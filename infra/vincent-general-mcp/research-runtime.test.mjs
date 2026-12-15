@@ -1,11 +1,11 @@
 import './node-cloudflare.test-helper.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createWorker} from './general-worker.mjs';
-import {executeResearch,researchPolicy,validRequest,verifyJob,reconcileResearch,reviewedProfile} from './research-runtime.mjs';
-import {reviewedSettings} from './reviewed-gpu-workload-contract.mjs';
-import {A10_RUNNER} from './general-native-a10-contract.mjs';
-import {makeJournal} from './general-lifecycle-journal.mjs';
+const {createWorker}=await import('./general-worker.mjs');
+const {executeResearch,researchPolicy,validRequest,verifyJob,reconcileResearch,reviewedProfile}=await import('./research-runtime.mjs');
+const {reviewedSettings}=await import('./reviewed-gpu-workload-contract.mjs');
+const {A10_RUNNER}=await import('./general-native-a10-contract.mjs');
+const {makeJournal}=await import('./general-lifecycle-journal.mjs');
 const profile={commit:'a'.repeat(40),source_sha256:'b'.repeat(64),accelerator:'GPU_1xA10',timeout_seconds:0,notebook_path:'vincent/other/entry'};
 const request={workload_id:'research-v1',timeout_seconds:0,request_id:'c'.repeat(32),
  parameters:{action:'submit',commit:profile.commit,digest:'c'.repeat(64),ci_run:123,path:profile.notebook_path+'.py'}};

@@ -1,8 +1,8 @@
 import './node-cloudflare.test-helper.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {monitorRun,summarizeReport} from './general-owner-monitor.mjs';
-import {createWorker} from './general-worker.mjs';
+const {monitorRun,summarizeReport}=await import('./general-owner-monitor.mjs');
+const {createWorker}=await import('./general-worker.mjs');
 const env={VINCENT_GENERAL_MONITOR_RUN_IDS:'[123]',VINCENT_GENERAL_EXEC_CLIENT_ID:'15e99066-240e-4337-9ba3-c3bfdc164ed7',VINCENT_GENERAL_EXEC_CLIENT_SECRET:'test-secret'};
 const task={run_id:456,task_key:'train',state:{life_cycle_state:'TERMINATED',result_state:'SUCCESS'},notebook_task:{notebook_path:'private'}};
 const parent={run_id:123,state:{life_cycle_state:'TERMINATED',result_state:'SUCCESS'},run_duration:1234,tasks:[task]};
