@@ -487,6 +487,8 @@ class V11InferenceEngine:
             }
             if final:
                 break
+            if check_budget is not None:
+                check_budget()
             logits = self.forward_cached(torch.tensor([[token]], dtype=torch.long, device=self.device),
                                          cache, last_only=True)[:, -1, :]
 

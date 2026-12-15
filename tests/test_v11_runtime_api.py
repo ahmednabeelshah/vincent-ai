@@ -143,6 +143,14 @@ def test_utf8_thought_filter_and_identity_with_split_tokens():
     assert answer == "Price €5. I am Vincent. ```I am Gemini.``` Done."
 
 
+def test_literal_thought_markers_as_text_are_also_hidden():
+    tok = VincentNeutralTokenizer([])
+    visible = native._Visible(tok, o.scrub_identity)
+    plain = "Before <|vincent_think|>internal text<|vincent_end_think|>after."
+    text_ids = [tok.byte_offset + b for b in plain.encode()]
+    assert "".join(visible.feed(t) for t in text_ids) + visible.finish() == "Before after."
+
+
 def test_adaptive_route_and_opt_in_memory_persist(monkeypatch, tmp_path):
     model, tok = _toy_model_and_tokenizer()
     install(monkeypatch, tmp_path, "v11", model, tok)
@@ -151,6 +159,9 @@ def test_adaptive_route_and_opt_in_memory_persist(monkeypatch, tmp_path):
     problem = c.post("/api/chat", headers=KEY, json={"message": "Calculate 7 * 8", "verify": True}).json()
     assert problem["verified"] and problem["verification"]["status"] == "passed"
     assert problem["usage"]["calls"] == 1
+    scripted(monkeypatch, tok, "ANSWER: 3")
+    linear = c.post("/api/chat", headers=KEY, json={"message": "Solve 2x + 4 = 10 for x."}).json()
+    assert linear["verified"] and linear["usage"]["calls"] == 1
 
     db = tmp_path / "workspace.sqlite"
     monkeypatch.setenv("VINCENT_NATIVE_MEMORY_DB", str(db))

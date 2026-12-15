@@ -18,10 +18,12 @@ from collections.abc import Callable
 
 MODELS = {"v11": "Vincent V11", "v10": "Vincent V10"}
 _META_LIMIT = 2 * 1024**2
-_THINK_TAG = re.compile(r"</?think>", re.IGNORECASE)
+_TEXT_THOUGHT_TAGS = ("<think>", "</think>", "<|vincent_think|>", "<|vincent_end_think|>")
+_THINK_TAG = re.compile("|".join(map(re.escape, _TEXT_THOUGHT_TAGS)), re.IGNORECASE)
 _POSSIBLE_IDENTITY = re.compile(r"\b(?:i|my)\b", re.IGNORECASE)
 _SENTENCE_END = re.compile(r"[.!?](?=\s)")
 _CALCULATION = re.compile(r"(?:calculate |evaluate |compute |what is )?([\d+*/.()%^ \t-]{3,48})\??", re.I)
+_LINEAR = re.compile(r"(?:solve )?([+-]?\d{1,8})x\s*([+-])\s*(\d{1,8})\s*=\s*([+-]?\d{1,8})(?: for x)?[.?]?", re.I)
 
 
 class Unavailable(RuntimeError):
@@ -188,6 +190,25 @@ def _prompt(engine, messages, max_new, memory):
     return prompt, max_new, len(memory) if refs else 0
 
 
+def _verification_spec(prompt):
+    match = _LINEAR.fullmatch(prompt)
+    if match:
+        a, sign, b, c = match.groups()
+        if int(a) != 0:
+            return {"verifier": "exact_math", "linear_equation": {"a": int(a), "b": int(sign + b), "c": int(c)}}
+    match = _CALCULATION.fullmatch(prompt)
+    if match and re.search(r"[+*/%^()-]", match[1]):
+        from vincent.neural_fusion.v11_reasoning import safe_eval_arithmetic
+
+        expression = match[1].strip()
+        try:
+            safe_eval_arithmetic(expression)
+        except (ValueError, SyntaxError, ArithmeticError):
+            return None
+        return {"verifier": "exact_math", "expression": expression}
+    return None
+
+
 class _Visible:
     """Suppress hidden spans and preserve UTF-8, fences and identity across chunks."""
 
@@ -203,6 +224,16 @@ class _Visible:
         self.trailing = ""
         self.started = False
 
+    def _scrub_segment(self, part):
+        if self.fenced:
+            return part
+        # An artificial end-of-segment can make the legacy name matcher
+        # consume a terminal period as part of a model name.
+        suffix = re.search(r"\.+\s*$", part)
+        if suffix:
+            return self.scrub(part[:suffix.start()]) + part[suffix.start():]
+        return self.scrub(part)
+
     def _text(self, text, final=False):
         self.tags += text
         # Retain a partial tag across byte/token boundaries.
@@ -210,13 +241,13 @@ class _Visible:
         if not final:
             i = self.tags.rfind("<")
             if i >= 0 and any(p.startswith(self.tags[i:].lower()) and p != self.tags[i:].lower()
-                              for p in ("<think>", "</think>")):
+                              for p in _TEXT_THOUGHT_TAGS):
                 tail, self.tags = self.tags[i:], self.tags[:i]
         pos = 0
         for match in _THINK_TAG.finditer(self.tags):
             if not self.hidden_text:
                 self.pending += self.tags[pos:match.start()]
-            self.hidden_text = not match.group().startswith("</")
+            self.hidden_text = match.group().lower() in {"<think>", "<|vincent_think|>"}
             pos = match.end()
         if not self.hidden_text:
             self.pending += self.tags[pos:]
@@ -225,7 +256,7 @@ class _Visible:
         parts = self.pending.split("```")
         complete = []
         for part in parts[:-1]:
-            complete.append((part if self.fenced else self.scrub(part)) + "```")
+            complete.append(self._scrub_segment(part) + "```")
             self.fenced = not self.fenced
         self.pending = part = parts[-1]
         if final:
@@ -239,7 +270,7 @@ class _Visible:
             if last_sentence:
                 cut = max(cut, last_sentence[-1].end())
         if cut:
-            complete.append(part[:cut] if self.fenced else self.scrub(part[:cut]))
+            complete.append(self._scrub_segment(part[:cut]))
             self.pending = part[cut:]
         text = self.trailing + "".join(complete)
         if not self.started:
@@ -398,34 +429,24 @@ class Runtime:
 
             buffered = False
             prompt = req.messages[-1]["content"].strip()
-            match = _CALCULATION.fullmatch(prompt) if key == "v11" else None
+            spec = _verification_spec(prompt) if key == "v11" else None
             verification = "skipped"
-            if match and re.search(r"[+*/%^()-]", match[1]):
-                from vincent.neural_fusion.v11_reasoning import V11ReasoningEngine, safe_eval_arithmetic
-
-                expression = match[1].strip()
-                try:
-                    safe_eval_arithmetic(expression)
-                except (ValueError, ArithmeticError, SyntaxError):
-                    expression = None
-                if expression is not None:
-                    def draft(text, temperature, _attempt):
-                        messages = [*req.messages[:-1], {"role": "user", "content":
-                                    text + "\nEnd with ANSWER: <value>."}]
-                        return "".join(generate(messages, temperature, min(req.max_tokens, 64)))
-
-                    # Low effort stops at the first independently verified answer.
-                    trace = V11ReasoningEngine(draft).solve(prompt, effort="low",
-                        verification_spec={"verifier": "exact_math", "expression": expression})
-                    verification = "passed" if trace.final_verification.verified else "unverified"
-                    if trace.abstained:
-                        verification = "abstained"
-                    buffered = True
-                    output = iter((trace.final_response,))
-                else:
-                    output = generate(req.messages, req.temperature, req.max_tokens)
-            else:
+            if spec is None:
                 output = generate(req.messages, req.temperature, req.max_tokens)
+            else:
+                from vincent.neural_fusion.v11_reasoning import V11ReasoningEngine
+
+                def draft(text, temperature, _attempt):
+                    messages = [*req.messages[:-1], {"role": "user", "content": text + "\nEnd with ANSWER: <value>."}]
+                    return "".join(generate(messages, temperature, min(req.max_tokens, 64)))
+
+                # Low effort stops at the first independently verified answer.
+                trace = V11ReasoningEngine(draft).solve(prompt, effort="low", verification_spec=spec)
+                verification = "passed" if trace.final_verification.verified else "unverified"
+                if trace.abstained:
+                    verification = "abstained"
+                buffered = True
+                output = iter((trace.final_response,))
             if req.verify and verification == "skipped":
                 verification = "unverified"
 
