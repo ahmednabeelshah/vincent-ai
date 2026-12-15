@@ -321,8 +321,8 @@ export function makeDatabricks(env,fetcher=runtimeFetch,profile=null){
    if(onDest&&kind==='plan'&&name==='v11-round2-primary-20261215.json')return primaryV11.PLAN;
    throw Error('V11 file scope mismatch');
   };
-  const req=async(path,method,body)=>fetcher(apiHost+'/api/2.0/fs/'+path,{method,headers:{Authorization:'Bearer '+await token('files'),...(body?{'Content-Type':'application/octet-stream'}:{})},...(body?{body}:{}),redirect:'error',signal:AbortSignal.timeout(240000)});
-  return {read:(kind,name)=>req('files'+filePath(kind,name),'GET'),size:async(kind,name)=>{const r=await req('files'+filePath(kind,name),'HEAD');const code=r.status,length=r.headers.get('Content-Length');await r.body?.cancel();if(code===404&&onDest)return null;if(!r.ok||!/^\d+$/.test(length??''))throw Error('Private file size HTTP '+code);return Number(length);},
+  const req=async(path,method,body,range)=>fetcher(apiHost+'/api/2.0/fs/'+path,{method,headers:{Authorization:'Bearer '+await token('files'),...(body?{'Content-Type':'application/octet-stream'}:{}),...(range?{Range:range}:{})},...(body?{body}:{}),redirect:'error',signal:AbortSignal.timeout(60000)});
+  return {read:(kind,name,range)=>{if(range&&(!onSource||!/^bytes=\d+-\d+$/.test(range)))throw Error('Invalid range');return req('files'+filePath(kind,name),'GET',null,range);},size:async(kind,name)=>{const r=await req('files'+filePath(kind,name),'HEAD');const code=r.status,length=r.headers.get('Content-Length');await r.body?.cancel();if(code===404&&onDest)return null;if(!r.ok||!/^\d+$/.test(length??''))throw Error('Private file size HTTP '+code);return Number(length);},
    put:(kind,name,body)=>{if(!onDest)throw Error('Source is read only');return req('files'+filePath(kind,name)+'?overwrite=false','PUT',body);},
    mkdir:async()=>{if(!onDest)throw Error('Source is read only');for(const p of [primaryV11.PARENT,primaryV11.PLAN_DIR]){const r=await req('directories'+p,'PUT');await r.body?.cancel();if(!r.ok&&r.status!==409)throw Error('Private directory HTTP '+r.status);}}};
  },

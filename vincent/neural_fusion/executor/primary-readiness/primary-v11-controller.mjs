@@ -6,12 +6,12 @@ export const SOURCE=ROOT+'/native_sampled_functional_fusion_v10_bounded_v2/candi
 export const PARENT=ROOT+'/v11-parent-v10-482adcf4';
 export const MANIFEST='482adcf4a2c7d661bea4b181df4b62d0df9288f9cffd938bd182b5c6335e3566';
 export const TOTAL=839101659;
-export const COMMIT='587ba6929b5c365e86066d0330fbd4c9059c173c';
+export const COMMIT='3a3d777cf3e4d546bae3426aa487c8c92c52e111';
 export const PLAN_DIR=ROOT+'/reviewed-plans';
 export const PLAN=PLAN_DIR+'/v11-round2-primary-20261215.json';
-export const JOB='Vincent-Primary-V11-Round2-587ba69';
+export const JOB='Vincent-Primary-V11-Round2-3a3d777';
 export const REQUEST='59121511000000000000000000000001';
-export const NOTEBOOK='notebooks/v11_round2/02_round2_cuda.ipynb';
+export const NOTEBOOK='notebooks/v11_round2/02_round2_primary_cuda.ipynb';
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const id=x=>Number.isSafeInteger(x)&&x>0;
 const safeName=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(x)&&!x.includes('..');
@@ -109,4 +109,54 @@ export async function submitPrimary({api,registry,runner,prepared,plan,ownerFree
  const run=await api.run({job_id:jobId,idempotency_token:REQUEST});if(!id(run.run_id))return {status:'HOLD_RECONCILE'};
  const tracked=await registry.transitionGeneral({approval_id:REQUEST,approval_sha256:digest,run_id:run.run_id,action:'record'});
  return {status:tracked.status==='TRACKING'?'SUBMITTED':'HOLD_RECONCILE',job_id:jobId,run_id:run.run_id,accelerator:'GPU_1xA10',timeout_seconds:1800,workspace:'primary',paid_compute:false,source_commit:COMMIT,plan_sha256:plan.sha256};
+}
+
+export const CHUNK=12*1024*1024;
+export function chunkSpec(entry,i){
+ if(!safeName(entry.name)||!id(entry.size)||entry.size>TOTAL||!hex(entry.digest)||!Number.isSafeInteger(i)||i<0||i>=Math.ceil(entry.size/CHUNK))throw Error('Invalid pinned range');
+ const start=i*CHUNK,end=Math.min(entry.size,start+CHUNK)-1;
+ return {start,end,size:end-start+1,name:entry.size<=CHUNK?entry.name:entry.name+'.part-'+String(i).padStart(4,'0')};
+}
+async function exactBytes(response,size,range=null){
+ if(!response.ok||!response.body||range&&(response.status!==206||response.headers.get('Content-Range')!==range))throw Error('Private range HTTP '+response.status);
+ const reader=response.body.getReader(),out=new Uint8Array(size);let n=0;
+ try{for(;;){const q=await reader.read();if(q.done)break;if(n+q.value.byteLength>size)throw Error('Private range exceeded bound');out.set(q.value,n);n+=q.value.byteLength;}}finally{await reader.cancel().catch(()=>{});}
+ if(n!==size)throw Error('Private range length mismatch');return out;
+}
+async function writeExact(dest,kind,name,payload){
+ const r=await dest.put(kind,name,payload);const status=r.status;await r.body?.cancel();if(!r.ok&&status!==409)throw Error('Private PUT HTTP '+status);
+ const actual=await exactBytes(await dest.read(kind,name),payload.length);
+ if(await sha(actual)!==await sha(payload))throw Error('Private stored bytes mismatch');
+ return actual;
+}
+export async function copyMemberChunked(source,dest,entry){
+ const fullHash=new crypto.DigestStream('SHA-256'),writer=fullHash.getWriter();
+ try{
+  for(let i=0;i<Math.ceil(entry.size/CHUNK);i++){
+   const p=chunkSpec(entry,i),size=await dest.size('parent',p.name);
+   let actual;
+   if(size===null){
+    const ranged=entry.size>CHUNK;
+    const payload=await exactBytes(await source.read('source',entry.name,ranged?'bytes='+p.start+'-'+p.end:null),p.size,ranged?'bytes '+p.start+'-'+p.end+'/'+entry.size:null);
+    actual=await writeExact(dest,'parent',p.name,payload);
+   }else{
+    if(size!==p.size)throw Error('Existing chunk size mismatch');
+    actual=await exactBytes(await dest.read('parent',p.name),p.size);
+   }
+   await writer.write(actual);
+  }
+  await writer.close();
+ }catch(e){await writer.abort(e).catch(()=>{});throw e;}
+ const actual=Array.from(new Uint8Array(await fullHash.digest),b=>b.toString(16).padStart(2,'0')).join('');
+ if(actual!==entry.digest)throw Error('Complete chunk set checksum mismatch');
+ return {name:entry.name,size:entry.size,sha256:actual,verified:true};
+}
+export async function finishChunkParent(source,dest,receipt,verified){
+ if(receipt.total!==TOTAL||verified.length!==receipt.files.length||verified.some((x,i)=>!x.verified||x.name!==receipt.files[i].name||x.sha256!==receipt.files[i].digest||x.size!==receipt.files[i].size))throw Error('Incomplete verified chunk transfer');
+ const raw=await rawSmall(source,'source','VINCent_COMPLETE.json');
+ if(raw.byteLength!==receipt.marker_bytes||await sha(raw)!==receipt.marker_sha256)throw Error('Source marker drift');
+ await writeExact(dest,'parent','VINCent_SOURCE_COMPLETE.json',raw);
+ const layout=bytes(canonical({manifest_sha256:MANIFEST,chunk_bytes:CHUNK,total:TOTAL,sizes:Object.fromEntries(receipt.files.map(f=>[f.name,f.size]))}));
+ await writeExact(dest,'parent','VINCent_CHUNK_LAYOUT.json',layout);
+ return {manifest_sha256:MANIFEST,bytes:TOTAL,files:verified.length,readback_verified:true,chunked:true,assembled_on_device:false};
 }
