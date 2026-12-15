@@ -33,7 +33,7 @@ Source anchors [training call and input identity](https://github.com/ahmednabeel
 
 | Setting | V9B recovery | Executed V10 |
 | --- | --- | --- |
-| Starting model and teacher | V9 expansion evolved from the V7–V9 chain, V7 teacher | V9B candidate parent, frozen V7 teacher. Same 27-peer, 56-block inherited structure expected. |
+| Starting model and teacher | V9 expansion evolved from the V7–V9 chain, V7 teacher | V9B candidate parent (27 peers and 56 blocks), frozen V7 teacher (27 peers and 29 blocks). Same V9B student structure expected. |
 | Training schedule | 256 steps, five rows per step. One replay row per source, two generated rows and one reasoning trace. | 1,024 steps, eight rows per step. Two pooled replay draws and six curriculum draws, both with replacement. |
 | LR and optimization | AdamW default weight decay, nominal 2e-6 peak with KL-dependent backoff, recorded final 2e-7 | AdamW zero weight decay. 2e-5 trunk and 3e-4 bridges/gains/aux, 32-step linear warmup, cosine to approximately 10% of peak, global clip 1.0. Embed, untied head and router are trainable at trunk rate. The bridge grouping is name-based, and other trainable peer tensors such as a separate latent **kv_norm** fall into the trunk bucket. |
 | Objective | Next-token CE and native router balance, aggregate per-peer gain RMS dispersion, 0.35 numeric-token CE, 4.0 V7 KL on every supervised row | Joint CE weighted per assistant token, 0.5 V7 KL only on replay assistant tokens at temperature 2, 0.3 operation/operand heads, native router balance at 0.01. Removed the explicit digit objective and gain-dispersion term. The joint loop shifts causal targets once. Source experts stored as buffers have no optimizer gradients. |

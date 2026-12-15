@@ -50,6 +50,7 @@ PARENTS = {
     "v9": ("native_sampled_retention_v9", "4d1c42f8588a07aae6a9daf76b6fc5af245c93dc97d5e0b32f0867a8bd6178dd"),
     "v9b": ("native_sampled_recovery_v9b", V9B),
 }
+CHECKPOINT_BLOCK_COUNTS = {V7_MANIFEST: 29, V9B: 56, CANDIDATE: 56}
 PROFILES = ("cache", "data", "restore", "layers", "peers", "decode", "gradients", "snapshot")
 SOURCE_PATHS = ["notebooks/51_vincent_v10_resumable.py","vincent/neural_fusion/v10_resume.py",
         "vincent/neural_fusion/v10_joint.py","vincent/neural_fusion/v10_fusion.py",
@@ -213,7 +214,8 @@ def load_model(path, expected, tok, check):
             or model.embed.weight.shape != model.lm_head.weight.shape
             or model.embed.weight.data_ptr() == model.lm_head.weight.data_ptr()
             or restored != manifest or len(model.peer_ids) != 27 or model.max_seq_len != 512
-            or sum(len(bank.blocks) for _, bank in model.iter_peers() if isinstance(bank, PeerBlockBank)) != 56):
+            or sum(len(bank.blocks) for _, bank in model.iter_peers() if isinstance(bank, PeerBlockBank))
+            != CHECKPOINT_BLOCK_COUNTS[expected]):
         raise ValueError("Checkpoint/tokenizer/untied output head inventory mismatch")
     return model.eval().requires_grad_(False)
 

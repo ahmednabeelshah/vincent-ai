@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import torch
 
@@ -38,15 +39,18 @@ def never_pause(_stage):
     pass
 
 
-def fixture():
+def fixture(peer_count=2, extra_blocks=0, context=128):
     tok = VincentNeutralTokenizer([])
     peers = [dict(repo=f"fixture/{i}", revision="a" * 40, kind="swiglu_expert",
-                  in_dim=8, out_dim=8, mid_dim=8, block_id=f"fixture-{i}") for i in range(2)]
+                  in_dim=8, out_dim=8, mid_dim=8, block_id=f"fixture-{i}") for i in range(peer_count)]
     config = dict(schema=CHECKPOINT_SCHEMA, source_backbone=None, vocab_size=tok.vocab_size,
-                  d_model=8, num_heads=2, kv_latent_dim=4, max_seq_len=128,
+                  d_model=8, num_heads=2, kv_latent_dim=4, max_seq_len=context,
                   layer_peer_specs=[peers])
     torch.manual_seed(7)
-    model = install_blocks(VincentNativeLM(config), {p["repo"]: [p] for p in peers}, branch_factory)
+    expansions = {p["repo"]: [p] for p in peers}
+    for peer in peers[:extra_blocks]:
+        expansions[peer["repo"]].append(dict(peer, block_id=peer["block_id"] + "-extra"))
+    model = install_blocks(VincentNativeLM(config), expansions, branch_factory)
     with torch.no_grad():
         for _, bank in model.iter_peers():
             for branch in (bank.base, *bank.blocks):
@@ -218,6 +222,20 @@ class DiagnosticsTests(unittest.TestCase):
                 f.write(bytes([first[0] ^ 1]))
             with self.assertRaisesRegex(ValueError, "readback mismatch"):
                 verified_checkpoint(path, pin)
+
+    def test_teacher_loader_uses_v7_block_inventory(self):
+        model, tok = fixture(peer_count=27, extra_blocks=2, context=512)
+        with TemporaryDirectory() as tmp, patch.object(notebook, "VOLUME", Path(tmp)):
+            root = Path(tmp)
+            save_vincent_checkpoint(model, tok, root / "stage")
+            record = preserve_private_checkpoint(root / "stage", root / "private")
+            pin = record["manifest_sha256"]
+            with patch.dict(notebook.CHECKPOINT_BLOCK_COUNTS, {pin: 29}):
+                restored = notebook.load_model(root / "private", pin, tok, never_pause)
+                self.assertEqual(len(restored.peer_ids), 27)
+            with patch.dict(notebook.CHECKPOINT_BLOCK_COUNTS, {pin: 56}):
+                with self.assertRaisesRegex(ValueError, "inventory mismatch"):
+                    notebook.load_model(root / "private", pin, tok, never_pause)
 
     def test_decode_pad_parity_on_fixture(self):
         model, tok = fixture()
