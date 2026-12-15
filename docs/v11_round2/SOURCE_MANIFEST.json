@@ -1,0 +1,234 @@
+{
+  "schema": "vincent.v11.round2_deliverable_manifest.v1",
+  "archive_name": "Vincent_Advanced_Intelligence_Round2.zip",
+  "proposed_branch": "dev/ai-studio-v11-round2-research",
+  "pinned_base_commit": "c035aa83ccd7d80a8814ee602b378b4bbe37cce9",
+  "depends_on_round1_package": "vincent/v11_research/",
+  "total_manifested_files": 24,
+  "total_archive_entries": 25,
+  "total_uncompressed_bytes": 229632,
+  "excluded_artifacts": [
+    "frontend web/ and server.ts",
+    "node_modules/",
+    "credentials / .env",
+    "previous unchanged Round 1 deliverables (vincent/v11_research/, docs/v11_research/, etc.)"
+  ],
+  "files": [
+    {
+      "repo_path": "vincent/v11_round2/__init__.py",
+      "workspace_source": "vincent/v11_round2/__init__.py",
+      "category": "Python Source",
+      "bytes": 1549,
+      "lines": 37,
+      "sha256": "3b89e10a7f71872cb92ec5cf5ec18aab75aaf80de868657d9d3e4644a51556c1",
+      "role": "Round 2 additive package initializer, pinned provenance & explicit missing-file disclosure"
+    },
+    {
+      "repo_path": "vincent/v11_round2/rlvr.py",
+      "workspace_source": "vincent/v11_round2/rlvr.py",
+      "category": "Python Source",
+      "bytes": 34675,
+      "lines": 845,
+      "sha256": "845327d82ad8b72394aa8edb3514cc339f370966795ce4574da80a73a5f1cb1e",
+      "role": "Deterministic RLVR verifiers (math, reasoning, coding sandbox, financial Decimal), anti-hacking audit, compute metering & critic-free GRPO optimizer"
+    },
+    {
+      "repo_path": "vincent/v11_round2/verified_self_training.py",
+      "workspace_source": "vincent/v11_round2/verified_self_training.py",
+      "category": "Python Source",
+      "bytes": 15235,
+      "lines": 407,
+      "sha256": "45184ba67a5a486a8748bc971a54b9b4e2b8f070385fd2e8f06c3402a5eea57f",
+      "role": "Verified self-training loop: multi-candidate sampling, independent verification, SHA-256/Jaccard dedup, quality filtering & negative-transfer rollback"
+    },
+    {
+      "repo_path": "vincent/v11_round2/adaptive_reasoning.py",
+      "workspace_source": "vincent/v11_round2/adaptive_reasoning.py",
+      "category": "Python Source",
+      "bytes": 14705,
+      "lines": 358,
+      "sha256": "1d2ac8859b3a7dff8656e8bef57676cadc4ddc220f6f0ca95c390b7d5dada9ce",
+      "role": "Difficulty-aware reasoning budgets, entropy/margin early exit, adaptive self-consistency, selective verification, calibrated abstention & Pareto analyzer"
+    },
+    {
+      "repo_path": "vincent/v11_round2/curriculum.py",
+      "workspace_source": "vincent/v11_round2/curriculum.py",
+      "category": "Python Source",
+      "bytes": 9143,
+      "lines": 232,
+      "sha256": "7107fbd4cbcb52eff7b17a09463a052016b8c8640d340f3a03afcf5fbcfe5e17",
+      "role": "Automated 4-tier difficulty classifier, monotonic progressive curriculum scheduler & dynamic weak-capability prioritization"
+    },
+    {
+      "repo_path": "vincent/v11_round2/retention.py",
+      "workspace_source": "vincent/v11_round2/retention.py",
+      "category": "Python Source",
+      "bytes": 8096,
+      "lines": 191,
+      "sha256": "e8b78656f245262418924cd0229ad594d98bd60f406d08eb17a0be91319097e6",
+      "role": "Stratified replay buffer, KL-to-parent regularization, diagonal Fisher/EWC-Lite anchor & Backward Transfer / forgetting diagnostics"
+    },
+    {
+      "repo_path": "vincent/v11_round2/experiments.py",
+      "workspace_source": "vincent/v11_round2/experiments.py",
+      "category": "Python Source",
+      "bytes": 53735,
+      "lines": 940,
+      "sha256": "734ad91fef77031a61f9258b5539eafb7424c3e30ce13b93df767d690e9ff845",
+      "role": "Reproducible 3-seed compute-matched CPU benchmark comparing SFT, Distillation, RLVR, Self-Training, Curriculum, Retention & Combined + report builder"
+    },
+    {
+      "repo_path": "vincent/v11_round2/torch_round2_adapter.py",
+      "workspace_source": "vincent/v11_round2/torch_round2_adapter.py",
+      "category": "Python Source",
+      "bytes": 5379,
+      "lines": 130,
+      "sha256": "6d9c10c3efb7008b7537ed399b51553d529a315e0533df2d52f9d02da41d3ce8",
+      "role": "Fail-closed PyTorch & NVIDIA A10G (24 GiB) adapter for critic-free GRPO, EWC-Lite & Claude/Codex core V11 integration"
+    },
+    {
+      "repo_path": "scripts/v11_round2/build_round2_notebooks.py",
+      "workspace_source": "scripts/v11_round2/build_round2_notebooks.py",
+      "category": "Scripts",
+      "bytes": 11729,
+      "lines": 289,
+      "sha256": "3c5bd5a730bc1814bfe74c00ca9e2d816d099f83b127fa9aa09ba899f9b35825",
+      "role": "Databricks Round 2 .ipynb notebook builder & Cell 1/2 + AST validator"
+    },
+    {
+      "repo_path": "scripts/v11_round2/run_round2_experiments.py",
+      "workspace_source": "scripts/v11_round2/run_round2_experiments.py",
+      "category": "Scripts",
+      "bytes": 2453,
+      "lines": 66,
+      "sha256": "434372edf05067c37d8445b75556505be3dc3ec074ce5d745d384d8016f8297b",
+      "role": "CLI runner executing Round 2 multi-seed experiments & writing report artifacts"
+    },
+    {
+      "repo_path": "scripts/v11_round2/package_round2_deliverable.py",
+      "workspace_source": "scripts/v11_round2/package_round2_deliverable.py",
+      "category": "Scripts",
+      "bytes": 10642,
+      "lines": 141,
+      "sha256": "26b49545a244c834cd52780de26bb66ed600406b8e55d862ea02887ae8475756",
+      "role": "Deterministic SHA-256 manifest builder & Vincent_Advanced_Intelligence_Round2.zip packager/verifier"
+    },
+    {
+      "repo_path": "notebooks/v11_round2/01_round2_rlvr_self_training_cpu_screening.ipynb",
+      "workspace_source": "notebooks/v11_round2/01_round2_rlvr_self_training_cpu_screening.ipynb",
+      "category": "Databricks Notebooks",
+      "bytes": 5870,
+      "lines": 139,
+      "sha256": "64b8533a6807fb643a8bc7ee14656cabb1cc0fe97446cc7eaafe19823ccf08d1",
+      "role": "Databricks Notebook 1: %pip install numba, restartPython, CPU-first RLVR/Self-Training/Curriculum/Retention screening & consolidated final cell"
+    },
+    {
+      "repo_path": "notebooks/v11_round2/02_round2_a10g_curriculum_rlvr_adaptive_eval.ipynb",
+      "workspace_source": "notebooks/v11_round2/02_round2_a10g_curriculum_rlvr_adaptive_eval.ipynb",
+      "category": "Databricks Notebooks",
+      "bytes": 6824,
+      "lines": 170,
+      "sha256": "9be4f1c6e568f6193a6e1d6d87cf72883312814195d0e0e77a0f56ebdac8c92f",
+      "role": "Databricks Notebook 2: %pip install numba, restartPython, conservative A10G preflight, resumable checkpoints & adaptive reasoning Pareto eval"
+    },
+    {
+      "repo_path": "configs/v11_round2/round2_cpu_experiment_config.json",
+      "workspace_source": "configs/v11_round2/round2_cpu_experiment_config.json",
+      "category": "Configs",
+      "bytes": 857,
+      "lines": 29,
+      "sha256": "7de8142d3f48fff310b8d3476a6ce9e0605b083c45f87607eefa0c4907a28b95",
+      "role": "CPU-first compute-matched multi-seed hyperparameters for Round 2 experiments"
+    },
+    {
+      "repo_path": "configs/v11_round2/round2_a10g_rlvr_config.json",
+      "workspace_source": "configs/v11_round2/round2_a10g_rlvr_config.json",
+      "category": "Configs",
+      "bytes": 817,
+      "lines": 28,
+      "sha256": "9ca810f69d60e63cc22045e319061330f1eb1c14ca26126d3adfc0039a766076",
+      "role": "Conservative NVIDIA A10G (21.6 GiB cap) critic-free GRPO & checkpoint policy"
+    },
+    {
+      "repo_path": "configs/v11_round2/round2_curriculum_and_retention_config.json",
+      "workspace_source": "configs/v11_round2/round2_curriculum_and_retention_config.json",
+      "category": "Configs",
+      "bytes": 801,
+      "lines": 19,
+      "sha256": "966282c79d930570731c93f7886721ffa5d76aebc74e5b7d4f101a38ec878fe6",
+      "role": "Progressive curriculum stages & 5-strategy retention ablation matrix"
+    },
+    {
+      "repo_path": "tests/v11_round2/__init__.py",
+      "workspace_source": "tests/v11_round2/__init__.py",
+      "category": "Tests",
+      "bytes": 80,
+      "lines": 1,
+      "sha256": "980831db85432a35e2e05aa2c3e54841845287a41d25872c6313550392958a86",
+      "role": "Round 2 additive test suite initializer"
+    },
+    {
+      "repo_path": "tests/v11_round2/test_rlvr_and_anti_hacking.py",
+      "workspace_source": "tests/v11_round2/test_rlvr_and_anti_hacking.py",
+      "category": "Tests",
+      "bytes": 7188,
+      "lines": 155,
+      "sha256": "2a65526b31a6942af5b936f9553a784c0dc9423f19d2a648efe1b6fa3ef156a4",
+      "role": "Unit & adversarial tests for all 4 RLVR verifiers, reward-hacking rejections, 0% FP audit, GRPO gradcheck & checkpoint tamper detection"
+    },
+    {
+      "repo_path": "tests/v11_round2/test_self_training_curriculum_retention.py",
+      "workspace_source": "tests/v11_round2/test_self_training_curriculum_retention.py",
+      "category": "Tests",
+      "bytes": 6956,
+      "lines": 147,
+      "sha256": "f3e7e719f2605a6533a377c869119e57b927c0c6d94191f5bd809e1e16c7ec4e",
+      "role": "Unit & adversarial tests for verified self-training dedup/rollback, difficulty classification, weak-skill curriculum & Fisher/EWC retention"
+    },
+    {
+      "repo_path": "tests/v11_round2/test_adaptive_reasoning_experiments_notebooks.py",
+      "workspace_source": "tests/v11_round2/test_adaptive_reasoning_experiments_notebooks.py",
+      "category": "Tests",
+      "bytes": 6614,
+      "lines": 141,
+      "sha256": "7a21e5b71d32d7b3cf747dc3c9ef2abd434efe570b941c95b16b00da74740af6",
+      "role": "Unit & integration tests for adaptive reasoning early-exit/abstention/Pareto, multi-seed runner & Databricks notebook dry-runs"
+    },
+    {
+      "repo_path": "docs/v11_round2/ROUND2_RESEARCH_REPORT.md",
+      "workspace_source": "docs/v11_round2/ROUND2_RESEARCH_REPORT.md",
+      "category": "Reports",
+      "bytes": 5056,
+      "lines": 53,
+      "sha256": "4165b7a3205f2f309aab3deaaac0e78d7accfee4c9d087286856b95faa7d0c7d",
+      "role": "Measured multi-seed compute-matched results, retention ablation, adaptive Pareto frontier & honest negative findings"
+    },
+    {
+      "repo_path": "docs/v11_round2/round2_experiment_results.json",
+      "workspace_source": "docs/v11_round2/round2_experiment_results.json",
+      "category": "Reports",
+      "bytes": 10867,
+      "lines": 339,
+      "sha256": "8101f7bf27226229efaa2cdc839aba89b27723724a0d50649a36eaf3c382cfba",
+      "role": "Machine-readable JSON output from the 3-seed compute-matched Round 2 benchmark suite"
+    },
+    {
+      "repo_path": "docs/v11_round2/CLAUDE_CODEX_INTEGRATION_CONTRACT.md",
+      "workspace_source": "docs/v11_round2/CLAUDE_CODEX_INTEGRATION_CONTRACT.md",
+      "category": "Reports",
+      "bytes": 2340,
+      "lines": 38,
+      "sha256": "b8d48f2631c55c0710ffd72cb384b0a3760bf0fb2d0b51dc79e6a26b8a18fdae",
+      "role": "Parallel boundary with Claude & Codex, explicit missing source files list & governance preservation guarantees"
+    },
+    {
+      "repo_path": "HANDOFF.md",
+      "workspace_source": "docs/v11_round2/HANDOFF.md",
+      "category": "Handoff & Manifest",
+      "bytes": 8021,
+      "lines": 86,
+      "sha256": "3d396a3310b9cc58420739734921535eb5e756f20a947772bde1914b6cc26c05",
+      "role": "Complete Round 2 integration instructions, verified test results, honest limitations & Databricks runbook"
+    }
+  ]
+}

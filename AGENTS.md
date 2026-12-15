@@ -1,3 +1,8 @@
+## Supplementary Vincent DevAgent — owner directive, 2026-12-15
+
+The existing primary ChatGPT/Codex/Claude/Gemini workflow remains unchanged. Vincent DevAgent is an optional zero-additional-cost collaborative coding backup, activated only on owner request or when primary allowances are depleted; do not run it proactively. It is external development tooling, not Vincent neural-model fusion. Recover its latest code, status, evidence and limitations from `test/termux-router-setup`, specifically `docs/VINCENT_DEVAGENT.md` and `HANDOFF.md`. Fresh-chat recovery alias: **Continue Vincent DevAgent supplementary workflow.** This alias uses the same GitHub-first recovery and all standing security, scope, cost, CI and isolation rules. The bounded routing pilot is verified at `523e5516f8b5db1c55f4226009bf5832520cedf7`; the collaboration prototype is separate and not a validated general-purpose coding agent. No live collaboration run or automatic production/GPU access is authorized by this addition. No paid fallback; preserve existing free provider limits, private local credentials and all active branch ownership. Use minimal authorized context, independent tests and isolated branches before any later integration.
+
+
 # AGENTS.md — Vincent AI standing engineering workflow
 
 ## Superseding owner directive — simplified GPU execution, 2026-12-14
