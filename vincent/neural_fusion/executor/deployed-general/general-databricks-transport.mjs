@@ -173,6 +173,34 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    await reviewedProfile(p,true);
    const r=await jobCall('run-now',null,payload);if(!id(r.run_id))fail();return {run_id:r.run_id};
   },
+  // Fixed historical V10 readback only. Report normalized settings and scope failures
+  // without disclosing tokens, notebook contents or any other job inventory.
+  async inspectV10Recovery(){
+   const rows=[];
+   for(const [kind,jobId,runId] of [['v10eval1',1124694869619994,24405354338342],['v10eval2',100756112870191,440211184674865],['v10eval2recover',V10_EVAL2_RECOVERY_JOB,V10_EVAL2_RECOVERY_PRIOR]]){
+    const p=nativeProfile(kind),out={kind,job_id:jobId,run_id:runId};rows.push(out);
+    try{out.name_lookup=await findA10(kind);}catch(e){out.name_lookup_error=e.httpStatus??'contract';}
+    try{
+     const j=await jobCall('get',{job_id:String(jobId)}),s=j.settings??{},t=s.tasks?.[0]??{},n=t.notebook_task??{},g=s.git_source??{},e=s.environments?.[0]??{},expected=p.settings();
+     out.job_identity=j.job_id===jobId;out.job_verified=p.jobOK(j);out.runner_verified=j.run_as_user_name===RUNNER;
+     const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);
+     out.settings_differences=Object.keys(expected).filter(k=>canon(expected[k])!==canon(s[k]));
+     out.task_differences=Object.keys(expected.tasks[0]).filter(k=>canon(expected.tasks[0][k])!==canon(t[k]));
+     out.safe_settings={name_matches:s.name===p.name,timeout_seconds:s.timeout_seconds,task_timeout:t.timeout_seconds,queue:s.queue?.enabled,max_concurrent_runs:s.max_concurrent_runs,max_retries:t.max_retries,auto_optimization_disabled:t.disable_auto_optimization,accelerator:t.compute?.hardware_accelerator,source:n.source,path_matches:n.notebook_path===p.path,stage:n.base_parameters?.stage,slot:n.base_parameters?.slot,git_commit_matches:g.git_commit===p.commit,git_provider:g.git_provider,git_repo_matches:g.git_url===p.repo,base_environment:e.spec?.base_environment,environment_key:t.environment_key,disabled:t.disabled??false};
+    }catch(e){out.job_read_error=e.httpStatus??'contract';}
+    try{
+     const h=await call('list',{job_id:String(jobId),limit:'10'});out.history_complete=!h.next_page_token&&h.has_more!==true;
+     out.history=(h.runs??[]).map(x=>({run_id:x.run_id,state:x.state?.life_cycle_state,result:x.state?.result_state,execution_duration:x.execution_duration??null}));
+    }catch(e){out.history_error=e.httpStatus??'contract';}
+    try{
+     const r=await this.getRun(runId),t=r.tasks?.[0],msg=String(t?.state?.state_message??r.state?.state_message??'');
+     out.run_identity=r.job_id===jobId;out.run_state=r.state?.life_cycle_state;out.run_result=r.state?.result_state;out.execution_duration=r.execution_duration;out.setup_duration=r.setup_duration;
+     out.quota_refusal=/gpu-quota-denied/.test(msg);out.task_source=t?.notebook_task?.source;out.task_path_matches=t?.notebook_task?.notebook_path===p.path;
+     if(kind==='v10eval2recover')out.recovery_failure_verified=v10Eval2RecoveryFailureOK(r);
+    }catch(e){out.run_read_error=e.httpStatus??'contract';}
+   }
+   return rows;
+  },
   async findNativeA10Job(kind='a10'){const j=await findA10(kind);return j===null?null:readA10(j,kind);},
   async ensureNativeA10Job(kind='a10'){
    const profile=nativeProfile(kind);

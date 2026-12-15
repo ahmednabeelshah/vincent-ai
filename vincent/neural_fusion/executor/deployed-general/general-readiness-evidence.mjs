@@ -46,6 +46,11 @@ export class VincentGeneralReadinessEvidence extends WorkflowEntrypoint {
     catch(e){return {status:'HOLD_PROVIDER_READ',journal,http_status:Number.isInteger(e?.httpStatus)?e.httpStatus:null,compute_submitted:false};}
    });
   }
+  if(op==='native-v10-evaluation-recovery-readonly-v1'){
+   const p=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;
+   if(Object.keys(p).length!==1)return {status:'DENIED'};
+   return step.do('read fixed V10 jobs and exact run history',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},async()=>({status:'V10_RECOVERY_READONLY',jobs:await makeGeneralDatabricksTransport(this.env).inspectV10Recovery(),compute_submitted:false}));
+  }
   if(['native-v10-evaluation-slot2-recover-v1','native-v10-evaluation-slot2-recover-status-v1'].includes(op)){
    const p=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;
    const runtime=createA10Runtime(this.env,{kind:'v10eval2recover',journal:makeCoordinatedJournal(sharedJournal(this.env),this.env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'))});
