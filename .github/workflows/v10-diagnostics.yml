@@ -1,0 +1,34 @@
+name: Vincent V10 root-cause diagnostics
+on:
+  push:
+    branches: [dev/codex-v10-root-cause-audit]
+    paths:
+      - '.github/workflows/v10-diagnostics.yml'
+      - 'vincent/neural_fusion/v10_diagnostics.py'
+      - 'notebooks/57_vincent_v10_diagnostics.py'
+      - 'tests/test_v10_diagnostics.py'
+      - 'scripts/submit_v10_diagnostics.sh'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU test dependencies
+        run: |
+          python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu 'torch==2.15.0+cpu' 'filelock==4.6.1' 'safetensors==0.7.0' numpy
+          python -m pip check
+      - name: Run diagnostics regression tests
+        env:
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+        run: |
+          bash -n scripts/submit_v10_diagnostics.sh
+          python -m py_compile notebooks/57_vincent_v10_diagnostics.py vincent/neural_fusion/v10_diagnostics.py
+          python -m unittest discover -v -s tests -p 'test_v10*diagnostics.py'
+          python -m unittest discover -v -s tests -p 'test_v10_cpu_recovery.py'
