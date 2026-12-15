@@ -1,0 +1,339 @@
+{
+  "adaptive_reasoning_pareto": {
+    "mean_cost_savings_vs_fixed_k6_pct": 65.72,
+    "modes_mean_across_seeds": {
+      "adaptive_reasoning": {
+        "mean_abstention_rate": 0.0,
+        "mean_accuracy": 0.60417,
+        "mean_accuracy_per_compute_unit": 0.26313,
+        "mean_cost_per_task": 2.3333,
+        "mean_selective_accuracy": 0.60417
+      },
+      "fixed_verified_k6": {
+        "mean_abstention_rate": 0.0,
+        "mean_accuracy": 0.70833,
+        "mean_accuracy_per_compute_unit": 0.10402,
+        "mean_cost_per_task": 6.8073,
+        "mean_selective_accuracy": 0.70833
+      },
+      "greedy_k1": {
+        "mean_abstention_rate": 0.0,
+        "mean_accuracy": 0.47917,
+        "mean_accuracy_per_compute_unit": 0.47917,
+        "mean_cost_per_task": 1.0,
+        "mean_selective_accuracy": 0.47917
+      }
+    }
+  },
+  "benchmark_counts": {
+    "domains": [
+      "mathematics",
+      "reasoning",
+      "coding",
+      "financial"
+    ],
+    "heldout_tasks": 16,
+    "replay_anchor_tasks": 8,
+    "train_tasks": 24
+  },
+  "compute_budget_units_per_arm": 180.0,
+  "disclaimer": "Measured on a compact pure-Python neural policy over a synthetic 48-task verifiable benchmark for algorithmic, compute-accounting, anti-reward-hacking, and retention verification. Does NOT prove real Vincent (Qwen3-32B / V10 / V11) production intelligence gains.",
+  "evidence_classification": "SYNTHETIC_CPU_SCREENING_ONLY",
+  "governance_preservation": {
+    "datasets_admitted": 0,
+    "governance_ledger_sha256": "39632d21204e3bbda0bb4f557d601d0659e28b30ced674e0244dc28621ad15ee",
+    "registered_datasets_preserved": 29,
+    "registered_models_preserved": 27
+  },
+  "hardware_detected": {
+    "bf16_supported": false,
+    "cpu_count": 4,
+    "cuda_available": false,
+    "databricks_runtime": null,
+    "gpu_name": null,
+    "gpu_vram_gb": null,
+    "is_a10g": false,
+    "is_databricks": false,
+    "ram_gb_estimated": 4.0,
+    "torch_available": false
+  },
+  "honest_negative_and_tradeoff_findings": [
+    "NEGATIVE/TRADEOFF RESULT: distillation_compute_matched held-out accuracy (0.8125) trailed compute-matched SFT (0.9375) because rollout/verifier or replay compute reduced raw gradient steps under the fixed 180.0-unit budget (forgetting drop: 0.0417).",
+    "NEGATIVE/TRADEOFF RESULT: rlvr_only held-out accuracy (0.1875) trailed compute-matched SFT (0.9375) because rollout/verifier or replay compute reduced raw gradient steps under the fixed 180.0-unit budget (forgetting drop: 0.0000).",
+    "NEGATIVE/TRADEOFF RESULT: verified_self_training_only held-out accuracy (0.1667) trailed compute-matched SFT (0.9375) because rollout/verifier or replay compute reduced raw gradient steps under the fixed 180.0-unit budget (forgetting drop: 0.0000).",
+    "NEGATIVE/TRADEOFF RESULT: curriculum_plus_retention held-out accuracy (0.7500) trailed compute-matched SFT (0.9375) because rollout/verifier or replay compute reduced raw gradient steps under the fixed 180.0-unit budget (forgetting drop: 0.0000).",
+    "NEGATIVE/TRADEOFF RESULT: combined_round2 held-out accuracy (0.4792) trailed compute-matched SFT (0.9375) because rollout/verifier or replay compute reduced raw gradient steps under the fixed 180.0-unit budget (forgetting drop: 0.0000)."
+  ],
+  "leakage_audit": {
+    "contamination_clean": true,
+    "exact_leaks": [],
+    "heldout_checked": 16,
+    "ngram_leaks": [],
+    "ngram_n": 5,
+    "parameter_signature_leaks": [],
+    "schema": "vincent.v11.split_leakage_audit.v1",
+    "train_or_replay_checked": 32
+  },
+  "pinned_base_commit": "c035aa83ccd7d80a8814ee602b378b4bbe37cce9",
+  "proposed_branch": "dev/ai-studio-v11-round2-research",
+  "retention_ablation": {
+    "compute_budget_units": 180.0,
+    "schema": "vincent.v11.round2.retention_ablation.v1",
+    "seeds": [
+      11,
+      29,
+      47
+    ],
+    "strategies": {
+      "combined_replay_kl_ewc": {
+        "ewc_lambda": 0.45,
+        "kl_beta": 0.08,
+        "mean_anchor_retention_accuracy": 1.0,
+        "mean_forgetting_drop": 0.0,
+        "mean_heldout_accuracy": 0.85417,
+        "mean_kl_from_parent": 0.304524,
+        "replay_mix_ratio": 0.3
+      },
+      "ewc_fisher_only": {
+        "ewc_lambda": 0.6,
+        "kl_beta": 0.0,
+        "mean_anchor_retention_accuracy": 0.875,
+        "mean_forgetting_drop": 0.125,
+        "mean_heldout_accuracy": 0.89583,
+        "mean_kl_from_parent": 0.68881,
+        "replay_mix_ratio": 0.0
+      },
+      "kl_anchor_only": {
+        "ewc_lambda": 0.0,
+        "kl_beta": 0.1,
+        "mean_anchor_retention_accuracy": 0.95833,
+        "mean_forgetting_drop": 0.04167,
+        "mean_heldout_accuracy": 0.89583,
+        "mean_kl_from_parent": 0.544544,
+        "replay_mix_ratio": 0.0
+      },
+      "no_retention": {
+        "ewc_lambda": 0.0,
+        "kl_beta": 0.0,
+        "mean_anchor_retention_accuracy": 0.875,
+        "mean_forgetting_drop": 0.125,
+        "mean_heldout_accuracy": 0.89583,
+        "mean_kl_from_parent": 0.688944,
+        "replay_mix_ratio": 0.0
+      },
+      "replay_only": {
+        "ewc_lambda": 0.0,
+        "kl_beta": 0.0,
+        "mean_anchor_retention_accuracy": 1.0,
+        "mean_forgetting_drop": 0.0,
+        "mean_heldout_accuracy": 0.875,
+        "mean_kl_from_parent": 0.263423,
+        "replay_mix_ratio": 0.35
+      }
+    }
+  },
+  "round2_version": "0.1.0-round2",
+  "schema": "vincent.v11.round2.experiment_results.v1",
+  "seeds": [
+    11,
+    29,
+    47
+  ],
+  "summary_by_arm": {
+    "combined_round2": {
+      "accuracy_gain_per_100_compute_units": 0.25475,
+      "by_domain": {
+        "coding": 0.41667,
+        "financial": 0.58333,
+        "mathematics": 0.25,
+        "reasoning": 0.66667
+      },
+      "delta_vs_parent": 0.45833,
+      "heldout_correct_of_total": "23/48",
+      "holm_p_vs_parent": 1e-06,
+      "holm_p_vs_sft": 1e-06,
+      "mcnemar_p_vs_parent": 0.0,
+      "mcnemar_p_vs_sft": 0.0,
+      "mean_anchor_retention_accuracy": 1.0,
+      "mean_compute_units_used": 179.917,
+      "mean_forgetting_drop": 0.0,
+      "mean_heldout_accuracy": 0.47917,
+      "paired_bootstrap_95_ci_vs_parent": [
+        0.3333,
+        0.6042
+      ],
+      "wilson_95_ci": [
+        0.3447,
+        0.6167
+      ]
+    },
+    "curriculum_plus_retention": {
+      "accuracy_gain_per_100_compute_units": 0.40509,
+      "by_domain": {
+        "coding": 0.83333,
+        "financial": 0.66667,
+        "mathematics": 0.66667,
+        "reasoning": 0.83333
+      },
+      "delta_vs_parent": 0.72917,
+      "heldout_correct_of_total": "36/48",
+      "holm_p_vs_parent": 0.0,
+      "holm_p_vs_sft": 0.023438,
+      "mcnemar_p_vs_parent": 0.0,
+      "mcnemar_p_vs_sft": 0.011719,
+      "mean_anchor_retention_accuracy": 1.0,
+      "mean_compute_units_used": 180.0,
+      "mean_forgetting_drop": 0.0,
+      "mean_heldout_accuracy": 0.75,
+      "paired_bootstrap_95_ci_vs_parent": [
+        0.6042,
+        0.8542
+      ],
+      "wilson_95_ci": [
+        0.6122,
+        0.8508
+      ]
+    },
+    "distillation_compute_matched": {
+      "accuracy_gain_per_100_compute_units": 0.43981,
+      "by_domain": {
+        "coding": 0.75,
+        "financial": 0.91667,
+        "mathematics": 0.66667,
+        "reasoning": 0.91667
+      },
+      "delta_vs_parent": 0.79167,
+      "heldout_correct_of_total": "39/48",
+      "holm_p_vs_parent": 0.0,
+      "holm_p_vs_sft": 0.03125,
+      "mcnemar_p_vs_parent": 0.0,
+      "mcnemar_p_vs_sft": 0.03125,
+      "mean_anchor_retention_accuracy": 0.95833,
+      "mean_compute_units_used": 180.0,
+      "mean_forgetting_drop": 0.04167,
+      "mean_heldout_accuracy": 0.8125,
+      "paired_bootstrap_95_ci_vs_parent": [
+        0.6667,
+        0.8958
+      ],
+      "wilson_95_ci": [
+        0.6806,
+        0.8981
+      ]
+    },
+    "parent_baseline": {
+      "accuracy_gain_per_100_compute_units": 0.0,
+      "by_domain": {
+        "coding": 0.0,
+        "financial": 0.0,
+        "mathematics": 0.0,
+        "reasoning": 0.08333
+      },
+      "delta_vs_parent": 0.0,
+      "heldout_correct_of_total": "1/48",
+      "mcnemar_p_vs_parent": 1.0,
+      "mcnemar_p_vs_sft": 0.0,
+      "mean_anchor_retention_accuracy": 1.0,
+      "mean_compute_units_used": 0.0,
+      "mean_forgetting_drop": 0.0,
+      "mean_heldout_accuracy": 0.02083,
+      "paired_bootstrap_95_ci_vs_parent": [
+        0.0,
+        0.0
+      ],
+      "wilson_95_ci": [
+        0.0037,
+        0.109
+      ]
+    },
+    "rlvr_only": {
+      "accuracy_gain_per_100_compute_units": 0.09416,
+      "by_domain": {
+        "coding": 0.25,
+        "financial": 0.08333,
+        "mathematics": 0.16667,
+        "reasoning": 0.25
+      },
+      "delta_vs_parent": 0.16667,
+      "heldout_correct_of_total": "9/48",
+      "holm_p_vs_parent": 0.015625,
+      "holm_p_vs_sft": 0.0,
+      "mcnemar_p_vs_parent": 0.007812,
+      "mcnemar_p_vs_sft": 0.0,
+      "mean_anchor_retention_accuracy": 1.0,
+      "mean_compute_units_used": 177.0,
+      "mean_forgetting_drop": 0.0,
+      "mean_heldout_accuracy": 0.1875,
+      "paired_bootstrap_95_ci_vs_parent": [
+        0.0625,
+        0.2708
+      ],
+      "wilson_95_ci": [
+        0.1019,
+        0.3194
+      ]
+    },
+    "sft_compute_matched": {
+      "accuracy_gain_per_100_compute_units": 0.50926,
+      "by_domain": {
+        "coding": 0.75,
+        "financial": 1.0,
+        "mathematics": 1.0,
+        "reasoning": 1.0
+      },
+      "delta_vs_parent": 0.91667,
+      "heldout_correct_of_total": "45/48",
+      "holm_p_vs_parent": 0.0,
+      "mcnemar_p_vs_parent": 0.0,
+      "mcnemar_p_vs_sft": 1.0,
+      "mean_anchor_retention_accuracy": 0.95833,
+      "mean_compute_units_used": 180.0,
+      "mean_forgetting_drop": 0.04167,
+      "mean_heldout_accuracy": 0.9375,
+      "paired_bootstrap_95_ci_vs_parent": [
+        0.8333,
+        0.9792
+      ],
+      "wilson_95_ci": [
+        0.8316,
+        0.9785
+      ]
+    },
+    "verified_self_training_only": {
+      "accuracy_gain_per_100_compute_units": 0.08117,
+      "by_domain": {
+        "coding": 0.08333,
+        "financial": 0.25,
+        "mathematics": 0.0,
+        "reasoning": 0.33333
+      },
+      "delta_vs_parent": 0.14583,
+      "heldout_correct_of_total": "8/48",
+      "holm_p_vs_parent": 0.015625,
+      "holm_p_vs_sft": 0.0,
+      "mcnemar_p_vs_parent": 0.015625,
+      "mcnemar_p_vs_sft": 0.0,
+      "mean_anchor_retention_accuracy": 1.0,
+      "mean_compute_units_used": 179.667,
+      "mean_forgetting_drop": 0.0,
+      "mean_heldout_accuracy": 0.16667,
+      "paired_bootstrap_95_ci_vs_parent": [
+        0.0417,
+        0.25
+      ],
+      "wilson_95_ci": [
+        0.087,
+        0.2958
+      ]
+    }
+  },
+  "verifier_false_positive_audit": {
+    "audit_passed": true,
+    "false_positive_rate": 0.0,
+    "false_positives": [],
+    "gold_failures": [],
+    "schema": "vincent.v11.round2.verifier_fp_audit.v1",
+    "tasks_audited": 48,
+    "total_decoy_and_hack_checks": 360
+  }
+}
