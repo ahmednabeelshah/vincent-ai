@@ -1,0 +1,70 @@
+{
+  "task_digest": "9d5a90b2605ce596e1af9eb6baa916db17502acb2ad4ff54668c0a26fe338de6",
+  "status": "validated",
+  "stages": {
+    "remaining": {
+      "expression": "0 if limit < 0 or used < 0 else max(0, limit - used)",
+      "route": "gemini",
+      "tests": 64
+    },
+    "admissible": {
+      "expression": "limit >= 0 and used >= 0 and (requested >= 0) and (now >= 0) and (until >= 0) and (used <= limit) and (now >= until) and (requested <= limit - used)",
+      "route": "groq",
+      "tests": 32768
+    },
+    "cooldown": {
+      "expression": "0 if failures < 0 or retry_after < 0 or base < 0 or (cap < 0) else min(max(retry_after, base * 2 ** min(failures, 8)), cap)",
+      "route": "groq",
+      "tests": 4096
+    },
+    "priority": {
+      "expression": "-1000000 if quality < 0 or latency < 0 or failures < 0 or (remaining <= 0) else 10 * quality - latency - 100 * failures",
+      "route": "groq",
+      "tests": 4096
+    }
+  },
+  "attempts": [
+    {
+      "stage": "remaining",
+      "role": "reasoning",
+      "route": "gemini",
+      "status": "passed",
+      "tests": 64,
+      "seconds": 11.537
+    },
+    {
+      "stage": "admissible",
+      "role": "coding",
+      "route": "oc:deepseek-v4.1-flash-free",
+      "status": "failed",
+      "reason": "RuntimeError",
+      "seconds": 12.276
+    },
+    {
+      "stage": "admissible",
+      "role": "coding",
+      "route": "groq",
+      "status": "passed",
+      "tests": 32768,
+      "seconds": 2.061
+    },
+    {
+      "stage": "cooldown",
+      "role": "coding",
+      "route": "groq",
+      "status": "passed",
+      "tests": 4096,
+      "seconds": 1.435
+    },
+    {
+      "stage": "priority",
+      "role": "review",
+      "route": "groq",
+      "status": "passed",
+      "tests": 4096,
+      "seconds": 1.582
+    }
+  ],
+  "test_cases": 41024,
+  "scope": "bounded scheduling primitives; no live model quality claim"
+}
