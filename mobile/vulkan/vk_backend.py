@@ -1,0 +1,101 @@
+"""Experimental Vulkan matrix backend. Only FP32 rank-2 inputs are accepted."""
+import ctypes as C
+from pathlib import Path
+import threading
+
+F32 = C.c_float
+PTR = C.POINTER(F32)
+U32 = C.c_uint32
+
+class Vulkan:
+    def __init__(self, build, *, allow_software=False):
+        build = Path(build).resolve()
+        self.lib = C.CDLL(str(build / "libvincent_vk.so"))
+        l = self.lib
+        l.vincent_vk_error.restype = C.c_char_p
+        l.vincent_vk_open.argtypes = [C.c_char_p, C.c_int]
+        l.vincent_vk_open.restype = C.c_void_p
+        l.vincent_vk_device.argtypes = [C.c_void_p]
+        l.vincent_vk_device.restype = C.c_char_p
+        l.vincent_vk_device_type.argtypes = [C.c_void_p]
+        l.vincent_vk_device_type.restype = C.c_int
+        l.vincent_vk_close.argtypes = [C.c_void_p]
+        l.vincent_vk_close.restype = None
+        l.vincent_vk_gemm.argtypes = [C.c_void_p, PTR, PTR, PTR] + [U32]*5
+        l.vincent_vk_gemm.restype = C.c_int
+        self.lock = threading.RLock()
+        self.handle = l.vincent_vk_open(str(build / "matmul.spv").encode(), int(allow_software))
+        if not self.handle:
+            raise RuntimeError(self.error())
+        self.device = l.vincent_vk_device(self.handle).decode()
+        self.device_type = l.vincent_vk_device_type(self.handle)
+        self.dispatches = 0
+
+    def error(self):
+        return self.lib.vincent_vk_error().decode(errors="replace")
+
+    def close(self):
+        with self.lock:
+            if self.handle:
+                self.lib.vincent_vk_close(self.handle)
+                self.handle = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def gemm(self, a, b, m, n, k, ta=False, tb=False):
+        if any(type(d) is not int or not 1 <= d <= 4096 for d in (m,n,k)):
+            raise ValueError("Invalid shape")
+        if type(ta) is not bool or type(tb) is not bool:
+            raise ValueError("Invalid transpose")
+        if 4*(m*k+k*n+m*n)>64*1024**2:
+            raise ValueError("Resource cap exceeded")
+        if len(a)!=m*k or len(b)!=k*n:
+            raise ValueError("Input length mismatch")
+        x = (F32 * len(a))(*a)
+        y = (F32 * len(b))(*b)
+        out = (F32 * (m*n))()
+        self._dispatch(x,y,out,m,n,k,ta,tb)
+        return list(out)
+
+    def _dispatch(self,a,b,out,m,n,k,ta,tb):
+        with self.lock:
+            if not self.handle:
+                raise RuntimeError("Vulkan context closed")
+            if self.lib.vincent_vk_gemm(self.handle,a,b,out,m,n,k,int(ta),int(tb)):
+                raise RuntimeError(self.error())
+            self.dispatches += 1
+
+def torch_matmul(backend, a, b):
+    """Explicit PyTorch CPU-tensor bridge with Vulkan forward and first-order backward.
+    CPU tensor storage and other operations stay on CPU. No implicit device fallback.
+    """
+    import torch
+    from torch.autograd.function import once_differentiable
+    def raw(x,y,ta=False,tb=False):
+        if any(t.device.type!="cpu" or t.dtype!=torch.float32 or t.ndim!=2 for t in (x,y)):
+            raise ValueError("Only rank-2 CPU FP32 storage is supported")
+        x,y=x.contiguous(),y.contiguous()
+        m,k=(x.shape[1],x.shape[0]) if ta else x.shape
+        kb,n=(y.shape[1],y.shape[0]) if tb else y.shape
+        if k!=kb or any(not 1<=d<=4096 for d in (m,n,k)) or 4*(m*k+k*n+m*n)>64*1024**2:
+            raise ValueError("Invalid or oversized GEMM")
+        out=torch.empty((m,n),dtype=torch.float32,device="cpu")
+        backend._dispatch(C.cast(x.data_ptr(),PTR),C.cast(y.data_ptr(),PTR),
+                          C.cast(out.data_ptr(),PTR),m,n,k,ta,tb)
+        return out
+    class Matmul(torch.autograd.Function):
+        @staticmethod
+        def forward(ctx,x,y):
+            ctx.save_for_backward(x,y)
+            return raw(x,y)
+        @staticmethod
+        @once_differentiable
+        def backward(ctx,g):
+            x,y=ctx.saved_tensors
+            return (raw(g,y,tb=True) if ctx.needs_input_grad[0] else None,
+                    raw(x,g,ta=True) if ctx.needs_input_grad[1] else None)
+    return Matmul.apply(a,b)
