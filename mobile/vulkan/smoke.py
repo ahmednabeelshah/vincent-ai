@@ -6,6 +6,7 @@ import random
 import time
 from pathlib import Path
 from vk_backend import Vulkan, torch_matmul
+from portable_fixture import forward, reference_gemm, weights, CONFIG, IDS
 
 def reference(a,b,m,n,k,ta=False,tb=False):
     return [sum(a[t*m+i if ta else i*k+t]*b[j*k+t if tb else t*n+j]
@@ -76,6 +77,17 @@ def main():
         elapsed=time.perf_counter()-started
         for i,j in [(0,0),(42,71),(255,255)]:
             compare([z[i*dim+j]],[sum(a[i*dim+t]*b[t*dim+j] for t in range(dim))])
+        # Reuse the exact plan with changed inputs: no stale buffer contents.
+        aa,bb=values(dim*dim),values(dim*dim)
+        t0=time.perf_counter(); warm=vk.gemm(aa,bb,dim,dim,dim); warm_seconds=time.perf_counter()-t0
+        for i,j in [(0,0),(42,71),(255,255)]:
+            compare([warm[i*dim+j]],[sum(aa[i*dim+t]*bb[t*dim+j] for t in range(dim))])
+        before=vk.dispatches
+        model_logits=forward(vk.gemm)
+        model_error=compare(sum(model_logits,[]),sum(forward(reference_gemm),[]))
+        model_dispatches=vk.dispatches-before
+        if model_dispatches<15: raise AssertionError('Model did not dispatch expected GPU operations')
+        torch_model_checked=False
         torch_checked=False
         if args.torch:
             import torch
@@ -91,11 +103,39 @@ def main():
             for actual,ref in zip(grads,base):
                 torch.testing.assert_close(actual,ref,rtol=2e-5,atol=2e-4)
             torch_checked=True
+            import sys, copy
+            sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+            from vincent.neural_fusion.vincent_native.architecture import VincentNativeLM
+            from model_bridge import VincentVulkanMode
+            native=VincentNativeLM(CONFIG)
+            state={k:torch.tensor(v,dtype=torch.float32).reshape(shape) for k,(shape,v) in weights().items()}
+            native.load_state_dict(state,strict=True)
+            baseline=copy.deepcopy(native)
+            tokens=torch.tensor([IDS])
+            ref=baseline(tokens,labels=tokens)
+            torch.testing.assert_close(torch.tensor(model_logits),ref['logits'][0],rtol=2e-4,atol=2e-5)
+            ref['loss'].backward()
+            with VincentVulkanMode(vk) as mode:
+                result=native(tokens,labels=tokens)
+                result['loss'].backward()
+            torch.testing.assert_close(result['logits'],ref['logits'],rtol=2e-4,atol=2e-5)
+            torch.testing.assert_close(result['loss'],ref['loss'],rtol=2e-4,atol=2e-5)
+            for (name,p),(name2,q) in zip(native.named_parameters(),baseline.named_parameters()):
+                assert name==name2
+                if q.grad is None: assert p.grad is None
+                else: torch.testing.assert_close(p.grad,q.grad,rtol=5e-4,atol=3e-5,msg=name)
+            assert mode.linear_calls>=15 and mode.attention_calls==1
+            torch_model_checked=True
         for invalid in [(0,1,1),(4097,1,1),(4096,4096,4096)]:
             try: vk.gemm([],[],*invalid)
             except ValueError: pass
             else: raise AssertionError("Invalid dimensions accepted")
-        receipt=dict(status="PASS",device=vk.device,device_type=vk.device_type,
+        cache=vk.cache_stats()
+        assert cache['cache_hits']>0 and cache['cache_hits']+cache['cache_misses']==vk.dispatches
+        assert cache['cached_bytes']<=64*1024**2
+        receipt=dict(**cache,portable_model_parity=True,portable_model_error=model_error,
+                     portable_model_dispatches=model_dispatches,torch_model_parity=torch_model_checked,
+                     warm_gemm_256_seconds=warm_seconds,status="PASS",device=vk.device,device_type=vk.device_type,
                      hardware=vk.device_type in (1,2),dispatches=vk.dispatches,
                      forward_transpose_cases=20,finite_difference_checks=6,
                      max_abs_error=max(errors),torch_parity=torch_checked,
