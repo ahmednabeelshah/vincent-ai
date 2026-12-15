@@ -23,6 +23,10 @@ class Vulkan:
         l.vincent_vk_close.restype = None
         l.vincent_vk_gemm.argtypes = [C.c_void_p, PTR, PTR, PTR] + [U32]*5
         l.vincent_vk_gemm.restype = C.c_int
+        for name in ('cache_hits','cache_misses','cached_bytes'):
+            fun = getattr(l, 'vincent_vk_'+name)
+            fun.argtypes = [C.c_void_p]
+            fun.restype = C.c_uint64
         self.lock = threading.RLock()
         self.handle = l.vincent_vk_open(str(build / "matmul.spv").encode(), int(allow_software))
         if not self.handle:
@@ -30,6 +34,13 @@ class Vulkan:
         self.device = l.vincent_vk_device(self.handle).decode()
         self.device_type = l.vincent_vk_device_type(self.handle)
         self.dispatches = 0
+
+    def cache_stats(self):
+        with self.lock:
+            if not self.handle:
+                raise RuntimeError('Vulkan context closed')
+            return {name: getattr(self.lib,'vincent_vk_'+name)(self.handle)
+                    for name in ('cache_hits','cache_misses','cached_bytes')}
 
     def error(self):
         return self.lib.vincent_vk_error().decode(errors="replace")
