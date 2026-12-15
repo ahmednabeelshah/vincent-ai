@@ -1,5 +1,5 @@
 import {settingsDigest} from './saved-job-launcher.mjs';
-import {nativeProfile} from './general-native-a10-contract.mjs';
+import {nativeProfile,v10Eval2RecoveryHistoryOK,v10Eval2RecoveryFailureOK,V10_EVAL2_RECOVERY_JOB,V10_EVAL2_RECOVERY_PRIOR} from './general-native-a10-contract.mjs';
 import {reviewedSettings,exactReviewedSettings} from './reviewed-gpu-workload-contract.mjs';
 import {loadReviewedRegistry,submissionAuthority} from './reviewed-gpu-workload-runtime.mjs';
 // Secondary-only Databricks transport for the reviewed general job controller.
@@ -137,6 +137,7 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   async ensureNativeA10Job(kind='a10'){
    const profile=nativeProfile(kind);
    if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env[profile.gate]!=='true')fail();
+   if(kind==='v10eval2recover')fail();
    const existing=await findA10(kind);
    if(existing!==null)return {job:await readA10(existing,kind),created:false};
    const r=await jobCall('create',null,profile.settings());if(!id(r.job_id))fail();
@@ -144,8 +145,9 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   },
   async listNativeA10Runs(jobId,kind='a10'){
    await readA10(jobId,kind);
-   const r=await call('list',{job_id:String(jobId),limit:'1'});
+   const r=await call('list',{job_id:String(jobId),limit:kind==='v10eval2recover'?'2':'1'});
    if(!Array.isArray(r.runs)&&!(r.runs===undefined&&!r.next_page_token&&r.has_more!==true))fail();
+   if(kind==='v10eval2recover'&&(r.has_more===true||r.next_page_token))fail();
    return (r.runs||[]).map(x=>{if(!id(x.run_id)||x.job_id!==jobId)fail();return {run_id:x.run_id,state:x.state?.life_cycle_state};});
   },
   async runNativeA10(payload,expectedDigest,kind='a10'){
@@ -155,9 +157,11 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    if((await this.listActiveRuns()).length)fail();
    const j=await readA10(payload.job_id,kind);
    if(await settingsDigest(j.settings)!==expectedDigest)fail();
-   const history=await call('list',{job_id:String(payload.job_id),limit:'1'});
+   const history=await call('list',{job_id:String(payload.job_id),limit:kind==='v10eval2recover'?'2':'1'});
    if(!Array.isArray(history.runs)&&!(history.runs===undefined&&!history.next_page_token&&history.has_more!==true))fail();
-   if((history.runs||[]).length)fail();
+   if(kind==='v10eval2recover'){
+    if(payload.job_id!==V10_EVAL2_RECOVERY_JOB||history.has_more===true||history.next_page_token||!v10Eval2RecoveryHistoryOK((history.runs||[]).map(x=>({run_id:x.run_id,state:x.state?.life_cycle_state})))||history.runs[0].job_id!==payload.job_id||!v10Eval2RecoveryFailureOK(await this.getRun(V10_EVAL2_RECOVERY_PRIOR)))fail();
+   }else if((history.runs||[]).length)fail();
    const response=await jobCall('run-now',null,payload);
    if(!id(response.run_id))fail();
    return {run_id:response.run_id};
