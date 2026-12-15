@@ -1,3 +1,4 @@
+import './node-cloudflare.test-helper.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {monitorRun,summarizeReport} from './general-owner-monitor.mjs';
