@@ -1,5 +1,19 @@
 # Vincent manual Databricks recovery from Termux (2026-12-15)
 
+## Default shortcut (owner verified 2026-12-15)
+
+Use native Termux without manually entering Debian. The owner successfully retrieved task output using `dbx primary jobs get-run-output 948070472202284`. Install once using the repository's `scripts/install_termux_dbx.sh` in native Termux, after reviewing it. Existing Debian, Linux Databricks binary and saved OAuth profiles are prerequisites. The installer itself has not been run on the owner's device; it packages the working shortcut.
+
+```sh
+dbx primary jobs get-run 132190288221986
+dbx primary jobs get-run-output 948070472202284
+dbx secondary jobs get-run 37698294224796
+# For a reviewed, explicitly authorized new job only:
+# dbx secondary jobs submit --no-wait --json @/path/visible/in/debian/job.json
+```
+
+The shortcut returns to native Termux on completion. For job JSON files use paths accessible inside Debian; inline JSON works directly. Do not add a conflicting --profile flag. For existing Bash submission wrappers that depend on Debian Python and the CLI, use the documented Debian route until a separately tested wrapper invocation is available. A provider SUCCESS is not proof of scientific acceptance; obtain the task output. OAuth file storage is plaintext because the Android/Debian keyring is unavailable: keep private, never commit tokens/cache files, and reauthenticate only if necessary. The shortcut does not circumvent provider quotas, admission or tool authorization. No job is started by installation.
+
 ## Verified owner-operated authentication
 
 The owner used the Databricks CLI inside Debian under Termux, with the existing OAuth profile `vincent-secondary`. Do not start by requesting a PAT, guessing environment variable names, or issuing new secrets. Earlier PAT/cURL attempts returned HTTP 403; the working route is the existing CLI OAuth profile. The OS keyring was unreachable in Debian; the CLI explicitly recommended file-based token storage.
