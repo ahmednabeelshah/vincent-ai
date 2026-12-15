@@ -20,4 +20,5 @@ jobs:
           cd vincent/neural_fusion/executor/primary-readiness
           node --check worker.mjs
           node --check admin-entry.mjs
-          node --test primary-storage-readiness.test.mjs
+          node --check primary-v11-controller.mjs
+          node --test primary-storage-readiness.test.mjs primary-v11-controller.test.mjs

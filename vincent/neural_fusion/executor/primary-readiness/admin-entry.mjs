@@ -3,9 +3,22 @@ import {diagnoseGuardedScores} from './guarded-score-diagnostics.mjs';
 import { DurableObject, WorkflowEntrypoint } from 'cloudflare:workers';
 import worker from './worker.mjs';
 import {secondWorkspace} from './workspace-inventory.mjs';
+import * as primaryV11 from './primary-v11-controller.mjs';
 import { probe, recoveryProbe } from './admin-probe.mjs';
 export class VincentReadOnlyProbe extends WorkflowEntrypoint {
  async run(event,step){
+  // Owner-authorized fixed primary preparation. Does not change secondary jobs.
+  if(event.payload?.operation==='prepare-primary-v11-round2-v1'||event.payload==='{"operation":"prepare-primary-v11-round2-v1"}'){
+   const profile=secondWorkspace(this.env,PIN.host);if(!profile||profile.host!==primaryV11.DEST_HOST||PIN.host!==primaryV11.SOURCE_HOST)return {status:'HOLD_WORKSPACE_IDENTITY'};
+   const source=makeDatabricks(this.env).primaryV11Files(),dest=makeDatabricks(this.env,fetch,profile).primaryV11Files();
+   const receipt=await step.do('verify exact source checkpoint inventory',{retries:{limit:0,delay:'1 second'},timeout:'3 minutes'},()=>primaryV11.inspectParent(source));
+   await step.do('create only private primary staging directories',{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},async()=>{await dest.mkdir();return true;});
+   const verified=[];
+   for(const entry of receipt.files)verified.push(await step.do('copy and verify '+entry.name,{retries:{limit:0,delay:'1 second'},timeout:'5 minutes'},()=>primaryV11.copyMember(source,dest,entry)));
+   const parent=await step.do('seal private parent after all checksums match',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>primaryV11.finishParent(source,dest,receipt,verified));
+   const plan=await step.do('write and verify immutable Round 2 training plan',{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},()=>primaryV11.stagePlan(dest));
+   return {status:'V11_PRIMARY_INPUTS_READY',parent,plan,compute_submitted:false};
+  }
   if(event.payload?.operation==='verify-primary-volume-write-v1'||event.payload==='{"operation":"verify-primary-volume-write-v1"}')return step.do('verify bounded primary write readback',{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},async()=>{
    const profile=secondWorkspace(this.env,PIN.host);if(!profile)return {status:'UNCONFIGURED'};
    return makeDatabricks(this.env,fetch,profile).verifyPrimaryWrite();

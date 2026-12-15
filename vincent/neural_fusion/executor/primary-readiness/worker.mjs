@@ -4,6 +4,7 @@ import {SCORE_SOURCE,scorePreflight,submitScore,scoreStatus} from './cpu-score-r
 import {probeGlmMetadata,probeVolumeDirectory,inspectVolume} from './acquisition-preflight.mjs';
 import {discoverWorkspaces,secondWorkspace} from './workspace-inventory.mjs';
 import {probePrimaryStorage,verifyPrimaryWrite} from './primary-storage-readiness.mjs';
+import * as primaryV11 from './primary-v11-controller.mjs';
 import {evaluationGrant,evaluationPlan,evaluationStatus,evaluationProbe,evaluationHold,PREDECESSOR_RUN} from './evaluation-plan.mjs';
 import {standingConsent} from './standing-consent.mjs';
 import {cpuCapabilities,cpuSubmit,cpuStatus,activeInventory,CPU_NOTEBOOK_SOURCE} from './cpu-acquisition.mjs';
@@ -309,6 +310,24 @@ export function makeDatabricks(env,fetcher=runtimeFetch,profile=null){
  },ensureGlmPilotNotebook,frontierProbeNotebookPath,ensureFrontierProbeNotebook,scoreNotebookPath,ensureScoreNotebook,readEvaluationFile,probeAcquisitionDirectory:async()=>probeVolumeDirectory(fetcher,apiHost,await token('files')),
  probePrimaryStorage:async()=>{if(!profile)throw Error('Primary profile required');return probePrimaryStorage(fetcher,apiHost,await token('files'));},
  verifyPrimaryWrite:async()=>{if(!profile)throw Error('Primary profile required');return verifyPrimaryWrite(fetcher,apiHost,await token('files'));},
+ // Internal fixed private V11 transfer only; never expose this as a generic MCP proxy.
+ primaryV11Files:()=>{
+  const onDest=profile&&apiHost===primaryV11.DEST_HOST,onSource=!profile&&apiHost===primaryV11.SOURCE_HOST;
+  if(!onDest&&!onSource)throw Error('V11 workspace identity mismatch');
+  const filePath=(kind,name)=>{
+   if(!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(name)||name.includes('..'))throw Error('Invalid fixed member');
+   if(onSource&&kind==='source')return primaryV11.SOURCE+'/'+name;
+   if(onDest&&kind==='parent')return primaryV11.PARENT+'/'+name;
+   if(onDest&&kind==='plan'&&name==='v11-round2-primary-20261215.json')return primaryV11.PLAN;
+   throw Error('V11 file scope mismatch');
+  };
+  const req=async(path,method,body)=>fetcher(apiHost+'/api/2.0/fs/'+path,{method,headers:{Authorization:'Bearer '+await token('files'),...(body?{'Content-Type':'application/octet-stream'}:{})},...(body?{body}:{}),redirect:'error',signal:AbortSignal.timeout(240000)});
+  return {read:(kind,name)=>req('files'+filePath(kind,name),'GET'),size:async(kind,name)=>{const r=await req('files'+filePath(kind,name),'HEAD');const code=r.status,length=r.headers.get('Content-Length');await r.body?.cancel();if(code===404&&onDest)return null;if(!r.ok||!/^\d+$/.test(length??''))throw Error('Private file size HTTP '+code);return Number(length);},
+   put:(kind,name,body)=>{if(!onDest)throw Error('Source is read only');return req('files'+filePath(kind,name)+'?overwrite=false','PUT',body);},
+   mkdir:async()=>{if(!onDest)throw Error('Source is read only');for(const p of [primaryV11.PARENT,primaryV11.PLAN_DIR]){const r=await req('directories'+p,'PUT');await r.body?.cancel();if(!r.ok&&r.status!==409)throw Error('Private directory HTTP '+r.status);}}};
+ },
+ primaryV11Jobs:()=>{if(!profile||apiHost!==primaryV11.DEST_HOST)throw Error('Primary Jobs identity required');return {active:()=>call('2.2/jobs/runs/list',{active_only:'true',limit:'25'}),find:()=>call('2.2/jobs/list',{name:primaryV11.JOB,limit:'25'}),create:s=>{if(s.name!==primaryV11.JOB)throw Error('Job mismatch');return call('2.2/jobs/create',null,s);},get:job_id=>call('2.2/jobs/get',{job_id:String(job_id)}),history:job_id=>call('2.2/jobs/runs/list',{job_id:String(job_id),limit:'25'}),run:body=>{if(body.idempotency_token!==primaryV11.REQUEST)throw Error('Request identity mismatch');return call('2.2/jobs/run-now',null,body);}};},
+
  getEvaluationRepo:async path=>{
   const obj=await call('2.0/workspace/get-status',{path});
   if(!idOK(obj.object_id)||!(obj.object_type==='REPO'||obj.directory_info?.is_git_folder))deny();
