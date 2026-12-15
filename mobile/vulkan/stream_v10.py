@@ -17,6 +17,31 @@ from vk_backend import Vulkan
 ROOT="dbfs:/Volumes/workspace/default/vincent_checkpoints/native_sampled_functional_fusion_v10_bounded_v2/candidates/b1429e3187ba463e8fe1f7275258ea93"
 META_CAP=8*1024**2
 TENSOR_CAP=256*1024**2
+CHUNK_BYTES=1024**2
+MIB=1024**2
+
+def available_bytes():
+    return int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))*1024
+
+def scratch_budget(config):
+    # Conservative FP32 dequantization bound: one branch's retained matrices
+    # plus a temporary for its largest conversion. Include runtime/GPU headroom.
+    maximum=0
+    specs=[p for layer in config['layer_peer_specs'] for p in layer]
+    specs.extend(p for group in config.get('peer_expansion',{}).values() for p in group)
+    for p in specs:
+        i=int(p['in_dim']);o=int(p['out_dim']);h=int(p.get('mid_dim',o))
+        kind=p['kind']
+        if kind in ('swiglu_expert','clamped_swiglu_expert','kimi_situ_expert'):
+            sizes=[i*h,i*h,h*o]
+        elif kind=='mamba2_ssm_block':sizes=[2*h*i,h*o]
+        elif kind=='mla_latent_block':sizes=[i*h,h*o]
+        elif kind=='norm_spectral':sizes=[i]
+        else:sizes=[i*o]
+        if config.get('use_int8_peer_weights',True):
+            maximum=max(maximum,4*(sum(sizes)+max(sizes)))
+    return maximum+512*MIB
+
 
 def safe_name(name):
     if not isinstance(name,str) or Path(name).name!=name or name in ("",".","..") or "\\" in name:
@@ -80,7 +105,7 @@ def restore_stream(open_member,expected=V10_MANIFEST,expected_bytes=V10_BYTES,*,
     m,config,index,total=inspect(open_member,expected,expected_bytes) if checked is None else checked
     specs=config.pop("peer_expansion")
     factory=unified_branch_factory if any(s["kind"] in ("clamped_swiglu_expert","mamba2_ssm_block","mla_latent_block") for ss in specs.values() for s in ss) else branch_factory
-    model=install_blocks(VincentNativeLM(config),specs,factory)
+    model=install_blocks(VincentNativeLM(config),specs,factory,copy_parent=False)
     target=model.state_dict()
     if set(target)!=set(index):raise ValueError("Model/index mismatch")
     seen=set()
@@ -111,11 +136,16 @@ def restore_stream(open_member,expected=V10_MANIFEST,expected_bytes=V10_BYTES,*,
                         or b-a!=math.prod(shape)*DTYPES[dtype][1]
                         or tuple(shape)!=tuple(target[k].shape) or getattr(torch,DTYPES[dtype][0])!=target[k].dtype):
                         raise ValueError("Shard tensor schema mismatch")
-                    raw=read_exact(f,b-a)
-                    if b>a:
-                        t=torch.frombuffer(raw,dtype=target[k].dtype).reshape(shape)
-                        target[k].copy_(t);del t
-                    del raw;cursor=b;seen.add(k)
+                    if b-a>TENSOR_CAP:raise ValueError("Tensor size cap")
+                    dst=target[k]
+                    if not dst.is_contiguous():raise ValueError("Noncontiguous checkpoint destination")
+                    flat=dst.view(-1);itemsize=dst.element_size()
+                    for offset in range(0,b-a,CHUNK_BYTES):
+                        raw=read_exact(f,min(CHUNK_BYTES,b-a-offset))
+                        t=torch.frombuffer(raw,dtype=dst.dtype)
+                        flat.narrow(0,offset//itemsize,t.numel()).copy_(t)
+                        del t,raw
+                    cursor=b;seen.add(k)
                 if f.read(1):raise ValueError("Unexpected trailing shard bytes")
             if h.hexdigest()!=digest:raise ValueError("Shard SHA256 mismatch: "+name)
             print("Verified shard:",name,flush=True)
@@ -135,17 +165,21 @@ def main():
     print("Exact V10 metadata verified; 27 peers / 56 blocks",flush=True)
     if args.probe:
         print("STREAM_PROBE_PASS (metadata only)");return
-    mem=Path("/proc/meminfo").read_text()
-    avail=int(next(l.split()[1] for l in mem.splitlines() if l.startswith("MemAvailable:")))*1024
-    if avail<3*1024**3:
-        raise RuntimeError("Need at least 3 GiB available RAM; close other apps and retry")
     import torch
     from model_bridge import VincentVulkanMode
     torch.set_num_threads(2)
+    scratch=scratch_budget(checked[1])
+    required=V10_BYTES+scratch
+    avail=available_bytes()
+    print(f"RAM after runtime import: {avail//MIB} MiB; estimated required: {(required+MIB-1)//MIB} MiB",flush=True)
+    if avail<required:
+        raise RuntimeError("Insufficient RAM for the original weights and estimated inference scratch")
     with Vulkan(args.build) as vk:
         start=time.monotonic()
         model=restore_stream(open_member,checked=checked)
         load_seconds=time.monotonic()-start
+        print(f'Checkpoint fully verified; remaining RAM: {available_bytes()//MIB} MiB',flush=True)
+        if available_bytes()<scratch:raise RuntimeError('Insufficient inference headroom after verified load')
         cases=[]
         with torch.inference_mode():
             for ids in ([1,2],[1,2,3,4]):
