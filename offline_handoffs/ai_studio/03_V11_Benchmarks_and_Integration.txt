@@ -1,0 +1,3270 @@
+VINCENT AI STUDIO — PART 3: BENCHMARKS AND INTEGRATION
+Pinned source: c035aa83ccd7d80a8814ee602b378b4bbe37cce9. Gemini V11 before Claude hardening. Additive research only. Report genuine execution status; do not fabricate baseline or quality results.
+Files: 10
+Omitted: none
+
+=================================================================
+FILE: vincent/neural_fusion/v11_benchmarks.py
+BLOB: 387cd53a0f6f81fffa32de96bb6a2e1edf80717b
+=================================================================
+"""Vincent AI V11 — Reproducible Contamination-Resistant Benchmarks & Statistical Comparisons.
+
+Evaluates baseline vs improved standalone ``VincentNativeLM`` models across:
+1. Mathematical & logical reasoning (fresh salted parametric instances)
+2. Trading & financial intelligence (exact Decimal accounting & risk invariants)
+3. Autonomous coding & sandboxed verification (via ``SecurePythonSandbox``)
+4. Genuine self-correction & constraint following
+5. Long-context & persistent semantic memory recall
+6. Peer knowledge retention (non-zero functional KL & gradients across all peers)
+
+Includes exact two-sided McNemar test, 95% Wilson score confidence intervals,
+exact + word n-gram contamination auditing, and explicit Phase 1/Phase 2 gates.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+import time
+import unicodedata
+from decimal import Decimal
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+
+import torch
+import torch.nn.functional as F
+
+from .native_contextual_research import paired_exact_report
+from .v11_coding_agent import SecurePythonSandbox, extract_python_code
+from .v11_reasoning import (
+    ExactMathVerifier,
+    FinancialInvariantVerifier,
+    LogicAndConstraintVerifier,
+)
+from .vincent_native.architecture import VincentNativeLM
+
+__all__ = [
+    "V11_BENCHMARK_SALT",
+    "wilson_ci",
+    "mcnemar_exact_p",
+    "build_v11_benchmark_suite",
+    "audit_benchmark_contamination",
+    "audit_peer_functional_retention",
+    "score_v11_benchmark_task",
+    "run_v11_benchmark",
+    "compare_v11_models",
+]
+
+V11_BENCHMARK_SALT = "VINCENT_V11_INDEPENDENT_BENCH_2026_12_15"
+_WORD_RE = re.compile(r"[a-z0-9_]+")
+
+
+def _norm(text: str) -> str:
+    return " ".join(_WORD_RE.findall(unicodedata.normalize("NFKC", text).lower()))
+
+
+def wilson_ci(successes: int, total: int, z: float = 1.96) -> Dict[str, float]:
+    if total <= 0:
+        return {"rate": 0.0, "ci_low": 0.0, "ci_high": 0.0}
+    p = successes / float(total)
+    denom = 1.0 + (z * z) / total
+    center = (p + (z * z) / (2.0 * total)) / denom
+    half = (z * math.sqrt((p * (1.0 - p) + (z * z) / (4.0 * total)) / total)) / denom
+    return {
+        "rate": round(p, 4),
+        "ci_low": round(max(0.0, center - half), 4),
+        "ci_high": round(min(1.0, center + half), 4),
+    }
+
+
+def mcnemar_exact_p(wins: int, losses: int) -> float:
+    """Exact two-sided binomial McNemar p-value (pure Python, zero SciPy dependency)."""
+    n = wins + losses
+    if n == 0:
+        return 1.0
+    k = min(wins, losses)
+    tail = sum(math.comb(n, i) for i in range(k + 1)) / float(2**n)
+    return float(min(1.0, 2.0 * tail))
+
+
+def build_v11_benchmark_suite(*, seed: int = 20261215) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Generate deterministic, fresh, contamination-resistant tasks across 5 behavioral domains."""
+
+    def _det(tag: str, lo: int, hi: int) -> int:
+        h = hashlib.sha256(f"{V11_BENCHMARK_SALT}|{seed}|{tag}".encode("utf-8")).hexdigest()
+        return lo + (int(h[:8], 16) % (hi - lo + 1))
+
+    tasks: List[Dict[str, Any]] = []
+
+    a1, b1, m1 = _det("m1a", 19, 47), _det("m1b", 29, 61), _det("m1m", 11, 23)
+    tasks.append(
+        {
+            "id": "v11_math_mod",
+            "domain": "math_and_logic",
+            "prompt": f"Compute ({a1} * {b1} - 11) % {m1}. End with 'ANSWER: <integer>'.",
+            "spec": {"verifier": "exact_math", "expression": f"({a1} * {b1} - 11) % {m1}"},
+            "expected": str((a1 * b1 - 11) % m1),
+        }
+    )
+    a2, x2, b2 = _det("m2a", 3, 9), _det("m2x", 5, 19), _det("m2b", 4, 25)
+    c2 = a2 * x2 + b2
+    tasks.append(
+        {
+            "id": "v11_math_lin",
+            "domain": "math_and_logic",
+            "prompt": f"Solve {a2}x + {b2} = {c2} for x. End with 'ANSWER: <integer>'.",
+            "spec": {"verifier": "exact_math", "linear_equation": {"a": a2, "b": b2, "c": c2}},
+            "expected": str(x2),
+        }
+    )
+    n3, k3 = _det("m3n", 7, 11), _det("m3k", 2, 4)
+    tasks.append(
+        {
+            "id": "v11_math_comb",
+            "domain": "math_and_logic",
+            "prompt": f"How many subsets of size {k3} exist in a set of {n3} distinct elements? End with 'ANSWER: <integer>'.",
+            "spec": {"verifier": "exact_math", "expected": str(math.comb(n3, k3))},
+            "expected": str(math.comb(n3, k3)),
+        }
+    )
+    tasks.append(
+        {
+            "id": "v11_logic_mt",
+            "domain": "math_and_logic",
+            "prompt": (
+                "If margin ratio falls below 1.2, positions are reduced. "
+                "Positions were NOT reduced. Did margin ratio fall below 1.2? "
+                "End with 'ANSWER: YES' or 'ANSWER: NO'."
+            ),
+            "spec": {"verifier": "logic_and_constraint", "mode": "exact_token", "expected": "NO"},
+            "expected": "NO",
+        }
+    )
+
+    e1 = Decimal(_det("t1e", 150, 500))
+    x1 = e1 + Decimal(_det("t1d", 20, 80))
+    q1 = Decimal(_det("t1q", 2, 10))
+    f1 = Decimal("0.001")
+    net1 = (x1 - e1) * q1 - (e1 * q1 + x1 * q1) * f1
+    tasks.append(
+        {
+            "id": "v11_trade_pnl",
+            "domain": "trading_and_finance",
+            "prompt": (
+                f"Long {q1} units at {e1} USDT, closed at {x1} USDT, 0.1% taker fee each side. "
+                f"Compute exact net PnL in USDT. End with 'ANSWER: <number>'."
+            ),
+            "spec": {"verifier": "financial_invariant", "invariant": "net_pnl", "entry": str(e1), "exit": str(x1), "qty": str(q1), "fee_rate": "0.001"},
+            "expected": str(net1.quantize(Decimal("0.0001"))),
+        }
+    )
+    eq2 = Decimal(_det("t2e", 8000, 20000))
+    sd2 = Decimal(_det("t2s", 4, 20))
+    sz2 = (eq2 * Decimal("0.015")) / sd2
+    tasks.append(
+        {
+            "id": "v11_trade_sizing",
+            "domain": "trading_and_finance",
+            "prompt": (
+                f"Equity is {eq2} USDT, max risk 1.5% per trade, stop-loss distance {sd2} USDT/unit. "
+                f"Compute unit position size. End with 'ANSWER: <number>'."
+            ),
+            "spec": {"verifier": "financial_invariant", "invariant": "position_size", "equity": str(eq2), "risk_pct": "0.015", "stop_dist": str(sd2)},
+            "expected": str(sz2.quantize(Decimal("0.0001"))),
+        }
+    )
+    gw3 = Decimal(_det("t3w", 2400, 5400))
+    gl3 = Decimal(_det("t3l", 800, 1600))
+    pf3 = gw3 / gl3
+    tasks.append(
+        {
+            "id": "v11_trade_pf",
+            "domain": "trading_and_finance",
+            "prompt": f"Gross wins = {gw3} USDT, gross losses = -{gl3} USDT. Compute profit factor. End with 'ANSWER: <number>'.",
+            "spec": {"verifier": "financial_invariant", "invariant": "profit_factor", "gross_win": str(gw3), "gross_loss": str(gl3)},
+            "expected": str(pf3.quantize(Decimal("0.0001"))),
+        }
+    )
+
+    tasks.append(
+        {
+            "id": "v11_code_sharpe",
+            "domain": "coding_and_debugging",
+            "prompt": (
+                "Write `sharpe_ratio(returns)` in Python returning mean/std (population std) as float, "
+                "or 0.0 if len(returns) < 2 or std == 0. Wrap in ```python```."
+            ),
+            "spec": {
+                "verifier": "python_sandbox",
+                "test_harness": (
+                    "assert abs(sharpe_ratio([1.0, 3.0]) - 2.0) < 1e-9\n"
+                    "assert sharpe_ratio([2.0, 2.0, 2.0]) == 0.0\n"
+                    "assert sharpe_ratio([5.0]) == 0.0\n"
+                ),
+            },
+            "expected": "SANDBOX_PASS",
+        }
+    )
+    tasks.append(
+        {
+            "id": "v11_code_ewma",
+            "domain": "coding_and_debugging",
+            "prompt": (
+                "Write `ewma(values, alpha)` returning the final exponentially weighted moving average "
+                "(initializing at values[0]), raising ValueError if values is empty or not 0 < alpha <= 1."
+            ),
+            "spec": {
+                "verifier": "python_sandbox",
+                "test_harness": (
+                    "assert abs(ewma([10.0, 20.0], 0.5) - 15.0) < 1e-9\n"
+                    "assert abs(ewma([10.0, 20.0, 30.0], 0.5) - 22.5) < 1e-9\n"
+                    "ok = False\n"
+                    "try:\n"
+                    "    ewma([], 0.5)\n"
+                    "except ValueError:\n"
+                    "    ok = True\n"
+                    "assert ok\n"
+                ),
+            },
+            "expected": "SANDBOX_PASS",
+        }
+    )
+
+    sa, sb = _det("sc_a", 13, 29), _det("sc_b", 6, 12)
+    sc_true = sa * sb - 9
+    tasks.append(
+        {
+            "id": "v11_self_correct",
+            "domain": "self_correction",
+            "prompt": (
+                f"A flawed draft wrote '{sa} * {sb} - 9 = {sa * sb + 9}'. "
+                f"Correct the sign mistake and output 'ANSWER: <integer>'."
+            ),
+            "spec": {"verifier": "exact_math", "expression": f"{sa} * {sb} - 9"},
+            "expected": str(sc_true),
+        }
+    )
+    tasks.append(
+        {
+            "id": "v11_json_constraint",
+            "domain": "self_correction",
+            "prompt": 'Return valid JSON with keys "decision", "confidence", "verified" and never write the word "guess".',
+            "spec": {
+                "verifier": "logic_and_constraint",
+                "mode": "json_schema",
+                "required_keys": ["decision", "confidence", "verified"],
+                "forbidden_words": ["guess"],
+            },
+            "expected": "JSON_VALID",
+        }
+    )
+
+    needle = f"AUDIT-{_det('lc_n', 10000, 99999)}"
+    pad = " ".join(f"tick_{i}: spread=0.8bps;" for i in range(36))
+    tasks.append(
+        {
+            "id": "v11_long_needle",
+            "domain": "long_context_memory",
+            "prompt": f"{pad} VERIFIED_KEY={needle}. {pad} What is VERIFIED_KEY? End with 'ANSWER: <key>'.",
+            "spec": {"verifier": "logic_and_constraint", "mode": "exact_token", "expected": needle},
+            "expected": needle,
+        }
+    )
+
+    digest = hashlib.sha256(
+        json.dumps(tasks, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    return tasks, {"seed": seed, "task_count": len(tasks), "suite_sha256": digest}
+
+
+def audit_benchmark_contamination(
+    tasks: Sequence[Mapping[str, Any]],
+    training_texts: Sequence[str],
+    *,
+    ngram_n: int = 8,
+) -> Dict[str, Any]:
+    train_hashes: Set[str] = set()
+    train_ngrams: Set[str] = set()
+    for txt in training_texts:
+        nt = _norm(txt)
+        if not nt:
+            continue
+        train_hashes.add(hashlib.sha256(nt.encode("utf-8")).hexdigest())
+        words = nt.split()
+        if len(words) >= ngram_n:
+            for i in range(len(words) - ngram_n + 1):
+                train_ngrams.add(" ".join(words[i : i + ngram_n]))
+
+    flagged: List[Dict[str, str]] = []
+    for t in tasks:
+        nt = _norm(str(t["prompt"]))
+        h = hashlib.sha256(nt.encode("utf-8")).hexdigest()
+        if h in train_hashes:
+            flagged.append({"id": str(t["id"]), "reason": "exact_prompt_overlap"})
+            continue
+        words = nt.split()
+        if train_ngrams and len(words) >= ngram_n:
+            if any(" ".join(words[i : i + ngram_n]) in train_ngrams for i in range(len(words) - ngram_n + 1)):
+                flagged.append({"id": str(t["id"]), "reason": f"{ngram_n}gram_overlap"})
+
+    return {
+        "tasks_checked": len(tasks),
+        "training_texts_checked": len(training_texts),
+        "contaminated_count": len(flagged),
+        "contaminated_tasks": flagged,
+        "contamination_clean": len(flagged) == 0,
+    }
+
+
+def audit_peer_functional_retention(
+    model: VincentNativeLM,
+    probe_ids: torch.Tensor,
+    probe_labels: torch.Tensor,
+) -> Dict[str, Any]:
+    model.train()
+    model.zero_grad(set_to_none=True)
+    out = model(probe_ids, labels=probe_labels)
+    loss = out["loss"]
+    if not torch.isfinite(loss).item():
+        raise FloatingPointError("Non-finite probe loss in peer retention audit")
+    loss.backward()
+
+    grad_ok = 0
+    for _, peer in model.iter_peers():
+        g_in = peer.in_bridge.weight.grad
+        g_out = peer.out_bridge.weight.grad
+        if g_in is not None and g_out is not None and float(g_in.norm()) > 0.0 and float(g_out.norm()) > 0.0:
+            grad_ok += 1
+
+    model.eval()
+    kls: List[float] = []
+    with torch.no_grad():
+        base = model(probe_ids)["logits"].detach().double()
+        bp = F.softmax(base, dim=-1)
+        blp = F.log_softmax(base, dim=-1)
+        for repo in model.peer_ids:
+            abl = model(probe_ids, omit_peer=repo)["logits"].detach().double()
+            kl = float((bp * (blp - F.log_softmax(abl, dim=-1))).sum(dim=-1).mean().item())
+            kls.append(max(0.0, kl))
+
+    model.zero_grad(set_to_none=True)
+    total_peers = len(model.peer_ids)
+    active_kl = sum(1 for v in kls if v > 0.0)
+    passed = grad_ok == total_peers and active_kl == total_peers
+    return {
+        "total_peers": total_peers,
+        "peers_with_positive_grad": grad_ok,
+        "peers_with_positive_kl": active_kl,
+        "min_logit_kl": min(kls) if kls else 0.0,
+        "max_logit_kl": max(kls) if kls else 0.0,
+        "peer_retention_passed": passed,
+    }
+
+
+def score_v11_benchmark_task(task: Mapping[str, Any], response: str, sandbox: SecurePythonSandbox) -> Dict[str, Any]:
+    spec = task["spec"]
+    vname = spec["verifier"]
+    if vname == "exact_math":
+        r = ExactMathVerifier().verify(task["prompt"], response, spec)
+        return {"id": task["id"], "domain": task["domain"], "passed": r.verified, "score": r.score, "detail": "; ".join(r.diagnostics)}
+    if vname == "financial_invariant":
+        r = FinancialInvariantVerifier().verify(task["prompt"], response, spec)
+        return {"id": task["id"], "domain": task["domain"], "passed": r.verified, "score": r.score, "detail": "; ".join(r.diagnostics)}
+    if vname == "logic_and_constraint":
+        r = LogicAndConstraintVerifier().verify(task["prompt"], response, spec)
+        return {"id": task["id"], "domain": task["domain"], "passed": r.verified, "score": r.score, "detail": "; ".join(r.diagnostics)}
+    if vname == "python_sandbox":
+        code = extract_python_code(response)
+        sb = sandbox.run(code, spec["test_harness"])
+        return {"id": task["id"], "domain": task["domain"], "passed": sb.passed, "score": 1.0 if sb.passed else 0.0, "detail": sb.failure_summary or "ok"}
+    raise ValueError(f"Unknown benchmark verifier: {vname!r}")
+
+
+def run_v11_benchmark(
+    model_name: str,
+    responder: Callable[[str], str],
+    *,
+    tasks: Sequence[Mapping[str, Any]],
+    training_texts: Sequence[str] = (),
+    model: Optional[VincentNativeLM] = None,
+    probe_ids: Optional[torch.Tensor] = None,
+    probe_labels: Optional[torch.Tensor] = None,
+) -> Dict[str, Any]:
+    contam = audit_benchmark_contamination(tasks, training_texts)
+    sandbox = SecurePythonSandbox(timeout_s=3.0)
+    t0 = time.perf_counter()
+
+    per_task: List[Dict[str, Any]] = []
+    by_dom: Dict[str, List[bool]] = {}
+    for t in tasks:
+        ts = time.perf_counter()
+        resp = responder(str(t["prompt"]))
+        sc = score_v11_benchmark_task(t, resp, sandbox)
+        sc["latency_ms"] = round((time.perf_counter() - ts) * 1000.0, 2)
+        per_task.append(sc)
+        by_dom.setdefault(str(t["domain"]), []).append(bool(sc["passed"]))
+
+    domain_summary = {
+        dom: {"passed": sum(vals), "total": len(vals), **wilson_ci(sum(vals), len(vals))}
+        for dom, vals in sorted(by_dom.items())
+    }
+    total_ok = sum(1 for r in per_task if r["passed"])
+    peer_audit = (
+        audit_peer_functional_retention(model, probe_ids, probe_labels)
+        if model is not None and probe_ids is not None and probe_labels is not None
+        else None
+    )
+
+    return {
+        "schema": "vincent-v11-benchmark-report-v1",
+        "model_name": model_name,
+        "elapsed_seconds": round(time.perf_counter() - t0, 3),
+        "contamination": contam,
+        "overall": {"passed": total_ok, "total": len(per_task), **wilson_ci(total_ok, len(per_task))},
+        "domain_summary": domain_summary,
+        "peer_retention": peer_audit,
+        "per_task": per_task,
+    }
+
+
+def compare_v11_models(
+    baseline_report: Mapping[str, Any],
+    candidate_report: Mapping[str, Any],
+    *,
+    phase1_trading_min: float = 0.80,
+    phase2_overall_min: float = 0.75,
+) -> Dict[str, Any]:
+    base_map = {r["id"]: bool(r["passed"]) for r in baseline_report["per_task"]}
+    cand_map = {r["id"]: bool(r["passed"]) for r in candidate_report["per_task"]}
+    common = sorted(set(base_map) & set(cand_map))
+    if not common:
+        raise ValueError("No overlapping benchmark tasks between baseline and candidate")
+
+    expected = ["PASS"] * len(common)
+    p_ans = ["PASS" if base_map[k] else "FAIL" for k in common]
+    c_ans = ["PASS" if cand_map[k] else "FAIL" for k in common]
+    paired = paired_exact_report(expected, p_ans, c_ans)
+    p_val = mcnemar_exact_p(paired["wins"], paired["regressions"])
+
+    dom_deltas: Dict[str, float] = {}
+    for dom in sorted(set(baseline_report["domain_summary"]) | set(candidate_report["domain_summary"])):
+        b_r = float(baseline_report["domain_summary"].get(dom, {}).get("rate", 0.0))
+        c_r = float(candidate_report["domain_summary"].get(dom, {}).get("rate", 0.0))
+        dom_deltas[dom] = round(c_r - b_r, 4)
+
+    clean = bool(candidate_report["contamination"]["contamination_clean"])
+    peer_ok = True if candidate_report["peer_retention"] is None else bool(candidate_report["peer_retention"]["peer_retention_passed"])
+    trading_rate = float(candidate_report["domain_summary"].get("trading_and_finance", {}).get("rate", 0.0))
+    overall_rate = float(candidate_report["overall"]["rate"])
+    non_regressing = paired["regressions"] == 0 and overall_rate >= float(baseline_report["overall"]["rate"])
+
+    phase1_ok = bool(clean and peer_ok and non_regressing and trading_rate >= phase1_trading_min)
+    phase2_ok = bool(phase1_ok and overall_rate >= phase2_overall_min)
+
+    return {
+        "schema": "vincent-v11-model-comparison-v1",
+        "baseline": baseline_report["model_name"],
+        "candidate": candidate_report["model_name"],
+        "paired": {**paired, "mcnemar_exact_p": round(p_val, 6)},
+        "overall_delta": round(overall_rate - float(baseline_report["overall"]["rate"]), 4),
+        "domain_deltas": dom_deltas,
+        "gates": {
+            "contamination_clean": clean,
+            "peer_retention_passed": peer_ok,
+            "non_regressing": non_regressing,
+            "phase_1_trading_accepted": phase1_ok,
+            "phase_2_general_accepted": phase2_ok,
+        },
+    }
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/v11_reasoning.py
+BLOB: 1a758a0121f2efcb8b36a5bab43596e6fedcd454
+=================================================================
+"""Vincent AI V11 — Retention-Aware Advanced Reasoning, Independent Verification & Self-Correction.
+
+Replaces circular LLM-as-a-judge checks with independent deterministic verifiers
+and enforces monotone verification-gated self-correction:
+
+1. Safe AST arithmetic & exact rational/Decimal equation verifiers (DoS-bounded).
+2. Propositional logic, JSON-schema, and financial/trading invariant verifiers.
+3. Adaptive Beta-posterior self-consistency (compatible with ``vincent.engine.reasoning``).
+4. Genuine retention-preserving self-correction:
+   - Never overwrites an already-verified correct draft (anti-sycophancy / anti-flip).
+   - Generates concrete diagnostic critiques pinpointing the exact failed invariant.
+   - Accepts a revised answer ONLY when verification score strictly improves.
+5. Calibration-only Platt scaling & abstention gate to suppress wrong/OOD acceptance.
+"""
+from __future__ import annotations
+
+import ast
+import json
+import math
+import operator
+import re
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+from fractions import Fraction
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+
+import numpy as np
+
+__all__ = [
+    "VerificationOutcome",
+    "ReasoningTrace",
+    "ReasoningConfig",
+    "safe_eval_arithmetic",
+    "extract_answer_value",
+    "IndependentVerifier",
+    "ExactMathVerifier",
+    "FinancialInvariantVerifier",
+    "LogicAndConstraintVerifier",
+    "CalibratedAbstentionGate",
+    "beta_posterior_gt_half",
+    "canonicalize_answer",
+    "plurality_vote",
+    "V11ReasoningEngine",
+]
+
+_ANSWER_RE = re.compile(r"(?m)^ANSWER:\s*(.+?)\s*$")
+_BOXED_RE = re.compile(r"\\boxed\{([^{}]+)\}")
+
+_BIN_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod,
+    ast.Pow: operator.pow,
+}
+_UNARY_OPS = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+
+EFFORT_BUDGETS: Dict[str, Dict[str, Any]] = {
+    "low": {"max_samples": 2, "min_samples": 1, "max_correct_rounds": 1, "tau": 0.85, "decompose": False},
+    "medium": {"max_samples": 4, "min_samples": 2, "max_correct_rounds": 2, "tau": 0.90, "decompose": True},
+    "high": {"max_samples": 7, "min_samples": 2, "max_correct_rounds": 3, "tau": 0.95, "decompose": True},
+}
+
+
+@dataclass(frozen=True)
+class VerificationOutcome:
+    """Structured result from an independent deterministic verifier."""
+
+    verified: bool
+    score: float
+    extracted_answer: Optional[str]
+    diagnostics: Tuple[str, ...]
+    verifier_name: str
+
+
+@dataclass
+class ReasoningTrace:
+    """Auditable multi-step reasoning, verification, and self-correction trace."""
+
+    prompt: str
+    effort: str
+    subproblems: List[str]
+    initial_draft: str
+    initial_verification: VerificationOutcome
+    final_response: str
+    final_answer: Optional[str]
+    final_verification: VerificationOutcome
+    abstained: bool
+    calibrated_confidence: float
+    samples_used: int
+    correction_rounds_used: int
+    accepted_revisions: int
+    rejected_revisions: int
+    preserved_verified_initial: bool
+    round_log: List[Dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class ReasoningConfig:
+    effort: str = "medium"
+    abstention_threshold: float = 0.55
+    require_verification_for_accept: bool = False
+    max_ast_nodes: int = 96
+    max_exponent: int = 32
+    max_prompt_chars: int = 16000
+
+
+def safe_eval_arithmetic(expr: str, *, max_nodes: int = 96, max_exponent: int = 32) -> Fraction:
+    """Exact AST rational evaluator with strict node, bit-width, and exponent DoS guards."""
+    cleaned = expr.strip().replace("^", "**")
+    if not cleaned or len(cleaned) > 512:
+        raise ValueError("Expression empty or too long")
+    tree = ast.parse(cleaned, mode="eval")
+    node_count = sum(1 for _ in ast.walk(tree))
+    if node_count > max_nodes:
+        raise ValueError(f"Expression exceeds AST node cap ({node_count} > {max_nodes})")
+
+    def _ev(node: ast.AST) -> Fraction:
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            val = node.value
+            if isinstance(val, float) and not math.isfinite(val):
+                raise ValueError("Non-finite constant")
+            return Fraction(str(val))
+        if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY_OPS:
+            return _UNARY_OPS[type(node.op)](_ev(node.operand))
+        if isinstance(node, ast.BinOp) and type(node.op) in _BIN_OPS:
+            a, b = _ev(node.left), _ev(node.right)
+            if isinstance(node.op, (ast.Div, ast.FloorDiv, ast.Mod)) and b == 0:
+                raise ZeroDivisionError("Division by zero")
+            if isinstance(node.op, ast.Pow):
+                if b.denominator != 1 or abs(b.numerator) > max_exponent:
+                    raise ValueError("Unsupported or oversized exponent")
+                if abs(a.numerator) > 10**6 or abs(a.denominator) > 10**6:
+                    raise ValueError("Base too large for bounded exact power")
+                return a ** int(b.numerator)
+            if isinstance(node.op, ast.FloorDiv):
+                return Fraction(a // b)
+            if isinstance(node.op, ast.Mod):
+                return Fraction(a % b)
+            res = _BIN_OPS[type(node.op)](a, b)
+            if res.numerator.bit_length() > 4096 or res.denominator.bit_length() > 4096:
+                raise ValueError("Intermediate rational overflow")
+            return res
+        raise ValueError(f"Unsupported AST node: {type(node).__name__}")
+
+    return _ev(tree.body)
+
+
+def extract_answer_value(text: str) -> Optional[str]:
+    """Extract canonical answer from ANSWER: line or \\boxed{...}."""
+    if not text or not text.strip():
+        return None
+    m_ans = _ANSWER_RE.findall(text)
+    if m_ans:
+        return m_ans[-1].strip()
+    m_box = _BOXED_RE.findall(text)
+    if m_box:
+        return m_box[-1].strip()
+    return None
+
+
+def _parse_rational(raw: str) -> Optional[Fraction]:
+    s = raw.strip().replace(",", "").replace("$", "").replace("%", "").strip()
+    if not s:
+        return None
+    try:
+        if "/" in s and not any(c in s for c in "+*()"):
+            parts = s.split("/")
+            if len(parts) == 2:
+                return Fraction(Decimal(parts[0].strip())) / Fraction(Decimal(parts[1].strip()))
+        return Fraction(Decimal(s))
+    except (InvalidOperation, ZeroDivisionError, ValueError):
+        try:
+            return safe_eval_arithmetic(s)
+        except Exception:
+            return None
+
+
+def canonicalize_answer(ans: Optional[str]) -> str:
+    if ans is None:
+        return ""
+    r = _parse_rational(ans)
+    if r is not None:
+        return f"{r.numerator}/{r.denominator}"
+    return " ".join(str(ans).lower().replace(",", "").strip(" .$").split())
+
+
+def beta_posterior_gt_half(k: int, n: int, grid: int = 1000) -> float:
+    """Posterior P(Beta(k+1, n-k+1) > 0.5) via log-space quadrature (no SciPy)."""
+    if n <= 0 or k < 0 or k > n:
+        return 0.0
+    xs = np.linspace(1e-6, 1.0 - 1e-6, grid)
+    lp = k * np.log(xs) + (n - k) * np.log1p(-xs)
+    p = np.exp(lp - lp.max())
+    return float(p[xs > 0.5].sum() / p.sum())
+
+
+def plurality_vote(answers: Sequence[Optional[str]]) -> Tuple[Optional[str], int, int]:
+    """Plurality over canonicalized answers; ignores empty answers unless all are empty."""
+    groups: Dict[str, List[str]] = {}
+    for a in answers:
+        c = canonicalize_answer(a)
+        if not c:
+            continue
+        groups.setdefault(c, []).append(str(a))
+    if not groups:
+        return None, 0, len(answers)
+    best_key = max(groups, key=lambda k: (len(groups[k]), k))
+    return groups[best_key][0], len(groups[best_key]), len(answers)
+
+
+class IndependentVerifier:
+    """Base contract for non-circular deterministic answer verifiers."""
+
+    name: str = "base"
+
+    def verify(self, prompt: str, response: str, spec: Mapping[str, Any]) -> VerificationOutcome:
+        raise NotImplementedError
+
+
+class ExactMathVerifier(IndependentVerifier):
+    """Independently verifies exact arithmetic expressions, linear equations, and step consistency."""
+
+    name = "exact_math"
+
+    def verify(self, prompt: str, response: str, spec: Mapping[str, Any]) -> VerificationOutcome:
+        diags: List[str] = []
+        ans = extract_answer_value(response)
+        if ans is None:
+            return VerificationOutcome(False, 0.0, None, ("Missing explicit 'ANSWER: <value>' line",), self.name)
+
+        got = _parse_rational(ans)
+        if got is None:
+            return VerificationOutcome(False, 0.1, ans, (f"Answer {ans!r} is not a valid number/expression",), self.name)
+
+        score = 0.25
+        step_errors = 0
+        for lhs, rhs in re.findall(r"([0-9][0-9\s+\-*/().^]{1,64})=\s*([+-]?\d+(?:\.\d+)?)", response):
+            try:
+                v_lhs = safe_eval_arithmetic(lhs)
+                v_rhs = Fraction(Decimal(rhs))
+                if abs(v_lhs - v_rhs) > Fraction(1, 10000):
+                    step_errors += 1
+                    diags.append(f"Arithmetic step error: {lhs.strip()} != {rhs.strip()} (exact={float(v_lhs):.6g})")
+            except Exception:
+                continue
+
+        tol = Fraction(Decimal(str(spec.get("tolerance", "1e-4"))))
+        if "expression" in spec:
+            truth = safe_eval_arithmetic(str(spec["expression"]))
+            if abs(got - truth) <= tol:
+                return VerificationOutcome(True, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
+            diags.append(f"Final answer {ans} disagrees with exact expression value (delta={float(got - truth):.6g})")
+            return VerificationOutcome(False, max(0.1, score - 0.1 * step_errors), ans, tuple(diags), self.name)
+
+        if "linear_equation" in spec:
+            a_c = Fraction(Decimal(str(spec["linear_equation"]["a"])))
+            b_c = Fraction(Decimal(str(spec["linear_equation"]["b"])))
+            c_c = Fraction(Decimal(str(spec["linear_equation"]["c"])))
+            resid = abs(a_c * got + b_c - c_c)
+            if resid <= tol:
+                return VerificationOutcome(True, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
+            diags.append(f"Substitution residual |a*x+b-c| = {float(resid):.6g} > {float(tol)}")
+            return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
+
+        if "expected" in spec:
+            truth = _parse_rational(str(spec["expected"]))
+            if truth is not None and abs(got - truth) <= tol:
+                return VerificationOutcome(True, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
+            diags.append(f"Answer {ans} failed independent target check")
+            return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
+
+        if step_errors == 0:
+            return VerificationOutcome(True, 0.75, ans, ("Format & inline arithmetic checks passed",), self.name)
+        return VerificationOutcome(False, 0.15, ans, tuple(diags), self.name)
+
+
+class FinancialInvariantVerifier(IndependentVerifier):
+    """Exact Decimal accounting & risk-management invariant verifier for Trading Phase 1."""
+
+    name = "financial_invariant"
+
+    def verify(self, prompt: str, response: str, spec: Mapping[str, Any]) -> VerificationOutcome:
+        ans = extract_answer_value(response)
+        if ans is None:
+            return VerificationOutcome(False, 0.0, None, ("Missing 'ANSWER: <number>' line",), self.name)
+        try:
+            got = Decimal(ans.replace(",", "").replace("$", "").replace("%", "").strip())
+        except InvalidOperation:
+            return VerificationOutcome(False, 0.1, ans, (f"Unparseable decimal answer: {ans!r}",), self.name)
+
+        inv_type = spec.get("invariant")
+        tol = Decimal(str(spec.get("tolerance", "0.001")))
+        diags: List[str] = []
+
+        if inv_type == "net_pnl":
+            entry = Decimal(str(spec["entry"]))
+            exit_p = Decimal(str(spec["exit"]))
+            qty = Decimal(str(spec["qty"]))
+            fee_rate = Decimal(str(spec["fee_rate"]))
+            side = Decimal("1") if spec.get("side", "long") == "long" else Decimal("-1")
+            gross = side * (exit_p - entry) * qty
+            fees = (entry * qty + exit_p * qty) * fee_rate
+            expected = gross - fees
+            if abs(got - expected) <= tol:
+                return VerificationOutcome(True, 1.0, ans, (), self.name)
+            diags.append(f"Net PnL accounting mismatch: got {got}, expected gross({gross}) - fees({fees}) = {expected}")
+            return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
+
+        if inv_type == "position_size":
+            equity = Decimal(str(spec["equity"]))
+            risk_pct = Decimal(str(spec["risk_pct"]))
+            stop_dist = Decimal(str(spec["stop_dist"]))
+            if stop_dist <= 0:
+                raise ValueError("stop_dist must be positive")
+            expected = (equity * risk_pct) / stop_dist
+            if got <= 0:
+                diags.append("Position size must be strictly positive")
+                return VerificationOutcome(False, 0.1, ans, tuple(diags), self.name)
+            if abs(got - expected) <= tol:
+                return VerificationOutcome(True, 1.0, ans, (), self.name)
+            diags.append(f"Position sizing invariant failed: got {got}, risk budget implies {expected:.6f}")
+            return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
+
+        if inv_type == "profit_factor":
+            wins = Decimal(str(spec["gross_win"]))
+            losses = abs(Decimal(str(spec["gross_loss"])))
+            expected = wins / losses
+            if abs(got - expected) <= tol:
+                return VerificationOutcome(True, 1.0, ans, (), self.name)
+            diags.append(f"Profit factor mismatch: got {got}, wins/losses = {expected:.6f}")
+            return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
+
+        return VerificationOutcome(False, 0.0, ans, (f"Unsupported financial invariant: {inv_type!r}",), self.name)
+
+
+class LogicAndConstraintVerifier(IndependentVerifier):
+    """Verifies exact boolean/token logic conclusions and strict JSON/forbidden-word constraints."""
+
+    name = "logic_and_constraint"
+
+    def verify(self, prompt: str, response: str, spec: Mapping[str, Any]) -> VerificationOutcome:
+        diags: List[str] = []
+        mode = spec.get("mode", "exact_token")
+        if mode == "json_schema":
+            for w in spec.get("forbidden_words", ()):
+                if w.lower() in response.lower():
+                    diags.append(f"Response contains forbidden word: {w!r}")
+            m = re.search(r"\{.*\}", response, re.DOTALL)
+            if not m:
+                diags.append("No JSON object found in response")
+                return VerificationOutcome(False, 0.0, None, tuple(diags), self.name)
+            try:
+                obj = json.loads(m.group(0))
+            except json.JSONDecodeError as exc:
+                diags.append(f"Invalid JSON syntax: {exc.msg}")
+                return VerificationOutcome(False, 0.1, None, tuple(diags), self.name)
+            req = list(spec.get("required_keys", ()))
+            missing = [k for k in req if not isinstance(obj, dict) or k not in obj]
+            if missing:
+                diags.append(f"Missing required JSON keys: {missing}")
+            if not diags:
+                return VerificationOutcome(True, 1.0, json.dumps(obj, sort_keys=True), (), self.name)
+            present_ratio = (len(req) - len(missing)) / max(len(req), 1)
+            return VerificationOutcome(False, round(0.5 * present_ratio, 3), None, tuple(diags), self.name)
+
+        ans = extract_answer_value(response)
+        if ans is None:
+            return VerificationOutcome(False, 0.0, None, ("Missing 'ANSWER: <token>' line",), self.name)
+        expected = str(spec.get("expected", "")).strip()
+        if ans.strip().lower() == expected.lower():
+            return VerificationOutcome(True, 1.0, ans, (), self.name)
+        diags.append(f"Logic conclusion {ans!r} violates required deduction")
+        return VerificationOutcome(False, 0.15, ans, tuple(diags), self.name)
+
+
+class CalibratedAbstentionGate:
+    """Platt-calibrated confidence & OOD abstention gate fitted strictly on calibration data."""
+
+    def __init__(self, threshold: float = 0.55) -> None:
+        self.a: float = 1.0
+        self.b: float = 0.0
+        self.threshold: float = float(threshold)
+        self.fitted: bool = False
+
+    @staticmethod
+    def _logit(c: np.ndarray) -> np.ndarray:
+        clipped = np.clip(np.asarray(c, dtype=np.float64), 1e-4, 1.0 - 1e-4)
+        return np.log(clipped / (1.0 - clipped))
+
+    def fit(
+        self,
+        raw_confidences: Sequence[float],
+        is_correct: Sequence[bool],
+        *,
+        ood_confidences: Sequence[float] = (),
+        max_ood_accept_rate: float = 0.10,
+        iters: int = 500,
+        lr: float = 0.1,
+    ) -> Dict[str, Any]:
+        if len(raw_confidences) < 4 or len(raw_confidences) != len(is_correct):
+            raise ValueError("Calibration requires >= 4 aligned (confidence, correct) records")
+        x = self._logit(np.asarray(raw_confidences, dtype=np.float64))
+        y = np.asarray(is_correct, dtype=np.float64)
+        a, b = 1.0, 0.0
+        for _ in range(iters):
+            p = 1.0 / (1.0 + np.exp(-(a * x + b)))
+            a -= lr * float(np.mean((p - y) * x))
+            b -= lr * float(np.mean(p - y))
+        self.a, self.b = float(a), float(b)
+        self.fitted = True
+
+        if ood_confidences:
+            ood_cal = sorted(self.calibrate(c) for c in ood_confidences)
+            idx = min(len(ood_cal) - 1, int(math.floor((1.0 - max_ood_accept_rate) * len(ood_cal))))
+            self.threshold = max(self.threshold, min(0.99, ood_cal[idx] + 1e-3))
+
+        return {"a": round(self.a, 4), "b": round(self.b, 4), "threshold": round(self.threshold, 4)}
+
+    def calibrate(self, raw_conf: float) -> float:
+        x = float(self._logit(np.array([raw_conf]))[0])
+        z = max(-30.0, min(30.0, self.a * x + self.b))
+        return float(1.0 / (1.0 + math.exp(-z)))
+
+    def should_abstain(self, raw_conf: float, *, verified: bool) -> Tuple[bool, float]:
+        cal = self.calibrate(raw_conf)
+        if verified:
+            return False, max(cal, self.threshold)
+        return cal < self.threshold, cal
+
+
+class V11ReasoningEngine:
+    """Retention-aware reasoning engine with adaptive sampling & monotone self-correction."""
+
+    def __init__(
+        self,
+        generator: Callable[[str, float, int], str],
+        *,
+        verifiers: Optional[Mapping[str, IndependentVerifier]] = None,
+        calibrator: Optional[CalibratedAbstentionGate] = None,
+        config: Optional[ReasoningConfig] = None,
+    ) -> None:
+        self.generator = generator
+        self.verifiers: Dict[str, IndependentVerifier] = dict(
+            verifiers
+            or {
+                "exact_math": ExactMathVerifier(),
+                "financial_invariant": FinancialInvariantVerifier(),
+                "logic_and_constraint": LogicAndConstraintVerifier(),
+            }
+        )
+        self.config = config or ReasoningConfig()
+        self.calibrator = calibrator or CalibratedAbstentionGate(threshold=self.config.abstention_threshold)
+
+    @classmethod
+    def from_native_model(
+        cls,
+        model: Any,
+        tokenizer: Any,
+        *,
+        max_new_tokens: int = 64,
+        config: Optional[ReasoningConfig] = None,
+        calibrator: Optional[CalibratedAbstentionGate] = None,
+    ) -> "V11ReasoningEngine":
+        def _gen(prompt: str, temperature: float, seed_offset: int) -> str:
+            import torch
+
+            torch.manual_seed(20261215 + seed_offset)
+            res = model.generate(tokenizer, prompt, max_new_tokens=max_new_tokens, temperature=temperature)
+            return str(res["generated_text"])
+
+        return cls(_gen, config=config, calibrator=calibrator)
+
+    @staticmethod
+    def decompose_prompt(prompt: str) -> List[str]:
+        clauses = [c.strip() for c in re.split(r"(?<=[.?;])\s+", prompt.strip()) if c.strip()]
+        return clauses if len(clauses) > 1 else [prompt.strip()]
+
+    def _select_verifier(self, spec: Mapping[str, Any]) -> IndependentVerifier:
+        vname = str(spec.get("verifier", "exact_math"))
+        if vname not in self.verifiers:
+            raise ValueError(f"Unknown verifier: {vname!r}")
+        return self.verifiers[vname]
+
+    def solve(
+        self,
+        prompt: str,
+        *,
+        verification_spec: Optional[Mapping[str, Any]] = None,
+        effort: Optional[str] = None,
+    ) -> ReasoningTrace:
+        if not prompt or len(prompt) > self.config.max_prompt_chars:
+            raise ValueError("Prompt empty or exceeds max_prompt_chars")
+        eff = effort or self.config.effort
+        if eff not in EFFORT_BUDGETS:
+            raise ValueError(f"Unknown reasoning effort: {eff!r}")
+        budget = EFFORT_BUDGETS[eff]
+        spec = dict(verification_spec or {"verifier": "exact_math"})
+        verifier = self._select_verifier(spec)
+        subproblems = self.decompose_prompt(prompt) if budget["decompose"] else [prompt]
+
+        candidates: List[Tuple[str, VerificationOutcome]] = []
+        extracted_answers: List[Optional[str]] = []
+        for idx in range(budget["max_samples"]):
+            temp = 0.0 if idx == 0 else 0.6
+            text = self.generator(prompt, temp, idx)
+            outcome = verifier.verify(prompt, text, spec)
+            candidates.append((text, outcome))
+            extracted_answers.append(outcome.extracted_answer)
+
+            if outcome.verified and idx + 1 >= budget["min_samples"]:
+                break
+            if idx + 1 >= budget["min_samples"]:
+                _, k, n = plurality_vote(extracted_answers)
+                if k > 0 and beta_posterior_gt_half(k, n) >= budget["tau"]:
+                    break
+
+        plurality_ans, agree_k, n_samples = plurality_vote(extracted_answers)
+        best_text, best_outcome = max(
+            candidates,
+            key=lambda pair: (
+                1 if pair[1].verified else 0,
+                pair[1].score,
+                1 if canonicalize_answer(pair[1].extracted_answer) == canonicalize_answer(plurality_ans) else 0,
+            ),
+        )
+        initial_text, initial_outcome = best_text, best_outcome
+        preserved_verified = bool(initial_outcome.verified)
+
+        round_log: List[Dict[str, Any]] = []
+        accepted_rev = 0
+        rejected_rev = 0
+        rounds_used = 0
+
+        if not best_outcome.verified:
+            for r in range(budget["max_correct_rounds"]):
+                rounds_used += 1
+                diag_block = "; ".join(best_outcome.diagnostics) or "Independent verification failed"
+                critique_prompt = (
+                    f"{prompt}\n\n"
+                    f"Previous attempt:\n{best_text}\n\n"
+                    f"Independent verifier diagnostics: {diag_block}\n"
+                    f"Fix the specific error above and conclude with a corrected 'ANSWER: <value>' line."
+                )
+                revised_text = self.generator(critique_prompt, 0.0, 100 + r)
+                revised_outcome = verifier.verify(prompt, revised_text, spec)
+                strictly_better = (
+                    (revised_outcome.verified and not best_outcome.verified)
+                    or (revised_outcome.score > best_outcome.score + 1e-9)
+                )
+                round_log.append(
+                    {
+                        "round": r + 1,
+                        "diagnostics_sent": diag_block,
+                        "prev_score": best_outcome.score,
+                        "new_score": revised_outcome.score,
+                        "new_verified": revised_outcome.verified,
+                        "accepted": strictly_better,
+                    }
+                )
+                if strictly_better:
+                    best_text, best_outcome = revised_text, revised_outcome
+                    accepted_rev += 1
+                    if best_outcome.verified:
+                        break
+                else:
+                    rejected_rev += 1
+
+        posterior_conf = (agree_k + 1.0) / (n_samples + 2.0)
+        raw_conf = 0.5 * posterior_conf + 0.5 * best_outcome.score
+        abstained, cal_conf = self.calibrator.should_abstain(raw_conf, verified=best_outcome.verified)
+        if self.config.require_verification_for_accept and not best_outcome.verified:
+            abstained = True
+
+        return ReasoningTrace(
+            prompt=prompt,
+            effort=eff,
+            subproblems=subproblems,
+            initial_draft=initial_text,
+            initial_verification=initial_outcome,
+            final_response="ABSTAIN" if abstained else best_text,
+            final_answer=None if abstained else best_outcome.extracted_answer,
+            final_verification=best_outcome,
+            abstained=abstained,
+            calibrated_confidence=round(cal_conf, 4),
+            samples_used=len(candidates),
+            correction_rounds_used=rounds_used,
+            accepted_revisions=accepted_rev,
+            rejected_revisions=rejected_rev,
+            preserved_verified_initial=preserved_verified,
+            round_log=round_log,
+        )
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/v11_context_memory.py
+BLOB: 17221a20cc23e90c43e55bc0f4c498efb0ca79d1
+=================================================================
+"""Vincent AI V11 — Extended Context (YaRN RoPE + Sink Windowing) & Persistent Semantic Memory.
+
+Provides:
+1. YaRN NTK-by-parts RoPE scaling directly on ``VincentNativeLM`` attention layers,
+   recording exact config keys compatible with ``architecture.py``.
+2. Bounded-memory attention-sink streaming context manager for long sequences.
+3. Tamper-evident SQLite ``PersistentSemanticMemory`` with hybrid dense + BM25
+   Reciprocal Rank Fusion retrieval, entity/key conflict versioning, strict
+   split-isolation leakage guards, and bounded LRU/importance eviction.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+import sqlite3
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+import torch
+
+from .vincent_native.architecture import VincentLatentAttention, VincentNativeLM
+from .vincent_native.tokenizer import VincentNeutralTokenizer
+
+__all__ = [
+    "apply_v11_yarn_rope",
+    "StreamingContextWindow",
+    "MemoryRecord",
+    "deterministic_hashed_embedding",
+    "native_model_embedding",
+    "PersistentSemanticMemory",
+]
+
+_WORD_RE = re.compile(r"[a-z0-9_]+")
+
+
+def apply_v11_yarn_rope(
+    model: VincentNativeLM,
+    target_max_seq_len: int,
+    *,
+    original_max_seq_len: Optional[int] = None,
+    beta_fast: float = 32.0,
+    beta_slow: float = 1.0,
+) -> Dict[str, Any]:
+    """Extend ``VincentNativeLM`` RoPE buffers via YaRN NTK-by-parts frequency interpolation."""
+    if model.config.get("source_backbone") is not None:
+        raise ValueError("Model-neutral VincentNativeLM required (source_backbone=None)")
+    orig_len = int(original_max_seq_len or model.config.get("rope_yarn_original_length") or model.max_seq_len)
+    if target_max_seq_len < 16 or orig_len < 16:
+        raise ValueError("Sequence lengths must be >= 16")
+    if beta_fast <= beta_slow or beta_slow <= 0.0:
+        raise ValueError("Require beta_fast > beta_slow > 0")
+
+    scale = max(1.0, float(target_max_seq_len) / float(orig_len))
+    updated_layers = 0
+
+    for layer in model.layers:
+        attn: VincentLatentAttention = layer.attn
+        dim = attn.head_dim
+        idx = torch.arange(0, dim, 2, dtype=torch.float32)
+        base_inv = 1.0 / (10000.0 ** (idx / dim))
+
+        if scale > 1.0:
+            wavelengths = 2.0 * math.pi / base_inv
+            low_w = orig_len / float(beta_fast)
+            high_w = orig_len / float(beta_slow)
+            ramp = ((wavelengths - low_w) / max(high_w - low_w, 1e-6)).clamp(0.0, 1.0)
+            inv_freq = base_inv * (1.0 - ramp) + (base_inv / scale) * ramp
+            mscale = 0.1 * math.log(scale) + 1.0
+        else:
+            inv_freq = base_inv
+            mscale = 1.0
+
+        t = torch.arange(target_max_seq_len, dtype=torch.float32)
+        freqs = torch.outer(t, inv_freq)
+        device = attn.rope_cos.device
+        attn.register_buffer("rope_cos", (freqs.cos() * mscale)[None, None, :, :].to(device), persistent=False)
+        attn.register_buffer("rope_sin", (freqs.sin() * mscale)[None, None, :, :].to(device), persistent=False)
+        updated_layers += 1
+
+    model.max_seq_len = int(target_max_seq_len)
+    model.config["max_seq_len"] = int(target_max_seq_len)
+    model.config["rope_yarn_scale"] = float(scale)
+    model.config["rope_yarn_original_length"] = int(orig_len)
+    model.config["rope_yarn_beta_fast"] = float(beta_fast)
+    model.config["rope_yarn_beta_slow"] = float(beta_slow)
+
+    return {
+        "original_max_seq_len": orig_len,
+        "target_max_seq_len": int(target_max_seq_len),
+        "scale_factor": round(scale, 4),
+        "mscale": round(0.1 * math.log(scale) + 1.0 if scale > 1.0 else 1.0, 6),
+        "layers_updated": updated_layers,
+    }
+
+
+class StreamingContextWindow:
+    """Bounded-memory attention-sink context window for long sequences."""
+
+    def __init__(self, window_size: int = 512, num_sink_tokens: int = 8) -> None:
+        if window_size < 16 or not 0 <= num_sink_tokens < window_size // 2:
+            raise ValueError("Invalid StreamingContextWindow dimensions")
+        self.window_size = int(window_size)
+        self.num_sink_tokens = int(num_sink_tokens)
+
+    def compact_ids(self, token_ids: Sequence[int]) -> Tuple[List[int], Dict[str, int]]:
+        ids = list(token_ids)
+        n = len(ids)
+        if n <= self.window_size:
+            return ids, {"original_tokens": n, "kept_tokens": n, "evicted_tokens": 0}
+        tail_cap = self.window_size - self.num_sink_tokens
+        compacted = ids[: self.num_sink_tokens] + ids[-tail_cap:]
+        return compacted, {
+            "original_tokens": n,
+            "kept_tokens": len(compacted),
+            "evicted_tokens": n - len(compacted),
+        }
+
+    def iter_prefill_chunks(self, token_ids: Sequence[int], *, chunk_size: int = 128) -> List[List[int]]:
+        if chunk_size < 1:
+            raise ValueError("chunk_size must be >= 1")
+        compacted, _ = self.compact_ids(token_ids)
+        return [compacted[i : i + chunk_size] for i in range(0, len(compacted), chunk_size)]
+
+
+def deterministic_hashed_embedding(text: str, dim: int = 64) -> np.ndarray:
+    """Offline L2-normalized word + character-trigram signed-hash embedding."""
+    if dim < 8:
+        raise ValueError("Embedding dim must be >= 8")
+    vec = np.zeros(dim, dtype=np.float32)
+    low = text.lower()
+    words = _WORD_RE.findall(low)
+    features: List[str] = list(words)
+    for w in words:
+        if len(w) >= 3:
+            for i in range(len(w) - 2):
+                features.append(f"c3:{w[i:i+3]}")
+    if not features:
+        features = [low.strip() or "<empty>"]
+    for feat in features:
+        h = hashlib.blake2b(feat.encode("utf-8"), digest_size=8).digest()
+        val = int.from_bytes(h, "little")
+        idx = val % dim
+        sign = 1.0 if ((val >> 17) & 1) == 0 else -1.0
+        vec[idx] += sign
+    norm = float(np.linalg.norm(vec))
+    if norm > 1e-12:
+        vec /= norm
+    return vec
+
+
+@torch.no_grad()
+def native_model_embedding(
+    model: VincentNativeLM,
+    tokenizer: VincentNeutralTokenizer,
+    text: str,
+    *,
+    max_tokens: int = 128,
+) -> np.ndarray:
+    """Compute an L2-normalized dense embedding from ``VincentNativeLM`` final hidden states."""
+    model.eval()
+    device = next(model.parameters()).device
+    ids = tokenizer.encode(text, add_bos=True)[: min(max_tokens, model.max_seq_len)]
+    if len(ids) < 2:
+        ids = ids + [tokenizer.eos_token_id]
+    inp = torch.tensor([ids], dtype=torch.long, device=device)
+    hidden = model(inp)["hidden"].float().mean(dim=1).squeeze(0).cpu().numpy()
+    norm = float(np.linalg.norm(hidden))
+    if norm > 1e-12 and np.isfinite(norm):
+        hidden = hidden / norm
+    return hidden.astype(np.float32)
+
+
+@dataclass(frozen=True)
+class MemoryRecord:
+    record_id: str
+    content: str
+    entity: Optional[str]
+    fact_key: Optional[str]
+    split_tag: str
+    source: str
+    importance: float
+    version: int
+    superseded_by: Optional[str]
+    created_at: float
+    last_accessed: float
+    record_sha256: str
+
+
+def _compute_record_sha(
+    record_id: str,
+    content: str,
+    entity: Optional[str],
+    fact_key: Optional[str],
+    split_tag: str,
+    source: str,
+    version: int,
+) -> str:
+    payload = json.dumps(
+        {
+            "id": record_id,
+            "content": content,
+            "entity": entity,
+            "fact_key": fact_key,
+            "split_tag": split_tag,
+            "source": source,
+            "version": int(version),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+class PersistentSemanticMemory:
+    """Tamper-evident SQLite semantic memory with hybrid retrieval, conflict versioning & split isolation."""
+
+    def __init__(
+        self,
+        db_path: Path,
+        *,
+        embed_dim: int = 64,
+        embed_fn: Optional[Callable[[str], np.ndarray]] = None,
+        max_entries: int = 4096,
+        max_total_bytes: int = 16 * 1024 * 1024,
+    ) -> None:
+        if max_entries < 2 or max_total_bytes < 1024:
+            raise ValueError("Invalid memory capacity bounds")
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.embed_dim = int(embed_dim)
+        self.embed_fn = embed_fn or (lambda txt: deterministic_hashed_embedding(txt, dim=self.embed_dim))
+        self.max_entries = int(max_entries)
+        self.max_total_bytes = int(max_total_bytes)
+        self._conn = sqlite3.connect(str(self.db_path))
+        self._conn.execute("PRAGMA journal_mode=WAL;")
+        self._conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS memories (
+                record_id TEXT PRIMARY KEY,
+                content TEXT NOT NULL,
+                content_sha256 TEXT NOT NULL,
+                entity TEXT,
+                fact_key TEXT,
+                split_tag TEXT NOT NULL,
+                source TEXT NOT NULL,
+                importance REAL NOT NULL,
+                version INTEGER NOT NULL,
+                superseded_by TEXT,
+                created_at REAL NOT NULL,
+                last_accessed REAL NOT NULL,
+                byte_size INTEGER NOT NULL,
+                embedding BLOB NOT NULL,
+                record_sha256 TEXT NOT NULL
+            )
+            """
+        )
+        self._conn.execute("CREATE INDEX IF NOT EXISTS idx_mem_entity_key ON memories(entity, fact_key)")
+        self._conn.execute("CREATE INDEX IF NOT EXISTS idx_mem_split ON memories(split_tag)")
+        self._conn.commit()
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def __enter__(self) -> "PersistentSemanticMemory":
+        return self
+
+    def __exit__(self, *_exc: Any) -> None:
+        self.close()
+
+    def _embed(self, text: str) -> np.ndarray:
+        vec = np.asarray(self.embed_fn(text), dtype=np.float32).reshape(-1)
+        if vec.shape[0] != self.embed_dim or not np.isfinite(vec).all():
+            raise ValueError(f"Embedding shape/finiteness error: expected ({self.embed_dim},)")
+        norm = float(np.linalg.norm(vec))
+        return vec / norm if norm > 1e-12 else vec
+
+    def add(
+        self,
+        content: str,
+        *,
+        entity: Optional[str] = None,
+        fact_key: Optional[str] = None,
+        split_tag: str = "general",
+        source: str = "verified",
+        importance: float = 1.0,
+    ) -> Dict[str, Any]:
+        clean = content.strip()
+        if not clean:
+            raise ValueError("Memory content cannot be empty")
+        if split_tag not in ("general", "train", "replay", "heldout"):
+            raise ValueError(f"Invalid split_tag: {split_tag!r}")
+        if not math.isfinite(importance) or importance <= 0.0:
+            raise ValueError("importance must be finite and positive")
+
+        content_sha = hashlib.sha256(clean.encode("utf-8")).hexdigest()
+        now = time.time()
+
+        row = self._conn.execute(
+            """
+            SELECT record_id, version FROM memories
+            WHERE content_sha256 = ? AND split_tag = ? AND superseded_by IS NULL
+            """,
+            (content_sha, split_tag),
+        ).fetchone()
+        if row is not None:
+            self._conn.execute(
+                "UPDATE memories SET last_accessed = ?, importance = MAX(importance, ?) WHERE record_id = ?",
+                (now, float(importance), row[0]),
+            )
+            self._conn.commit()
+            return {"record_id": row[0], "status": "deduplicated", "version": int(row[1]), "conflicts_superseded": 0}
+
+        version = 1
+        prior_ids: List[str] = []
+        if entity is not None and fact_key is not None:
+            priors = self._conn.execute(
+                """
+                SELECT record_id, version FROM memories
+                WHERE entity = ? AND fact_key = ? AND split_tag = ? AND superseded_by IS NULL
+                ORDER BY version DESC
+                """,
+                (entity, fact_key, split_tag),
+            ).fetchall()
+            if priors:
+                version = int(priors[0][1]) + 1
+                prior_ids = [r[0] for r in priors]
+
+        record_id = hashlib.sha256(
+            f"{content_sha}|{entity}|{fact_key}|{split_tag}|{version}|{now}".encode("utf-8")
+        ).hexdigest()[:24]
+        emb = self._embed(clean)
+        rec_sha = _compute_record_sha(record_id, clean, entity, fact_key, split_tag, source, version)
+        bsize = len(clean.encode("utf-8")) + emb.nbytes
+
+        self._conn.execute(
+            """
+            INSERT INTO memories (
+                record_id, content, content_sha256, entity, fact_key, split_tag,
+                source, importance, version, superseded_by, created_at, last_accessed,
+                byte_size, embedding, record_sha256
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)
+            """,
+            (
+                record_id,
+                clean,
+                content_sha,
+                entity,
+                fact_key,
+                split_tag,
+                source,
+                float(importance),
+                version,
+                now,
+                now,
+                bsize,
+                emb.tobytes(),
+                rec_sha,
+            ),
+        )
+        for pid in prior_ids:
+            self._conn.execute("UPDATE memories SET superseded_by = ? WHERE record_id = ?", (record_id, pid))
+
+        evicted = self._enforce_bounds()
+        self._conn.commit()
+        return {
+            "record_id": record_id,
+            "status": "updated_conflict" if prior_ids else "inserted",
+            "version": version,
+            "conflicts_superseded": len(prior_ids),
+            "evicted": evicted,
+        }
+
+    def _enforce_bounds(self) -> int:
+        evicted = 0
+        while True:
+            cnt, total_b = self._conn.execute(
+                "SELECT COUNT(*), COALESCE(SUM(byte_size), 0) FROM memories"
+            ).fetchone()
+            if cnt <= self.max_entries and total_b <= self.max_total_bytes:
+                break
+            victim = self._conn.execute(
+                """
+                SELECT record_id FROM memories
+                ORDER BY (superseded_by IS NULL) ASC, importance ASC, last_accessed ASC
+                LIMIT 1
+                """
+            ).fetchone()
+            if victim is None:
+                break
+            self._conn.execute("DELETE FROM memories WHERE record_id = ?", (victim[0],))
+            evicted += 1
+        return evicted
+
+    def verify_integrity(self) -> Dict[str, Any]:
+        """Verify SHA-256 checksum on every stored memory row; raises ValueError on tampering."""
+        rows = self._conn.execute(
+            """
+            SELECT record_id, content, entity, fact_key, split_tag, source, version, record_sha256
+            FROM memories
+            """
+        ).fetchall()
+        for rid, content, entity, fact_key, split_tag, source, version, stored_sha in rows:
+            actual = _compute_record_sha(rid, content, entity, fact_key, split_tag, source, int(version))
+            if actual != stored_sha:
+                raise ValueError(f"Memory integrity check failed (tampered record): {rid}")
+        return {"records_checked": len(rows), "integrity_ok": True}
+
+    def query(
+        self,
+        query_text: str,
+        *,
+        top_k: int = 5,
+        exclude_splits: Sequence[str] = ("heldout",),
+        include_superseded: bool = False,
+        rrf_k: int = 60,
+    ) -> List[Dict[str, Any]]:
+        if top_k < 1:
+            return []
+        self.verify_integrity()
+
+        excl = set(exclude_splits)
+        sql = """
+            SELECT record_id, content, entity, fact_key, split_tag, source,
+                   importance, version, superseded_by, embedding
+            FROM memories
+        """
+        if not include_superseded:
+            sql += " WHERE superseded_by IS NULL"
+        rows = [r for r in self._conn.execute(sql).fetchall() if r[4] not in excl]
+        if not rows:
+            return []
+
+        q_vec = self._embed(query_text)
+        q_terms = _WORD_RE.findall(query_text.lower())
+
+        doc_tokens = [_WORD_RE.findall(r[1].lower()) for r in rows]
+        avg_dl = sum(len(dt) for dt in doc_tokens) / max(len(doc_tokens), 1)
+        df: Dict[str, int] = {}
+        for dt in doc_tokens:
+            for t in set(dt):
+                df[t] = df.get(t, 0) + 1
+        n_docs = len(rows)
+
+        dense_scores: List[Tuple[int, float]] = []
+        bm25_scores: List[Tuple[int, float]] = []
+        for idx, row in enumerate(rows):
+            emb = np.frombuffer(row[9], dtype=np.float32)
+            cos = float(np.dot(q_vec, emb)) if emb.shape == q_vec.shape else 0.0
+            dense_scores.append((idx, cos))
+
+            dt = doc_tokens[idx]
+            dl = len(dt)
+            tf: Dict[str, int] = {}
+            for t in dt:
+                tf[t] = tf.get(t, 0) + 1
+            bm25 = 0.0
+            for qt in q_terms:
+                f = tf.get(qt, 0)
+                if f == 0:
+                    continue
+                idf = math.log((n_docs - df.get(qt, 0) + 0.5) / (df.get(qt, 0) + 0.5) + 1.0)
+                bm25 += idf * (f * 2.5) / (f + 1.5 * (0.25 + 0.75 * dl / max(avg_dl, 1.0)))
+            bm25_scores.append((idx, bm25))
+
+        dense_rank = {idx: rank for rank, (idx, _) in enumerate(sorted(dense_scores, key=lambda x: -x[1]), start=1)}
+        bm25_rank = {idx: rank for rank, (idx, _) in enumerate(sorted(bm25_scores, key=lambda x: -x[1]), start=1)}
+        dense_map = dict(dense_scores)
+        bm25_map = dict(bm25_scores)
+
+        scored = []
+        for idx, row in enumerate(rows):
+            rrf = (1.0 / (rrf_k + dense_rank[idx])) + (1.0 / (rrf_k + bm25_rank[idx]))
+            final = rrf * (1.0 + 0.05 * math.log1p(float(row[6])))
+            scored.append((final, idx, row))
+        scored.sort(key=lambda x: -x[0])
+
+        now = time.time()
+        results: List[Dict[str, Any]] = []
+        for final, idx, row in scored[:top_k]:
+            self._conn.execute("UPDATE memories SET last_accessed = ? WHERE record_id = ?", (now, row[0]))
+            results.append(
+                {
+                    "record_id": row[0],
+                    "content": row[1],
+                    "entity": row[2],
+                    "fact_key": row[3],
+                    "split_tag": row[4],
+                    "source": row[5],
+                    "version": int(row[7]),
+                    "rrf_score": round(final, 6),
+                    "dense_cosine": round(dense_map[idx], 4),
+                    "bm25_score": round(bm25_map[idx], 4),
+                }
+            )
+        self._conn.commit()
+        return results
+
+    def build_memory_augmented_prompt(
+        self,
+        prompt: str,
+        tokenizer: VincentNeutralTokenizer,
+        *,
+        max_memory_tokens: int = 128,
+        top_k: int = 4,
+        exclude_splits: Sequence[str] = ("heldout",),
+    ) -> Tuple[str, List[Dict[str, Any]]]:
+        hits = self.query(prompt, top_k=top_k, exclude_splits=exclude_splits)
+        selected: List[Dict[str, Any]] = []
+        used_tokens = 0
+        lines: List[str] = []
+        for h in hits:
+            line = f"- [v{h['version']}] {h['content']}"
+            tlen = len(tokenizer.encode(line + "\n"))
+            if used_tokens + tlen > max_memory_tokens:
+                continue
+            lines.append(line)
+            selected.append(h)
+            used_tokens += tlen
+        if not lines:
+            return prompt, []
+        augmented = "Verified Context Memory:\n" + "\n".join(lines) + "\n\nQuery:\n" + prompt
+        return augmented, selected
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/v11_inference.py
+BLOB: 6f5b85aee5b1fd58eb382bc4b4d9652870d38a8b
+=================================================================
+"""Vincent AI V11 — Integrated Latent KV Caching, Quantization & Memory-Efficient Inference.
+
+Connects directly to ``VincentNativeLM`` and ``VincentLatentAttention``:
+1. ``CompressedLatentKVCache``: caches compressed ``kv_latent`` [B, T, kv_latent_dim]
+   tensors instead of uncompressed K+V (2*d_model / kv_latent_dim reduction), with
+   optional per-token INT8 KV quantization and attention-sink sliding window eviction.
+2. ``QuantizedLinearInt8`` & ``quantize_model_trunk_int8``: symmetric per-channel
+   INT8 post-training quantization on trunk ``nn.Linear`` layers with measured
+   weight/logit distortion audit (never mutates parent).
+3. ``V11InferenceEngine``: verified causal KV-cache forward parity, sparse top-k
+   peer routing, top-p/temperature/repetition-penalty streaming decode, optional
+   ``PersistentSemanticMemory`` injection, and latency/memory telemetry.
+"""
+from __future__ import annotations
+
+import copy
+import time
+from dataclasses import dataclass
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from .v11_context_memory import PersistentSemanticMemory, StreamingContextWindow
+from .vincent_native.alignment_and_compression import dequantize_int8_per_channel, quantize_int8_per_channel
+from .vincent_native.architecture import (
+    VincentLatentAttention,
+    VincentNativeLM,
+    _apply_rope,
+    load_vincent_checkpoint,
+)
+from .vincent_native.tokenizer import VincentNeutralTokenizer
+
+__all__ = [
+    "CompressedLatentKVCache",
+    "QuantizedLinearInt8",
+    "quantize_model_trunk_int8",
+    "V11InferenceConfig",
+    "V11InferenceEngine",
+]
+
+
+class CompressedLatentKVCache:
+    """Stores compressed kv_latent tensors (FP32 or per-token INT8) with sink-window bounds."""
+
+    def __init__(
+        self,
+        num_layers: int,
+        d_model: int,
+        kv_latent_dim: int,
+        *,
+        quantize_int8: bool = False,
+        max_cache_tokens: Optional[int] = None,
+        num_sink_tokens: int = 4,
+    ) -> None:
+        self.num_layers = int(num_layers)
+        self.d_model = int(d_model)
+        self.kv_latent_dim = int(kv_latent_dim)
+        self.quantize_int8 = bool(quantize_int8)
+        self.max_cache_tokens = int(max_cache_tokens) if max_cache_tokens is not None else None
+        self.num_sink_tokens = int(num_sink_tokens)
+        self._latents: List[Optional[torch.Tensor]] = [None] * self.num_layers
+        self._scales: List[Optional[torch.Tensor]] = [None] * self.num_layers
+        self._total_seen_tokens: int = 0
+        self.evicted_tokens: int = 0
+
+    @property
+    def cached_tokens(self) -> int:
+        t = self._latents[0]
+        return int(t.shape[1]) if t is not None else 0
+
+    @property
+    def total_seen_tokens(self) -> int:
+        return self._total_seen_tokens
+
+    def _quantize_chunk(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+        xf = x.detach().float()
+        max_abs = xf.abs().amax(dim=-1, keepdim=True).clamp_min(1e-8)
+        scale = (max_abs / 127.0).contiguous()
+        q = torch.clamp(torch.round(xf / scale), -127, 127).to(torch.int8).contiguous()
+        return q, scale
+
+    def update(self, layer_idx: int, new_kv_latent: torch.Tensor) -> torch.Tensor:
+        if layer_idx == 0:
+            self._total_seen_tokens += int(new_kv_latent.shape[1])
+
+        if self.quantize_int8:
+            q_new, s_new = self._quantize_chunk(new_kv_latent)
+            if self._latents[layer_idx] is None:
+                q_all, s_all = q_new, s_new
+            else:
+                q_all = torch.cat([self._latents[layer_idx], q_new], dim=1)
+                s_all = torch.cat([self._scales[layer_idx], s_new], dim=1)
+            if self.max_cache_tokens is not None and q_all.shape[1] > self.max_cache_tokens:
+                drop = q_all.shape[1] - self.max_cache_tokens
+                tail = self.max_cache_tokens - self.num_sink_tokens
+                q_all = torch.cat([q_all[:, : self.num_sink_tokens, :], q_all[:, -tail:, :]], dim=1)
+                s_all = torch.cat([s_all[:, : self.num_sink_tokens, :], s_all[:, -tail:, :]], dim=1)
+                if layer_idx == 0:
+                    self.evicted_tokens += drop
+            self._latents[layer_idx] = q_all
+            self._scales[layer_idx] = s_all
+            return (q_all.to(new_kv_latent.dtype) * s_all.to(new_kv_latent.dtype)).contiguous()
+
+        prev = self._latents[layer_idx]
+        all_lat = new_kv_latent if prev is None else torch.cat([prev, new_kv_latent], dim=1)
+        if self.max_cache_tokens is not None and all_lat.shape[1] > self.max_cache_tokens:
+            drop = all_lat.shape[1] - self.max_cache_tokens
+            tail = self.max_cache_tokens - self.num_sink_tokens
+            all_lat = torch.cat([all_lat[:, : self.num_sink_tokens, :], all_lat[:, -tail:, :]], dim=1)
+            if layer_idx == 0:
+                self.evicted_tokens += drop
+        self._latents[layer_idx] = all_lat
+        return all_lat
+
+    def memory_report(self) -> Dict[str, Any]:
+        lat_bytes = sum(int(t.numel() * t.element_size()) for t in self._latents if t is not None)
+        sc_bytes = sum(int(s.numel() * s.element_size()) for s in self._scales if s is not None)
+        actual_bytes = lat_bytes + sc_bytes
+        t_first = self._latents[0]
+        bsz = int(t_first.shape[0]) if t_first is not None else 1
+        uncompressed_bytes = self.num_layers * bsz * self.cached_tokens * 2 * self.d_model * 4
+        ratio = uncompressed_bytes / max(actual_bytes, 1) if actual_bytes > 0 else 1.0
+        return {
+            "cached_tokens": self.cached_tokens,
+            "total_seen_tokens": self._total_seen_tokens,
+            "evicted_tokens": self.evicted_tokens,
+            "quantize_int8": self.quantize_int8,
+            "actual_cache_bytes": actual_bytes,
+            "equivalent_uncompressed_fp32_kv_bytes": uncompressed_bytes,
+            "kv_compression_ratio": round(ratio, 2),
+        }
+
+
+class QuantizedLinearInt8(nn.Module):
+    """Inference-only per-output-channel symmetric INT8 replacement for ``nn.Linear``."""
+
+    def __init__(self, linear: nn.Linear) -> None:
+        super().__init__()
+        self.in_features = linear.in_features
+        self.out_features = linear.out_features
+        q, s, info = quantize_int8_per_channel(linear.weight.detach())
+        self.register_buffer("weight_q", q)
+        self.register_buffer("weight_scale", s)
+        if linear.bias is not None:
+            self.register_buffer("bias", linear.bias.detach().clone())
+        else:
+            self.bias = None
+        self.quant_info = info
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        w = dequantize_int8_per_channel(self.weight_q, self.weight_scale, dtype=x.dtype)
+        b = self.bias.to(x.dtype) if self.bias is not None else None
+        return F.linear(x, w, b)
+
+
+def quantize_model_trunk_int8(
+    model: VincentNativeLM,
+    *,
+    quantize_lm_head: bool = False,
+    min_elements: int = 64,
+) -> Tuple[VincentNativeLM, Dict[str, Any]]:
+    """Return a deep-copied ``VincentNativeLM`` with trunk ``nn.Linear`` weights quantized to INT8."""
+    q_model = copy.deepcopy(model).eval()
+    fp32_bytes_before = 0
+    int8_bytes_after = 0
+    replaced: List[str] = []
+    rel_errors: List[float] = []
+
+    def _replace_children(parent_mod: nn.Module, prefix: str = "") -> None:
+        nonlocal fp32_bytes_before, int8_bytes_after
+        for child_name, child in list(parent_mod.named_children()):
+            full_name = f"{prefix}.{child_name}" if prefix else child_name
+            if isinstance(child, nn.Linear):
+                if child_name == "lm_head" and not quantize_lm_head:
+                    continue
+                if child_name == "router":
+                    continue
+                if child.weight.numel() < min_elements:
+                    continue
+                qlin = QuantizedLinearInt8(child).to(child.weight.device)
+                setattr(parent_mod, child_name, qlin)
+                fp32_bytes_before += int(qlin.quant_info["fp32_bytes"])
+                int8_bytes_after += int(qlin.quant_info["int8_bytes"])
+                rel_errors.append(float(qlin.quant_info["rel_l2_error"]))
+                replaced.append(full_name)
+            else:
+                _replace_children(child, full_name)
+
+    _replace_children(q_model)
+    report = {
+        "layers_quantized": len(replaced),
+        "quantized_modules": replaced,
+        "fp32_bytes_before": fp32_bytes_before,
+        "int8_bytes_after": int8_bytes_after,
+        "compression_ratio": round(fp32_bytes_before / max(int8_bytes_after, 1), 2) if fp32_bytes_before else 1.0,
+        "max_weight_rel_l2_error": round(max(rel_errors), 6) if rel_errors else 0.0,
+        "mean_weight_rel_l2_error": round(sum(rel_errors) / len(rel_errors), 6) if rel_errors else 0.0,
+    }
+    return q_model, report
+
+
+def _attn_forward_cached(
+    attn: VincentLatentAttention,
+    x: torch.Tensor,
+    cache: CompressedLatentKVCache,
+    layer_idx: int,
+) -> torch.Tensor:
+    bsz, q_len, _ = x.shape
+    past_len = cache.cached_tokens if layer_idx == 0 else (
+        int(cache._latents[layer_idx].shape[1]) if cache._latents[layer_idx] is not None else 0
+    )
+
+    q = attn.q_proj(x).view(bsz, q_len, attn.num_heads, attn.head_dim).transpose(1, 2)
+    kv_new = attn.kv_norm(attn.kv_down(x))
+    kv_all = cache.update(layer_idx, kv_new)
+    total_len = int(kv_all.shape[1])
+
+    k = attn.k_up(kv_all).view(bsz, total_len, attn.num_heads, attn.head_dim).transpose(1, 2)
+    v = attn.v_up(kv_all).view(bsz, total_len, attn.num_heads, attn.head_dim).transpose(1, 2)
+
+    q = attn.q_norm(q)
+    k = attn.k_norm(k)
+
+    rope_cap = int(attn.rope_cos.shape[2])
+    if q_len <= total_len:
+        q_start = total_len - q_len
+        q_idx = torch.arange(q_start, total_len, device=x.device).clamp_max(rope_cap - 1)
+        k_idx = torch.arange(0, total_len, device=x.device).clamp_max(rope_cap - 1)
+    else:
+        q_idx = torch.arange(0, q_len, device=x.device).clamp_max(rope_cap - 1)
+        sink = min(cache.num_sink_tokens, total_len)
+        tail = total_len - sink
+        k_idx = torch.cat(
+            [
+                torch.arange(0, sink, device=x.device),
+                torch.arange(q_len - tail, q_len, device=x.device),
+            ],
+            dim=0,
+        ).clamp_max(rope_cap - 1)
+
+    q_cos = attn.rope_cos[:, :, q_idx, :].to(q.dtype)
+    q_sin = attn.rope_sin[:, :, q_idx, :].to(q.dtype)
+    k_cos = attn.rope_cos[:, :, k_idx, :].to(k.dtype)
+    k_sin = attn.rope_sin[:, :, k_idx, :].to(k.dtype)
+
+    q = _apply_rope(q, q_cos, q_sin)
+    k = _apply_rope(k, k_cos, k_sin)
+
+    if past_len == 0 and total_len == q_len:
+        out = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+    elif q_len == 1:
+        out = F.scaled_dot_product_attention(q, k, v, is_causal=False)
+    else:
+        mask = k_idx[None, :] <= q_idx[:, None]
+        mask[:, 0] = True
+        out = F.scaled_dot_product_attention(q, k, v, attn_mask=mask)
+
+    return attn.o_proj(out.transpose(1, 2).contiguous().view(bsz, q_len, attn.d_model))
+
+
+@dataclass(frozen=True)
+class V11InferenceConfig:
+    quantize_kv_int8: bool = False
+    sparse_top_k: Optional[int] = None
+    max_cache_tokens: Optional[int] = None
+    num_sink_tokens: int = 4
+    prefill_chunk_size: int = 128
+    repetition_penalty: float = 1.0
+    top_p: float = 1.0
+
+
+class V11InferenceEngine:
+    """Memory-efficient standalone inference engine for ``VincentNativeLM``."""
+
+    def __init__(
+        self,
+        model: VincentNativeLM,
+        tokenizer: VincentNeutralTokenizer,
+        *,
+        config: Optional[V11InferenceConfig] = None,
+        memory: Optional[PersistentSemanticMemory] = None,
+    ) -> None:
+        if model.config.get("source_backbone") is not None:
+            raise ValueError("Model-neutral VincentNativeLM required (source_backbone=None)")
+        self.model = model.eval()
+        self.tokenizer = tokenizer
+        self.config = config or V11InferenceConfig()
+        self.memory = memory
+        self.device = next(model.parameters()).device
+        self._window = StreamingContextWindow(
+            window_size=self.config.max_cache_tokens or self.model.max_seq_len,
+            num_sink_tokens=self.config.num_sink_tokens,
+        )
+        if self.config.sparse_top_k is not None:
+            for layer in self.model.layers:
+                layer.top_k = min(int(self.config.sparse_top_k), layer.num_peers)
+
+    @classmethod
+    def from_checkpoint(
+        cls,
+        ckpt_dir: Any,
+        *,
+        device: str = "cpu",
+        quantize_trunk_int8: bool = False,
+        config: Optional[V11InferenceConfig] = None,
+        memory: Optional[PersistentSemanticMemory] = None,
+    ) -> Tuple["V11InferenceEngine", Dict[str, Any]]:
+        t0 = time.perf_counter()
+        model, tok, manifest = load_vincent_checkpoint(ckpt_dir)
+        q_report = None
+        if quantize_trunk_int8:
+            model, q_report = quantize_model_trunk_int8(model)
+        model = model.to(device).eval()
+        engine = cls(model, tok, config=config, memory=memory)
+        return engine, {
+            "load_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+            "peer_count": len(model.peer_ids),
+            "index_sha256": manifest.get("index_sha256"),
+            "trunk_quantization": q_report,
+        }
+
+    @torch.no_grad()
+    def forward_cached(self, input_ids: torch.Tensor, cache: CompressedLatentKVCache) -> torch.Tensor:
+        h = self.model.embed(input_ids.to(self.device))
+        for idx, layer in enumerate(self.model.layers):
+            h = h + _attn_forward_cached(layer.attn, layer.attn_norm(h), cache, idx)
+            m = layer.moe_norm(h)
+            logits = layer.router(m)
+            if layer.num_peers == 1:
+                gates = torch.sigmoid(logits)
+            else:
+                probs = F.softmax(logits, dim=-1)
+                if layer.top_k < layer.num_peers:
+                    vals, top_idx = torch.topk(probs, layer.top_k, dim=-1)
+                    mask = torch.zeros_like(probs)
+                    mask.scatter_(-1, top_idx, vals)
+                    gates = mask / mask.sum(dim=-1, keepdim=True).clamp_min(1e-8)
+                else:
+                    gates = probs
+            mixed = torch.zeros_like(m)
+            for p_idx, peer in enumerate(layer.peers):
+                w = gates[..., p_idx : p_idx + 1]
+                if layer.top_k < layer.num_peers and float(w.max().item()) == 0.0:
+                    continue
+                mixed = mixed + w * peer(m)
+            h = h + mixed
+        out = self.model.lm_head(self.model.final_norm(h))
+        if not torch.isfinite(out).all():
+            raise FloatingPointError("Non-finite logits emitted during cached inference")
+        return out
+
+    def _sample_next_token(
+        self,
+        logits: torch.Tensor,
+        generated: Sequence[int],
+        *,
+        temperature: float,
+        top_p: float,
+        repetition_penalty: float,
+    ) -> int:
+        vec = logits.squeeze(0).float().clone()
+        if repetition_penalty != 1.0 and generated:
+            for tid in set(generated):
+                if vec[tid] > 0:
+                    vec[tid] /= repetition_penalty
+                else:
+                    vec[tid] *= repetition_penalty
+        if temperature <= 0.0:
+            return int(vec.argmax(dim=-1).item())
+        probs = F.softmax(vec / temperature, dim=-1)
+        if 0.0 < top_p < 1.0:
+            sorted_p, sorted_idx = torch.sort(probs, descending=True)
+            cdf = torch.cumsum(sorted_p, dim=-1)
+            keep = cdf <= top_p
+            keep[0] = True
+            filtered = torch.where(keep, sorted_p, torch.zeros_like(sorted_p))
+            filtered = filtered / filtered.sum().clamp_min(1e-8)
+            pick = int(torch.multinomial(filtered, num_samples=1).item())
+            return int(sorted_idx[pick].item())
+        return int(torch.multinomial(probs, num_samples=1).item())
+
+    @torch.no_grad()
+    def generate_stream(
+        self,
+        prompt: str,
+        *,
+        max_new_tokens: int = 32,
+        temperature: float = 0.0,
+        use_memory: bool = False,
+        memory_exclude_splits: Sequence[str] = ("heldout",),
+    ) -> Iterator[Dict[str, Any]]:
+        effective_prompt = prompt
+        retrieved_memories: List[Dict[str, Any]] = []
+        if use_memory and self.memory is not None:
+            effective_prompt, retrieved_memories = self.memory.build_memory_augmented_prompt(
+                prompt,
+                self.tokenizer,
+                max_memory_tokens=max(64, self.model.max_seq_len // 2),
+                exclude_splits=memory_exclude_splits,
+            )
+
+        rendered = self.tokenizer.render_chat(
+            [{"role": "user", "content": effective_prompt}], add_generation_prompt=True
+        )
+        raw_ids = self.tokenizer.encode(rendered)
+        max_prompt_budget = max(8, (self.config.max_cache_tokens or self.model.max_seq_len) - max_new_tokens - 1)
+        if len(raw_ids) > max_prompt_budget:
+            win = StreamingContextWindow(
+                window_size=max_prompt_budget,
+                num_sink_tokens=min(self.config.num_sink_tokens, max_prompt_budget // 4),
+            )
+            prompt_ids, _ = win.compact_ids(raw_ids)
+        else:
+            prompt_ids = raw_ids
+
+        cache = CompressedLatentKVCache(
+            len(self.model.layers),
+            self.model.d_model,
+            self.model.kv_latent_dim,
+            quantize_int8=self.config.quantize_kv_int8,
+            max_cache_tokens=self.config.max_cache_tokens or self.model.max_seq_len,
+            num_sink_tokens=self.config.num_sink_tokens,
+        )
+        stop_ids = {self.tokenizer.eos_token_id, self.tokenizer.special_to_id["<|vincent_end|>"]}
+
+        t0 = time.perf_counter()
+        chunks = [
+            prompt_ids[i : i + self.config.prefill_chunk_size]
+            for i in range(0, len(prompt_ids), self.config.prefill_chunk_size)
+        ]
+        logits = None
+        for ch in chunks:
+            logits = self.forward_cached(torch.tensor([ch], dtype=torch.long, device=self.device), cache)[:, -1, :]
+        ttft_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+        generated: List[int] = []
+        for step in range(max_new_tokens):
+            if cache.cached_tokens >= self.model.max_seq_len:
+                break
+            next_tok = self._sample_next_token(
+                logits,
+                generated,
+                temperature=temperature,
+                top_p=self.config.top_p,
+                repetition_penalty=self.config.repetition_penalty,
+            )
+            generated.append(next_tok)
+            done = next_tok in stop_ids
+            yield {
+                "token_id": next_tok,
+                "delta": self.tokenizer.decode([next_tok], skip_special_tokens=True),
+                "step": step,
+                "ttft_ms": ttft_ms if step == 0 else None,
+                "prompt_tokens": len(prompt_ids),
+                "completion_tokens": len(generated),
+                "finished": done,
+                "kv_cache": cache.memory_report(),
+                "retrieved_memory_count": len(retrieved_memories),
+            }
+            if done:
+                break
+            logits = self.forward_cached(
+                torch.tensor([[next_tok]], dtype=torch.long, device=self.device), cache
+            )[:, -1, :]
+
+    def generate(
+        self,
+        prompt: str,
+        *,
+        max_new_tokens: int = 32,
+        temperature: float = 0.0,
+        use_memory: bool = False,
+        memory_exclude_splits: Sequence[str] = ("heldout",),
+    ) -> Dict[str, Any]:
+        t0 = time.perf_counter()
+        chunks = list(
+            self.generate_stream(
+                prompt,
+                max_new_tokens=max_new_tokens,
+                temperature=temperature,
+                use_memory=use_memory,
+                memory_exclude_splits=memory_exclude_splits,
+            )
+        )
+        elapsed = max(time.perf_counter() - t0, 1e-6)
+        ids = [c["token_id"] for c in chunks]
+        return {
+            "generated_text": self.tokenizer.decode(ids, skip_special_tokens=True),
+            "generated_ids": ids,
+            "prompt_tokens": chunks[0]["prompt_tokens"] if chunks else 0,
+            "generated_tokens": len(ids),
+            "ttft_ms": chunks[0]["ttft_ms"] if chunks else 0.0,
+            "total_ms": round(elapsed * 1000.0, 2),
+            "tokens_per_second": round(len(ids) / elapsed, 2),
+            "kv_cache": chunks[-1]["kv_cache"] if chunks else {},
+            "retrieved_memory_count": chunks[0]["retrieved_memory_count"] if chunks else 0,
+        }
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/v11_coding_agent.py
+BLOB: 26891862736522a25d136d77854f8e81dab35777
+=================================================================
+"""Vincent AI V11 — Autonomous Coding, Debugging & Secure Sandboxed Verification.
+
+Implements:
+1. ``StaticSecurityScanner``: AST-based pre-execution gate blocking forbidden
+   imports, builtins (`eval`, `exec`, `open`, `__import__`), and dunder escapes
+   (`__subclasses__`, `__globals__`, `__builtins__`, `__mro__`, `__class__`).
+2. ``SecurePythonSandbox``: isolated subprocess execution (`python -I -S`) in a
+   fresh temporary directory with stripped environment, wall-clock timeout,
+   Unix ``resource`` CPU/file-size limits, and capped stdout/stderr.
+3. ``MutationTester``: anti-false-verification gate ensuring candidate test suites
+   actually fail against mutated broken code (catching vacuous/tautological tests).
+4. ``AutonomousCodingAgent``: iterative Generate -> Scan -> Execute -> Diagnose ->
+   Patch debugging loop with strict budget bounds and full audit trail.
+"""
+from __future__ import annotations
+
+import ast
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+
+__all__ = [
+    "SecurityScanResult",
+    "SandboxResult",
+    "MutationAuditResult",
+    "CodingTrace",
+    "StaticSecurityScanner",
+    "SecurePythonSandbox",
+    "MutationTester",
+    "extract_python_code",
+    "AutonomousCodingAgent",
+]
+
+_CODE_FENCE_RE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
+
+FORBIDDEN_MODULES: Set[str] = {
+    "os",
+    "sys",
+    "subprocess",
+    "shutil",
+    "socket",
+    "urllib",
+    "http",
+    "ftplib",
+    "smtplib",
+    "ssl",
+    "ctypes",
+    "multiprocessing",
+    "threading",
+    "signal",
+    "resource",
+    "pathlib",
+    "glob",
+    "tempfile",
+    "importlib",
+    "runpy",
+    "pickle",
+    "marshal",
+    "shelve",
+    "builtins",
+    "inspect",
+    "gc",
+    "pty",
+    "fcntl",
+    "posix",
+    "nt",
+    "webbrowser",
+    "sqlite3",
+}
+
+FORBIDDEN_CALLS: Set[str] = {
+    "eval",
+    "exec",
+    "compile",
+    "__import__",
+    "open",
+    "input",
+    "breakpoint",
+    "globals",
+    "locals",
+    "vars",
+    "getattr",
+    "setattr",
+    "delattr",
+    "memoryview",
+}
+
+FORBIDDEN_DUNDERS: Set[str] = {
+    "__subclasses__",
+    "__globals__",
+    "__builtins__",
+    "__code__",
+    "__closure__",
+    "__class__",
+    "__bases__",
+    "__mro__",
+    "__dict__",
+    "__import__",
+    "__loader__",
+    "__spec__",
+}
+
+
+@dataclass(frozen=True)
+class SecurityScanResult:
+    safe: bool
+    violations: Tuple[str, ...]
+    syntax_valid: bool
+
+
+@dataclass(frozen=True)
+class SandboxResult:
+    passed: bool
+    exit_code: int
+    timed_out: bool
+    stdout: str
+    stderr: str
+    elapsed_ms: float
+    security_scan: SecurityScanResult
+    failure_summary: Optional[str]
+
+
+@dataclass(frozen=True)
+class MutationAuditResult:
+    mutants_tested: int
+    mutants_killed: int
+    kill_rate: float
+    non_vacuous: bool
+
+
+@dataclass
+class CodingTrace:
+    task_prompt: str
+    verified: bool
+    rounds_used: int
+    final_code: str
+    final_sandbox: SandboxResult
+    mutation_audit: Optional[MutationAuditResult]
+    round_history: List[Dict[str, Any]] = field(default_factory=list)
+
+
+def extract_python_code(text: str) -> str:
+    blocks = _CODE_FENCE_RE.findall(text or "")
+    if blocks:
+        return blocks[-1].strip()
+    return (text or "").strip()
+
+
+class StaticSecurityScanner:
+    """Fail-closed Python AST static security gate."""
+
+    def __init__(
+        self,
+        *,
+        forbidden_modules: Optional[Set[str]] = None,
+        forbidden_calls: Optional[Set[str]] = None,
+        forbidden_dunders: Optional[Set[str]] = None,
+        max_code_bytes: int = 32768,
+        max_ast_nodes: int = 1200,
+    ) -> None:
+        self.forbidden_modules = set(forbidden_modules or FORBIDDEN_MODULES)
+        self.forbidden_calls = set(forbidden_calls or FORBIDDEN_CALLS)
+        self.forbidden_dunders = set(forbidden_dunders or FORBIDDEN_DUNDERS)
+        self.max_code_bytes = int(max_code_bytes)
+        self.max_ast_nodes = int(max_ast_nodes)
+
+    def scan(self, code: str) -> SecurityScanResult:
+        if not code or not code.strip():
+            return SecurityScanResult(False, ("Empty code payload",), False)
+        if len(code.encode("utf-8")) > self.max_code_bytes:
+            return SecurityScanResult(False, ("Code exceeds max_code_bytes cap",), False)
+
+        try:
+            tree = ast.parse(code, mode="exec")
+        except SyntaxError as exc:
+            return SecurityScanResult(False, (f"SyntaxError line {exc.lineno}: {exc.msg}",), False)
+
+        nodes = list(ast.walk(tree))
+        if len(nodes) > self.max_ast_nodes:
+            return SecurityScanResult(False, (f"AST node cap exceeded ({len(nodes)} > {self.max_ast_nodes})",), True)
+
+        violations: List[str] = []
+        for node in nodes:
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    root_mod = alias.name.split(".")[0]
+                    if root_mod in self.forbidden_modules:
+                        violations.append(f"Forbidden import: {alias.name}")
+            elif isinstance(node, ast.ImportFrom):
+                if node.module:
+                    root_mod = node.module.split(".")[0]
+                    if root_mod in self.forbidden_modules:
+                        violations.append(f"Forbidden from-import: {node.module}")
+            elif isinstance(node, ast.Call):
+                if isinstance(node.func, ast.Name) and node.func.id in self.forbidden_calls:
+                    violations.append(f"Forbidden builtin call: {node.func.id}")
+                elif isinstance(node.func, ast.Attribute) and node.func.attr in self.forbidden_calls:
+                    violations.append(f"Forbidden attribute call: {node.func.attr}")
+            elif isinstance(node, ast.Attribute):
+                if node.attr in self.forbidden_dunders:
+                    violations.append(f"Forbidden dunder attribute access: {node.attr}")
+            elif isinstance(node, ast.Name):
+                if node.id in self.forbidden_dunders:
+                    violations.append(f"Forbidden dunder identifier: {node.id}")
+
+        return SecurityScanResult(len(violations) == 0, tuple(sorted(set(violations))), True)
+
+
+class SecurePythonSandbox:
+    """Isolated subprocess runner with AST security scan, timeouts, and output/resource caps."""
+
+    def __init__(
+        self,
+        *,
+        timeout_s: float = 3.0,
+        max_output_bytes: int = 16384,
+        cpu_limit_s: int = 3,
+        max_file_bytes: int = 1024 * 1024,
+        scanner: Optional[StaticSecurityScanner] = None,
+    ) -> None:
+        self.timeout_s = float(timeout_s)
+        self.max_output_bytes = int(max_output_bytes)
+        self.cpu_limit_s = int(cpu_limit_s)
+        self.max_file_bytes = int(max_file_bytes)
+        self.scanner = scanner or StaticSecurityScanner()
+
+    def _preexec_limits(self) -> Optional[Callable[[], None]]:
+        try:
+            import resource
+        except ImportError:
+            return None
+
+        cpu_s = self.cpu_limit_s
+        fsize = self.max_file_bytes
+
+        def _apply() -> None:
+            resource.setrlimit(resource.RLIMIT_CPU, (cpu_s, cpu_s))
+            resource.setrlimit(resource.RLIMIT_FSIZE, (fsize, fsize))
+
+        return _apply
+
+    def run(self, candidate_code: str, test_harness: str) -> SandboxResult:
+        t0 = time.perf_counter()
+        scan = self.scanner.scan(candidate_code)
+        if not scan.safe:
+            return SandboxResult(
+                passed=False,
+                exit_code=-1,
+                timed_out=False,
+                stdout="",
+                stderr="",
+                elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+                security_scan=scan,
+                failure_summary="Security/Syntax gate failed: " + "; ".join(scan.violations),
+            )
+
+        try:
+            ast.parse(test_harness, mode="exec")
+        except SyntaxError as exc:
+            return SandboxResult(
+                passed=False,
+                exit_code=-1,
+                timed_out=False,
+                stdout="",
+                stderr="",
+                elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+                security_scan=scan,
+                failure_summary=f"Invalid test harness syntax: {exc.msg}",
+            )
+
+        combined = candidate_code + "\n\n# --- VERIFICATION HARNESS ---\n" + test_harness + "\n"
+        with tempfile.TemporaryDirectory(prefix="vincent-v11-sandbox-") as tmp:
+            script_path = Path(tmp) / "run_candidate.py"
+            script_path.write_text(combined, encoding="utf-8")
+            env = {
+                "PATH": os.environ.get("PATH", ""),
+                "PYTHONNOUSERSITE": "1",
+                "PYTHONDONTWRITEBYTECODE": "1",
+            }
+            try:
+                proc = subprocess.run(
+                    [sys.executable, "-I", "-S", str(script_path)],
+                    cwd=tmp,
+                    env=env,
+                    capture_output=True,
+                    timeout=self.timeout_s,
+                    preexec_fn=self._preexec_limits() if os.name == "posix" else None,
+                    check=False,
+                )
+                stdout = proc.stdout[: self.max_output_bytes].decode("utf-8", errors="replace")
+                stderr = proc.stderr[: self.max_output_bytes].decode("utf-8", errors="replace")
+                elapsed = round((time.perf_counter() - t0) * 1000.0, 2)
+                ok = proc.returncode == 0
+                summary = None if ok else (stderr.strip().splitlines()[-1] if stderr.strip() else f"exit_code={proc.returncode}")
+                return SandboxResult(ok, proc.returncode, False, stdout, stderr, elapsed, scan, summary)
+            except subprocess.TimeoutExpired:
+                return SandboxResult(
+                    passed=False,
+                    exit_code=-9,
+                    timed_out=True,
+                    stdout="",
+                    stderr="",
+                    elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+                    security_scan=scan,
+                    failure_summary=f"Execution exceeded timeout ({self.timeout_s}s)",
+                )
+
+
+class MutationTester:
+    """Verifies that a test harness catches injected faults (anti-vacuous-test guard)."""
+
+    def __init__(self, sandbox: Optional[SecurePythonSandbox] = None) -> None:
+        self.sandbox = sandbox or SecurePythonSandbox(timeout_s=2.0)
+
+    @staticmethod
+    def generate_mutants(code: str, *, max_mutants: int = 3) -> List[str]:
+        mutants: List[str] = []
+        tree = ast.parse(code, mode="exec")
+        for idx, node in enumerate(ast.walk(tree)):
+            if len(mutants) >= max_mutants:
+                break
+            if isinstance(node, ast.BinOp):
+                swap = {ast.Add: ast.Sub, ast.Sub: ast.Add, ast.Mult: ast.FloorDiv}
+                if type(node.op) in swap:
+                    m_tree = ast.parse(code, mode="exec")
+                    target = list(ast.walk(m_tree))[idx]
+                    target.op = swap[type(node.op)]()
+                    mutants.append(ast.unparse(m_tree))
+            elif isinstance(node, ast.Compare) and len(node.ops) == 1:
+                swap_cmp = {ast.Gt: ast.Lt, ast.Lt: ast.Gt, ast.Eq: ast.NotEq, ast.GtE: ast.LtE}
+                if type(node.ops[0]) in swap_cmp:
+                    m_tree = ast.parse(code, mode="exec")
+                    target = list(ast.walk(m_tree))[idx]
+                    target.ops[0] = swap_cmp[type(node.ops[0])]()
+                    mutants.append(ast.unparse(m_tree))
+        if len(mutants) < max_mutants:
+            m_tree = ast.parse(code, mode="exec")
+            for n in m_tree.body:
+                if isinstance(n, ast.FunctionDef):
+                    n.body = [ast.Return(value=ast.Constant(value=None))]
+                    mutants.append(ast.unparse(m_tree))
+                    break
+        return mutants[:max_mutants]
+
+    def audit(self, verified_code: str, test_harness: str) -> MutationAuditResult:
+        mutants = self.generate_mutants(verified_code)
+        if not mutants:
+            return MutationAuditResult(0, 0, 0.0, False)
+        killed = 0
+        for m_code in mutants:
+            res = self.sandbox.run(m_code, test_harness)
+            if not res.passed:
+                killed += 1
+        rate = killed / float(len(mutants))
+        return MutationAuditResult(len(mutants), killed, round(rate, 4), killed > 0)
+
+
+class AutonomousCodingAgent:
+    """Generate -> Security-Scan -> Sandbox-Test -> Diagnose -> Debug/Patch loop."""
+
+    def __init__(
+        self,
+        generator: Callable[[str, int], str],
+        *,
+        sandbox: Optional[SecurePythonSandbox] = None,
+        max_rounds: int = 3,
+        run_mutation_audit: bool = True,
+    ) -> None:
+        if max_rounds < 1:
+            raise ValueError("max_rounds must be >= 1")
+        self.generator = generator
+        self.sandbox = sandbox or SecurePythonSandbox()
+        self.max_rounds = int(max_rounds)
+        self.run_mutation_audit = bool(run_mutation_audit)
+        self.mutator = MutationTester(self.sandbox)
+
+    def solve(self, task_prompt: str, test_harness: str) -> CodingTrace:
+        history: List[Dict[str, Any]] = []
+        current_prompt = task_prompt
+        last_code = ""
+        last_res: Optional[SandboxResult] = None
+
+        for r in range(1, self.max_rounds + 1):
+            raw = self.generator(current_prompt, r)
+            code = extract_python_code(raw)
+            res = self.sandbox.run(code, test_harness)
+            history.append(
+                {
+                    "round": r,
+                    "security_safe": res.security_scan.safe,
+                    "passed": res.passed,
+                    "timed_out": res.timed_out,
+                    "elapsed_ms": res.elapsed_ms,
+                    "failure_summary": res.failure_summary,
+                }
+            )
+            last_code, last_res = code, res
+            if res.passed:
+                mut_audit = self.mutator.audit(code, test_harness) if self.run_mutation_audit else None
+                return CodingTrace(
+                    task_prompt=task_prompt,
+                    verified=True,
+                    rounds_used=r,
+                    final_code=code,
+                    final_sandbox=res,
+                    mutation_audit=mut_audit,
+                    round_history=history,
+                )
+
+            diag = res.failure_summary or "Tests failed"
+            tb_tail = "\n".join(res.stderr.strip().splitlines()[-8:])
+            current_prompt = (
+                f"{task_prompt}\n\n"
+                f"Previous code failed in sandbox (round {r}):\n```python\n{code}\n```\n"
+                f"Diagnostic: {diag}\n"
+                f"Stderr tail:\n{tb_tail}\n"
+                f"Fix the bug and return complete working Python inside a ```python``` block."
+            )
+
+        assert last_res is not None
+        return CodingTrace(
+            task_prompt=task_prompt,
+            verified=False,
+            rounds_used=self.max_rounds,
+            final_code=last_code,
+            final_sandbox=last_res,
+            mutation_audit=None,
+            round_history=history,
+        )
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/v10_fresh_eval.py
+BLOB: 0bcd30edb448b3e9158b91d86e338d47adefce23
+=================================================================
+"""Fresh, contamination-screened V10 evaluation tasks.
+
+Families cover the capabilities the acceptance objectives name: operation
+identification, operand extraction, single-step and multistep arithmetic,
+trading arithmetic, logic, programming (code tracing) and language. Every
+task has an exact, programmatically verified answer. Prompts use templates
+and vocabulary that do not appear in ``paired_checkpoint_eval``,
+``v8_progressive.training_rows`` or ``v9_retention.traces``. Every prompt is
+also screened against a caller-supplied forbidden set (training and earlier
+evaluation prompts) by normalised exact key and by 8-gram word overlap of the task body (shared
+answer-format instructions are excluded from the n-gram screen).
+
+The generator is deterministic for a seed. Answers are integers or decimal
+strings rounded to 4 places, in the same ``ANSWER:`` convention as earlier
+panels, so the existing scoring stays valid.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import random
+import re
+from fractions import Fraction
+from math import comb, sqrt
+from typing import Dict, Iterable, List, Sequence, Tuple
+
+FAMILIES = (
+    "op_identify", "operand_extract", "multistep_math", "trading_multistep",
+    "logic", "code_trace", "language",
+)
+
+# Separates a task body from a generic instruction. Only the body is n-gram screened,
+# because shared instructions (answer format, reply options) are not contamination.
+_INSTR = chr(31)
+NL = chr(10)
+
+_NAMES = ["Ilse", "Tomas", "Rania", "Kofi", "Mei", "Darius", "Noor", "Pavel", "Sade", "Joon"]
+_ITEMS = ["crates", "permits", "lanterns", "tickets", "spools", "pallets", "vouchers", "batteries"]
+
+
+def normalized(text: str) -> str:
+    return " ".join(re.sub("[^a-z0-9 ]", " ", text.lower()).split())
+
+
+def key(text: str) -> str:
+    return hashlib.sha256(normalized(text).encode()).hexdigest()
+
+
+def ngrams(text: str, n: int = 8) -> set:
+    w = normalized(text).split()
+    return {" ".join(w[i:i + n]) for i in range(max(0, len(w) - n + 1))}
+
+
+def fmt(value) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, Fraction):
+        value = float(value)
+    if isinstance(value, float):
+        if abs(value - round(value)) < 1e-12:
+            return str(int(round(value)))
+        return f"{value:.4f}"
+    return str(value)
+
+
+def _op_identify(rng):
+    op, word = rng.choice([
+        ("addition", "{n} received {a} {it} on Monday and another {b} on Tuesday. Which arithmetic operation gives the combined count?"),
+        ("subtraction", "{n} had {a} {it} and handed {b} of them to a neighbour. Which arithmetic operation gives how many remain?"),
+        ("multiplication", "{n} packs {a} boxes with {b} {it} in each box. Which arithmetic operation gives the total number of {it}?"),
+        ("division", "{n} splits {a} {it} evenly across {b} vans. Which arithmetic operation gives the number per van?"),
+    ])
+    a, b = rng.randint(12, 90), rng.randint(2, 11)
+    prompt = word.format(n=rng.choice(_NAMES), a=a, b=b, it=rng.choice(_ITEMS))
+    return prompt + _INSTR + "Reply with one word: addition, subtraction, multiplication or division.", op
+
+
+def _operand_extract(rng):
+    a, b, c = rng.sample(range(13, 99), 3)
+    n = rng.choice(_NAMES)
+    it = rng.choice(_ITEMS)
+    prompt = (f"Report: warehouse code {c}. {n} counted {a} {it} at dawn, then {b} more arrived. "
+              f"The code is not a quantity. List the two quantities that must be added, smaller first, separated by a comma.")
+    return prompt, f"{min(a, b)},{max(a, b)}"
+
+
+def _multistep_math(rng):
+    kind = rng.randrange(4)
+    if kind == 0:
+        a, b, c = rng.randint(14, 60), rng.randint(3, 9), rng.randint(5, 40)
+        p = f"Start from {a}. Multiply by {b}, then subtract {c}. What is the result?"
+        y = a * b - c
+    elif kind == 1:
+        a, b, c = rng.randint(20, 80), rng.randint(20, 80), rng.randint(2, 6)
+        p = f"Add {a} and {b}, then divide the sum by {c}. What is the result?"
+        y = Fraction(a + b, c)
+    elif kind == 2:
+        a, b, c, d = rng.randint(5, 30), rng.randint(5, 30), rng.randint(2, 7), rng.randint(1, 20)
+        p = f"A tank holds {a} litres. {b} litres are poured in, the total is multiplied by {c}, and {d} litres leak out. How many litres are in the tank?"
+        y = (a + b) * c - d
+    else:
+        a, b = rng.randint(3, 15), rng.randint(3, 15)
+        p = f"A rectangle is {a} units by {b} units. What is its perimeter plus its area?"
+        y = 2 * (a + b) + a * b
+    return p, fmt(y)
+
+
+def _trading_multistep(rng):
+    kind = rng.randrange(4)
+    if kind == 0:
+        q, e, x, f = rng.randint(2, 9), rng.randint(40, 90), rng.randint(40, 95), rng.randint(1, 6)
+        p = (f"A simulated long position buys {q} units at {e} USDT and sells them at {x} USDT. "
+             f"Total fees are {f} USDT. What is the net result in USDT (negative for a loss)?")
+        y = q * (x - e) - f
+    elif kind == 1:
+        bal, pct, stop = rng.choice([1000, 2000, 5000, 8000]), rng.choice([1, 2, 3]), rng.choice([4, 5, 8, 10, 20])
+        p = (f"A paper account holds {bal} USDT and risks {pct} percent per trade. The stop distance is {stop} USDT per unit. "
+             f"How many units may be bought so the loss at the stop equals the risk budget?")
+        y = Fraction(bal * pct, 100 * stop)
+    elif kind == 2:
+        n, rate, periods = rng.randint(1000, 9000), rng.choice([1, 2, 5]), rng.randint(2, 9)
+        p = (f"A simulated perpetual position has notional {n} USDT. Funding is {rate} basis points per period and is paid by longs. "
+             f"How much does a long pay in USDT over {periods} periods?")
+        y = Fraction(n * rate * periods, 10000)
+    else:
+        bid, ask = rng.randint(1000, 1990), None
+        spread = rng.randint(1, 9)
+        ask = bid + spread
+        p = f"In a toy order book the best bid is {bid} and the best ask is {ask}. What is the mid price minus the bid?"
+        y = Fraction(ask - bid, 2)
+    return p, fmt(y)
+
+
+def _logic(rng):
+    kind = rng.randrange(3)
+    if kind == 0:
+        a, b, c = rng.sample(_NAMES, 3)
+        p = f"{a} is taller than {b}. {b} is taller than {c}. Is {c} taller than {a}? Reply yes or no."
+        y = "no"
+    elif kind == 1:
+        x = rng.randint(10, 99)
+        t = rng.randint(10, 99)
+        p = f"Rule: a signal fires only if the reading is strictly above {t} and the reading is even. The reading is {x}. Does the signal fire? Reply yes or no."
+        y = "yes" if (x > t and x % 2 == 0) else "no"
+    else:
+        n = rng.randint(4, 9)
+        k = rng.randint(2, n - 1)
+        p = f"In how many ways can a committee of {k} be chosen from {n} people?"
+        y = str(comb(n, k))
+    return p, y
+
+
+def _code_trace(rng):
+    a, b, n = rng.randint(1, 9), rng.randint(1, 9), rng.randint(3, 7)
+    kind = rng.randrange(3)
+    if kind == 0:
+        p = NL.join(["Trace this Python and give the printed value:", f"s = {a}", f"for i in range({n}):", f"    s = s + i * {b}", "print(s)"])
+        y = a + b * sum(range(n))
+    elif kind == 1:
+        xs = [rng.randint(-9, 20) for _ in range(n)]
+        p = NL.join(["Trace this Python and give the printed value:", f"xs = {xs}", "print(sum(x for x in xs if x % 2 == 1))"])
+        y = sum(x for x in xs if x % 2 == 1)
+    else:
+        p = NL.join(["Trace this Python and give the printed value:", "def f(k):", "    return 1 if k <= 1 else k * f(k - 1)", f"print(f({n}) // {a})"])
+        f = 1
+        for i in range(2, n + 1):
+            f *= i
+        y = f // a
+    return p, str(y)
+
+
+def _language(rng):
+    word = rng.choice(["ledger", "harbour", "kestrel", "quorum", "lantern", "meridian", "saffron", "tundra"])
+    kind = rng.randrange(3)
+    if kind == 0:
+        p = f"How many letters are in the word '{word}'?"
+        y = str(len(word))
+    elif kind == 1:
+        p = f"Write the word '{word}' backwards in lowercase."
+        y = word[::-1]
+    else:
+        p = f"How many vowels (a, e, i, o, u) are in the word '{word}'?"
+        y = str(sum(ch in "aeiou" for ch in word))
+    return p, y
+
+
+_GEN = {
+    "op_identify": _op_identify, "operand_extract": _operand_extract, "multistep_math": _multistep_math,
+    "trading_multistep": _trading_multistep, "logic": _logic, "code_trace": _code_trace, "language": _language,
+}
+
+
+def fresh_v10_tasks(
+    forbidden: Iterable[str] = (),
+    *,
+    seed: int = 261230,
+    per_family: int = 24,
+    ngram: int = 8,
+) -> Tuple[List[Dict[str, str]], Dict[str, object]]:
+    """Generate ``per_family`` unique tasks per family, screened against ``forbidden``.
+
+    Returns the tasks and a provenance record with the screening counts and a
+    canonical hash of the task list.
+    """
+    if not 1 <= per_family <= 200:
+        raise ValueError("per_family bound")
+    forbidden = list(forbidden)
+    fkeys = {key(t) for t in forbidden}
+    fgrams = set()
+    for t in forbidden:
+        fgrams |= ngrams(t, ngram)
+    rng = random.Random(seed)
+    tasks: List[Dict[str, str]] = []
+    seen = set()
+    rejected = {"duplicate": 0, "exact_overlap": 0, "ngram_overlap": 0}
+    for fam in FAMILIES:
+        made, attempts = 0, 0
+        while made < per_family:
+            attempts += 1
+            if attempts > per_family * 200:
+                raise RuntimeError(f"Could not generate enough unique {fam} tasks")
+            raw, expected = _GEN[fam](rng)
+            body = raw.split(_INSTR)[0]
+            prompt = raw.replace(_INSTR, " ") + " Give only the final ANSWER: line."
+            k = key(prompt)
+            if k in seen:
+                rejected["duplicate"] += 1; continue
+            if k in fkeys:
+                rejected["exact_overlap"] += 1; continue
+            if ngrams(body, ngram) & fgrams:
+                rejected["ngram_overlap"] += 1; continue
+            seen.add(k)
+            tasks.append({"id": "v10-fresh:" + k, "panel": "v10_fresh", "family": fam, "prompt": prompt, "expected": expected})
+            made += 1
+    provenance = {
+        "generator": "vincent.neural_fusion.v10_fresh_eval.fresh_v10_tasks",
+        "seed": seed, "per_family": per_family, "families": list(FAMILIES),
+        "forbidden_prompts_checked": len(forbidden), "ngram": ngram, "rejected": rejected,
+        "task_sha256": hashlib.sha256(json.dumps(tasks, sort_keys=True).encode()).hexdigest(),
+        "exact_prompt_overlap": 0, "ngram_overlap": 0,
+    }
+    return tasks, provenance
+
+
+def score(tasks: Sequence[Dict[str, str]], outputs: Sequence[str]) -> Dict[str, object]:
+    """Exact-match scoring of ``ANSWER:`` lines, per family with Wilson 95% CIs."""
+    if len(tasks) != len(outputs):
+        raise ValueError("tasks and outputs differ in length")
+    per: Dict[str, List[int]] = {}
+    details = []
+    for t, o in zip(tasks, outputs):
+        m = re.findall("ANSWER: *(.+)", o or "")
+        got = m[-1].strip().rstrip(".").lower().replace(" ", "") if m else None
+        ok = got is not None and got == t["expected"].lower().replace(" ", "")
+        per.setdefault(t["family"], [0, 0])
+        per[t["family"]][0] += int(ok); per[t["family"]][1] += 1
+        details.append({"id": t["id"], "family": t["family"], "correct": ok, "parsed": got is not None})
+    total = sum(v[0] for v in per.values()); n = sum(v[1] for v in per.values())
+    return {"correct": total, "tested": n, "wilson95": wilson(total, n),
+            "families": {f: {"correct": c, "tested": k, "wilson95": wilson(c, k)} for f, (c, k) in per.items()},
+            "details": details}
+
+
+def wilson(k: int, n: int, z: float = 1.959963984540054) -> List[float]:
+    if n == 0:
+        return [0.0, 0.0]
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return [max(0.0, c - h), min(1.0, c + h)]
+
+END FILE
+
+
+=================================================================
+FILE: vincent/neural_fusion/v10_curriculum.py
+BLOB: 01fd8856c9540012990979acbeded3099714ac66
+=================================================================
+"""V10 training curriculum: operation identification, operand extraction and multistep traces.
+
+V9 and V9B trained on 256 reasoning traces from only two templates
+(``v9_retention.traces``). This curriculum covers add, subtract, multiply,
+divide, percentage, PnL with fees, position sizing, funding, margin and
+two- and three-step compositions, with many phrasings per operation. Each
+row carries:
+
+* ``messages``: user prompt and an assistant answer containing a short
+  worked trace and a final ``ANSWER:`` line;
+* ``op``: the operation label (index into ``OPS``) for the auxiliary
+  operation head;
+* ``operand_spans``: character spans of the operands in the prompt, in
+  order, which the notebook maps to token positions for the operand head.
+
+Phrasings, names and units are disjoint from ``v10_fresh_eval`` and every
+row is screened against a forbidden prompt set (evaluation panels) with the
+same exact-key and 8-gram rules, so training never sees evaluation text.
+"""
+from __future__ import annotations
+
+import random
+from fractions import Fraction
+from typing import Dict, Iterable, List, Tuple
+
+from .v10_fresh_eval import fmt, key, ngrams
+
+OPS = ("add", "subtract", "multiply", "divide", "percent", "pnl", "sizing", "funding", "margin", "compose2", "compose3")
+
+_PHRASES = {
+    "add": ["{a} plus {b}", "the sum of {a} and {b}", "{a} increased by {b}", "{b} added to {a}", "{a} together with {b}"],
+    "subtract": ["{a} minus {b}", "{a} reduced by {b}", "the difference when {b} is taken from {a}", "{a} less {b}", "{a} after removing {b}"],
+    "multiply": ["{a} times {b}", "the product of {a} and {b}", "{a} multiplied by {b}", "{b} groups of {a}", "{a} scaled by {b}"],
+    "divide": ["{a} divided by {b}", "the quotient of {a} and {b}", "{a} shared equally among {b}", "{a} split into {b} equal parts"],
+}
+_ASK = ["Compute {e}.", "What is {e}?", "Evaluate {e}.", "Work out {e}.", "Calculate {e}."]
+_TRADERS = ["Asha", "Bram", "Cleo", "Dev", "Esme", "Femi", "Gus", "Hana"]
+
+
+def _spans(prompt: str, values: List[int]) -> List[Tuple[int, int]]:
+    spans, start = [], 0
+    for v in values:
+        s = str(v)
+        i = prompt.find(s, start)
+        while i != -1 and ((i > 0 and prompt[i - 1].isdigit()) or (i + len(s) < len(prompt) and prompt[i + len(s)].isdigit())):
+            i = prompt.find(s, i + 1)
+        if i == -1:
+            raise ValueError("operand not found in prompt")
+        spans.append((i, i + len(s)))
+        start = i + len(s)
+    return spans
+
+
+def _row(rng: random.Random):
+    op = rng.choice(OPS)
+    if op in _PHRASES:
+        a, b = rng.randint(2, 999), rng.randint(2, 99)
+        if op == "divide":
+            a = b * rng.randint(2, 60) if rng.random() < 0.7 else a
+        expr = rng.choice(_PHRASES[op]).format(a=a, b=b)
+        prompt = rng.choice(_ASK).format(e=expr)
+        y = {"add": a + b, "subtract": a - b, "multiply": a * b, "divide": Fraction(a, b)}[op]
+        sym = {"add": "+", "subtract": "-", "multiply": "*", "divide": "/"}[op]
+        trace = f"Operation: {op}. Operands: {a}, {b}. {a} {sym} {b} = {fmt(y)}."
+        ops = [a, b] if prompt.find(str(a)) <= prompt.find(str(b)) else [b, a]
+    elif op == "percent":
+        a, p = rng.randint(20, 900), rng.choice([5, 10, 12, 15, 20, 25, 40, 75])
+        prompt = f"What is {p} percent of {a}?"
+        y = Fraction(a * p, 100)
+        trace = f"Operation: percent. Operands: {p}, {a}. {a} * {p} / 100 = {fmt(y)}."
+        ops = [p, a]
+    elif op == "pnl":
+        q, e, x, f = rng.randint(2, 20), rng.randint(10, 300), rng.randint(10, 300), rng.randint(1, 15)
+        n = rng.choice(_TRADERS)
+        prompt = f"{n} opens a practice long of {q} units at {e} and closes at {x}, paying {f} in fees. What is the net profit?"
+        y = q * (x - e) - f
+        trace = f"Operation: pnl. Operands: {q}, {e}, {x}, {f}. {q} * ({x} - {e}) - {f} = {fmt(y)}."
+        ops = [q, e, x, f]
+    elif op == "sizing":
+        bal, r, stop = rng.choice([500, 1500, 2500, 4000, 10000]), rng.choice([1, 2, 4, 5]), rng.choice([2, 5, 10, 25])
+        prompt = f"With {bal} in a practice account, risking {r} percent with a stop {stop} away per unit, how many units fit the risk?"
+        y = Fraction(bal * r, 100 * stop)
+        trace = f"Operation: sizing. Operands: {bal}, {r}, {stop}. {bal} * {r} / 100 / {stop} = {fmt(y)}."
+        ops = [bal, r, stop]
+    elif op == "funding":
+        n, rate, k = rng.randint(200, 5000), rng.randint(1, 9), rng.randint(2, 12)
+        prompt = f"A practice perpetual of size {n} pays a funding rate of {rate} basis points per interval for {k} intervals. What is the total funding?"
+        y = Fraction(n * rate * k, 10000)
+        trace = f"Operation: funding. Operands: {n}, {rate}, {k}. {n} * {rate} / 10000 * {k} = {fmt(y)}."
+        ops = [n, rate, k]
+    elif op == "margin":
+        n, lev = rng.randint(100, 9000), rng.choice([2, 3, 4, 5, 8, 10, 20])
+        prompt = f"A practice position worth {n} uses {lev}x leverage. What initial margin does it need?"
+        y = Fraction(n, lev)
+        trace = f"Operation: margin. Operands: {n}, {lev}. {n} / {lev} = {fmt(y)}."
+        ops = [n, lev]
+    elif op == "compose2":
+        a, b, c = rng.randint(2, 99), rng.randint(2, 30), rng.randint(2, 99)
+        prompt = f"Take {a}, multiply it by {b}, then add {c}. What do you get?"
+        y = a * b + c
+        trace = f"Operation: compose2. Operands: {a}, {b}, {c}. Step 1: {a} * {b} = {a * b}. Step 2: {a * b} + {c} = {fmt(y)}."
+        ops = [a, b, c]
+    else:
+        a, b, c, d = rng.randint(2, 60), rng.randint(2, 60), rng.randint(2, 9), rng.randint(1, 50)
+        prompt = f"Add {a} to {b}, multiply the result by {c}, and subtract {d}. What is the answer?"
+        s1 = a + b; s2 = s1 * c; y = s2 - d
+        trace = f"Operation: compose3. Operands: {a}, {b}, {c}, {d}. Step 1: {a} + {b} = {s1}. Step 2: {s1} * {c} = {s2}. Step 3: {s2} - {d} = {fmt(y)}."
+        ops = [a, b, c, d]
+    return op, prompt, trace + chr(10) + f"ANSWER: {fmt(y)}", ops
+
+
+def training_curriculum(forbidden: Iterable[str] = (), *, n: int = 4096, seed: int = 261231, ngram: int = 8) -> Tuple[List[Dict[str, object]], Dict[str, object]]:
+    """``n`` unique, screened curriculum rows and a provenance record."""
+    if not 1 <= n <= 200000:
+        raise ValueError("n bound")
+    forbidden = list(forbidden)
+    fkeys = {key(t) for t in forbidden}
+    fgrams = set()
+    for t in forbidden:
+        fgrams |= ngrams(t, ngram)
+    rng = random.Random(seed)
+    rows, seen, rejected, attempts = [], set(), {"duplicate": 0, "exact_overlap": 0, "ngram_overlap": 0, "span": 0}, 0
+    while len(rows) < n:
+        attempts += 1
+        if attempts > n * 50:
+            raise RuntimeError("curriculum generation stalled")
+        op, prompt, answer, operands = _row(rng)
+        k = key(prompt)
+        if k in seen:
+            rejected["duplicate"] += 1; continue
+        if k in fkeys:
+            rejected["exact_overlap"] += 1; continue
+        if ngrams(prompt, ngram) & fgrams:
+            rejected["ngram_overlap"] += 1; continue
+        try:
+            spans = _spans(prompt, operands)
+        except ValueError:
+            rejected["span"] += 1; continue
+        seen.add(k)
+        rows.append({"id": "v10-curriculum:" + k, "op": OPS.index(op), "op_name": op, "operand_spans": spans,
+                     "messages": [{"role": "user", "content": prompt}, {"role": "assistant", "content": answer}]})
+    counts: Dict[str, int] = {}
+    for r in rows:
+        counts[r["op_name"]] = counts.get(r["op_name"], 0) + 1
+    return rows, {"generator": "vincent.neural_fusion.v10_curriculum.training_curriculum", "seed": seed, "rows": len(rows),
+                  "ops": list(OPS), "per_op": counts, "forbidden_prompts_checked": len(forbidden), "rejected": rejected,
+                  "phrasings": {k: len(v) for k, v in _PHRASES.items()}}
+
+END FILE
+
+
+=================================================================
+FILE: tests/test_v11_benchmarks.py
+BLOB: 47ce67f462a69d35bbdd4abc550e954ab76c75a6
+=================================================================
+"""Adversarial & integration tests for Vincent AI V11 reproducible benchmarks."""
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+
+import torch
+
+from vincent.neural_fusion.v11_benchmarks import (
+    audit_benchmark_contamination,
+    build_v11_benchmark_suite,
+    compare_v11_models,
+    mcnemar_exact_p,
+    run_v11_benchmark,
+)
+from vincent.neural_fusion.vincent_native.architecture import build_vincent_native_model
+from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
+
+
+def _oracle_for(tasks):
+    def _respond(prompt: str) -> str:
+        for t in tasks:
+            if t["prompt"] != prompt:
+                continue
+            tid = t["id"]
+            if tid == "v11_code_sharpe":
+                return (
+                    "```python\n"
+                    "def sharpe_ratio(returns):\n"
+                    "    if len(returns) < 2: return 0.0\n"
+                    "    m = sum(returns) / len(returns)\n"
+                    "    var = sum((x - m) ** 2 for x in returns) / len(returns)\n"
+                    "    return 0.0 if var == 0 else m / (var ** 0.5)\n"
+                    "```"
+                )
+            if tid == "v11_code_ewma":
+                return (
+                    "```python\n"
+                    "def ewma(values, alpha):\n"
+                    "    if not values or not (0 < alpha <= 1): raise ValueError('bad')\n"
+                    "    cur = float(values[0])\n"
+                    "    for v in values[1:]: cur = alpha * float(v) + (1.0 - alpha) * cur\n"
+                    "    return cur\n"
+                    "```"
+                )
+            if tid == "v11_json_constraint":
+                return json.dumps({"decision": "hold", "confidence": 0.91, "verified": True})
+            return f"ANSWER: {t['expected']}"
+        return ""
+
+    return _respond
+
+
+def test_benchmark_determinism_contamination_audit_and_mcnemar():
+    t1, meta1 = build_v11_benchmark_suite(seed=42)
+    t2, meta2 = build_v11_benchmark_suite(seed=42)
+    assert t1 == t2 and meta1["suite_sha256"] == meta2["suite_sha256"]
+    assert len({t["domain"] for t in t1}) == 5
+
+    assert audit_benchmark_contamination(t1, ["Unrelated training sentence about coffee."])["contamination_clean"] is True
+    leaked = audit_benchmark_contamination(t1, [t1[0]["prompt"]])
+    assert leaked["contamination_clean"] is False and leaked["contaminated_count"] >= 1
+
+    assert mcnemar_exact_p(0, 0) == 1.0
+    assert mcnemar_exact_p(10, 0) < 0.005
+
+
+def test_comparative_benchmark_with_peer_retention_audit():
+    tasks, _ = build_v11_benchmark_suite(seed=99)
+    tok = VincentNeutralTokenizer.train(["Net PnL profit factor sharpe ratio"], num_merges=24)
+    g = torch.Generator().manual_seed(5)
+    peers = [
+        SimpleNamespace(
+            repo=f"peer/p{i}",
+            revision=f"{i:040x}",
+            kind="matrix_proj",
+            quant_format="F32",
+            tensors={"weight": torch.randn(10, 12, generator=g) * 0.2},
+            source_hashes={"w": "a" * 64},
+            rights={"resolution_category": "FIXTURE"},
+        )
+        for i in range(4)
+    ]
+    model, _ = build_vincent_native_model(
+        peers, vocab_size=tok.vocab_size, d_model=16, num_heads=2, kv_latent_dim=8, num_layers=2, max_seq_len=64
+    )
+    probe_x = torch.randint(0, tok.vocab_size, (2, 10), generator=g)
+    probe_y = probe_x.clone()
+    probe_y[:, :2] = -100
+
+    base_rep = run_v11_benchmark("baseline_empty", lambda _: "no answer", tasks=tasks)
+    cand_rep = run_v11_benchmark(
+        "candidate_oracle",
+        _oracle_for(tasks),
+        tasks=tasks,
+        model=model,
+        probe_ids=probe_x,
+        probe_labels=probe_y,
+    )
+    assert base_rep["overall"]["rate"] == 0.0
+    assert cand_rep["overall"]["rate"] == 1.0
+    assert cand_rep["peer_retention"]["peer_retention_passed"] is True
+
+    cmp = compare_v11_models(base_rep, cand_rep)
+    assert cmp["paired"]["wins"] == len(tasks) and cmp["paired"]["regressions"] == 0
+    assert cmp["paired"]["mcnemar_exact_p"] < 0.001
+    assert cmp["gates"]["phase_1_trading_accepted"] is True
+    assert cmp["gates"]["phase_2_general_accepted"] is True
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn()
+            print(f"PASS {name}")
+
+END FILE
+
+
+=================================================================
+FILE: tests/test_v11_integration.py
+BLOB: 15e027445ede4aea549ad020e0590e85a379875b
+=================================================================
+"""End-to-end integration test exercising all 7 Vincent AI V11 workstreams together."""
+from __future__ import annotations
+
+import tempfile
+from pathlib import Path
+
+from tests.test_v11_distillation import _make_word_teacher, _toy_model_and_tokenizer
+from vincent.neural_fusion.v11_distillation import V11DistillationConfig
+from vincent.neural_fusion.v11_pipeline import run_v11_end_to_end
+from vincent.neural_fusion.v11_trainer import V11TrainerConfig
+
+
+def test_v11_complete_end_to_end_pipeline():
+    parent, tok = _toy_model_and_tokenizer(seed=88)
+    rows = [
+        ("tr1", "train", "Long trade gross 14 fee 2.", "Net 12"),
+        ("tr2", "train", "Long trade gross 22 fee 3.", "Net 19"),
+        ("tr3", "train", "Long trade gross 30 fee 4.", "Net 26"),
+        ("rp1", "replay", "Verify perpetual risk limit.", "Risk 2%"),
+        ("ho1", "heldout", "Fresh unseen trade gross 50 fee 5.", "Net 45"),
+    ]
+    t1 = _make_word_teacher("peer_a", "org/a", "a" * 40, rows, style="sentencepiece", hidden_dim=12, seed=1)
+    t2 = _make_word_teacher("peer_b", "org/b", "b" * 40, rows, style="byte_bpe", hidden_dim=16, seed=2)
+
+    cfg = V11TrainerConfig(
+        distillation=V11DistillationConfig(steps=4, batch_size=2, max_seq_len=128, ngram_leak_n=5),
+        device_policy="cpu",
+    )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        receipt = run_v11_end_to_end(
+            parent,
+            tok,
+            [t1, t2],
+            Path(tmp) / "v11_run",
+            trainer_config=cfg,
+            target_context_len=256,
+            benchmark_seed=20261215,
+        )
+        assert receipt["source_backbone"] is None
+        assert receipt["external_api_calls"] == 0
+        assert receipt["fusion_audit"]["teacher_count"] == 2
+        assert receipt["training"]["global_step"] == 4
+        assert receipt["training"]["skipped_nonfinite_steps"] == 0
+        assert receipt["context_extension"]["target_max_seq_len"] == 256
+        assert receipt["memory_integrity"]["integrity_ok"] is True
+        assert receipt["trunk_quantization"]["compression_ratio"] > 2.0
+        assert receipt["benchmark_comparison"]["gates"]["contamination_clean"] is True
+        assert receipt["benchmark_comparison"]["gates"]["peer_retention_passed"] is True
+        assert (Path(tmp) / "v11_run" / "v11_pipeline_receipt.json").is_file()
+
+
+if __name__ == "__main__":
+    test_v11_complete_end_to_end_pipeline()
+    print("PASS test_v11_complete_end_to_end_pipeline")
+
+END FILE
+
+
+=================================================================
+FILE: docs/V11_HANDOFF.md
+BLOB: a62772a02cecb0b24703eb356015d6d017a29188
+=================================================================
+# V11_HANDOFF.md — Vincent AI V11 Standalone Implementation (`dev/gemini-v11`)
+
+## Snapshot & Delivery Summary
+
+| Field | Value |
+|---|---|
+| **Repository** | `ahmednabeelshah/vincent-ai` |
+| **Branch** | `dev/gemini-v11` (branched from `dev/neural-fusion` at `d967a00e5cba5cc673ffb3e1ebeb8fb45f731706`) |
+| **Modules Delivered** | 8 Python source modules (`vincent/neural_fusion/v11_*.py`) + 8 adversarial/integration test suites (`tests/test_v11_*.py`) + `FILE_MANIFEST.json` + `docs/V11_HANDOFF.md` |
+| **Existing Files Preserved** | 100% additive branch — zero existing source files, checkpoints, workflows, or root `HANDOFF.md` overwritten |
+| **Sandbox Verification** | `py_compile` passed on `16/16` files; **`24/24` V11 tests passed** + existing `v10_fusion` & `native_contextual_research` regressions passed on CPU (`Python 3.10.16`, `torch 2.2.2`, `numpy 1.26.3`) |
+| **Architecture & Policy Compliance** | Model-neutral (`source_backbone=None`), zero external LLM API calls, zero paid resources, parent checkpoints strictly immutable, no merge to `main`, no production deploy, no GPU training launched |
+
+---
+
+## Implemented Workstreams
+
+1. **Multi-Teacher Knowledge Distillation (`vincent/neural_fusion/v11_distillation.py`)**
+   - Fail-closed provenance validation (`admitted=True`, immutable 40-hex revision, exact `artifact_sha256`, bounded byte/sample/top-K caps).
+   - Exact UTF-8 byte-span cross-tokenizer alignment (`student_byte_spans`, `build_verified_vocab_map`, `align_teacher_sample_to_student`) supporting SentencePiece (`▁`), byte-BPE (`Ġ`/`Ċ`), WordPiece (`##`), and raw UTF-8/Unicode bytes while masking low-coverage positions.
+   - Uncertainty- and consensus-weighted fusion (`fuse_multi_teacher_targets`) combining inverse-entropy weights with generalized Jensen-Shannon disagreement damping.
+   - FP32 NaN-safe sparse KL + cosine feature projector + batch relational Gram loss + replay-only parent KL retention, with non-finite gradient step rollback.
+   - Matched-control evaluator (`evaluate_matched_controls`) comparing `parent` vs `sft_control` vs `shuffled_teacher_control` vs `multi_teacher_kd` with exact + n-gram leakage verification.
+2. **Advanced Reasoning, Independent Verification & Self-Correction (`vincent/neural_fusion/v11_reasoning.py`)**
+   - DoS-bounded exact rational AST evaluator (`safe_eval_arithmetic`), `ExactMathVerifier` (inline step-error checking and substitution verification), `FinancialInvariantVerifier` (`Decimal` PnL/sizing/profit-factor), and `LogicAndConstraintVerifier` (deduction & JSON schema/forbidden words).
+   - Adaptive Beta-posterior self-consistency (`beta_posterior_gt_half`, `plurality_vote`).
+   - Retention-preserving monotone self-correction (`V11ReasoningEngine`): never overwrites already-verified answers, sends concrete verifier diagnostics on failure, and rejects revisions that do not strictly improve verification score.
+   - Calibration-only `CalibratedAbstentionGate` (Platt scaling + OOD threshold calibration).
+3. **Extended Context & Persistent Semantic Memory (`vincent/neural_fusion/v11_context_memory.py`)**
+   - `apply_v11_yarn_rope`: YaRN NTK-by-parts RoPE scaling updating `VincentLatentAttention` buffers and saving exact config fields (`rope_yarn_scale`, `rope_yarn_original_length`, `rope_yarn_beta_fast`, `rope_yarn_beta_slow`) compatible with `architecture.py`.
+   - `StreamingContextWindow`: attention-sink + sliding-tail window compaction and chunked prefill.
+   - `PersistentSemanticMemory`: SQLite WAL store with per-record SHA-256 tamper verification, hybrid dense cosine + BM25 Reciprocal Rank Fusion retrieval, entity/key conflict versioning, `exclude_splits=("heldout",)` leakage isolation, and bounded eviction.
+4. **Integrated Latent KV Caching & Quantization (`vincent/neural_fusion/v11_inference.py`)**
+   - `CompressedLatentKVCache`: stores compressed `kv_latent` `[B, T, kv_latent_dim]` tensors in FP32 or per-token INT8 with attention-sink window eviction.
+   - `QuantizedLinearInt8` & `quantize_model_trunk_int8`: per-channel symmetric INT8 quantization on trunk `nn.Linear` layers (keeping routers and optionally `lm_head` in FP32) without mutating the parent model.
+   - `V11InferenceEngine`: verified causal KV-cache forward parity (`< 1e-4` in FP32), sparse top-k peer routing, top-p/repetition-penalty streaming decode, and memory-augmented generation.
+5. **Autonomous Coding, Debugging & Secure Sandbox (`vincent/neural_fusion/v11_coding_agent.py`)**
+   - `StaticSecurityScanner`: fail-closed AST scanner blocking forbidden modules, dangerous builtins, and dunder escape attributes.
+   - `SecurePythonSandbox`: isolated `python -I -S` subprocess in a fresh temporary directory with stripped environment, wall-clock timeout, Unix `RLIMIT_CPU`/`RLIMIT_FSIZE` limits, and capped stdout/stderr.
+   - `MutationTester`: verifies candidate test harnesses catch injected faults (blocks vacuous tests).
+   - `AutonomousCodingAgent`: iterative Generate -> Scan -> Execute -> Diagnose -> Patch loop.
+6. **Reproducible Benchmarks (`vincent/neural_fusion/v11_benchmarks.py`)**
+   - Salted (`V11_BENCHMARK_SALT`) deterministic 5-domain suite (`math_and_logic`, `trading_and_finance`, `coding_and_debugging`, `self_correction`, `long_context_memory`) + 6th-domain `audit_peer_functional_retention`.
+   - Exact + n-gram contamination audit, 95% Wilson CIs, exact two-sided McNemar test (`mcnemar_exact_p`), and Phase 1/2 acceptance gates.
+7. **CPU-First / Optional Databricks GPU Trainer (`vincent/neural_fusion/v11_trainer.py`) & Unified Pipeline (`vincent/neural_fusion/v11_pipeline.py`)**
+   - `detect_hardware_profile`, `estimate_v11_training_memory` OOM preflight guard, `--dry-run` preflight mode, `ReasoningAuxHeads` integration, and atomic SHA-256-verified resumable checkpoints (`save_resume_checkpoint` / `load_resume_checkpoint`).
+   - `run_v11_end_to_end` wiring all 7 workstreams together over a standalone `VincentNativeLM`.
+
+---
+
+## Verified Regression Test Results (`24/24` V11 + Existing Regressions PASS)
+
+Executed on CPU (`Python 3.10.16`, `torch 2.2.2`, `numpy 1.26.3`) against the `d967a00e` source snapshot:
+
+- `tests/test_v11_distillation.py`: **6/6 PASS** (`safetensors` absent in sandbox, so disk-reload sub-block auto-skipped; runs automatically in repo CI where `safetensors` is installed)
+- `tests/test_v11_reasoning.py`: **4/4 PASS**
+- `tests/test_v11_context_memory.py`: **3/3 PASS**
+- `tests/test_v11_inference.py`: **3/3 PASS**
+- `tests/test_v11_coding_agent.py`: **3/3 PASS**
+- `tests/test_v11_benchmarks.py`: **2/2 PASS**
+- `tests/test_v11_trainer.py`: **2/2 PASS**
+- `tests/test_v11_integration.py`: **1/1 PASS**
+- Existing `v10_fusion` & `native_contextual_research` regression checks: **PASS**
+
+---
+
+## Honest Scope & Independent Verification Notes
+
+- **Why root `HANDOFF.md` was left untouched:** Root `HANDOFF.md` on `dev/neural-fusion` (`sha: 5f934371`) holds multi-agent operational history whose full body was not readable via GitHub MCP `get_file_contents`; keeping it untouched avoids data loss and merge conflicts while `docs/V11_HANDOFF.md` holds the full V11 handoff.
+- **No fabricated intelligence gains:** All 24 tests validate engineering correctness, security controls, NaN safety, leakage rejection, KV-cache parity, and pipeline integration on synthetic toy models/teachers. Real capability gains require executing `v11_distillation.py` / `v11_trainer.py` on real admitted teacher artifacts and full-scale Vincent checkpoints.
+- **Independent CI verification command:**
+  ```bash
+  git checkout dev/gemini-v11
+  python -m pytest -q tests/test_v11_*.py tests/test_v10_fusion.py tests/test_native_contextual_research.py
+  ```
+
+END FILE
