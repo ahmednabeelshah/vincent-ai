@@ -16,6 +16,7 @@ thread_local std::string error;
 void check(VkResult r,const char* op) {
     if(r!=VK_SUCCESS) throw std::runtime_error(std::string(op)+": VkResult "+std::to_string(r));
 }
+struct Plan;
 struct Context {
     VkInstance instance{};
     VkPhysicalDevice physical{};
@@ -29,9 +30,13 @@ struct Context {
     VkShaderModule shader{};
     VkPipeline pipeline{};
     std::mutex lock;
+    std::vector<std::shared_ptr<Plan>> cache;
+    uint64_t hits=0, misses=0, cached_bytes=0;
+    bool poisoned=false;
     ~Context(){
         if(device){
             vkDeviceWaitIdle(device);
+            cache.clear();
             if(pipeline) vkDestroyPipeline(device,pipeline,nullptr);
             if(shader) vkDestroyShaderModule(device,shader,nullptr);
             if(layout) vkDestroyPipelineLayout(device,layout,nullptr);
@@ -153,18 +158,18 @@ struct Dispatch {
         if(descriptors) vkDestroyDescriptorPool(ctx.device,descriptors,nullptr);
     }
 };
-void multiply(Context& c,const float* a,const float* b,float* out,uint32_t m,uint32_t n,uint32_t k,uint32_t ta,uint32_t tb){
-    if(!a || !b || !out || !m || !n || !k || m>4096 || n>4096 || k>4096 || ta>1 || tb>1)
-        throw std::runtime_error("Invalid GEMM inputs");
-    const uint64_t as=uint64_t(m)*k*4, bs=uint64_t(k)*n*4, cs=uint64_t(m)*n*4;
-    if(as+bs+cs>64ull*1024*1024 || std::max({as,bs,cs})>c.props.limits.maxStorageBufferRange ||
-       (n+7)/8>c.props.limits.maxComputeWorkGroupCount[0] ||
-       (m+7)/8>c.props.limits.maxComputeWorkGroupCount[1])
-        throw std::runtime_error("GEMM resource cap exceeded");
-    std::lock_guard<std::mutex> guard(c.lock);
-    Buffer x(c),y(c),z(c); x.init(as); y.init(bs); z.init(cs);
-    std::memcpy(x.mapped,a,as); std::memcpy(y.mapped,b,bs);
-    Dispatch job(c);
+struct Plan {
+    Context& c;
+    Buffer x,y,z;
+    Dispatch job;
+    VkCommandBuffer cb{};
+    std::array<uint32_t,5> dims;
+    uint64_t bytes;
+    Plan(Context& ctx,uint32_t m,uint32_t n,uint32_t k,uint32_t ta,uint32_t tb):
+        c(ctx),x(ctx),y(ctx),z(ctx),job(ctx),dims{m,n,k,ta,tb},
+        bytes((uint64_t(m)*k+uint64_t(k)*n+uint64_t(m)*n)*4) {
+        const uint64_t as=uint64_t(m)*k*4, bs=uint64_t(k)*n*4, cs=uint64_t(m)*n*4;
+        x.init(as); y.init(bs); z.init(cs);
     VkDescriptorPoolSize size{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,3};
     VkDescriptorPoolCreateInfo dpi{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
     dpi.maxSets=1; dpi.poolSizeCount=1; dpi.pPoolSizes=&size;
@@ -184,9 +189,9 @@ void multiply(Context& c,const float* a,const float* b,float* out,uint32_t m,uin
     check(vkCreateCommandPool(c.device,&pi,nullptr,&job.commands),"command pool");
     VkCommandBufferAllocateInfo cai{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
     cai.commandPool=job.commands; cai.level=VK_COMMAND_BUFFER_LEVEL_PRIMARY; cai.commandBufferCount=1;
-    VkCommandBuffer cb{}; check(vkAllocateCommandBuffers(c.device,&cai,&cb),"command buffer");
+    check(vkAllocateCommandBuffers(c.device,&cai,&cb),"command buffer");
     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-    begin.flags=VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    begin.flags=0;
     check(vkBeginCommandBuffer(cb,&begin),"begin");
     VkMemoryBarrier pre{VK_STRUCTURE_TYPE_MEMORY_BARRIER};
     pre.srcAccessMask=VK_ACCESS_HOST_WRITE_BIT; pre.dstAccessMask=VK_ACCESS_SHADER_READ_BIT;
@@ -201,11 +206,45 @@ void multiply(Context& c,const float* a,const float* b,float* out,uint32_t m,uin
     vkCmdPipelineBarrier(cb,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_HOST_BIT,0,1,&post,0,nullptr,0,nullptr);
     check(vkEndCommandBuffer(cb),"end");
     VkFenceCreateInfo fi{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO}; check(vkCreateFence(c.device,&fi,nullptr,&job.fence),"fence");
-    VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO}; submit.commandBufferCount=1; submit.pCommandBuffers=&cb;
-    check(vkQueueSubmit(c.queue,1,&submit,job.fence),"submit"); job.pending=true;
-    check(vkWaitForFences(c.device,1,&job.fence,VK_TRUE,30000000000ull),"wait");
-    job.pending=false; std::memcpy(out,z.mapped,cs);
+
+    }
+    void run(const float* a,const float* b,float* out){
+        std::memcpy(x.mapped,a,x.bytes); std::memcpy(y.mapped,b,y.bytes);
+        check(vkResetFences(c.device,1,&job.fence),"reset fence");
+        VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO}; submit.commandBufferCount=1; submit.pCommandBuffers=&cb;
+        check(vkQueueSubmit(c.queue,1,&submit,job.fence),"submit"); job.pending=true;
+        check(vkWaitForFences(c.device,1,&job.fence,VK_TRUE,30000000000ull),"wait");
+        job.pending=false; std::memcpy(out,z.mapped,z.bytes);
+    }
+};
+void multiply(Context& c,const float* a,const float* b,float* out,uint32_t m,uint32_t n,uint32_t k,uint32_t ta,uint32_t tb){
+    if(!a || !b || !out || !m || !n || !k || m>4096 || n>4096 || k>4096 || ta>1 || tb>1)
+        throw std::runtime_error("Invalid GEMM inputs");
+    const uint64_t as=uint64_t(m)*k*4, bs=uint64_t(k)*n*4, cs=uint64_t(m)*n*4;
+    const uint64_t bytes=as+bs+cs, cap=64ull*1024*1024;
+    if(bytes>cap || std::max({as,bs,cs})>c.props.limits.maxStorageBufferRange ||
+       (n+7)/8>c.props.limits.maxComputeWorkGroupCount[0] ||
+       (m+7)/8>c.props.limits.maxComputeWorkGroupCount[1])
+        throw std::runtime_error("GEMM resource cap exceeded");
+    std::lock_guard<std::mutex> guard(c.lock);
+    if(c.poisoned) throw std::runtime_error("Vulkan context failed; reopen explicitly");
+    const std::array<uint32_t,5> shape{m,n,k,ta,tb};
+    auto it=std::find_if(c.cache.begin(),c.cache.end(),[&](const auto& p){return p->dims==shape;});
+    std::shared_ptr<Plan> plan;
+    if(it!=c.cache.end()){
+        plan=*it; c.cache.erase(it); ++c.hits;
+    }else{
+        while(!c.cache.empty() && (c.cache.size()>=8 || c.cached_bytes+bytes>cap)){
+            c.cached_bytes-=c.cache.front()->bytes; c.cache.erase(c.cache.begin());
+        }
+        plan=std::make_shared<Plan>(c,m,n,k,ta,tb);
+        c.cached_bytes+=bytes; ++c.misses;
+    }
+    c.cache.push_back(plan);
+    try{plan->run(a,b,out);}
+    catch(...){c.poisoned=true;throw;}
 }
+
 }
 extern "C" {
 const char* vincent_vk_error(){return error.c_str();}
@@ -215,6 +254,9 @@ void* vincent_vk_open(const char* path,int allow_software){
 }
 const char* vincent_vk_device(void* p){return p?static_cast<Context*>(p)->props.deviceName:"";}
 int vincent_vk_device_type(void* p){return p?int(static_cast<Context*>(p)->props.deviceType):0;}
+uint64_t vincent_vk_cache_hits(void* p){if(!p)return 0;auto& c=*static_cast<Context*>(p);std::lock_guard<std::mutex> g(c.lock);return c.hits;}
+uint64_t vincent_vk_cache_misses(void* p){if(!p)return 0;auto& c=*static_cast<Context*>(p);std::lock_guard<std::mutex> g(c.lock);return c.misses;}
+uint64_t vincent_vk_cached_bytes(void* p){if(!p)return 0;auto& c=*static_cast<Context*>(p);std::lock_guard<std::mutex> g(c.lock);return c.cached_bytes;}
 void vincent_vk_close(void* p){delete static_cast<Context*>(p);}
 int vincent_vk_gemm(void* p,const float* a,const float* b,float* out,uint32_t m,uint32_t n,uint32_t k,uint32_t ta,uint32_t tb){
     try{error.clear();if(!p)throw std::runtime_error("No Vulkan context");multiply(*static_cast<Context*>(p),a,b,out,m,n,k,ta,tb);return 0;}
