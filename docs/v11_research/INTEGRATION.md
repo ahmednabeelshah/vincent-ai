@@ -1,0 +1,24 @@
+# V11 AI Studio research integration
+
+The original AI Studio handoff, report, numeric results and checksums are retained in this directory. The source ZIP contained 27 regular files, including the manifest. All 26 payload checksums and byte counts matched, with 304,607 payload bytes. The manifest is unsigned. Verification establishes internal integrity. The archive includes neither real model checkpoints nor cached external teacher outputs.
+
+| Surface | Integration result |
+|---|---|
+| Source archive and dependencies | Audited import paths, packaging, JSON, notebooks, subprocesses, and declared requirements. The CPU experiment uses the standard library. PyTorch and safetensors are exercised by the CPU job fixture. The notebooks use the Databricks ML runtime and avoid runtime package installation or a Python restart. |
+| Cache and governance | Cache schema v2 hashes the full vocabulary map and exact weights and probabilities. Reviewed jobs additionally pin the complete file and an independently reviewed rights-receipt hash in the plan. The registry still contains 27 models and 29 datasets with zero external admissions. |
+| Token alignment | The compact tokenizer verifies exact UTF-8 round trips. Byte-level BPE decodes the reversible GPT-2 alphabet. A student token longer than the aligned teacher span has no KD target. Sequence-only cache conversion exposes no logit vocabulary. |
+| Learning rate and resume | The standalone compact trainer owns its adaptive schedule and state. Fixed-budget comparison arms disable adaptive selection. The Databricks adapter uses the core trainer's global per-group cosine schedule and the execution branch's append-only Volume journal. |
+| Evaluator | The research evaluator scores six domains and records the three coding tasks as unscored pending a separately isolated code runner. The seven-domain task set remains intact. The compact student measures answer-token CE on independent probes. |
+| Databricks notebooks | Notebook 01 runs the bounded synthetic CPU experiment and accepts an optional dedicated private Volume directory for state. Notebook 02 reads A10G hardware and can preflight a reviewed plan. The existing Jobs entrypoint owns training and evaluation. |
+
+## Historical and independent experiments
+
+The historical report was reproduced from commit `10767349f6ecab69ae1d7ae5e9bba846c2e98311` on GitHub Actions run [49454608582](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/49454608582). The 3-seed original tokenizer learned merges from the full fixture including held-out text. Its reported replay CE used warm-up/training rows.
+
+The five-seed follow-up fits tokenization only on 12 training and four replay sequences. The teacher caches contain the 12 training rows. Four validation rows are monitored at fixed steps. Final CE is measured on 24 capability probes and four distinct retention prompts. Each trained arm uses 24 updates, 72 training and 72 replay sequences, and the same per-seed sampling schedule. KD adds objective arithmetic. The synthetic parent receives eight replay warm-up updates. The scratch SFT arm starts before warm-up and uses its own initial replay prior. The sequence-CE and supervised arms share verified targets and are expected to match on this fixture. The shuffled control preserves the recipient positions eligible for KD. A paired bootstrap across seeds uses a fixed practical threshold of 0.05 CE in either direction. The small synthetic fixture limits uncertainty and scope to this recipe.
+
+## Reviewed job inputs
+
+Use the existing plan and pin the source and the plan through the execution infrastructure described in [V11 execution](../research/v11_execution.md). A teacher entry can specify `format: "research-cache"`, the sibling JSON `file`, the complete file's `sha256` and the reviewed `license_receipt_sha256`. Core-format teacher inputs retain their existing contract. Both require authorized input provenance. The research cache format accepts only training and replay rows. An evaluation entry with `format: "research-seven-domain"` uses the research verifier and explicitly records unscored coding task IDs. The synthetic fixture cache exists for CI and screening.
+
+Live Databricks, the private V10 candidate, real teacher caches, CUDA numerical parity, and production capability remain outside the validation evidence from GitHub CI.

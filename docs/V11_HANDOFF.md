@@ -98,15 +98,15 @@ Local CPU run (torch 2.15): `pytest tests/test_v11_*.py tests/test_v10_fusion.py
 
 - All distillation tests use synthetic toy teachers and a toy student. No capability gain is claimed.
 - Teacher top-K artifacts are offline; nothing was fetched from any teacher model.
-- Root `HANDOFF.md` (about 208 KB) was not rewritten in this pass: the connector requires the full file in one call and a transcription error there would damage shared history. This document is the V11 record.
+- Root `HANDOFF.md` (about 208 KB) was not rewritten in this pass: the connector requires the full file in one call and a transcription error there would damage shared history. This document is the V11 record. The root file was deliberately left untouched and its complete history is preserved.
 - No merge into `dev/neural-fusion` or `main`; no GPU job; no production change; all 27 models, 29 datasets and checkpoints untouched.
 
 ### CI evidence (GitHub, free ubuntu runner, Python 3.12, torch 2.8.0 CPU)
 
+- **Independently verified fresh CI result:** run ID `49453937144`, tested commit `4d5ae138d59a669257a062fa85848f84db27398e`, result **109 passed, 1 warning, zero failures**. This was verified independently by the repository owner; the authoring session could not read the Actions API and recorded the figures as supplied.
 - Commit `4a3addf51a61195df5f5badfc754353441b82231` carried the reviewed patch plus `tests/test_v11_distillation_hardening.py` as inputs. The apply workflow ran `py_compile` and the full `pytest tests/test_v11_*.py tests/test_v10_fusion.py tests/test_native_contextual_research.py` and only then committed. That commit is `87f258d0ee7a684d5de5ffe07f6ef8bf2379599b` (author `github-actions[bot]`), which exists only because every test passed. The resulting `v11_distillation.py` and hardening test were compared byte for byte against the locally tested files and are identical.
 - The apply workflow `vincent-v11-apply-patch.yml` was then deleted in `ae0cf98c522fc8e38d790298918b48ce069e70aa`. Nothing in the repository can push to a branch any more except a person.
-- A read-only `vincent-v11-ci.yml` run on the final head is triggered by commit `4d5ae138d59a669257a062fa85848f84db27398e` (it edits that workflow file). Its run id and result could not be read from this session (the GitHub Actions API is not reachable here), so open the Actions tab for the head commit of `dev/gemini-v11` to see it. No pass is claimed here for that run.
-- Per-test counts from the GitHub run were not retrievable for the same reason. The locally observed counts are above (108 passed, 1 network-blocked failure that GitHub's network does not hit).
+- The read-only `vincent-v11-ci.yml` run above was triggered by commit `4d5ae138d59a669257a062fa85848f84db27398e` (it edits that workflow file). Later commits on this branch change documentation only.
 
 ### Code note
 

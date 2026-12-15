@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -398,17 +399,19 @@ def verify_admission_gate(
     kind: str = "dataset",
     signed_admission_receipts: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
-    """Fail-closed admission verifier: blocks any registered candidate lacking a signed receipt."""
+    """Validate admission metadata from an already reviewed source of rights receipts."""
     if kind not in ("model", "dataset"):
         raise ValueError(f"Unsupported candidate kind: {kind!r}")
+    receipt = (signed_admission_receipts or {}).get(repo, {})
+    digest = receipt.get("rights_receipt_sha256")
+    has_receipt = isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest) is not None
     if kind == "model":
         matches = [m for m in REGISTERED_MODELS_27 if m.repo == repo]
         if not matches:
             raise KeyError(f"Unregistered model candidate: {repo!r}")
         rec = matches[0]
         if not rec.admitted:
-            receipt = (signed_admission_receipts or {}).get(repo)
-            if not receipt or receipt.get("admitted") is not True or not receipt.get("rights_receipt_sha256"):
+            if receipt.get("admitted") is not True or not has_receipt:
                 raise PermissionError(
                     f"Model {repo!r} is registered ({rec.declared_license}) but NOT admitted; "
                     f"registration/declared license is not admission."
@@ -422,8 +425,7 @@ def verify_admission_gate(
     drec = matches_d[0]
     if drec.triage.startswith("HOLD_"):
         raise PermissionError(f"Dataset {repo!r} is on mandatory hold ({drec.triage}); training prohibited.")
-    receipt = (signed_admission_receipts or {}).get(repo)
-    if not receipt or receipt.get("training_approved") is not True or not receipt.get("rights_receipt_sha256"):
+    if receipt.get("training_approved") is not True or not has_receipt:
         raise PermissionError(
             f"Dataset {repo!r} has training_approved=False (triage={drec.triage}); "
             f"cannot admit without signed upstream rights receipt."

@@ -116,8 +116,8 @@ class TestSevenDomainEvalAndNotebooks(unittest.TestCase):
         # Execute the CPU notebook entrypoint with a small fixture budget.
         from unittest.mock import patch
         with patch("vincent.v11_research.experiments.run_compute_matched_cpu_screening",
-                   side_effect=lambda: run_compute_matched_cpu_screening(seeds=(11,), max_steps=4)):
-            receipt = run_cells(expected[0], {})
+                   side_effect=lambda **_: run_compute_matched_cpu_screening(seeds=(11,), max_steps=4)):
+            receipt = run_cells(expected[0], {"dbutils": SimpleNamespace(widgets=widgets)})
         self.assertEqual(receipt["screening"]["evidence_classification"], "SYNTHETIC_CPU_SCREENING_ONLY")
 
     def test_04_end_to_end_cpu_screening_runner(self) -> None:

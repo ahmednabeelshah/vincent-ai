@@ -68,6 +68,16 @@ class TestTokenizerAndTrainingOptimizer(unittest.TestCase):
         self.assertEqual(recommend_supervision_mode(0.3, 0.2), "sequence_level")
         self.assertEqual(recommend_supervision_mode(0.9, 0.8), "top_k_logits")
 
+    def test_byte_bpe_map_decodes_multibyte_pieces(self) -> None:
+        tok = NeutralByteTokenizer.train(["é <div>"], num_merges=24)
+        mapping = build_cross_tokenizer_vocab_map(
+            tok, teacher_id="byte-map", teacher_tokenizer_sha256="a" * 64,
+            teacher_vocab_size=3, id_to_token={0: "Ã©", 1: "<div>", 2: "☃"}, whitespace_style="byte_bpe",
+        )
+        self.assertEqual(mapping.teacher_to_student[0], tok.encode("é")[0])
+        self.assertEqual(mapping.teacher_to_student[1], tok.encode("<div>")[0])
+        self.assertNotIn(2, mapping.teacher_to_student)
+
     def test_02_adaptive_lr_early_stopping_budget_and_run_cache(self) -> None:
         sched = AdaptiveCosinePlateauLR(
             base_lr=0.1, min_lr=0.005, total_steps=20, warmup_steps=4, plateau_patience=2, plateau_factor=0.5

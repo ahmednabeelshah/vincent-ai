@@ -171,7 +171,8 @@ def test_checkpoint_stream_cap_preserves_prior_file(tmp_path):
     assert trainer.load_resume_checkpoint(path) == 0
 
 
-def test_databricks_job_entrypoint_cpu_integration(tmp_path, monkeypatch):
+@pytest.mark.parametrize("teacher_format", ["core", "top_k_logits", "sequence_level"])
+def test_databricks_job_entrypoint_cpu_integration(tmp_path, monkeypatch, teacher_format):
     monkeypatch.setattr(v11_databricks, "_VOLUMES_ROOT", tmp_path)
     model, tok, _ = _expanded_model()
     staging, parent = tmp_path / "local", tmp_path / "original-v10"
@@ -183,13 +184,60 @@ def test_databricks_job_entrypoint_cpu_integration(tmp_path, monkeypatch):
         "source", "org/a", "a" * 40, [("first", "train", "Calculate the margin for 10 units.", "Margin 10")]
     )
     targets = inputs / "teacher.json"
-    targets.write_text(json.dumps({"schema": "vincent-v11-offline-teacher-v1", **asdict(teacher)}))
+    if teacher_format == "core":
+        targets.write_text(json.dumps({"schema": "vincent-v11-offline-teacher-v1", **asdict(teacher)}))
+        teacher_entry = {"file": targets.name, "sha256": file_sha(targets)}
+    else:
+        from vincent.v11_research.teacher_cache import (
+            CACHED_TEACHER_SCHEMA, CachedTeacherRow, CachedTeacherShard, TeacherLineage,
+            compute_shard_sha256, save_cached_teacher_shard,
+        )
+        from vincent.v11_research.torch_v11_adapter import load_reviewed_cached_artifact
+
+        spec = teacher.spec
+        source = teacher.samples[0]
+        lineage = TeacherLineage(
+            teacher_id=spec.teacher_id, source_repo="zai-org/GLM-5", source_revision=spec.revision,
+            declared_license="mit", verified_license_receipt_sha256="c" * 64,
+            admitted=True, lineage_origin="reviewed_ci_fixture", supervision_mode=teacher_format,
+            vocab_size=spec.vocab_size, tokenizer_sha256=spec.tokenizer_sha256,
+            whitespace_style=spec.whitespace_style, id_to_token=spec.id_to_token,
+        )
+        use_logits = teacher_format == "top_k_logits"
+        row = CachedTeacherRow(
+            sample_id=source.sample_id, domain="mathematics", split=source.split,
+            prompt=source.prompt, teacher_response=source.target_response, verifier_passed=True,
+            teacher_byte_spans=source.teacher_byte_spans if use_logits else (),
+            step_token_ids=tuple(d.token_ids for d in source.step_distributions) if use_logits else (),
+            step_token_probs=tuple(d.probs for d in source.step_distributions) if use_logits else (),
+        )
+        shard = CachedTeacherShard(CACHED_TEACHER_SCHEMA, lineage, (row,), compute_shard_sha256(lineage, (row,)))
+        save_cached_teacher_shard(shard, targets)
+        target_sha = file_sha(targets)
+        with pytest.raises(ValueError, match="rights"):
+            load_reviewed_cached_artifact(targets, target_sha, "a" * 64, V11DistillationConfig())
+        artifact = load_reviewed_cached_artifact(targets, target_sha, "c" * 64, V11DistillationConfig())
+        examples, audit = fuse_multi_teacher_targets(tok, [artifact], config=V11DistillationConfig())
+        assert examples and examples[0].supervised_tokens > 0
+        if not use_logits:
+            assert audit["total_active_kd_positions"] == 0
+        teacher_entry = {"format": "research-cache", "file": targets.name, "sha256": target_sha,
+                         "license_receipt_sha256": "c" * 64}
     tasks = inputs / "suite.json"
     tasks.write_text(json.dumps([{
         "id": "arith-01", "domain": "math_and_logic",
         "prompt": "What is the number x in 2x = 4?",
         "spec": {"verifier": "exact_math", "linear_equation": {"a": 2, "b": 0, "c": 4}},
     }]))
+    evaluation = {"file": tasks.name, "sha256": file_sha(tasks), "max_new_tokens": 2}
+    if teacher_format != "core":
+        tasks.write_text(json.dumps([
+            {"id": "a01", "domain": "mathematics", "prompt": "What is two plus two?",
+             "verifier": {"type": "exact_math", "expected": 4}},
+            {"id": "c01", "domain": "coding", "prompt": "Write a function that returns 4.",
+             "verifier": {"type": "python_sandbox"}},
+        ]))
+        evaluation.update(format="research-seven-domain", sha256=file_sha(tasks))
     root = tmp_path / "v11-integration"
     plan = inputs / "plan.json"
     plan.write_text(json.dumps({
@@ -200,14 +248,14 @@ def test_databricks_job_entrypoint_cpu_integration(tmp_path, monkeypatch):
         "device": "cpu",
         "parent": {"path": str(parent), "manifest_sha256": receipt["manifest_sha256"]},
         "journal_root": str(root),
-        "teachers": [{"file": targets.name, "sha256": file_sha(targets)}],
+        "teachers": [teacher_entry],
         "distillation": {"seed": 1, "steps": 1, "max_seq_len": 96},
         "memory_cap_gib": 1,
         "checkpoint_every": 1,
         "checkpoint_max_bytes": 16 * 1024**2,
         "training_journal": {"max_bytes": 32 * 1024**2, "max_attempts": 3},
         "evaluation_journal": {"max_bytes": 64 * 1024, "max_attempts": 3},
-        "evaluation": {"file": tasks.name, "sha256": file_sha(tasks), "max_new_tokens": 2},
+        "evaluation": evaluation,
     }))
     pin = file_sha(plan)
     preflight = v11_databricks.run_job(plan, pin, "preflight")
@@ -220,4 +268,5 @@ def test_databricks_job_entrypoint_cpu_integration(tmp_path, monkeypatch):
     result = v11_databricks.run_job(plan, pin, "evaluate")
     assert result["status"] == "EVALUATION_COMPLETE" and result["tested"] == 1
     assert result["quality_acceptance"] is None
+    assert result["unscored_tasks"] == ([] if teacher_format == "core" else ["c01"])
     assert file_sha(parent / "provenance_manifest.json") == receipt["manifest_sha256"]

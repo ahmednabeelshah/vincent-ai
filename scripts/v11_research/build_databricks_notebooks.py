@@ -79,8 +79,16 @@ def build_cpu_screening_notebook() -> Dict[str, Any]:
         _code_cell(
             "from vincent.v11_research.experiments import run_compute_matched_cpu_screening\n"
             "from vincent.v11_research.ledger_audit import build_complete_governance_ledger\n"
+            "dbutils.widgets.text('screening_state_dir', '')\n"
+            "state_value = dbutils.widgets.get('screening_state_dir')\n"
+            "state_dir = Path(state_value) if state_value else None\n"
+            "if state_dir is not None and (not state_dir.is_relative_to('/Volumes') or len(state_dir.parts) < 6\n"
+            "                              or '..' in state_dir.parts or any(p.is_symlink() for p in (state_dir, *state_dir.parents))):\n"
+            "    raise ValueError('Use a dedicated private Volume directory for screening state')\n"
+            "config = json.loads((root / 'configs/v11_research/v11_cpu_screening_config.json').read_text())\n"
             "ledger = build_complete_governance_ledger()\n"
-            "results = run_compute_matched_cpu_screening()\n",
+            "results = run_compute_matched_cpu_screening(seeds=config['seeds'],\n"
+            "    max_steps=config['max_steps_per_arm'], state_dir=state_dir)\n",
             "cpu-screen",
         ),
         _code_cell(

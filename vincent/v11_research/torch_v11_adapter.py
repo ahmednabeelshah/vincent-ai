@@ -196,6 +196,7 @@ def load_reviewed_cached_artifact(path, sha256, license_receipt_sha256, config):
     """The reviewed plan pins the full cache and independently approved rights receipt."""
     from vincent.neural_fusion.v11_distillation import validate_teacher_artifact
     from vincent.neural_fusion.v11_job_inputs import read_pinned_json
+    from .ledger_audit import verify_admission_gate
     from .teacher_cache import decode_cached_teacher_shard
 
     raw = read_pinned_json(path, sha256, max_bytes=config.max_artifact_bytes)
@@ -204,6 +205,12 @@ def load_reviewed_cached_artifact(path, sha256, license_receipt_sha256, config):
             or shard.lineage.lineage_origin.startswith("synthetic_")
             or any(row.verifier_passed is not True for row in shard.rows)):
         raise ValueError("Cache rights or verification do not match the reviewed execution plan")
+    verify_admission_gate(
+        shard.lineage.source_repo, kind="model",
+        signed_admission_receipts={shard.lineage.source_repo: {
+            "admitted": True, "rights_receipt_sha256": license_receipt_sha256,
+        }},
+    )
     artifact = convert_cached_shard_to_core_v11_artifact(shard)
     validate_teacher_artifact(artifact, max_artifact_bytes=config.max_artifact_bytes,
                               max_samples=config.max_samples_per_teacher,

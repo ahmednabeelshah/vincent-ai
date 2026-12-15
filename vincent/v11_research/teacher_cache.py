@@ -179,7 +179,9 @@ def compute_shard_sha256(lineage: TeacherLineage, rows: Sequence[CachedTeacherRo
 def _estimate_shard_bytes(shard: CachedTeacherShard) -> int:
     total = sum(24 + len(token.encode("utf-8")) for token in shard.lineage.id_to_token.values())
     for r in shard.rows:
-        total += len(r.prompt.encode("utf-8")) + len(r.teacher_response.encode("utf-8"))
+        total += sum(len(value.encode("utf-8")) for value in
+                     (r.sample_id, r.domain, r.split, r.prompt, r.teacher_response,
+                      r.expected_answer or "", r.parameter_signature or ""))
         total += len(r.teacher_byte_spans) * 16
         for step in r.step_token_ids:
             total += len(step) * 16
@@ -271,7 +273,7 @@ def validate_cached_teacher_shard(
                 for tid, prob in zip(tids, probs):
                     if type(tid) is not int or not 0 <= tid < lin.vocab_size:
                         raise ValueError(f"Token id {tid} out of range [0, {lin.vocab_size})")
-                    if not math.isfinite(prob) or prob <= 0.0 or prob > 1.0 + 1e-5:
+                    if type(prob) not in (float, int) or not math.isfinite(prob) or prob <= 0.0 or prob > 1.0 + 1e-5:
                         raise ValueError(f"Invalid probability {prob} at {row.sample_id}[{step_idx}]")
                     p_sum += float(prob)
                 if p_sum > 1.0 + 1e-4:
@@ -359,6 +361,10 @@ def load_cached_teacher_shard(path: Path, *, require_train_only: bool = False) -
 
 def decode_cached_teacher_shard(raw: Mapping[str, Any], *, require_train_only: bool = False) -> CachedTeacherShard:
     lin_raw = raw["lineage"]
+    token_map = lin_raw["id_to_token"]
+    if any(not re.fullmatch("0|[1-9][0-9]{0,6}", key) or not isinstance(value, str)
+           for key, value in token_map.items()):
+        raise ValueError("Invalid serialized teacher vocabulary map")
     lineage = TeacherLineage(
         teacher_id=str(lin_raw["teacher_id"]),
         source_repo=str(lin_raw["source_repo"]),
@@ -372,7 +378,7 @@ def decode_cached_teacher_shard(raw: Mapping[str, Any], *, require_train_only: b
         tokenizer_sha256=str(lin_raw["tokenizer_sha256"]),
         whitespace_style=str(lin_raw.get("whitespace_style", "auto")),
         base_weight=float(lin_raw.get("base_weight", 1.0)),
-        id_to_token={int(k): str(v) for k, v in lin_raw.get("id_to_token", {}).items()},
+        id_to_token={int(k): v for k, v in token_map.items()},
     )
     rows = tuple(
         CachedTeacherRow(

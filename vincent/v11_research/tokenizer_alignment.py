@@ -17,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
@@ -317,22 +318,37 @@ def extract_student_byte_spans(
     return ids, spans
 
 
+def _byte_bpe_alphabet() -> Dict[str, int]:
+    # GPT-2 places the remaining bytes on code points starting at U+0100.
+    visible = [*range(33, 127), *range(161, 173), *range(174, 256)]
+    mapping = {chr(byte): byte for byte in visible}
+    mapping.update({chr(256 + index): byte for index, byte in
+                    enumerate(b for b in range(256) if chr(b) not in mapping)})
+    return mapping
+
+
+_BPE_TO_BYTE = _byte_bpe_alphabet()
+_SPECIAL_PIECES = frozenset(("<s>", "</s>", "<unk>", "<pad>", "<bos>", "<eos>",
+                            "[CLS]", "[SEP]", "[PAD]", "[UNK]", "[MASK]"))
+
+
 def _teacher_piece_to_bytes(piece: str, whitespace_style: str) -> Optional[bytes]:
-    if not piece:
+    if not piece or piece in _SPECIAL_PIECES or (piece.startswith("<|") and piece.endswith("|>")):
         return None
-    if (piece.startswith("<|") and piece.endswith("|>")) or (
-        piece.startswith("<") and piece.endswith(">") and len(piece) <= 24 and " " not in piece
-    ):
-        return None
-    s = piece
-    if whitespace_style in ("auto", "sentencepiece") and "\u2581" in s:
-        s = s.replace("\u2581", " ")
-    if whitespace_style in ("auto", "byte_bpe"):
-        s = s.replace("\u0120", " ").replace("\u010a", "\n")
-    if whitespace_style in ("auto", "wordpiece") and s.startswith("##") and len(s) > 2:
-        s = s[2:]
-    raw = s.encode("utf-8")
-    return raw if raw else None
+    if whitespace_style in ("auto", "sentencepiece"):
+        match = re.fullmatch(r"<0x([0-9a-fA-F]{2})>", piece)
+        if match:
+            return bytes.fromhex(match[1])
+    if whitespace_style == "byte_bpe" or (whitespace_style == "auto" and ("Ġ" in piece or "Ċ" in piece)):
+        if all(char in _BPE_TO_BYTE for char in piece):
+            return bytes(_BPE_TO_BYTE[char] for char in piece)
+        if whitespace_style == "byte_bpe":
+            return None
+    if whitespace_style in ("auto", "sentencepiece"):
+        piece = piece.replace("▁", " ")
+    if whitespace_style in ("auto", "wordpiece") and piece.startswith("##") and len(piece) > 2:
+        piece = piece[2:]
+    return piece.encode("utf-8")
 
 
 def build_cross_tokenizer_vocab_map(
@@ -394,7 +410,7 @@ def build_cross_tokenizer_vocab_map(
             if hasattr(student_tokenizer, "special_to_id") and tok_s in student_tokenizer.special_to_id:
                 target_sid = int(student_tokenizer.special_to_id[tok_s])
                 exact_cnt += 1
-            else:
+            elif whitespace_style != "byte_bpe" and tok_s not in _SPECIAL_PIECES:
                 nk = normalize_token_string(tok_s)
                 if nk and nk in norm_to_student:
                     target_sid = norm_to_student[nk]

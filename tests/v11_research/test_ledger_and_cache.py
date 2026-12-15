@@ -1,6 +1,7 @@
 """Unit & adversarial tests for the 27-model/29-dataset ledger and cached teacher shards."""
 from __future__ import annotations
 
+from dataclasses import replace
 import tempfile
 import unittest
 from pathlib import Path
@@ -63,6 +64,12 @@ class TestLedgerAndTeacherCache(unittest.TestCase):
         s1, s2 = build_synthetic_cached_teacher_shards(corpus["train"] + corpus["replay"], supervision_mode="top_k_logits")
         audit1 = validate_cached_teacher_shard(s1)
         self.assertTrue(audit1["verified"])
+        changed_map = {**s1.lineage.id_to_token, 0: "changed"}
+        modified = replace(s1, lineage=replace(s1.lineage, id_to_token=changed_map))
+        with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+            validate_cached_teacher_shard(modified)
+        with self.assertRaisesRegex(PermissionError, "not admitted"):
+            validate_cached_teacher_shard(replace(s1, lineage=replace(s1.lineage, admitted="false")))
         self.assertEqual(audit1["supervision_mode"], "top_k_logits")
 
         with tempfile.TemporaryDirectory() as tmp:

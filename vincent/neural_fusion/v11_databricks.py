@@ -135,7 +135,19 @@ def run_job(plan_path, expected_sha256, stage):
     audit = audit_benchmark_contamination(tasks, [r.prompt for r in splits["train"] + splits["replay"]])
     if not audit["contamination_clean"]:
         raise ValueError("Reviewed evaluation suite overlaps training prompts")
-    sandbox = SecurePythonSandbox(timeout_s=3.0)
+    benchmark_format = evaluation.get("format", "core")
+    unscored = []
+    if benchmark_format == "research-seven-domain":
+        from vincent.v11_research.eval_suite import score_seven_domain_task
+
+        unscored = [task["id"] for task in tasks if task["verifier"]["type"] == "python_sandbox"]
+        tasks = [task for task in tasks if task["verifier"]["type"] != "python_sandbox"]
+    elif benchmark_format == "core":
+        sandbox = SecurePythonSandbox(timeout_s=3.0)
+    else:
+        raise ValueError("Unknown reviewed benchmark format")
+    if not tasks:
+        raise ValueError("Reviewed benchmark has no scorable tasks")
     evaluation_journal = RunJournal(root / "evaluation", {
         "schema": "vincent-v11-evaluation-execution-v1", "plan_sha256": expected_sha256,
         "checkpoint_sha256": snapshot["checkpoint_sha256"], "suite_sha256": evaluation["sha256"],
@@ -147,10 +159,13 @@ def run_job(plan_path, expected_sha256, stage):
             raise ValueError("Reviewed evaluation prompt exceeds untruncated context")
         response = candidate.generate(tokenizer, task["prompt"], max_new_tokens=evaluation["max_new_tokens"],
                                       temperature=0.0)
+        if benchmark_format == "research-seven-domain":
+            row = score_seven_domain_task(task, response["generated_text"])
+            return {**row, "score": float(row["passed"])}
         return score_v11_benchmark_task(task, response["generated_text"], sandbox)
 
     result = run_evaluation_slice(evaluation_journal, tasks, score, budget,
                                   reserve_seconds=plan["reserve_seconds"])
     result.pop("per_task")
     return {**result, "contamination": audit, "resources": resource_receipt(device, budget),
-            "plan_sha256": expected_sha256, "quality_acceptance": None}
+            "plan_sha256": expected_sha256, "unscored_tasks": unscored, "quality_acceptance": None}
