@@ -67,7 +67,7 @@ export function verifyJob(j,p){
 // A user-canceled attempt with zero execution is historical evidence, not
 // a current quota measurement. Only the same free workspace and A10 may be
 // requested. No retry loop, workspace switch or paid allocation is permitted.
-export function priorEvidence(r,history){
+export function priorEvidence(r,history,job){
   const task=r.tasks?.[0],latest=history?.[0];
   const messages=[r.state?.state_message,task?.state?.state_message].join(' ');
   const quota=/quota|resource.limit|billing|credit.exhaust/i.test(messages);
@@ -77,10 +77,18 @@ export function priorEvidence(r,history){
   const matches=!!latest&&latest.run_id===r.run_id&&latest.job_id===r.job_id&&
     terminal.has(latest.state?.life_cycle_state)&&terminal.has(r.state?.life_cycle_state)&&
     terminal.has(task?.state?.life_cycle_state)&&r.tasks?.length===1;
-  const a10=task?.compute?.hardware_accelerator==='GPU_1xA10';
+  // Jobs get-run can omit compute. Match the exact saved job and task, and
+  // reject any conflicting runtime accelerator or notebook identity.
+  const saved=job?.settings?.tasks?.[0];
+  const jobMatches=!!saved&&id(job.job_id)&&job.job_id===r.job_id&&job.settings.tasks.length===1&&
+    !job.has_more&&!job.next_page_token&&saved.task_key===task?.task_key&&
+    typeof saved.notebook_task?.notebook_path==='string'&&
+    saved.notebook_task.notebook_path.replace(/^\/Workspace\//,'/')===task?.notebook_task?.notebook_path?.replace(/^\/Workspace\//,'/');
+  const a10=jobMatches&&saved.compute?.hardware_accelerator==='GPU_1xA10'&&
+    (task?.compute?.hardware_accelerator===undefined||task.compute.hardware_accelerator==='GPU_1xA10');
   const ok=matches&&zero&&userCanceled&&a10&&!/billing|credit.exhaust/i.test(messages);
   return {ok,job_id:r.job_id,latest_matches:matches,visible_count:history?.length??0,
-    prior_result:r.state?.result_state,zero_execution:zero,a10,canceled_by_user:userCanceled,
+    prior_result:r.state?.result_state,zero_execution:zero,a10,job_matches:jobMatches,canceled_by_user:userCanceled,
     historical_quota_signal:quota,historical_gpu_quota_denied:/gpu-quota-denied/i.test(messages),
     provider_capacity_verified:false};
 }

@@ -86,12 +86,17 @@ test('unresolved, quota and stale prior receipts hold before reserve',async()=>{
 test('only a user-canceled, terminal A10G attempt with zero execution is eligible for owner recovery',async()=>{
  const {priorEvidence}=await import('./research-runtime.mjs');
  const r={run_id:1,job_id:2,execution_duration:0,state:{life_cycle_state:'TERMINATED',result_state:'CANCELED',state_message:'Canceled by user'},
-  tasks:[{execution_duration:0,state:{life_cycle_state:'INTERNAL_ERROR',result_state:'CANCELED',state_message:'gpu-quota-denied'},compute:{hardware_accelerator:'GPU_1xA10'}}]};
- assert.ok(priorEvidence(r,[r]).ok);
+  tasks:[{task_key:'x',notebook_task:{notebook_path:'/Workspace/Users/test'},execution_duration:0,state:{life_cycle_state:'INTERNAL_ERROR',result_state:'CANCELED',state_message:'gpu-quota-denied'},compute:{hardware_accelerator:'GPU_1xA10'}}]};
+ const saved={job_id:2,settings:{tasks:[structuredClone(r.tasks[0])]}};
+ assert.ok(priorEvidence(r,[r],saved).ok);
+ const omitted=structuredClone(r);delete omitted.tasks[0].compute;
+ assert.ok(priorEvidence(omitted,[r],saved).ok);
+ assert.equal(priorEvidence(omitted,[r],{...saved,job_id:9}).ok,false);
+ assert.equal(priorEvidence(omitted,[r]).ok,false);
  assert.equal(priorEvidence(r,[r]).provider_capacity_verified,false);
  for(const change of [x=>x.execution_duration=1,x=>x.tasks[0].execution_duration=1,x=>x.state.result_state='FAILED',
-  x=>x.tasks[0].compute={},x=>x.state.state_message='billing',x=>x.state.life_cycle_state='RUNNING']){
-  const b=structuredClone(r);change(b);assert.equal(priorEvidence(b,[r]).ok,false);
+  x=>x.tasks[0].compute={hardware_accelerator:'GPU_1xRTX6000'},x=>x.state.state_message='billing',x=>x.state.life_cycle_state='RUNNING']){
+  const b=structuredClone(r);change(b);assert.equal(priorEvidence(b,[r],saved).ok,false);
  }
  assert.equal(priorEvidence(r,[]).ok,false);
 });

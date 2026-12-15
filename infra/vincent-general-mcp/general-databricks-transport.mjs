@@ -256,7 +256,8 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    if(!id(r.job_id)||!terminal.has(r.state?.life_cycle_state)||!['CANCELED','TIMEDOUT','FAILED'].includes(r.state.result_state))
     return {ok:false,reason:'PRIOR_IDENTITY'};
    const q=await call('list',{job_id:String(r.job_id),limit:'25'});
-   return priorEvidence(r,q.runs);
+   const job=await jobCall('get',{job_id:String(r.job_id)});
+   return priorEvidence(r,q.runs,job);
   },
   async researchStatus(runId){
    if(!id(runId))fail();
