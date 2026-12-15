@@ -1,6 +1,6 @@
 import {settingsDigest} from './saved-job-launcher.mjs';
 import {nativeProfile,v10Eval2RecoveryHistoryOK,v10Eval2RecoveryFailureOK,V10_EVAL2_RECOVERY_JOB,V10_EVAL2_RECOVERY_PRIOR} from './general-native-a10-contract.mjs';
-import {reviewedSettings,exactReviewedSettings} from './reviewed-gpu-workload-contract.mjs';
+import {reviewedSettings,exactReviewedSettings,timeoutRetry,TIMEOUT_RETRY_JOB,TIMEOUT_RETRY_RUN} from './reviewed-gpu-workload-contract.mjs';
 import {loadReviewedRegistry,submissionAuthority} from './reviewed-gpu-workload-runtime.mjs';
 // Secondary-only Databricks transport for the reviewed general job controller.
 // No public HTTP dispatch. Never call submit except through the signed-manifest,
@@ -92,7 +92,7 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   // exactly, even when called internally. Mutation requires current admission.
   const rows=loadReviewedRegistry(env).filter(r=>r.workload_id===p?.workload_id);
   if(rows.length!==1||JSON.stringify(rows[0])!==JSON.stringify(p))fail();
-  if(mutation&&(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env.VINCENT_GENERAL_REVIEWED_GPU_ENABLED!=='true'||!submissionAuthority(env,p,clock(),!!freeEnrollment(env))))fail();
+  if(mutation&&(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env.VINCENT_GENERAL_REVIEWED_GPU_ENABLED!=='true'||!submissionAuthority(env,p,clock(),freeEnrollment(env)===true)))fail();
   return reviewedSettings(p);
  }
  async function readReviewed(jobId,p){
@@ -114,6 +114,44 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   }fail();
  }
  return Object.freeze({
+  // Reconcile exact registered job identity without requiring a successful settings readback.
+  // This path is read-only; it never creates a job, clears a lease or submits compute.
+  async inspectReviewedSubmission(p){
+   await reviewedProfile(p);
+   const job_id=await findReviewed(p);
+   const active=await this.listActiveRuns();
+   if(job_id===null)return {status:'NO_VISIBLE_MATCHING_JOB',job_id:null,visible_active_count:active.length,compute_submitted:false};
+   const job=await jobCall('get',{job_id:String(job_id)});
+   if(job.job_id!==job_id||job.settings?.name!==reviewedSettings(p).name)fail();
+   const r=await call('list',{job_id:String(job_id),limit:'25'});
+   if(!Array.isArray(r.runs)&&!(r.runs===undefined&&!r.next_page_token&&r.has_more!==true))fail();
+   const runs=(r.runs||[]).map(x=>{if(!id(x.run_id)||x.job_id!==job_id||typeof x.state?.life_cycle_state!=='string')fail();return {run_id:x.run_id,state:x.state.life_cycle_state};});
+   const expected=reviewedSettings(p),actual=job.settings;
+   const differences=Object.keys(expected).filter(k=>JSON.stringify(expected[k])!==JSON.stringify(actual[k]));
+   const extra=Object.keys(actual).filter(k=>!(k in expected));
+   const task=actual.tasks?.[0]??{},expectedTask=expected.tasks[0];
+   const task_difference_keys=Object.keys(expectedTask).filter(k=>JSON.stringify(expectedTask[k])!==JSON.stringify(task[k]));
+   const extra_task_keys=Object.keys(task).filter(k=>!(k in expectedTask));
+   return {status:'MATCHING_JOB_OBSERVED',job_id,settings_verified:exactReviewedSettings(actual,p),runner_verified:job.run_as_user_name===RUNNER,history_complete:!r.next_page_token&&r.has_more!==true,runs,visible_active_count:active.length,settings_difference_keys:differences,extra_settings_keys:extra,task_difference_keys,extra_task_keys,compute_submitted:false};
+  },
+  // Exact existing-job timeout update; no new job or generic provider update.
+  async prepareTimeoutRetry(p,mutate=false){
+   await reviewedProfile(p,mutate);
+   if(!timeoutRetry(p)||await findReviewed(p)!==TIMEOUT_RETRY_JOB||(await this.listActiveRuns()).length)fail();
+   const j=await jobCall('get',{job_id:String(TIMEOUT_RETRY_JOB)});
+   if(j.job_id!==TIMEOUT_RETRY_JOB||j.run_as_user_name!==RUNNER||!(exactReviewedSettings(j.settings,p)||exactReviewedSettings(j.settings,{...p,timeout_seconds:900})))fail();
+   const h=await call('list',{job_id:String(TIMEOUT_RETRY_JOB),limit:'25'});
+   if(h.next_page_token||h.has_more===true||!Array.isArray(h.runs)||h.runs.length!==1||h.runs[0].run_id!==TIMEOUT_RETRY_RUN||h.runs[0].job_id!==TIMEOUT_RETRY_JOB)fail();
+   const old=await this.getRun(TIMEOUT_RETRY_RUN),task=old.tasks?.[0];
+   if(old.job_id!==TIMEOUT_RETRY_JOB||old.run_type!=='JOB_RUN'||!terminal.has(old.state?.life_cycle_state)||old.state?.result_state!=='TIMEDOUT'||old.execution_duration!==0||old.tasks?.length!==1||task?.task_key!=='vincent'||task.notebook_task?.source!=='GIT'||task.notebook_task?.notebook_path!==p.notebook_path||(old.git_source?.git_commit!=null&&old.git_source.git_commit!==p.commit)||(old.git_source?.git_snapshot?.used_commit!=null&&old.git_source.git_snapshot.used_commit!==p.commit))fail();
+   if(/quota|resource.limit|billing|credit.exhaust/i.test([old.state?.state_message,task.state?.state_message].join(' ')))fail();
+   if(!mutate)return j;
+   if(!exactReviewedSettings(j.settings,p)){
+    const desired=reviewedSettings(p);
+    await jobCall('update',null,{job_id:TIMEOUT_RETRY_JOB,new_settings:{timeout_seconds:p.timeout_seconds,tasks:desired.tasks}});
+   }
+   return readReviewed(TIMEOUT_RETRY_JOB,p);
+  },
   async findReviewedJob(p){const j=await findReviewed(p);return j===null?null:readReviewed(j,p);},
   async ensureReviewedJob(p){
    const s=await reviewedProfile(p,true),existing=await findReviewed(p);
@@ -129,7 +167,9 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   async runReviewedJob(payload,p){
    await reviewedProfile(p,true);
    if(!exact(payload,['job_id','idempotency_token'])||!id(payload.job_id)||!hex(payload.idempotency_token,64))fail();
-   if((await this.listActiveRuns()).length||(await this.listReviewedRuns(payload.job_id,p)).length)fail();
+   if((await this.listActiveRuns()).length)fail();
+   if(timeoutRetry(p)){if(payload.job_id!==TIMEOUT_RETRY_JOB)fail();const j=await this.prepareTimeoutRetry(p,false);if(!exactReviewedSettings(j.settings,p))fail();}
+   else if((await this.listReviewedRuns(payload.job_id,p)).length)fail();
    await reviewedProfile(p,true);
    const r=await jobCall('run-now',null,payload);if(!id(r.run_id))fail();return {run_id:r.run_id};
   },
