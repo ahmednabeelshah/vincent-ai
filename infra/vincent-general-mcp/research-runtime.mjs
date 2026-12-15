@@ -1,0 +1,137 @@
+// A reviewed Git commit is the unit of authorization. No caller-supplied code,
+// identity, arbitrary job settings or provider endpoints cross this interface.
+import {digestHex} from './file-admission.mjs';
+import {reviewFileRequest} from './file-review-tool.mjs';
+import {githubReadHeaders,jsonBounded} from './github-source.mjs';
+import {freeEditionEnrollment} from './general-native-runtime.mjs';
+import {reviewedSettings,exactReviewedSettings} from './reviewed-gpu-workload-contract.mjs';
+import {A10_RUNNER} from './general-native-a10-contract.mjs';
+
+const repo='ahmednabeelshah/vincent-ai';
+const workflow='.github/workflows/vincent-reviewed-research.yml';
+const workflowHash='ce16d5553728f2f58fd53a00cf823d0e390f3f5fb92ec4cd2b9a1114b90692cb';
+const id=x=>Number.isSafeInteger(x)&&x>0;
+const sha=x=>digestHex('SHA-256',x);
+const exact=(x,k)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===k.slice().sort().join('|');
+const terminal=new Set(['TERMINATED','INTERNAL_ERROR','SKIPPED']);
+const clock=()=>Math.floor(Date.now()/1000);
+const inventory=(runs=[])=>({account:'secondary',project:'vincent',complete:true,observed_at:clock(),
+  unresolved_submission:false,unresolved_cancellation:false,runs});
+export const researchPolicy=env=>env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'&&
+  env.VINCENT_GENERAL_REVIEWED_GPU_ENABLED==='true'&&env.VINCENT_GENERAL_SOURCE_AUTHORIZATION_MODE==='single-owner-v1'&&
+  env.VINCENT_GENERAL_AUTHORIZATION_MODE==='owner-standing-v1'&&!!freeEditionEnrollment(env);
+export const researchContract={workload_id:'research-v1',workspace:'secondary',accelerator:'GPU_1xA10',
+  timeout_seconds:0,task_timeout_seconds:0,paid_compute:false,automatic_registration:true,
+  parameters:['action','commit','path','ci_run','digest'],actions:['prepare','submit'],
+  optional_parameter:'prior_run_id',request_id:'first 32 hex of review_file digest with dependencies=[]',
+  source:'owner push to research/** with Vincent-Review trailer and successful pinned workflow'};
+export function validRequest(a,ids){
+  const p=a?.parameters;
+  return exact(a,['request_id','workload_id','timeout_seconds','parameters'])&&
+    a.workload_id==='research-v1'&&a.timeout_seconds===0&&
+    exact(p,[...researchContract.parameters,...(Object.hasOwn(p??{},'prior_run_id')?['prior_run_id']:[])])&&
+    (!Object.hasOwn(p,'prior_run_id')||id(p.prior_run_id)&&ids.includes(p.prior_run_id))&&
+    ['prepare','submit'].includes(p.action)&&typeof p.commit==='string'&&/^[a-f0-9]{40}$/.test(p.commit)&&
+    typeof p.path==='string'&&p.path.length<=240&&p.path.endsWith('.py')&&p.path.includes('/')&&
+    p.path.split('/').every(x=>/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(x))&&
+    id(p.ci_run)&&typeof p.digest==='string'&&/^[a-f0-9]{64}$/.test(p.digest)&&a.request_id===p.digest.slice(0,32);
+}
+export async function reviewedProfile(env,p,fetcher=fetch,review=reviewFileRequest){
+  const b=await review(env,{commit:p.commit,path:p.path,dependencies:[]});
+  const entry=b.files[0];
+  if(b.files.length!==1||entry.repository!==repo||entry.path!==p.path||entry.commit!==p.commit||
+     entry.kind!=='python'||b.digest!==p.digest||await sha(JSON.stringify(b.files))!==p.digest)throw Error('source');
+  const get=async route=>jsonBounded(await fetcher('https://api.github.com/repos/'+repo+'/'+route,{
+    headers:githubReadHeaders(env.VINCENT_GITHUB_READ_TOKEN),redirect:'error',signal:AbortSignal.timeout(8000)}));
+  const ci=await get('actions/runs/'+p.ci_run);
+  if(ci.id!==p.ci_run||ci.path!==workflow||ci.event!=='push'||ci.repository?.full_name!==repo||
+     ci.head_repository?.full_name!==repo||ci.head_sha!==p.commit||!ci.head_branch?.startsWith('research/')||
+     ci.actor?.id!==264768073||ci.actor?.login!=='ahmednabeelshah'||ci.conclusion!=='success'||
+     ci.status!=='completed'||ci.head_commit?.id!==p.commit)throw Error('CI');
+  const lines=ci.head_commit.message.split('\n').filter(x=>x.startsWith('Vincent-Review:'));
+  if(lines.length!==1||lines[0]!=='Vincent-Review: '+p.path+' '+entry.sha256)throw Error('review');
+  const wf=await get('contents/'+workflow+'?ref='+p.commit);
+  if(wf.type!=='file'||wf.path!==workflow||wf.encoding!=='base64'||
+     await sha(Uint8Array.from(atob(wf.content),c=>c.charCodeAt(0)))!==workflowHash)throw Error('workflow');
+  return Object.freeze({commit:p.commit,source_sha256:entry.sha256,notebook_path:p.path.slice(0,-3),
+    accelerator:'GPU_1xA10',timeout_seconds:0,review_digest:b.digest});
+}
+// Databricks can omit zero-valued protobuf fields. Never coerce nulls or strings.
+export function verifyJob(j,p){
+  if(!id(j?.job_id)||j.run_as_user_name!==A10_RUNNER||j.has_more||j.next_page_token)return false;
+  const s=structuredClone(j.settings),t=s?.tasks?.[0];
+  if(!t||s.tasks.length!==1)return false;
+  for(const o of [s,t])if(!Object.hasOwn(o,'timeout_seconds'))o.timeout_seconds=0;
+  return exactReviewedSettings(s,p);
+}
+export async function reconcileResearch(api,journal,ids){
+  const cur=await journal.current();
+  if(cur.status!=='TRACKING'||!ids.includes(cur.run_id))return {status:'NO_RESEARCH_LEASE'};
+  const r=await api.getRun(cur.run_id);
+  if(r.run_id!==cur.run_id||!terminal.has(r.state?.life_cycle_state)||(await api.listActiveRuns()).length)
+    return {status:'TRACKING',run_id:cur.run_id};
+  return journal.observeTerminal({approval_id:cur.approval_id,run_id:r.run_id,now:clock(),
+    inventory:inventory([{run_id:r.run_id,state:r.state.life_cycle_state}])});
+}
+export async function executeResearch(env,a,{api,journal,inspect,ids,enabled=researchPolicy,verify=reviewedProfile}){
+  if(!enabled(env)||!validRequest(a,ids))return {status:'DENIED'};
+  const p=a.parameters;
+  let stage='SOURCE',job_id,run_id;
+  try{
+    const profile=await verify(env,p);
+    const settings=reviewedSettings(profile);
+    // A different chat request ID, path alias or CI rerun cannot issue another launch.
+    const approval_sha256=await sha('vincent-research-v1:'+profile.source_sha256);
+    const approval_id=approval_sha256.slice(0,32);
+    stage='READINESS';
+    const ready=await inspect(env,api);
+    if(ready.status!=='SCOPED_EVIDENCE_VERIFIED'||!ready.runner_verified||!ready.volume_read_write_verified||
+       !ready.general_executor_oauth_verified||ready.visible_active_count!==0||!ready.both_registries_idle)
+      return {status:'HOLD_READINESS',evidence:ready.status,active:ready.visible_active_count,
+        general:ready.general_journal_status,legacy:ready.legacy_registry_status};
+    if((await journal.current()).status!=='IDLE')return {status:'HOLD_LEASE'};
+    stage='PRIOR';
+    if(p.prior_run_id&&!await api.researchPrior(p.prior_run_id))return {status:'HOLD_PRIOR'};
+    stage='LOOKUP';
+    let job=await api.findResearch(settings.name);
+    if(job&&!verifyJob(job,profile))return {status:'HOLD_SETTINGS'};
+    if(job&&!await api.researchUnused(job.job_id))return {status:'HOLD_HISTORY'};
+    const info={commit:p.commit,digest:p.digest,accelerator:profile.accelerator,paid_compute:false,
+      job_timeout_seconds:0,task_timeout_seconds:0};
+    if(p.action==='prepare')return {status:'READY',...info,existing_job_id:job?.job_id??null,compute_submitted:false};
+    if((await api.listActiveRuns()).length)return {status:'HOLD_ACTIVE_RUN'};
+    stage='RESERVE';
+    const claim=await journal.reserve({approval:{approval_id,approval_sha256,verified:true,expires:clock()+300},
+      now:clock(),inventory:inventory(),research:true});
+    if(claim.status!=='RESERVED')return {status:'HOLD_RESERVATION',reason:claim.status};
+    stage='CREATE';
+    if(!job)job_id=await api.createResearch(profile);
+    else job_id=job.job_id;
+    stage='READBACK';
+    job=await api.findResearch(settings.name);
+    if(!id(job_id)||job?.job_id!==job_id||!verifyJob(job,profile))
+      return {status:'HOLD_READBACK',job_id,keys:Object.keys(job?.settings??{}),task_keys:Object.keys(job?.settings?.tasks?.[0]??{}),
+        runner_matches:job?.run_as_user_name===A10_RUNNER};
+    if(!await api.researchUnused(job_id)||(p.prior_run_id&&!await api.researchPrior(p.prior_run_id))||
+       (await api.listActiveRuns()).length||!enabled(env))return {status:'HOLD_HISTORY',job_id};
+    stage='MARK';
+    if((await journal.markSubmissionUncertain({approval_id,now:clock()})).status!=='RECONCILE_SUBMISSION')
+      return {status:'HOLD_RECONCILE',job_id};
+    stage='SUBMISSION';
+    run_id=await api.startResearch(job_id,profile,approval_sha256);
+    if(!id(run_id))throw Error('receipt');
+    stage='REGISTRATION';
+    const record=await journal.registerObservedRun({approval_id,approval_sha256,run_id});
+    if(record.status!=='TRACKING')throw Error('journal');
+    stage='MONITOR';
+    const run=await api.getRun(run_id);
+    if(run.run_id!==run_id||run.job_id!==job_id||run.tasks?.length!==1||
+       run.tasks[0].task_key!=='vincent'||run.tasks[0].notebook_task?.notebook_path!==profile.notebook_path||
+       (run.git_source?.git_commit&&run.git_source.git_commit!==p.commit))throw Error('identity');
+    return {status:'SUBMITTED',...info,job_id,run_id,registered:true,settings_verified:true,
+      task_run_id:run.tasks[0].run_id,state:run.state?.life_cycle_state};
+  }catch(e){
+    return {status:'HOLD_'+stage,job_id,run_id,http_status:e.httpStatus??null,
+      reason:['CI','review','source','workflow'].includes(e.message)?e.message:undefined};
+  }
+}

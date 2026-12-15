@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createWorker} from './general-worker.mjs';
+import {executeResearch,researchPolicy,validRequest,verifyJob,reconcileResearch,reviewedProfile} from './research-runtime.mjs';
+import {reviewedSettings} from './reviewed-gpu-workload-contract.mjs';
+import {A10_RUNNER} from './general-native-a10-contract.mjs';
+import {makeJournal} from './general-lifecycle-journal.mjs';
+const profile={commit:'a'.repeat(40),source_sha256:'b'.repeat(64),accelerator:'GPU_1xA10',timeout_seconds:0,notebook_path:'vincent/other/entry'};
+const request={workload_id:'research-v1',timeout_seconds:0,request_id:'c'.repeat(32),
+ parameters:{action:'submit',commit:profile.commit,digest:'c'.repeat(64),ci_run:123,path:profile.notebook_path+'.py'}};
+const job=()=>({job_id:12,run_as_user_name:A10_RUNNER,settings:reviewedSettings(profile)});
+function fixture(){
+ let state,assigned=null,starts=0;
+ const journal=makeJournal({transaction:f=>f({get:async()=>structuredClone(state),put:async(k,v)=>{state=structuredClone(v)}})});
+ const api={findResearch:async()=>assigned,researchUnused:async()=>true,listActiveRuns:async()=>[],
+   createResearch:async p=>{assigned=job();return assigned.job_id;},
+   startResearch:async (id,p,key)=>{starts++;assert.equal(key.length,64);return 42;},
+   getRun:async()=>({run_id:42,job_id:12,state:{life_cycle_state:'RUNNING'},tasks:[{task_key:'vincent',notebook_task:{notebook_path:profile.notebook_path}}]})};
+ return {api,journal,ids:[],starts:()=>starts,enabled:()=>true,verify:async()=>profile,
+   inspect:async()=>({status:'SCOPED_EVIDENCE_VERIFIED',runner_verified:true,volume_read_write_verified:true,
+     general_executor_oauth_verified:true,visible_active_count:0,both_registries_idle:true})};
+}
+test('different entry and job are created and registered exactly once',async()=>{
+ const f=fixture(),go=()=>executeResearch({},request,f);
+ assert.equal((await go()).status,'SUBMITTED');
+ assert.deepEqual(await f.journal.researchIds(),[42]);
+ assert.equal((await go()).status,'HOLD_LEASE');
+ assert.equal((await reconcileResearch(f.api,f.journal,[42])).status,'TRACKING');
+ f.api.getRun=async()=>({run_id:42,state:{life_cycle_state:'TERMINATED'}});
+ assert.equal((await reconcileResearch(f.api,f.journal,[42])).status,'TERMINAL');
+ assert.equal((await go()).status,'HOLD_RESERVATION');
+ assert.equal(f.starts(),1);
+});
+test('zero timeout is required on both levels, mutation and schedule rejected',()=>{
+ assert.ok(verifyJob(job(),profile));
+ for(const change of [s=>s.timeout_seconds=1,s=>s.tasks[0].timeout_seconds=null,s=>s.tasks[0].compute.hardware_accelerator='GPU_1xRTX6000',s=>s.schedule={},s=>s.git_source.git_commit='main',s=>s.tasks[0].max_retries=1]){
+  const j=job();change(j.settings);assert.equal(verifyJob(j,profile),false);
+ }
+ const j=job();delete j.settings.timeout_seconds;delete j.settings.tasks[0].timeout_seconds;assert.ok(verifyJob(j,profile));
+ j.run_as_user_name='other';assert.equal(verifyJob(j,profile),false);
+});
+test('strict envelope rejects injected settings, arbitrary paths and unregistered prior runs',()=>{
+ assert.ok(validRequest(request,[]));
+ for(const x of [{path:'../a.py'},{path:'a/../b.py'},{ci_run:0},{action:'retry'},{digest:'d'.repeat(64)},{job_id:5},{prior_run_id:4},{host:'x'}])
+  assert.equal(validRequest({...request,parameters:{...request.parameters,...x}},[]),false);
+ assert.equal(validRequest({...request,timeout_seconds:600},[]),false);
+});
+test('free enrollment and source integrity cannot be asserted by caller',async()=>{
+ assert.equal(researchPolicy({VINCENT_GENERAL_EXECUTION_ENABLED:'true',VINCENT_GENERAL_REVIEWED_GPU_ENABLED:'true',VINCENT_GENERAL_SOURCE_AUTHORIZATION_MODE:'single-owner-v1',VINCENT_GENERAL_AUTHORIZATION_MODE:'owner-standing-v1'}),false);
+ await assert.rejects(reviewedProfile({},request.parameters,async()=>assert.fail(),async()=>({files:[{}]})),/source/);
+});
+test('no reserve or submit on active or unverified inventory, CI failure, or preparation',async()=>{
+ for(const patch of [{inspect:async()=>({})},{verify:async()=>{throw Error('CI')}},{enabled:()=>false},{api:{...fixture().api,listActiveRuns:async()=>[{}]}}]){
+  const f=Object.assign(fixture(),patch);await executeResearch({},request,f);
+  assert.equal((await f.journal.current()).status,'IDLE');assert.equal(f.starts(),0);
+ }
+ const f=fixture();assert.equal((await executeResearch({},{...request,parameters:{...request.parameters,action:'prepare'}},f)).status,'READY');
+ assert.equal((await f.journal.current()).status,'IDLE');
+});
+test('lost receipt holds lease without resubmission',async()=>{
+ const f=fixture();let calls=0;f.api.startResearch=async()=>{calls++;throw Error('network')};
+ assert.equal((await executeResearch({},request,f)).status,'HOLD_SUBMISSION');
+ assert.equal((await executeResearch({},request,f)).status,'HOLD_LEASE');assert.equal(calls,1);
+});
+test('connector rejects missing read scope and read-only execution',async()=>{
+ const url='https://vincent-general-mcp.shahnabeel9210.workers.dev/mcp';
+ const env={MCP_PUBLIC_URL:url,AUTH0_ISSUER:'https://example.auth0.com/',AUTH0_ALLOWED_SUB:'owner',AUTH0_CLIENT_ID:'test'};
+ let calls=0;
+ const w=createWorker({authenticate:async (h,c,s)=>h==='Bearer read'&&s==='vincent:read',standingFactory:()=>null,
+  researchFactory:()=>{calls++;throw Error('unexpected')}});
+ const rpc=h=>w.fetch(new Request(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:h},
+  body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'vincent_general_execute_job',arguments:request}})}),env);
+ assert.equal((await rpc('')).status,401);
+ assert.equal(JSON.parse((await (await rpc('Bearer read')).json()).result.content[0].text).status,'DENIED');
+ assert.equal(calls,0);
+});
