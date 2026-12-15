@@ -1,4 +1,4 @@
-"""Private V10 streaming pilot via the owner's existing Databricks CLI authentication.
+"""Private V10 streaming pilot via the owner's existing Databricks SDK authentication.
 No checkpoint files written locally; all weights transferred once into host RAM.
 """
 import argparse
@@ -7,7 +7,6 @@ import hashlib
 import json
 import math
 import struct
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -25,17 +24,14 @@ def safe_name(name):
     return name
 
 @contextlib.contextmanager
-def remote(name, profile=None):
-    cmd=["timeout","600s","databricks","fs","cat",ROOT+"/"+safe_name(name)]
-    if profile:cmd+=["--profile",profile]
-    proc=subprocess.Popen(cmd,stdout=subprocess.PIPE)
+def remote_sdk(client,name):
+    response=client.files.download(ROOT.removeprefix("dbfs:")+"/"+safe_name(name))
+    stream=response.contents
+    if stream is None:raise RuntimeError("Missing Databricks response stream")
     try:
-        yield proc.stdout
-        if proc.wait()!=0:raise RuntimeError("Databricks stream failed: "+name)
+        yield stream
     finally:
-        if proc.poll() is None:
-            proc.kill();proc.wait()
-        proc.stdout.close()
+        stream.close()
 
 def metadata(open_member,name,expected=None):
     with open_member(name) as f:
@@ -96,9 +92,10 @@ def restore_stream(open_member,expected=V10_MANIFEST,expected_bytes=V10_BYTES,*,
                 if n<0 or n> TENSOR_CAP or total+n>expected_bytes:raise ValueError("Stream size cap")
                 raw=bytearray(n);view=memoryview(raw);offset=0
                 while offset<n:
-                    count=f.readinto(view[offset:offset+min(1024**2,n-offset)])
-                    if not count:raise ValueError("Truncated stream")
-                    offset+=count
+                    chunk=f.read(min(1024**2,n-offset))
+                    if not chunk:raise ValueError("Truncated stream")
+                    view[offset:offset+len(chunk)]=chunk
+                    offset+=len(chunk)
                 total+=n;h.update(raw)
                 return raw
             with open_member(name) as f:
@@ -127,11 +124,13 @@ def restore_stream(open_member,expected=V10_MANIFEST,expected_bytes=V10_BYTES,*,
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--profile")
+    p.add_argument("--profile",help="Existing Databricks SDK configuration profile")
     p.add_argument("--build",type=Path,default=Path.home()/".cache/vincent-vulkan")
     p.add_argument("--probe",action="store_true",help="Metadata only; no weight transfer")
     args=p.parse_args()
-    open_member=lambda name:remote(name,args.profile)
+    from databricks.sdk import WorkspaceClient
+    client=WorkspaceClient(**({'profile':args.profile} if args.profile else {}))
+    open_member=lambda name:remote_sdk(client,name)
     checked=inspect(open_member)
     print("Exact V10 metadata verified; 27 peers / 56 blocks",flush=True)
     if args.probe:
