@@ -413,7 +413,9 @@ class Runtime:
 
             if on_model is not None:
                 on_model(key)
-            refs = self._semantic(req.messages[-1]["content"])
+            prompt = req.messages[-1]["content"].strip()
+            spec = _verification_spec(prompt) if key == "v11" else None
+            refs = self._semantic(prompt) if spec is None else []
             usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0, "calls": 0, "estimated": 0}
             clock = {"first_token_ms": None, "first_content_ms": None, "cache_bytes": 0}
             finished = False
@@ -441,8 +443,6 @@ class Runtime:
                     yield tail
 
             buffered = False
-            prompt = req.messages[-1]["content"].strip()
-            spec = _verification_spec(prompt) if key == "v11" else None
             verification = "skipped"
             if spec is None:
                 output = generate(req.messages, req.temperature, req.max_tokens)

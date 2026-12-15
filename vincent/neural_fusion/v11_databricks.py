@@ -222,6 +222,20 @@ def run_job(plan_path, expected_sha256, stage):
             receipt["status"] = "EVALUATION_PAUSED"
         else:
             receipt["cross_entropy"] = ce
+            if comparison := plan.get("method_comparison"):
+                from .v11_release_policy import review_learning_methods
+
+                study = read_pinned_json(_input_path(plan_path.parent, comparison["file"]), comparison["sha256"],
+                                         max_bytes=64 * 1024)
+                decision = review_learning_methods(study)
+                if study["scope"] == "real-model" and (
+                    study["parent_sha256"] != plan["parent"]["manifest_sha256"]
+                    or study["tokenizer_sha256"] != tokenizer.sha256()
+                    or study["corpus_sha256"] != plan["corpus"]["sha256"]
+                    or study["heldout_sha256"] != evaluation["sha256"]
+                ):
+                    raise ValueError("Matched study refers to a different parent, corpus or held-out panel")
+                receipt["method_review"] = {**decision, "study_sha256": comparison["sha256"]}
             if evaluation_journal.get("final") is None:
                 evaluation_journal.put("final", receipt)
     return {**receipt, "resources": resource_receipt(device, budget)}

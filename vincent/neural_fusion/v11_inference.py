@@ -353,11 +353,12 @@ class V11InferenceEngine:
                 else:
                     gates = probs
             mixed = torch.zeros_like(m)
-            for p_idx, peer in enumerate(layer.peers):
-                w = gates[..., p_idx : p_idx + 1]
-                if layer.top_k < layer.num_peers and float(w.max().item()) == 0.0:
-                    continue
-                mixed = mixed + w * peer(m)
+            if layer.top_k < layer.num_peers:
+                active = gates.amax(dim=(0, 1)).nonzero(as_tuple=True)[0].tolist()
+            else:
+                active = range(layer.num_peers)
+            for p_idx in active:
+                mixed = mixed + gates[..., p_idx : p_idx + 1] * layer.peers[p_idx](m)
             h = h + mixed
         out = self.model.lm_head(self.model.final_norm(h[:, -1:, :] if last_only else h))
         if not torch.isfinite(out).all():

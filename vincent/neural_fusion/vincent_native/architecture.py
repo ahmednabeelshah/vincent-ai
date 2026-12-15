@@ -548,7 +548,7 @@ def save_vincent_checkpoint(
     tmp = Path(tempfile.mkdtemp(prefix=".vincent-ckpt-", dir=out.parent))
 
     try:
-        state = {k: v.detach().cpu().contiguous() for k, v in model.state_dict().items()}
+        state = model.state_dict()
         weight_map: Dict[str, str] = {}
         shard_hashes: Dict[str, str] = {}
         buf: Dict[str, torch.Tensor] = {}
@@ -575,7 +575,7 @@ def save_vincent_checkpoint(
             t_bytes = int(t.numel() * t.element_size())
             if buf and buf_bytes + t_bytes > max_shard_bytes:
                 flush()
-            buf[k] = t
+            buf[k] = t.detach().cpu().contiguous()
             buf_bytes += t_bytes
             total_bytes += t_bytes
         flush()

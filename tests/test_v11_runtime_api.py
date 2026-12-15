@@ -208,3 +208,50 @@ def test_last_position_projection_matches_cached_full_logits():
     fast = engine.forward_cached(ids, cache(), last_only=True)
     assert fast.shape[1] == 1
     torch.testing.assert_close(full[:, -1:, :], fast, atol=1e-5, rtol=1e-5)
+
+
+def test_openai_reports_actual_model_for_both_auto_response_formats(monkeypatch, tmp_path):
+    model, tok, _ = expanded_fixture()
+    install(monkeypatch, tmp_path, "v10", model, tok)
+    monkeypatch.setenv("VINCENT_V11_CHECKPOINT", str(tmp_path / "invalid-v11"))
+    monkeypatch.setenv("VINCENT_V11_MANIFEST_SHA256", "b" * 64)
+    scripted(monkeypatch, tok, "Fallback.")
+    client = TestClient(api.app)
+    body = {"messages": [{"role": "user", "content": "hello"}]}
+    result = client.post("/v1/chat/completions", headers=KEY, json=body)
+    assert result.status_code == 200 and result.json()["model"] == "vincent-v10"
+    result = client.post("/v1/chat/completions", headers=KEY, json={**body, "stream": True})
+    assert result.status_code == 200
+    frames = [json.loads(line[6:]) for line in result.text.splitlines() if line.startswith("data: {")]
+    assert frames and all(frame["model"] == "vincent-v10" for frame in frames)
+
+
+def test_native_concurrent_stream_is_bounded_and_worker_recovers(monkeypatch, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from dataclasses import replace
+
+    model, tok = _toy_model_and_tokenizer()
+    install(monkeypatch, tmp_path, "v11", model, tok)
+    scripted(monkeypatch, tok, "Ready. More content.")
+    req = o.native_request("hello", max_tokens=64)
+    stream = native.runtime.stream(req)
+    assert next(stream).startswith("Ready")
+
+    def competing_request():
+        with pytest.raises(native.Busy):
+            next(native.runtime.stream(replace(req, timeout=.05)))
+
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pool.submit(competing_request).result(timeout=2)
+    finally:
+        stream.close()
+    assert list(native.runtime.stream(req))[-1].model == "v11"
+    assert native.runtime.diagnostics()["busy_rejections"] == 1
+
+
+def test_chunked_body_with_oversized_input_is_rejected():
+    client = TestClient(api.app)
+    result = client.post("/api/chat", headers={**KEY, "Content-Type": "application/json"},
+                         content=iter([b" " * (300 * 1024), b" " * (300 * 1024)]))
+    assert result.status_code == 413

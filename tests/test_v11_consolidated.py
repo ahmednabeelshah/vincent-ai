@@ -128,3 +128,23 @@ def test_supervised_gather_ce_gradient_parity():
     after = _safe_masked_ce(x, labels)
     torch.testing.assert_close(after, before)
     torch.testing.assert_close(torch.autograd.grad(after, x)[0], torch.autograd.grad(before, x)[0])
+
+
+def test_method_review_requires_real_evidence_and_random_teacher_control():
+    from vincent.neural_fusion.v11_release_policy import review_learning_methods
+
+    study = {"schema": "vincent-v11-matched-learning-study-v1", "scope": "synthetic-cpu"}
+    assert not review_learning_methods(study)["candidate_review_eligible"]
+    arm = {"reference": "parent", "accuracy_gain": .15, "paired_adjusted_95_lower": .03,
+           "retention_passed": True, "resource_budget_passed": True}
+    kd = {**arm, "reference": "sft", "paired_adjusted_95_lower": .06, "teacher_rights_verified": True,
+          "tokenizer_alignment_passed": True, "beats_shuffled_teacher": False}
+    study.update(scope="real-model", parent_sha256="a" * 64, tokenizer_sha256="a" * 64,
+                 corpus_sha256="a" * 64, heldout_sha256="a" * 64, protocol_sha256="a" * 64,
+                 seeds=[1, 2, 3, 4, 5], panel_size=200, prespecified_minimum_panel_size=100,
+                 prespecified_minimum_effect=.03, controls_matched=True, contamination_clean=True,
+                 isolated_evaluation=True, independent_review=True, arms={"sft": arm, "logit_distillation": kd})
+    assert review_learning_methods(study)["preferred_method"] == "sft"
+    kd["beats_shuffled_teacher"] = True
+    assert review_learning_methods(study)["preferred_method"] == "logit_distillation"
+    assert not review_learning_methods(study)["promotion_allowed"]

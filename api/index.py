@@ -24,6 +24,41 @@ import native_runtime  # noqa: E402
 import orchestrator  # noqa: E402
 
 app = FastAPI(title="Vincent", version="1.0.0")
+class BoundedRequestBody:
+    """Bound unauthenticated JSON parsing, including chunked uploads."""
+
+    def __init__(self, app, limit=512 * 1024):
+        self.app = app
+        self.limit = limit
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] not in {"POST", "PUT", "PATCH"}:
+            await self.app(scope, receive, send)
+            return
+        body = bytearray()
+        while True:
+            part = await receive()
+            if part["type"] != "http.request":
+                return
+            chunk = part.get("body", b"")
+            if len(body) + len(chunk) > self.limit:
+                await JSONResponse({"detail": "Request body exceeds byte limit"}, status_code=413)(scope, receive, send)
+                return
+            body.extend(chunk)
+            if not part.get("more_body"):
+                break
+
+        async def buffered_receive():
+            nonlocal body
+            if body is not None:
+                payload, body = bytes(body), None
+                return {"type": "http.request", "body": payload, "more_body": False}
+            return await receive()
+
+        await self.app(scope, buffered_receive, send)
+
+
+app.add_middleware(BoundedRequestBody)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # web, mobile and chrome-extension:// origins

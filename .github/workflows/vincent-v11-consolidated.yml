@@ -34,7 +34,20 @@ jobs:
         run: |
           python -m compileall -q native_runtime.py api vincent/v11_research vincent/neural_fusion/v11_*.py notebooks/54_vincent_v11_execution.py
           python -m pytest -q tests/v11_research tests/test_v11_*.py tests/test_v10_*.py tests/test_expanded_fusion.py tests/test_native_expanded_fusion.py tests/test_native_contextual_research.py --junitxml="$RUNNER_TEMP/v11-regression.xml"
-      - run: python -m pip list --format=json > "$RUNNER_TEMP/v11-dependencies.json"
+      - name: Reproduce synthetic controls and measure CPU parity
+        run: |
+          python scripts/v11_research/run_cpu_screening_experiment.py --output "$RUNNER_TEMP/v11-screening.json"
+          python -m scripts.v11_research.measure_release_cpu --output "$RUNNER_TEMP/v11-performance.json"
+      - name: Inventory and audit installed dependencies
+        run: |
+          python -m pip list --format=json > "$RUNNER_TEMP/v11-dependencies.json"
+          python -m pip freeze > "$RUNNER_TEMP/v11-installed.txt"
+          python -m pip install pip-audit
+          python -m pip_audit --local --progress-spinner off --format json --output "$RUNNER_TEMP/v11-advisories.json" || status=$?
+          printf '%s\n' "${status:-0}" > "$RUNNER_TEMP/v11-advisory-exit.txt"
+          test -s "$RUNNER_TEMP/v11-advisories.json"
+          python -c 'import json, sys; p=json.load(open(sys.argv[1])); print([(d["name"], d.get("version"), [v["id"] for v in d.get("vulns", [])]) for d in p["dependencies"] if d.get("vulns")]); print([(d["name"], d["skip_reason"]) for d in p["dependencies"] if "skip_reason" in d])' "$RUNNER_TEMP/v11-advisories.json"
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
