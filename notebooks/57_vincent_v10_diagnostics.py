@@ -30,7 +30,7 @@ from vincent.neural_fusion.v10_cpu_recovery import CANDIDATE, SOURCE_ID, origina
 from vincent.neural_fusion.v10_curriculum import OPS, training_curriculum
 from vincent.neural_fusion.v10_diagnostics import (
     cached_outputs, compare_models, curriculum_quality, edit_parameters, exact_ascii_operand_tags, gradient_summary,
-    grouped_gradients, measure_routing, paired_counts, parameter_group, replay_audit,
+    grouped_gradients, masked_router_balance, measure_routing, paired_counts, parameter_group, replay_audit,
     score_outputs, uniform_routing,
 )
 from vincent.neural_fusion.v10_fusion import ReasoningAuxHeads, v10_loss
@@ -426,7 +426,8 @@ def gradient_report(tok, store, path, replay, curriculum, layer, result, check):
     torch.manual_seed(261232)
     aux = ReasoningAuxHeads(model.d_model, n_ops=len(OPS), max_operands=3)
     check("gradient_forward")
-    out = model(x)
+    real = torch.arange(x.shape[1])[None, :] < torch.tensor([len(row["input_ids"]) for row in rows])[:, None]
+    out, masked_router = masked_router_balance(model, x, real)
     target = F.pad(labels[:, 1:], (0, 1), value=-100)
     logits = out["logits"]
     replay_mask = torch.tensor([True, True, False, False])
@@ -436,16 +437,20 @@ def gradient_report(tok, store, path, replay, curriculum, layer, result, check):
     op = torch.tensor([r["op"] for r in rows[2:]])
     aux_loss = ReasoningAuxHeads.loss(aux_outputs, op, tags[2:])
     ce = lambda values, targets: F.cross_entropy(values.flatten(0, 1), targets.flatten(), ignore_index=-100)
-    replay_ce = ce(logits[:2], target[:2])
-    curriculum_ce = ce(logits[2:], target[2:])
+    replay_share = (target[:2] != -100).sum() / (target != -100).sum()
+    replay_ce = ce(logits[:2], target[:2]) * replay_share
+    curriculum_ce = ce(logits[2:], target[2:]) * (1 - replay_share)
     replay_only = ce(logits, target)
     with_kl = v10_loss(logits, target, parent_logits=full_teacher, replay_mask=replay_mask)["loss"]
     kl_weighted = with_kl - replay_only
-    components = {"replay_ce": replay_ce, "curriculum_ce": curriculum_ce, "weighted_kl": kl_weighted,
-                  "weighted_aux_ce_proxy": 0.3 * aux_loss, "weighted_router": 0.01 * out["aux_loss"]}
+    components = {"joint_ce_replay_term": replay_ce, "joint_ce_curriculum_term": curriculum_ce,
+                  "weighted_kl": kl_weighted, "weighted_aux_ce_proxy": 0.3 * aux_loss,
+                  "weighted_router": 0.01 * out["aux_loss"],
+                  "weighted_router_pad_masked": 0.01 * masked_router}
     result["probe"] = {"parameters": sorted(parameters), "layer": layer, "rows": len(rows),
                        "padded_tokens": int(sum(x.shape[1] - len(row["input_ids"]) for row in rows)),
                        "supervised_tokens": (target != -100).sum(-1).tolist(),
+                       "joint_ce_replay_token_share": float(replay_share),
                        "aux_head": "fresh deterministic initialization, historical head in snapshot profile"}
     check("gradient_replay_ce")
     reference = grouped_gradients(replay_ce, parameters)

@@ -332,6 +332,32 @@ def measure_routing(model, mask):
             hook.remove()
 
 
+def masked_router_balance(model, ids, mask):
+    """Collect the native balance term with padded positions excluded."""
+    if not mask.any():
+        raise ValueError("Router balance requires real positions")
+    terms, hooks = [], []
+
+    def capture(layer):
+        def hook(_module, _args, logits):
+            if layer.num_peers == 1:
+                terms.append(logits.new_zeros(()))
+            else:
+                probs = logits[mask].softmax(-1)
+                top = F.one_hot(probs.argmax(-1), layer.num_peers).float().mean(0)
+                terms.append(layer.num_peers * (probs.mean(0) * top).sum())
+        return hook
+
+    try:
+        for layer in model.layers:
+            hooks.append(layer.router.register_forward_hook(capture(layer)))
+        output = model(ids)
+    finally:
+        for hook in hooks:
+            hook.remove()
+    return output, torch.stack(terms).mean()
+
+
 def grouped_gradients(loss, parameters):
     grads = torch.autograd.grad(loss, tuple(parameters.values()), retain_graph=True, allow_unused=True)
     return {name: grad.detach() for name, grad in zip(parameters, grads) if grad is not None}

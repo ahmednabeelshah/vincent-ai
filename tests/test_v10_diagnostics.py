@@ -14,7 +14,7 @@ from vincent.neural_fusion.paired_checkpoint_eval import batch_greedy, verified_
 from vincent.neural_fusion.v10_cpu_recovery import original_readonly_class, overlay_class
 from vincent.neural_fusion.v10_diagnostics import (
     cached_outputs, compare_models, curriculum_quality, edit_parameters,
-    exact_ascii_operand_tags, gradient_summary, paired_counts,
+    exact_ascii_operand_tags, gradient_summary, masked_router_balance, paired_counts,
     score_outputs, training_draws, uniform_routing,
 )
 from vincent.neural_fusion.v10_fusion import v10_loss
@@ -156,6 +156,24 @@ class DiagnosticsTests(unittest.TestCase):
         stats = gradient_summary({"lm_head.weight": torch.ones(4)},
                                  {"lm_head.weight": -torch.ones(4)})
         self.assertEqual(stats["lm_head"]["cosine"], -1.0)
+
+    def test_router_balance_matches_unmasked_objective_without_padding(self):
+        model, tok = fixture()
+        x = torch.tensor([tok.encode("1122"), tok.encode("aaab")])
+        full = torch.ones_like(x, dtype=torch.bool)
+        output, masked = masked_router_balance(model, x, full)
+        torch.testing.assert_close(output["aux_loss"], masked)
+        valid = full.clone()
+        valid[1, 2:] = False
+        _, masked = masked_router_balance(model, x, valid)
+        with torch.no_grad():
+            layer = model.layers[0]
+            h = model.embed(x)
+            residual = h + layer.attn(layer.attn_norm(h))
+            probs = layer.router(layer.moe_norm(residual))[valid].softmax(-1)
+            top = torch.nn.functional.one_hot(probs.argmax(-1), 2).float().mean(0)
+            oracle = 2 * (probs.mean(0) * top).sum()
+        torch.testing.assert_close(masked, oracle)
 
     def test_layer_swap_and_peer_router_hooks_revert_on_pause(self):
         model, tok = fixture()

@@ -43,7 +43,7 @@ print(json.dumps({
             "environment_version": "6",
             "dependencies": [
                 "--extra-index-url https://download.pytorch.org/whl/cpu",
-                "torch==2.15.0+cpu", "safetensors==0.7.0", "filelock==4.6.1",
+                "torch==2.15.0+cpu", "safetensors==0.7.0", "filelock==4.6.1", "packaging==26.0",
             ],
         },
     }],
