@@ -73,3 +73,45 @@ Executed on CPU (`Python 3.10.16`, `torch 2.2.2`, `numpy 1.26.3`) against the `d
   git checkout dev/gemini-v11
   python -m pytest -q tests/test_v11_*.py tests/test_v10_fusion.py tests/test_native_contextual_research.py
   ```
+
+---
+
+## 2026-12-15 Distillation hardening (Claude continuation)
+
+Branch `dev/gemini-v11`, base `6bb7a20e98b645ea317eba0aeacae82092446f9a`. The write-enabled `vincent-v11-apply-patch.yml` workflow was removed; `vincent-v11-ci.yml` (read-only, `contents: read`) is retained and now also triggers on the new hardening test.
+
+### Defects found in `v11_distillation.py` and fixed
+
+1. **Byte-level BPE decoding was wrong for non-ASCII.** Only the space and newline markers were handled; every other mapped character was UTF-8 encoded again, so U+00E9 (bytes C3 A9) became four bytes and never matched the student vocabulary. Now decoded with the real 256-entry GPT-2 table. In strict `byte_bpe` mode an invalid token is refused instead of guessed.
+2. **Legitimate tokens were dropped as "special".** Any `<...>` string up to 24 characters (for example `<div>`, `<=>`) was treated as a control token. Now only `<|...|>` and a fixed named set count as special. SentencePiece byte-fallback pieces `<0xHH>` map to the single byte.
+3. **Invalid alignment when the teacher token is shorter than the student token.** The teacher distribution then covers only a byte prefix of the student's token, and projecting it put mass on non-canonical shorter student tokens. Those positions are now skipped (counted as `longer_student_span_skipped` in the per-sample and fusion audits). The reverse case (student token shorter, teacher longer) remains a first-byte marginalisation through the context-free first-student-token map; its accuracy depends on the student tokenizer producing the same first token in context, which is stated as a limitation, not proved.
+4. **Sparse KL mixed temperatures.** The student was softened at T but the teacher target stayed at T=1, which over-sharpens the student. The sparse target is now tempered as q^(1/T) renormalised on its support. A student that equals the teacher gives KL of about 0 at every T (tested for T from 0.5 to 4).
+5. **Negative knowledge transfer was undefended.** Teachers were weighted by confidence, entropy and mutual agreement only, so a confidently wrong teacher could dominate. New config `gold_agreement_power` (default 0.5) and `gold_floor` (0.02) scale each teacher by `max(p_teacher(gold token), floor) ** power` at each position. Set the power to 0.0 to reproduce the earlier behaviour. This guard assumes the gold response is verified; it does not help when the response itself is wrong.
+
+### Tests
+
+New `tests/test_v11_distillation_hardening.py` (9 tests): GPT-2 byte table, special-token handling, longer-span skip, temperature consistency, numerical extremes (1e4 logits, 1e-30 probabilities, NaN logits, out-of-range temperature, zero weights), negative-transfer guard versus liar teacher, replay retention (zero KL at the parent, pull-back after drift), feature and relational alignment losses.
+
+Local CPU run (torch 2.15): `pytest tests/test_v11_*.py tests/test_v10_fusion.py tests/test_native_contextual_research.py` gave 108 passed, 1 failed. The one failure, `test_real_source_core_context`, needs huggingface.co, which this sandbox blocks. The same suite, including that network test, ran on GitHub (see CI evidence below).
+
+### Limitations (unchanged or newly stated)
+
+- All distillation tests use synthetic toy teachers and a toy student. No capability gain is claimed.
+- Teacher top-K artifacts are offline; nothing was fetched from any teacher model.
+- Root `HANDOFF.md` (about 208 KB) was not rewritten in this pass: the connector requires the full file in one call and a transcription error there would damage shared history. This document is the V11 record.
+- No merge into `dev/neural-fusion` or `main`; no GPU job; no production change; all 27 models, 29 datasets and checkpoints untouched.
+
+### CI evidence (GitHub, free ubuntu runner, Python 3.12, torch 2.8.0 CPU)
+
+- Commit `4a3addf51a61195df5f5badfc754353441b82231` carried the reviewed patch plus `tests/test_v11_distillation_hardening.py` as inputs. The apply workflow ran `py_compile` and the full `pytest tests/test_v11_*.py tests/test_v10_fusion.py tests/test_native_contextual_research.py` and only then committed. That commit is `87f258d0ee7a684d5de5ffe07f6ef8bf2379599b` (author `github-actions[bot]`), which exists only because every test passed. The resulting `v11_distillation.py` and hardening test were compared byte for byte against the locally tested files and are identical.
+- The apply workflow `vincent-v11-apply-patch.yml` was then deleted in `ae0cf98c522fc8e38d790298918b48ce069e70aa`. Nothing in the repository can push to a branch any more except a person.
+- A read-only `vincent-v11-ci.yml` run on the final head is triggered by commit `4d5ae138d59a669257a062fa85848f84db27398e` (it edits that workflow file). Its run id and result could not be read from this session (the GitHub Actions API is not reachable here), so open the Actions tab for the head commit of `dev/gemini-v11` to see it. No pass is claimed here for that run.
+- Per-test counts from the GitHub run were not retrievable for the same reason. The locally observed counts are above (108 passed, 1 network-blocked failure that GitHub's network does not hit).
+
+### Code note
+
+The legacy replacement block for the space and newline markers is still present after the new byte-level branch in `_teacher_token_to_bytes` (kept so the patch touched no line containing a unicode escape). It is reachable only for `auto` style tokens that contain a marker character but are not valid GPT-2 byte-level strings, which is the old behaviour for such input. It can be deleted in a later cleanup without changing any tested path.
+
+### Secret scan
+
+Pattern scan of `git diff d967a00..HEAD` plus the working changes found only test fixtures (for example the string `secret benchmark answer` and `/etc/passwd` sandbox-escape probes) and a `secrets.token_hex` nonce. No credentials, tokens or keys. The scan is a pattern search, not a proof.
