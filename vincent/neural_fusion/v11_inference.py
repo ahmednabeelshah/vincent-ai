@@ -333,7 +333,9 @@ class V11InferenceEngine:
         }
 
     @torch.no_grad()
-    def forward_cached(self, input_ids: torch.Tensor, cache: CompressedLatentKVCache) -> torch.Tensor:
+    def forward_cached(
+        self, input_ids: torch.Tensor, cache: CompressedLatentKVCache, *, last_only: bool = False
+    ) -> torch.Tensor:
         h = self.model.embed(input_ids.to(self.device))
         for idx, layer in enumerate(self.model.layers):
             h = h + _attn_forward_cached(layer.attn, layer.attn_norm(h), cache, idx)
@@ -357,7 +359,7 @@ class V11InferenceEngine:
                     continue
                 mixed = mixed + w * peer(m)
             h = h + mixed
-        out = self.model.lm_head(self.model.final_norm(h))
+        out = self.model.lm_head(self.model.final_norm(h[:, -1:, :] if last_only else h))
         if not torch.isfinite(out).all():
             raise FloatingPointError("Non-finite logits emitted during cached inference")
         return out
@@ -426,55 +428,67 @@ class V11InferenceEngine:
         else:
             prompt_ids = raw_ids
 
+        for event in self.generate_tokens(prompt_ids, max_new_tokens=max_new_tokens, temperature=temperature):
+            yield {
+                **event,
+                "delta": self.tokenizer.decode([event["token_id"]], skip_special_tokens=True),
+                "retrieved_memory_count": len(retrieved_memories),
+            }
+
+    @torch.no_grad()
+    def generate_tokens(
+        self,
+        prompt_ids: Sequence[int],
+        *,
+        max_new_tokens: int,
+        temperature: float,
+        report_each: bool = True,
+        check_budget=None,
+    ) -> Iterator[Dict[str, Any]]:
+        """Decode an already rendered chat without wrapping it in a second user turn."""
+        context = min(self.config.max_cache_tokens or self.model.max_seq_len, self.model.max_seq_len)
+        if not prompt_ids or len(prompt_ids) >= context or max_new_tokens < 1:
+            raise ValueError("Invalid inference token budget")
+        limit = min(max_new_tokens, context - len(prompt_ids))
         cache = CompressedLatentKVCache(
             len(self.model.layers),
             self.model.d_model,
             self.model.kv_latent_dim,
             quantize_int8=self.config.quantize_kv_int8,
-            max_cache_tokens=self.config.max_cache_tokens or self.model.max_seq_len,
+            max_cache_tokens=context,
             num_sink_tokens=self.config.num_sink_tokens,
         )
-        stop_ids = {self.tokenizer.eos_token_id, self.tokenizer.special_to_id["<|vincent_end|>"]}
-
+        stops = {self.tokenizer.eos_token_id, self.tokenizer.special_to_id["<|vincent_end|>"]}
         t0 = time.perf_counter()
-        chunks = [
-            prompt_ids[i : i + self.config.prefill_chunk_size]
-            for i in range(0, len(prompt_ids), self.config.prefill_chunk_size)
-        ]
-        logits = None
-        for ch in chunks:
-            logits = self.forward_cached(torch.tensor([ch], dtype=torch.long, device=self.device), cache)[:, -1, :]
-        ttft_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        for offset in range(0, len(prompt_ids), self.config.prefill_chunk_size):
+            if check_budget is not None:
+                check_budget()
+            chunk = prompt_ids[offset : offset + self.config.prefill_chunk_size]
+            logits = self.forward_cached(torch.tensor([chunk], dtype=torch.long, device=self.device),
+                                         cache, last_only=True)[:, -1, :]
 
         generated: List[int] = []
-        for step in range(max_new_tokens):
-            if cache.cached_tokens >= self.model.max_seq_len:
-                break
-            next_tok = self._sample_next_token(
-                logits,
-                generated,
-                temperature=temperature,
-                top_p=self.config.top_p,
-                repetition_penalty=self.config.repetition_penalty,
-            )
-            generated.append(next_tok)
-            done = next_tok in stop_ids
+        for step in range(limit):
+            if check_budget is not None:
+                check_budget()
+            token = self._sample_next_token(logits, generated, temperature=temperature, top_p=self.config.top_p,
+                                            repetition_penalty=self.config.repetition_penalty)
+            generated.append(token)
+            done = token in stops
+            final = done or step + 1 == limit
             yield {
-                "token_id": next_tok,
-                "delta": self.tokenizer.decode([next_tok], skip_special_tokens=True),
+                "token_id": token,
                 "step": step,
-                "ttft_ms": ttft_ms if step == 0 else None,
+                "ttft_ms": round((time.perf_counter() - t0) * 1000, 2) if step == 0 else None,
                 "prompt_tokens": len(prompt_ids),
                 "completion_tokens": len(generated),
                 "finished": done,
-                "kv_cache": cache.memory_report(),
-                "retrieved_memory_count": len(retrieved_memories),
+                "kv_cache": cache.memory_report() if report_each or final else {},
             }
-            if done:
+            if final:
                 break
-            logits = self.forward_cached(
-                torch.tensor([[next_tok]], dtype=torch.long, device=self.device), cache
-            )[:, -1, :]
+            logits = self.forward_cached(torch.tensor([[token]], dtype=torch.long, device=self.device),
+                                         cache, last_only=True)[:, -1, :]
 
     def generate(
         self,
