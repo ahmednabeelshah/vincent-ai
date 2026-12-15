@@ -232,8 +232,9 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   if(n==='vincent_general_approved_plans')return result(rid,content({plans:runtime?await runtime.listApproved():[]}));
   if(n==='vincent_general_reconcile'&&researchFactory&&await authenticate(req.headers.get('Authorization'),cfg,EXEC)){
    try{
-    const {api,journal}=researchFactory(env);
+    const {api,journal,arm}=researchFactory(env);
     const outcome=await reconcileResearch(api,journal,await researchIds());
+    if(outcome.status==='TRACKING')return result(rid,content({...outcome,monitoring:await arm(outcome.run_id)}));
     if(outcome.status!=='NO_RESEARCH_LEASE')return result(rid,content(outcome));
    }catch{return result(rid,content({status:'HOLD_RECONCILE'}));}
   }
@@ -248,6 +249,7 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
     const scoped=Object.create(env);
     scoped.VINCENT_GENERAL_MONITOR_RUN_IDS=JSON.stringify([a.run_id]);
     const status=await monitor(scoped,a.run_id);
+    try{status.automatic_monitor=await researchFactory(env).poll(a.run_id);}catch{status.automatic_monitor=null;}
     try{status.settings=await researchFactory(env).api.researchStatus(a.run_id);}
     catch{status.settings_unavailable=true;}
     return result(rid,content({...status,registration:'research-journal'}));

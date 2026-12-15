@@ -19,7 +19,8 @@ export {VincentGpuJournal} from './general-journal-do.mjs';
 const reviewedFreeEnrollment=env=>freeEditionEnrollment(env)!==null;
 const reviewedFactory=env=>createReviewedRuntime(env,{api:makeGeneralDatabricksTransport(env,{freeEnrollment:reviewedFreeEnrollment}),journal:coordinatedJournal(env),freeEnrollment:reviewedFreeEnrollment,inspect:inspectReadiness,verifySource:verifyReviewedSource,digest:x=>digestHex('SHA-256',x)});
 const researchFactory=env=>({api:makeGeneralDatabricksTransport(env),journal:coordinatedJournal(env),
- inspect:inspectReadiness,registered:()=>sharedJournal(env).researchIds()});
+ inspect:inspectReadiness,registered:()=>sharedJournal(env).researchIds(),
+ arm:id=>sharedJournal(env).armResearch(id),poll:id=>sharedJournal(env).researchStatus(id)});
 const existingWorker=createWorker({researchFactory,reviewedFactory,nativeFactory:env=>createNativeRuntime(env,{journal:coordinatedJournal(env)}),connectionProbe,monitor:monitorRun,monitorReady:monitorConfigured,standingFactory:(env,opts)=>createStandingRuntime(env,{...opts,journalFactory:coordinatedJournal}),runtimeFactory:(env,opts)=>createProductionRuntime(env,{...opts,journalFactory:coordinatedJournal})});
 
 export {VincentGeneralReadinessEvidence} from './general-readiness-evidence.mjs';
