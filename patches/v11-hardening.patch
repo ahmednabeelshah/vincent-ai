@@ -33,7 +33,7 @@ index 9defd6a..5c197d2 100644
 +
 +
 +_GPT2_U2B = _gpt2_unicode_to_byte()
-+_BYTE_BPE_MARKERS = frozenset("ĠĊĉč")  # G-dot (space), C-dot (LF), TAB, CR
++_BYTE_BPE_MARKERS = frozenset("\\u0120\\u010a\\u0109\\u010d")  # G-dot (space), C-dot (LF), TAB, CR
 +_NAMED_SPECIALS = frozenset(
 +    {"<s>", "</s>", "<unk>", "<pad>", "<bos>", "<eos>", "<mask>", "<sep>", "<cls>", "[cls]", "[sep]", "[pad]", "[unk]", "[mask]"}
 +)
@@ -71,13 +71,13 @@ index 9defd6a..5c197d2 100644
 +            return bytes(_GPT2_U2B[ch] for ch in s) or None
 +        if style == "byte_bpe":
 +            return None  # not a valid byte-level token: refuse instead of guessing
-     if style in ("auto", "sentencepiece") and "▁" in s:
-         s = s.replace("▁", " ")
+     if style in ("auto", "sentencepiece") and "\\u2581" in s:
+         s = s.replace("\\u2581", " ")
 -    if style in ("auto", "byte_bpe"):
--        if "Ġ" in s:
--            s = s.replace("Ġ", " ")
--        if "Ċ" in s:
--            s = s.replace("Ċ", "\n")
+-        if "\\u0120" in s:
+-            s = s.replace("\\u0120", " ")
+-        if "\\u010a" in s:
+-            s = s.replace("\\u010a", "\n")
      if style == "auto" and s.startswith("##") and len(s) > 2:
          s = s[2:]
      raw = s.encode("utf-8")
