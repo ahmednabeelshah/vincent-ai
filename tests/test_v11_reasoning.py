@@ -48,7 +48,7 @@ def test_independent_verifiers_catch_false_reasoning_and_verify_invariants():
     good_eq = mv.verify("Solve 3x + 7 = 28", "3x = 21\nANSWER: 7", {"linear_equation": {"a": 3, "b": 7, "c": 28}})
     assert good_eq.verified and good_eq.score == 1.0
     sloppy = mv.verify("Check", "2 + 2 = 9\nANSWER: 7", {"linear_equation": {"a": 3, "b": 7, "c": 28}})
-    assert sloppy.verified and sloppy.score < 1.0 and sloppy.diagnostics
+    assert (not sloppy.verified) and sloppy.score == 0.85 and sloppy.diagnostics  # correct answer but wrong inline step: never "verified"
 
     fv = FinancialInvariantVerifier()
     spec_pnl = {"verifier": "financial_invariant", "invariant": "net_pnl", "entry": 100, "exit": 120, "qty": 5, "fee_rate": "0.001"}

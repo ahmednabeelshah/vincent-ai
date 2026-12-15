@@ -1013,9 +1013,13 @@ def v11_distillation_loss(
             raise ValueError("Replay parent/student logit shape mismatch")
         r_mask = replay_labels[:, 1:] != -100
         t = float(config.temperature)
-        s_log = F.log_softmax(r_shift_s[r_mask] / t, dim=-1)
-        p_log = F.log_softmax(r_shift_p[r_mask] / t, dim=-1)
-        rep_kl = F.kl_div(s_log, p_log, log_target=True, reduction="batchmean").clamp(min=0.0) * (t * t)
+        if bool(r_mask.any()):
+            s_log = F.log_softmax(r_shift_s[r_mask] / t, dim=-1)
+            p_log = F.log_softmax(r_shift_p[r_mask] / t, dim=-1)
+            rep_kl = F.kl_div(s_log, p_log, log_target=True, reduction="batchmean").clamp(min=0.0) * (t * t)
+        else:
+            # No supervised replay positions: batchmean over 0 rows is NaN and would skip every step.
+            rep_kl = r_shift_s.new_zeros(())
         total = total + config.replay_ce_weight * rep_ce + config.replay_kl_weight * rep_kl
         metrics["replay_ce"] = float(rep_ce.detach())
         metrics["replay_kl"] = float(rep_kl.detach())

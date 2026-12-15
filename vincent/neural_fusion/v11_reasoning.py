@@ -247,12 +247,17 @@ class ExactMathVerifier(IndependentVerifier):
             except Exception:
                 continue
 
-        tol = Fraction(Decimal(str(spec.get("tolerance", "1e-4"))))
+        try:
+            tol = Fraction(Decimal(str(spec.get("tolerance", "1e-4"))))
+            if tol < 0 or tol > 1:
+                raise ValueError("tolerance out of [0, 1]")
+        except Exception:
+            return VerificationOutcome(False, 0.0, ans, ("Invalid tolerance in verification spec",), self.name)
         if "expression" in spec:
             truth = safe_eval_arithmetic(str(spec["expression"]))
             if abs(got - truth) <= tol:
-                return VerificationOutcome(True, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
-            diags.append(f"Final answer {ans} disagrees with exact expression value (delta={float(got - truth):.6g})")
+                return VerificationOutcome(step_errors == 0, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
+            diags.append("Final answer disagrees with the independently computed exact value")
             return VerificationOutcome(False, max(0.1, score - 0.1 * step_errors), ans, tuple(diags), self.name)
 
         if "linear_equation" in spec:
@@ -261,20 +266,20 @@ class ExactMathVerifier(IndependentVerifier):
             c_c = Fraction(Decimal(str(spec["linear_equation"]["c"])))
             resid = abs(a_c * got + b_c - c_c)
             if resid <= tol:
-                return VerificationOutcome(True, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
-            diags.append(f"Substitution residual |a*x+b-c| = {float(resid):.6g} > {float(tol)}")
+                return VerificationOutcome(step_errors == 0, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
+            diags.append("Substituting the answer into the equation does not satisfy it")
             return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
 
         if "expected" in spec:
             truth = _parse_rational(str(spec["expected"]))
             if truth is not None and abs(got - truth) <= tol:
-                return VerificationOutcome(True, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
+                return VerificationOutcome(step_errors == 0, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
             diags.append(f"Answer {ans} failed independent target check")
             return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
 
-        if step_errors == 0:
-            return VerificationOutcome(True, 0.75, ans, ("Format & inline arithmetic checks passed",), self.name)
-        return VerificationOutcome(False, 0.15, ans, tuple(diags), self.name)
+        # No ground truth in the spec: format/step checks alone can never verify an answer.
+        diags.append("No independent ground truth (expression/linear_equation/expected) in spec; answer unverified")
+        return VerificationOutcome(False, 0.5 if step_errors == 0 else 0.15, ans, tuple(diags), self.name)
 
 
 class FinancialInvariantVerifier(IndependentVerifier):
@@ -291,8 +296,19 @@ class FinancialInvariantVerifier(IndependentVerifier):
         except InvalidOperation:
             return VerificationOutcome(False, 0.1, ans, (f"Unparseable decimal answer: {ans!r}",), self.name)
 
+        if not got.is_finite() or abs(got.adjusted()) > 40:
+            return VerificationOutcome(False, 0.1, ans, ("Answer must be a finite, bounded decimal",), self.name)
+
         inv_type = spec.get("invariant")
+        try:
+            return self._check(inv_type, spec, got, ans)
+        except (KeyError, InvalidOperation, ZeroDivisionError, ValueError, ArithmeticError) as exc:
+            return VerificationOutcome(False, 0.0, ans, (f"Invalid financial verification spec: {type(exc).__name__}",), self.name)
+
+    def _check(self, inv_type: Any, spec: Mapping[str, Any], got: Decimal, ans: str) -> VerificationOutcome:
         tol = Decimal(str(spec.get("tolerance", "0.001")))
+        if not tol.is_finite() or tol < 0 or tol > 1:
+            raise ValueError("tolerance out of range")
         diags: List[str] = []
 
         if inv_type == "net_pnl":
@@ -300,13 +316,17 @@ class FinancialInvariantVerifier(IndependentVerifier):
             exit_p = Decimal(str(spec["exit"]))
             qty = Decimal(str(spec["qty"]))
             fee_rate = Decimal(str(spec["fee_rate"]))
+            if spec.get("side", "long") not in ("long", "short"):
+                raise ValueError("side must be 'long' or 'short'")
             side = Decimal("1") if spec.get("side", "long") == "long" else Decimal("-1")
+            if qty <= 0 or entry <= 0 or exit_p <= 0 or fee_rate < 0:
+                raise ValueError("non-positive price/qty or negative fee")
             gross = side * (exit_p - entry) * qty
             fees = (entry * qty + exit_p * qty) * fee_rate
             expected = gross - fees
             if abs(got - expected) <= tol:
                 return VerificationOutcome(True, 1.0, ans, (), self.name)
-            diags.append(f"Net PnL accounting mismatch: got {got}, expected gross({gross}) - fees({fees}) = {expected}")
+            diags.append("Net PnL mismatch: recompute gross P&L by side, then subtract entry+exit fees")
             return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
 
         if inv_type == "position_size":
@@ -321,16 +341,18 @@ class FinancialInvariantVerifier(IndependentVerifier):
                 return VerificationOutcome(False, 0.1, ans, tuple(diags), self.name)
             if abs(got - expected) <= tol:
                 return VerificationOutcome(True, 1.0, ans, (), self.name)
-            diags.append(f"Position sizing invariant failed: got {got}, risk budget implies {expected:.6f}")
+            diags.append("Position sizing invariant failed: size must equal equity*risk_pct divided by stop distance")
             return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
 
         if inv_type == "profit_factor":
             wins = Decimal(str(spec["gross_win"]))
             losses = abs(Decimal(str(spec["gross_loss"])))
+            if losses <= 0 or wins < 0:
+                raise ValueError("profit factor requires gross_loss != 0 and gross_win >= 0")
             expected = wins / losses
             if abs(got - expected) <= tol:
                 return VerificationOutcome(True, 1.0, ans, (), self.name)
-            diags.append(f"Profit factor mismatch: got {got}, wins/losses = {expected:.6f}")
+            diags.append("Profit factor mismatch: it is gross wins divided by absolute gross losses")
             return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
 
         return VerificationOutcome(False, 0.0, ans, (f"Unsupported financial invariant: {inv_type!r}",), self.name)
@@ -358,9 +380,13 @@ class LogicAndConstraintVerifier(IndependentVerifier):
                 diags.append(f"Invalid JSON syntax: {exc.msg}")
                 return VerificationOutcome(False, 0.1, None, tuple(diags), self.name)
             req = list(spec.get("required_keys", ()))
+            if not req:
+                return VerificationOutcome(False, 0.0, None, ("json_schema spec has no required_keys; cannot verify",), self.name)
             missing = [k for k in req if not isinstance(obj, dict) or k not in obj]
             if missing:
                 diags.append(f"Missing required JSON keys: {missing}")
+            if not isinstance(obj, dict):
+                diags.append("JSON root must be an object")
             if not diags:
                 return VerificationOutcome(True, 1.0, json.dumps(obj, sort_keys=True), (), self.name)
             present_ratio = (len(req) - len(missing)) / max(len(req), 1)
@@ -370,6 +396,8 @@ class LogicAndConstraintVerifier(IndependentVerifier):
         if ans is None:
             return VerificationOutcome(False, 0.0, None, ("Missing 'ANSWER: <token>' line",), self.name)
         expected = str(spec.get("expected", "")).strip()
+        if not expected:
+            return VerificationOutcome(False, 0.0, ans, ("Spec has no non-empty 'expected' token; cannot verify",), self.name)
         if ans.strip().lower() == expected.lower():
             return VerificationOutcome(True, 1.0, ans, (), self.name)
         diags.append(f"Logic conclusion {ans!r} violates required deduction")
@@ -478,6 +506,16 @@ class V11ReasoningEngine:
         clauses = [c.strip() for c in re.split(r"(?<=[.?;])\s+", prompt.strip()) if c.strip()]
         return clauses if len(clauses) > 1 else [prompt.strip()]
 
+    @staticmethod
+    def _safe_verify(verifier: IndependentVerifier, prompt: str, text: str, spec: Mapping[str, Any]) -> VerificationOutcome:
+        try:
+            out = verifier.verify(prompt, text, spec)
+        except Exception as exc:  # fail closed: a crashing verifier never verifies
+            return VerificationOutcome(False, 0.0, None, (f"Verifier error: {type(exc).__name__}",), getattr(verifier, "name", "unknown"))
+        if out.verified and out.score < 0.5:
+            return VerificationOutcome(False, out.score, out.extracted_answer, out.diagnostics + ("Inconsistent verified/score",), out.verifier_name)
+        return out
+
     def _select_verifier(self, spec: Mapping[str, Any]) -> IndependentVerifier:
         vname = str(spec.get("verifier", "exact_math"))
         if vname not in self.verifiers:
@@ -506,7 +544,7 @@ class V11ReasoningEngine:
         for idx in range(budget["max_samples"]):
             temp = 0.0 if idx == 0 else 0.6
             text = self.generator(prompt, temp, idx)
-            outcome = verifier.verify(prompt, text, spec)
+            outcome = self._safe_verify(verifier, prompt, text, spec)
             candidates.append((text, outcome))
             extracted_answers.append(outcome.extracted_answer)
 
@@ -545,7 +583,7 @@ class V11ReasoningEngine:
                     f"Fix the specific error above and conclude with a corrected 'ANSWER: <value>' line."
                 )
                 revised_text = self.generator(critique_prompt, 0.0, 100 + r)
-                revised_outcome = verifier.verify(prompt, revised_text, spec)
+                revised_outcome = self._safe_verify(verifier, prompt, revised_text, spec)
                 strictly_better = (
                     (revised_outcome.verified and not best_outcome.verified)
                     or (revised_outcome.score > best_outcome.score + 1e-9)

@@ -60,6 +60,12 @@ class CompressedLatentKVCache:
         self.quantize_int8 = bool(quantize_int8)
         self.max_cache_tokens = int(max_cache_tokens) if max_cache_tokens is not None else None
         self.num_sink_tokens = int(num_sink_tokens)
+        if self.num_sink_tokens < 0:
+            raise ValueError("num_sink_tokens must be >= 0")
+        # tail = max_cache_tokens - sinks must be >= 1: a zero tail makes ``x[:, -0:]`` return the
+        # WHOLE tensor (silently disabling eviction) and a negative tail corrupts the window.
+        if self.max_cache_tokens is not None and self.max_cache_tokens <= self.num_sink_tokens:
+            raise ValueError("max_cache_tokens must exceed num_sink_tokens")
         self._latents: List[Optional[torch.Tensor]] = [None] * self.num_layers
         self._scales: List[Optional[torch.Tensor]] = [None] * self.num_layers
         self._total_seen_tokens: int = 0
@@ -224,6 +230,11 @@ def _attn_forward_cached(
     k = attn.k_norm(k)
 
     rope_cap = int(attn.rope_cos.shape[2])
+    if total_len > rope_cap or q_len > rope_cap:
+        # Clamping positions to the table end would silently alias distinct positions.
+        raise ValueError(
+            f"Cached context ({total_len}) exceeds RoPE table ({rope_cap}); set max_cache_tokens <= {rope_cap}"
+        )
     if q_len <= total_len:
         q_start = total_len - q_len
         q_idx = torch.arange(q_start, total_len, device=x.device).clamp_max(rope_cap - 1)

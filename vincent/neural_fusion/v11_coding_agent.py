@@ -17,6 +17,7 @@ from __future__ import annotations
 import ast
 import os
 import re
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -91,6 +92,32 @@ FORBIDDEN_CALLS: Set[str] = {
     "memoryview",
 }
 
+# Fail-closed import policy: only these pure-computation modules may be imported.
+ALLOWED_MODULES: Set[str] = {
+    "math", "re", "json", "itertools", "functools", "collections", "heapq", "bisect",
+    "decimal", "fractions", "statistics", "random", "dataclasses", "enum", "abc",
+    "datetime", "array", "numbers", "textwrap", "__future__",
+}
+
+# Names that must not even be referenced (aliasing `e = eval` is an escape).
+FORBIDDEN_NAME_REFS: Set[str] = {
+    "eval", "exec", "compile", "__import__", "open", "breakpoint", "globals",
+    "locals", "getattr", "setattr", "delattr", "exit", "quit", "SystemExit",
+    "BaseException", "GeneratorExit", "KeyboardInterrupt",
+}
+
+# Attribute names enabling frame/stack walking, introspection or string-driven access.
+FORBIDDEN_ATTRS: Set[str] = {
+    "f_back", "f_locals", "f_globals", "f_builtins", "f_code", "tb_frame", "tb_next",
+    "gi_frame", "gi_code", "cr_frame", "cr_code", "ag_frame", "ag_code", "mro",
+    "format", "format_map", "__traceback__", "__getattribute__", "__getattr__",
+    "__reduce__", "__reduce_ex__", "__self__", "__func__", "__wrapped__",
+    "__init_subclass__", "__set_name__", "__subclasshook__", "__base__",
+}
+
+_DUNDER_STR_RE = re.compile(r"__[A-Za-z0-9_]+__")
+_SAFE_DUNDER_STRINGS = {"__name__", "__main__", "__future__"}
+
 FORBIDDEN_DUNDERS: Set[str] = {
     "__subclasses__",
     "__globals__",
@@ -161,12 +188,18 @@ class StaticSecurityScanner:
         forbidden_modules: Optional[Set[str]] = None,
         forbidden_calls: Optional[Set[str]] = None,
         forbidden_dunders: Optional[Set[str]] = None,
+        allowed_modules: Optional[Set[str]] = None,
+        forbidden_attrs: Optional[Set[str]] = None,
+        forbidden_name_refs: Optional[Set[str]] = None,
         max_code_bytes: int = 32768,
         max_ast_nodes: int = 1200,
     ) -> None:
         self.forbidden_modules = set(forbidden_modules or FORBIDDEN_MODULES)
         self.forbidden_calls = set(forbidden_calls or FORBIDDEN_CALLS)
         self.forbidden_dunders = set(forbidden_dunders or FORBIDDEN_DUNDERS)
+        self.allowed_modules = set(allowed_modules if allowed_modules is not None else ALLOWED_MODULES)
+        self.forbidden_attrs = set(forbidden_attrs if forbidden_attrs is not None else FORBIDDEN_ATTRS)
+        self.forbidden_name_refs = set(forbidden_name_refs if forbidden_name_refs is not None else FORBIDDEN_NAME_REFS)
         self.max_code_bytes = int(max_code_bytes)
         self.max_ast_nodes = int(max_ast_nodes)
 
@@ -190,30 +223,57 @@ class StaticSecurityScanner:
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     root_mod = alias.name.split(".")[0]
-                    if root_mod in self.forbidden_modules:
+                    if root_mod in self.forbidden_modules or root_mod not in self.allowed_modules:
                         violations.append(f"Forbidden import: {alias.name}")
             elif isinstance(node, ast.ImportFrom):
-                if node.module:
-                    root_mod = node.module.split(".")[0]
-                    if root_mod in self.forbidden_modules:
-                        violations.append(f"Forbidden from-import: {node.module}")
+                root_mod = (node.module or "").split(".")[0]
+                if node.level or not root_mod or root_mod in self.forbidden_modules or root_mod not in self.allowed_modules:
+                    violations.append(f"Forbidden from-import: {node.module or '.'}")
             elif isinstance(node, ast.Call):
                 if isinstance(node.func, ast.Name) and node.func.id in self.forbidden_calls:
                     violations.append(f"Forbidden builtin call: {node.func.id}")
                 elif isinstance(node.func, ast.Attribute) and node.func.attr in self.forbidden_calls:
                     violations.append(f"Forbidden attribute call: {node.func.attr}")
             elif isinstance(node, ast.Attribute):
-                if node.attr in self.forbidden_dunders:
-                    violations.append(f"Forbidden dunder attribute access: {node.attr}")
+                if node.attr in self.forbidden_dunders or node.attr in self.forbidden_attrs:
+                    violations.append(f"Forbidden attribute access: {node.attr}")
             elif isinstance(node, ast.Name):
                 if node.id in self.forbidden_dunders:
                     violations.append(f"Forbidden dunder identifier: {node.id}")
+                elif node.id in self.forbidden_name_refs:
+                    violations.append(f"Forbidden name reference: {node.id}")
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                for m in _DUNDER_STR_RE.findall(node.value):
+                    if m not in _SAFE_DUNDER_STRINGS:
+                        violations.append(f"Forbidden dunder string literal: {m}")
+            elif isinstance(node, (ast.Global, ast.Nonlocal)):
+                violations.append("Forbidden global/nonlocal declaration")
 
         return SecurityScanResult(len(violations) == 0, tuple(sorted(set(violations))), True)
 
 
+_RUNNER_SOURCE = """\
+import sys
+_nonce = sys.stdin.readline().strip()
+_cand = open('candidate.py', encoding='utf-8').read()
+_harn = open('harness.py', encoding='utf-8').read()
+_ns = {'__name__': '__candidate__'}
+exec(compile(_cand, 'candidate.py', 'exec'), _ns)
+exec(compile(_harn, 'harness.py', 'exec'), _ns)
+sys.stdout.flush()
+sys.stdout.write('\\n' + _nonce + '\\n')
+sys.stdout.flush()
+"""
+
+
 class SecurePythonSandbox:
-    """Isolated subprocess runner with AST security scan, timeouts, and output/resource caps."""
+    """Isolated subprocess runner with AST scan, timeouts, and CPU/memory/file/output caps.
+
+    Pass/fail is NOT inferred from the exit code alone: the runner prints a
+    per-run secret nonce (delivered over stdin, never present in the candidate's
+    namespace or source) only after the candidate AND harness both completed.
+    Early ``exit``/``SystemExit``/``os._exit``-style forgeries cannot produce it.
+    """
 
     def __init__(
         self,
@@ -222,12 +282,16 @@ class SecurePythonSandbox:
         max_output_bytes: int = 16384,
         cpu_limit_s: int = 3,
         max_file_bytes: int = 1024 * 1024,
+        max_memory_bytes: int = 512 * 1024 * 1024,
+        max_open_files: int = 32,
         scanner: Optional[StaticSecurityScanner] = None,
     ) -> None:
         self.timeout_s = float(timeout_s)
         self.max_output_bytes = int(max_output_bytes)
         self.cpu_limit_s = int(cpu_limit_s)
         self.max_file_bytes = int(max_file_bytes)
+        self.max_memory_bytes = int(max_memory_bytes)
+        self.max_open_files = int(max_open_files)
         self.scanner = scanner or StaticSecurityScanner()
 
     def _preexec_limits(self) -> Optional[Callable[[], None]]:
@@ -238,85 +302,99 @@ class SecurePythonSandbox:
 
         cpu_s = self.cpu_limit_s
         fsize = self.max_file_bytes
+        mem = self.max_memory_bytes
+        nofile = self.max_open_files
 
         def _apply() -> None:
+            os.setsid()
             resource.setrlimit(resource.RLIMIT_CPU, (cpu_s, cpu_s))
             resource.setrlimit(resource.RLIMIT_FSIZE, (fsize, fsize))
+            resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
+            resource.setrlimit(resource.RLIMIT_NOFILE, (nofile, nofile))
+            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
         return _apply
+
+    def _fail(self, t0: float, scan: SecurityScanResult, summary: str, *, code: int = -1, timed_out: bool = False,
+              stdout: str = "", stderr: str = "") -> SandboxResult:
+        return SandboxResult(False, code, timed_out, stdout, stderr,
+                             round((time.perf_counter() - t0) * 1000.0, 2), scan, summary)
 
     def run(self, candidate_code: str, test_harness: str) -> SandboxResult:
         t0 = time.perf_counter()
         scan = self.scanner.scan(candidate_code)
         if not scan.safe:
-            return SandboxResult(
-                passed=False,
-                exit_code=-1,
-                timed_out=False,
-                stdout="",
-                stderr="",
-                elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 2),
-                security_scan=scan,
-                failure_summary="Security/Syntax gate failed: " + "; ".join(scan.violations),
-            )
-
+            return self._fail(t0, scan, "Security/Syntax gate failed: " + "; ".join(scan.violations))
+        if not (test_harness or "").strip():
+            return self._fail(t0, scan, "Empty test harness cannot verify anything")
         try:
             ast.parse(test_harness, mode="exec")
         except SyntaxError as exc:
-            return SandboxResult(
-                passed=False,
-                exit_code=-1,
-                timed_out=False,
-                stdout="",
-                stderr="",
-                elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 2),
-                security_scan=scan,
-                failure_summary=f"Invalid test harness syntax: {exc.msg}",
-            )
+            return self._fail(t0, scan, f"Invalid test harness syntax: {exc.msg}")
 
-        combined = candidate_code + "\n\n# --- VERIFICATION HARNESS ---\n" + test_harness + "\n"
+        nonce = secrets.token_hex(16)
         with tempfile.TemporaryDirectory(prefix="vincent-v11-sandbox-") as tmp:
-            script_path = Path(tmp) / "run_candidate.py"
-            script_path.write_text(combined, encoding="utf-8")
-            env = {
-                "PATH": os.environ.get("PATH", ""),
-                "PYTHONNOUSERSITE": "1",
-                "PYTHONDONTWRITEBYTECODE": "1",
-            }
+            tmpp = Path(tmp)
+            (tmpp / "candidate.py").write_text(candidate_code, encoding="utf-8")
+            (tmpp / "harness.py").write_text(test_harness, encoding="utf-8")
+            (tmpp / "runner.py").write_text(_RUNNER_SOURCE, encoding="utf-8")
+            env = {"PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0"}
+            out_path, err_path = tmpp / "stdout.bin", tmpp / "stderr.bin"
+            timed_out = False
+            rc = -1
             try:
-                proc = subprocess.run(
-                    [sys.executable, "-I", "-S", str(script_path)],
-                    cwd=tmp,
-                    env=env,
-                    capture_output=True,
-                    timeout=self.timeout_s,
-                    preexec_fn=self._preexec_limits() if os.name == "posix" else None,
-                    check=False,
-                )
-                stdout = proc.stdout[: self.max_output_bytes].decode("utf-8", errors="replace")
-                stderr = proc.stderr[: self.max_output_bytes].decode("utf-8", errors="replace")
-                elapsed = round((time.perf_counter() - t0) * 1000.0, 2)
-                ok = proc.returncode == 0
-                summary = None if ok else (stderr.strip().splitlines()[-1] if stderr.strip() else f"exit_code={proc.returncode}")
-                return SandboxResult(ok, proc.returncode, False, stdout, stderr, elapsed, scan, summary)
-            except subprocess.TimeoutExpired:
-                return SandboxResult(
-                    passed=False,
-                    exit_code=-9,
-                    timed_out=True,
-                    stdout="",
-                    stderr="",
-                    elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 2),
-                    security_scan=scan,
-                    failure_summary=f"Execution exceeded timeout ({self.timeout_s}s)",
-                )
+                with open(out_path, "wb") as fo, open(err_path, "wb") as fe:
+                    proc = subprocess.Popen(
+                        [sys.executable, "-I", "-S", "runner.py"],
+                        cwd=tmp, env=env, stdin=subprocess.PIPE, stdout=fo, stderr=fe,
+                        preexec_fn=self._preexec_limits() if os.name == "posix" else None,
+                    )
+                    try:
+                        proc.communicate(input=(nonce + "\n").encode(), timeout=self.timeout_s)
+                        rc = proc.returncode
+                    except subprocess.TimeoutExpired:
+                        timed_out = True
+                        try:
+                            if os.name == "posix":
+                                os.killpg(proc.pid, 9)
+                            else:
+                                proc.kill()
+                        except (ProcessLookupError, PermissionError):
+                            proc.kill()
+                        proc.wait()
+                        rc = -9
+            except OSError as exc:
+                return self._fail(t0, scan, f"Sandbox launch failed: {exc}")
+
+            cap = self.max_output_bytes
+            raw_out = out_path.read_bytes() if out_path.exists() else b""
+            raw_err = err_path.read_bytes() if err_path.exists() else b""
+            elapsed = round((time.perf_counter() - t0) * 1000.0, 2)
+            if timed_out:
+                return SandboxResult(False, -9, True, "", "", elapsed, scan,
+                                     f"Execution exceeded timeout ({self.timeout_s}s)")
+            marker = ("\n" + nonce + "\n").encode()
+            completed = raw_out.endswith(marker)
+            if completed:
+                raw_out = raw_out[: -len(marker)]
+            stdout = raw_out[:cap].decode("utf-8", errors="replace")
+            stderr = raw_err[:cap].decode("utf-8", errors="replace")
+            ok = rc == 0 and completed
+            if ok:
+                summary = None
+            elif rc == 0:
+                summary = "Process exited 0 without completing the verification harness (forged/early exit)"
+            else:
+                summary = stderr.strip().splitlines()[-1] if stderr.strip() else f"exit_code={rc}"
+            return SandboxResult(ok, rc, False, stdout, stderr, elapsed, scan, summary)
 
 
 class MutationTester:
     """Verifies that a test harness catches injected faults (anti-vacuous-test guard)."""
 
-    def __init__(self, sandbox: Optional[SecurePythonSandbox] = None) -> None:
+    def __init__(self, sandbox: Optional[SecurePythonSandbox] = None, *, min_kill_rate: float = 0.5) -> None:
         self.sandbox = sandbox or SecurePythonSandbox(timeout_s=2.0)
+        self.min_kill_rate = float(min_kill_rate)
 
     @staticmethod
     def generate_mutants(code: str, *, max_mutants: int = 3) -> List[str]:
@@ -355,10 +433,13 @@ class MutationTester:
         killed = 0
         for m_code in mutants:
             res = self.sandbox.run(m_code, test_harness)
-            if not res.passed:
+            # A mutant only counts as killed if it was actually executed (passed the
+            # security/syntax gate) and the harness rejected it; scan/launch failures
+            # are infrastructure noise, not evidence the harness is discriminating.
+            if res.security_scan.safe and not res.passed and "Empty test harness" not in (res.failure_summary or ""):
                 killed += 1
         rate = killed / float(len(mutants))
-        return MutationAuditResult(len(mutants), killed, round(rate, 4), killed > 0)
+        return MutationAuditResult(len(mutants), killed, round(rate, 4), rate >= self.min_kill_rate and killed > 0)
 
 
 class AutonomousCodingAgent:
@@ -403,6 +484,18 @@ class AutonomousCodingAgent:
             last_code, last_res = code, res
             if res.passed:
                 mut_audit = self.mutator.audit(code, test_harness) if self.run_mutation_audit else None
+                if mut_audit is not None and not mut_audit.non_vacuous:
+                    # Harness cannot discriminate faults: passing it is not verification.
+                    history[-1]["failure_summary"] = "Vacuous/weak harness: mutation audit did not meet kill-rate gate"
+                    return CodingTrace(
+                        task_prompt=task_prompt,
+                        verified=False,
+                        rounds_used=r,
+                        final_code=code,
+                        final_sandbox=res,
+                        mutation_audit=mut_audit,
+                        round_history=history,
+                    )
                 return CodingTrace(
                     task_prompt=task_prompt,
                     verified=True,

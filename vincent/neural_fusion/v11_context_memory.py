@@ -199,9 +199,11 @@ def _compute_record_sha(
     split_tag: str,
     source: str,
     version: int,
+    embedding: Optional[bytes] = None,
 ) -> str:
     payload = json.dumps(
         {
+            "emb": hashlib.sha256(embedding).hexdigest() if embedding is not None else None,
             "id": record_id,
             "content": content,
             "entity": entity,
@@ -227,6 +229,7 @@ class PersistentSemanticMemory:
         embed_fn: Optional[Callable[[str], np.ndarray]] = None,
         max_entries: int = 4096,
         max_total_bytes: int = 16 * 1024 * 1024,
+        max_record_bytes: int = 8192,
     ) -> None:
         if max_entries < 2 or max_total_bytes < 1024:
             raise ValueError("Invalid memory capacity bounds")
@@ -236,6 +239,7 @@ class PersistentSemanticMemory:
         self.embed_fn = embed_fn or (lambda txt: deterministic_hashed_embedding(txt, dim=self.embed_dim))
         self.max_entries = int(max_entries)
         self.max_total_bytes = int(max_total_bytes)
+        self.max_record_bytes = int(max_record_bytes)
         self._conn = sqlite3.connect(str(self.db_path))
         self._conn.execute("PRAGMA journal_mode=WAL;")
         self._conn.execute(
@@ -297,6 +301,8 @@ class PersistentSemanticMemory:
         if not math.isfinite(importance) or importance <= 0.0:
             raise ValueError("importance must be finite and positive")
 
+        if len(clean.encode("utf-8")) > self.max_record_bytes:
+            raise ValueError(f"Memory record exceeds max_record_bytes ({self.max_record_bytes})")
         content_sha = hashlib.sha256(clean.encode("utf-8")).hexdigest()
         now = time.time()
 
@@ -334,7 +340,7 @@ class PersistentSemanticMemory:
             f"{content_sha}|{entity}|{fact_key}|{split_tag}|{version}|{now}".encode("utf-8")
         ).hexdigest()[:24]
         emb = self._embed(clean)
-        rec_sha = _compute_record_sha(record_id, clean, entity, fact_key, split_tag, source, version)
+        rec_sha = _compute_record_sha(record_id, clean, entity, fact_key, split_tag, source, version, emb.tobytes())
         bsize = len(clean.encode("utf-8")) + emb.nbytes
 
         self._conn.execute(
@@ -367,9 +373,10 @@ class PersistentSemanticMemory:
 
         evicted = self._enforce_bounds()
         self._conn.commit()
+        survived = self._conn.execute("SELECT 1 FROM memories WHERE record_id = ?", (record_id,)).fetchone() is not None
         return {
             "record_id": record_id,
-            "status": "updated_conflict" if prior_ids else "inserted",
+            "status": ("updated_conflict" if prior_ids else "inserted") if survived else "evicted_immediately",
             "version": version,
             "conflicts_superseded": len(prior_ids),
             "evicted": evicted,
@@ -400,14 +407,21 @@ class PersistentSemanticMemory:
         """Verify SHA-256 checksum on every stored memory row; raises ValueError on tampering."""
         rows = self._conn.execute(
             """
-            SELECT record_id, content, entity, fact_key, split_tag, source, version, record_sha256
+            SELECT record_id, content, entity, fact_key, split_tag, source, version, record_sha256,
+                   embedding, superseded_by
             FROM memories
             """
         ).fetchall()
-        for rid, content, entity, fact_key, split_tag, source, version, stored_sha in rows:
-            actual = _compute_record_sha(rid, content, entity, fact_key, split_tag, source, int(version))
+        ids = {r[0]: (r[2], r[3], int(r[6])) for r in rows}
+        for rid, content, entity, fact_key, split_tag, source, version, stored_sha, emb_blob, sup in rows:
+            actual = _compute_record_sha(rid, content, entity, fact_key, split_tag, source, int(version), bytes(emb_blob))
             if actual != stored_sha:
                 raise ValueError(f"Memory integrity check failed (tampered record): {rid}")
+            if sup is not None and sup in ids:
+                # Supersession must point forward in the same (entity, fact_key) chain.
+                s_ent, s_key, s_ver = ids[sup]
+                if (s_ent, s_key) != (entity, fact_key) or s_ver <= int(version):
+                    raise ValueError(f"Memory integrity check failed (inconsistent supersession): {rid}")
         return {"records_checked": len(rows), "integrity_ok": True}
 
     def query(
@@ -514,7 +528,10 @@ class PersistentSemanticMemory:
         used_tokens = 0
         lines: List[str] = []
         for h in hits:
-            line = f"- [v{h['version']}] {h['content']}"
+            # Collapse whitespace/newlines and cap length so a stored record cannot forge prompt
+            # section headers (e.g. a fake "Query:" block) or smuggle multi-line instructions.
+            flat = " ".join(str(h["content"]).split())[:400]
+            line = f"- [v{h['version']}] {flat}"
             tlen = len(tokenizer.encode(line + "\n"))
             if used_tokens + tlen > max_memory_tokens:
                 continue

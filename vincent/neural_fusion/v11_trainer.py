@@ -56,6 +56,7 @@ class HardwareProfile:
     bf16_supported: bool
     is_databricks: bool
     databricks_runtime: Optional[str]
+    gpu_compute_capability: Optional[Tuple[int, int]] = None
 
 
 @dataclass(frozen=True)
@@ -78,11 +79,15 @@ def detect_hardware_profile() -> HardwareProfile:
     gpu_name = None
     gpu_vram = None
     bf16_ok = False
+    cap: Optional[Tuple[int, int]] = None
     if cuda_ok:
         gpu_name = str(torch.cuda.get_device_name(0))
         props = torch.cuda.get_device_properties(0)
         gpu_vram = round(float(props.total_memory) / float(1024**3), 2)
-        bf16_ok = bool(getattr(torch.cuda, "is_bf16_supported", lambda: False)())
+        cap = (int(props.major), int(props.minor))
+        # Native bf16 tensor cores need Ampere+ (sm_80). is_bf16_supported() may return True on
+        # older GPUs through slow emulation (T4/V100), so require native capability explicitly.
+        bf16_ok = bool(cap[0] >= 8 and getattr(torch.cuda, "is_bf16_supported", lambda: False)())
     dbr = os.environ.get("DATABRICKS_RUNTIME_VERSION")
     return HardwareProfile(
         cpu_count=int(os.cpu_count() or 1),
@@ -93,6 +98,7 @@ def detect_hardware_profile() -> HardwareProfile:
         bf16_supported=bf16_ok,
         is_databricks=bool(dbr or os.environ.get("DB_IS_DRIVER")),
         databricks_runtime=dbr,
+        gpu_compute_capability=cap,
     )
 
 
@@ -103,18 +109,54 @@ def estimate_v11_training_memory(
     seq_len: int,
     use_bf16: bool = False,
     include_frozen_parent: bool = True,
+    extra_modules: Sequence[Optional[nn.Module]] = (),
+    has_replay: bool = True,
+    safety_factor: float = 1.15,
 ) -> Dict[str, Any]:
-    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    frozen_buffer_bytes = sum(b.numel() * b.element_size() for b in model.buffers())
-    model_param_bytes = trainable_params * (2 if use_bf16 else 4)
-    opt_and_grad_bytes = trainable_params * 16
-    parent_bytes = (model_param_bytes + frozen_buffer_bytes) if include_frozen_parent else 0
-    act_bytes = int(batch_size * seq_len * model.d_model * len(model.layers) * 20)
-    total_bytes = frozen_buffer_bytes + model_param_bytes + opt_and_grad_bytes + parent_bytes + act_bytes
+    """Conservative peak-memory estimate (bytes) for one optimizer micro-step.
+
+    Accounting rules (each fixes a bug in the original estimator):
+    * ALL parameters (trainable AND frozen) occupy memory at their real element size;
+      bf16 autocast does not shrink fp32 master weights, only activations.
+    * Gradients (fp32) + AdamW two fp32 moments = 12 B per *trainable* parameter, including
+      trainable params of ``extra_modules`` (teacher projectors, reasoning aux heads).
+    * The frozen parent deep-copy holds all params + buffers.
+    * Activations are counted in elements x bytes-per-element (the original omitted bytes).
+    * Logits (train + replay + parent replay) scale with vocab and often dominate.
+    """
+    modules = [model] + [m for m in extra_modules if m is not None]
+    all_param_bytes = 0
+    trainable_params = 0
+    frozen_params = 0
+    for m in modules:
+        for prm in m.parameters():
+            all_param_bytes += prm.numel() * prm.element_size()
+            if prm.requires_grad:
+                trainable_params += prm.numel()
+            else:
+                frozen_params += prm.numel()
+    buffer_bytes = sum(b.numel() * b.element_size() for m in modules for b in m.buffers())
+    model_param_bytes = sum(p.numel() * p.element_size() for p in model.parameters())
+    model_buffer_bytes = sum(b.numel() * b.element_size() for b in model.buffers())
+    opt_and_grad_bytes = trainable_params * 12
+    parent_bytes = (model_param_bytes + model_buffer_bytes) if include_frozen_parent else 0
+    act_elem_bytes = 2 if use_bf16 else 4
+    n_layers = len(model.layers)
+    act_bytes = int(batch_size * seq_len * model.d_model * n_layers * 20 * act_elem_bytes)
+    vocab = int(getattr(model, "vocab_size", 0) or 0)
+    n_fwd = 2 if has_replay else 1
+    logits_bytes = int(n_fwd * batch_size * seq_len * vocab * 4 * 3 + (batch_size * seq_len * vocab * 4 if has_replay else 0))
+    total_bytes = int((all_param_bytes + buffer_bytes + opt_and_grad_bytes + parent_bytes + act_bytes + logits_bytes) * float(safety_factor))
     total_gb = total_bytes / float(1024**3)
     return {
         "trainable_parameters": int(trainable_params),
-        "frozen_buffer_bytes": int(frozen_buffer_bytes),
+        "frozen_parameters": int(frozen_params),
+        "frozen_buffer_bytes": int(buffer_bytes),
+        "param_bytes": int(all_param_bytes),
+        "optimizer_and_grad_bytes": int(opt_and_grad_bytes),
+        "parent_bytes": int(parent_bytes),
+        "activation_bytes": int(act_bytes),
+        "logits_bytes": int(logits_bytes),
         "estimated_total_bytes": int(total_bytes),
         "estimated_total_gb": round(total_gb, 4),
         "fits_cpu_16gb": total_gb < 12.0,
@@ -198,10 +240,15 @@ class V11UnifiedTrainer:
             batch_size=self.distill_cfg.batch_size,
             seq_len=self.distill_cfg.max_seq_len,
             use_bf16=self.distill_cfg.use_bf16_autocast,
+            extra_modules=(self.projectors, self.aux_heads),
         )
-        if self.memory_estimate["estimated_total_gb"] > self.config.max_memory_gb:
+        mem_cap = float(self.config.max_memory_gb)
+        if resolved_device == "cuda" and self.hw.gpu_vram_gb:
+            # Never exceed the physical device: keep 10% headroom for CUDA context/fragmentation.
+            mem_cap = min(mem_cap, 0.9 * float(self.hw.gpu_vram_gb))
+        if self.memory_estimate["estimated_total_gb"] > mem_cap:
             raise MemoryError(
-                f"Estimated memory {self.memory_estimate['estimated_total_gb']} GB exceeds cap {self.config.max_memory_gb} GB"
+                f"Estimated memory {self.memory_estimate['estimated_total_gb']} GB exceeds cap {round(mem_cap, 3)} GB"
             )
 
         groups = v10_param_groups(
@@ -293,7 +340,7 @@ class V11UnifiedTrainer:
         if actual_sha != meta["sha256"]:
             raise ValueError(f"Resume checkpoint SHA-256 mismatch (corrupted/tampered): {path}")
 
-        state = torch.load(str(path), map_location=self.device, weights_only=False)
+        state = torch.load(str(path), map_location=self.device, weights_only=True)
         self.student.load_state_dict(state["student_state"], strict=True)
         self.optimizer.load_state_dict(state["optimizer_state"])
         if self.projectors is not None and state.get("projector_state") is not None:
