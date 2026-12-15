@@ -24,6 +24,7 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import tempfile
@@ -104,6 +105,8 @@ class TrainingOptimizationConfig:
     device_policy: str = "cpu"  # "cpu" | "a10g" | "auto"
     seed: int = 20261215
     dry_run: bool = False
+    fixed_budget: bool = False
+    temper_teacher: bool = False
 
 
 def _read_linux_mem_gb() -> Optional[float]:
@@ -389,17 +392,27 @@ class RunCacheRegistry:
         return hashlib.sha256(payload).hexdigest()
 
     def get(self, key: str) -> Optional[Dict[str, Any]]:
+        if not re.fullmatch("[0-9a-f]{64}", key):
+            raise ValueError("Invalid run cache key")
         path = self.cache_dir / f"{key}.json"
+        if path.is_symlink():
+            raise ValueError("Linked run cache entry")
         if not path.is_file():
             return None
         data = json.loads(path.read_text(encoding="utf-8"))
-        if data.get("cache_key") != key:
-            return None
-        return data
+        payload = data["payload"]
+        encoded = json.dumps(payload, sort_keys=True, allow_nan=False).encode()
+        if data["cache_key"] != key or hashlib.sha256(encoded).hexdigest() != data["payload_sha256"]:
+            raise ValueError("Run cache integrity mismatch")
+        return payload
 
     def put(self, key: str, payload: Mapping[str, Any]) -> Path:
+        if not re.fullmatch("[0-9a-f]{64}", key):
+            raise ValueError("Invalid run cache key")
         path = self.cache_dir / f"{key}.json"
-        record = {"cache_key": key, **dict(payload)}
+        encoded = json.dumps(payload, sort_keys=True, allow_nan=False).encode()
+        record = {"cache_key": key, "payload_sha256": hashlib.sha256(encoded).hexdigest(),
+                  "payload": payload}
         tmp_fd, tmp_name = tempfile.mkstemp(prefix="v11-cache-", suffix=".tmp", dir=str(self.cache_dir))
         os.close(tmp_fd)
         tmp_path = Path(tmp_name)
@@ -698,6 +711,7 @@ class ResumableCPUScreeningTrainer:
         )
         self.global_step: int = 0
         self.skipped_nonfinite_steps: int = 0
+        self._data_sha256: Optional[str] = None
         self.m_state: Dict[str, Any] = self.student.zero_grads()
         self.v_state: Dict[str, Any] = self.student.zero_grads()
 
@@ -742,6 +756,10 @@ class ResumableCPUScreeningTrainer:
                     p_t = _softmax(logits[p], t)
                     l_t = _log_softmax(logits[p], t)
                     q_map = {kid: kp for kid, kp in zip(k_ids, k_probs) if kp > 0.0}
+                    if self.config.temper_teacher:
+                        q_map = {kid: qp ** (1 / t) for kid, qp in q_map.items()}
+                        q_total = sum(q_map.values())
+                        q_map = {kid: qp / q_total for kid, qp in q_map.items()}
                     kl_p = 0.0
                     for kid, qp in q_map.items():
                         kl_p += qp * (math.log(max(qp, 1e-12)) - l_t[kid])
@@ -836,11 +854,13 @@ class ResumableCPUScreeningTrainer:
                     param[i] -= lr * upd
 
     def save_checkpoint(self, path: Path) -> Dict[str, Any]:
-        """Atomically persist resumable trainer state with SHA-256 sidecar verification."""
+        """Atomically persist one checksummed file with the full trainer state."""
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
-            "schema": "vincent.v11.resumable_checkpoint.v1",
+            "schema": "vincent.v11.resumable_checkpoint.v2",
+            "config": asdict(self.config),
+            "data_sha256": self._data_sha256,
             "parent_sha256": self.parent_sha256,
             "global_step": self.global_step,
             "skipped_nonfinite_steps": self.skipped_nonfinite_steps,
@@ -851,12 +871,15 @@ class ResumableCPUScreeningTrainer:
             "early_stopper_state": self.early_stopper.state_dict(),
             "early_stopper_best_state": self.early_stopper.best_state,
         }
+        body = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        encoded = digest.encode("ascii") + b"\n" + body
         tmp_fd, tmp_name = tempfile.mkstemp(prefix="v11-ckpt-", suffix=".tmp", dir=str(path.parent))
         os.close(tmp_fd)
         tmp_path = Path(tmp_name)
         try:
-            with tmp_path.open("w", encoding="utf-8") as fh:
-                json.dump(payload, fh, sort_keys=True)
+            with tmp_path.open("wb") as fh:
+                fh.write(encoded)
                 fh.flush()
                 os.fsync(fh.fileno())
             os.replace(tmp_path, path)
@@ -864,32 +887,24 @@ class ResumableCPUScreeningTrainer:
             if tmp_path.exists():
                 tmp_path.unlink(missing_ok=True)
 
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        sidecar = {
-            "schema": "vincent.v11.checkpoint_receipt.v1",
-            "path": str(path),
-            "global_step": self.global_step,
-            "parent_sha256": self.parent_sha256,
-            "sha256": digest,
-            "bytes": path.stat().st_size,
-        }
-        path.with_suffix(".sha256.json").write_text(json.dumps(sidecar, indent=2, sort_keys=True), encoding="utf-8")
-        return sidecar
+        return {"global_step": self.global_step, "sha256": digest, "bytes": len(encoded)}
 
     def load_checkpoint(self, path: Path) -> int:
-        """Verify SHA-256 sidecar and restore exact student, optimizer, scheduler, and stopper state."""
-        path = Path(path)
-        sidecar_path = path.with_suffix(".sha256.json")
-        if not path.is_file() or not sidecar_path.is_file():
-            raise FileNotFoundError(f"Missing checkpoint or SHA-256 sidecar: {path}")
-        meta = json.loads(sidecar_path.read_text(encoding="utf-8"))
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
-        if actual != meta["sha256"]:
-            raise ValueError(f"Checkpoint SHA-256 verification failed (corrupted/tampered): {path}")
-
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if data["parent_sha256"] != self.parent_sha256:
-            raise ValueError("Parent checkpoint SHA-256 mismatch during resume")
+        """Verify checkpoint bytes, parent, schedule and step before resuming."""
+        with Path(path).open("rb") as source:
+            expected = source.readline(66).rstrip(b"\n")
+            payload = source.read(32 * 1024**2 + 1)
+        if (not 0 < len(payload) <= 32 * 1024**2
+                or hashlib.sha256(payload).hexdigest().encode("ascii") != expected):
+            raise ValueError("Checkpoint SHA-256 verification failed")
+        data = json.loads(payload)
+        if (data["schema"] != "vincent.v11.resumable_checkpoint.v2"
+                or data["parent_sha256"] != self.parent_sha256
+                or data["config"] != asdict(self.config)
+                or type(data["global_step"]) is not int
+                or not 0 <= data["global_step"] <= self.config.max_steps):
+            raise ValueError("Checkpoint parent, schedule or step mismatch")
+        self._data_sha256 = data["data_sha256"]
         self.student.load_state_dict(data["student_state"])
         self.m_state = data["m_state"]
         self.v_state = data["v_state"]
@@ -923,15 +938,22 @@ class ResumableCPUScreeningTrainer:
                 "parameter_count": self.student.parameter_count(),
             }
 
+        data_identity = [use_kd, [[asdict(r) for r in rows]
+                                  for rows in (train_records, val_records, replay_records)]]
+        data_sha256 = hashlib.sha256(json.dumps(data_identity, sort_keys=True, allow_nan=False).encode()).hexdigest()
+        if self._data_sha256 not in (None, data_sha256):
+            raise ValueError("Checkpoint training inputs differ from this run")
+        self._data_sha256 = data_sha256
+
         budget = BudgetGuard(seconds=self.config.max_wall_seconds)
         t0 = time.perf_counter()
         history: List[Dict[str, Any]] = []
-        stopped_early = False
+        stopped_early = self.early_stopper.stopped
         stopped_by_budget = False
         step_cap = min(self.config.max_steps, int(stop_at_step)) if stop_at_step is not None else self.config.max_steps
         paused_mid_run = False
 
-        while self.global_step < step_cap:
+        while self.global_step < step_cap and not stopped_early:
             if not budget.check("train_step", reserve=self.config.reserve_seconds):
                 stopped_by_budget = True
                 paused_mid_run = True
@@ -997,10 +1019,11 @@ class ResumableCPUScreeningTrainer:
             if val_records and (self.global_step % self.config.eval_every == 0 or self.global_step == self.config.max_steps):
                 val_eval = self.student.evaluate_ce(val_records)
                 val_ce = float(val_eval["mean_ce"])
-                sched_ev = self.scheduler.observe_validation(val_ce)
                 step_entry["val_ce"] = val_ce
-                step_entry["lr_decayed"] = sched_ev["decayed"]
-                if self.early_stopper.observe(self.global_step, val_ce, self.student.state_dict()):
+                if not self.config.fixed_budget:
+                    step_entry["lr_decayed"] = self.scheduler.observe_validation(val_ce)["decayed"]
+                if (not self.config.fixed_budget
+                        and self.early_stopper.observe(self.global_step, val_ce, self.student.state_dict())):
                     stopped_early = True
                     history.append(step_entry)
                     break
@@ -1013,18 +1036,20 @@ class ResumableCPUScreeningTrainer:
             paused_mid_run = True
 
         ckpt_meta = self.save_checkpoint(checkpoint_path) if checkpoint_path is not None else None
-        if (not paused_mid_run) and self.early_stopper.best_state is not None:
-            self.student.load_state_dict(self.early_stopper.best_state)
+        result_student = self.student
+        if not paused_mid_run and self.early_stopper.best_state is not None:
+            result_student = self.student.clone()
+            result_student.load_state_dict(self.early_stopper.best_state)
 
         assert self.parent.weights_sha256() == self.parent_sha256, "Immutable parent weights mutated!"
 
         applied = [h for h in history if not h["skipped_nonfinite"]]
-        return self.student, {
+        return result_student, {
             "schema": "vincent.v11.cpu_screening_receipt.v1",
             "status": "EARLY_STOPPED" if stopped_early else ("BUDGET_PAUSED" if stopped_by_budget else ("PAUSED" if paused_mid_run else "COMPLETED")),
             "parent_sha256": self.parent_sha256,
             "parent_immutable_verified": self.parent.weights_sha256() == self.parent_sha256,
-            "student_sha256": self.student.weights_sha256(),
+            "student_sha256": result_student.weights_sha256(),
             "global_step": self.global_step,
             "steps_applied_in_call": len(applied),
             "skipped_nonfinite_steps": self.skipped_nonfinite_steps,

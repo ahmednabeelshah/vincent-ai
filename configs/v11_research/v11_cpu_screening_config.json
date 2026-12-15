@@ -1,33 +1,5 @@
 {
-  "schema": "vincent.v11.cpu_screening_config.v1",
-  "proposed_branch": "dev/ai-studio-v11-research",
-  "pinned_base_commit": "c035aa83ccd7d80a8814ee602b378b4bbe37cce9",
-  "execution_mode": "cpu_first_screening",
-  "seeds": [11, 29, 47],
-  "max_steps_per_arm": 24,
-  "batch_size": 3,
-  "grad_accum_steps": 1,
-  "eval_every": 6,
-  "checkpoint_every": 12,
-  "base_lr": 0.035,
-  "min_lr": 0.004,
-  "warmup_steps": 3,
-  "plateau_patience": 2,
-  "plateau_factor": 0.5,
-  "early_stop_patience": 4,
-  "early_stop_min_delta": 0.0001,
-  "temperature": 2.0,
-  "kd_weight": 0.65,
-  "replay_ce_weight": 0.45,
-  "replay_kl_weight": 0.50,
-  "max_wall_seconds": 300.0,
-  "leakage_ngram_n": 5,
-  "arms": [
-    "v10_parent_baseline",
-    "sft_only_control",
-    "shuffled_teacher_control",
-    "v11_sequence_level_kd",
-    "v11_multi_teacher_kd"
-  ],
-  "notes": "Synthetic CPU-first screening configuration for optimization, retention, leakage, and control verification. Does not represent full-scale V10/V11 production accuracy."
+  "schema": "vincent.v11.cpu_screening_config.v2",
+  "seeds": [11, 29, 47, 61, 83],
+  "max_steps_per_arm": 24
 }

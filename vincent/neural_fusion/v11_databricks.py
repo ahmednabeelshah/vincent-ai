@@ -64,8 +64,20 @@ def run_job(plan_path, expected_sha256, stage):
     model, tokenizer, _ = load_private_parent(parent_path, plan["parent"]["manifest_sha256"])
     if len(model.peer_ids) != 27 or dcfg.max_seq_len > model.max_seq_len:
         raise ValueError("Checkpoint peer or context coverage drift")
-    teachers = [load_teacher_artifact(_input_path(plan_path.parent, t["file"]), t["sha256"], dcfg)
-                for t in plan["teachers"]]
+    teachers = []
+    for entry in plan["teachers"]:
+        source = _input_path(plan_path.parent, entry["file"])
+        if entry.get("format", "core") == "research-cache":
+            from vincent.v11_research.torch_v11_adapter import load_reviewed_cached_artifact
+
+            teacher = load_reviewed_cached_artifact(
+                source, entry["sha256"], entry["license_receipt_sha256"], dcfg
+            )
+        elif entry.get("format", "core") == "core":
+            teacher = load_teacher_artifact(source, entry["sha256"], dcfg)
+        else:
+            raise ValueError("Unknown reviewed teacher format")
+        teachers.append(teacher)
     if len({a.spec.teacher_id for a in teachers}) != len(teachers):
         raise ValueError("Duplicate teacher identity")
     examples, fusion_audit = fuse_multi_teacher_targets(tokenizer, teachers, config=dcfg)

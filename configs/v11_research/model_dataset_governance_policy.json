@@ -1,0 +1,16 @@
+{
+  "schema": "vincent.v11.governance_policy.v1",
+  "registered_models_total": 27,
+  "muse_excluded": true,
+  "registered_datasets_total": 29,
+  "current_admitted_models": 0,
+  "current_admitted_datasets": 0,
+  "rules": [
+    "Registration and declared license labels are NOT admission.",
+    "No external dataset downloads, external LLM API calls, or paid resources are authorized.",
+    "All 29 datasets remain training_approved=false until signed upstream rights and lineage receipts exist.",
+    "All 3 finance-tagged external datasets are currently on HOLD; trading supervision uses verified internal corpus only.",
+    "Held-out evaluation rows are strictly prohibited inside cached teacher shards.",
+    "Existing core V11 modules, V10 experiments, checkpoints, and production APIs remain strictly untouched."
+  ]
+}

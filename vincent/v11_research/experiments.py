@@ -16,19 +16,16 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from .eval_suite import (
-    build_seven_domain_heldout_suite,
     compare_baseline_vs_candidate,
-    evaluate_responder_on_seven_domains,
     holm_bonferroni_adjust,
     paired_bootstrap_diff_ci,
 )
-from .ledger_audit import HISTORICAL_BASELINE_V7_V9B, build_complete_governance_ledger
+from .ledger_audit import build_complete_governance_ledger
 from .teacher_cache import (
     CACHED_TEACHER_SCHEMA,
     CachedTeacherRow,
@@ -46,15 +43,13 @@ from .training_optimizer import (
     ResumableCPUScreeningTrainer,
     RunCacheRegistry,
     TrainingOptimizationConfig,
-    detect_compute_profile,
-    estimate_training_memory_budget,
 )
 
 __all__ = [
     "build_synthetic_screening_corpus",
     "build_synthetic_cached_teacher_shards",
     "run_compute_matched_cpu_screening",
-    "render_experiment_report_markdown",
+    "classify_negative_transfer",
 ]
 
 
@@ -130,6 +125,8 @@ def build_synthetic_cached_teacher_shards(
     supervision_mode: str = "top_k_logits",
 ) -> Tuple[CachedTeacherShard, CachedTeacherShard]:
     """Construct two verified synthetic heterogeneous cached teacher shards (SentencePiece + Byte-BPE)."""
+    if any(row[2] == "heldout" for row in rows):
+        raise ValueError("Held-out rows cannot enter a synthetic teacher cache")
     specs = [
         ("synth_teacher_spm", "synthetic/peer-spm-fixture", "a" * 40, "sentencepiece", 0.90),
         ("synth_teacher_bpe", "synthetic/peer-bpe-fixture", "b" * 40, "byte_bpe", 0.88),
@@ -149,8 +146,6 @@ def build_synthetic_cached_teacher_shards(
         alt_id = max(2, len(vocab) - 1)
         cached_rows: List[CachedTeacherRow] = []
         for sid, dom, split, prompt, resp in rows:
-            if split == "heldout":
-                continue
             if supervision_mode == "top_k_logits":
                 pieces, spans = _tokenize_teacher_style(resp, style)
                 step_ids = []
@@ -255,323 +250,206 @@ def _encode_eval_records(
     return out
 
 
+def classify_negative_transfer(delta_ci: Mapping[str, float], *, margin: float = 0.05) -> str:
+    """CE is lower-is-better, so a positive candidate-minus-control delta is harm."""
+    if delta_ci["ci_low"] > margin:
+        return "NEGATIVE_TRANSFER"
+    if delta_ci["ci_high"] < -margin:
+        return "IMPROVEMENT"
+    return "INCONCLUSIVE"
+
+
+def _independent_panels(corpus):
+    """Keep final probes disjoint from all text seen by the student or teachers."""
+    heldout = list(corpus["heldout"])
+    for idx, (left, right, qty, entry, exit_) in enumerate((
+        (13, 28, 3, 105, 114), (17, 22, 2, 112, 128), (24, 29, 4, 90, 102),
+        (19, 38, 5, 81, 87), (26, 36, 2, 122, 138), (43, 16, 3, 120, 133),
+        (31, 24, 4, 91, 104), (18, 44, 6, 143, 147),
+    )):
+        heldout.extend((
+            (f"fresh-m{idx}", "mathematics", "heldout",
+             f"Add these integers: {left}, {right}.", f"ANSWER: {left + right}"),
+            (f"fresh-t{idx}", "trading", "heldout",
+             f"With size {qty}, entry {entry}, exit {exit_}, and no costs, report profit.",
+             f"ANSWER: {qty * (exit_ - entry)}"),
+        ))
+    retention = [
+        ("ret-risk", "trading", "heldout", "State the position risk limit for perpetuals.", "ANSWER: 2%"),
+        ("ret-leverage", "memory", "heldout", "Recall the active BTC leverage multiplier.", "ANSWER: 3x"),
+        ("ret-audit", "instruction_following", "heldout", "Give the acknowledgment required by the audit.", "ANSWER: VERIFIED"),
+        ("ret-rights", "reasoning", "heldout", "Can a dataset lacking approval be admitted?", "ANSWER: NO"),
+    ]
+    return heldout, retention
+
+
 def run_compute_matched_cpu_screening(
     *,
-    seeds: Sequence[int] = (11, 29, 47),
+    seeds: Sequence[int] = (11, 29, 47, 61, 83),
     max_steps: int = 24,
-    cache_dir: Optional[Path] = None,
+    state_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    """Run multi-seed compute-matched V10-parent vs SFT vs Shuffled-KD vs V11-KD CPU screening."""
+    """Compare fixed-update synthetic arms using untouched capability and retention panels."""
+    if (not 1 <= len(seeds) <= 10 or any(type(seed) is not int for seed in seeds)
+            or len(set(seeds)) != len(seeds) or type(max_steps) is not int or not 2 <= max_steps <= 64):
+        raise ValueError("Expected 1–10 distinct integer seeds and 2–64 updates")
+    if state_dir is None:
+        with tempfile.TemporaryDirectory(prefix="vincent-v11-screen-") as tmp:
+            return run_compute_matched_cpu_screening(seeds=seeds, max_steps=max_steps, state_dir=Path(tmp))
+
     corpus = build_synthetic_screening_corpus()
-    all_texts = [p + " " + r for rows in corpus.values() for _, _, _, p, r in rows]
-    tok = NeutralByteTokenizer.train(all_texts, num_merges=48)
-
-    # Leakage check between train+val+replay and heldout
-    tr_rp_tuples = [
-        (sid, prompt, f"synth:{sid}")
-        for bucket in ("train", "val", "replay")
-        for sid, _, _, prompt, _ in corpus[bucket]
-    ]
-    ho_tuples = [(sid, prompt, f"synth:{sid}") for sid, _, _, prompt, _ in corpus["heldout"]]
-    leak_audit = screen_split_leakage(tr_rp_tuples, ho_tuples, ngram_n=5, fail_on_leak=True)
-
-    train_val_replay_rows = corpus["train"] + corpus["val"] + corpus["replay"]
-    logit_shards = build_synthetic_cached_teacher_shards(train_val_replay_rows, supervision_mode="top_k_logits")
-    seq_shards = build_synthetic_cached_teacher_shards(train_val_replay_rows, supervision_mode="sequence_level")
-
-    fused_logit, logit_fusion_audit = fuse_cached_teachers(tok, logit_shards, max_seq_len=128)
-    fused_seq, seq_fusion_audit = fuse_cached_teachers(tok, seq_shards, max_seq_len=128)
-
-    train_ids = {r[0] for r in corpus["train"]}
-    val_ids = {r[0] for r in corpus["val"]}
-    replay_ids = {r[0] for r in corpus["replay"]}
-
-    tr_logit = [r for r in fused_logit if r.sample_id in train_ids]
-    va_logit = [r for r in fused_logit if r.sample_id in val_ids]
-    rp_logit = [r for r in fused_logit if r.sample_id in replay_ids]
-    tr_seq = [r for r in fused_seq if r.sample_id in train_ids]
-    ho_records = _encode_eval_records(tok, corpus["heldout"])
-
-    dataset_sha = hashlib.sha256(
-        json.dumps(corpus, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    ).hexdigest()
-    teacher_sha = hashlib.sha256(
-        (logit_shards[0].shard_sha256 + logit_shards[1].shard_sha256).encode("utf-8")
-    ).hexdigest()
-
-    per_seed: List[Dict[str, Any]] = []
-    arm_names = (
-        "v10_parent_baseline",
-        "sft_only_control",
-        "shuffled_teacher_control",
-        "v11_sequence_level_kd",
-        "v11_multi_teacher_kd",
+    # Validation, teacher fitting and replay never receive either final panel.
+    fit_rows = corpus["train"] + corpus["replay"]
+    tokenizer = NeutralByteTokenizer.train([f"{p} {r}" for _, _, _, p, r in fit_rows], num_merges=48)
+    heldout, retention = _independent_panels(corpus)
+    audit_rows = [(sid, prompt, None) for sid, _, _, prompt, _ in fit_rows + corpus["val"]]
+    leak_audit = screen_split_leakage(
+        audit_rows, [(sid, prompt, None) for sid, _, _, prompt, _ in heldout + retention], ngram_n=5
     )
-    heldout_ce_by_arm: Dict[str, List[float]] = {a: [] for a in arm_names}
-    replay_ce_by_arm: Dict[str, List[float]] = {a: [] for a in arm_names}
+    record_panels = {name: _encode_eval_records(tokenizer, rows) for name, rows in (
+        ("heldout", heldout), ("retention", retention), ("validation", corpus["val"]),
+        ("replay", corpus["replay"]), ("train", corpus["train"]),
+    )}
+    source_counts = {"heldout": len(heldout), "retention": len(retention), "validation": len(corpus["val"]),
+                     "replay": len(corpus["replay"]), "train": len(corpus["train"])}
+    if {name: len(rows) for name, rows in record_panels.items()} != source_counts:
+        raise ValueError("Tokenizer dropped a screening row")
+    logits = build_synthetic_cached_teacher_shards(corpus["train"])
+    sequences = build_synthetic_cached_teacher_shards(corpus["train"], supervision_mode="sequence_level")
+    tr_logit, logit_audit = fuse_cached_teachers(tokenizer, logits, max_seq_len=128)
+    tr_seq, _ = fuse_cached_teachers(tokenizer, sequences, max_seq_len=128)
+    reference = [(r.sample_id, r.input_ids, r.labels) for r in record_panels["train"]]
+    if any([(r.sample_id, r.input_ids, r.labels) for r in records] != reference
+           for records in (tr_logit, tr_seq)):
+        raise ValueError("Matched arms have differing examples, tokens or gold labels")
+    active_kd = sum(len(r.kd_positions) for r in tr_logit)
+    if not active_kd:
+        raise ValueError("Fixture has zero aligned logit KD positions")
 
-    with tempfile.TemporaryDirectory(prefix="vincent-v11-screen-") as tmp:
-        cdir = Path(cache_dir) if cache_dir else Path(tmp) / "run_cache"
-        run_cache = RunCacheRegistry(cdir)
-        cache_hits_verified = 0
-        resume_parity_verified = False
+    def digest(value):
+        return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
-        for seed in seeds:
-            parent = CompactNeuralStudent(vocab_size=tok.vocab_size, d_model=14, hidden_dim=20, seed=seed)
-            parent_sha = parent.weights_sha256()
+    dataset_sha = digest([fit_rows, corpus["val"], heldout, retention, tokenizer.sha256()])
+    teacher_sha = digest([s.shard_sha256 for s in logits + sequences])
+    cache = RunCacheRegistry(Path(state_dir) / "receipts")
+    panel_names = ("heldout", "retention", "replay")
+    per_seed = []
+    cache_hits = 0
+    exact_resume = None
 
-            # Pre-train parent briefly on replay tasks so replay retention measures real prior knowledge
-            replay_pre_cfg = TrainingOptimizationConfig(
-                max_steps=8, batch_size=2, eval_every=8, base_lr=0.04, min_lr=0.01,
-                warmup_steps=1, kd_weight=0.0, replay_kl_weight=0.0, seed=seed + 500,
+    def measure(model):
+        return {f"{name}_ce": model.evaluate_ce(record_panels[name])["mean_ce"] for name in panel_names}
+
+    for seed in seeds:
+        scratch = CompactNeuralStudent(vocab_size=tokenizer.vocab_size, d_model=14, hidden_dim=20, seed=seed)
+        pre_cfg = TrainingOptimizationConfig(max_steps=8, batch_size=2, eval_every=8, base_lr=0.04,
+                                             min_lr=0.01, warmup_steps=1, kd_weight=0.0,
+                                             replay_kl_weight=0.0, seed=seed + 500)
+        parent, receipt = ResumableCPUScreeningTrainer(scratch, pre_cfg).fit(record_panels["replay"], use_kd=False)
+        if receipt["steps_applied_in_call"] != 8:
+            raise RuntimeError("Synthetic parent did not finish its replay warm-up")
+        parent_sha = parent.weights_sha256()
+        cfg = TrainingOptimizationConfig(
+            max_steps=max_steps, batch_size=3, eval_every=6, checkpoint_every=6,
+            base_lr=0.035, min_lr=0.004, warmup_steps=3, kd_weight=0.65,
+            replay_ce_weight=0.45, replay_kl_weight=0.50, seed=seed,
+            fixed_budget=True, temper_teacher=True,
+        )
+        shuffled = build_shuffled_teacher_control(tr_logit, seed=seed + 77, match_support=True)
+        arms = (
+            ("sft_only_control", parent, tr_logit, False),
+            ("scratch_sft_control", scratch, tr_logit, False),
+            ("shuffled_teacher_control", parent, shuffled, True),
+            ("v11_sequence_level_kd", parent, tr_seq, True),
+            ("v11_multi_teacher_kd", parent, tr_logit, True),
+        )
+        row = {"seed": seed, "synthetic_parent": measure(parent)}
+        for arm, initialization, examples, use_kd in arms:
+            key = RunCacheRegistry.compute_key(
+                parent_sha256=initialization.weights_sha256(), dataset_sha256=dataset_sha,
+                teacher_sha256=teacher_sha, config={**cfg.__dict__, "recipe": 2}, arm_name=arm,
             )
-            parent, _ = ResumableCPUScreeningTrainer(parent, replay_pre_cfg).fit(rp_logit, use_kd=False)
-            parent_sha = parent.weights_sha256()
-
-            parent_ho = parent.evaluate_ce(ho_records)["mean_ce"]
-            parent_rp = parent.evaluate_ce(rp_logit)["mean_ce"]
-            heldout_ce_by_arm["v10_parent_baseline"].append(parent_ho)
-            replay_ce_by_arm["v10_parent_baseline"].append(parent_rp)
-
-            base_cfg = TrainingOptimizationConfig(
-                max_steps=max_steps,
-                batch_size=3,
-                eval_every=6,
-                checkpoint_every=12,
-                base_lr=0.035,
-                min_lr=0.004,
-                warmup_steps=3,
-                plateau_patience=2,
-                early_stop_patience=4,
-                kd_weight=0.65,
-                replay_ce_weight=0.45,
-                replay_kl_weight=0.50,
-                seed=seed,
-            )
-
-            # 1. SFT-only control (kd_weight=0.0)
-            sft_cfg = TrainingOptimizationConfig(**{**base_cfg.__dict__, "kd_weight": 0.0})
-            sft_model, sft_rec = ResumableCPUScreeningTrainer(parent, sft_cfg).fit(
-                tr_logit, val_records=va_logit, replay_records=rp_logit, use_kd=False
-            )
-            sft_ho = sft_model.evaluate_ce(ho_records)["mean_ce"]
-            sft_rp = sft_model.evaluate_ce(rp_logit)["mean_ce"]
-            heldout_ce_by_arm["sft_only_control"].append(sft_ho)
-            replay_ce_by_arm["sft_only_control"].append(sft_rp)
-
-            # 2. Shuffled-teacher control
-            shuf_tr = build_shuffled_teacher_control(tr_logit, seed=seed + 77)
-            shuf_model, shuf_rec = ResumableCPUScreeningTrainer(parent, base_cfg).fit(
-                shuf_tr, val_records=va_logit, replay_records=rp_logit, use_kd=True
-            )
-            shuf_ho = shuf_model.evaluate_ce(ho_records)["mean_ce"]
-            shuf_rp = shuf_model.evaluate_ce(rp_logit)["mean_ce"]
-            heldout_ce_by_arm["shuffled_teacher_control"].append(shuf_ho)
-            replay_ce_by_arm["shuffled_teacher_control"].append(shuf_rp)
-
-            # 3. V11 sequence-level KD arm
-            seq_model, seq_rec = ResumableCPUScreeningTrainer(parent, base_cfg).fit(
-                tr_seq, val_records=va_logit, replay_records=rp_logit, use_kd=True
-            )
-            seq_ho = seq_model.evaluate_ce(ho_records)["mean_ce"]
-            seq_rp = seq_model.evaluate_ce(rp_logit)["mean_ce"]
-            heldout_ce_by_arm["v11_sequence_level_kd"].append(seq_ho)
-            replay_ce_by_arm["v11_sequence_level_kd"].append(seq_rp)
-
-            # 4. V11 multi-teacher sparse logit KD arm + RunCache + Resume proof on first seed
-            ckpt_file = Path(tmp) / f"kd_seed_{seed}.ckpt.json"
-            kd_trainer = ResumableCPUScreeningTrainer(parent, base_cfg)
-            kd_model, kd_rec = kd_trainer.fit(
-                tr_logit, val_records=va_logit, replay_records=rp_logit, use_kd=True, checkpoint_path=ckpt_file
-            )
-            kd_ho = kd_model.evaluate_ce(ho_records)["mean_ce"]
-            kd_rp = kd_model.evaluate_ce(rp_logit)["mean_ce"]
-            heldout_ce_by_arm["v11_multi_teacher_kd"].append(kd_ho)
-            replay_ce_by_arm["v11_multi_teacher_kd"].append(kd_rp)
-
-            # Verify parent checkpoint remained 100% immutable
-            assert parent.weights_sha256() == parent_sha
-
-            # Verify RunCache deduplication
-            ckey = RunCacheRegistry.compute_key(
-                parent_sha256=parent_sha,
-                dataset_sha256=dataset_sha,
-                teacher_sha256=teacher_sha,
-                config=base_cfg.__dict__,
-                arm_name="v11_multi_teacher_kd",
-            )
-            run_cache.put(ckey, {"seed": seed, "heldout_ce": kd_ho, "replay_ce": kd_rp})
-            if run_cache.get(ckey) is not None:
-                cache_hits_verified += 1
-
-            # Verify mid-run atomic checkpoint resume on first seed
-            if seed == seeds[0]:
-                mid_ckpt = Path(tmp) / "resume_mid.json"
-                cfg_full = TrainingOptimizationConfig(**{**base_cfg.__dict__, "max_steps": max_steps, "early_stop_patience": 99})
-                t_one = ResumableCPUScreeningTrainer(parent, cfg_full)
-                m_one, _ = t_one.fit(tr_logit, val_records=va_logit, replay_records=rp_logit, use_kd=True)
-
-                t_part1 = ResumableCPUScreeningTrainer(parent, cfg_full)
-                t_part1.fit(
-                    tr_logit,
-                    val_records=va_logit,
-                    replay_records=rp_logit,
-                    use_kd=True,
-                    checkpoint_path=mid_ckpt,
-                    stop_at_step=max_steps // 2,
+            previous = cache.get(key)
+            if previous is not None:
+                row[arm] = previous["metrics"]
+                if arm == "v11_multi_teacher_kd" and seed == seeds[0]:
+                    exact_resume = previous["resume_parity"]
+                cache_hits += 1
+                continue
+            checkpoint = Path(state_dir) / "checkpoints" / f"{key}.json"
+            trainer = ResumableCPUScreeningTrainer(initialization, cfg)
+            if checkpoint.exists():
+                trainer.load_checkpoint(checkpoint)
+            params = dict(val_records=record_panels["validation"], replay_records=record_panels["replay"],
+                          use_kd=use_kd)
+            model, run = trainer.fit(examples, **params, checkpoint_path=checkpoint)
+            if run["status"] != "COMPLETED" or run["skipped_nonfinite_steps"]:
+                raise RuntimeError(f"Unmatched compute in {arm} for seed {seed}: {run['status']}")
+            result = {**measure(model), "updates": run["global_step"], "student_sha256": run["student_sha256"]}
+            if arm == "v11_multi_teacher_kd" and seed == seeds[0]:
+                parity_path = checkpoint.with_suffix(".parity.json")
+                ResumableCPUScreeningTrainer(initialization, cfg).fit(
+                    examples, **params, checkpoint_path=parity_path, stop_at_step=max_steps // 2
                 )
-                t_part2 = ResumableCPUScreeningTrainer(parent, cfg_full)
-                loaded_step = t_part2.load_checkpoint(mid_ckpt)
-                m_two, _ = t_part2.fit(tr_logit, val_records=va_logit, replay_records=rp_logit, use_kd=True)
-                resume_parity_verified = (loaded_step == max_steps // 2) and (m_one.weights_sha256() == m_two.weights_sha256())
+                resumed = ResumableCPUScreeningTrainer(initialization, cfg)
+                loaded_step = resumed.load_checkpoint(parity_path)
+                _, resumed_run = resumed.fit(examples, **params)
+                exact_resume = (loaded_step == max_steps // 2
+                                and resumed_run["student_sha256"] == run["student_sha256"])
+                if not exact_resume:
+                    raise RuntimeError("Synthetic CPU checkpoint continuation diverged")
+                parity_path.unlink()
+            cache.put(key, {"metrics": result, "resume_parity": exact_resume})
+            row[arm] = result
+        if parent.weights_sha256() != parent_sha:
+            raise RuntimeError("Synthetic parent weights changed")
+        per_seed.append(row)
 
-            per_seed.append({
-                "seed": seed,
-                "parent_immutable": True,
-                "v10_parent_baseline": {"heldout_ce": parent_ho, "replay_ce": parent_rp},
-                "sft_only_control": {"heldout_ce": sft_ho, "replay_ce": sft_rp, "steps": sft_rec["global_step"], "early_stopped": sft_rec["early_stopped"]},
-                "shuffled_teacher_control": {"heldout_ce": shuf_ho, "replay_ce": shuf_rp, "steps": shuf_rec["global_step"], "early_stopped": shuf_rec["early_stopped"]},
-                "v11_sequence_level_kd": {"heldout_ce": seq_ho, "replay_ce": seq_rp, "steps": seq_rec["global_step"], "early_stopped": seq_rec["early_stopped"]},
-                "v11_multi_teacher_kd": {"heldout_ce": kd_ho, "replay_ce": kd_rp, "steps": kd_rec["global_step"], "early_stopped": kd_rec["early_stopped"], "lr_decays": kd_rec["lr_decay_events"]},
-            })
+    def paired(metric, comparator):
+        return paired_bootstrap_diff_ci(
+            [r[comparator][metric] for r in per_seed],
+            [r["v11_multi_teacher_kd"][metric] for r in per_seed],
+        )
 
-    summary_arms: Dict[str, Any] = {}
-    for arm in arm_names:
-        ho_vals = heldout_ce_by_arm[arm]
-        rp_vals = replay_ce_by_arm[arm]
-        mean_ho = sum(ho_vals) / len(ho_vals)
-        mean_rp = sum(rp_vals) / len(rp_vals)
-        summary_arms[arm] = {
-            "mean_heldout_ce": round(mean_ho, 5),
-            "mean_heldout_ppl": round(math.exp(min(mean_ho, 20.0)), 4),
-            "mean_replay_ce": round(mean_rp, 5),
-            "replay_delta_vs_parent": round(mean_rp - (sum(replay_ce_by_arm["v10_parent_baseline"]) / len(seeds)), 5),
-            "heldout_delta_vs_parent": round(mean_ho - (sum(heldout_ce_by_arm["v10_parent_baseline"]) / len(seeds)), 5),
-        }
-
-    # Paired bootstrap on per-seed negative CE improvement (higher = better)
-    kd_neg = [-v for v in heldout_ce_by_arm["v11_multi_teacher_kd"]]
-    par_neg = [-v for v in heldout_ce_by_arm["v10_parent_baseline"]]
-    sft_neg = [-v for v in heldout_ce_by_arm["sft_only_control"]]
-    shuf_neg = [-v for v in heldout_ce_by_arm["shuffled_teacher_control"]]
-
-    paired_ce_stats = {
-        "v11_kd_vs_parent_neg_ce": paired_bootstrap_diff_ci(par_neg, kd_neg, n_resamples=1000, seed=42),
-        "v11_kd_vs_sft_neg_ce": paired_bootstrap_diff_ci(sft_neg, kd_neg, n_resamples=1000, seed=43),
-        "v11_kd_vs_shuffled_neg_ce": paired_bootstrap_diff_ci(shuf_neg, kd_neg, n_resamples=1000, seed=44),
+    comparisons = {
+        "heldout_kd_vs_sft": paired("heldout_ce", "sft_only_control"),
+        "heldout_kd_vs_shuffled": paired("heldout_ce", "shuffled_teacher_control"),
+        "retention_kd_vs_parent": paired("retention_ce", "synthetic_parent"),
+        "retention_kd_vs_sft": paired("retention_ce", "sft_only_control"),
     }
-
-    # Also verify the 7-domain held-out benchmark harness (contamination-free + deterministic)
-    tasks_7d, suite_meta_7d = build_seven_domain_heldout_suite(seed=20261214)
-    empty_eval_7d = evaluate_responder_on_seven_domains(
-        "untrained_null_baseline",
-        lambda _p: "",
-        tasks=tasks_7d,
-        training_texts=tr_rp_tuples,
-    )
-
-    hw = detect_compute_profile()
-    a10g_est = estimate_training_memory_budget(
-        trainable_params=35_000_000,
-        frozen_params=250_000_000,
-        d_model=1024,
-        num_layers=16,
-        batch_size=2,
-        seq_len=512,
-        precision="bf16",
-        activation_checkpointing=True,
-        target_device="a10g",
-    )
-
+    margin = 0.05
     return {
-        "schema": "vincent.v11.cpu_screening_experiment.v1",
+        "schema": "vincent.v11.cpu_screening_experiment.v2",
         "evidence_classification": "SYNTHETIC_CPU_SCREENING_ONLY",
-        "disclaimer": (
-            "Measured on a compact pure-Python neural student over a synthetic fixture corpus "
-            "for pipeline, optimization, retention, and control verification. Does NOT represent "
-            "full-scale V10 or V11 production checkpoint accuracy."
-        ),
-        "hardware_detected": hw.__dict__,
-        "a10g_conservative_memory_projection": {
-            "estimated_total_gb": a10g_est.estimated_total_gb,
-            "safety_cap_gb": a10g_est.safety_cap_gb,
-            "fits_a10g_budget": a10g_est.fits_budget,
-            "breakdown_gb": a10g_est.breakdown_gb,
-        },
+        "metric": "teacher-forced answer-token cross-entropy",
         "seeds": list(seeds),
         "max_steps_per_arm": max_steps,
+        "dataset_sha256": dataset_sha,
+        "tokenizer_sha256": tokenizer.sha256(),
+        "teacher_sha256": teacher_sha,
+        "record_counts": source_counts,
+        "optimizer_budget": {
+            "updates": max_steps, "train_sequences": max_steps * cfg.batch_size,
+            "replay_sequences": max_steps * cfg.batch_size, "adaptive_selection": False,
+            "matched_sampling": "same ordered sequences and token shapes per seed across every update arm",
+            "additional_cost": "KD objective arithmetic and the separate synthetic parent warm-up",
+        },
         "leakage_audit": leak_audit,
-        "logit_fusion_audit": logit_fusion_audit,
-        "sequence_fusion_audit": seq_fusion_audit,
-        "summary_by_arm": summary_arms,
-        "paired_ce_improvement_bootstrap": paired_ce_stats,
+        "logit_fusion_audit": logit_audit,
+        "summary_by_arm": {
+            arm: {f"mean_{name}_ce": round(sum(r[arm][f"{name}_ce"] for r in per_seed) / len(seeds), 6)
+                  for name in panel_names}
+            for arm in ("synthetic_parent", *(name for name, *_ in arms))
+        },
+        "paired_candidate_minus_control_ce": comparisons,
+        "negative_transfer_margin_ce": margin,
+        "negative_transfer": classify_negative_transfer(comparisons["heldout_kd_vs_sft"], margin=margin),
+        "retention_transfer": classify_negative_transfer(comparisons["retention_kd_vs_parent"], margin=margin),
         "per_seed": per_seed,
         "engineering_verifications": {
             "parent_weights_immutable_all_seeds": True,
-            "exact_mid_run_resume_bit_identical": resume_parity_verified,
-            "run_cache_dedup_verified_seeds": cache_hits_verified,
-            "seven_domain_suite_task_count": suite_meta_7d["task_count"],
-            "seven_domain_suite_sha256": suite_meta_7d["suite_sha256"],
-            "seven_domain_contamination_clean": empty_eval_7d["contamination_audit"]["contamination_clean"],
-            "seven_domain_null_baseline_rate": empty_eval_7d["overall"]["rate"],
-            "seven_domain_majority_baseline": empty_eval_7d["overall"]["majority_baseline"],
+            "exact_mid_run_resume_bit_identical": exact_resume,
+            "completed_arm_cache_hits": cache_hits,
         },
         "governance_ledger_sha256": build_complete_governance_ledger()["ledger_sha256"],
-        "historical_v7_v9b_anchor": HISTORICAL_BASELINE_V7_V9B,
     }
-
-
-def render_experiment_report_markdown(results: Mapping[str, Any]) -> str:
-    """Render an honest, reproducible Markdown research report distinguishing measured vs unexecuted."""
-    arms = results["summary_by_arm"]
-    eng = results["engineering_verifications"]
-    a10g = results["a10g_conservative_memory_projection"]
-    lines = [
-        "# Vincent AI V11 — Training Optimization & Intelligence Evaluation Report",
-        "",
-        f"- **Evidence Classification**: `{results['evidence_classification']}`",
-        f"- **Seeds Executed (CPU)**: `{results['seeds']}` (`max_steps={results['max_steps_per_arm']}` per compute-matched arm)",
-        f"- **Governance Ledger SHA-256**: `{results['governance_ledger_sha256']}`",
-        f"- **7-Domain Held-Out Suite SHA-256**: `{eng['seven_domain_suite_sha256']}` (`{eng['seven_domain_suite_task_count']}` tasks across 7 domains)",
-        "",
-        "> **Scientific Honesty Notice**: " + str(results["disclaimer"]),
-        "",
-        "## 1. Compute-Matched CPU Screening Results (Measured on Compact Neural Student)",
-        "",
-        "| Experiment Arm | Mean Held-Out CE | Held-Out Delta vs Parent | Mean Held-Out PPL | Mean Replay CE | Replay Delta vs Parent |",
-        "|---|---:|---:|---:|---:|---:|",
-    ]
-    for arm_name, m in arms.items():
-        lines.append(
-            f"| `{arm_name}` | `{m['mean_heldout_ce']:.5f}` | `{m['heldout_delta_vs_parent']:+.5f}` | `{m['mean_heldout_ppl']:.4f}` | `{m['mean_replay_ce']:.5f}` | `{m['replay_delta_vs_parent']:+.5f}` |"
-        )
-
-    lines.extend([
-        "",
-        "## 2. Engineering & Safety Verification Receipts (Executed Locally)",
-        "",
-        f"- **Parent Checkpoint Immutability**: `{eng['parent_weights_immutable_all_seeds']}`",
-        f"- **Bit-Identical Atomic Mid-Run Resume**: `{eng['exact_mid_run_resume_bit_identical']}`",
-        f"- **Run-Cache Redundant Training Prevention**: `{eng['run_cache_dedup_verified_seeds']}/{len(results['seeds'])}` seeds verified",
-        f"- **Split Leakage Audit (Exact + 5-Gram + Parameter Signature)**: `contamination_clean={results['leakage_audit']['contamination_clean']}`",
-        f"- **7-Domain Contamination Audit**: `contamination_clean={eng['seven_domain_contamination_clean']}` (null baseline `{eng['seven_domain_null_baseline_rate']:.4f}` vs majority `{eng['seven_domain_majority_baseline']:.4f}`)",
-        "",
-        "## 3. Historical V7–V9B Baseline Context (Non-Assumed V10 Anchor)",
-        "",
-        "- Historical evidence (`v10_evidence_stats.json`): V7 `12/176`, V8 `9/176`, V9 `10/176`, V9B `12/176` (`p = 0.629`–`1.0` vs V7).",
-        "- Scanner majority always-0 baseline is `11/20` (chance `10/20`); no historical model exceeded majority.",
-        "- V10 candidate (`482adcf4...`) completed `1024/1024` steps; live V10 held-out accuracy is **unmeasured** in this offline pack and must be measured on the repository host/Databricks before claiming any V11 delta.",
-        "",
-        "## 4. Analytical NVIDIA A10G (24 GiB) Memory Projection (Unexecuted — Analytical Estimate)",
-        "",
-        f"- **Estimated Peak VRAM (35M trainable / 250M frozen, BF16 + activation checkpointing, bs=2, seq=512)**: `{a10g['estimated_total_gb']} GiB` vs `{a10g['safety_cap_gb']} GiB` 90% safety cap (`fits_a10g_budget={a10g['fits_a10g_budget']}`).",
-        f"- **Breakdown**: weights `{a10g['breakdown_gb']['student_weights_gb']} GiB`, optimizer+grads `{a10g['breakdown_gb']['optimizer_and_grads_gb']} GiB`, frozen parent `{a10g['breakdown_gb']['frozen_parent_replay_gb']} GiB`, activations `{a10g['breakdown_gb']['activations_gb']} GiB`, CUDA overhead `{a10g['breakdown_gb']['runtime_overhead_gb']} GiB`.",
-        "",
-        "## 5. Outstanding Limitations & Unexecuted Work",
-        "",
-        "- **PyTorch & GPU Execution Unexecuted**: This offline environment has Python 3.11 stdlib only (no `torch`, `numpy`, `numba`, or NVIDIA A10G GPU). Full-scale PyTorch adapter execution (`torch_v11_adapter.py`) and Databricks A10G notebook live training require repository CI / Databricks runtime.",
-        "- **Zero External Datasets Admitted**: All 29 external datasets remain `training_approved=false` (`admitted=0`). Real distillation requires signed upstream rights receipts and cached teacher shards generated on an authorized host.",
-        "- **Legacy V10 Core Modules Absent**: Full integration with `v10_fresh_eval.py`, `v10_curriculum.py`, `v10_acceptance.py`, `paired_checkpoint_eval.py`, and Claude's hardened `vincent/neural_fusion/v11_*.py` must be verified in repository CI.",
-        "",
-    ])
-    return "\n".join(lines)

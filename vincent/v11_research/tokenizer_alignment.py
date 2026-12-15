@@ -486,7 +486,7 @@ def align_sparse_teacher_steps(
             continue
         k, se = s_start_map[tb]
         exact_end = se == te
-        if require_exact_span_end and not exact_end:
+        if se > te or (require_exact_span_end and not exact_end):
             continue
         boundary_matched += 1
         if exact_end:

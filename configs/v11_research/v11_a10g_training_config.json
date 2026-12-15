@@ -1,0 +1,16 @@
+{
+  "schema": "vincent.v11.a10g_research_preflight.v2",
+  "reviewed_job_plan_schema": "vincent-v11-reviewed-job-v1",
+  "interactive_notebook_stage": "preflight",
+  "reviewed_job_entrypoint": "notebooks/54_vincent_v11_execution.py",
+  "reviewed_job_stages": ["preflight", "train", "evaluate"],
+  "device": "cuda",
+  "accelerator_family": "NVIDIA A10G",
+  "max_memory_cap_gib": 21.6,
+  "scheduler": "core global per-group cosine schedule",
+  "checkpoint_storage": "append-only private volume journal",
+  "research_teacher_format": "research-cache",
+  "teacher_cache_schema": "vincent.v11.cached_teacher_shard.v2",
+  "teacher_splits": ["train", "replay"],
+  "requires_reviewed_whole_file_and_license_receipt_sha256": true
+}

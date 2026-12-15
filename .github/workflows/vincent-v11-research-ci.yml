@@ -19,15 +19,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python scripts/v11_research/run_cpu_screening_experiment.py | tee "$RUNNER_TEMP/screening-summary.json"
-      - name: Verify original benchmark reproduction
-        run: git diff --exit-code -- docs/v11_research/V11_TRAINING_AND_EVAL_REPORT.md
+      - run: python scripts/v11_research/run_cpu_screening_experiment.py --output "$RUNNER_TEMP/independent-screening.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: v11-research-screening
-          path: |
-            ${{ runner.temp }}/screening-summary.json
-            docs/v11_research/v11_cpu_screening_results.json
+          name: v11-independent-screening
+          path: ${{ runner.temp }}/independent-screening.json
           if-no-files-found: error
   regression:
     runs-on: ubuntu-latest
@@ -46,4 +42,4 @@ jobs:
       - run: python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install numpy scipy safetensors pytest nbformat numba
       - run: python -m compileall -q vincent/v11_research scripts/v11_research
-      - run: python -m pytest -q -p no:cacheprovider tests/test_v11_*.py tests/test_v10_*.py tests/test_native_contextual_research.py tests/test_expanded_fusion.py
+      - run: python -m pytest -q -p no:cacheprovider tests/v11_research tests/test_v11_*.py tests/test_v10_*.py tests/test_native_contextual_research.py tests/test_expanded_fusion.py

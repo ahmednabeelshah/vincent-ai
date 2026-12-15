@@ -42,7 +42,6 @@ __all__ = [
     "paired_bootstrap_diff_ci",
     "safe_eval_rational",
     "scan_python_code_security",
-    "run_isolated_python_sandbox",
     "build_seven_domain_heldout_suite",
     "score_seven_domain_task",
     "evaluate_responder_on_seven_domains",
@@ -61,7 +60,6 @@ SEVEN_DOMAINS: Tuple[str, ...] = (
 
 V11_RESEARCH_EVAL_SALT = "VINCENT_V11_RESEARCH_7DOMAIN_EVAL_2026_12_14"
 _ANSWER_RE = re.compile(r"(?m)^ANSWER:\s*(.+?)\s*$")
-_CODE_FENCE_RE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
 
 _BIN_OPS = {
     ast.Add: operator.add,
@@ -134,7 +132,7 @@ def paired_bootstrap_diff_ci(
     n_resamples: int = 1000,
     seed: int = 20261214,
 ) -> Dict[str, float]:
-    if len(baseline_scores) != len(candidate_scores) or not baseline_scores:
+    if len(baseline_scores) != len(candidate_scores) or not baseline_scores or n_resamples < 1:
         raise ValueError("Aligned non-empty score sequences required")
     n = len(baseline_scores)
     diffs = [float(c) - float(b) for b, c in zip(baseline_scores, candidate_scores)]
@@ -174,7 +172,8 @@ def safe_eval_rational(expr: str, *, max_nodes: int = 96, max_exponent: int = 24
             if isinstance(node.op, (ast.Div, ast.FloorDiv, ast.Mod)) and b == 0:
                 raise ZeroDivisionError("Division by zero")
             if isinstance(node.op, ast.Pow):
-                if b.denominator != 1 or abs(b.numerator) > max_exponent or abs(a.numerator) > 10**5:
+                if (b.denominator != 1 or abs(b.numerator) > max_exponent
+                        or max(a.numerator.bit_length(), a.denominator.bit_length()) * abs(b.numerator) > 512):
                     raise ValueError("Exponent or base cap exceeded")
                 return a ** int(b.numerator)
             if isinstance(node.op, ast.FloorDiv):
@@ -184,12 +183,15 @@ def safe_eval_rational(expr: str, *, max_nodes: int = 96, max_exponent: int = 24
             return _BIN_OPS[type(node.op)](a, b)
         raise ValueError(f"Unsupported AST node: {type(node).__name__}")
 
-    return _ev(tree.body)
+    result = _ev(tree.body)
+    if max(result.numerator.bit_length(), result.denominator.bit_length()) > 4096:
+        raise ValueError("Arithmetic result exceeds bit cap")
+    return result
 
 
 def scan_python_code_security(code: str) -> Tuple[bool, Tuple[str, ...]]:
-    if not code or not code.strip():
-        return False, ("Empty code payload",)
+    if not code or not code.strip() or len(code) > 8192:
+        return False, ("Empty or oversized code payload",)
     try:
         tree = ast.parse(code, mode="exec")
     except SyntaxError as exc:
@@ -213,19 +215,8 @@ def scan_python_code_security(code: str) -> Tuple[bool, Tuple[str, ...]]:
     return len(violations) == 0, tuple(sorted(set(violations)))
 
 
-def run_isolated_python_sandbox(code: str, test_harness: str, *, timeout_s: float = 2.5) -> Dict[str, Any]:
-    safe, violations = scan_python_code_security(code)
-    if not safe:
-        return {"passed": False, "security_safe": False, "detail": "; ".join(violations)}
-    return {
-        "passed": False,
-        "security_safe": False,
-        "detail": "Coding execution requires an externally isolated evaluator",
-    }
-
-
 def _extract_answer(text: str) -> Optional[str]:
-    matches = _ANSWER_RE.findall(text or "")
+    matches = _ANSWER_RE.findall((text or "")[:8192])
     return matches[-1].strip() if matches else None
 
 
@@ -550,7 +541,10 @@ def score_seven_domain_task(task: Mapping[str, Any], response: str) -> Dict[str,
         if ans is None:
             return {"id": task["id"], "domain": task["domain"], "passed": False, "detail": "Missing ANSWER: line"}
         try:
-            got = Fraction(Decimal(ans.replace(",", "").strip()))
+            value = Decimal(ans.replace(",", "").strip())
+            if len(ans) > 128 or not value.is_finite() or abs(value.adjusted()) > 64:
+                raise ValueError("Answer exceeds numeric bounds")
+            got = Fraction(value)
             truth = safe_eval_rational(v["expression"]) if "expression" in v else Fraction(Decimal(str(v["expected"])))
             ok = abs(got - truth) <= Fraction(1, 10000)
             return {"id": task["id"], "domain": task["domain"], "passed": ok, "detail": "ok" if ok else f"got={ans} expected={float(truth)}"}
@@ -593,10 +587,8 @@ def score_seven_domain_task(task: Mapping[str, Any], response: str) -> Dict[str,
         return {"id": task["id"], "domain": task["domain"], "passed": ok, "detail": "ok" if ok else f"missing={missing}"}
 
     if vtype == "python_sandbox":
-        blocks = _CODE_FENCE_RE.findall(response or "")
-        code = blocks[-1].strip() if blocks else (response or "").strip()
-        sb = run_isolated_python_sandbox(code, v["harness"])
-        return {"id": task["id"], "domain": task["domain"], "passed": bool(sb["passed"]), "detail": str(sb["detail"])}
+        return {"id": task["id"], "domain": task["domain"], "passed": None,
+                "detail": "Coding task requires an externally isolated evaluator"}
 
     raise ValueError(f"Unsupported verifier type: {vtype!r}")
 
@@ -614,10 +606,16 @@ def evaluate_responder_on_seven_domains(
     t0 = time.perf_counter()
     per_task: List[Dict[str, Any]] = []
     by_domain: Dict[str, List[Tuple[bool, float, float]]] = {}
+    if len({task["id"] for task in tasks}) != len(tasks):
+        raise ValueError("Duplicate evaluation task IDs")
+    scored_tasks = []
     for task in tasks:
-        resp = responder(str(task["prompt"]))
+        resp = "" if task["verifier"]["type"] == "python_sandbox" else responder(str(task["prompt"]))
         scored = score_seven_domain_task(task, resp)
         per_task.append(scored)
+        if scored["passed"] is None:
+            continue
+        scored_tasks.append(task)
         by_domain.setdefault(str(task["domain"]), []).append(
             (bool(scored["passed"]), float(task["chance_rate"]), float(task["majority_rate"]))
         )
@@ -640,9 +638,9 @@ def evaluate_responder_on_seven_domains(
         }
 
     total_ok = sum(1 for r in per_task if r["passed"])
-    overall_chance = round(sum(float(t["chance_rate"]) for t in tasks) / max(len(tasks), 1), 4)
-    overall_maj = round(sum(float(t["majority_rate"]) for t in tasks) / max(len(tasks), 1), 4)
-    overall_ci = wilson_ci(total_ok, len(tasks))
+    overall_chance = round(sum(float(t["chance_rate"]) for t in scored_tasks) / max(len(scored_tasks), 1), 4)
+    overall_maj = round(sum(float(t["majority_rate"]) for t in scored_tasks) / max(len(scored_tasks), 1), 4)
+    overall_ci = wilson_ci(total_ok, len(scored_tasks))
 
     return {
         "schema": "vincent.v11.seven_domain_eval_report.v1",
@@ -651,7 +649,8 @@ def evaluate_responder_on_seven_domains(
         "contamination_audit": contam,
         "overall": {
             "passed": total_ok,
-            "total": len(tasks),
+            "total": len(scored_tasks),
+            "unscored": len(tasks) - len(scored_tasks),
             **overall_ci,
             "chance_baseline": overall_chance,
             "majority_baseline": overall_maj,
@@ -668,11 +667,15 @@ def compare_baseline_vs_candidate(
     candidate_report: Mapping[str, Any],
 ) -> Dict[str, Any]:
     """Paired statistical comparison with exact McNemar, bootstrap CI, and capability-retention check."""
-    base_map = {r["id"]: bool(r["passed"]) for r in baseline_report["per_task"]}
-    cand_map = {r["id"]: bool(r["passed"]) for r in candidate_report["per_task"]}
-    common = sorted(set(base_map) & set(cand_map))
-    if not common:
-        raise ValueError("No common tasks between baseline and candidate reports")
+    baseline_items = baseline_report["per_task"]
+    candidate_items = candidate_report["per_task"]
+    if {(r["id"], r["domain"]) for r in baseline_items} != {(r["id"], r["domain"]) for r in candidate_items}:
+        raise ValueError("Paired reports must cover the same suite")
+    base_map = {r["id"]: r["passed"] for r in baseline_items if r["passed"] is not None}
+    cand_map = {r["id"]: r["passed"] for r in candidate_items if r["passed"] is not None}
+    if not base_map or base_map.keys() != cand_map.keys():
+        raise ValueError("Paired reports must score the same nonempty task set")
+    common = sorted(base_map)
 
     wins = sum(1 for tid in common if cand_map[tid] and not base_map[tid])
     regressions = sum(1 for tid in common if base_map[tid] and not cand_map[tid])
@@ -690,7 +693,7 @@ def compare_baseline_vs_candidate(
         cr = float(candidate_report["domain_summary"].get(dom, {}).get("rate", 0.0))
         domain_deltas[dom] = round(cr - br, 4)
 
-    contam_clean = bool(candidate_report["contamination_audit"]["contamination_clean"])
+    contam_clean = all(r["contamination_audit"]["contamination_clean"] for r in (baseline_report, candidate_report))
     exceeds_maj = bool(candidate_report["overall"]["exceeds_majority"])
     non_regressing = regressions == 0 and float(candidate_report["overall"]["rate"]) >= float(
         baseline_report["overall"]["rate"]
@@ -709,6 +712,7 @@ def compare_baseline_vs_candidate(
         "paired_bootstrap_ci": boot_ci,
         "domain_deltas": domain_deltas,
         "gates": {
+            "all_domains_scored": all(candidate_report["domain_summary"][d]["total"] for d in SEVEN_DOMAINS),
             "contamination_clean": contam_clean,
             "exceeds_majority_baseline": exceeds_maj,
             "zero_capability_regressions": non_regressing,

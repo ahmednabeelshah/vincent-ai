@@ -1,7 +1,7 @@
 """Vincent AI V11 — Immutable Cached Multi-Teacher Schema, Validation & Fusion.
 
 Implements:
-1. Immutable cached-teacher shard schema (``vincent.v11.cached_teacher_shard.v1``)
+1. Immutable cached-teacher shard schema (``vincent.v11.cached_teacher_shard.v2``)
    with mandatory provenance: teacher repo, 40-hex source revision, declared AND
    verified license receipt SHA-256, lineage metadata, tokenizer SHA-256, exact
    shard SHA-256, and explicit ``train``-only split enforcement (rejecting any
@@ -51,7 +51,8 @@ __all__ = [
     "screen_split_leakage",
 ]
 
-CACHED_TEACHER_SCHEMA = "vincent.v11.cached_teacher_shard.v1"
+MAX_CACHE_FILE_BYTES = 64 * 1024**2
+CACHED_TEACHER_SCHEMA = "vincent.v11.cached_teacher_shard.v2"
 _SHA40_RE = re.compile(r"^[0-9a-f]{40}$")
 _SHA64_RE = re.compile(r"^[0-9a-f]{64}$")
 _WORD_RE = re.compile(r"[a-z0-9_]+")
@@ -152,7 +153,8 @@ def compute_shard_sha256(lineage: TeacherLineage, rows: Sequence[CachedTeacherRo
             "vocab_size": int(lineage.vocab_size),
             "tokenizer_sha256": lineage.tokenizer_sha256,
             "whitespace_style": lineage.whitespace_style,
-            "base_weight": round(float(lineage.base_weight), 6),
+            "base_weight": float(lineage.base_weight),
+            "id_to_token": {str(k): v for k, v in lineage.id_to_token.items()},
         },
         "rows": [
             {
@@ -165,7 +167,7 @@ def compute_shard_sha256(lineage: TeacherLineage, rows: Sequence[CachedTeacherRo
                 "expected_answer": r.expected_answer,
                 "spans": [list(sp) for sp in r.teacher_byte_spans],
                 "ids": [list(step) for step in r.step_token_ids],
-                "probs": [[round(float(p), 8) for p in step] for step in r.step_token_probs],
+                "probs": [[float(p) for p in step] for step in r.step_token_probs],
                 "verifier_passed": r.verifier_passed,
             }
             for r in rows
@@ -175,7 +177,7 @@ def compute_shard_sha256(lineage: TeacherLineage, rows: Sequence[CachedTeacherRo
 
 
 def _estimate_shard_bytes(shard: CachedTeacherShard) -> int:
-    total = 0
+    total = sum(24 + len(token.encode("utf-8")) for token in shard.lineage.id_to_token.values())
     for r in shard.rows:
         total += len(r.prompt.encode("utf-8")) + len(r.teacher_response.encode("utf-8"))
         total += len(r.teacher_byte_spans) * 16
@@ -213,8 +215,12 @@ def validate_cached_teacher_shard(
         raise ValueError("Invalid shard_sha256 format")
     if lin.supervision_mode not in _ALLOWED_SUPERVISION_MODES:
         raise ValueError(f"Unsupported supervision_mode: {lin.supervision_mode!r}")
-    if lin.vocab_size < 2 or not math.isfinite(lin.base_weight) or lin.base_weight <= 0.0:
+    if (type(lin.vocab_size) is not int or not 2 <= lin.vocab_size <= 2_000_000
+            or not math.isfinite(lin.base_weight) or lin.base_weight <= 0.0):
         raise ValueError("Invalid vocab_size or base_weight")
+    if any(type(k) is not int or not 0 <= k < lin.vocab_size or not isinstance(v, str)
+           for k, v in lin.id_to_token.items()):
+        raise ValueError("Invalid teacher vocabulary map")
     if not shard.rows or len(shard.rows) > max_rows:
         raise ValueError(f"Row count out of bounds: {len(shard.rows)}")
 
@@ -341,7 +347,17 @@ def save_cached_teacher_shard(shard: CachedTeacherShard, path: Path) -> Dict[str
 
 def load_cached_teacher_shard(path: Path, *, require_train_only: bool = False) -> CachedTeacherShard:
     """Load and cryptographically verify a cached teacher shard from disk."""
-    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    path = Path(path)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Expected a regular cache file")
+    with path.open("rb") as source:
+        data = source.read(MAX_CACHE_FILE_BYTES + 1)
+    if not 0 < len(data) <= MAX_CACHE_FILE_BYTES:
+        raise ValueError("Cache file exceeds byte cap")
+    return decode_cached_teacher_shard(json.loads(data), require_train_only=require_train_only)
+
+
+def decode_cached_teacher_shard(raw: Mapping[str, Any], *, require_train_only: bool = False) -> CachedTeacherShard:
     lin_raw = raw["lineage"]
     lineage = TeacherLineage(
         teacher_id=str(lin_raw["teacher_id"]),
@@ -349,10 +365,10 @@ def load_cached_teacher_shard(path: Path, *, require_train_only: bool = False) -
         source_revision=str(lin_raw["source_revision"]),
         declared_license=str(lin_raw["declared_license"]),
         verified_license_receipt_sha256=str(lin_raw["verified_license_receipt_sha256"]),
-        admitted=bool(lin_raw["admitted"]),
+        admitted=lin_raw["admitted"],
         lineage_origin=str(lin_raw["lineage_origin"]),
         supervision_mode=str(lin_raw["supervision_mode"]),
-        vocab_size=int(lin_raw["vocab_size"]),
+        vocab_size=lin_raw["vocab_size"],
         tokenizer_sha256=str(lin_raw["tokenizer_sha256"]),
         whitespace_style=str(lin_raw.get("whitespace_style", "auto")),
         base_weight=float(lin_raw.get("base_weight", 1.0)),
@@ -367,9 +383,9 @@ def load_cached_teacher_shard(path: Path, *, require_train_only: bool = False) -
             teacher_response=str(r["teacher_response"]),
             parameter_signature=r.get("parameter_signature"),
             expected_answer=r.get("expected_answer"),
-            teacher_byte_spans=tuple((int(a), int(b)) for a, b in r.get("teacher_byte_spans", [])),
-            step_token_ids=tuple(tuple(int(x) for x in st) for st in r.get("step_token_ids", [])),
-            step_token_probs=tuple(tuple(float(x) for x in st) for st in r.get("step_token_probs", [])),
+            teacher_byte_spans=tuple((a, b) for a, b in r.get("teacher_byte_spans", [])),
+            step_token_ids=tuple(tuple(st) for st in r.get("step_token_ids", [])),
+            step_token_probs=tuple(tuple(st) for st in r.get("step_token_probs", [])),
             verifier_passed=r.get("verifier_passed"),
         )
         for r in raw["rows"]
@@ -591,7 +607,7 @@ def fuse_cached_teachers(
 
 
 def build_shuffled_teacher_control(
-    records: Sequence[FusedDistillationRecord], *, seed: int = 20261215
+    records: Sequence[FusedDistillationRecord], *, seed: int = 20261215, match_support: bool = False
 ) -> List[FusedDistillationRecord]:
     """Deterministic deranged permutation of teacher targets for compute-matched control."""
     n = len(records)
@@ -604,6 +620,15 @@ def build_shuffled_teacher_control(
         if perm[i] == i:
             j = (i + 1) % n
             perm[i], perm[j] = perm[j], perm[i]
+
+    if match_support:
+        active = [i for i, r in enumerate(records) if r.kd_positions]
+        if len(active) < 2:
+            raise ValueError("At least two active KD records are needed for the shuffled null")
+        rng.shuffle(active)
+        perm = list(range(n))
+        for source, donor in zip(active, active[1:] + active[:1]):
+            perm[source] = donor
 
     out: List[FusedDistillationRecord] = []
     for i, rec in enumerate(records):

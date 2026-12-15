@@ -1,0 +1,9 @@
+# The synthetic CPU screening is standard-library only.
+# GitHub CI uses the CPU PyTorch wheel. Install a runtime-compatible PyTorch
+# build on Databricks ML Runtime or honor the existing cluster build.
+torch>=2.8
+numpy>=1.26
+safetensors>=0.4.2
+# Validation dependencies
+nbformat>=5.10
+pytest>=8.0
