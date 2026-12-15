@@ -29,6 +29,10 @@ jobs:
       - run: python -m pip install filelock==4.6.1 setuptools==84.2.1 && python -m pip check
       - name: Software Vulkan parity only (not hardware evidence)
         run: bash mobile/vulkan/run.sh --allow-software --torch
+      - name: Expanded graph and private checkpoint synthetic parity
+        run: |
+          python -m pip install numpy safetensors
+          python mobile/vulkan/expanded_smoke.py --build /tmp/vincent-vk-build --allow-software
       - name: Reject implicit software fallback
         run: |
           python - <<'PY'
