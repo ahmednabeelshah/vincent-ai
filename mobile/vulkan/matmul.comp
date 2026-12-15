@@ -1,0 +1,22 @@
+#version 450
+layout(local_size_x=8,local_size_y=8,local_size_z=1) in;
+layout(set=0,binding=0,std430) readonly buffer A { float a[]; };
+layout(set=0,binding=1,std430) readonly buffer B { float b[]; };
+layout(set=0,binding=2,std430) writeonly buffer C { float c[]; };
+layout(push_constant) uniform Shape { uint m; uint n; uint k; uint ta; uint tb; } s;
+shared float atile[8][8];
+shared float btile[8][8];
+void main(){
+    uint x=gl_LocalInvocationID.x, y=gl_LocalInvocationID.y;
+    uint row=gl_GlobalInvocationID.y, col=gl_GlobalInvocationID.x;
+    float acc=0.0;
+    for(uint base=0; base<s.k; base+=8){
+        uint ak=base+x, bk=base+y;
+        atile[y][x]=(row<s.m && ak<s.k) ? a[s.ta!=0 ? ak*s.m+row : row*s.k+ak] : 0.0;
+        btile[y][x]=(bk<s.k && col<s.n) ? b[s.tb!=0 ? col*s.k+bk : bk*s.n+col] : 0.0;
+        barrier();
+        for(uint i=0;i<8;i++) acc+=atile[y][i]*btile[i][x];
+        barrier();
+    }
+    if(row<s.m && col<s.n) c[row*s.n+col]=acc;
+}
