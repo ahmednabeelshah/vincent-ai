@@ -1,3 +1,0 @@
-A: s.replace("Ġ", " ")
-B: s.replace("\\u0120", " ")
-C: s.replace("\\\\u0120", " ")
