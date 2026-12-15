@@ -207,7 +207,7 @@ def audit_splits(splits):
 
 
 def build_panel(seed, *, per_domain=32):
-    if type(seed) is not int or not 4 <= per_domain <= 128:
+    if type(seed) is not int or not 0 <= seed <= 63 or not 4 <= per_domain <= 128:
         raise ValueError("invalid panel bounds")
     panel = {}
     for family, split in enumerate(SPLITS):
@@ -220,6 +220,7 @@ def build_panel(seed, *, per_domain=32):
                 if len(seen) == max_items:
                     break
                 a, b, c = (rng.randrange(2, 401) for _ in range(3))
+                a += seed * 401
                 if domain == "reasoning":
                     # Stratify Boolean inputs before sampling nuisance magnitudes.
                     truth = len(seen) % 8
