@@ -1,6 +1,3 @@
-L1 A
-L2 \u0041
-L3 \A
-L4 \\u0041
-L5 \\A
-L6 \\\u0041
+A: s.replace("Ġ", " ")
+B: s.replace("\\u0120", " ")
+C: s.replace("\\\\u0120", " ")
