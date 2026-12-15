@@ -1,4 +1,7 @@
 """Vincent stateless cloud API (FastAPI) for Vercel."""
+from collections import OrderedDict
+from threading import Lock
+
 import hmac
 import json
 import os
@@ -31,8 +34,9 @@ app.add_middleware(
 )
 
 
-_FAILS: dict = {}          # client -> (count, window_start): throttle brute-force key guessing
-_FAIL_LIMIT, _FAIL_WINDOW = 10, 60.0
+_FAILS = OrderedDict()
+_FAIL_LOCK = Lock()
+_FAIL_LIMIT, _FAIL_WINDOW, _FAIL_CLIENTS = 10, 60.0, 4096
 
 
 def auth_configured() -> bool:
@@ -58,19 +62,23 @@ def require_key(
         raise HTTPException(status_code=503, detail="Server auth not configured: set VINCENT_API_KEY "
                             "(or VINCENT_ALLOW_ANONYMOUS=1 for local development only)")
     client = (request.client.host if request is not None and request.client else "unknown")
-    now = time.monotonic()
-    cnt, start = _FAILS.get(client, (0, now))
-    if now - start > _FAIL_WINDOW:
-        cnt, start = 0, now
-    if cnt >= _FAIL_LIMIT:
-        raise HTTPException(status_code=429, detail="Too many failed authentication attempts")
     supplied = x_vincent_key or ""
     if not supplied and authorization and authorization.lower().startswith("bearer "):
         supplied = authorization[7:].strip()
-    if not hmac.compare_digest(supplied.encode(), expected.encode()):
-        _FAILS[client] = (cnt + 1, start)
-        raise HTTPException(status_code=401, detail="Invalid or missing API key")
-    _FAILS.pop(client, None)
+    valid = len(supplied) <= 4096 and hmac.compare_digest(supplied.encode(), expected.encode())
+    with _FAIL_LOCK:
+        now = time.monotonic()
+        while _FAILS and now - next(iter(_FAILS.values()))[1] > _FAIL_WINDOW:
+            _FAILS.popitem(last=False)
+        cnt, start = _FAILS.get(client, (0, now))
+        if cnt >= _FAIL_LIMIT:
+            raise HTTPException(status_code=429, detail="Too many failed authentication attempts")
+        if not valid:
+            if client not in _FAILS and len(_FAILS) >= _FAIL_CLIENTS:
+                raise HTTPException(status_code=429, detail="Authentication capacity exceeded")
+            _FAILS[client] = (cnt + 1, start)
+            raise HTTPException(status_code=401, detail="Invalid or missing API key")
+        _FAILS.pop(client, None)
 
 
 class ChatIn(BaseModel):
@@ -139,7 +147,7 @@ def api_chat(body: ChatIn):
 
 class OAIChatIn(BaseModel):
     model: str = "vincent"
-    messages: List[Any]
+    messages: List[Any] = Field(max_length=128)
     stream: bool = False
     max_tokens: Optional[int] = None
     temperature: Optional[float] = None
@@ -164,7 +172,8 @@ def save_memory(body: MemoryIn):
         [m for m in body.models_used if m in orchestrator.REGISTRY], "manual")
     if not res:
         raise HTTPException(status_code=502, detail="Could not save to memory")
-    native_runtime.runtime.remember(body.instruction, orchestrator.scrub_identity(body.output))
+    if auth_configured():
+        native_runtime.runtime.remember(body.instruction, orchestrator.scrub_identity(body.output))
     return {"saved": not res["duplicate"], **res}
 
 
@@ -218,7 +227,8 @@ def oai_chat(body: OAIChatIn):
         return _stream_chat(cid, created, kwargs, isinstance(options, dict) and options.get("include_usage") is True)
     res = _run(**kwargs)
     return JSONResponse({
-        "id": cid, "object": "chat.completion", "created": created, "model": "vincent",
+        "id": cid, "object": "chat.completion", "created": created,
+        "model": f"vincent-{res['model']}" if res.get("model") in native_runtime.MODELS else "vincent",
         "choices": [{"index": 0, "message": {"role": "assistant", "content": res["reply"]}, "finish_reason": res.get("finish_reason", "stop")}],
         "usage": {k: (res.get("usage") or {}).get(k, 0) for k in ("prompt_tokens", "completion_tokens", "total_tokens")},
     })
@@ -241,9 +251,15 @@ class _ChatStreamingResponse(StreamingResponse):
 
 
 def _stream_chat(cid, created, kwargs, include_usage):
+    model_name = "vincent"
+
+    def select_model(key):
+        nonlocal model_name
+        model_name = f"vincent-{key}"
+
     def chunk(delta, finish=None, usage=None):
         return "data: " + json.dumps({
-            "id": cid, "object": "chat.completion.chunk", "created": created, "model": "vincent",
+            "id": cid, "object": "chat.completion.chunk", "created": created, "model": model_name,
             "choices": [{"index": 0, "delta": delta, "finish_reason": finish}] if usage is None else [],
             **({"usage": usage} if usage is not None else {}),
         }) + "\n\n"
@@ -251,7 +267,7 @@ def _stream_chat(cid, created, kwargs, include_usage):
     try:
         request = orchestrator.native_request(**kwargs)
         if request is not None:
-            stream = native_runtime.runtime.stream(request)
+            stream = native_runtime.runtime.stream(request, on_model=select_model)
             # Resolve cold load and first output while an HTTP status can still be sent.
             first = next(stream)
     except ValueError as e:

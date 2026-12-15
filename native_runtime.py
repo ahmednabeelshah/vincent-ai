@@ -377,7 +377,7 @@ class Runtime:
                 with self._metrics:
                     self._memory_errors += 1
 
-    def stream(self, req):
+    def stream(self, req, *, on_model=None):
         start = time.perf_counter()
         expires = time.monotonic() + req.timeout
 
@@ -408,6 +408,8 @@ class Runtime:
                 if key != req.models[0]:
                     self._fallbacks += 1
 
+            if on_model is not None:
+                on_model(key)
             refs = self._semantic(req.messages[-1]["content"])
             usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0, "calls": 0, "estimated": 0}
             clock = {"first_token_ms": None, "first_content_ms": None, "cache_bytes": 0}

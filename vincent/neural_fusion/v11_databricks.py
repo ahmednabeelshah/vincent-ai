@@ -143,6 +143,8 @@ def run_job(plan_path, expected_sha256, stage):
         unscored = [task["id"] for task in tasks if task["verifier"]["type"] == "python_sandbox"]
         tasks = [task for task in tasks if task["verifier"]["type"] != "python_sandbox"]
     elif benchmark_format == "core":
+        unscored = [task["id"] for task in tasks if task["spec"]["verifier"] == "python_sandbox"]
+        tasks = [task for task in tasks if task["spec"]["verifier"] != "python_sandbox"]
         sandbox = SecurePythonSandbox(timeout_s=3.0)
     else:
         raise ValueError("Unknown reviewed benchmark format")

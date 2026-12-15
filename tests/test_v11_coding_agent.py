@@ -30,7 +30,7 @@ def test_static_security_scanner_blocks_all_escape_vectors():
 
 
 def test_sandbox_enforces_timeout_and_blocks_unsafe_code():
-    sb = SecurePythonSandbox(timeout_s=0.5)
+    sb = SecurePythonSandbox(trusted_fixture=True, timeout_s=0.5)
     sec_res = sb.run("import os\ndef f(): return os.getcwd()", "assert f()")
     assert not sec_res.passed and not sec_res.security_scan.safe
 
@@ -69,12 +69,12 @@ def test_autonomous_debug_patch_loop_and_mutation_audit():
             "```"
         )
 
-    agent = AutonomousCodingAgent(iterative_coder, max_rounds=3, run_mutation_audit=True)
+    agent = AutonomousCodingAgent(iterative_coder, sandbox=SecurePythonSandbox(trusted_fixture=True), max_rounds=3, run_mutation_audit=True)
     trace = agent.solve("Implement max_drawdown(eq).", harness)
     assert trace.verified is True and trace.rounds_used == 2
     assert trace.mutation_audit is not None and trace.mutation_audit.non_vacuous is True
 
-    vacuous = MutationTester().audit("def f(x):\n    return x + 1\n", "assert True\n")
+    vacuous = MutationTester(SecurePythonSandbox(trusted_fixture=True)).audit("def f(x):\n    return x + 1\n", "assert True\n")
     assert vacuous.non_vacuous is False and vacuous.mutants_killed == 0
 
 

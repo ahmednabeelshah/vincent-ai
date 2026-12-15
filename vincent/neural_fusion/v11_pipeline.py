@@ -19,7 +19,6 @@ from typing import Any, Dict, Optional, Sequence
 import torch
 
 from .v11_benchmarks import build_v11_benchmark_suite, compare_v11_models, run_v11_benchmark
-from .v11_coding_agent import AutonomousCodingAgent, SecurePythonSandbox
 from .v11_context_memory import PersistentSemanticMemory, apply_v11_yarn_rope
 from .v11_distillation import (
     TeacherArtifact,
@@ -92,14 +91,6 @@ def run_v11_end_to_end(
             verification_spec={"verifier": "exact_math", "linear_equation": {"a": 2, "b": 4, "c": 10}},
         )
 
-        coding_agent = AutonomousCodingAgent(
-            lambda p, r: v11_engine.generate(p, max_new_tokens=20, temperature=0.0)["generated_text"],
-            sandbox=SecurePythonSandbox(timeout_s=2.0),
-            max_rounds=1,
-            run_mutation_audit=False,
-        )
-        coding_sample = coding_agent.solve("Write add(a, b).", "assert add(1, 2) == 3")
-
         tasks, suite_meta = build_v11_benchmark_suite(seed=benchmark_seed)
         train_prompts = [e.prompt for e in train_ex] + [e.prompt for e in replay_ex]
         probe_x = torch.tensor([train_ex[0].input_ids[: min(16, len(train_ex[0].input_ids))]], dtype=torch.long)
@@ -143,10 +134,7 @@ def run_v11_end_to_end(
             "samples_used": reasoning_sample.samples_used,
             "correction_rounds_used": reasoning_sample.correction_rounds_used,
         },
-        "coding_probe": {
-            "verified": coding_sample.verified,
-            "security_safe": coding_sample.final_sandbox.security_scan.safe,
-        },
+        "coding_probe": {"verified": False, "status": "unscored_no_isolated_runner"},
         "benchmark_suite": suite_meta,
         "benchmark_comparison": comparison,
     }

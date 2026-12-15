@@ -387,7 +387,10 @@ def run_v11_benchmark(
 
     per_task: List[Dict[str, Any]] = []
     by_dom: Dict[str, List[bool]] = {}
+    unscored = [t["id"] for t in tasks if t["spec"]["verifier"] == "python_sandbox"]
     for t in tasks:
+        if t["spec"]["verifier"] == "python_sandbox":
+            continue
         ts = time.perf_counter()
         resp = responder(str(t["prompt"]))
         sc = score_v11_benchmark_task(t, resp, sandbox)
@@ -415,6 +418,7 @@ def run_v11_benchmark(
         "domain_summary": domain_summary,
         "peer_retention": peer_audit,
         "per_task": per_task,
+        "unscored_tasks": unscored,
     }
 
 
@@ -427,9 +431,11 @@ def compare_v11_models(
 ) -> Dict[str, Any]:
     base_map = {r["id"]: bool(r["passed"]) for r in baseline_report["per_task"]}
     cand_map = {r["id"]: bool(r["passed"]) for r in candidate_report["per_task"]}
-    common = sorted(set(base_map) & set(cand_map))
-    if not common:
-        raise ValueError("No overlapping benchmark tasks between baseline and candidate")
+    if (not base_map or base_map.keys() != cand_map.keys()
+            or len(base_map) != len(baseline_report["per_task"])
+            or len(cand_map) != len(candidate_report["per_task"])):
+        raise ValueError("Comparison requires identical, nonempty, unique scored task IDs")
+    common = sorted(base_map)
 
     expected = ["PASS"] * len(common)
     p_ans = ["PASS" if base_map[k] else "FAIL" for k in common]
@@ -443,14 +449,15 @@ def compare_v11_models(
         c_r = float(candidate_report["domain_summary"].get(dom, {}).get("rate", 0.0))
         dom_deltas[dom] = round(c_r - b_r, 4)
 
-    clean = bool(candidate_report["contamination"]["contamination_clean"])
+    clean = all(r["contamination"]["contamination_clean"] for r in (baseline_report, candidate_report))
     peer_ok = True if candidate_report["peer_retention"] is None else bool(candidate_report["peer_retention"]["peer_retention_passed"])
     trading_rate = float(candidate_report["domain_summary"].get("trading_and_finance", {}).get("rate", 0.0))
     overall_rate = float(candidate_report["overall"]["rate"])
     non_regressing = paired["regressions"] == 0 and overall_rate >= float(baseline_report["overall"]["rate"])
 
     phase1_ok = bool(clean and peer_ok and non_regressing and trading_rate >= phase1_trading_min)
-    phase2_ok = bool(phase1_ok and overall_rate >= phase2_overall_min)
+    complete = not any(r.get("unscored_tasks") for r in (baseline_report, candidate_report))
+    phase2_ok = bool(phase1_ok and complete and overall_rate >= phase2_overall_min)
 
     return {
         "schema": "vincent-v11-model-comparison-v1",

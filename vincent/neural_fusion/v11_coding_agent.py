@@ -267,7 +267,7 @@ sys.stdout.flush()
 
 
 class SecurePythonSandbox:
-    """Isolated subprocess runner with AST scan, timeouts, and CPU/memory/file/output caps.
+    """Resource-limited subprocess runner for explicitly trusted test fixtures.
 
     Pass/fail is NOT inferred from the exit code alone: the runner prints a
     per-run secret nonce (delivered over stdin, never present in the candidate's
@@ -285,6 +285,7 @@ class SecurePythonSandbox:
         max_memory_bytes: int = 512 * 1024 * 1024,
         max_open_files: int = 32,
         scanner: Optional[StaticSecurityScanner] = None,
+        trusted_fixture: bool = False,
     ) -> None:
         self.timeout_s = float(timeout_s)
         self.max_output_bytes = int(max_output_bytes)
@@ -293,6 +294,7 @@ class SecurePythonSandbox:
         self.max_memory_bytes = int(max_memory_bytes)
         self.max_open_files = int(max_open_files)
         self.scanner = scanner or StaticSecurityScanner()
+        self.trusted_fixture = trusted_fixture is True
 
     def _preexec_limits(self) -> Optional[Callable[[], None]]:
         try:
@@ -325,6 +327,8 @@ class SecurePythonSandbox:
         scan = self.scanner.scan(candidate_code)
         if not scan.safe:
             return self._fail(t0, scan, "Security/Syntax gate failed: " + "; ".join(scan.violations))
+        if not self.trusted_fixture or os.name != "posix":
+            return self._fail(t0, scan, "Execution disabled: no approved isolation for untrusted code")
         if not (test_harness or "").strip():
             return self._fail(t0, scan, "Empty test harness cannot verify anything")
         try:

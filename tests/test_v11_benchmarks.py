@@ -102,10 +102,11 @@ def test_comparative_benchmark_with_peer_retention_audit():
     assert cand_rep["peer_retention"]["peer_retention_passed"] is True
 
     cmp = compare_v11_models(base_rep, cand_rep)
-    assert cmp["paired"]["wins"] == len(tasks) and cmp["paired"]["regressions"] == 0
+    assert cmp["paired"]["wins"] == len(tasks) - len(cand_rep["unscored_tasks"]) and cmp["paired"]["regressions"] == 0
     assert cmp["paired"]["mcnemar_exact_p"] < 0.001
     assert cmp["gates"]["phase_1_trading_accepted"] is True
-    assert cmp["gates"]["phase_2_general_accepted"] is True
+    assert cand_rep["unscored_tasks"]
+    assert cmp["gates"]["phase_2_general_accepted"] is False
 
 
 if __name__ == "__main__":
