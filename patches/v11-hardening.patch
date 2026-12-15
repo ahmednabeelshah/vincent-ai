@@ -1,10 +1,8 @@
 diff --git a/vincent/neural_fusion/v11_distillation.py b/vincent/neural_fusion/v11_distillation.py
-index 9defd6a..5c197d2 100644
+index 9defd6a..cb622ed 100644
 --- a/vincent/neural_fusion/v11_distillation.py
 +++ b/vincent/neural_fusion/v11_distillation.py
-@@ -179,6 +179,11 @@ class V11DistillationConfig:
-     min_mapped_mass: float = 0.5
-     max_fused_top_k: int = 16
+@@ -181,2 +181,7 @@ class V11DistillationConfig:
      require_exact_span_end: bool = False
 +    # Negative-transfer guard: a teacher's weight at a position is scaled by
 +    # max(p_teacher(gold student token), gold_floor) ** gold_agreement_power, so a teacher that
@@ -12,11 +10,7 @@ index 9defd6a..5c197d2 100644
 +    gold_agreement_power: float = 0.5
 +    gold_floor: float = 0.02
      ngram_leak_n: int = 8
-     max_artifact_bytes: int = 64 * 1024 * 1024
-     max_samples_per_teacher: int = 4096
-@@ -352,21 +357,58 @@ def student_byte_spans(tokenizer: VincentNeutralTokenizer, text: str) -> Tuple[L
-     return ids, spans
- 
+@@ -354,9 +359,52 @@ def student_byte_spans(tokenizer: VincentNeutralTokenizer, text: str) -> Tuple[L
  
 +def _gpt2_unicode_to_byte() -> Dict[str, int]:
 +    """Inverse of the GPT-2 byte-level BPE ``bytes_to_unicode`` table (exact, 256 entries)."""
@@ -33,7 +27,8 @@ index 9defd6a..5c197d2 100644
 +
 +
 +_GPT2_U2B = _gpt2_unicode_to_byte()
-+_BYTE_BPE_MARKERS = frozenset("ĠĊĉč")  # G-dot (space), C-dot (LF), TAB, CR
++# G-dot (space), C-dot (LF), TAB and CR markers of GPT-2 style byte-level BPE.
++_BYTE_BPE_MARKERS = frozenset(chr(c) for c in (0x120, 0x10A, 0x109, 0x10D))
 +_NAMED_SPECIALS = frozenset(
 +    {"<s>", "</s>", "<unk>", "<pad>", "<bos>", "<eos>", "<mask>", "<sep>", "<cls>", "[cls]", "[sep]", "[pad]", "[unk]", "[mask]"}
 +)
@@ -65,32 +60,17 @@ index 9defd6a..5c197d2 100644
 +    m = _BYTE_FALLBACK_RE.match(token)
 +    if m is not None and style in ("auto", "sentencepiece"):
 +        return bytes([int(m.group(1), 16)])
-     s = token
-+    if style == "byte_bpe" or (style == "auto" and any(ch in _BYTE_BPE_MARKERS for ch in s)):
-+        if all(ch in _GPT2_U2B for ch in s):
-+            return bytes(_GPT2_U2B[ch] for ch in s) or None
++    if style == "byte_bpe" or (style == "auto" and any(ch in _BYTE_BPE_MARKERS for ch in token)):
++        if all(ch in _GPT2_U2B for ch in token):
++            return bytes(_GPT2_U2B[ch] for ch in token) or None
 +        if style == "byte_bpe":
 +            return None  # not a valid byte-level token: refuse instead of guessing
-     if style in ("auto", "sentencepiece") and "▁" in s:
-         s = s.replace("▁", " ")
--    if style in ("auto", "byte_bpe"):
--        if "Ġ" in s:
--            s = s.replace("Ġ", " ")
--        if "Ċ" in s:
--            s = s.replace("Ċ", "\n")
-     if style == "auto" and s.startswith("##") and len(s) > 2:
-         s = s[2:]
-     raw = s.encode("utf-8")
-@@ -493,12 +535,20 @@ def align_teacher_sample_to_student(
-     matched_steps = 0
-     exact_span_steps = 0
+     s = token
+@@ -495,2 +543,3 @@ def align_teacher_sample_to_student(
      low_mass_masked = 0
 +    longer_span_skipped = 0
  
-     for (tb, te), step_dist in zip(sample.teacher_byte_spans, sample.step_distributions):
-         if tb not in s_start_map:
-             continue
-         k, se = s_start_map[tb]
+@@ -501,2 +550,9 @@ def align_teacher_sample_to_student(
          exact_end = se == te
 +        if se > te:
 +            # The student's canonical token is longer than the teacher's token. The teacher
@@ -100,35 +80,19 @@ index 9defd6a..5c197d2 100644
 +            longer_span_skipped += 1
 +            continue
          if require_exact_span_end and not exact_end:
-             continue
-         matched_steps += 1
-@@ -551,6 +601,7 @@ def align_teacher_sample_to_student(
-             "boundary_matched_steps": matched_steps,
-             "exact_span_steps": exact_span_steps,
+@@ -553,2 +609,3 @@ def align_teacher_sample_to_student(
              "low_mass_masked_steps": low_mass_masked,
 +            "longer_student_span_skipped": longer_span_skipped,
              "active_kd_positions": len(aligned_positions),
-         },
-     }
-@@ -572,6 +623,7 @@ def fuse_multi_teacher_targets(
-     vocab_maps: Dict[str, VerifiedVocabMap] = {}
-     per_sample_teachers: Dict[str, Dict[str, Dict[str, Any]]] = {}
+@@ -574,2 +631,3 @@ def fuse_multi_teacher_targets(
      sample_order: List[str] = []
 +    longer_skipped_total = 0
  
-     for art in artifacts:
-         t_audit = validate_teacher_artifact(
-@@ -615,6 +667,7 @@ def fuse_multi_teacher_targets(
-                     or first["split"] != aligned["split"]
-                 ):
+@@ -617,2 +675,3 @@ def fuse_multi_teacher_targets(
                      raise ValueError(f"Cross-teacher text/split conflict on sample_id={s.sample_id}")
 +            longer_skipped_total += int(aligned["audit"]["longer_student_span_skipped"])
              per_sample_teachers[s.sample_id][art.spec.teacher_id] = aligned
- 
-     base_weights = {a.spec.teacher_id: float(a.spec.base_weight) for a in artifacts}
-@@ -643,6 +696,11 @@ def fuse_multi_teacher_targets(
-                 if info is None:
-                     continue
+@@ -645,2 +704,7 @@ def fuse_multi_teacher_targets(
                  raw_w = base_weights[tid] * info["mapped_mass"] * math.exp(-config.entropy_gamma * info["entropy"])
 +                if config.gold_agreement_power > 0.0 and p + 1 < len(aligned["labels"]):
 +                    gold = aligned["labels"][p + 1]
@@ -136,19 +100,11 @@ index 9defd6a..5c197d2 100644
 +                        p_gold = info["probs"].get(int(gold), 0.0)
 +                        raw_w *= max(p_gold, config.gold_floor) ** config.gold_agreement_power
                  if raw_w > 0.0 and math.isfinite(raw_w):
-                     active.append((tid, info, raw_w))
- 
-@@ -721,6 +779,7 @@ def fuse_multi_teacher_targets(
-         "privileged_backbone": None,
-         "fused_examples": len(fused_examples),
+@@ -723,2 +787,3 @@ def fuse_multi_teacher_targets(
          "total_active_kd_positions": total_kd_positions,
 +        "longer_student_span_skipped": longer_skipped_total,
          "mean_mapped_mass": round(sum(mass_accum) / len(mass_accum), 4) if mass_accum else 0.0,
-         "mean_teacher_jsd": round(sum(jsd_accum) / len(jsd_accum), 4) if jsd_accum else 0.0,
-         "teachers": teacher_audits,
-@@ -910,6 +969,13 @@ def _sparse_forward_kl(
- 
-     valid_slot = kd_probs > 0.0
+@@ -912,2 +977,9 @@ def _sparse_forward_kl(
      q = kd_probs.float()
 +    if temperature != 1.0:
 +        # Soften the sparse teacher target with the same temperature as the student:
@@ -158,5 +114,3 @@ index 9defd6a..5c197d2 100644
 +        q = q_t / q_t.sum(dim=-1, keepdim=True).clamp_min(1e-12)
 +        valid_slot = q > 0.0
      safe_q = torch.where(valid_slot, q, torch.ones_like(q))
-     kl_slot = torch.where(valid_slot, q * (torch.log(safe_q) - gathered_log_p), torch.zeros_like(q))
-     kl_pos = kl_slot.sum(dim=-1).clamp(min=0.0)
