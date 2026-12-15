@@ -1,0 +1,23 @@
+name: Vincent primary workspace readiness
+on:
+  push:
+    branches: [dev/vincent-executor-completion]
+    paths:
+      - 'vincent/neural_fusion/executor/primary-readiness/**'
+      - '.github/workflows/vincent-primary-readiness.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          cd vincent/neural_fusion/executor/primary-readiness
+          node --check worker.mjs
+          node --check admin-entry.mjs
+          node --test primary-storage-readiness.test.mjs
