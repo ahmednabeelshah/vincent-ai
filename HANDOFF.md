@@ -1,3 +1,7 @@
+## 2026-12-15 — Supplementary Vincent DevAgent (deferred)
+
+Owner approved optional collaborative free-model coding backup, not a replacement for primary agents. See [workflow and recovery instructions](docs/VINCENT_DEVAGENT.md). The existing routing pilot is verified at `523e5516f8b5db1c55f4226009bf5832520cedf7`; the new collaboration prototype is bounded and offline-tested separately, with live activation deferred. No changes to neural training, production, or active Codex branches.
+
 # HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)
 
 _Reconciled 2026-12-07 ~15:00 UTC with the second account's work (branch `ccr-2bd0e8fd-y3acpr` merged; `docs/HANDOFF_LATEST.md` is its notes). Integration branch: 461 tests pass, 9 skipped. Never merge into main; no paid API/GPU/AWS/frontend._
