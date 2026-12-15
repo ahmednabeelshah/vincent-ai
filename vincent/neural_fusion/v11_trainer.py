@@ -205,8 +205,9 @@ def read_resume_state(path, *, max_step):
     """Validate a local or private-volume trainer snapshot before deserialization."""
     path = Path(path)
     meta_path = path.with_suffix(".sha256.json")
-    if not path.is_file() or not meta_path.is_file():
-        raise FileNotFoundError(f"Missing resume checkpoint or SHA-256 manifest: {path}")
+    if (path.is_symlink() or meta_path.is_symlink() or not path.is_file() or not meta_path.is_file()
+            or not 0 < meta_path.stat().st_size <= 64 * 1024):
+        raise ValueError("Invalid resume checkpoint or SHA-256 manifest")
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     if meta.get("schema") != "vincent-v11-trainer-resume-v1" or meta.get("bytes") != path.stat().st_size:
         raise ValueError("Resume checkpoint metadata mismatch")
@@ -522,6 +523,7 @@ class V11UnifiedTrainer:
                     self.tokenizer.pad_token_id,
                     self.device,
                     self.teacher_dims,
+                    include_kd=bool(self.distill_cfg.kd_weight),
                 )
 
                 r_out = None
@@ -535,6 +537,7 @@ class V11UnifiedTrainer:
                         self.tokenizer.pad_token_id,
                         self.device,
                         {},
+                        include_kd=False,
                     )
                     r_labels = r_batch["labels"]
                     with torch.no_grad():

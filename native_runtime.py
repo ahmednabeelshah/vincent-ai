@@ -78,7 +78,7 @@ def _json_file(path, size=_META_LIMIT):
     return raw, json.loads(raw)
 
 
-def _load(settings):
+def _load(settings, *, version=None):
     """Validate the registered safetensors inventory before any tensor allocations."""
     path, pin = settings
     memory_limit = int(os.environ.get("VINCENT_NATIVE_CHECKPOINT_MAX_BYTES", str(1024**3)))
@@ -91,6 +91,9 @@ def _load(settings):
     raw, manifest = _json_file(root / "provenance_manifest.json")
     if hashlib.sha256(raw).hexdigest() != pin:
         raise ValueError("Checkpoint manifest mismatch")
+    declared_version = manifest.get("extra_provenance", {}).get("vincent_runtime_version")
+    if declared_version is not None and declared_version != version:
+        raise ValueError("Checkpoint version conflicts with its serving slot")
     shards = manifest["shard_sha256"]
     if not 1 <= len(shards) <= 512 or any(not re.fullmatch(r"model-\d{5}\.safetensors", n) for n in shards):
         raise ValueError("Invalid checkpoint shard inventory")
@@ -335,7 +338,7 @@ class Runtime:
             self._loaded = None
         start = time.perf_counter()
         try:
-            engine, info = _load(pair)
+            engine, info = _load(pair, version=key)
         except Exception as exc:  # keep parser/device failures out of the public API
             with self._metrics:
                 self._stats[key]["load_failures"] += 1

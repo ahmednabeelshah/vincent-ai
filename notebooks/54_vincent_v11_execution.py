@@ -15,7 +15,7 @@ from vincent.neural_fusion.v11_databricks import run_job
 
 dbutils.widgets.text("reviewed_plan_path", "")
 dbutils.widgets.text("reviewed_plan_sha256", "")
-dbutils.widgets.dropdown("stage", "preflight", ["preflight", "train", "evaluate"])
+dbutils.widgets.dropdown("stage", "preflight", ["preflight", "train", "evaluate", "export"])
 report = run_job(dbutils.widgets.get("reviewed_plan_path"), dbutils.widgets.get("reviewed_plan_sha256"),
                  dbutils.widgets.get("stage"))
 dbutils.notebook.exit(json.dumps(report, sort_keys=True, allow_nan=False))

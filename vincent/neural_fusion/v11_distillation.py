@@ -939,15 +939,16 @@ class FeatureProjectorBank(nn.Module):
 
 
 def _safe_masked_ce(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
-    shift_logits = logits[:, :-1, :].float()
+    shift_logits = logits[:, :-1, :]
     shift_labels = labels[:, 1:]
     valid = shift_labels != -100
-    if not bool(valid.any()):
+    targets = shift_labels[valid]
+    if targets.numel() == 0:
         raise ValueError("Batch contains zero supervised tokens (labels all -100)")
-    vocab = shift_logits.shape[-1]
-    if ((shift_labels[valid] < 0) | (shift_labels[valid] >= vocab)).any():
+    if ((targets < 0) | (targets >= shift_logits.shape[-1])).any():
         raise ValueError("Supervised label outside student vocabulary range")
-    return F.cross_entropy(shift_logits.reshape(-1, vocab), shift_labels.reshape(-1), ignore_index=-100)
+    # Gather supervised positions before casting and normalizing the vocabulary.
+    return F.cross_entropy(shift_logits[valid].float(), targets)
 
 
 def _sparse_forward_kl(
@@ -1051,8 +1052,9 @@ def v11_distillation_loss(
 ) -> Tuple[torch.Tensor, Dict[str, float]]:
     """Combined FP32 loss: task CE + multi-teacher sparse KD + feature/relational + replay-only retention."""
     ce_new = _safe_masked_ce(student_out["logits"], labels)
-    kd_kl = _sparse_forward_kl(
-        student_out["logits"], kd_ids, kd_probs, kd_weights, temperature=config.temperature
+    kd_kl = (
+        _sparse_forward_kl(student_out["logits"], kd_ids, kd_probs, kd_weights, temperature=config.temperature)
+        if config.kd_weight else ce_new.new_zeros(())
     )
     aux_new = student_out["aux_loss"].float()
 
@@ -1107,24 +1109,26 @@ def _collate_distilled_batch(
     pad_id: int,
     device: torch.device,
     teacher_dims: Mapping[str, int],
+    *,
+    include_kd: bool = True,
 ) -> Dict[str, Any]:
     bsz = len(batch)
     max_len = max(len(e.input_ids) for e in batch)
     shift_len = max_len - 1
-    k_cap = len(batch[0].kd_ids[0]) if batch[0].kd_ids else 1
+    k_cap = len(batch[0].kd_ids[0]) if include_kd and batch[0].kd_ids else 0
 
     input_ids = torch.full((bsz, max_len), pad_id, dtype=torch.long, device=device)
     labels = torch.full((bsz, max_len), -100, dtype=torch.long, device=device)
     kd_ids = torch.zeros((bsz, shift_len, k_cap), dtype=torch.long, device=device)
     kd_probs = torch.zeros((bsz, shift_len, k_cap), dtype=torch.float32, device=device)
-    kd_weights = torch.zeros((bsz, shift_len), dtype=torch.float32, device=device)
+    kd_weights = torch.zeros((bsz, shift_len if k_cap else 0), dtype=torch.float32, device=device)
 
     for i, ex in enumerate(batch):
         n = len(ex.input_ids)
         input_ids[i, :n] = torch.tensor(ex.input_ids, dtype=torch.long, device=device)
         labels[i, :n] = torch.tensor(ex.labels, dtype=torch.long, device=device)
         m = n - 1
-        if m > 0:
+        if k_cap and ex.kd_ids and m > 0:
             kd_ids[i, :m, :] = torch.tensor(ex.kd_ids[:m], dtype=torch.long, device=device)
             kd_probs[i, :m, :] = torch.tensor(ex.kd_probs[:m], dtype=torch.float32, device=device)
             kd_weights[i, :m] = torch.tensor(ex.kd_weights[:m], dtype=torch.float32, device=device)
