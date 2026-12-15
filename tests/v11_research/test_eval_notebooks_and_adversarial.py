@@ -78,7 +78,7 @@ class TestSevenDomainEvalAndNotebooks(unittest.TestCase):
         )
         self.assertFalse(leaked["contamination_audit"]["contamination_clean"])
 
-    def test_02_adversarial_coding_sandbox_security_and_timeout(self) -> None:
+    def test_02_adversarial_coding_payloads_fail_static_scan(self) -> None:
         attacks = [
             "import os\nos.system('id')",
             "eval('1+1')",
@@ -113,11 +113,17 @@ class TestSevenDomainEvalAndNotebooks(unittest.TestCase):
         self.assertEqual(receipt["status"], "DRY_RUN_PREFLIGHT_OK")
         self.assertEqual(receipt["steps_executed"], 0)
         self.assertFalse(receipt["provider_admission_verified"])
+        pinned_root = SimpleNamespace(text=lambda *_: None, get=lambda name: str(ROOT) if name == "vincent_git_root" else "")
+        receipt = run_cells(expected[1], {"dbutils": SimpleNamespace(widgets=pinned_root)})
+        self.assertEqual(receipt["steps_executed"], 0)
         # Execute the CPU notebook entrypoint with a small fixture budget.
         from unittest.mock import patch
-        with patch("vincent.v11_research.experiments.run_compute_matched_cpu_screening",
-                   side_effect=lambda **_: run_compute_matched_cpu_screening(seeds=(11,), max_steps=4)):
-            receipt = run_cells(expected[0], {"dbutils": SimpleNamespace(widgets=widgets)})
+        with TemporaryDirectory() as tmp:
+            with patch("vincent.v11_research.experiments.run_compute_matched_cpu_screening",
+                       side_effect=lambda **_: run_compute_matched_cpu_screening(
+                           seeds=(11,), max_steps=4, state_dir=Path(tmp)
+                       )):
+                receipt = run_cells(expected[0], {"dbutils": SimpleNamespace(widgets=widgets)})
         self.assertEqual(receipt["screening"]["evidence_classification"], "SYNTHETIC_CPU_SCREENING_ONLY")
 
     def test_04_end_to_end_cpu_screening_runner(self) -> None:

@@ -64,10 +64,14 @@ _SETUP = """import json
 import sys
 from pathlib import Path
 
-root = next((p for p in (Path.cwd(), *Path.cwd().parents)
-             if (p / "vincent/v11_research").is_dir()), None)
+dbutils.widgets.text("vincent_git_root", "")
+root_value = dbutils.widgets.get("vincent_git_root")
+cwd = Path.cwd()
+candidates = (Path(root_value),) if root_value else (cwd, *cwd.parents)
+root = next((p for p in candidates if p.is_absolute()
+             and (p / "vincent/v11_research/experiments.py").is_file()), None)
 if root is None:
-    raise RuntimeError("Open this notebook from the pinned Vincent Git checkout")
+    raise RuntimeError("Set vincent_git_root to the absolute path of the pinned Vincent Git checkout")
 sys.path.insert(0, str(root))
 """
 

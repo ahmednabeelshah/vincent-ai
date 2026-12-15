@@ -1,6 +1,6 @@
 # V11 AI Studio research integration
 
-The original AI Studio handoff, report, numeric results and checksums are retained in this directory. The source ZIP contained 27 regular files, including the manifest. All 26 payload checksums and byte counts matched, with 304,607 payload bytes. The manifest is unsigned. Verification establishes internal integrity. The archive includes neither real model checkpoints nor cached external teacher outputs.
+The original AI Studio handoff, report, numeric results and checksums are retained in this directory. The source ZIP contained 27 regular files, including the manifest. All 26 payload checksums and byte counts matched, with 304,607 payload bytes. ZIP SHA-256 is `21581bfa47c1414e6df4ecc40ca58385406b89f42cb81c86060007dc5bfdd17f`. The manifest is unsigned. Verification establishes internal integrity. The archive includes neither real model checkpoints nor cached external teacher outputs.
 
 | Surface | Integration result |
 |---|---|
@@ -18,6 +18,8 @@ The historical report was reproduced from commit `10767349f6ecab69ae1d7ae5e9bba8
 The five-seed follow-up fits tokenization only on 12 training and four replay sequences. The teacher caches contain the 12 training rows. Four validation rows are monitored at fixed steps. Final CE is measured on 24 capability probes and four distinct retention prompts. Each trained arm uses 24 updates, 72 training and 72 replay sequences, and the same per-seed sampling schedule. KD adds objective arithmetic. The synthetic parent receives eight replay warm-up updates. The scratch SFT arm starts before warm-up and uses its own initial replay prior. The sequence-CE and supervised arms share verified targets and are expected to match on this fixture. The shuffled control preserves the recipient positions eligible for KD. A paired bootstrap across seeds uses a fixed practical threshold of 0.05 CE in either direction. The small synthetic fixture limits uncertainty and scope to this recipe.
 
 ## Reviewed job inputs
+
+In an interactive notebook, set `vincent_git_root` if the working directory is outside the Vincent Git checkout. Databricks documents that the [serverless working directory is not guaranteed](https://docs.databricks.com/aws/en/files/workspace-modules).
 
 Use the existing plan and pin the source and the plan through the execution infrastructure described in [V11 execution](../research/v11_execution.md). A teacher entry can specify `format: "research-cache"`, the sibling JSON `file`, the complete file's `sha256` and the reviewed `license_receipt_sha256`. Core-format teacher inputs retain their existing contract. Both require authorized input provenance. The research cache format accepts only training and replay rows. An evaluation entry with `format: "research-seven-domain"` uses the research verifier and explicitly records unscored coding task IDs. The synthetic fixture cache exists for CI and screening.
 
