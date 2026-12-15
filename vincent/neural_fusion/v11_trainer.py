@@ -112,6 +112,7 @@ def estimate_v11_training_memory(
     extra_modules: Sequence[Optional[nn.Module]] = (),
     has_replay: bool = True,
     safety_factor: float = 1.15,
+    frozen_substrings: Sequence[str] = (),
 ) -> Dict[str, Any]:
     """Conservative peak-memory estimate (bytes) for one optimizer micro-step.
 
@@ -129,9 +130,9 @@ def estimate_v11_training_memory(
     trainable_params = 0
     frozen_params = 0
     for m in modules:
-        for prm in m.parameters():
+        for name, prm in m.named_parameters():
             all_param_bytes += prm.numel() * prm.element_size()
-            if prm.requires_grad:
+            if prm.requires_grad and not (m is model and any(x in name for x in frozen_substrings)):
                 trainable_params += prm.numel()
             else:
                 frozen_params += prm.numel()
@@ -146,7 +147,11 @@ def estimate_v11_training_memory(
     vocab = int(getattr(model, "vocab_size", 0) or 0)
     n_fwd = 2 if has_replay else 1
     logits_bytes = int(n_fwd * batch_size * seq_len * vocab * 4 * 3 + (batch_size * seq_len * vocab * 4 if has_replay else 0))
-    total_bytes = int((all_param_bytes + buffer_bytes + opt_and_grad_bytes + parent_bytes + act_bytes + logits_bytes) * float(safety_factor))
+    # SDPA may fall back to the math backend. Allow FP32 scores and probabilities
+    # across the training and replay graphs, even when autocast is enabled.
+    attention_bytes = n_fwd * batch_size * model.num_heads * seq_len**2 * n_layers * 8
+    total_bytes = int((all_param_bytes + buffer_bytes + opt_and_grad_bytes + parent_bytes
+                       + act_bytes + logits_bytes + attention_bytes) * float(safety_factor))
     total_gb = total_bytes / float(1024**3)
     return {
         "trainable_parameters": int(trainable_params),
@@ -157,6 +162,7 @@ def estimate_v11_training_memory(
         "parent_bytes": int(parent_bytes),
         "activation_bytes": int(act_bytes),
         "logits_bytes": int(logits_bytes),
+        "attention_workspace_bytes": attention_bytes,
         "estimated_total_bytes": int(total_bytes),
         "estimated_total_gb": round(total_gb, 4),
         "fits_cpu_16gb": total_gb < 12.0,
@@ -170,6 +176,22 @@ def _file_sha256(path: Path) -> str:
         for chunk in iter(lambda: fh.read(4 * 1024 * 1024), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+class _BoundedWriter:
+    def __init__(self, stream, limit: int):
+        self.stream = stream
+        self.remaining = limit
+
+    def write(self, data):
+        if len(data) > self.remaining:
+            raise ValueError("Checkpoint exceeds serialized byte cap")
+        written = self.stream.write(data)
+        self.remaining -= written
+        return written
+
+    def flush(self):
+        self.stream.flush()
 
 
 class V11UnifiedTrainer:
@@ -217,40 +239,49 @@ class V11UnifiedTrainer:
             torch.set_num_threads(max(1, self.distill_cfg.num_cpu_threads))
 
         self.tokenizer = tokenizer
-        self.parent = copy.deepcopy(parent_model).to(self.device).eval().requires_grad_(False)
-        self.student = copy.deepcopy(parent_model).to(self.device)
         self.teacher_dims = {str(k): int(v) for k, v in (teacher_dims or {}).items() if v and v > 0}
         self.projectors = (
-            FeatureProjectorBank(self.student.d_model, self.teacher_dims).to(self.device)
+            FeatureProjectorBank(parent_model.d_model, self.teacher_dims)
             if self.teacher_dims
             else None
         )
         self.aux_heads = (
             ReasoningAuxHeads(
-                self.student.d_model,
+                parent_model.d_model,
                 n_ops=self.config.aux_num_ops,
                 max_operands=self.config.aux_max_operands,
-            ).to(self.device)
+            )
             if self.config.use_reasoning_aux_heads
             else None
         )
 
         self.memory_estimate = estimate_v11_training_memory(
-            self.student,
+            parent_model,
             batch_size=self.distill_cfg.batch_size,
             seq_len=self.distill_cfg.max_seq_len,
             use_bf16=self.distill_cfg.use_bf16_autocast,
             extra_modules=(self.projectors, self.aux_heads),
+            frozen_substrings=self.distill_cfg.freeze_peer_substrings,
         )
         mem_cap = float(self.config.max_memory_gb)
-        if resolved_device == "cuda" and self.hw.gpu_vram_gb:
-            # Never exceed the physical device: keep 10% headroom for CUDA context/fragmentation.
-            mem_cap = min(mem_cap, 0.9 * float(self.hw.gpu_vram_gb))
-        if self.memory_estimate["estimated_total_gb"] > mem_cap:
+        if not math.isfinite(mem_cap) or mem_cap <= 0:
+            raise ValueError("Invalid training memory cap")
+        cap_bytes = int(mem_cap * 1024**3)
+        if resolved_device == "cuda":
+            free, total = torch.cuda.mem_get_info(self.device)
+            cap_bytes = min(cap_bytes, int(0.9 * free), int(0.9 * total))
+        if self.memory_estimate["estimated_total_bytes"] > cap_bytes:
             raise MemoryError(
-                f"Estimated memory {self.memory_estimate['estimated_total_gb']} GB exceeds cap {round(mem_cap, 3)} GB"
+                f"Estimated memory {self.memory_estimate['estimated_total_gb']} GB exceeds cap {round(cap_bytes / 1024**3, 3)} GB"
             )
 
+        self.memory_estimate["effective_cap_bytes"] = cap_bytes
+
+        self.parent = copy.deepcopy(parent_model).to(self.device).eval().requires_grad_(False)
+        self.student = copy.deepcopy(parent_model).to(self.device)
+        for module in (self.projectors, self.aux_heads):
+            if module is not None:
+                module.to(self.device)
         groups = v10_param_groups(
             self.student,
             trunk_lr=self.distill_cfg.trunk_lr,
@@ -281,7 +312,7 @@ class V11UnifiedTrainer:
             params.extend(p for p in self.aux_heads.parameters() if p.requires_grad)
         return params
 
-    def save_resume_checkpoint(self, path: Path) -> Dict[str, Any]:
+    def save_resume_checkpoint(self, path: Path, *, max_bytes: Optional[int] = None) -> Dict[str, Any]:
         """Atomically save resumable training state with SHA-256 verification sidecar."""
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -289,19 +320,20 @@ class V11UnifiedTrainer:
             "schema": "vincent-v11-trainer-resume-v1",
             "global_step": self.global_step,
             "skipped_nonfinite_steps": self.skipped_nonfinite_steps,
-            "student_state": {k: v.detach().cpu() for k, v in self.student.state_dict().items()},
+            "student_state": self.student.state_dict(),
             "optimizer_state": self.optimizer.state_dict(),
             "projector_state": (
-                {k: v.detach().cpu() for k, v in self.projectors.state_dict().items()}
+                self.projectors.state_dict()
                 if self.projectors is not None
                 else None
             ),
             "aux_state": (
-                {k: v.detach().cpu() for k, v in self.aux_heads.state_dict().items()}
+                self.aux_heads.state_dict()
                 if self.aux_heads is not None
                 else None
             ),
             "cpu_rng_state": torch.get_rng_state(),
+            "cuda_rng_state": torch.cuda.get_rng_state(self.device) if self.device.type == "cuda" else None,
         }
         # Non-leading-dot prefix ensures PyTorchFileWriter zip archive name validation succeeds
         tmp_fd, tmp_name = tempfile.mkstemp(prefix="v11-resume-", suffix=".pt.tmp", dir=str(path.parent))
@@ -309,7 +341,7 @@ class V11UnifiedTrainer:
         tmp_path = Path(tmp_name)
         try:
             with tmp_path.open("wb") as fh:
-                torch.save(payload, fh)
+                torch.save(payload, _BoundedWriter(fh, max_bytes) if max_bytes is not None else fh)
                 fh.flush()
                 os.fsync(fh.fileno())
             os.replace(tmp_path, path)
@@ -336,11 +368,20 @@ class V11UnifiedTrainer:
         if not path.is_file() or not meta_path.is_file():
             raise FileNotFoundError(f"Missing resume checkpoint or SHA-256 manifest: {path}")
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if meta.get("schema") != "vincent-v11-trainer-resume-v1" or meta.get("bytes") != path.stat().st_size:
+            raise ValueError("Resume checkpoint metadata mismatch")
         actual_sha = _file_sha256(path)
         if actual_sha != meta["sha256"]:
             raise ValueError(f"Resume checkpoint SHA-256 mismatch (corrupted/tampered): {path}")
 
-        state = torch.load(str(path), map_location=self.device, weights_only=True)
+        state = torch.load(str(path), map_location="cpu", weights_only=True)
+        step = state.get("global_step")
+        if (state.get("schema") != meta["schema"] or type(step) is not int
+                or not 0 <= step <= self.distill_cfg.steps or step != meta.get("global_step")):
+            raise ValueError("Resume checkpoint step mismatch")
+        for module, key in ((self.projectors, "projector_state"), (self.aux_heads, "aux_state")):
+            if (module is None) != (state.get(key) is None):
+                raise ValueError("Resume checkpoint module mismatch")
         self.student.load_state_dict(state["student_state"], strict=True)
         self.optimizer.load_state_dict(state["optimizer_state"])
         if self.projectors is not None and state.get("projector_state") is not None:
@@ -349,7 +390,9 @@ class V11UnifiedTrainer:
             self.aux_heads.load_state_dict(state["aux_state"], strict=True)
         if state.get("cpu_rng_state") is not None:
             torch.set_rng_state(state["cpu_rng_state"].cpu())
-        self.global_step = int(state["global_step"])
+        if self.device.type == "cuda" and state.get("cuda_rng_state") is not None:
+            torch.cuda.set_rng_state(state["cuda_rng_state"], self.device)
+        self.global_step = step
         self.skipped_nonfinite_steps = int(state.get("skipped_nonfinite_steps", 0))
         return self.global_step
 
@@ -390,6 +433,8 @@ class V11UnifiedTrainer:
         heldout_examples: Sequence[DistilledExample] = (),
         resume_path: Optional[Path] = None,
         step_hook: Optional[Callable[[int, nn.Module], None]] = None,
+        should_pause: Optional[Callable[[], bool]] = None,
+        on_step_completed: Optional[Callable[[int], None]] = None,
     ) -> Tuple[VincentNativeLM, Dict[str, Any]]:
         if not train_examples:
             raise ValueError("train_examples cannot be empty")
@@ -413,7 +458,6 @@ class V11UnifiedTrainer:
             }
 
         t0 = time.perf_counter()
-        rng = torch.Generator().manual_seed(self.distill_cfg.seed + self.global_step)
         trainable = self._trainable_params()
         use_amp = self.distill_cfg.device == "cuda" and self.distill_cfg.use_bf16_autocast
         history: List[Dict[str, Any]] = []
@@ -425,8 +469,11 @@ class V11UnifiedTrainer:
         if self.aux_heads is not None:
             self.aux_heads.train()
 
-        while self.global_step < target_steps:
+        while self.global_step < target_steps and not (should_pause and should_pause()):
             step = self.global_step
+            # A step owns its sampling stream, including steps that skip non-finite
+            # updates. Restarting an invocation cannot change the next minibatch.
+            rng = torch.Generator().manual_seed(self.distill_cfg.seed + step)
             lr_mult = cosine_lr(step, target_steps, warmup=self.distill_cfg.warmup_steps, floor=0.1)
             for grp, base_lr in zip(self.optimizer.param_groups, self._base_lrs):
                 grp["lr"] = base_lr * lr_mult
@@ -503,6 +550,8 @@ class V11UnifiedTrainer:
                 self.skipped_nonfinite_steps += 1
                 self.global_step += 1
                 history.append({"step": self.global_step, "skipped_nonfinite": True, **step_metrics})
+                if on_step_completed is not None:
+                    on_step_completed(self.global_step)
                 continue
 
             gnorm = float(torch.nn.utils.clip_grad_norm_(trainable, self.distill_cfg.max_grad_norm).item())
@@ -511,11 +560,15 @@ class V11UnifiedTrainer:
                 self.skipped_nonfinite_steps += 1
                 self.global_step += 1
                 history.append({"step": self.global_step, "skipped_nonfinite": True, **step_metrics})
+                if on_step_completed is not None:
+                    on_step_completed(self.global_step)
                 continue
 
             self.optimizer.step()
             self.global_step += 1
             history.append({"step": self.global_step, "skipped_nonfinite": False, "grad_norm": gnorm, **step_metrics})
+            if on_step_completed is not None:
+                on_step_completed(self.global_step)
 
             if resume_path is not None and self.config.checkpoint_every > 0 and (self.global_step % self.config.checkpoint_every == 0):
                 self.save_resume_checkpoint(resume_path)
@@ -525,7 +578,7 @@ class V11UnifiedTrainer:
         applied = [h for h in history if not h["skipped_nonfinite"]]
         return self.student, {
             "schema": "vincent-v11-unified-trainer-receipt-v1",
-            "status": "UNIFIED_TRAINING_COMPLETED",
+            "status": "UNIFIED_TRAINING_COMPLETED" if self.global_step == target_steps else "UNIFIED_TRAINING_PAUSED",
             "device": self.device_str,
             "hardware": self.hw.__dict__,
             "memory_estimate": self.memory_estimate,

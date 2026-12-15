@@ -54,12 +54,17 @@ class Store:
     A single reviewed executor lease is required. Incomplete attempts are
     preserved and ignored; malformed *completed* attempts fail closed.
     """
-    def __init__(self, root, identity):
+    def __init__(self, root, identity, *, read_only=False):
+        self.read_only = read_only
         self.root = Path(root)
         self.identity = digest(identity)
         if self.root.is_symlink():
             raise ValueError("Invalid recovery directory")
-        self.root.mkdir(parents=True, exist_ok=True)
+        if read_only:
+            if not self.root.is_dir():
+                raise FileNotFoundError("Missing read-only recovery directory")
+        else:
+            self.root.mkdir(parents=True, exist_ok=True)
 
     def _attempts(self, name):
         if not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", name):
@@ -91,6 +96,8 @@ class Store:
         return valid[0] if valid else None
 
     def _write(self, name, writer, limit):
+        if self.read_only:
+            raise PermissionError("Read-only recovery store")
         if self._get(name, limit) is not None:
             raise FileExistsError("Preserve completed recovery record")
         entries = list(self.root.iterdir())
