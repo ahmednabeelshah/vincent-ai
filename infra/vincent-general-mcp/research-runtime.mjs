@@ -64,6 +64,26 @@ export function verifyJob(j,p){
   for(const o of [s,t])if(!Object.hasOwn(o,'timeout_seconds'))o.timeout_seconds=0;
   return exactReviewedSettings(s,p);
 }
+// A user-canceled attempt with zero execution is historical evidence, not
+// a current quota measurement. Only the same free workspace and A10 may be
+// requested. No retry loop, workspace switch or paid allocation is permitted.
+export function priorEvidence(r,history){
+  const task=r.tasks?.[0],latest=history?.[0];
+  const messages=[r.state?.state_message,task?.state?.state_message].join(' ');
+  const quota=/quota|resource.limit|billing|credit.exhaust/i.test(messages);
+  const userCanceled=r.state?.result_state==='CANCELED'&&task?.state?.result_state==='CANCELED'&&
+    /cancel(?:ed|led) by|user request/i.test(messages);
+  const zero=r.execution_duration===0&&task?.execution_duration===0;
+  const matches=!!latest&&latest.run_id===r.run_id&&latest.job_id===r.job_id&&
+    terminal.has(latest.state?.life_cycle_state)&&terminal.has(r.state?.life_cycle_state)&&
+    terminal.has(task?.state?.life_cycle_state)&&r.tasks?.length===1;
+  const a10=task?.compute?.hardware_accelerator==='GPU_1xA10';
+  const ok=matches&&zero&&userCanceled&&a10&&!/billing|credit.exhaust/i.test(messages);
+  return {ok,job_id:r.job_id,latest_matches:matches,visible_count:history?.length??0,
+    prior_result:r.state?.result_state,zero_execution:zero,a10,canceled_by_user:userCanceled,
+    historical_quota_signal:quota,historical_gpu_quota_denied:/gpu-quota-denied/i.test(messages),
+    provider_capacity_verified:false};
+}
 export async function reconcileResearch(api,journal,ids){
   const cur=await journal.current();
   if(cur.status!=='TRACKING'||!ids.includes(cur.run_id))return {status:'NO_RESEARCH_LEASE'};

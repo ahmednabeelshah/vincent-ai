@@ -1,4 +1,4 @@
-import {researchPolicy,verifyJob} from './research-runtime.mjs';
+import {researchPolicy,verifyJob,priorEvidence} from './research-runtime.mjs';
 import {zeroTimeoutGrant,providerZeroTimeout} from './owner-zero-timeout.mjs';
 import {settingsDigest} from './saved-job-launcher.mjs';
 import {nativeProfile,v10Eval2RecoveryHistoryOK,v10Eval2RecoveryFailureOK,V10_EVAL2_RECOVERY_JOB,V10_EVAL2_RECOVERY_PRIOR,V10_ALLOCATION_TERMINAL_RECEIPTS,v10AllocationHistoryEvidenceOK} from './general-native-a10-contract.mjs';
@@ -255,16 +255,24 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    const r=await this.getRun(runId);
    if(!id(r.job_id)||!terminal.has(r.state?.life_cycle_state)||!['CANCELED','TIMEDOUT','FAILED'].includes(r.state.result_state))
     return {ok:false,reason:'PRIOR_IDENTITY'};
-   const messages=[r.state.state_message,...(r.tasks||[]).map(t=>t.state?.state_message)].join(' ');
-   const quota=/quota|resource.limit|billing|credit.exhaust/i.test(messages);
    const q=await call('list',{job_id:String(r.job_id),limit:'25'});
-   const latest=q.runs?.[0];
-   const matches=latest?.run_id===runId&&latest.job_id===r.job_id&&terminal.has(latest.state?.life_cycle_state);
-   const ok=matches&&!quota;
-   return {ok,job_id:r.job_id,reason:quota?'QUOTA_SIGNAL':matches?'TERMINAL_VERIFIED':'HISTORY_MISMATCH',
-     latest_matches:matches,visible_count:q.runs?.length??0,prior_result:r.state.result_state,
-     quota_signal:quota,capacity_wait:/waiting|pending|allocat/i.test(messages),
-     canceled_by_user:/cancel(?:ed|led) by|user request/i.test(messages)};
+   return priorEvidence(r,q.runs);
+  },
+  async researchStatus(runId){
+   if(!id(runId))fail();
+   const r=await this.getRun(runId);
+   if(!id(r.job_id)||r.tasks?.length!==1)fail();
+   const j=await jobCall('get',{job_id:String(r.job_id)});
+   const s=j.settings,t=s?.tasks?.[0],rt=r.tasks[0];
+   if(j.job_id!==r.job_id||j.run_as_user_name!==RUNNER||s?.tasks?.length!==1||t?.task_key!=='vincent'||
+      rt.task_key!==t.task_key||rt.notebook_task?.notebook_path!==t.notebook_task?.notebook_path||
+      s.git_source?.git_url!==REPO||!hex(s.git_source?.git_commit,40)||t.notebook_task?.source!=='GIT')fail();
+   const msg=[r.state?.state_message,rt.state?.state_message].join(' ');
+   return {job_id:r.job_id,commit:s.git_source.git_commit,job_timeout_seconds:Object.hasOwn(s,'timeout_seconds')?s.timeout_seconds:0,
+    task_timeout_seconds:Object.hasOwn(t,'timeout_seconds')?t.timeout_seconds:0,
+    a10:t.compute?.hardware_accelerator==='GPU_1xA10',task_execution_ms:rt.execution_duration??null,
+    quota_signal:/quota|resource.limit|billing|credit.exhaust/i.test(msg),
+    provider_quota_denied:/gpu-quota-denied|quota exceeded/i.test(msg)};
   },
   async findResearch(name){
    if(!/^Vincent-Reviewed-[a-f0-9]{16}-[a-f0-9]{16}-GPU_1xA10$/.test(name))fail();

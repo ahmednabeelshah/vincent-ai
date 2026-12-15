@@ -247,7 +247,10 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
    try{
     const scoped=Object.create(env);
     scoped.VINCENT_GENERAL_MONITOR_RUN_IDS=JSON.stringify([a.run_id]);
-    return result(rid,content({...await monitor(scoped,a.run_id),registration:'research-journal'}));
+    const status=await monitor(scoped,a.run_id);
+    try{status.settings=await researchFactory(env).api.researchStatus(a.run_id);}
+    catch{status.settings_unavailable=true;}
+    return result(rid,content({...status,registration:'research-journal'}));
    }catch{return result(rid,content({status:'HOLD_MONITOR'}));}
   }
   if(monitor&&ID(a.run_id)&&registeredRuns(env).includes(a.run_id)){
