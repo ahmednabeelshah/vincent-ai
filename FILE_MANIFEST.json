@@ -3,48 +3,13 @@
   "branch": "dev/gemini-v11",
   "base_branch": "dev/neural-fusion",
   "source_pack_snapshot": "d967a00e5cba5cc673ffb3e1ebeb8fb45f731706",
-  "total_python_files": 16,
-  "sandbox_tests_passed": 24,
-  "sandbox_tests_total": 24,
-  "safetensors_installed_in_sandbox": false,
+  "total_python_files": 21,
+  "sandbox_tests_passed": 108,
+  "sandbox_tests_total": 109,
+  "safetensors_installed_in_sandbox": true,
   "handoff_path": "docs/V11_HANDOFF.md",
   "root_handoff_preserved_untouched": true,
   "files": [
-    {
-      "repo_path": "vincent/neural_fusion/v11_distillation.py",
-      "bytes": 59275,
-      "lines": 1430,
-      "sha256": "83037c45a3200a278d038993e791f8fe9bb2f61406bc9ee6496f0931ff680fab",
-      "role": "Workstream 1: Multi-teacher knowledge distillation, cross-tokenizer UTF-8 byte-span alignment, JSD consensus weighting, NaN-safe sparse KL + feature/relational loss, replay-only retention, matched-control harness"
-    },
-    {
-      "repo_path": "vincent/neural_fusion/v11_reasoning.py",
-      "bytes": 25439,
-      "lines": 594,
-      "sha256": "001db853c0f8e4f8c2a8749c65e3b3942b543ca3bd3ff240c04b2c8570ba5556",
-      "role": "Workstream 2: Independent deterministic verifiers (AST math, Decimal finance, logic/JSON), Beta-posterior self-consistency, retention-preserving monotone self-correction, Platt abstention gate"
-    },
-    {
-      "repo_path": "vincent/neural_fusion/v11_context_memory.py",
-      "bytes": 19727,
-      "lines": 527,
-      "sha256": "6338a31097fe4af727e41893b32ddcdfee89d20c81459ae9d63eb003ad98c00f",
-      "role": "Workstream 3: YaRN NTK-by-parts RoPE context scaling, attention-sink streaming window, tamper-evident SQLite PersistentSemanticMemory with dense+BM25 RRF retrieval and split isolation"
-    },
-    {
-      "repo_path": "vincent/neural_fusion/v11_inference.py",
-      "bytes": 20779,
-      "lines": 499,
-      "sha256": "a95f1907255932cc1c695e3bb772843b5708736aa68e50ab47aa21d2d07a66e3",
-      "role": "Workstream 4: CompressedLatentKVCache (FP32 & per-token INT8 + sink eviction), QuantizedLinearInt8 trunk quantization, V11InferenceEngine with sparse top-k peer routing & streaming decode"
-    },
-    {
-      "repo_path": "vincent/neural_fusion/v11_coding_agent.py",
-      "bytes": 15370,
-      "lines": 435,
-      "sha256": "cc975ad625db6822580c6ad7bc47c00adc352b4a5cf3900b6c12708ee3b9e2b7",
-      "role": "Workstream 5: AST StaticSecurityScanner, isolated python -I -S SecurePythonSandbox with resource/timeout caps, anti-vacuous MutationTester, iterative AutonomousCodingAgent"
-    },
     {
       "repo_path": "vincent/neural_fusion/v11_benchmarks.py",
       "bytes": 18804,
@@ -53,11 +18,32 @@
       "role": "Workstream 6: Salted contamination-resistant 5-domain benchmark suite + peer functional retention audit, exact two-sided McNemar test, Wilson CIs, Phase 1/2 acceptance gates"
     },
     {
-      "repo_path": "vincent/neural_fusion/v11_trainer.py",
-      "bytes": 21159,
-      "lines": 494,
-      "sha256": "a183d53738149b6b328f18f680171a9bff43ebe1cf290099d32a7c1333341a9b",
-      "role": "Workstream 7: CPU-first / optional Databricks GPU V11UnifiedTrainer, OOM memory preflight guard, dry-run mode, ReasoningAuxHeads integration, atomic SHA-256 resumable checkpoints"
+      "repo_path": "vincent/neural_fusion/v11_coding_agent.py",
+      "bytes": 21099,
+      "lines": 528,
+      "sha256": "f4ca670e62791f25929a6dc0c277cbe79eae68cb99fc41f2d5ca94e98f2b9ad5",
+      "role": "Workstream 5: AST StaticSecurityScanner, isolated python -I -S SecurePythonSandbox with resource/timeout caps, anti-vacuous MutationTester, iterative AutonomousCodingAgent"
+    },
+    {
+      "repo_path": "vincent/neural_fusion/v11_context_memory.py",
+      "bytes": 21041,
+      "lines": 544,
+      "sha256": "bbc6d090d94335c50aaa4ac1123206746ef54d581cafeed1c8872a88e1cf209b",
+      "role": "Workstream 3: YaRN NTK-by-parts RoPE context scaling, attention-sink streaming window, tamper-evident SQLite PersistentSemanticMemory with dense+BM25 RRF retrieval and split isolation"
+    },
+    {
+      "repo_path": "vincent/neural_fusion/v11_distillation.py",
+      "bytes": 63235,
+      "lines": 1506,
+      "sha256": "46106550f0154602f43723f5903a4bae7068c370c43fab338800980d16c398af",
+      "role": "Workstream 1: Multi-teacher knowledge distillation, cross-tokenizer UTF-8 byte-span alignment, JSD consensus weighting, NaN-safe sparse KL + feature/relational loss, replay-only retention, matched-control harness"
+    },
+    {
+      "repo_path": "vincent/neural_fusion/v11_inference.py",
+      "bytes": 21527,
+      "lines": 510,
+      "sha256": "d8416f56c18587cd659dfcdd6e5018dd3394a9875c4cdbb35536b0deaf954f6a",
+      "role": "Workstream 4: CompressedLatentKVCache (FP32 & per-token INT8 + sink eviction), QuantizedLinearInt8 trunk quantization, V11InferenceEngine with sparse top-k peer routing & streaming decode"
     },
     {
       "repo_path": "vincent/neural_fusion/v11_pipeline.py",
@@ -67,39 +53,46 @@
       "role": "Unified end-to-end V11 integration pipeline connecting all 7 modules over standalone VincentNativeLM"
     },
     {
-      "repo_path": "tests/test_v11_distillation.py",
-      "bytes": 17029,
-      "lines": 432,
-      "sha256": "4871585aa6073f5ef8ddfa515c7285f2cac1a4d3bed7463ca25d8e63555c4055",
-      "role": "Adversarial & integration tests for v11_distillation.py (6 tests)"
+      "repo_path": "vincent/neural_fusion/v11_reasoning.py",
+      "bytes": 27981,
+      "lines": 632,
+      "sha256": "25057a7604022619a9800d4b6e42f0d0f1b7f6a9335c5de625fe17bc9433e44f",
+      "role": "Workstream 2: Independent deterministic verifiers (AST math, Decimal finance, logic/JSON), Beta-posterior self-consistency, retention-preserving monotone self-correction, Platt abstention gate"
     },
     {
-      "repo_path": "tests/test_v11_reasoning.py",
-      "bytes": 5500,
-      "lines": 119,
-      "sha256": "048e8dc85f2ca003ef79382902f19b7885e07c286c1a22fa4bfcdd8ab5f7aa61",
-      "role": "Adversarial & integration tests for v11_reasoning.py (4 tests)"
+      "repo_path": "vincent/neural_fusion/v11_trainer.py",
+      "bytes": 23762,
+      "lines": 541,
+      "sha256": "01a8de210cf51db79262ee39bc095c0dc260efbeec6569bab091123658c8cbce",
+      "role": "Workstream 7: CPU-first / optional Databricks GPU V11UnifiedTrainer, OOM memory preflight guard, dry-run mode, ReasoningAuxHeads integration, atomic SHA-256 resumable checkpoints"
     },
     {
-      "repo_path": "tests/test_v11_context_memory.py",
-      "bytes": 4934,
-      "lines": 116,
-      "sha256": "5d6b6b1134170b29091e394b2ddc5fd7eaf21f0e99cb5fed64f892e3c5a71872",
-      "role": "Adversarial & integration tests for v11_context_memory.py (3 tests)"
+      "repo_path": "tests/test_v11_adversarial_inference_memory.py",
+      "bytes": 3898,
+      "lines": 91,
+      "sha256": "5243d2f9144a3973f72fb9fa0f77dac3c799087de2b6b70c7f0e97881c2c19a1",
+      "role": "Adversarial test suite"
     },
     {
-      "repo_path": "tests/test_v11_inference.py",
-      "bytes": 5439,
-      "lines": 131,
-      "sha256": "fb5a68391d8b6ddecf3872d5a5bc44c8f195c501e0249cb1cc0661cd257ed8e5",
-      "role": "Adversarial & integration tests for v11_inference.py (3 tests)"
+      "repo_path": "tests/test_v11_adversarial_reasoning.py",
+      "bytes": 3201,
+      "lines": 71,
+      "sha256": "537332fc747f22857549964f4a1661ca1e6bc8f2eacce84d34403e9cc957474e",
+      "role": "Adversarial test suite"
     },
     {
-      "repo_path": "tests/test_v11_coding_agent.py",
-      "bytes": 3079,
-      "lines": 85,
-      "sha256": "2e3f132d4d8f5824788786636304a2afef24175f4129b2da169dcf2720e21389",
-      "role": "Adversarial & integration tests for v11_coding_agent.py (3 tests)"
+      "repo_path": "tests/test_v11_adversarial_sandbox.py",
+      "bytes": 4617,
+      "lines": 94,
+      "sha256": "29c9188c32bfb26775cb4aad02c9db0e3983073fa6d90fdbffd0167d092ac271",
+      "role": "Adversarial test suite"
+    },
+    {
+      "repo_path": "tests/test_v11_adversarial_trainer.py",
+      "bytes": 4592,
+      "lines": 97,
+      "sha256": "c69dd4547eb7a42ca6126b9a30e5dca8eba34cb69920adfbc490d2520f85d30e",
+      "role": "Adversarial test suite"
     },
     {
       "repo_path": "tests/test_v11_benchmarks.py",
@@ -109,11 +102,39 @@
       "role": "Adversarial & integration tests for v11_benchmarks.py (2 tests)"
     },
     {
-      "repo_path": "tests/test_v11_trainer.py",
-      "bytes": 4114,
-      "lines": 97,
-      "sha256": "f2f162c3ee73443a7233c7e73123dea3ea0a3c919b102defd3d516b9408c4b8c",
-      "role": "Adversarial & integration tests for v11_trainer.py (2 tests)"
+      "repo_path": "tests/test_v11_coding_agent.py",
+      "bytes": 3079,
+      "lines": 85,
+      "sha256": "2e3f132d4d8f5824788786636304a2afef24175f4129b2da169dcf2720e21389",
+      "role": "Adversarial & integration tests for v11_coding_agent.py (3 tests)"
+    },
+    {
+      "repo_path": "tests/test_v11_context_memory.py",
+      "bytes": 4934,
+      "lines": 116,
+      "sha256": "5d6b6b1134170b29091e394b2ddc5fd7eaf21f0e99cb5fed64f892e3c5a71872",
+      "role": "Adversarial & integration tests for v11_context_memory.py (3 tests)"
+    },
+    {
+      "repo_path": "tests/test_v11_distillation.py",
+      "bytes": 17029,
+      "lines": 432,
+      "sha256": "4871585aa6073f5ef8ddfa515c7285f2cac1a4d3bed7463ca25d8e63555c4055",
+      "role": "Adversarial & integration tests for v11_distillation.py (6 tests)"
+    },
+    {
+      "repo_path": "tests/test_v11_distillation_hardening.py",
+      "bytes": 9530,
+      "lines": 211,
+      "sha256": "65ef462aa6751167dc426e9fa513a4d1f81d253e5caf542741665e4db179913f",
+      "role": "Hardening tests: byte-level BPE decoding, special-token handling, longer-span skip, sparse-KL temperature, numerical extremes, negative-transfer guard, retention and feature-alignment losses"
+    },
+    {
+      "repo_path": "tests/test_v11_inference.py",
+      "bytes": 5439,
+      "lines": 131,
+      "sha256": "fb5a68391d8b6ddecf3872d5a5bc44c8f195c501e0249cb1cc0661cd257ed8e5",
+      "role": "Adversarial & integration tests for v11_inference.py (3 tests)"
     },
     {
       "repo_path": "tests/test_v11_integration.py",
@@ -121,6 +142,23 @@
       "lines": 55,
       "sha256": "29d6d2801961597faa9f353c7eb2df4ad479f19ed61d363068f98d12c8aafb43",
       "role": "End-to-end 7-workstream integration test for v11_pipeline.py (1 test)"
+    },
+    {
+      "repo_path": "tests/test_v11_reasoning.py",
+      "bytes": 5566,
+      "lines": 119,
+      "sha256": "2195fa9990194e6bddd7bbc41a48ba8d18495a623e0d6f01056d1f692b873747",
+      "role": "Adversarial & integration tests for v11_reasoning.py (4 tests)"
+    },
+    {
+      "repo_path": "tests/test_v11_trainer.py",
+      "bytes": 4114,
+      "lines": 97,
+      "sha256": "f2f162c3ee73443a7233c7e73123dea3ea0a3c919b102defd3d516b9408c4b8c",
+      "role": "Adversarial & integration tests for v11_trainer.py (2 tests)"
     }
-  ]
+  ],
+  "source_pack_snapshot_note": "Stale snapshot field from V11 delivery; current head is recorded in docs/V11_HANDOFF.md",
+  "sandbox_tests_note": "Run 2026-12-15 on CPU, torch 2.15: 108 passed, 1 failed. The failure is test_native_contextual_research.py::test_real_source_core_context, which needs huggingface.co (blocked in this sandbox). Fresh GitHub CI result is recorded in docs/V11_HANDOFF.md.",
+  "apply_patch_workflow_removed": true
 }

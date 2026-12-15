@@ -1,4 +1,5 @@
 name: Vincent V11 regression
+# Read-only regression run: no write permission, no secrets, free runner.
 on:
   push:
     branches: [dev/gemini-v11, dev/neural-fusion]
