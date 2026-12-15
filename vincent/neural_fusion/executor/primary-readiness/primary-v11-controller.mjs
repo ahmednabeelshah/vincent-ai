@@ -160,3 +160,27 @@ export async function finishChunkParent(source,dest,receipt,verified){
  await writeExact(dest,'parent','VINCent_CHUNK_LAYOUT.json',layout);
  return {manifest_sha256:MANIFEST,bytes:TOTAL,files:verified.length,readback_verified:true,chunked:true,assembled_on_device:false};
 }
+
+/** One durable step per chunk; verify each whole member in a separate step. */
+export async function copyOneChunk(source,dest,entry,i){
+ const p=chunkSpec(entry,i),size=await dest.size('parent',p.name);
+ if(size===null){
+  const ranged=entry.size>CHUNK;
+  const payload=await exactBytes(await source.read('source',entry.name,ranged?'bytes='+p.start+'-'+p.end:null),p.size,ranged?'bytes '+p.start+'-'+p.end+'/'+entry.size:null);
+  await writeExact(dest,'parent',p.name,payload);
+ }else if(size!==p.size)throw Error('Existing chunk size mismatch');
+ return {name:p.name,size:p.size};
+}
+export async function verifyChunkMember(dest,entry){
+ const fullHash=new crypto.DigestStream('SHA-256'),writer=fullHash.getWriter();
+ try{
+  for(let i=0;i<Math.ceil(entry.size/CHUNK);i++){
+   const p=chunkSpec(entry,i);
+   await writer.write(await exactBytes(await dest.read('parent',p.name),p.size));
+  }
+  await writer.close();
+ }catch(e){await writer.abort(e).catch(()=>{});throw e;}
+ const actual=Array.from(new Uint8Array(await fullHash.digest),b=>b.toString(16).padStart(2,'0')).join('');
+ if(actual!==entry.digest)throw Error('Complete chunk set checksum mismatch');
+ return {name:entry.name,size:entry.size,sha256:actual,verified:true};
+}

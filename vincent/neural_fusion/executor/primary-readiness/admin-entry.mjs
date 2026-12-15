@@ -14,7 +14,12 @@ export class VincentReadOnlyProbe extends WorkflowEntrypoint {
    const receipt=await step.do('verify exact source checkpoint inventory',{retries:{limit:0,delay:'1 second'},timeout:'3 minutes'},()=>primaryV11.inspectParent(source));
    await step.do('create only private primary staging directories',{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},async()=>{await dest.mkdir();return true;});
    const verified=[];
-   for(const entry of receipt.files)verified.push(await step.do('copy bounded chunks and verify '+entry.name,{retries:{limit:0,delay:'1 second'},timeout:'5 minutes'},()=>primaryV11.copyMemberChunked(source,dest,entry)));
+   for(const entry of receipt.files){
+    for(let i=0;i<Math.ceil(entry.size/primaryV11.CHUNK);i++){
+     await step.do('copy chunk '+entry.name+' '+i,{retries:{limit:0,delay:'1 second'},timeout:'3 minutes'},()=>primaryV11.copyOneChunk(source,dest,entry,i));
+    }
+    verified.push(await step.do('verify complete member '+entry.name,{retries:{limit:0,delay:'1 second'},timeout:'5 minutes'},()=>primaryV11.verifyChunkMember(dest,entry)));
+   }
    const parent=await step.do('seal private parent after all checksums match',{retries:{limit:0,delay:'1 second'},timeout:'2 minutes'},()=>primaryV11.finishChunkParent(source,dest,receipt,verified));
    const plan=await step.do('write and verify immutable Round 2 training plan',{retries:{limit:0,delay:'1 second'},timeout:'1 minute'},()=>primaryV11.stagePlan(dest));
    return {status:'V11_PRIMARY_INPUTS_READY',parent,plan,compute_submitted:false};
