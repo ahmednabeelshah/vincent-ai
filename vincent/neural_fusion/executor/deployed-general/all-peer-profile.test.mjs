@@ -354,7 +354,7 @@ test('one bounded V10 retry accepts only exact zero-execution quota failure and 
 import {v10Eval2RecoveryFailureOK,v10Eval2RecoveryHistoryOK,V10_EVAL2_RECOVERY_JOB,V10_EVAL2_RECOVERY_PRIOR} from './general-native-a10-contract.mjs';
 test('V10 recovery uses same reviewed job, unique request, and exact terminal zero-execution history',()=>{
  const p=nativeProfile('v10eval2recover'),old=nativeProfile('v10eval2retry');
- assert.equal(p.name,old.name);assert.deepEqual(p.settings(),old.settings());assert.notEqual(p.request,old.request);assert.notEqual(p.gate,old.gate);assert.equal(p.commit,old.commit);assert.equal(p.timeout,1800);
+ assert.equal(p.name,old.name);assert.deepEqual(p.settings(),old.settings());assert.notEqual(p.request,old.request);assert.equal(p.gate,old.gate);assert.equal(p.commit,old.commit);assert.equal(p.timeout,1800);
  const state={life_cycle_state:'INTERNAL_ERROR',result_state:'TIMEDOUT',state_message:'RESOURCE_EXHAUSTED [ai-compute:gpu-quota-denied]'};
  const f={run_id:V10_EVAL2_RECOVERY_PRIOR,job_id:V10_EVAL2_RECOVERY_JOB,run_type:'JOB_RUN',state,execution_duration:0,setup_duration:1827000,tasks:[{task_key:'vincent',state,notebook_task:{source:'GIT',notebook_path:p.path}}]};
  assert.equal(v10Eval2RecoveryFailureOK(f),true);assert.equal(v10Eval2RecoveryFailureOK({...f,execution_duration:1}),false);assert.equal(v10Eval2RecoveryFailureOK({...f,job_id:1}),false);
