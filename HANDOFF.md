@@ -1,3 +1,7 @@
+## 2026-12-15 — Phase 3 expanded architecture real Adreno parity PASSED
+
+Owner-provided native Termux result at 69ec318 (portable writer fix 564884d74fcd66e4da8ac74b6fdc164c4e632e3e): PASS, Adreno 825 hardware=true, 27 synthetic peers, 56 synthetic expansion blocks, all six adapter types, exact streaming restore, portable fixture writer, expanded logits/gradient parity, three large GEMM cases, 1002 dispatches, max logit error 2.384185791015625e-07. real_v10_evaluated=false. No need to repeat the completed fixture. The next step is owner-authenticated private download of the exact 839101659-byte V10 checkpoint and manifest/marker integrity check, then bounded short forward parity and throughput/memory measurement. Full evaluation and performance advantage remain unverified. No cloud GPU, production or checkpoint mutation.
+
 ## 2026-12-15 — Termux expanded smoke dependency fix
 
 Owner's expanded test stopped before dispatch at missing safetensors import in fixture serialization. Committed 564884d74fcd66e4da8ac74b6fdc164c4e632e3e: portable bounded synthetic-only writer (8 MiB cap, fixture peer names, little-endian, F32/I8/I64) with official-reader cross-check where installed. Original production writer, private V10 checkpoint loader and acceptance rules unchanged. Device rerun required; new CI not yet verified. `git pull --ff-only && python mobile/vulkan/expanded_smoke.py` from ~/vincent-gpu; no Rust or safetensors installation needed for this test.
