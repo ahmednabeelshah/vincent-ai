@@ -178,6 +178,50 @@ def _file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def host_memory():
+    """Linux driver headroom with cgroup-v2 limits where exposed."""
+    report = {"mem_available_bytes": None, "cgroup_current_bytes": None, "cgroup_limit_bytes": None}
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                report["mem_available_bytes"] = int(line.split()[1]) * 1024
+                break
+    except (OSError, ValueError):
+        pass
+    for name, file in (("cgroup_current_bytes", "memory.current"), ("cgroup_limit_bytes", "memory.max")):
+        try:
+            report[name] = int((Path("/sys/fs/cgroup") / file).read_text().strip())
+        except (OSError, ValueError):
+            pass
+    headroom = report["mem_available_bytes"]
+    current, limit = report["cgroup_current_bytes"], report["cgroup_limit_bytes"]
+    if current is not None and limit is not None:
+        remaining = max(0, limit - current)
+        headroom = remaining if headroom is None else min(headroom, remaining)
+    return {**report, "visible_headroom_bytes": headroom}
+
+
+def read_resume_state(path, *, max_step):
+    """Validate a local or private-volume trainer snapshot before deserialization."""
+    path = Path(path)
+    meta_path = path.with_suffix(".sha256.json")
+    if not path.is_file() or not meta_path.is_file():
+        raise FileNotFoundError(f"Missing resume checkpoint or SHA-256 manifest: {path}")
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    if meta.get("schema") != "vincent-v11-trainer-resume-v1" or meta.get("bytes") != path.stat().st_size:
+        raise ValueError("Resume checkpoint metadata mismatch")
+    actual_sha = _file_sha256(path)
+    if actual_sha != meta["sha256"]:
+        raise ValueError(f"Resume checkpoint SHA-256 mismatch (corrupted/tampered): {path}")
+
+    state = torch.load(str(path), map_location="cpu", weights_only=True)
+    step = state.get("global_step")
+    if (state.get("schema") != meta["schema"] or type(step) is not int
+            or not 0 <= step <= max_step or step != meta.get("global_step")):
+        raise ValueError("Resume checkpoint step mismatch")
+    return state
+
+
 class _BoundedWriter:
     def __init__(self, stream, limit: int):
         self.stream = stream
@@ -270,6 +314,9 @@ class V11UnifiedTrainer:
         if resolved_device == "cuda":
             free, total = torch.cuda.mem_get_info(self.device)
             cap_bytes = min(cap_bytes, int(0.9 * free), int(0.9 * total))
+        headroom = host_memory()["visible_headroom_bytes"]
+        if resolved_device == "cpu" and headroom is not None:
+            cap_bytes = min(cap_bytes, int(0.9 * headroom))
         if self.memory_estimate["estimated_total_bytes"] > cap_bytes:
             raise MemoryError(
                 f"Estimated memory {self.memory_estimate['estimated_total_gb']} GB exceeds cap {round(cap_bytes / 1024**3, 3)} GB"
@@ -363,22 +410,8 @@ class V11UnifiedTrainer:
 
     def load_resume_checkpoint(self, path: Path) -> int:
         """Verify SHA-256 checksum and restore exact trainer + optimizer + auxiliary state."""
-        path = Path(path)
-        meta_path = path.with_suffix(".sha256.json")
-        if not path.is_file() or not meta_path.is_file():
-            raise FileNotFoundError(f"Missing resume checkpoint or SHA-256 manifest: {path}")
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        if meta.get("schema") != "vincent-v11-trainer-resume-v1" or meta.get("bytes") != path.stat().st_size:
-            raise ValueError("Resume checkpoint metadata mismatch")
-        actual_sha = _file_sha256(path)
-        if actual_sha != meta["sha256"]:
-            raise ValueError(f"Resume checkpoint SHA-256 mismatch (corrupted/tampered): {path}")
-
-        state = torch.load(str(path), map_location="cpu", weights_only=True)
-        step = state.get("global_step")
-        if (state.get("schema") != meta["schema"] or type(step) is not int
-                or not 0 <= step <= self.distill_cfg.steps or step != meta.get("global_step")):
-            raise ValueError("Resume checkpoint step mismatch")
+        state = read_resume_state(path, max_step=self.distill_cfg.steps)
+        step = state["global_step"]
         for module, key in ((self.projectors, "projector_state"), (self.aux_heads, "aux_state")):
             if (module is None) != (state.get(key) is None):
                 raise ValueError("Resume checkpoint module mismatch")

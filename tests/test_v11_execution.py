@@ -5,7 +5,9 @@ from pathlib import Path
 import pytest
 import torch
 
+from tests.test_v10_joint import _model as _expanded_model
 from tests.test_v11_distillation import _make_word_teacher, _toy_model_and_tokenizer
+from vincent.neural_fusion import v11_databricks
 from vincent.neural_fusion.v10_cached_baseline import cached_outputs
 from vincent.neural_fusion.v10_resume import Budget, Store, file_sha
 from vincent.neural_fusion.v11_distillation import V11DistillationConfig, fuse_multi_teacher_targets
@@ -46,8 +48,12 @@ def test_resume_matches_uninterrupted_training(tmp_path, monkeypatch):
     uninterrupted = new_trainer()
     uninterrupted.fit(inputs["train"], replay_examples=inputs["replay"])
     initial = new_trainer()
-    journal = RunJournal(tmp_path / "training", training_identity(initial, "test", **inputs),
-                         max_bytes=48 * 1024**2, max_attempts=8)
+    identity = training_identity("test", config, tok, initial.hw, **inputs)
+
+    def open_journal():
+        return RunJournal(tmp_path / "training", identity, max_bytes=48 * 1024**2, max_attempts=8)
+
+    journal = open_journal()
     clock = Clock()
     common = {"journal": journal, "checkpoint_every": 2, "checkpoint_max_bytes": 16 * 1024**2,
               "reserve_seconds": 1, **inputs}
@@ -67,6 +73,7 @@ def test_resume_matches_uninterrupted_training(tmp_path, monkeypatch):
     interrupted_dir.mkdir()
     (interrupted_dir / "resume.pt").write_bytes(b"interrupted")
 
+    common["journal"] = open_journal()
     resumed = new_trainer()
     final = run_training_slice(resumed, budget=Budget(11, clock=clock), **common)
     assert final["checkpoint_step"] == 4 and final["steps_applied_in_call"] == 2
@@ -76,7 +83,7 @@ def test_resume_matches_uninterrupted_training(tmp_path, monkeypatch):
         for key in left:
             torch.testing.assert_close(left[key], right[key], atol=0, rtol=0)
     assert run_training_slice(new_trainer(), budget=Budget(11, clock=clock), **common)["status"] == "TRAINING_REUSED"
-    directory, _ = journal.get("step-00000004")
+    directory, _ = common["journal"].get("step-00000004")
     with (directory / "resume.pt").open("ab") as f:
         f.write(b"changed")
     with pytest.raises(ValueError, match="integrity"):
@@ -105,8 +112,9 @@ def test_evaluation_resumes_without_rescoring_and_binds_order(tmp_path):
         journal.put("overflow", {"payload": "x" * 4096})
 
 
-def test_private_parent_and_external_teacher_manifest(tmp_path):
-    model, tok = _toy_model_and_tokenizer(seed=72)
+@pytest.mark.parametrize("expanded", [False, True])
+def test_private_parent_and_external_teacher_manifest(tmp_path, expanded):
+    model, tok = _expanded_model()[:2] if expanded else _toy_model_and_tokenizer(seed=72)
     source, private = tmp_path / "source", tmp_path / "private"
     save_vincent_checkpoint(model, tok, source)
     receipt = preserve_private_checkpoint(source, private)
@@ -161,3 +169,55 @@ def test_checkpoint_stream_cap_preserves_prior_file(tmp_path):
         trainer.save_resume_checkpoint(path, max_bytes=256)
     assert file_sha(path) == original["sha256"]
     assert trainer.load_resume_checkpoint(path) == 0
+
+
+def test_databricks_job_entrypoint_cpu_integration(tmp_path, monkeypatch):
+    monkeypatch.setattr(v11_databricks, "_VOLUMES_ROOT", tmp_path)
+    model, tok, _ = _expanded_model()
+    staging, parent = tmp_path / "local", tmp_path / "original-v10"
+    save_vincent_checkpoint(model, tok, staging)
+    receipt = preserve_private_checkpoint(staging, parent)
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    teacher = _make_word_teacher(
+        "source", "org/a", "a" * 40, [("first", "train", "Calculate the margin for 10 units.", "Margin 10")]
+    )
+    targets = inputs / "teacher.json"
+    targets.write_text(json.dumps({"schema": "vincent-v11-offline-teacher-v1", **asdict(teacher)}))
+    tasks = inputs / "suite.json"
+    tasks.write_text(json.dumps([{
+        "id": "arith-01", "domain": "math_and_logic",
+        "prompt": "What is the number x in 2x = 4?",
+        "spec": {"verifier": "exact_math", "linear_equation": {"a": 2, "b": 0, "c": 4}},
+    }]))
+    root = tmp_path / "v11-integration"
+    plan = inputs / "plan.json"
+    plan.write_text(json.dumps({
+        "schema": "vincent-v11-reviewed-job-v1",
+        "experiment_id": "integration",
+        "invocation_seconds": 30,
+        "reserve_seconds": 1,
+        "device": "cpu",
+        "parent": {"path": str(parent), "manifest_sha256": receipt["manifest_sha256"]},
+        "journal_root": str(root),
+        "teachers": [{"file": targets.name, "sha256": file_sha(targets)}],
+        "distillation": {"seed": 1, "steps": 1, "max_seq_len": 96},
+        "memory_cap_gib": 1,
+        "checkpoint_every": 1,
+        "checkpoint_max_bytes": 16 * 1024**2,
+        "training_journal": {"max_bytes": 32 * 1024**2, "max_attempts": 3},
+        "evaluation_journal": {"max_bytes": 64 * 1024, "max_attempts": 3},
+        "evaluation": {"file": tasks.name, "sha256": file_sha(tasks), "max_new_tokens": 2},
+    }))
+    pin = file_sha(plan)
+    preflight = v11_databricks.run_job(plan, pin, "preflight")
+    assert preflight["status"] == "DRY_RUN_PREFLIGHT_OK" and not root.exists()
+    with pytest.raises(ValueError, match="existing training records"):
+        v11_databricks.run_job(plan, pin, "evaluate")
+    result = v11_databricks.run_job(plan, pin, "train")
+    assert result["checkpoint_step"] == 1
+    assert v11_databricks.run_job(plan, pin, "train")["status"] == "TRAINING_REUSED"
+    result = v11_databricks.run_job(plan, pin, "evaluate")
+    assert result["status"] == "EVALUATION_COMPLETE" and result["tested"] == 1
+    assert result["quality_acceptance"] is None
+    assert file_sha(parent / "provenance_manifest.json") == receipt["manifest_sha256"]

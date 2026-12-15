@@ -21,7 +21,10 @@ def read_pinned_json(path, sha256, *, max_bytes):
         raise ValueError("Invalid pinned input")
     if not 0 < path.stat().st_size <= max_bytes:
         raise ValueError("Pinned input exceeds byte cap")
-    raw = path.read_bytes()
+    with path.open("rb") as f:
+        raw = f.read(max_bytes + 1)
+    if not 0 < len(raw) <= max_bytes:
+        raise ValueError("Pinned input exceeds byte cap")
     if hashlib.sha256(raw).hexdigest() != sha256:
         raise ValueError("Pinned input checksum mismatch")
     return json.loads(raw)

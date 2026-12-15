@@ -12,7 +12,9 @@ from .v11_coding_agent import SecurePythonSandbox
 from .v11_distillation import V11DistillationConfig, fuse_multi_teacher_targets
 from .v11_execution import RunJournal, resource_receipt, run_evaluation_slice, run_training_slice, training_identity
 from .v11_job_inputs import load_private_parent, load_teacher_artifact, read_pinned_json
-from .v11_trainer import V11TrainerConfig, V11UnifiedTrainer, detect_hardware_profile
+from .v11_trainer import V11TrainerConfig, V11UnifiedTrainer, detect_hardware_profile, host_memory, read_resume_state
+
+_VOLUMES_ROOT = Path("/Volumes")
 
 
 def _input_path(directory, name):
@@ -42,7 +44,7 @@ def run_job(plan_path, expected_sha256, stage):
     # Require a new V11 namespace and keep all mounted inputs disjoint.
     parent_path = Path(plan["parent"]["path"])
     for path in (root, parent_path, plan_path):
-        if (not path.is_absolute() or not path.is_relative_to("/Volumes")
+        if (not path.is_absolute() or not path.is_relative_to(_VOLUMES_ROOT)
                 or ".." in path.parts or any(p.is_symlink() for p in (path, *path.parents))):
             raise ValueError("V11 provider inputs must be private volume paths")
     if (root.name != "v11-" + plan["experiment_id"]
@@ -73,11 +75,9 @@ def run_job(plan_path, expected_sha256, stage):
 
     config = V11TrainerConfig(distillation=dcfg, device_policy=plan["device"],
                               max_memory_gb=plan["memory_cap_gib"])
-    trainer = V11UnifiedTrainer(model, tokenizer, config, teacher_dims=teacher_dims)
-    del model
-    identity = training_identity(trainer, expected_sha256, **splits)
+    identity = training_identity(expected_sha256, config, tokenizer, hw, **splits)
     if stage == "preflight":
-        trainer.config = replace(config, dry_run=True)
+        trainer = V11UnifiedTrainer(model, tokenizer, replace(config, dry_run=True), teacher_dims=teacher_dims)
         _, receipt = trainer.fit(splits["train"], replay_examples=splits["replay"],
                                  heldout_examples=splits["heldout"])
         return {**receipt, "plan_sha256": expected_sha256, "fusion": fusion_audit,
@@ -89,6 +89,8 @@ def run_job(plan_path, expected_sha256, stage):
         raise ValueError("Evaluation requires existing training records")
     journal = RunJournal(train_root, identity, **plan["training_journal"])
     if stage == "train":
+        trainer = V11UnifiedTrainer(model, tokenizer, config, teacher_dims=teacher_dims)
+        del model
         report = run_training_slice(
             trainer, journal=journal, budget=budget, **splits,
             checkpoint_every=plan["checkpoint_every"], checkpoint_max_bytes=plan["checkpoint_max_bytes"],
@@ -100,11 +102,18 @@ def run_job(plan_path, expected_sha256, stage):
     if committed is None:
         raise ValueError("Evaluation requires a committed final training snapshot")
     directory, snapshot = committed
-    if trainer.load_resume_checkpoint(directory / "resume.pt") != dcfg.steps:
+    if snapshot["bytes"] > plan["checkpoint_max_bytes"]:
+        raise ValueError("Evaluation snapshot exceeds the reviewed byte cap")
+    headroom = host_memory()["visible_headroom_bytes"]
+    if headroom is not None and snapshot["bytes"] > int(0.9 * headroom):
+        raise MemoryError("Insufficient host headroom to read the candidate snapshot")
+    state = read_resume_state(directory / "resume.pt", max_step=dcfg.steps)
+    if state["global_step"] != dcfg.steps:
         raise ValueError("Final checkpoint step mismatch")
-    candidate = trainer.student.eval()
-    device = trainer.device
-    del trainer
+    model.load_state_dict(state["student_state"], strict=True)
+    del state
+    device = torch.device(plan["device"])
+    candidate = model.to(device).eval()
 
     evaluation = plan["evaluation"]
     tasks = read_pinned_json(_input_path(plan_path.parent, evaluation["file"]), evaluation["sha256"],
@@ -121,6 +130,9 @@ def run_job(plan_path, expected_sha256, stage):
     }, **plan["evaluation_journal"])
 
     def score(task):
+        rendered = tokenizer.render_chat([{"role": "user", "content": task["prompt"]}], add_generation_prompt=True)
+        if len(tokenizer.encode(rendered)) + evaluation["max_new_tokens"] > candidate.max_seq_len:
+            raise ValueError("Reviewed evaluation prompt exceeds untruncated context")
         response = candidate.generate(tokenizer, task["prompt"], max_new_tokens=evaluation["max_new_tokens"],
                                       temperature=0.0)
         return score_v11_benchmark_task(task, response["generated_text"], sandbox)

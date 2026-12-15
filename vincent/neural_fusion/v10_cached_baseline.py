@@ -1,5 +1,7 @@
 """Read-only CPU scoring of the private, receipt-bound V10 slot-1 cache."""
 
+import hashlib
+import json
 from pathlib import Path
 
 from .paired_checkpoint_eval import V7_MANIFEST, build_panels
@@ -66,6 +68,15 @@ def score_cached_baseline(volume):
     if progress["steps"] != 0 or progress["records"] < 267:
         raise ValueError("V10 cache predates the verified slot-1 receipt")
 
+    final = evaluation.get_json("final-summary")
+    if final is not None:
+        if (final.get("status") != "A10G_V10_RESUMABLE_EVALUATION_COMPLETED"
+                or final.get("checkpoint_manifest_sha256") != _CANDIDATE
+                or type(final.get("quality_acceptance")) is not bool
+                or final.get("promotion_allowed") is not False):
+            raise ValueError("Committed V10 summary identity mismatch")
+        return final
+
     prior = read_pinned_json(volume / "native_sampled_v7_paired_quality_v1" / "paired-report.json",
                             _PRIOR_REPORT, max_bytes=MAX_JSON_BYTES)
     # The panel contents are deterministic. The prior report validates the exact
@@ -85,7 +96,10 @@ def score_cached_baseline(volume):
         "wins_vs_v7": fixed["overall"]["wins_vs_v7"], "regressions_vs_v7": fixed["overall"]["regressions_vs_v7"],
     }
     fresh, provenance = evaluation.get_json("fresh-panel")
-    if len(fresh) != 168 or len({t["id"] for t in fresh}) != 168:
+    task_sha256 = hashlib.sha256(json.dumps(fresh, sort_keys=True).encode()).hexdigest()
+    if (len(fresh) != 168 or len({t["id"] for t in fresh}) != 168
+            or provenance.get("task_sha256") != task_sha256
+            or provenance.get("seed") != trained["heldout_seed"]):
         raise ValueError("Unexpected cached fresh panel coverage")
     candidate_score = fresh_score(fresh, [r["generated_text"] for r in cached_outputs(
         evaluation, "fresh-v10", fresh, tokenizer)])
@@ -101,7 +115,7 @@ def score_cached_baseline(volume):
         "cache_run_id": 24405354338342, "records_observed": progress["records"],
         "fixed": fixed_summary,
         "fresh": {"tested": candidate_score["tested"], "v10_correct": candidate_score["correct"],
-                  "provenance": {k: provenance[k] for k in ("seed",) if k in provenance},
+                  "tasks_sha256": task_sha256, "external_independent": False,
                   "family_majority_correct": majority_report(fresh, candidate_score)["majority_correct"],
                   "comparisons": comparisons},
         "full_evaluation_complete": False, "quality_acceptance": None,

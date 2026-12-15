@@ -13,7 +13,7 @@ from uuid import uuid4
 import torch
 
 from .v10_resume import Budget, canonical, digest, file_sha
-from .v11_trainer import V11UnifiedTrainer
+from .v11_trainer import V11UnifiedTrainer, host_memory
 
 _METADATA_BYTES = 64 * 1024
 
@@ -38,8 +38,20 @@ class RunJournal:
         if self.root.is_symlink():
             raise ValueError("Invalid journal root")
         self.root.mkdir(parents=True, exist_ok=True)
+        self._attempts = self._scan()
+        self._committed = {}
+        self._logical_bytes = 0
+        for entry in self._attempts:
+            self._logical_bytes += sum(p.stat().st_size for p in self._files(entry).values())
+            if (entry / "complete").is_dir():
+                name = entry.name.split(".")[0]
+                if name in self._committed:
+                    raise ValueError("Conflicting completed journal attempts")
+                self._committed[name] = entry
+        if self._logical_bytes > self.max_bytes:
+            raise ValueError("Journal byte cap exceeded")
 
-    def _entries(self):
+    def _scan(self):
         entries = sorted(self.root.iterdir())
         if len(entries) > self.max_attempts:
             raise ValueError("Journal attempt cap exceeded")
@@ -64,8 +76,7 @@ class RunJournal:
         return files
 
     def logical_bytes(self):
-        sizes = (p.stat().st_size for e in self._entries() for p in self._files(e).values())
-        return sum(sizes)
+        return self._logical_bytes
 
     def _read(self, entry):
         files = self._files(entry)
@@ -86,22 +97,16 @@ class RunJournal:
         return doc["result"]
 
     def names(self):
-        names = [e.name.split(".")[0] for e in self._entries() if (e / "complete").exists()]
-        if len(set(names)) != len(names):
-            raise ValueError("Conflicting completed journal attempts")
-        return set(names)
+        return set(self._committed)
 
     def get(self, name):
-        entries = [e for e in self._entries() if e.name.split(".")[0] == name and (e / "complete").exists()]
-        if len(entries) > 1:
-            raise ValueError("Conflicting completed journal attempts")
-        return (entries[0], self._read(entries[0])) if entries else None
+        entry = self._committed.get(name)
+        return (entry, self._read(entry)) if entry is not None else None
 
     def put(self, name, result, *, checkpoint=None):
         if not re.fullmatch(r"[a-z0-9-]{1,48}", name):
             raise ValueError("Invalid journal record name")
-        entries = self._entries()
-        if len(entries) >= self.max_attempts or self.get(name) is not None:
+        if len(self._attempts) >= self.max_attempts or name in self._committed:
             raise ValueError("Journal record already committed or attempt cap reached")
         sources = {} if checkpoint is None else {
             "resume.pt": checkpoint, "resume.sha256.json": checkpoint.with_suffix(".sha256.json"),
@@ -113,13 +118,18 @@ class RunJournal:
             raise ValueError("Journal logical byte cap reached")
         entry = self.root / f"{name}.{uuid4().hex}"
         entry.mkdir()
-        for name, source in sources.items():
-            with source.open("rb") as src, (entry / name).open("xb") as dest:
-                shutil.copyfileobj(src, dest, 1024 * 1024)
-        with (entry / "receipt.json").open("xb") as f:
-            f.write(receipt)
-        self._read(entry)
-        (entry / "complete").mkdir()
+        self._attempts.append(entry)
+        try:
+            for filename, source in sources.items():
+                with source.open("rb") as src, (entry / filename).open("xb") as dest:
+                    shutil.copyfileobj(src, dest, 1024 * 1024)
+            with (entry / "receipt.json").open("xb") as f:
+                f.write(receipt)
+            self._read(entry)
+            (entry / "complete").mkdir()
+            self._committed[name] = entry
+        finally:
+            self._logical_bytes += sum(p.stat().st_size for p in self._files(entry).values())
         return entry
 
 
@@ -128,6 +138,7 @@ def resource_receipt(device, budget):
     report = {
         "elapsed_seconds": round(budget.clock() - budget.start, 3),
         "driver_peak_rss_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024,
+        "host": host_memory(),
         "cuda": None,
     }
     if device.type == "cuda":
@@ -142,19 +153,19 @@ def resource_receipt(device, budget):
     return report
 
 
-def training_identity(trainer, plan, train, replay, heldout):
+def training_identity(plan, config, tokenizer, hardware, train, replay, heldout):
     # Hash one row at a time to avoid materializing a second fused corpus.
     rows = [[digest(asdict(row)) for row in split] for split in (train, replay, heldout)]
     return {
         "schema": "vincent-v11-training-execution-v1",
         "plan": plan,
-        "config": asdict(trainer.config),
-        "tokenizer": trainer.tokenizer.sha256(),
+        "config": asdict(config),
+        "tokenizer": tokenizer.sha256(),
         "splits": [digest(split) for split in rows],
         "execution": {
-            "device": trainer.device_str, "torch": str(torch.__version__),
-            "gpu_name": trainer.hw.gpu_name if trainer.device.type == "cuda" else None,
-            "bf16": trainer.distill_cfg.use_bf16_autocast,
+            "device": config.device_policy, "torch": str(torch.__version__),
+            "gpu_name": hardware.gpu_name if config.device_policy == "cuda" else None,
+            "bf16": config.device_policy == "cuda" and hardware.bf16_supported and config.distillation.use_bf16_autocast,
         },
     }
 
