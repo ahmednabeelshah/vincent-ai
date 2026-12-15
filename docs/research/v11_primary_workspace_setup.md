@@ -1,3 +1,7 @@
+## Live primary volume verification — 2026-12-15
+
+Owner screenshot confirms Vincent-02-Executor READ VOLUME and WRITE VOLUME; live exact root HEAD and list both HTTP 200. CI 49486624913 passed for source 06a25dcf86618773c87e92bf535a2c64d8164c8d. Deployed worker version bc2f0327-cf1b-4088-bd66-3b60fa2ad8d4, deployment 4aa23cad-3ff0-4618-b141-5b4c39dbf19d; all 21 bindings and handlers/runtime preserved. Workflow vincent-primary-volume-write-20261215-01 returned PUT 204, GET 200, write_verified=true, readback_verified=true for fixed private diagnostic file `_vincent_primary_write_probe_20261215_v1.txt` (no overwrite or deletion). No compute submitted. Compute mount, actual capacity, primary free-only admission and workload-specific input portability remain unverified; primary GPU execution not yet enabled. Screenshot also shows All account users ALL PRIVILEGES; review inherited or direct grants before storing private checkpoints. No change to permissions performed.
+
 # Primary Databricks workspace — V11 setup
 
 ## Verified 2026-12-15
