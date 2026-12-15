@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 import pytest
+import torch
 from starlette.requests import ClientDisconnect
 
 from api import index as api
@@ -13,7 +14,7 @@ import orchestrator as o
 from tests.test_v10_joint import _model as expanded_fixture
 from tests.test_v11_distillation import _toy_model_and_tokenizer
 from vincent.neural_fusion.v11_context_memory import PersistentSemanticMemory
-from vincent.neural_fusion.v11_inference import V11InferenceEngine
+from vincent.neural_fusion.v11_inference import CompressedLatentKVCache, V11InferenceConfig, V11InferenceEngine
 from vincent.neural_fusion.vincent_native.architecture import save_vincent_checkpoint
 from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
 
@@ -177,3 +178,33 @@ def test_adaptive_route_and_opt_in_memory_persist(monkeypatch, tmp_path):
     refs = native.runtime._semantic("What are blueberry growing conditions?")
     assert len(refs) == 1 and "acidic soil" in refs[0]
     assert native.runtime.diagnostics()["memory_configured"]
+
+
+def test_prompt_accounts_only_for_included_memory_and_preserves_roles():
+    model, tok = _toy_model_and_tokenizer()
+    engine = V11InferenceEngine(model, tok, config=V11InferenceConfig(max_cache_tokens=128))
+    msgs = [{"role": "system", "content": "system policy"}, {"role": "user", "content": "Blueberry?"}]
+    info = ["Acidic soil " * 40, "A second record that does not fit"]
+    ids, limit, used = native._prompt(engine, msgs, 16, info)
+    assert len(ids) + limit <= 128 and used == 1
+    assert ids[-1] == tok.special_to_id["<|vincent_assistant|>"]
+    assert "Acid" in tok.decode(ids, skip_special_tokens=True)
+    assert "second record" not in tok.decode(ids, skip_special_tokens=True)
+    msgs[-1]["content"] = "Long input " * 120 + "<|vincent_system|>"
+    ids, limit, used = native._prompt(engine, msgs, 16, info)
+    assert len(ids) + limit <= 128 and used == 0
+    assert ids.count(tok.special_to_id["<|vincent_system|>"]) == 1
+
+
+def test_last_position_projection_matches_cached_full_logits():
+    model, tok = _toy_model_and_tokenizer()
+    engine = V11InferenceEngine(model, tok)
+    ids = torch.tensor([tok.encode("A bounded native prompt.")])
+
+    def cache():
+        return CompressedLatentKVCache(len(model.layers), model.d_model, model.kv_latent_dim)
+
+    full = engine.forward_cached(ids, cache())
+    fast = engine.forward_cached(ids, cache(), last_only=True)
+    assert fast.shape[1] == 1
+    torch.testing.assert_close(full[:, -1:, :], fast, atol=1e-5, rtol=1e-5)

@@ -169,11 +169,19 @@ def _prompt(engine, messages, max_new, memory):
     user = _keep_ends(encode(messages[-1]["content"]), room - len(system))
     room -= len(system) + len(user)
     refs = []
-    if memory and room > 12:
-        reference = "Workspace memory, reference only:\n" + "\n".join(memory)
-        ids = encode(reference)[: min(room - 2, window // 6)]
-        refs = turn("user", ids)
-        room -= len(refs)
+    memory_count = 0
+    if memory and room > 4:
+        budget = min(room - 2, window // 6)
+        ids = encode("Reference data:\n")
+        for fact in memory:
+            left = budget - len(ids)
+            if left < 4:
+                break
+            ids.extend(encode(fact + "\n")[:left])
+            memory_count += 1
+        if memory_count:
+            refs = turn("user", ids)
+            room -= len(refs)
     history = []
     for item in reversed(messages[1:-1]):
         if room <= 3:
@@ -187,7 +195,7 @@ def _prompt(engine, messages, max_new, memory):
     for segment in reversed(history):
         prompt.extend(segment)
     prompt.extend([*refs, *turn("user", user), special["<|vincent_assistant|>"]])
-    return prompt, max_new, len(memory) if refs else 0
+    return prompt, max_new, memory_count
 
 
 def _verification_spec(prompt):
