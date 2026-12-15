@@ -1,0 +1,31 @@
+{
+  "schema": "vincent-v10-same-job-recovery-v1",
+  "source_commit": "b7006799d2ff00c1ef1abcc68debd0bcb98eca97",
+  "candidate_manifest": "482adcf4a2c7d661bea4b181df4b62d0df9288f9cffd938bd182b5c6335e3566",
+  "prior_records": 267,
+  "job_id": 389558530348550,
+  "run_id": 297750433572787,
+  "settings_digest": "c8b9924f80f31d1e811cda002ac9b80e121711b40cf24d2b69861e170f184433",
+  "executor_commit": "dfb2455bcb270799d97939743b90ae9b268cc093",
+  "ci_runs": [
+    49483509203,
+    49483509361
+  ],
+  "ci_status": "SUCCESS",
+  "worker_version": "45303b31-fd55-40b2-abab-5d63bdd45203",
+  "deployment": "a600831b-5b82-4979-9a4e-121a46aa703e",
+  "rollback": "3b34b582-727a-4d17-838d-2e8423eb7d7d",
+  "preserved_modules": 29,
+  "preserved_bindings": 66,
+  "workflow_instance": "v10-evaluation-slot2-terminal-recovery-20261215-01",
+  "status_instance": "v10-eval2-recovered-run-297750433572787-status-01",
+  "accelerator": "GPU_1xA10",
+  "timeout_seconds": 1800,
+  "paid_compute": false,
+  "job_created": false,
+  "provider_state": "RUNNING",
+  "task_state": "PENDING",
+  "execution_duration_ms": 0,
+  "full_evaluation_complete": false,
+  "quality_accepted": false
+}
