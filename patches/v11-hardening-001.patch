@@ -1,0 +1,633 @@
+diff --git a/tests/test_v11_reasoning.py b/tests/test_v11_reasoning.py
+index 3b27fb3..5edc1cd 100644
+--- a/tests/test_v11_reasoning.py
++++ b/tests/test_v11_reasoning.py
+@@ -50,3 +50,3 @@ def test_independent_verifiers_catch_false_reasoning_and_verify_invariants():
+     sloppy = mv.verify("Check", "2 + 2 = 9\nANSWER: 7", {"linear_equation": {"a": 3, "b": 7, "c": 28}})
+-    assert sloppy.verified and sloppy.score < 1.0 and sloppy.diagnostics
++    assert (not sloppy.verified) and sloppy.score == 0.85 and sloppy.diagnostics  # correct answer but wrong inline step: never "verified"
+ 
+diff --git a/vincent/neural_fusion/v11_coding_agent.py b/vincent/neural_fusion/v11_coding_agent.py
+index 2689186..7fda86d 100644
+--- a/vincent/neural_fusion/v11_coding_agent.py
++++ b/vincent/neural_fusion/v11_coding_agent.py
+@@ -19,2 +19,3 @@ import os
+ import re
++import secrets
+ import subprocess
+@@ -93,2 +94,28 @@ FORBIDDEN_CALLS: Set[str] = {
+ 
++# Fail-closed import policy: only these pure-computation modules may be imported.
++ALLOWED_MODULES: Set[str] = {
++    "math", "re", "json", "itertools", "functools", "collections", "heapq", "bisect",
++    "decimal", "fractions", "statistics", "random", "dataclasses", "enum", "abc",
++    "datetime", "array", "numbers", "textwrap", "__future__",
++}
++
++# Names that must not even be referenced (aliasing `e = eval` is an escape).
++FORBIDDEN_NAME_REFS: Set[str] = {
++    "eval", "exec", "compile", "__import__", "open", "breakpoint", "globals",
++    "locals", "getattr", "setattr", "delattr", "exit", "quit", "SystemExit",
++    "BaseException", "GeneratorExit", "KeyboardInterrupt",
++}
++
++# Attribute names enabling frame/stack walking, introspection or string-driven access.
++FORBIDDEN_ATTRS: Set[str] = {
++    "f_back", "f_locals", "f_globals", "f_builtins", "f_code", "tb_frame", "tb_next",
++    "gi_frame", "gi_code", "cr_frame", "cr_code", "ag_frame", "ag_code", "mro",
++    "format", "format_map", "__traceback__", "__getattribute__", "__getattr__",
++    "__reduce__", "__reduce_ex__", "__self__", "__func__", "__wrapped__",
++    "__init_subclass__", "__set_name__", "__subclasshook__", "__base__",
++}
++
++_DUNDER_STR_RE = re.compile(r"__[A-Za-z0-9_]+__")
++_SAFE_DUNDER_STRINGS = {"__name__", "__main__", "__future__"}
++
+ FORBIDDEN_DUNDERS: Set[str] = {
+@@ -163,2 +190,5 @@ class StaticSecurityScanner:
+         forbidden_dunders: Optional[Set[str]] = None,
++        allowed_modules: Optional[Set[str]] = None,
++        forbidden_attrs: Optional[Set[str]] = None,
++        forbidden_name_refs: Optional[Set[str]] = None,
+         max_code_bytes: int = 32768,
+@@ -169,2 +199,5 @@ class StaticSecurityScanner:
+         self.forbidden_dunders = set(forbidden_dunders or FORBIDDEN_DUNDERS)
++        self.allowed_modules = set(allowed_modules if allowed_modules is not None else ALLOWED_MODULES)
++        self.forbidden_attrs = set(forbidden_attrs if forbidden_attrs is not None else FORBIDDEN_ATTRS)
++        self.forbidden_name_refs = set(forbidden_name_refs if forbidden_name_refs is not None else FORBIDDEN_NAME_REFS)
+         self.max_code_bytes = int(max_code_bytes)
+@@ -192,9 +225,8 @@ class StaticSecurityScanner:
+                     root_mod = alias.name.split(".")[0]
+-                    if root_mod in self.forbidden_modules:
++                    if root_mod in self.forbidden_modules or root_mod not in self.allowed_modules:
+                         violations.append(f"Forbidden import: {alias.name}")
+             elif isinstance(node, ast.ImportFrom):
+-                if node.module:
+-                    root_mod = node.module.split(".")[0]
+-                    if root_mod in self.forbidden_modules:
+-                        violations.append(f"Forbidden from-import: {node.module}")
++                root_mod = (node.module or "").split(".")[0]
++                if node.level or not root_mod or root_mod in self.forbidden_modules or root_mod not in self.allowed_modules:
++                    violations.append(f"Forbidden from-import: {node.module or '.'}")
+             elif isinstance(node, ast.Call):
+@@ -205,4 +237,4 @@ class StaticSecurityScanner:
+             elif isinstance(node, ast.Attribute):
+-                if node.attr in self.forbidden_dunders:
+-                    violations.append(f"Forbidden dunder attribute access: {node.attr}")
++                if node.attr in self.forbidden_dunders or node.attr in self.forbidden_attrs:
++                    violations.append(f"Forbidden attribute access: {node.attr}")
+             elif isinstance(node, ast.Name):
+@@ -210,2 +242,10 @@ class StaticSecurityScanner:
+                     violations.append(f"Forbidden dunder identifier: {node.id}")
++                elif node.id in self.forbidden_name_refs:
++                    violations.append(f"Forbidden name reference: {node.id}")
++            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
++                for m in _DUNDER_STR_RE.findall(node.value):
++                    if m not in _SAFE_DUNDER_STRINGS:
++                        violations.append(f"Forbidden dunder string literal: {m}")
++            elif isinstance(node, (ast.Global, ast.Nonlocal)):
++                violations.append("Forbidden global/nonlocal declaration")
+ 
+@@ -214,4 +254,24 @@ class StaticSecurityScanner:
+ 
++_RUNNER_SOURCE = """\
++import sys
++_nonce = sys.stdin.readline().strip()
++_cand = open('candidate.py', encoding='utf-8').read()
++_harn = open('harness.py', encoding='utf-8').read()
++_ns = {'__name__': '__candidate__'}
++exec(compile(_cand, 'candidate.py', 'exec'), _ns)
++exec(compile(_harn, 'harness.py', 'exec'), _ns)
++sys.stdout.flush()
++sys.stdout.write('\\n' + _nonce + '\\n')
++sys.stdout.flush()
++"""
++
++
+ class SecurePythonSandbox:
+-    """Isolated subprocess runner with AST security scan, timeouts, and output/resource caps."""
++    """Isolated subprocess runner with AST scan, timeouts, and CPU/memory/file/output caps.
++
++    Pass/fail is NOT inferred from the exit code alone: the runner prints a
++    per-run secret nonce (delivered over stdin, never present in the candidate's
++    namespace or source) only after the candidate AND harness both completed.
++    Early ``exit``/``SystemExit``/``os._exit``-style forgeries cannot produce it.
++    """
+ 
+@@ -224,2 +284,4 @@ class SecurePythonSandbox:
+         max_file_bytes: int = 1024 * 1024,
++        max_memory_bytes: int = 512 * 1024 * 1024,
++        max_open_files: int = 32,
+         scanner: Optional[StaticSecurityScanner] = None,
+@@ -230,2 +292,4 @@ class SecurePythonSandbox:
+         self.max_file_bytes = int(max_file_bytes)
++        self.max_memory_bytes = int(max_memory_bytes)
++        self.max_open_files = int(max_open_files)
+         self.scanner = scanner or StaticSecurityScanner()
+@@ -240,6 +304,12 @@ class SecurePythonSandbox:
+         fsize = self.max_file_bytes
++        mem = self.max_memory_bytes
++        nofile = self.max_open_files
+ 
+         def _apply() -> None:
++            os.setsid()
+             resource.setrlimit(resource.RLIMIT_CPU, (cpu_s, cpu_s))
+             resource.setrlimit(resource.RLIMIT_FSIZE, (fsize, fsize))
++            resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
++            resource.setrlimit(resource.RLIMIT_NOFILE, (nofile, nofile))
++            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+ 
+@@ -247,2 +317,7 @@ class SecurePythonSandbox:
+ 
++    def _fail(self, t0: float, scan: SecurityScanResult, summary: str, *, code: int = -1, timed_out: bool = False,
++              stdout: str = "", stderr: str = "") -> SandboxResult:
++        return SandboxResult(False, code, timed_out, stdout, stderr,
++                             round((time.perf_counter() - t0) * 1000.0, 2), scan, summary)
++
+     def run(self, candidate_code: str, test_harness: str) -> SandboxResult:
+@@ -251,13 +326,5 @@ class SecurePythonSandbox:
+         if not scan.safe:
+-            return SandboxResult(
+-                passed=False,
+-                exit_code=-1,
+-                timed_out=False,
+-                stdout="",
+-                stderr="",
+-                elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+-                security_scan=scan,
+-                failure_summary="Security/Syntax gate failed: " + "; ".join(scan.violations),
+-            )
+-
++            return self._fail(t0, scan, "Security/Syntax gate failed: " + "; ".join(scan.violations))
++        if not (test_harness or "").strip():
++            return self._fail(t0, scan, "Empty test harness cannot verify anything")
+         try:
+@@ -265,49 +332,59 @@ class SecurePythonSandbox:
+         except SyntaxError as exc:
+-            return SandboxResult(
+-                passed=False,
+-                exit_code=-1,
+-                timed_out=False,
+-                stdout="",
+-                stderr="",
+-                elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+-                security_scan=scan,
+-                failure_summary=f"Invalid test harness syntax: {exc.msg}",
+-            )
++            return self._fail(t0, scan, f"Invalid test harness syntax: {exc.msg}")
+ 
+-        combined = candidate_code + "\n\n# --- VERIFICATION HARNESS ---\n" + test_harness + "\n"
++        nonce = secrets.token_hex(16)
+         with tempfile.TemporaryDirectory(prefix="vincent-v11-sandbox-") as tmp:
+-            script_path = Path(tmp) / "run_candidate.py"
+-            script_path.write_text(combined, encoding="utf-8")
+-            env = {
+-                "PATH": os.environ.get("PATH", ""),
+-                "PYTHONNOUSERSITE": "1",
+-                "PYTHONDONTWRITEBYTECODE": "1",
+-            }
++            tmpp = Path(tmp)
++            (tmpp / "candidate.py").write_text(candidate_code, encoding="utf-8")
++            (tmpp / "harness.py").write_text(test_harness, encoding="utf-8")
++            (tmpp / "runner.py").write_text(_RUNNER_SOURCE, encoding="utf-8")
++            env = {"PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0"}
++            out_path, err_path = tmpp / "stdout.bin", tmpp / "stderr.bin"
++            timed_out = False
++            rc = -1
+             try:
+-                proc = subprocess.run(
+-                    [sys.executable, "-I", "-S", str(script_path)],
+-                    cwd=tmp,
+-                    env=env,
+-                    capture_output=True,
+-                    timeout=self.timeout_s,
+-                    preexec_fn=self._preexec_limits() if os.name == "posix" else None,
+-                    check=False,
+-                )
+-                stdout = proc.stdout[: self.max_output_bytes].decode("utf-8", errors="replace")
+-                stderr = proc.stderr[: self.max_output_bytes].decode("utf-8", errors="replace")
+-                elapsed = round((time.perf_counter() - t0) * 1000.0, 2)
+-                ok = proc.returncode == 0
+-                summary = None if ok else (stderr.strip().splitlines()[-1] if stderr.strip() else f"exit_code={proc.returncode}")
+-                return SandboxResult(ok, proc.returncode, False, stdout, stderr, elapsed, scan, summary)
+-            except subprocess.TimeoutExpired:
+-                return SandboxResult(
+-                    passed=False,
+-                    exit_code=-9,
+-                    timed_out=True,
+-                    stdout="",
+-                    stderr="",
+-                    elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+-                    security_scan=scan,
+-                    failure_summary=f"Execution exceeded timeout ({self.timeout_s}s)",
+-                )
++                with open(out_path, "wb") as fo, open(err_path, "wb") as fe:
++                    proc = subprocess.Popen(
++                        [sys.executable, "-I", "-S", "runner.py"],
++                        cwd=tmp, env=env, stdin=subprocess.PIPE, stdout=fo, stderr=fe,
++                        preexec_fn=self._preexec_limits() if os.name == "posix" else None,
++                    )
++                    try:
++                        proc.communicate(input=(nonce + "\n").encode(), timeout=self.timeout_s)
++                        rc = proc.returncode
++                    except subprocess.TimeoutExpired:
++                        timed_out = True
++                        try:
++                            if os.name == "posix":
++                                os.killpg(proc.pid, 9)
++                            else:
++                                proc.kill()
++                        except (ProcessLookupError, PermissionError):
++                            proc.kill()
++                        proc.wait()
++                        rc = -9
++            except OSError as exc:
++                return self._fail(t0, scan, f"Sandbox launch failed: {exc}")
++
++            cap = self.max_output_bytes
++            raw_out = out_path.read_bytes() if out_path.exists() else b""
++            raw_err = err_path.read_bytes() if err_path.exists() else b""
++            elapsed = round((time.perf_counter() - t0) * 1000.0, 2)
++            if timed_out:
++                return SandboxResult(False, -9, True, "", "", elapsed, scan,
++                                     f"Execution exceeded timeout ({self.timeout_s}s)")
++            marker = ("\n" + nonce + "\n").encode()
++            completed = raw_out.endswith(marker)
++            if completed:
++                raw_out = raw_out[: -len(marker)]
++            stdout = raw_out[:cap].decode("utf-8", errors="replace")
++            stderr = raw_err[:cap].decode("utf-8", errors="replace")
++            ok = rc == 0 and completed
++            if ok:
++                summary = None
++            elif rc == 0:
++                summary = "Process exited 0 without completing the verification harness (forged/early exit)"
++            else:
++                summary = stderr.strip().splitlines()[-1] if stderr.strip() else f"exit_code={rc}"
++            return SandboxResult(ok, rc, False, stdout, stderr, elapsed, scan, summary)
+ 
+@@ -317,4 +394,5 @@ class MutationTester:
+ 
+-    def __init__(self, sandbox: Optional[SecurePythonSandbox] = None) -> None:
++    def __init__(self, sandbox: Optional[SecurePythonSandbox] = None, *, min_kill_rate: float = 0.5) -> None:
+         self.sandbox = sandbox or SecurePythonSandbox(timeout_s=2.0)
++        self.min_kill_rate = float(min_kill_rate)
+ 
+@@ -357,6 +435,9 @@ class MutationTester:
+             res = self.sandbox.run(m_code, test_harness)
+-            if not res.passed:
++            # A mutant only counts as killed if it was actually executed (passed the
++            # security/syntax gate) and the harness rejected it; scan/launch failures
++            # are infrastructure noise, not evidence the harness is discriminating.
++            if res.security_scan.safe and not res.passed and "Empty test harness" not in (res.failure_summary or ""):
+                 killed += 1
+         rate = killed / float(len(mutants))
+-        return MutationAuditResult(len(mutants), killed, round(rate, 4), killed > 0)
++        return MutationAuditResult(len(mutants), killed, round(rate, 4), rate >= self.min_kill_rate and killed > 0)
+ 
+@@ -405,2 +486,14 @@ class AutonomousCodingAgent:
+                 mut_audit = self.mutator.audit(code, test_harness) if self.run_mutation_audit else None
++                if mut_audit is not None and not mut_audit.non_vacuous:
++                    # Harness cannot discriminate faults: passing it is not verification.
++                    history[-1]["failure_summary"] = "Vacuous/weak harness: mutation audit did not meet kill-rate gate"
++                    return CodingTrace(
++                        task_prompt=task_prompt,
++                        verified=False,
++                        rounds_used=r,
++                        final_code=code,
++                        final_sandbox=res,
++                        mutation_audit=mut_audit,
++                        round_history=history,
++                    )
+                 return CodingTrace(
+diff --git a/vincent/neural_fusion/v11_context_memory.py b/vincent/neural_fusion/v11_context_memory.py
+index 17221a2..2456195 100644
+--- a/vincent/neural_fusion/v11_context_memory.py
++++ b/vincent/neural_fusion/v11_context_memory.py
+@@ -201,2 +201,3 @@ def _compute_record_sha(
+     version: int,
++    embedding: Optional[bytes] = None,
+ ) -> str:
+@@ -204,2 +205,3 @@ def _compute_record_sha(
+         {
++            "emb": hashlib.sha256(embedding).hexdigest() if embedding is not None else None,
+             "id": record_id,
+@@ -229,2 +231,3 @@ class PersistentSemanticMemory:
+         max_total_bytes: int = 16 * 1024 * 1024,
++        max_record_bytes: int = 8192,
+     ) -> None:
+@@ -238,2 +241,3 @@ class PersistentSemanticMemory:
+         self.max_total_bytes = int(max_total_bytes)
++        self.max_record_bytes = int(max_record_bytes)
+         self._conn = sqlite3.connect(str(self.db_path))
+@@ -299,2 +303,4 @@ class PersistentSemanticMemory:
+ 
++        if len(clean.encode("utf-8")) > self.max_record_bytes:
++            raise ValueError(f"Memory record exceeds max_record_bytes ({self.max_record_bytes})")
+         content_sha = hashlib.sha256(clean.encode("utf-8")).hexdigest()
+@@ -336,3 +342,3 @@ class PersistentSemanticMemory:
+         emb = self._embed(clean)
+-        rec_sha = _compute_record_sha(record_id, clean, entity, fact_key, split_tag, source, version)
++        rec_sha = _compute_record_sha(record_id, clean, entity, fact_key, split_tag, source, version, emb.tobytes())
+         bsize = len(clean.encode("utf-8")) + emb.nbytes
+@@ -369,5 +375,6 @@ class PersistentSemanticMemory:
+         self._conn.commit()
++        survived = self._conn.execute("SELECT 1 FROM memories WHERE record_id = ?", (record_id,)).fetchone() is not None
+         return {
+             "record_id": record_id,
+-            "status": "updated_conflict" if prior_ids else "inserted",
++            "status": ("updated_conflict" if prior_ids else "inserted") if survived else "evicted_immediately",
+             "version": version,
+@@ -402,3 +409,4 @@ class PersistentSemanticMemory:
+             """
+-            SELECT record_id, content, entity, fact_key, split_tag, source, version, record_sha256
++            SELECT record_id, content, entity, fact_key, split_tag, source, version, record_sha256,
++                   embedding, superseded_by
+             FROM memories
+@@ -406,6 +414,12 @@ def _compute_record_sha(
+         ).fetchall()
+-        for rid, content, entity, fact_key, split_tag, source, version, stored_sha in rows:
+-            actual = _compute_record_sha(rid, content, entity, fact_key, split_tag, source, int(version))
++        ids = {r[0]: (r[2], r[3], int(r[6])) for r in rows}
++        for rid, content, entity, fact_key, split_tag, source, version, stored_sha, emb_blob, sup in rows:
++            actual = _compute_record_sha(rid, content, entity, fact_key, split_tag, source, int(version), bytes(emb_blob))
+             if actual != stored_sha:
+                 raise ValueError(f"Memory integrity check failed (tampered record): {rid}")
++            if sup is not None and sup in ids:
++                # Supersession must point forward in the same (entity, fact_key) chain.
++                s_ent, s_key, s_ver = ids[sup]
++                if (s_ent, s_key) != (entity, fact_key) or s_ver <= int(version):
++                    raise ValueError(f"Memory integrity check failed (inconsistent supersession): {rid}")
+         return {"records_checked": len(rows), "integrity_ok": True}
+@@ -516,3 +530,6 @@ class PersistentSemanticMemory:
+         for h in hits:
+-            line = f"- [v{h['version']}] {h['content']}"
++            # Collapse whitespace/newlines and cap length so a stored record cannot forge prompt
++            # section headers (e.g. a fake "Query:" block) or smuggle multi-line instructions.
++            flat = " ".join(str(h["content"]).split())[:400]
++            line = f"- [v{h['version']}] {flat}"
+             tlen = len(tokenizer.encode(line + "\n"))
+diff --git a/vincent/neural_fusion/v11_distillation.py b/vincent/neural_fusion/v11_distillation.py
+index 70cacbe..9defd6a 100644
+--- a/vincent/neural_fusion/v11_distillation.py
++++ b/vincent/neural_fusion/v11_distillation.py
+@@ -1015,5 +1015,9 @@ def v11_distillation_loss(
+         t = float(config.temperature)
+-        s_log = F.log_softmax(r_shift_s[r_mask] / t, dim=-1)
+-        p_log = F.log_softmax(r_shift_p[r_mask] / t, dim=-1)
+-        rep_kl = F.kl_div(s_log, p_log, log_target=True, reduction="batchmean").clamp(min=0.0) * (t * t)
++        if bool(r_mask.any()):
++            s_log = F.log_softmax(r_shift_s[r_mask] / t, dim=-1)
++            p_log = F.log_softmax(r_shift_p[r_mask] / t, dim=-1)
++            rep_kl = F.kl_div(s_log, p_log, log_target=True, reduction="batchmean").clamp(min=0.0) * (t * t)
++        else:
++            # No supervised replay positions: batchmean over 0 rows is NaN and would skip every step.
++            rep_kl = r_shift_s.new_zeros(())
+         total = total + config.replay_ce_weight * rep_ce + config.replay_kl_weight * rep_kl
+diff --git a/vincent/neural_fusion/v11_inference.py b/vincent/neural_fusion/v11_inference.py
+index 6f5b85a..343333a 100644
+--- a/vincent/neural_fusion/v11_inference.py
++++ b/vincent/neural_fusion/v11_inference.py
+@@ -62,2 +62,8 @@ class CompressedLatentKVCache:
+         self.num_sink_tokens = int(num_sink_tokens)
++        if self.num_sink_tokens < 0:
++            raise ValueError("num_sink_tokens must be >= 0")
++        # tail = max_cache_tokens - sinks must be >= 1: a zero tail makes ``x[:, -0:]`` return the
++        # WHOLE tensor (silently disabling eviction) and a negative tail corrupts the window.
++        if self.max_cache_tokens is not None and self.max_cache_tokens <= self.num_sink_tokens:
++            raise ValueError("max_cache_tokens must exceed num_sink_tokens")
+         self._latents: List[Optional[torch.Tensor]] = [None] * self.num_layers
+@@ -226,2 +232,7 @@ def _attn_forward_cached(
+     rope_cap = int(attn.rope_cos.shape[2])
++    if total_len > rope_cap or q_len > rope_cap:
++        # Clamping positions to the table end would silently alias distinct positions.
++        raise ValueError(
++            f"Cached context ({total_len}) exceeds RoPE table ({rope_cap}); set max_cache_tokens <= {rope_cap}"
++        )
+     if q_len <= total_len:
+diff --git a/vincent/neural_fusion/v11_reasoning.py b/vincent/neural_fusion/v11_reasoning.py
+index 1a758a0..6eee83d 100644
+--- a/vincent/neural_fusion/v11_reasoning.py
++++ b/vincent/neural_fusion/v11_reasoning.py
+@@ -249,3 +249,8 @@ class ExactMathVerifier(IndependentVerifier):
+ 
+-        tol = Fraction(Decimal(str(spec.get("tolerance", "1e-4"))))
++        try:
++            tol = Fraction(Decimal(str(spec.get("tolerance", "1e-4"))))
++            if tol < 0 or tol > 1:
++                raise ValueError("tolerance out of [0, 1]")
++        except Exception:
++            return VerificationOutcome(False, 0.0, ans, ("Invalid tolerance in verification spec",), self.name)
+         if "expression" in spec:
+@@ -253,4 +258,4 @@ class ExactMathVerifier(IndependentVerifier):
+             if abs(got - truth) <= tol:
+-                return VerificationOutcome(True, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
+-            diags.append(f"Final answer {ans} disagrees with exact expression value (delta={float(got - truth):.6g})")
++                return VerificationOutcome(step_errors == 0, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
++            diags.append("Final answer disagrees with the independently computed exact value")
+             return VerificationOutcome(False, max(0.1, score - 0.1 * step_errors), ans, tuple(diags), self.name)
+@@ -263,4 +268,4 @@ class ExactMathVerifier(IndependentVerifier):
+             if resid <= tol:
+-                return VerificationOutcome(True, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
+-            diags.append(f"Substitution residual |a*x+b-c| = {float(resid):.6g} > {float(tol)}")
++                return VerificationOutcome(step_errors == 0, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
++            diags.append("Substituting the answer into the equation does not satisfy it")
+             return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
+@@ -270,3 +275,3 @@ class ExactMathVerifier(IndependentVerifier):
+             if truth is not None and abs(got - truth) <= tol:
+-                return VerificationOutcome(True, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
++                return VerificationOutcome(step_errors == 0, 1.0 if step_errors == 0 else 0.85, ans, tuple(diags), self.name)
+             diags.append(f"Answer {ans} failed independent target check")
+@@ -274,5 +279,5 @@ class ExactMathVerifier(IndependentVerifier):
+ 
+-        if step_errors == 0:
+-            return VerificationOutcome(True, 0.75, ans, ("Format & inline arithmetic checks passed",), self.name)
+-        return VerificationOutcome(False, 0.15, ans, tuple(diags), self.name)
++        # No ground truth in the spec: format/step checks alone can never verify an answer.
++        diags.append("No independent ground truth (expression/linear_equation/expected) in spec; answer unverified")
++        return VerificationOutcome(False, 0.5 if step_errors == 0 else 0.15, ans, tuple(diags), self.name)
+ 
+@@ -293,4 +298,15 @@ class FinancialInvariantVerifier(IndependentVerifier):
+ 
++        if not got.is_finite() or abs(got.adjusted()) > 40:
++            return VerificationOutcome(False, 0.1, ans, ("Answer must be a finite, bounded decimal",), self.name)
++
+         inv_type = spec.get("invariant")
++        try:
++            return self._check(inv_type, spec, got, ans)
++        except (KeyError, InvalidOperation, ZeroDivisionError, ValueError, ArithmeticError) as exc:
++            return VerificationOutcome(False, 0.0, ans, (f"Invalid financial verification spec: {type(exc).__name__}",), self.name)
++
++    def _check(self, inv_type: Any, spec: Mapping[str, Any], got: Decimal, ans: str) -> VerificationOutcome:
+         tol = Decimal(str(spec.get("tolerance", "0.001")))
++        if not tol.is_finite() or tol < 0 or tol > 1:
++            raise ValueError("tolerance out of range")
+         diags: List[str] = []
+@@ -302,3 +318,7 @@ class FinancialInvariantVerifier(IndependentVerifier):
+             fee_rate = Decimal(str(spec["fee_rate"]))
++            if spec.get("side", "long") not in ("long", "short"):
++                raise ValueError("side must be 'long' or 'short'")
+             side = Decimal("1") if spec.get("side", "long") == "long" else Decimal("-1")
++            if qty <= 0 or entry <= 0 or exit_p <= 0 or fee_rate < 0:
++                raise ValueError("non-positive price/qty or negative fee")
+             gross = side * (exit_p - entry) * qty
+@@ -308,3 +328,3 @@ class FinancialInvariantVerifier(IndependentVerifier):
+                 return VerificationOutcome(True, 1.0, ans, (), self.name)
+-            diags.append(f"Net PnL accounting mismatch: got {got}, expected gross({gross}) - fees({fees}) = {expected}")
++            diags.append("Net PnL mismatch: recompute gross P&L by side, then subtract entry+exit fees")
+             return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
+@@ -323,3 +343,3 @@ class FinancialInvariantVerifier(IndependentVerifier):
+                 return VerificationOutcome(True, 1.0, ans, (), self.name)
+-            diags.append(f"Position sizing invariant failed: got {got}, risk budget implies {expected:.6f}")
++            diags.append("Position sizing invariant failed: size must equal equity*risk_pct divided by stop distance")
+             return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
+@@ -329,2 +349,4 @@ class FinancialInvariantVerifier(IndependentVerifier):
+             losses = abs(Decimal(str(spec["gross_loss"])))
++            if losses <= 0 or wins < 0:
++                raise ValueError("profit factor requires gross_loss != 0 and gross_win >= 0")
+             expected = wins / losses
+@@ -332,3 +354,3 @@ class FinancialInvariantVerifier(IndependentVerifier):
+                 return VerificationOutcome(True, 1.0, ans, (), self.name)
+-            diags.append(f"Profit factor mismatch: got {got}, wins/losses = {expected:.6f}")
++            diags.append("Profit factor mismatch: it is gross wins divided by absolute gross losses")
+             return VerificationOutcome(False, 0.2, ans, tuple(diags), self.name)
+@@ -360,2 +382,4 @@ class LogicAndConstraintVerifier(IndependentVerifier):
+             req = list(spec.get("required_keys", ()))
++            if not req:
++                return VerificationOutcome(False, 0.0, None, ("json_schema spec has no required_keys; cannot verify",), self.name)
+             missing = [k for k in req if not isinstance(obj, dict) or k not in obj]
+@@ -363,2 +387,4 @@ class LogicAndConstraintVerifier(IndependentVerifier):
+                 diags.append(f"Missing required JSON keys: {missing}")
++            if not isinstance(obj, dict):
++                diags.append("JSON root must be an object")
+             if not diags:
+@@ -372,2 +398,4 @@ class LogicAndConstraintVerifier(IndependentVerifier):
+         expected = str(spec.get("expected", "")).strip()
++        if not expected:
++            return VerificationOutcome(False, 0.0, ans, ("Spec has no non-empty 'expected' token; cannot verify",), self.name)
+         if ans.strip().lower() == expected.lower():
+@@ -480,2 +508,12 @@ class V11ReasoningEngine:
+ 
++    @staticmethod
++    def _safe_verify(verifier: IndependentVerifier, prompt: str, text: str, spec: Mapping[str, Any]) -> VerificationOutcome:
++        try:
++            out = verifier.verify(prompt, text, spec)
++        except Exception as exc:  # fail closed: a crashing verifier never verifies
++            return VerificationOutcome(False, 0.0, None, (f"Verifier error: {type(exc).__name__}",), getattr(verifier, "name", "unknown"))
++        if out.verified and out.score < 0.5:
++            return VerificationOutcome(False, out.score, out.extracted_answer, out.diagnostics + ("Inconsistent verified/score",), out.verifier_name)
++        return out
++
+     def _select_verifier(self, spec: Mapping[str, Any]) -> IndependentVerifier:
+@@ -508,3 +546,3 @@ class V11ReasoningEngine:
+             text = self.generator(prompt, temp, idx)
+-            outcome = verifier.verify(prompt, text, spec)
++            outcome = self._safe_verify(verifier, prompt, text, spec)
+             candidates.append((text, outcome))
+@@ -547,3 +585,3 @@ class V11ReasoningEngine:
+                 revised_text = self.generator(critique_prompt, 0.0, 100 + r)
+-                revised_outcome = verifier.verify(prompt, revised_text, spec)
++                revised_outcome = self._safe_verify(verifier, prompt, revised_text, spec)
+                 strictly_better = (
+diff --git a/vincent/neural_fusion/v11_trainer.py b/vincent/neural_fusion/v11_trainer.py
+index af5bb02..8cfe49e 100644
+--- a/vincent/neural_fusion/v11_trainer.py
++++ b/vincent/neural_fusion/v11_trainer.py
+@@ -58,2 +58,3 @@ class HardwareProfile:
+     databricks_runtime: Optional[str]
++    gpu_compute_capability: Optional[Tuple[int, int]] = None
+ 
+@@ -80,2 +81,3 @@ def detect_hardware_profile() -> HardwareProfile:
+     bf16_ok = False
++    cap: Optional[Tuple[int, int]] = None
+     if cuda_ok:
+@@ -84,3 +86,6 @@ def detect_hardware_profile() -> HardwareProfile:
+         gpu_vram = round(float(props.total_memory) / float(1024**3), 2)
+-        bf16_ok = bool(getattr(torch.cuda, "is_bf16_supported", lambda: False)())
++        cap = (int(props.major), int(props.minor))
++        # Native bf16 tensor cores need Ampere+ (sm_80). is_bf16_supported() may return True on
++        # older GPUs through slow emulation (T4/V100), so require native capability explicitly.
++        bf16_ok = bool(cap[0] >= 8 and getattr(torch.cuda, "is_bf16_supported", lambda: False)())
+     dbr = os.environ.get("DATABRICKS_RUNTIME_VERSION")
+@@ -95,2 +100,3 @@ def detect_hardware_profile() -> HardwareProfile:
+         databricks_runtime=dbr,
++        gpu_compute_capability=cap,
+     )
+@@ -105,10 +111,40 @@ def estimate_v11_training_memory(
+     include_frozen_parent: bool = True,
++    extra_modules: Sequence[Optional[nn.Module]] = (),
++    has_replay: bool = True,
++    safety_factor: float = 1.15,
+ ) -> Dict[str, Any]:
+-    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+-    frozen_buffer_bytes = sum(b.numel() * b.element_size() for b in model.buffers())
+-    model_param_bytes = trainable_params * (2 if use_bf16 else 4)
+-    opt_and_grad_bytes = trainable_params * 16
+-    parent_bytes = (model_param_bytes + frozen_buffer_bytes) if include_frozen_parent else 0
+-    act_bytes = int(batch_size * seq_len * model.d_model * len(model.layers) * 20)
+-    total_bytes = frozen_buffer_bytes + model_param_bytes + opt_and_grad_bytes + parent_bytes + act_bytes
++    """Conservative peak-memory estimate (bytes) for one optimizer micro-step.
++
++    Accounting rules (each fixes a bug in the original estimator):
++    * ALL parameters (trainable AND frozen) occupy memory at their real element size;
++      bf16 autocast does not shrink fp32 master weights, only activations.
++    * Gradients (fp32) + AdamW two fp32 moments = 12 B per *trainable* parameter, including
++      trainable params of ``extra_modules`` (teacher projectors, reasoning aux heads).
++    * The frozen parent deep-copy holds all params + buffers.
++    * Activations are counted in elements x bytes-per-element (the original omitted bytes).
++    * Logits (train + replay + parent replay) scale with vocab and often dominate.
++    """
++    modules = [model] + [m for m in extra_modules if m is not None]
++    all_param_bytes = 0
++    trainable_params = 0
++    frozen_params = 0
++    for m in modules:
++        for prm in m.parameters():
++            all_param_bytes += prm.numel() * prm.element_size()
++            if prm.requires_grad:
++                trainable_params += prm.numel()
++            else:
++                frozen_params += prm.numel()
++    buffer_bytes = sum(b.numel() * b.element_size() for m in modules for b in m.buffers())
++    model_param_bytes = sum(p.numel() * p.element_size() for p in model.parameters())
++    model_buffer_bytes = sum(b.numel() * b.element_size() for b in model.buffers())
++    opt_and_grad_bytes = trainable_params * 12
++    parent_bytes = (model_param_bytes + model_buffer_bytes) if include_frozen_parent else 0
++    act_elem_bytes = 2 if use_bf16 else 4
++    n_layers = len(model.layers)
++    act_bytes = int(batch_size * seq_len * model.d_model * n_layers * 20 * act_elem_bytes)
++    vocab = int(getattr(model, "vocab_size", 0) or 0)
++    n_fwd = 2 if has_replay else 1
++    logits_bytes = int(n_fwd * batch_size * seq_len * vocab * 4 * 3 + (batch_size * seq_len * vocab * 4 if has_replay else 0))
++    total_bytes = int((all_param_bytes + buffer_bytes + opt_and_grad_bytes + parent_bytes + act_bytes + logits_bytes) * float(safety_factor))
+     total_gb = total_bytes / float(1024**3)
+@@ -116,3 +152,9 @@ def estimate_v11_training_memory(
+         "trainable_parameters": int(trainable_params),
+-        "frozen_buffer_bytes": int(frozen_buffer_bytes),
++        "frozen_parameters": int(frozen_params),
++        "frozen_buffer_bytes": int(buffer_bytes),
++        "param_bytes": int(all_param_bytes),
++        "optimizer_and_grad_bytes": int(opt_and_grad_bytes),
++        "parent_bytes": int(parent_bytes),
++        "activation_bytes": int(act_bytes),
++        "logits_bytes": int(logits_bytes),
+         "estimated_total_bytes": int(total_bytes),
+@@ -200,6 +242,11 @@ class V11UnifiedTrainer:
+             use_bf16=self.distill_cfg.use_bf16_autocast,
++            extra_modules=(self.projectors, self.aux_heads),
+         )
+-        if self.memory_estimate["estimated_total_gb"] > self.config.max_memory_gb:
++        mem_cap = float(self.config.max_memory_gb)
++        if resolved_device == "cuda" and self.hw.gpu_vram_gb:
++            # Never exceed the physical device: keep 10% headroom for CUDA context/fragmentation.
++            mem_cap = min(mem_cap, 0.9 * float(self.hw.gpu_vram_gb))
++        if self.memory_estimate["estimated_total_gb"] > mem_cap:
+             raise MemoryError(
+-                f"Estimated memory {self.memory_estimate['estimated_total_gb']} GB exceeds cap {self.config.max_memory_gb} GB"
++                f"Estimated memory {self.memory_estimate['estimated_total_gb']} GB exceeds cap {round(mem_cap, 3)} GB"
+             )
+@@ -295,3 +342,3 @@ class V11UnifiedTrainer:
+ 
+-        state = torch.load(str(path), map_location=self.device, weights_only=False)
++        state = torch.load(str(path), map_location=self.device, weights_only=True)
+         self.student.load_state_dict(state["student_state"], strict=True)
