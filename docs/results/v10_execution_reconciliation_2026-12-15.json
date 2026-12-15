@@ -1,0 +1,40 @@
+{
+  "schema": "vincent-v10-execution-reconciliation-v1",
+  "date": "2026-12-15",
+  "source_evidence": {
+    "neural_fusion": "d967a00e5cba5cc673ffb3e1ebeb8fb45f731706",
+    "executor": "8f50ac5f21814080031df98f35269b916ad765e3",
+    "receipt_directory": "vincent/neural_fusion",
+    "candidate_source_commit": "b7006799d2ff00c1ef1abcc68debd0bcb98eca97",
+    "candidate_source_identity": "86294418075cf781ce35993d480c4a94c2c99ed5bcc00d24ec89c9f7a759a562"
+  },
+  "runs": [
+    {"stage": "original_monolithic", "job_id": 274932945249274, "run_id": 590629722249448, "result": "TIMEDOUT", "execution_ms": 1812000, "receipt": "V10_FUNCTIONAL_LIVE_RECEIPT.json"},
+    {"stage": "read_only_original_inventory", "job_id": 554760236223563, "run_id": 568483349496871, "result": "SUCCESS", "finding": "No checkpoint at the fixed original/resumable-v1 paths", "receipt": "V10_READONLY_RECOVERY_LIVE_RECEIPT.json"},
+    {"stage": "a10g_recovery_smoke", "job_id": 671374001062646, "run_id": 6389979356549, "result": "SUCCESS", "execution_ms": 80000, "exact_resume_parity": true, "peak_reserved_vram_bytes": 5316280320, "receipt": "V10_GPU_RECOVERY_SMOKE_LIVE_RECEIPT.json"},
+    {"stage": "training_slot_1", "job_id": 53953734576865, "run_id": 454164461444715, "result": "SUCCESS", "execution_ms": 278000, "optimizer_steps": 128, "training_store_records": 68, "peak_reserved_vram_bytes": 12213813248, "receipt": "V10_FIRST_SLICE_LIVE_RECEIPT.json"},
+    {"stage": "training_slot_2", "job_id": 995753503242406, "run_id": 486702915634907, "result": "SUCCESS", "execution_ms": 814000, "optimizer_steps": 1024, "training_store_records": 76, "receipt": "V10_CONTINUATION_SLOT2_LIVE_RECEIPT.json"},
+    {"stage": "evaluation_slot_1", "job_id": 1124694869619994, "run_id": 24405354338342, "result": "SUCCESS_COOPERATIVE_PAUSE", "execution_ms": 1478000, "evaluation_store_records": 267, "next_stage": "ablate-blocks-0004", "receipt": "V10_EVALUATION_SLOT1_LIVE_RECEIPT.json"},
+    {"stage": "evaluation_slot_2", "job_id": 100756112870191, "run_id": 440211184674865, "result": "TIMEDOUT", "execution_ms": 0, "reason": "gpu-quota-denied", "status_workflow": "v10-evaluation-slot2-440211184674865-status-02", "observed_at": "2026-12-14T10:11:47.692Z", "terminal_evidence": "Executor HANDOFF.md supersedes the older RUNNING observation in V10_EVALUATION_SLOT2_LIVE_RECEIPT.json"},
+    {"stage": "evaluation_slot_2_allocation_retry", "job_id": 389558530348550, "run_id": 899729965343348, "result": "TIMEDOUT", "execution_ms": 0, "reason": "gpu-quota-denied", "receipt": "V10_EVALUATION_SLOT2_RETRY_LIVE_RECEIPT.json"}
+  ],
+  "candidate": {
+    "training_complete": true,
+    "steps": 1024,
+    "manifest_sha256": "482adcf4a2c7d661bea4b181df4b62d0df9288f9cffd938bd182b5c6335e3566",
+    "bytes": 839101659,
+    "exact_reload_attested_by_existing_receipt": true,
+    "path": "/Volumes/workspace/default/vincent_checkpoints/native_sampled_functional_fusion_v10_bounded_v2/candidates/b1429e3187ba463e8fe1f7275258ea93"
+  },
+  "capability_baseline": {
+    "v10_fixed_panel_correct": null,
+    "v10_scanner_correct": null,
+    "v10_fresh_panel_correct": null,
+    "v10_quality_acceptance": null,
+    "v10_full_evaluation_complete": false,
+    "prior_fixed_panel_correct_of_176": {"v7": 12, "v8": 9, "v9": 10, "v9b": 12},
+    "scanner_majority_correct_of_20": 11,
+    "prior_quality_reference": "docs/results/v10_evidence_stats.json",
+    "evidence_needed": "Read the exact private V10 cache for candidate scores. Finish outstanding interventions and transfer/retention evaluation under the original predicates."
+  }
+}
