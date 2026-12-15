@@ -1,0 +1,36 @@
+{
+  "results": [
+    {
+      "provider": "kilo",
+      "model": "kilo-auto/free",
+      "status": "passed",
+      "tests": 240,
+      "candidate": {
+        "delay": "min(cap, base * 2 ** min(attempt, 10))",
+        "admit": "used >= 0 and limit >= 0 and requested >= 0 and used + requested <= limit"
+      },
+      "tokens": {
+        "prompt_tokens": 134,
+        "completion_tokens": 936,
+        "total_tokens": 1070
+      },
+      "seconds": 5.776
+    }
+  ],
+  "winner": {
+    "provider": "kilo",
+    "model": "kilo-auto/free",
+    "status": "passed",
+    "tests": 240,
+    "candidate": {
+      "delay": "min(cap, base * 2 ** min(attempt, 10))",
+      "admit": "used >= 0 and limit >= 0 and requested >= 0 and used + requested <= limit"
+    },
+    "tokens": {
+      "prompt_tokens": 134,
+      "completion_tokens": 936,
+      "total_tokens": 1070
+    },
+    "seconds": 5.776
+  }
+}
