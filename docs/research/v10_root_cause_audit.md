@@ -54,7 +54,7 @@ The 0.5 versus 4.0 coefficient comparison concerns the scalar multipliers. Effec
 
 ## Bounded diagnostic notebook
 
-Each invocation is CPU-only, one task, at most four Torch threads, 900-second cooperative budget with a 30-second reserve, and provider timeouts of 1,050 seconds for the task and 1,080 seconds for the run. Cooperative deadline checks cannot interrupt a single ongoing forward or file read. The provider timeout caps those operations. The diagnostic reads existing artifacts and emits aggregate JSON through notebook output. Interventions affect only memory and revert on exceptions. **DIAGNOSTICS_PAUSED** reports completed results so far and the stopping stage. Probe slices and token caps limit work. The notebook preserves the existing quality gates and never treats a diagnostic result as acceptance.
+Each invocation is CPU-only, one task, at most four Torch intra-op threads, 900-second cooperative budget with a 30-second reserve, and provider timeouts of 1,050 seconds for the task and 1,080 seconds for the run. Cooperative deadline checks cannot interrupt a single ongoing forward or file read. The provider timeout caps those operations. The diagnostic reads existing artifacts and emits aggregate JSON through notebook output. Interventions affect only memory and revert on exceptions. **DIAGNOSTICS_PAUSED** reports completed results so far and the stopping stage. Probe slices and token caps limit work. The notebook preserves the existing quality gates and never treats a diagnostic result as acceptance.
 
 | Profile | Evidence requested |
 | --- | --- |
@@ -79,13 +79,13 @@ From Termux, enter the same Debian shell used for the original OAuth login.
 proot-distro login debian --bind "$PREFIX/bin/databricks:/usr/local/bin/databricks"
 ~~~
 
-In Debian, from a checkout of the audit branch, inspect the one-time request first. Replace **AUDIT_COMMIT** with the tested source SHA, or omit the argument on the tested checkout.
+In Debian, from a checkout of the audit branch, inspect the one-time request first. The command below pins the CI-tested executable revision.
 
 ~~~sh
 export DATABRICKS_AUTH_STORAGE=plaintext
 databricks jobs get-run 74001960338856 --profile vincent-secondary
-bash scripts/submit_v10_diagnostics.sh --plan cache 0 AUDIT_COMMIT
-bash scripts/submit_v10_diagnostics.sh --submit cache 0 AUDIT_COMMIT
+bash scripts/submit_v10_diagnostics.sh --plan cache 0 01dcdcfcb7b77934934859453caf736f542ee04e
+bash scripts/submit_v10_diagnostics.sh --submit cache 0 01dcdcfcb7b77934934859453caf736f542ee04e
 ~~~
 
 Then use **databricks jobs get-run RUN_ID --profile vincent-secondary** and **databricks jobs get-run-output TASK_RUN_ID --profile vincent-secondary**. Use the task's run ID from the parent response. The provider installs the declared serverless dependencies ahead of notebook execution. The original owner's serverless dependency retry and this new environment resolution are separate. [Repository OAuth route](https://github.com/ahmednabeelshah/vincent-ai/blob/dev/neural-fusion/docs/TERMUX_DATABRICKS_RECOVERY.md) · [Databricks CLI reference](https://docs.databricks.com/aws/en/dev-tools/cli/reference/jobs-commands) · [Jobs request reference](https://docs.databricks.com/api/workspace/jobs/submit).
@@ -97,4 +97,4 @@ Then use **databricks jobs get-run RUN_ID --profile vincent-secondary** and **da
 - If restoration localizes damage, use that component as the first controlled change in a separately authorized future run. Calibrate registered replay by source, task family and assistant token mass. Test head/router freezes, lower trunk and bridge rates, explicit replay weight, and useful peer behavior one change at a time under pinned V9B/V7 retention and scanner gates.
 - If checkpoint equality or decode parity fails, investigate the loader/backend with the same prompt IDs before assigning weight to training hypotheses. Keep quality acceptance false while full evaluation is unresolved.
 
-GitHub CI tests use synthetic checkpoints and the original source fingerprint. Real checkpoint ablation, training-history inspection, replay measurement and aggregate score re-read require the private Databricks volume. This audit does not launch a provider run.
+GitHub CI passed **18 tests** on executable revision **01dcdcfcb7b77934934859453caf736f542ee04e**, including 15 audit tests and 3 existing CPU recovery tests. The tests use synthetic checkpoints and verify the original source fingerprint. [GitHub Actions run 49506281473](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/49506281473). Real checkpoint ablation, training-history inspection, replay measurement and aggregate score re-read require the private Databricks volume. This audit does not launch a provider run.
