@@ -12,7 +12,8 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
  const enabled=()=>env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'&&env[profile.gate]==='true'&&!!freeEditionEnrollment(env);
  async function reviewed(){
   if(kind==='v10eval2'||kind==='v10eval2retry'||kind==='v10eval2recover'){
-   if(kind==='v10eval2retry'||kind==='v10eval2recover'){
+   if(kind==='v10eval2recover'){if(!await api.verifyV10AllocationHistory('v10eval2'))return false;}
+   if(kind==='v10eval2retry'){
     const old=await api.findNativeA10Job('v10eval2');
     if(old?.job_id!==100756112870191||!nativeProfile('v10eval2').jobOK(old))return false;
     const history=await api.listNativeA10Runs(old.job_id,'v10eval2');
@@ -253,7 +254,7 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
   const e=await inspect(env,api);
   if(e.status!=='SCOPED_EVIDENCE_VERIFIED'||!e.runner_verified||!e.both_registries_idle||e.visible_active_count!==0)return {status:'HOLD_MANAGED_INVENTORY'};
   const {job,created}=kind==='v10eval2recover'?{job:await api.findNativeA10Job(kind),created:false}:await api.ensureNativeA10Job(kind);
-  if(kind==='v10eval2recover'&&(job?.job_id!==V10_EVAL2_RECOVERY_JOB||!v10Eval2RecoveryHistoryOK(await api.listNativeA10Runs(job.job_id,kind))||!v10Eval2RecoveryFailureOK(await api.getRun(V10_EVAL2_RECOVERY_PRIOR))))return {status:'HOLD_RECOVERY_HISTORY'};
+  if(kind==='v10eval2recover'&&(job?.job_id!==V10_EVAL2_RECOVERY_JOB||!await api.verifyV10AllocationHistory(kind)))return {status:'HOLD_RECOVERY_HISTORY'};
   if(!a10JobOK(job))return {status:'HOLD_JOB_SETTINGS'};
   return {status:profile.registered,job_id:job.job_id,canonical_digest:await settingsDigest(job.settings),created,
     source_commit:A10_COMMIT,bundle_digest:A10_BUNDLE,accelerator:profile.accelerator,timeout_seconds:A10_TIMEOUT,paid_compute:false};
@@ -264,7 +265,7 @@ export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport
   const job=await api.findNativeA10Job(kind);
   if(job?.job_id!==reg.job_id||!a10JobOK(job)||await settingsDigest(job.settings)!==reg.canonical_digest)return {status:'HOLD_JOB_SETTINGS'};
   const history=await api.listNativeA10Runs(job.job_id,kind);
-  if(kind==='v10eval2recover'&&(!v10Eval2RecoveryHistoryOK(history)||job.job_id!==V10_EVAL2_RECOVERY_JOB||!v10Eval2RecoveryFailureOK(await api.getRun(V10_EVAL2_RECOVERY_PRIOR))))return {status:'HOLD_RECOVERY_HISTORY'};
+  if(kind==='v10eval2recover'&&(job.job_id!==V10_EVAL2_RECOVERY_JOB||!await api.verifyV10AllocationHistory(kind)))return {status:'HOLD_RECOVERY_HISTORY'};
   if(kind!=='v10eval2recover'&&history.length)return {status:kind==='v10eval2retry'?'EXISTING_V10_EVAL2_RETRY_RUN':kind==='v10eval2'?'EXISTING_V10_EVAL2_RUN':kind==='v10eval1'?'EXISTING_V10_EVAL1_RUN':kind==='v10continue2'?'EXISTING_V10_CONTINUE2_RUN':kind==='v10first'?'EXISTING_V10_FIRST_RUN':kind==='v10smoke'?'EXISTING_V10_SMOKE_RUN':kind==='v10inventory'?'EXISTING_V10_INVENTORY_RUN':kind==='stage'?'EXISTING_STAGE_RUN':kind==='pilot'?'EXISTING_PILOT_RUN':kind==='arith'?'EXISTING_ARITH_RUN':kind==='structured'?'EXISTING_STRUCT_RUN':kind==='digit'?'EXISTING_DIGIT_RUN':kind==='composition'?'EXISTING_COMP_RUN':kind==='allpeer'?'EXISTING_ALL_PEER_RUN':kind==='allpeer2'?'EXISTING_ALL_PEER_RETRY_RUN':kind==='v7quality'?'EXISTING_V7_QUALITY_RUN':kind==='v10functional'?'EXISTING_V10_FUNCTIONAL_RUN':kind==='v9brecovery'?'EXISTING_V9B_RECOVERY_RUN':kind==='v9retention'?'EXISTING_V9_RETENTION_RUN':kind==='v8progressive'?'EXISTING_V8_PROGRESSIVE_RUN':'EXISTING_A10_RUN',...history[0],job_id:job.job_id};
   const active=await api.listActiveRuns(),now=clock();
   if(active.length)return {status:'HOLD_ACTIVE_RUN'};

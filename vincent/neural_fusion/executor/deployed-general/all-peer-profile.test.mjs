@@ -360,3 +360,8 @@ test('V10 recovery uses same reviewed job, unique request, and exact terminal ze
  assert.equal(v10Eval2RecoveryFailureOK(f),true);assert.equal(v10Eval2RecoveryFailureOK({...f,execution_duration:1}),false);assert.equal(v10Eval2RecoveryFailureOK({...f,job_id:1}),false);
  const h=[{run_id:f.run_id,state:'INTERNAL_ERROR'}];assert.equal(v10Eval2RecoveryHistoryOK(h),true);assert.equal(v10Eval2RecoveryHistoryOK([...h,{run_id:2,state:'RUNNING'}]),false);assert.equal(v10Eval2RecoveryHistoryOK([]),false);assert.equal(v10Eval2RecoveryHistoryOK([{run_id:f.run_id,state:'RUNNING'}]),false);
 });
+
+import {V10_ALLOCATION_TERMINAL_RECEIPTS,v10AllocationHistoryEvidenceOK} from './general-native-a10-contract.mjs';
+test('Deleted historical quota refusals require exact consumed terminal journal and empty current history',()=>{
+ for(const kind of ['v10eval2','v10eval2recover']){const r=V10_ALLOCATION_TERMINAL_RECEIPTS[kind],rec={status:'TERMINAL',approval_id:r.approval_id,run_id:r.run_id};assert.equal(v10AllocationHistoryEvidenceOK(kind,[],rec,null,400),true);for(const code of [401,403,404,429,500,'contract',null])assert.equal(v10AllocationHistoryEvidenceOK(kind,[],rec,null,code),false);assert.equal(v10AllocationHistoryEvidenceOK(kind,[],{...rec,status:'TRACKING'},null,400),false);assert.equal(v10AllocationHistoryEvidenceOK(kind,[],{...rec,approval_id:'0'.repeat(32)},null,400),false);assert.equal(v10AllocationHistoryEvidenceOK(kind,[{run_id:1,state:'RUNNING'}],rec,null,400),false);assert.equal(v10AllocationHistoryEvidenceOK(kind,[],rec,{run_id:r.run_id},null),false);}
+});

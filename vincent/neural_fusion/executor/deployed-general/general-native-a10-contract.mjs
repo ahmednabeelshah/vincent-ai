@@ -673,3 +673,16 @@ export const V10_EVAL2_RECOVERY_JOB=389558530348550;
 export const V10_EVAL2_RECOVERY_PRIOR=899729965343348;
 export function v10Eval2RecoveryFailureOK(j){const t=j?.tasks?.[0];return !!(j?.run_id===V10_EVAL2_RECOVERY_PRIOR&&j.job_id===V10_EVAL2_RECOVERY_JOB&&j.run_type==='JOB_RUN'&&j.state?.life_cycle_state==='INTERNAL_ERROR'&&j.state?.result_state==='TIMEDOUT'&&j.execution_duration===0&&j.setup_duration===1827000&&j.tasks?.length===1&&t?.task_key==='vincent'&&t.state?.life_cycle_state==='INTERNAL_ERROR'&&t.state?.result_state==='TIMEDOUT'&&t.notebook_task?.source==='GIT'&&t.notebook_task?.notebook_path===V10_FIRST_PATH&&/RESOURCE_EXHAUSTED/.test(String(t.state?.state_message??j.state?.state_message??''))&&/gpu-quota-denied/.test(String(t.state?.state_message??j.state?.state_message??'')));}
 export function v10Eval2RecoveryHistoryOK(history){return Array.isArray(history)&&history.length===1&&history[0].run_id===V10_EVAL2_RECOVERY_PRIOR&&history[0].state==='INTERNAL_ERROR';}
+
+// Historical terminal evidence independently read from the immutable Cloudflare
+// workflow outputs v10-evaluation-slot2-440211184674865-status-02 and
+// v10-evaluation-slot2-retry-899729965343348-status-02 on 2026-12-15.
+// Both recorded INTERNAL_ERROR/TIMEDOUT, zero execution, gpu-quota-denied,
+// no notebook result, TERMINAL journal. Missing provider rows alone never
+// authorize recovery: require the matching immutable consumed journal record.
+export const V10_ALLOCATION_TERMINAL_RECEIPTS=Object.freeze({
+ v10eval2:Object.freeze({job_id:100756112870191,run_id:440211184674865,approval_id:V10_EVAL2_REQUEST,setup_duration:1833000}),
+ v10eval2recover:Object.freeze({job_id:V10_EVAL2_RECOVERY_JOB,run_id:V10_EVAL2_RECOVERY_PRIOR,approval_id:V10_EVAL2_RETRY_REQUEST,setup_duration:1827000})
+});
+export function v10AllocationJournalOK(kind,record){const r=V10_ALLOCATION_TERMINAL_RECEIPTS[kind];return !!(r&&record?.status==='TERMINAL'&&record.approval_id===r.approval_id&&record.run_id===r.run_id);}
+export function v10AllocationHistoryEvidenceOK(kind,history,record,run,readStatus){const r=V10_ALLOCATION_TERMINAL_RECEIPTS[kind];if(!r||!Array.isArray(history)||!v10AllocationJournalOK(kind,record))return false;if(history.length===0)return run==null&&readStatus===400;if(history.length!==1||history[0].run_id!==r.run_id||history[0].state!=='INTERNAL_ERROR'||readStatus!=null)return false;return kind==='v10eval2'?v10Eval2AllocationFailureOK(run):v10Eval2RecoveryFailureOK(run);}

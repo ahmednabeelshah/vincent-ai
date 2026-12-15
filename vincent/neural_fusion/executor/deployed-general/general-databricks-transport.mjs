@@ -1,5 +1,5 @@
 import {settingsDigest} from './saved-job-launcher.mjs';
-import {nativeProfile,v10Eval2RecoveryHistoryOK,v10Eval2RecoveryFailureOK,V10_EVAL2_RECOVERY_JOB,V10_EVAL2_RECOVERY_PRIOR} from './general-native-a10-contract.mjs';
+import {nativeProfile,v10Eval2RecoveryHistoryOK,v10Eval2RecoveryFailureOK,V10_EVAL2_RECOVERY_JOB,V10_EVAL2_RECOVERY_PRIOR,V10_ALLOCATION_TERMINAL_RECEIPTS,v10AllocationHistoryEvidenceOK} from './general-native-a10-contract.mjs';
 import {reviewedSettings,exactReviewedSettings,timeoutRetry,TIMEOUT_RETRY_JOB,TIMEOUT_RETRY_RUN} from './reviewed-gpu-workload-contract.mjs';
 import {loadReviewedRegistry,submissionAuthority} from './reviewed-gpu-workload-runtime.mjs';
 // Secondary-only Databricks transport for the reviewed general job controller.
@@ -175,6 +175,20 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   },
   // Fixed historical V10 readback only. Report normalized settings and scope failures
   // without disclosing tokens, notebook contents or any other job inventory.
+  async verifyV10AllocationHistory(kind){
+   const prior=V10_ALLOCATION_TERMINAL_RECEIPTS[kind];if(!prior)return false;
+   const job=await this.findNativeA10Job(kind);if(job?.job_id!==prior.job_id)return false;
+   const h=await call('list',{job_id:String(prior.job_id),limit:'2'});
+   if(h.has_more===true||h.next_page_token||!Array.isArray(h.runs)&&h.runs!==undefined)return false;
+   const history=(h.runs??[]).map(x=>({run_id:x.run_id,state:x.state?.life_cycle_state}));
+   if((h.runs??[]).some(x=>x.job_id!==prior.job_id))return false;
+   const journal=env.VINCENT_GPU_JOURNAL?.getByName('vincent-secondary-gpu');
+   if(!journal)return false;
+   const record=await journal.lookupRun({run_id:prior.run_id});
+   let run=null,readStatus=null;
+   try{run=await this.getRun(prior.run_id);}catch(e){readStatus=e.httpStatus??'contract';}
+   return v10AllocationHistoryEvidenceOK(kind,history,record,run,readStatus);
+  },
   async inspectV10Recovery(){
    const rows=[];
    for(const [kind,jobId,runId] of [['v10eval1',1124694869619994,24405354338342],['v10eval2',100756112870191,440211184674865],['v10eval2recover',V10_EVAL2_RECOVERY_JOB,V10_EVAL2_RECOVERY_PRIOR]]){
@@ -228,7 +242,7 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    const history=await call('list',{job_id:String(payload.job_id),limit:kind==='v10eval2recover'?'2':'1'});
    if(!Array.isArray(history.runs)&&!(history.runs===undefined&&!history.next_page_token&&history.has_more!==true))fail();
    if(kind==='v10eval2recover'){
-    if(payload.job_id!==V10_EVAL2_RECOVERY_JOB||history.has_more===true||history.next_page_token||!v10Eval2RecoveryHistoryOK((history.runs||[]).map(x=>({run_id:x.run_id,state:x.state?.life_cycle_state})))||history.runs[0].job_id!==payload.job_id||!v10Eval2RecoveryFailureOK(await this.getRun(V10_EVAL2_RECOVERY_PRIOR)))fail();
+    if(payload.job_id!==V10_EVAL2_RECOVERY_JOB||history.has_more===true||history.next_page_token||!await this.verifyV10AllocationHistory(kind))fail();
    }else if((history.runs||[]).length)fail();
    const response=await jobCall('run-now',null,payload);
    if(!id(response.run_id))fail();
