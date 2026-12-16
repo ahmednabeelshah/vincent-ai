@@ -1,0 +1,138 @@
+"""Frozen checkpoint diagnostic. No optimizer, writes, promotion, or external inference."""
+from collections import Counter
+from contextlib import contextmanager
+from decimal import Decimal
+from pathlib import Path
+import hashlib,json,re,time
+
+MANIFEST="bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
+PANEL="99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec"
+VOLUME=Path("/Volumes/workspace/default/vincent_checkpoints")
+CHECKPOINT=VOLUME/"native_sampled_recovery_v9b"
+
+def classify(text,expected,parser):
+    expected=Decimal(str(expected))
+    parsed=parser(text)
+    if parsed is not None:
+        return "correct" if parsed==expected else "parsed_wrong"
+    m=re.fullmatch(r"\s*(?:answer:\s*)?([+-]?\d+(?:\.\d+)?)\s*",text,flags=re.I)
+    if m:
+        return "format_only_correct" if Decimal(m.group(1))==expected else "format_and_value_wrong"
+    return "unparsed_other"
+
+def aggregate(rows,outputs,parser):
+    if len(rows)!=len(outputs) or not rows:
+        raise ValueError("Incomplete evaluation")
+    families={}
+    for row,out in zip(rows,outputs):
+        c=families.setdefault(row["family"],Counter())
+        c[classify(out["generated_text"],row["expected"],parser)]+=1
+        c["tested"]+=1
+    total=Counter()
+    for c in families.values(): total.update(c)
+    return {"overall":dict(total),"families":{k:dict(v) for k,v in families.items()}}
+
+def digest(x):
+    return hashlib.sha256(json.dumps(x,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+
+def run():
+    import torch
+    from vincent.neural_fusion.expanded_fusion import restore_expanded_checkpoint,PeerBlockBank
+    from vincent.neural_fusion.paired_checkpoint_eval import verified_checkpoint,build_panels,batch_greedy,fresh_tasks
+    from vincent.neural_fusion.vincent_native.training_and_datasets import load_verified_trading_corpus,load_pinned_validation
+    from vincent.neural_fusion.vincent_native.pilot_acceptance import numeric_answer
+    from vincent.neural_fusion.build_trading_corpus import normalized
+    t0=time.monotonic()
+    def guard():
+        if time.monotonic()-t0>900: raise RuntimeError("Diagnostic time bound exceeded; no partial acceptance")
+    if not torch.cuda.is_available() or torch.cuda.device_count()!=1 or "A10G" not in torch.cuda.get_device_name(0):
+        raise RuntimeError("One authorized A10G required")
+    torch.set_num_threads(2)
+    torch.backends.cuda.matmul.allow_tf32=False
+    torch.backends.cudnn.allow_tf32=False
+    verified_checkpoint(CHECKPOINT,MANIFEST)
+    model,tok,_=restore_expanded_checkpoint(CHECKPOINT)
+    banks=[p for _,p in model.iter_peers() if isinstance(p,PeerBlockBank)]
+    if len(model.peer_ids)!=27 or sum(len(p.blocks) for p in banks)!=56:
+        raise ValueError("Parent graph mismatch")
+    model.eval().requires_grad_(False).cuda()
+    inputs=VOLUME/"native_unification_inputs_v2"
+    train,_=load_verified_trading_corpus(inputs/"corpus")
+    val,_=load_pinned_validation(inputs/"validation")
+    historical,evidence=build_panels(train,val)
+    if len(historical)!=176 or evidence["task_sha256"]!=PANEL:
+        raise ValueError("Historical panel mismatch")
+    dev=fresh_tasks(seed=261219,per_family=4)
+    forbidden={normalized(x["prompt"]) for x in historical}
+    forbidden.update(normalized(r["messages"][0]["content"]) for r in train+val)
+    if any(normalized(r["prompt"]) in forbidden for r in dev):
+        raise ValueError("Exact prompt overlap")
+    with torch.inference_mode():
+        def generate(rows):
+            return batch_greedy(model,tok,[r["prompt"] for r in rows],batch_size=4,progress_check=guard)
+        hist=aggregate(historical,generate(historical),numeric_answer)
+        if hist["overall"].get("correct",0)!=12: raise ValueError("Historical score mismatch")
+        development=aggregate(dev,generate(dev),numeric_answer)
+        # Fixed first example per family, selected before any outcome.
+        small=list({r["family"]:r for r in reversed(dev)}.values())
+        if len(small)!=9: raise ValueError("Expected nine diagnostic families")
+        encoded=[]
+        for r in small:
+            text="ANSWER: "+str(r["expected"])
+            e=tok.encode_chat([{"role":"user","content":r["prompt"]},{"role":"assistant","content":text}],max_length=model.max_seq_len)
+            if not e: raise ValueError("Token bound")
+            ids,p=e["input_ids"],e["prompt_tokens"]
+            if tok.decode(ids[p:-2])!=text: raise ValueError("Tokenizer roundtrip")
+            encoded.append((ids,p))
+        width=max(len(ids)-1 for ids,p in encoded)
+        x=torch.tensor([ids[:-1]+[tok.pad_token_id]*(width-len(ids)+1) for ids,p in encoded],device="cuda")
+        def measure(omit=None,swap=False):
+            guard()
+            out=model(x,omit_peer=omit)
+            logits=out["logits"]
+            if swap:
+                # Rotate donor states at the same relative answer position.
+                h=out["hidden"]
+                z=[]
+                for i,(ids,p) in enumerate(encoded):
+                    donor=(i+1)%len(encoded)
+                    d,q=encoded[donor]
+                    pos=torch.arange(len(ids)-p-2,device="cuda").clamp_max(len(d)-q-3)+q-1
+                    z.append(model.lm_head(h[donor,pos]))
+            else: z=[logits[i,p-1:len(ids)-3] for i,(ids,p) in enumerate(encoded)]
+            values=[]
+            for i,((ids,p),l) in enumerate(zip(encoded,z)):
+                l=l.float()
+                target=torch.tensor(ids[p:-2],device="cuda")
+                if len(l)!=len(target) or not torch.isfinite(l).all(): raise ValueError("Conditional shape/finiteness")
+                correct=l.gather(1,target[:,None])
+                rank=(l>correct).sum(1)+1
+                lp=l.log_softmax(-1).gather(1,target[:,None]).squeeze(1)
+                values.append({"family":small[i]["family"],"mean_logp":float(lp.mean()),"first_token_rank":int(rank[0]),"all_top1":bool((rank==1).all())})
+            return values,out["routing_weights"]
+        baseline,routing=measure()
+        def compare(values):
+            d=[b["mean_logp"]-a["mean_logp"] for a,b in zip(baseline,values)]
+            return {"mean_logp_delta":sum(d)/len(d),"improved":sum(v>0 for v in d),"worsened":sum(v<0 for v in d),"rows":len(d)}
+        shuffled=compare(measure(swap=True)[0])
+        peers={p:compare(measure(omit=p)[0]) for p in model.peer_ids}
+        @contextmanager
+        def mute(bank,i):
+            original=bank.gains.detach().clone()
+            try:
+                bank.gains[i]=0
+                yield
+            finally: bank.gains.copy_(original)
+        blocks={}
+        for bank in banks:
+            for i,spec in enumerate(model.config["peer_expansion"][bank.repo]):
+                with mute(bank,i): result,_=measure()
+                blocks[bank.repo+":"+spec["block_id"]]=compare(result)
+        if len(blocks)!=56 or measure()[0]!=baseline:
+            raise ValueError("Intervention restoration mismatch")
+    verified_checkpoint(CHECKPOINT,MANIFEST)
+    return {"status":"V9B_FROZEN_DIAGNOSTIC_COMPLETE","parent_manifest":MANIFEST,"tokenizer_sha256":tok.sha256(),
+            "historical_panel":PANEL,"historical":hist,"development":development,"development_digest":digest([r["id"] for r in dev]),
+            "conditional_baseline":baseline,"routing_weights":routing,"shuffled_hidden":shuffled,"peer_omissions":peers,"block_omissions":blocks,
+            "exact_overlap":0,"semantic_exclusion_verified":False,"restoration_verified":True,"checkpoint_readback":True,"optimizer_steps":0,
+            "promotion_allowed":False,"elapsed_seconds":time.monotonic()-t0}
