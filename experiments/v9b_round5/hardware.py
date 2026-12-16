@@ -6,7 +6,7 @@ import sys
 from contextlib import contextmanager
 from importlib.metadata import version
 
-from experiments.v9b_engine.resources import MIB, require, memory, enter, ensure
+from experiments.v9b_engine.resources import MIB, require, memory, enter, ensure, cpu_profile
 
 GIB = 1024 * MIB
 
@@ -37,8 +37,10 @@ def start(threads=0, *, workstation_gib=0):
     count = threads or min(info['cores'], ceiling)
     require(1 <= count <= min(info['cores'], ceiling), 'CPU quota')
     bridge = version('torch') == '2.10.0+cpu'
+    require(cpu_profile() != 'github-public' or (not workstation_gib and not bridge),
+            'GitHub hosted CPU uses the admitted native profile only')
     if not workstation_gib and not bridge:
-        return {**info, **enter(count), 'profile':'bounded'}
+        return {**info, **enter(count)}
     if bridge:
         import hashlib
         import platform

@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from .resources import enter, ensure, memory, LIMIT
+from .resources import enter, ensure, memory, LIMIT, budget, GIB, GITHUB_MAX_LIMIT, cpu_profile
 
 if __name__=='__main__':
     enter(4)
@@ -198,7 +198,14 @@ class Training(unittest.TestCase):
             self.assertFalse(tr.opt.count)
 
     def test_limits_thread_safeguards_and_lifecycle(self):
-        self.assertLessEqual(memory()['peak_virtual'],LIMIT)
+        self.assertLessEqual(memory()['peak_virtual'],ensure())
+        self.assertEqual(budget('bounded', 16*GIB), LIMIT)
+        self.assertEqual(budget('github-public', 16*GIB), GITHUB_MAX_LIMIT)
+        self.assertEqual(budget('github-public', 8*GIB), 6*GIB)
+        self.assertEqual(budget('github-public', GIB), 0)
+        with patch.dict(os.environ, VINCENT_CPU_PROFILE='github-public', GITHUB_ACTIONS='false'):
+            with self.assertRaises(ValueError):
+                cpu_profile()
         with self.assertRaises(ValueError):
             enter(5)
         with patch.dict(os.environ,NUMBA_THREADING_LAYER='omp'):

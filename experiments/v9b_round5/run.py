@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import sys
 import time
-from .hardware import start, require, memory, machine, MIB
+from .hardware import start, require, memory, machine, MIB, cpu_profile
 
 
 def blocked_keys(train, validation, extra=None):
@@ -181,6 +181,8 @@ def main():
     parser.add_argument('--calibrate-only',action='store_true')
     parser.add_argument('--probe',action='store_true')
     args = parser.parse_args()
+    require(cpu_profile() != 'github-public' or args.fixture,
+            'private volume denied on public GitHub CPU profile')
     os.umask(0o077)
     started = time.monotonic()
     require(1<=args.seconds<=604800,'bounded execution')
