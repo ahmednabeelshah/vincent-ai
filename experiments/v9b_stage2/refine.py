@@ -16,7 +16,7 @@ class Modulated(Adaptive):
             return parent
         p = self.gates(x,c)
         # Matched sham uses unrelated row context for the additional weights only.
-        context = c if self.variant=='context' else c.roll(1,0)
+        context = c if self.variant=='context' else c[torch.randperm(len(c),generator=torch.Generator().manual_seed(1701))]
         w = self.readout + torch.einsum('bc,cnd->bnd',context,self.mod)
         z = parent+(p*(features*w).sum(-1)).sum(-1)
         return torch.where(c[:,0].bool(),parent,z) if protect else z
