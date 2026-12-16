@@ -1,0 +1,21 @@
+# Round 3 — actual V9B whole-model feasibility receipt
+
+Status: PARTIAL — actual-weight whole-model update verified; intelligence acceptance and integrated-engine execution outstanding.
+
+## Recovery and source
+
+All three existing private Library archives materialized; all five archive parts and 16 original files verified against pinned hashes and manifest. Checkpoint payload 839101658 bytes. Source transport used the existing GitHub artifact 16966588032 pinned at 392092c69206d98e55fa701b90a9ef6f50af0316. No new Actions job, GPU, Databricks, Vercel or paid compute. No original files changed; all 16 rehashed after training.
+
+Integrated branch stage f946a34727cab8c34e55700d986bf931d65c8aa1 contains the Codex engine and Claude guarded inference acceleration source plus existing ChatGPT Round 2 work. This is source integration, not proof of combined numerical compatibility. The local probe ran against the previously transported source snapshot, not the integrated engine checkout, because authenticated transport of the new source tree into the isolated runtime was not available without new Actions execution. Do not report the imported agents' synthetic timings as actual V9B acceleration.
+
+## Actual-weight controlled feasibility probe
+
+Four CPU cores, FP32, one corpus example chosen with seed 261216 and exact normalized prompt exclusion against historical/development/validation panels. The first attempted selection with a 72-token bound found no eligible row and performed no optimizer update. The subsequent 180-token bound selected a 154-token example with 54 supervised tokens. Full-model layer activation replay, ordinary AdamW (lr=1e-5, foreach=False, fused=False), global gradient clipping at 1.0, one completed optimizer step. All 395 named trainable tensors had nonzero gradients and changed hash, covering tensors containing 73,586,059 parameters (not a count of individually changed scalar elements). All 256 named buffers unchanged. Model state retained 645 entries, 27 peers, 56 blocks; readiness ledger retained 29 dataset registrations. Replay logits and loss bitwise equal to no-grad native reference on that example. No matched backward-gradient parity or generated-answer parity test. Training loss 2.0215470791 -> 2.0094316006 on the same example, not held-out evidence. Forward replay 9.3943 s, backward 12.6070 s, AdamW 1.9761 s; wall 48.1316 s, peak RSS 2392.43 MiB. No throughput speedup claim without timed matched control.
+
+Exact probe source: bridge/local_round3_whole_model_probe.py; expected executed source SHA-256 779a4bedb1c4f49bac38476919d97412912283971921ac21e9377e1166510e23. Run against the verified source snapshot in an isolated environment with the private volume and output path. Do not overwrite the original or an existing recovery file. Receipt: local_round3_whole_model_probe.json.
+
+## Recovery boundary and next experiments
+
+One new candidate's trainable parameters, AdamW state, CPU RNG, corpus index and parent manifest were saved atomically in the private session runtime (883479082 bytes). SHA-256 004aa43fda7727eeb3616e92b2e9d3c82dccb45bb1e262aecda105d65d8bc361. No private tensor state committed. Cross-session persistence and deterministic reload have not been established. No promotion. Do not equate this feasibility result with generalization.
+
+Historical baseline remains prior verified 12/176, independent baseline 1/36. Round 2's 706 optimizer updates and negative outcomes retained. Gradient-conflict candidate unfinished; trained state not recovered this round. No claim of independent gain, retention, 1024-case acceptance, generated-answer parity, numerical backward parity or absence of semantic benchmark leakage. Exact prompt exclusion is not full leakage clearance. Next: materialize the integrated checkout via an authorized local-only mechanism; validate Codex workspace, selective replay, optimizer/recovery and Claude guarded generation on the real checkpoint; complete outstanding candidate evaluation if recoverable, then run matched whole-model, progressive, gradient-conflict-aware and retention/answer-focused experiments. Freeze selection before independent acceptance. Preserve original parent and do not promote rejected candidates.
