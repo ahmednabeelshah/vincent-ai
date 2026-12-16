@@ -1,0 +1,43 @@
+{
+  "source_commit": "392092c69206d98e55fa701b90a9ef6f50af0316",
+  "tree": "2d3d6aa47e55e784c583f1b2640f3f79bbcbae17",
+  "files": 930,
+  "bytes": 8198550,
+  "archive_sha256": "70f9f7cfebb868cd127acd5eb08428e840d4bc30fc522ee5b3aedd77b45a9b41",
+  "artifact_id": 16966588032,
+  "runs": [
+    49727289419,
+    49727320273
+  ],
+  "architecture_blob": "99de2137443076c93b834db8984ec4db686faebd",
+  "torch": "2.10.0+cpu",
+  "device": "cpu",
+  "tests": {
+    "passed": 8,
+    "failed": 1,
+    "deselected": 1,
+    "failure": "transformers unavailable",
+    "deselected_reason": "external source weights"
+  },
+  "native_smoke": {
+    "peer_count": 27,
+    "parameters": 20403,
+    "steps": 12,
+    "train_ce": [
+      6.144513130187988,
+      4.413485050201416
+    ],
+    "heldout_ce": [
+      6.074509024620056,
+      4.3559242486953735
+    ],
+    "heldout_examples": 8,
+    "logits_changed": true,
+    "checkpoint_exact": true,
+    "max_abs_error": 0,
+    "elapsed_seconds": 1.712,
+    "fixture_only": true
+  },
+  "private_v9b_checkpoint_access": false,
+  "scientific_acceptance": false
+}
