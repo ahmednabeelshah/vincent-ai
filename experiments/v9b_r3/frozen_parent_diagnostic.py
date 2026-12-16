@@ -75,7 +75,16 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2, progress=N
     volume=Path(volume)
     checkpoint=volume/"native_sampled_recovery_v9b"
     stage("CHECKPOINT_VERIFY")
-    verified_checkpoint(checkpoint,MANIFEST)
+    io_report={}
+    if device=="cpu":
+        from experiments.v9b_r3.cpu_acceleration import verified_hashes
+        def cpu_hashes(paths):
+            hashes,report=verified_hashes(paths,threads)
+            io_report.update(report)
+            return hashes
+        verified_checkpoint(checkpoint,MANIFEST,hash_many=cpu_hashes)
+    else:
+        verified_checkpoint(checkpoint,MANIFEST)
     stage("PINNED_INPUTS")
     inputs=volume/"native_unification_inputs_v2"
     train,_=load_verified_trading_corpus(inputs/"corpus")
@@ -117,7 +126,10 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2, progress=N
         stage("CONDITIONAL_RANKS")
         width=max(len(ids)-1 for ids,p in encoded)
         x=torch.tensor([ids[:-1]+[tok.pad_token_id]*(width-len(ids)+1) for ids,p in encoded],device=device)
+        rank_method=None
+        rank_report={}
         def measure(omit=None,swap=False):
+            nonlocal rank_method,rank_report
             guard()
             out=model(x,omit_peer=omit)
             logits=out["logits"]
@@ -136,8 +148,13 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2, progress=N
                 l=l.float()
                 target=torch.tensor(ids[p:-2],device=device)
                 if len(l)!=len(target) or not torch.isfinite(l).all(): raise ValueError("Conditional shape/finiteness")
-                correct=l.gather(1,target[:,None])
-                rank=(l>correct).sum(1)+1
+                if device=="cpu" and rank_method is None:
+                    from experiments.v9b_r3.cpu_acceleration import select_rank_kernel
+                    rank_method,rank_report=select_rank_kernel(l,target,threads)
+                if rank_method is None:
+                    rank=(l>l.gather(1,target[:,None])).sum(1)+1
+                else:
+                    rank=rank_method(l,target)
                 lp=l.log_softmax(-1).gather(1,target[:,None]).squeeze(1)
                 values.append({"family":small[i]["family"],"mean_logp":float(lp.mean()),"first_token_rank":int(rank[0]),"all_top1":bool((rank==1).all())})
             return values,out["routing_weights"]
@@ -164,7 +181,9 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2, progress=N
         if len(blocks)!=56 or measure()[0]!=baseline:
             raise ValueError("Intervention restoration mismatch")
     stage("FINAL_READBACK")
-    verified_checkpoint(checkpoint,MANIFEST)
+    if device=="cpu": verified_checkpoint(checkpoint,MANIFEST,hash_many=cpu_hashes)
+    else: verified_checkpoint(checkpoint,MANIFEST)
+    optimization.update(rank_kernels=rank_report,hash_workers=io_report)
     return {"execution_device":device,"status":"V9B_FROZEN_DIAGNOSTIC_COMPLETE","parent_manifest":MANIFEST,"tokenizer_sha256":tok.sha256(),
             "historical_panel":PANEL,"historical":hist,"development":development,"development_digest":digest([r["id"] for r in dev]),
             "conditional_baseline":baseline,"routing_weights":routing,"shuffled_hidden":shuffled,"peer_omissions":peers,"block_omissions":blocks,
