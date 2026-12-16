@@ -44,7 +44,8 @@ def experiment(args):
                    buffers=len(list(m.buffers())), state=len(m.state_dict()))
         before = tensors(m.named_buffers())
         with tempfile.TemporaryDirectory() as root, session(
-                m,Policy('workspace',(0,1,2),'paged',micro=1),root) as tr:
+                m,Policy(args.backend,(0,1,2),'paged',micro=1),root) as tr:
+            doc['backend'] = args.backend
             doc['admission'] = admit(tr,20,root)
             doc['step'] = update(tr,data.current[:1],data.replay[:1],ARMS['joint'],1e-5,audit=True)
         doc['buffers_equal'] = before == tensors(m.named_buffers())
@@ -101,6 +102,7 @@ def experiment(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('mode', choices=['compare','size','sustain','probe','speed'])
+    parser.add_argument('--backend',choices=['native','workspace'],default='workspace')
     parser.add_argument('--threads',type=int,default=1)
     parser.add_argument('--seed',type=int,default=13)
     parser.add_argument('--scale',type=float,default=.03)
