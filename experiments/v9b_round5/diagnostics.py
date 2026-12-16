@@ -33,7 +33,7 @@ def probe(m, row, *, pairs=1, check=lambda: None):
     for li, layer in enumerate(m.layers):
         h = cache.layer_out[li]
         lens = m.lm_head(m.final_norm(h))
-        s = h[0, row.prompt-1:row.end-1]
+        s = h[0, :row.end-1]
         singular = torch.linalg.svdvals(s - s.mean(0))
         energy = singular.square()
         rank = float(energy.sum().square() / energy.square().sum().clamp_min(1e-30))
@@ -100,6 +100,15 @@ def evaluate(model, tok, rows, budget, check=lambda: None, decode=batch_greedy):
     model.eval()
     prompts = prompts_for(tok, rows)
     generated = decode(model, tok, prompts, max_new_tokens=budget, batch_size=3, progress_check=check)
+    drift = False
+    if decode is not batch_greedy:
+        # Screening is a sample. A changed student may leave its agreement
+        # region. Only reference tokens can authorize a checkpoint.
+        reference = batch_greedy(model,tok,prompts,max_new_tokens=budget,
+                                 batch_size=3,progress_check=check)
+        drift = reference != generated
+        if drift:
+            generated = reference
     correct, hits, tokens, ce, parsed = [], 0, 0, 0., 0
     domains = defaultdict(list)
     for row, out in zip(rows, generated, strict=True):
@@ -118,6 +127,7 @@ def evaluate(model, tok, rows, budget, check=lambda: None, decode=batch_greedy):
         hits += int((z.argmax(-1) == truth).sum())
         tokens += len(truth)
     return dict(correct=sum(correct), n=len(rows), bits=correct, parsed=parsed,
+                reference_fallback=drift,
                 weak={k:1-sum(v)/len(v) for k,v in sorted(domains.items())},
                 token_ce=ce/tokens, hits=hits, tokens=tokens,
                 generated_hash=digest([o['generated_ids'] for o in generated]))

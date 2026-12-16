@@ -7,7 +7,7 @@ import threading
 import torch
 from torch.nn import functional as F
 
-from experiments.v9b_engine.objective import validate, hidden
+from experiments.v9b_engine.objective import validate
 from experiments.v9b_engine.remat import replace, cut_layers
 from experiments.v9b_engine.resources import require
 from experiments.v9b_engine.workload import tensors
@@ -97,7 +97,27 @@ def bank_losses(m, mask, target, phase, coefficient):
         yield
 
 
-def objective(m, row, recipe, phase, cuts=()):
+def layers(m, x, cuts, reference):
+    """Round 4 checkpoint arithmetic/order is the oracle on every new host."""
+    h = m.embed(x)
+    aux = h.new_zeros(())
+    with cut_layers(m, () if reference else cuts):
+        for layer in m.layers:
+            if reference:
+                from torch.utils.checkpoint import checkpoint
+                # Capture the possibly wrapped forward, so backward reconstructs
+                # the identical bank loss after the outer scope has unwound.
+                def call(state, fn=layer.forward):
+                    out, loss, _ = fn(state)
+                    return out, loss
+                h, a = checkpoint(call, h, use_reentrant=True, preserve_rng_state=True)
+            else:
+                h, a, _ = layer(h)
+            aux = aux + a
+    return m.final_norm(h), aux
+
+
+def objective(m, row, recipe, phase, cuts=(), *, reference=False, round4=True):
     """Return row-mean CE + auxiliary + interventions. Labels are unshifted."""
     device = m.embed.weight.device
     x = torch.tensor([row.ids], device=device)
@@ -110,11 +130,18 @@ def objective(m, row, recipe, phase, cuts=()):
     answer = torch.zeros_like(y[:, 1:], dtype=torch.bool)
     answer[:, row.answer - 1:row.end - 1] = True
     target = y[:, 1:][answer]
-    with bank_losses(m, answer, target, phase, recipe.cooperation), cut_layers(m, cuts):
-        h, extra = hidden(m, x)
+    with bank_losses(m, answer, target, phase, recipe.cooperation):
+        h, extra = layers(m, x, cuts, reference)
     scores = m.lm_head(h)[:, :-1]
     ce = F.cross_entropy(scores.reshape(-1, m.vocab_size), y[:, 1:].reshape(-1))
-    loss = ce + (extra if recipe.cooperation else .01 * extra)
+    if recipe.cooperation:
+        loss = ce + extra / len(m.layers)
+    elif round4:
+        # Both formulas are kept to reproduce the two historical arithmetic
+        # orders independently. FP32 gradients need not be interchangeable.
+        loss = ce + .01 * extra / len(m.layers)
+    else:
+        loss = ce + .01 * (extra / len(m.layers))
     if recipe.rank:
         z = scores[answer]
         gaps = margin(z, target, rival(z, target))
@@ -172,16 +199,31 @@ def update(tr, current, replay, recipe, lr, *, audit=False):
     tr.m.zero_grad(set_to_none=True)
     params = tr.params
 
+    worker = getattr(tr, 'worker', tr.m)
+    if worker is not tr.m:
+        worker.train()
+        with torch.no_grad():
+            for name, remote in worker.named_parameters():
+                remote.copy_(params[name])
+
     def backward(rows, method):
+        if worker is not tr.m:
+            worker.zero_grad(set_to_none=True)
         total = ce_sum = 0.
         for item in rows:
-            loss, ce = objective(tr.m, item, method, tr.completed + item.phase, tr.policy.cuts)
+            loss, ce = objective(worker, item, method, tr.completed + item.phase, tr.policy.cuts,
+                                 reference=tr.policy.backend == "native" and tr.policy.cuts == (0,1,2))
             if not torch.isfinite(loss):
                 raise FloatingPointError('nonfinite objective')
             total += float(loss.detach())
             ce_sum += float(ce)
             (loss / len(rows)).backward()
             del loss
+        if worker is not tr.m:
+            for name, remote in worker.named_parameters():
+                require(remote.grad is not None, 'missing worker gradient')
+                params[name].grad = remote.grad.to('cpu')
+                remote.grad = None
         require(all(p.grad is not None for p in params.values()), 'disconnected gradient')
         return total / len(rows), ce_sum / len(rows)
 

@@ -36,12 +36,24 @@ def start(threads=0, *, workstation_gib=0):
     ceiling = 32 if workstation_gib else 4
     count = threads or min(info['cores'], ceiling)
     require(1 <= count <= min(info['cores'], ceiling), 'CPU quota')
-    if not workstation_gib:
+    bridge = version('torch') == '2.10.0+cpu'
+    if not workstation_gib and not bridge:
         return {**info, **enter(count), 'profile':'bounded'}
+    if bridge:
+        import hashlib
+        import platform
+        require(not workstation_gib and sys.version_info[:3] == (3,13,5)
+                and platform.machine() == 'x86_64', 'bridge CPU platform')
+        lock = Path(__file__).resolve().parents[2]/'bridge/local-cpu.lock'
+        require(hashlib.sha256(lock.read_bytes()).hexdigest() ==
+                'd9901f64a3d335c8ff8a7c011a672d5ffced22cc5d4d5324960594ec8cf848bb',
+                'bridge lock drift')
+        workstation_gib = 4
     # Separate, explicit profile. Never change the existing engine's limits.
-    require(4 < workstation_gib <= 64, 'workstation cap')
+    require(bridge or 4 < workstation_gib <= 64, 'workstation cap')
     bounds = [b for b in resource.getrlimit(resource.RLIMIT_AS) if b > 0]
-    limit = min(workstation_gib * GIB, int(info['available_bytes'] * .85), *bounds)
+    physical_cap = 4*GIB if bridge else int(info['available_bytes'] * .85)
+    limit = min(workstation_gib * GIB, physical_cap, *bounds)
     require(limit >= 4 * GIB, 'workstation headroom')
     os.sched_setaffinity(0, sorted(os.sched_getaffinity(0))[:count])
     resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
@@ -50,7 +62,8 @@ def start(threads=0, *, workstation_gib=0):
                       MKL_NUM_THREADS=str(count), OPENBLAS_NUM_THREADS='1',
                       OMP_MAX_ACTIVE_LEVELS='1', OMP_DYNAMIC='FALSE', MKL_DYNAMIC='FALSE',
                       HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1')
-    lock = Path(__file__).parents[1] / 'v9b_next/requirements.lock'
+    if not bridge:
+        lock = Path(__file__).parents[1] / 'v9b_next/requirements.lock'
     for line in lock.read_text().splitlines():
         name, pin = line.split('==')
         require(version(name) == pin, 'workstation dependency mismatch: ' + name)
@@ -60,7 +73,7 @@ def start(threads=0, *, workstation_gib=0):
     torch.use_deterministic_algorithms(True)
     check_host()
     return dict(**info, cpu_count=count, address_limit=limit,
-                torch=str(torch.__version__), profile='workstation')
+                torch=str(torch.__version__), profile='bridge' if bridge else 'workstation')
 
 
 def check_host():
@@ -129,8 +142,7 @@ def mirror(master, device, activation_bytes, *, authorized=False):
 
 
 @contextmanager
-def session(m, policy, root, workstation=False):
-    import torch
+def session(m, policy, root, workstation=False, *, device='cpu', authorized=False, activation_bytes=0):
     import threading
     from experiments.v9b_engine.train import Trainer, graph, _EXCLUSIVE
     from experiments.v9b_engine.optimizer import Adam
@@ -138,12 +150,26 @@ def session(m, policy, root, workstation=False):
     require(policy.schedule == 'full' and policy.backend in ('native','workspace','selective')
             and policy.micro == 1 and policy.pad_id is None and policy.head == 'all'
             and all(p.requires_grad for p in m.parameters()), 'dense FP32 session required')
-    if not workstation:
+    if device != 'cpu':
+        require(authorized is True and device in ('cuda','hybrid','auto') and activation_bytes > 0,
+                'separate accelerator admission required')
+    if not workstation and device == 'cpu':
         with Trainer(m, policy, scratch=root) as tr:
             tr.check = ensure
             yield tr
         return
-    check_host()
+    def check_accelerator():
+        import torch
+        bound = resource.getrlimit(resource.RLIMIT_AS)[0]
+        require(authorized and torch.version.cuda and torch.cuda.is_available()
+                and torch.are_deterministic_algorithms_enabled()
+                and not torch.backends.cuda.matmul.allow_tf32
+                and not torch.is_autocast_enabled('cuda')
+                and 0 < bound and torch.get_num_threads() <= len(os.sched_getaffinity(0)),
+                'separate deterministic accelerator host required')
+        return bound
+    check = check_host if device=='cpu' else check_accelerator
+    check()
     graph(m)
     require(policy.backend == 'native', 'workstation uses native kernels and layer cuts')
     require(_EXCLUSIVE.acquire(blocking=False), 'concurrent training')
@@ -153,10 +179,11 @@ def session(m, policy, root, workstation=False):
             return tuple((k, id(t), t._version) for k,t in m.named_buffers())
         opt = Adam(m, policy.lr, storage=policy.optimizer, scratch=root)
         try:
-            yield SimpleNamespace(m=m, policy=policy, params=params, groups=[list(params)],
-                                  opt=opt, check=check_host, owner=threading.get_ident(),
-                                  ready=True, bad=False, completed=0, frozen=frozen,
-                                  buffer_versions=frozen())
+            with mirror(m, device, activation_bytes, authorized=authorized) as worker:
+                yield SimpleNamespace(m=m, worker=worker, policy=policy, params=params,
+                                      groups=[list(params)], opt=opt, check=check,
+                                      owner=threading.get_ident(), ready=True, bad=False,
+                                      completed=0, frozen=frozen, buffer_versions=frozen())
         finally:
             opt.close()
             m.zero_grad(set_to_none=True)

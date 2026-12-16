@@ -69,7 +69,8 @@ def result(name, proof, times, setup, reference, horizon):
 
 
 def calibrate(factory, threads, *, repeats=3, horizon=1000, arm='joint',
-              optimizer='ram', budget=4, scratch=None, workstation=False):
+              optimizer='ram', budget=4, scratch=None, workstation=False,
+              counts=(1,1), check=lambda:None):
     """Only disposable students. No production, acceptance or validation examples."""
     import tempfile
     require(1 <= repeats <= 20 and 1 <= horizon <= 10**9 and threads==torch.get_num_threads(),
@@ -82,15 +83,16 @@ def calibrate(factory, threads, *, repeats=3, horizon=1000, arm='joint',
     if not workstation:
         configurations.extend([('workspace',()),('selective',()),('workspace',(0,1,2))])
     for backend,cuts in configurations:
+        check()
         gc.collect()
         m,tok,data = factory()
-        batch = data.sample(83,0,3,(1,1),{})
+        batch = data.sample(83,0,3,counts,{})
         fingerprint = digest([tensors(m.state_dict().items()),tok.sha256(),
                               [[list(r.ids) for r in side] for side in batch]])
         parent = parent or fingerprint
         require(parent==fingerprint, 'unmatched controls')
         policy = Policy(backend,cuts,optimizer,micro=1)
-        name = backend + ('_cut' if cuts else '')
+        name = 'round4' if backend=='native' and cuts else backend + ('_cut' if cuts else '')
         before = tensors(m.named_buffers())
         try:
             with tempfile.TemporaryDirectory(dir=scratch) as tmp:
@@ -100,7 +102,11 @@ def calibrate(factory, threads, *, repeats=3, horizon=1000, arm='joint',
                     admit(tr,max(len(r.ids) for side in batch for r in side),tmp)
                     with torch.no_grad():
                         logits = m(torch.tensor([batch[0][0].ids]))['logits']
-                    rows, times = measure(lambda:update(tr,*batch,recipe,1e-5), repeats)
+                    def timed_update():
+                        check()
+                        return update(tr,*batch,recipe,1e-5)
+                    rows, times = measure(timed_update, repeats)
+                    check()
                     audit = update(tr,*batch,recipe,1e-5,audit=True)
                     require(before==tensors(m.named_buffers()), 'changed banks')
                     signature = digest([parent,tensors([('logits',logits)]),rows,audit])
@@ -115,6 +121,7 @@ def calibrate(factory, threads, *, repeats=3, horizon=1000, arm='joint',
             del m, tok, data
             if 'tr' in locals():
                 del tr
+    check()
     m,tok,data = factory()
     m.eval()
     prompts = prompts_for(tok, data.current[:6])
@@ -126,7 +133,7 @@ def calibrate(factory, threads, *, repeats=3, horizon=1000, arm='joint',
         generate = decoder(name)
         try:
             values,times = measure(lambda:generate(m,tok,prompts,max_new_tokens=budget,
-                                        batch_size=3),repeats)
+                                        batch_size=3,progress_check=check),repeats)
             signature = digest([parent,prompts,values])
             expected = expected or signature
             inference.append(result(name,signature,times,0.,expected,horizon))
@@ -136,6 +143,7 @@ def calibrate(factory, threads, *, repeats=3, horizon=1000, arm='joint',
             inference.append(dict(name=name, verified=False, failure=type(exc).__name__))
     require(original==tensors(m.state_dict().items()), 'inference modified model')
     x = torch.tensor([data.current[0].ids])
+    check()
     with torch.inference_mode():
         ref = m(x)['logits']
         try:
