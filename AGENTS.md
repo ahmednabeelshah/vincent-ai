@@ -1,5 +1,9 @@
 # AGENTS.md — Vincent AI permanent operating rules
 
+## 2026-12-16 — Latest independent CPU run terminal receipt
+
+Parent 441146981121525, job 423516485567845, task 554192299876948: provider INTERNAL_ERROR/FAILED, task TERMINATED/FAILED, 9,000 ms actual task execution, CPU-only settings verified, A10 false, no quota signal, both timeouts zero, no notebook result. Reconciliation returned TERMINAL. The independent CPU job-creation and submission route is live and verified; the native V9B diagnostic itself did not complete and no new accuracy is established. Do not repeat this failed entry blindly. Bounded CPU error classification source and tests committed at 7586c84c9945b21c07181afbdfade5be12dcd2a7; CI 49705717374 SUCCESS. The subsequent monitoring-only Cloudflare upload was blocked before verified deployment; live version remains 53b97a4d-13b8-4569-b06c-c8048248cffe. Recover the actual failure evidence through authorized monitoring before revising the notebook. No new job submitted, no GPU tests, no checkpoint mutation.
+
 ## Current controlling independent CPU execution policy — 2026-12-16
 
 Owner requires all Vincent scientific tests on CPU until the finite CPU milestone is independently achieved and the owner explicitly changes the restriction. Direct autonomous CPU job creation is now deployed in Vincent General MCP as `research-cpu-v1`, independent of the existing GPU route; do not require Termux, manual notebook import, new credentials or repeated consent for reviewed CPU work. Use existing enrolled secondary Free Edition, environment version 6, no hardware accelerator, zero job/task timeout, no automatic retries, no paid fallback, native quotas and both shared leases. Internal scientific guards remain in force; zero configured timeout does not guarantee unlimited provider compute. Do not launch GPU work, including preflights. Codex remains CPU-only and must receive no Databricks assignments.
