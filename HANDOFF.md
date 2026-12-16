@@ -1,3 +1,7 @@
+## 2026-12-16 — Permanent GitHub-first CPU execution
+
+Owner changed the default for all Vincent agents. Read the latest [main AGENTS.md](https://github.com/ahmednabeelshah/vincent-ai/blob/main/AGENTS.md). Agent sessions design and implement; eligible non-sensitive CPU testing and bounded repository-related research execute on standard GitHub Actions. Earlier local-first restrictions are superseded only for eligible public tests. Private assets require separately admitted private execution. Scientific, cost and deployment gates remain unchanged. No new workflow run is claimed by this documentation-only update.
+
 ## 2026-12-16 — Private checkpoint repository and workflow installation VERIFIED; cost/credential admission pending
 
 Owner created ahmednabeelshah/vincent-checkpoints. Independently read numeric repository ID 1498863129 and exact owner/name, visibility private, default branch main, archived=false, admin/push/pull=true. Raw GitHub repo response confirms private=true. Initial README only; release and Actions artifact inventories both zero. Do NOT recreate repo, reconnect Vincent MCP, re-run prior tests, or return to Drive.
