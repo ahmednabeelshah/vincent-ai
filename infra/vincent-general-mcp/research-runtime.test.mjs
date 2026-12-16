@@ -186,3 +186,27 @@ test('owner can prepare another exact cancellation recovery after an earlier rec
  f.api.researchPrior=async id=>({ok:true,run_id:id,job_id:12,preceding_run_id:999});
  assert.equal((await executeResearch({},fresh,f)).status,'HOLD_ORIGINAL_RECEIPT');
 });
+
+test('new-job mode creates a distinct job for same reviewed research after terminal cancellation',async()=>{
+ const f=fixture();
+ assert.equal((await executeResearch({},request,f)).run_id,42);
+ const read=f.api.getRun;
+ f.api.getRun=async id=>({...await read(),run_id:id,state:{life_cycle_state:'TERMINATED'}});
+ await reconcileResearch(f.api,f.journal,[42]);f.ids=[42];
+ const old=job(),oldName=old.settings.name;
+ const freshProfile={...profile,replacement_run_id:42};
+ const freshJob={...job(),job_id:13,settings:reviewedSettings(freshProfile)};
+ let created=false,started=0;
+ f.api.researchPrior=async id=>({ok:true,run_id:id,job_id:12,job_name:oldName});
+ f.api.findResearch=async name=>name===oldName?old:created&&name===freshJob.settings.name?freshJob:null;
+ f.api.researchUnused=async id=>id===13;
+ f.api.createResearch=async p=>{assert.equal(p.replacement_run_id,42);created=true;return 13};
+ f.api.startResearch=async (id,p,key,prior)=>{assert.equal(id,13);assert.equal(prior,42);started++;return 43};
+ const q={...request,parameters:{...request.parameters,prior_run_id:42,action:'prepare_new'}};
+ const prepared=await executeResearch({},q,f);
+ assert.equal(prepared.status,'READY');assert.equal(prepared.existing_job_id,null);assert.equal(prepared.retired_job_id,12);assert.equal(created,false);
+ f.api.getRun=async id=>({...await read(),run_id:id,job_id:13,state:{life_cycle_state:'RUNNING'}});
+ const out=await executeResearch({},{...q,parameters:{...q.parameters,action:'submit_new'}},f);
+ assert.equal(out.status,'SUBMITTED');assert.equal(out.job_id,13);assert.equal(started,1);
+ assert.equal((await executeResearch({},{...q,parameters:{...q.parameters,action:'submit_retry'}},f)).status,'HOLD_LEASE');
+});

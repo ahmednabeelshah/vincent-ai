@@ -257,7 +257,8 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
     return {ok:false,reason:'PRIOR_IDENTITY'};
    const q=await call('list',{job_id:String(r.job_id),limit:'25'});
    const job=await jobCall('get',{job_id:String(r.job_id)});
-   return retry?(r.state.result_state==='CANCELED'?ownerCancellationEvidence(r,q,job):quotaFailureEvidence(r,q,job)):priorEvidence(r,q.runs,job);
+   const proof=retry?(r.state.result_state==='CANCELED'?ownerCancellationEvidence(r,q,job):quotaFailureEvidence(r,q,job)):priorEvidence(r,q.runs,job);
+   return {...proof,job_name:job.settings?.name};
   },
   async researchStatus(runId){
    if(!id(runId))fail();
@@ -276,7 +277,7 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
     provider_quota_denied:/gpu-quota-denied|quota exceeded/i.test(msg)};
   },
   async findResearch(name){
-   if(!/^Vincent-Reviewed-[a-f0-9]{16}-[a-f0-9]{16}-GPU_1xA10$/.test(name))fail();
+   if(!/^Vincent-Reviewed-[a-f0-9]{16}-[a-f0-9]{16}-GPU_1xA10(?:-R[1-9][0-9]{0,15})?$/.test(name))fail();
    const q=await jobCall('list',{name,limit:'25'});
    if(q.has_more||q.next_page_token||q.jobs!==undefined&&!Array.isArray(q.jobs))fail();
    if(!q.jobs?.length)return null;
@@ -306,7 +307,10 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    if(priorId!==null){
     if(!id(priorId))fail();
     const prior=await this.researchPrior(priorId,true);
-    if(prior.ok!==true||prior.job_id!==jobId||prior.run_id!==priorId)fail();
+    if(prior.ok!==true||prior.run_id!==priorId)fail();
+    if(profile.replacement_run_id!==undefined){
+      if(profile.replacement_run_id!==priorId||prior.job_id===jobId||!await this.researchUnused(jobId))fail();
+    }else if(prior.job_id!==jobId)fail();
    }else if(!await this.researchUnused(jobId))fail();
    if((await this.listActiveRuns()).length)fail();
    const result=await jobCall('run-now',null,{job_id:jobId,idempotency_token:key});

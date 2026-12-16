@@ -22,7 +22,7 @@ export const researchPolicy=env=>env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'&
   env.VINCENT_GENERAL_AUTHORIZATION_MODE==='owner-standing-v1'&&!!freeEditionEnrollment(env);
 export const researchContract={workload_id:'research-v1',workspace:'secondary',accelerator:'GPU_1xA10',
   timeout_seconds:0,task_timeout_seconds:0,paid_compute:false,automatic_registration:true,
-  parameters:['action','commit','path','ci_run','digest'],actions:['prepare','submit','prepare_retry','submit_retry'],
+  parameters:['action','commit','path','ci_run','digest'],actions:['prepare','submit','prepare_retry','submit_retry','prepare_new','submit_new'],
   optional_parameter:'prior_run_id',request_id:'first 32 hex of review_file digest with dependencies=[]',
   source:'owner push to research/** with Vincent-Review trailer and successful pinned workflow'};
 // Compatibility with older host schemas that reject zero. This is an envelope
@@ -37,7 +37,7 @@ export function validRequest(a,ids){
     exact(p,[...researchContract.parameters,...(Object.hasOwn(p??{},'prior_run_id')?['prior_run_id']:[])])&&
     (!Object.hasOwn(p,'prior_run_id')||id(p.prior_run_id)&&ids.includes(p.prior_run_id))&&
     researchContract.actions.includes(p.action)&&
-    (!p.action.endsWith('_retry')||id(p.prior_run_id))&&typeof p.commit==='string'&&/^[a-f0-9]{40}$/.test(p.commit)&&
+    (!/_(retry|new)$/.test(p.action)||id(p.prior_run_id))&&typeof p.commit==='string'&&/^[a-f0-9]{40}$/.test(p.commit)&&
     typeof p.path==='string'&&p.path.length<=240&&p.path.endsWith('.py')&&p.path.includes('/')&&
     p.path.split('/').every(x=>/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(x))&&
     id(p.ci_run)&&typeof p.digest==='string'&&/^[a-f0-9]{64}$/.test(p.digest)&&a.request_id===p.digest.slice(0,32);
@@ -140,10 +140,12 @@ export async function executeResearch(env,a,{api,journal,inspect,ids,enabled=res
   const p=a.parameters;
   let stage='SOURCE',job_id,run_id;
   try{
-    const profile=await verify(env,p);
+    const reviewed=await verify(env,p);
+    const fresh=p.action.endsWith('_new');
+    const retry=p.action.endsWith('_retry')||fresh;
+    const profile=fresh?Object.freeze({...reviewed,replacement_run_id:p.prior_run_id}):reviewed;
     const settings=reviewedSettings(profile);
-    // A different chat request ID, path alias or CI rerun cannot issue another launch.
-    const retry=p.action.endsWith('_retry');
+    // Same prior run consumes the same approval in either recovery mode.
     const original=await sha('vincent-research-v1:'+profile.source_sha256);
     const approval_sha256=retry?await sha('vincent-same-job-recovery-v1:'+original+':'+p.prior_run_id):original;
     const approval_id=approval_sha256.slice(0,32);
@@ -163,32 +165,45 @@ export async function executeResearch(env,a,{api,journal,inspect,ids,enabled=res
     if(retry){
       // Verify that the latest run was either the original reviewed claim or
       // its exact journaled recovery from the preceding provider run.
-      const predecessor=prior.preceding_run_id;
+      let predecessor=prior.preceding_run_id;
+      if(fresh){
+        // Read the exact old job, never accept a caller-supplied job identity.
+        const baseName=reviewedSettings(reviewed).name;
+        const oldName=prior.job_name;
+        const suffix=typeof oldName==='string'&&oldName.startsWith(baseName+'-R')?oldName.slice(baseName.length+2):null;
+        const previousReplacement=suffix!==null&&/^[1-9][0-9]{0,15}$/.test(suffix)?Number(suffix):null;
+        if(oldName!==baseName&&!id(previousReplacement))return {status:'HOLD_JOB_IDENTITY'};
+        const oldProfile=previousReplacement?{...reviewed,replacement_run_id:previousReplacement}:reviewed;
+        const previousJob=await api.findResearch(reviewedSettings(oldProfile).name);
+        if(!previousJob||previousJob.job_id!==prior.job_id||!verifyJob(previousJob,oldProfile))return {status:'HOLD_JOB_IDENTITY'};
+        predecessor=predecessor??previousReplacement;
+      }
       const previousApproval=predecessor?await sha('vincent-same-job-recovery-v1:'+original+':'+predecessor):original;
       if(old.approval_id!==previousApproval.slice(0,32))return {status:'HOLD_ORIGINAL_RECEIPT'};
     }
     stage='LOOKUP';
     let job=await api.findResearch(settings.name);
     if(job&&!verifyJob(job,profile))return {status:'HOLD_SETTINGS'};
-    if(retry&&(!job||prior.run_id!==p.prior_run_id||job.job_id!==prior.job_id))return {status:'HOLD_JOB_IDENTITY'};
+    if(retry&&!fresh&&(!job||prior.run_id!==p.prior_run_id||job.job_id!==prior.job_id))return {status:'HOLD_JOB_IDENTITY'};
+    if(fresh&&(job||prior.run_id!==p.prior_run_id))return {status:'HOLD_NEW_JOB_EXISTS'};
     if(!retry&&job&&!await api.researchUnused(job.job_id))return {status:'HOLD_HISTORY'};
     const info={prior,commit:p.commit,digest:p.digest,accelerator:profile.accelerator,paid_compute:false,
-      job_timeout_seconds:0,task_timeout_seconds:0};
-    if(p.action==='prepare'||p.action==='prepare_retry')return {status:'READY',...info,existing_job_id:job?.job_id??null,compute_submitted:false};
+      job_timeout_seconds:0,task_timeout_seconds:0,...(fresh?{fresh_job:true,retired_job_id:prior.job_id}: {})};
+    if(p.action==='prepare'||p.action==='prepare_retry'||p.action==='prepare_new')return {status:'READY',...info,existing_job_id:job?.job_id??null,compute_submitted:false};
     if((await api.listActiveRuns()).length)return {status:'HOLD_ACTIVE_RUN'};
     stage='RESERVE';
     const claim=await journal.reserve({approval:{approval_id,approval_sha256,verified:true,expires:clock()+300},
       now:clock(),inventory:inventory(),research:true});
     if(claim.status!=='RESERVED')return {status:'HOLD_RESERVATION',reason:claim.status};
     stage='CREATE';
-    if(!job&&!retry)job_id=await api.createResearch(profile);
+    if(!job&&(!retry||fresh))job_id=await api.createResearch(profile);
     else job_id=job.job_id;
     stage='READBACK';
     job=await api.findResearch(settings.name);
-    if(!id(job_id)||job?.job_id!==job_id||!verifyJob(job,profile))
+    if(!id(job_id)||job?.job_id!==job_id||!verifyJob(job,profile)||(fresh&&job_id===prior.job_id))
       return {status:'HOLD_READBACK',job_id,keys:Object.keys(job?.settings??{}),task_keys:Object.keys(job?.settings?.tasks?.[0]??{}),
         runner_matches:job?.run_as_user_name===A10_RUNNER};
-    if((!retry&&!await api.researchUnused(job_id))||
+    if(((!retry||fresh)&&!await api.researchUnused(job_id))||
        (p.prior_run_id&&(await api.researchPrior(p.prior_run_id,retry))?.ok!==true)||
        (await api.listActiveRuns()).length||!enabled(env))return {status:'HOLD_HISTORY',job_id};
     stage='MARK';
