@@ -71,7 +71,7 @@ def build_panels(registered_train,registered_val):
         ids.add(t["id"]);keys.add(key)
     return tasks,dict(exact_prompt_overlap=0,task_sha256=canonical_hash(tasks),training_prompt_keys_checked=len(train_keys),fresh_external_acceptance=False)
 
-def verified_checkpoint(root,expected):
+def verified_checkpoint(root,expected,*,hash_many=None):
     root=Path(root)
     marker=json.loads((root/"VINCent_COMPLETE.json").read_text())
     if marker.get("status")!="PRIVATE_CHECKPOINT_READBACK_VERIFIED" or marker.get("manifest_sha256")!=expected or sha(root/"provenance_manifest.json")!=expected:
@@ -81,12 +81,16 @@ def verified_checkpoint(root,expected):
     if marker.get("files")!=files or marker.get("public_distribution") is not False:
         raise ValueError("Checkpoint marker coverage mismatch")
     total=0
+    paths=[]
     for name,h in files.items():
         p=root/name
         if Path(name).name!=name or p.is_symlink() or not p.is_file():raise ValueError("Invalid checkpoint member")
         total+=p.stat().st_size
-        if total>1024**3 or sha(p)!=h:raise ValueError("Checkpoint readback mismatch")
+        if total>1024**3:raise ValueError("Checkpoint readback mismatch")
+        paths.append(p)
     if marker.get("bytes")!=total:raise ValueError("Checkpoint byte count mismatch")
+    actual=[sha(p) for p in paths] if hash_many is None else hash_many(paths)
+    if list(actual)!=list(files.values()):raise ValueError("Checkpoint readback mismatch")
     return m
 
 @torch.inference_mode()
