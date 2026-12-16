@@ -1,5 +1,6 @@
 """Regression tests run by the existing pinned reviewed-research CI."""
 import unittest
+import os
 import tempfile
 import hashlib
 from pathlib import Path
@@ -25,6 +26,24 @@ class CPUContracts(unittest.TestCase):
             actual,report=verified_hashes(p,4)
             self.assertEqual(actual,expected)
             self.assertTrue(1<=report["workers"]<=4)
+
+    @unittest.skipUnless(os.environ.get("VINCENT_CPU_KERNEL_TESTS")=="1","optional CPU kernel dependency test")
+    def test_all_rank_kernels_exact(self):
+        import torch
+        from experiments.v9b_r3.cpu_acceleration import rank_kernels,select_rank_kernel
+        torch.set_num_threads(2)
+        methods=rank_kernels(2)
+        self.assertTrue({"torch_eager","numpy","numba_jit","numba_parallel","torch_jit"}.issubset(methods))
+        for rows,width in ((3,8),(7,17),(1,2)):
+            logits=(torch.arange(rows*width).reshape(rows,width)%5).float()-2
+            target=torch.arange(rows,dtype=torch.long)%width
+            expected=(logits>logits.gather(1,target[:,None])).sum(1)+1
+            for name,method in methods.items():
+                with self.subTest(name=name,shape=(rows,width)):
+                    self.assertTrue(torch.equal(method(logits,target),expected))
+        selected,report=select_rank_kernel(logits,target,2,expected_calls=20)
+        self.assertTrue(torch.equal(selected(logits,target),expected))
+        self.assertTrue(report[report["selected"]]["exact"])
 
 if __name__=="__main__":
     unittest.main()
