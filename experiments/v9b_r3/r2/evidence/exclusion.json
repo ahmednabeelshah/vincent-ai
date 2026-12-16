@@ -1,0 +1,42 @@
+{
+  "byte_only_chat_cases": 384,
+  "development_sha256": "c6a3777f0c0b04cbbfc64ecc7b82e73a0ebc94d713e3e8ce8cf8c9319ab8eb49",
+  "fixed": "99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec",
+  "fixed_count": 176,
+  "masked_or_near_collisions": 0,
+  "max_length": 167,
+  "model_evaluated": false,
+  "old_transfer": 24,
+  "private_corpus_checked": false,
+  "public_exclusions": 10816,
+  "r1_lexical": {
+    "abstain": 176,
+    "accepted": 7,
+    "both": 32,
+    "correct": 64,
+    "groups": [
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "n": 256,
+    "pairs": 128,
+    "programs": 64,
+    "unsupported": 24,
+    "wrong": 16
+  },
+  "r1_questions": 6072
+}

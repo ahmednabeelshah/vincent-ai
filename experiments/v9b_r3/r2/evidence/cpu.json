@@ -1,0 +1,440 @@
+{
+  "adapter": {
+    "base_unchanged": true,
+    "dev": 512,
+    "disabled_exact": true,
+    "old": 512,
+    "parent": 273,
+    "previously_correct": 284,
+    "results": {
+      "all_traces": [
+        {
+          "active_trace_slots": 1024,
+          "correct": 365,
+          "first": 2.833646215761185,
+          "kd_slots": 0,
+          "last": 2.3317299824043793,
+          "losses": 8,
+          "retention_losses": 11,
+          "scratch": false,
+          "seed": 127,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 100
+        },
+        {
+          "active_trace_slots": 1024,
+          "correct": 351,
+          "first": 2.7675947267131336,
+          "kd_slots": 0,
+          "last": 2.417490362195284,
+          "losses": 9,
+          "retention_losses": 13,
+          "scratch": false,
+          "seed": 131,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 87
+        },
+        {
+          "active_trace_slots": 1024,
+          "correct": 347,
+          "first": 2.58738306391375,
+          "kd_slots": 0,
+          "last": 2.485476068139011,
+          "losses": 9,
+          "retention_losses": 7,
+          "scratch": false,
+          "seed": 137,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 83
+        }
+      ],
+      "gold_only": [
+        {
+          "active_trace_slots": 0,
+          "correct": 360,
+          "first": 2.7507812267283502,
+          "kd_slots": 0,
+          "last": 2.390249860895591,
+          "losses": 11,
+          "retention_losses": 15,
+          "scratch": false,
+          "seed": 127,
+          "token_slots": [
+            3072,
+            0,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 98
+        },
+        {
+          "active_trace_slots": 0,
+          "correct": 353,
+          "first": 2.7560954648588947,
+          "kd_slots": 0,
+          "last": 2.3657558857828587,
+          "losses": 11,
+          "retention_losses": 16,
+          "scratch": false,
+          "seed": 131,
+          "token_slots": [
+            3072,
+            0,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 91
+        },
+        {
+          "active_trace_slots": 0,
+          "correct": 342,
+          "first": 2.6382681449342487,
+          "kd_slots": 0,
+          "last": 2.4398697001057195,
+          "losses": 9,
+          "retention_losses": 10,
+          "scratch": false,
+          "seed": 137,
+          "token_slots": [
+            3072,
+            0,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 78
+        }
+      ],
+      "kd_only": [
+        {
+          "active_trace_slots": 860,
+          "correct": 373,
+          "first": 2.4086856413225357,
+          "kd_slots": 1724,
+          "last": 2.1574837065973567,
+          "losses": 7,
+          "retention_losses": 11,
+          "scratch": false,
+          "seed": 127,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 107
+        },
+        {
+          "active_trace_slots": 861,
+          "correct": 355,
+          "first": 2.5348934464089368,
+          "kd_slots": 1683,
+          "last": 2.2560222089908324,
+          "losses": 9,
+          "retention_losses": 12,
+          "scratch": false,
+          "seed": 131,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 91
+        },
+        {
+          "active_trace_slots": 841,
+          "correct": 348,
+          "first": 2.422145970947852,
+          "kd_slots": 1695,
+          "last": 2.1266349522102015,
+          "losses": 9,
+          "retention_losses": 7,
+          "scratch": false,
+          "seed": 137,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 84
+        }
+      ],
+      "scratch": [
+        {
+          "active_trace_slots": 860,
+          "correct": 416,
+          "first": 3.29244910765974,
+          "kd_slots": 0,
+          "last": 2.2363805404270254,
+          "losses": 23,
+          "retention_losses": 28,
+          "scratch": true,
+          "seed": 127,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 166
+        },
+        {
+          "active_trace_slots": 861,
+          "correct": 380,
+          "first": 3.29244910765974,
+          "kd_slots": 0,
+          "last": 2.410091427857169,
+          "losses": 29,
+          "retention_losses": 35,
+          "scratch": true,
+          "seed": 131,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 136
+        },
+        {
+          "active_trace_slots": 841,
+          "correct": 399,
+          "first": 3.3790925052297336,
+          "kd_slots": 0,
+          "last": 2.301917571777472,
+          "losses": 20,
+          "retention_losses": 26,
+          "scratch": true,
+          "seed": 137,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 146
+        }
+      ],
+      "selective": [
+        {
+          "active_trace_slots": 860,
+          "correct": 363,
+          "first": 2.661991384535274,
+          "kd_slots": 1724,
+          "last": 2.260227176442551,
+          "losses": 7,
+          "retention_losses": 11,
+          "scratch": false,
+          "seed": 127,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 97
+        },
+        {
+          "active_trace_slots": 861,
+          "correct": 351,
+          "first": 2.609387852846126,
+          "kd_slots": 1683,
+          "last": 2.3914218347742864,
+          "losses": 9,
+          "retention_losses": 15,
+          "scratch": false,
+          "seed": 131,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 87
+        },
+        {
+          "active_trace_slots": 841,
+          "correct": 347,
+          "first": 2.5816624212198476,
+          "kd_slots": 1695,
+          "last": 2.4000319199908686,
+          "losses": 10,
+          "retention_losses": 7,
+          "scratch": false,
+          "seed": 137,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 84
+        }
+      ],
+      "shuffled": [
+        {
+          "active_trace_slots": 860,
+          "correct": 230,
+          "first": 3.575916196322435,
+          "kd_slots": 1724,
+          "last": 3.1909608219101147,
+          "losses": 61,
+          "retention_losses": 55,
+          "scratch": false,
+          "seed": 127,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 18
+        },
+        {
+          "active_trace_slots": 861,
+          "correct": 213,
+          "first": 3.1547259558681215,
+          "kd_slots": 1683,
+          "last": 3.5240203122334526,
+          "losses": 75,
+          "retention_losses": 77,
+          "scratch": false,
+          "seed": 131,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 15
+        },
+        {
+          "active_trace_slots": 841,
+          "correct": 233,
+          "first": 3.820777216513641,
+          "kd_slots": 1695,
+          "last": 3.188636420400985,
+          "losses": 57,
+          "retention_losses": 72,
+          "scratch": false,
+          "seed": 137,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 17
+        }
+      ],
+      "trace_match": [
+        {
+          "active_trace_slots": 860,
+          "correct": 360,
+          "first": 2.6500268338797976,
+          "kd_slots": 0,
+          "last": 2.2469114181483754,
+          "losses": 7,
+          "retention_losses": 13,
+          "scratch": false,
+          "seed": 127,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 94
+        },
+        {
+          "active_trace_slots": 861,
+          "correct": 349,
+          "first": 2.606803954390108,
+          "kd_slots": 0,
+          "last": 2.3715929529985003,
+          "losses": 9,
+          "retention_losses": 16,
+          "scratch": false,
+          "seed": 131,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 85
+        },
+        {
+          "active_trace_slots": 841,
+          "correct": 343,
+          "first": 2.5706836356777485,
+          "kd_slots": 0,
+          "last": 2.37068958567907,
+          "losses": 10,
+          "retention_losses": 8,
+          "scratch": false,
+          "seed": 137,
+          "token_slots": [
+            2048,
+            1024,
+            1024
+          ],
+          "trainable": 384,
+          "updates": 64,
+          "wins": 80
+        }
+      ]
+    },
+    "seed": 20261216
+  },
+  "curriculum_sha256": "c6a3777f0c0b04cbbfc64ecc7b82e73a0ebc94d713e3e8ce8cf8c9319ab8eb49",
+  "groups": 36,
+  "native_v9b": false,
+  "paired_conditions": 1891,
+  "promotion": false,
+  "scope": "planted four-class CPU diagnostic only",
+  "seconds": 0.3284670660000302,
+  "synthetic_pair_counts": {
+    "destructive_candidate": 2,
+    "redundancy_candidate": 2,
+    "synergy_candidate": 2,
+    "unresolved": 1885
+  },
+  "synthetic_singles": 83
+}
