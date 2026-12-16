@@ -1,0 +1,55 @@
+{
+  "source_commit": "392092c69206d98e55fa701b90a9ef6f50af0316",
+  "source_tree": "2d3d6aa47e55e784c583f1b2640f3f79bbcbae17",
+  "wheel_runs": [
+    {
+      "id": 49728233082,
+      "result": "failure",
+      "reason": "runner Python patch version unavailable"
+    },
+    {
+      "id": 49728321759,
+      "result": "success",
+      "artifact": 16967236784,
+      "artifact_bytes": 15493284
+    }
+  ],
+  "wheel_count": 3,
+  "wheel_bytes": 15809778,
+  "python": "3.13.5",
+  "torch": "2.10.0+cpu",
+  "transformers": "4.57.3",
+  "pinned_distributions": 52,
+  "tests": {
+    "native_checkpoint": 18,
+    "cpu_contract": 3,
+    "research_gate": 11,
+    "failed": 0,
+    "external_deselected": 1
+  },
+  "negative_controls": [
+    "tampered wheel rejected",
+    "tampered source rejected",
+    "missing private volume exit 2",
+    "missing private assets exit 2"
+  ],
+  "resources": {
+    "affinity": 5,
+    "cpu_equivalent": 4,
+    "memory_limit": 4294967296,
+    "memory_current_after_imports": 1363591168,
+    "disk_free": 31647539200
+  },
+  "checkpoint": {
+    "volume": "workspace.default.vincent_checkpoints",
+    "connector_file_access": false,
+    "expected_manifest": "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661",
+    "recorded_bytes": 839101658,
+    "local_verified": false,
+    "loaded": false,
+    "baseline_verified": false,
+    "training_ready": false
+  },
+  "private_transfer": false,
+  "scientific_acceptance": false
+}
