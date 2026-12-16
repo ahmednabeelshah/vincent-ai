@@ -10,12 +10,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   wheels:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.13.5'
+          python-version: '3.13'
       - name: Download pinned public wheels and check PyPI release digests
         shell: bash
         run: |
