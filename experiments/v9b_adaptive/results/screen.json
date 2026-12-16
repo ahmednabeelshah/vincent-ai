@@ -1,0 +1,85 @@
+{
+  "inventory": {
+    "parent": "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661",
+    "inventory": "efb10107f602f2d5b9687f7813446e539f2be45c21ba8748903f844b9c867844",
+    "datasets": 29,
+    "peers": 27,
+    "blocks": 56,
+    "unresolved_private_ids": 9,
+    "blocks_per_bank": {
+      "2": 25,
+      "3": 2
+    },
+    "archived_initial_graph_only": {
+      "n": 29,
+      "nonzero": 29,
+      "smallest": 0.05304310470819473,
+      "largest": 0.1446785032749176
+    },
+    "receipt_score": 12
+  },
+  "splits": [
+    {
+      "base": [
+        256,
+        "653ebfd4c7b23924cadf2900f96e607886a344999cb4dab3c154a6abe55dda13"
+      ],
+      "old": [
+        128,
+        "20de365d7199837f902330f3d140f2150c7443fec9b4aa3c6b13b515fbbdb5b3"
+      ],
+      "train": [
+        2816,
+        "92cde287fc385170b671060efaac7eb9fe848857d5bf9b82124f14007b4005e8"
+      ],
+      "single": [
+        1408,
+        "14ebb3b7cb97ea3f83ab7f5db1f01ecbe94ca77dc5b443f9543e4eed92f88d4b"
+      ],
+      "double": [
+        8064,
+        "01867921fc49f7fa40ea0df0aa63d268abfe863b8ec1629c19c7517c4d81ebe2"
+      ],
+      "joint": [
+        1344,
+        "4cda5b08b1a7fe5211add1d65d96c2c8fbc958dfeea51b07d5498e0aa0766ef8"
+      ],
+      "deep": [
+        1280,
+        "71582aa4adf46775a690e52ac89d874f28a00ece0f0db923868788260d3b3b56"
+      ]
+    },
+    {
+      "base": [
+        576,
+        "1d110f06d01ed4beebe951971049d4aefe83fa256e55c4fa6d7a26d58716f975"
+      ],
+      "old": [
+        384,
+        "da1053909cbd801e5eacc92cf2538eb6cde48e3c40e255f9698a255cc14af355"
+      ],
+      "train": [
+        6336,
+        "6c884edf2ec47677177b17cafdc9ab09962a2cb548f84fc537e978c40417658a"
+      ],
+      "single": [
+        4224,
+        "e5637482f1e4e3ec27ed97d2094f870842341d11bfe9b88e5aa1b34085ac067b"
+      ],
+      "double": [
+        18144,
+        "ec0752869ea1c76da079ea053b389c23f3b793ecdf253d8dd84973e82c10a11e"
+      ],
+      "joint": [
+        4032,
+        "e57f2f07a0811f0934ec21682e248e08a4804ba03f41c878efeea416a9f8a3b7"
+      ],
+      "deep": [
+        3840,
+        "8360e77cdf0792eb0ebcefadfdfd3f38430b754281fbd2e0494a74e193a36097"
+      ]
+    }
+  ],
+  "exposures": 51684,
+  "private_clearance": false
+}
