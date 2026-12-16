@@ -41,7 +41,11 @@
     "optimizer_entries": 395,
     "optimizer_step_counts_equal_to_10": 395,
     "frozen_buffer_hashes_unchanged": 256,
-    "fresh_model_and_optimizer_load_pending": true
+    "fresh_model_and_optimizer_load_pending": false,
+    "fresh_parent_restored": true,
+    "fresh_model_parameter_tensors_bitwise_equal": 395,
+    "fresh_optimizer_complete_entries_bitwise_equal": 395,
+    "rng_restored_bitwise": true
   },
   "training_loss_trace": [
     {
