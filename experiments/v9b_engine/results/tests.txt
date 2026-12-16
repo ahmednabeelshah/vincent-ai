@@ -1,0 +1,48 @@
+Upstream CPU runtime regressions
+
+test_ablation_cache_bitwise_and_non_mutating (experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_ablation_cache_bitwise_and_non_mutating) ... ok
+test_fast_restore_matches_reference (experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_fast_restore_matches_reference) ... ok
+test_forced_fallback_reproduces_reference (experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_forced_fallback_reproduces_reference) ... ok
+test_fused_dequant_bitwise (experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_fused_dequant_bitwise) ... ok
+test_fused_dequant_training_gradients_bitwise (experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_fused_dequant_training_gradients_bitwise) ... ok
+test_preflight_numba_layer_keeps_pytorch_unperturbed (experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_preflight_numba_layer_keeps_pytorch_unperturbed) ... ok
+test_sequence_mixing_blocks_keep_state_exact (experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_sequence_mixing_blocks_keep_state_exact) ... ok
+test_tokens_equal_reference_with_full_audit (experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_tokens_equal_reference_with_full_audit) ... ok
+test_unverified_module_falls_back_to_reference (experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_unverified_module_falls_back_to_reference) ... ok
+test_v9b_shape_inventory (experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_v9b_shape_inventory) ... ok
+test_weight_cache_bitwise_and_version_safe (experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_weight_cache_bitwise_and_version_safe) ... ok
+test_whole_group_waves (experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_whole_group_waves) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 35.641s
+
+OK
+
+Native engine regressions
+
+test_exclusive_and_symlink (__main__.Recovery.test_exclusive_and_symlink) ... ok
+test_export_roundtrip (__main__.Recovery.test_export_roundtrip) ... ok
+test_failed_native_export_is_invisible (__main__.Recovery.test_failed_native_export_is_invisible) ... ok
+test_fallback_and_no_silent_restart (__main__.Recovery.test_fallback_and_no_silent_restart) ... ok
+test_fault_before_and_after_rename (__main__.Recovery.test_fault_before_and_after_rename) ... ok
+test_reap_only_identified_staging_data (__main__.Recovery.test_reap_only_identified_staging_data) ... ok
+test_reject_changed_binding_or_rewind (__main__.Recovery.test_reject_changed_binding_or_rewind) ... ok
+test_reject_invalid_staging_before_publish (__main__.Recovery.test_reject_invalid_staging_before_publish) ... ok
+test_resume_all_schedules_and_stores (__main__.Recovery.test_resume_all_schedules_and_stores) ... ok
+test_buffer_mutation_and_policy_stability (__main__.Training.test_buffer_mutation_and_policy_stability) ... ok
+test_eliminate_first_chunk_prepass_exactly (__main__.Training.test_eliminate_first_chunk_prepass_exactly) ... ok
+test_family_coverage_and_inactive_freeze (__main__.Training.test_family_coverage_and_inactive_freeze) ... ok
+test_five_backends_against_conventional_adamw (__main__.Training.test_five_backends_against_conventional_adamw) ... ok
+test_freeze_version_and_storage_guards (__main__.Training.test_freeze_version_and_storage_guards) ... ok
+test_invalid_policy_inventory_and_inputs (__main__.Training.test_invalid_policy_inventory_and_inputs) ... ok
+test_limits_thread_safeguards_and_lifecycle (__main__.Training.test_limits_thread_safeguards_and_lifecycle) ... ok
+test_nonfinite_no_update (__main__.Training.test_nonfinite_no_update) ... ok
+test_pad_equivalence_and_supervised_projection (__main__.Training.test_pad_equivalence_and_supervised_projection) ... ok
+test_paged_moment_integrity_and_poison (__main__.Training.test_paged_moment_integrity_and_poison) ... ok
+test_pin_automatic_microbatch_across_updates (__main__.Training.test_pin_automatic_microbatch_across_updates) ... ok
+test_uneven_accumulation (__main__.Training.test_uneven_accumulation) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 24.671s
+
+OK
