@@ -100,3 +100,43 @@ test('only a user-canceled, terminal A10G attempt with zero execution is eligibl
  }
  assert.equal(priorEvidence(r,[]).ok,false);
 });
+test('quota recovery requires exactly one failed Git task and complete zero-execution evidence',async()=>{
+ const {quotaFailureEvidence}=await import('./research-runtime.mjs');
+ const j=job();
+ const prior={run_id:42,job_id:12,run_type:'JOB_RUN',state:{life_cycle_state:'INTERNAL_ERROR',result_state:'FAILED'},
+  execution_duration:0,tasks:[{...j.settings.tasks[0],execution_duration:0,
+  state:{life_cycle_state:'INTERNAL_ERROR',result_state:'FAILED',state_message:'gpu-quota-denied'}}]};
+ const check=(x,h={runs:[x]})=>quotaFailureEvidence(x,h,j).ok;
+ assert.equal(check(prior),true);
+ for(const change of [x=>x.execution_duration=1,x=>x.tasks[0].execution_duration=1,
+  x=>x.tasks[0].state.state_message='other',x=>x.state.result_state='SUCCESS',
+  x=>x.tasks[0].notebook_task.source='WORKSPACE',x=>x.git_source={git_commit:'bad'},
+  x=>x.tasks[0].compute.hardware_accelerator='other',x=>x.job_id=8]){
+  const p=structuredClone(prior);change(p);assert.equal(check(p),false);
+ }
+ assert.equal(check(prior,{runs:[prior,prior]}),false);
+ assert.equal(check(prior,{runs:[prior],next_page_token:'another'}),false);
+});
+test('explicit recovery reuses only the exact original job and cannot run twice',async()=>{
+ const f=fixture();
+ const retry={...request,parameters:{...request.parameters,prior_run_id:42,action:'submit_retry'}};
+ f.ids=[42];
+ assert.equal((await executeResearch({},retry,f)).status,'HOLD_ORIGINAL_RECEIPT');
+ assert.equal((await executeResearch({},request,f)).run_id,42);
+ const read=f.api.getRun;
+ f.api.getRun=async id=>({...await read(),run_id:id,state:{life_cycle_state:'INTERNAL_ERROR'}});
+ await reconcileResearch(f.api,f.journal,[42]);
+ f.api.researchPrior=async(id,recover)=>({ok:recover,run_id:id,job_id:12});
+ f.api.researchUnused=async()=>false;
+ f.api.createResearch=async()=>assert.fail('must reuse the original job');
+ const find=f.api.findResearch;
+ f.api.findResearch=async()=>null;
+ assert.equal((await executeResearch({},retry,f)).status,'HOLD_JOB_IDENTITY');
+ f.api.findResearch=find;
+ let starts=0;
+ f.api.startResearch=async(jobId,p,key,prior)=>{assert.equal(jobId,12);assert.equal(prior,42);starts++;return 43};
+ assert.equal((await executeResearch({},retry,f)).run_id,43);
+ await reconcileResearch(f.api,f.journal,[42,43]);
+ assert.equal((await executeResearch({},retry,f)).status,'HOLD_RESERVATION');
+ assert.equal(starts,1);
+});

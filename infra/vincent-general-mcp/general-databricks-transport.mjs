@@ -1,4 +1,4 @@
-import {researchPolicy,verifyJob,priorEvidence} from './research-runtime.mjs';
+import {researchPolicy,verifyJob,priorEvidence,quotaFailureEvidence} from './research-runtime.mjs';
 import {zeroTimeoutGrant,providerZeroTimeout} from './owner-zero-timeout.mjs';
 import {settingsDigest} from './saved-job-launcher.mjs';
 import {nativeProfile,v10Eval2RecoveryHistoryOK,v10Eval2RecoveryFailureOK,V10_EVAL2_RECOVERY_JOB,V10_EVAL2_RECOVERY_PRIOR,V10_ALLOCATION_TERMINAL_RECEIPTS,v10AllocationHistoryEvidenceOK} from './general-native-a10-contract.mjs';
@@ -250,14 +250,14 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    if(!id(response.run_id))fail();
    return {run_id:response.run_id};
   },
-  async researchPrior(runId){
+  async researchPrior(runId,retry=false){
    if(!id(runId))fail();
    const r=await this.getRun(runId);
    if(!id(r.job_id)||!terminal.has(r.state?.life_cycle_state)||!['CANCELED','TIMEDOUT','FAILED'].includes(r.state.result_state))
     return {ok:false,reason:'PRIOR_IDENTITY'};
    const q=await call('list',{job_id:String(r.job_id),limit:'25'});
    const job=await jobCall('get',{job_id:String(r.job_id)});
-   return priorEvidence(r,q.runs,job);
+   return retry?quotaFailureEvidence(r,q,job):priorEvidence(r,q.runs,job);
   },
   async researchStatus(runId){
    if(!id(runId))fail();
@@ -299,10 +299,16 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    if(!id(j.job_id))fail();
    return j.job_id;
   },
-  async startResearch(jobId,profile,key){
+  async startResearch(jobId,profile,key,priorId=null){
    if(!researchPolicy(env)||!id(jobId)||profile.timeout_seconds!==0||profile.accelerator!=='GPU_1xA10'||!hex(key,64))fail();
    const j=await jobCall('get',{job_id:String(jobId)});
-   if(j.job_id!==jobId||!verifyJob(j,profile)||!await this.researchUnused(jobId)||(await this.listActiveRuns()).length)fail();
+   if(j.job_id!==jobId||!verifyJob(j,profile))fail();
+   if(priorId!==null){
+    if(!id(priorId))fail();
+    const prior=await this.researchPrior(priorId,true);
+    if(prior.ok!==true||prior.job_id!==jobId||prior.run_id!==priorId)fail();
+   }else if(!await this.researchUnused(jobId))fail();
+   if((await this.listActiveRuns()).length)fail();
    const result=await jobCall('run-now',null,{job_id:jobId,idempotency_token:key});
    if(!id(result.run_id))fail();
    return result.run_id;
