@@ -66,6 +66,29 @@ export function summarizeReport(raw){
   data:{train_rows:num(data.sizes?.train),test_rows:num(data.sizes?.test),supervised_tokens:num(data.train_tokens?.assistant_tokens),trainable_params:num(data.small_data?.trainable_params)},
   sequence_length:num(p.SEQ_LEN),generation_limit:num(p.GEN_MAX_NEW_TOKENS),source_integrity:bool(r.pinned_sources?.ok),dependency_lock_ok:bool(data.run_manifest?.lockfile?.ok)};
 }
+// Never emit raw upstream errors, paths, stack traces or notebook output.
+export function summarizeCPUFailure(o,t){
+ if(t?.compute?.hardware_accelerator||!/^notebooks\/research\/cpu_[A-Za-z0-9_-]+(?:\.py)?$/.test(t?.notebook_task?.notebook_path??''))return null;
+ const raw=[o?.error,o?.error_trace,t?.state?.state_message,o?.metadata?.state?.state_message].filter(x=>typeof x==='string').map(x=>x.slice(0,120000)).join('\n');
+ const types=['ModuleNotFoundError','ImportError','FileNotFoundError','PermissionError','StopIteration','MemoryError','OSError','RuntimeError','ValueError','TypeError','AttributeError','NameError','AssertionError','SyntaxError','KeyError','IndexError'];
+ const hits=Array.from(raw.matchAll(new RegExp('\\b('+types.join('|')+')\\b','g')));
+ const error_class=hits.at(-1)?.[1]??null;
+ const modules=['torch','numpy','vincent','experiments','safetensors','sentencepiece','transformers','tokenizers','huggingface_hub','pandas','scipy','yaml','regex','einops'];
+ const missing=modules.find(m=>raw.includes("No module named '"+m+"'")||raw.includes('No module named "'+m+'"'))??null;
+ let category='UNCLASSIFIED';
+ if(missing||error_class==='ModuleNotFoundError'||error_class==='ImportError')category='DEPENDENCY_OR_IMPORT';
+ else if(error_class==='StopIteration')category='SOURCE_ROOT_NOT_FOUND';
+ else if(/manifest mismatch|checkpoint manifest|manifest hash|sha256 mismatch/i.test(raw))category='ARTIFACT_INTEGRITY';
+ else if(/permission denied|permission_denied|not authorized|insufficient privileges/i.test(raw)||error_class==='PermissionError')category='ACCESS_DENIED';
+ else if(/native_sampled_recovery_v9b|native_unification_inputs_v2/.test(raw)&&error_class==='FileNotFoundError')category='PRIVATE_ARTIFACT_NOT_FOUND';
+ else if(error_class==='FileNotFoundError')category='FILE_NOT_FOUND';
+ else if(/out of memory|oom killed/i.test(raw)||error_class==='MemoryError')category='MEMORY';
+ else if(/notebook not found|failed to checkout|git credentials/i.test(raw))category='GIT_OR_NOTEBOOK_SOURCE';
+ else if(/CPU-only execution required|Non-CPU parameter/.test(raw))category='DEVICE_GUARD';
+ else if(/Diagnostic time bound exceeded/.test(raw))category='SCIENTIFIC_TIME_GUARD';
+ else if(error_class)category='PYTHON_ERROR';
+ return {category,error_class,missing_module:missing};
+}
 export async function monitorRun(env,runId,apiFactory=makeGeneralDatabricksTransport){
  if(!id(runId)||!registeredRuns(env).includes(runId)||!monitorConfigured(env))throw Error('Monitoring not authorized');
  const api=apiFactory(env),r=await api.getRun(runId),out=sanitizeRun(r,runId);
@@ -82,7 +105,7 @@ export async function monitorRun(env,runId,apiFactory=makeGeneralDatabricksTrans
   try{o=await api.getOutput(t.run_id);}catch(e){out.reports.push({run_id:t.run_id,status:'UNAVAILABLE',reason:'UPSTREAM_OUTPUT_REQUEST_FAILED',http_status:Number.isInteger(e?.httpStatus)&&e.httpStatus>=400&&e.httpStatus<=599?e.httpStatus:null});continue;}
   try{
    if(o.metadata?.run_id!==t.run_id){out.reports.push({run_id:t.run_id,status:'UNAVAILABLE',reason:'OUTPUT_IDENTITY_MISMATCH'});continue;}
-   if(typeof o.notebook_output?.result!=='string'){out.reports.push({run_id:t.run_id,status:'UNAVAILABLE',reason:'NO_NOTEBOOK_RESULT'});continue;}
+   if(typeof o.notebook_output?.result!=='string'){const failure=summarizeCPUFailure(o,t);out.reports.push({run_id:t.run_id,status:'UNAVAILABLE',reason:'NO_NOTEBOOK_RESULT',...(failure?{cpu_failure:failure}:{})});continue;}
    if(o.notebook_output?.truncated===true){out.reports.push({run_id:t.run_id,status:'TRUNCATED'});continue;}
    out.reports.push({run_id:t.run_id,task_key:code(t.task_key),status:'RETRIEVED',report:summarizeReport(o.notebook_output?.result)});
   }catch{out.reports.push({run_id:t.run_id,status:'UNAVAILABLE',reason:'REPORT_PARSE_OR_SIZE_LIMIT'});}
