@@ -86,6 +86,18 @@ export function makeAuthenticator(fetcher=runtimeFetch,now=Date.now){
 }
 
 
+// Report only a verified scope and token age, never claims or credentials.
+export async function checkpointCallerStatus(header,cfg,authenticate,decode=parse,now=Date.now){
+ const out={scope_verified:false,token_age_seconds:null};
+ try{
+  if(!await authenticate(header,cfg,'vincent:checkpoint:read'))return out;
+  const iat=decode(header.slice(7).split('.')[1]).iat;
+  const age=Math.floor(now()/1000)-iat;
+  if(Number.isSafeInteger(iat)&&Number.isSafeInteger(age)&&age>=0)return {scope_verified:true,token_age_seconds:age};
+ }catch{}
+ return out;
+}
+
 const RESOURCE='https://vincent-general-mcp.shahnabeel9210.workers.dev/mcp';
 const HOST='https://dbc-4f65fcb3-c7e8.cloud.databricks.com';
 const ID=n=>Number.isSafeInteger(n)&&n>0;
@@ -257,7 +269,7 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   if(n==='vincent_general_connection_probe'){
    try{return result(rid,content(await connectionProbe(env)));}catch{return result(rid,{isError:true,content:[{type:'text',text:'Databricks connection probe failed; verify OAuth and job visibility'}]});}
   }
-  if(n==='vincent_general_capabilities')return result(rid,content({model_independent:true,standalone:await standaloneView(),research_jobs:researchEnabled?researchContract:null,cpu_research_jobs:cpuResearchEnabled?cpuResearchContract:null,workspace:'secondary',interactive_notebook:await readNotebookTelemetry(env),notebook_bridge:await bridgeStatus(env),owner_zero_timeout_supported:true,zero_timeout_policy_configured:!!env.VINCENT_GENERAL_ZERO_TIMEOUT_POLICY,execute_scope_verified:await authenticate(req.headers.get('Authorization'),cfg,EXEC),monitoring_configured:(monitorReady?monitorReady(env):credentialsConfigured(env)&&registeredRuns(env).length>0),execution_enabled:!!lifecycle||!!nativeFactory&&env.VINCENT_GENERAL_EXECUTION_ENABLED==='true',native_preflight_enabled:!!nativeFactory&&env.VINCENT_GENERAL_EXECUTION_ENABLED==='true',...(standingFactory?{authorization_mode:standingMode?'owner-standing-v1':'signed-plan',standing_policy_configured:!!standing}:{})}));
+  if(n==='vincent_general_capabilities')return result(rid,content({model_independent:true,checkpoint_caller:await checkpointCallerStatus(req.headers.get('Authorization'),cfg,authenticate),standalone:await standaloneView(),research_jobs:researchEnabled?researchContract:null,cpu_research_jobs:cpuResearchEnabled?cpuResearchContract:null,workspace:'secondary',interactive_notebook:await readNotebookTelemetry(env),notebook_bridge:await bridgeStatus(env),owner_zero_timeout_supported:true,zero_timeout_policy_configured:!!env.VINCENT_GENERAL_ZERO_TIMEOUT_POLICY,execute_scope_verified:await authenticate(req.headers.get('Authorization'),cfg,EXEC),monitoring_configured:(monitorReady?monitorReady(env):credentialsConfigured(env)&&registeredRuns(env).length>0),execution_enabled:!!lifecycle||!!nativeFactory&&env.VINCENT_GENERAL_EXECUTION_ENABLED==='true',native_preflight_enabled:!!nativeFactory&&env.VINCENT_GENERAL_EXECUTION_ENABLED==='true',...(standingFactory?{authorization_mode:standingMode?'owner-standing-v1':'signed-plan',standing_policy_configured:!!standing}:{})}));
   if(n==='vincent_general_workloads')return result(rid,content({workloads:[...(standing?standing.listWorkloads():[]),...(researchEnabled?[researchContract]:[]),...(cpuResearchEnabled?[cpuResearchContract]:[])]}));
   if(n==='vincent_general_execute_job'){
    if(a.workload_id==='research-cpu-v1'){
