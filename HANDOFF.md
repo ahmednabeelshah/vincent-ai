@@ -1,3 +1,7 @@
+## Permanent GitHub CPU memory profile — 2026-12-16
+
+For eligible public standard GitHub-hosted Linux CPU jobs use `VINCENT_CPU_PROFILE=github-public` with the native resource admission implementation in Round 5 commit [aaa5a47](https://github.com/ahmednabeelshah/vincent-ai/commit/aaa5a4787d5a80e222296c9be4973e85b35de8ea) or a reviewed descendant. Round 4 contains the identical native resource and regression-test blobs. Up to four CPU cores and up to 13 GiB address space, bounded by 85% of measured available memory, available memory minus 2 GiB, cgroup and OS limits; preserve the 4 GiB local default. Adopt the reviewed public CPU workflow and record actual runner memory admission, not nominal specifications. Private model and data access remains prohibited from public jobs. No model accuracy or throughput gain is implied. Do not change production application resources.
+
 ## 2026-12-16 — Permanent GitHub-first CPU execution
 
 Owner changed the default for all ChatGPT/Codex/other Vincent agents: code and research design in agent sessions; eligible non-sensitive CPU tests and bounded research execute in GitHub Actions. Read the latest main AGENTS.md for the controlling policy; older local-first instructions are superseded for eligible public tests. Private weights/corpus stay out of public jobs; private-model execution remains gated by secure private compute and cost admission. No new workflow or test run is claimed by this documentation-only update. Vercel and production isolation remain mandatory.
