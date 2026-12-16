@@ -1,3 +1,11 @@
+## 2026-12-16 — Adaptive functional fusion local CPU screening (HOLD)
+
+Branch research/adaptive-functional-fusion-20261216. Native run 1079540832992874 independently read, provider SUCCESS and scientific V9B_FROZEN_DIAGNOSTIC_COMPLETE, CPU, zero steps, 12/176 historical and 1/36 development, checkpoint readback/restoration verified. Conditional peer omission effects do not authorize exclusion. No new remote job or paid resource. [Report and native follow-up protocol](experiments/adaptive_fusion_proxy/REPORT.md) · [Measured seed-level evidence](experiments/adaptive_fusion_proxy/evidence.json).
+
+Local sandbox GitHub DNS unavailable; actual checkout/private checkpoint absent. Two exploratory architecture-inspired proxy cycles, not native fixture experiments: 30 intervention fits, 6 parent fits, 3060 updates, five mechanism tests passed. Source blobs verified. Parent qualification failed; all methods lost old answers. No candidate promoted, no new native score, no native training, no full market latency claim. Preserve prior cross-row native fixture findings, all 27 sources, 56 blocks, 29 datasets, independent custody, and Vercel suppression. Staged alignment, native integration and sparse efficiency still outstanding. No production or existing branch modifications.
+
+---
+
 ## 2026-12-16 • Local learning mechanisms and retention • isolated research only
 
 **The verified private record remains 12/176. Hold native training and promotion.** No verified new diagnostic was supplied in the reviewed refs. Run 1079540832992874, its monitor and its workspace were untouched. No provider status call, job, GPU, deployment, runtime optimization, paid resource, production change or model addition. Preserve the 27 peers, 56 blocks, 29 dataset registrations, all historical checkpoints, sealed independent custody and the permanent Vercel protections.
