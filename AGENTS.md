@@ -1,3 +1,7 @@
+## 2026-12-16 — Round 5 branch status
+
+Read the [Round 5 handoff](HANDOFF.md) and [evidence](docs/research/round5/README.md) for the isolated CPU work. Code `681954059a91373420e909a7a0447a29dbe45ce8`, evidence `5e5c6366e4e1b79c0aa160beb19f267abad7c719`. All 40 local tests passed. Synthetic trials showed no consistent learning or retention advantage. Historical 12/176 and prior development 1/36 remain unchanged. The coordinator's newer actual-weight gradient mismatch takes precedence over synthetic replay parity. The original reentrant FP32 control is preserved. No private Round 5 run, promotion, remote job, GPU execution or deployment. Earlier custody and quota protections remain unchanged.
+
 ## 2026-12-16 — Private checkpoint repository and workflow installation VERIFIED; cost/credential admission pending
 
 Owner created ahmednabeelshah/vincent-checkpoints. Independently read numeric repository ID 1498863129 and exact owner/name, visibility private, default branch main, archived=false, admin/push/pull=true. Raw GitHub repo response confirms private=true. Initial README only; release and Actions artifact inventories both zero. Do NOT recreate repo, reconnect Vincent MCP, re-run prior tests, or return to Drive.
