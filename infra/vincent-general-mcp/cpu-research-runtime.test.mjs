@@ -49,3 +49,15 @@ test('failed review or readiness never launches; ambiguous receipt holds lease',
  assert.equal((await executeCPUResearch({},req,f)).status,'HOLD_SUBMISSION');
  assert.equal((await executeCPUResearch({},req,f)).status,'HOLD_LEASE');
 });
+
+test('CPU failures expose only bounded categories, never raw upstream errors',async()=>{
+ const {summarizeCPUFailure}=await import('./general-owner-monitor.mjs');
+ const t={notebook_task:{notebook_path:'notebooks/research/cpu_example'}};
+ const r=summarizeCPUFailure({error:"ModuleNotFoundError: No module named 'torch' private-secret"},t);
+ assert.deepEqual(r,{category:'DEPENDENCY_OR_IMPORT',error_class:'ModuleNotFoundError',missing_module:'torch'});
+ assert.equal(summarizeCPUFailure({error:'StopIteration'},t).category,'SOURCE_ROOT_NOT_FOUND');
+ assert.equal(summarizeCPUFailure({error:'PermissionError: permission denied'},t).category,'ACCESS_DENIED');
+ assert.equal(summarizeCPUFailure({error:'FileNotFoundError: native_sampled_recovery_v9b'},t).category,'PRIVATE_ARTIFACT_NOT_FOUND');
+ assert.equal(summarizeCPUFailure({error:'RuntimeError: anything'}, {...t,compute:{hardware_accelerator:'GPU_1xA10'}}),null);
+ assert.equal(summarizeCPUFailure({error:'private-secret'},{notebook_task:{notebook_path:'notebooks/research/gpu_example'}}),null);
+});
