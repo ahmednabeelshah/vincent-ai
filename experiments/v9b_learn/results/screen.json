@@ -1,0 +1,111 @@
+{
+  "development": [
+    {
+      "fold": 0,
+      "n": 33856,
+      "split": {
+        "compose": {
+          "n": 3712,
+          "sha": "2d0f981a63e47bdb88305ca8cc023e56dc22b9dd84d31e72b9401a1f211da163"
+        },
+        "deep": {
+          "n": 5440,
+          "sha": "15778bd8063a269466f2147a5c60fc47d80c6f632e61266b0680437d5bc4d159"
+        },
+        "double": {
+          "n": 11136,
+          "sha": "3b397a3da2b2d883fc5b6f416c7ffb862d4b2742880d42516cba06fa2b8e5bb5"
+        },
+        "joint": {
+          "n": 1856,
+          "sha": "03d51e73e790e3815a35a44d6cd59dcca9a189fafc10f7356e53a7df53f53dd4"
+        },
+        "lookup": {
+          "n": 256,
+          "sha": "b9b2f44f1deccdc3ef460d086a06527952b09dac2c1d63d6704d6e6846f73f12"
+        },
+        "names": {
+          "n": 128,
+          "sha": "751a017a5c887dd58665db3a4bfd1ff1675c56e9e64ae496613f7b43a479e3b7"
+        },
+        "primitive": {
+          "n": 3840,
+          "sha": "132b2737e8cd156004c8b06353b6532675a6e728dca6efbe542af73cccabc05c"
+        },
+        "seen": {
+          "n": 5568,
+          "sha": "fcfdd7d902373add4ebfd986c4ee2d11d4fd33b69b75665aae6c19ee10a78423"
+        },
+        "single": {
+          "n": 1920,
+          "sha": "1d9f8903a6c2bc5fccb787f4209393149fe6edd8327a76aef972517d11e9aed3"
+        }
+      }
+    },
+    {
+      "fold": 1,
+      "n": 33856,
+      "split": {
+        "compose": {
+          "n": 3712,
+          "sha": "24e05520573a280ed43dae94de16f679ae5832f950dc276a992cb1787eed73d0"
+        },
+        "deep": {
+          "n": 5440,
+          "sha": "365e455cc2ae04f97769576c254c4b0ce8cafa5d6d9fa00be409e9f9291396d1"
+        },
+        "double": {
+          "n": 11136,
+          "sha": "a89f686f654b2274edafa33c120d983010e29db653e551eb18a0cd9fb10dfb7e"
+        },
+        "joint": {
+          "n": 1856,
+          "sha": "68832b831421345771c884d7fe2ed0f39dcc005aeaf1baac2b14d6b95aee2612"
+        },
+        "lookup": {
+          "n": 256,
+          "sha": "b9b2f44f1deccdc3ef460d086a06527952b09dac2c1d63d6704d6e6846f73f12"
+        },
+        "names": {
+          "n": 128,
+          "sha": "751a017a5c887dd58665db3a4bfd1ff1675c56e9e64ae496613f7b43a479e3b7"
+        },
+        "primitive": {
+          "n": 3840,
+          "sha": "132b2737e8cd156004c8b06353b6532675a6e728dca6efbe542af73cccabc05c"
+        },
+        "seen": {
+          "n": 5568,
+          "sha": "08fd71946d91188711ebac56542d9cfa97b74f83e64f953a9f82f6c6de1034e8"
+        },
+        "single": {
+          "n": 1920,
+          "sha": "1d9f8903a6c2bc5fccb787f4209393149fe6edd8327a76aef972517d11e9aed3"
+        }
+      }
+    }
+  ],
+  "identity": {
+    "archived_initial_graph_only": {
+      "largest": 0.1446785032749176,
+      "n": 29,
+      "nonzero": 29,
+      "smallest": 0.05304310470819473
+    },
+    "blocks": 56,
+    "blocks_per_bank": {
+      "2": 25,
+      "3": 2
+    },
+    "datasets": 29,
+    "inventory": "efb10107f602f2d5b9687f7813446e539f2be45c21ba8748903f844b9c867844",
+    "parent": "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661",
+    "peers": 27,
+    "receipt_score": 12,
+    "unresolved_private_ids": 9
+  },
+  "prior": "b1baa2f16811c4b92e5c0ffe2504d8381353bb9490825d353e2589e46cf97e9d",
+  "prior_count": 15012,
+  "private_clearance": false,
+  "sealed_access": false
+}

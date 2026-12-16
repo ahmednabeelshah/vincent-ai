@@ -1,0 +1,5 @@
+# Refinement 2 • Distinguishability of entity names
+
+The aligned arm reached 256/256 on all seeds but only 90, 83 and 107 of 128 novel lookups. The entire training graph is bipartite. Collapsing A and C into one key and B and D into another still solves every training prompt. Even a perfect within-row address target permits this shortcut. Adding examples with the same edges cannot logically rule it out.
+
+Use additional negatives from the other training rows in the same minibatch, without constructing any held-out prompt. At query position 7 of native layer two, require a match for every occurrence of the requested key across the two value positions. Compare aligned auxiliary attention with a batch-permuted query identity and within-row alignment with the same extra coefficient. All arms retain the original location and prefix supervision, use 320 updates, random seed, stream, learning rate and holdout unchanged. Additional CE weight 0.5, no new projections. The prior gate still applies. Counterfactual pair gains and retention govern comparison. Fixture qualification by competence is separate from accepting a training recommendation.
