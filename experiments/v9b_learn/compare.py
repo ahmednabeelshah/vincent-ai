@@ -28,13 +28,13 @@ def verify(rows,report):
     check({k:w for k,w in by.items() if w}==report['domains'],'domain mismatch')
     return v
 
-def summarize(rows,trials,arm,controls,target,retention):
+def summarize(rows,trials,arm,controls,target,retention,seeds=SEEDS):
     """Stratify by domain, resample programs (binding uses ordered key pairs).
     Seeds are repeated measures of the same tasks, never independent item counts.
     """
-    check(set(trials)==set(SEEDS) and controls and arm not in controls and retention,'incomplete')
+    check(set(trials)==set(seeds) and len(set(seeds))>=3 and controls and arm not in controls and retention,'incomplete')
     records={}
-    for seed in SEEDS:
+    for seed in seeds:
         trial=trials[seed]
         candidate=trial[arm]
         old={k:delta(trial['before'][k],candidate[k]) for k in retention}
