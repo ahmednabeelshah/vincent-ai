@@ -54,7 +54,17 @@
   "public_ci": {
     "resource_validation_run": 49836939934,
     "resource_validation_repeated": false,
-    "integration": "pending"
+    "integration": {
+      "run_id": 49840662301,
+      "job_id": 153573095236,
+      "head_sha": "39cedac03c8ddd388a035e845c4c323353b6c61a",
+      "status": "in_progress",
+      "scope_and_receipt_check": "success",
+      "dependency_install": "in_progress",
+      "round5_regressions": "pending",
+      "conclusion": null,
+      "url": "https://github.com/ahmednabeelshah/vincent-ai/actions/runs/49840662301"
+    }
   },
   "production_changed": false
 }
