@@ -1,3 +1,7 @@
+## 2026-12-16 — Permanent GitHub-first CPU execution
+
+Owner changed the default for all Vincent agents. Read the latest [main AGENTS.md](https://github.com/ahmednabeelshah/vincent-ai/blob/main/AGENTS.md). Agent sessions design and implement; eligible non-sensitive CPU testing and bounded repository-related research execute on standard GitHub Actions. Earlier local-first restrictions are superseded only for eligible public tests. Private assets require separately admitted private execution. Scientific, cost and deployment gates remain unchanged. No new workflow run is claimed by this documentation-only update.
+
 ## 2026-12-16 — Round 5, isolated CPU engineering complete, no scientific promotion
 
 Branch `research/local-round5-cooperation-20261216` starts at Round 4 `ede85d6f35dcb38fa2e3049e23411e9d095d7f0b`. [Code](experiments/v9b_round5) at `681954059a91373420e909a7a0447a29dbe45ce8`. [Results](docs/research/round5/README.md), [workstation and normal ChatGPT integration](docs/research/round5/GUIDE.md), [receipts](docs/research/round5/integration.json) and [verification](docs/research/round5/verify.py) at `5e5c6366e4e1b79c0aa160beb19f267abad7c719`. The later read-only Round 4 check at `8661c9dfec8e33f912babb404ea6f507177b3719` identified an owner pause and an actual gradient discrepancy. Leave that work untouched. No private assets were accessed, requested, transferred or rewritten here.
