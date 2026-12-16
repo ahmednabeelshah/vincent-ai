@@ -1,5 +1,9 @@
 # AGENTS.md — Vincent AI permanent operating rules
 
+## Current controlling CPU-only intelligence gate — 2026-12-16
+
+Owner requires 100% CPU accuracy overall before any GPU testing. Until independently verified, no GPU submissions, preflights, standalone attachment or accelerator tests, even on an otherwise ready executor. Passing does not itself authorize GPU; await explicit owner instruction. Use actual V9B weights on CPU, approved data only, no new neural blocks, no benchmark leakage or synthetic-only acceptance. Targets: 176/176 historical regression and 1024/1024 independent post-freeze items across four domains; preserve prior successes, zero unsupported assertions, matched controls and verified independent custody. Finite panel targets, not a guarantee of universal intelligence. Current implementation: https://github.com/ahmednabeelshah/vincent-ai/blob/ce399adb68529c5446374627f07d22091bff0cc3/docs/research/V9B_CPU_ONLY_MILESTONE.md. Codex remains CPU-only. R1 run 1020101952991881 is terminal CANCELED with zero execution. Do not resubmit it. No executor redeployment.
+
 ## GPU execution — sole controlling policy, 2026-12-16
 
 - When the owner explicitly requests **Submit GPU**, submit directly through Vincent General MCP. For the same research after a reconciled, eligible terminal cancellation, use a **new independent Databricks Job ID**, not Run Now on the old job. For genuinely new reviewed research, create a new job through the normal research-v1 route. Never require routine repeated owner approval, Termux, manual notebook import, or standalone pairing for Jobs-based submission.
