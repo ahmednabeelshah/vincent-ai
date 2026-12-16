@@ -116,7 +116,7 @@ jobs:
           umask 077
           cd "$RUNNER_TEMP/transfer"
           python3 -c 'import sys,github_checkpoint as g; g.repo_check(int(sys.argv[1]))' "$EXPECTED_REPO_ID"
-          active=$(gh api --paginate --slurp 'repos/ahmednabeelshah/vincent-checkpoints/actions/artifacts?per_page=100' --jq '[.[].artifacts[] | select(.expired==false)] | length')
+          active=$(gh api --paginate --slurp 'repos/ahmednabeelshah/vincent-checkpoints/actions/artifacts?per_page=100' | jq -e '[.[].artifacts[] | select(.expired==false)] | length')
           test "$active" = 0
           python3 github_checkpoint.py stage stage --repo-id "$EXPECTED_REPO_ID" --receipt-sha256 "$RECEIPT_SHA256" --asset "$ASSET"
       - name: Temporary private artifact (one asset only)
