@@ -1,3 +1,7 @@
+## GitHub CPU runtime budget (2026-12-16)
+
+Public non-sensitive standard GitHub-hosted CPU tests use `VINCENT_CPU_PROFILE=github-public`. The native engine admits up to 13 GiB of address space, capped by 85% of detected available memory, available memory minus 2 GiB and OS/cgroup bounds, with up to four CPU cores. The 4 GiB local default is retained. This profile is for public fixtures, not private weights. Record actual runner admission and test receipts before claiming results. See `.github/workflows/vincent-public-cpu-admission.yml`.
+
 ## Permanent GitHub-first CPU testing and research execution policy — 2026-12-16
 
 Owner directive: all Vincent agents (normal ChatGPT, Codex, Claude, Gemini and future coordinators) MUST read the latest main AGENTS.md and current branch AGENTS.md/HANDOFF.md before execution. This policy supersedes older instructions that default to agent-local training, evaluation, parity checks or tests, including older "no new Actions" instructions for public, non-sensitive, bounded CPU engineering jobs. It does not supersede private checkpoint, cost, provider usage, deployment or scientific safety gates.
