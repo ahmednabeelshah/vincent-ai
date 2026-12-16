@@ -1,0 +1,27 @@
+name: CPU research contract regression
+on:
+  push:
+    branches: ['research/**']
+    paths:
+      - 'experiments/v9b_r3/**'
+      - 'experiments/v9b_programs/test_cpu_tokenizer_contract.py'
+      - 'notebooks/research/cpu_*.py'
+      - 'vincent/neural_fusion/paired_checkpoint_eval.py'
+      - '.github/workflows/cpu-contract-regression.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Execute actual checked-out tokenizer and worker regression
+        run: python -m unittest discover -s experiments/v9b_programs -p test_cpu_tokenizer_contract.py -v
+      - name: Compile changed research source and notebook cells
+        run: python -m compileall -q experiments/v9b_r3 notebooks/research vincent/neural_fusion/paired_checkpoint_eval.py
