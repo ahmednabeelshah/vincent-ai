@@ -2,7 +2,7 @@
 Called after independent custody and raw-reply verification; cannot launch any provider job.
 """
 from collections import Counter
-DOMAINS=("reasoning","mathematics","coding","financial_intelligence")
+DOMAINS=("reasoning","mathematics","coding","finance")
 
 def evaluate_cpu_gate(historical,items,retention,unsupported,*,native_cpu_verified=False,independent_custody_verified=False,control_gates_verified=False,checkpoint_preserved=False):
     if len(historical)!=176 or len(items)!=1024:

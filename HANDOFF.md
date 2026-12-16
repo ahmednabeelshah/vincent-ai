@@ -1,3 +1,7 @@
+## 2026-12-16 — R1 canceled and reconciled; actual CPU head experiment implemented
+
+Provider confirms run 1020101952991881 TERMINATED/CANCELED, task 1064680876097710 CANCELED, zero execution, no notebook output; journal TERMINAL. No GPU testing until the CPU-perfect milestone and new owner authorization. Added actual V9B CPU head-only intervention, using pinned training data, separate replay and fixed development screen. CI validates software, not model improvement. No private weights accessible to GitHub CI, no new model run or checkpoint mutation. See docs/research/V9B_CPU_ONLY_MILESTONE.md.
+
 ## 2026-12-16 — CPU-only owner milestone; actual native diagnostic port
 
 Owner reports cancellation of R1 parent 1020101952991881. At the last live check the provider still returned RUNNING/PENDING, execution 0, reconciliation TRACKING; do not claim terminal until confirmed. Prior reviewed diagnostic CI 49702704407 and R3 CPU CI 49702704369 succeeded. New work is CPU-only: port actual read-only V9B diagnostic to CPU, add explicit CLI and strict finite-panel accuracy gate; private checkpoint access remains required. GPU testing is paused until 100% verified CPU accuracy and a fresh owner instruction. No new provider run, weights or checkpoint writes. Current score remains 12/176, no verified improvement. 
