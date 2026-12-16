@@ -121,6 +121,8 @@ def publish(repo_id, directory):
         gh('release','create',tag,'--repo',REPO,'--draft','--prerelease','--target',r['default_branch'],'--title',tag,'--notes','Pinned private V9B checkpoint; bundle receipt SHA-256 '+receipt)
         info = release_info(tag)
         if info is None or info.get('draft') is not True: raise ValueError('Draft creation not verified')
+    if info.get('draft') is not True and info.get('immutable') is not True:
+        raise ValueError('Refuse non-immutable existing release')
     existing = check_remote(info,expected,partial=info.get('draft') is True)
     if info.get('draft') is True:
         for name in expected:
@@ -136,7 +138,7 @@ def publish(repo_id, directory):
         repo_check(repo_id)
         gh('release','edit',tag,'--repo',REPO,'--draft=false','--prerelease')
     final = release_info(tag)
-    if final is None or final.get('draft') is not False: raise ValueError('Published release not verified')
+    if final is None or final.get('draft') is not False or final.get('immutable') is not True: raise ValueError('Published immutable release not verified; enable release immutability before publication')
     check_remote(final,expected)
     repo_check(repo_id)
     return {'tag':tag,'release_id':final['id'],'receipt_sha256':receipt,'asset_count':len(expected),'verified_bytes':sum(x[0] for x in expected.values())}
@@ -146,7 +148,7 @@ def restore(repo_id, receipt, dest):
     tag = release_tag(receipt)
     repo_check(repo_id)
     info = release_info(tag)
-    if info is None or info.get('draft') is not False: raise ValueError('Published pinned release required')
+    if info is None or info.get('draft') is not False or info.get('immutable') is not True: raise ValueError('Published immutable pinned release required')
     with tempfile.TemporaryDirectory() as t:
         path = Path(t)/'bundle'
         readback(repo_id,tag,info,path,receipt)
@@ -160,8 +162,8 @@ def stage_asset(repo_id, receipt, name, dest):
     tag = release_tag(receipt)
     repo_check(repo_id)
     info = release_info(tag)
-    if info is None or info.get('draft') is not False:
-        raise ValueError('Published pinned release required')
+    if info is None or info.get('draft') is not False or info.get('immutable') is not True:
+        raise ValueError('Published immutable pinned release required')
     entries = [a for a in info.get('assets', []) if a.get('name')=='v9b-bundle.json']
     if len(entries)!=1 or entries[0].get('digest')!='sha256:'+receipt or not 0<entries[0].get('size',0)<=4*bundle.CHUNK:
         raise ValueError('Release receipt metadata mismatch')
@@ -239,12 +241,16 @@ def collect(root, cost_receipt):
                     if len(data)>size: raise ValueError('Metadata exceeds size')
                 if len(data)!=size: raise ValueError('Metadata truncated')
             p=root/name
-            p.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-            if any(q.is_symlink() for q in (p,*p.parents) if q==root or root in q.parents): raise ValueError('Unsafe destination')
+            for q in reversed(p.parents):
+                if q==root or root in q.parents:
+                    q.mkdir(mode=0o700,exist_ok=True)
+                    if q.is_symlink() or q.stat().st_mode & 0o077: raise ValueError('Unsafe private directory')
+            if p.is_symlink(): raise ValueError('Unsafe destination')
             if p.exists():
-                if p.read_bytes()!=data: raise ValueError('Existing metadata mismatch')
+                if not p.is_file() or p.stat().st_mode & 0o077 or p.stat().st_nlink!=1 or p.read_bytes()!=data: raise ValueError('Existing metadata mismatch')
             else:
-                with p.open('xb') as f: f.write(data)
+                fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+                with os.fdopen(fd,'wb') as f: f.write(data)
             return json.loads(data)
         name=bundle.PARENT+'provenance_manifest.json'; size,_=metadata(name)
         if size>4*bundle.CHUNK: raise ValueError('Manifest exceeds bound')
