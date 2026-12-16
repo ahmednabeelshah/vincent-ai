@@ -1,0 +1,202 @@
+{
+  "synthetic": true,
+  "promoted": false,
+  "source": "a54b7a0c792618f98f8d2794e58a103f4d5d2e162bc40332e41aadea1fadcbdf",
+  "experiment": "sustain",
+  "passes": [
+    {
+      "admission": {
+        "estimated_extra_bytes": 185492144,
+        "free_bytes": 3579600896,
+        "reserved_disk_bytes": 107595660
+      },
+      "identity": "b71576310ee8d6d623edbe76a51d123dc7aeca277de55f2bacf6a4376d1808cb",
+      "resumed": 0,
+      "skipped_corrupt": 0,
+      "source": "a54b7a0c792618f98f8d2794e58a103f4d5d2e162bc40332e41aadea1fadcbdf",
+      "kind": "fixture",
+      "arm": "joint",
+      "status": "paused",
+      "last_pairs": {
+        "dev": {
+          "wins": 0,
+          "losses": 0
+        },
+        "retention": {
+          "wins": 0,
+          "losses": 0
+        }
+      },
+      "completed": 500,
+      "attempted": 500,
+      "seconds": 129.32853441500004,
+      "memory": {
+        "virtual": 756031488,
+        "rss": 370405376,
+        "peak_virtual": 806592512,
+        "peak_rss": 379777024
+      },
+      "weights": "8713cbc0af7c9f234405eb310a1732783350c8b1482e8bc0dd1a00b8c52ec159",
+      "frozen": "8198fd010dc842a347d913cc838cf6c35b021d4d698eaca9134b7a94e5ca28e7",
+      "scores": {
+        "dev": {
+          "correct": 0,
+          "n": 16,
+          "bits": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "parsed": 0,
+          "weak": {
+            "LN": 1.0,
+            "LXN": 1.0,
+            "R": 1.0,
+            "RNX": 1.0
+          },
+          "token_ce": 5.808008193969727,
+          "hits": 0,
+          "tokens": 16,
+          "generated_hash": "3acbe0ea905d56cdce9962755b9da2f63fdcae59925d9c154d41c07b150d555c"
+        },
+        "retention": {
+          "correct": 0,
+          "n": 4,
+          "bits": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "parsed": 0,
+          "weak": {
+            "L": 1.0
+          },
+          "token_ce": 5.556403398513794,
+          "hits": 0,
+          "tokens": 4,
+          "generated_hash": "75945582b6a54d34eb9ef24e63452c7e24f3feced2566547033068992fe153e2"
+        }
+      },
+      "promoted": false
+    },
+    {
+      "admission": {
+        "estimated_extra_bytes": 185492144,
+        "free_bytes": 3538935808,
+        "reserved_disk_bytes": 107595660
+      },
+      "identity": "b71576310ee8d6d623edbe76a51d123dc7aeca277de55f2bacf6a4376d1808cb",
+      "resumed": 500,
+      "skipped_corrupt": 0,
+      "source": "a54b7a0c792618f98f8d2794e58a103f4d5d2e162bc40332e41aadea1fadcbdf",
+      "kind": "fixture",
+      "arm": "joint",
+      "status": "completed",
+      "last_pairs": {
+        "dev": {
+          "wins": 0,
+          "losses": 0
+        },
+        "retention": {
+          "wins": 0,
+          "losses": 0
+        }
+      },
+      "completed": 1000,
+      "attempted": 1000,
+      "seconds": 63.11614087099997,
+      "memory": {
+        "virtual": 756019200,
+        "rss": 370700288,
+        "peak_virtual": 806592512,
+        "peak_rss": 395251712
+      },
+      "weights": "6b68726e8ae2ba91b942437f56a5329064cb18cda678e2f79a6a1d44f83e37d6",
+      "frozen": "8198fd010dc842a347d913cc838cf6c35b021d4d698eaca9134b7a94e5ca28e7",
+      "scores": {
+        "dev": {
+          "correct": 0,
+          "n": 16,
+          "bits": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "parsed": 0,
+          "weak": {
+            "LN": 1.0,
+            "LXN": 1.0,
+            "R": 1.0,
+            "RNX": 1.0
+          },
+          "token_ce": 5.805499106645584,
+          "hits": 0,
+          "tokens": 16,
+          "generated_hash": "3acbe0ea905d56cdce9962755b9da2f63fdcae59925d9c154d41c07b150d555c"
+        },
+        "retention": {
+          "correct": 0,
+          "n": 4,
+          "bits": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "parsed": 0,
+          "weak": {
+            "L": 1.0
+          },
+          "token_ce": 5.553869724273682,
+          "hits": 0,
+          "tokens": 4,
+          "generated_hash": "75945582b6a54d34eb9ef24e63452c7e24f3feced2566547033068992fe153e2"
+        }
+      },
+      "promoted": false
+    }
+  ],
+  "memory": {
+    "virtual": 756019200,
+    "rss": 370700288,
+    "peak_virtual": 806592512,
+    "peak_rss": 395251712
+  },
+  "preflight": {
+    "cores": 9,
+    "available_bytes": 9676795904,
+    "cpu_count": 1,
+    "address_limit": 4294967296,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "bounded"
+  },
+  "wall": 195.39307619099998
+}
