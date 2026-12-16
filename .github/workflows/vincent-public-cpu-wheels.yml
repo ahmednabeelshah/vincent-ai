@@ -1,0 +1,45 @@
+name: Vincent public CPU wheel transport
+on:
+  push:
+    branches: [bridge/local-execution-20261216]
+    paths: ['.github/workflows/vincent-public-cpu-wheels.yml']
+permissions:
+  contents: read
+concurrency:
+  group: vincent-public-cpu-wheels
+  cancel-in-progress: false
+jobs:
+  wheels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Download pinned public wheels and check PyPI release digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p wheelhouse
+          python -m pip --isolated download --index-url https://pypi.org/simple --no-deps --only-binary=:all: --dest wheelhouse transformers==4.57.3 tokenizers==0.22.1 huggingface-hub==0.36.0
+          python - <<'PY'
+          import hashlib,json,pathlib,urllib.request
+          versions={'transformers':'4.57.3','tokenizers':'0.22.1','huggingface_hub':'0.36.0'}
+          records=[]
+          for name,version in versions.items():
+              files=list(pathlib.Path('wheelhouse').glob(f'{name}-{version}-*.whl'))
+              assert len(files)==1
+              f=files[0]
+              with urllib.request.urlopen(f'https://pypi.org/pypi/{name}/{version}/json',timeout=30) as r:
+                  release=json.load(r)
+              expected=next(x['digests']['sha256'] for x in release['urls'] if x['filename']==f.name)
+              assert hashlib.sha256(f.read_bytes()).hexdigest()==expected
+              records.append({'project':name,'version':version,'filename':f.name,'sha256':expected})
+          pathlib.Path('wheelhouse/manifest.json').write_text(json.dumps(records,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vincent-public-cpu-wheels-py313-v1
+          path: wheelhouse/
+          retention-days: 1
+          if-no-files-found: error
