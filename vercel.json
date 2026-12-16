@@ -4,10 +4,24 @@
     {
       "src": "api/index.py",
       "use": "@vercel/python",
-      "config": { "maxDuration": 60, "includeFiles": ["orchestrator.py", "memory_store.py", "native_runtime.py", "web/**"] }
+      "config": {
+        "maxDuration": 60,
+        "includeFiles": [
+          "orchestrator.py",
+          "memory_store.py",
+          "native_runtime.py",
+          "web/**"
+        ]
+      }
     }
   ],
   "routes": [
-    { "src": "/(.*)", "dest": "/api/index.py" }
-  ]
+    {
+      "src": "/(.*)",
+      "dest": "/api/index.py"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": false
+  }
 }
