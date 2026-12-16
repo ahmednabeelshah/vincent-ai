@@ -5,6 +5,7 @@ import {bridgeStatus,dispatchDefinition,dispatchNotebook} from './interactive-no
 import {readNotebookTelemetry} from './interactive-notebook-monitor.mjs';
 import {submitPreflight,submitPreflightDefinition} from './general-preflight-submit.mjs';
 import {fileReviewDefinition,reviewFileRequest} from './file-review-tool.mjs';
+import {CHECKPOINT_SCOPE,makeCheckpointExport} from './checkpoint-export.mjs';
 // Model-independent read-only MCP. Shared hardened OAuth verifier; no GPU mutation surface.
 const SCOPE='vincent:read', EXEC='vincent:execute';
 const PROTOCOLS=['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];
@@ -138,11 +139,19 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   const u=new URL(req.url),cfg=config(env);
   const valid=!!cfg&&cfg.resource===RESOURCE&&u.origin===new URL(RESOURCE).origin;
   if(u.pathname==='/health'&&req.method==='GET')return json({service:'vincent-general-mcp',auth_configured:valid,monitoring_configured:valid&&(monitorReady?monitorReady(env):credentialsConfigured(env)&&registeredRuns(env).length>0),execution_enabled:!!nativeFactory&&env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'},valid?200:503);
+  if(u.pathname.startsWith('/v1/checkpoint-export/')){
+   if(!valid||u.search||u.hash||req.headers.get('Origin'))return empty(403);
+   if(!await authenticate(req.headers.get('Authorization'),cfg,CHECKPOINT_SCOPE))return empty(401);
+   const x=makeCheckpointExport(env);let name;
+   try{name=decodeURIComponent(u.pathname.slice('/v1/checkpoint-export/'.length));}catch{return empty(400);}
+   const out=await x.read(name,req.method,req.headers.get('Range'),req.headers.get('If-Unmodified-Since'));
+   return new Response(out.body,{status:out.status,headers:out.headers});
+  }
   if(!['/mcp','/.well-known/oauth-protected-resource','/.well-known/oauth-protected-resource/mcp'].includes(u.pathname))return json({error:'Not found'},404);
   if(!valid)return json({error:'OAuth configuration required'},503);
   if(u.pathname!=='/mcp'){
    if(req.method!=='GET')return empty(405);
-   return json({resource:cfg.resource,authorization_servers:[cfg.issuer],scopes_supported:[SCOPE,EXEC],bearer_methods_supported:['header']});
+   return json({resource:cfg.resource,authorization_servers:[cfg.issuer],scopes_supported:[SCOPE,EXEC,...(env.VINCENT_CHECKPOINT_EXPORT_ENABLED==='true'?[CHECKPOINT_SCOPE]:[])],bearer_methods_supported:['header']});
   }
   const origin=req.headers.get('Origin');
   if(origin&&!ORIGINS.has(origin))return json({error:'Origin denied'},403);
@@ -185,9 +194,20 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
    {name:'vincent_general_workloads',description:'List standing-authorized reviewed workloads and allowed chat-supplied parameters.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
    {name:'vincent_general_execute_job',description:'Use research-v1 with zero timeout and parameters action (prepare or submit), commit, path, ci_run, digest from review_file and optional prior_run_id. Use first 32 digest characters as request_id. Also supports standing workloads.',inputSchema:{type:'object',properties:{request_id:{type:'string',pattern:'^[a-f0-9]{32}$'},workload_id:{type:'string',maxLength:64},timeout_seconds:{type:'integer',anyOf:[{const:0},{minimum:600,maximum:43200}]},parameters:{type:'object',additionalProperties:{anyOf:[{type:'string'},{type:'number'}]},maxProperties:24}},required:['request_id','workload_id','timeout_seconds','parameters'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true,openWorldHint:true}}
   ]:[];
-  if(m.method==='tools/list')return result(rid,{tools:[...defs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs,...(reviewedFactory?reviewedDefinitions:[]),preflightDefinition,submitPreflightDefinition,statusDefinition,dispatchDefinition,...(standaloneFactory?[standaloneDefinition]:[])]});
+  const checkpointAuthorized=env.VINCENT_CHECKPOINT_EXPORT_ENABLED==='true'&&await authenticate(req.headers.get('Authorization'),cfg,CHECKPOINT_SCOPE);
+  const checkpointDefs=checkpointAuthorized?[{name:'vincent_general_checkpoint_probe',description:'Check the independently scoped private V9B export configuration and optionally verify manifest metadata. No compute, file content or credentials returned.',inputSchema:{type:'object',properties:{probe:{type:'boolean'}},additionalProperties:false},annotations:{readOnlyHint:true}}]:[];
+  if(m.method==='tools/list')return result(rid,{tools:[...defs,...checkpointDefs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs,...(reviewedFactory?reviewedDefinitions:[]),preflightDefinition,submitPreflightDefinition,statusDefinition,dispatchDefinition,...(standaloneFactory?[standaloneDefinition]:[])]});
   if(m.method!=='tools/call')return error(rid,-32601,'Method not found');
   const n=m.params?.name,a=m.params?.arguments??{};
+  if(n==='vincent_general_checkpoint_probe'){
+   if(!checkpointAuthorized||!a||Array.isArray(a)||typeof a!=='object'||Object.keys(a).some(k=>k!=='probe')||(Object.hasOwn(a,'probe')&&typeof a.probe!=='boolean'))return result(rid,content({status:'DENIED'}));
+   const x=makeCheckpointExport(env),info=x.status();
+   if(a.probe===true&&info.ready){
+    const h=await x.read('native_sampled_recovery_v9b/provenance_manifest.json','HEAD');
+    info.live_oauth_verified=h.status===200;info.live_file_read_verified=h.status===200;info.metadata_status=h.status;
+   }
+   return result(rid,content(info));
+  }
   // Clients with cached tool discovery can use the previous generic envelope.
   // Dispatch here before any Jobs runtime is invoked.
   const compat=n==='vincent_general_execute_job'&&a.workload_id==='standalone-v1';
