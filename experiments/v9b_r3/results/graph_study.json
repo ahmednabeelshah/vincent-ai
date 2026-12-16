@@ -1,0 +1,811 @@
+{
+  "commit": "7f5641d0f92db648fdd73deb9c87a86f32a18f67",
+  "ci": 49699109930,
+  "job": 153091741779,
+  "measured": {
+    "comparisons": {
+      "dev1-frozen": {
+        "gain": 0.085938,
+        "lower": 0.026042,
+        "passes": true
+      },
+      "dev1-gold": {
+        "gain": 0.013021,
+        "lower": -0.036458,
+        "passes": false
+      },
+      "dev1-kd_only": {
+        "gain": 0.007813,
+        "lower": -0.036458,
+        "passes": false
+      },
+      "dev1-last": {
+        "gain": 0.013021,
+        "lower": -0.046875,
+        "passes": false
+      },
+      "dev1-no_gate": {
+        "gain": 0.010417,
+        "lower": -0.046875,
+        "passes": false
+      },
+      "dev1-shuffled": {
+        "gain": 0.039062,
+        "lower": -0.03125,
+        "passes": false
+      },
+      "dev2-frozen": {
+        "gain": 0.057292,
+        "lower": 0.026042,
+        "passes": true
+      },
+      "dev2-gold": {
+        "gain": -0.005208,
+        "lower": -0.0625,
+        "passes": false
+      },
+      "dev2-kd_only": {
+        "gain": -0.049479,
+        "lower": -0.09375,
+        "passes": false
+      },
+      "dev2-last": {
+        "gain": -0.028646,
+        "lower": -0.085937,
+        "passes": false
+      },
+      "dev2-no_gate": {
+        "gain": -0.005208,
+        "lower": -0.0625,
+        "passes": false
+      },
+      "dev2-shuffled": {
+        "gain": 0.028646,
+        "lower": -0.007813,
+        "passes": false
+      }
+    },
+    "development_only": true,
+    "domain_order": [
+      "reasoning",
+      "mathematics",
+      "coding",
+      "finance"
+    ],
+    "inputs_per_update": [
+      32,
+      16
+    ],
+    "matched": false,
+    "params": 272,
+    "promotion": false,
+    "prompts": "d92d4bfa0ffe41c2827bab19b9364a2f7bf724fa029e6195ebf5330d42c7e0a7",
+    "rank": 8,
+    "retention": false,
+    "task": "binary_xor",
+    "teacher_oof": 224,
+    "train_steps": 96,
+    "results": [
+      {
+        "dev1": {
+          "frozen": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "gold": {
+            "domain": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "items": 129,
+            "lost": 7,
+            "pairs": 1
+          },
+          "kd_only": {
+            "domain": [
+              7,
+              1,
+              0,
+              7
+            ],
+            "items": 131,
+            "lost": 28,
+            "pairs": 15
+          },
+          "last": {
+            "domain": [
+              0,
+              2,
+              1,
+              4
+            ],
+            "items": 128,
+            "lost": 18,
+            "pairs": 7
+          },
+          "no_gate": {
+            "domain": [
+              8,
+              0,
+              1,
+              10
+            ],
+            "items": 139,
+            "lost": 11,
+            "pairs": 19
+          },
+          "pooled": {
+            "domain": [
+              8,
+              0,
+              0,
+              7
+            ],
+            "items": 139,
+            "lost": 13,
+            "pairs": 15
+          },
+          "shuffled": {
+            "domain": [
+              12,
+              0,
+              0,
+              0
+            ],
+            "items": 121,
+            "lost": 27,
+            "pairs": 12
+          }
+        },
+        "dev2": {
+          "frozen": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "gold": {
+            "domain": [
+              2,
+              1,
+              0,
+              0
+            ],
+            "items": 126,
+            "lost": 6,
+            "pairs": 3
+          },
+          "kd_only": {
+            "domain": [
+              9,
+              6,
+              0,
+              9
+            ],
+            "items": 143,
+            "lost": 28,
+            "pairs": 24
+          },
+          "last": {
+            "domain": [
+              3,
+              0,
+              4,
+              2
+            ],
+            "items": 127,
+            "lost": 16,
+            "pairs": 9
+          },
+          "no_gate": {
+            "domain": [
+              7,
+              0,
+              0,
+              12
+            ],
+            "items": 144,
+            "lost": 5,
+            "pairs": 19
+          },
+          "pooled": {
+            "domain": [
+              6,
+              3,
+              0,
+              1
+            ],
+            "items": 132,
+            "lost": 12,
+            "pairs": 10
+          },
+          "shuffled": {
+            "domain": [
+              4,
+              0,
+              0,
+              1
+            ],
+            "items": 118,
+            "lost": 26,
+            "pairs": 5
+          }
+        },
+        "retain": {
+          "frozen": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "gold": {
+            "domain": [
+              4,
+              0,
+              5,
+              3
+            ],
+            "items": 134,
+            "lost": 16,
+            "pairs": 12
+          },
+          "kd_only": {
+            "domain": [
+              1,
+              0,
+              4,
+              8
+            ],
+            "items": 137,
+            "lost": 26,
+            "pairs": 13
+          },
+          "last": {
+            "domain": [
+              10,
+              0,
+              2,
+              0
+            ],
+            "items": 133,
+            "lost": 13,
+            "pairs": 12
+          },
+          "no_gate": {
+            "domain": [
+              7,
+              0,
+              0,
+              7
+            ],
+            "items": 142,
+            "lost": 9,
+            "pairs": 14
+          },
+          "pooled": {
+            "domain": [
+              1,
+              0,
+              3,
+              6
+            ],
+            "items": 134,
+            "lost": 22,
+            "pairs": 10
+          },
+          "shuffled": {
+            "domain": [
+              3,
+              2,
+              0,
+              0
+            ],
+            "items": 126,
+            "lost": 36,
+            "pairs": 5
+          }
+        },
+        "seed": 127
+      },
+      {
+        "dev1": {
+          "frozen": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "gold": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "kd_only": {
+            "domain": [
+              3,
+              1,
+              0,
+              0
+            ],
+            "items": 129,
+            "lost": 12,
+            "pairs": 4
+          },
+          "last": {
+            "domain": [
+              8,
+              1,
+              0,
+              0
+            ],
+            "items": 133,
+            "lost": 9,
+            "pairs": 9
+          },
+          "no_gate": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "pooled": {
+            "domain": [
+              2,
+              1,
+              4,
+              1
+            ],
+            "items": 133,
+            "lost": 5,
+            "pairs": 8
+          },
+          "shuffled": {
+            "domain": [
+              2,
+              0,
+              2,
+              0
+            ],
+            "items": 131,
+            "lost": 3,
+            "pairs": 4
+          }
+        },
+        "dev2": {
+          "frozen": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "gold": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "kd_only": {
+            "domain": [
+              4,
+              1,
+              0,
+              0
+            ],
+            "items": 132,
+            "lost": 2,
+            "pairs": 5
+          },
+          "last": {
+            "domain": [
+              12,
+              3,
+              0,
+              0
+            ],
+            "items": 141,
+            "lost": 6,
+            "pairs": 15
+          },
+          "no_gate": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "pooled": {
+            "domain": [
+              8,
+              0,
+              0,
+              0
+            ],
+            "items": 136,
+            "lost": 0,
+            "pairs": 8
+          },
+          "shuffled": {
+            "domain": [
+              1,
+              0,
+              0,
+              2
+            ],
+            "items": 131,
+            "lost": 0,
+            "pairs": 3
+          }
+        },
+        "retain": {
+          "frozen": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "gold": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "kd_only": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "last": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 127,
+            "lost": 1,
+            "pairs": 0
+          },
+          "no_gate": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "pooled": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "shuffled": {
+            "domain": [
+              0,
+              0,
+              0,
+              4
+            ],
+            "items": 132,
+            "lost": 0,
+            "pairs": 4
+          }
+        },
+        "seed": 131
+      },
+      {
+        "dev1": {
+          "frozen": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "gold": {
+            "domain": [
+              16,
+              1,
+              4,
+              6
+            ],
+            "items": 153,
+            "lost": 34,
+            "pairs": 27
+          },
+          "kd_only": {
+            "domain": [
+              6,
+              0,
+              1,
+              4
+            ],
+            "items": 134,
+            "lost": 33,
+            "pairs": 11
+          },
+          "last": {
+            "domain": [
+              6,
+              1,
+              0,
+              5
+            ],
+            "items": 131,
+            "lost": 18,
+            "pairs": 12
+          },
+          "no_gate": {
+            "domain": [
+              5,
+              0,
+              5,
+              0
+            ],
+            "items": 137,
+            "lost": 24,
+            "pairs": 10
+          },
+          "pooled": {
+            "domain": [
+              6,
+              0,
+              4,
+              0
+            ],
+            "items": 135,
+            "lost": 8,
+            "pairs": 10
+          },
+          "shuffled": {
+            "domain": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "items": 130,
+            "lost": 15,
+            "pairs": 2
+          }
+        },
+        "dev2": {
+          "frozen": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "gold": {
+            "domain": [
+              14,
+              1,
+              4,
+              2
+            ],
+            "items": 145,
+            "lost": 46,
+            "pairs": 21
+          },
+          "kd_only": {
+            "domain": [
+              5,
+              0,
+              0,
+              7
+            ],
+            "items": 134,
+            "lost": 12,
+            "pairs": 12
+          },
+          "last": {
+            "domain": [
+              5,
+              0,
+              3,
+              1
+            ],
+            "items": 133,
+            "lost": 12,
+            "pairs": 9
+          },
+          "no_gate": {
+            "domain": [
+              3,
+              1,
+              1,
+              0
+            ],
+            "items": 129,
+            "lost": 23,
+            "pairs": 5
+          },
+          "pooled": {
+            "domain": [
+              0,
+              0,
+              0,
+              4
+            ],
+            "items": 130,
+            "lost": 10,
+            "pairs": 4
+          },
+          "shuffled": {
+            "domain": [
+              0,
+              0,
+              2,
+              1
+            ],
+            "items": 125,
+            "lost": 10,
+            "pairs": 3
+          }
+        },
+        "retain": {
+          "frozen": {
+            "domain": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": 128,
+            "lost": 0,
+            "pairs": 0
+          },
+          "gold": {
+            "domain": [
+              7,
+              4,
+              3,
+              3
+            ],
+            "items": 142,
+            "lost": 44,
+            "pairs": 17
+          },
+          "kd_only": {
+            "domain": [
+              13,
+              0,
+              0,
+              6
+            ],
+            "items": 136,
+            "lost": 28,
+            "pairs": 19
+          },
+          "last": {
+            "domain": [
+              2,
+              2,
+              1,
+              3
+            ],
+            "items": 131,
+            "lost": 13,
+            "pairs": 8
+          },
+          "no_gate": {
+            "domain": [
+              3,
+              0,
+              2,
+              3
+            ],
+            "items": 136,
+            "lost": 23,
+            "pairs": 8
+          },
+          "pooled": {
+            "domain": [
+              3,
+              0,
+              1,
+              1
+            ],
+            "items": 127,
+            "lost": 14,
+            "pairs": 5
+          },
+          "shuffled": {
+            "domain": [
+              0,
+              0,
+              3,
+              0
+            ],
+            "items": 126,
+            "lost": 10,
+            "pairs": 3
+          }
+        },
+        "seed": 137
+      }
+    ]
+  }
+}

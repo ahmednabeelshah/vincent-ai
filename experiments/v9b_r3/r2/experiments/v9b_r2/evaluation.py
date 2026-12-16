@@ -58,9 +58,10 @@ def fixed(before,after,scanner,panel):
                 and (y&~s).sum()>4 and not (x&~y).any()))
 
 CONTROLS=("parent","shuffled","gold_only","all_traces","scratch","kd_only","majority")
-def blind_scores(candidate,controls,ids,domains,families,attestation,*,peer_kd):
+def blind_scores(candidate,controls,ids,domains,families,attestation,*,peer_kd,additional=()):
     """One locked candidate, 32 equal clusters x 8 cases per domain, no missing rows."""
-    comparisons=CONTROLS+(("trace_match",) if peer_kd else ())
+    comparisons=CONTROLS+(("trace_match",) if peer_kd else ())+tuple(additional)
+    require(len(set(comparisons))==len(comparisons),"duplicate controls")
     require(set(controls)==set(comparisons),"controls")
     require(attestation["predictions_manifest"]==digest([candidate,controls]),"prediction manifest")
     require(len(ids)==len(set(ids))==len(domains)==len(families)==1024 and set(domains)==set(DOMAINS),

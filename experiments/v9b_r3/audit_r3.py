@@ -8,6 +8,7 @@ from gates import INV, EVIDENCE, require, digest
 from reconstruct import sha
 from audit_history import audit
 from evaluation import block_overlap
+from sidecar import normalize_reply
 
 def source_audit(questions=()):
     base=ROOT/"vincent/neural_fusion"
@@ -60,7 +61,7 @@ def source_audit(questions=()):
                 fixtures.append(dict(id=str(y),panel="interface",family=str(g),expected=str(y)))
                 raw.append(reply(s))
                 repair=re.fullmatch(r"(?:Answer:\s*)?([+-]?\d+(?:\.\d+)?)",s)
-                canonical.append(reply("ANSWER: "+repair[1]) if repair else raw[-1])
+                canonical.append(reply(normalize_reply(s) or s))
                 shuffled.append(reply("ANSWER: "+str(2101+16*g+(j+1)%16)) if repair else raw[-1])
         report=score(fixtures,raw,canonical)
         interface.update(controlled=report["overall"],per_format=report["families"],

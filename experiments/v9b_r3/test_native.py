@@ -61,6 +61,9 @@ class Native(unittest.TestCase):
                 m=mapping(torch,model,tok,mods,data,guard)
                 self.assertEqual(m["pairs"],1891)
                 self.assertTrue(m["restored"])
+                self.assertEqual(m["pair_counts"],{"unresolved":1891})
+                self.assertEqual(m["full_conditional_hits"],0)
+                self.assertAlmostEqual(m["full_logp"],-5.70700356,places=5)
                 print("RANDOM_MAP_ONLY",json.dumps({k:m[k] for k in ("pairs","pair_counts","full_logp",
                         "full_conditional_hits","forward_panels","restored")}),flush=True)
             self.assertEqual(fingerprint(torch,model,guard),before)
