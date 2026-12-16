@@ -1,0 +1,80 @@
+{
+  "source": "392092c69206d98e55fa701b90a9ef6f50af0316",
+  "starting_commit": "9d0672de509eb0a5b8eb9192741b242a08dfa9ff",
+  "parent_release_id": 484448688,
+  "parent_parts_verified": 5,
+  "parent_files_verified": 16,
+  "parent_post_evaluation_hashes_verified": 16,
+  "source_archive_sha256": "70f9f7cfebb868cd127acd5eb08428e840d4bc30fc522ee5b3aedd77b45a9b41",
+  "candidate_full_sha256": "5c2db11a1c468b140d0c8eb9cfc10f9ffec5ea0167404310ae2e209b31cac897",
+  "candidate_parts_verified": 3,
+  "candidate_trainable_tensors_restored": 395,
+  "candidate_optimizer_steps_verified": 395,
+  "optimizer_step_count": 10,
+  "state_entries": 645,
+  "trainable_parameters": 73586059,
+  "frozen_buffers": 256,
+  "development": {
+    "seed": 261219,
+    "per_family": 4,
+    "max_new_tokens": 64,
+    "batch_size": 3,
+    "prior_receipt_cases": 9,
+    "new_cases": 27,
+    "parent_correct": 1,
+    "candidate_correct": 1,
+    "parent_parsed": 35,
+    "candidate_parsed": 35,
+    "wins": 0,
+    "regressions": 0,
+    "identical_generated_answers": 36,
+    "identical_new_texts": 27,
+    "by_family": {
+      "add": [
+        0,
+        0
+      ],
+      "subtract": [
+        0,
+        0
+      ],
+      "multiply": [
+        0,
+        0
+      ],
+      "divide": [
+        0,
+        0
+      ],
+      "margin": [
+        0,
+        0
+      ],
+      "pnl": [
+        0,
+        0
+      ],
+      "funding": [
+        0,
+        0
+      ],
+      "risk": [
+        0,
+        0
+      ],
+      "scanner": [
+        1,
+        1
+      ]
+    },
+    "new_parent_seconds": 145.01482703,
+    "new_candidate_seconds": 138.625049378,
+    "prior_parent_seconds": 39.243973957,
+    "prior_candidate_seconds": 41.998071621,
+    "peak_session_rss_mib": 2712.9296875
+  },
+  "new_optimizer_updates": 0,
+  "acceleration_parity_not_measured": true,
+  "validation_loss_not_measured": true,
+  "decision": "Reject promotion or extension of conventional arm on present development evidence; evaluate other interventions independently. Not historical retention or blinded acceptance."
+}
