@@ -1,0 +1,38 @@
+{
+  "candidate": "retention-aware reconstruction",
+  "parent_release_id": 484448688,
+  "base_commit": "db4a0c16f9c31da2a0509de5336c17cb1023cbe4",
+  "completed_steps": 10,
+  "completed_steps_evidence": "existing private checkpoint manifest",
+  "bytes": 883479210,
+  "manifest_declared_sha256": "59c338af99087e1c7b550fe761676c3bc3338e22775dae72a60a800fbbec590b",
+  "parts": [
+    {
+      "name": "Vincent-R4-retention-reconstructed-10-part-1.bin",
+      "bytes": 314572800,
+      "manifest_declared_sha256": "44c3e72c87b417a4c9965534bdd987d964349fcdb913fd5ba7542576d9799cae"
+    },
+    {
+      "name": "Vincent-R4-retention-reconstructed-10-part-2.bin",
+      "bytes": 314572800,
+      "manifest_declared_sha256": "33221cbd3669e2eff3979236098daf49c84785573f9670be11fcd0bcb05d0977"
+    },
+    {
+      "name": "Vincent-R4-retention-reconstructed-10-part-3.bin",
+      "bytes": 254333610,
+      "manifest_declared_sha256": "48fe24fadba6a34e3daaf260f98ae1bde9781c9b863305c7df428d55f128f40a"
+    }
+  ],
+  "private_library_upload_previous_turn": "succeeded",
+  "fresh_materialization_previous_turn": "succeeded for all three parts and manifest; returned lengths match",
+  "manifest_read_this_turn": "succeeded",
+  "fresh_byte_hash_verification": null,
+  "strict_model_optimizer_restoration": null,
+  "training_loss_trace": null,
+  "training_time": null,
+  "peak_rss": null,
+  "development_accuracy": null,
+  "development_ce": null,
+  "prior_progress_note": "At 9/10, assistant reported close CE and KL agreement with original receipt; exact numerical measurements unavailable in visible execution outputs. Do not reuse original run timings/losses as reconstruction measurements.",
+  "blocker": "Single local container access failed with ClientError. No repeated access, reconstruction, reupload or evaluation attempted. Resume from existing Library parts; verify each hash, concatenated hash, weights-only mmap state, parent identity, optimizer steps and RNG before evaluating."
+}
