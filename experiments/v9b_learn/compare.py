@@ -60,9 +60,10 @@ def summarize(rows,trials,arm,controls,target,retention):
             groups[r.domain][r.ops or r.keys].append(x)
         dist=np.zeros(10000)
         for d,values in groups.items():
-            check(len(set(map(len,values.values())))==1,'unequal cluster sizes')
-            scores=np.array([np.mean(v) for v in values.values()])
-            dist+=rng.choice(scores,(10000,len(scores))).mean(1)*sum(map(len,values.values()))/len(gains)
+            sizes=np.array([len(v) for v in values.values()])
+            totals=np.array([sum(v) for v in values.values()])
+            idx=rng.integers(len(sizes),size=(10000,len(sizes)))
+            dist+=totals[idx].sum(1)/sizes[idx].sum(1)*sizes.sum()/len(gains)
         intervals[ctrl]=dict(mean=float(gains.mean()),clusters=sum(map(len,groups.values())),
             exploratory95=np.quantile(dist,[.025,.975]).tolist())
     return dict(arm=arm,target=target,rows=digest([r.prompt for r in rows]),seeds=records,
