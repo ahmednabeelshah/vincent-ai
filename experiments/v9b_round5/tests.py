@@ -166,6 +166,22 @@ class Science(unittest.TestCase):
         b={'token_ce':1.,'bits':[False,True]}
         self.assertEqual(regress(dict(dev=a,retention=a),dict(dev=a,retention=b),.1),'retention')
 
+    def test_decode_drift_forces_reference(self):
+        m,t,data=small()
+        def wrong(*a,**kw):
+            return []
+        result=evaluate(m,t,data.dev,3,decode=wrong)
+        self.assertTrue(result['reference_fallback'])
+        self.assertEqual(result['generated_hash'],evaluate(m,t,data.dev,3)['generated_hash'])
+
+    def test_host_tuner_rejects_changed_gradient_even_if_faster(self):
+        from .sweep import choose_host
+        def screen(threads,proof):
+            record=dict(name='fast',seconds=1/threads,verified=True,proof=proof)
+            return dict(workload='a',threads=threads,train=[record],generate=[record],
+                        selected=dict(train='fast',generate='fast'))
+        self.assertEqual(choose_host([screen(1,'a'),screen(2,'a'),screen(4,'b')],3),2)
+
     def test_device_and_tuning_fail_closed(self):
         for size in (8,12,16,24):
             p=placement('auto',300<<20,500<<20,1<<30,size*GIB)

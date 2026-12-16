@@ -99,7 +99,8 @@ def calibrate(factory, threads, *, repeats=3, horizon=1000, arm='joint',
                 begin = perf_counter()
                 with session(m,policy,tmp,workstation) as tr:
                     setup = perf_counter()-begin
-                    admit(tr,max(len(r.ids) for side in batch for r in side),tmp)
+                    admit(tr,max(len(r.ids) for side in (data.current,data.replay,data.dev,
+                                                        data.retention) for r in side),tmp)
                     with torch.no_grad():
                         logits = m(torch.tensor([batch[0][0].ids]))['logits']
                     def timed_update():
