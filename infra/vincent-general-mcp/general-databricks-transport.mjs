@@ -1,3 +1,4 @@
+import {cpuResearchPolicy,cpuProfileOK,cpuSettings,verifyCPUJob} from './cpu-research-runtime.mjs';
 import {researchPolicy,verifyJob,priorEvidence,quotaFailureEvidence,ownerCancellationEvidence} from './research-runtime.mjs';
 import {zeroTimeoutGrant,providerZeroTimeout} from './owner-zero-timeout.mjs';
 import {settingsDigest} from './saved-job-launcher.mjs';
@@ -250,6 +251,29 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    if(!id(response.run_id))fail();
    return {run_id:response.run_id};
   },
+  async findCPUResearch(name){
+   if(!/^Vincent-CPU-[a-f0-9]{16}-[a-f0-9]{16}$/.test(name))fail();
+   const q=await jobCall('list',{name,limit:'25'});
+   if(q.has_more||q.next_page_token||q.jobs!==undefined&&!Array.isArray(q.jobs))fail();
+   if(!q.jobs?.length)return null;
+   if(q.jobs.length!==1||!id(q.jobs[0].job_id)||q.jobs[0].settings?.name!==name)fail();
+   const j=await jobCall('get',{job_id:String(q.jobs[0].job_id)});
+   if(j.job_id!==q.jobs[0].job_id)fail();
+   return j;
+  },
+  async createCPUResearch(profile){
+   if(!cpuResearchPolicy(env)||!cpuProfileOK(profile))fail();
+   const s=cpuSettings(profile);
+   if(await this.findCPUResearch(s.name)||(await this.listActiveRuns()).length)fail();
+   const j=await jobCall('create',null,s);if(!id(j.job_id))fail();return j.job_id;
+  },
+  async startCPUResearch(jobId,profile,key){
+   if(!cpuResearchPolicy(env)||!cpuProfileOK(profile)||!id(jobId)||!hex(key,64))fail();
+   const j=await jobCall('get',{job_id:String(jobId)});
+   if(j.job_id!==jobId||!verifyCPUJob(j,profile)||!await this.researchUnused(jobId)||(await this.listActiveRuns()).length)fail();
+   const r=await jobCall('run-now',null,{job_id:jobId,idempotency_token:key});
+   if(!id(r.run_id))fail();return r.run_id;
+  },
   async researchPrior(runId,retry=false){
    if(!id(runId))fail();
    const r=await this.getRun(runId);
@@ -272,7 +296,7 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    const msg=[r.state?.state_message,rt.state?.state_message].join(' ');
    return {job_id:r.job_id,commit:s.git_source.git_commit,job_timeout_seconds:Object.hasOwn(s,'timeout_seconds')?s.timeout_seconds:0,
     task_timeout_seconds:Object.hasOwn(t,'timeout_seconds')?t.timeout_seconds:0,
-    a10:t.compute?.hardware_accelerator==='GPU_1xA10',task_execution_ms:rt.execution_duration??null,
+    a10:t.compute?.hardware_accelerator==='GPU_1xA10',cpu_only:!t.compute?.hardware_accelerator&&!t.existing_cluster_id&&!t.new_cluster&&!t.job_cluster_key&&!rt.compute?.hardware_accelerator&&/^Vincent-CPU-[a-f0-9]{16}-[a-f0-9]{16}$/.test(s.name)&&t.environment_key==='default'&&s.environments?.length===1&&s.environments[0].spec?.environment_version==='6',task_execution_ms:rt.execution_duration??null,
     quota_signal:/quota|resource.limit|billing|credit.exhaust/i.test(msg),
     provider_quota_denied:/gpu-quota-denied|quota exceeded/i.test(msg)};
   },
