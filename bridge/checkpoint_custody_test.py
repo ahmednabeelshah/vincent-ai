@@ -44,6 +44,8 @@ class Custody(unittest.TestCase):
         c.restore(self.store,self.id,out)
         self.assertEqual((out/self.part.name).read_bytes(),self.part.read_bytes())
         self.assertEqual(c.restore(self.store,self.id,out),self.doc)
+        self.assertEqual(set(x.name for x in out.iterdir()),{x["name"] for x in self.doc["files"]})
+        self.assertEqual(c.journal_manifest(out,self.doc["source"]),self.doc)
         before=list(self.store.writes)
         c.publish(self.store,self.src,self.doc)
         self.assertEqual(self.store.writes,before)

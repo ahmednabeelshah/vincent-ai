@@ -15,6 +15,7 @@ import tempfile
 
 HOST = "https://dbc-4f65fcb3-c7e8.cloud.databricks.com"
 VOLUME = "/Volumes/workspace/default/vincent_checkpoints/checkpoint_custody/v1"
+SMOKE_VOLUME = "/Volumes/workspace/default/vincent_checkpoints/checkpoint_custody_smoke/v1"
 PARENT = "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
 HEX = re.compile(r"[a-f0-9]{64}")
 COMMIT = re.compile(r"[a-f0-9]{40}")
@@ -151,6 +152,8 @@ def publish(store,folder,doc):
     # Verify every local member before any remote mutation.
     for spec in doc["files"]:
         require(file_spec(folder/spec["name"])==spec,"local source mismatch")
+    if doc["kind"]=="journal":
+        require(journal_manifest(folder,doc["source"])==doc,"journal manifest mismatch")
     if store.exists(identity,MARKER):
         require(verify(store,identity)==doc,"immutable manifest mismatch")
         return identity
@@ -194,6 +197,13 @@ def restore(store,identity,folder):
             os.link(part,dest)
     if combined is not None:
         require(combined.hexdigest()==doc["assembled_sha256"],"assembled hash mismatch")
+    # A restored native Journal generation must contain exactly its original
+    # files; its own COMPLETE marker is sufficient. Do not add custody.json.
+    if doc["kind"]=="journal":
+        require(set(p.name for p in folder.iterdir())=={f["name"] for f in doc["files"]},
+                "unexpected journal member")
+        require(journal_manifest(folder,doc["source"])==doc,"restored journal mismatch")
+        return doc
     marker=folder/MARKER
     if marker.exists() or marker.is_symlink():
         require(marker.is_file() and not marker.is_symlink() and marker.read_bytes()==encoded(doc),"restore marker mismatch")
@@ -206,9 +216,9 @@ def restore(store,identity,folder):
 
 class VolumeStore:
     """In a private Databricks notebook only. Unity Catalog controls ACLs."""
-    def __init__(self,root=VOLUME):
+    def __init__(self,root=VOLUME,*,smoke=False):
         private_scope()
-        require(str(root)==VOLUME,"fixed volume root")
+        require(str(root)==(SMOKE_VOLUME if smoke else VOLUME),"fixed volume root")
         self.root=Path(root)
     def path(self,i,n=None):
         require(HEX.fullmatch(i) and (n is None or n==MARKER or NAME.fullmatch(n)),"fixed namespace")
@@ -266,11 +276,12 @@ class SDKStore:
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action",choices=("retention-id","upload-retention","verify","download"))
+    p.add_argument("action",choices=("retention-id","upload-retention","upload-journal","verify","download"))
     p.add_argument("--profile")
     p.add_argument("--cost-receipt")
     p.add_argument("--folder")
     p.add_argument("--id")
+    p.add_argument("--source")
     a=p.parse_args()
     private_scope()
     doc=retention_manifest()
@@ -280,8 +291,11 @@ def main():
         return
     require(a.profile and a.cost_receipt,"owner OAuth profile and cost admission required")
     store=SDKStore(a.profile,a.cost_receipt)
-    if a.action=="upload-retention":
+    if a.action in ("upload-retention","upload-journal"):
         require(a.folder,"local source folder required")
+        if a.action=="upload-journal":
+            require(a.source and COMMIT.fullmatch(a.source),"exact source commit required")
+            doc=journal_manifest(a.folder,a.source)
         identity=publish(store,a.folder,doc)
     else:
         require(a.id and HEX.fullmatch(a.id),"checkpoint ID required")

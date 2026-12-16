@@ -1,3 +1,7 @@
+## Custody fixture CI and private storage smoke preparation
+
+Initial custody fixture workflow 49878373281 SUCCESS (six fixture tests). Corrected native restore to retain exact Journal file membership, added future owner-side Journal upload, and isolated synthetic private volume smoke notebook. No actual checkpoint bytes or paid transfer authorized. Separate training parity run 671016169855139 finished at application status ROUND45_CPU_FAILED_DATA_BOUNDARY_ValueError, zero optimizer steps; no training acceleration claim. Preserve its evidence and diagnose separately. New smoke admission pending.
+
 ## Permanent checkpoint custody candidate — 2026-12-17
 
 Added bridge/checkpoint_custody.py, owner-side OAuth SDK transfer, private native volume adapter, content-addressed manifests, per-part readback and resume, immutable no-overwrite policy, fixed retention pins and dedicated synthetic CI. Existing private release and Library bytes unchanged. Future jobs should publish verified native Journal generations directly to private volume after storage admission. MCP remains metadata/control plane; cannot accept raw Library file references. Existing actual transfer requires one owner-side import with independently verified zero-cost receipt and private OAuth, or a future supported attachment transport. No live deployment, credential changes, compute, new storage, or binary transfer in this implementation. Read bridge/checkpoint-custody.md. Tests pending until checked.
