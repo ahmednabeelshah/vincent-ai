@@ -1,3 +1,4 @@
+import {nativeGateEnabled} from './native-gate-config.mjs';
 import {freeEditionEnrollment} from './general-native-runtime.mjs';
 import {inspectReadiness} from './general-readiness-evidence.mjs';
 import {makeGeneralDatabricksTransport} from './general-databricks-transport.mjs';
@@ -9,7 +10,7 @@ const terminal=new Set(['TERMINATED','SKIPPED','INTERNAL_ERROR']);
 export function createA10Runtime(env,{journal,api=makeGeneralDatabricksTransport(env),clock=()=>Math.floor(Date.now()/1000),inspect=inspectReadiness,kind='a10'}={}){
  const profile=nativeProfile(kind);
  const {commit:A10_COMMIT,path:A10_PATH,runner:A10_RUNNER,repo:A10_REPO,timeout:A10_TIMEOUT,request:A10_REQUEST,bundle:A10_BUNDLE,jobOK:a10JobOK}=profile;
- const enabled=()=>env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'&&env[profile.gate]==='true'&&!!freeEditionEnrollment(env);
+ const enabled=()=>env.VINCENT_GENERAL_EXECUTION_ENABLED==='true'&&nativeGateEnabled(env,profile.gate)&&!!freeEditionEnrollment(env);
  async function reviewed(){
   if(kind==='v10cpu'){
    if(await digestHex('SHA-256',JSON.stringify(V10_CPU_REVIEW))!==A10_BUNDLE||V10_CPU_REVIEW.commit!==A10_COMMIT)return false;
