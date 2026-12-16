@@ -35,28 +35,38 @@ def aggregate(rows,outputs,parser):
 def digest(x):
     return hashlib.sha256(json.dumps(x,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
 
-def run():
+def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2):
     import torch
     from vincent.neural_fusion.expanded_fusion import restore_expanded_checkpoint,PeerBlockBank
     from vincent.neural_fusion.paired_checkpoint_eval import verified_checkpoint,build_panels,batch_greedy,fresh_tasks
     from vincent.neural_fusion.vincent_native.training_and_datasets import load_verified_trading_corpus,load_pinned_validation
     from vincent.neural_fusion.vincent_native.pilot_acceptance import numeric_answer
     from vincent.neural_fusion.build_trading_corpus import normalized
+    if device not in ("cpu","cuda") or type(threads) is not int or not 1<=threads<=8:
+        raise ValueError("Device or thread bound")
+    if device=="cpu":
+        if max_seconds is None: max_seconds=7200
+        if type(max_seconds) is not int or not 60<=max_seconds<=14400: raise ValueError("CPU time bound")
+    else:
+        if max_seconds not in (None,900): raise ValueError("GPU scientific bound unchanged")
+        max_seconds=900
+        if not torch.cuda.is_available() or torch.cuda.device_count()!=1 or "A10G" not in torch.cuda.get_device_name(0):
+            raise RuntimeError("One authorized A10G required")
+        torch.backends.cuda.matmul.allow_tf32=False
+        torch.backends.cudnn.allow_tf32=False
     t0=time.monotonic()
     def guard():
-        if time.monotonic()-t0>900: raise RuntimeError("Diagnostic time bound exceeded; no partial acceptance")
-    if not torch.cuda.is_available() or torch.cuda.device_count()!=1 or "A10G" not in torch.cuda.get_device_name(0):
-        raise RuntimeError("One authorized A10G required")
-    torch.set_num_threads(2)
-    torch.backends.cuda.matmul.allow_tf32=False
-    torch.backends.cudnn.allow_tf32=False
-    verified_checkpoint(CHECKPOINT,MANIFEST)
-    model,tok,_=restore_expanded_checkpoint(CHECKPOINT)
+        if time.monotonic()-t0>max_seconds: raise RuntimeError("Diagnostic time bound exceeded; no partial acceptance")
+    torch.set_num_threads(threads)
+    volume=Path(volume)
+    checkpoint=volume/"native_sampled_recovery_v9b"
+    verified_checkpoint(checkpoint,MANIFEST)
+    model,tok,_=restore_expanded_checkpoint(checkpoint)
     banks=[p for _,p in model.iter_peers() if isinstance(p,PeerBlockBank)]
     if len(model.peer_ids)!=27 or sum(len(p.blocks) for p in banks)!=56:
         raise ValueError("Parent graph mismatch")
-    model.eval().requires_grad_(False).cuda()
-    inputs=VOLUME/"native_unification_inputs_v2"
+    model.eval().requires_grad_(False).to(device)
+    inputs=volume/"native_unification_inputs_v2"
     train,_=load_verified_trading_corpus(inputs/"corpus")
     val,_=load_pinned_validation(inputs/"validation")
     historical,evidence=build_panels(train,val)
@@ -85,7 +95,7 @@ def run():
             if tok.decode(ids[p:-2])!=text: raise ValueError("Tokenizer roundtrip")
             encoded.append((ids,p))
         width=max(len(ids)-1 for ids,p in encoded)
-        x=torch.tensor([ids[:-1]+[tok.pad_token_id]*(width-len(ids)+1) for ids,p in encoded],device="cuda")
+        x=torch.tensor([ids[:-1]+[tok.pad_token_id]*(width-len(ids)+1) for ids,p in encoded],device=device)
         def measure(omit=None,swap=False):
             guard()
             out=model(x,omit_peer=omit)
@@ -97,13 +107,13 @@ def run():
                 for i,(ids,p) in enumerate(encoded):
                     donor=(i+1)%len(encoded)
                     d,q=encoded[donor]
-                    pos=torch.arange(len(ids)-p-2,device="cuda").clamp_max(len(d)-q-3)+q-1
+                    pos=torch.arange(len(ids)-p-2,device=device).clamp_max(len(d)-q-3)+q-1
                     z.append(model.lm_head(h[donor,pos]))
             else: z=[logits[i,p-1:len(ids)-3] for i,(ids,p) in enumerate(encoded)]
             values=[]
             for i,((ids,p),l) in enumerate(zip(encoded,z)):
                 l=l.float()
-                target=torch.tensor(ids[p:-2],device="cuda")
+                target=torch.tensor(ids[p:-2],device=device)
                 if len(l)!=len(target) or not torch.isfinite(l).all(): raise ValueError("Conditional shape/finiteness")
                 correct=l.gather(1,target[:,None])
                 rank=(l>correct).sum(1)+1
@@ -130,8 +140,8 @@ def run():
                 blocks[bank.repo+":"+spec["block_id"]]=compare(result)
         if len(blocks)!=56 or measure()[0]!=baseline:
             raise ValueError("Intervention restoration mismatch")
-    verified_checkpoint(CHECKPOINT,MANIFEST)
-    return {"status":"V9B_FROZEN_DIAGNOSTIC_COMPLETE","parent_manifest":MANIFEST,"tokenizer_sha256":tok.sha256(),
+    verified_checkpoint(checkpoint,MANIFEST)
+    return {"execution_device":device,"status":"V9B_FROZEN_DIAGNOSTIC_COMPLETE","parent_manifest":MANIFEST,"tokenizer_sha256":tok.sha256(),
             "historical_panel":PANEL,"historical":hist,"development":development,"development_digest":digest([r["id"] for r in dev]),
             "conditional_baseline":baseline,"routing_weights":routing,"shuffled_hidden":shuffled,"peer_omissions":peers,"block_omissions":blocks,
             "exact_overlap":0,"semantic_exclusion_verified":False,"restoration_verified":True,"checkpoint_readback":True,"optimizer_steps":0,
