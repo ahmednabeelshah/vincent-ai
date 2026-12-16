@@ -39,9 +39,10 @@ def answer_span(tok, prompt, text, max_length):
     e=tok.encode_chat([{"role":"user","content":prompt},{"role":"assistant","content":text}],max_length=max_length)
     if not e: raise ValueError("Token bound")
     ids,p=e["input_ids"],e["prompt_tokens"]
-    # render_chat terminates the assistant with one end-of-turn token.
+    # The actual render_chat appends end-of-turn AND EOS.
     end=tok.special_to_id["<|vincent_end|>"]
-    if not 0<p<len(ids)-1 or ids[-1]!=end or tok.decode(ids[p:-1])!=text:
+    eos=tok.eos_token_id
+    if not 0<p<len(ids)-2 or ids[-2:]!=[end,eos] or tok.decode(ids[p:-2])!=text:
         raise ValueError("Tokenizer roundtrip")
     return ids,p
 
@@ -127,13 +128,13 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2, progress=N
                 for i,(ids,p) in enumerate(encoded):
                     donor=(i+1)%len(encoded)
                     d,q=encoded[donor]
-                    pos=torch.arange(len(ids)-p-1,device=device).clamp_max(len(d)-q-2)+q-1
+                    pos=torch.arange(len(ids)-p-2,device=device).clamp_max(len(d)-q-3)+q-1
                     z.append(model.lm_head(h[donor,pos]))
-            else: z=[logits[i,p-1:len(ids)-2] for i,(ids,p) in enumerate(encoded)]
+            else: z=[logits[i,p-1:len(ids)-3] for i,(ids,p) in enumerate(encoded)]
             values=[]
             for i,((ids,p),l) in enumerate(zip(encoded,z)):
                 l=l.float()
-                target=torch.tensor(ids[p:-1],device=device)
+                target=torch.tensor(ids[p:-2],device=device)
                 if len(l)!=len(target) or not torch.isfinite(l).all(): raise ValueError("Conditional shape/finiteness")
                 correct=l.gather(1,target[:,None])
                 rank=(l>correct).sum(1)+1
