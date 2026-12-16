@@ -1,0 +1,662 @@
+{
+  "admitted": 0,
+  "checkpoint": {
+    "bytes": 839101658,
+    "manifest_sha256": "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661",
+    "path": "/Volumes/workspace/default/vincent_checkpoints/native_sampled_recovery_v9b",
+    "public_distribution": false,
+    "status": "PRIVATE_CHECKPOINT_READBACK_VERIFIED"
+  },
+  "datasets": [
+    {
+      "declared": "other",
+      "repo": "Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k2.6-glm-5.1",
+      "revision": "96d2bc5aced3c70431f72f06e1754b2f929f79bc",
+      "training_approved": false,
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS"
+    },
+    {
+      "declared": "apache-2.0",
+      "repo": "GenueAI/Matrix2-FineTune",
+      "revision": "b935df3f7973ae64e488598aa0215834e51d9e65",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": "apache-2.0",
+      "repo": "GenueAI/Matrix2-Pretrain-25k",
+      "revision": "7ba18459547d0defa74517adc41d44527d3bf083",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": "cc-by-4.0",
+      "repo": "Jackrong/Agent-SWE-Traces-Qwen3.8-Flash",
+      "revision": "becaa5fcf93f4ad5c506283d72d25150aa4007e9",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": [
+        "cc-by-sa-4.0",
+        "apache-2.0"
+      ],
+      "repo": "Jackrong/DeepSeek-V4.1-Flash-Nemotron-Competitive-Coding-Distill",
+      "revision": "3b7e0189bd96ec1d89d5a21f0b6ebe5fc5141cb6",
+      "training_approved": false,
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS"
+    },
+    {
+      "declared": [
+        "apache-2.0",
+        "cc-by-4.0",
+        "odc-by",
+        "mit",
+        "bsd-2-clause",
+        "bsd-3-clause"
+      ],
+      "repo": "Jackrong/Qwen3.8-Flash-Next-Distill",
+      "revision": "6e4c0286104b9f49e31be1f8dc4e981e424685f2",
+      "training_approved": false,
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS"
+    },
+    {
+      "declared": "mit",
+      "repo": "Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "revision": "4f38f097779ab4c94f0ccf547c2cd88deed89f4b",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": "other",
+      "repo": "Manusagents/Omni-Frontier-Distillation-SFT-Cyber-security-Coding-dataset-collection-v2",
+      "revision": "cfd0417da6774f889682e7d5a24469e69edbb121",
+      "training_approved": false,
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS"
+    },
+    {
+      "declared": "apache-2.0",
+      "repo": "MoreThought/Fable-5.1-Max-Reasoning-Filtered-10000x",
+      "revision": "4904ca0c09044f447aff16e4f66b6f2f53c9f702",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": "mit",
+      "repo": "PrimeIntellect/NuminaMath-QwQ-CoT-5M",
+      "revision": "ba3b9e4083982f67a2140bddb098d9e6678cbf77",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": null,
+      "repo": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "revision": null,
+      "training_approved": false,
+      "triage": "HOLD_UNAVAILABLE"
+    },
+    {
+      "declared": "other",
+      "repo": "SHSLabs/Omni-Frontier-Distillation-SFT-Cyber-Coding-Med-dataset-collection",
+      "revision": "367a7b9a60daf6d8c367f0c681b8c3569e8db44c",
+      "training_approved": false,
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS"
+    },
+    {
+      "declared": null,
+      "repo": "TeichAI/deepseek-v3.2-speciale-openr1-math-3k",
+      "revision": "b04032df79781b172651b1b13615e6f6bd8ce7ad",
+      "training_approved": false,
+      "triage": "HOLD_LICENSE_MISSING"
+    },
+    {
+      "declared": "cc-by-nc-sa-4.0",
+      "repo": "TheFinAI/FinCoT",
+      "revision": "7c149d91cb5aa5b571642ace2e205fb44dcaac0a",
+      "training_approved": false,
+      "triage": "HOLD_NONCOMMERCIAL"
+    },
+    {
+      "declared": "cc-by-4.0",
+      "repo": "TheFinAI/Fino1_Reasoning_Path_FinQA_v2",
+      "revision": "fb40542f8c97fb275ba8761c0440a54aaafef81e",
+      "training_approved": false,
+      "triage": "HOLD_ACCESS"
+    },
+    {
+      "declared": null,
+      "repo": "attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "revision": "31cafe83c6d9e54576d15c137b84a61e538a9ccb",
+      "training_approved": false,
+      "triage": "HOLD_LICENSE_MISSING"
+    },
+    {
+      "declared": "cc-by-4.0",
+      "repo": "greghavens/fable-5-coding-and-debugging-traces",
+      "revision": "021079066945c79b34b3ecd6d47d9f40753e9a2b",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": "cc-by-4.0",
+      "repo": "greghavens/glm-5.2-coding-and-debugging-traces",
+      "revision": "f115b6689332e3bb2d22c6a42bd22a3ebb95625b",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": "cc-by-4.0",
+      "repo": "greghavens/kimi-k3-coding-and-debugging-traces",
+      "revision": "33a874c3affbdb97e142752a9144e6624ef5bd07",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": "cc-by-4.0",
+      "repo": "nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "revision": "ab2a40d258a6a4d9d4c277d702aeea445081766c",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": "cc-by-4.0",
+      "repo": "nvidia/Nemotron-Post-Training-Dataset-v1",
+      "revision": "74e23eb6f830fef4a9e96a92f6f6262214cbb9a8",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": "cc-by-4.0",
+      "repo": "nvidia/OpenCodeReasoning",
+      "revision": "20a1ca19c0d050fe9057fc08339d6b370ec1c67a",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": "cc-by-4.0",
+      "repo": "nvidia/OpenMathReasoning",
+      "revision": "d3d08664755704f422af97d43a7ff0ded4bd95df",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": null,
+      "repo": "open-r1/Mixture-of-Thoughts",
+      "revision": "e55fa28006c0d0ec60fb3547520f775dd42d02cd",
+      "training_approved": false,
+      "triage": "HOLD_LICENSE_MISSING"
+    },
+    {
+      "declared": "apache-2.0",
+      "repo": "open-r1/OpenR1-Math-220k",
+      "revision": "e4e141ec9dea9f8326f4d347be56105859b2bd68",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": "apache-2.0",
+      "repo": "open-r1/OpenR1-Math-Raw",
+      "revision": "8d393c2b3e26e522ba5a9f57ded43211a55e65c7",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": "apache-2.0",
+      "repo": "open-thoughts/OpenThoughts3-1.2M",
+      "revision": "61bcf9d4eb38b30295efc2021227a63cc5bb34c8",
+      "training_approved": false,
+      "triage": "REVIEW_UPSTREAM_RIGHTS"
+    },
+    {
+      "declared": "other",
+      "repo": "r0b0tlab/qwen3.8-max-glm5.2-kimi-k3-distillation",
+      "revision": "7a3473446840bcc397928cd8183d4b3ba3ca13a7",
+      "training_approved": false,
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS"
+    },
+    {
+      "declared": "other",
+      "repo": "xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+      "revision": "6388a8eb92214f38a3741d484e53878b49dfa39a",
+      "training_approved": false,
+      "triage": "HOLD_CUSTOM_OR_MIXED_TERMS"
+    }
+  ],
+  "historical_receipt_only": {
+    "add": [
+      0,
+      16
+    ],
+    "divide": [
+      1,
+      16
+    ],
+    "funding": [
+      0,
+      20
+    ],
+    "margin": [
+      0,
+      20
+    ],
+    "microstructure": [
+      0,
+      4
+    ],
+    "multiply": [
+      0,
+      16
+    ],
+    "pnl": [
+      1,
+      20
+    ],
+    "research": [
+      0,
+      4
+    ],
+    "risk": [
+      1,
+      20
+    ],
+    "scanner": [
+      8,
+      20
+    ],
+    "sizing": [
+      0,
+      4
+    ],
+    "subtract": [
+      1,
+      16
+    ]
+  },
+  "interface": {
+    "controlled": {
+      "baseline_correct": 16,
+      "baseline_parsed": 32,
+      "candidate_correct": 48,
+      "candidate_parsed": 80,
+      "mcnemar_exact_p": 4.656612873077393e-10,
+      "regressions": 0,
+      "tested": 128,
+      "wins": 32
+    },
+    "native_inference": false,
+    "per_format": {
+      "0": {
+        "baseline_correct": 16,
+        "baseline_parsed": 16,
+        "candidate_correct": 16,
+        "candidate_parsed": 16,
+        "mcnemar_exact_p": 1.0,
+        "regressions": 0,
+        "tested": 16,
+        "wins": 0
+      },
+      "1": {
+        "baseline_correct": 0,
+        "baseline_parsed": 0,
+        "candidate_correct": 16,
+        "candidate_parsed": 16,
+        "mcnemar_exact_p": 3.0517578125e-05,
+        "regressions": 0,
+        "tested": 16,
+        "wins": 16
+      },
+      "2": {
+        "baseline_correct": 0,
+        "baseline_parsed": 0,
+        "candidate_correct": 16,
+        "candidate_parsed": 16,
+        "mcnemar_exact_p": 3.0517578125e-05,
+        "regressions": 0,
+        "tested": 16,
+        "wins": 16
+      },
+      "3": {
+        "baseline_correct": 0,
+        "baseline_parsed": 0,
+        "candidate_correct": 0,
+        "candidate_parsed": 0,
+        "mcnemar_exact_p": 1.0,
+        "regressions": 0,
+        "tested": 16,
+        "wins": 0
+      },
+      "4": {
+        "baseline_correct": 0,
+        "baseline_parsed": 0,
+        "candidate_correct": 0,
+        "candidate_parsed": 0,
+        "mcnemar_exact_p": 1.0,
+        "regressions": 0,
+        "tested": 16,
+        "wins": 0
+      },
+      "5": {
+        "baseline_correct": 0,
+        "baseline_parsed": 16,
+        "candidate_correct": 0,
+        "candidate_parsed": 16,
+        "mcnemar_exact_p": 1.0,
+        "regressions": 0,
+        "tested": 16,
+        "wins": 0
+      },
+      "6": {
+        "baseline_correct": 0,
+        "baseline_parsed": 0,
+        "candidate_correct": 0,
+        "candidate_parsed": 0,
+        "mcnemar_exact_p": 1.0,
+        "regressions": 0,
+        "tested": 16,
+        "wins": 0
+      },
+      "7": {
+        "baseline_correct": 0,
+        "baseline_parsed": 0,
+        "candidate_correct": 0,
+        "candidate_parsed": 16,
+        "mcnemar_exact_p": 1.0,
+        "regressions": 0,
+        "tested": 16,
+        "wins": 0
+      }
+    },
+    "shuffled": {
+      "baseline_correct": 16,
+      "baseline_parsed": 32,
+      "candidate_correct": 16,
+      "candidate_parsed": 80,
+      "mcnemar_exact_p": 1.0,
+      "regressions": 0,
+      "tested": 128,
+      "wins": 0
+    }
+  },
+  "new_prompt_digest": "c8388affb957d0fea1cde80e75e25fdd06f9f471b6526b292b36d11386d69a7b",
+  "new_prompts_checked": 1536,
+  "peers": [
+    {
+      "blocks": 2,
+      "declared": "mit",
+      "id": "P01",
+      "repo": "zai-org/GLM-5",
+      "revision": "c183ef8c61faee82855eca1ed9bb3a9a7ce3b0b2",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "mit",
+      "id": "P02",
+      "repo": "deepseek-ai/DeepSeek-V3.2",
+      "revision": "a7e62ac04ecb2c0a54d736dc46601c5606cf10a6",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "other",
+      "id": "P03",
+      "repo": "moonshotai/Kimi-K2-Thinking",
+      "revision": "a51ccc050d73dab088bf7b0e2dd9b30ae85a4e55",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "apache-2.0",
+      "id": "P04",
+      "repo": "openai/gpt-oss-120b",
+      "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "mit",
+      "id": "P05",
+      "repo": "zai-org/GLM-4.7",
+      "revision": "602d01efcdd332c5238ca4bcede555defbe83eb7",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "mit",
+      "id": "P06",
+      "repo": "deepseek-ai/DeepSeek-V3.1",
+      "revision": "c0781d039fb7a1ba2abc4add0bdc293e92d2b8db",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "apache-2.0",
+      "id": "P07",
+      "repo": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "revision": "ac9c66cc9b46af7306746a9250f23d47083d689e",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "other",
+      "id": "P08",
+      "repo": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+      "revision": "2dc98e2afe4face0e4ce40972a915c45368bd34a",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "mit",
+      "id": "P09",
+      "repo": "zai-org/GLM-4.6",
+      "revision": "be72194883d968d7923a07e2f61681ea9a2826d1",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "apache-2.0",
+      "id": "P10",
+      "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+      "revision": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "other",
+      "id": "P11",
+      "repo": "mistralai/Devstral-2-123B-Instruct-2512",
+      "revision": "9e1ea36ef022e0eeee598f0edbd27a54b8e09334",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "other",
+      "id": "P12",
+      "repo": "MiniMaxAI/MiniMax-M2.5",
+      "revision": "36f171c15db66576b4b40a4011eb77fe9ac770c2",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "other",
+      "id": "P13",
+      "repo": "MiniMaxAI/MiniMax-M2.1",
+      "revision": "369ab97103ad5fa93f79081d1733529520d408fa",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "other",
+      "id": "P14",
+      "repo": "MiniMaxAI/MiniMax-M2",
+      "revision": "2a6104622dd83ee7e424e7d218736021a56745bd",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "other",
+      "id": "P15",
+      "repo": "moonshotai/Kimi-K2.5",
+      "revision": "94b44e57fb4797fde1c1872bed70aef3c93a07f6",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "apache-2.0",
+      "id": "P16",
+      "repo": "mistralai/Mistral-Large-3-675B-Instruct-2512",
+      "revision": "51330c9da67945183568346369a07be224e5e1b0",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "apache-2.0",
+      "id": "P17",
+      "repo": "Qwen/Qwen3-VL-235B-A22B-Instruct",
+      "revision": "710c13861be6c466e66de3f484069440b8f31389",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 3,
+      "declared": "other",
+      "id": "P18",
+      "repo": "moonshotai/Kimi-K3.1-Pro",
+      "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 3,
+      "declared": "other",
+      "id": "P19",
+      "repo": "moonshotai/Kimi-K3",
+      "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "other",
+      "id": "P20",
+      "repo": "zai-org/GLM-5.3",
+      "revision": "ba32f8c19c8738e2c57c71798c601d477a7bf844",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "mit",
+      "id": "P21",
+      "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "revision": "08c8657f02291e11b6f6b63e0e16014f8e748518",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "other",
+      "id": "P22",
+      "repo": "Amazon-FMR/Ergo-bf16",
+      "revision": "173c7520f36aca27fd694aeb5835c42b1a182827",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "other",
+      "id": "P23",
+      "repo": "mistralai/Mistral-Large-4-1T-A52B",
+      "revision": "6c0166e17ab8a3d504ff1553804abec9fb0993dc",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "apache-2.0",
+      "id": "P24",
+      "repo": "reflection/Beam-1.0-501B-A23B",
+      "revision": "26ffcbfd40e0167180348f80658bc36f33fe9b10",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "other",
+      "id": "P25",
+      "repo": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+      "revision": "77df655d5e9f8362164ed14dd8b48f8bce657498",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "other",
+      "id": "P26",
+      "repo": "MiniMaxAI/MiniMax-M3.1-Flash",
+      "revision": "ce7f4df87d2e05262f5775f373dac4772f134041",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    },
+    {
+      "blocks": 2,
+      "declared": "other",
+      "id": "P27",
+      "repo": "MiniMaxAI/MiniMax-M3",
+      "revision": "8f11016727d9e05be3ca12d45ce8ad88ccb2bafe",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE"
+    }
+  ],
+  "public_reproduction": {
+    "byte_only_chat_cases": 384,
+    "development_sha256": "c6a3777f0c0b04cbbfc64ecc7b82e73a0ebc94d713e3e8ce8cf8c9319ab8eb49",
+    "fixed": "99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec",
+    "fixed_count": 176,
+    "masked_or_near_collisions": 0,
+    "max_length": 167,
+    "model_evaluated": false,
+    "old_transfer": 24,
+    "private_corpus_checked": false,
+    "public_exclusions": 10816,
+    "r1_lexical": {
+      "abstain": 176,
+      "accepted": 7,
+      "both": 32,
+      "correct": 64,
+      "groups": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n": 256,
+      "pairs": 128,
+      "programs": 64,
+      "unsupported": 24,
+      "wrong": 16
+    },
+    "r1_questions": 6072
+  },
+  "source_hashes": {
+    "V9B_RECOVERY_LIVE_RECEIPT.json": "afe20569cb55d7ed5ba48d86dd1392fc6ac0b6a4ee0efdbd5376b71f1596fc43",
+    "active_source_terms_summary_2026-12-13.json": "908d8c5508b90a6702f126eb481728a60c3f2afdbaa7323f659b2fe550c2d2b5",
+    "dataset_evidence_receipt_2026-12-13.json": "2df9ac772cba952404f0effb673d780d939a432cdd7c1aff7e1bdce01d0d696a",
+    "frontier_dataset_registry.json": "38f23377ccf8ee7a88a0b285ce75c941d9971467157e327a2fa5a60002a1de9c",
+    "resolved_source_review_receipt_2026-12-13.json": "3d5447c7f5f08474a3dac6f2297e0485140aacb4d1ecedefccd97c26a9b4f32d"
+  },
+  "transfer": {
+    "correct": {
+      "code": 0,
+      "knowledge": 0,
+      "language": 0,
+      "logic": 0,
+      "math": 0,
+      "trading": 0
+    },
+    "scope": "local exact-prompt screened diagnostics only",
+    "seconds": 2.3337041659999613,
+    "tested": 24
+  }
+}

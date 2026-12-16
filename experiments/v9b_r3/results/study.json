@@ -1,0 +1,1484 @@
+{
+  "comparisons": {
+    "factor": {
+      "A-factor_gold": {
+        "gain": 0.0,
+        "lower": 0.0,
+        "passes": false
+      },
+      "A-factor_shuffle": {
+        "gain": 0.399306,
+        "lower": 0.109375,
+        "passes": true
+      },
+      "A-kd_only": {
+        "gain": 0.526042,
+        "lower": 0.213542,
+        "passes": true
+      },
+      "A-kd_replay": {
+        "gain": 0.486111,
+        "lower": 0.175347,
+        "passes": true
+      },
+      "A-parent": {
+        "gain": 0.411458,
+        "lower": 0.109375,
+        "passes": true
+      },
+      "A-scratch": {
+        "gain": 0.526042,
+        "lower": 0.213542,
+        "passes": true
+      },
+      "A-shuffle": {
+        "gain": 0.381944,
+        "lower": 0.098958,
+        "passes": true
+      },
+      "A-supervised": {
+        "gain": 0.491319,
+        "lower": 0.1875,
+        "passes": true
+      },
+      "B-factor_gold": {
+        "gain": -0.092014,
+        "lower": -0.177083,
+        "passes": false
+      },
+      "B-factor_shuffle": {
+        "gain": 0.227431,
+        "lower": 0.0,
+        "passes": false
+      },
+      "B-kd_only": {
+        "gain": 0.182292,
+        "lower": -0.083333,
+        "passes": false
+      },
+      "B-kd_replay": {
+        "gain": 0.151042,
+        "lower": -0.121528,
+        "passes": false
+      },
+      "B-parent": {
+        "gain": 0.25,
+        "lower": 0.0,
+        "passes": false
+      },
+      "B-scratch": {
+        "gain": 0.184028,
+        "lower": -0.079861,
+        "passes": false
+      },
+      "B-shuffle": {
+        "gain": 0.239583,
+        "lower": 0.0,
+        "passes": false
+      },
+      "B-supervised": {
+        "gain": 0.163194,
+        "lower": -0.107639,
+        "passes": false
+      }
+    },
+    "gated": {
+      "A-factor_gold": {
+        "gain": -0.182292,
+        "lower": -0.413194,
+        "passes": false
+      },
+      "A-factor_shuffle": {
+        "gain": 0.217014,
+        "lower": 0.112847,
+        "passes": true
+      },
+      "A-kd_only": {
+        "gain": 0.34375,
+        "lower": 0.192708,
+        "passes": true
+      },
+      "A-kd_replay": {
+        "gain": 0.303819,
+        "lower": 0.159722,
+        "passes": true
+      },
+      "A-parent": {
+        "gain": 0.229167,
+        "lower": 0.105903,
+        "passes": true
+      },
+      "A-scratch": {
+        "gain": 0.34375,
+        "lower": 0.192708,
+        "passes": true
+      },
+      "A-shuffle": {
+        "gain": 0.199653,
+        "lower": 0.114583,
+        "passes": true
+      },
+      "A-supervised": {
+        "gain": 0.309028,
+        "lower": 0.166667,
+        "passes": true
+      },
+      "B-factor_gold": {
+        "gain": -0.166667,
+        "lower": -0.404514,
+        "passes": false
+      },
+      "B-factor_shuffle": {
+        "gain": 0.152778,
+        "lower": 0.059028,
+        "passes": true
+      },
+      "B-kd_only": {
+        "gain": 0.107639,
+        "lower": -0.005208,
+        "passes": false
+      },
+      "B-kd_replay": {
+        "gain": 0.076389,
+        "lower": -0.036458,
+        "passes": false
+      },
+      "B-parent": {
+        "gain": 0.175347,
+        "lower": 0.067708,
+        "passes": true
+      },
+      "B-scratch": {
+        "gain": 0.109375,
+        "lower": -0.003472,
+        "passes": false
+      },
+      "B-shuffle": {
+        "gain": 0.164931,
+        "lower": 0.067708,
+        "passes": true
+      },
+      "B-supervised": {
+        "gain": 0.088542,
+        "lower": -0.026042,
+        "passes": false
+      }
+    },
+    "route": {
+      "A-factor": {
+        "gain": -0.526042,
+        "lower": -0.833333,
+        "passes": false
+      },
+      "A-factor_gold": {
+        "gain": -0.526042,
+        "lower": -0.833333,
+        "passes": false
+      },
+      "A-factor_shuffle": {
+        "gain": -0.126736,
+        "lower": -0.251736,
+        "passes": false
+      },
+      "A-kd_only": {
+        "gain": 0.0,
+        "lower": 0.0,
+        "passes": false
+      },
+      "A-kd_replay": {
+        "gain": -0.039931,
+        "lower": -0.0625,
+        "passes": false
+      },
+      "A-parent": {
+        "gain": -0.114583,
+        "lower": -0.276042,
+        "passes": false
+      },
+      "A-random_route": {
+        "gain": 0.013889,
+        "lower": -0.069444,
+        "passes": false
+      },
+      "A-scratch": {
+        "gain": 0.0,
+        "lower": 0.0,
+        "passes": false
+      },
+      "A-shuffle": {
+        "gain": -0.144097,
+        "lower": -0.265625,
+        "passes": false
+      },
+      "A-supervised": {
+        "gain": -0.034722,
+        "lower": -0.055556,
+        "passes": false
+      },
+      "B-factor": {
+        "gain": -0.229167,
+        "lower": -0.604167,
+        "passes": false
+      },
+      "B-factor_gold": {
+        "gain": -0.321181,
+        "lower": -0.645833,
+        "passes": false
+      },
+      "B-factor_shuffle": {
+        "gain": -0.001736,
+        "lower": -0.052083,
+        "passes": false
+      },
+      "B-kd_only": {
+        "gain": -0.046875,
+        "lower": -0.088542,
+        "passes": false
+      },
+      "B-kd_replay": {
+        "gain": -0.078125,
+        "lower": -0.126736,
+        "passes": false
+      },
+      "B-parent": {
+        "gain": 0.020833,
+        "lower": 0.0,
+        "passes": false
+      },
+      "B-random_route": {
+        "gain": 0.020833,
+        "lower": 0.0,
+        "passes": false
+      },
+      "B-scratch": {
+        "gain": -0.045139,
+        "lower": -0.086806,
+        "passes": false
+      },
+      "B-shuffle": {
+        "gain": 0.010417,
+        "lower": -0.020833,
+        "passes": false
+      },
+      "B-supervised": {
+        "gain": -0.065972,
+        "lower": -0.118056,
+        "passes": false
+      }
+    }
+  },
+  "decisions": {
+    "factor": {
+      "advance": false,
+      "matched": false,
+      "retention": true
+    },
+    "gated": {
+      "advance": false,
+      "matched": false,
+      "retention": true
+    },
+    "route": {
+      "advance": false,
+      "matched": false,
+      "retention": true
+    }
+  },
+  "fit": {
+    "examples_per_update": 64,
+    "feature_groups": [
+      [
+        "<bias>",
+        "bias"
+      ],
+      [
+        "amount",
+        "syntax"
+      ],
+      [
+        "bonus",
+        "action"
+      ],
+      [
+        "canceled",
+        "modifier"
+      ],
+      [
+        "charge",
+        "action"
+      ],
+      [
+        "credit",
+        "action"
+      ],
+      [
+        "debit",
+        "action"
+      ],
+      [
+        "deposit",
+        "action"
+      ],
+      [
+        "fee",
+        "action"
+      ],
+      [
+        "for",
+        "syntax"
+      ],
+      [
+        "inverted",
+        "modifier"
+      ],
+      [
+        "is",
+        "syntax"
+      ],
+      [
+        "item",
+        "syntax"
+      ],
+      [
+        "marked",
+        "syntax"
+      ],
+      [
+        "opposite",
+        "modifier"
+      ],
+      [
+        "posted",
+        "modifier"
+      ],
+      [
+        "rebate",
+        "action"
+      ],
+      [
+        "settled",
+        "modifier"
+      ],
+      [
+        "void",
+        "modifier"
+      ],
+      [
+        "withdrawal",
+        "action"
+      ]
+    ],
+    "parameters": 120,
+    "readout_macs_per_arm": 1843200,
+    "updates": 120
+  },
+  "native_evaluated": false,
+  "pairs_per_panel": 192,
+  "promotion": false,
+  "prompts": "c8388affb957d0fea1cde80e75e25fdd06f9f471b6526b292b36d11386d69a7b",
+  "seeds": [
+    {
+      "frozen": "114b8d8c52207e40d6005d26f3e10463d709a783e298d7565a9474190e162125",
+      "panels": {
+        "A": {
+          "factor": {
+            "items": 230,
+            "lost": 0,
+            "pair_digest": "ba0cf273f508161d84d5e442861bc6cf3f237d58ce495cc14d4042e57b705197",
+            "pairs": 115,
+            "won": 158
+          },
+          "factor_gold": {
+            "items": 230,
+            "lost": 0,
+            "pair_digest": "ba0cf273f508161d84d5e442861bc6cf3f237d58ce495cc14d4042e57b705197",
+            "pairs": 115,
+            "won": 158
+          },
+          "factor_shuffle": {
+            "items": 83,
+            "lost": 32,
+            "pair_digest": "d90b41bf4c5fe02973660ae4c70ef1e720390c2c4071e4f8e0623dc2ef353abe",
+            "pairs": 41,
+            "won": 43
+          },
+          "gated": {
+            "items": 170,
+            "lost": 0,
+            "pair_digest": "777028d2c689cc3531b925f9baed666532c6b76422dae116fec20fd3fab5489e",
+            "pairs": 85,
+            "won": 98
+          },
+          "kd_only": {
+            "items": 30,
+            "lost": 72,
+            "pair_digest": "70b41bf496345963abfa80256ea7454836cb8afcb315e5e174cb7e5da2494a35",
+            "pairs": 14,
+            "won": 30
+          },
+          "kd_replay": {
+            "items": 32,
+            "lost": 72,
+            "pair_digest": "077c797488cab37026ab4b3bfc5ea4349e48946699649fb64814a3b6fec2d7c7",
+            "pairs": 15,
+            "won": 32
+          },
+          "parent": {
+            "items": 72,
+            "lost": 0,
+            "pair_digest": "e3a277f19ae644dcceaf6567262bc81277a4ab1f849f4004bbbba1cd3dc447ff",
+            "pairs": 36,
+            "won": 0
+          },
+          "random_route": {
+            "items": 21,
+            "lost": 62,
+            "pair_digest": "a7cee8810aa0130038b42bc3870b968e2cfa9ff4ef981e1cf41fb256f87f674e",
+            "pairs": 10,
+            "won": 11
+          },
+          "route": {
+            "items": 30,
+            "lost": 72,
+            "pair_digest": "70b41bf496345963abfa80256ea7454836cb8afcb315e5e174cb7e5da2494a35",
+            "pairs": 14,
+            "won": 30
+          },
+          "scratch": {
+            "items": 30,
+            "lost": 72,
+            "pair_digest": "70b41bf496345963abfa80256ea7454836cb8afcb315e5e174cb7e5da2494a35",
+            "pairs": 14,
+            "won": 30
+          },
+          "shuffle": {
+            "items": 78,
+            "lost": 26,
+            "pair_digest": "5bf788c601baf1189c882f9f41e853bb1bfe4023975e88ab15fad6c8a86f4a73",
+            "pairs": 39,
+            "won": 32
+          },
+          "supervised": {
+            "items": 32,
+            "lost": 72,
+            "pair_digest": "077c797488cab37026ab4b3bfc5ea4349e48946699649fb64814a3b6fec2d7c7",
+            "pairs": 15,
+            "won": 32
+          },
+          "without_action": {
+            "items": 106,
+            "lost": 52,
+            "pair_digest": "66742ce2fe9fc604e78ac81ac138725f19d579fc84077bfff74d773e913fae45",
+            "pairs": 52,
+            "won": 86
+          },
+          "without_bias": {
+            "items": 244,
+            "lost": 34,
+            "pair_digest": "bf27977da4e343ed5c86d4c08d65c256f2df811bf7591c4952e4626632e87047",
+            "pairs": 122,
+            "won": 206
+          },
+          "without_modifier": {
+            "items": 49,
+            "lost": 26,
+            "pair_digest": "50e4c764ed66d0d6c5f7e81bd5e57f7ba8e4e12ef7cc92940f5bcad9450a050d",
+            "pairs": 24,
+            "won": 3
+          },
+          "without_syntax": {
+            "items": 72,
+            "lost": 0,
+            "pair_digest": "e3a277f19ae644dcceaf6567262bc81277a4ab1f849f4004bbbba1cd3dc447ff",
+            "pairs": 36,
+            "won": 0
+          }
+        },
+        "B": {
+          "factor": {
+            "items": 96,
+            "lost": 0,
+            "pair_digest": "35a66363aeb26321af0937f6f3d194c46dbaa98801fdaa5d6b0b619994a31062",
+            "pairs": 48,
+            "won": 96
+          },
+          "factor_gold": {
+            "items": 131,
+            "lost": 0,
+            "pair_digest": "09674ae69fcc884dbb64134bc402071bcae4b4b14b079a369f442743352a2894",
+            "pairs": 65,
+            "won": 131
+          },
+          "factor_shuffle": {
+            "items": 8,
+            "lost": 0,
+            "pair_digest": "af01ffd19308d56054dbcfb89c2c2769192d81fc218e1b7eb8fc38b8a73634f7",
+            "pairs": 4,
+            "won": 8
+          },
+          "gated": {
+            "items": 77,
+            "lost": 0,
+            "pair_digest": "5497580079dc4c6384f601c019f544356592dbc63597124e390c4286762aa842",
+            "pairs": 38,
+            "won": 77
+          },
+          "kd_only": {
+            "items": 26,
+            "lost": 0,
+            "pair_digest": "d0b873ebecf61b1e285d34e86c66321a138ed1dc4436eb59062a6aa26697be2b",
+            "pairs": 13,
+            "won": 26
+          },
+          "kd_replay": {
+            "items": 26,
+            "lost": 0,
+            "pair_digest": "63b60abe1b114bdc22f1fddd9fc4318ffd13a922d3e60fd8e351be0eb1da3c59",
+            "pairs": 13,
+            "won": 26
+          },
+          "parent": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "random_route": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "route": {
+            "items": 8,
+            "lost": 0,
+            "pair_digest": "f0fd49e1c9d9955c2aa16d733fd0a191bf242a40c01d3611e5dadaecb6cf6343",
+            "pairs": 4,
+            "won": 8
+          },
+          "scratch": {
+            "items": 24,
+            "lost": 0,
+            "pair_digest": "4cc65734752d72b80bcf5b72a22fb8bda2032f7daf48726d24967b928a2eb46e",
+            "pairs": 12,
+            "won": 24
+          },
+          "shuffle": {
+            "items": 2,
+            "lost": 0,
+            "pair_digest": "ab1ce9f2d579afbd3ebbd51b03ce98f931a9340054ab10228ebc234841445a7c",
+            "pairs": 1,
+            "won": 2
+          },
+          "supervised": {
+            "items": 26,
+            "lost": 0,
+            "pair_digest": "63b60abe1b114bdc22f1fddd9fc4318ffd13a922d3e60fd8e351be0eb1da3c59",
+            "pairs": 13,
+            "won": 26
+          },
+          "without_action": {
+            "items": 22,
+            "lost": 0,
+            "pair_digest": "7b243e6522e52cf82e7f4a8d20988d9ffc10dd9cf1a4aa6966f761589caf93ef",
+            "pairs": 11,
+            "won": 22
+          },
+          "without_bias": {
+            "items": 312,
+            "lost": 0,
+            "pair_digest": "85d7c70f5b823f44d6c7797abd8cb3712ca51900a645006d11eeee0e0a2122f1",
+            "pairs": 156,
+            "won": 312
+          },
+          "without_modifier": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "without_syntax": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          }
+        },
+        "old": {
+          "factor": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "factor_gold": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "factor_shuffle": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "gated": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "kd_only": {
+            "items": 79,
+            "lost": 305,
+            "pair_digest": "4e07882d57ffe1f99a78d6be0a68b9da43284b71cd61b4b640f192227148ff5e",
+            "pairs": 39,
+            "won": 0
+          },
+          "kd_replay": {
+            "items": 79,
+            "lost": 305,
+            "pair_digest": "4e07882d57ffe1f99a78d6be0a68b9da43284b71cd61b4b640f192227148ff5e",
+            "pairs": 39,
+            "won": 0
+          },
+          "parent": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "random_route": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "route": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "scratch": {
+            "items": 79,
+            "lost": 305,
+            "pair_digest": "4e07882d57ffe1f99a78d6be0a68b9da43284b71cd61b4b640f192227148ff5e",
+            "pairs": 39,
+            "won": 0
+          },
+          "shuffle": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "supervised": {
+            "items": 79,
+            "lost": 305,
+            "pair_digest": "4e07882d57ffe1f99a78d6be0a68b9da43284b71cd61b4b640f192227148ff5e",
+            "pairs": 39,
+            "won": 0
+          },
+          "without_action": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "without_bias": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "without_modifier": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "without_syntax": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          }
+        }
+      },
+      "random": [
+        "bias",
+        "syntax"
+      ],
+      "route": [
+        "modifier",
+        "syntax"
+      ],
+      "seed": 127,
+      "weights": {
+        "factor": "f004c23daa9eb3c0a27239fe32e3953721d52c01434fd5fe216eacac64c7445b",
+        "factor_gold": "3eb22220387dbc8fe37feb09a743c6d80f9f0ba9ca8a1ecd1dfaa2c3aeacc4d9",
+        "factor_shuffle": "576e6dcef9e7e058079a6b31662989a0cb8f255ce64b75974b374257e99d2f9b",
+        "gated": "83a2ff6f4df411b2162f50f1054e65aece527cfdad64f8d9706562bad2066971",
+        "kd_only": "862c54666f9563f99599919db56994d1b0e9dac105430c16914407056d08fc44",
+        "kd_replay": "67ace9541c68e43a6d273013f528d06cbc5200e3196b9e6cbfe4a41f5d546336",
+        "scratch": "e00ef94c132a6a6e3edb4371997aa85f045c97c85521846d3b7968a6ac0ca6dd",
+        "shuffle": "28d1382d1993b75d28b4259eca1664d24d15d32e39faca043077c23b9d2a24e4",
+        "supervised": "1902f4bb458021d9e6d2a18d1f1b0cb28d6b927a02288ce4f3e70ba8581169cb"
+      }
+    },
+    {
+      "frozen": "114b8d8c52207e40d6005d26f3e10463d709a783e298d7565a9474190e162125",
+      "panels": {
+        "A": {
+          "factor": {
+            "items": 230,
+            "lost": 0,
+            "pair_digest": "ba0cf273f508161d84d5e442861bc6cf3f237d58ce495cc14d4042e57b705197",
+            "pairs": 115,
+            "won": 158
+          },
+          "factor_gold": {
+            "items": 230,
+            "lost": 0,
+            "pair_digest": "ba0cf273f508161d84d5e442861bc6cf3f237d58ce495cc14d4042e57b705197",
+            "pairs": 115,
+            "won": 158
+          },
+          "factor_shuffle": {
+            "items": 80,
+            "lost": 34,
+            "pair_digest": "894048861972cee362891f7c433b32aa8de446c348ecb55c3cfb51c5b036755a",
+            "pairs": 40,
+            "won": 42
+          },
+          "gated": {
+            "items": 170,
+            "lost": 0,
+            "pair_digest": "777028d2c689cc3531b925f9baed666532c6b76422dae116fec20fd3fab5489e",
+            "pairs": 85,
+            "won": 98
+          },
+          "kd_only": {
+            "items": 30,
+            "lost": 72,
+            "pair_digest": "70b41bf496345963abfa80256ea7454836cb8afcb315e5e174cb7e5da2494a35",
+            "pairs": 14,
+            "won": 30
+          },
+          "kd_replay": {
+            "items": 61,
+            "lost": 68,
+            "pair_digest": "43a265ba873e406210eb55c91f416b51c018964329738fb9a0dcbcd4243f385e",
+            "pairs": 30,
+            "won": 57
+          },
+          "parent": {
+            "items": 72,
+            "lost": 0,
+            "pair_digest": "e3a277f19ae644dcceaf6567262bc81277a4ab1f849f4004bbbba1cd3dc447ff",
+            "pairs": 36,
+            "won": 0
+          },
+          "random_route": {
+            "items": 25,
+            "lost": 66,
+            "pair_digest": "42d30dfb065638686958049e8eb9d46ebfc1f34a2bc7e2c2494cd1fa793c92c5",
+            "pairs": 12,
+            "won": 19
+          },
+          "route": {
+            "items": 30,
+            "lost": 72,
+            "pair_digest": "70b41bf496345963abfa80256ea7454836cb8afcb315e5e174cb7e5da2494a35",
+            "pairs": 14,
+            "won": 30
+          },
+          "scratch": {
+            "items": 30,
+            "lost": 72,
+            "pair_digest": "70b41bf496345963abfa80256ea7454836cb8afcb315e5e174cb7e5da2494a35",
+            "pairs": 14,
+            "won": 30
+          },
+          "shuffle": {
+            "items": 75,
+            "lost": 18,
+            "pair_digest": "c8c6b6b148415dac5b3117e4253f9fd6acce74fc7b33dda50c339b5ca34f7f40",
+            "pairs": 37,
+            "won": 21
+          },
+          "supervised": {
+            "items": 61,
+            "lost": 68,
+            "pair_digest": "43a265ba873e406210eb55c91f416b51c018964329738fb9a0dcbcd4243f385e",
+            "pairs": 30,
+            "won": 57
+          },
+          "without_action": {
+            "items": 77,
+            "lost": 60,
+            "pair_digest": "c0a2cff691743f23c0e0b911a8b9fbe3c1d65fb6df877d1336aac355019b35fa",
+            "pairs": 38,
+            "won": 65
+          },
+          "without_bias": {
+            "items": 244,
+            "lost": 34,
+            "pair_digest": "bf27977da4e343ed5c86d4c08d65c256f2df811bf7591c4952e4626632e87047",
+            "pairs": 122,
+            "won": 206
+          },
+          "without_modifier": {
+            "items": 49,
+            "lost": 26,
+            "pair_digest": "50e4c764ed66d0d6c5f7e81bd5e57f7ba8e4e12ef7cc92940f5bcad9450a050d",
+            "pairs": 24,
+            "won": 3
+          },
+          "without_syntax": {
+            "items": 72,
+            "lost": 0,
+            "pair_digest": "e3a277f19ae644dcceaf6567262bc81277a4ab1f849f4004bbbba1cd3dc447ff",
+            "pairs": 36,
+            "won": 0
+          }
+        },
+        "B": {
+          "factor": {
+            "items": 96,
+            "lost": 0,
+            "pair_digest": "35a66363aeb26321af0937f6f3d194c46dbaa98801fdaa5d6b0b619994a31062",
+            "pairs": 48,
+            "won": 96
+          },
+          "factor_gold": {
+            "items": 131,
+            "lost": 0,
+            "pair_digest": "09674ae69fcc884dbb64134bc402071bcae4b4b14b079a369f442743352a2894",
+            "pairs": 65,
+            "won": 131
+          },
+          "factor_shuffle": {
+            "items": 14,
+            "lost": 0,
+            "pair_digest": "fa0528ed7ef4b0283139dab2e135db972b0af561075d296c220819fcfb6a642f",
+            "pairs": 7,
+            "won": 14
+          },
+          "gated": {
+            "items": 75,
+            "lost": 0,
+            "pair_digest": "d6c57faea5061b08635208826ac162d151e53764baf7b53b2f7dc26bce86013d",
+            "pairs": 37,
+            "won": 75
+          },
+          "kd_only": {
+            "items": 26,
+            "lost": 0,
+            "pair_digest": "d0b873ebecf61b1e285d34e86c66321a138ed1dc4436eb59062a6aa26697be2b",
+            "pairs": 13,
+            "won": 26
+          },
+          "kd_replay": {
+            "items": 50,
+            "lost": 0,
+            "pair_digest": "fecb75d4c9784832c3b1d4510de972274bbe6c120ac8b853e4df820644c098f5",
+            "pairs": 25,
+            "won": 50
+          },
+          "parent": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "random_route": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "route": {
+            "items": 8,
+            "lost": 0,
+            "pair_digest": "f0fd49e1c9d9955c2aa16d733fd0a191bf242a40c01d3611e5dadaecb6cf6343",
+            "pairs": 4,
+            "won": 8
+          },
+          "scratch": {
+            "items": 26,
+            "lost": 0,
+            "pair_digest": "d0b873ebecf61b1e285d34e86c66321a138ed1dc4436eb59062a6aa26697be2b",
+            "pairs": 13,
+            "won": 26
+          },
+          "shuffle": {
+            "items": 6,
+            "lost": 0,
+            "pair_digest": "e01459785ba2e48ab69e19ef9500de3c8ec03d4a134f9ef2bdd923770b0516bb",
+            "pairs": 3,
+            "won": 6
+          },
+          "supervised": {
+            "items": 50,
+            "lost": 0,
+            "pair_digest": "fecb75d4c9784832c3b1d4510de972274bbe6c120ac8b853e4df820644c098f5",
+            "pairs": 25,
+            "won": 50
+          },
+          "without_action": {
+            "items": 28,
+            "lost": 0,
+            "pair_digest": "86d43658709c3db358f237edde0a40e8e25a1ab03e14ace5bebe13c6e9521b9c",
+            "pairs": 14,
+            "won": 28
+          },
+          "without_bias": {
+            "items": 312,
+            "lost": 0,
+            "pair_digest": "85d7c70f5b823f44d6c7797abd8cb3712ca51900a645006d11eeee0e0a2122f1",
+            "pairs": 156,
+            "won": 312
+          },
+          "without_modifier": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "without_syntax": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          }
+        },
+        "old": {
+          "factor": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "factor_gold": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "factor_shuffle": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "gated": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "kd_only": {
+            "items": 51,
+            "lost": 333,
+            "pair_digest": "1259cd45563964fd9c5380f2a0f742f9bda52929cbe97a402c3d4f8764012876",
+            "pairs": 24,
+            "won": 0
+          },
+          "kd_replay": {
+            "items": 114,
+            "lost": 270,
+            "pair_digest": "e0ef16f82c7c83de5cdb81f521d944eb434c3c665f7b8a7ce421aeca21504f74",
+            "pairs": 57,
+            "won": 0
+          },
+          "parent": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "random_route": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "route": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "scratch": {
+            "items": 79,
+            "lost": 305,
+            "pair_digest": "4e07882d57ffe1f99a78d6be0a68b9da43284b71cd61b4b640f192227148ff5e",
+            "pairs": 39,
+            "won": 0
+          },
+          "shuffle": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "supervised": {
+            "items": 114,
+            "lost": 270,
+            "pair_digest": "e0ef16f82c7c83de5cdb81f521d944eb434c3c665f7b8a7ce421aeca21504f74",
+            "pairs": 57,
+            "won": 0
+          },
+          "without_action": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "without_bias": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "without_modifier": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "without_syntax": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          }
+        }
+      },
+      "random": [
+        "bias",
+        "syntax"
+      ],
+      "route": [
+        "modifier",
+        "syntax"
+      ],
+      "seed": 131,
+      "weights": {
+        "factor": "4b90cf8c998c44e36400595de649ce1068468f76f0a8f2c866bd29da9ee2d56b",
+        "factor_gold": "a10452f3fcbdcb7505cc60dcc59cc6ea1e0cdac906f6e4ef4703f2b337fbc96d",
+        "factor_shuffle": "07537e53b43f088c315235eadbce287a5bccf41239c650b1f2a89436013fe222",
+        "gated": "c78610e86581583b1a20128f3984d1d6fcbd2a36b6146408cce23ce6760adb0e",
+        "kd_only": "e5e94718846244be42da8d51b7815f8aac847491ad7524aa49401463a6d14cc2",
+        "kd_replay": "01cee27666349434198866fe882c18009e401400135b6066a267de3b97c7f756",
+        "scratch": "0ef08687fa9b04c79b985b9814faee87229e8ec2cfcf7adf217cf9f479f84051",
+        "shuffle": "7442d1cd4f570ec832e042c3320ea8a66894b128a897efb89d2049fa0cb1d9f6",
+        "supervised": "c1a497688318492e3322fb7029cef770472e46dde64bb33178d924746bf51472"
+      }
+    },
+    {
+      "frozen": "114b8d8c52207e40d6005d26f3e10463d709a783e298d7565a9474190e162125",
+      "panels": {
+        "A": {
+          "factor": {
+            "items": 230,
+            "lost": 0,
+            "pair_digest": "ba0cf273f508161d84d5e442861bc6cf3f237d58ce495cc14d4042e57b705197",
+            "pairs": 115,
+            "won": 158
+          },
+          "factor_gold": {
+            "items": 230,
+            "lost": 0,
+            "pair_digest": "ba0cf273f508161d84d5e442861bc6cf3f237d58ce495cc14d4042e57b705197",
+            "pairs": 115,
+            "won": 158
+          },
+          "factor_shuffle": {
+            "items": 68,
+            "lost": 34,
+            "pair_digest": "04ce87603f465d6ec4a13196dd2f25563c5705d364f3ededc8b7f607e399e85c",
+            "pairs": 34,
+            "won": 30
+          },
+          "gated": {
+            "items": 140,
+            "lost": 0,
+            "pair_digest": "8410c59747a443d7ff750e340662e55eb07d98d7f8da18b4912303b70a519096",
+            "pairs": 70,
+            "won": 68
+          },
+          "kd_only": {
+            "items": 30,
+            "lost": 72,
+            "pair_digest": "70b41bf496345963abfa80256ea7454836cb8afcb315e5e174cb7e5da2494a35",
+            "pairs": 14,
+            "won": 30
+          },
+          "kd_replay": {
+            "items": 42,
+            "lost": 70,
+            "pair_digest": "b30979dbcb973722ad973e853661d2102cc4f51dd317387dd63d3c64bc1db6af",
+            "pairs": 20,
+            "won": 40
+          },
+          "parent": {
+            "items": 72,
+            "lost": 0,
+            "pair_digest": "e3a277f19ae644dcceaf6567262bc81277a4ab1f849f4004bbbba1cd3dc447ff",
+            "pairs": 36,
+            "won": 0
+          },
+          "random_route": {
+            "items": 25,
+            "lost": 62,
+            "pair_digest": "e52e5a21505cd2f0e44777e31d16717809fd54f1b03b1f6f154ed1f3f16f2a0e",
+            "pairs": 12,
+            "won": 15
+          },
+          "route": {
+            "items": 30,
+            "lost": 72,
+            "pair_digest": "70b41bf496345963abfa80256ea7454836cb8afcb315e5e174cb7e5da2494a35",
+            "pairs": 14,
+            "won": 30
+          },
+          "scratch": {
+            "items": 30,
+            "lost": 72,
+            "pair_digest": "70b41bf496345963abfa80256ea7454836cb8afcb315e5e174cb7e5da2494a35",
+            "pairs": 14,
+            "won": 30
+          },
+          "shuffle": {
+            "items": 98,
+            "lost": 22,
+            "pair_digest": "38beed945f3255fa3287f337a1c0f08d3f815844ead3662e249b7015227acb73",
+            "pairs": 49,
+            "won": 48
+          },
+          "supervised": {
+            "items": 36,
+            "lost": 72,
+            "pair_digest": "41cee8e08f65a62470da941f789f5270121e94e920f31ce14799bfca807aaee9",
+            "pairs": 17,
+            "won": 36
+          },
+          "without_action": {
+            "items": 84,
+            "lost": 56,
+            "pair_digest": "411f5c15eba0ee76ceaad1d1f2bba7455b87d98e65fa1e106bc829d2b46ee8bc",
+            "pairs": 41,
+            "won": 68
+          },
+          "without_bias": {
+            "items": 244,
+            "lost": 34,
+            "pair_digest": "bf27977da4e343ed5c86d4c08d65c256f2df811bf7591c4952e4626632e87047",
+            "pairs": 122,
+            "won": 206
+          },
+          "without_modifier": {
+            "items": 49,
+            "lost": 26,
+            "pair_digest": "50e4c764ed66d0d6c5f7e81bd5e57f7ba8e4e12ef7cc92940f5bcad9450a050d",
+            "pairs": 24,
+            "won": 3
+          },
+          "without_syntax": {
+            "items": 72,
+            "lost": 0,
+            "pair_digest": "e3a277f19ae644dcceaf6567262bc81277a4ab1f849f4004bbbba1cd3dc447ff",
+            "pairs": 36,
+            "won": 0
+          }
+        },
+        "B": {
+          "factor": {
+            "items": 96,
+            "lost": 0,
+            "pair_digest": "35a66363aeb26321af0937f6f3d194c46dbaa98801fdaa5d6b0b619994a31062",
+            "pairs": 48,
+            "won": 96
+          },
+          "factor_gold": {
+            "items": 134,
+            "lost": 0,
+            "pair_digest": "88b4aef18108985f892e75dfe242a31d6f154d823b39746d9ab96ed474757535",
+            "pairs": 67,
+            "won": 134
+          },
+          "factor_shuffle": {
+            "items": 4,
+            "lost": 0,
+            "pair_digest": "9c6f200e161740eb3525689ae4746d1fb5ed20e2a27801f449aad00efe5ac7d0",
+            "pairs": 2,
+            "won": 4
+          },
+          "gated": {
+            "items": 53,
+            "lost": 0,
+            "pair_digest": "9753f01f2cd1722d3763e98f2e94ba515b5e3314744760ebf0b2364983e957ce",
+            "pairs": 26,
+            "won": 53
+          },
+          "kd_only": {
+            "items": 26,
+            "lost": 0,
+            "pair_digest": "d0b873ebecf61b1e285d34e86c66321a138ed1dc4436eb59062a6aa26697be2b",
+            "pairs": 13,
+            "won": 26
+          },
+          "kd_replay": {
+            "items": 38,
+            "lost": 0,
+            "pair_digest": "a4b2ccd7f388ae2aaea5d313ef0d64460ff57c955b4cabac9e71db822521bafe",
+            "pairs": 19,
+            "won": 38
+          },
+          "parent": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "random_route": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "route": {
+            "items": 8,
+            "lost": 0,
+            "pair_digest": "f0fd49e1c9d9955c2aa16d733fd0a191bf242a40c01d3611e5dadaecb6cf6343",
+            "pairs": 4,
+            "won": 8
+          },
+          "scratch": {
+            "items": 26,
+            "lost": 0,
+            "pair_digest": "d0b873ebecf61b1e285d34e86c66321a138ed1dc4436eb59062a6aa26697be2b",
+            "pairs": 13,
+            "won": 26
+          },
+          "shuffle": {
+            "items": 4,
+            "lost": 0,
+            "pair_digest": "c8c690c99a2dfaa2d6275d88c1a6fed713a97bab60a024c4a47fc8bd7a6a7b95",
+            "pairs": 2,
+            "won": 4
+          },
+          "supervised": {
+            "items": 24,
+            "lost": 0,
+            "pair_digest": "30630a03d9d616803014eae4374cca4ffe6afb9510121d7060c65982a456590d",
+            "pairs": 12,
+            "won": 24
+          },
+          "without_action": {
+            "items": 34,
+            "lost": 0,
+            "pair_digest": "26e6fef40fdecb289c76e6dfba8e2a6a4dde6086f8a60864d5ef7ef3dd978320",
+            "pairs": 17,
+            "won": 34
+          },
+          "without_bias": {
+            "items": 312,
+            "lost": 0,
+            "pair_digest": "85d7c70f5b823f44d6c7797abd8cb3712ca51900a645006d11eeee0e0a2122f1",
+            "pairs": 156,
+            "won": 312
+          },
+          "without_modifier": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "without_syntax": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          }
+        },
+        "old": {
+          "factor": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "factor_gold": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "factor_shuffle": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "gated": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "kd_only": {
+            "items": 79,
+            "lost": 305,
+            "pair_digest": "4e07882d57ffe1f99a78d6be0a68b9da43284b71cd61b4b640f192227148ff5e",
+            "pairs": 39,
+            "won": 0
+          },
+          "kd_replay": {
+            "items": 79,
+            "lost": 305,
+            "pair_digest": "4e07882d57ffe1f99a78d6be0a68b9da43284b71cd61b4b640f192227148ff5e",
+            "pairs": 39,
+            "won": 0
+          },
+          "parent": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "random_route": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "route": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "scratch": {
+            "items": 79,
+            "lost": 305,
+            "pair_digest": "4e07882d57ffe1f99a78d6be0a68b9da43284b71cd61b4b640f192227148ff5e",
+            "pairs": 39,
+            "won": 0
+          },
+          "shuffle": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "supervised": {
+            "items": 79,
+            "lost": 305,
+            "pair_digest": "4e07882d57ffe1f99a78d6be0a68b9da43284b71cd61b4b640f192227148ff5e",
+            "pairs": 39,
+            "won": 0
+          },
+          "without_action": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "without_bias": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "without_modifier": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "without_syntax": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          }
+        }
+      },
+      "random": [
+        "syntax",
+        "bias"
+      ],
+      "route": [
+        "modifier",
+        "syntax"
+      ],
+      "seed": 137,
+      "weights": {
+        "factor": "12daebb869cc271f691d1078e8d3f8386ca5b601b1b17189691d07efb04272a0",
+        "factor_gold": "daf0c7ac36485ec882a3c2e1f7f7a40592a898c284ba7f1f08cb7ba186ad7ab8",
+        "factor_shuffle": "75ad29089b703450c5a5e590645c3f46e55fa501ce217badc604f12c0d01ac7c",
+        "gated": "e98a0415bc690afcfe7eb860c6f7f8e4a675275a2d689f98bdd3067d8b0e2960",
+        "kd_only": "b350d39309e18449b85fd81d5d025c8f6e1ab629e8eae7f9bdfdd08abc947fb0",
+        "kd_replay": "be28c4a050fc14d438457acd110c68f1a03988ed4a243b3b47c9d718cf359664",
+        "scratch": "a154082844c38af36ef9005db66cb8ad3970320c044038e5aea4882699a75130",
+        "shuffle": "bd20ebe23e5281917bcc002fcaae11bff2865d9ed8f4cd08d0db88c579311b34",
+        "supervised": "299973492d3821b112e68b23334a2a54f02563a12622017ccf65be0f0380cf59"
+      }
+    }
+  ],
+  "synthetic_assisted": true,
+  "train": 384
+}
