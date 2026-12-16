@@ -1,0 +1,129 @@
+# TEMPLATE ONLY. Install at .github/workflows/checkpoint-transfer.yml
+# exclusively in the verified private ahmednabeelshah/vincent-checkpoints repo.
+name: Vincent private checkpoint transfer
+'on':
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Collect and publish, or stage exactly one release asset"
+        type: choice
+        options: [collect-publish, stage]
+        required: true
+      zero_cost_admitted:
+        description: "Owner verified remaining included quota, no paid usage, and applicable transfer costs"
+        type: boolean
+        default: false
+        required: true
+      receipt_sha256:
+        description: "Pinned complete bundle receipt SHA-256 (stage only)"
+        type: string
+        required: false
+      asset:
+        description: "Exact v9b-bundle.json or v9b-part-NNN.bin (stage only)"
+        type: string
+        required: false
+permissions: {}
+concurrency:
+  group: vincent-private-checkpoint-transfer
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      github.repository == 'ahmednabeelshah/vincent-checkpoints' &&
+      github.event.repository.private == true &&
+      github.actor == 'ahmednabeelshah' &&
+      vars.VINCENT_CHECKPOINT_REPO_ID == github.repository_id &&
+      vars.VINCENT_ACTIONS_ZERO_COST_ADMITTED == 'verified' &&
+      vars.VINCENT_IMMUTABILITY_VERIFIED == 'verified' &&
+      inputs.zero_cost_admitted && inputs.operation == 'collect-publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch exact reviewed source
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir "$RUNNER_TEMP/transfer"
+          cd "$RUNNER_TEMP/transfer"
+          base=https://raw.githubusercontent.com/ahmednabeelshah/vincent-ai/a678eb175d2fc31075ca190d53d858fcde3146e8/bridge
+          for f in github_checkpoint.py native_recovery.py private_v9b_bundle.py; do
+            curl --fail --silent --show-error --proto '=https' --max-time 30 "$base/$f" -o "$f"
+          done
+          sha256sum -c <<'HASHES'
+          52e801b19aee3b330da24d6857f252f8fc43c52b3f46168289061172629f740c  github_checkpoint.py
+          af81cef3028e1f9ba739558e9f885ccc0fff9b0609063d7fc6cab709bc4b9e43  native_recovery.py
+          2f646d7fa07e7bcd6a3ce40a7e7072f4a0e32c03abba81dc53e45944e101ad20  private_v9b_bundle.py
+          HASHES
+          python3 -c 'import requests'
+      - name: Collect pinned assets without compute and publish verified immutable release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VINCENT_CHECKPOINT_EXPORT_CLIENT_SECRET: ${{ secrets.VINCENT_CHECKPOINT_EXPORT_CLIENT_SECRET }}
+          COST_RECEIPT: ${{ vars.VINCENT_DATABRICKS_ZERO_COST_RECEIPT }}
+          EXPECTED_REPO_ID: ${{ vars.VINCENT_CHECKPOINT_REPO_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/transfer"
+          printf '%s' "$COST_RECEIPT" > cost.json
+          python3 -c 'import sys,github_checkpoint as g; g.repo_check(int(sys.argv[1])); g.cost_admission("cost.json")' "$EXPECTED_REPO_ID"
+          python3 github_checkpoint.py collect volume --cost-receipt cost.json
+          unset VINCENT_CHECKPOINT_EXPORT_CLIENT_SECRET COST_RECEIPT
+          python3 private_v9b_bundle.py pack volume bundle
+          python3 github_checkpoint.py publish bundle --repo-id "$EXPECTED_REPO_ID"
+  stage:
+    if: >-
+      github.repository == 'ahmednabeelshah/vincent-checkpoints' &&
+      github.event.repository.private == true &&
+      github.actor == 'ahmednabeelshah' &&
+      vars.VINCENT_CHECKPOINT_REPO_ID == github.repository_id &&
+      vars.VINCENT_ACTIONS_ZERO_COST_ADMITTED == 'verified' &&
+      inputs.zero_cost_admitted && inputs.operation == 'stage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Fetch exact reviewed source
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir "$RUNNER_TEMP/transfer"
+          cd "$RUNNER_TEMP/transfer"
+          base=https://raw.githubusercontent.com/ahmednabeelshah/vincent-ai/a678eb175d2fc31075ca190d53d858fcde3146e8/bridge
+          for f in github_checkpoint.py private_v9b_bundle.py; do
+            curl --fail --silent --show-error --proto '=https' --max-time 30 "$base/$f" -o "$f"
+          done
+          sha256sum -c <<'HASHES'
+          52e801b19aee3b330da24d6857f252f8fc43c52b3f46168289061172629f740c  github_checkpoint.py
+          2f646d7fa07e7bcd6a3ce40a7e7072f4a0e32c03abba81dc53e45944e101ad20  private_v9b_bundle.py
+          HASHES
+      - name: Require no previous active artifact and stage one pinned asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_REPO_ID: ${{ vars.VINCENT_CHECKPOINT_REPO_ID }}
+          RECEIPT_SHA256: ${{ inputs.receipt_sha256 }}
+          ASSET: ${{ inputs.asset }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/transfer"
+          python3 -c 'import sys,github_checkpoint as g; g.repo_check(int(sys.argv[1]))' "$EXPECTED_REPO_ID"
+          active=$(gh api --paginate --slurp 'repos/ahmednabeelshah/vincent-checkpoints/actions/artifacts?per_page=100' --jq '[.[].artifacts[] | select(.expired==false)] | length')
+          test "$active" = 0
+          python3 github_checkpoint.py stage stage --repo-id "$EXPECTED_REPO_ID" --receipt-sha256 "$RECEIPT_SHA256" --asset "$ASSET"
+      - name: Temporary private artifact (one asset only)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vincent-private-checkpoint-part
+          path: ${{ runner.temp }}/transfer/stage/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
