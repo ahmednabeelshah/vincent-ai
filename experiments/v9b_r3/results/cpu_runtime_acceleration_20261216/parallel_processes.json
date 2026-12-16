@@ -1,0 +1,1 @@
+{"result":{"parallel_wall_seconds":199.37701177597046,"peak_rss_mb":{"development":1497.09375,"historical":1593.3828125},"process_wall_seconds":{"development":92.76225621999947,"historical":198.93415387300047},"single_process_seconds":169.12639155299985,"tokens_equal_reference":true},"stage":"parallel_processes"}
