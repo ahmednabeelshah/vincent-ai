@@ -16,3 +16,8 @@ class TestFrozenDiagnostic(unittest.TestCase):
         rows=[{"family":"add","expected":"12"}]*2
         self.assertEqual(aggregate(rows,[{"generated_text":"ANSWER: 12"},{"generated_text":"12"}],parser)["overall"],{"correct":1,"format_only_correct":1,"tested":2})
         with self.assertRaises(ValueError): aggregate(rows,[],parser)
+
+    def test_no_rescue_of_wrong_values(self):
+        self.assertEqual(classify("answer: 14",12,parser),"format_and_value_wrong")
+        self.assertEqual(classify("ANSWER: 14",12,parser),"parsed_wrong")
+        self.assertEqual(classify("ANSWER: 12\nANSWER: 13",12,parser),"unparsed_other")
