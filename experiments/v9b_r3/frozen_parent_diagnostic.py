@@ -35,7 +35,20 @@ def aggregate(rows,outputs,parser):
 def digest(x):
     return hashlib.sha256(json.dumps(x,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
 
-def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2):
+def answer_span(tok, prompt, text, max_length):
+    e=tok.encode_chat([{"role":"user","content":prompt},{"role":"assistant","content":text}],max_length=max_length)
+    if not e: raise ValueError("Token bound")
+    ids,p=e["input_ids"],e["prompt_tokens"]
+    # render_chat terminates the assistant with one end-of-turn token.
+    end=tok.special_to_id["<|vincent_end|>"]
+    if not 0<p<len(ids)-1 or ids[-1]!=end or tok.decode(ids[p:-1])!=text:
+        raise ValueError("Tokenizer roundtrip")
+    return ids,p
+
+def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2, progress=None):
+    def stage(name):
+        if progress is not None: progress(name)
+    stage("IMPORTS")
     import torch
     from vincent.neural_fusion.expanded_fusion import restore_expanded_checkpoint,PeerBlockBank
     from vincent.neural_fusion.paired_checkpoint_eval import verified_checkpoint,build_panels,batch_greedy,fresh_tasks
@@ -60,15 +73,19 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2):
     torch.set_num_threads(threads)
     volume=Path(volume)
     checkpoint=volume/"native_sampled_recovery_v9b"
+    stage("CHECKPOINT_VERIFY")
     verified_checkpoint(checkpoint,MANIFEST)
+    stage("MODEL_RESTORE")
     model,tok,_=restore_expanded_checkpoint(checkpoint)
     banks=[p for _,p in model.iter_peers() if isinstance(p,PeerBlockBank)]
     if len(model.peer_ids)!=27 or sum(len(p.blocks) for p in banks)!=56:
         raise ValueError("Parent graph mismatch")
     model.eval().requires_grad_(False).to(device)
+    stage("PINNED_INPUTS")
     inputs=volume/"native_unification_inputs_v2"
     train,_=load_verified_trading_corpus(inputs/"corpus")
     val,_=load_pinned_validation(inputs/"validation")
+    stage("PANEL_IDENTITY")
     historical,evidence=build_panels(train,val)
     if len(historical)!=176 or evidence["task_sha256"]!=PANEL:
         raise ValueError("Historical panel mismatch")
@@ -80,20 +97,19 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2):
     with torch.inference_mode():
         def generate(rows):
             return batch_greedy(model,tok,[r["prompt"] for r in rows],batch_size=4,progress_check=guard)
+        stage("HISTORICAL_GENERATION")
         hist=aggregate(historical,generate(historical),numeric_answer)
         if hist["overall"].get("correct",0)!=12: raise ValueError("Historical score mismatch")
+        stage("DEVELOPMENT_GENERATION")
         development=aggregate(dev,generate(dev),numeric_answer)
+        stage("CONDITIONAL_RANKS")
         # Fixed first example per family, selected before any outcome.
         small=list({r["family"]:r for r in reversed(dev)}.values())
         if len(small)!=9: raise ValueError("Expected nine diagnostic families")
         encoded=[]
         for r in small:
             text="ANSWER: "+str(r["expected"])
-            e=tok.encode_chat([{"role":"user","content":r["prompt"]},{"role":"assistant","content":text}],max_length=model.max_seq_len)
-            if not e: raise ValueError("Token bound")
-            ids,p=e["input_ids"],e["prompt_tokens"]
-            if tok.decode(ids[p:-2])!=text: raise ValueError("Tokenizer roundtrip")
-            encoded.append((ids,p))
+            encoded.append(answer_span(tok,r["prompt"],text,model.max_seq_len))
         width=max(len(ids)-1 for ids,p in encoded)
         x=torch.tensor([ids[:-1]+[tok.pad_token_id]*(width-len(ids)+1) for ids,p in encoded],device=device)
         def measure(omit=None,swap=False):
@@ -107,13 +123,13 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2):
                 for i,(ids,p) in enumerate(encoded):
                     donor=(i+1)%len(encoded)
                     d,q=encoded[donor]
-                    pos=torch.arange(len(ids)-p-2,device=device).clamp_max(len(d)-q-3)+q-1
+                    pos=torch.arange(len(ids)-p-1,device=device).clamp_max(len(d)-q-2)+q-1
                     z.append(model.lm_head(h[donor,pos]))
-            else: z=[logits[i,p-1:len(ids)-3] for i,(ids,p) in enumerate(encoded)]
+            else: z=[logits[i,p-1:len(ids)-2] for i,(ids,p) in enumerate(encoded)]
             values=[]
             for i,((ids,p),l) in enumerate(zip(encoded,z)):
                 l=l.float()
-                target=torch.tensor(ids[p:-2],device=device)
+                target=torch.tensor(ids[p:-1],device=device)
                 if len(l)!=len(target) or not torch.isfinite(l).all(): raise ValueError("Conditional shape/finiteness")
                 correct=l.gather(1,target[:,None])
                 rank=(l>correct).sum(1)+1
@@ -125,7 +141,9 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2):
             d=[b["mean_logp"]-a["mean_logp"] for a,b in zip(baseline,values)]
             return {"mean_logp_delta":sum(d)/len(d),"improved":sum(v>0 for v in d),"worsened":sum(v<0 for v in d),"rows":len(d)}
         shuffled=compare(measure(swap=True)[0])
+        stage("PEER_ABLATIONS")
         peers={p:compare(measure(omit=p)[0]) for p in model.peer_ids}
+        stage("BLOCK_ABLATIONS")
         @contextmanager
         def mute(bank,i):
             original=bank.gains.detach().clone()
@@ -140,6 +158,7 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2):
                 blocks[bank.repo+":"+spec["block_id"]]=compare(result)
         if len(blocks)!=56 or measure()[0]!=baseline:
             raise ValueError("Intervention restoration mismatch")
+    stage("FINAL_READBACK")
     verified_checkpoint(checkpoint,MANIFEST)
     return {"execution_device":device,"status":"V9B_FROZEN_DIAGNOSTIC_COMPLETE","parent_manifest":MANIFEST,"tokenizer_sha256":tok.sha256(),
             "historical_panel":PANEL,"historical":hist,"development":development,"development_digest":digest([r["id"] for r in dev]),
