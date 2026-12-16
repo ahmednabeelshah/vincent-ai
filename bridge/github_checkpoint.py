@@ -153,6 +153,52 @@ def restore(repo_id, receipt, dest):
         return {**bundle.unpack(path,dest),'release_id':info['id'],'tag':tag}
 
 
+
+def stage_asset(repo_id, receipt, name, dest):
+    """Stage one verified asset for a bounded private Actions artifact."""
+    import shutil
+    tag = release_tag(receipt)
+    repo_check(repo_id)
+    info = release_info(tag)
+    if info is None or info.get('draft') is not False:
+        raise ValueError('Published pinned release required')
+    entries = [a for a in info.get('assets', []) if a.get('name')=='v9b-bundle.json']
+    if len(entries)!=1 or entries[0].get('digest')!='sha256:'+receipt or not 0<entries[0].get('size',0)<=4*bundle.CHUNK:
+        raise ValueError('Release receipt metadata mismatch')
+    dest = Path(dest).absolute()
+    if dest.exists() or dest.is_symlink(): raise ValueError('Fresh staging directory required')
+    with tempfile.TemporaryDirectory() as t:
+        tmp=Path(t); rp=tmp/'v9b-bundle.json'
+        gh('release','download',tag,'--repo',REPO,'--pattern',rp.name,'--dir',t)
+        if rp.is_symlink() or not rp.is_file() or rp.stat().st_size!=entries[0]['size'] or bundle.sha(rp)!=receipt:
+            raise ValueError('Pinned receipt mismatch')
+        j=bundle.read_json(rp); parts=j['parts']
+        if j['version']!=1 or not 1<=len(parts)<=12: raise ValueError('Invalid bundle receipt')
+        expected={rp.name:(rp.stat().st_size,receipt)}
+        for i,x in enumerate(parts):
+            n=f'v9b-part-{i:03d}.bin'
+            if x['name']!=n or not 0<x['size']<=bundle.PART or not re.fullmatch(r'[0-9a-f]{64}',x['sha256']):
+                raise ValueError('Invalid receipt asset')
+            expected[n]=(x['size'],x['sha256'])
+        if sum(s for s,h in expected.values())>bundle.CAP+6*bundle.CHUNK or name not in expected:
+            raise ValueError('Unreviewed staging asset')
+        check_remote(info,expected)
+        if name!=rp.name:
+            repo_check(repo_id)
+            gh('release','download',tag,'--repo',REPO,'--pattern',name,'--dir',t)
+        p=tmp/name
+        if p.is_symlink() or not p.is_file() or p.stat().st_size!=expected[name][0] or bundle.sha(p)!=expected[name][1]:
+            raise ValueError('Asset checksum mismatch')
+        repo_check(repo_id)
+        dest.mkdir(mode=0o700)
+        try:
+            with p.open('rb') as src,(dest/name).open('xb') as dst: shutil.copyfileobj(src,dst,bundle.CHUNK)
+            if bundle.sha(dest/name)!=expected[name][1]: raise ValueError('Staged asset mismatch')
+        except Exception:
+            shutil.rmtree(dest); raise
+    return {'asset':name,'size':expected[name][0],'sha256':expected[name][1],'tag':tag,'receipt_sha256':receipt}
+
+
 def cost_admission(path):
     x = bundle.read_json(Path(path))
     if x.get('workspace') != HOST or x.get('destination') != REPO or x.get('verified_zero_cost') is not True or not isinstance(x.get('evidence'),str) or len(x['evidence'].strip())<12 or not isinstance(x.get('max_bytes'),int) or not bundle.SIZE <= x['max_bytes'] <= bundle.CAP:
@@ -223,9 +269,10 @@ if __name__=='__main__':
     c=sub.add_parser('collect'); c.add_argument('destination'); c.add_argument('--cost-receipt',required=True)
     u=sub.add_parser('publish'); u.add_argument('bundle'); u.add_argument('--repo-id',type=int,required=True)
     d=sub.add_parser('restore'); d.add_argument('destination'); d.add_argument('--repo-id',type=int,required=True); d.add_argument('--receipt-sha256',required=True)
+    s=sub.add_parser('stage'); s.add_argument('destination'); s.add_argument('--repo-id',type=int,required=True); s.add_argument('--receipt-sha256',required=True); s.add_argument('--asset',required=True)
     a=p.parse_args()
     try:
-        r=collect(a.destination,a.cost_receipt) if a.action=='collect' else publish(a.repo_id,a.bundle) if a.action=='publish' else restore(a.repo_id,a.receipt_sha256,a.destination)
+        r=collect(a.destination,a.cost_receipt) if a.action=='collect' else publish(a.repo_id,a.bundle) if a.action=='publish' else stage_asset(a.repo_id,a.receipt_sha256,a.asset,a.destination) if a.action=='stage' else restore(a.repo_id,a.receipt_sha256,a.destination)
         print(json.dumps(r))
     except Exception as e:
         p.exit(2,'Checkpoint operation stopped: '+type(e).__name__+'\n')
