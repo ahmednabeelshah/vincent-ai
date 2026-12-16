@@ -1,0 +1,53 @@
+python -m experiments.v9b_engine.tests
+test_exclusive_and_symlink (__main__.Recovery.test_exclusive_and_symlink) ... ok
+test_export_roundtrip (__main__.Recovery.test_export_roundtrip) ... ok
+test_failed_native_export_is_invisible (__main__.Recovery.test_failed_native_export_is_invisible) ... ok
+test_fallback_and_no_silent_restart (__main__.Recovery.test_fallback_and_no_silent_restart) ... ok
+test_fault_before_and_after_rename (__main__.Recovery.test_fault_before_and_after_rename) ... ok
+test_reap_only_identified_staging_data (__main__.Recovery.test_reap_only_identified_staging_data) ... ok
+test_reject_changed_binding_or_rewind (__main__.Recovery.test_reject_changed_binding_or_rewind) ... ok
+test_reject_invalid_staging_before_publish (__main__.Recovery.test_reject_invalid_staging_before_publish) ... ok
+test_resume_all_schedules_and_stores (__main__.Recovery.test_resume_all_schedules_and_stores) ... ok
+test_buffer_mutation_and_policy_stability (__main__.Training.test_buffer_mutation_and_policy_stability) ... ok
+test_eliminate_first_chunk_prepass_exactly (__main__.Training.test_eliminate_first_chunk_prepass_exactly) ... ok
+test_family_coverage_and_inactive_freeze (__main__.Training.test_family_coverage_and_inactive_freeze) ... ok
+test_five_backends_against_conventional_adamw (__main__.Training.test_five_backends_against_conventional_adamw) ... ok
+test_freeze_version_and_storage_guards (__main__.Training.test_freeze_version_and_storage_guards) ... ok
+test_invalid_policy_inventory_and_inputs (__main__.Training.test_invalid_policy_inventory_and_inputs) ... ok
+test_limits_thread_safeguards_and_lifecycle (__main__.Training.test_limits_thread_safeguards_and_lifecycle) ... ok
+test_nonfinite_no_update (__main__.Training.test_nonfinite_no_update) ... ok
+test_pad_equivalence_and_supervised_projection (__main__.Training.test_pad_equivalence_and_supervised_projection) ... ok
+test_paged_moment_integrity_and_poison (__main__.Training.test_paged_moment_integrity_and_poison) ... ok
+test_pin_automatic_microbatch_across_updates (__main__.Training.test_pin_automatic_microbatch_across_updates) ... ok
+test_uneven_accumulation (__main__.Training.test_uneven_accumulation) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 28.820s
+
+OK
+
+python -m experiments.v9b_round5.tests
+test_parallel_partition_and_firewall (__main__.Curriculum.test_parallel_partition_and_firewall) ... ok
+test_source_ledger_and_actual_inventory_rejection (__main__.Curriculum.test_source_ledger_and_actual_inventory_rejection) ... ok
+test_stage_sampling (__main__.Curriculum.test_stage_sampling) ... ok
+test_terminal_boundaries (__main__.Curriculum.test_terminal_boundaries) ... ok
+test_atomic_fault (__main__.Recovery.test_atomic_fault) ... ok
+test_interrupted_suffix_and_corruption (__main__.Recovery.test_interrupted_suffix_and_corruption) ... ok
+test_nonfinite_before_first_save (__main__.Recovery.test_nonfinite_before_first_save) ... ok
+test_regression_restores_and_stops (__main__.Recovery.test_regression_restores_and_stops) ... ok
+test_reopen_deterministic_and_stale (__main__.Recovery.test_reopen_deterministic_and_stale) ... ok
+test_short_budget_no_unverified_commit (__main__.Recovery.test_short_budget_no_unverified_commit) ... ok
+test_control_matches_native_loss_and_gradient (__main__.Science.test_control_matches_native_loss_and_gradient) ... ok
+test_decode_drift_forces_reference (__main__.Science.test_decode_drift_forces_reference) ... ok
+test_device_and_tuning_fail_closed (__main__.Science.test_device_and_tuning_fail_closed) ... ok
+test_host_tuner_rejects_changed_gradient_even_if_faster (__main__.Science.test_host_tuner_rejects_changed_gradient_even_if_faster) ... ok
+test_joint_replay_full_parity (__main__.Science.test_joint_replay_full_parity) ... ok
+test_per_item_regression (__main__.Science.test_per_item_regression) ... ok
+test_probe_restores_and_reconstructs (__main__.Science.test_probe_restores_and_reconstructs) ... ok
+test_project_reference (__main__.Science.test_project_reference) ... ok
+test_round4_original_checkpoint_order (__main__.Science.test_round4_original_checkpoint_order) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 12.320s
+
+OK
