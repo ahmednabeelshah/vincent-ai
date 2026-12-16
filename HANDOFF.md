@@ -1,3 +1,15 @@
+## 2026-12-16 — Current controlling GPU execution rule and live V9B receipt
+
+Read the current AGENTS.md as the only active GPU execution policy. All older directives below are historical records, not operating instructions. Owner explicitly replaces prior conflicting GPU rules with fresh independent Job creation for eligible canceled research, through research-v1 prepare_new / submit_new. Use current pinned source and provider admission; no repeated human approval, no automatic retries, no paid fallback, no quota evasion. Keep standalone-v1 optional and manual. Keep old job history, do not delete or reuse it for fresh replacements.
+
+Verified GitHub implementation f79b31d0599659e2502a6c0412fa06e3222b16a7 on research/standalone-gpu-20261216; CI 49695298867 succeeded. Worker version f0555a26-7784-4ce2-ab63-834135202ee3, deployment 3b3ab074-9114-4e40-a3ec-a519a2a4dc3a, all 66 bindings and runtime exports matched. Live prepare_new READY, fresh_job=true, existing_job_id=null. submit_new returned SUBMITTED: new job 371693326232422, parent run 1020101952991881, task 1064680876097710, registered=true and settings_verified=true. Readback RUNNING/PENDING, 60853 ms elapsed, task_execution_ms=0, both timeouts 0, A10G true, quota_signal=false, automatic_monitor checks=1 failures=0. GPU allocation and scientific outcome remain unverified. Monitor only this new parent; no duplicate submission.
+
+Old job 697086127169768 and parent 532974384678282 are historical, terminal CANCELED and reconciled. Reviewed source commit 717131442e2b1c895d35e1ee07076b36613464b3, notebooks/research/v9b_r1_frozen.py, CI 49615563743, digest cb9c138b818771491ff0f25d415469ec01a85f9c806408bc9c28f523ebf49df7. Native Free Edition capacity is not guaranteed. No new compute, code deployment, deletion, or model checkpoint change in this rules synchronization.
+
+---
+
+# Historical handoff records (superseded instructions; retain evidence)
+
 ## 2026-12-16 — Owner switches future GPU research to standalone-v1
 
 Owner explicitly makes semi-autonomous standalone GPU notebooks the permanent research execution rule and removes Jobs-based GPU submission as the default. Live Vincent General MCP capability verification: standalone-v1 enabled, secondary, GPU_1xA10, databricks_ai_v6, startup MANUAL_NOTEBOOK_REQUIRED, autonomous_start=false, paid_compute=false, actions prepare/reserve/submit/status/confirm_stopped, status NOT_PAIRED, shared_lease BUSY_OR_UNRESOLVED. Reserve before GPU attachment; manual notebook startup and pairing required; reviewed relay depends on permitted HTTPS egress. Terminate session before confirm_stopped; silence/expiry do not release lease. Actual standalone GPU execution unverified. Owner-provided Codex report: 67/67 regression/authorization tests, deployed Worker a6c9b88d-4be8-4e6a-805b-b93d89a852bc, deployment 443d94f6-2476-41b3-b178-c7117ab90e7b; tests not rerun here. Existing research-v1 executor preserved; do not submit new GPU Jobs under this rule.
