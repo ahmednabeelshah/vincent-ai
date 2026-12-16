@@ -1,0 +1,61 @@
+{
+  "candidate": "answer-focused reconstructed",
+  "checkpoint_sha256": "00703829ddae8372a3e3793ae69409d7671c3dd281798663b9fcf28841e0efec",
+  "reconstruction_commit": "8661c9dfec8e33f912babb404ea6f507177b3719",
+  "development": {
+    "seed": 261219,
+    "cases": 36,
+    "reference_batch_size": 3,
+    "max_new_tokens": 64,
+    "correct": 1,
+    "parsed": 35,
+    "by_family": {
+      "add": 0,
+      "subtract": 0,
+      "multiply": 0,
+      "divide": 0,
+      "margin": 0,
+      "pnl": 0,
+      "funding": 0,
+      "risk": 0,
+      "scanner": 1
+    },
+    "generation_seconds": 175.41041822700072,
+    "paired_parent_correct": 1,
+    "paired_wins": 0,
+    "paired_regressions": 0,
+    "identical_texts_on_recoverable_parent_digests": 25,
+    "paired_digest_cases": 27,
+    "other_nine_parent_cases_all_incorrect_from_prior_receipt": true
+  },
+  "answer_conditioned_ce": {
+    "tokens": 324,
+    "mean": 2.4480690823660956,
+    "parent_mean": 2.4727614764814025,
+    "first18": {
+      "nll_sum": 412.74685287475586,
+      "tokens": 165,
+      "seconds": 14.98463541900037,
+      "by_family": {
+        "add": 2.354469829135471,
+        "subtract": 2.2655487060546875,
+        "multiply": 2.2757990987677323,
+        "divide": 2.7320438686170077,
+        "margin": 3.1462399482727053
+      }
+    },
+    "last18": {
+      "nll_sum": 380.42752981185913,
+      "tokens": 159,
+      "seconds": 17.418252923000182,
+      "by_family": {
+        "margin": 2.847890853881836,
+        "pnl": 1.9663094071780933,
+        "funding": 2.9624932778848185,
+        "risk": 3.254782275149697,
+        "scanner": 0.9067811518907547
+      }
+    }
+  },
+  "decision": "No generated-answer gain; do not scale unchanged intervention on loss alone. Historical retention and untouched acceptance not tested."
+}
