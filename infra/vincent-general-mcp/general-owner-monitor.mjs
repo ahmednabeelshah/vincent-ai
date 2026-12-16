@@ -37,12 +37,28 @@ function repairMetrics(r){
  if(typeof r.interrupted_stage==='string'&&/^fixed-[0-9]{4}$/.test(r.interrupted_stage))out.interrupted_stage=r.interrupted_stage;
  return out;
 }
+function cpuResearchReport(r){
+ if(r.execution_device!=='cpu'||!['V9B_FROZEN_DIAGNOSTIC_COMPLETE','ACTUAL_V9B_CPU_HEAD_RESEARCH'].includes(r.status))return null;
+ const fields=['historical','development','development_correct','development_criteria','historical_regression','shuffled_hidden','routing_weights'];
+ const evidence=Object.create(null);
+ for(const k of fields)if(r[k]!==undefined)evidence[k]=metricTree(r[k]);
+ const ablations=x=>Object.entries(x??{}).slice(0,56).filter(([k,v])=>/^[A-Za-z0-9_.:/-]{1,160}$/.test(k)&&v&&typeof v==='object').map(([name,v])=>({name,metrics:metricTree(v)}));
+ return {status:r.status,execution_device:'cpu',parent_manifest:hash(r.parent_manifest),historical_panel:hash(r.historical_panel),
+ tokenizer_sha256:hash(r.tokenizer_sha256),development_digest:hash(r.development_digest),train_corpus:hash(r.train_corpus),head_sha256:hash(r.head_sha256),
+ elapsed_seconds:num(r.elapsed_seconds),optimizer_steps:num(r.optimizer_steps),optimizer_steps_per_arm:num(r.optimizer_steps_per_arm),
+ checkpoint_readback:bool(r.checkpoint_readback),restoration_verified:bool(r.restoration_verified),parent_restored:bool(r.parent_restored),
+ semantic_exclusion_verified:bool(r.semantic_exclusion_verified),independent_evaluation_completed:bool(r.independent_evaluation_completed),
+ promotion_allowed:bool(r.promotion_allowed),selected_for_regression:['ce_only','ce_replay_kl'].includes(r.selected_for_regression)?r.selected_for_regression:null,
+ conditional_baseline:Array.isArray(r.conditional_baseline)?r.conditional_baseline.slice(0,9).map(v=>({family:code(v.family),metrics:metricTree(v)})):[],
+ peer_omissions:ablations(r.peer_omissions),block_omissions:ablations(r.block_omissions),evidence};
+}
 export function summarizeReport(raw){
  if(typeof raw!=='string'||raw.length>1000000)throw Error('Report unavailable or too large');
  const r=JSON.parse(raw);if(!r||Array.isArray(r)||typeof r!=='object')throw Error('Invalid report');
  const q=r.quality_gate||{},g=q.result||{},s=r.stages||{},sel=s.selection||{},data=s.data||{},p=r.params||{};
  const reason=typeof r.stopped_reason==='string'&&/time budget/i.test(r.stopped_reason)?'TIME_BUDGET':r.stopped_reason?'OTHER_STOP':null;
- return {diagnostic_metrics:repairMetrics(r),verdict:knownStatus(r.verdict),report_status:code(r.status),stopped_reason:reason,elapsed_minutes:num(r.elapsed_minutes),config_hash:hash(r.config_hash),profile:code(r.profile),platform:code(r.platform),
+ const cpu=cpuResearchReport(r);
+ return {...(cpu?{cpu_research:cpu}:{}),diagnostic_metrics:repairMetrics(r),verdict:knownStatus(r.verdict),report_status:code(r.status),stopped_reason:reason,elapsed_minutes:num(r.elapsed_minutes),config_hash:hash(r.config_hash),profile:code(r.profile),platform:code(r.platform),
   quality_claim_allowed:bool(r.quality_claim_allowed),promotion_allowed:bool(r.promotion_allowed),
   completed_candidates:Array.isArray(r.resume_plan?.completed)?r.resume_plan.completed.slice(0,16).map(Number).filter(Number.isFinite):[],
   selection:{lr:num(sel.lr),step:num(sel.step),validation_loss:num(sel.validation_loss),validation_loss_step0:num(sel.validation_loss_step0),manifest_sha256:hash(sel.manifest_sha256),training_helped_on_validation:bool(sel.training_helped_on_validation)},
