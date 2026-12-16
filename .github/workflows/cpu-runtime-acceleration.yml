@@ -1,0 +1,37 @@
+name: CPU runtime acceleration exactness
+on:
+  push:
+    branches: ['claude/cpu-runtime-acceleration-**']
+    paths:
+      - 'experiments/v9b_r3/**'
+      - 'vincent/neural_fusion/**'
+      - '.github/workflows/cpu-runtime-acceleration.yml'
+permissions:
+  contents: read
+jobs:
+  exactness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU research dependencies
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0
+          python -m pip install numpy==2.2.6 numba==0.61.2 llvmlite==0.44.0 safetensors==0.7.0
+      - name: Exact token, ablation, restore and dequantization regression (offline, CPU only)
+        env:
+          CUDA_VISIBLE_DEVICES: ''
+        run: python -m unittest -v experiments.v9b_r3.test_cpu_inference_acceleration
+      - name: Existing CPU tokenizer contract regression
+        env:
+          VINCENT_CPU_KERNEL_TESTS: '1'
+          NUMBA_NUM_THREADS: '2'
+          CUDA_VISIBLE_DEVICES: ''
+        run: python -m unittest discover -s experiments/v9b_programs -p test_cpu_tokenizer_contract.py -v
+      - name: Compile research source
+        run: python -m compileall -q experiments/v9b_r3
