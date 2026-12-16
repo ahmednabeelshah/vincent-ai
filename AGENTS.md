@@ -1,3 +1,7 @@
+## Permanent private checkpoint custody candidate
+
+Keep future actual-model checkpoints in existing private Databricks storage after verified native Journal generation and storage admission; use immutable content-addressed IDs, per-part SHA-256 and manifest-last protocol in bridge/checkpoint_custody.py. No public checkpoint bytes, no unauthenticated/signed public upload route, no automatic deletion, no paid transfer without separate authorization. Existing MCP remains control plane. Native storage and owner SDK transfer require live verification before claiming operational. Do not duplicate current CPU work or Codex Round 6.
+
 ## Private CPU inference policy — verified 2026-12-17
 
 Actual run 282529321754040 verified 9/9 exact original-parent incremental generation, 4.78x speed on those nine cases only. Existing private CPU authorization covers reviewed free-only jobs. Private paired decode remains reference-authoritative on new workloads/checkpoints; no general automatic promotion. Keep original reentrant FP32 training; fused or paged paths require actual multi-step parity. No private bytes in public GitHub, no paid/GPU fallback or deployment. Codex Round 6 remains separate.

@@ -1,0 +1,19 @@
+# Permanent private checkpoint custody (candidate, not live-admitted)
+
+Keep future training checkpoints on the existing private secondary Databricks volume. MCP coordinates reviewed jobs; it returns only sanitized metadata, never binary data, tokens, or signed URLs. No new cloud account, public repository assets, or OAuth changes. Existing immutable private GitHub parent release remains a separate backup.
+
+Canonical namespace: /Volumes/workspace/default/vincent_checkpoints/checkpoint_custody/v1/<manifest SHA256>. Checkpoint identity binds parent, source commit, step, byte sizes and SHA256s. Write missing parts with overwrite disabled, hash-read every part, publish custody.json last. Readers require a valid marker and complete readback; interrupted imports resume by file, not byte offset. Corrupt existing parts fail closed; no automatic deletion. The marker is logical completion, not a POSIX atomicity guarantee. Serialize writers with the existing reviewed job lease and owner-controlled import window.
+
+## One-time legacy migration
+
+Existing Library retention parts are already pinned. No retraining or repackaging is necessary. Obtain the three existing files from Library into an owner-only directory. Use an already authorized Databricks CLI OAuth profile on an owner-controlled machine, and install a reviewed Databricks Python SDK supporting streaming Files operations (>=0.72.0). The tool pins the secondary host and destination. No access token or secret is passed to ChatGPT.
+
+Databricks Files API documentation warns about potential transfer charges: https://docs.databricks.com/api/files/v2/upload-file . Do not run external transfers before independently verifying account-specific zero cost and a provider no-paid hard guard. Store the owner-reviewed receipt privately, never commit it. Receipt fields: host, volume, zero_incremental_cost_verified, provider_hard_no_paid_verified, evidence. A boolean alone is not evidence; attach real provider evidence.
+
+Run python -m bridge.checkpoint_custody retention-id to obtain immutable ID. Once cost and OAuth are admitted, use python -m bridge.checkpoint_custody upload-retention --profile <existing-profile> --cost-receipt <private-receipt.json> --folder <private-source-folder>. On interruption rerun the same command; previously verified parts are not overwritten. Verify/download with --id and same profile/receipt, and --folder for download. Destination must be owner-only. No arbitrary remote path or delete operation.
+
+## Future training
+
+Keep native training Journal on trusted local scratch; after Journal.verify has passed, call journal_manifest(generation, exact_source_commit) then publish(VolumeStore(), generation, doc) before completing the job. Use existing authorized private CPU lease and independently confirm actual Unity Catalog permissions, quota and durability; no public runner access. Restore with verify(VolumeStore(), checkpoint_id), then restore to trusted local scratch and use existing strict Journal.verify/restore (optimizer, RNG, tensor shapes and identity). Never treat byte custody as learning quality or state-schema verification. Register the resulting checkpoint ID in private run metadata and handoff; no public private bytes. Keep last two good generations and original parent; storage retention/deletion requires explicit reviewed policy. Do not use Journal directly on volume FUSE without validating POSIX semantics.
+
+The CLI and local store implementation is staged only. GitHub tests are synthetic, no network. Native VolumeStore write/readback, SDK OAuth, cost admission and actual Library-to-Databricks binary transport are not established. No new compute or deployment required for implementation. Current live MCP has no attachment-to-binary upload channel; a separate owner-side client or supported attachment transport is still necessary for one-time migration. Do not claim automated ChatGPT upload or reconnect OAuth for this.
