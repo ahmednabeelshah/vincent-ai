@@ -1,6 +1,6 @@
 """Frozen checkpoint diagnostic. No optimizer, writes, promotion, or external inference."""
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from decimal import Decimal
 from pathlib import Path
 import hashlib,json,re,time
@@ -75,12 +75,6 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2, progress=N
     checkpoint=volume/"native_sampled_recovery_v9b"
     stage("CHECKPOINT_VERIFY")
     verified_checkpoint(checkpoint,MANIFEST)
-    stage("MODEL_RESTORE")
-    model,tok,_=restore_expanded_checkpoint(checkpoint)
-    banks=[p for _,p in model.iter_peers() if isinstance(p,PeerBlockBank)]
-    if len(model.peer_ids)!=27 or sum(len(p.blocks) for p in banks)!=56:
-        raise ValueError("Parent graph mismatch")
-    model.eval().requires_grad_(False).to(device)
     stage("PINNED_INPUTS")
     inputs=volume/"native_unification_inputs_v2"
     train,_=load_verified_trading_corpus(inputs/"corpus")
@@ -94,7 +88,24 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2, progress=N
     forbidden.update(normalized(r["messages"][0]["content"]) for r in train+val)
     if any(normalized(r["prompt"]) in forbidden for r in dev):
         raise ValueError("Exact prompt overlap")
-    with torch.inference_mode():
+    stage("MODEL_RESTORE")
+    model,tok,_=restore_expanded_checkpoint(checkpoint)
+    banks=[p for _,p in model.iter_peers() if isinstance(p,PeerBlockBank)]
+    if len(model.peer_ids)!=27 or sum(len(p.blocks) for p in banks)!=56:
+        raise ValueError("Parent graph mismatch")
+    model.eval().requires_grad_(False).to(device)
+    # Validate all answer boundaries before expensive generation.
+    small=list({r["family"]:r for r in reversed(dev)}.values())
+    if len(small)!=9: raise ValueError("Expected nine diagnostic families")
+    encoded=[answer_span(tok,r["prompt"],"ANSWER: "+str(r["expected"]),model.max_seq_len) for r in small]
+    stage("CPU_OPTIMIZATION_PROBE")
+    if device=="cpu":
+        from experiments.v9b_r3.cpu_runtime import frozen_cache
+        probe=torch.tensor([encoded[0][0][:-1]],device=device)
+        cache_context=frozen_cache(model,probe)
+    else:
+        cache_context=nullcontext({})
+    with torch.inference_mode(),cache_context as optimization:
         def generate(rows):
             return batch_greedy(model,tok,[r["prompt"] for r in rows],batch_size=4,progress_check=guard)
         stage("HISTORICAL_GENERATION")
@@ -103,13 +114,6 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2, progress=N
         stage("DEVELOPMENT_GENERATION")
         development=aggregate(dev,generate(dev),numeric_answer)
         stage("CONDITIONAL_RANKS")
-        # Fixed first example per family, selected before any outcome.
-        small=list({r["family"]:r for r in reversed(dev)}.values())
-        if len(small)!=9: raise ValueError("Expected nine diagnostic families")
-        encoded=[]
-        for r in small:
-            text="ANSWER: "+str(r["expected"])
-            encoded.append(answer_span(tok,r["prompt"],text,model.max_seq_len))
         width=max(len(ids)-1 for ids,p in encoded)
         x=torch.tensor([ids[:-1]+[tok.pad_token_id]*(width-len(ids)+1) for ids,p in encoded],device=device)
         def measure(omit=None,swap=False):
@@ -164,4 +168,4 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2, progress=N
             "historical_panel":PANEL,"historical":hist,"development":development,"development_digest":digest([r["id"] for r in dev]),
             "conditional_baseline":baseline,"routing_weights":routing,"shuffled_hidden":shuffled,"peer_omissions":peers,"block_omissions":blocks,
             "exact_overlap":0,"semantic_exclusion_verified":False,"restoration_verified":True,"checkpoint_readback":True,"optimizer_steps":0,
-            "promotion_allowed":False,"elapsed_seconds":time.monotonic()-t0}
+            "promotion_allowed":False,"optimization":optimization,"elapsed_seconds":time.monotonic()-t0}
