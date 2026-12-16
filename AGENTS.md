@@ -1,5 +1,9 @@
 # AGENTS.md — Vincent AI permanent operating rules
 
+## 2026-12-16 — Local adaptive fusion evidence
+
+On the isolated CPU research branch, read the [adaptive fusion report](docs/research/v9b_adaptive/REPORT.md) and [native protocol](docs/research/v9b_adaptive/NATIVE_CPU.md) before repeating an intervention. Completed frozen diagnostic 1079540832992874 confirmed 12/176 historical and 1/36 development. The local feedback effect is fixture-only. Learned routing superiority failed and all tested sparse settings lost answers. No private checkpoint, runtime or deployment policy change. See HANDOFF.md for evidence, test counts and remaining gates.
+
 ## Permanent Vercel quota and deployment isolation policy — 2026-12-16
 
 Owner explicitly authorizes this deployment-quota repair only. Vincent and Rupaiyya share one Vercel Hobby deployment allowance. Research, notebooks, tests, training jobs, checkpoint receipts, MCP development, monitoring, documentation, GitHub pushes and handoff synchronization must NEVER trigger Vercel deployments. Maintain project-level preview suppression and `git.deploymentEnabled: false` in every branch's effective vercel.json, including main and any new branch before first push; preserve runtime settings and the existing production aliases. Do not enable automatic deployment, add deploy hooks, schedule redeployments, or use ignored-build commands as a quota workaround. Leave existing live services, MCPs and native training/monitoring untouched. GitHub Actions may run offline tests only; they must not deploy as a side effect.
