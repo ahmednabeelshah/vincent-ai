@@ -102,7 +102,6 @@ def test_stage_single_asset_and_block_unreviewed_name(tmp_path,monkeypatch):
     assert not (tmp_path/'bad-stage').exists()
 
 
-
 def test_nonimmutable_release_rejected(tmp_path,monkeypatch):
     _,p=fixture(tmp_path,monkeypatch); api=FakeGH(); monkeypatch.setattr(g,'gh',api); r=g.publish(42,p)
     api.info['immutable']=False; writes=api.writes
