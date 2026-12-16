@@ -70,7 +70,9 @@ def run(args,doc):
             trainer=stack.enter_context(Trainer(m,pol))
             doc['setup_info']=trainer.setup
             def update(audit):
-                return trainer.update(x,y,audit=audit)
+                # Only the historical allocator-sensitivity diagnostic replans per step.
+                plan=trainer.plan(len(x),x.size(1)) if args.replan_probe else None
+                return trainer.update(x,y,audit=audit,micro=plan)
         doc['setup']=time.perf_counter()-setup
         doc['before_fit']=memory()
         for i in range(args.steps):
@@ -109,6 +111,7 @@ def main():
     p.add_argument('out',type=Path)
     p.add_argument('backend',choices=['torch','native','tape','fused_tape','workspace','selective','compose'])
     p.add_argument('--optimizer',default='ram')
+    p.add_argument('--replan-probe',action='store_true')
     p.add_argument('--prepass',action='store_true')
     p.add_argument('--head',default='all')
     p.add_argument('--scale',type=float,default=1.)

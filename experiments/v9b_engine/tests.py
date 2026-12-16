@@ -71,6 +71,12 @@ class Training(unittest.TestCase):
                     results.append(signature(tr.update(x,y,audit=True)))
             self.assertEqual(results[0],results[1])
 
+    def test_pin_automatic_microbatch_across_updates(self):
+        with Trainer(small(),Policy('native')) as tr:
+            with patch.object(tr,'plan',side_effect=[3,1]) as plan:
+                self.assertEqual([tr.update(*stress(4,8))['micro'] for _ in range(2)],[3,3])
+                plan.assert_called_once_with(4,8)
+
     def test_uneven_accumulation(self):
         # Unequal supervised tokens. Averages of local CEs and router frequencies are wrong.
         m=small()

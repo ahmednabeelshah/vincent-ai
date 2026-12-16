@@ -110,6 +110,7 @@ class Trainer:
         self.bad=False
         self.ready=False
         self.setup={}
+        self.microplans={}
 
     def __enter__(self):
         require(not self.ready and not self.bad,'invalid trainer lifecycle')
@@ -195,7 +196,15 @@ class Trainer:
             valid=x!=pad
             require(0<=pad<self.m.vocab_size and not ((~valid[:,:-1]) & valid[:,1:]).any()
                     and not (y[~valid]!=-100).any(), 'invalid right padding')
-        size=self.plan(n,x.size(1)) if micro is None else micro
+        # Replanning against a changed allocator footprint can alter reduction
+        # order mid-run. Pin the first plan per shape, as session() does on disk.
+        if micro is None:
+            key=tuple(x.shape)
+            if key not in self.microplans:
+                self.microplans[key]=self.plan(n,x.size(1))
+            size=self.microplans[key]
+        else:
+            size=micro
         require(isinstance(size,int) and 1<=size<=n,'microbatch bounds')
         chunks=list(zip(x.split(size),y.split(size)))
         tokens=int((y[:,1:]!=-100).sum())

@@ -61,6 +61,13 @@ def main():
             doc['state']=tensors(m.state_dict().items())
             doc['tokenizer']=tok.sha256()
             doc['manifest'],_=export_student(m,tok,root/'native',doc['run']['identity'])
+    if args.stage!='first':
+        # Synthetic continuation, deliberately unrelated to any score panel.
+        generated=m.generate(tok,'resume check',max_new_tokens=4,temperature=0.)
+        doc['greedy_ids']=generated['generated_ids']
+        if args.stage!='continuous':
+            uninterrupted=json.loads((root/'continuous.json').read_text())
+            require(doc['greedy_ids']==uninterrupted['greedy_ids'],'continuation changed')
     doc.update(seconds=time.perf_counter()-t,memory=memory())
     with out.open('x') as f:
         json.dump(doc,f,indent=1,sort_keys=True,allow_nan=False)
