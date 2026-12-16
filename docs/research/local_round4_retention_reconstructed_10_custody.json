@@ -26,13 +26,110 @@
   "private_library_upload_previous_turn": "succeeded",
   "fresh_materialization_previous_turn": "succeeded for all three parts and manifest; returned lengths match",
   "manifest_read_this_turn": "succeeded",
-  "fresh_byte_hash_verification": null,
-  "strict_model_optimizer_restoration": null,
-  "training_loss_trace": null,
-  "training_time": null,
-  "peak_rss": null,
+  "fresh_byte_hash_verification": {
+    "parts": 3,
+    "full": true,
+    "bytes": 883479210
+  },
+  "strict_model_optimizer_restoration": {
+    "weights_only_mmap_read": true,
+    "parent_manifest_equal": true,
+    "matched_indices_equal": true,
+    "rng_state_tensor_present": true,
+    "parameter_entries": 395,
+    "parameter_tensors_equal_to_resident_trained_model": 395,
+    "optimizer_entries": 395,
+    "optimizer_step_counts_equal_to_10": 395,
+    "frozen_buffer_hashes_unchanged": 256,
+    "fresh_model_and_optimizer_load_pending": true
+  },
+  "training_loss_trace": [
+    {
+      "step": 1,
+      "ce": 1.7830414772033691,
+      "kl": 2.8784745698118286e-9,
+      "loss": 1.7970333099365234,
+      "grad_norm": 3.273514986038208,
+      "seconds": 5.4857570720000695
+    },
+    {
+      "step": 2,
+      "ce": 1.8343333005905151,
+      "kl": 0.0001296977570746094,
+      "loss": 1.849549412727356,
+      "grad_norm": 3.125915050506592,
+      "seconds": 4.957652177999989
+    },
+    {
+      "step": 3,
+      "ce": 1.7552332878112793,
+      "kl": 0.0005446812137961388,
+      "loss": 1.77023446559906,
+      "grad_norm": 3.7405879497528076,
+      "seconds": 5.418783766999695
+    },
+    {
+      "step": 4,
+      "ce": 1.822904109954834,
+      "kl": 0.0007908510742709041,
+      "loss": 1.8396629095077515,
+      "grad_norm": 3.2914164066314697,
+      "seconds": 5.409792415999618
+    },
+    {
+      "step": 5,
+      "ce": 1.8231350183486938,
+      "kl": 0.0024358120281249285,
+      "loss": 1.8400875329971313,
+      "grad_norm": 3.2954256534576416,
+      "seconds": 5.493820566000068
+    },
+    {
+      "step": 6,
+      "ce": 1.7688963413238525,
+      "kl": 0.0029690146911889315,
+      "loss": 1.7861435413360596,
+      "grad_norm": 3.2954957485198975,
+      "seconds": 4.861665045000336
+    },
+    {
+      "step": 7,
+      "ce": 1.9353090524673462,
+      "kl": 0.001293071429245174,
+      "loss": 1.9504424333572388,
+      "grad_norm": 3.339581251144409,
+      "seconds": 6.120007996999902
+    },
+    {
+      "step": 8,
+      "ce": 1.7667219638824463,
+      "kl": 0.005650822538882494,
+      "loss": 1.7867846488952637,
+      "grad_norm": 2.5773215293884277,
+      "seconds": 6.186278262000087
+    },
+    {
+      "step": 9,
+      "ce": 1.985929012298584,
+      "kl": 0.007343752775341272,
+      "loss": 2.0081300735473633,
+      "grad_norm": 2.68546199798584,
+      "seconds": 5.646224310999969
+    },
+    {
+      "step": 10,
+      "ce": 1.7751108407974243,
+      "kl": 0.004692091140896082,
+      "loss": 1.795902967453003,
+      "grad_norm": 2.9828104972839355,
+      "seconds": 5.574907826999606
+    }
+  ],
+  "training_time": 55.15488944099934,
+  "peak_rss": 3181.92578125,
   "development_accuracy": null,
   "development_ce": null,
   "prior_progress_note": "At 9/10, assistant reported close CE and KL agreement with original receipt; exact numerical measurements unavailable in visible execution outputs. Do not reuse original run timings/losses as reconstruction measurements.",
-  "blocker": "Single local container access failed with ClientError. No repeated access, reconstruction, reupload or evaluation attempted. Resume from existing Library parts; verify each hash, concatenated hash, weights-only mmap state, parent identity, optimizer steps and RNG before evaluating."
+  "blocker": "Container shell ClientError; separate existing Python runtime succeeded. Continue without repeated shell access or duplicate upload/reconstruction.",
+  "peak_rss_units": "MiB session high-water mark"
 }
