@@ -1,0 +1,1 @@
+{"result":{"cached_seconds":84.93189862500003,"interventions":83,"peak_rss_mb":1513.53125,"probe_shape":[9,117],"reference_seconds":272.18279251199965,"restoration_cached":true,"restoration_reference":true,"speedup":3.2047180967161566,"threads":4,"values_equal":true},"stage":"ablation","wall_seconds":360.88967013799993}

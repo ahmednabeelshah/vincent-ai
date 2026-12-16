@@ -1,0 +1,297 @@
+{
+ "continuous": {
+  "env": {
+   "address_limit": 4294967296,
+   "cpu_count": 4,
+   "python": "3.12.16",
+   "torch": "2.11.0+cpu"
+  },
+  "frozen_before": "6512431d6b1de218fe7f949f5c64e7adb0f4ccd698c4f39212998b13b4795b6c",
+  "greedy_ids": [
+   21,
+   22,
+   106,
+   429
+  ],
+  "memory": {
+   "peak_rss": 2218336256,
+   "peak_virtual": 3188592640,
+   "rss": 1917472768,
+   "virtual": 2887114752
+  },
+  "optimizer": "ram",
+  "run": {
+   "completed": 3,
+   "counts": "61d49d5a12a945ae05adf4049799bcdd063486f12ed0f2275b644503e064d333",
+   "identity": "92f548825f28d368e3114edc86a253ef3ced8e51757a658130ef5f2617c0276c",
+   "metadata": {
+    "chain": "156fb0ae987b96900d9cbc9687330fe01e8ac793c5491278331112f44ff9e383",
+    "last_loss": 6.584342002868652,
+    "micro": 1
+   },
+   "moments": "1e3e8091a58faa935d7d992f2808cd35319822c52f41a1db035ca351b8f093ea",
+   "recovered_older_generations": 0,
+   "restore_seconds": 4.329499961386318e-05,
+   "resumed": 0,
+   "timings": [
+    {
+     "backward": 0.5512245449999682,
+     "clipping": 0.02824647899979027,
+     "forward": 0.5179528300000129,
+     "loss": 6.897477149963379,
+     "micro": 1,
+     "norm": 3.3576555252075195,
+     "optimizer": 0.2997525000000678,
+     "parameters": 395,
+     "prep": 0.0009478160000071512,
+     "replayed": 0,
+     "saved_bytes": 0,
+     "seconds": 1.3996643659997972,
+     "step": 1,
+     "tokens": 16
+    },
+    {
+     "backward": 0.6335505780002677,
+     "clipping": 0.024332462000074884,
+     "forward": 0.36704829000018435,
+     "loss": 6.409574508666992,
+     "micro": 1,
+     "norm": 5.28120756149292,
+     "optimizer": 0.10723920500004169,
+     "parameters": 395,
+     "prep": 0.0009628180000618158,
+     "replayed": 0,
+     "saved_bytes": 0,
+     "seconds": 1.1347946930000035,
+     "step": 2,
+     "tokens": 16
+    },
+    {
+     "backward": 0.46483523500000956,
+     "checkpoint": 3.1147542909998265,
+     "clipping": 0.02392695199978334,
+     "forward": 0.3637731230001009,
+     "loss": 6.584342002868652,
+     "micro": 1,
+     "norm": 3.766810417175293,
+     "optimizer": 0.09257040900001812,
+     "parameters": 395,
+     "prep": 0.0008958769999480864,
+     "replayed": 0,
+     "saved_bytes": 0,
+     "seconds": 0.9478479240001434,
+     "step": 3,
+     "tokens": 16
+    }
+   ],
+   "weights": "d86da4b451ebd17d6dda34c9f31f4b54f04ccdcb1f737b57e14c9671a5b22cd2"
+  },
+  "scale": 1.0,
+  "seconds": 13.748546026999975,
+  "source": "synthetic VincentNativeLM",
+  "stage": "continuous"
+ },
+ "export": {
+  "env": {
+   "address_limit": 4294967296,
+   "cpu_count": 4,
+   "python": "3.12.16",
+   "torch": "2.11.0+cpu"
+  },
+  "frozen_before": "6512431d6b1de218fe7f949f5c64e7adb0f4ccd698c4f39212998b13b4795b6c",
+  "greedy_ids": [
+   21,
+   22,
+   106,
+   429
+  ],
+  "manifest": "9bdf0f72e709969bec17fa7cb29be1ff02ff5cebca79fc403c0afc82c8cce3f0",
+  "memory": {
+   "peak_rss": 1862594560,
+   "peak_virtual": 2864467968,
+   "rss": 1244749824,
+   "virtual": 2218504192
+  },
+  "optimizer": "ram",
+  "run": {
+   "completed": 3,
+   "counts": "61d49d5a12a945ae05adf4049799bcdd063486f12ed0f2275b644503e064d333",
+   "identity": "92f548825f28d368e3114edc86a253ef3ced8e51757a658130ef5f2617c0276c",
+   "metadata": {
+    "chain": "156fb0ae987b96900d9cbc9687330fe01e8ac793c5491278331112f44ff9e383",
+    "last_loss": 6.584342002868652,
+    "micro": 1
+   },
+   "moments": "1e3e8091a58faa935d7d992f2808cd35319822c52f41a1db035ca351b8f093ea",
+   "recovered_older_generations": 0,
+   "restore_seconds": 0.8834369179999157,
+   "resumed": 3,
+   "timings": [],
+   "weights": "d86da4b451ebd17d6dda34c9f31f4b54f04ccdcb1f737b57e14c9671a5b22cd2"
+  },
+  "scale": 1.0,
+  "seconds": 11.434938864999822,
+  "source": "synthetic VincentNativeLM",
+  "stage": "export",
+  "state": "f431d0f0094c355a16a5c557a4e08de27686256c1ed3dda8db18761a4cf56bbf",
+  "tokenizer": "9766ccf3efcd7def4abe4c9377ea6a2386b812e9fcb51c36cd7338c28e817727"
+ },
+ "first": {
+  "env": {
+   "address_limit": 4294967296,
+   "cpu_count": 4,
+   "python": "3.12.16",
+   "torch": "2.11.0+cpu"
+  },
+  "frozen_before": "6512431d6b1de218fe7f949f5c64e7adb0f4ccd698c4f39212998b13b4795b6c",
+  "memory": {
+   "peak_rss": 1958297600,
+   "peak_virtual": 3003404288,
+   "rss": 1299767296,
+   "virtual": 2270134272
+  },
+  "optimizer": "ram",
+  "run": {
+   "completed": 1,
+   "counts": "6c8ed3970dc7f8c4445503c790abe9e48817fc1c0ff8c5ac5d5be73d45ac5d32",
+   "identity": "92f548825f28d368e3114edc86a253ef3ced8e51757a658130ef5f2617c0276c",
+   "metadata": {
+    "chain": "8e244808474aec4d207c81c2dc445f40967895de3218f92bd69a333cb99d94da",
+    "last_loss": 6.897477149963379,
+    "micro": 1
+   },
+   "moments": "ae55d97a31113e5b45a5befa2499867a582185e176f7303af1575f36de963e29",
+   "recovered_older_generations": 0,
+   "restore_seconds": 4.388600018501165e-05,
+   "resumed": 0,
+   "timings": [
+    {
+     "backward": 0.44707974399989325,
+     "checkpoint": 2.6009308289999353,
+     "clipping": 0.024992915999973775,
+     "forward": 0.4011959679996835,
+     "loss": 6.897477149963379,
+     "micro": 1,
+     "norm": 3.3576555252075195,
+     "optimizer": 0.28805680999994365,
+     "parameters": 395,
+     "prep": 0.0012631199997485965,
+     "replayed": 0,
+     "saved_bytes": 0,
+     "seconds": 1.164222595999945,
+     "step": 1,
+     "tokens": 16
+    }
+   ],
+   "weights": "40c34f565694f7f3437e2026fa718f910b14004dd5aea43d77eb3a8d5412e316"
+  },
+  "scale": 1.0,
+  "seconds": 9.143499386999792,
+  "source": "synthetic VincentNativeLM",
+  "stage": "first"
+ },
+ "resume": {
+  "env": {
+   "address_limit": 4294967296,
+   "cpu_count": 4,
+   "python": "3.12.16",
+   "torch": "2.11.0+cpu"
+  },
+  "frozen_before": "6512431d6b1de218fe7f949f5c64e7adb0f4ccd698c4f39212998b13b4795b6c",
+  "greedy_ids": [
+   21,
+   22,
+   106,
+   429
+  ],
+  "memory": {
+   "peak_rss": 2212810752,
+   "peak_virtual": 3183693824,
+   "rss": 1900658688,
+   "virtual": 2870947840
+  },
+  "optimizer": "ram",
+  "run": {
+   "completed": 3,
+   "counts": "61d49d5a12a945ae05adf4049799bcdd063486f12ed0f2275b644503e064d333",
+   "identity": "92f548825f28d368e3114edc86a253ef3ced8e51757a658130ef5f2617c0276c",
+   "metadata": {
+    "chain": "156fb0ae987b96900d9cbc9687330fe01e8ac793c5491278331112f44ff9e383",
+    "last_loss": 6.584342002868652,
+    "micro": 1
+   },
+   "moments": "1e3e8091a58faa935d7d992f2808cd35319822c52f41a1db035ca351b8f093ea",
+   "recovered_older_generations": 0,
+   "restore_seconds": 0.7956585050001195,
+   "resumed": 1,
+   "timings": [
+    {
+     "backward": 0.48556784299989886,
+     "checkpoint": 2.4649126369999976,
+     "clipping": 0.025909583999691677,
+     "forward": 0.5395741420002196,
+     "loss": 6.409574508666992,
+     "micro": 1,
+     "norm": 5.28120756149292,
+     "optimizer": 0.08087080900031651,
+     "parameters": 395,
+     "prep": 0.0013628500000777422,
+     "replayed": 0,
+     "saved_bytes": 0,
+     "seconds": 1.1349351490002846,
+     "step": 2,
+     "tokens": 16
+    },
+    {
+     "backward": 0.4594209420001789,
+     "checkpoint": 2.440206961000058,
+     "clipping": 0.02482902900010231,
+     "forward": 0.3350392209999882,
+     "loss": 6.584342002868652,
+     "micro": 1,
+     "norm": 3.766810417175293,
+     "optimizer": 0.09234715299999152,
+     "parameters": 395,
+     "prep": 0.0010032790000877867,
+     "replayed": 0,
+     "saved_bytes": 0,
+     "seconds": 0.9146933530000751,
+     "step": 3,
+     "tokens": 16
+    }
+   ],
+   "weights": "d86da4b451ebd17d6dda34c9f31f4b54f04ccdcb1f737b57e14c9671a5b22cd2"
+  },
+  "scale": 1.0,
+  "seconds": 15.112621869000122,
+  "source": "synthetic VincentNativeLM",
+  "stage": "resume"
+ },
+ "verify": {
+  "env": {
+   "address_limit": 4294967296,
+   "cpu_count": 4,
+   "python": "3.12.16",
+   "torch": "2.11.0+cpu"
+  },
+  "greedy_ids": [
+   21,
+   22,
+   106,
+   429
+  ],
+  "memory": {
+   "peak_rss": 1929900032,
+   "peak_virtual": 2670120960,
+   "rss": 1145786368,
+   "virtual": 1846964224
+  },
+  "optimizer": "ram",
+  "scale": 1.0,
+  "seconds": 4.142456489999859,
+  "source": "synthetic VincentNativeLM",
+  "stage": "verify",
+  "state": "f431d0f0094c355a16a5c557a4e08de27686256c1ed3dda8db18761a4cf56bbf",
+  "tokenizer": "9766ccf3efcd7def4abe4c9377ea6a2386b812e9fcb51c36cd7338c28e817727"
+ }
+}

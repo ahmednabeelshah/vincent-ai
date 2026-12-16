@@ -29,6 +29,13 @@ def preflight():
     os.environ["CUDA_VISIBLE_DEVICES"]=""
     os.environ.setdefault("OMP_NUM_THREADS",str(available_threads()))
     os.environ.setdefault("MKL_NUM_THREADS",str(available_threads()))
+    # Numba's default "omp" layer starts a second OpenMP runtime beside PyTorch's;
+    # after one parallel Numba kernel, measured PyTorch forwards ran 2.6-97x slower
+    # and small-tensor logits changed. "workqueue" showed neither effect.
+    os.environ.setdefault("NUMBA_THREADING_LAYER","workqueue")
+    import sys
+    if "numba" in sys.modules:  # already imported: effective until a parallel region starts
+        sys.modules["numba"].config.THREADING_LAYER=os.environ["NUMBA_THREADING_LAYER"]
     import torch
     import numpy
     import safetensors.torch

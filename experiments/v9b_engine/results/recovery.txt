@@ -1,0 +1,8 @@
+Synthetic workers in launch order. Each success row lists stage, elapsed seconds, peak RSS bytes.
+continuous 13.748546026999975 2218336256
+first 9.143499386999792 1958297600
+interrupted with exit 73
+resume 15.112621869000122 2212810752
+export 11.434938864999822 1862594560
+verify 4.142456489999859 1929900032
+Abandoned partial generations after resume: 0
