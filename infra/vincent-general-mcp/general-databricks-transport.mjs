@@ -1,3 +1,4 @@
+import {nativeGateEnabled} from './native-gate-config.mjs';
 import {cpuResearchPolicy,cpuProfileOK,cpuSettings,verifyCPUJob} from './cpu-research-runtime.mjs';
 import {researchPolicy,verifyJob,priorEvidence,quotaFailureEvidence,ownerCancellationEvidence} from './research-runtime.mjs';
 import {zeroTimeoutGrant,providerZeroTimeout} from './owner-zero-timeout.mjs';
@@ -221,7 +222,7 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   async findNativeA10Job(kind='a10'){const j=await findA10(kind);return j===null?null:readA10(j,kind);},
   async ensureNativeA10Job(kind='a10'){
    const profile=nativeProfile(kind);
-   if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env[profile.gate]!=='true')fail();
+   if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||!nativeGateEnabled(env,profile.gate))fail();
    if(kind==='v10eval2recover')fail();
    const existing=await findA10(kind);
    if(existing!==null)return {job:await readA10(existing,kind),created:false};
@@ -237,7 +238,7 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   },
   async runNativeA10(payload,expectedDigest,kind='a10'){
    const profile=nativeProfile(kind);
-   if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||env[profile.gate]!=='true'||
+   if(env.VINCENT_GENERAL_EXECUTION_ENABLED!=='true'||!nativeGateEnabled(env,profile.gate)||
       !exact(payload,['job_id','idempotency_token'])||!id(payload.job_id)||!hex(payload.idempotency_token,64)||!hex(expectedDigest,64))fail();
    if((await this.listActiveRuns()).length)fail();
    const j=await readA10(payload.job_id,kind);
