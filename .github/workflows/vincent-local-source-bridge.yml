@@ -1,0 +1,51 @@
+name: Vincent local source bridge
+on:
+  push:
+    branches: [bridge/local-execution-20261216]
+    paths:
+      - '.github/workflows/vincent-local-source-bridge.yml'
+      - 'bridge/target.txt'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: target
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=$(cat bridge/target.txt)
+          [[ "$target" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$target" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.sha }}
+          path: source
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+      - name: Archive tracked source only
+        shell: bash
+        env:
+          TARGET: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git -C source rev-parse HEAD)" = "$TARGET"
+          mkdir -p bridge-output
+          git -C source archive --format=tar.gz --output="$PWD/bridge-output/source.tar.gz" "$TARGET"
+          git -C source rev-parse "$TARGET^{tree}" > bridge-output/tree.txt
+          printf '%s\n' "$TARGET" > bridge-output/commit.txt
+          (cd bridge-output && sha256sum source.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vincent-local-source-${{ steps.target.outputs.sha }}
+          path: bridge-output/
+          retention-days: 1
+          if-no-files-found: error
