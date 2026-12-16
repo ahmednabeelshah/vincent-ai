@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-16",
+  "status": "owner_stopped_recovered_from_completed_session_tool_outputs",
+  "base_commit": "ede85d6f35dcb38fa2e3049e23411e9d095d7f0b",
+  "parent_source_commit": "392092c69206d98e55fa701b90a9ef6f50af0316",
+  "original_release_id": 484448688,
+  "provenance": {
+    "actual_v9b_weights": true,
+    "source": "recovered prior execution outputs, not rerun",
+    "torch": "2.10.0+cpu",
+    "threads": 4,
+    "cgroup_memory_limit_bytes": 4294967296,
+    "numba_threading_layer": "workqueue",
+    "scope": "isolated parity probes; not complete integrated engine admission",
+    "remat_git_blob": "eaf267c2ab273434e893786e324772934251bf70",
+    "optimizer_git_blob": "ef3adcac0f3c616e14200828917ca9bc99cf1830",
+    "resource_guard": "isolated shim implements require; full engine preflight not exercised"
+  },
+  "parity": {
+    "probe": {
+      "corpus_rows": 30509,
+      "example": "first matched conventional training example from saved data_indices",
+      "input_shape": [
+        1,
+        139
+      ],
+      "supervised_tokens": 50,
+      "trainable_tensors": 395,
+      "raw_gradient_spool_bytes": 294344236
+    },
+    "reference": {
+      "backend": "existing reentrant layer checkpoint replay",
+      "loss": 1.7970333099365234,
+      "forward_seconds": 3.566190051999911,
+      "backward_seconds": 3.8231542040000477,
+      "global_gradient_norm": 3.273515224456787
+    },
+    "all_layer_cut": {
+      "logits_bitwise_equal": true,
+      "loss_bitwise_equal": true,
+      "forward_seconds": 2.4267079610001474,
+      "backward_seconds": 4.105788304000043,
+      "raw_gradient_tensors_different": 263,
+      "relative_l2": 1.6887910904604885e-7,
+      "max_abs": 2.2351741790771484e-8,
+      "global_gradient_norm": 3.273515224456787,
+      "clip_norm_bitwise_equal": true,
+      "peak_session_rss_mib": 2865.55078125
+    },
+    "selective_cut_and_weight_tape": {
+      "cut_layers": [
+        0,
+        2
+      ],
+      "logits_bitwise_equal": true,
+      "loss_bitwise_equal": true,
+      "forward_seconds": 1.748902582000028,
+      "backward_seconds": 3.0052668329999506,
+      "raw_gradient_tensors_different": 263,
+      "relative_l2": 1.6887910904604885e-7,
+      "max_abs": 2.2351741790771484e-8,
+      "global_gradient_norm": 3.273515224456787,
+      "clip_norm_bitwise_equal": true,
+      "matrices_packed": 120,
+      "matrices_regenerated": 120,
+      "cumulative_saved_matrix_bytes": 2175238144,
+      "peak_session_rss_mib": 2865.55078125
+    },
+    "clipping": {
+      "max_norm": 1,
+      "norm_equal": true,
+      "clipped_gradient_tensors_different": 262,
+      "max_abs_difference": 6.51925802230835e-9,
+      "interpretation": "compares gradients already differing before clipping; no new claim of gradient equality"
+    },
+    "optimizer": {
+      "backend": "Codex paged FP32 Adam versus ordinary PyTorch AdamW foreach=false fused=false",
+      "lr": 0.00001,
+      "identical_input_gradients": true,
+      "parameter_tensors_compared": 395,
+      "weight_tensors_different": 0,
+      "first_moment_tensors_different": 0,
+      "second_moment_tensors_different": 0,
+      "max_abs_weight_difference": 0,
+      "max_abs_first_moment_difference": 0,
+      "max_abs_second_moment_difference": 0,
+      "comparison_wall_seconds": 2.7865485300001183,
+      "peak_session_rss_mib": 2865.55078125,
+      "scope": "one isolated update per tensor from identical initial parameters/gradients; not end-to-end training or checkpoint interruption parity"
+    },
+    "decision": "Reject custom layer cuts and selective rematerialization under strict bitwise backward parity. Paged Adam passed this one-step probe only; retain existing verified engine. Timings are single sequential probes, not controlled speedup benchmarks; RSS is session high-water mark, not isolated per-arm memory."
+  },
+  "development_answer_conditioned_cross_entropy": {
+    "method": "36 fixed development prompts, teacher-forced assistant text ANSWER: followed by expected answer, mask prompt/padding, shifted token CE, batch 3, max_length 256, eval/inference mode, token-weighted mean; not generated accuracy and not independent training validation panel",
+    "token_count": 324,
+    "parent": {
+      "first18": {
+        "nll_sum": 416.8818778991699,
+        "tokens": 165,
+        "mean_nll": 2.526556835752545,
+        "seconds": 14.856387972999983,
+        "by_family": {
+          "add": 2.3728611734178333,
+          "subtract": 2.275913469719164,
+          "multiply": 2.3003536023591695,
+          "divide": 2.7703799197548316,
+          "margin": 3.183292865753174
+        }
+      },
+      "last18": {
+        "nll_sum": 384.29284048080444,
+        "tokens": 159,
+        "mean_nll": 2.416936103652858,
+        "seconds": 15.620342830000027,
+        "by_family": {
+          "margin": 2.864285045199924,
+          "pnl": 1.986327003030216,
+          "funding": 2.9888201017637512,
+          "risk": 3.287889781751131,
+          "scanner": 0.9273261278867722
+        }
+      },
+      "mean_nll": 2.4727614764814025
+    },
+    "conventional": {
+      "first18": {
+        "nll_sum": 414.82812690734863,
+        "tokens": 165,
+        "mean_nll": 2.5141098600445373,
+        "seconds": 17.678636376999975,
+        "by_family": {
+          "add": 2.363735622829861,
+          "subtract": 2.2726152015454844,
+          "multiply": 2.2896486081575094,
+          "divide": 2.747706915202894,
+          "margin": 3.165891647338867
+        }
+      },
+      "last18": {
+        "nll_sum": 382.34103298187256,
+        "tokens": 159,
+        "mean_nll": 2.4046605847916513,
+        "seconds": 16.862315924000086,
+        "by_family": {
+          "margin": 2.856196085611979,
+          "pnl": 1.9750887646394617,
+          "funding": 2.979198765110325,
+          "risk": 3.271622657775879,
+          "scanner": 0.9132646918296814
+        }
+      },
+      "mean_nll": 2.460398641633399
+    },
+    "candidate_minus_parent": -0.012362834848003601,
+    "generated_accuracy_parent": "1/36",
+    "generated_accuracy_candidate": "1/36",
+    "generated_answers_identical": 36,
+    "paired_accuracy_receipt_commit": "afbc4136396ef7b700fc958919cf2a29273d7272",
+    "interpretation": "Small answer-conditioned loss reduction without generated-answer gain; do not promote."
+  },
+  "custody": {
+    "original_parts_verified": 5,
+    "original_files_verified": 16,
+    "original_files_unchanged_after_development_evaluation": true,
+    "conventional_library_parts": 3,
+    "conventional_manifest_verified": true,
+    "conventional_sha256": "5c2db11a1c468b140d0c8eb9cfc10f9ffec5ea0167404310ae2e209b31cac897",
+    "conventional_bytes": 883479146,
+    "trainable_tensors_restored": 395,
+    "optimizer_step_counts_verified": 395,
+    "optimizer_step": 10,
+    "other_candidate_reconstruction": "no completed reconstruction update or saved checkpoint evidenced in recovered outputs",
+    "other_candidates_private_custody": "unverified; earlier local reload receipts are not fresh Library retrieval",
+    "new_library_uploads": 0
+  },
+  "uncompleted": {
+    "new_sustained_training_updates": 0,
+    "disposable_optimizer_parity_probe": true,
+    "prior_round4_updates": 40,
+    "deterministic_interruption_recovery": "not measured",
+    "actual_weight_cached_inference_parity": "not measured",
+    "claude_actual_weight_acceleration": "not measured",
+    "historical_retention": "not measured in this session",
+    "independent_acceptance_1024": "not measured",
+    "semantic_contamination": "not measured",
+    "missing_candidate_states": [
+      "answer-focused",
+      "retention-aware",
+      "gradient-conflict-aware"
+    ],
+    "container_access": "no further access attempted after owner stop; unrecovered in-memory data not asserted"
+  },
+  "restrictions": {
+    "new_gpu": false,
+    "new_databricks_jobs": false,
+    "new_actions_jobs": false,
+    "vercel_deployment": false,
+    "production_change": false,
+    "private_weights_in_git": false
+  }
+}
