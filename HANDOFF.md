@@ -1,3 +1,7 @@
+## 2026-12-16 — Latest independent CPU run terminal receipt
+
+Parent 441146981121525, job 423516485567845, task 554192299876948: provider INTERNAL_ERROR/FAILED, task TERMINATED/FAILED, 9,000 ms actual task execution, CPU-only settings verified, A10 false, no quota signal, both timeouts zero, no notebook result. Reconciliation returned TERMINAL. The independent CPU job-creation and submission route is live and verified; the native V9B diagnostic itself did not complete and no new accuracy is established. Do not repeat this failed entry blindly. Bounded CPU error classification source and tests committed at 7586c84c9945b21c07181afbdfade5be12dcd2a7; CI 49705717374 SUCCESS. The subsequent monitoring-only Cloudflare upload was blocked before verified deployment; live version remains 53b97a4d-13b8-4569-b06c-c8048248cffe. Recover the actual failure evidence through authorized monitoring before revising the notebook. No new job submitted, no GPU tests, no checkpoint mutation.
+
 ## 2026-12-16 — Independent CPU execution restored and actual V9B submitted
 
 Supersedes the earlier CPU route admission blocker. Owner explicitly authorized the targeted General MCP upgrade and independent CPU execution for all research tests. Existing General free-edition owner-standing source review, credentials and shared leases reused; no new credentials, GPU work, main/production app changes, paid fallback or duplicate experiments.
