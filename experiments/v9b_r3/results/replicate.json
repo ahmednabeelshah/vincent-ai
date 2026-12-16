@@ -1,0 +1,768 @@
+{
+  "abstentions": 8,
+  "comparisons": {
+    "C-direct_lookup": {
+      "gain": 1.0,
+      "lower": 1.0,
+      "passes": true
+    },
+    "C-lookup": {
+      "gain": 0.0,
+      "lower": 0.0,
+      "passes": false
+    },
+    "C-masked_kd": {
+      "gain": 0.0,
+      "lower": 0.0,
+      "passes": false
+    },
+    "C-no_bias": {
+      "gain": 0.234375,
+      "lower": 0.0,
+      "passes": false
+    },
+    "C-parent": {
+      "gain": 1.0,
+      "lower": 1.0,
+      "passes": true
+    },
+    "C-role_shuffle": {
+      "gain": 1.0,
+      "lower": 1.0,
+      "passes": true
+    },
+    "C-row_shuffle": {
+      "gain": 0.991319,
+      "lower": 0.977431,
+      "passes": true
+    },
+    "C-supervised": {
+      "gain": 0.986111,
+      "lower": 0.977431,
+      "passes": true
+    },
+    "C-unmasked": {
+      "gain": 0.454861,
+      "lower": 0.255208,
+      "passes": true
+    },
+    "D-direct_lookup": {
+      "gain": 0.921875,
+      "lower": 0.854167,
+      "passes": true
+    },
+    "D-lookup": {
+      "gain": 0.0,
+      "lower": 0.0,
+      "passes": false
+    },
+    "D-masked_kd": {
+      "gain": 0.0,
+      "lower": 0.0,
+      "passes": false
+    },
+    "D-no_bias": {
+      "gain": 0.222222,
+      "lower": 0.0,
+      "passes": false
+    },
+    "D-parent": {
+      "gain": 1.0,
+      "lower": 1.0,
+      "passes": true
+    },
+    "D-role_shuffle": {
+      "gain": 1.0,
+      "lower": 1.0,
+      "passes": true
+    },
+    "D-row_shuffle": {
+      "gain": 0.998264,
+      "lower": 0.993056,
+      "passes": true
+    },
+    "D-supervised": {
+      "gain": 1.0,
+      "lower": 1.0,
+      "passes": true
+    },
+    "D-unmasked": {
+      "gain": 0.482639,
+      "lower": 0.262153,
+      "passes": true
+    }
+  },
+  "learned_table_entries": 14,
+  "matched": false,
+  "native_evaluated": false,
+  "new_audit_count": 2304,
+  "new_prompt_digest": "c70eca86642c9a4238c6a1bd8210cdfc441e4f8b84936ef36c41a27a8372594a",
+  "promotion": false,
+  "retention": true,
+  "seeds": [
+    {
+      "panels": {
+        "C": {
+          "direct_lookup": {
+            "items": 83,
+            "lost": 36,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 76
+          },
+          "lookup": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 341
+          },
+          "masked": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 341
+          },
+          "masked_kd": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 341
+          },
+          "no_bias": {
+            "items": 303,
+            "lost": 7,
+            "pair_digest": "3a9828e3e533de67c2f4e42af1e1aca4b4f5c550b780aada0a4c4c21667a59d5",
+            "pairs": 147,
+            "won": 267
+          },
+          "parent": {
+            "items": 43,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "role_shuffle": {
+            "items": 43,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "row_shuffle": {
+            "items": 15,
+            "lost": 36,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 8
+          },
+          "supervised": {
+            "items": 59,
+            "lost": 32,
+            "pair_digest": "301b21c8c4b59cc4d57e01f9f11d005e5ea4b1c63d39876044fa2ff9b0b3fea5",
+            "pairs": 5,
+            "won": 48
+          },
+          "unmasked": {
+            "items": 263,
+            "lost": 0,
+            "pair_digest": "b7a9ef58735974db2080d5ea5128449cc03d35c1fdab0a28910f4cc09a83e0ae",
+            "pairs": 106,
+            "won": 220
+          }
+        },
+        "D": {
+          "direct_lookup": {
+            "items": 30,
+            "lost": 0,
+            "pair_digest": "b4c5431078a962fe14ec8855dedaee7776d2ec7c56f2a1b345fcee0b2c20735b",
+            "pairs": 15,
+            "won": 30
+          },
+          "lookup": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 384
+          },
+          "masked": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 384
+          },
+          "masked_kd": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 384
+          },
+          "no_bias": {
+            "items": 298,
+            "lost": 0,
+            "pair_digest": "44fbb80d8f52863638efdac2d372549f53427232311a9a505df88826a7179916",
+            "pairs": 149,
+            "won": 298
+          },
+          "parent": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "role_shuffle": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "row_shuffle": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "supervised": {
+            "items": 3,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 3
+          },
+          "unmasked": {
+            "items": 194,
+            "lost": 0,
+            "pair_digest": "2fac77403387ca567980f6fa43d312f132d43e1ed16323a0bf999ba891847221",
+            "pairs": 97,
+            "won": 194
+          }
+        },
+        "old": {
+          "direct_lookup": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "lookup": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "masked": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "masked_kd": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "no_bias": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "parent": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "role_shuffle": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "row_shuffle": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "supervised": {
+            "items": 79,
+            "lost": 305,
+            "pair_digest": "4e07882d57ffe1f99a78d6be0a68b9da43284b71cd61b4b640f192227148ff5e",
+            "pairs": 39,
+            "won": 0
+          },
+          "unmasked": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          }
+        }
+      },
+      "seed": 127
+    },
+    {
+      "panels": {
+        "C": {
+          "direct_lookup": {
+            "items": 83,
+            "lost": 36,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 76
+          },
+          "lookup": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 341
+          },
+          "masked": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 341
+          },
+          "masked_kd": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 341
+          },
+          "no_bias": {
+            "items": 303,
+            "lost": 7,
+            "pair_digest": "3a9828e3e533de67c2f4e42af1e1aca4b4f5c550b780aada0a4c4c21667a59d5",
+            "pairs": 147,
+            "won": 267
+          },
+          "parent": {
+            "items": 43,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "role_shuffle": {
+            "items": 44,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 1
+          },
+          "row_shuffle": {
+            "items": 24,
+            "lost": 28,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 9
+          },
+          "supervised": {
+            "items": 79,
+            "lost": 33,
+            "pair_digest": "45479d1d80119e74865611e939be072cb299d94c4c7f2665d2771291c4d351fd",
+            "pairs": 3,
+            "won": 69
+          },
+          "unmasked": {
+            "items": 263,
+            "lost": 0,
+            "pair_digest": "b7a9ef58735974db2080d5ea5128449cc03d35c1fdab0a28910f4cc09a83e0ae",
+            "pairs": 106,
+            "won": 220
+          }
+        },
+        "D": {
+          "direct_lookup": {
+            "items": 30,
+            "lost": 0,
+            "pair_digest": "b4c5431078a962fe14ec8855dedaee7776d2ec7c56f2a1b345fcee0b2c20735b",
+            "pairs": 15,
+            "won": 30
+          },
+          "lookup": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 384
+          },
+          "masked": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 384
+          },
+          "masked_kd": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 384
+          },
+          "no_bias": {
+            "items": 298,
+            "lost": 0,
+            "pair_digest": "44fbb80d8f52863638efdac2d372549f53427232311a9a505df88826a7179916",
+            "pairs": 149,
+            "won": 298
+          },
+          "parent": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "role_shuffle": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "row_shuffle": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "supervised": {
+            "items": 15,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 15
+          },
+          "unmasked": {
+            "items": 198,
+            "lost": 0,
+            "pair_digest": "dd9f522c2437af9e31e3bfda421d94bc4f18213ec31abb16fcf9a3a5a4f76b09",
+            "pairs": 99,
+            "won": 198
+          }
+        },
+        "old": {
+          "direct_lookup": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "lookup": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "masked": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "masked_kd": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "no_bias": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "parent": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "role_shuffle": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "row_shuffle": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "supervised": {
+            "items": 114,
+            "lost": 270,
+            "pair_digest": "e0ef16f82c7c83de5cdb81f521d944eb434c3c665f7b8a7ce421aeca21504f74",
+            "pairs": 57,
+            "won": 0
+          },
+          "unmasked": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          }
+        }
+      },
+      "seed": 131
+    },
+    {
+      "panels": {
+        "C": {
+          "direct_lookup": {
+            "items": 83,
+            "lost": 36,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 76
+          },
+          "lookup": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 341
+          },
+          "masked": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 341
+          },
+          "masked_kd": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 341
+          },
+          "no_bias": {
+            "items": 304,
+            "lost": 7,
+            "pair_digest": "3a9828e3e533de67c2f4e42af1e1aca4b4f5c550b780aada0a4c4c21667a59d5",
+            "pairs": 147,
+            "won": 268
+          },
+          "parent": {
+            "items": 43,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "role_shuffle": {
+            "items": 5,
+            "lost": 38,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "row_shuffle": {
+            "items": 21,
+            "lost": 39,
+            "pair_digest": "52e51b2e1e9d1c0197fb2a334b744c60fc733237938c27e89c7c372c3e2a89ed",
+            "pairs": 5,
+            "won": 17
+          },
+          "supervised": {
+            "items": 59,
+            "lost": 36,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 52
+          },
+          "unmasked": {
+            "items": 253,
+            "lost": 0,
+            "pair_digest": "1b374f7f913d235fe69c9b9b54422ce32d84a167a35a6206a19e20d394657b81",
+            "pairs": 102,
+            "won": 210
+          }
+        },
+        "D": {
+          "direct_lookup": {
+            "items": 30,
+            "lost": 0,
+            "pair_digest": "b4c5431078a962fe14ec8855dedaee7776d2ec7c56f2a1b345fcee0b2c20735b",
+            "pairs": 15,
+            "won": 30
+          },
+          "lookup": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 384
+          },
+          "masked": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 384
+          },
+          "masked_kd": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 384
+          },
+          "no_bias": {
+            "items": 300,
+            "lost": 0,
+            "pair_digest": "c179bd8ab9077fa11ee474e10985429863b80d0a19d63556101be43931d1711f",
+            "pairs": 150,
+            "won": 300
+          },
+          "parent": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "role_shuffle": {
+            "items": 0,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 0
+          },
+          "row_shuffle": {
+            "items": 2,
+            "lost": 0,
+            "pair_digest": "749f65d9e246b2284b9dad4e15de13ac77823c48901170ee001d90c7826cee67",
+            "pairs": 1,
+            "won": 2
+          },
+          "supervised": {
+            "items": 3,
+            "lost": 0,
+            "pair_digest": "ff997777c37f618dc500bd9e2bfe918464e251de0af5c89ecb65da0eecdd169f",
+            "pairs": 0,
+            "won": 3
+          },
+          "unmasked": {
+            "items": 204,
+            "lost": 0,
+            "pair_digest": "beff80969ebf9b34e832b0a61a25b3a94fae5399ee404ccdc9de421c43c82745",
+            "pairs": 102,
+            "won": 204
+          }
+        },
+        "old": {
+          "direct_lookup": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "lookup": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "masked": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "masked_kd": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "no_bias": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "parent": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "role_shuffle": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "row_shuffle": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          },
+          "supervised": {
+            "items": 79,
+            "lost": 305,
+            "pair_digest": "4e07882d57ffe1f99a78d6be0a68b9da43284b71cd61b4b640f192227148ff5e",
+            "pairs": 39,
+            "won": 0
+          },
+          "unmasked": {
+            "items": 384,
+            "lost": 0,
+            "pair_digest": "e833b49878f7dbbff4a5c351e32f729876cf83e33d7cb201697ce370858c8452",
+            "pairs": 192,
+            "won": 0
+          }
+        }
+      },
+      "seed": 137
+    }
+  ],
+  "taps_per_event": 2
+}

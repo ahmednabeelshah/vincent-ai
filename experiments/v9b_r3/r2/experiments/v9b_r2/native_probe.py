@@ -76,7 +76,7 @@ def previous():
     prior.extend(r1_texts())
     return prior
 
-def tensor_batch(torch,tok,items):
+def tensor_batch(torch,tok,items,device="cuda"):
     # Position j predicts j+1. Never include a supervised prompt, padding or trailing EOS.
     enc=[]
     for row,trace in items:
@@ -89,8 +89,8 @@ def tensor_batch(torch,tok,items):
                 and tok.decode(seq[p:-2])==text,"tokenization parity")
         enc.append((seq[:-1],p))
     width=max(len(x) for x,_ in enc)
-    ids=torch.tensor([x+[tok.pad_token_id]*(width-len(x)) for x,_ in enc],device="cuda")
-    mask=torch.tensor([[p-1<=j<len(x)-1 for j in range(width)] for x,p in enc],device="cuda")
+    ids=torch.tensor([x+[tok.pad_token_id]*(width-len(x)) for x,_ in enc],device=device)
+    mask=torch.tensor([[p-1<=j<len(x)-1 for j in range(width)] for x,p in enc],device=device)
     labels=torch.roll(ids,-1,dims=1)
     return ids,mask,labels
 

@@ -17,6 +17,7 @@ jobs:
       OMP_NUM_THREADS: "1"
       PYTHONDONTWRITEBYTECODE: "1"
       CUDA_VISIBLE_DEVICES: ""
+      R3_FULL_MAP: "1"
     steps:
       - uses: actions/checkout@v4
         with:
