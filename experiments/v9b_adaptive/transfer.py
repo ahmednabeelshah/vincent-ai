@@ -23,7 +23,11 @@ def trajectory(m, rows, cfg):
 
 
 def test(root, seed, arm):
-    m, f, cfg = load(root,seed,arm), fold(seed), config(arm)
+    from . import refine
+    if arm in refine.ARMS:
+        m, f, cfg = refine.load(root,seed,arm), fold(seed), config('native')
+    else:
+        m, f, cfg = load(root,seed,arm), fold(seed), config(arm)
     state = fingerprint(m)
     base = json.loads((root/f'bind-{seed}-cross.json').read_text())['old']
     scores = {part:grade(m,panel(part,f),cfg,recurrent)
