@@ -8,13 +8,13 @@ from native_screen import fingerprint, mapping, stage_trace, decode
 from ledger_data import lessons
 from sidecar import IsolatedReadout, Table
 
-def fixture(torch):
+def fixture(torch,seed=127):
     from vincent.neural_fusion.vincent_native.architecture import (
         VincentNativeLM, CHECKPOINT_SCHEMA, HeterogeneousPeerBranch)
     from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
     from vincent.neural_fusion.expanded_fusion import install_blocks
     tok=VincentNeutralTokenizer([])
-    torch.manual_seed(127)
+    torch.manual_seed(seed)
     specs=[]; expansions={}
     for p in INV["sources"]:
         params=dict(repo=p["repo"],revision=p["revision"],in_dim=8,out_dim=8)
