@@ -1,0 +1,24 @@
+{
+  "development_subset_size": 9,
+  "full_development_panel_size": 36,
+  "selection_rule": "fixed first row of each family seed 261219",
+  "max_new_tokens": 64,
+  "batch_size": 3,
+  "base_generation_seconds": 39.243973957000094,
+  "candidate_generation_seconds": 41.99807162000002,
+  "paired_counts": {
+    "tested": 9,
+    "baseline_correct": 0,
+    "candidate_correct": 0,
+    "baseline_parsed": 8,
+    "candidate_parsed": 8,
+    "wins": 0,
+    "regressions": 0,
+    "mcnemar_exact_p": 1
+  },
+  "identical_generated_answers": 9,
+  "checkpoint_reload_verified": true,
+  "acceptance_tested": false,
+  "wall_seconds": 84.13018382799999,
+  "peak_rss_mib": 1906.671875
+}
