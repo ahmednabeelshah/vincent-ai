@@ -137,6 +137,21 @@ export function sanitizeRun(r,id){
  const tasks=Array.isArray(r.tasks)?r.tasks:[];
  return {run_id:id,state:state(r.state),tasks:tasks.slice(0,100).map(t=>({run_id:ID(t?.run_id)?t.run_id:null,state:state(t?.state)})),tasks_truncated:tasks.length>100||r.has_more===true||!!r.next_page_token};
 }
+// Discoverable authorization-only tool; never reads checkpoint bytes or starts compute.
+const CHECKPOINT_CONSENT_TOOL='vincent_general_checkpoint_authorize';
+const checkpointSecuritySchemes=[{type:'oauth2',scopes:[...DISCOVERY_SCOPES]}];
+export const checkpointConsentDefinition={name:CHECKPOINT_CONSENT_TOOL,description:'Request the dedicated owner-delegated checkpoint read permission while retaining existing read and execute scopes. Authorization diagnostic only; no file read or compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true},securitySchemes:checkpointSecuritySchemes,_meta:{securitySchemes:checkpointSecuritySchemes}};
+export async function checkpointConsent(header,cfg,authenticate,args={}){
+ if(!args||Array.isArray(args)||typeof args!=='object'||Object.keys(args).length!==0)return {isError:true,content:[{type:'text',text:'Invalid arguments'}]};
+ if(!await authenticate(header,cfg,SCOPE))return {isError:true,content:[{type:'text',text:'Authentication required'}]};
+ if(!await authenticate(header,cfg,'vincent:checkpoint:read')||!await authenticate(header,cfg,EXEC)){
+  const metadata=new URL('/.well-known/oauth-protected-resource/mcp',cfg.resource).href;
+  const challenge='Bearer resource_metadata="'+metadata+'", scope="'+DISCOVERY_SCOPES.join(' ')+'", error="insufficient_scope", error_description="Authorize checkpoint read while retaining existing read and execute permissions"';
+  return {isError:true,content:[{type:'text',text:'Additional delegated authorization is required. No checkpoint data accessed.'}],_meta:{'mcp/www_authenticate':[challenge]}};
+ }
+ return {content:[{type:'text',text:JSON.stringify({scope_verified:true,execute_scope_preserved:true,file_access_attempted:false})}]};
+}
+
 const defs=[
  {name:'vincent_general_capabilities',description:'Read model-independent connector capabilities and monitoring configuration. No credentials or compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
  {name:'vincent_general_registered_runs',description:'List administrator-registered run IDs. No compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
@@ -211,9 +226,10 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   ]:[];
   const checkpointAuthorized=env.VINCENT_CHECKPOINT_EXPORT_ENABLED==='true'&&await authenticate(req.headers.get('Authorization'),cfg,CHECKPOINT_SCOPE);
   const checkpointDefs=checkpointAuthorized?[{name:'vincent_general_checkpoint_probe',description:'Check the independently scoped private V9B export configuration and optionally verify manifest metadata. No compute, file content or credentials returned.',inputSchema:{type:'object',properties:{probe:{type:'boolean'}},additionalProperties:false},annotations:{readOnlyHint:true}}]:[];
-  if(m.method==='tools/list')return result(rid,{tools:[...defs,...checkpointDefs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs,...(reviewedFactory?reviewedDefinitions:[]),preflightDefinition,submitPreflightDefinition,statusDefinition,dispatchDefinition,...(standaloneFactory?[standaloneDefinition]:[])]});
+  if(m.method==='tools/list')return result(rid,{tools:[...defs,checkpointConsentDefinition,...checkpointDefs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs,...(reviewedFactory?reviewedDefinitions:[]),preflightDefinition,submitPreflightDefinition,statusDefinition,dispatchDefinition,...(standaloneFactory?[standaloneDefinition]:[])]});
   if(m.method!=='tools/call')return error(rid,-32601,'Method not found');
   const n=m.params?.name,a=m.params?.arguments??{};
+  if(n===CHECKPOINT_CONSENT_TOOL)return result(rid,await checkpointConsent(req.headers.get('Authorization'),cfg,authenticate,a));
   if(n==='vincent_general_checkpoint_probe'){
    if(!checkpointAuthorized||!a||Array.isArray(a)||typeof a!=='object'||Object.keys(a).some(k=>k!=='probe')||(Object.hasOwn(a,'probe')&&typeof a.probe!=='boolean'))return result(rid,content({status:'DENIED'}));
    const x=makeCheckpointExport(env),info=x.status();
