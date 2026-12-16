@@ -1,0 +1,203 @@
+{
+  "synthetic": true,
+  "promoted": false,
+  "source": "8b76850311587cf295e6f2190e6440530307960f6eea5f7ce61a96b7165cba54",
+  "experiment": "size",
+  "inventory": {
+    "peers": 27,
+    "blocks": 56,
+    "block_kinds": {
+      "linear_projection_slice": 40,
+      "swiglu_expert": 10,
+      "kimi_situ_expert": 6
+    },
+    "int8_elements": 518578176,
+    "fp32_elements": 72460693,
+    "dequantized_fp32_bytes": 2074312704,
+    "resident_bytes": 808420948
+  },
+  "elements": 72230283,
+  "buffers": 264,
+  "state": 653,
+  "admission": {
+    "estimated_extra_bytes": 766839896,
+    "free_bytes": 2252120064,
+    "reserved_disk_bytes": 3190715364
+  },
+  "step": {
+    "step": 1,
+    "loss": 7.4991371631622314,
+    "ce": 7.203903675079346,
+    "replay_ce": 7.176493167877197,
+    "lr": 1e-05,
+    "norm": 9.289127349853516,
+    "groups": {
+      "embed": {
+        "current": 0.455105498313338,
+        "replay": 0.3785971334308573,
+        "cosine": 0.934890143619278,
+        "projected": false,
+        "before": 0.16108310222625732,
+        "after": 0.16108310222625732
+      },
+      "layers.0.attn_norm": {
+        "current": 0.12438925910566831,
+        "replay": 0.0910866431642376,
+        "cosine": 0.8114436611411324,
+        "projected": false,
+        "before": 0.009193819016218185,
+        "after": 0.009193819016218185
+      },
+      "layers.0.attn": {
+        "current": 3.0585903519624345,
+        "replay": 2.555162559736953,
+        "cosine": 0.8330427260935337,
+        "projected": false,
+        "before": 6.5103918083477765,
+        "after": 6.5103918083477765
+      },
+      "layers.0.moe_norm": {
+        "current": 0.05409175942359919,
+        "replay": 0.04352715010892205,
+        "cosine": 0.9521038868239305,
+        "projected": false,
+        "before": 0.002241690643131733,
+        "after": 0.002241690643131733
+      },
+      "layers.0.peers": {
+        "current": 2.141565173330405,
+        "replay": 1.761203945759318,
+        "cosine": 0.9362543353665823,
+        "projected": false,
+        "before": 3.5313014043382447,
+        "after": 3.5313014043382447
+      },
+      "layers.0.router": {
+        "current": 0.40085210489874534,
+        "replay": 0.30679302923260954,
+        "cosine": 0.9141066865680378,
+        "projected": false,
+        "before": 0.11241558939218521,
+        "after": 0.11241558939218521
+      },
+      "layers.1.attn_norm": {
+        "current": 0.11231425700673477,
+        "replay": 0.09983152972911605,
+        "cosine": 0.9018114679422516,
+        "projected": false,
+        "before": 0.01011156477034092,
+        "after": 0.01011156477034092
+      },
+      "layers.1.attn": {
+        "current": 2.898238460725524,
+        "replay": 2.596631742730951,
+        "cosine": 0.8994768796390452,
+        "projected": false,
+        "before": 6.769155361689627,
+        "after": 6.769155361689627
+      },
+      "layers.1.moe_norm": {
+        "current": 0.03900397953767725,
+        "replay": 0.03136200502179117,
+        "cosine": 0.9155768883278339,
+        "projected": false,
+        "before": 0.0011199730215594172,
+        "after": 0.0011199730215594172
+      },
+      "layers.1.peers": {
+        "current": 2.4418523907662797,
+        "replay": 1.903269983845259,
+        "cosine": 0.9332878659594105,
+        "projected": false,
+        "before": 4.337459426485935,
+        "after": 4.337459426485935
+      },
+      "layers.1.router": {
+        "current": 0.5213157009551971,
+        "replay": 0.42610999199155103,
+        "cosine": 0.9627330910081916,
+        "projected": false,
+        "before": 0.2138594388961792,
+        "after": 0.2138594388961792
+      },
+      "layers.2.attn_norm": {
+        "current": 0.1088140013923681,
+        "replay": 0.09959814531941043,
+        "cosine": 0.8964983490796434,
+        "projected": false,
+        "before": 0.009715955704450607,
+        "after": 0.009715955704450607
+      },
+      "layers.2.attn": {
+        "current": 2.4153776347498774,
+        "replay": 2.187087092614613,
+        "cosine": 0.8086699227724795,
+        "projected": false,
+        "before": 4.271913090662565,
+        "after": 4.271913090662565
+      },
+      "layers.2.moe_norm": {
+        "current": 0.0586158849709252,
+        "replay": 0.045602046932119694,
+        "cosine": 0.9447583225645821,
+        "projected": false,
+        "before": 0.002525343094021082,
+        "after": 0.002525343094021082
+      },
+      "layers.2.peers": {
+        "current": 2.522485939466678,
+        "replay": 2.0283756229459944,
+        "cosine": 0.9356749708747334,
+        "projected": false,
+        "before": 4.787426826110362,
+        "after": 4.787426826110362
+      },
+      "layers.2.router": {
+        "current": 0.5255898590678729,
+        "replay": 0.42968451758996934,
+        "cosine": 0.9432449996875493,
+        "projected": false,
+        "before": 0.21302039921283722,
+        "after": 0.21302039921283722
+      },
+      "final_norm": {
+        "current": 0.4363194272669393,
+        "replay": 0.3441353718489841,
+        "cosine": 0.9353088153157065,
+        "projected": false,
+        "before": 0.14043937623500824,
+        "after": 0.14043937623500824
+      },
+      "lm_head": {
+        "current": 8.250628360747317,
+        "replay": 6.53241686458951,
+        "cosine": 0.9364633397320912,
+        "projected": false,
+        "before": 50.472137451171875,
+        "after": 50.472137451171875
+      }
+    },
+    "gradient": "5ae9b8ee5edcad6991a62c4a0b730eb43824197d32525d91ba34a0715623f591",
+    "connected": 395,
+    "changed": 395,
+    "weights": "d3047a1cb754fa64794cfcef23dc98f28328fba3a5cb0a7047296690baab8673",
+    "moments": "9fce04f97979b374cb7b84fab85d9d01bcd148aa62a506c7166c39971a221530"
+  },
+  "buffers_equal": true,
+  "memory": {
+    "virtual": 2495049728,
+    "rss": 1770434560,
+    "peak_virtual": 2628222976,
+    "peak_rss": 1903136768
+  },
+  "preflight": {
+    "cores": 2,
+    "available_bytes": 9267101696,
+    "cpu_count": 2,
+    "address_limit": 4294967296,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "bounded"
+  },
+  "wall": 12.82753010700003
+}

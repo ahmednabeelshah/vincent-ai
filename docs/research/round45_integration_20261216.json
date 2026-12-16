@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "round4": "fefc7e2f4ae2f59ae7c23602e8cde91fd5deecc0",
+  "round5": {
+    "source": "docs/research/round5/README.md",
+    "scope": "synthetic_only",
+    "joint_dev": [
+      26,
+      48
+    ],
+    "control_dev": [
+      26,
+      48
+    ],
+    "joint_retention": [
+      7,
+      12
+    ],
+    "control_retention": [
+      8,
+      12
+    ],
+    "promoted": false
+  },
+  "baseline": {
+    "historical": [
+      12,
+      176
+    ],
+    "development": [
+      1,
+      36
+    ]
+  },
+  "retention_restore": {
+    "receipt": "docs/research/local_round4_retention_reconstructed_10_custody.json",
+    "model_tensors": 395,
+    "optimizer_entries": 395,
+    "rng_bitwise": true,
+    "frozen_buffers": 256,
+    "development_accuracy": null,
+    "development_ce": null
+  },
+  "private_execution": {
+    "status": "blocked",
+    "parent_release": 484448688,
+    "immutable": true,
+    "assets": 6,
+    "private_actions_quota": "previously exhausted, reset not established",
+    "checkpoint_mcp_scope": false,
+    "databricks_authorized": false,
+    "local_heavy_authorized": false
+  },
+  "public_ci": {
+    "resource_validation_run": 49836939934,
+    "resource_validation_repeated": false,
+    "integration": "pending"
+  },
+  "production_changed": false
+}

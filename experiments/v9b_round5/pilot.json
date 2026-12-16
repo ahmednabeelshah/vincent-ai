@@ -1,0 +1,16 @@
+{
+  "arm": "control",
+  "stages": [
+    {"steps": 4, "difficulty": 2, "lr": 0.00001, "end_lr": 0.00001, "warmup": 1},
+    {"steps": 6, "difficulty": 3, "lr": 0.00001, "end_lr": 0.000005}
+  ],
+  "counts": [1, 1],
+  "adaptive": false,
+  "interval": 2,
+  "evaluation_rows": 3,
+  "budget": 64,
+  "optimizer": "paged",
+  "width": 140,
+  "workers": 2,
+  "max_ce_rise": 0.1
+}

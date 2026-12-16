@@ -1,0 +1,12 @@
+{
+  "arm": "joint",
+  "stages": [
+    {"steps": 2, "difficulty": 1, "lr": 0.00001, "end_lr": 0.00001},
+    {"steps": 2, "difficulty": 3, "lr": 0.00001, "end_lr": 0.000005}
+  ],
+  "counts": [2, 1],
+  "adaptive": true,
+  "interval": 2,
+  "budget": 3,
+  "optimizer": "ram"
+}

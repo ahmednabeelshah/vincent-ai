@@ -1,0 +1,1401 @@
+{
+  "synthetic": true,
+  "promoted": false,
+  "source": "a54b7a0c792618f98f8d2794e58a103f4d5d2e162bc40332e41aadea1fadcbdf",
+  "experiment": "compare",
+  "trials": [
+    {
+      "seed": 13,
+      "parent": {
+        "dev": {
+          "correct": 5,
+          "n": 16,
+          "bits": [
+            true,
+            false,
+            false,
+            false,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "parsed": 0,
+          "weak": {
+            "LN": 0.75,
+            "LXN": 0.5,
+            "R": 0.5,
+            "RNX": 1.0
+          },
+          "token_ce": 1.4036538936197758,
+          "hits": 5,
+          "tokens": 16,
+          "generated_hash": "bd55b405fb13c4a2ef2e1fd6a7cce762a68b3d3efedf35d86d1b38103ab19062"
+        },
+        "retention": {
+          "correct": 2,
+          "n": 4,
+          "bits": [
+            true,
+            false,
+            true,
+            false
+          ],
+          "parsed": 0,
+          "weak": {
+            "L": 0.5
+          },
+          "token_ce": 1.264438271522522,
+          "hits": 2,
+          "tokens": 4,
+          "generated_hash": "ac222001831251fb190ae812cb4c38c5d5d59f2a36cb3625278add13c8f05cac"
+        }
+      },
+      "arms": {
+        "control": {
+          "scores": {
+            "dev": {
+              "correct": 8,
+              "n": 16,
+              "bits": [
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                true,
+                false,
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.75,
+                "LXN": 0.25,
+                "R": 0.25,
+                "RNX": 0.75
+              },
+              "token_ce": 1.0998183526098728,
+              "hits": 8,
+              "tokens": 16,
+              "generated_hash": "54ceb1eb8844bb30f03c66d7a31977ab08c0b4d5cff5a83388b820db41f65db5"
+            },
+            "retention": {
+              "correct": 2,
+              "n": 4,
+              "bits": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.5
+              },
+              "token_ce": 0.9824329167604446,
+              "hits": 2,
+              "tokens": 4,
+              "generated_hash": "ac222001831251fb190ae812cb4c38c5d5d59f2a36cb3625278add13c8f05cac"
+            }
+          },
+          "seconds": 5.712794351999946,
+          "steps": 24,
+          "negative": 121,
+          "projected": 0,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 3,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 0,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          }
+        },
+        "rank": {
+          "scores": {
+            "dev": {
+              "correct": 8,
+              "n": 16,
+              "bits": [
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                true,
+                false,
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.75,
+                "LXN": 0.25,
+                "R": 0.25,
+                "RNX": 0.75
+              },
+              "token_ce": 1.1373602263629436,
+              "hits": 8,
+              "tokens": 16,
+              "generated_hash": "54ceb1eb8844bb30f03c66d7a31977ab08c0b4d5cff5a83388b820db41f65db5"
+            },
+            "retention": {
+              "correct": 2,
+              "n": 4,
+              "bits": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.5
+              },
+              "token_ce": 1.029746264219284,
+              "hits": 2,
+              "tokens": 4,
+              "generated_hash": "ac222001831251fb190ae812cb4c38c5d5d59f2a36cb3625278add13c8f05cac"
+            }
+          },
+          "seconds": 5.889471398000069,
+          "steps": 24,
+          "negative": 123,
+          "projected": 0,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 3,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 0,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          }
+        },
+        "banks": {
+          "scores": {
+            "dev": {
+              "correct": 8,
+              "n": 16,
+              "bits": [
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                true,
+                false,
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.75,
+                "LXN": 0.25,
+                "R": 0.25,
+                "RNX": 0.75
+              },
+              "token_ce": 1.1046618930995464,
+              "hits": 8,
+              "tokens": 16,
+              "generated_hash": "54ceb1eb8844bb30f03c66d7a31977ab08c0b4d5cff5a83388b820db41f65db5"
+            },
+            "retention": {
+              "correct": 2,
+              "n": 4,
+              "bits": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.5
+              },
+              "token_ce": 0.9857639074325562,
+              "hits": 2,
+              "tokens": 4,
+              "generated_hash": "ac222001831251fb190ae812cb4c38c5d5d59f2a36cb3625278add13c8f05cac"
+            }
+          },
+          "seconds": 5.579297158999907,
+          "steps": 24,
+          "negative": 121,
+          "projected": 0,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 3,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 0,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          }
+        },
+        "protect": {
+          "scores": {
+            "dev": {
+              "correct": 8,
+              "n": 16,
+              "bits": [
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                true,
+                false,
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.75,
+                "LXN": 0.25,
+                "R": 0.25,
+                "RNX": 0.75
+              },
+              "token_ce": 1.1645513344556093,
+              "hits": 8,
+              "tokens": 16,
+              "generated_hash": "54ceb1eb8844bb30f03c66d7a31977ab08c0b4d5cff5a83388b820db41f65db5"
+            },
+            "retention": {
+              "correct": 2,
+              "n": 4,
+              "bits": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.5
+              },
+              "token_ce": 1.0267904475331306,
+              "hits": 2,
+              "tokens": 4,
+              "generated_hash": "ac222001831251fb190ae812cb4c38c5d5d59f2a36cb3625278add13c8f05cac"
+            }
+          },
+          "seconds": 5.109565127999986,
+          "steps": 24,
+          "negative": 121,
+          "projected": 121,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 3,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 0,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          }
+        },
+        "joint": {
+          "scores": {
+            "dev": {
+              "correct": 8,
+              "n": 16,
+              "bits": [
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                true,
+                false,
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.75,
+                "LXN": 0.25,
+                "R": 0.25,
+                "RNX": 0.75
+              },
+              "token_ce": 1.160981211811304,
+              "hits": 8,
+              "tokens": 16,
+              "generated_hash": "54ceb1eb8844bb30f03c66d7a31977ab08c0b4d5cff5a83388b820db41f65db5"
+            },
+            "retention": {
+              "correct": 2,
+              "n": 4,
+              "bits": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.5
+              },
+              "token_ce": 1.031969003379345,
+              "hits": 2,
+              "tokens": 4,
+              "generated_hash": "ac222001831251fb190ae812cb4c38c5d5d59f2a36cb3625278add13c8f05cac"
+            }
+          },
+          "seconds": 7.21829948300001,
+          "steps": 24,
+          "negative": 123,
+          "projected": 123,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 3,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 0,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          }
+        }
+      },
+      "sample_hash": "9dc32cc7a49ba5a851d9c538d2ece7ad386255175150f1cd993267efe3c7f3e8"
+    },
+    {
+      "seed": 29,
+      "parent": {
+        "dev": {
+          "correct": 8,
+          "n": 16,
+          "bits": [
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            false,
+            true,
+            true
+          ],
+          "parsed": 0,
+          "weak": {
+            "LN": 0.75,
+            "LXN": 0.75,
+            "R": 0.25,
+            "RNX": 0.25
+          },
+          "token_ce": 1.1672429367899895,
+          "hits": 8,
+          "tokens": 16,
+          "generated_hash": "eb9a831042c5ed2fdcfbb71c44a06c36239f338857882e470fe180a82c8c6439"
+        },
+        "retention": {
+          "correct": 3,
+          "n": 4,
+          "bits": [
+            true,
+            true,
+            false,
+            true
+          ],
+          "parsed": 0,
+          "weak": {
+            "L": 0.25
+          },
+          "token_ce": 1.0275154113769531,
+          "hits": 3,
+          "tokens": 4,
+          "generated_hash": "0f9d0d0d75cba3bd2532003e7cc604c961a2d2056a1a14a657fc4d38cb9d75d7"
+        }
+      },
+      "arms": {
+        "control": {
+          "scores": {
+            "dev": {
+              "correct": 9,
+              "n": 16,
+              "bits": [
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.75,
+                "LXN": 0.25,
+                "R": 0.25,
+                "RNX": 0.5
+              },
+              "token_ce": 0.9349360726773739,
+              "hits": 9,
+              "tokens": 16,
+              "generated_hash": "a3a54bb8c3aeaa841f1297b938c98ebca14623fb84dd49a8b89d253f7fedf5f8"
+            },
+            "retention": {
+              "correct": 3,
+              "n": 4,
+              "bits": [
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.25
+              },
+              "token_ce": 0.7622918337583542,
+              "hits": 3,
+              "tokens": 4,
+              "generated_hash": "7ad9352a2d20f5d3862b03ed4d2a45932533282000e64b05205fc1061474366a"
+            }
+          },
+          "seconds": 5.2883133939999425,
+          "steps": 24,
+          "negative": 185,
+          "projected": 0,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 4,
+              "losses": 3
+            },
+            "retention": {
+              "wins": 1,
+              "losses": 1
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 0,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          }
+        },
+        "rank": {
+          "scores": {
+            "dev": {
+              "correct": 7,
+              "n": 16,
+              "bits": [
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                true,
+                false,
+                true,
+                false,
+                false,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.75,
+                "LXN": 0.5,
+                "R": 0.25,
+                "RNX": 0.75
+              },
+              "token_ce": 1.0014254283159971,
+              "hits": 7,
+              "tokens": 16,
+              "generated_hash": "b35030e50f2951f2150ac2d1b03f0f51625d0acc32e7e202ec6eac062221d262"
+            },
+            "retention": {
+              "correct": 2,
+              "n": 4,
+              "bits": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.5
+              },
+              "token_ce": 0.8666220158338547,
+              "hits": 2,
+              "tokens": 4,
+              "generated_hash": "ac222001831251fb190ae812cb4c38c5d5d59f2a36cb3625278add13c8f05cac"
+            }
+          },
+          "seconds": 6.108950224999944,
+          "steps": 24,
+          "negative": 187,
+          "projected": 0,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 4,
+              "losses": 5
+            },
+            "retention": {
+              "wins": 1,
+              "losses": 2
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 0,
+              "losses": 2
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 1
+            }
+          }
+        },
+        "banks": {
+          "scores": {
+            "dev": {
+              "correct": 9,
+              "n": 16,
+              "bits": [
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.75,
+                "LXN": 0.25,
+                "R": 0.25,
+                "RNX": 0.5
+              },
+              "token_ce": 0.9304236583411694,
+              "hits": 9,
+              "tokens": 16,
+              "generated_hash": "a3a54bb8c3aeaa841f1297b938c98ebca14623fb84dd49a8b89d253f7fedf5f8"
+            },
+            "retention": {
+              "correct": 3,
+              "n": 4,
+              "bits": [
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.25
+              },
+              "token_ce": 0.7623032405972481,
+              "hits": 3,
+              "tokens": 4,
+              "generated_hash": "7ad9352a2d20f5d3862b03ed4d2a45932533282000e64b05205fc1061474366a"
+            }
+          },
+          "seconds": 6.060499935000053,
+          "steps": 24,
+          "negative": 186,
+          "projected": 0,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 4,
+              "losses": 3
+            },
+            "retention": {
+              "wins": 1,
+              "losses": 1
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 0,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          }
+        },
+        "protect": {
+          "scores": {
+            "dev": {
+              "correct": 7,
+              "n": 16,
+              "bits": [
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                true,
+                false,
+                true,
+                false,
+                false,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.75,
+                "LXN": 0.5,
+                "R": 0.25,
+                "RNX": 0.75
+              },
+              "token_ce": 1.2000182354822755,
+              "hits": 7,
+              "tokens": 16,
+              "generated_hash": "b35030e50f2951f2150ac2d1b03f0f51625d0acc32e7e202ec6eac062221d262"
+            },
+            "retention": {
+              "correct": 2,
+              "n": 4,
+              "bits": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.5
+              },
+              "token_ce": 0.8459012992680073,
+              "hits": 2,
+              "tokens": 4,
+              "generated_hash": "ac222001831251fb190ae812cb4c38c5d5d59f2a36cb3625278add13c8f05cac"
+            }
+          },
+          "seconds": 5.743464099999983,
+          "steps": 24,
+          "negative": 185,
+          "projected": 185,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 4,
+              "losses": 5
+            },
+            "retention": {
+              "wins": 1,
+              "losses": 2
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 0,
+              "losses": 2
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 1
+            }
+          }
+        },
+        "joint": {
+          "scores": {
+            "dev": {
+              "correct": 7,
+              "n": 16,
+              "bits": [
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                true,
+                false,
+                true,
+                false,
+                false,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.75,
+                "LXN": 0.5,
+                "R": 0.25,
+                "RNX": 0.75
+              },
+              "token_ce": 1.2236514249816537,
+              "hits": 7,
+              "tokens": 16,
+              "generated_hash": "b35030e50f2951f2150ac2d1b03f0f51625d0acc32e7e202ec6eac062221d262"
+            },
+            "retention": {
+              "correct": 2,
+              "n": 4,
+              "bits": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.5
+              },
+              "token_ce": 0.9074367359280586,
+              "hits": 2,
+              "tokens": 4,
+              "generated_hash": "ac222001831251fb190ae812cb4c38c5d5d59f2a36cb3625278add13c8f05cac"
+            }
+          },
+          "seconds": 6.622397603999957,
+          "steps": 24,
+          "negative": 190,
+          "projected": 190,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 4,
+              "losses": 5
+            },
+            "retention": {
+              "wins": 1,
+              "losses": 2
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 0,
+              "losses": 2
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 1
+            }
+          }
+        }
+      },
+      "sample_hash": "d34f46dce148b8ea13a242189d1e8592ffa22273cc06782e0a285bcc8f995e67"
+    },
+    {
+      "seed": 47,
+      "parent": {
+        "dev": {
+          "correct": 6,
+          "n": 16,
+          "bits": [
+            true,
+            false,
+            false,
+            false,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false
+          ],
+          "parsed": 0,
+          "weak": {
+            "LN": 0.75,
+            "LXN": 0.25,
+            "R": 0.5,
+            "RNX": 1.0
+          },
+          "token_ce": 1.279260590672493,
+          "hits": 6,
+          "tokens": 16,
+          "generated_hash": "3894e39a7d0173237c7c0b21437ec50c850c5fe84d30789a610aee33304df72b"
+        },
+        "retention": {
+          "correct": 2,
+          "n": 4,
+          "bits": [
+            true,
+            false,
+            true,
+            false
+          ],
+          "parsed": 0,
+          "weak": {
+            "L": 0.5
+          },
+          "token_ce": 1.1355981230735779,
+          "hits": 2,
+          "tokens": 4,
+          "generated_hash": "ac222001831251fb190ae812cb4c38c5d5d59f2a36cb3625278add13c8f05cac"
+        }
+      },
+      "arms": {
+        "control": {
+          "scores": {
+            "dev": {
+              "correct": 9,
+              "n": 16,
+              "bits": [
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                false,
+                true,
+                false,
+                true,
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.5,
+                "LXN": 0.5,
+                "R": 0.25,
+                "RNX": 0.5
+              },
+              "token_ce": 0.896101824939251,
+              "hits": 9,
+              "tokens": 16,
+              "generated_hash": "53107ffb497ff743f84c9d3db8d2b971ff3dd90afbfdc0d68ece83611d00c942"
+            },
+            "retention": {
+              "correct": 3,
+              "n": 4,
+              "bits": [
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.25
+              },
+              "token_ce": 0.8212604522705078,
+              "hits": 3,
+              "tokens": 4,
+              "generated_hash": "7ad9352a2d20f5d3862b03ed4d2a45932533282000e64b05205fc1061474366a"
+            }
+          },
+          "seconds": 5.686281366000003,
+          "steps": 24,
+          "negative": 175,
+          "projected": 0,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 4,
+              "losses": 1
+            },
+            "retention": {
+              "wins": 1,
+              "losses": 0
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 0,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          }
+        },
+        "rank": {
+          "scores": {
+            "dev": {
+              "correct": 9,
+              "n": 16,
+              "bits": [
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                false,
+                true,
+                false,
+                true,
+                false,
+                true,
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.5,
+                "LXN": 0.75,
+                "R": 0.25,
+                "RNX": 0.25
+              },
+              "token_ce": 0.8881606440991163,
+              "hits": 9,
+              "tokens": 16,
+              "generated_hash": "2a37c3171f0fac4e92746b8f5f6a1c991caed11b03806b8e48406a7535a88da4"
+            },
+            "retention": {
+              "correct": 3,
+              "n": 4,
+              "bits": [
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.25
+              },
+              "token_ce": 0.8393509835004807,
+              "hits": 3,
+              "tokens": 4,
+              "generated_hash": "7ad9352a2d20f5d3862b03ed4d2a45932533282000e64b05205fc1061474366a"
+            }
+          },
+          "seconds": 6.04102569500003,
+          "steps": 24,
+          "negative": 179,
+          "projected": 0,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 5,
+              "losses": 2
+            },
+            "retention": {
+              "wins": 1,
+              "losses": 0
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 1,
+              "losses": 1
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          }
+        },
+        "banks": {
+          "scores": {
+            "dev": {
+              "correct": 9,
+              "n": 16,
+              "bits": [
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                false,
+                true,
+                false,
+                true,
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.5,
+                "LXN": 0.5,
+                "R": 0.25,
+                "RNX": 0.5
+              },
+              "token_ce": 0.8947627320885658,
+              "hits": 9,
+              "tokens": 16,
+              "generated_hash": "53107ffb497ff743f84c9d3db8d2b971ff3dd90afbfdc0d68ece83611d00c942"
+            },
+            "retention": {
+              "correct": 3,
+              "n": 4,
+              "bits": [
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.25
+              },
+              "token_ce": 0.8205651938915253,
+              "hits": 3,
+              "tokens": 4,
+              "generated_hash": "7ad9352a2d20f5d3862b03ed4d2a45932533282000e64b05205fc1061474366a"
+            }
+          },
+          "seconds": 6.259644356000081,
+          "steps": 24,
+          "negative": 175,
+          "projected": 0,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 4,
+              "losses": 1
+            },
+            "retention": {
+              "wins": 1,
+              "losses": 0
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 0,
+              "losses": 0
+            },
+            "retention": {
+              "wins": 0,
+              "losses": 0
+            }
+          }
+        },
+        "protect": {
+          "scores": {
+            "dev": {
+              "correct": 10,
+              "n": 16,
+              "bits": [
+                true,
+                true,
+                true,
+                false,
+                true,
+                false,
+                false,
+                true,
+                false,
+                true,
+                false,
+                true,
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.5,
+                "LXN": 0.5,
+                "R": 0.25,
+                "RNX": 0.25
+              },
+              "token_ce": 0.8794879261404276,
+              "hits": 10,
+              "tokens": 16,
+              "generated_hash": "2dffa485905220b54cae2943573cc29d1fe0d6691ed014f500cacc3ec1994934"
+            },
+            "retention": {
+              "correct": 4,
+              "n": 4,
+              "bits": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.0
+              },
+              "token_ce": 0.7910389453172684,
+              "hits": 4,
+              "tokens": 4,
+              "generated_hash": "3876816e0418d91e224ba20dc9f6d4d72435ed6b4e7370368fd7cb8e4a3344ed"
+            }
+          },
+          "seconds": 5.988568058000055,
+          "steps": 24,
+          "negative": 178,
+          "projected": 178,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 7,
+              "losses": 3
+            },
+            "retention": {
+              "wins": 2,
+              "losses": 0
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 3,
+              "losses": 2
+            },
+            "retention": {
+              "wins": 1,
+              "losses": 0
+            }
+          }
+        },
+        "joint": {
+          "scores": {
+            "dev": {
+              "correct": 11,
+              "n": 16,
+              "bits": [
+                true,
+                true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                true,
+                true,
+                false,
+                true,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "LN": 0.5,
+                "LXN": 0.5,
+                "R": 0.25,
+                "RNX": 0.0
+              },
+              "token_ce": 0.8768621403723955,
+              "hits": 11,
+              "tokens": 16,
+              "generated_hash": "70d17e6b4207d50e7f4a7eac5e85d3f5e5f0e1625a6de701df0aee0430b31851"
+            },
+            "retention": {
+              "correct": 3,
+              "n": 4,
+              "bits": [
+                true,
+                true,
+                false,
+                true
+              ],
+              "parsed": 0,
+              "weak": {
+                "L": 0.25
+              },
+              "token_ce": 0.7999832481145859,
+              "hits": 3,
+              "tokens": 4,
+              "generated_hash": "0f9d0d0d75cba3bd2532003e7cc604c961a2d2056a1a14a657fc4d38cb9d75d7"
+            }
+          },
+          "seconds": 7.1832324729999755,
+          "steps": 24,
+          "negative": 179,
+          "projected": 179,
+          "comparisons": 432,
+          "vs_parent": {
+            "dev": {
+              "wins": 9,
+              "losses": 4
+            },
+            "retention": {
+              "wins": 2,
+              "losses": 1
+            }
+          },
+          "vs_control": {
+            "dev": {
+              "wins": 5,
+              "losses": 3
+            },
+            "retention": {
+              "wins": 1,
+              "losses": 1
+            }
+          }
+        }
+      },
+      "sample_hash": "5d4d88812aaac6de6d4d4991511a985d520bbe5f6d1663e6871776e59131dee9"
+    }
+  ],
+  "memory": {
+    "virtual": 767868928,
+    "rss": 381784064,
+    "peak_virtual": 777711616,
+    "peak_rss": 391409664
+  },
+  "preflight": {
+    "cores": 9,
+    "available_bytes": 9375645696,
+    "cpu_count": 1,
+    "address_limit": 4294967296,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "bounded"
+  },
+  "wall": 122.12882271299998
+}

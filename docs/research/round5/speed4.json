@@ -1,0 +1,269 @@
+{
+  "synthetic": true,
+  "promoted": false,
+  "source": "8b76850311587cf295e6f2190e6440530307960f6eea5f7ce61a96b7165cba54",
+  "experiment": "speed",
+  "screen": {
+    "threads": 4,
+    "simd": "AVX512",
+    "train": [
+      {
+        "name": "native_cut",
+        "proof": "86e0d922e08a96dcb5946dd5c78f0bf03ee3945da54409223b68dac3df0ebbc9",
+        "verified": true,
+        "cold": 0.35911356899998736,
+        "setup": 0.006056730000068455,
+        "warm": [
+          0.37067576599997665,
+          0.3230916189999107,
+          0.29687301299998126,
+          0.43583078300002853
+        ],
+        "median": 0.34688369249994366,
+        "measured": 1.791641479999953,
+        "seconds": 0.34690197910644377,
+        "peak_rss": 520601600,
+        "policy": {
+          "backend": "native",
+          "cuts": [
+            0,
+            1,
+            2
+          ],
+          "optimizer": "ram",
+          "schedule": "full",
+          "micro": 1,
+          "lr": 0.0003,
+          "pad_id": null,
+          "head": "all",
+          "clip": 1.0,
+          "defer_routes": true
+        }
+      },
+      {
+        "name": "native",
+        "proof": "86e0d922e08a96dcb5946dd5c78f0bf03ee3945da54409223b68dac3df0ebbc9",
+        "verified": true,
+        "cold": 0.2499650989999509,
+        "setup": 0.006606611999927736,
+        "warm": [
+          0.2928010189999668,
+          0.28375206100008654,
+          0.2257098349999751,
+          0.2418190629999799
+        ],
+        "median": 0.2627855620000332,
+        "measured": 1.300653688999887,
+        "seconds": 0.2627793481490331,
+        "peak_rss": 573935616,
+        "policy": {
+          "backend": "native",
+          "cuts": [],
+          "optimizer": "ram",
+          "schedule": "full",
+          "micro": 1,
+          "lr": 0.0003,
+          "pad_id": null,
+          "head": "all",
+          "clip": 1.0,
+          "defer_routes": true
+        }
+      },
+      {
+        "name": "workspace",
+        "proof": "86e0d922e08a96dcb5946dd5c78f0bf03ee3945da54409223b68dac3df0ebbc9",
+        "verified": true,
+        "cold": 0.3939419429999589,
+        "setup": 1.0648152839999057,
+        "warm": [
+          0.4103177559999267,
+          0.37514724499999375,
+          0.33652513800007,
+          0.35821971799998664
+        ],
+        "median": 0.3666834814999902,
+        "measured": 2.9389670839998416,
+        "seconds": 0.36777555524549005,
+        "peak_rss": 675745792,
+        "policy": {
+          "backend": "workspace",
+          "cuts": [],
+          "optimizer": "ram",
+          "schedule": "full",
+          "micro": 1,
+          "lr": 0.0003,
+          "pad_id": null,
+          "head": "all",
+          "clip": 1.0,
+          "defer_routes": true
+        }
+      },
+      {
+        "name": "selective",
+        "proof": "86e0d922e08a96dcb5946dd5c78f0bf03ee3945da54409223b68dac3df0ebbc9",
+        "verified": true,
+        "cold": 0.35491511299994727,
+        "setup": 0.008791538999957993,
+        "warm": [
+          0.4039649520000239,
+          0.3265531759999476,
+          0.3262905740000406,
+          0.3183979939999517
+        ],
+        "median": 0.3264218749999941,
+        "measured": 1.738913347999869,
+        "seconds": 0.326459159776994,
+        "peak_rss": 683499520,
+        "policy": {
+          "backend": "selective",
+          "cuts": [],
+          "optimizer": "ram",
+          "schedule": "full",
+          "micro": 1,
+          "lr": 0.0003,
+          "pad_id": null,
+          "head": "all",
+          "clip": 1.0,
+          "defer_routes": true
+        }
+      },
+      {
+        "name": "workspace_cut",
+        "proof": "86e0d922e08a96dcb5946dd5c78f0bf03ee3945da54409223b68dac3df0ebbc9",
+        "verified": true,
+        "cold": 0.5133608410000079,
+        "setup": 0.007742552999957297,
+        "warm": [
+          0.49413735899997846,
+          0.44576486300002216,
+          0.4296733610000274,
+          0.4681475950000049
+        ],
+        "median": 0.45695622900001354,
+        "measured": 2.358826571999998,
+        "seconds": 0.4570203761650135,
+        "peak_rss": 695443456,
+        "policy": {
+          "backend": "workspace",
+          "cuts": [
+            0,
+            1,
+            2
+          ],
+          "optimizer": "ram",
+          "schedule": "full",
+          "micro": 1,
+          "lr": 0.0003,
+          "pad_id": null,
+          "head": "all",
+          "clip": 1.0,
+          "defer_routes": true
+        }
+      }
+    ],
+    "generate": [
+      {
+        "name": "reference",
+        "proof": "30fc3270dd5901b05b1eef13773a07e868aa253f6bdd3ce5929148cdd418210e",
+        "verified": true,
+        "cold": 0.30451025299998946,
+        "setup": 0.0,
+        "warm": [
+          0.2951075299999957,
+          0.2965924869999981,
+          0.3208318000000645,
+          0.29260610699998324
+        ],
+        "median": 0.2958500084999969,
+        "measured": 1.509648177000031,
+        "seconds": 0.29585866874449684,
+        "peak_rss": 695443456
+      },
+      {
+        "name": "incremental",
+        "proof": "30fc3270dd5901b05b1eef13773a07e868aa253f6bdd3ce5929148cdd418210e",
+        "verified": true,
+        "cold": 0.18975447700006498,
+        "setup": 0.0,
+        "warm": [
+          0.17305944399993223,
+          0.13822689699998136,
+          0.12640228099996875,
+          0.13763529799996377
+        ],
+        "median": 0.13793109749997257,
+        "measured": 0.7650783969999111,
+        "seconds": 0.13798292087947267,
+        "peak_rss": 695443456
+      },
+      {
+        "name": "dynamic",
+        "proof": "30fc3270dd5901b05b1eef13773a07e868aa253f6bdd3ce5929148cdd418210e",
+        "verified": true,
+        "cold": 0.07752506199994968,
+        "setup": 0.0,
+        "warm": [
+          0.07412209799997527,
+          0.09813678000000436,
+          0.11162032000004274,
+          0.12319038399994042
+        ],
+        "median": 0.10487855000002355,
+        "measured": 0.4845946439999125,
+        "seconds": 0.10485119651202347,
+        "peak_rss": 695443456
+      },
+      {
+        "name": "cache",
+        "proof": "30fc3270dd5901b05b1eef13773a07e868aa253f6bdd3ce5929148cdd418210e",
+        "verified": true,
+        "cold": 0.8093108669999083,
+        "setup": 0.0,
+        "warm": [
+          0.17849934200000916,
+          0.20524069099997178,
+          0.2056579640000109,
+          0.209165842999937
+        ],
+        "median": 0.20544932749999134,
+        "measured": 1.6078747069998371,
+        "seconds": 0.20605318903949127,
+        "peak_rss": 695443456
+      }
+    ],
+    "bf16": {
+      "bitwise": false,
+      "max_abs": 0.008125633001327515,
+      "argmax_equal": true,
+      "enabled": false
+    },
+    "workload": {
+      "arm": "joint",
+      "optimizer": "ram",
+      "horizon": 1000,
+      "budget": 4,
+      "repeats": 4,
+      "parent": "f3eb95c86252ced56d9e8c5c28a85e8a03bfcd0a17dfd8de77bcf15e3330e567"
+    },
+    "selected": {
+      "train": "native",
+      "generate": "dynamic"
+    }
+  },
+  "memory": {
+    "virtual": 1725325312,
+    "rss": 637222912,
+    "peak_virtual": 1762480128,
+    "peak_rss": 695443456
+  },
+  "preflight": {
+    "cores": 9,
+    "available_bytes": 9663741952,
+    "cpu_count": 4,
+    "address_limit": 4294967296,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "bounded"
+  },
+  "wall": 21.42601347599998
+}
