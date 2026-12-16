@@ -45,7 +45,7 @@ class FakeGH:
             if self.fail_download: data=b'x'+data[1:]
             (Path(args[args.index('--dir')+1])/name).write_bytes(data); return ''
         if args[:2]==('release','edit'):
-            self.writes+=1; self.info['draft']=False; return ''
+            self.writes+=1; self.info['draft']=False; self.info['immutable']=True; return ''
         raise AssertionError(args)
 
 
@@ -100,3 +100,43 @@ def test_stage_single_asset_and_block_unreviewed_name(tmp_path,monkeypatch):
     assert set(x.name for x in stage.iterdir())=={'v9b-part-000.bin'} and b.sha(stage/result['asset'])==result['sha256']
     with pytest.raises(ValueError): g.stage_asset(42,r['receipt_sha256'],'../bad',tmp_path/'bad-stage')
     assert not (tmp_path/'bad-stage').exists()
+
+
+
+def test_nonimmutable_release_rejected(tmp_path,monkeypatch):
+    _,p=fixture(tmp_path,monkeypatch); api=FakeGH(); monkeypatch.setattr(g,'gh',api); r=g.publish(42,p)
+    api.info['immutable']=False; writes=api.writes
+    with pytest.raises(ValueError): g.publish(42,p)
+    with pytest.raises(ValueError): g.restore(42,r['receipt_sha256'],tmp_path/'restore')
+    assert api.writes==writes
+
+
+def test_collection_files_only(tmp_path,monkeypatch):
+    root,_=fixture(tmp_path,monkeypatch)
+    class Response:
+        def __init__(self,status,headers=None,data=b'',payload=None): self.status_code=status; self.headers=headers or {}; self.data=data; self.payload=payload
+        def __enter__(self): return self
+        def __exit__(self,*a): pass
+        def json(self): return self.payload
+        def iter_content(self,n): yield self.data
+    class Session:
+        def __init__(self): self.headers={}; self.calls=[]
+        def __enter__(self): return self
+        def __exit__(self,*a): pass
+        def post(self,url,**kw):
+            assert url==g.HOST+'/oidc/v1/token' and kw['auth']==(g.RUNNER,'fixture-secret') and kw['data']=={'grant_type':'client_credentials','scope':'files'} and kw['allow_redirects'] is False and self.trust_env is False
+            self.calls.append('token'); return Response(200,payload={'access_token':'fixture-token','token_type':'Bearer','scope':'files'})
+        def source(self,url,kw):
+            from urllib.parse import unquote
+            prefix=g.HOST+'/api/2.0/fs/files'+g.VOLUME
+            assert url.startswith(prefix) and kw['allow_redirects'] is False and self.headers['Authorization']=='Bearer fixture-token'
+            name=unquote(url[len(prefix):]); assert b.allowed(name); return (root/name).read_bytes()
+        def head(self,url,**kw):
+            data=self.source(url,kw); self.calls.append('HEAD'); return Response(200,{'Content-Length':str(len(data)),'Last-Modified':'Wed, 16 Dec 2026 00:00:00 GMT'})
+        def get(self,url,**kw):
+            data=self.source(url,kw); h=kw['headers']; lo,hi=map(int,h['Range'][6:].split('-')); self.calls.append('GET'); assert h['If-Unmodified-Since']=='Wed, 16 Dec 2026 00:00:00 GMT'
+            block=data[lo:hi+1]; return Response(206,{'Content-Length':str(len(block)),'Content-Range':f'bytes {lo}-{hi}/{len(data)}','Last-Modified':h['If-Unmodified-Since']},block)
+    session=Session(); monkeypatch.setenv('VINCENT_CHECKPOINT_EXPORT_CLIENT_SECRET','fixture-secret'); monkeypatch.setattr('requests.Session',lambda:session)
+    cost=tmp_path/'cost.json'; cost.write_text(json.dumps({'workspace':g.HOST,'destination':g.REPO,'verified_zero_cost':True,'max_bytes':b.CAP,'evidence':'synthetic cost receipt only'}))
+    dest=tmp_path/'collected'; out=g.collect(dest,cost)
+    assert out['verified_original_files']==len(b.inventory(root)) and b.inventory(dest)==b.inventory(root) and session.calls.count('token')==1
