@@ -1,0 +1,22 @@
+name: Vincent private CPU gate unit tests
+on:
+  push:
+    branches: [research/round4-round5-integration-20261216]
+    paths:
+      - 'experiments/v9b_r3/private_cpu_parity.py'
+      - 'experiments/v9b_r3/private_cpu_parity_test.py'
+      - '.github/workflows/vincent-private-cpu-gate.yml'
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m unittest experiments.v9b_r3.private_cpu_parity_test -v
