@@ -68,6 +68,10 @@ def enter(threads=4, limit=LIMIT):
 def ensure():
     import torch
     bound=resource.getrlimit(resource.RLIMIT_AS)[0]
+    require(os.environ.get('NUMBA_THREADING_LAYER')=='workqueue'
+            and torch.get_num_threads()==len(os.sched_getaffinity(0))
+            and torch.get_num_threads()==int(os.environ.get('NUMBA_NUM_THREADS','0')),
+            'worker limits changed')
     require(0<bound<=LIMIT and 1<=len(os.sched_getaffinity(0))<=MAX_CORES
             and 1<=torch.get_num_threads()<=MAX_CORES and torch.get_num_interop_threads()==1
             and torch.version.cuda is None and torch.version.hip is None

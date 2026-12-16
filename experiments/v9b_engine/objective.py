@@ -35,7 +35,7 @@ def hidden(m,x):
 
 
 @torch.no_grad()
-def fractions(m,splits,pad_id):
+def route_counts(m,splits,pad_id):
     # argmax fractions are constants in the native objective's derivative.
     # Use the actual softmax, including ties. Only small counts survive a split.
     counts=[torch.zeros(l.num_peers,dtype=torch.long) for l in m.layers]
@@ -47,7 +47,35 @@ def fractions(m,splits,pad_id):
             p=z.softmax(-1)
             selected=p if pad_id is None else p[x!=pad_id]
             acc.add_(torch.bincount(selected.argmax(-1).flatten(),minlength=z.size(-1)))
-    return [c.float()/c.sum() for c in counts]
+    return counts
+
+
+def fractions(m,splits,pad_id):
+    return [c.float()/c.sum() for c in route_counts(m,splits,pad_id)]
+
+
+class FirstChunk:
+    """Pre-count only the tail. Complete one layer's histogram on the live first
+    forward. The statistic does not feed the next layer. Reuse its detached
+    value during backward replay and for all later chunks.
+    """
+    def __init__(self,m,chunks,pad_id):
+        self.tail=route_counts(m,chunks[1:],pad_id)
+        self.proportions=[None]*len(self.tail)
+
+    @torch.no_grad()
+    def resolve(self,i,selected):
+        counts=self.tail[i]+torch.bincount(selected.argmax(-1).flatten(),minlength=len(self.tail[i]))
+        current=counts.float()/counts.sum()
+        if self.proportions[i] is None:
+            self.proportions[i]=current
+        else:
+            require(torch.equal(current,self.proportions[i]),'router decision changed during replay')
+        return current
+
+    def finished(self):
+        require(all(t is not None for t in self.proportions),'incomplete routing decisions')
+        return self.proportions
 
 
 @contextmanager
@@ -56,9 +84,10 @@ def global_aux(m,x,positions,counts,pad_id):
     from .remat import replace
     with ExitStack() as stack:
         if counts is not None:
-            require(len(counts)==len(m.layers),'router count')
-            for layer,frac in zip(m.layers,counts):
-                def adjusted(h,*,omit_peer=None,fn=layer.forward,f=frac,router=layer.router):
+            pending=isinstance(counts,FirstChunk)
+            require(pending or len(counts)==len(m.layers),'router count')
+            for idx,layer in enumerate(m.layers):
+                def adjusted(h,*,omit_peer=None,fn=layer.forward,i=idx,router=layer.router):
                     observed=[]
                     handle=router.register_forward_hook(lambda mod,args,z:observed.append(z))
                     try:
@@ -68,6 +97,7 @@ def global_aux(m,x,positions,counts,pad_id):
                     z,=observed
                     p=z.softmax(-1)
                     selected=p.reshape(-1,p.shape[-1]) if pad_id is None else p[x!=pad_id]
+                    f=counts.resolve(i,selected) if pending else counts[i]
                     return out,z.size(-1)*((selected.sum(0)/positions)*f).sum(),weights
                 stack.enter_context(replace(layer,'forward',adjusted))
         yield

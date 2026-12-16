@@ -59,7 +59,14 @@ def run(args,doc):
             def update(audit):
                 return torch_update(m,opt,x,y,cuts,audit)
         else:
-            pol=Policy(args.backend,cuts,args.optimizer,head=args.head,micro=args.micro)
+            backend=args.backend
+            if backend=='compose':
+                from .composition import Composed
+                require(args.micro>0,'explicit batch required for experimental composition')
+                comp=stack.enter_context(Composed(m).active())
+                doc['experimental_composition_bytes']=comp.bytes
+                backend='native'
+            pol=Policy(backend,cuts,args.optimizer,head=args.head,micro=args.micro,defer_routes=not args.prepass)
             trainer=stack.enter_context(Trainer(m,pol))
             doc['setup_info']=trainer.setup
             def update(audit):
@@ -100,8 +107,9 @@ def main():
     start=time.perf_counter()
     p=argparse.ArgumentParser()
     p.add_argument('out',type=Path)
-    p.add_argument('backend',choices=['torch','native','tape','fused_tape','workspace'])
+    p.add_argument('backend',choices=['torch','native','tape','fused_tape','workspace','selective','compose'])
     p.add_argument('--optimizer',default='ram')
+    p.add_argument('--prepass',action='store_true')
     p.add_argument('--head',default='all')
     p.add_argument('--scale',type=float,default=1.)
     p.add_argument('--threads',type=int,default=4)

@@ -1,16 +1,22 @@
 """Local dense training. Frozen int8 buffers never become optimization parameters."""
 import math
+import threading
 import time
 from contextlib import ExitStack
 from dataclasses import dataclass
 import torch
 from experiments.v9b_r3.cpu_inference_acceleration import fused_dequant
 from .resources import MIB, ensure, room, require
-from .remat import WeightTape
+from .remat import WeightTape,replace
 from .workspace import Workspace
 from .optimizer import Adam
-from .objective import validate,fractions,objective
+from .objective import validate,fractions,objective,FirstChunk
 from .workload import tensors
+
+
+# Numba's workqueue cannot run overlapping parallel calls. Scope one trainer per
+# dedicated process and keep the original native module descriptors intact.
+_EXCLUSIVE=threading.Lock()
 
 
 @dataclass(frozen=True)
@@ -24,14 +30,16 @@ class Policy:
     pad_id:int|None=None
     head:str='all'
     clip:float=1.
+    defer_routes:bool=True
 
     def __post_init__(self):
-        require(self.backend in ('native','tape','fused_tape','workspace'), 'backend')
+        require(type(self.defer_routes) is bool,'router policy')
+        require(self.backend in ('native','tape','fused_tape','workspace','selective'), 'backend')
         require(self.optimizer in ('ram','paged','sgd') and 0<self.lr<1,'optimizer')
         require(self.schedule in ('full','rotate','thaw','blocks'),'schedule')
-        require(0<=self.micro and isinstance(self.micro,int) and self.head in ('all','supervised')
+        require(type(self.micro) is int and 0<=self.micro and (self.pad_id is None or type(self.pad_id) is int) and self.head in ('all','supervised')
                 and math.isfinite(self.clip) and self.clip>0, 'update policy')
-        require(len(set(self.cuts))==len(self.cuts) and all(i in (0,1,2) for i in self.cuts),'cuts')
+        require(isinstance(self.cuts,tuple) and len(set(self.cuts))==len(self.cuts) and all(type(i) is int and i in (0,1,2) for i in self.cuts),'cuts')
 
 
 def graph(m):
@@ -91,9 +99,11 @@ class Trainer:
         self.policy=policy
         self.params=dict(m.named_parameters())
         self.original={n:p.requires_grad for n,p in self.params.items()}
-        self.training=m.training
+        self.training={mod:mod.training for mod in m.modules()}
+        self.buffer_versions=self.frozen()
         self.groups=partition(m,policy.schedule)
-        self.opt=Adam(m,policy.lr,storage=policy.optimizer,scratch=scratch)
+        self.scratch=scratch
+        self.opt=None
         self.slab=None
         self.stack=ExitStack()
         self.completed=0
@@ -103,13 +113,21 @@ class Trainer:
 
     def __enter__(self):
         require(not self.ready and not self.bad,'invalid trainer lifecycle')
+        require(_EXCLUSIVE.acquire(blocking=False),'trainer already active')
+        self.owner=threading.get_ident()
         try:
+            self.opt=Adam(self.m,self.policy.lr,storage=self.policy.optimizer,scratch=self.scratch)
             self.m.train()
-            if self.policy.backend=='workspace':
-                self.slab=Workspace(self.m)
+            if self.policy.backend in ('workspace','selective'):
+                self.slab=Workspace(self.m,selective=self.policy.backend=='selective')
                 self.stack.enter_context(self.slab.active())
                 self.setup['workspace_bytes']=self.slab.bytes
             if self.policy.backend=='fused_tape':
+                for mod in self.m.modules():
+                    if getattr(mod,'use_int8',False):
+                        for key in ('_get_weight','_get'):
+                            if callable(getattr(mod,key,None)):
+                                self.stack.enter_context(replace(mod,key,getattr(mod,key)))
                 info=self.stack.enter_context(fused_dequant(self.m,threads=torch.get_num_threads()))
                 require(info['enabled'],'fused kernel unavailable')
                 self.setup['fused']=info
@@ -120,15 +138,23 @@ class Trainer:
             raise
 
     def __exit__(self,*args):
-        self.stack.close()
-        self.slab=None
-        self.opt.close()
-        for name,p in self.params.items():
-            p.grad=None
-            p.requires_grad_(self.original[name])
-        self.m.train(self.training)
-        self.ready=False
-        self.bad=True
+        try:
+            self.stack.close()
+            self.slab=None
+            if self.opt is not None:
+                self.opt.close()
+            for name,p in self.params.items():
+                p.grad=None
+                p.requires_grad_(self.original[name])
+            for mod,training in self.training.items():
+                mod.training=training
+        finally:
+            self.ready=False
+            self.bad=True
+            _EXCLUSIVE.release()
+
+    def frozen(self):
+        return tuple((k,id(t),t._version) for k,t in self.m.named_buffers())
 
     def next_group(self):
         i=self.completed
@@ -141,7 +167,8 @@ class Trainer:
             return min(batch,self.policy.micro)
         sizes=activation_bytes(self.m)
         reserve=(self.opt.max_state-self.opt.resident if self.policy.optimizer=='ram' else 0)
-        reserve+=sum(self.params[n].nbytes for n in self.next_group())+192*MIB
+        # One conservative plan must cover *later* phases of the schedule.
+        reserve+=max(sum(self.params[n].nbytes for n in group) for group in self.groups)+192*MIB
         if self.policy.backend=='native':
             by_layer=[sum(b.numel()*4 for b in l.buffers() if b.dtype==torch.int8) for l in self.m.layers]
             reserve+=sum(v for j,v in enumerate(by_layer) if j not in self.policy.cuts)
@@ -154,7 +181,10 @@ class Trainer:
 
     def update(self,x,y,*,audit=False,micro=None):
         require(self.ready and not self.bad,'restore last generation before continuing')
+        require(self.owner==threading.get_ident() and torch.is_grad_enabled()
+                and not torch.is_autocast_enabled('cpu'),'single-owner FP32 grad mode required')
         ensure()
+        require(self.frozen()==self.buffer_versions,'frozen buffers changed')
         validate(self.m,x,y)
         n=len(x)
         p=self.policy
@@ -178,7 +208,10 @@ class Trainer:
         total=0.
         fwd=bwd=0.
         try:
-            counts=fractions(self.m,chunks,pad) if len(chunks)>1 or pad is not None else None
+            counts=None
+            if len(chunks)>1 or pad is not None:
+                compute=FirstChunk if p.defer_routes else fractions
+                counts=compute(self.m,chunks,pad)
             extra=time.perf_counter()-before
             with ExitStack() as stack:
                 if p.backend in ('tape','fused_tape'):
@@ -191,6 +224,8 @@ class Trainer:
                     fwd+=time.perf_counter()-t
                     t=time.perf_counter()
                     loss.backward()
+                    if isinstance(counts,FirstChunk):
+                        counts=counts.finished()
                     bwd+=time.perf_counter()-t
                     del loss
             t=time.perf_counter()
@@ -202,6 +237,7 @@ class Trainer:
                 grad=tensors((n,self.params[n].grad) for n in active)
                 nonzero=[n for n in active if self.params[n].grad.count_nonzero().item()]
             t=time.perf_counter()
+            require(self.frozen()==self.buffer_versions,'frozen buffers changed during update')
             changed=self.opt.step(active,audit=audit)
             elapsed=time.perf_counter()-t
             self.completed+=1

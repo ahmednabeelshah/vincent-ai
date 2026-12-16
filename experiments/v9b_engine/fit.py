@@ -1,5 +1,9 @@
 """Local training entry points. Only call on a disposable, already admitted student."""
 import time
+import re
+import fcntl
+import os
+import tempfile
 from pathlib import Path
 import torch
 
@@ -34,13 +38,26 @@ def export_student(m,tok,destination,lineage):
     path=Path(destination)
     require(not path.exists() and not path.is_symlink(),'new private export path required')
     require(tok.vocab_size==m.vocab_size,'wrong tokenizer')
-    manifest=save_vincent_checkpoint(m,tok,path,max_shard_bytes=24<<20,
-        extra_provenance={'development_only':True,'promoted':False,'lineage':lineage})
-    for member in path.iterdir():
-        sync(member)
-    sync(path)
-    sync(path.parent)
-    return sha(path/'provenance_manifest.json'),manifest
+    path.parent.mkdir(parents=True,mode=0o700,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=path.parent,prefix='.export-') as tmp:
+        stage=Path(tmp)/'student'
+        manifest=save_vincent_checkpoint(m,tok,stage,max_shard_bytes=24<<20,
+            extra_provenance={'development_only':True,'promoted':False,'lineage':lineage})
+        for member in stage.iterdir():
+            regular(member)
+            sync(member)
+        stage.chmod(0o700)
+        sync(stage)
+        signature=sha(stage/'provenance_manifest.json')
+        fd=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+        try:
+            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            require(not path.exists() and not path.is_symlink(),'concurrent export')
+            stage.rename(path)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    return signature,manifest
 
 
 def session(m,x,y,*,policy,journal,total_steps,batch_size,tokenizer_hash,seed=410,
@@ -51,15 +68,16 @@ def session(m,x,y,*,policy,journal,total_steps,batch_size,tokenizer_hash,seed=41
     Use fixed-width buckets. Never pass a validation or historical score panel.
     """
     ensure()
-    require(total_steps>0 and interval>0 and 0<batch_size<=len(x) and
+    require(all(type(n) is int for n in (interval,total_steps,batch_size)) and total_steps>0 and interval>0 and 0<batch_size<=len(x) and
             len(x)%batch_size==0 and type(seed) is int,'whole batches and positive counts required')
-    require(isinstance(tokenizer_hash,str) and len(tokenizer_hash)==64,'tokenizer digest')
+    require(isinstance(tokenizer_hash,str) and re.fullmatch('[a-f0-9]{64}',tokenizer_hash),'tokenizer digest')
     validate(m,x,y)
     data_hash=digest([tensors([('tokens',x),('labels',y)]),batch_size])
     torch.manual_seed(seed)
     timings=[]
     with Trainer(m,policy,scratch) as trainer:
         binding=identity(trainer,data_hash,seed,tokenizer_hash)
+        buffers=tensors(m.named_buffers())
         with Journal(journal,binding) as log:
             start=time.perf_counter()
             state=log.restore(trainer)
@@ -83,8 +101,8 @@ def session(m,x,y,*,policy,journal,total_steps,batch_size,tokenizer_hash,seed=41
                 state['last_loss']=record['loss']
                 if trainer.completed%interval==0 or trainer.completed==total_steps:
                     start=time.perf_counter()
-                    path=log.save(trainer,state,fault=fault)
-                    log.verify(trainer,path)
+                    require(buffers==tensors(m.named_buffers()),'refusing to publish mutated buffers')
+                    log.save(trainer,state,fault=fault)
                     record['checkpoint']=time.perf_counter()-start
                 timings.append(record)
             return dict(completed=trainer.completed,resumed=resumed,identity=binding,

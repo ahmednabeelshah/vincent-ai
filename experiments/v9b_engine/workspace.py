@@ -64,15 +64,54 @@ class Product(torch.autograd.Function):
         return ctx.slab.mm(dy,q,s,True),None,None,None
 
 
+class Replay(torch.autograd.Function):
+    """Rebuild one cheap subgraph. Pass every participating leaf explicitly."""
+    @staticmethod
+    def forward(ctx,fn,*values):
+        ctx.fn=fn
+        ctx.save_for_backward(*values)
+        return fn(*values)
+
+    @staticmethod
+    @torch.autograd.function.once_differentiable
+    def backward(ctx,dy):
+        inputs=ctx.saved_tensors
+        need=ctx.needs_input_grad[1:]
+        with torch.enable_grad():
+            local=[t.detach().requires_grad_(flag) for t,flag in zip(inputs,need)]
+            y=ctx.fn(*local)
+            grads=iter(torch.autograd.grad(y,[t for t in local if t.requires_grad],dy))
+        return (None,*(next(grads) if flag else None for flag in need))
+
+
+def norm_replay(module):
+    # Norm-spectral peers are comparatively cheap and save two very wide activations.
+    require(module.in_bridge.bias is None and module.out_bridge.bias is None,
+            'bias-free spectral projections required')
+    def core(x,inside,outside,nw):
+        return F.linear(F.silu(F.linear(x,inside)*nw),outside)
+    def run(x):
+        nw=module._get_weight('norm_weight',x.dtype)
+        y=Replay.apply(core,x,module.in_bridge.weight,module.out_bridge.weight,nw)
+        return module.branch_scale*module.branch_norm(y)
+    return run
+
+
 class Workspace:
-    def __init__(self,model):
+    def __init__(self,model,*,selective=False):
         ensure()
         self.modules=[]
+        self.norms=[]
+        self.selective=selective
         buffers=[]
         for _,bank in model.iter_peers():
             for b in [bank.base,*bank.blocks]:
                 kind=form(b)
                 if kind=='norm_spectral':
+                    if selective:
+                        require('forward' not in vars(b) and type(b) is HeterogeneousPeerBranch,
+                                'unwrapped spectral branches required')
+                        self.norms.append(b)
                     continue
                 require(b.use_int8 and '_get_weight' not in vars(b) and
                         'forward' not in vars(b),'requires unwrapped frozen int8 branches')
@@ -122,13 +161,18 @@ class Workspace:
                     y=F.silu(y)
             else:
                 g,u=linear(v,'gate'),linear(v,'up')
-                y=linear(situ(g,u) if kind=='situ' else F.silu(g)*u,'down')
+                def gate(a,c):
+                    return situ(a,c) if kind=='situ' else F.silu(a)*c
+                h=Replay.apply(gate,g,u) if self.selective else gate(g,u)
+                y=linear(h,'down')
             return b.branch_scale*b.branch_norm(b.out_bridge(y))
         return compute
 
     @contextmanager
     def active(self):
         with ExitStack() as stack:
+            for b in self.norms:
+                stack.enter_context(replace(b,'forward',norm_replay(b)))
             for b,kind in self.modules:
                 stack.enter_context(replace(b,'forward',self.branch(b,kind)))
             yield self

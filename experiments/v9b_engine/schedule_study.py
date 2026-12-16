@@ -12,7 +12,8 @@ SEEDS=(47,53,59)
 def data(seed):
     from .workload import stress
     # Fixed cyclic process. Exclude overlaps by entire (start, increment) identity.
-    x,y=stress(256,24,1800+seed)
+    import torch
+    x,y=(torch.cat(parts) for parts in zip(*(stress(64,24,1800+4*seed+i) for i in range(4))))
     rows=list(dict.fromkeys(tuple(v) for v in x.tolist()))
     selected=[x.tolist().index(list(k)) for k in rows[:64]]
     require(len(selected)==64,'distinct sequences')

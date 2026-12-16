@@ -11,7 +11,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import tempfile
 import uuid
 from dataclasses import asdict
 
@@ -54,6 +53,8 @@ def identity(trainer,data_hash,run_seed,tokenizer_hash):
     root=pkg.parents[1]
     for name in ('vincent/neural_fusion/vincent_native/architecture.py',
                  'vincent/neural_fusion/expanded_fusion.py','vincent/neural_fusion/kimi_situ_expansion.py',
+                 'vincent/neural_fusion/vincent_native/alignment_and_compression.py',
+                 'experiments/v9b_next/requirements.lock',
                  'experiments/v9b_r3/cpu_inference_acceleration.py'):
         code[name]=sha(root/name)
     return digest(dict(version=1,source=code,torch=str(torch.__version__),
@@ -71,9 +72,12 @@ class Journal:
         self.keep=keep
         self.lock=None
         self.fallbacks=0
+        self.latest=None
+        self.failed=set()
         require(keep>=2 and re.fullmatch('[0-9a-f]{64}',identity),'journal contract')
 
     def __enter__(self):
+        require(self.lock is None,'journal already open')
         self.path.mkdir(mode=0o700,parents=True,exist_ok=True)
         require(not self.path.is_symlink() and self.path.is_dir(),'unsafe journal path')
         self.lock=os.open(self.path/'.writer',os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
@@ -89,6 +93,16 @@ class Journal:
                 sync(self.path)
             regular(pin,64)
             require(pin.read_text()==self.identity,'run identity mismatch')
+            # Only our abandoned, unpublished generations. Never follow links.
+            for stage in self.path.glob(f'.partial-{self.identity}-*'):
+                if (not stage.is_symlink() and stage.is_dir()
+                    and re.fullmatch(r'[0-9a-f]{32}',stage.name.split('-')[-1])
+                    and all(p.is_file() and not p.is_symlink() and
+                            (p.name in ('COMPLETE','manifest.json') or PART.fullmatch(p.name))
+                            for p in stage.iterdir())):
+                    shutil.rmtree(stage)
+            self.failed.clear()
+            self.latest=0 if not self.generations() else None
             return self
         except BaseException:
             self.__exit__(None,None,None)
@@ -107,7 +121,9 @@ class Journal:
         require(all(p.grad is None for p in tr.params.values()),'cannot commit a partial step')
         step=tr.completed
         final=self.path/f'g-{step:012d}-{uuid.uuid4().hex}'
-        stage=Path(tempfile.mkdtemp(dir=self.path,prefix='.partial-'))
+        require(self.latest is not None and self.latest<step<10**12,'restore before advancing')
+        stage=self.path/f'.partial-{self.identity}-{uuid.uuid4().hex}'
+        stage.mkdir(mode=0o700)
         files={}
         buf={}
         size=0
@@ -145,14 +161,18 @@ class Journal:
             (stage/'COMPLETE').write_text(sha(manifest))
             sync(stage/'COMPLETE')
             sync(stage)
+            self.verify(tr,stage,expected_step=step)
             if fault is not None:
                 fault('before_publish')
             os.rename(stage,final)
             sync(self.path)
+            self.latest=step
             if fault is not None:
                 fault('after_publish')
-            for old in self.generations()[self.keep:]:
-                if old.is_dir() and not old.is_symlink():
+            # An invalid newer generation must not evict the last usable fallback.
+            candidates=[p for p in self.generations() if p not in self.failed]
+            for old in candidates[self.keep:]:
+                if old.is_dir() and not old.is_symlink() and self.owned(old):
                     shutil.rmtree(old)
             sync(self.path)
             return final
@@ -160,7 +180,20 @@ class Journal:
             if stage.exists():
                 shutil.rmtree(stage)
 
-    def verify(self,tr,path):
+    def owned(self,path):
+        try:
+            marker=path/'manifest.json'
+            regular(marker)
+            require(marker.stat().st_size<=2*MIB,'manifest size')
+            doc=json.loads(marker.read_text())
+            return (doc['identity']==self.identity and
+                    all(not p.is_symlink() and p.is_file() and
+                        (p.name in ('manifest.json','COMPLETE') or PART.fullmatch(p.name))
+                        for p in path.iterdir()))
+        except (ValueError,TypeError,KeyError,OSError):
+            return False
+
+    def verify(self,tr,path,*,expected_step=None):
         require(path.is_dir() and not path.is_symlink(),'invalid generation directory')
         marker=path/'COMPLETE'
         mf=path/'manifest.json'
@@ -168,7 +201,11 @@ class Journal:
         regular(mf)
         require(mf.stat().st_size<=2*MIB and marker.read_text()==sha(mf),'bad manifest')
         doc=json.loads(mf.read_text())
-        require(doc['identity']==self.identity and doc['step']==int(GEN.fullmatch(path.name)[1]),
+        if expected_step is None:
+            match=GEN.fullmatch(path.name)
+            require(match,'invalid generation name')
+            expected_step=int(match[1])
+        require(doc['identity']==self.identity and type(doc['step']) is int and doc['step']==expected_step>0,
                 'foreign snapshot')
         count=doc['count']
         expected={}
@@ -216,6 +253,7 @@ class Journal:
                 doc=self.verify(tr,path)
             except (ValueError,KeyError,TypeError,OSError,SafetensorError):
                 self.fallbacks+=1
+                self.failed.add(path)
                 continue
             try:
                 for name in doc['files']:
@@ -231,7 +269,7 @@ class Journal:
                                 torch.random.set_rng_state(data.get_tensor(k))
                 if tr.opt.storage=='sgd':
                     tr.opt.count.update(doc['count'])
-                tr.completed=doc['step']
+                tr.completed=self.latest=doc['step']
                 return doc['metadata']
             except BaseException:
                 tr.bad=True
