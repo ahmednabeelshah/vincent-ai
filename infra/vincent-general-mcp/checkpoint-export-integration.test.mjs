@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createWorker} from './general-worker.mjs';
+import './node-cloudflare.test-helper.js';
+const {createWorker} = await import('./general-worker.mjs');
 const origin='https://vincent-general-mcp.shahnabeel9210.workers.dev';
 const transport=readFileSync(new URL('./general-databricks-transport.mjs',import.meta.url),'utf8');
 const runner=/const RUNNER='([^']+)'/.exec(transport)[1];
