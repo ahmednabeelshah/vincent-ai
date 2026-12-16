@@ -1,0 +1,230 @@
+{
+  "run": 1079540832992874,
+  "task": 121958716960690,
+  "job_status": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS"
+  },
+  "status": "V9B_FROZEN_DIAGNOSTIC_COMPLETE",
+  "execution_device": "cpu",
+  "parent_manifest": "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661",
+  "historical_panel": "99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec",
+  "tokenizer_sha256": "757299fb30242a9289a08152bffb25f5973a26f4a9e83df6a934f2706d264dd3",
+  "development_digest": "6e1c44ca030fbbf7173f505fb65d6f5bacf34998ec0dc46bc3f06181d9391680",
+  "elapsed_seconds": 3193.453625344,
+  "optimizer_steps": 0,
+  "checkpoint_readback": true,
+  "restoration_verified": true,
+  "semantic_exclusion_verified": false,
+  "promotion_allowed": false,
+  "conditional_baseline": [
+    {
+      "family": "scanner",
+      "metrics": {
+        "all_top1": false,
+        "mean_logp": -1.466234803199768
+      }
+    },
+    {
+      "family": "risk",
+      "metrics": {
+        "all_top1": false,
+        "mean_logp": -4.2857465744018555
+      }
+    },
+    {
+      "family": "funding",
+      "metrics": {
+        "all_top1": false,
+        "mean_logp": -3.7860240936279297
+      }
+    },
+    {
+      "family": "pnl",
+      "metrics": {
+        "all_top1": false,
+        "mean_logp": -2.2428176403045654
+      }
+    },
+    {
+      "family": "margin",
+      "metrics": {
+        "all_top1": false,
+        "mean_logp": -3.9798264503479004
+      }
+    },
+    {
+      "family": "divide",
+      "metrics": {
+        "all_top1": false,
+        "mean_logp": -3.6356444358825684
+      }
+    },
+    {
+      "family": "multiply",
+      "metrics": {
+        "all_top1": false,
+        "mean_logp": -2.622479200363159
+      }
+    },
+    {
+      "family": "subtract",
+      "metrics": {
+        "all_top1": false,
+        "mean_logp": -2.55538272857666
+      }
+    },
+    {
+      "family": "add",
+      "metrics": {
+        "all_top1": false,
+        "mean_logp": -3.2388041019439697
+      }
+    }
+  ],
+  "evidence": {
+    "historical": {
+      "families": {
+        "add": {
+          "parsed_wrong": 16,
+          "tested": 16
+        },
+        "divide": {
+          "correct": 1,
+          "parsed_wrong": 15,
+          "tested": 16
+        },
+        "funding": {
+          "parsed_wrong": 20,
+          "tested": 20
+        },
+        "margin": {
+          "parsed_wrong": 20,
+          "tested": 20
+        },
+        "microstructure": {
+          "parsed_wrong": 4,
+          "tested": 4
+        },
+        "multiply": {
+          "parsed_wrong": 16,
+          "tested": 16
+        },
+        "pnl": {
+          "correct": 1,
+          "parsed_wrong": 19,
+          "tested": 20
+        },
+        "research": {
+          "parsed_wrong": 4,
+          "tested": 4
+        },
+        "risk": {
+          "correct": 1,
+          "parsed_wrong": 19,
+          "tested": 20
+        },
+        "scanner": {
+          "correct": 8,
+          "parsed_wrong": 8,
+          "tested": 20,
+          "unparsed_other": 4
+        },
+        "sizing": {
+          "parsed_wrong": 4,
+          "tested": 4
+        },
+        "subtract": {
+          "correct": 1,
+          "parsed_wrong": 15,
+          "tested": 16
+        }
+      },
+      "overall": {
+        "correct": 12,
+        "parsed_wrong": 160,
+        "tested": 176,
+        "unparsed_other": 4
+      }
+    },
+    "development": {
+      "families": {
+        "add": {
+          "parsed_wrong": 4,
+          "tested": 4
+        },
+        "divide": {
+          "parsed_wrong": 4,
+          "tested": 4
+        },
+        "funding": {
+          "parsed_wrong": 4,
+          "tested": 4
+        },
+        "margin": {
+          "parsed_wrong": 4,
+          "tested": 4
+        },
+        "multiply": {
+          "parsed_wrong": 4,
+          "tested": 4
+        },
+        "pnl": {
+          "parsed_wrong": 4,
+          "tested": 4
+        },
+        "risk": {
+          "parsed_wrong": 4,
+          "tested": 4
+        },
+        "scanner": {
+          "correct": 1,
+          "parsed_wrong": 2,
+          "tested": 4,
+          "unparsed_other": 1
+        },
+        "subtract": {
+          "parsed_wrong": 4,
+          "tested": 4
+        }
+      },
+      "overall": {
+        "correct": 1,
+        "parsed_wrong": 34,
+        "tested": 36,
+        "unparsed_other": 1
+      }
+    },
+    "shuffled_hidden": {
+      "improved": 3,
+      "mean_logp_delta": -0.4037073850631714,
+      "rows": 9,
+      "worsened": 6
+    },
+    "routing_weights": {}
+  },
+  "peer_omissions": {
+    "n": 27,
+    "rows_per_test": [
+      9
+    ],
+    "mixed": 23,
+    "mean_logp_increased": 13,
+    "range": [
+      -0.11124041345384386,
+      0.09583640098571777
+    ]
+  },
+  "block_omissions": {
+    "n": 56,
+    "rows_per_test": [
+      9
+    ],
+    "mixed": 44,
+    "mean_logp_increased": 14,
+    "range": [
+      -0.0070749388800727,
+      0.0097402466668023
+    ]
+  }
+}
