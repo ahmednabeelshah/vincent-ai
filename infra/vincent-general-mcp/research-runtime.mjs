@@ -25,6 +25,11 @@ export const researchContract={workload_id:'research-v1',workspace:'secondary',a
   parameters:['action','commit','path','ci_run','digest'],actions:['prepare','submit','prepare_retry','submit_retry'],
   optional_parameter:'prior_run_id',request_id:'first 32 hex of review_file digest with dependencies=[]',
   source:'owner push to research/** with Vincent-Review trailer and successful pinned workflow'};
+// Compatibility with older host schemas that reject zero. This is an envelope
+// alias only; the actual provider job/task settings remain strictly zero.
+export function normalizeResearchEnvelope(a){
+  return a?.workload_id==='research-v1'&&a.timeout_seconds===600?{...a,timeout_seconds:0}:a;
+}
 export function validRequest(a,ids){
   const p=a?.parameters;
   return exact(a,['request_id','workload_id','timeout_seconds','parameters'])&&
@@ -107,6 +112,20 @@ export function quotaFailureEvidence(r,history,job){
     (!r.git_source?.git_snapshot?.used_commit||r.git_source.git_snapshot.used_commit===job.settings.git_source?.git_commit);
   return {...prior,ok,run_id:r.run_id};
 }
+// A fresh, authenticated owner request may resume the exact same job after a
+// verified user cancellation before execution. Native quota remains authoritative.
+export function ownerCancellationEvidence(r,history,job){
+  const prior=priorEvidence(r,history.runs,job),t=r.tasks?.[0],rows=history.runs??[];
+  const ids=rows.map(x=>x.run_id);
+  const ok=prior.ok&&!history.has_more&&!history.next_page_token&&
+    !r.has_more&&!r.next_page_token&&rows.length>=1&&new Set(ids).size===ids.length&&
+    rows.every(x=>id(x.run_id)&&x.job_id===r.job_id&&terminal.has(x.state?.life_cycle_state)&&
+      ['FAILED','CANCELED','TIMEDOUT'].includes(x.state?.result_state))&&
+    r.run_type==='JOB_RUN'&&t?.notebook_task?.source==='GIT'&&t.task_key==='vincent'&&
+    (!r.git_source?.git_commit||r.git_source.git_commit===job.settings.git_source?.git_commit)&&
+    (!r.git_source?.git_snapshot?.used_commit||r.git_source.git_snapshot.used_commit===job.settings.git_source?.git_commit);
+  return {...prior,ok,run_id:r.run_id,preceding_run_id:rows[1]?.run_id??null};
+}
 export async function reconcileResearch(api,journal,ids){
   const cur=await journal.current();
   if(cur.status!=='TRACKING'||!ids.includes(cur.run_id))return {status:'NO_RESEARCH_LEASE'};
@@ -136,13 +155,18 @@ export async function executeResearch(env,a,{api,journal,inspect,ids,enabled=res
         general:ready.general_journal_status,legacy:ready.legacy_registry_status};
     if((await journal.current()).status!=='IDLE')return {status:'HOLD_LEASE'};
     stage='PRIOR';
-    if(retry){
-      const old=await journal.lookupRun({run_id:p.prior_run_id});
-      if(old?.status!=='TERMINAL'||old.run_id!==p.prior_run_id||old.approval_id!==original.slice(0,32))
-        return {status:'HOLD_ORIGINAL_RECEIPT'};
-    }
+    const old=retry?await journal.lookupRun({run_id:p.prior_run_id}):null;
+    if(retry&&(old?.status!=='TERMINAL'||old.run_id!==p.prior_run_id))
+      return {status:'HOLD_ORIGINAL_RECEIPT'};
     const prior=p.prior_run_id?await api.researchPrior(p.prior_run_id,retry):null;
     if(p.prior_run_id&&prior?.ok!==true)return {status:'HOLD_PRIOR',prior};
+    if(retry){
+      // Verify that the latest run was either the original reviewed claim or
+      // its exact journaled recovery from the preceding provider run.
+      const predecessor=prior.preceding_run_id;
+      const previousApproval=predecessor?await sha('vincent-same-job-recovery-v1:'+original+':'+predecessor):original;
+      if(old.approval_id!==previousApproval.slice(0,32))return {status:'HOLD_ORIGINAL_RECEIPT'};
+    }
     stage='LOOKUP';
     let job=await api.findResearch(settings.name);
     if(job&&!verifyJob(job,profile))return {status:'HOLD_SETTINGS'};

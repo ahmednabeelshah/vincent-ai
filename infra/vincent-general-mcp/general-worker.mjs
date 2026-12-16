@@ -1,5 +1,5 @@
 import {definition as standaloneDefinition} from './standalone.mjs';
-import {researchContract,researchPolicy,executeResearch,reconcileResearch} from './research-runtime.mjs';
+import {researchContract,researchPolicy,executeResearch,reconcileResearch,normalizeResearchEnvelope} from './research-runtime.mjs';
 import {bridgeStatus,dispatchDefinition,dispatchNotebook} from './interactive-notebook-bridge.mjs';
 import {readNotebookTelemetry} from './interactive-notebook-monitor.mjs';
 import {submitPreflight,submitPreflightDefinition} from './general-preflight-submit.mjs';
@@ -242,7 +242,7 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
     if(!researchEnabled||!await authenticate(req.headers.get('Authorization'),cfg,EXEC))return result(rid,content({status:'DENIED'}));
     try{
      const ids=[...registeredRuns(env),...await researchIds()];
-     return result(rid,content(await executeResearch(env,a,{...researchFactory(env),ids})));
+     return result(rid,content(await executeResearch(env,normalizeResearchEnvelope(a),{...researchFactory(env),ids})));
     }catch{return result(rid,content({status:'HOLD_RECONCILE'}));}
    }
    if(!standing||!await authenticate(req.headers.get('Authorization'),cfg,EXEC))return result(rid,{isError:true,content:[{type:'text',text:'Standing execution not authorized or not provisioned'}]});

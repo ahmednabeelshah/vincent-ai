@@ -140,3 +140,49 @@ test('explicit recovery reuses only the exact original job and cannot run twice'
  assert.equal((await executeResearch({},retry,f)).status,'HOLD_RESERVATION');
  assert.equal(starts,1);
 });
+
+test('legacy client 600 maps only reviewed research to provider zero',async()=>{
+ const {normalizeResearchEnvelope}=await import('./research-runtime.mjs');
+ const legacy={...request,timeout_seconds:600};
+ assert.equal(normalizeResearchEnvelope(legacy).timeout_seconds,0);
+ assert.equal(normalizeResearchEnvelope({...legacy,workload_id:'other'}).timeout_seconds,600);
+ assert.equal(normalizeResearchEnvelope({...legacy,timeout_seconds:601}).timeout_seconds,601);
+ const f=fixture();
+ const ready=await executeResearch({},normalizeResearchEnvelope({...legacy,parameters:{...legacy.parameters,action:'prepare'}}),f);
+ assert.equal(ready.status,'READY');assert.equal(ready.job_timeout_seconds,0);
+ assert.equal(ready.task_timeout_seconds,0);assert.equal(f.starts(),0);
+});
+test('fresh cancellation recovery requires complete terminal history, exact source and zero execution',async()=>{
+ const {ownerCancellationEvidence}=await import('./research-runtime.mjs');
+ const j=job();
+ const r={run_id:43,job_id:12,run_type:'JOB_RUN',execution_duration:0,
+  state:{life_cycle_state:'TERMINATED',result_state:'CANCELED',state_message:'Canceled by user'},
+  tasks:[{...j.settings.tasks[0],execution_duration:0,state:{life_cycle_state:'INTERNAL_ERROR',result_state:'CANCELED'}}]};
+ const prev={run_id:42,job_id:12,state:{life_cycle_state:'TERMINATED',result_state:'FAILED'}};
+ assert.equal(ownerCancellationEvidence(r,{runs:[r,prev]},j).ok,true);
+ assert.equal(ownerCancellationEvidence(r,{runs:[r,prev]},j).preceding_run_id,42);
+ for(const history of [{runs:[r,prev],next_page_token:'x'},{runs:[r,r]},
+  {runs:[r,{...prev,state:{life_cycle_state:'RUNNING'}}]},{runs:[r,{...prev,state:{life_cycle_state:'TERMINATED',result_state:'SUCCESS'}}]}])
+  assert.equal(ownerCancellationEvidence(r,history,j).ok,false);
+ const changed=structuredClone(r);changed.tasks[0].execution_duration=1;
+ assert.equal(ownerCancellationEvidence(changed,{runs:[changed,prev]},j).ok,false);
+});
+test('owner can prepare another exact cancellation recovery after an earlier recovery, without auto submit',async()=>{
+ const f=fixture();
+ assert.equal((await executeResearch({},request,f)).run_id,42);
+ const read=f.api.getRun;
+ f.api.getRun=async id=>({...await read(),run_id:id,state:{life_cycle_state:'TERMINATED'}});
+ await reconcileResearch(f.api,f.journal,[42]);f.ids=[42];
+ f.api.researchPrior=async id=>({ok:true,run_id:id,job_id:12});
+ f.api.researchUnused=async()=>false;
+ f.api.startResearch=async()=>43;
+ const retry={...request,parameters:{...request.parameters,prior_run_id:42,action:'submit_retry'}};
+ assert.equal((await executeResearch({},retry,f)).run_id,43);
+ await reconcileResearch(f.api,f.journal,[42,43]);f.ids=[42,43];
+ f.api.researchPrior=async id=>({ok:true,run_id:id,job_id:12,preceding_run_id:42});
+ const fresh={...request,parameters:{...request.parameters,prior_run_id:43,action:'prepare_retry'}};
+ assert.equal((await executeResearch({},fresh,f)).status,'READY');
+ assert.equal((await f.journal.current()).status,'IDLE');
+ f.api.researchPrior=async id=>({ok:true,run_id:id,job_id:12,preceding_run_id:999});
+ assert.equal((await executeResearch({},fresh,f)).status,'HOLD_ORIGINAL_RECEIPT');
+});

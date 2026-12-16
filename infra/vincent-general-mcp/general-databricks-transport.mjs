@@ -1,4 +1,4 @@
-import {researchPolicy,verifyJob,priorEvidence,quotaFailureEvidence} from './research-runtime.mjs';
+import {researchPolicy,verifyJob,priorEvidence,quotaFailureEvidence,ownerCancellationEvidence} from './research-runtime.mjs';
 import {zeroTimeoutGrant,providerZeroTimeout} from './owner-zero-timeout.mjs';
 import {settingsDigest} from './saved-job-launcher.mjs';
 import {nativeProfile,v10Eval2RecoveryHistoryOK,v10Eval2RecoveryFailureOK,V10_EVAL2_RECOVERY_JOB,V10_EVAL2_RECOVERY_PRIOR,V10_ALLOCATION_TERMINAL_RECEIPTS,v10AllocationHistoryEvidenceOK} from './general-native-a10-contract.mjs';
@@ -257,7 +257,7 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
     return {ok:false,reason:'PRIOR_IDENTITY'};
    const q=await call('list',{job_id:String(r.job_id),limit:'25'});
    const job=await jobCall('get',{job_id:String(r.job_id)});
-   return retry?quotaFailureEvidence(r,q,job):priorEvidence(r,q.runs,job);
+   return retry?(r.state.result_state==='CANCELED'?ownerCancellationEvidence(r,q,job):quotaFailureEvidence(r,q,job)):priorEvidence(r,q.runs,job);
   },
   async researchStatus(runId){
    if(!id(runId))fail();
