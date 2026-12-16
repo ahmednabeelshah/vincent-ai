@@ -1,3 +1,4 @@
+import {standalone} from './standalone.mjs';
 import {handleBridge} from './interactive-notebook-bridge.mjs';
 import {handleNotebookTelemetry} from './interactive-notebook-monitor.mjs';
 // Candidate deployment entrypoint. No deployment or migration is applied here.
@@ -21,8 +22,10 @@ const reviewedFactory=env=>createReviewedRuntime(env,{api:makeGeneralDatabricksT
 const researchFactory=env=>({api:makeGeneralDatabricksTransport(env),journal:coordinatedJournal(env),
  inspect:inspectReadiness,registered:()=>sharedJournal(env).researchIds(),
  arm:id=>sharedJournal(env).armResearch(id),poll:id=>sharedJournal(env).researchStatus(id)});
-const existingWorker=createWorker({researchFactory,reviewedFactory,nativeFactory:env=>createNativeRuntime(env,{journal:coordinatedJournal(env)}),connectionProbe,monitor:monitorRun,monitorReady:monitorConfigured,standingFactory:(env,opts)=>createStandingRuntime(env,{...opts,journalFactory:coordinatedJournal}),runtimeFactory:(env,opts)=>createProductionRuntime(env,{...opts,journalFactory:coordinatedJournal})});
+const existingWorker=createWorker({standaloneFactory:standalone,researchFactory,reviewedFactory,nativeFactory:env=>createNativeRuntime(env,{journal:coordinatedJournal(env)}),connectionProbe,monitor:monitorRun,monitorReady:monitorConfigured,standingFactory:(env,opts)=>createStandingRuntime(env,{...opts,journalFactory:coordinatedJournal}),runtimeFactory:(env,opts)=>createProductionRuntime(env,{...opts,journalFactory:coordinatedJournal})});
 
 export {VincentGeneralReadinessEvidence} from './general-readiness-evidence.mjs';
 
-export default {async fetch(req,env,ctx){if(new URL(req.url).pathname==='/v1/notebook-bridge')return handleBridge(req,env);if(new URL(req.url).pathname==='/v1/notebook-telemetry')return handleNotebookTelemetry(req,env);return existingWorker.fetch(req,env,ctx);}};
+export default {async fetch(req,env,ctx){if(new URL(req.url).pathname==='/v1/standalone'){
+ try{return await standalone(env).receive(req);}catch{return new Response(null,{status:400});}
+}if(new URL(req.url).pathname==='/v1/notebook-bridge')return handleBridge(req,env);if(new URL(req.url).pathname==='/v1/notebook-telemetry')return handleNotebookTelemetry(req,env);return existingWorker.fetch(req,env,ctx);}};

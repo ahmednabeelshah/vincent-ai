@@ -1,3 +1,4 @@
+import {standaloneStore} from './standalone.mjs';
 import {researchMonitor} from './research-monitor.mjs';
 import {makeGeneralDatabricksTransport} from './general-databricks-transport.mjs';
 import {makeCoordinatedJournal} from './general-coordination.mjs';
@@ -15,6 +16,8 @@ export class VincentGpuJournal extends DurableObject {
   this.monitor=researchMonitor(ctx.storage,this.journal,id=>api().getRun(id),id=>
     reconcileResearch(api(),makeCoordinatedJournal(this.journal,env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary')),[id]));
  }
+ readStandalone(){return standaloneStore(this.notebookStorage).read();}
+ stepStandalone(message){return standaloneStore(this.notebookStorage).step(message);}
  async alarm(){await this.monitor.tick();}
  armResearch(id){return this.monitor.arm(id);}
  researchStatus(id){return this.monitor.status(id);}
