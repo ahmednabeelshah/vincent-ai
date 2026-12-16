@@ -118,11 +118,6 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2, progress=N
     with torch.inference_mode(),cache_context as optimization:
         def generate(rows):
             return batch_greedy(model,tok,[r["prompt"] for r in rows],batch_size=4,progress_check=guard)
-        stage("HISTORICAL_GENERATION")
-        hist=aggregate(historical,generate(historical),numeric_answer)
-        if hist["overall"].get("correct",0)!=12: raise ValueError("Historical score mismatch")
-        stage("DEVELOPMENT_GENERATION")
-        development=aggregate(dev,generate(dev),numeric_answer)
         stage("CONDITIONAL_RANKS")
         width=max(len(ids)-1 for ids,p in encoded)
         x=torch.tensor([ids[:-1]+[tok.pad_token_id]*(width-len(ids)+1) for ids,p in encoded],device=device)
@@ -159,6 +154,12 @@ def run(*, device="cuda", volume=VOLUME, max_seconds=None, threads=2, progress=N
                 values.append({"family":small[i]["family"],"mean_logp":float(lp.mean()),"first_token_rank":int(rank[0]),"all_top1":bool((rank==1).all())})
             return values,out["routing_weights"]
         baseline,routing=measure()
+        stage("HISTORICAL_GENERATION")
+        hist=aggregate(historical,generate(historical),numeric_answer)
+        if hist["overall"].get("correct",0)!=12: raise ValueError("Historical score mismatch")
+        stage("DEVELOPMENT_GENERATION")
+        development=aggregate(dev,generate(dev),numeric_answer)
+        stage("CONDITIONAL_RANKS")
         def compare(values):
             d=[b["mean_logp"]-a["mean_logp"] for a,b in zip(baseline,values)]
             return {"mean_logp_delta":sum(d)/len(d),"improved":sum(v>0 for v in d),"worsened":sum(v<0 for v in d),"rows":len(d)}
