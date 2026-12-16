@@ -1,0 +1,97 @@
+{
+  "checked_files": {
+    "__init__.py": "64d867a92d690f752474bdee451ff1a1d07a47fd35062f2c289f230299ab148b",
+    "common.py": "6a24f69439a8e083dfe2389a4e56e34633061f7e113160d23825388d542711b6",
+    "communication.py": "5ab2a801d10aa025d8c2764024d3b80563beb97c315e3faa714b5463d076c56a",
+    "crossover.py": "9b73ff4dbd24fb8bdaba02646040be19492e136303140df4359969ce8c3e848c",
+    "custody.py": "2c9587c9192cc942dc6ae6721532932e013246ad260cbdac315d8ba968399e5d",
+    "features.py": "d04ebad4adf3d78f84a0fd2cd7da9fe3d5b7f0709289ba7925a7c8a486705460",
+    "panels.py": "c69c2b53fd91ce4729a1f153f2147131a52c62c1e833b11ba8a85dc652685f1d",
+    "performance.py": "1d1671e0c0b5bab3b089136d6ef25580cbf004c81d9a7e9f9b13200c60990519",
+    "pipeline.py": "aaa3f3e4f57a6aa37bf3d94f452aa1cf59f0da3198f5b3007c90145c72189b53",
+    "requirements.lock": "29f06ec11087aed077c65725a1404d7f444048c51cd3e89909fa373df978dae0",
+    "retention.py": "a832e8c9437b1096821f205b8426d0dabc5d2d959c8c264917d9d51d75e3ade4",
+    "test_cpu.py": "2761c0609913a1b1c43c39407be2b4b99dff8d003fa087588eee830b3b94e702",
+    "test_custody.py": "036a6e9789ca41dfb7594b5ef6718b19fbb5f62cfbf71b636d3b27fb9e6c1555",
+    "test_pipeline.py": "ca103e9761194ed1c7f7f8167fc40fecaba5b82f05ab475353b4c2b0a18fdb50"
+  },
+  "count": 44,
+  "failures": 0,
+  "groups": [
+    [
+      "30",
+      "5.571"
+    ],
+    [
+      "3",
+      "3.477"
+    ],
+    [
+      "11",
+      "0.003"
+    ]
+  ],
+  "inherited_sources": {
+    "experiments/v9b_r3/cpu_head_research.py": "19f41176fd9dc6a528c1aa4eff1fbac2ca46ebd31492dccee70253c1e945197c",
+    "experiments/v9b_r3/frozen_parent_diagnostic.py": "76f4926995ab3d9b4a9d9d4cd99061a37f655c92408e04973446a0792b54f16a",
+    "experiments/v9b_r3/test_native.py": "c14002d08805af7bb332624e1daec4c31fafe143b03eb37803b5eaa47643ee90",
+    "vercel.json": "329fa326839e80e74e1917f8439bae1136d418b838211e49e7d50f27347e392d",
+    "vincent/neural_fusion/paired_checkpoint_eval.py": "6aeaacb4bf7f4b147fd8da8da6570c332cb51eac2b36670505e81be2c2479fde",
+    "vincent/neural_fusion/vincent_native/architecture.py": "20680eafae5bac3f3366f28d7822e62d417808160f9f1c6f67dbc6b04d0fd407"
+  },
+  "local_measurement_files": {
+    "communication.json": "c87ec40f1055be7318a93c7d98f65c19a76f0f2e27273e340fb7e11cfa10e201",
+    "crossover.json": "43a2c69c63a7abf8723838edfacc5c6b762e5f40a979fccc48a927b95de81177",
+    "performance.json": "236111aaecea46bdcc40259aef709951e99b24ea6f310851fce831eefa798b39",
+    "pipeline.json": "86816c380f537f1b5c4e4bc0fecdb67d5d40044f6f4f18e7e91529e8b862c62b"
+  },
+  "names": [
+    "experiments.v9b_next.test_cpu.Cache.test_budget",
+    "experiments.v9b_next.test_cpu.Cache.test_causal_suffix_and_cache_hit",
+    "experiments.v9b_next.test_cpu.Cache.test_corrupt_and_cleared",
+    "experiments.v9b_next.test_cpu.Cache.test_live_hook_and_optimizer_rejected",
+    "experiments.v9b_next.test_cpu.Cache.test_stale_identity_and_row_order",
+    "experiments.v9b_next.test_cpu.Cache.test_weight_drift",
+    "experiments.v9b_next.test_cpu.Graph.test_all_nodes_and_omission",
+    "experiments.v9b_next.test_cpu.Graph.test_donor_index",
+    "experiments.v9b_next.test_cpu.Graph.test_exception_restores_hooks",
+    "experiments.v9b_next.test_cpu.Graph.test_incomplete_inventory",
+    "experiments.v9b_next.test_cpu.Graph.test_matched_retrieval",
+    "experiments.v9b_next.test_cpu.Graph.test_new_exposures",
+    "experiments.v9b_next.test_cpu.Graph.test_probe_is_not_native",
+    "experiments.v9b_next.test_cpu.Graph.test_receipts",
+    "experiments.v9b_next.test_cpu.Performance.test_crossover_consistency",
+    "experiments.v9b_next.test_cpu.Performance.test_no_fast_wrong_or_slow_setting",
+    "experiments.v9b_next.test_cpu.Performance.test_optimizer_replay",
+    "experiments.v9b_next.test_custody.Custody.test_analysis_ties_block",
+    "experiments.v9b_next.test_custody.Custody.test_current_hold",
+    "experiments.v9b_next.test_custody.Custody.test_durable_exclusive_spend",
+    "experiments.v9b_next.test_custody.Custody.test_exact_layout",
+    "experiments.v9b_next.test_custody.Custody.test_overlap",
+    "experiments.v9b_next.test_custody.Custody.test_signature_and_role_separation",
+    "experiments.v9b_next.test_custody.Retention.test_disabled_and_repeat_must_match",
+    "experiments.v9b_next.test_custody.Retention.test_historical_gains_with_one_loss",
+    "experiments.v9b_next.test_custody.Retention.test_identity_and_types",
+    "experiments.v9b_next.test_custody.Retention.test_increased_total_cannot_hide_forgetting",
+    "experiments.v9b_next.test_custody.Retention.test_unsupported",
+    "experiments.v9b_next.test_pipeline.Pipeline.test_exact_against_native_greedy",
+    "experiments.v9b_next.test_pipeline.Pipeline.test_live_training_or_bad_context",
+    "test_cpu_tokenizer_contract.CPUContracts.test_actual_two_token_suffix",
+    "test_cpu_tokenizer_contract.CPUContracts.test_all_rank_kernels_exact",
+    "test_cpu_tokenizer_contract.CPUContracts.test_exact_worker_hashes",
+    "experiments.v9b_r3.test_cpu_head_research.TestCPUHeadResearch.test_choose_on_development_only",
+    "experiments.v9b_r3.test_cpu_head_research.TestCPUHeadResearch.test_no_selection_if_shuffled_ties",
+    "experiments.v9b_r3.test_cpu_head_research.TestCPUHeadResearch.test_no_selection_on_forgetting",
+    "experiments.v9b_r3.test_cpu_head_research.TestCPUHeadResearch.test_paired",
+    "experiments.v9b_r3.test_cpu_accuracy_gate.TestCpuGate.test_incomplete",
+    "experiments.v9b_r3.test_cpu_accuracy_gate.TestCpuGate.test_one_miss_blocks",
+    "experiments.v9b_r3.test_cpu_accuracy_gate.TestCpuGate.test_perfect_verified_not_auto_launch",
+    "experiments.v9b_r3.test_cpu_accuracy_gate.TestCpuGate.test_synthetic_perfect_not_verified",
+    "experiments.v9b_r3.test_frozen_parent_diagnostic.TestFrozenDiagnostic.test_categories",
+    "experiments.v9b_r3.test_frozen_parent_diagnostic.TestFrozenDiagnostic.test_complete",
+    "experiments.v9b_r3.test_frozen_parent_diagnostic.TestFrozenDiagnostic.test_no_rescue_of_wrong_values"
+  ],
+  "scope": "local CPU only",
+  "skipped": 0,
+  "software_only": true
+}
