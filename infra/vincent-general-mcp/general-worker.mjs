@@ -86,16 +86,19 @@ export function makeAuthenticator(fetcher=runtimeFetch,now=Date.now){
 }
 
 
-// Report only a verified scope and token age, never claims or credentials.
+// Advertise delegated consent independently of whether binary export is enabled.
+export const DISCOVERY_SCOPES=Object.freeze([SCOPE,EXEC,'vincent:checkpoint:read']);
+// Report only verified scope facts and age; never return a token, subject or claims.
 export async function checkpointCallerStatus(header,cfg,authenticate,decode=parse,now=Date.now){
- const out={scope_verified:false,token_age_seconds:null};
+ const out={scope_verified:false,token_age_seconds:null,checkpoint_scope_in_token:false,checkpoint_permission_in_token:false};
  try{
-  if(!await authenticate(header,cfg,'vincent:checkpoint:read'))return out;
-  const iat=decode(header.slice(7).split('.')[1]).iat;
-  const age=Math.floor(now()/1000)-iat;
-  if(Number.isSafeInteger(iat)&&Number.isSafeInteger(age)&&age>=0)return {scope_verified:true,token_age_seconds:age};
- }catch{}
- return out;
+  if(!await authenticate(header,cfg,SCOPE))return out;
+  const p=decode(header.slice(7).split('.')[1]),age=Math.floor(now()/1000)-p.iat;
+  if(!Number.isSafeInteger(p.iat)||!Number.isSafeInteger(age)||age<0)return out;
+  const inScope=typeof p.scope==='string'&&p.scope.split(/\s+/).includes('vincent:checkpoint:read');
+  const inPermissions=Array.isArray(p.permissions)&&p.permissions.includes('vincent:checkpoint:read');
+  return {scope_verified:inScope&&await authenticate(header,cfg,'vincent:checkpoint:read'),token_age_seconds:age,checkpoint_scope_in_token:inScope,checkpoint_permission_in_token:inPermissions};
+ }catch{return out;}
 }
 
 const RESOURCE='https://vincent-general-mcp.shahnabeel9210.workers.dev/mcp';
@@ -163,11 +166,11 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   if(!valid)return json({error:'OAuth configuration required'},503);
   if(u.pathname!=='/mcp'){
    if(req.method!=='GET')return empty(405);
-   return json({resource:cfg.resource,authorization_servers:[cfg.issuer],scopes_supported:[SCOPE,EXEC,...(env.VINCENT_CHECKPOINT_EXPORT_ENABLED==='true'?[CHECKPOINT_SCOPE]:[])],bearer_methods_supported:['header']});
+   return json({resource:cfg.resource,authorization_servers:[cfg.issuer],scopes_supported:DISCOVERY_SCOPES,bearer_methods_supported:['header']});
   }
   const origin=req.headers.get('Origin');
   if(origin&&!ORIGINS.has(origin))return json({error:'Origin denied'},403);
-  if(!await authenticate(req.headers.get('Authorization'),cfg,SCOPE))return json({error:'Authentication required'},401,{'WWW-Authenticate':'Bearer resource_metadata="'+new URL('/.well-known/oauth-protected-resource/mcp',cfg.resource).href+'", scope="'+SCOPE+' '+EXEC+'"'});
+  if(!await authenticate(req.headers.get('Authorization'),cfg,SCOPE))return json({error:'Authentication required'},401,{'WWW-Authenticate':'Bearer resource_metadata="'+new URL('/.well-known/oauth-protected-resource/mcp',cfg.resource).href+'", scope="'+DISCOVERY_SCOPES.join(' ')+'"'});
   if(req.method!=='POST')return json({error:'Stateless POST only'},405,{'Allow':'POST'});
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('Content-Type')||''))return json({error:'JSON required'},415);
   if(Number(req.headers.get('Content-Length')||0)>16384)return json({error:'Request too large'},413);
