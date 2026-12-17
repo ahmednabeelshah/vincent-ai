@@ -1,3 +1,6 @@
+# RETIRED — owner decision 2026-12-17
+Stop independent Vincent C research and do not execute new jobs or schedule further automation. All active work moves to research/vincent-unified. Historical code and receipts remain archived for reproducibility only; all-source full-weight target is cancelled.
+
 # Vincent C permanent owner directive — quality first
 
 All C research must obey [QUALITY_FIRST.md](docs/research/vincent-c/QUALITY_FIRST.md): all 27 full original weight inventories and standalone semantics retained; no measured intelligence regression, per-item retention, exact optimization parity and independent statistical qualification before acceptance. Maximize measured end-to-end efficiency subject to these hard gates. Reject unqualified approximations and keep last qualified reference; unknown evidence is HOLD. The screening helper is not promotion or execution authorization. Existing infrastructure, rights and custody controls remain mandatory.
