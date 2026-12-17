@@ -1,5 +1,5 @@
 # Second scientific iteration — native-topology fixture, not actual V9B
-First screen [receipt](screen-receipt.json) ran successfully. Cross exchange 25/70 new task vs off 20/70 and self 22/70, 17/70 composition vs 16/70 for both controls, old task 2/70 for all arms. Four seeds won and one tied vs off; two won and three tied vs self on new task. The parent old task was 0/70: retention is not meaningful. All seeds share the same held-out operands. Hold rather than promote.
+First screen [receipt](screen-receipt.json) ran successfully. Cross exchange 25/70 new task vs off 20/70 and self 22/70, 17/70 composition vs 16/70 for both controls, old task 2/70 for all arms. Four seeds won and one tied vs off; three won and two tied vs self on new task. The parent old task was 0/70: retention is not meaningful. All seeds share the same held-out operands. Hold rather than promote.
 
 New predeclared iteration: use native reduced random frozen fixture (27 banks, expansion blocks, shared attention, actual native byte BPE and LM head), capture bank outputs at original native residual sum, add a zero-output low-rank interaction without changing summation order. Do not touch real V9B. Test exact logits at initialization, adapter gradient finiteness and hook removal, train/test separation. Eager fixture only, no reentrant private parity claim.
 
