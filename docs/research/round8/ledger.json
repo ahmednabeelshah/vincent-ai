@@ -1,0 +1,20 @@
+{
+  "policy":"prefer proven exact CPU execution, reject unbound equivalence",
+  "production_change":false,
+  "default":"exact",
+  "paths":[
+    {"name":"reentrant_fp32","status":"reference","ordering":"dense single row, control recipe, native loss order and single tensor AdamW"},
+    {"name":"incremental_kv","status":"conditional","condition":"prior native full output certificate and matching generated token and text digest","prior_actual_cases":36,"round8_private":false},
+    {"name":"cache_fp32","status":"conditional","condition":"immutable contiguous frozen weights, live memory margin, workload admission","actual_round8":false},
+    {"name":"numba_scale","status":"conditional","condition":"workqueue, verified per matrix, beneficial horizon","prior_actual_updates":3},
+    {"name":"paged_adam","status":"capacity_only","condition":"private scratch, separate native recovery, no AdamW Lineage","prior_actual_updates":3},
+    {"name":"cpp_scale","status":"held_for_short_jobs","reason":"cold overhead, synthetic only"},
+    {"name":"selective_recompute","status":"rejected_exact","reason":"unresolved gradient drift"},
+    {"name":"round7_exchange","status":"held","reason":"no advantage in previous native topology screen"},
+    {"name":"sparse_routing_and_early_exit","status":"experimental","reason":"can change answer"},
+    {"name":"bf16_mixed_int4","status":"excluded_exact","reason":"different arithmetic"},
+    {"name":"packing_rebucketing_dynamic_training","status":"excluded_exact","reason":"data order, loss and gradient reduction not proven unchanged"},
+    {"name":"native_journal","status":"prior_actual_recovery_pass"},
+    {"name":"lineage_transport","status":"public_fixture_pass_only","requires":"separate private admission"}
+  ]
+}

@@ -1,0 +1,742 @@
+{
+  "github_run": 49962311820,
+  "job": 154000304575,
+  "source": "c6c6d9676a32ff5c32a4d368f586d3aaa027c93d",
+  "started": "2026-12-17T02:48:12Z",
+  "updated": "2026-12-17T02:49:53Z",
+  "conclusion": "success",
+  "review": 49962311835,
+  "review_job": 154000304696,
+  "fixture": "public synthetic, CPU only",
+  "install_seconds": 29,
+  "rows": [
+    {
+      "tag": "host",
+      "admission": {
+        "cores": 4,
+        "available_bytes": 15816040448,
+        "cpu_count": 4,
+        "address_limit": 13443634380,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "budget_ceiling": 13443634380
+      },
+      "hardware": {
+        "cores": 4,
+        "available_bytes": 15618138112,
+        "cpu": "x86_64",
+        "model": "AMD EPYC 9V74 80-Core Processor",
+        "features": [
+          "avx2",
+          "avx512_bf16",
+          "avx512bw",
+          "avx512f"
+        ],
+        "torch": "2.11.0+cpu",
+        "threads": 4,
+        "interop": 1,
+        "capability": "AVX512",
+        "mkl": true,
+        "onednn": true,
+        "address_limit": 13443634380
+      },
+      "setup": 2.461118276999997,
+      "sha": "c6c6d9676a32ff5c32a4d368f586d3aaa027c93d",
+      "run": "49962311820",
+      "synthetic": true
+    },
+    {
+      "tag": "training",
+      "name": "native",
+      "exact": true,
+      "proof": "d1894163f65ddf933400e211f589a8fd03e1bd1bfab8d074dd70a5c36966ee2f",
+      "seed": 13,
+      "scale": 0.06,
+      "widths": [
+        40,
+        111,
+        256
+      ],
+      "audit": true,
+      "wall_s": 0.74645383699999,
+      "first_s": 0.20743529300000318,
+      "warm": {
+        "n": 2,
+        "median_s": 0.26774591300001305,
+        "sd_s": 0.040358372999989456,
+        "min_s": 0.2273875400000236,
+        "max_s": 0.3081042860000025
+      },
+      "updates_s": 4.019002718315507,
+      "tokens_s": 545.2447021181371,
+      "weights": {
+        "backend": "torch",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 0,
+        "accelerated_calls": 0,
+        "fallback": []
+      },
+      "peak_rss": 516501504
+    },
+    {
+      "tag": "training",
+      "name": "cache",
+      "exact": true,
+      "proof": "d1894163f65ddf933400e211f589a8fd03e1bd1bfab8d074dd70a5c36966ee2f",
+      "seed": 13,
+      "scale": 0.06,
+      "widths": [
+        40,
+        111,
+        256
+      ],
+      "audit": true,
+      "wall_s": 0.7327673599999969,
+      "first_s": 0.1905810109999777,
+      "warm": {
+        "n": 2,
+        "median_s": 0.2683060364999932,
+        "sd_s": 0.03965554849999364,
+        "min_s": 0.22865048799999954,
+        "max_s": 0.3079615849999868
+      },
+      "updates_s": 4.094068818785832,
+      "tokens_s": 555.4286697486112,
+      "weights": {
+        "backend": "torch",
+        "hits": 595,
+        "cached_bytes": 9527296,
+        "verified": 0,
+        "accelerated_calls": 0,
+        "fallback": [],
+        "budget": 268435456,
+        "install_s": 0.0014626029999931234
+      },
+      "peak_rss": 522477568
+    },
+    {
+      "tag": "training",
+      "name": "cpp",
+      "exact": true,
+      "proof": "d1894163f65ddf933400e211f589a8fd03e1bd1bfab8d074dd70a5c36966ee2f",
+      "seed": 13,
+      "scale": 0.06,
+      "widths": [
+        40,
+        111,
+        256
+      ],
+      "audit": true,
+      "wall_s": 1.4632691459999876,
+      "first_s": 0.19704563700000222,
+      "warm": {
+        "n": 2,
+        "median_s": 0.2713138185000048,
+        "sd_s": 0.0420229554999878,
+        "min_s": 0.229290863000017,
+        "max_s": 0.3133367739999926
+      },
+      "updates_s": 2.050203824908658,
+      "tokens_s": 278.14431891260796,
+      "weights": {
+        "backend": "cpp",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 119,
+        "accelerated_calls": 714,
+        "fallback": [],
+        "lanes": 16,
+        "compile_s": 0.7162889710000115,
+        "budget": 0,
+        "install_s": 0.7193518729999937
+      },
+      "peak_rss": 522477568
+    },
+    {
+      "tag": "training",
+      "name": "numba",
+      "exact": true,
+      "proof": "d1894163f65ddf933400e211f589a8fd03e1bd1bfab8d074dd70a5c36966ee2f",
+      "seed": 13,
+      "scale": 0.06,
+      "widths": [
+        40,
+        111,
+        256
+      ],
+      "audit": true,
+      "wall_s": 2.3771141740000132,
+      "first_s": 1.351618454000004,
+      "warm": {
+        "n": 2,
+        "median_s": 0.3853639784999956,
+        "sd_s": 0.008113085499999784,
+        "min_s": 0.3772508929999958,
+        "max_s": 0.3934770639999954
+      },
+      "updates_s": 1.2620344587621743,
+      "tokens_s": 171.216008238735,
+      "weights": {
+        "backend": "numba",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 119,
+        "accelerated_calls": 714,
+        "fallback": [],
+        "budget": 0,
+        "install_s": 0.24992725999999266
+      },
+      "peak_rss": 651214848
+    },
+    {
+      "tag": "training",
+      "name": "paged",
+      "exact": true,
+      "proof": "d1894163f65ddf933400e211f589a8fd03e1bd1bfab8d074dd70a5c36966ee2f",
+      "seed": 13,
+      "scale": 0.06,
+      "widths": [
+        40,
+        111,
+        256
+      ],
+      "audit": true,
+      "wall_s": 1.0444608649999907,
+      "first_s": 0.2770197309999958,
+      "warm": {
+        "n": 2,
+        "median_s": 0.37995313199999714,
+        "sd_s": 0.027633261000005405,
+        "min_s": 0.35231987099999174,
+        "max_s": 0.40758639300000254
+      },
+      "updates_s": 2.8722952678557534,
+      "tokens_s": 389.6747246724305,
+      "weights": {
+        "backend": "torch",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 0,
+        "accelerated_calls": 0,
+        "fallback": []
+      },
+      "peak_rss": 651214848
+    },
+    {
+      "tag": "training",
+      "name": "native",
+      "exact": true,
+      "proof": "d74a9d4da10e4ad2a894453dc8c88789ea5f98c79633eefc2644d4d297d29e19",
+      "seed": 47,
+      "scale": 0.06,
+      "widths": [
+        40,
+        111,
+        256
+      ],
+      "audit": true,
+      "wall_s": 0.7525599620000207,
+      "first_s": 0.19867379600000845,
+      "warm": {
+        "n": 2,
+        "median_s": 0.2751435445000112,
+        "sd_s": 0.044201118499998415,
+        "min_s": 0.2309424260000128,
+        "max_s": 0.31934466300000963
+      },
+      "updates_s": 3.986393312802784,
+      "tokens_s": 540.8206927702444,
+      "weights": {
+        "backend": "torch",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 0,
+        "accelerated_calls": 0,
+        "fallback": []
+      },
+      "peak_rss": 654405632
+    },
+    {
+      "tag": "training",
+      "name": "cache",
+      "exact": true,
+      "proof": "d74a9d4da10e4ad2a894453dc8c88789ea5f98c79633eefc2644d4d297d29e19",
+      "seed": 47,
+      "scale": 0.06,
+      "widths": [
+        40,
+        111,
+        256
+      ],
+      "audit": true,
+      "wall_s": 0.7618223180000143,
+      "first_s": 0.19874707400001057,
+      "warm": {
+        "n": 2,
+        "median_s": 0.2785274380000118,
+        "sd_s": 0.03430781400000171,
+        "min_s": 0.24421962400001007,
+        "max_s": 0.3128352520000135
+      },
+      "updates_s": 3.9379261136321078,
+      "tokens_s": 534.2453094160893,
+      "weights": {
+        "backend": "torch",
+        "hits": 595,
+        "cached_bytes": 9527296,
+        "verified": 0,
+        "accelerated_calls": 0,
+        "fallback": [],
+        "budget": 268435456,
+        "install_s": 0.0017308010000078866
+      },
+      "peak_rss": 660000768
+    },
+    {
+      "tag": "training",
+      "name": "cpp",
+      "exact": true,
+      "proof": "d74a9d4da10e4ad2a894453dc8c88789ea5f98c79633eefc2644d4d297d29e19",
+      "seed": 47,
+      "scale": 0.06,
+      "widths": [
+        40,
+        111,
+        256
+      ],
+      "audit": true,
+      "wall_s": 1.2532838310000045,
+      "first_s": 0.20722433900002102,
+      "warm": {
+        "n": 2,
+        "median_s": 0.2865619530000032,
+        "sd_s": 0.04653065699999104,
+        "min_s": 0.24003129600001216,
+        "max_s": 0.33309260999999424
+      },
+      "updates_s": 2.393711564607259,
+      "tokens_s": 324.7468689317181,
+      "weights": {
+        "backend": "cpp",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 119,
+        "accelerated_calls": 714,
+        "fallback": [],
+        "lanes": 16,
+        "compile_s": 0.4655970460000276,
+        "budget": 0,
+        "install_s": 0.4679824060000044
+      },
+      "peak_rss": 660000768
+    },
+    {
+      "tag": "training",
+      "name": "numba",
+      "exact": true,
+      "proof": "d74a9d4da10e4ad2a894453dc8c88789ea5f98c79633eefc2644d4d297d29e19",
+      "seed": 47,
+      "scale": 0.06,
+      "widths": [
+        40,
+        111,
+        256
+      ],
+      "audit": true,
+      "wall_s": 1.0873329359999957,
+      "first_s": 0.2722627490000207,
+      "warm": {
+        "n": 2,
+        "median_s": 0.40465014050001,
+        "sd_s": 0.12127523049998956,
+        "min_s": 0.28337491000002046,
+        "max_s": 0.5259253709999996
+      },
+      "updates_s": 2.7590445397857533,
+      "tokens_s": 374.3103758976005,
+      "weights": {
+        "backend": "numba",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 119,
+        "accelerated_calls": 714,
+        "fallback": [],
+        "budget": 0,
+        "install_s": 0.0016424490000019887
+      },
+      "peak_rss": 660000768
+    },
+    {
+      "tag": "training",
+      "name": "paged",
+      "exact": true,
+      "proof": "d74a9d4da10e4ad2a894453dc8c88789ea5f98c79633eefc2644d4d297d29e19",
+      "seed": 47,
+      "scale": 0.06,
+      "widths": [
+        40,
+        111,
+        256
+      ],
+      "audit": true,
+      "wall_s": 1.0253665189999879,
+      "first_s": 0.27014201099999013,
+      "warm": {
+        "n": 2,
+        "median_s": 0.3736922789999966,
+        "sd_s": 0.045392124999992234,
+        "min_s": 0.32830015400000434,
+        "max_s": 0.4190844039999888
+      },
+      "updates_s": 2.9257830682103982,
+      "tokens_s": 396.93123625387733,
+      "weights": {
+        "backend": "torch",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 0,
+        "accelerated_calls": 0,
+        "fallback": []
+      },
+      "peak_rss": 660000768
+    },
+    {
+      "tag": "throughput",
+      "name": "native",
+      "exact": true,
+      "proof": "33aa0f167cfd2f6578283cf7fc1a296d2dd0cc5bcdeb153935391b569927a99a",
+      "seed": 31,
+      "scale": 0.18,
+      "widths": [
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
+      ],
+      "audit": false,
+      "wall_s": 2.1093234599999846,
+      "first_s": 0.3864218520000122,
+      "warm": {
+        "n": 5,
+        "median_s": 0.33811006700000235,
+        "sd_s": 0.009131942374556327,
+        "min_s": 0.334669066999993,
+        "max_s": 0.3563285310000026
+      },
+      "updates_s": 2.844513946666124,
+      "tokens_s": 364.09778517326384,
+      "weights": {
+        "backend": "torch",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 0,
+        "accelerated_calls": 0,
+        "fallback": []
+      },
+      "peak_rss": 813797376
+    },
+    {
+      "tag": "throughput",
+      "name": "cache",
+      "exact": true,
+      "proof": "33aa0f167cfd2f6578283cf7fc1a296d2dd0cc5bcdeb153935391b569927a99a",
+      "seed": 31,
+      "scale": 0.18,
+      "widths": [
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
+      ],
+      "audit": false,
+      "wall_s": 2.036245444000002,
+      "first_s": 0.38570428100001664,
+      "warm": {
+        "n": 5,
+        "median_s": 0.3254919299999983,
+        "sd_s": 0.008870652618148154,
+        "min_s": 0.3231746810000118,
+        "max_s": 0.3466293310000026
+      },
+      "updates_s": 2.9465995946999373,
+      "tokens_s": 377.16474812159197,
+      "weights": {
+        "backend": "torch",
+        "hits": 1309,
+        "cached_bytes": 69640192,
+        "verified": 0,
+        "accelerated_calls": 0,
+        "fallback": [],
+        "budget": 268435456,
+        "install_s": 0.0014680219999831934
+      },
+      "peak_rss": 870440960
+    },
+    {
+      "tag": "throughput",
+      "name": "cpp",
+      "exact": true,
+      "proof": "33aa0f167cfd2f6578283cf7fc1a296d2dd0cc5bcdeb153935391b569927a99a",
+      "seed": 31,
+      "scale": 0.18,
+      "widths": [
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
+      ],
+      "audit": false,
+      "wall_s": 2.5854456769999956,
+      "first_s": 0.41374381399998583,
+      "warm": {
+        "n": 5,
+        "median_s": 0.33769181400001,
+        "sd_s": 0.007330148357936019,
+        "min_s": 0.3321319960000153,
+        "max_s": 0.3514678469999808
+      },
+      "updates_s": 2.320683065738229,
+      "tokens_s": 297.0474324144933,
+      "weights": {
+        "backend": "cpp",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 119,
+        "accelerated_calls": 1428,
+        "fallback": [],
+        "lanes": 16,
+        "compile_s": 0.46576755500001354,
+        "budget": 0,
+        "install_s": 0.46810668099999475
+      },
+      "peak_rss": 870440960
+    },
+    {
+      "tag": "throughput",
+      "name": "numba",
+      "exact": true,
+      "proof": "33aa0f167cfd2f6578283cf7fc1a296d2dd0cc5bcdeb153935391b569927a99a",
+      "seed": 31,
+      "scale": 0.18,
+      "widths": [
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
+      ],
+      "audit": false,
+      "wall_s": 2.498977473999986,
+      "first_s": 0.4099261990000116,
+      "warm": {
+        "n": 5,
+        "median_s": 0.3955793490000019,
+        "sd_s": 0.033863304510283875,
+        "min_s": 0.38630015000001094,
+        "max_s": 0.4726104410000005
+      },
+      "updates_s": 2.400982026619114,
+      "tokens_s": 307.3256994072466,
+      "weights": {
+        "backend": "numba",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 119,
+        "accelerated_calls": 1428,
+        "fallback": [],
+        "budget": 0,
+        "install_s": 0.001564698000009912
+      },
+      "peak_rss": 870440960
+    },
+    {
+      "tag": "throughput",
+      "name": "paged",
+      "exact": true,
+      "proof": "33aa0f167cfd2f6578283cf7fc1a296d2dd0cc5bcdeb153935391b569927a99a",
+      "seed": 31,
+      "scale": 0.18,
+      "widths": [
+        128,
+        128,
+        128,
+        128,
+        128,
+        128
+      ],
+      "audit": false,
+      "wall_s": 3.077668498999998,
+      "first_s": 0.4609997789999909,
+      "warm": {
+        "n": 5,
+        "median_s": 0.5051583759999971,
+        "sd_s": 0.033862867199239644,
+        "min_s": 0.48583926599999927,
+        "max_s": 0.583641063999977
+      },
+      "updates_s": 1.9495277031784066,
+      "tokens_s": 249.53954600683605,
+      "weights": {
+        "backend": "torch",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 0,
+        "accelerated_calls": 0,
+        "fallback": []
+      },
+      "peak_rss": 870440960
+    },
+    {
+      "tag": "evaluation",
+      "name": "native",
+      "seed": 13,
+      "detail": {
+        "cases": 6,
+        "path": "reference",
+        "limit": 64,
+        "batch": 3
+      },
+      "exact": true,
+      "tokens": 136,
+      "tokens_s": 59.648800991271514,
+      "first_s": 2.27926891300001,
+      "n": 3,
+      "median_s": 2.2800123009999993,
+      "sd_s": 0.0045980868966067874,
+      "min_s": 2.27926891300001,
+      "max_s": 2.289373353000002
+    },
+    {
+      "tag": "evaluation",
+      "name": "kv",
+      "seed": 13,
+      "detail": {
+        "cases": 6,
+        "path": "incremental",
+        "limit": 64,
+        "batch": 3,
+        "fallback_tokens": 1,
+        "kv_bytes": 1419264,
+        "waves": 1,
+        "verified": true
+      },
+      "exact": true,
+      "tokens": 136,
+      "tokens_s": 139.53938797029215,
+      "first_s": 0.9797735429999932,
+      "n": 3,
+      "median_s": 0.9746352049999985,
+      "sd_s": 0.013528383139139653,
+      "min_s": 0.9488534430000186,
+      "max_s": 0.9797735429999932
+    },
+    {
+      "tag": "evaluation",
+      "name": "cached_kv",
+      "seed": 13,
+      "detail": {
+        "cases": 6,
+        "path": "incremental",
+        "limit": 64,
+        "batch": 3,
+        "fallback_tokens": 1,
+        "kv_bytes": 1419264,
+        "waves": 1,
+        "verified": true
+      },
+      "exact": true,
+      "tokens": 136,
+      "tokens_s": 158.67562750248442,
+      "first_s": 0.8555685130000086,
+      "n": 3,
+      "median_s": 0.8570944520000126,
+      "sd_s": 0.0009269874289469843,
+      "min_s": 0.8555685130000086,
+      "max_s": 0.8577876790000118
+    },
+    {
+      "tag": "evaluation",
+      "name": "native",
+      "seed": 47,
+      "detail": {
+        "cases": 6,
+        "path": "reference",
+        "limit": 64,
+        "batch": 3
+      },
+      "exact": true,
+      "tokens": 384,
+      "tokens_s": 90.27045804286182,
+      "first_s": 4.218636060999984,
+      "n": 3,
+      "median_s": 4.253883366999986,
+      "sd_s": 0.05081731960927749,
+      "min_s": 4.218636060999984,
+      "max_s": 4.33964743300001
+    },
+    {
+      "tag": "evaluation",
+      "name": "kv",
+      "seed": 47,
+      "detail": {
+        "cases": 6,
+        "path": "incremental",
+        "limit": 64,
+        "batch": 3,
+        "fallback_tokens": 3,
+        "kv_bytes": 1419264,
+        "waves": 1,
+        "verified": true
+      },
+      "exact": true,
+      "tokens": 384,
+      "tokens_s": 336.41719175848937,
+      "first_s": 1.1717859200000191,
+      "n": 3,
+      "median_s": 1.1414398830000039,
+      "sd_s": 0.018674504049909994,
+      "min_s": 1.1269707779999862,
+      "max_s": 1.1717859200000191
+    },
+    {
+      "tag": "evaluation",
+      "name": "cached_kv",
+      "seed": 47,
+      "detail": {
+        "cases": 6,
+        "path": "incremental",
+        "limit": 64,
+        "batch": 3,
+        "fallback_tokens": 3,
+        "kv_bytes": 1419264,
+        "waves": 1,
+        "verified": true
+      },
+      "exact": true,
+      "tokens": 384,
+      "tokens_s": 372.1201797355636,
+      "first_s": 1.013585742999993,
+      "n": 3,
+      "median_s": 1.0319246869999859,
+      "sd_s": 0.01174577310590953,
+      "min_s": 1.013585742999993,
+      "max_s": 1.041954087000022
+    },
+    {
+      "tag": "end",
+      "virtual": 1638469632,
+      "rss": 699387904,
+      "peak_virtual": 1811701760,
+      "peak_rss": 870440960
+    }
+  ]
+}

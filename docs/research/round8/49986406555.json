@@ -1,0 +1,60 @@
+{
+  "github_run": 49986406555,
+  "job": 154079414443,
+  "source": "93dd13a16f305d9ed07f58e47302b0e6fc32cb90",
+  "started": "2026-12-17T05:46:44Z",
+  "updated": "2026-12-17T05:47:27Z",
+  "conclusion": "success",
+  "review": 49986406516,
+  "review_job": 154079412528,
+  "fixture": "public synthetic, CPU only",
+  "install_seconds": 22,
+  "rows": [
+    {
+      "tag": "host",
+      "admission": {
+        "cores": 4,
+        "available_bytes": 15462756352,
+        "cpu_count": 4,
+        "address_limit": 13143342899,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "budget_ceiling": 13143342899
+      },
+      "hardware": {
+        "cores": 4,
+        "available_bytes": 15346925568,
+        "cpu": "x86_64",
+        "model": "Intel(R) Xeon(R) 6975P-C",
+        "features": [
+          "amx_int8",
+          "amx_tile",
+          "avx2",
+          "avx512_bf16",
+          "avx512bw",
+          "avx512f"
+        ],
+        "torch": "2.11.0+cpu",
+        "threads": 4,
+        "interop": 1,
+        "capability": "AVX512",
+        "mkl": true,
+        "onednn": true,
+        "address_limit": 13143342899
+      },
+      "setup": 1.5404852760000267,
+      "sha": "93dd13a16f305d9ed07f58e47302b0e6fc32cb90",
+      "run": "49986406555",
+      "synthetic": true
+    },
+    {
+      "tag": "contracts",
+      "tests": 23,
+      "virtual": 1379045376,
+      "rss": 616263680,
+      "peak_virtual": 1481633792,
+      "peak_rss": 702021632
+    }
+  ]
+}

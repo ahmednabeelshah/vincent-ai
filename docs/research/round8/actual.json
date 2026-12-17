@@ -1,0 +1,25 @@
+{
+  "scope": "Previous Databricks CPU runs, actual V9B, aggregate MCP fields only",
+  "round8_private_execution": false,
+  "promotion": false,
+  "panels": [
+    {"run":282529321754040,"cases":9,"exact":9,"fallbacks":0,"reference_s":75.63770822200001,"incremental_s":15.838073370000075,"source":"../round45_actual_inference_282529321754040.json"},
+    {"run":403391686720982,"cases":27,"exact":27,"fallbacks":1,"reference_s":218.70488788099993,"incremental_s":56.16631732000013,"status":"ROUND45_CPU_FAILED_MATCHED_ROWS_ValueError","optimizer_steps":0}
+  ],
+  "training": {
+    "run":714923364540411,"status":"ROUND45_TRAINING_PARITY_COMPLETE","threads":4,
+    "widths":[179,221,242],"updates_per_arm":3,"parent_unchanged":true,
+    "reference":{"seconds":40.19840004099996,"setup_s":0.0000049060000151257555},
+    "fused":{"exact":true,"seconds":38.52398457900006,"setup_s":1.664516983999988,"compile_s":1.5917004309999925},
+    "paged":{"exact":true,"seconds":41.795725584000024,"setup_s":0.000005364999992707453}
+  },
+  "native_recovery":{
+    "run":683967774685216,"source":"6db5c58ba9934ed15349f58e2bb8966a5efaa049",
+    "status":"ACTUAL_TRAINING_STATE_RECOVERY_PASS","restored_step":1,"optimizer_tensors":395,
+    "counts_exact":true,"moments_exact":true,"weights_exact":true,"rng_exact":true,
+    "frozen_exact":true,"continuation_exact":true,"parent_unchanged":true,
+    "elapsed_seconds":1031.488078814,"snapshot_bytes":883193490,"transfer_bytes_charged":3532801065,
+    "private_release_metadata":{"immutable":true,"uploaded_assets_with_digest":43},
+    "note":"Native Journal only. Independent metadata check, no agent binary transfer."
+  }
+}
