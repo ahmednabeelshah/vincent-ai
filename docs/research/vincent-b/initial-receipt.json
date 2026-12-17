@@ -1,0 +1,46 @@
+{
+  "actual_model": false,
+  "source_commit": "86e25656f1289f8504816cd88037b92f47147af0",
+  "first_sgd": {
+    "run": 49999747322,
+    "job": 154122897433,
+    "conclusion": "failure",
+    "failure": "one-step squared-logit SGD displacement assertion failed; parity and gradient presence/finiteness passed"
+  },
+  "causal_adam": {
+    "run": 50000062897,
+    "job": 154123919180,
+    "conclusion": "success",
+    "tests": 3,
+    "synthetic_total_parameters": 3431051,
+    "newly_trainable_tensors": 129,
+    "zero_gradient_tensors": 0,
+    "unchanged_tensors": 0,
+    "initial_logits_bit_exact": true,
+    "loss": 6.8750901222229,
+    "cpu_threads": 2,
+    "address_limit_bytes": 4294967296,
+    "available_bytes": 15439888384
+  },
+  "review": {
+    "run": 50000062918,
+    "conclusion": "success"
+  },
+  "private_metadata_submission": {
+    "run_id": 923476147549780,
+    "job_id": 1008247165412890,
+    "task_run_id": 850008320566216,
+    "source_commit": "86e25656f1289f8504816cd88037b92f47147af0",
+    "digest": "6dbdc59fd0a326a10a70503f28b0d7155025f2cad16d08c02875f0fe35317c25",
+    "prepare": "READY",
+    "submit": "SUBMITTED",
+    "registered": true,
+    "settings_verified": true,
+    "paid_compute": false,
+    "cpu_only": true,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "state_at_submission": "RUNNING",
+    "training_performed": false
+  }
+}

@@ -1,3 +1,6 @@
+# Vincent B inventory SUBMITTED; synthetic causal Adam PASS
+Exact source 86e25656f1289f8504816cd88037b92f47147af0, public contract 50000062897/job154123919180 SUCCESS 3/3, pinned review50000062918 SUCCESS. Synthetic actual-class 27-bank/56-block graph 3,431,051 parameters; all 129 formerly quantized tensors nonzero gradients and changed, initial logits bit-exact. Not actual V9B training. Metadata-only private job923476147549780/task850008320566216 submitted free-only, registered/settings verified, zero provider timeouts. No new private job while active; recover exact inventory, then design bounded FP32 full-network first-step parity/memory/paging and distinct B checkpoint format. See initial-receipt.json. The earlier failed SGD experiment remains a failure. No quality claim.
+
 # First synthetic contract: HOLD
 Run 49999747322 failed 1/3: initial logits exact and all gradients present/finite, but SGD squared-logit one-step displacement assertion failed. Inventory/unknown-buffer tests passed, review 49999747223 passed. No B actual update or private launch. New diagnostic uses causal CE, Adam and exact converted parameter names (not bridges/norms selected by ambiguous suffix); retains strict all converted tensors nonzero gradient and changed gate. Failure preserved; no relaxation or claim of SGD success.
 
