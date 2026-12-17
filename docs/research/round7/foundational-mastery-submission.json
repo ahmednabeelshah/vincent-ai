@@ -1,0 +1,36 @@
+{
+  "schema": "round7-foundation-submission-v1",
+  "source_commit": "8743880f828c5920849b571012628a92f6e22081",
+  "prior_run": 765526953727288,
+  "prior_application": "R7_DISPOSABLE_HOLD_PARENT_QUALIFICATION",
+  "prior_correct": 10,
+  "prior_tested": 90,
+  "prior_optimizer_steps": 0,
+  "entry": "notebooks/research/cpu_r7_foundational_mastery.py",
+  "notebook_sha256": "63b63fefed7ab6eec85218b1fca39865e78b62df086cf4a86d37fa62498f552f",
+  "bundle_digest": "068a16aa55cffecaae27f893053588b00fbee3507d8febc78424ff29d970feb9",
+  "contract": {
+    "run_id": 49988100732,
+    "job_id": 154084926866,
+    "passed": 4
+  },
+  "review": {
+    "run_id": 49988100640,
+    "job_id": 154084926822,
+    "passed": 83
+  },
+  "prepare": "READY",
+  "submit": "SUBMITTED",
+  "run_id": 969885156175209,
+  "job_id": 273192452587142,
+  "task_run_id": 86935347726398,
+  "registered": true,
+  "settings_verified": true,
+  "paid_compute": false,
+  "cpu_only": true,
+  "job_timeout_seconds": 0,
+  "task_timeout_seconds": 0,
+  "last_observed_state": "RUNNING",
+  "application_result": null,
+  "scope": "Foundational diagnostic and matched four-row microfit, not a qualification comparison or durable candidate. Twelve diagnostic cases sampled from existing qualification families; alternate prompts for conditional NLL; strict scoring unmodified. Four targeted original training rows independently verified and screened; eight updates each full/answer-only. No new external data, sealed panel, persistence or promotion. Preserve failed qualification; not evidence of independent mastery."
+}
