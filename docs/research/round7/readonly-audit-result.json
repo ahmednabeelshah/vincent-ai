@@ -1,0 +1,80 @@
+{
+  "run_id": 550931004995274,
+  "source_commit": "e47f23d864b1fbe01faf80d5298feb9793b4f0ad",
+  "settings": {
+    "job_id": 1082480636612238,
+    "commit": "e47f23d864b1fbe01faf80d5298feb9793b4f0ad",
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "a10": false,
+    "cpu_only": true,
+    "task_execution_ms": 116000,
+    "quota_signal": false,
+    "provider_quota_denied": false
+  },
+  "state": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS"
+  },
+  "quality_gate": {
+    "status": "R7_READONLY_ORIGINAL_AUDIT_COMPLETE",
+    "promotable": null,
+    "failed": [],
+    "metrics": {
+      "actual_private_corpus": true,
+      "audit": {
+        "paired_records": 5111,
+        "private_admission": false,
+        "quarantine": {
+          "blocked": 30,
+          "conflict": 48,
+          "duplicate": 69
+        },
+        "scanned": 30509,
+        "screened_domains": {
+          "funding": 3712,
+          "margin": 3410,
+          "micro": 4092,
+          "pnl": 3376,
+          "real": 489,
+          "research": 3700,
+          "risk": 4771,
+          "scanner": 3402,
+          "sizing": 3410
+        },
+        "source_counts": {
+          "real": 519,
+          "real_rebuilt": 519,
+          "synthetic": 29990
+        },
+        "statuses": {
+          "verified": 30509
+        },
+        "training_performed": false,
+        "verified": 30509,
+        "widths": {}
+      },
+      "cpu_threads": 4,
+      "elapsed_s": 93.86391944899998,
+      "optimizer_steps": 0,
+      "parent_files_verified": 16,
+      "parent_unchanged": true,
+      "peak_rss_bytes": 826228736,
+      "promotion_allowed": false,
+      "scientific_admission": false,
+      "sealed_clearance": false,
+      "source_custody": {
+        "bytes": 10476580,
+        "files": 6,
+        "persistent_write": false
+      },
+      "train_rows_verified": 30509,
+      "training_performed": false,
+      "validation_rows_verified": 2069
+    },
+    "recorded_candidate_replies": null,
+    "recorded_base_replies": null
+  },
+  "scientific_admission": false,
+  "promotion": false
+}
