@@ -46,19 +46,23 @@ try:
     from bridge import checkpoint_custody as c
     from bridge.private_v9b_bundle import inventory,PARENT,MANIFEST,sha
     entry=root/"notebooks/research/cpu_v9b_actual_recovery.py"
-    grantpath=volume/"checkpoint_recovery_admissions"/(sha(entry)+".json")
-    require(grantpath.is_file() and not grantpath.is_symlink() and
-            grantpath.resolve()==grantpath and 0<grantpath.stat().st_size<=8192,"missing private recovery admission")
-    grant=json.loads(grantpath.read_text())
+    # Databricks authenticates the owner who writes this dedicated approval key.
+    # The execution principal has READ, not WRITE or MANAGE, on the scope.
+    # This is an owner attestation, not a purported provider-signed receipt.
+    approval_key="actual-recovery-admission"
+    def read_grant():
+        return json.loads(dbutils.secrets.get("vincent-backup",approval_key))
+    grant=read_grant()
     require(grant["entry_sha256"]==sha(entry) and grant["parent"]==MANIFEST
-            and c.COMMIT.fullmatch(grant["source"]) and c.HEX.fullmatch(grant["provider_receipt"])
+            and c.COMMIT.fullmatch(grant["source"])
+            and grant["approval_type"]=="owner-databricks-secret-acl-v1"
             and all(grant[k] is True for k in ("free_only_verified","owner_reviewed","private_acl_verified",
-                "single_writer_verified","both_registries_idle_at_admission","ci_verified","signature_verified"))
+                "single_writer_verified","both_registries_idle_at_admission","ci_verified"))
             and type(grant["issued"]) is int and type(grant["expires"]) is int
             and grant["issued"]<=time.time()<grant["expires"]<=grant["issued"]+7200,"invalid admission")
     def lease():
         guard()
-        require(time.time()<grant["expires"] and json.loads(grantpath.read_text())==grant,"admission changed")
+        require(time.time()<grant["expires"] and read_grant()==grant,"admission changed")
     from bridge.github_journal import GitHubStore
     github=grant["github_admission"]
     require(github["remaining_transfer_bytes"]>=4*1024**3 and
