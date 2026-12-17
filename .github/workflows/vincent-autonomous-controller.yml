@@ -1,0 +1,59 @@
+name: Vincent autonomous research controller
+on:
+  push:
+    branches: [research/autonomous-controller-20261217, main]
+    paths:
+      - '.github/workflows/vincent-autonomous-controller.yml'
+      - '.github/vincent-research-queue.json'
+      - 'scripts/vincent_controller.py'
+      - 'tests/test_vincent_controller.py'
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-public-controller-${{ github.event_name == 'push' && github.ref || 'scheduled' }}
+  cancel-in-progress: false
+jobs:
+  contracts:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Test controller and deployment isolation
+        run: |
+          python3 -m unittest discover -s tests -p test_vincent_controller.py -v
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Read-only live evidence preview
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/vincent_controller.py
+  scan:
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Verify deployment isolation
+        run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Scan major milestones and update queue only on change
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/vincent_controller.py --publish
