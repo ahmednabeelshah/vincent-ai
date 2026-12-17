@@ -33,4 +33,4 @@ jobs:
           python -m unittest -v experiments.vincent_b.test_contract
           python -m unittest -v experiments.vincent_b.test_stream
           python -m unittest -v experiments.vincent_b.test_checkpoint
-          python -m compileall -q notebooks/research/cpu_vincent_b_inventory.py notebooks/research/cpu_vincent_b_actual_step.py
+          python -m compileall -q notebooks/research/cpu_vincent_b_inventory.py notebooks/research/cpu_vincent_b_actual_step.py notebooks/research/cpu_vincent_b_actual_learning.py experiments/vincent_b/learning.py
