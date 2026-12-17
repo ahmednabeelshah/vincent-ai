@@ -18,6 +18,13 @@
     {"name":"bf16_mixed_int4","status":"excluded_exact","reason":"different arithmetic"},
     {"name":"packing_rebucketing_dynamic_training","status":"excluded_exact","reason":"data order, loss and gradient reduction not proven unchanged"},
     {"name":"native_journal","status":"prior_actual_recovery_pass"},
+    {"name":"direct_short_training","status":"rejected_performance","run":49991564691,"paired_median":0.928,"reason":"all three trials slower despite parity"},
+    {"name":"direct_first_pass","status":"hold","run":49991564691,"paired_median":1.018,"reason":"one regression, observed spread greater than median gain"},
+    {"name":"native_durable_bridge","status":"fixture_pass_only","run":49990730240,"requires":"pinned native head, protocol, single writer and separately authorized storage"},
+    {"name":"stream_no_replay","status":"experimental","runs":[49989659996,49990033374],"reason":"gradient schedule differs, tested on synthetic copies only"},
+    {"name":"stream_first_pass","status":"experimental","run":49990385685,"reason":"branch replacement matched all logits on one synthetic prompt"},
+    {"name":"hybrid_192_mib","status":"hold","runs":[49990033374,49990385685],"reason":"small marginal speed gain with higher peak memory"},
+    {"name":"frozen_worker_reuse","status":"conditional","run":49990730240,"condition":"one admitted process, identical frozen parent and thread pin, verify every panel"},
     {"name":"lineage_transport","status":"public_fixture_pass_only","requires":"separate private admission"}
   ]
 }

@@ -16,7 +16,11 @@ host = bootstrap()
 # Only an admitted student copy is trainable. Never pass the immutable parent.
 ```
 
-## Training
+## Training with native DurableJournal
+
+Use the [native adapter and pinned protocol](continuation.md#native-checkpoint-compatibility) for a separately authorized native writer. This is a separate storage choice. A legacy training schedule must retain its own journal reader and trainer. Do not combine the native adapter with the Lineage mirror.
+
+## Training with Round 6 Lineage
 
 Use the verified parent SHA and a config that binds the code, tokenizer, objective, complete ordered rows, seed and schedule. Bind the same configuration and initial parent on restore. Always use a leased, dedicated directory under the existing Round 6 root. The example assumes the notebook already produced the named inputs through approved verification. The lease must be independently verified and remain active throughout.
 
@@ -67,3 +71,17 @@ first = execute(frozen_model, tokenizer, tasks=complete_tasks,
 ```
 
 No certificate is supplied on this path. Check receipt.generations for reference and receipt.weights for cached_bytes and hits. A model created entirely inside inference_mode can lack mutation counters. Such tensors fall back to native retrieval. Preserve every relevant native step in a new application review. No automatic change to existing reviewed jobs is made here.
+
+## Paired comparison before adoption
+
+The [comparison harness](../../../experiments/v9b_round8/validation.py) is a research function, with no run submission, private loader, release or automatic selection. Follow the private preflight above and use a new separately reviewed source. An approved factory must verify the original parent and return a disposable trainable copy and the verified tokenizer on each call. Use a complete authorized development panel and a bounded prefix of one to eight approved training rows. Use the same control objective, seed, original generation settings and deadlines. A training comparison requires specific training authorization even when its copies will be discarded.
+
+```python
+from experiments.v9b_round8.validation import compare
+
+result = compare(verified_disposable_factory, training_prefix, approved_panel,
+                 guard=deadline, study="stream", batch_size=protocol_batch,
+                 max_new_tokens=protocol_limit)
+```
+
+For the independent cache study pass study="cache" and an approved positive cache_bytes ceiling. Only one experiment runs per call. The function compares a fresh reference with a fresh candidate and resets the caller's RNG state. Require active and matched, no mismatches and every comparison true. Inspect cached_bytes for actual admission. It measures audited training and evaluation. Final throughput measurement requires a separate matched workload without the audit overhead. Do not promote on the basis of a successful diagnostic. No checkpoint publication is part of this comparison.

@@ -1,0 +1,981 @@
+{
+  "source": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+  "run": 49991564691,
+  "conclusion": "success",
+  "review": 49991564617,
+  "review_job": 154096205480,
+  "scope": "synthetic CPU fixture, no private inputs",
+  "jobs": [
+    {
+      "job": 154096205576,
+      "arm": "screen (panel)",
+      "result": "success",
+      "started": "2026-12-17T06:23:39Z",
+      "completed": "2026-12-17T06:25:42Z",
+      "install_s": 29,
+      "rows": [
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15793147904,
+            "cpu_count": 4,
+            "address_limit": 13424175718,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13424175718
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15605903360,
+            "cpu": "x86_64",
+            "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+            "features": [
+              "amx_int8",
+              "amx_tile",
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13424175718
+          },
+          "setup": 2.2111787820000046,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "contracts",
+          "tests": 42,
+          "virtual": 1373278208,
+          "rss": 630833152,
+          "peak_virtual": 1439756288,
+          "peak_rss": 686395392
+        },
+        {
+          "tag": "tuning",
+          "choice": {
+            "mode": "exact",
+            "kernel": "torch",
+            "cache_bytes": 134217728,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0
+          },
+          "reused": true,
+          "hit": false,
+          "key": "42ab322c3f270d55877823dd2c918421cd6e1102762d2b0ceac29024690a87af",
+          "records": [
+            {
+              "plan": {
+                "mode": "reference",
+                "kernel": "torch",
+                "cache_bytes": 0,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0
+              },
+              "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+              "active": true,
+              "cold": 0.2600483810000185,
+              "warm": [
+                0.28322702699999525,
+                0.23715176599999666
+              ],
+              "wall": 0.7804271740000104
+            },
+            {
+              "plan": {
+                "mode": "exact",
+                "kernel": "torch",
+                "cache_bytes": 134217728,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0
+              },
+              "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+              "active": true,
+              "cold": 0.25203339999998775,
+              "warm": [
+                0.2374737900000099,
+                0.23991126500000348
+              ],
+              "wall": 0.7294184550000011
+            },
+            {
+              "plan": {
+                "mode": "exact",
+                "kernel": "numba",
+                "cache_bytes": 0,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0
+              },
+              "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+              "active": true,
+              "cold": 1.2536035220000201,
+              "warm": [
+                0.37170552399999224,
+                0.4201628969999973
+              ],
+              "wall": 2.0454719430000097
+            }
+          ]
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15736406016,
+            "cpu_count": 4,
+            "address_limit": 13375945113,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13375945113
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15548309504,
+            "cpu": "x86_64",
+            "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+            "features": [
+              "amx_int8",
+              "amx_tile",
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13375945113
+          },
+          "setup": 1.820562726999995,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct",
+          "arm": "control",
+          "seed": 901,
+          "scale": 0.28,
+          "kind": "panel",
+          "seconds": 8.680553545999999,
+          "proof": "99f70ea64ac8072f751f3af8c7c6280f51955c9b1e3130d7ea7e3a7476cdc71b",
+          "verified": 0,
+          "calls": 0,
+          "tokens": 192,
+          "tokens_s": 22.118405120428484,
+          "forwards": 64,
+          "virtual": 1248669696,
+          "rss": 574885888,
+          "peak_virtual": 1264447488,
+          "peak_rss": 592629760
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15056105472,
+            "cpu_count": 4,
+            "address_limit": 12797689651,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 12797689651
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15064178688,
+            "cpu": "x86_64",
+            "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+            "features": [
+              "amx_int8",
+              "amx_tile",
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 12797689651
+          },
+          "setup": 1.8050089699999887,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct",
+          "arm": "direct",
+          "seed": 901,
+          "scale": 0.28,
+          "kind": "panel",
+          "seconds": 8.039131161,
+          "proof": "99f70ea64ac8072f751f3af8c7c6280f51955c9b1e3130d7ea7e3a7476cdc71b",
+          "verified": 119,
+          "calls": 7616,
+          "tokens": 192,
+          "tokens_s": 23.883177939855482,
+          "forwards": 64,
+          "virtual": 1251049472,
+          "rss": 573104128,
+          "peak_virtual": 1254146048,
+          "peak_rss": 578228224
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15172562944,
+            "cpu_count": 4,
+            "address_limit": 12896678502,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 12896678502
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 14993043456,
+            "cpu": "x86_64",
+            "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+            "features": [
+              "amx_int8",
+              "amx_tile",
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 12896678502
+          },
+          "setup": 1.7900053789999788,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct",
+          "arm": "direct",
+          "seed": 902,
+          "scale": 0.28,
+          "kind": "panel",
+          "seconds": 2.0388557149999826,
+          "proof": "b494cc6ca006a5ed1716eb54f27553e014d5d7e34553ee14278138de6cd104e9",
+          "verified": 119,
+          "calls": 2856,
+          "tokens": 54,
+          "tokens_s": 26.485444557316534,
+          "forwards": 24,
+          "virtual": 1242570752,
+          "rss": 571527168,
+          "peak_virtual": 1242570752,
+          "peak_rss": 573550592
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15283036160,
+            "cpu_count": 4,
+            "address_limit": 12990580736,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 12990580736
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15181111296,
+            "cpu": "x86_64",
+            "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+            "features": [
+              "amx_int8",
+              "amx_tile",
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 12990580736
+          },
+          "setup": 1.8157801179999922,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct",
+          "arm": "control",
+          "seed": 902,
+          "scale": 0.28,
+          "kind": "panel",
+          "seconds": 2.01243819299998,
+          "proof": "b494cc6ca006a5ed1716eb54f27553e014d5d7e34553ee14278138de6cd104e9",
+          "verified": 0,
+          "calls": 0,
+          "tokens": 54,
+          "tokens_s": 26.83312222349605,
+          "forwards": 24,
+          "virtual": 1250316288,
+          "rss": 575696896,
+          "peak_virtual": 1255260160,
+          "peak_rss": 579674112
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15433601024,
+            "cpu_count": 4,
+            "address_limit": 13118560870,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13118560870
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15267237888,
+            "cpu": "x86_64",
+            "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+            "features": [
+              "amx_int8",
+              "amx_tile",
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13118560870
+          },
+          "setup": 1.824268845000006,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct",
+          "arm": "control",
+          "seed": 903,
+          "scale": 0.28,
+          "kind": "panel",
+          "seconds": 8.184195904000006,
+          "proof": "650c05073dfa9174366a4ea28e19294d8a54e51bbadbfa6e20dddafd4533b970",
+          "verified": 0,
+          "calls": 0,
+          "tokens": 192,
+          "tokens_s": 23.459848988482847,
+          "forwards": 64,
+          "virtual": 1241927680,
+          "rss": 567234560,
+          "peak_virtual": 1253244928,
+          "peak_rss": 578375680
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15208583168,
+            "cpu_count": 4,
+            "address_limit": 12927295692,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 12927295692
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15049224192,
+            "cpu": "x86_64",
+            "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+            "features": [
+              "amx_int8",
+              "amx_tile",
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 12927295692
+          },
+          "setup": 1.8241823179999983,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct",
+          "arm": "direct",
+          "seed": 903,
+          "scale": 0.28,
+          "kind": "panel",
+          "seconds": 8.037666582000014,
+          "proof": "650c05073dfa9174366a4ea28e19294d8a54e51bbadbfa6e20dddafd4533b970",
+          "verified": 119,
+          "calls": 7616,
+          "tokens": 192,
+          "tokens_s": 23.88752980000131,
+          "forwards": 64,
+          "virtual": 1248645120,
+          "rss": 570667008,
+          "peak_virtual": 1254137856,
+          "peak_rss": 578043904
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15060058112,
+            "cpu_count": 4,
+            "address_limit": 12801049395,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 12801049395
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15067553792,
+            "cpu": "x86_64",
+            "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+            "features": [
+              "amx_int8",
+              "amx_tile",
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 12801049395
+          },
+          "setup": 1.817489672000022,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct_summary",
+          "kind": "panel",
+          "matched": true,
+          "paired_speedups": [
+            1.0797875258102159,
+            0.9870429664023562,
+            1.0182303309679626
+          ],
+          "median": 1.0182303309679626,
+          "sd": 0.0385335254394767,
+          "median_seconds": [
+            8.184195904000006,
+            8.037666582000014
+          ],
+          "median_peak_rss": [
+            579674112,
+            578043904
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "job": 154096205882,
+      "arm": "screen (step)",
+      "result": "success",
+      "started": "2026-12-17T06:23:40Z",
+      "completed": "2026-12-17T06:26:39Z",
+      "install_s": 29,
+      "rows": [
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15692238848,
+            "cpu_count": 4,
+            "address_limit": 13338403020,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13338403020
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15569924096,
+            "cpu": "x86_64",
+            "model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+            "features": [
+              "avx2",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13338403020
+          },
+          "setup": 1.9903522370000246,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct",
+          "arm": "control",
+          "seed": 901,
+          "scale": 1,
+          "kind": "step",
+          "seconds": 10.97211521600002,
+          "proof": "f6e05d39cbc488776891458f49255aed5ee7667964c03998d95c4bd23fae9784",
+          "verified": 0,
+          "calls": 0,
+          "setup_and_three_s": 10.97211521600002,
+          "steps": [
+            3.8940863979998994,
+            3.621465816999944,
+            3.452215625000008
+          ],
+          "stages": {
+            "optimizer_init": 0.0009593330000825517,
+            "forward": 3.8462908970002445,
+            "backward": 6.438985738999918,
+            "clip": 0.1196764440003335,
+            "optimizer": 0.5146951760002594
+          },
+          "updates_s": 0.2734203880419765,
+          "virtual": 2735603712,
+          "rss": 2151153664,
+          "peak_virtual": 3769540608,
+          "peak_rss": 3184730112
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15098306560,
+            "cpu_count": 4,
+            "address_limit": 12833560576,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 12833560576
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15046926336,
+            "cpu": "x86_64",
+            "model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+            "features": [
+              "avx2",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 12833560576
+          },
+          "setup": 1.891807080000035,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct",
+          "arm": "direct",
+          "seed": 901,
+          "scale": 1,
+          "kind": "step",
+          "seconds": 12.179866814999968,
+          "proof": "f6e05d39cbc488776891458f49255aed5ee7667964c03998d95c4bd23fae9784",
+          "verified": 119,
+          "calls": 952,
+          "setup_and_three_s": 12.179866814999968,
+          "steps": [
+            4.830316068000002,
+            3.6824102239997956,
+            3.66110919200014
+          ],
+          "stages": {
+            "optimizer_init": 0.0009581169999819394,
+            "forward": 4.9916412810000566,
+            "backward": 6.442150242000025,
+            "clip": 0.1425479440001709,
+            "optimizer": 0.5506870439999147
+          },
+          "updates_s": 0.2463081120316838,
+          "virtual": 2740248576,
+          "rss": 2153451520,
+          "peak_virtual": 3757404160,
+          "peak_rss": 3170394112
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 14960672768,
+            "cpu_count": 4,
+            "address_limit": 12716571852,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 12716571852
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 14847651840,
+            "cpu": "x86_64",
+            "model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+            "features": [
+              "avx2",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 12716571852
+          },
+          "setup": 1.8535898180000459,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct",
+          "arm": "direct",
+          "seed": 902,
+          "scale": 1,
+          "kind": "step",
+          "seconds": 11.758517002999952,
+          "proof": "0493c1afd23594f7a1ffc4184b6b5fe24ff9c1f26a183d1aa37809e62fb4ae3d",
+          "verified": 119,
+          "calls": 952,
+          "setup_and_three_s": 11.758517002999952,
+          "steps": [
+            4.667231460000039,
+            3.6064351060001627,
+            3.478901738999866
+          ],
+          "stages": {
+            "optimizer_init": 0.0009387830000378017,
+            "forward": 4.684177283000054,
+            "backward": 6.400992584000051,
+            "clip": 0.11556232199995975,
+            "optimizer": 0.5132422310002767
+          },
+          "updates_s": 0.2551342145641844,
+          "virtual": 2740510720,
+          "rss": 2153865216,
+          "peak_virtual": 3774443520,
+          "peak_rss": 3187388416
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15242723328,
+            "cpu_count": 4,
+            "address_limit": 12956314828,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 12956314828
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15164657664,
+            "cpu": "x86_64",
+            "model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+            "features": [
+              "avx2",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 12956314828
+          },
+          "setup": 1.843042688999958,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct",
+          "arm": "control",
+          "seed": 902,
+          "scale": 1,
+          "kind": "step",
+          "seconds": 11.081550292999964,
+          "proof": "0493c1afd23594f7a1ffc4184b6b5fe24ff9c1f26a183d1aa37809e62fb4ae3d",
+          "verified": 0,
+          "calls": 0,
+          "setup_and_three_s": 11.081550292999964,
+          "steps": [
+            3.8701689659999374,
+            3.7005421730000307,
+            3.5065280889998576
+          ],
+          "stages": {
+            "optimizer_init": 0.0009499669999968319,
+            "forward": 3.9055110180001975,
+            "backward": 6.524706127000172,
+            "clip": 0.11501594699984707,
+            "optimizer": 0.4957744139994702
+          },
+          "updates_s": 0.27072024407045747,
+          "virtual": 2733953024,
+          "rss": 2149126144,
+          "peak_virtual": 3772084224,
+          "peak_rss": 3186941952
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15364722688,
+            "cpu_count": 4,
+            "address_limit": 13060014284,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13060014284
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15363878912,
+            "cpu": "x86_64",
+            "model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+            "features": [
+              "avx2",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13060014284
+          },
+          "setup": 1.8912359440000728,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct",
+          "arm": "control",
+          "seed": 903,
+          "scale": 1,
+          "kind": "step",
+          "seconds": 11.019114097000056,
+          "proof": "905db79543362f843f2633486bc6146db8edd60f2b50f15fbedea53e86b1841f",
+          "verified": 0,
+          "calls": 0,
+          "setup_and_three_s": 11.019114097000056,
+          "steps": [
+            3.896467555000072,
+            3.521824254999956,
+            3.596589435999931
+          ],
+          "stages": {
+            "optimizer_init": 0.000946363999901223,
+            "forward": 3.885906137999882,
+            "backward": 6.4577809210002215,
+            "clip": 0.11226744299983693,
+            "optimizer": 0.520062877999635
+          },
+          "updates_s": 0.27225419154310665,
+          "virtual": 2799747072,
+          "rss": 2215047168,
+          "peak_virtual": 3781775360,
+          "peak_rss": 3196645376
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 14950232064,
+            "cpu_count": 4,
+            "address_limit": 12707697254,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 12707697254
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 14915035136,
+            "cpu": "x86_64",
+            "model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+            "features": [
+              "avx2",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 12707697254
+          },
+          "setup": 1.849630495999918,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct",
+          "arm": "direct",
+          "seed": 903,
+          "scale": 1,
+          "kind": "step",
+          "seconds": 11.873036772999967,
+          "proof": "905db79543362f843f2633486bc6146db8edd60f2b50f15fbedea53e86b1841f",
+          "verified": 119,
+          "calls": 952,
+          "setup_and_three_s": 11.873036772999967,
+          "steps": [
+            4.754224324999996,
+            3.493590002000019,
+            3.619246299999986
+          ],
+          "stages": {
+            "optimizer_init": 0.0009558589999869582,
+            "forward": 4.928014605000044,
+            "backward": 6.283738544000016,
+            "clip": 0.11605693600040468,
+            "optimizer": 0.5002794139998059
+          },
+          "updates_s": 0.2526733520123671,
+          "virtual": 2755194880,
+          "rss": 2170597376,
+          "peak_virtual": 3789127680,
+          "peak_rss": 3204292608
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 14620508160,
+            "cpu_count": 4,
+            "address_limit": 12427431936,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 12427431936
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 14636916736,
+            "cpu": "x86_64",
+            "model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+            "features": [
+              "avx2",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 12427431936
+          },
+          "setup": 1.8004513040000347,
+          "sha": "152077ae3d460bab841011d1635c78d2fcd8cc6f",
+          "run": "49991564691",
+          "synthetic": true
+        },
+        {
+          "tag": "direct_summary",
+          "kind": "step",
+          "matched": true,
+          "paired_speedups": [
+            0.9008403279490251,
+            0.9424275433860178,
+            0.9280788316985773
+          ],
+          "median": 0.9280788316985773,
+          "sd": 0.017247602414398534,
+          "median_seconds": [
+            11.019114097000056,
+            11.873036772999967
+          ],
+          "median_peak_rss": [
+            3186941952,
+            3187388416
+          ]
+        }
+      ],
+      "failures": []
+    }
+  ]
+}

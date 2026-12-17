@@ -1,5 +1,7 @@
 # Round 8 CPU engineering
 
+[Continuation measurements, native journal and resource integration](continuation.md)
+
 Normal ChatGPT High coordinates scientific research. Codex maintains this isolated engineering branch. All Round 8 measurements here use bounded public GitHub Actions CPU workers with synthetic inputs. No trained weights, private examples, checkpoint credentials, deployments or main changes. Nothing here demonstrates a change to reasoning or learning quality.
 
 [Performance leaderboard](leaderboard.md) · [Next notebook integration](integration.md) · [Machine decisions](ledger.json) · [Prior Databricks results](actual.json) · [Source](../../../experiments/v9b_round8)
