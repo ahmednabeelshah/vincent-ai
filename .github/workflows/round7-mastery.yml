@@ -1,0 +1,43 @@
+name: Round 7 repeated-exposure mastery contracts
+on:
+  push:
+    branches: [research/round7-deep-neural-intelligence]
+    paths: ['notebooks/research/cpu_r7_actual_mastery.py']
+permissions:
+  contents: read
+concurrency:
+  group: vincent-round7-mastery
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m compileall -q notebooks/research/cpu_r7_actual_mastery.py experiments/v9b_round7_mastery.py
+          python - <<'PY'
+          import json
+          from experiments.v9b_round7_mastery import exposure_order,numeric_groups
+          assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False
+          order=exposure_order(list(range(16)))
+          assert order == [0,4,8,12,1,5,9,13,2,6,10,14,3,7,11,15]
+          assert sorted(order*4) == sorted(list(range(16))*4)
+          assert numeric_groups(['header','mixed','value','end_turn','eos']) == ([1],[2])
+          assert numeric_groups(['header','value','end_turn','eos']) == ([1],[])
+          for fn,arg in [(exposure_order,[0]),(numeric_groups,['header','eos'])]:
+              try: fn(arg)
+              except ValueError: pass
+              else: raise AssertionError('missing invalid input rejection')
+          print('Mastery static and public schedule/classification contracts PASS')
+          PY
