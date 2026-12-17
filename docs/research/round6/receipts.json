@@ -1,0 +1,917 @@
+{
+  "schema": 1,
+  "as_of": "2026-12-17",
+  "repository": "ahmednabeelshah/vincent-ai",
+  "branch": "research/round6-adaptive-intelligence",
+  "base": "aaf0ed5ee4cdd257b61ab2ed958b97be92b422ee",
+  "controlling_main": "aaa53f0541c8e9f90d3ac19bffa67ba574a8436b",
+  "review_workflow_sha256": "ce16d5553728f2f58fd53a00cf823d0e390f3f5fb92ec4cd2b9a1114b90692cb",
+  "owner_actor_id": 264768073,
+  "event": "push",
+  "cpu_profile": "github-public",
+  "prior_admission": 49836939934,
+  "prior_admission_repeated": false,
+  "suite_order": [
+    "scope",
+    "tokenizer_rank_hash",
+    "native",
+    "round5",
+    "regression"
+  ],
+  "cost_units": "seconds and bytes per measured process",
+  "private_gate": "No MCP authorization from these records. Compare review_file with the expected digest at the exact source, dependencies empty.",
+  "promotion_allowed": false,
+  "reviews": [
+    {
+      "path": "notebooks/research/cpu_r6_recovery.py",
+      "commit": "40a683a5069ea927eb60a3ab32cc3d0018ffd21c",
+      "entry_sha256": "ecb967e71459bee1986f8b169b92f252ac25ca49c9eeb3969f492b79946a521d",
+      "expected_review_file_digest": "95507b06d9fe878b1fd457bdc0587fc29013f2639806a4367bf6a8e1db4fdd66",
+      "request_id": "95507b06d9fe878b1fd457bdc0587fc2",
+      "review": {
+        "id": 49940693936,
+        "conclusion": "success",
+        "python": 12,
+        "node": [
+          15,
+          56
+        ],
+        "total": 83
+      },
+      "cpu": {
+        "id": 49940694072,
+        "conclusion": "failure",
+        "tests_executed": 72,
+        "suites": [
+          {
+            "tests": 4,
+            "s": 0.415
+          },
+          {
+            "tests": 3,
+            "s": 1.066
+          },
+          {
+            "tests": 21,
+            "s": 21.037
+          },
+          {
+            "tests": 19,
+            "s": 9.588
+          },
+          {
+            "tests": 25,
+            "s": 3.599
+          }
+        ],
+        "admission": [
+          {
+            "cores": 4,
+            "available_bytes": 15462100992,
+            "cpu_count": 4,
+            "address_limit": 13142785843,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13142785843
+          },
+          {
+            "cores": 4,
+            "available_bytes": 15432458240,
+            "cpu_count": 4,
+            "address_limit": 13117589504,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13117589504
+          }
+        ],
+        "resources": [
+          {
+            "suite": "contract",
+            "seconds": 2.794295809999994,
+            "virtual": 1532702720,
+            "rss": 537575424,
+            "peak_virtual": 1633423360,
+            "peak_rss": 537575424
+          }
+        ],
+        "screen": false,
+        "failure": "1 failure in optimizer state restoration order. Repaired in 596c838 with stricter coverage."
+      },
+      "source_gate_passed": false,
+      "private_job_submitted": false,
+      "disposition": "reject_failed_cpu"
+    },
+    {
+      "path": "notebooks/research/cpu_r6_recovery.py",
+      "commit": "596c838add9400448997bd97def9518cdfe24792",
+      "entry_sha256": "ecb967e71459bee1986f8b169b92f252ac25ca49c9eeb3969f492b79946a521d",
+      "expected_review_file_digest": "f73f545b713607cda324bc6b1694f5ecc5ce3788360194c572a8632fb7577004",
+      "request_id": "f73f545b713607cda324bc6b1694f5ec",
+      "review": {
+        "id": 49941014777,
+        "conclusion": "success",
+        "python": 12,
+        "node": [
+          15,
+          56
+        ],
+        "total": 83
+      },
+      "cpu": {
+        "id": 49941014744,
+        "conclusion": "success",
+        "tests_executed": 72,
+        "suites": [
+          {
+            "tests": 4,
+            "s": 0.183
+          },
+          {
+            "tests": 3,
+            "s": 2.975
+          },
+          {
+            "tests": 21,
+            "s": 35.37
+          },
+          {
+            "tests": 19,
+            "s": 14.209
+          },
+          {
+            "tests": 25,
+            "s": 6.766
+          }
+        ],
+        "admission": [
+          {
+            "cores": 4,
+            "available_bytes": 15764922368,
+            "cpu_count": 4,
+            "address_limit": 13400184012,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13400184012
+          },
+          {
+            "cores": 4,
+            "available_bytes": 15728340992,
+            "cpu_count": 4,
+            "address_limit": 13369089843,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13369089843
+          },
+          {
+            "cores": 4,
+            "available_bytes": 15703883776,
+            "cpu_count": 4,
+            "address_limit": 13348301209,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13348301209
+          }
+        ],
+        "resources": [
+          {
+            "suite": "contract",
+            "seconds": 5.215157225999974,
+            "virtual": 1543430144,
+            "rss": 549142528,
+            "peak_virtual": 1644150784,
+            "peak_rss": 549142528
+          },
+          {
+            "suite": "regression",
+            "seconds": 8.875789002999966,
+            "virtual": 1517064192,
+            "rss": 579321856,
+            "peak_virtual": 1778454528,
+            "peak_rss": 602169344
+          },
+          {
+            "suite": "comparison",
+            "seconds": 67.23571760100003,
+            "virtual": 1087655936,
+            "rss": 496947200,
+            "peak_virtual": 1126940672,
+            "peak_rss": 510033920
+          }
+        ],
+        "screen": true
+      },
+      "source_gate_passed": true,
+      "private_job_submitted": false,
+      "disposition": "hold_until_private_custody"
+    },
+    {
+      "path": "notebooks/research/cpu_r6_parity.py",
+      "commit": "6bbb9cd60813957713c2ba23baab098fe63aefba",
+      "entry_sha256": "e281e8249209f3d685c5a2cb3cf59de5ff39bbfc931a36ad179052e5b8b0b542",
+      "expected_review_file_digest": "614baa096cc070a90f4c917fca594a7bf88887dde07901e5fee870708b9ff81a",
+      "request_id": "614baa096cc070a90f4c917fca594a7b",
+      "review": {
+        "id": 49941449564,
+        "conclusion": "success",
+        "python": 12,
+        "node": [
+          15,
+          56
+        ],
+        "total": 83
+      },
+      "cpu": {
+        "id": 49941449569,
+        "conclusion": "success",
+        "tests_executed": 82,
+        "suites": [
+          {
+            "tests": 4,
+            "s": 0.201
+          },
+          {
+            "tests": 3,
+            "s": 3.201
+          },
+          {
+            "tests": 21,
+            "s": 41.064
+          },
+          {
+            "tests": 19,
+            "s": 16.454
+          },
+          {
+            "tests": 35,
+            "s": 11.38
+          }
+        ],
+        "admission": [
+          {
+            "cores": 4,
+            "available_bytes": 15804219392,
+            "cpu_count": 4,
+            "address_limit": 13433586483,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13433586483
+          },
+          {
+            "cores": 4,
+            "available_bytes": 15740526592,
+            "cpu_count": 4,
+            "address_limit": 13379447603,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13379447603
+          }
+        ],
+        "resources": [
+          {
+            "suite": "contract",
+            "seconds": 5.784589501000028,
+            "virtual": 1543430144,
+            "rss": 549031936,
+            "peak_virtual": 1644150784,
+            "peak_rss": 549031936
+          },
+          {
+            "suite": "regression",
+            "seconds": 13.618229239000016,
+            "virtual": 1576247296,
+            "rss": 638918656,
+            "peak_virtual": 1615253504,
+            "peak_rss": 677429248
+          }
+        ],
+        "screen": false
+      },
+      "source_gate_passed": true,
+      "private_job_submitted": false,
+      "disposition": "only_if_distinct_parity_gap"
+    },
+    {
+      "path": "notebooks/research/cpu_r6_diagnostic.py",
+      "commit": "5520bbcf256e29e3e7d75537ef4e123f1f297bb3",
+      "entry_sha256": "991a47bdfada28f99c2a96efb35878c4127107f7ff980a2b1a228a24f039500d",
+      "expected_review_file_digest": "3387cbea61071b2e5be3deb9d5d85d44c53e96b39be0c9483981d0f483d42b40",
+      "request_id": "3387cbea61071b2e5be3deb9d5d85d44",
+      "review": {
+        "id": 49941709063,
+        "conclusion": "success",
+        "python": 12,
+        "node": [
+          15,
+          56
+        ],
+        "total": 83
+      },
+      "cpu": {
+        "id": 49941709061,
+        "conclusion": "success",
+        "tests_executed": 85,
+        "suites": [
+          {
+            "tests": 4,
+            "s": 0.305
+          },
+          {
+            "tests": 3,
+            "s": 2.305
+          },
+          {
+            "tests": 21,
+            "s": 39.513
+          },
+          {
+            "tests": 19,
+            "s": 14.31
+          },
+          {
+            "tests": 38,
+            "s": 8.837
+          }
+        ],
+        "admission": [
+          {
+            "cores": 4,
+            "available_bytes": 15777165312,
+            "cpu_count": 4,
+            "address_limit": 13410590515,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13410590515
+          },
+          {
+            "cores": 4,
+            "available_bytes": 15730565120,
+            "cpu_count": 4,
+            "address_limit": 13370980352,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13370980352
+          }
+        ],
+        "resources": [
+          {
+            "suite": "contract",
+            "seconds": 4.384583188000001,
+            "virtual": 1542627328,
+            "rss": 547450880,
+            "peak_virtual": 1643347968,
+            "peak_rss": 547450880
+          },
+          {
+            "suite": "regression",
+            "seconds": 10.696391110000008,
+            "virtual": 1576255488,
+            "rss": 637980672,
+            "peak_virtual": 1644187648,
+            "peak_rss": 676900864
+          }
+        ],
+        "screen": false
+      },
+      "source_gate_passed": true,
+      "private_job_submitted": false,
+      "disposition": "superseded_by_954cd80"
+    },
+    {
+      "path": "notebooks/research/cpu_r6_pilot.py",
+      "commit": "3dee928731a123ef2e0b08d1bfcb37d342413697",
+      "entry_sha256": "5ff59084caf942acb9a4bf8c7eddcee38be4533ab4f8a124c4c821b6d1a35bcb",
+      "expected_review_file_digest": "1be5dde0882403c26909b6f432a93223fc2ae1dd752846884542f017dcbb4b20",
+      "request_id": "1be5dde0882403c26909b6f432a93223",
+      "review": {
+        "id": 49941964895,
+        "conclusion": "success",
+        "python": 12,
+        "node": [
+          15,
+          56
+        ],
+        "total": 83
+      },
+      "cpu": {
+        "id": 49941964698,
+        "conclusion": "success",
+        "tests_executed": 87,
+        "suites": [
+          {
+            "tests": 4,
+            "s": 0.337
+          },
+          {
+            "tests": 3,
+            "s": 1.151
+          },
+          {
+            "tests": 21,
+            "s": 24.221
+          },
+          {
+            "tests": 19,
+            "s": 9.999
+          },
+          {
+            "tests": 40,
+            "s": 6.259
+          }
+        ],
+        "admission": [
+          {
+            "cores": 4,
+            "available_bytes": 15483449344,
+            "cpu_count": 4,
+            "address_limit": 13160931942,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13160931942
+          },
+          {
+            "cores": 4,
+            "available_bytes": 15423963136,
+            "cpu_count": 4,
+            "address_limit": 13110368665,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13110368665
+          }
+        ],
+        "resources": [
+          {
+            "suite": "contract",
+            "seconds": 3.0889062239999703,
+            "virtual": 1532706816,
+            "rss": 537440256,
+            "peak_virtual": 1633427456,
+            "peak_rss": 537440256
+          },
+          {
+            "suite": "regression",
+            "seconds": 7.723622437000017,
+            "virtual": 1596268544,
+            "rss": 638468096,
+            "peak_virtual": 1637543936,
+            "peak_rss": 679444480
+          }
+        ],
+        "screen": false
+      },
+      "source_gate_passed": true,
+      "private_job_submitted": false,
+      "disposition": "superseded_by_077eb47"
+    },
+    {
+      "path": "notebooks/research/cpu_r6_historical.py",
+      "commit": "98b1c9af78f7fb9c43fd8110de1cd26f7a7e3028",
+      "entry_sha256": "950abd350dfa8af59d6b48fe23da9849f90caa1a92315e86dd037d9a419e22fc",
+      "expected_review_file_digest": "4040f23f84d60dfeb74fb079f72a7457eac723af5229df37d31a365f3e8dbe6a",
+      "request_id": "4040f23f84d60dfeb74fb079f72a7457",
+      "review": {
+        "id": 49942154842,
+        "conclusion": "success",
+        "python": 12,
+        "node": [
+          15,
+          56
+        ],
+        "total": 83
+      },
+      "cpu": {
+        "id": 49942154905,
+        "conclusion": "success",
+        "tests_executed": 87,
+        "suites": [
+          {
+            "tests": 4,
+            "s": 0.166
+          },
+          {
+            "tests": 3,
+            "s": 2.254
+          },
+          {
+            "tests": 21,
+            "s": 39.606
+          },
+          {
+            "tests": 19,
+            "s": 14.084
+          },
+          {
+            "tests": 40,
+            "s": 8.556
+          }
+        ],
+        "admission": [
+          {
+            "cores": 4,
+            "available_bytes": 15792394240,
+            "cpu_count": 4,
+            "address_limit": 13423535104,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13423535104
+          },
+          {
+            "cores": 4,
+            "available_bytes": 15722565632,
+            "cpu_count": 4,
+            "address_limit": 13364180787,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13364180787
+          }
+        ],
+        "resources": [
+          {
+            "suite": "contract",
+            "seconds": 4.204763385,
+            "virtual": 1542623232,
+            "rss": 547295232,
+            "peak_virtual": 1643343872,
+            "peak_rss": 547295232
+          },
+          {
+            "suite": "regression",
+            "seconds": 10.368825228999995,
+            "virtual": 1576558592,
+            "rss": 638046208,
+            "peak_virtual": 1615749120,
+            "peak_rss": 676757504
+          }
+        ],
+        "screen": false
+      },
+      "source_gate_passed": true,
+      "private_job_submitted": false,
+      "disposition": "hold_until_frozen"
+    },
+    {
+      "path": "notebooks/research/cpu_r6_independent.py",
+      "commit": "044ae2174145e71f2944ab489aa27f1c231d5a27",
+      "entry_sha256": "d2b48ebc1f00b5a8ace94af5f5a4c6ef3889c849a5419e3d536dc29702145a16",
+      "expected_review_file_digest": "4d73e9f79bed5281b34a513841eebf139492aa99f5d18c34fff30233c2bad9c9",
+      "request_id": "4d73e9f79bed5281b34a513841eebf13",
+      "review": {
+        "id": 49942476425,
+        "conclusion": "success",
+        "python": 12,
+        "node": [
+          15,
+          56
+        ],
+        "total": 83
+      },
+      "cpu": {
+        "id": 49942476367,
+        "conclusion": "success",
+        "tests_executed": 87,
+        "suites": [
+          {
+            "tests": 4,
+            "s": 0.119
+          },
+          {
+            "tests": 3,
+            "s": 1.022
+          },
+          {
+            "tests": 21,
+            "s": 26.723
+          },
+          {
+            "tests": 19,
+            "s": 9.854
+          },
+          {
+            "tests": 40,
+            "s": 5.703
+          }
+        ],
+        "admission": [
+          {
+            "cores": 4,
+            "available_bytes": 15768657920,
+            "cpu_count": 4,
+            "address_limit": 13403359232,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13403359232
+          },
+          {
+            "cores": 4,
+            "available_bytes": 15699501056,
+            "cpu_count": 4,
+            "address_limit": 13344575897,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13344575897
+          }
+        ],
+        "resources": [
+          {
+            "suite": "contract",
+            "seconds": 2.674279127999995,
+            "virtual": 1531998208,
+            "rss": 536952832,
+            "peak_virtual": 1565626368,
+            "peak_rss": 536952832
+          },
+          {
+            "suite": "regression",
+            "seconds": 7.046389555999994,
+            "virtual": 1564069888,
+            "rss": 625692672,
+            "peak_virtual": 1645096960,
+            "peak_rss": 673320960
+          }
+        ],
+        "screen": false
+      },
+      "source_gate_passed": true,
+      "private_job_submitted": false,
+      "disposition": "hold_for_custodian"
+    },
+    {
+      "path": "notebooks/research/cpu_r6_remainder.py",
+      "commit": "554d99137e8e20ba2dacb31bd80c7c518e90ec50",
+      "entry_sha256": "337ae6e3001982a7fe57cc4cdaa9a407c393145a0eb526dc1a7533a10519146b",
+      "expected_review_file_digest": "2725cda907074a6cf9a519ab3b4e90f5153cc130a73a1b4a1d87a68b034ec47c",
+      "request_id": "2725cda907074a6cf9a519ab3b4e90f5",
+      "review": {
+        "id": 49942699629,
+        "conclusion": "success",
+        "python": 12,
+        "node": [
+          15,
+          56
+        ],
+        "total": 83
+      },
+      "cpu": {
+        "id": 49942699635,
+        "conclusion": "success",
+        "tests_executed": 92,
+        "suites": [
+          {
+            "tests": 4,
+            "s": 0.126
+          },
+          {
+            "tests": 3,
+            "s": 1.12
+          },
+          {
+            "tests": 21,
+            "s": 31.34
+          },
+          {
+            "tests": 19,
+            "s": 10.055
+          },
+          {
+            "tests": 45,
+            "s": 6.266
+          }
+        ],
+        "admission": [
+          {
+            "cores": 4,
+            "available_bytes": 15774126080,
+            "cpu_count": 4,
+            "address_limit": 13408007168,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13408007168
+          },
+          {
+            "cores": 4,
+            "available_bytes": 15714562048,
+            "cpu_count": 4,
+            "address_limit": 13357377740,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13357377740
+          }
+        ],
+        "resources": [
+          {
+            "suite": "contract",
+            "seconds": 3.005371827999994,
+            "virtual": 1532129280,
+            "rss": 537034752,
+            "peak_virtual": 1632849920,
+            "peak_rss": 537034752
+          },
+          {
+            "suite": "regression",
+            "seconds": 7.7466070589999845,
+            "virtual": 1557463040,
+            "rss": 619175936,
+            "peak_virtual": 1605042176,
+            "peak_rss": 666128384
+          }
+        ],
+        "screen": false
+      },
+      "source_gate_passed": true,
+      "private_job_submitted": false,
+      "disposition": "retired_integration_owns_27"
+    },
+    {
+      "path": "notebooks/research/cpu_r6_diagnostic.py",
+      "commit": "954cd80eed490a54c4fb5941f099952221bc83ef",
+      "entry_sha256": "4e1795cd5bc20143f642a26629a663b503e915ac142d10f73d826b391d1314e2",
+      "expected_review_file_digest": "46b1b6a214493e3c472b2b126e5b214c5788f26de2f2642d0d6608150367e098",
+      "request_id": "46b1b6a214493e3c472b2b126e5b214c",
+      "review": {
+        "id": 49943193458,
+        "conclusion": "success",
+        "python": 12,
+        "node": [
+          15,
+          56
+        ],
+        "total": 83
+      },
+      "cpu": {
+        "id": 49943193611,
+        "conclusion": "success",
+        "tests_executed": 96,
+        "suites": [
+          {
+            "tests": 4,
+            "s": 0.179
+          },
+          {
+            "tests": 3,
+            "s": 0.887
+          },
+          {
+            "tests": 21,
+            "s": 27.575
+          },
+          {
+            "tests": 19,
+            "s": 8.918
+          },
+          {
+            "tests": 49,
+            "s": 5.738
+          }
+        ],
+        "admission": [
+          {
+            "cores": 4,
+            "available_bytes": 15756599296,
+            "cpu_count": 4,
+            "address_limit": 13393109401,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13393109401
+          },
+          {
+            "cores": 4,
+            "available_bytes": 15701004288,
+            "cpu_count": 4,
+            "address_limit": 13345853644,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13345853644
+          }
+        ],
+        "resources": [
+          {
+            "suite": "contract",
+            "seconds": 2.590203873,
+            "virtual": 1532026880,
+            "rss": 536866816,
+            "peak_virtual": 1632747520,
+            "peak_rss": 536866816
+          },
+          {
+            "suite": "regression",
+            "seconds": 7.023526564000008,
+            "virtual": 1554649088,
+            "rss": 616382464,
+            "peak_virtual": 1644716032,
+            "peak_rss": 666624000
+          }
+        ],
+        "screen": false
+      },
+      "source_gate_passed": true,
+      "private_job_submitted": false,
+      "disposition": "next_diagnostic_after_reconciliation"
+    },
+    {
+      "path": "notebooks/research/cpu_r6_pilot.py",
+      "commit": "077eb4709be97643a0f3db35cbb69add7301eba4",
+      "entry_sha256": "55ca7002bcc4006b429b6c337609ae88183af22d9b0dccab606cda71ff7a9a86",
+      "expected_review_file_digest": "808e01f6673b013be2f1392c227fbbb189d12b452cebafcac275ce4ed3dcd557",
+      "request_id": "808e01f6673b013be2f1392c227fbbb1",
+      "review": {
+        "id": 49943519820,
+        "conclusion": "success",
+        "python": 12,
+        "node": [
+          15,
+          56
+        ],
+        "total": 83
+      },
+      "cpu": {
+        "id": 49943519825,
+        "conclusion": "success",
+        "tests_executed": 96,
+        "suites": [
+          {
+            "tests": 4,
+            "s": 0.172
+          },
+          {
+            "tests": 3,
+            "s": 1.442
+          },
+          {
+            "tests": 21,
+            "s": 36.753
+          },
+          {
+            "tests": 19,
+            "s": 13.338
+          },
+          {
+            "tests": 49,
+            "s": 8.766
+          }
+        ],
+        "admission": [
+          {
+            "cores": 4,
+            "available_bytes": 15762288640,
+            "cpu_count": 4,
+            "address_limit": 13397945344,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13397945344
+          },
+          {
+            "cores": 4,
+            "available_bytes": 15706025984,
+            "cpu_count": 4,
+            "address_limit": 13350122086,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13350122086
+          }
+        ],
+        "resources": [
+          {
+            "suite": "contract",
+            "seconds": 3.554501977000001,
+            "virtual": 1532841984,
+            "rss": 537710592,
+            "peak_virtual": 1566470144,
+            "peak_rss": 537710592
+          },
+          {
+            "suite": "regression",
+            "seconds": 10.588911045999993,
+            "virtual": 1579536384,
+            "rss": 630251520,
+            "peak_virtual": 1622556672,
+            "peak_rss": 672120832
+          }
+        ],
+        "screen": false
+      },
+      "source_gate_passed": true,
+      "private_job_submitted": false,
+      "disposition": "hold_for_evidence_and_grant"
+    }
+  ]
+}
