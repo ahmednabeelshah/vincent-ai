@@ -192,6 +192,15 @@ class Curriculum(unittest.TestCase):
         self.assertEqual(pool,[])
         self.assertEqual(audit["issues"]["conflicting_copies"],1)
 
+    def test_nonlexical_rows_are_quarantined(self):
+        rows = [self.example(0,"...","a"), self.example(1,"A paper fee","2")]
+        val = [self.example(20,"...","0","validation")]
+        pool,audit = data._screen(VincentNeutralTokenizer([]),rows,val,
+                                   data._Protected(["Never reuse"]),lambda:None,140)
+        self.assertEqual(len(pool),1)
+        self.assertEqual(audit["issues"]["training_unscreenable"],1)
+        self.assertEqual(audit["issues"]["validation_unscreenable"],1)
+
     def test_semantic_exclusion(self):
         deny = data._Protected(["Compute the sum of 3 and 4"])
         for q in ["total of 4 plus 3","compute the sum of 17 and 25"]:

@@ -31,7 +31,7 @@ def main(mode):
             suite = loader.loadTestsFromNames(["experiments.v9b_programs.test_cpu_tokenizer_contract"])
         elif mode == "regression":
             suite = loader.loadTestsFromNames(["experiments.v9b_r3.private_cpu_parity_test",
-                "bridge.checkpoint_custody_test"] + ["experiments.v9b_round6." + p.stem
+                "bridge.checkpoint_custody_test","experiments.v9b_r3.round45_data_boundary_test"] + ["experiments.v9b_round6." + p.stem
                 for p in sorted(Path(__file__).parent.glob("test_*.py"))])
         else:
             raise ValueError("invalid suite")

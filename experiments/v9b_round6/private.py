@@ -26,13 +26,13 @@ def run(root, experiment):
                           NUMBA_THREADING_LAYER="workqueue", OPENBLAS_NUM_THREADS="1",
                           CUDA_VISIBLE_DEVICES="", OMP_MAX_ACTIVE_LEVELS="1")
         preflight()
-        import torch, numba, numpy, llvmlite, safetensors
+        import torch, numba, numpy, llvmlite, safetensors, packaging
         torch.set_num_threads(threads)
         torch.use_deterministic_algorithms(True)
         numba.set_num_threads(threads)
         if (torch.__version__.split("+")[0], numpy.__version__, numba.__version__,
-                llvmlite.__version__, safetensors.__version__) != (
-                "2.11.0","2.2.6","0.61.2","0.44.0","0.7.0") or torch.version.hip is not None:
+                llvmlite.__version__, safetensors.__version__, packaging.__version__) != (
+                "2.11.0","2.2.6","0.61.2","0.44.0","0.7.0","25.0") or torch.version.hip is not None:
             raise ValueError("CPU dependency drift")
         from bridge.private_v9b_bundle import inventory, PARENT
         from experiments.v9b_engine.resources import available_memory, require

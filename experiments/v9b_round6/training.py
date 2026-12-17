@@ -40,7 +40,8 @@ def protocol(cur, tok, seed, batch, policy):
         "experiments/v9b_round5/learning.py","experiments/v9b_round5/curriculum.py",
         "vincent/neural_fusion/paired_checkpoint_eval.py","vincent/neural_fusion/expanded_fusion.py",
         "vincent/neural_fusion/vincent_native/architecture.py","vincent/neural_fusion/vincent_native/tokenizer.py",
-        "experiments/v9b_engine/objective.py","experiments/v9b_engine/workload.py")]
+        "experiments/v9b_engine/objective.py","experiments/v9b_engine/workload.py",
+        "experiments/v9b_r3/round45_data_boundary.py")]
     return dict(parent=MANIFEST,source=digest([(str(p.relative_to(root)),sha(p)) for p in files]),
                 curriculum=cur.fingerprint(), tokenizer=tok.sha256(), seed=seed,batch=batch,
                 schedule=policy,optimizer="fp32-adamw-reentrant-1e-5",tokens=64,

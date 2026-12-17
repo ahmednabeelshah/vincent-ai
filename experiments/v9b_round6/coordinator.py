@@ -124,5 +124,12 @@ def diagnostic(volume,root,model,tok,guard):
     require_fixture_scope(False)
     cur,audit = prepare_private(volume,tok,guard)
     result = evaluation.diagnose(model,tok,cur,guard)
+    # The integration coordinator owns the additional 27 decoder cases.
+    # Carry over only the complementary derivative measurements here.
+    from .interference import inspect_pair
+    from experiments.v9b_engine.resources import available_memory, MIB
+    require(available_memory() >= 3200*MIB, "gradient headroom")
+    result["gradients"] = [inspect_pair(model,*cur.sample(13,i,adaptive=False),guard)
+                           for i in (0,5)]
     result.update(audit=audit,curriculum_sha256=cur.fingerprint())
     return result

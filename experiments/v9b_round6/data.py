@@ -15,6 +15,7 @@ import re
 import unicodedata
 
 from experiments.v9b_engine.resources import require
+from experiments.v9b_r3.round45_data_boundary import signatures as screen_keys
 from experiments.v9b_engine.workload import digest
 from experiments.v9b_round5.curriculum import Row, keys, make_row
 from experiments.v9b_round5.scope import require_fixture_scope
@@ -193,8 +194,12 @@ def _screen(tok, train, validation, protected, guard, width):
             guard()
         q, _ = _pair(record, "validation")
         text = _normalize(q)
-        blocked.update(keys(text))
-        templates.add(digest(_masked(text)))
+        signatures, usable = screen_keys(text)
+        blocked.update(signatures)
+        if usable:
+            templates.add(digest(_masked(text)))
+        else:
+            counts["validation_unscreenable"] += 1
         ids.add(record["id"])
     require(len(ids) == len(validation), "validation identity drift")
 
@@ -216,13 +221,16 @@ def _screen(tok, train, validation, protected, guard, width):
         labels[label] += 1
         ans = digest(response)
         answers.add(ans)
+        signatures, usable = screen_keys(text)
+        if not usable:
+            counts["training_unscreenable"] += 1
+            continue
         pattern = digest(_masked(text))
         patterns.add(pattern)
         counts["validation_template_shared"] += int(pattern in templates)
         counts["without_step_marker"] += int(not re.search(
             r"=|\b(?:because|therefore|hence|then|since|thus)\b", response))
         counts["without_numeric_answer_line"] += int(numeric_answer(reply) is None)
-        signatures = keys(text)
         conflicts, duplicates = False, False
         for key in signatures:
             if key in first:
