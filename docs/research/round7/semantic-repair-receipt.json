@@ -1,0 +1,50 @@
+{
+  "source_commit": "0bc0cda8c25880e2d344d94e26bdf720355931e7",
+  "run_id": 49970290585,
+  "job_id": 154026589034,
+  "review_run_id": 49970290446,
+  "contract_run_id": 49970290549,
+  "conclusion": "success",
+  "targeted": {
+    "variant": "research.cost_flip",
+    "verified": 160,
+    "train": 128,
+    "validation": 32,
+    "attacks": {
+      "answer": 128,
+      "reference": 128,
+      "prompt": 128,
+      "id": 128,
+      "side_type": 128,
+      "return_type": 128
+    },
+    "false_admits": 0,
+    "seconds": 3.6040883099999803,
+    "peak_rss_bytes": 365965312,
+    "cores": 4,
+    "address_limit": 13417341337
+  },
+  "combined": {
+    "prior_source_commit": "a1a6a91bcae53bae50a8693f19aa36015a7faa96",
+    "variants_verified": 42,
+    "variants_total": 42,
+    "successful_verifications": 816,
+    "prior_failed_rows_not_rerun": 16
+  },
+  "contracts": {
+    "private_entry_tests": 3,
+    "repair_tests": 4,
+    "review_python": 12,
+    "review_node": 71
+  },
+  "private_audit": {
+    "source_review_digest": "f32450dfd3f6ce18b94912c1bec895d96056653f9fbfd8f753b6ef9c0f155a01",
+    "entry_sha256": "975f076e894278e17e6f146c79490badc7498b79a0719d1aed2224b5672b5f7d",
+    "review_only": true,
+    "authenticated_grant_verified": false,
+    "original_raw_assets_verified": false,
+    "records_read": 0,
+    "submitted": false
+  },
+  "promotion": false
+}
