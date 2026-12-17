@@ -1,0 +1,403 @@
+{
+  "schema": "round7-prerequisite-engineering-receipt-v1",
+  "source_commit": "bd643df62ff7ea9a25e9261a7ea6c2289b26dd8d",
+  "workflow": 49992076486,
+  "review": {
+    "run_id": 49992076396,
+    "job_id": 154097889740,
+    "passed": 83,
+    "conclusion": "success"
+  },
+  "curriculum": {
+    "job_id": 154097890298,
+    "passed": 4,
+    "conclusion": "success",
+    "result": {
+      "counts": {
+        "calibration_1": {
+          "add": 25,
+          "divide": 25,
+          "multiply": 25,
+          "subtract": 25
+        },
+        "calibration_2": {
+          "add-multiply": 125,
+          "multiply-add": 125,
+          "multiply-subtract": 125,
+          "subtract-multiply": 125
+        },
+        "development_1": {
+          "add": 25,
+          "divide": 25,
+          "multiply": 25,
+          "subtract": 25
+        },
+        "development_2": {
+          "add-multiply": 125,
+          "multiply-add": 125,
+          "multiply-subtract": 125,
+          "subtract-multiply": 125
+        },
+        "train_1": {
+          "add": 64,
+          "divide": 64,
+          "multiply": 64,
+          "subtract": 64
+        },
+        "train_2": {
+          "add-multiply": 512,
+          "multiply-add": 512,
+          "multiply-subtract": 512,
+          "subtract-multiply": 512
+        }
+      },
+      "distinct_values": {
+        "calibration_1": 38,
+        "calibration_2": 159,
+        "development_1": 38,
+        "development_2": 159,
+        "train_1": 47,
+        "train_2": 142
+      },
+      "private_admission": false,
+      "unique_prompts": 3504
+    }
+  },
+  "gradient": {
+    "job_id": 154097890573,
+    "conclusion": "success",
+    "result": {
+      "rates": [
+        {
+          "rate": 0.00001,
+          "exact": true,
+          "groups": {
+            "embedding": {
+              "tensors": 1,
+              "elements": 33920,
+              "nonzero": 1408,
+              "norm": 0.36231111570661273,
+              "rms": 0.0019672236488433915
+            },
+            "layer0_core": {
+              "tensors": 10,
+              "elements": 57728,
+              "nonzero": 57728,
+              "norm": 2.355222689174436,
+              "rms": 0.009802542202240125
+            },
+            "layer0_peer": {
+              "tensors": 121,
+              "elements": 790063,
+              "nonzero": 789295,
+              "norm": 0.6466548427371631,
+              "rms": 0.0007275145317262918
+            },
+            "layer0_router": {
+              "tensors": 1,
+              "elements": 1152,
+              "nonzero": 1152,
+              "norm": 0.4123758032477358,
+              "rms": 0.012149738619738481
+            },
+            "layer1_core": {
+              "tensors": 10,
+              "elements": 57728,
+              "nonzero": 57728,
+              "norm": 2.181923090803623,
+              "rms": 0.009081261520600369
+            },
+            "layer1_peer": {
+              "tensors": 117,
+              "elements": 810413,
+              "nonzero": 810413,
+              "norm": 0.670443645157599,
+              "rms": 0.0007447475430527505
+            },
+            "layer1_router": {
+              "tensors": 1,
+              "elements": 1152,
+              "nonzero": 1152,
+              "norm": 0.37020586801029276,
+              "rms": 0.01090729498771375
+            },
+            "layer2_core": {
+              "tensors": 10,
+              "elements": 57728,
+              "nonzero": 57728,
+              "norm": 1.9345974172183267,
+              "rms": 0.008051881002078294
+            },
+            "layer2_peer": {
+              "tensors": 121,
+              "elements": 794159,
+              "nonzero": 794159,
+              "norm": 0.5313866060840527,
+              "rms": 0.0005962891026368155
+            },
+            "layer2_router": {
+              "tensors": 1,
+              "elements": 1152,
+              "nonzero": 1152,
+              "norm": 0.29335385206813686,
+              "rms": 0.008643020753523955
+            },
+            "final_norm": {
+              "tensors": 1,
+              "elements": 128,
+              "nonzero": 128,
+              "norm": 0.3725082698025091,
+              "rms": 0.03292539045317778
+            },
+            "readout": {
+              "tensors": 1,
+              "elements": 33920,
+              "nonzero": 33920,
+              "norm": 6.52122681513188,
+              "rms": 0.035407998965693785
+            }
+          },
+          "update": {
+            "elements": 33920,
+            "changed": 33920,
+            "delta_norm": 0.0018411668896580315,
+            "relative_norm": 0.00019621559433842672
+          }
+        },
+        {
+          "rate": 0.0001,
+          "exact": true,
+          "groups": {
+            "embedding": {
+              "tensors": 1,
+              "elements": 33920,
+              "nonzero": 1408,
+              "norm": 0.36231111570661273,
+              "rms": 0.0019672236488433915
+            },
+            "layer0_core": {
+              "tensors": 10,
+              "elements": 57728,
+              "nonzero": 57728,
+              "norm": 2.355222689174436,
+              "rms": 0.009802542202240125
+            },
+            "layer0_peer": {
+              "tensors": 121,
+              "elements": 790063,
+              "nonzero": 789295,
+              "norm": 0.6466548427371631,
+              "rms": 0.0007275145317262918
+            },
+            "layer0_router": {
+              "tensors": 1,
+              "elements": 1152,
+              "nonzero": 1152,
+              "norm": 0.4123758032477358,
+              "rms": 0.012149738619738481
+            },
+            "layer1_core": {
+              "tensors": 10,
+              "elements": 57728,
+              "nonzero": 57728,
+              "norm": 2.181923090803623,
+              "rms": 0.009081261520600369
+            },
+            "layer1_peer": {
+              "tensors": 117,
+              "elements": 810413,
+              "nonzero": 810413,
+              "norm": 0.670443645157599,
+              "rms": 0.0007447475430527505
+            },
+            "layer1_router": {
+              "tensors": 1,
+              "elements": 1152,
+              "nonzero": 1152,
+              "norm": 0.37020586801029276,
+              "rms": 0.01090729498771375
+            },
+            "layer2_core": {
+              "tensors": 10,
+              "elements": 57728,
+              "nonzero": 57728,
+              "norm": 1.9345974172183267,
+              "rms": 0.008051881002078294
+            },
+            "layer2_peer": {
+              "tensors": 121,
+              "elements": 794159,
+              "nonzero": 794159,
+              "norm": 0.5313866060840527,
+              "rms": 0.0005962891026368155
+            },
+            "layer2_router": {
+              "tensors": 1,
+              "elements": 1152,
+              "nonzero": 1152,
+              "norm": 0.29335385206813686,
+              "rms": 0.008643020753523955
+            },
+            "final_norm": {
+              "tensors": 1,
+              "elements": 128,
+              "nonzero": 128,
+              "norm": 0.3725082698025091,
+              "rms": 0.03292539045317778
+            },
+            "readout": {
+              "tensors": 1,
+              "elements": 33920,
+              "nonzero": 33920,
+              "norm": 6.52122681513188,
+              "rms": 0.035407998965693785
+            }
+          },
+          "update": {
+            "elements": 33920,
+            "changed": 33920,
+            "delta_norm": 0.018412286139661175,
+            "relative_norm": 0.001962221723797027
+          }
+        },
+        {
+          "rate": 0.0003,
+          "exact": true,
+          "groups": {
+            "embedding": {
+              "tensors": 1,
+              "elements": 33920,
+              "nonzero": 1408,
+              "norm": 0.36231111570661273,
+              "rms": 0.0019672236488433915
+            },
+            "layer0_core": {
+              "tensors": 10,
+              "elements": 57728,
+              "nonzero": 57728,
+              "norm": 2.355222689174436,
+              "rms": 0.009802542202240125
+            },
+            "layer0_peer": {
+              "tensors": 121,
+              "elements": 790063,
+              "nonzero": 789295,
+              "norm": 0.6466548427371631,
+              "rms": 0.0007275145317262918
+            },
+            "layer0_router": {
+              "tensors": 1,
+              "elements": 1152,
+              "nonzero": 1152,
+              "norm": 0.4123758032477358,
+              "rms": 0.012149738619738481
+            },
+            "layer1_core": {
+              "tensors": 10,
+              "elements": 57728,
+              "nonzero": 57728,
+              "norm": 2.181923090803623,
+              "rms": 0.009081261520600369
+            },
+            "layer1_peer": {
+              "tensors": 117,
+              "elements": 810413,
+              "nonzero": 810413,
+              "norm": 0.670443645157599,
+              "rms": 0.0007447475430527505
+            },
+            "layer1_router": {
+              "tensors": 1,
+              "elements": 1152,
+              "nonzero": 1152,
+              "norm": 0.37020586801029276,
+              "rms": 0.01090729498771375
+            },
+            "layer2_core": {
+              "tensors": 10,
+              "elements": 57728,
+              "nonzero": 57728,
+              "norm": 1.9345974172183267,
+              "rms": 0.008051881002078294
+            },
+            "layer2_peer": {
+              "tensors": 121,
+              "elements": 794159,
+              "nonzero": 794159,
+              "norm": 0.5313866060840527,
+              "rms": 0.0005962891026368155
+            },
+            "layer2_router": {
+              "tensors": 1,
+              "elements": 1152,
+              "nonzero": 1152,
+              "norm": 0.29335385206813686,
+              "rms": 0.008643020753523955
+            },
+            "final_norm": {
+              "tensors": 1,
+              "elements": 128,
+              "nonzero": 128,
+              "norm": 0.3725082698025091,
+              "rms": 0.03292539045317778
+            },
+            "readout": {
+              "tensors": 1,
+              "elements": 33920,
+              "nonzero": 33920,
+              "norm": 6.52122681513188,
+              "rms": 0.035407998965693785
+            }
+          },
+          "update": {
+            "elements": 33920,
+            "changed": 33920,
+            "delta_norm": 0.05523686701691508,
+            "relative_norm": 0.005886666087684038
+          }
+        }
+      ],
+      "admission": {
+        "cpu_count": 2,
+        "address_limit": 4294967296,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "available_bytes": 15724728320,
+        "budget_ceiling": 13366019072
+      },
+      "seconds": 1.673308947999999,
+      "peak_rss": 426717184,
+      "actual_model": false
+    }
+  },
+  "active_actual": {
+    "run_id": 969885156175209,
+    "state": {
+      "life_cycle_state": "RUNNING",
+      "result_state": null
+    },
+    "run_duration": 1697658,
+    "automatic_monitor": {
+      "run_id": 969885156175209,
+      "checks": 6,
+      "failures": 0,
+      "checked_ms": 1797488748258,
+      "state": "RUNNING",
+      "task_state": "RUNNING",
+      "next_check_ms": 1797489048258
+    },
+    "settings": {
+      "job_id": 273192452587142,
+      "commit": "8743880f828c5920849b571012628a92f6e22081",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 0,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    }
+  },
+  "decision": "Conditional protocol only. No private corpus or actual-model admission from public fixture. Do not select rate from fixture; await terminal actual microfit."
+}
