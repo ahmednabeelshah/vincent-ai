@@ -1,3 +1,6 @@
+# B blockwise optimizer research staged (public only)
+Actual first B step optimizer23.642s vs forward/backward/spool8.691s. Experimental chunked FP32 AdamW reads gradients and moments in bounded chunks, preserves whole-region integrity hashes, global clipping and per-tensor clocks, eliminates full gradient/moment temporary allocation during optimizer step. Synthetic exact parity against existing whole-tensor spool over two steps required; no speed or RAM claim before measured results. Actual B learning 82693068350132 remains isolated; no private use of this new optimization.
+
 # Actual B numerical learning SUBMITTED; no overlap
 82693068350132/task358197523195502 registered free CPU, source c817d119c9c1c401d7bf41cb69690249ebf86668, review50003757117 PASS, regression50003757176/job154136058781 6/6 PASS, source/digest verified. Two actual dense reference steps vs exact spooled first two, then six additional updates only if parity passes; teacher and two generated train-cal cases, no independent quality or persistence. Recover terminal receipt first; do not repeat or overlap. A selection corrected oracle tolerance and passed four tests. See actual-learning-submission.json. 
 
