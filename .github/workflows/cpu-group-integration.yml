@@ -1,0 +1,44 @@
+name: Vincent integrated CPU lane executor contracts
+on:
+  push:
+    branches: [research/cpu-concurrency-20261217]
+    paths:
+      - 'infra/vincent-general-mcp/cpu-group-*.mjs'
+      - 'infra/vincent-general-mcp/cpu-research-runtime.mjs'
+      - 'infra/vincent-general-mcp/general-lifecycle-journal.mjs'
+      - 'infra/vincent-general-mcp/general-journal-do.mjs'
+      - 'infra/vincent-general-mcp/general-production-entry.mjs'
+      - 'infra/vincent-general-mcp/general-databricks-transport.mjs'
+      - 'infra/vincent-general-mcp/research-runtime.mjs'
+      - '.github/workflows/cpu-group-integration.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-cpu-group-contract
+  cancel-in-progress: false
+jobs:
+  integrated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - run: |
+          node --version
+          node -e "if(require('./vercel.json').git.deploymentEnabled!==false)process.exit(1)"
+          for f in cpu-group-journal cpu-group-runtime cpu-research-runtime general-lifecycle-journal general-journal-do general-production-entry general-databricks-transport research-runtime; do node --check "infra/vincent-general-mcp/$f.mjs"; done
+          node --test infra/vincent-general-mcp/cpu-group-runtime.test.mjs
+  legacy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - run: |
+          node --test infra/vincent-general-mcp/cpu-research-runtime.test.mjs infra/vincent-general-mcp/general-lifecycle-journal.test.mjs infra/vincent-general-mcp/general-coordination.test.mjs infra/vincent-general-mcp/research-runtime.test.mjs infra/vincent-general-mcp/research-monitor.test.mjs
