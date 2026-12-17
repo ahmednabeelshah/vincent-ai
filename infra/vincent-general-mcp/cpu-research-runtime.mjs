@@ -1,6 +1,7 @@
 // Independent reviewed CPU jobs. Uses the same owner review and shared leases
 // as the existing executor, without enabling or invoking a GPU pathway.
 import {digestHex} from './file-admission.mjs';
+import {isolatedProfile,executeParallelCPU} from './cpu-group-runtime.mjs';
 import {reviewedProfile} from './research-runtime.mjs';
 import {freeEditionEnrollment} from './general-native-runtime.mjs';
 import {A10_RUNNER,A10_REPO} from './general-native-a10-contract.mjs';
@@ -47,12 +48,17 @@ export function verifyCPUJob(j,p){
  if(t.notebook_task)remove(t.notebook_task,'base_parameters',empty);
  return JSON.stringify(canon(s))===JSON.stringify(canon(cpuSettings(p)));
 }
-export async function executeCPUResearch(env,a,{api,journal,inspect,enabled=cpuResearchPolicy,verify=reviewedProfile}){
+export async function executeCPUResearch(env,a,{api,journal,inspect,parallel=null,enabled=cpuResearchPolicy,verify=reviewedProfile}){
  if(!enabled(env)||!validCPURequest(a))return {status:'DENIED'};
  const p=a.parameters;let stage='SOURCE',job_id,run_id;
  try{
   const reviewed=await verify(env,p);
   if(reviewed.commit!==p.commit||reviewed.notebook_path!==p.path.slice(0,-3)||reviewed.review_digest!==p.digest)throw Error('source');
+  const isolated=isolatedProfile(env,reviewed);
+  if(isolated){
+   if(!parallel?.group||!parallel?.shared)return {status:'HOLD_PARALLEL_RUNTIME'};
+   return executeParallelCPU(env,p,{api,inspect,enabled,settings:cpuSettings,verifyJob:verifyCPUJob,...parallel,...isolated});
+  }
   const profile=Object.freeze({...reviewed,accelerator:'CPU',timeout_seconds:0});
   const settings=cpuSettings(profile);
   // Same source content cannot be submitted twice, even on a new commit.
