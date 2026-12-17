@@ -65,3 +65,14 @@ The separate training sensitivity test at 0.13 scale took 1.360, 1.315 and 1.071
 | Fused AdamW | 12.417 s | 3.224 | First step weights differed |
 
 The reentrant workspace reduced measured peak RSS by 23.4%. The uncut trial reduced audited elapsed time by 29.4%. Both are candidates for further review, with one full-size seed only and no new private evidence. The uncut path changes activation lifetime and remains outside exact mode. Fused AdamW reduced optimizer time from 0.369 to 0.164 seconds but changed weights on step 1 and gradients and moments on later steps. Reject it for exact training. The CI job succeeds when it captures the expected research comparison, even when a candidate fails numerical parity.
+
+## First evaluation without an output certificate
+
+[Two distinct seeds at scale 0.25](49988507064.json). Each arm used three original synthetic questions, native greedy decoding and a 64-token limit. The comparison hashed all logits at each forward plus the complete returned answer and grade records. Both pairs matched, including 86 forward calls per path. The cache cap was 256 MiB. Timings include audit hooks.
+
+| Seed | Order | Generated tokens | Native | Frozen cache | Speed |
+|---|---|---:|---:|---:|---:|
+| 907 | Native first | 56 | 3.554 s | 3.094 s | 1.15× |
+| 911 | Cache first | 192 | 13.159 s | 11.986 s | 1.10× |
+
+This measures a modest first-pass benefit on two reduced-scale fixtures, with no previous outputs available to the cached decoder. Keep the 21.94× repeated-panel result separate. The same effect has not been established for the coordinator's private qualification workload.

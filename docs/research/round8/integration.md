@@ -53,3 +53,17 @@ For the optional training mirror, first bind a verified log to establish its bin
 For restore bind an empty leased destination with a verified original parent via Lineage.restore at the parent pin. Use remote.recover(destination, expected=trusted_head), then restore the verified head into a fresh student and optimizer before training. Quarantine a partial destination on error. On successful transfer verify progress, counters and the next matched update independently. A private end-to-end test of this specific transport remains outstanding.
 
 For separate evaluation calibration use evaluation_tuning only on an evaluation-only call. Pass a dictionary with source, cache, horizon and calibration, a list of up to twelve independently admitted training prompts with split set to train. The selector compares whole native and incremental sequences, accounts for setup and rejects slower or mismatched plans. It does not create a certificate for a different panel. Never use protected evaluation inputs for calibration. Set the requested protocol batch size and generation limit on execute itself.
+
+## First evaluation and Round 7 coordination
+
+The separate coordinator run 765526953727288 ended at parent qualification with 10 correct of 90 and zero optimizer steps. Qualification used 1,086.96 of 1,203.49 application seconds. Do not repeat that panel to populate a cache. For the next distinct protocol, a native first pass may reuse immutable dequantized matrices without reusing past answers. Keep the exact parent loader, deadline, prompts, grading and scientific gates. The benchmark's 2 GiB cache allocation is a ceiling for public testing, never a guarantee of space on Free Edition.
+
+Example for a separately authorized workload whose cache cap has been approved and whose immutable weights have been verified
+
+```python
+first = execute(frozen_model, tokenizer, tasks=complete_tasks,
+                guard=deadline, batch_size=protocol_batch,
+                max_new_tokens=protocol_limit, cache_bytes=admitted_bytes)
+```
+
+No certificate is supplied on this path. Check receipt.generations for reference and receipt.weights for cached_bytes and hits. A model created entirely inside inference_mode can lack mutation counters. Such tensors fall back to native retrieval. Preserve every relevant native step in a new application review. No automatic change to existing reviewed jobs is made here.

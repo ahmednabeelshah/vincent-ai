@@ -1,3 +1,9 @@
+## Latest Round 8 evidence
+
+The last engineering source is 013b5d86162df209f51d2bdb0cdd91c1bb0857cb. The [run index](docs/research/round8/README.md) links exact CPU and review runs. The [ranked measurements](docs/research/round8/leaderboard.md) distinguish new-panel costs from repeated-panel timings. Full-width synthetic KV plus caching took 12.347 s against 270.870 s on six synthetic prompts in one ordered comparison with a native output commitment. Do not project that ratio onto trained weights. A separate workspace arm saved 23.4% peak RSS in one synthetic training audit. Two-thread training differed from four. Fused AdamW changed step-one weights. Do not enable those changes for continuation.
+
+The experimental Round 6 mirror, training and evaluation tuners, notebook controls and probes are branch-only. Future private use requires a new exact-source review, explicit private CPU admission, verified storage, single-writer custody and an idle registry. No automatic reruns. The separate Round 7 run 765526953727288 reached a parent qualification hold with 10/90 correct and zero updates. Do not repeat qualification. Check the current coordinator handoff before any new work.
+
 # Round 8 engineering handoff • 17 December 2026
 
 Read [evidence and compatibility](docs/research/round8/README.md), [leaderboard](docs/research/round8/leaderboard.md), [machine ledger](docs/research/round8/ledger.json) and [private integration steps](docs/research/round8/integration.md). This isolated branch inherits Round 7 at 15df97bbd703bed270d2ccb6d5cbb1a578d571dd. Do not carry old next-run instructions forward. Normal ChatGPT High owns the active Round 7 research. Recheck registries before any separate private authorization.

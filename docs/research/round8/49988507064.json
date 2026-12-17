@@ -1,0 +1,434 @@
+{
+  "github_run": 49988507064,
+  "job": 154086218215,
+  "source": "013b5d86162df209f51d2bdb0cdd91c1bb0857cb",
+  "started": "2026-12-17T06:02:14Z",
+  "updated": "2026-12-17T06:04:05Z",
+  "conclusion": "success",
+  "review": 49988507015,
+  "review_job": 154086217836,
+  "fixture": "public synthetic, CPU only",
+  "install_seconds": 36,
+  "rows": [
+    {
+      "tag": "host",
+      "admission": {
+        "cores": 4,
+        "available_bytes": 15775617024,
+        "cpu_count": 4,
+        "address_limit": 13409274470,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "budget_ceiling": 13409274470
+      },
+      "hardware": {
+        "cores": 4,
+        "available_bytes": 15617486848,
+        "cpu": "x86_64",
+        "model": "AMD EPYC 7763 64-Core Processor",
+        "features": [
+          "avx2"
+        ],
+        "torch": "2.11.0+cpu",
+        "threads": 4,
+        "interop": 1,
+        "capability": "AVX2",
+        "mkl": true,
+        "onednn": true,
+        "address_limit": 13409274470
+      },
+      "setup": 2.479322942000003,
+      "sha": "013b5d86162df209f51d2bdb0cdd91c1bb0857cb",
+      "run": "49988507064",
+      "synthetic": true
+    },
+    {
+      "tag": "contracts",
+      "tests": 35,
+      "virtual": 1357398016,
+      "rss": 619241472,
+      "peak_virtual": 1426284544,
+      "peak_rss": 668340224
+    },
+    {
+      "tag": "tuning",
+      "choice": {
+        "mode": "exact",
+        "kernel": "torch",
+        "cache_bytes": 134217728,
+        "storage": "ram",
+        "wave": 8,
+        "min_elements": 0
+      },
+      "reused": true,
+      "hit": false,
+      "key": "358beb8c6cd0029755ee80899e6d634fd7e7d7a0b121fe7afa3e40b1f2b94df7",
+      "records": [
+        {
+          "plan": {
+            "mode": "reference",
+            "kernel": "torch",
+            "cache_bytes": 0,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0
+          },
+          "proof": "95ce9566529bc0091550f80e390d7a0e5a394ce4205f377c62696b1e8c4302f7",
+          "active": true,
+          "cold": 0.291360360000013,
+          "warm": [
+            0.28965076900000497,
+            0.2731076619999868
+          ],
+          "wall": 0.8541187910000048
+        },
+        {
+          "plan": {
+            "mode": "exact",
+            "kernel": "torch",
+            "cache_bytes": 134217728,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0
+          },
+          "proof": "95ce9566529bc0091550f80e390d7a0e5a394ce4205f377c62696b1e8c4302f7",
+          "active": true,
+          "cold": 0.29056429300000275,
+          "warm": [
+            0.26684370899999976,
+            0.26002033899999333
+          ],
+          "wall": 0.8174283409999958
+        },
+        {
+          "plan": {
+            "mode": "exact",
+            "kernel": "numba",
+            "cache_bytes": 0,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0
+          },
+          "proof": "95ce9566529bc0091550f80e390d7a0e5a394ce4205f377c62696b1e8c4302f7",
+          "active": true,
+          "cold": 1.3901944739999976,
+          "warm": [
+            0.42619806800000504,
+            0.3316790370000007
+          ],
+          "wall": 2.1480715790000033
+        }
+      ]
+    },
+    {
+      "tag": "host",
+      "admission": {
+        "cores": 4,
+        "available_bytes": 15802519552,
+        "cpu_count": 4,
+        "address_limit": 13432141619,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "budget_ceiling": 13432141619
+      },
+      "hardware": {
+        "cores": 4,
+        "available_bytes": 15639556096,
+        "cpu": "x86_64",
+        "model": "AMD EPYC 7763 64-Core Processor",
+        "features": [
+          "avx2"
+        ],
+        "torch": "2.11.0+cpu",
+        "threads": 4,
+        "interop": 1,
+        "capability": "AVX2",
+        "mkl": true,
+        "onednn": true,
+        "address_limit": 13432141619
+      },
+      "setup": 2.202510722999989,
+      "sha": "013b5d86162df209f51d2bdb0cdd91c1bb0857cb",
+      "run": "49988507064",
+      "synthetic": true
+    },
+    {
+      "tag": "first_pass",
+      "seed": 907,
+      "scale": 0.25,
+      "name": "reference",
+      "proof": "4efb30bd1fe4db9395278a7891cb0ca7ab4bf3d1d9db658185cc53350ecef9aa",
+      "forwards": 22,
+      "tokens": 56,
+      "seconds": 3.5535910799999897,
+      "weights": {
+        "backend": "torch",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 0,
+        "accelerated_calls": 0,
+        "fallback": []
+      },
+      "cost": {
+        "wall_s": 3.552712237999998,
+        "cpu_cores": 3.8851923387891367,
+        "stages": [
+          {
+            "stage": "reference_decode",
+            "seconds": 3.470471195999991,
+            "share": 0.9768511952304068,
+            "n": 1,
+            "median_s": 3.470471195999991,
+            "sd_s": 0,
+            "min_s": 3.470471195999991,
+            "max_s": 3.470471195999991
+          },
+          {
+            "stage": "panel_identity",
+            "seconds": 0.07636031300000923,
+            "share": 0.02149352603998018,
+            "n": 1,
+            "median_s": 0.07636031300000923,
+            "sd_s": 0,
+            "min_s": 0.07636031300000923,
+            "max_s": 0.07636031300000923
+          },
+          {
+            "stage": "grade",
+            "seconds": 0.00031518899999127825,
+            "share": 0.00008871785241146188,
+            "n": 1,
+            "median_s": 0.00031518899999127825,
+            "sd_s": 0,
+            "min_s": 0.00031518899999127825,
+            "max_s": 0.00031518899999127825
+          }
+        ],
+        "unassigned_s": 0.005565540000006308,
+        "virtual": 1132507136,
+        "rss": 541683712,
+        "peak_virtual": 1140764672,
+        "peak_rss": 549539840,
+        "counters": {
+          "minor_faults": 263123,
+          "major_faults": 0,
+          "voluntary_switches": 5,
+          "involuntary_switches": 2257,
+          "user_s": 13.125411000000001,
+          "system_s": 0.680985,
+          "cache_misses": null
+        }
+      }
+    },
+    {
+      "tag": "first_pass",
+      "seed": 907,
+      "scale": 0.25,
+      "name": "cached",
+      "proof": "4efb30bd1fe4db9395278a7891cb0ca7ab4bf3d1d9db658185cc53350ecef9aa",
+      "forwards": 22,
+      "tokens": 56,
+      "seconds": 3.0940348359999916,
+      "weights": {
+        "backend": "torch",
+        "hits": 2499,
+        "cached_bytes": 129630208,
+        "verified": 0,
+        "accelerated_calls": 0,
+        "fallback": [],
+        "budget": 268435456,
+        "install_s": 0.0021094110000063893
+      },
+      "cost": {
+        "wall_s": 3.0936334469999878,
+        "cpu_cores": 3.88038909219876,
+        "stages": [
+          {
+            "stage": "reference_decode",
+            "seconds": 2.9952446709999947,
+            "share": 0.968196369193188,
+            "n": 1,
+            "median_s": 2.9952446709999947,
+            "sd_s": 0,
+            "min_s": 2.9952446709999947,
+            "max_s": 2.9952446709999947
+          },
+          {
+            "stage": "panel_identity",
+            "seconds": 0.07656032699999571,
+            "share": 0.024747704701162682,
+            "n": 1,
+            "median_s": 0.07656032699999571,
+            "sd_s": 0,
+            "min_s": 0.07656032699999571,
+            "max_s": 0.07656032699999571
+          },
+          {
+            "stage": "grade",
+            "seconds": 0.000032861000008210794,
+            "share": 0.0000106221375515827,
+            "n": 1,
+            "median_s": 0.000032861000008210794,
+            "sd_s": 0,
+            "min_s": 0.000032861000008210794,
+            "max_s": 0.000032861000008210794
+          }
+        ],
+        "unassigned_s": 0.021795587999989152,
+        "virtual": 1132507136,
+        "rss": 541794304,
+        "peak_virtual": 1253883904,
+        "peak_rss": 662720512,
+        "counters": {
+          "minor_faults": 29628,
+          "major_faults": 0,
+          "voluntary_switches": 6,
+          "involuntary_switches": 1938,
+          "user_s": 11.911867999999998,
+          "system_s": 0.09296199999999999,
+          "cache_misses": null
+        }
+      }
+    },
+    {
+      "tag": "first_pass",
+      "seed": 911,
+      "scale": 0.25,
+      "name": "cached",
+      "proof": "8d8d04fe4b5bb6c673df3ccf54f4bfa7037eec8b5edc0e6ac318b4ab150b5eef",
+      "forwards": 64,
+      "tokens": 192,
+      "seconds": 11.986295622,
+      "weights": {
+        "backend": "torch",
+        "hits": 7497,
+        "cached_bytes": 129630208,
+        "verified": 0,
+        "accelerated_calls": 0,
+        "fallback": [],
+        "budget": 268435456,
+        "install_s": 0.001924775000006207
+      },
+      "cost": {
+        "wall_s": 11.982711284000004,
+        "cpu_cores": 3.9495717766473377,
+        "stages": [
+          {
+            "stage": "reference_decode",
+            "seconds": 11.893553884,
+            "share": 0.9925594969379715,
+            "n": 1,
+            "median_s": 11.893553884,
+            "sd_s": 0,
+            "min_s": 11.893553884,
+            "max_s": 11.893553884
+          },
+          {
+            "stage": "panel_identity",
+            "seconds": 0.07647578700000679,
+            "share": 0.006382177220786551,
+            "n": 1,
+            "median_s": 0.07647578700000679,
+            "sd_s": 0,
+            "min_s": 0.07647578700000679,
+            "max_s": 0.07647578700000679
+          },
+          {
+            "stage": "grade",
+            "seconds": 0.000035386000007520124,
+            "share": 0.0000029530879254989243,
+            "n": 1,
+            "median_s": 0.000035386000007520124,
+            "sd_s": 0,
+            "min_s": 0.000035386000007520124,
+            "max_s": 0.000035386000007520124
+          }
+        ],
+        "unassigned_s": 0.012646226999990517,
+        "virtual": 1234382848,
+        "rss": 644222976,
+        "peak_virtual": 1285287936,
+        "peak_rss": 694865920,
+        "counters": {
+          "minor_faults": 18378,
+          "major_faults": 0,
+          "voluntary_switches": 4,
+          "involuntary_switches": 6462,
+          "user_s": 47.220946,
+          "system_s": 0.11648099999999983,
+          "cache_misses": null
+        }
+      }
+    },
+    {
+      "tag": "first_pass",
+      "seed": 911,
+      "scale": 0.25,
+      "name": "reference",
+      "proof": "8d8d04fe4b5bb6c673df3ccf54f4bfa7037eec8b5edc0e6ac318b4ab150b5eef",
+      "forwards": 64,
+      "tokens": 192,
+      "seconds": 13.158719472000001,
+      "weights": {
+        "backend": "torch",
+        "hits": 0,
+        "cached_bytes": 0,
+        "verified": 0,
+        "accelerated_calls": 0,
+        "fallback": []
+      },
+      "cost": {
+        "wall_s": 13.158271775999992,
+        "cpu_cores": 3.95212982633868,
+        "stages": [
+          {
+            "stage": "reference_decode",
+            "seconds": 13.074630718999998,
+            "share": 0.9936434618144496,
+            "n": 1,
+            "median_s": 13.074630718999998,
+            "sd_s": 0,
+            "min_s": 13.074630718999998,
+            "max_s": 13.074630718999998
+          },
+          {
+            "stage": "panel_identity",
+            "seconds": 0.07672746699999777,
+            "share": 0.005831120401384679,
+            "n": 1,
+            "median_s": 0.07672746699999777,
+            "sd_s": 0,
+            "min_s": 0.07672746699999777,
+            "max_s": 0.07672746699999777
+          },
+          {
+            "stage": "grade",
+            "seconds": 0.00003350199999374581,
+            "share": 0.0000025460790416908496,
+            "n": 1,
+            "median_s": 0.00003350199999374581,
+            "sd_s": 0,
+            "min_s": 0.00003350199999374581,
+            "max_s": 0.00003350199999374581
+          }
+        ],
+        "unassigned_s": 0.0068800880000026154,
+        "virtual": 1234382848,
+        "rss": 644227072,
+        "peak_virtual": 1285287936,
+        "peak_rss": 694865920,
+        "counters": {
+          "minor_faults": 1,
+          "major_faults": 0,
+          "voluntary_switches": 0,
+          "involuntary_switches": 8053,
+          "user_s": 51.90461599999999,
+          "system_s": 0.10196099999999997,
+          "cache_misses": null
+        }
+      }
+    }
+  ]
+}
