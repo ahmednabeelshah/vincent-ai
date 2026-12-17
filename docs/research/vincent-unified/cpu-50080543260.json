@@ -1,0 +1,405 @@
+{
+  "commit": "ae30d0e1950bfedf5cb75c3c924be5cebffbc37f",
+  "workflows": [
+    [
+      50080542895,
+      "Vincent Unified mode contracts",
+      "completed",
+      "success"
+    ],
+    [
+      50080543260,
+      "Vincent Unified CPU experiments",
+      "completed",
+      "success"
+    ],
+    [
+      50080541927,
+      "Vincent reviewed research",
+      "completed",
+      "success"
+    ]
+  ],
+  "synthetic": true,
+  "actual_model": false,
+  "contracts": {
+    "job": 154399774599,
+    "tests": 3,
+    "threads": 2,
+    "address_limit": 13392016179,
+    "parity": [
+      {
+        "rows": [
+          {
+            "mode": "fast",
+            "active": 395,
+            "ref_s": 0.06645132799999942,
+            "loss": 7.352507591247559,
+            "nonzero": 395,
+            "gradient_bytes": 11081260,
+            "backward_including_forward_s": 0.0895874029999959,
+            "optimizer_s": 0.152626099999992
+          },
+          {
+            "mode": "adaptive",
+            "active": 20,
+            "ref_s": 0.02703412500000013,
+            "loss": 7.14436149597168,
+            "nonzero": 20,
+            "gradient_bytes": 811520,
+            "backward_including_forward_s": 0.024179743000019016,
+            "optimizer_s": 0.012499513999983947
+          },
+          {
+            "mode": "full",
+            "active": 524,
+            "ref_s": 0.0756429700000183,
+            "loss": 6.834851264953613,
+            "nonzero": 524,
+            "gradient_bytes": 13724204,
+            "backward_including_forward_s": 0.11212251500001003,
+            "optimizer_s": 0.2024817799999994
+          },
+          {
+            "mode": "fast",
+            "active": 395,
+            "ref_s": 0.061950754999998026,
+            "loss": 6.738204479217529,
+            "nonzero": 395,
+            "gradient_bytes": 11081260,
+            "backward_including_forward_s": 0.08867880600001854,
+            "optimizer_s": 0.1722026539999888
+          },
+          {
+            "mode": "full",
+            "active": 524,
+            "ref_s": 0.07480196800000272,
+            "loss": 6.439523220062256,
+            "nonzero": 524,
+            "gradient_bytes": 13724204,
+            "backward_including_forward_s": 0.1066276200000118,
+            "optimizer_s": 0.20699682000000053
+          },
+          {
+            "mode": "adaptive",
+            "active": 20,
+            "ref_s": 0.024961865000022954,
+            "loss": 6.701590061187744,
+            "nonzero": 20,
+            "gradient_bytes": 811520,
+            "backward_including_forward_s": 0.02226712399999542,
+            "optimizer_s": 0.012460141000019576
+          }
+        ],
+        "memory": {
+          "virtual": 907399168,
+          "rss": 513945600,
+          "peak_virtual": 912908288,
+          "peak_rss": 519204864
+        },
+        "existing": 2770315,
+        "added": 660736,
+        "added_tensors": 129,
+        "total": 3431051
+      }
+    ],
+    "restore": [
+      {
+        "cut": 2,
+        "bytes": 35992490,
+        "save_s": 0.1890857550000078,
+        "restore_s": 0.08252898099999584,
+        "clocks": 397,
+        "mode": "adaptive"
+      },
+      {
+        "cut": 3,
+        "bytes": 41303938,
+        "save_s": 0.22785786500000427,
+        "restore_s": 0.09679242099997509,
+        "clocks": 526,
+        "mode": "full"
+      }
+    ]
+  },
+  "pressure": {
+    "job": 154399773935,
+    "arms": [
+      {
+        "arm": "block",
+        "records": [
+          {
+            "capture": 0.16621533300008196,
+            "optimizer": 0.32131890100004057,
+            "proof": "b0fc32cf7148891e6a2990056f249bc321c440f9908f9cfb60881c14aafa340b"
+          },
+          {
+            "capture": 0.14818490700008624,
+            "optimizer": 0.3541605539999182,
+            "proof": "a8e387aeacd98eae778b118b1ffe9eac6103e64c5d00412646368218d42f94a7"
+          },
+          {
+            "capture": 0.14630219799983024,
+            "optimizer": 0.3620216540000456,
+            "proof": "91e962c7ad62bc85d33d2decfff1a22c5ceb5c0b9628fa19e67b762404d9303f"
+          },
+          {
+            "capture": 0.1471922739999627,
+            "optimizer": 0.355544891999898,
+            "proof": "c766ba05de0bf83beb9c14c356d406c9c35d2268bd4f6c739360f168cd70e03b"
+          }
+        ],
+        "memory": {
+          "virtual": 1058750464,
+          "rss": 455729152,
+          "peak_virtual": 1226776576,
+          "peak_rss": 622964736
+        },
+        "admission": {
+          "cpu_count": 4,
+          "address_limit": 13378632908,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15739568128,
+          "budget_ceiling": 13378632908
+        },
+        "elements": 10682423,
+        "scratch_bytes": 128189076
+      },
+      {
+        "arm": "262144",
+        "records": [
+          {
+            "capture": 0.32204193799998393,
+            "optimizer": 1.1917327569999543,
+            "proof": "b0fc32cf7148891e6a2990056f249bc321c440f9908f9cfb60881c14aafa340b"
+          },
+          {
+            "capture": 0.15442011899995123,
+            "optimizer": 0.43589306100011527,
+            "proof": "a8e387aeacd98eae778b118b1ffe9eac6103e64c5d00412646368218d42f94a7"
+          },
+          {
+            "capture": 0.15542806400003428,
+            "optimizer": 0.4348145659998863,
+            "proof": "91e962c7ad62bc85d33d2decfff1a22c5ceb5c0b9628fa19e67b762404d9303f"
+          },
+          {
+            "capture": 0.1538750270001401,
+            "optimizer": 0.43400292100000115,
+            "proof": "c766ba05de0bf83beb9c14c356d406c9c35d2268bd4f6c739360f168cd70e03b"
+          }
+        ],
+        "memory": {
+          "virtual": 1033428992,
+          "rss": 430145536,
+          "peak_virtual": 1226567680,
+          "peak_rss": 604291072
+        },
+        "admission": {
+          "cpu_count": 4,
+          "address_limit": 13134624972,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15452499968,
+          "budget_ceiling": 13134624972
+        },
+        "elements": 10682423,
+        "scratch_bytes": 128189076
+      },
+      {
+        "arm": "1048576",
+        "records": [
+          {
+            "capture": 0.16489163200003532,
+            "optimizer": 0.36009475600008045,
+            "proof": "b0fc32cf7148891e6a2990056f249bc321c440f9908f9cfb60881c14aafa340b"
+          },
+          {
+            "capture": 0.15633981099995253,
+            "optimizer": 0.42641777600010755,
+            "proof": "a8e387aeacd98eae778b118b1ffe9eac6103e64c5d00412646368218d42f94a7"
+          },
+          {
+            "capture": 0.15894248299991887,
+            "optimizer": 0.43299585099998694,
+            "proof": "91e962c7ad62bc85d33d2decfff1a22c5ceb5c0b9628fa19e67b762404d9303f"
+          },
+          {
+            "capture": 0.15821091500015427,
+            "optimizer": 0.428854949999959,
+            "proof": "c766ba05de0bf83beb9c14c356d406c9c35d2268bd4f6c739360f168cd70e03b"
+          }
+        ],
+        "memory": {
+          "virtual": 1033424896,
+          "rss": 430141440,
+          "peak_virtual": 1207980032,
+          "peak_rss": 604364800
+        },
+        "admission": {
+          "cpu_count": 4,
+          "address_limit": 12997394227,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15291052032,
+          "budget_ceiling": 12997394227
+        },
+        "elements": 10682423,
+        "scratch_bytes": 128189076
+      },
+      {
+        "arm": "1048576",
+        "records": [
+          {
+            "capture": 0.16431118200011952,
+            "optimizer": 0.3611655269999119,
+            "proof": "b0fc32cf7148891e6a2990056f249bc321c440f9908f9cfb60881c14aafa340b"
+          },
+          {
+            "capture": 0.1605259930001921,
+            "optimizer": 0.4270109209999191,
+            "proof": "a8e387aeacd98eae778b118b1ffe9eac6103e64c5d00412646368218d42f94a7"
+          },
+          {
+            "capture": 0.15972430600004373,
+            "optimizer": 0.4264809020000939,
+            "proof": "91e962c7ad62bc85d33d2decfff1a22c5ceb5c0b9628fa19e67b762404d9303f"
+          },
+          {
+            "capture": 0.16161323899996205,
+            "optimizer": 0.4273156240001299,
+            "proof": "c766ba05de0bf83beb9c14c356d406c9c35d2268bd4f6c739360f168cd70e03b"
+          }
+        ],
+        "memory": {
+          "virtual": 1033420800,
+          "rss": 430034944,
+          "peak_virtual": 1226555392,
+          "peak_rss": 604098560
+        },
+        "admission": {
+          "cpu_count": 4,
+          "address_limit": 13088928972,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15398739968,
+          "budget_ceiling": 13088928972
+        },
+        "elements": 10682423,
+        "scratch_bytes": 128189076
+      },
+      {
+        "arm": "262144",
+        "records": [
+          {
+            "capture": 0.16725275999988298,
+            "optimizer": 0.3619211920001817,
+            "proof": "b0fc32cf7148891e6a2990056f249bc321c440f9908f9cfb60881c14aafa340b"
+          },
+          {
+            "capture": 0.15626076799981092,
+            "optimizer": 0.4390311270001348,
+            "proof": "a8e387aeacd98eae778b118b1ffe9eac6103e64c5d00412646368218d42f94a7"
+          },
+          {
+            "capture": 0.15632036000010885,
+            "optimizer": 0.44465197399995304,
+            "proof": "91e962c7ad62bc85d33d2decfff1a22c5ceb5c0b9628fa19e67b762404d9303f"
+          },
+          {
+            "capture": 0.1548771279999528,
+            "optimizer": 0.43465391000017917,
+            "proof": "c766ba05de0bf83beb9c14c356d406c9c35d2268bd4f6c739360f168cd70e03b"
+          }
+        ],
+        "memory": {
+          "virtual": 1037385728,
+          "rss": 434094080,
+          "peak_virtual": 1226555392,
+          "peak_rss": 608268288
+        },
+        "admission": {
+          "cpu_count": 4,
+          "address_limit": 13147433779,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15467569152,
+          "budget_ceiling": 13147433779
+        },
+        "elements": 10682423,
+        "scratch_bytes": 128189076
+      },
+      {
+        "arm": "block",
+        "records": [
+          {
+            "capture": 0.17021074099989164,
+            "optimizer": 0.3230730109999058,
+            "proof": "b0fc32cf7148891e6a2990056f249bc321c440f9908f9cfb60881c14aafa340b"
+          },
+          {
+            "capture": 0.15323816700015414,
+            "optimizer": 0.35321319599984236,
+            "proof": "a8e387aeacd98eae778b118b1ffe9eac6103e64c5d00412646368218d42f94a7"
+          },
+          {
+            "capture": 0.15226354200012793,
+            "optimizer": 0.35479617599980884,
+            "proof": "91e962c7ad62bc85d33d2decfff1a22c5ceb5c0b9628fa19e67b762404d9303f"
+          },
+          {
+            "capture": 0.15296905500008506,
+            "optimizer": 0.3544235909998861,
+            "proof": "c766ba05de0bf83beb9c14c356d406c9c35d2268bd4f6c739360f168cd70e03b"
+          }
+        ],
+        "memory": {
+          "virtual": 1058557952,
+          "rss": 455131136,
+          "peak_virtual": 1226575872,
+          "peak_rss": 622333952
+        },
+        "admission": {
+          "cpu_count": 4,
+          "address_limit": 12981619097,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15272493056,
+          "budget_ceiling": 12981619097
+        },
+        "elements": 10682423,
+        "scratch_bytes": 128189076
+      }
+    ],
+    "summary": [
+      {
+        "exact": true,
+        "arms": {
+          "262144": {
+            "median_optimizer_s": 0.4353538135000008,
+            "median_step_s": 0.5902779049999936,
+            "max_peak_rss": 608268288
+          },
+          "1048576": {
+            "median_optimizer_s": 0.4267459115000065,
+            "median_step_s": 0.5866355365001255,
+            "max_peak_rss": 604364800
+          },
+          "block": {
+            "median_optimizer_s": 0.35429207249990213,
+            "median_step_s": 0.5045942644999286,
+            "max_peak_rss": 622964736
+          }
+        },
+        "sha": "ae30d0e1950bfedf5cb75c3c924be5cebffbc37f"
+      }
+    ]
+  }
+}
