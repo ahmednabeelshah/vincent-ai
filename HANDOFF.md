@@ -1,3 +1,6 @@
+## Round 7 private pilot source staged; hard HOLD
+Private entries and contract in docs/research/round7/private-entry-status.md. Native recovery-critical six blobs exact to 6db5c58. No submission: original raw source availability, private cohort/panel/deny evidence, Codex ack/native adapter, exact review digest and fresh authenticated admission missing. Adapter stub deliberately denies. No approximate execution or promotion. Origin workflow incidentally triggered by shared legacy paths; preserve original receipt and avoid repeats.
+
 ## Round 7 full-corpus coverage research staged
 Origin receipts verified at 2b88c75c8e5ffe621f10c35f7c7d24f2277a9076. Full train-eligible source variant decoder and private row-reconciliation code in experiments/v9b_round7_complete/, public fixture test pending, real provenance inputs may be missing. New T4/answer-margin replay on fresh seeds, hold prior distillation. See docs/research/round7/full-audit-protocol.md. No private job, no approximate optimization or promotion; Round8 ack and exact native compatibility outstanding.
 
