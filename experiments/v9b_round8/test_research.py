@@ -67,3 +67,6 @@ class Research(unittest.TestCase):
             b = execute(m,tok,rows=rows[:2],expected=a['checkpoint']['sha256'],**opts)
             self.assertEqual(b['checkpoint']['step'],2)
             self.assertEqual(len(b['score']['bits']),1)
+            m,tok,rows = fixture(18,.03)
+            with self.assertRaisesRegex(ValueError,'changed trajectory'):
+                execute(m,tok,rows=[rows[1],rows[0],rows[2]],expected=b['checkpoint']['sha256'],**opts)

@@ -88,3 +88,40 @@ def audit(emit,arm):
         require(e.info['weights']['hits']>0,'no cache coverage')
     emit('large_parity',name=arm,seed=941,scale=1.,step_proofs=proofs,widths=widths,
          audited_step_s=elapsed,weights=e.info['weights'],**e.clock.report())
+
+
+def decode(emit):
+    """One fixed six-question synthetic panel. All three paths get the full budget."""
+    from .notebook import execute
+    m,tok,_ = fixture(1283,1.)
+    tasks = [dict(id=i,prompt=f'Compute {i} plus {i+1}.'+' Show work.'*(i%3),expected=str(2*i+1))
+             for i in range(6)]
+    cert = None
+    for arm,cache in [('reference',0),('kv',0),('cache_kv',2048*MIB)]:
+        start = time.perf_counter()
+        r = execute(m,tok,tasks=tasks,fixture=True,guard=lambda:None,certificate=cert,
+                    mode='reference' if arm=='reference' else 'exact',cache_bytes=cache)
+        elapsed = time.perf_counter()-start
+        score = r['score']
+        if cert is None:
+            cert = score['certificate']
+            oracle = score
+        require(score==oracle,'full width decode drift')
+        detail = r['receipt']['generations'][-1]
+        require(arm=='reference' or detail.get('verified'),'incremental path inactive')
+        n = sum(len(o['generated_ids']) for o in score['outputs'])
+        emit('full_decode',arm=arm,seed=1283,scale=1.,cases=len(tasks),tokens=n,tokens_s=n/elapsed,
+             seconds=elapsed,output_digest=cert['tokens_text'],grade_digest=digest(score['bits']),
+             exact=True,path=detail,weights=r['receipt']['weights'],cost=r['receipt']['performance'])
+
+
+def threads(emit):
+    """Compare independent workers before considering any cross-thread profile."""
+    m,_,rows = fixture(919,.13)
+    e = Engine(m,Plan(cache_bytes=128*MIB),fixture=True)
+    trace = []
+    with e.session(), e.training() as w:
+        for row in rows[:3]:
+            trace.append(w.update(extend(row,192),audit=True))
+    emit('thread_probe',threads=torch.get_num_threads(),proof=digest(trace),
+         seed=919,scale=.13,cost=e.clock.report())

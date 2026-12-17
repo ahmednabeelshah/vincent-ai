@@ -35,8 +35,10 @@ jobs:
           echo "R8_INSTALL_END $(date +%s)"
       - name: Bounded native topology benchmarks and contracts
         run: python -m experiments.v9b_round8.ci
-      - name: Full-width per-step numerical audits
+      - name: Bounded thread sensitivity
         run: |
-          python -m experiments.v9b_round8.ci base
-          python -m experiments.v9b_round8.ci small
-          python -m experiments.v9b_round8.ci large
+          R8_THREADS=1 python -m experiments.v9b_round8.ci threads
+          R8_THREADS=2 python -m experiments.v9b_round8.ci threads
+          python -m experiments.v9b_round8.ci threads
+      - name: Full-width generation through the notebook entry
+        run: python -m experiments.v9b_round8.ci decode

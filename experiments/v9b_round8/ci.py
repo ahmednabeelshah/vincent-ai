@@ -15,7 +15,7 @@ def admit():
             and os.getenv('VINCENT_CPU_PROFILE') == 'github-public'
             and os.getenv('GITHUB_ACTIONS') == 'true', 'bounded public Actions only')
     begin = time.perf_counter()
-    host = start()
+    host = start(int(os.environ.get('R8_THREADS','0')))
     from .profile import hardware
     emit('host', admission=host, hardware=hardware(), setup=time.perf_counter()-begin,
          sha=os.environ['GITHUB_SHA'], run=os.environ['GITHUB_RUN_ID'], synthetic=True)
@@ -79,7 +79,10 @@ if __name__ == '__main__':
     admit()
     import sys
     if len(sys.argv)>1:
-        from .scale import run,audit
+        from .scale import run,audit,decode,threads
+        if sys.argv[1] in ('decode','threads'):
+            (decode if sys.argv[1]=='decode' else threads)(emit)
+            raise SystemExit
         (audit if sys.argv[1] in ("base","small","large") else run)(emit,sys.argv[1])
         raise SystemExit
     import unittest
