@@ -1,0 +1,573 @@
+{
+  "source": "de73edfcba1516cb7d698fb5af76ce20fd98ce11",
+  "run": 50005452715,
+  "scope": "public synthetic only; no private model adoption",
+  "jobs": [
+    {
+      "job_id": 154141714589,
+      "results": [
+        {
+          "block_peak_rss": 1255198720,
+          "block_s": 3.56545542100001,
+          "chunk": 1048576,
+          "exact": [
+            true,
+            true
+          ],
+          "peak_reduction": 0.00046968417001258533,
+          "reference_peak_rss": 1255788544,
+          "reference_s": 6.022231753999996,
+          "run": "50005452715",
+          "sha": "de73edfcba1516cb7d698fb5af76ce20fd98ce11",
+          "speedup": 1.6890497967047726,
+          "synthetic": true
+        }
+      ],
+      "arms": [
+        {
+          "admission": {
+            "address_limit": 13386692812,
+            "available_bytes": 15749050368,
+            "budget_ceiling": 13386692812,
+            "cpu_count": 4,
+            "profile": "github-public",
+            "python": "3.12.16",
+            "torch": "2.11.0+cpu"
+          },
+          "chunk": 0,
+          "records": [
+            {
+              "after": {
+                "peak_rss": 1224314880,
+                "peak_virtual": 1833984000,
+                "rss": 576516096,
+                "virtual": 1179652096
+              },
+              "before": {
+                "peak_rss": 1224314880,
+                "peak_virtual": 1833984000,
+                "rss": 553545728,
+                "virtual": 1162874880
+              },
+              "capture_s": 1.5675559449999952,
+              "optimizer_s": 3.307748543999999,
+              "proof": {
+                "clocks": {
+                  "0": 1,
+                  "1": 1,
+                  "2": 1
+                },
+                "loss": 3.0037293434143066,
+                "moments": {
+                  "0": "a924cd7a5dfaa8196ed5b653e698f2af40891d622a223fbfbb26c56a1c9ed68a",
+                  "1": "43b23dddb05949c4aed423c7a026c26b4612a8563f10e9586bd09dd2039c6f53",
+                  "2": "7a753b3039c0eb442cd7b932bf0872c5c11d0c621785594482af0043b36665ce"
+                },
+                "raw": {
+                  "0": "c500631ee1f14506432dd52c2b30d692533831b7aa4eeaabb59c43e8ceccea03",
+                  "1": "d202f515b5ee3713f2b4497413986313bf58519e31b0e078dff92e0771c28b56",
+                  "2": "02190cf0839730d21deb05814843201f37cff6bb209f6432e0ff2bf77a08a0bf"
+                },
+                "update": {
+                  "changed": {
+                    "0": true,
+                    "1": true,
+                    "2": true
+                  },
+                  "clipped": {
+                    "0": "c500631ee1f14506432dd52c2b30d692533831b7aa4eeaabb59c43e8ceccea03",
+                    "1": "d202f515b5ee3713f2b4497413986313bf58519e31b0e078dff92e0771c28b56",
+                    "2": "02190cf0839730d21deb05814843201f37cff6bb209f6432e0ff2bf77a08a0bf"
+                  },
+                  "coef": 1,
+                  "norm": 0.0034841943997889757
+                },
+                "weights": {
+                  "0": "fac0f41f24e842cb1c9e87e8a6b725003d38753c9b51b607772df3c80a990682",
+                  "1": "e081449373fced45805ad847f188cd5fb7837874d54f496c3368d57adfce5eec",
+                  "2": "44b055ca6c727abee318a4402cc27192cff06595c7bf29dbb2d8b6bc815c87e4"
+                }
+              },
+              "step": 1
+            },
+            {
+              "after": {
+                "peak_rss": 1255788544,
+                "peak_virtual": 1859149824,
+                "rss": 584908800,
+                "virtual": 1188040704
+              },
+              "before": {
+                "peak_rss": 1255788544,
+                "peak_virtual": 1859149824,
+                "rss": 584904704,
+                "virtual": 1188040704
+              },
+              "capture_s": 1.8011412480000004,
+              "optimizer_s": 2.7144832099999974,
+              "proof": {
+                "clocks": {
+                  "0": 2,
+                  "1": 2,
+                  "2": 2
+                },
+                "loss": 3.006403684616089,
+                "moments": {
+                  "0": "7b297f899bf15f31d9e1ec6834ebb0476a0e30d5de8e10dfdb4933ecd51e35ae",
+                  "1": "57c06c7d46c274bc021dc1c46cbe6c788e616387c4b3439c4a1caf87505e5049",
+                  "2": "4c36ea9d193553073b58fd1897af6dca8a90ddbec6302939a5961e2c4468ef7a"
+                },
+                "raw": {
+                  "0": "6e7a4e19941e4b950a1efa72fc9c343910ca0fe883b85471dbe1f5add71037b0",
+                  "1": "1755176605e00205a054cd1b61e0f28a8f858248757e5e16ad1572d5b0ef2f9d",
+                  "2": "21da7e44a0b535fbf91e09faa2b2c3c7d5c6f3c083fa3c01a5d99b1d549d3229"
+                },
+                "update": {
+                  "changed": {
+                    "0": true,
+                    "1": true,
+                    "2": true
+                  },
+                  "clipped": {
+                    "0": "6e7a4e19941e4b950a1efa72fc9c343910ca0fe883b85471dbe1f5add71037b0",
+                    "1": "1755176605e00205a054cd1b61e0f28a8f858248757e5e16ad1572d5b0ef2f9d",
+                    "2": "21da7e44a0b535fbf91e09faa2b2c3c7d5c6f3c083fa3c01a5d99b1d549d3229"
+                  },
+                  "coef": 1,
+                  "norm": 0.005941396579146385
+                },
+                "weights": {
+                  "0": "89e5b2a6f72a66eb5578a719522dd1bc6d44cda135909551ba6938cda1eedec7",
+                  "1": "8a3a7979b6935e95cc18353aa9a696900ed1184633dbf86b958caaf5cf75ec6d",
+                  "2": "3344a6744f6589bd7d16bcd610270ea5f7873102c2509c1ecb2a8a7030ab5b72"
+                }
+              },
+              "step": 2
+            }
+          ],
+          "run": "50005452715",
+          "sha": "de73edfcba1516cb7d698fb5af76ce20fd98ce11",
+          "sizes": [
+            33554445,
+            8388615,
+            1048579
+          ],
+          "synthetic": true
+        },
+        {
+          "admission": {
+            "address_limit": 12685289676,
+            "available_bytes": 14923870208,
+            "budget_ceiling": 12685289676,
+            "cpu_count": 4,
+            "profile": "github-public",
+            "python": "3.12.16",
+            "torch": "2.11.0+cpu"
+          },
+          "chunk": 1048576,
+          "records": [
+            {
+              "after": {
+                "peak_rss": 1223819264,
+                "peak_virtual": 1832738816,
+                "rss": 575877120,
+                "virtual": 1178406912
+              },
+              "before": {
+                "peak_rss": 1223819264,
+                "peak_virtual": 1832738816,
+                "rss": 552906752,
+                "virtual": 1161629696
+              },
+              "capture_s": 1.5147979150000026,
+              "optimizer_s": 1.7867293750000073,
+              "proof": {
+                "clocks": {
+                  "0": 1,
+                  "1": 1,
+                  "2": 1
+                },
+                "loss": 3.0037293434143066,
+                "moments": {
+                  "0": "a924cd7a5dfaa8196ed5b653e698f2af40891d622a223fbfbb26c56a1c9ed68a",
+                  "1": "43b23dddb05949c4aed423c7a026c26b4612a8563f10e9586bd09dd2039c6f53",
+                  "2": "7a753b3039c0eb442cd7b932bf0872c5c11d0c621785594482af0043b36665ce"
+                },
+                "raw": {
+                  "0": "c500631ee1f14506432dd52c2b30d692533831b7aa4eeaabb59c43e8ceccea03",
+                  "1": "d202f515b5ee3713f2b4497413986313bf58519e31b0e078dff92e0771c28b56",
+                  "2": "02190cf0839730d21deb05814843201f37cff6bb209f6432e0ff2bf77a08a0bf"
+                },
+                "update": {
+                  "changed": {
+                    "0": true,
+                    "1": true,
+                    "2": true
+                  },
+                  "clipped": {
+                    "0": "c500631ee1f14506432dd52c2b30d692533831b7aa4eeaabb59c43e8ceccea03",
+                    "1": "d202f515b5ee3713f2b4497413986313bf58519e31b0e078dff92e0771c28b56",
+                    "2": "02190cf0839730d21deb05814843201f37cff6bb209f6432e0ff2bf77a08a0bf"
+                  },
+                  "coef": 1,
+                  "norm": 0.0034841943997889757
+                },
+                "weights": {
+                  "0": "fac0f41f24e842cb1c9e87e8a6b725003d38753c9b51b607772df3c80a990682",
+                  "1": "e081449373fced45805ad847f188cd5fb7837874d54f496c3368d57adfce5eec",
+                  "2": "44b055ca6c727abee318a4402cc27192cff06595c7bf29dbb2d8b6bc815c87e4"
+                }
+              },
+              "step": 1
+            },
+            {
+              "after": {
+                "peak_rss": 1255198720,
+                "peak_virtual": 1857904640,
+                "rss": 584265728,
+                "virtual": 1186795520
+              },
+              "before": {
+                "peak_rss": 1255198720,
+                "peak_virtual": 1857904640,
+                "rss": 584265728,
+                "virtual": 1186795520
+              },
+              "capture_s": 1.1979537090000036,
+              "optimizer_s": 1.7787260460000027,
+              "proof": {
+                "clocks": {
+                  "0": 2,
+                  "1": 2,
+                  "2": 2
+                },
+                "loss": 3.006403684616089,
+                "moments": {
+                  "0": "7b297f899bf15f31d9e1ec6834ebb0476a0e30d5de8e10dfdb4933ecd51e35ae",
+                  "1": "57c06c7d46c274bc021dc1c46cbe6c788e616387c4b3439c4a1caf87505e5049",
+                  "2": "4c36ea9d193553073b58fd1897af6dca8a90ddbec6302939a5961e2c4468ef7a"
+                },
+                "raw": {
+                  "0": "6e7a4e19941e4b950a1efa72fc9c343910ca0fe883b85471dbe1f5add71037b0",
+                  "1": "1755176605e00205a054cd1b61e0f28a8f858248757e5e16ad1572d5b0ef2f9d",
+                  "2": "21da7e44a0b535fbf91e09faa2b2c3c7d5c6f3c083fa3c01a5d99b1d549d3229"
+                },
+                "update": {
+                  "changed": {
+                    "0": true,
+                    "1": true,
+                    "2": true
+                  },
+                  "clipped": {
+                    "0": "6e7a4e19941e4b950a1efa72fc9c343910ca0fe883b85471dbe1f5add71037b0",
+                    "1": "1755176605e00205a054cd1b61e0f28a8f858248757e5e16ad1572d5b0ef2f9d",
+                    "2": "21da7e44a0b535fbf91e09faa2b2c3c7d5c6f3c083fa3c01a5d99b1d549d3229"
+                  },
+                  "coef": 1,
+                  "norm": 0.005941396579146385
+                },
+                "weights": {
+                  "0": "89e5b2a6f72a66eb5578a719522dd1bc6d44cda135909551ba6938cda1eedec7",
+                  "1": "8a3a7979b6935e95cc18353aa9a696900ed1184633dbf86b958caaf5cf75ec6d",
+                  "2": "3344a6744f6589bd7d16bcd610270ea5f7873102c2509c1ecb2a8a7030ab5b72"
+                }
+              },
+              "step": 2
+            }
+          ],
+          "run": "50005452715",
+          "sha": "de73edfcba1516cb7d698fb5af76ce20fd98ce11",
+          "sizes": [
+            33554445,
+            8388615,
+            1048579
+          ],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "job_id": 154141715030,
+      "results": [
+        {
+          "block_peak_rss": 1247625216,
+          "block_s": 3.1635026149999703,
+          "chunk": 4194304,
+          "exact": [
+            true,
+            true
+          ],
+          "peak_reduction": 0.004233534167399466,
+          "reference_peak_rss": 1252929536,
+          "reference_s": 2.7920378320000054,
+          "run": "50005452715",
+          "sha": "de73edfcba1516cb7d698fb5af76ce20fd98ce11",
+          "speedup": 0.8825780066567234,
+          "synthetic": true
+        }
+      ],
+      "arms": [
+        {
+          "admission": {
+            "address_limit": 13405472563,
+            "available_bytes": 15771144192,
+            "budget_ceiling": 13405472563,
+            "cpu_count": 4,
+            "profile": "github-public",
+            "python": "3.12.16",
+            "torch": "2.11.0+cpu"
+          },
+          "chunk": 4194304,
+          "records": [
+            {
+              "after": {
+                "peak_rss": 1226543104,
+                "peak_virtual": 1834139648,
+                "rss": 591163392,
+                "virtual": 1196584960
+              },
+              "before": {
+                "peak_rss": 1226543104,
+                "peak_virtual": 1834139648,
+                "rss": 555610112,
+                "virtual": 1163030528
+              },
+              "capture_s": 0.7485738320000337,
+              "optimizer_s": 1.270573743,
+              "proof": {
+                "clocks": {
+                  "0": 1,
+                  "1": 1,
+                  "2": 1
+                },
+                "loss": 3.0037293434143066,
+                "moments": {
+                  "0": "a924cd7a5dfaa8196ed5b653e698f2af40891d622a223fbfbb26c56a1c9ed68a",
+                  "1": "43b23dddb05949c4aed423c7a026c26b4612a8563f10e9586bd09dd2039c6f53",
+                  "2": "7a753b3039c0eb442cd7b932bf0872c5c11d0c621785594482af0043b36665ce"
+                },
+                "raw": {
+                  "0": "c500631ee1f14506432dd52c2b30d692533831b7aa4eeaabb59c43e8ceccea03",
+                  "1": "d202f515b5ee3713f2b4497413986313bf58519e31b0e078dff92e0771c28b56",
+                  "2": "02190cf0839730d21deb05814843201f37cff6bb209f6432e0ff2bf77a08a0bf"
+                },
+                "update": {
+                  "changed": {
+                    "0": true,
+                    "1": true,
+                    "2": true
+                  },
+                  "clipped": {
+                    "0": "c500631ee1f14506432dd52c2b30d692533831b7aa4eeaabb59c43e8ceccea03",
+                    "1": "d202f515b5ee3713f2b4497413986313bf58519e31b0e078dff92e0771c28b56",
+                    "2": "02190cf0839730d21deb05814843201f37cff6bb209f6432e0ff2bf77a08a0bf"
+                  },
+                  "coef": 1,
+                  "norm": 0.0034841943997889757
+                },
+                "weights": {
+                  "0": "49b81210d04ab4c2964901b7b74ebfc520a222053ad495ddfe84d4242d98b926",
+                  "1": "768dde980cf5afbaf41022ffb08a724daaa0a6ca87c3d928f9e4f00063d731f3",
+                  "2": "37bc3bc1dc5dad9e3914dd00303d267506978b83d82f11030e7588a4a5a23e65"
+                }
+              },
+              "step": 1
+            },
+            {
+              "after": {
+                "peak_rss": 1247625216,
+                "peak_virtual": 1853313024,
+                "rss": 591163392,
+                "virtual": 1196584960
+              },
+              "before": {
+                "peak_rss": 1247625216,
+                "peak_virtual": 1853313024,
+                "rss": 576782336,
+                "virtual": 1182203904
+              },
+              "capture_s": 1.4297139170000719,
+              "optimizer_s": 1.8929288719999704,
+              "proof": {
+                "clocks": {
+                  "0": 2,
+                  "1": 2,
+                  "2": 2
+                },
+                "loss": 3.006403684616089,
+                "moments": {
+                  "0": "d31d6c6e34d367108dc87a6c75e0f5a773c2de712a65cd8ceb9d2a5b256a1d1a",
+                  "1": "4ad4ed152f0a1a1b5dc93faef74fa6faae34725920b869d3ce12fda23f5beaf6",
+                  "2": "6b270ef6e1c85278ff87946024442739bb11515e7110f76e9bde3f5791f12b9a"
+                },
+                "raw": {
+                  "0": "3a8daa4b28f47e1f8cefbeaa96566187598ba36060170a67207f7f3d19247934",
+                  "1": "98fab3957f84532473d02b88b702de5d3ce3ab4452a47df719d63f7364d5a8e4",
+                  "2": "81c2d77ecdc5824dc2d6b83f1476a6078f1aad8cafbe52d386db2b372dc4857b"
+                },
+                "update": {
+                  "changed": {
+                    "0": true,
+                    "1": true,
+                    "2": true
+                  },
+                  "clipped": {
+                    "0": "3a8daa4b28f47e1f8cefbeaa96566187598ba36060170a67207f7f3d19247934",
+                    "1": "98fab3957f84532473d02b88b702de5d3ce3ab4452a47df719d63f7364d5a8e4",
+                    "2": "81c2d77ecdc5824dc2d6b83f1476a6078f1aad8cafbe52d386db2b372dc4857b"
+                  },
+                  "coef": 1,
+                  "norm": 0.005941396579146385
+                },
+                "weights": {
+                  "0": "4f34705d51121776730f0a3950c269f0e2245fc262db2018238520e0365b8f72",
+                  "1": "b29840a5138b918352a2768415fcdfdf8583330b6f73c33756e9623ff4f625fb",
+                  "2": "3baf6f8bc8409e88325289be45362c738caeec08288ed5fc39a2d5d25b417c83"
+                }
+              },
+              "step": 2
+            }
+          ],
+          "run": "50005452715",
+          "sha": "de73edfcba1516cb7d698fb5af76ce20fd98ce11",
+          "sizes": [
+            33554445,
+            8388615,
+            1048579
+          ],
+          "synthetic": true
+        },
+        {
+          "admission": {
+            "address_limit": 12719935078,
+            "available_bytes": 14964629504,
+            "budget_ceiling": 12719935078,
+            "cpu_count": 4,
+            "profile": "github-public",
+            "python": "3.12.16",
+            "torch": "2.11.0+cpu"
+          },
+          "chunk": 0,
+          "records": [
+            {
+              "after": {
+                "peak_rss": 1225850880,
+                "peak_virtual": 1832742912,
+                "rss": 573583360,
+                "virtual": 1178411008
+              },
+              "before": {
+                "peak_rss": 1225850880,
+                "peak_virtual": 1832742912,
+                "rss": 554807296,
+                "virtual": 1161633792
+              },
+              "capture_s": 0.7181413780000412,
+              "optimizer_s": 1.3484980240000368,
+              "proof": {
+                "clocks": {
+                  "0": 1,
+                  "1": 1,
+                  "2": 1
+                },
+                "loss": 3.0037293434143066,
+                "moments": {
+                  "0": "a924cd7a5dfaa8196ed5b653e698f2af40891d622a223fbfbb26c56a1c9ed68a",
+                  "1": "43b23dddb05949c4aed423c7a026c26b4612a8563f10e9586bd09dd2039c6f53",
+                  "2": "7a753b3039c0eb442cd7b932bf0872c5c11d0c621785594482af0043b36665ce"
+                },
+                "raw": {
+                  "0": "c500631ee1f14506432dd52c2b30d692533831b7aa4eeaabb59c43e8ceccea03",
+                  "1": "d202f515b5ee3713f2b4497413986313bf58519e31b0e078dff92e0771c28b56",
+                  "2": "02190cf0839730d21deb05814843201f37cff6bb209f6432e0ff2bf77a08a0bf"
+                },
+                "update": {
+                  "changed": {
+                    "0": true,
+                    "1": true,
+                    "2": true
+                  },
+                  "clipped": {
+                    "0": "c500631ee1f14506432dd52c2b30d692533831b7aa4eeaabb59c43e8ceccea03",
+                    "1": "d202f515b5ee3713f2b4497413986313bf58519e31b0e078dff92e0771c28b56",
+                    "2": "02190cf0839730d21deb05814843201f37cff6bb209f6432e0ff2bf77a08a0bf"
+                  },
+                  "coef": 1,
+                  "norm": 0.0034841943997889757
+                },
+                "weights": {
+                  "0": "49b81210d04ab4c2964901b7b74ebfc520a222053ad495ddfe84d4242d98b926",
+                  "1": "768dde980cf5afbaf41022ffb08a724daaa0a6ca87c3d928f9e4f00063d731f3",
+                  "2": "37bc3bc1dc5dad9e3914dd00303d267506978b83d82f11030e7588a4a5a23e65"
+                }
+              },
+              "step": 1
+            },
+            {
+              "after": {
+                "peak_rss": 1252929536,
+                "peak_virtual": 1857908736,
+                "rss": 581976064,
+                "virtual": 1186799616
+              },
+              "before": {
+                "peak_rss": 1252929536,
+                "peak_virtual": 1857908736,
+                "rss": 581971968,
+                "virtual": 1186799616
+              },
+              "capture_s": 0.6910313820000056,
+              "optimizer_s": 1.4435398079999686,
+              "proof": {
+                "clocks": {
+                  "0": 2,
+                  "1": 2,
+                  "2": 2
+                },
+                "loss": 3.006403684616089,
+                "moments": {
+                  "0": "d31d6c6e34d367108dc87a6c75e0f5a773c2de712a65cd8ceb9d2a5b256a1d1a",
+                  "1": "4ad4ed152f0a1a1b5dc93faef74fa6faae34725920b869d3ce12fda23f5beaf6",
+                  "2": "6b270ef6e1c85278ff87946024442739bb11515e7110f76e9bde3f5791f12b9a"
+                },
+                "raw": {
+                  "0": "3a8daa4b28f47e1f8cefbeaa96566187598ba36060170a67207f7f3d19247934",
+                  "1": "98fab3957f84532473d02b88b702de5d3ce3ab4452a47df719d63f7364d5a8e4",
+                  "2": "81c2d77ecdc5824dc2d6b83f1476a6078f1aad8cafbe52d386db2b372dc4857b"
+                },
+                "update": {
+                  "changed": {
+                    "0": true,
+                    "1": true,
+                    "2": true
+                  },
+                  "clipped": {
+                    "0": "3a8daa4b28f47e1f8cefbeaa96566187598ba36060170a67207f7f3d19247934",
+                    "1": "98fab3957f84532473d02b88b702de5d3ce3ab4452a47df719d63f7364d5a8e4",
+                    "2": "81c2d77ecdc5824dc2d6b83f1476a6078f1aad8cafbe52d386db2b372dc4857b"
+                  },
+                  "coef": 1,
+                  "norm": 0.005941396579146385
+                },
+                "weights": {
+                  "0": "4f34705d51121776730f0a3950c269f0e2245fc262db2018238520e0365b8f72",
+                  "1": "b29840a5138b918352a2768415fcdfdf8583330b6f73c33756e9623ff4f625fb",
+                  "2": "3baf6f8bc8409e88325289be45362c738caeec08288ed5fc39a2d5d25b417c83"
+                }
+              },
+              "step": 2
+            }
+          ],
+          "run": "50005452715",
+          "sha": "de73edfcba1516cb7d698fb5af76ce20fd98ce11",
+          "sizes": [
+            33554445,
+            8388615,
+            1048579
+          ],
+          "synthetic": true
+        }
+      ]
+    }
+  ]
+}
