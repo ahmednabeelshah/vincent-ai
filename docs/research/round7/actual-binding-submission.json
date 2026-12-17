@@ -1,0 +1,57 @@
+{
+  "source": "640773f72f7868b3f1e350abbd956f94d3c4adc9",
+  "review": 50004398919,
+  "regression": 50004399052,
+  "review_digest": "04ab3dc82689cf231130a34b71b86ea2af7f226ea3b9d0cca19bc9565c289f80",
+  "prior_b_terminal": 82693068350132,
+  "run": 360355049196977,
+  "job": 203939240325774,
+  "task": 442465478590645,
+  "settings_verified": true,
+  "registered": true,
+  "paid_compute": false,
+  "timeout_seconds": 0,
+  "latest": {
+    "run_id": 360355049196977,
+    "state": {
+      "life_cycle_state": "RUNNING",
+      "result_state": null
+    },
+    "tasks": [
+      {
+        "run_id": 442465478590645,
+        "state": {
+          "life_cycle_state": "RUNNING",
+          "result_state": null
+        },
+        "task_key": "vincent"
+      }
+    ],
+    "tasks_truncated": false,
+    "start_time": 1797494382527,
+    "end_time": 0,
+    "run_duration": 66201,
+    "automatic_monitor": {
+      "run_id": 360355049196977,
+      "checks": 1,
+      "failures": 0,
+      "checked_ms": 1797494393659,
+      "state": "RUNNING",
+      "task_state": "PENDING",
+      "next_check_ms": 1797494693659
+    },
+    "settings": {
+      "job_id": 203939240325774,
+      "commit": "640773f72f7868b3f1e350abbd956f94d3c4adc9",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 0,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    },
+    "registration": "research-journal"
+  },
+  "scope": "actual train-only matched A diagnostic; no independent accuracy or promotion claim; do not overlap"
+}
