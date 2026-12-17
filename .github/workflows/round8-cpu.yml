@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        arm: [lifecycle, contracts]
+        arm: [step, panel]
     env:
       VINCENT_CPU_PROFILE: github-public
       CUDA_VISIBLE_DEVICES: ''
@@ -39,8 +39,17 @@ jobs:
           python -m pip check
           echo "R8_INSTALL_END $(date +%s)"
       - name: Native transfer and checkpoint regression
-        if: matrix.arm == 'contracts'
+        if: matrix.arm == 'panel'
         run: python -m experiments.v9b_round8.ci
-      - name: Bounded worker reuse and paired engine validation
-        if: matrix.arm == 'lifecycle'
-        run: python -m experiments.v9b_round8.ci lifecycle
+      - name: Reentrant single-pass multiplication and fresh panel comparison
+        env:
+          ARM: ${{ matrix.arm }}
+        run: |
+          for seed in 901 902 903; do
+            order="control direct"
+            if [ "$seed" = 902 ]; then order="direct control"; fi
+            for mode in $order; do
+              python -m experiments.v9b_round8.ci direct "$ARM" "$mode" "$seed"
+            done
+          done
+          python -m experiments.v9b_round8.ci direct "$ARM"

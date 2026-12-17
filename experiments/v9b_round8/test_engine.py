@@ -144,3 +144,21 @@ class BackgroundTests(TestCase):
         with clock.span('sample'):
             self.assertTrue(python_trace(lambda:sum(range(100))))
         self.assertIn('voluntary_switches',clock.report()['counters'])
+
+
+class Direct(TestCase):
+    def test_native_fallback(self):
+        from .notebook import execute
+        m,tok,_ = fixture(991,.04)
+        m.eval().requires_grad_(False)
+        options = dict(tasks=[dict(id=1,prompt='1+1?',expected='2')],guard=lambda:None,fixture=True)
+        oracle = execute(m,tok,mode='reference',**options)
+        with self.assertRaises(ValueError):
+            execute(m,tok,mode='reference',direct=True,**options)
+        # Force every eligible matrix to fail its independent raw-bit check.
+        with patch('experiments.v9b_round8.engine._direct',lambda q,s:q.float()*s[:,None]+1):
+            trial = execute(m,tok,direct=True,**options)
+        stats = trial['receipt']['weights']
+        self.assertTrue(stats['fallback'])
+        self.assertEqual(stats['accelerated_calls'],0)
+        self.assertEqual(trial['score'],oracle['score'])

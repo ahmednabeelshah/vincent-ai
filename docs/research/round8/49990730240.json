@@ -1,0 +1,278 @@
+{
+  "source": "e4aca956b5b5a7ea7e496289f9ba7c19c283e720",
+  "run": 49990730240,
+  "conclusion": "success",
+  "review": 49990730131,
+  "review_job": 154093483526,
+  "scope": "synthetic CPU fixture, no private inputs",
+  "jobs": [
+    {
+      "job": 154094721357,
+      "arm": "screen (lifecycle)",
+      "result": "success",
+      "started": "2026-12-17T06:20:32Z",
+      "completed": "2026-12-17T06:21:22Z",
+      "install_s": 27,
+      "rows": [
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15762984960,
+            "cpu_count": 4,
+            "address_limit": 13398537216,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13398537216
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15586766848,
+            "cpu": "x86_64",
+            "model": "AMD EPYC 9V74 80-Core Processor",
+            "features": [
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13398537216
+          },
+          "setup": 1.9556145859999958,
+          "sha": "e4aca956b5b5a7ea7e496289f9ba7c19c283e720",
+          "run": "49990730240",
+          "synthetic": true
+        },
+        {
+          "tag": "lifecycle",
+          "reuse": false,
+          "scale": 0.18,
+          "seed": 817,
+          "panels": 3,
+          "setup_s": 0.9453472550000015,
+          "wall_s": 4.081133513999994,
+          "proof": "a0171892bf99a326d0c61ccdbe234d1cf7059f865d1dc8e1d2e9a55ad46cef18",
+          "virtual": 1112576000,
+          "rss": 517918720,
+          "peak_virtual": 1148825600,
+          "peak_rss": 553689088
+        },
+        {
+          "tag": "lifecycle",
+          "reuse": true,
+          "scale": 0.18,
+          "seed": 817,
+          "panels": 3,
+          "setup_s": 0.28165590500000093,
+          "wall_s": 3.2452884770000026,
+          "proof": "a0171892bf99a326d0c61ccdbe234d1cf7059f865d1dc8e1d2e9a55ad46cef18",
+          "virtual": 1112576000,
+          "rss": 518045696,
+          "peak_virtual": 1148825600,
+          "peak_rss": 553689088
+        },
+        {
+          "tag": "handoff_validation",
+          "study": "stream",
+          "matched": true,
+          "active": true,
+          "comparisons": {
+            "logits": true,
+            "generated": true,
+            "grades": true,
+            "rng": true
+          },
+          "step_mismatches": [],
+          "updates_per_arm": 2,
+          "cases": 1,
+          "native": {
+            "load_verify_s": 0.1986773570000011,
+            "audited_train_s": 0.2906777009999999,
+            "evaluation_s": 0.9915224990000056,
+            "forwards": 64,
+            "tokens": 64,
+            "cached_bytes": 0
+          },
+          "candidate": {
+            "load_verify_s": 0.10796307799999738,
+            "audited_train_s": 0.2905789439999964,
+            "evaluation_s": 1.0043317800000011,
+            "forwards": 64,
+            "tokens": 64,
+            "cached_bytes": 0
+          },
+          "promotion_allowed": false,
+          "fixture": true
+        },
+        {
+          "tag": "handoff_validation",
+          "study": "cache",
+          "matched": true,
+          "active": true,
+          "comparisons": {
+            "logits": true,
+            "generated": true,
+            "grades": true,
+            "rng": true
+          },
+          "step_mismatches": [],
+          "updates_per_arm": 2,
+          "cases": 1,
+          "native": {
+            "load_verify_s": 0.10684542799999974,
+            "audited_train_s": 0.3046673019999986,
+            "evaluation_s": 0.9992992669999978,
+            "forwards": 64,
+            "tokens": 64,
+            "cached_bytes": 0
+          },
+          "candidate": {
+            "load_verify_s": 0.10754600900000355,
+            "audited_train_s": 0.2925295139999946,
+            "evaluation_s": 0.9530160409999979,
+            "forwards": 64,
+            "tokens": 64,
+            "cached_bytes": 4288512
+          },
+          "promotion_allowed": false,
+          "fixture": true
+        }
+      ],
+      "failures": []
+    },
+    {
+      "job": 154094721946,
+      "arm": "screen (contracts)",
+      "result": "success",
+      "started": "2026-12-17T06:20:32Z",
+      "completed": "2026-12-17T06:21:33Z",
+      "install_s": 24,
+      "rows": [
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15438274560,
+            "cpu_count": 4,
+            "address_limit": 13122533376,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13122533376
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15263674368,
+            "cpu": "x86_64",
+            "model": "Intel(R) Xeon(R) 6975P-C",
+            "features": [
+              "amx_int8",
+              "amx_tile",
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13122533376
+          },
+          "setup": 1.766069327000082,
+          "sha": "e4aca956b5b5a7ea7e496289f9ba7c19c283e720",
+          "run": "49990730240",
+          "synthetic": true
+        },
+        {
+          "tag": "contracts",
+          "tests": 41,
+          "virtual": 1390022656,
+          "rss": 645046272,
+          "peak_virtual": 1453010944,
+          "peak_rss": 685445120
+        },
+        {
+          "tag": "tuning",
+          "choice": {
+            "mode": "exact",
+            "kernel": "torch",
+            "cache_bytes": 0,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0
+          },
+          "reused": true,
+          "hit": false,
+          "key": "c12f1f02182c4a9b443969a479bbe0165663fc3b269f0c276e4087b83c93c104",
+          "records": [
+            {
+              "plan": {
+                "mode": "reference",
+                "kernel": "torch",
+                "cache_bytes": 0,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0
+              },
+              "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+              "active": true,
+              "cold": 0.190980067000055,
+              "warm": [
+                0.1790051880000192,
+                0.1801710989999492
+              ],
+              "wall": 0.5501563540000234
+            },
+            {
+              "plan": {
+                "mode": "exact",
+                "kernel": "torch",
+                "cache_bytes": 134217728,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0
+              },
+              "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+              "active": true,
+              "cold": 0.19659104499987734,
+              "warm": [
+                0.1803847250000672,
+                0.1770945020000454
+              ],
+              "wall": 0.5540702719999899
+            },
+            {
+              "plan": {
+                "mode": "exact",
+                "kernel": "numba",
+                "cache_bytes": 0,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0
+              },
+              "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+              "active": true,
+              "cold": 0.8454754729998513,
+              "warm": [
+                0.21072435100006714,
+                0.20121922700002415
+              ],
+              "wall": 1.2574190509999426
+            }
+          ]
+        }
+      ],
+      "failures": []
+    }
+  ]
+}

@@ -42,12 +42,14 @@ def bootstrap():
 def execute(model, tok, *, rows=(), tasks=(), guard, mode='exact', tuning=None,
             journal=None, expected=None, certificate=None, batch_size=3,
             max_new_tokens=64, fixture=False, compare=False, cache_bytes=0, evaluation_tuning=None,
-            mirror=None, save_interval=None, adaptive_cap=None, expected_threads=None):
+            mirror=None, save_interval=None, adaptive_cap=None, expected_threads=None, direct=False):
     """No job submission. Caller verifies parent, split, private admission and schedule."""
     require_fixture_scope(fixture)
     from .engine import Engine,Plan
     from .tune import tuned_engine
     require(mode in ('reference','exact') and (rows or tasks),'unsupported notebook operation')
+    require(type(direct) is bool and (not direct or (mode=='exact' and tuning is None
+            and evaluation_tuning is None)), 'direct needs explicit exact plan')
     require(not rows or (journal is not None and expected is not None),'durable training required')
     require(tuning is None or (mode=='exact' and not cache_bytes),'contradictory plans')
     require(save_interval is None or type(save_interval) is int and save_interval>0,'checkpoint interval')
@@ -64,7 +66,7 @@ def execute(model, tok, *, rows=(), tasks=(), guard, mode='exact', tuning=None,
                          reserve=3072*1024**2,expected_threads=expected_threads)
         cache_bytes = admission["cache_bytes"]
     engine = (tuned_engine(model,config=tuning,fixture=fixture) if tuning is not None
-              else Engine(model,Plan(mode,cache_bytes=cache_bytes),fixture=fixture))
+              else Engine(model,Plan(mode,kernel='direct' if direct else 'torch',cache_bytes=cache_bytes),fixture=fixture))
     if evaluation_tuning is not None:
         require(tasks and not rows and mode=="exact" and not cache_bytes and tuning is None,
                 "separate evaluation calibration required")

@@ -169,3 +169,68 @@ def lifecycle(emit):
                          cache_bytes=64*MIB if study=='cache' else 0)
         emit('handoff_validation',**result)
         require(result['matched'] and state==digest(_rng()),'validation drift')
+
+
+def direct(emit,kind,arm,seed):
+    """One fresh process per arm. Compare immutable traces outside the timed interval."""
+    import torch
+    from .notebook import execute
+    require(kind in ('step','panel') and arm in ('control','direct') and seed in (901,902,903),'trial')
+    fast = arm=='direct'
+    scale = 1. if kind=='step' else .28
+    m,tok,rows = fixture(seed,scale)
+    if kind=='step':
+        engine = Engine(m,Plan(kernel='direct') if fast else Plan('reference'),fixture=True)
+        proof = []
+        times = []
+        start = time.perf_counter()
+        with engine.session(), engine.training() as w:
+            for row in rows[:3]:
+                t = time.perf_counter()
+                proof.append(w.update(extend(row,128)))
+                times.append(time.perf_counter()-t)
+            seconds = time.perf_counter()-start
+            snapshot = memory()
+            stats = {k:sum(v) for k,v in engine.clock.events.items()}
+            proof.append(w.update(extend(rows[3],192),audit=True))
+        info = engine.info
+        details = dict(setup_and_three_s=seconds,steps=times,stages=stats,updates_s=3/seconds)
+    else:
+        m.eval().requires_grad_(False)
+        tasks = [dict(id=i,prompt=f'Add {i} and {seed}.',expected=str(seed+i)) for i in (5,11,37)]
+        logits = []
+        with m.register_forward_hook(lambda mod,args,out:logits.append(tensors([('all',out['logits'])]))):
+            start = time.perf_counter()
+            panel = execute(m,tok,tasks=tasks,batch_size=3,guard=lambda:None,fixture=True,
+                            mode='exact' if fast else 'reference',direct=fast)
+            seconds = time.perf_counter()-start
+        snapshot = memory()
+        info = panel['receipt']
+        score = panel['score']
+        require(logits and len(score['outputs'])==3 and
+                info['generations'][0]['path']=='reference','native first pass')
+        proof = [dict(logits=digest(logits),outputs=digest(score['outputs']),grade=digest(score['bits']))]
+        tokens = sum(len(r['generated_ids']) for r in score['outputs'])
+        details = dict(tokens=tokens,tokens_s=tokens/seconds,forwards=len(logits))
+    stats = info['weights']
+    require(not fast or (stats['verified']>0 and not stats['fallback'] and
+                         stats['accelerated_calls']>stats['verified']),'inactive direct path')
+    result = dict(arm=arm,seed=seed,scale=scale,kind=kind,seconds=seconds,proof=digest(proof),
+                  verified=stats['verified'],calls=stats['accelerated_calls'],**details,**snapshot)
+    emit('direct',**result)
+    with (Path(os.environ['RUNNER_TEMP'])/f'r8-{kind}-{arm}-{seed}').open('x') as f:
+        json.dump(result,f)
+
+
+def summarize(emit,kind):
+    from statistics import median,pstdev
+    results = []
+    for seed in (901,902,903):
+        a,b = [json.loads((Path(os.environ['RUNNER_TEMP'])/f'r8-{kind}-{arm}-{seed}').read_text())
+               for arm in ('control','direct')]
+        require(a['proof']==b['proof'] and a['seed']==b['seed']==seed,'numerical drift')
+        results.append((a,b))
+    ratios = [a['seconds']/b['seconds'] for a,b in results]
+    emit('direct_summary',kind=kind,matched=True,paired_speedups=ratios,median=median(ratios),
+         sd=pstdev(ratios),median_seconds=[median(a['seconds'] for a in arm) for arm in zip(*results)],
+         median_peak_rss=[median(a['peak_rss'] for a in arm) for arm in zip(*results)])

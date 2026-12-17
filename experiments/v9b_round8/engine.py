@@ -30,7 +30,7 @@ class Plan:
 
     def __post_init__(self):
         require(self.mode in ('reference','exact','experimental')
-                and self.kernel in ('torch','numba','cpp')
+                and self.kernel in ('torch','numba','cpp','direct')
                 and self.storage in ('ram','paged')
                 and type(self.wave) is int and 1 <= self.wave <= 32
                 and type(self.cache_bytes) is int and 0 <= self.cache_bytes <= 2048*MIB
@@ -48,6 +48,11 @@ def compatible():
             and 1 <= h['threads'] <= min(h['cores'],4) and h['interop'] == 1
             and torch.get_float32_matmul_precision() == 'highest', 'CPU FP32 admission')
     return h
+
+
+def _direct(q,s):
+    """FP32 row scaling in one dispatch, with independent storage for autograd."""
+    return torch.mul(q,s[:,None])
 
 
 def _available(h):
@@ -75,6 +80,8 @@ def weights(model, plan, report, reserve):
         start = time.perf_counter()
         kernel = None
         try:
+            if plan.kernel == 'direct':
+                kernel = _direct
             if plan.kernel == 'cpp':
                 from .kernel import compiled
                 kernel, stats['lanes'], stats['compile_s'] = stack.enter_context(compiled())
