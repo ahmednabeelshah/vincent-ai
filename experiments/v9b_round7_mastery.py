@@ -104,7 +104,7 @@ def _run(root,guard,report):
         report["baseline_fit"]=teacher(m,fitrows);report["baseline_calibration"]=teacher(m,calrows)
         bits,seconds=generate(m,fit_tasks);report["baseline_fit_generated"]=dict(n=len(bits),correct=sum(bits),seconds=seconds)
         report["historical_calibration_generated"]=dict(source_run=360355049196977,n=4,correct=0)
-        torch.manual_seed(410);params=dict(m.named_parameters())
+        m.train().requires_grad_(True);torch.manual_seed(410);params=dict(m.named_parameters())
         require(tensors(m.state_dict().items())==parent_hash,"baseline parent drift")
         d=scratch/"balanced_replay";d.mkdir(mode=0o700);opt=Adam(m,3e-4,storage="paged",scratch=d)
         report["steps"]=[]
