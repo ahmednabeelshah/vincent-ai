@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "free_accounts_confirmed": true,
-  "scope": "one request per model: Gemini transient 503 retry and two catalog-confirmed OpenRouter zero-price models, no Groq retry",
-  "prior_catalog_run": 50073914955
+  "scope": "One bounded request each for catalog-verified free GLM and Nemotron, 6144 token ceiling; classify finish reason and parse response, no Gemini or Groq retries",
+  "predecessor_run": 50074365227,
+  "repair": "6af38d7f555b89653b0a3c54df81fa5526f16fc6"
 }
