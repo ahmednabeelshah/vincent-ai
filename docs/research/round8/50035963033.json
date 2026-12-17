@@ -1,0 +1,136 @@
+{
+  "source": "1959fbfba4c685caa99eb6037c421e0fba6c2e6b",
+  "workflow_run": 50035963033,
+  "job": 154245528285,
+  "public_synthetic": true,
+  "actual_model": false,
+  "results": [
+    {
+      "arms": {
+        "hybrid": {
+          "allocated_scratch": 15282176,
+          "details": {
+            "admitted_hot_bytes": 16777216,
+            "available_at_admission": 15291895808,
+            "hot_reads": 7,
+            "hot_tensors": 1,
+            "hot_writes": 4,
+            "requested_cap": 16777216,
+            "resident_bytes": 16777216
+          },
+          "host": {
+            "address_limit": 8589934592,
+            "available_bytes": 15328927744,
+            "budget_ceiling": 13029588582,
+            "cpu_count": 4,
+            "profile": "github-public",
+            "python": "3.12.16",
+            "torch": "2.11.0+cpu"
+          },
+          "mode": "hybrid",
+          "peak_rss": 451424256,
+          "scale": 1,
+          "seed": 13,
+          "times": [
+            0.03757624800005033,
+            0.05366600699994706,
+            0.055040993000147864,
+            0.05424193999988347
+          ]
+        },
+        "paged": {
+          "allocated_scratch": 32059392,
+          "details": {
+            "resident_bytes": 0
+          },
+          "host": {
+            "address_limit": 8589934592,
+            "available_bytes": 15513604096,
+            "budget_ceiling": 13186563481,
+            "cpu_count": 4,
+            "profile": "github-public",
+            "python": "3.12.16",
+            "torch": "2.11.0+cpu"
+          },
+          "mode": "paged",
+          "peak_rss": 452116480,
+          "scale": 1,
+          "seed": 13,
+          "times": [
+            0.04200015900005383,
+            0.05714069600003313,
+            0.05829902699997547,
+            0.05875440799991338
+          ]
+        }
+      },
+      "exact": true,
+      "scale": 1,
+      "seed": 13
+    },
+    {
+      "arms": {
+        "hybrid": {
+          "allocated_scratch": 30552064,
+          "details": {
+            "admitted_hot_bytes": 33554432,
+            "available_at_admission": 15166316544,
+            "hot_reads": 7,
+            "hot_tensors": 1,
+            "hot_writes": 4,
+            "requested_cap": 33554432,
+            "resident_bytes": 33554432
+          },
+          "host": {
+            "address_limit": 8589934592,
+            "available_bytes": 15267004416,
+            "budget_ceiling": 12976953753,
+            "cpu_count": 4,
+            "profile": "github-public",
+            "python": "3.12.16",
+            "torch": "2.11.0+cpu"
+          },
+          "mode": "hybrid",
+          "peak_rss": 517181440,
+          "scale": 2,
+          "seed": 47,
+          "times": [
+            0.07374947200014503,
+            0.10622819299987896,
+            0.10891552999987653,
+            0.1132663229998343
+          ]
+        },
+        "paged": {
+          "allocated_scratch": 64106496,
+          "details": {
+            "resident_bytes": 0
+          },
+          "host": {
+            "address_limit": 8589934592,
+            "available_bytes": 15152263168,
+            "budget_ceiling": 12879423692,
+            "cpu_count": 4,
+            "profile": "github-public",
+            "python": "3.12.16",
+            "torch": "2.11.0+cpu"
+          },
+          "mode": "paged",
+          "peak_rss": 517251072,
+          "scale": 2,
+          "seed": 47,
+          "times": [
+            0.08657999599995492,
+            0.12045638700010386,
+            0.12290626100002555,
+            0.12098244200001318
+          ]
+        }
+      },
+      "exact": true,
+      "scale": 2,
+      "seed": 47
+    }
+  ],
+  "decision": "Exact paired four-update proof for each of two synthetic sizes; scratch allocation roughly halved. Modest optimizer-only timing gain, no meaningful peak RSS improvement. No actual model admission or full training speed claim."
+}
