@@ -1,0 +1,49 @@
+{
+  "source": "c6ab406aad3f1a3a02a78cff2e633c464e0eaecc",
+  "review": 50034636312,
+  "contracts": 50034636647,
+  "digest": "532173da4a3bc630259972e57684c050766481bdd8df9544ba6649e960d5b1d3",
+  "run": {
+    "run_id": 815314181418037,
+    "state": {
+      "life_cycle_state": "RUNNING",
+      "result_state": null
+    },
+    "tasks": [
+      {
+        "run_id": 749698436250501,
+        "state": {
+          "life_cycle_state": "RUNNING",
+          "result_state": null
+        },
+        "task_key": "vincent"
+      }
+    ],
+    "tasks_truncated": false,
+    "start_time": 1797507074980,
+    "end_time": 0,
+    "run_duration": 210239,
+    "automatic_monitor": {
+      "run_id": 815314181418037,
+      "checks": 1,
+      "failures": 0,
+      "checked_ms": 1797507088791,
+      "state": "RUNNING",
+      "task_state": "RUNNING",
+      "next_check_ms": 1797507388791
+    },
+    "settings": {
+      "job_id": 753064962364067,
+      "commit": "c6ab406aad3f1a3a02a78cff2e633c464e0eaecc",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 0,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    },
+    "registration": "research-journal"
+  },
+  "paid_compute": false
+}
