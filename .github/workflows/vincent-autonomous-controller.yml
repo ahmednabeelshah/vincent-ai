@@ -1,7 +1,7 @@
 name: Vincent autonomous research controller
 on:
   push:
-    branches: [research/autonomous-controller-20261217, main]
+    branches: [research/unified-controller-20261217, main]
     paths:
       - '.github/workflows/vincent-autonomous-controller.yml'
       - '.github/vincent-research-queue.json'
