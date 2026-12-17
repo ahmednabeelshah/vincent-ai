@@ -1,7 +1,4 @@
-import copy
 import hashlib
-import io
-import os
 from pathlib import Path
 import random
 import tempfile
@@ -97,6 +94,8 @@ class Recovery(unittest.TestCase):
             self.assertIsNone(log.restore(m,opt))
             self.advance(m,opt)
             receipt = log.save(m,opt,1,{"draw":1})
+            snapshot = {name:{k:v.clone() for k,v in opt.state[p].items()}
+                        for name,p in m.named_parameters()}
             expected = self.advance(m,opt)
             original = log._put
             def interrupt(name, raw):
@@ -107,6 +106,10 @@ class Recovery(unittest.TestCase):
                 log.save(m,opt,2,{"draw":2})
             a,b = self.setup_pair()
             self.assertEqual(log.restore(a,b,expected_sha256=receipt["sha256"]),receipt)
+            for name,p in a.named_parameters():
+                self.assertEqual(list(b.state[p]),list(snapshot[name]))
+                for key,value in snapshot[name].items():
+                    self.assertTrue(torch.equal(b.state[p][key],value))
             self.assertEqual(self.advance(a,b),expected)
             second = log.save(a,b,2,{"draw":2})
             self.assertEqual(second["parent_sha256"],receipt["sha256"])

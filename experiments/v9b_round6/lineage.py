@@ -238,6 +238,11 @@ class Lineage:
             require((doc["sha256"] if doc else self.parent) == expected_sha256, "rollback or fork")
         if doc:
             wanted = {k + "." + n for n in params for k in ("weight", "mean", "variance")}
+            # Native AdamW serializes parameters in model order and step first.
+            # safetensors does not guarantee the order of the decoded keys.
+            for p in params.values():
+                optimizer.state[p] = dict(step=torch.tensor(doc["step"], dtype=torch.float32),
+                                          exp_avg=None, exp_avg_sq=None)
             for part in doc["parts"]:
                 for key, t in load(self._read(part)).items():
                     require(key in wanted, "duplicate or unknown tensor")
@@ -251,8 +256,8 @@ class Lineage:
                     else:
                         optimizer.state[p]["exp_avg" if kind == "mean" else "exp_avg_sq"] = t
             require(not wanted, "incomplete checkpoint")
-            for p in params.values():
-                optimizer.state[p]["step"] = torch.tensor(doc["step"], dtype=torch.float32)
+            require(all((optimizer.state[p]["exp_avg_sq"] >= 0).all().item()
+                        for p in params.values()), "negative second moment")
             for group, lr in zip(optimizer.param_groups, doc["lr"], strict=True):
                 group["lr"] = lr
             for m, mode in zip(model.modules(), doc["modes"], strict=True):
