@@ -1,0 +1,423 @@
+{
+  "run_id": 49958191951,
+  "job_id": 153986573870,
+  "review_run_id": 49958191862,
+  "source_commit": "7f829902da4c0f9048f19e1045d7ea9b25bc8cd0",
+  "conclusion": "success",
+  "host": {
+    "cores": 4,
+    "available_bytes": 15752237056,
+    "cpu_count": 4,
+    "address_limit": 13389401497,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "github-public",
+    "budget_ceiling": 13389401497
+  },
+  "result": {
+    "scope": "native_topology_synthetic",
+    "promotion": false,
+    "warm_updates": 60,
+    "learning_updates": 30,
+    "seeds": [
+      {
+        "seed": 13,
+        "parent": [
+          8,
+          0,
+          4
+        ],
+        "n": [
+          8,
+          6,
+          8
+        ],
+        "arms": {
+          "off": {
+            "correct": [
+              6,
+              0,
+              4
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 2
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 2,
+                "losses": 2
+              }
+            ],
+            "vs_off": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "seconds": 4.261254393999991,
+            "parameters": 2645387,
+            "peak_process_rss_bytes": 528044032
+          },
+          "self": {
+            "correct": [
+              6,
+              0,
+              4
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 2
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 2,
+                "losses": 2
+              }
+            ],
+            "vs_off": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "seconds": 4.479804733000037,
+            "parameters": 2645387,
+            "peak_process_rss_bytes": 529940480
+          },
+          "cross": {
+            "correct": [
+              6,
+              0,
+              4
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 2
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 2,
+                "losses": 2
+              }
+            ],
+            "vs_off": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "seconds": 4.558251790999975,
+            "parameters": 2645387,
+            "peak_process_rss_bytes": 529940480
+          }
+        },
+        "status": "COMPLETE"
+      },
+      {
+        "seed": 29,
+        "parent": [
+          8,
+          4,
+          4
+        ],
+        "n": [
+          8,
+          6,
+          8
+        ],
+        "arms": {
+          "off": {
+            "correct": [
+              8,
+              4,
+              4
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "vs_off": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "seconds": 4.336593239000024,
+            "parameters": 2645387,
+            "peak_process_rss_bytes": 531337216
+          },
+          "self": {
+            "correct": [
+              8,
+              4,
+              4
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "vs_off": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "seconds": 4.49529093000001,
+            "parameters": 2645387,
+            "peak_process_rss_bytes": 533315584
+          },
+          "cross": {
+            "correct": [
+              8,
+              4,
+              4
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "vs_off": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "seconds": 4.472876262999989,
+            "parameters": 2645387,
+            "peak_process_rss_bytes": 533315584
+          }
+        },
+        "status": "COMPLETE"
+      },
+      {
+        "seed": 47,
+        "parent": [
+          8,
+          2,
+          4
+        ],
+        "n": [
+          8,
+          6,
+          8
+        ],
+        "arms": {
+          "off": {
+            "correct": [
+              8,
+              2,
+              4
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 2,
+                "losses": 2
+              }
+            ],
+            "vs_off": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "seconds": 4.420288674000005,
+            "parameters": 2645387,
+            "peak_process_rss_bytes": 533315584
+          },
+          "self": {
+            "correct": [
+              8,
+              2,
+              4
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 2,
+                "losses": 2
+              }
+            ],
+            "vs_off": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "seconds": 4.655930555999987,
+            "parameters": 2645387,
+            "peak_process_rss_bytes": 533315584
+          },
+          "cross": {
+            "correct": [
+              8,
+              2,
+              4
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 2,
+                "losses": 2
+              }
+            ],
+            "vs_off": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "seconds": 4.4473735390000115,
+            "parameters": 2645387,
+            "peak_process_rss_bytes": 533901312
+          }
+        },
+        "status": "COMPLETE"
+      }
+    ]
+  },
+  "cost": {
+    "seconds": 68.50059260899997,
+    "virtual": 1122611200,
+    "rss": 530841600,
+    "peak_virtual": 1127407616,
+    "peak_rss": 533901312
+  },
+  "decision": "hold; all arms identical; two old cases lost seed 13; no learning or promotion claim"
+}
