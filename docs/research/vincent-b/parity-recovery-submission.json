@@ -1,0 +1,26 @@
+{
+  "source": {
+    "action": "submit",
+    "commit": "f345706d7fada59a9cc19a8ae158b99690926ae4",
+    "path": "notebooks/research/cpu_vincent_b_parity_recovery.py",
+    "ci_run": 50006319537,
+    "digest": "61934e4f308ca2b606745a3f44f6cb70bf01e75a1e551a9b9948c2703b0b75db"
+  },
+  "review_ci": 50006319537,
+  "contract_ci": 50006319598,
+  "submission": {
+    "status": "SUBMITTED",
+    "commit": "f345706d7fada59a9cc19a8ae158b99690926ae4",
+    "digest": "61934e4f308ca2b606745a3f44f6cb70bf01e75a1e551a9b9948c2703b0b75db",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "job_id": 338087586834770,
+    "run_id": 619754456206841,
+    "task_run_id": 378253915577902,
+    "registered": true,
+    "settings_verified": true,
+    "state": "RUNNING"
+  }
+}
