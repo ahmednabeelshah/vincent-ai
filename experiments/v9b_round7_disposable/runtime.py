@@ -31,20 +31,27 @@ def run(root,guard,report):
     tok=VincentNeutralTokenizer.load(VOLUME/PARENT/"tokenizer.json")
     train,_=load_verified_trading_corpus(VOLUME/"native_unification_inputs_v2/corpus")
     val,_=load_pinned_validation(VOLUME/"native_unification_inputs_v2/validation")
+    report["stage"]="HISTORICAL_IDENTITY"
     hist,ident=build_panels(train,val)
     require(ident["task_sha256"]=="99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec","historical identity")
     old,oldval,_=curriculum();structured,structval=make_curriculum()
     known={r["messages"][0]["content"] for r in train+val}|{r["prompt"] for r in hist}
+    report["stage"]="QUALIFICATION_POOL"
     tests=new_tasks();pool=qualification(old,structured,known|{r["prompt"] for r in tests})
+    report.update(qualification_pool_size=len(pool),stage="PROTECTED_BOUNDS")
     protected=hist+fresh_tasks(seed=261219,per_family=4)+tests+pool
     require(len(protected)<=512 and 12<=len(pool)<=96,"protected bounds")
+    report["stage"]="DEVELOPMENT_OVERLAP"
     exposed={_normalize(r["messages"][0]["content"]) for r in train+val+old+structured+oldval+structval}|{_normalize(r["prompt"]) for r in hist}
     require(not any(_normalize(t["prompt"]) in exposed for t in tests),"new development exact overlap")
     require(all(len(tok.encode(tok.render_chat([{"role":"user","content":t["prompt"]}],add_generation_prompt=True)))+64<=512 for t in tests+pool),"context bound")
+    report["stage"]="FIREWALL"
     firewall=_Protected([t["prompt"] for t in protected])
     with tempfile.TemporaryDirectory(prefix="vincent-r7-disposable-") as tmp:
         scratch=Path(tmp);rawpath=scratch/"raw";rawpath.mkdir(mode=0o700)
+        report["stage"]="SOURCE_ACQUIRE"
         raw,source=acquire(rawpath,guard);report["source_custody"]=source
+        report["stage"]="SEMANTIC_AUDIT"
         audited,eligible=audit(tok,train,val,protected,raw,guard)
         require(audited["scanned"]==audited["verified"]==30509 and audited["statuses"]=={"verified":30509},"actual corpus audit")
         # Independent recheck of protected prompt signatures at cohort selection.
@@ -53,6 +60,7 @@ def run(root,guard,report):
             q=_normalize(row["messages"][0]["content"])
             k,ok=signatures(q)
             if ok and not firewall.hits(q,k):safe.append((row,d))
+        report["stage"]="MATCHED_COHORT"
         schedule,counts=cohort(tok,safe,guard)
         report.update(pilot_eligible_by_domain=counts,paired_records=audited["paired_records"],train_rows_verified=30509,validation_rows_verified=2069)
         require(len(schedule)==4,"cohort insufficient")

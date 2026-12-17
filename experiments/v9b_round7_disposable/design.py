@@ -38,7 +38,7 @@ def qualification(old,structured,known):
         groups[p["family"]][q]=item
     rows=[]
     for f in sorted(groups):
-        n=24 if f=="scanner" else 8
+        n=24 if f=="scanner" else 6
         g=sorted(groups[f].values(),key=lambda r:hashlib.sha256(("r7-qualification-v1:"+r["id"]).encode()).hexdigest())
         if len(g)<n:raise ValueError("qualification shortage")
         rows+=g[:n]

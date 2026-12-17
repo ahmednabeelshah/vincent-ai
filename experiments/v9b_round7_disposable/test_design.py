@@ -1,5 +1,5 @@
 import unittest
-from .design import new_tasks,lock_retention,compare,gate
+from .design import new_tasks,lock_retention,compare,gate,qualification
 class Contract(unittest.TestCase):
     def test_panels(self):
         p=new_tasks()
@@ -22,3 +22,14 @@ class Contract(unittest.TestCase):
         self.assertFalse(gate(compare(a,b),x))
         b[0]=True;b[-1]=False
         self.assertFalse(gate(compare(a,b),x))
+
+    def test_combined_generator_family_budget(self):
+        old=("funding","margin","microstructure","pnl","research","risk","scanner","sizing")
+        structured=("add","subtract","multiply","divide","margin","pnl","funding","risk","scanner")
+        def rows(families,tag):
+            return [dict(id=f"{tag}-{f}-{i}",messages=[dict(content=f"{tag} {f} {i}")],provenance=dict(split="train",family=f,exact_answer="0")) for f in families for i in range(32)]
+        pool=qualification(rows(old,"old"),rows(structured,"structured"),set())
+        self.assertEqual(len(pool),90)
+        self.assertEqual(len({r["family"] for r in pool}),12)
+        self.assertEqual(sum(r["family"]=="scanner" for r in pool),24)
+        self.assertEqual(len(lock_retention(pool,[True]*len(pool))),12)

@@ -1,0 +1,15 @@
+{
+  "run_id": 70192161429757,
+  "task_run_id": 190308303648340,
+  "provider_result": "SUCCESS",
+  "application_status": "R7_DISPOSABLE_HOLD_DATA_ValueError",
+  "elapsed_s": 26.02852669699996,
+  "peak_rss_bytes": 577921024,
+  "optimizer_steps": 0,
+  "actual_model": true,
+  "acceptance_opened": false,
+  "persistent_candidate": false,
+  "promotion_allowed": false,
+  "diagnosis": "Static inspection establishes a qualification budget defect: union of 8 and 9 generator families has 12 families, 24 scanner + 11*8=112 exceeds cap 96 when all families present. Exception message not returned; exact runtime failing line not independently proven. Correct budget to 24+11*6=90, retain all families and 12 correct across >=2 families gate. Added regression and bounded stage labels. No outcomes observed; no gate relaxation.",
+  "retry": "requires fresh review and contract pass; not submitted"
+}
