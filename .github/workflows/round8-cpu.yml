@@ -35,8 +35,3 @@ jobs:
           echo "R8_INSTALL_END $(date +%s)"
       - name: Bounded native topology benchmarks and contracts
         run: python -m experiments.v9b_round8.ci
-      - name: Fresh experimental memory and optimizer arms
-        run: |
-          for arm in control slab slab_uncut fused_adam; do
-            python -m experiments.v9b_round8.ci memory "$arm"
-          done

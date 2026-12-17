@@ -29,17 +29,31 @@ def bootstrap():
 
 def execute(model, tok, *, rows=(), tasks=(), guard, mode='exact', tuning=None,
             journal=None, expected=None, certificate=None, batch_size=3,
-            max_new_tokens=64, fixture=False, compare=False, cache_bytes=0):
-    """No provider calls. Caller verifies parent, split, private admission and schedule."""
+            max_new_tokens=64, fixture=False, compare=False, cache_bytes=0, evaluation_tuning=None,
+            mirror=None, save_interval=None):
+    """No job submission. Caller verifies parent, split, private admission and schedule."""
     require_fixture_scope(fixture)
     from .engine import Engine,Plan
     from .tune import tuned_engine
     require(mode in ('reference','exact') and (rows or tasks),'unsupported notebook operation')
     require(not rows or (journal is not None and expected is not None),'durable training required')
     require(tuning is None or (mode=='exact' and not cache_bytes),'contradictory plans')
+    require(save_interval is None or type(save_interval) is int and save_interval>0,'checkpoint interval')
+    require(mirror is None or (rows and mirror.log is journal and mirror.active),'mirror scope')
+    if rows and tuning is not None:
+        require(all(p.storage=='ram' for p in tuning.get('candidates') or []),'Lineage needs AdamW')
     guard()
     engine = (tuned_engine(model,config=tuning,fixture=fixture) if tuning is not None
               else Engine(model,Plan(mode,cache_bytes=cache_bytes),fixture=fixture))
+    if evaluation_tuning is not None:
+        require(tasks and not rows and mode=="exact" and not cache_bytes and tuning is None,
+                "separate evaluation calibration required")
+        from .tune import evaluation_plan
+        selected, profile = evaluation_plan(model,tok,fixture=fixture,guard=guard,
+                                            batch_size=batch_size,max_new_tokens=max_new_tokens,
+                                            **evaluation_tuning)
+        engine = Engine(model,selected,fixture=fixture)
+        engine.info["tuning"] = dict(profile=profile["key"],hit=profile["hit"])
     saved = score = None
     with engine.session():
         if rows:
@@ -54,8 +68,13 @@ def execute(model, tok, *, rows=(), tasks=(), guard, mode='exact', tuning=None,
                 for row in rows[w.step:]:
                     guard()
                     w.update(row)
-                guard()
-                saved = w.save()
+                    if w.step==len(rows) or (save_interval and w.step%save_interval==0):
+                        guard()
+                        with engine.clock.span('publication'):
+                            saved = w.save() if mirror is None else mirror.save(w)
+                if mirror is not None:
+                    with engine.clock.span('transfer_wait'):
+                        mirror.barrier()
         if tasks:
             guard()
             score = engine.evaluate(tok,tasks,guard=guard,certificate=certificate,compare=compare,

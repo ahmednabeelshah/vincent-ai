@@ -177,3 +177,47 @@ class LineageStore(GitHubStore):
 
     def restore_latest(self,*args,**kwargs):
         raise ValueError('use recover for Lineage')
+
+
+class Mirror:
+    """Publish only committed bytes while the CPU trains. Join before the next save or lease exit."""
+    def __init__(self,remote,log,*,async_io=False,thread_safe_lease=False):
+        require(not async_io or thread_safe_lease is True,'thread-safe lease required')
+        self.remote,self.log = remote,log
+        self.async_io = async_io
+        self.worker = self.pending = None
+        self.active = False
+        self.published = []
+
+    def __enter__(self):
+        from concurrent.futures import ThreadPoolExecutor
+        require(not self.active,'busy mirror')
+        self.log._guard()
+        if self.async_io:
+            self.worker = ThreadPoolExecutor(max_workers=1)
+        self.active = True
+        return self
+
+    def barrier(self):
+        if self.pending is not None:
+            self.published.append(self.pending.result())
+            self.pending = None
+
+    def save(self,student):
+        require(self.active and student.journal is self.log,'journal mismatch')
+        self.barrier()
+        record = student.save()
+        if self.worker is not None:
+            self.pending = self.worker.submit(self.remote.sync,self.log,expected=record['sha256'])
+        else:
+            self.published.append(self.remote.sync(self.log,expected=record['sha256']))
+        return record
+
+    def __exit__(self,*exc):
+        try:
+            self.barrier()
+        finally:
+            self.active = False
+            if self.worker is not None:
+                self.worker.shutdown(wait=True)
+                self.worker = None

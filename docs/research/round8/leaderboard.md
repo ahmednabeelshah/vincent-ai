@@ -38,3 +38,17 @@ Three generation repetitions per seed and path, six synthetic prompts and up to 
 ## Isolated matrix kernels
 
 [Original measurements](49961842521.json). The 1536 × 3072 matrix took 5.845 ms with Torch, 2.952 ms with Numba and 1.415 ms with AVX-512 at the median of nine calls. Torch won at 13 × 37 and 128 × 1024. Numba won at 4096 × 4096. No single kernel wins every shape. The separate small forward trace ranked matrix products, multiplication and fill highest by self CPU time. Those timings include profiler effects and cannot be treated as full-model percentages.
+
+## Full-width generation
+
+[Six synthetic questions, one ordered comparison](49987167924.json). Seed 1283, reference group size 3, limit 64, 365 tokens generated across the six questions. Each path includes the notebook interface, state identity, full generation and grading, excluding construction of the shared model and dependency installation. The generated IDs, text and grades matched. Each incremental arm fell back on one token.
+
+| Rank | Decode path | Elapsed | Tokens/s | Relative to native |
+|---:|---|---:|---:|---:|
+| 1 | KV plus frozen FP32 cache | 12.347 s | 29.56 | 21.94× |
+| 2 | KV | 60.340 s | 6.05 | 4.49× |
+| 3 | Native | 270.870 s | 1.35 | 1.00× |
+
+The same process ran the arms in native, KV, cached-KV order. Full caching used 2,074,148,864 bytes with 7,616 cache hits. Process peak reached 3.66 GB. The speed ratio is a single observation on public random weights. There is no distribution estimate. It excludes creation of the required reference certificate. A first evaluation on new private weights still incurs the reference cost. No accuracy gain follows.
+
+The separate training sensitivity test at 0.13 scale took 1.360, 1.315 and 1.071 s for one, two and four threads. One and four shared a proof. Two differed. The combined proof alone cannot locate the first divergence. Pin the original thread count and never move an existing exact continuation to a new thread count without revalidation.

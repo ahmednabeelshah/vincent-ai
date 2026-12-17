@@ -120,3 +120,27 @@ class Contracts(TestCase):
                 w.update(rows[0])
             with self.assertRaises(ValueError):
                 w.update(rows[0])
+
+
+class BackgroundTests(TestCase):
+    def test_background_publication(self):
+        from .lineage import Mirror
+        from .notebook import execute
+        with Lineage.synthetic(dict(test='background')) as log:
+            bind(log)
+            remote = Remote(log)
+            m,tok,rows = fixture(13,.03)
+            with self.assertRaises(ValueError):
+                Mirror(remote,log,async_io=True)
+            with Mirror(remote,log,async_io=True,thread_safe_lease=True) as mirror:
+                result = execute(m,tok,fixture=True,guard=lambda:None,rows=rows[:2],journal=log,
+                                 expected=log.parent,mirror=mirror,save_interval=1)
+                self.assertEqual(len(mirror.published),2)
+                self.assertEqual(remote.latest()[1],result['checkpoint']['sha256'])
+
+    def test_profile(self):
+        from .profile import Timeline,python_trace
+        clock = Timeline()
+        with clock.span('sample'):
+            self.assertTrue(python_trace(lambda:sum(range(100))))
+        self.assertIn('voluntary_switches',clock.report()['counters'])

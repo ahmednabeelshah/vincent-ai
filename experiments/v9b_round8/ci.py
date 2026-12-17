@@ -91,10 +91,11 @@ if __name__ == '__main__':
         raise SystemExit
     import unittest
     suite = unittest.defaultTestLoader.loadTestsFromNames([
-        'experiments.v9b_round8.test_engine','experiments.v9b_round8.test_research','bridge.test_github_journal',
+        'experiments.v9b_round8.test_engine','experiments.v9b_round8.test_properties',
+        'experiments.v9b_round8.test_research','bridge.test_github_journal',
         'experiments.v9b_round6.test_protocol'])
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    require(result.wasSuccessful() and result.testsRun>=5,'contract failure')
+    require(result.wasSuccessful() and result.testsRun>=35,'contract failure')
     from experiments.v9b_engine.resources import memory
     emit('contracts',tests=result.testsRun,**memory())
     from .scale import tuning

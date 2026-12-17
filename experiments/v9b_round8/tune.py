@@ -41,7 +41,7 @@ def autotune(factory, workload, source, *, horizon, cache, fixture=False, scratc
     """
     key = fingerprint(workload,source,fixture)
     choices = candidates if candidates is not None else [
-        Plan(cache_bytes=512*MIB),Plan(kernel='numba',min_elements=1024**2)]
+        Plan(cache_bytes=2048*MIB),Plan(cache_bytes=512*MIB),Plan(kernel='numba',min_elements=1024**2)]
     require(1 <= len(choices) <= 6 and all(p.mode=='exact' for p in choices),'search bound')
     key = digest([key,horizon,[asdict(p) for p in choices],reserve])
     room = max(0,_available(compatible())-reserve)
@@ -95,3 +95,66 @@ def tuned_engine(model, *, config, fixture=False):
     engine = Engine(model,plan,fixture=fixture,reserve=config.get('reserve',3072*MIB))
     engine.info['tuning'] = dict(profile=evidence['key'],hit=evidence['hit'])
     return engine
+
+
+def evaluation_plan(model,tok,calibration,*,source,cache,fixture=False,
+                    guard=lambda:None,batch_size=3,max_new_tokens=64,horizon=1,
+                    candidates=None):
+    """Training-only timing panel. Never use evaluation labels or a sealed split for tuning."""
+    from experiments.v9b_engine.workload import tensors
+    from experiments.v9b_round5.scope import require_fixture_scope
+    require_fixture_scope(fixture)
+    require(1 <= len(calibration) <= 12 and all(r['split']=='train' for r in calibration),
+            'training-only bounded prompts')
+    prompts = [r['prompt'] for r in calibration]
+    plans = candidates if candidates is not None else [
+        Plan(wave=batch_size),Plan(wave=12),Plan(wave=12,cache_bytes=2048*MIB)]
+    require(0<len(plans)<=5 and all(p.mode=='exact' and p.storage=='ram' for p in plans),
+            'evaluation search space')
+    workload = digest(['evaluation',tensors(model.state_dict().items()),tok.sha256(),
+                       batch_size,max_new_tokens,prompts,[asdict(p) for p in plans],horizon])
+    key = fingerprint(workload,source,fixture)
+    def select(records):
+        winner = choose(records,horizon)
+        plan = Plan(**winner['plan'])
+        require(plan in plans or plan==Plan('reference'),'unrecognized evaluation profile')
+        if plan.cache_bytes and plan.cache_bytes+3072*MIB>_available(compatible()):
+            return Plan('reference')
+        return plan
+    if key in cache and cache[key].get('checksum')==digest([key,cache[key].get('records')]):
+        return select(cache[key]['records']),dict(hit=True,key=key)
+    original = _rng()
+    training = [(m,m.training) for m in model.modules()]
+    records = []
+    native = None
+    try:
+        for p in [Plan('reference'),*plans]:
+            guard()
+            if p.cache_bytes and p.cache_bytes+3072*MIB>_available(compatible()):
+                continue
+            _restore_rng(original)
+            engine = Engine(model,p,fixture=fixture)
+            samples,proof = [],[]
+            start = time.perf_counter()
+            with engine.session():
+                for _ in range(3):
+                    guard()
+                    t = time.perf_counter()
+                    out,cert = engine.generate(tok,prompts,certificate=native,guard=guard,
+                                             batch_size=batch_size,max_new_tokens=max_new_tokens)
+                    samples.append(time.perf_counter()-t)
+                    proof.append(digest(out))
+                    if native is None:
+                        native = cert
+            enabled = (p.mode=='reference' or all(g['path']=='incremental' and g.get('verified')
+                       for g in engine.info['generations']))
+            elapsed = time.perf_counter()-start
+            records.append(dict(plan=asdict(p),proof=digest(proof),active=enabled,
+                                cold=elapsed-sum(samples[1:]),warm=samples[1:],wall=elapsed))
+    finally:
+        _restore_rng(original)
+        for m,mode in training:
+            m.training = mode
+    result = select(records)
+    cache[key] = dict(records=records,checksum=digest([key,records]))
+    return result,dict(hit=False,key=key,records=records)
