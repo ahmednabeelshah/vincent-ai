@@ -9,7 +9,7 @@ answers must be an array of five integers in order:
 4. A strategy makes 12 trades gaining 3 units each and 18 trades losing 1 unit each. Give profit factor times 100 before fees.
 5. Of 64 heldout cases, 19 were previously correct. A candidate gets 24 correct, but loses 3 of the previously correct cases. How many new cases are correct?
 code must contain only a Python function advance(state, gradients, active, lr). state maps names to tuples (weight, first_moment, second_moment, step), gradients maps exactly active names to finite scalar gradients. Implement standard Adam with beta1=.9 beta2=.999 epsilon=1e-8, per-name step counts, inactive state unchanged, no input mutation, fail closed on unknown or duplicate active names, mismatched gradient coverage, nonfinite input/state or invalid rate. No imports except math, no I/O, no external dependencies. Return a new dictionary. Do not include markdown fences in code."""
-EXPECTED=[5,7409117316,10780,200,8]
+EXPECTED=[6,7409117316,10780,200,8]
 CONFIG=[
  ("groq","openai/gpt-oss-120b","GROQ_API_KEY","https://api.groq.com/openai/v1/chat/completions"),
  ("groq","qwen/qwen3.8-27b","GROQ_API_KEY","https://api.groq.com/openai/v1/chat/completions"),
