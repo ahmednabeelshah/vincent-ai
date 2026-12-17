@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import {makeCpuGroupJournal} from './cpu-group-journal.mjs';
 import {makeJournal} from './general-lifecycle-journal.mjs';
 import {makeCoordinatedJournal} from './general-coordination.mjs';
-import {executeCPUResearch,cpuSettings} from './cpu-research-runtime.mjs';
-import {pollCpuGroup,permitCpuMutation,isolatedProfile} from './cpu-group-runtime.mjs';
-import {A10_RUNNER} from './general-native-a10-contract.mjs';
+const {executeCPUResearch,cpuSettings}=await import('./cpu-research-runtime.mjs');
+const {pollCpuGroup,permitCpuMutation,isolatedProfile}=await import('./cpu-group-runtime.mjs');
+const {A10_RUNNER}=await import('./general-native-a10-contract.mjs');
 function storage(){
  let state,tail=Promise.resolve();
  return {transaction(fn){const work=tail.then(async()=>{let next=structuredClone(state);const result=await fn({get:async()=>structuredClone(next),put:async(k,v)=>{next=structuredClone(v)}});state=next;return result;});tail=work.catch(()=>{});return work;},snapshot:()=>structuredClone(state)};
