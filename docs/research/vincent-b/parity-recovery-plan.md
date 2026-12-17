@@ -1,0 +1,7 @@
+# Actual B parity failure recovery
+
+Terminal 82693068350132: provider success, application HOLD_SPOOLED_ACTUAL_PARITY_ValueError. Two dense reference updates changed all 520 tensors; no admitted spooled updates. Exact failure cause unavailable from bounded report. Do not infer a gradient mismatch or a capacity failure. Parent custody check not returned.
+
+New distinct diagnostic preserves exact controls and protected-panel screening. It omits the prior 261-second baseline generation, reconstructs only the two needed dense proof records (not retained in the terminal report), releases the reference model and optionally trims unused glibc heap, reports restore/conversion/backward/capture/optimizer/readback/parity substage, and verifies original parent inventory on HOLD as well as completion. No changes to numerical tolerance, original parent, optimizer or full-network coverage. Six extra learning updates remain conditional on both exact parity checks. Prior baseline is context, not a new paired accuracy claim. No quality or persistent candidate promotion.
+
+Round 7 actual A run 360355049196977 is active; do not submit this private entry until terminal reconciliation and renewed exact source, CI and idle registry checks. Block Adam is not enabled in this recovery path. Synthetic pressure 50005452715 exact at both sizes, 1M blocks 1.69x and 4M blocks 0.88x, order/host confounding and no meaningful peak RSS reduction; not yet admitted for actual use.
