@@ -26,4 +26,4 @@ jobs:
       - run: |
           python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
           python -m compileall -q experiments/v9b_round7_pilot notebooks/research/cpu_r7_full_semantic_audit.py notebooks/research/cpu_r7_actual_curriculum_pilot.py
-          python -m unittest -v experiments.v9b_round7_pilot.test_admit
+          python -m unittest -v experiments.v9b_round7_pilot.test_admit experiments.v9b_round7_pilot.test_source_stage

@@ -56,9 +56,14 @@ def load(tok,g,lease):
         if a and b:pools[d["family"]].append((a,b))
     counts={k:len(v) for k,v in pools.items()}
     report.update(pilot_domains=counts,pilot_eligible=sum(counts.values()))
-    if "plan" not in g:return report,None,None
-    require(report["source_counts"]["synthetic"]==29990 and report["source_counts"]["real"]==519 and report["statuses"].get("source_missing",0)==0,"raw source incomplete")
+    # Audit mode derives the exact same candidate cohort without granting training.
+    complete=report["source_counts"]["synthetic"]==29990 and report["source_counts"]["real"]==519 and report["statuses"].get("source_missing",0)==0
+    if not complete and "plan" not in g:
+        report["cohort_ready"]=False;return report,None,None
+    require(complete,"raw source incomplete")
     domains=sorted(k for k,v in pools.items() if len(v)>=8)
+    if len(domains)<3 and "plan" not in g:
+        report["cohort_ready"]=False;return report,None,None
     require(len(domains)>=3,"insufficient verified current/replay")
     # Fixed canonical selection, not performance tuning: 4 current+4 replay
     # reserved per domain, select four paired updates (two rows/update).
@@ -71,5 +76,9 @@ def load(tok,g,lease):
         schedule.append((reserve[k][j],reserve[k][4+j][0]))
     require(len({r.key for (r,_),rp in schedule}|{rp.key for _,rp in schedule})==8,"replay identity")
     identity=digest([[(list(a.ids),list(b.ids),list(r.ids)) for (a,b),r in schedule],tok.sha256()])
+    if "plan" not in g:
+        # Aggregate experiment commitments only, no per-row identifiers or text.
+        report.update(cohort_ready=True,curriculum_digest=identity,panel_digest=digest(tasks))
+        return report,None,None
     require(identity==g["plan"]["curriculum_digest"] and digest(tasks)==g["plan"]["panel_digest"],"reviewed private cohort drift")
     return report,schedule,tasks

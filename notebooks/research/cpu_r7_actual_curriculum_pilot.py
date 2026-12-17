@@ -23,10 +23,12 @@ try:
     sys.path.insert(0,str(root))
     from experiments.v9b_round7_pilot.admit import open_grant,VOLUME
     g,lease=open_grant(dbutils,root/"notebooks/research/cpu_r7_actual_curriculum_pilot.py","pilot")
+    from experiments.v9b_round7_pilot.source_stage import bound_source
+    metrics["source_custody"]=bound_source(g,lease)
     from experiments.v9b_round7_pilot.runtime import run
     run(dbutils,g,lease,root,metrics)
     status="R7_ACTUAL_CURRICULUM_PILOT_COMPLETE"
 except Exception as exc:
     status="HOLD_"+type(exc).__name__
 metrics.update(elapsed_s=time.monotonic()-started)
-dbutils.notebook.exit(json.dumps(dict(status=status,execution_device="cpu",quality_claim_allowed=False,promotion_allowed=False,quality_gate=dict(status=status,result=metrics)),sort_keys=True,allow_nan=False))
+dbutils.notebook.exit(json.dumps(dict(status=status,execution_device="cpu",quality_claim_allowed=False,promotion_allowed=False,quality_gate=dict(status=status,metrics=metrics)),sort_keys=True,allow_nan=False))

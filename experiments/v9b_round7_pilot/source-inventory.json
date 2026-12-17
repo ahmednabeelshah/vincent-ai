@@ -1,0 +1,37 @@
+{
+  "schema": "r7-original-source-inventory-v1",
+  "historical_commit": "453ea2fa12756f00f5e40b0d58a2216a8e20d9a2",
+  "files": {
+    "data/quant/corpus_v1/train.jsonl.gz": {
+      "size": 9121764,
+      "git_blob": "f4642de9219629972cd433e18911985dee6457d9",
+      "sha256": "05bdbfa89ffea125596d8b0387a870c9cf746c0b173f7cfc14799bf065b9a706"
+    },
+    "data/quant/real_v1/train.jsonl": {
+      "size": 429443,
+      "git_blob": "7007172056d5b78165efbb5fb6d78bd0c9cda4d6",
+      "sha256": "8c84bd058689b065f96e9d64c3f600a78c1f775fc4d25d8a759f2142bdf58c91"
+    },
+    "data/quant/real_v2/train.jsonl": {
+      "size": 804761,
+      "git_blob": "1752dde607c3edb5ea91860d8f11430a1ff99b4e",
+      "sha256": "a44047ea7f36b50f3c2af5fd70c754e4faae63e8adcefe3f094e0c6075acda92"
+    },
+    "data/rupaiyya_real/paper_export_20261209.txt": {
+      "size": 89808,
+      "git_blob": "e770dde734873252ca4cd9eea43366f7524226f0",
+      "sha256": null,
+      "md5": "9e3e07260727ba9f9f2262a2d4b058f3"
+    },
+    "data/rupaiyya_real/paper_export_20261209.manifest.json": {
+      "size": 314,
+      "git_blob": "8a2614b41ba37868bdf3f4d58f5400cce20e27e8",
+      "sha256": null
+    },
+    "data/rupaiyya_real/research_audit_5cf084a.json": {
+      "size": 30490,
+      "git_blob": "8ccee36df0212291bb1c133949a4980135aa9f1a",
+      "sha256": "dcd79275ac378662dbf926ac4e4353e5103a9106f54d68f112c6ed91fddc3b24"
+    }
+  }
+}

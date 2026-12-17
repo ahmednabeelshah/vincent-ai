@@ -1,0 +1,634 @@
+{
+  "run_id": 49973031921,
+  "job_id": 154035671431,
+  "review_run_id": 49973031831,
+  "source_commit": "b5fb17993190e1790f17f62481cd93025555cff4",
+  "conclusion": "success",
+  "host": {
+    "cores": 4,
+    "available_bytes": 15736438784,
+    "cpu_count": 4,
+    "address_limit": 13375972966,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "github-public",
+    "budget_ceiling": 13375972966
+  },
+  "result": {
+    "scope": "native_fixture_relational_margin",
+    "seeds": [
+      {
+        "seed": 173,
+        "qualification": [
+          12,
+          12
+        ],
+        "qualification_n": [
+          12,
+          12
+        ],
+        "arms": {
+          "control": {
+            "correct": [
+              12,
+              12,
+              3,
+              10
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 8
+              },
+              {
+                "wins": 3,
+                "losses": 5
+              }
+            ],
+            "vs_control": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "stats": {
+              "current_ce": 12.482423823326826,
+              "replay_ce": 4.197741857016808,
+              "relation": 35.76743416674435
+            },
+            "seconds": 5.468914038999998
+          },
+          "shuffled": {
+            "correct": [
+              9,
+              12,
+              3,
+              12
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 3
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 1,
+                "losses": 9
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "vs_control": [
+              {
+                "wins": 0,
+                "losses": 3
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 2,
+                "losses": 2
+              },
+              {
+                "wins": 5,
+                "losses": 3
+              }
+            ],
+            "stats": {
+              "current_ce": 12.401124119758606,
+              "replay_ce": 5.29276823134569,
+              "relation": 28.467946257907897
+            },
+            "seconds": 5.564616331999986
+          },
+          "relational": {
+            "correct": [
+              9,
+              12,
+              3,
+              12
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 3
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 1,
+                "losses": 9
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "vs_control": [
+              {
+                "wins": 0,
+                "losses": 3
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 2,
+                "losses": 2
+              },
+              {
+                "wins": 5,
+                "losses": 3
+              }
+            ],
+            "stats": {
+              "current_ce": 14.043305367231369,
+              "replay_ce": 4.432739727300941,
+              "relation": 25.717226894572377
+            },
+            "seconds": 5.236126444000007,
+            "vs_shuffled": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ]
+          }
+        },
+        "replay_mastered": [
+          120,
+          120
+        ],
+        "parent": [
+          12,
+          12,
+          11,
+          12
+        ],
+        "n": [
+          12,
+          12,
+          12,
+          24
+        ],
+        "gate": false,
+        "status": "COMPLETE"
+      },
+      {
+        "seed": 184,
+        "qualification": [
+          12,
+          12
+        ],
+        "qualification_n": [
+          12,
+          12
+        ],
+        "arms": {
+          "control": {
+            "correct": [
+              12,
+              12,
+              0,
+              12
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 6
+              },
+              {
+                "wins": 12,
+                "losses": 11
+              }
+            ],
+            "vs_control": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "stats": {
+              "current_ce": 12.913015455007553,
+              "replay_ce": 2.7600738725595875,
+              "relation": 57.546763986349106
+            },
+            "seconds": 5.328070240000017
+          },
+          "shuffled": {
+            "correct": [
+              12,
+              9,
+              3,
+              12
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 3
+              },
+              {
+                "wins": 0,
+                "losses": 3
+              },
+              {
+                "wins": 4,
+                "losses": 3
+              }
+            ],
+            "vs_control": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 3
+              },
+              {
+                "wins": 3,
+                "losses": 0
+              },
+              {
+                "wins": 9,
+                "losses": 9
+              }
+            ],
+            "stats": {
+              "current_ce": 12.508653789758682,
+              "replay_ce": 3.317089207630488,
+              "relation": 30.994479052023962
+            },
+            "seconds": 5.3146257669999954
+          },
+          "relational": {
+            "correct": [
+              12,
+              12,
+              6,
+              12
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 7,
+                "losses": 6
+              }
+            ],
+            "vs_control": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 6,
+                "losses": 0
+              },
+              {
+                "wins": 6,
+                "losses": 6
+              }
+            ],
+            "stats": {
+              "current_ce": 12.0069949477911,
+              "replay_ce": 3.060143458933453,
+              "relation": 28.665487931109965
+            },
+            "seconds": 5.413601714999999,
+            "vs_shuffled": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 3,
+                "losses": 0
+              },
+              {
+                "wins": 3,
+                "losses": 0
+              },
+              {
+                "wins": 3,
+                "losses": 3
+              }
+            ]
+          }
+        },
+        "replay_mastered": [
+          120,
+          120
+        ],
+        "parent": [
+          12,
+          12,
+          6,
+          11
+        ],
+        "n": [
+          12,
+          12,
+          12,
+          24
+        ],
+        "gate": false,
+        "status": "COMPLETE"
+      },
+      {
+        "seed": 195,
+        "qualification": [
+          12,
+          12
+        ],
+        "qualification_n": [
+          12,
+          12
+        ],
+        "arms": {
+          "control": {
+            "correct": [
+              12,
+              12,
+              0,
+              12
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 6,
+                "losses": 6
+              }
+            ],
+            "vs_control": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "stats": {
+              "current_ce": 7.016259580850601,
+              "replay_ce": 1.211317974855774,
+              "relation": 75.35483628511429
+            },
+            "seconds": 5.535081063000007
+          },
+          "shuffled": {
+            "correct": [
+              12,
+              12,
+              0,
+              12
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 3,
+                "losses": 3
+              }
+            ],
+            "vs_control": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 3,
+                "losses": 3
+              }
+            ],
+            "stats": {
+              "current_ce": 9.780451193451881,
+              "replay_ce": 2.4284592948533827,
+              "relation": 45.36098060756922
+            },
+            "seconds": 5.491699387999972
+          },
+          "relational": {
+            "correct": [
+              12,
+              12,
+              0,
+              12
+            ],
+            "vs_parent": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 6,
+                "losses": 6
+              }
+            ],
+            "vs_control": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              }
+            ],
+            "stats": {
+              "current_ce": 9.265395633876324,
+              "replay_ce": 3.0789743312780047,
+              "relation": 50.18093140795827
+            },
+            "seconds": 5.834512114000006,
+            "vs_shuffled": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 3,
+                "losses": 3
+              }
+            ]
+          }
+        },
+        "replay_mastered": [
+          120,
+          120
+        ],
+        "parent": [
+          12,
+          12,
+          0,
+          12
+        ],
+        "n": [
+          12,
+          12,
+          12,
+          24
+        ],
+        "gate": false,
+        "status": "COMPLETE"
+      }
+    ],
+    "warm": 160,
+    "steps": 30,
+    "promotion": false,
+    "actual_model": false,
+    "gate": false,
+    "peak_process_rss_bytes": 566837248
+  },
+  "cost": {
+    "seconds": 106.171484868,
+    "virtual": 1151668224,
+    "rss": 557293568,
+    "peak_virtual": 1160704000,
+    "peak_rss": 566837248
+  },
+  "scientific_status": "HOLD",
+  "promotion": false
+}
