@@ -4,34 +4,9 @@
   "queue_issue": 8,
   "branches": [
     {
-      "track": "A",
-      "ref": "research/round7-deep-neural-intelligence"
-    },
-    {
-      "track": "B",
-      "ref": "research/vincent-b-full-network"
-    },
-    {
-      "track": "C",
-      "ref": "research/vincent-c-complete-models"
-    },
-    {
-      "track": "engineering",
-      "ref": "research/round8-advanced-neural-engineering"
+      "track": "Unified",
+      "ref": "research/vincent-unified"
     }
   ],
-  "seed_milestones": [
-    {
-      "id": "b-process-isolated-parity",
-      "track": "B",
-      "kind": "full-network-parity",
-      "source_sha": "c6ab406aad3f1a3a02a78cff2e633c464e0eaecc",
-      "notebook": "notebooks/research/cpu_vincent_b_isolated.py",
-      "notebook_sha256": "a23ecf1079a21a7428f26056ec90239f327e9288fa7ea1802a6b851aa0556e32",
-      "review_run": 50034636312,
-      "contract_run": 50034636647,
-      "contract_workflow": ".github/workflows/vincent-b-isolated.yml",
-      "predecessor_run": 619754456206841
-    }
-  ]
+  "seed_milestones": []
 }
