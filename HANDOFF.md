@@ -1,3 +1,6 @@
+## Round 7 revision staged — see predeclared protocol
+Original results preserved at 046f9ab; Codex Round8 shared coordination issue #7 explicitly excludes selective dispatch from Exact Optimized Mode. No Round8 branch change. New public-only semantic source-join contract and nine structured grammar variants, seed59 fixed balanced remediation diagnostic, fresh-seed retention with analytic two-anchor projection and matched-skip moment rollback control. Read docs/research/round7/revision-protocol.md. No results until exact CI logs. No private Databricks submission.
+
 ## Round 7 learning receipt verified — HOLD
 Run 49960111703 and review 49960111285 SUCCESS. Full numbers in docs/research/round7/learning-receipt.json and interpretation in learning-results.md. Semantic 640/640, 3072/3072 corruptions rejected; 140 width 17→320 fixture examples. Seed59 parent failed 11/12 L; no continuation. Two eligible seeds: all arms retain 48/48 old; multi/backtrack 9/24 transfer vs control 0/24 but parent 9/24, seed31 all zero; 31/60 and 51/60 zero updates. Hold. Masked dispatch up to 5.03x, 4/9 not bitwise, only same sparse gates; categorically excluded from Exact Optimized Mode. No private job or duplicate recovery. Next: source grammar expansion, independent mastery qualification, transaction-safe analytic constraints and matched exposure/freeze controls.
 
