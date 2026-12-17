@@ -101,7 +101,7 @@ def evaluation_plan(model,tok,calibration,*,source,cache,fixture=False,
                     guard=lambda:None,batch_size=3,max_new_tokens=64,horizon=1,
                     candidates=None):
     """Training-only timing panel. Never use evaluation labels or a sealed split for tuning."""
-    from experiments.v9b_engine.workload import tensors
+    from .reuse import identity as runtime_identity
     from experiments.v9b_round5.scope import require_fixture_scope
     require_fixture_scope(fixture)
     require(1 <= len(calibration) <= 12 and all(r['split']=='train' for r in calibration),
@@ -111,7 +111,7 @@ def evaluation_plan(model,tok,calibration,*,source,cache,fixture=False,
         Plan(wave=batch_size),Plan(wave=12),Plan(wave=12,cache_bytes=2048*MIB)]
     require(0<len(plans)<=5 and all(p.mode=='exact' and p.storage=='ram' for p in plans),
             'evaluation search space')
-    workload = digest(['evaluation',tensors(model.state_dict().items()),tok.sha256(),
+    workload = digest(['evaluation',runtime_identity(model,tok),
                        batch_size,max_new_tokens,prompts,[asdict(p) for p in plans],horizon])
     key = fingerprint(workload,source,fixture)
     def select(records):

@@ -1,0 +1,338 @@
+{
+  "source": "16e3d3534c100568fe785cfd86a9c9f90c1df1e8",
+  "run": 50040120794,
+  "conclusion": "success",
+  "review": 50040120888,
+  "review_job": 154259812785,
+  "review_result": "success",
+  "scope": "public synthetic CPU only",
+  "jobs": [
+    {
+      "job": 154259814737,
+      "arm": "screen (contracts)",
+      "result": "success",
+      "started": "2026-12-17T11:15:56Z",
+      "completed": "2026-12-17T11:17:26Z",
+      "install_s": 29,
+      "checks": [
+        " Ran 4 tests in 0.200s",
+        " R8_SOURCE_PINS 60",
+        " Ran 51 tests in 47.315s"
+      ],
+      "rows": [
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15774187520,
+            "cpu_count": 4,
+            "address_limit": 13408059392,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13408059392
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15606722560,
+            "cpu": "x86_64",
+            "model": "AMD EPYC 9V74 80-Core Processor",
+            "features": [
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13408059392
+          },
+          "setup": 3.233878292,
+          "sha": "16e3d3534c100568fe785cfd86a9c9f90c1df1e8",
+          "run": "50040120794",
+          "synthetic": true
+        },
+        {
+          "tag": "contracts",
+          "tests": 51,
+          "virtual": 1359482880,
+          "rss": 621613056,
+          "peak_virtual": 1419173888,
+          "peak_rss": 670437376
+        },
+        {
+          "tag": "tuning",
+          "choice": {
+            "mode": "exact",
+            "kernel": "torch",
+            "cache_bytes": 0,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0,
+            "moment_bytes": 0
+          },
+          "reused": true,
+          "hit": false,
+          "key": "59baaab763049fc70da6b1d65b0c08d90ad16e5df416e653c545b2a61bbb7f5e",
+          "records": [
+            {
+              "plan": {
+                "mode": "reference",
+                "kernel": "torch",
+                "cache_bytes": 0,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0,
+                "moment_bytes": 0
+              },
+              "proof": "4ec77ea63ca91a0495652b98e2ac60a8dc68cbffda877dda49741b44059261a6",
+              "active": true,
+              "cold": 0.22220809099999883,
+              "warm": [
+                0.21433622200000002,
+                0.21407440400000155
+              ],
+              "wall": 0.6506187170000004
+            },
+            {
+              "plan": {
+                "mode": "exact",
+                "kernel": "torch",
+                "cache_bytes": 134217728,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0,
+                "moment_bytes": 0
+              },
+              "proof": "4ec77ea63ca91a0495652b98e2ac60a8dc68cbffda877dda49741b44059261a6",
+              "active": true,
+              "cold": 0.22476735200000064,
+              "warm": [
+                0.21027710399999933,
+                0.21085396099999798
+              ],
+              "wall": 0.645898416999998
+            },
+            {
+              "plan": {
+                "mode": "exact",
+                "kernel": "numba",
+                "cache_bytes": 0,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0,
+                "moment_bytes": 0
+              },
+              "proof": "4ec77ea63ca91a0495652b98e2ac60a8dc68cbffda877dda49741b44059261a6",
+              "active": true,
+              "cold": 1.1595276690000134,
+              "warm": [
+                0.2653190399999943,
+                0.35261150599998814
+              ],
+              "wall": 1.7774582149999958
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "job": 154259815486,
+      "arm": "screen (scratch)",
+      "result": "success",
+      "started": "2026-12-17T11:15:57Z",
+      "completed": "2026-12-17T11:17:35Z",
+      "install_s": 30,
+      "checks": [
+        " Ran 4 tests in 0.455s",
+        " R8_SOURCE_PINS 60"
+      ],
+      "rows": [
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15503704064,
+            "cpu_count": 4,
+            "address_limit": 13178148454,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13178148454
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15299112960,
+            "cpu": "x86_64",
+            "model": "Intel(R) Xeon(R) 6975P-C",
+            "features": [
+              "amx_int8",
+              "amx_tile",
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13178148454
+          },
+          "setup": 1.7781816360000136,
+          "sha": "16e3d3534c100568fe785cfd86a9c9f90c1df1e8",
+          "run": "50040120794",
+          "synthetic": true
+        },
+        {
+          "tag": "scratch",
+          "arm": "native",
+          "scale": 0.46,
+          "seed": 1616,
+          "seconds": 14.878353066000003,
+          "decode_s": 14.878237675000008,
+          "tokens": 192,
+          "tokens_s": 12.904654107097256,
+          "forwards": 64,
+          "matched": true,
+          "proof": "d81a27fce803399e63c3e0bba3c84a27ac95025b50161a2da6e97c8d09912bd4",
+          "first_forward_s": 0.18954960599999993,
+          "virtual": 1346838528,
+          "rss": 747397120,
+          "peak_virtual": 1346838528,
+          "peak_rss": 747397120
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15196442624,
+            "cpu_count": 4,
+            "address_limit": 12916976230,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 12916976230
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15196160000,
+            "cpu": "x86_64",
+            "model": "Intel(R) Xeon(R) 6975P-C",
+            "features": [
+              "amx_int8",
+              "amx_tile",
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 12916976230
+          },
+          "setup": 1.3602588919999903,
+          "sha": "16e3d3534c100568fe785cfd86a9c9f90c1df1e8",
+          "run": "50040120794",
+          "synthetic": true
+        },
+        {
+          "tag": "scratch",
+          "arm": "torch",
+          "scale": 0.46,
+          "seed": 1616,
+          "seconds": 12.943473428000004,
+          "decode_s": 12.93792821999999,
+          "tokens": 192,
+          "tokens_s": 14.833730765395282,
+          "forwards": 64,
+          "matched": true,
+          "proof": "d81a27fce803399e63c3e0bba3c84a27ac95025b50161a2da6e97c8d09912bd4",
+          "backend": "torch",
+          "compile_s": 0,
+          "lanes": null,
+          "first_forward_s": 0.27515797499999906,
+          "verified": 119,
+          "calls": 7616,
+          "scratch": 9371648,
+          "virtual": 1307435008,
+          "rss": 720412672,
+          "peak_virtual": 1316810752,
+          "peak_rss": 729632768
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15482015744,
+            "cpu_count": 4,
+            "address_limit": 13159713382,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13159713382
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15289430016,
+            "cpu": "x86_64",
+            "model": "Intel(R) Xeon(R) 6975P-C",
+            "features": [
+              "amx_int8",
+              "amx_tile",
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13159713382
+          },
+          "setup": 1.3679871779999928,
+          "sha": "16e3d3534c100568fe785cfd86a9c9f90c1df1e8",
+          "run": "50040120794",
+          "synthetic": true
+        },
+        {
+          "tag": "scratch",
+          "arm": "simd",
+          "scale": 0.46,
+          "seed": 1616,
+          "seconds": 15.668099128999998,
+          "decode_s": 12.285566996,
+          "tokens": 192,
+          "tokens_s": 12.254198701400112,
+          "forwards": 64,
+          "matched": true,
+          "proof": "d81a27fce803399e63c3e0bba3c84a27ac95025b50161a2da6e97c8d09912bd4",
+          "backend": "simd",
+          "compile_s": 3.376987552999992,
+          "lanes": 16,
+          "first_forward_s": 3.6364948180000027,
+          "verified": 119,
+          "calls": 7616,
+          "scratch": 9371648,
+          "virtual": 1305395200,
+          "rss": 710918144,
+          "peak_virtual": 1308172288,
+          "peak_rss": 710918144
+        }
+      ]
+    }
+  ]
+}

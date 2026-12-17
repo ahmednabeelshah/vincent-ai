@@ -70,3 +70,35 @@ class Properties(unittest.TestCase):
         self.assertEqual(raw['records'][0]['proof'],raw['records'][1]['proof'])
         with self.assertRaises(ValueError):
             evaluation_plan(m,tok,[dict(split='validation',prompt='x')],**opts)
+
+
+class RuntimeIdentity(unittest.TestCase):
+    def test_rotary_drift_invalidates_certificate(self):
+        from .reuse import Parent
+        m,tok,_ = fixture(631,.04)
+        m.eval().requires_grad_(False)
+        source = Parent(m,tok)
+        m2,_ = source.copy()
+        m2.layers[1].attn.rope_cos.zero_()
+        source.verify()
+        with Engine(m,fixture=True).session() as e:
+            _,cert = e.generate(tok,['x'],max_new_tokens=4)
+            m.layers[1].attn.rope_cos.zero_()
+            with patch('experiments.v9b_round8.engine.exact_batch_greedy') as fast:
+                _,changed = e.generate(tok,['x'],max_new_tokens=4,certificate=cert)
+                fast.assert_not_called()
+                self.assertNotEqual(cert['key'],changed['key'])
+        with self.assertRaises(ValueError):
+            source.copy()
+
+    def test_tuner_rejects_rotary_drift(self):
+        from .tune import evaluation_plan
+        m,tok,_ = fixture(633,.04)
+        data = [dict(split='train',prompt='study')]
+        options = dict(source='c'*40,cache={},fixture=True,
+                       candidates=[Plan(wave=3)],max_new_tokens=4)
+        _,old = evaluation_plan(m,tok,data,**options)
+        m.layers[2].attn.rope_sin.zero_()
+        _,new = evaluation_plan(m,tok,data,**options)
+        self.assertFalse(new['hit'])
+        self.assertNotEqual(old['key'],new['key'])

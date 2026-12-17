@@ -17,6 +17,7 @@ from experiments.v9b_round5.scope import require_fixture_scope
 from experiments.v9b_round6.lineage import _rng
 from vincent.neural_fusion.paired_checkpoint_eval import batch_greedy, numeric_answer
 from .profile import Timeline, hardware
+from .reuse import identity as runtime_identity
 
 
 @dataclass(frozen=True)
@@ -252,7 +253,7 @@ class Engine:
         stats = dict(cases=len(prompts), path='reference', limit=max_new_tokens, batch=batch_size)
         self.info['generations'].append(stats)
         with self.clock.span('panel_identity'):
-            key = digest([tensors(self.model.state_dict().items()),tok.sha256(),prompts,
+            key = digest([runtime_identity(self.model,tok),prompts,
                           batch_size,max_new_tokens,self.host['torch'],self.host['threads'],
                           self.host['model'],self.host['capability']])
         expected = None

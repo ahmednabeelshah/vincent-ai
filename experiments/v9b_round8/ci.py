@@ -79,6 +79,10 @@ if __name__ == '__main__':
     admit()
     import sys
     if len(sys.argv)>1:
+        if sys.argv[1]=="binding":
+            from .paired_binding import compare
+            compare(emit)
+            raise SystemExit
         if sys.argv[1]=="scratch":
             from .test_cold_slab import screen
             screen(emit,sys.argv[2])
@@ -136,7 +140,7 @@ if __name__ == '__main__':
         'experiments.v9b_round8.test_research','bridge.test_github_journal',
         'experiments.v9b_round6.test_protocol'])
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    require(result.wasSuccessful() and result.testsRun>=51,'contract failure')
+    require(result.wasSuccessful() and result.testsRun>=53,'contract failure')
     from experiments.v9b_engine.resources import memory
     emit('contracts',tests=result.testsRun,**memory())
     from .scale import tuning

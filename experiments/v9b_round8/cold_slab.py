@@ -4,15 +4,10 @@ import threading
 import torch
 from torch.nn import functional as F
 from experiments.v9b_engine.resources import require
-from experiments.v9b_engine.workload import tensors,digest
 from .engine import Engine
 from .kernel import compiled
 from .stream import Stream
-
-
-def seal(m,tok):
-    # state_dict alone omits the nonpersistent rotary tables.
-    return digest([tensors(m.named_parameters()),tensors(m.named_buffers()),m.config,tok.sha256()])
+from .reuse import identity as seal
 
 
 class _OneMatrix(Stream):

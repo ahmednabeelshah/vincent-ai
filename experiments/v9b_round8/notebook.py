@@ -112,7 +112,7 @@ def evaluate_panels(model,tok,panels,*,guard,adaptive_cap,expected_threads,
     require_fixture_scope(fixture)
     from .capacity import plan,limits
     from .engine import Engine,Plan
-    from experiments.v9b_engine.workload import tensors
+    from .reuse import identity as runtime_identity
     require(not model.training and all(not p.requires_grad for p in model.parameters()),
             'frozen evaluation parent required')
     guard()
@@ -121,12 +121,12 @@ def evaluate_panels(model,tok,panels,*,guard,adaptive_cap,expected_threads,
     engine = Engine(model,Plan(cache_bytes=capacity['cache_bytes']),fixture=fixture)
     engine.info['capacity'] = capacity
     scores = []
-    before = tensors(model.state_dict().items())
+    before = runtime_identity(model,tok)
     with engine.session():
         for tasks in panels:
             guard()
             require(limits()['cores']>=expected_threads,'CPU allocation changed')
             scores.append(engine.evaluate(tok,tasks,guard=guard,batch_size=batch_size,
                                           max_new_tokens=max_new_tokens))
-    require(scores and before==tensors(model.state_dict().items()),'empty evaluation or mutation')
+    require(scores and before==runtime_identity(model,tok),'empty evaluation or mutation')
     return dict(receipt=engine.receipt(),scores=scores)

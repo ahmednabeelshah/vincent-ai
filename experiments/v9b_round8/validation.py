@@ -10,6 +10,7 @@ from experiments.v9b_round5.scope import require_fixture_scope
 from experiments.v9b_round6.lineage import _rng,_restore_rng
 from .engine import Engine,Plan
 from .stream import streaming
+from .reuse import identity as runtime_identity
 
 
 def compare(factory,rows,tasks,*,guard,fixture=False,batch_size=3,max_new_tokens=64,
@@ -28,7 +29,7 @@ def compare(factory,rows,tasks,*,guard,fixture=False,batch_size=3,max_new_tokens
         _restore_rng(original)
         started = time.perf_counter()
         model,tok = factory()
-        parent = digest([tensors(model.state_dict().items()),tok.sha256(),model.config])
+        parent = runtime_identity(model,tok)
         frozen = tensors(model.named_buffers())
         creation = time.perf_counter()-started
         trial = candidate and study=='stream'

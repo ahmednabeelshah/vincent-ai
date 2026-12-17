@@ -18,6 +18,7 @@ from .engine import Engine,Plan
 from .native import Native
 from .rehearsal import isolated
 from .stream import streaming
+from .reuse import identity as runtime_identity
 
 
 def qualify(factory,protocol,guard,report,*,fixture=False):
@@ -46,7 +47,7 @@ def _trial(factory,protocol,guard,report,space,fixture):
         report['load_s'].append(clock()-t)
         t = clock()
         rows,tasks = cases(tok)
-        parent = digest([tensors(m.state_dict().items()),tok.sha256(),m.config])
+        parent = runtime_identity(m,tok)
         bind = digest([protocol,parent,[asdict(r) for r in rows],tasks,13,'control',1e-5,threads])
         if not fingerprint:
             fingerprint.append(bind)
@@ -84,11 +85,11 @@ def _trial(factory,protocol,guard,report,space,fixture):
     def first_pass():
         m,tok,_,tasks,_ = fresh()
         m.eval().requires_grad_(False)
-        before = tensors(m.state_dict().items())
+        before = runtime_identity(m,tok)
         oracle = panel(m,tok,tasks,'reference')
-        require(before==tensors(m.state_dict().items()),'reference mutation')
+        require(before==runtime_identity(m,tok),'reference mutation')
         trial = panel(m,tok,tasks,'exact')
-        require(before==tensors(m.state_dict().items()),'evaluation mutation')
+        require(before==runtime_identity(m,tok),'evaluation mutation')
         report['first_pass_match'] = trial==oracle
         report['cache_active'] = report['panel_exact']['hits']>0
         require(trial==oracle,'panel drift')
