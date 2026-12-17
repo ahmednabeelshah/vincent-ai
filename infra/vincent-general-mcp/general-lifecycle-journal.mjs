@@ -74,6 +74,7 @@ export function makeJournal(storage){
   }),
   // Called before a future submission attempt, not after: a crash cannot release a lease.
   markSubmissionUncertain:({approval_id,now}={})=>mutate(s=>{
+   if(s.cpu_group)return response('HOLD_CPU_GROUP');
    if(!hex(approval_id,32)||!validClock(now)||s.lease!==approval_id)return invalid();
    const r=s.records[approval_id];
    if(r.state!=='RESERVED'||now<r.reserved_at||now>=r.expires)return invalid();
@@ -83,6 +84,7 @@ export function makeJournal(storage){
   // Retain the original consumed approval and active lease. Only one explicit
   // resume attempt may use its original provider idempotency token.
   claimUncertainRecovery:({approval_id,approval_sha256,now}={})=>mutate(s=>{
+   if(s.cpu_group)return response('HOLD_CPU_GROUP');
    if(!hex(approval_id,32)||!hex(approval_sha256,64)||!validClock(now)||s.lease!==approval_id)return invalid();
    const r=s.records[approval_id];
    if(r.state!=='SUBMISSION_UNCERTAIN'||r.approval_sha256!==approval_sha256||r.run_id||r.recovery_attempted_at!==undefined||now<r.reserved_at)return response('HOLD_RECONCILE');
@@ -90,6 +92,7 @@ export function makeJournal(storage){
    return change('RECOVERY_CLAIMED');
   }),
   registerObservedRun:({approval_id,run_id,approval_sha256}={})=>mutate(s=>{
+   if(s.cpu_group)return response('HOLD_CPU_GROUP');
    if(!hex(approval_id,32)||!id(run_id)||!hex(approval_sha256,64)||s.lease!==approval_id)return invalid();
    const r=s.records[approval_id];
    if(r.state==='TRACKING'&&r.run_id===run_id&&r.approval_sha256===approval_sha256)return response('TRACKING',{run_id});
@@ -99,6 +102,7 @@ export function makeJournal(storage){
    return change('TRACKING',{run_id});
   }),
   markCancellationUncertain:({approval_id,run_id}={})=>mutate(s=>{
+   if(s.cpu_group)return response('HOLD_CPU_GROUP');
    if(!hex(approval_id,32)||!id(run_id)||s.lease!==approval_id)return invalid();
    const r=s.records[approval_id];
    if(r.state!=='TRACKING'||r.run_id!==run_id)return invalid();
@@ -106,6 +110,7 @@ export function makeJournal(storage){
    return change('RECONCILE_CANCELLATION',{run_id});
   }),
   observeTerminal:({approval_id,run_id,inventory,now}={})=>mutate(s=>{
+   if(s.cpu_group)return response('HOLD_CPU_GROUP');
    if(!hex(approval_id,32)||!id(run_id)||!validClock(now)||!inventoryOK(inventory,now)||s.lease!==approval_id)return invalid();
    const r=s.records[approval_id];
    if(!['TRACKING','CANCELLATION_UNCERTAIN'].includes(r.state)||r.run_id!==run_id)return invalid();
@@ -117,12 +122,14 @@ export function makeJournal(storage){
   // Read-only proof for the shared journal when the local terminal write already
   // committed but the cross-object release failed. Require fresh upstream evidence.
   confirmTerminal:({approval_id,run_id,inventory,now}={})=>mutate(s=>{
+   if(s.cpu_group)return response('HOLD_CPU_GROUP');
    if(!hex(approval_id,32)||!terminalInventoryOK({run_id,inventory,now})||!own(s.runs,String(run_id))||s.runs[String(run_id)]!==approval_id)return invalid();
    const r=s.records[approval_id], observed=inventory.runs.find(x=>x.run_id===run_id);
    return r?.state==='TERMINAL'&&r.run_id===run_id&&r.terminal_state===observed.state?response('TERMINAL',{run_id}):response('HOLD_RECONCILE');
   }),
   // Abandon only a reservation that never reached uncertain submission; approval stays consumed.
   abandonUnsubmitted:({approval_id,now}={})=>mutate(s=>{
+   if(s.cpu_group)return response('HOLD_CPU_GROUP');
    if(!hex(approval_id,32)||!validClock(now)||s.lease!==approval_id)return invalid();
    const r=s.records[approval_id];
    if(r.state!=='RESERVED'||now<r.expires)return invalid();
