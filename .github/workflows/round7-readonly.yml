@@ -2,7 +2,7 @@ name: Round 7 read-only audit and native source contract
 on:
   push:
     branches: [research/round7-deep-neural-intelligence]
-    paths: ['experiments/v9b_round7_readonly/**', 'notebooks/research/cpu_r7_readonly_original_audit.py', '.github/workflows/round7-readonly.yml']
+    paths: ['experiments/v9b_round7_readonly/**', 'notebooks/research/cpu_r7_readonly_original_audit.py', 'notebooks/research/cpu_r7_admission_probe.py', '.github/workflows/round7-readonly.yml']
 permissions:
   contents: read
 concurrency:
@@ -25,5 +25,5 @@ jobs:
           python-version: '3.12'
       - run: |
           python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
-          python -m compileall -q experiments/v9b_round7_readonly notebooks/research/cpu_r7_readonly_original_audit.py
+          python -m compileall -q experiments/v9b_round7_readonly notebooks/research/cpu_r7_readonly_original_audit.py notebooks/research/cpu_r7_admission_probe.py
           python -m unittest -v experiments.v9b_round7_readonly.test_source experiments.v9b_round7_pilot.test_source_stage experiments.v9b_round7_pilot.test_admit

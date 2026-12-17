@@ -57,3 +57,16 @@ class TestIndependentDeny(unittest.TestCase):
         calls=[n for n in ast.walk(data) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=="audit"]
         self.assertEqual(len(calls),1)
         self.assertTrue(any(k.arg=="independent_deny" and ast.unparse(k.value)=="deny" for k in calls[0].keywords))
+
+class TestAdmissionProbe(unittest.TestCase):
+    def test_source_only_probe_boundary(self):
+        import ast
+        root=Path(__file__).resolve().parents[2]
+        source=(root/"notebooks/research/cpu_r7_admission_probe.py").read_text()
+        ast.parse(source)
+        self.assertIn('open_grant(dbutils,root/"notebooks/research/cpu_r7_actual_curriculum_pilot.py","pilot")',source)
+        self.assertIn('private_file(g["deny_path"],g["deny_sha256"])',source)
+        self.assertIn('private_file(g["panel_path"],g["panel_file_sha256"])',source)
+        self.assertIn("bound_source(g,lease)",source)
+        for forbidden in ("restore_expanded_checkpoint(", ".backward(", ".step(", ".save(", ".write_text(", "print(", "str(exc)", "read_text("):
+            self.assertNotIn(forbidden,source)
