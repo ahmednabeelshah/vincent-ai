@@ -1,0 +1,182 @@
+{
+  "run_id": 956331030552731,
+  "state": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS"
+  },
+  "tasks": [
+    {
+      "run_id": 275454944118499,
+      "state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "task_key": "vincent"
+    }
+  ],
+  "tasks_truncated": false,
+  "start_time": 1797505980391,
+  "end_time": 1797506218318,
+  "run_duration": 237927,
+  "reports": [
+    {
+      "run_id": 275454944118499,
+      "task_key": "vincent",
+      "status": "RETRIEVED",
+      "report": {
+        "diagnostic_metrics": {},
+        "verdict": null,
+        "report_status": "R8_A_PARITY_COMPLETE",
+        "stopped_reason": null,
+        "elapsed_minutes": null,
+        "config_hash": null,
+        "profile": null,
+        "platform": null,
+        "quality_claim_allowed": false,
+        "promotion_allowed": false,
+        "completed_candidates": [],
+        "selection": {
+          "lr": null,
+          "step": null,
+          "validation_loss": null,
+          "validation_loss_step0": null,
+          "manifest_sha256": null,
+          "training_helped_on_validation": null
+        },
+        "quality_gate": {
+          "status": "R8_A_PARITY_COMPLETE",
+          "promotable": null,
+          "failed": [],
+          "metrics": {
+            "acceptance_opened": false,
+            "actual_model": true,
+            "bootstrap_s": 11.093858396000002,
+            "cache_active": true,
+            "continuation_match": true,
+            "duplicate_bytes": 0,
+            "elapsed_s": 200.50797111199998,
+            "first_pass_match": true,
+            "fixture": false,
+            "input_checks_s": [
+              0.5246518820000006,
+              0.5314453560000061,
+              0.5243905710000263,
+              0.5271424630000183,
+              0.5236230499999692
+            ],
+            "inventory_s": 10.90405191100001,
+            "load_original_s": 3.6167019600000003,
+            "load_s": [
+              1.1321475249999935,
+              0.6967267050000032,
+              0.7124305980000258,
+              0.7276200899999594,
+              0.7260003139999753
+            ],
+            "matched": true,
+            "native": {
+              "audited_s": 27.19650845299998,
+              "compute_s": 23.257652051999997,
+              "stages": {
+                "backward": 15.876965235,
+                "clip": 0.09850609400001531,
+                "forward": 6.242201082999998,
+                "optimizer": 1.0399796399999843,
+                "optimizer_init": 0.0011404889999937495
+              }
+            },
+            "panel_exact": {
+              "admitted": 2147483648,
+              "cached_bytes": 2143780864,
+              "first_forward_s": 3.211314992000041,
+              "forwards": 9,
+              "hits": 952,
+              "seconds": 15.549878540999998
+            },
+            "panel_reference": {
+              "admitted": 0,
+              "cached_bytes": 0,
+              "first_forward_s": 2.2628963270000213,
+              "forwards": 9,
+              "hits": 0,
+              "seconds": 16.545371440999986
+            },
+            "parent_unchanged": true,
+            "peak_rss_bytes": 4560617472,
+            "persistent_candidate": false,
+            "promotion_allowed": false,
+            "publication": false,
+            "remote_transfer": false,
+            "resume": {
+              "audited_s": 27.94531157800003,
+              "compute_s": 7.612467491000018,
+              "stages": {
+                "backward": 3.203890849000004,
+                "clip": 0.028366310000023987,
+                "forward": 2.8754155789999913,
+                "optimizer": 1.5047947529999988,
+                "optimizer_init": 0.0014603559999954996,
+                "restore": 16.122547133000012
+              }
+            },
+            "scientific_admission": false,
+            "scratch_bytes": 883233047,
+            "scratch_removed": true,
+            "steps_completed": 10,
+            "stream": {
+              "audited_s": 43.18479533100003,
+              "compute_s": 22.06089396899995,
+              "stages": {
+                "backward": 9.387905898000042,
+                "checkpoint": 14.964211033000026,
+                "clip": 0.08666649299999563,
+                "forward": 5.844454467999981,
+                "optimizer": 6.74186710999993,
+                "optimizer_init": 0.0015009260000056202,
+                "restore": 0.5242993070000352
+              }
+            },
+            "stream_ram": {
+              "audited_s": 20.414471882999976,
+              "compute_s": 16.50262220100001,
+              "stages": {
+                "backward": 8.968773408000004,
+                "clip": 0.07915909700005841,
+                "forward": 6.155764626999996,
+                "optimizer": 1.2989250689999494,
+                "optimizer_init": 0.0011497970000391433
+              }
+            },
+            "threads": 4,
+            "verified_sources": 60
+          },
+          "recorded_candidate_replies": null,
+          "recorded_base_replies": null
+        },
+        "data": {
+          "train_rows": null,
+          "test_rows": null,
+          "supervised_tokens": null,
+          "trainable_params": null
+        },
+        "sequence_length": null,
+        "generation_limit": null,
+        "source_integrity": null,
+        "dependency_lock_ok": null
+      }
+    }
+  ],
+  "automatic_monitor": null,
+  "settings": {
+    "job_id": 855269429774304,
+    "commit": "15676d9befac88bf0c12d0bcfd05eb16593d262e",
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "a10": false,
+    "cpu_only": true,
+    "task_execution_ms": 226000,
+    "quota_signal": false,
+    "provider_quota_denied": false
+  },
+  "registration": "research-journal"
+}
