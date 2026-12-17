@@ -1,0 +1,29 @@
+{
+  "status": "LIVE_DEPLOYED_VERIFIED",
+  "deployment": "2304eec4-020b-49f9-ab37-459461d6b08c",
+  "version": "c71176de-0c6c-40a3-9665-9961451002ac",
+  "previous_version": "59399b42-06b9-4d81-885e-a65cb0204949",
+  "source_commit": "1b691ae459849f096d19c5f0ce9cb014dc8d9009",
+  "ci": 50045731472,
+  "integrated_tests": 6,
+  "legacy_tests": 34,
+  "source_manifest": "1066be0e2866acdf3170c0b6ec69d920f4d0229b",
+  "verified_stage": "419f207cebf49de30ac28883886beb0751877d55",
+  "modules": 39,
+  "old_bindings_preserved": 50,
+  "new_bindings": 1,
+  "historical_registrations": 42,
+  "readback": {
+    "authentication": true,
+    "execution_scope": true,
+    "sqlite_export": true,
+    "active_inventory": 0,
+    "lease": "IDLE",
+    "dedupe_A": "ALREADY_CONSUMED",
+    "dedupe_B": "ALREADY_CONSUMED"
+  },
+  "parallel_capacity": 2,
+  "actual_overlap_observed": false,
+  "registry": "two consumed reviewed profiles only; admit new reviewed isolated sources before launch",
+  "rollback": "only after all jobs and ambiguous reservations reconciled"
+}
