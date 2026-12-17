@@ -1,0 +1,606 @@
+{
+  "github_run": 49987333858,
+  "job": 154084784710,
+  "source": "01107cabcc78d65db1e14cffeb0a7759c12c867c",
+  "started": "2026-12-17T05:53:36Z",
+  "updated": "2026-12-17T06:00:59Z",
+  "conclusion": "success",
+  "review": 49987333870,
+  "review_job": 154082408903,
+  "fixture": "public synthetic, CPU only",
+  "install_seconds": 24,
+  "rows": [
+    {
+      "tag": "host",
+      "admission": {
+        "cores": 4,
+        "available_bytes": 15423877120,
+        "cpu_count": 4,
+        "address_limit": 13110295552,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "budget_ceiling": 13110295552
+      },
+      "hardware": {
+        "cores": 4,
+        "available_bytes": 15256109056,
+        "cpu": "x86_64",
+        "model": "Intel(R) Xeon(R) 6975P-C",
+        "features": [
+          "amx_int8",
+          "amx_tile",
+          "avx2",
+          "avx512_bf16",
+          "avx512bw",
+          "avx512f"
+        ],
+        "torch": "2.11.0+cpu",
+        "threads": 4,
+        "interop": 1,
+        "capability": "AVX512",
+        "mkl": true,
+        "onednn": true,
+        "address_limit": 13110295552
+      },
+      "setup": 1.4774653629999648,
+      "sha": "01107cabcc78d65db1e14cffeb0a7759c12c867c",
+      "run": "49987333858",
+      "synthetic": true
+    },
+    {
+      "tag": "contracts",
+      "tests": 28,
+      "virtual": 1334927360,
+      "rss": 625815552,
+      "peak_virtual": 1439916032,
+      "peak_rss": 677146624
+    },
+    {
+      "tag": "tuning",
+      "choice": {
+        "mode": "exact",
+        "kernel": "torch",
+        "cache_bytes": 0,
+        "storage": "ram",
+        "wave": 8,
+        "min_elements": 0
+      },
+      "reused": true,
+      "hit": false,
+      "key": "0013447939e034a2ea8e5f08b1cb9c36f6f80e8421a140abb91200680b2bc1ab",
+      "records": [
+        {
+          "plan": {
+            "mode": "reference",
+            "kernel": "torch",
+            "cache_bytes": 0,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0
+          },
+          "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+          "active": true,
+          "cold": 0.19293428399987533,
+          "warm": [
+            0.17879867299984653,
+            0.17676847800021278
+          ],
+          "wall": 0.5485014349999346
+        },
+        {
+          "plan": {
+            "mode": "exact",
+            "kernel": "torch",
+            "cache_bytes": 134217728,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0
+          },
+          "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+          "active": true,
+          "cold": 0.18966097500015167,
+          "warm": [
+            0.17673579600000267,
+            0.1767966269999306
+          ],
+          "wall": 0.5431933980000849
+        },
+        {
+          "plan": {
+            "mode": "exact",
+            "kernel": "numba",
+            "cache_bytes": 0,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0
+          },
+          "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+          "active": true,
+          "cold": 0.5856247320002694,
+          "warm": [
+            0.4182001119997949,
+            0.43307044699986363
+          ],
+          "wall": 1.436895290999928
+        }
+      ]
+    },
+    {
+      "tag": "host",
+      "admission": {
+        "cores": 4,
+        "available_bytes": 15419289600,
+        "cpu_count": 4,
+        "address_limit": 13106396160,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "budget_ceiling": 13106396160
+      },
+      "hardware": {
+        "cores": 4,
+        "available_bytes": 15216627712,
+        "cpu": "x86_64",
+        "model": "Intel(R) Xeon(R) 6975P-C",
+        "features": [
+          "amx_int8",
+          "amx_tile",
+          "avx2",
+          "avx512_bf16",
+          "avx512bw",
+          "avx512f"
+        ],
+        "torch": "2.11.0+cpu",
+        "threads": 4,
+        "interop": 1,
+        "capability": "AVX512",
+        "mkl": true,
+        "onednn": true,
+        "address_limit": 13106396160
+      },
+      "setup": 1.2923391899998933,
+      "sha": "01107cabcc78d65db1e14cffeb0a7759c12c867c",
+      "run": "49987333858",
+      "synthetic": true
+    },
+    {
+      "tag": "memory",
+      "arm": "control",
+      "widths": [
+        64,
+        160,
+        256
+      ],
+      "seed": 517,
+      "scale": 1,
+      "proof": "938a5389ed1262aa7f1c1e9d8c05bde602f9195fb8f06f53681e6b448a956141",
+      "reference": "938a5389ed1262aa7f1c1e9d8c05bde602f9195fb8f06f53681e6b448a956141",
+      "mismatch": [
+        [],
+        [],
+        []
+      ],
+      "exact": true,
+      "elapsed_s": 12.812484010999924,
+      "slab_bytes": 0,
+      "stages": [
+        {
+          "stage": "backward",
+          "seconds": 5.457638291999956,
+          "share": 0.42585591599752437,
+          "n": 3,
+          "median_s": 1.8307106469999326,
+          "sd_s": 0.49810696111153874,
+          "min_s": 1.203491146000033,
+          "max_s": 2.4234364989999904
+        },
+        {
+          "stage": "forward",
+          "seconds": 3.223626288999867,
+          "share": 0.2515374329859949,
+          "n": 3,
+          "median_s": 1.0306418199998006,
+          "sd_s": 0.1799947676274431,
+          "min_s": 0.8793476999999257,
+          "max_s": 1.3136367690001407
+        },
+        {
+          "stage": "optimizer",
+          "seconds": 0.3685001020000982,
+          "share": 0.028753819891740497,
+          "n": 3,
+          "median_s": 0.10409950200005369,
+          "sd_s": 0.027658158372691113,
+          "min_s": 0.10246408800003337,
+          "max_s": 0.16193651200001113
+        },
+        {
+          "stage": "clip",
+          "seconds": 0.08180824500004746,
+          "share": 0.006383443395600792,
+          "n": 3,
+          "median_s": 0.027384422000068298,
+          "sd_s": 0.00022310991330241176,
+          "min_s": 0.026957456999980423,
+          "max_s": 0.027466365999998743
+        },
+        {
+          "stage": "optimizer_init",
+          "seconds": 0.0006758549998266972,
+          "share": 0.00005273651983397274,
+          "n": 1,
+          "median_s": 0.0006758549998266972,
+          "sd_s": 0,
+          "min_s": 0.0006758549998266972,
+          "max_s": 0.0006758549998266972
+        }
+      ],
+      "virtual": 3003592704,
+      "rss": 2421547008,
+      "peak_virtual": 3757559808,
+      "peak_rss": 3174903808
+    },
+    {
+      "tag": "host",
+      "admission": {
+        "cores": 4,
+        "available_bytes": 14688829440,
+        "cpu_count": 4,
+        "address_limit": 12485505024,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "budget_ceiling": 12485505024
+      },
+      "hardware": {
+        "cores": 4,
+        "available_bytes": 14574362624,
+        "cpu": "x86_64",
+        "model": "Intel(R) Xeon(R) 6975P-C",
+        "features": [
+          "amx_int8",
+          "amx_tile",
+          "avx2",
+          "avx512_bf16",
+          "avx512bw",
+          "avx512f"
+        ],
+        "torch": "2.11.0+cpu",
+        "threads": 4,
+        "interop": 1,
+        "capability": "AVX512",
+        "mkl": true,
+        "onednn": true,
+        "address_limit": 12485505024
+      },
+      "setup": 1.2598167379999268,
+      "sha": "01107cabcc78d65db1e14cffeb0a7759c12c867c",
+      "run": "49987333858",
+      "synthetic": true
+    },
+    {
+      "tag": "memory",
+      "arm": "slab",
+      "widths": [
+        64,
+        160,
+        256
+      ],
+      "seed": 517,
+      "scale": 1,
+      "proof": "938a5389ed1262aa7f1c1e9d8c05bde602f9195fb8f06f53681e6b448a956141",
+      "reference": "938a5389ed1262aa7f1c1e9d8c05bde602f9195fb8f06f53681e6b448a956141",
+      "mismatch": [
+        [],
+        [],
+        []
+      ],
+      "exact": true,
+      "elapsed_s": 11.202287058000138,
+      "slab_bytes": 44040192,
+      "stages": [
+        {
+          "stage": "backward",
+          "seconds": 4.457266226000229,
+          "share": 0.39777259065429527,
+          "n": 3,
+          "median_s": 1.4525846200001524,
+          "sd_s": 0.4682461754818031,
+          "min_s": 0.9295786400000452,
+          "max_s": 2.0751029660000313
+        },
+        {
+          "stage": "forward",
+          "seconds": 2.106739687000072,
+          "share": 0.18800835773371072,
+          "n": 3,
+          "median_s": 0.6709978070000489,
+          "sd_s": 0.21737511012094024,
+          "min_s": 0.45302089899996645,
+          "max_s": 0.9827209810000568
+        },
+        {
+          "stage": "optimizer",
+          "seconds": 0.42284268799994607,
+          "share": 0.03773506515357869,
+          "n": 3,
+          "median_s": 0.1382765070000005,
+          "sd_s": 0.03172043643147104,
+          "min_s": 0.103502576999972,
+          "max_s": 0.18106360399997357
+        },
+        {
+          "stage": "clip",
+          "seconds": 0.0785967490000985,
+          "share": 0.007014082372824585,
+          "n": 3,
+          "median_s": 0.026341420000107973,
+          "sd_s": 0.0003002531537211119,
+          "min_s": 0.02578125800005182,
+          "max_s": 0.026474070999938704
+        },
+        {
+          "stage": "optimizer_init",
+          "seconds": 0.0008477239998683217,
+          "share": 0.00007565205991521729,
+          "n": 1,
+          "median_s": 0.0008477239998683217,
+          "sd_s": 0,
+          "min_s": 0.0008477239998683217,
+          "max_s": 0.0008477239998683217
+        }
+      ],
+      "virtual": 3239985152,
+      "rss": 2307440640,
+      "peak_virtual": 3365294080,
+      "peak_rss": 2432376832
+    },
+    {
+      "tag": "host",
+      "admission": {
+        "cores": 4,
+        "available_bytes": 15200866304,
+        "cpu_count": 4,
+        "address_limit": 12920736358,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "budget_ceiling": 12920736358
+      },
+      "hardware": {
+        "cores": 4,
+        "available_bytes": 15134662656,
+        "cpu": "x86_64",
+        "model": "Intel(R) Xeon(R) 6975P-C",
+        "features": [
+          "amx_int8",
+          "amx_tile",
+          "avx2",
+          "avx512_bf16",
+          "avx512bw",
+          "avx512f"
+        ],
+        "torch": "2.11.0+cpu",
+        "threads": 4,
+        "interop": 1,
+        "capability": "AVX512",
+        "mkl": true,
+        "onednn": true,
+        "address_limit": 12920736358
+      },
+      "setup": 1.2856815659999938,
+      "sha": "01107cabcc78d65db1e14cffeb0a7759c12c867c",
+      "run": "49987333858",
+      "synthetic": true
+    },
+    {
+      "tag": "memory",
+      "arm": "slab_uncut",
+      "widths": [
+        64,
+        160,
+        256
+      ],
+      "seed": 517,
+      "scale": 1,
+      "proof": "938a5389ed1262aa7f1c1e9d8c05bde602f9195fb8f06f53681e6b448a956141",
+      "reference": "938a5389ed1262aa7f1c1e9d8c05bde602f9195fb8f06f53681e6b448a956141",
+      "mismatch": [
+        [],
+        [],
+        []
+      ],
+      "exact": true,
+      "elapsed_s": 9.040785853999978,
+      "slab_bytes": 44040192,
+      "stages": [
+        {
+          "stage": "backward",
+          "seconds": 2.3343497930000012,
+          "share": 0.25810437544527065,
+          "n": 3,
+          "median_s": 0.7789644269998917,
+          "sd_s": 0.26402808792612176,
+          "min_s": 0.4543264700000691,
+          "max_s": 1.1010588960000405
+        },
+        {
+          "stage": "forward",
+          "seconds": 2.1219459159997314,
+          "share": 0.23461930470749853,
+          "n": 3,
+          "median_s": 0.6891172329999335,
+          "sd_s": 0.22303317134385092,
+          "min_s": 0.4437106269999731,
+          "max_s": 0.9891180559998247
+        },
+        {
+          "stage": "optimizer",
+          "seconds": 0.3912106410000433,
+          "share": 0.043255376064738775,
+          "n": 3,
+          "median_s": 0.10425978800003577,
+          "sd_s": 0.03735973721895248,
+          "min_s": 0.10371359999999186,
+          "max_s": 0.1832372530000157
+        },
+        {
+          "stage": "clip",
+          "seconds": 0.08079866399975799,
+          "share": 0.008933746249600649,
+          "n": 3,
+          "median_s": 0.026745769999934055,
+          "sd_s": 0.00030199941472409427,
+          "min_s": 0.02669396299984328,
+          "max_s": 0.027358930999980657
+        },
+        {
+          "stage": "optimizer_init",
+          "seconds": 0.0008470440000110102,
+          "share": 0.00009365595646937626,
+          "n": 1,
+          "median_s": 0.0008470440000110102,
+          "sd_s": 0,
+          "min_s": 0.0008470440000110102,
+          "max_s": 0.0008470440000110102
+        }
+      ],
+      "virtual": 3333206016,
+      "rss": 2399870976,
+      "peak_virtual": 3499409408,
+      "peak_rss": 2565582848
+    },
+    {
+      "tag": "host",
+      "admission": {
+        "cores": 4,
+        "available_bytes": 15198584832,
+        "cpu_count": 4,
+        "address_limit": 12918797107,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "budget_ceiling": 12918797107
+      },
+      "hardware": {
+        "cores": 4,
+        "available_bytes": 15174053888,
+        "cpu": "x86_64",
+        "model": "Intel(R) Xeon(R) 6975P-C",
+        "features": [
+          "amx_int8",
+          "amx_tile",
+          "avx2",
+          "avx512_bf16",
+          "avx512bw",
+          "avx512f"
+        ],
+        "torch": "2.11.0+cpu",
+        "threads": 4,
+        "interop": 1,
+        "capability": "AVX512",
+        "mkl": true,
+        "onednn": true,
+        "address_limit": 12918797107
+      },
+      "setup": 1.265794557999925,
+      "sha": "01107cabcc78d65db1e14cffeb0a7759c12c867c",
+      "run": "49987333858",
+      "synthetic": true
+    },
+    {
+      "tag": "memory",
+      "arm": "fused_adam",
+      "widths": [
+        64,
+        160,
+        256
+      ],
+      "seed": 517,
+      "scale": 1,
+      "proof": "4c6422c19164e9d5b1213aff0ad7de5d0eb3359f15421cd8d02ac9eb1db1aa31",
+      "reference": "938a5389ed1262aa7f1c1e9d8c05bde602f9195fb8f06f53681e6b448a956141",
+      "mismatch": [
+        [
+          "weights"
+        ],
+        [
+          "norm",
+          "raw",
+          "clipped",
+          "weights",
+          "moments",
+          "scalars"
+        ],
+        [
+          "norm",
+          "raw",
+          "clipped",
+          "weights",
+          "moments",
+          "scalars"
+        ]
+      ],
+      "exact": false,
+      "elapsed_s": 12.417031493999957,
+      "slab_bytes": 0,
+      "stages": [
+        {
+          "stage": "backward",
+          "seconds": 5.448188263999782,
+          "share": 0.43865624628468985,
+          "n": 3,
+          "median_s": 1.7920142439998017,
+          "sd_s": 0.49927571679524085,
+          "min_s": 1.2169564069999979,
+          "max_s": 2.4392176129999825
+        },
+        {
+          "stage": "forward",
+          "seconds": 3.093485928000291,
+          "share": 0.24906938955793256,
+          "n": 3,
+          "median_s": 1.0376601950001714,
+          "sd_s": 0.105727967914997,
+          "min_s": 0.8985454260000552,
+          "max_s": 1.1572803070000646
+        },
+        {
+          "stage": "optimizer",
+          "seconds": 0.16444531000001916,
+          "share": 0.013240174331048678,
+          "n": 3,
+          "median_s": 0.03663697399997545,
+          "sd_s": 0.026431794675597774,
+          "min_s": 0.0356176630000391,
+          "max_s": 0.09219067300000461
+        },
+        {
+          "stage": "clip",
+          "seconds": 0.07901616300000569,
+          "share": 0.0063619191881514395,
+          "n": 3,
+          "median_s": 0.026127098000188198,
+          "sd_s": 0.0003442912902975147,
+          "min_s": 0.02606477399990581,
+          "max_s": 0.026824290999911682
+        },
+        {
+          "stage": "optimizer_init",
+          "seconds": 0.0006863660000817617,
+          "share": 0.000055262174980764355,
+          "n": 1,
+          "median_s": 0.0006863660000817617,
+          "sd_s": 0,
+          "min_s": 0.0006863660000817617,
+          "max_s": 0.0006863660000817617
+        }
+      ],
+      "virtual": 2788065280,
+      "rss": 2204983296,
+      "peak_virtual": 3807322112,
+      "peak_rss": 3223748608
+    }
+  ]
+}

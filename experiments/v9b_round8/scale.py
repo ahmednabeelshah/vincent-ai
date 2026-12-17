@@ -125,3 +125,35 @@ def threads(emit):
             trace.append(w.update(extend(row,192),audit=True))
     emit('thread_probe',threads=torch.get_num_threads(),proof=digest(trace),
          seed=919,scale=.13,cost=e.clock.report())
+
+
+def first_pass(emit):
+    """No KV, no oracle in the candidate. Digest all native forward logits in both arms."""
+    from .notebook import execute
+    for seed in (907,911):
+        m,tok,_ = fixture(seed,.25)
+        m.eval().requires_grad_(False)
+        tasks = [dict(id=i,prompt=f'{i+1} minus {i}?'+(' Explain.'*i),expected='1') for i in range(3)]
+        reference = None
+        order = ('reference','cached') if seed==907 else ('cached','reference')
+        for arm in order:
+            trace = []
+            def collect(module,args,out):
+                trace.append(tensors([('logits',out['logits'])]))
+            with m.register_forward_hook(collect):
+                start = time.perf_counter()
+                result = execute(m,tok,tasks=tasks,fixture=True,guard=lambda:None,
+                                 mode='reference' if arm=='reference' else 'exact',
+                                 cache_bytes=0 if arm=='reference' else 256*MIB)
+                elapsed = time.perf_counter()-start
+            score,info = result['score'],result['receipt']
+            proof = digest([trace,score])
+            if reference is None:
+                reference = proof
+            require(trace and reference==proof and info['generations'][0]['path']=='reference',
+                    'first pass logits or outputs diverged')
+            if arm=='cached':
+                require(info['weights']['hits']>0,'cold cache inactive')
+            emit('first_pass',seed=seed,scale=.25,name=arm,proof=proof,forwards=len(trace),
+                 tokens=sum(len(r['generated_ids']) for r in score['outputs']),
+                 seconds=elapsed,weights=info['weights'],cost=info['performance'])

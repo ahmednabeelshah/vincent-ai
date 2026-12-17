@@ -35,3 +35,6 @@ jobs:
           echo "R8_INSTALL_END $(date +%s)"
       - name: Bounded native topology benchmarks and contracts
         run: python -m experiments.v9b_round8.ci
+      - name: Cold-panel native output and all-logit comparison
+        if: contains(github.event.head_commit.message, '[r8-first-pass]')
+        run: python -m experiments.v9b_round8.ci first_pass

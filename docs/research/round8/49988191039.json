@@ -1,0 +1,130 @@
+{
+  "github_run": 49988191039,
+  "job": 154085635796,
+  "source": "1ea4601cebef09e316810f206ee1163c4b5f72f5",
+  "started": "2026-12-17T06:00:06Z",
+  "updated": "2026-12-17T06:01:57Z",
+  "conclusion": "success",
+  "review": 49988191011,
+  "review_job": 154085212038,
+  "fixture": "public synthetic, CPU only",
+  "install_seconds": 24,
+  "rows": [
+    {
+      "tag": "host",
+      "admission": {
+        "cores": 4,
+        "available_bytes": 15445315584,
+        "cpu_count": 4,
+        "address_limit": 13128518246,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "budget_ceiling": 13128518246
+      },
+      "hardware": {
+        "cores": 4,
+        "available_bytes": 15309328384,
+        "cpu": "x86_64",
+        "model": "Intel(R) Xeon(R) 6975P-C",
+        "features": [
+          "amx_int8",
+          "amx_tile",
+          "avx2",
+          "avx512_bf16",
+          "avx512bw",
+          "avx512f"
+        ],
+        "torch": "2.11.0+cpu",
+        "threads": 4,
+        "interop": 1,
+        "capability": "AVX512",
+        "mkl": true,
+        "onednn": true,
+        "address_limit": 13128518246
+      },
+      "setup": 1.8617136750000327,
+      "sha": "1ea4601cebef09e316810f206ee1163c4b5f72f5",
+      "run": "49988191039",
+      "synthetic": true
+    },
+    {
+      "tag": "contracts",
+      "tests": 35,
+      "virtual": 1380380672,
+      "rss": 646987776,
+      "peak_virtual": 1455300608,
+      "peak_rss": 708685824
+    },
+    {
+      "tag": "tuning",
+      "choice": {
+        "mode": "exact",
+        "kernel": "torch",
+        "cache_bytes": 0,
+        "storage": "ram",
+        "wave": 8,
+        "min_elements": 0
+      },
+      "reused": true,
+      "hit": false,
+      "key": "e33686e7228026ef5d1ae2a6bad0b85263c5282abd12b5889dd418386cd4d4a1",
+      "records": [
+        {
+          "plan": {
+            "mode": "reference",
+            "kernel": "torch",
+            "cache_bytes": 0,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0
+          },
+          "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+          "active": true,
+          "cold": 0.20728465500008042,
+          "warm": [
+            0.19925949699995726,
+            0.20089889600001243
+          ],
+          "wall": 0.6074430480000501
+        },
+        {
+          "plan": {
+            "mode": "exact",
+            "kernel": "torch",
+            "cache_bytes": 134217728,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0
+          },
+          "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+          "active": true,
+          "cold": 0.20515153299993472,
+          "warm": [
+            0.1919156930000554,
+            0.2063185599999997
+          ],
+          "wall": 0.6033857859999898
+        },
+        {
+          "plan": {
+            "mode": "exact",
+            "kernel": "numba",
+            "cache_bytes": 0,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0
+          },
+          "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+          "active": true,
+          "cold": 0.6986009949998788,
+          "warm": [
+            0.22008798900003512,
+            0.2319786620000741
+          ],
+          "wall": 1.150667645999988
+        }
+      ]
+    }
+  ]
+}

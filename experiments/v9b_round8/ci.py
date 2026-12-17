@@ -79,6 +79,10 @@ if __name__ == '__main__':
     admit()
     import sys
     if len(sys.argv)>1:
+        if sys.argv[1] == "first_pass":
+            from .scale import first_pass
+            first_pass(emit)
+            raise SystemExit
         if sys.argv[1] == "memory":
             from .memory_screen import run
             run(emit,sys.argv[2])

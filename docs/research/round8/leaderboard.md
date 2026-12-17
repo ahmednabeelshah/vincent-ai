@@ -52,3 +52,16 @@ Three generation repetitions per seed and path, six synthetic prompts and up to 
 The same process ran the arms in native, KV, cached-KV order. Full caching used 2,074,148,864 bytes with 7,616 cache hits. Process peak reached 3.66 GB. The speed ratio is a single observation on public random weights. There is no distribution estimate. It excludes creation of the required reference certificate. A first evaluation on new private weights still incurs the reference cost. No accuracy gain follows.
 
 The separate training sensitivity test at 0.13 scale took 1.360, 1.315 and 1.071 s for one, two and four threads. One and four shared a proof. Two differed. The combined proof alone cannot locate the first divergence. Pin the original thread count and never move an existing exact continuation to a new thread count without revalidation.
+
+## Memory and optimizer screen
+
+[Fresh-process matched training](49987333858.json). Widths 64, 160 and 256, seed 517, full-width synthetic matrices. Times include the three step audits, initialization and any compilation. The two workspace trials use the existing reusable aligned slab. Neither enables selective replay.
+
+| Arm | Audited elapsed | Peak RSS, decimal GB | Per-step comparison |
+|---|---:|---:|---|
+| Native reentrant | 12.812 s | 3.175 | Control |
+| Reentrant with workspace | 11.202 s | 2.432 | All matched |
+| Workspace without layer checkpointing | 9.041 s | 2.566 | All matched |
+| Fused AdamW | 12.417 s | 3.224 | First step weights differed |
+
+The reentrant workspace reduced measured peak RSS by 23.4%. The uncut trial reduced audited elapsed time by 29.4%. Both are candidates for further review, with one full-size seed only and no new private evidence. The uncut path changes activation lifetime and remains outside exact mode. Fused AdamW reduced optimizer time from 0.369 to 0.164 seconds but changed weights on step 1 and gradients and moments on later steps. Reject it for exact training. The CI job succeeds when it captures the expected research comparison, even when a candidate fails numerical parity.
