@@ -1,3 +1,7 @@
+## Exact CPU contract continuation
+
+Reviewed source CI 49942835402 SUCCESS and public contract CI 49942835422 SUCCESS (9/9 fixtures; actual native tokenizer, split screening and custody fixtures). Added already checked-in full CPU kernel regression to the exact-commit contract gate to cover tied-rank NumPy, Numba serial/parallel, TorchScript and bounded worker SHA parity as required by AGENTS. No new private job yet. Await both exact-commit gates.
+
 ## Public contract bootstrap correction
 
 Run 49942647729 failed in the fresh runner before tests: safetensors.torch imports packaging, not installed by its metadata. Pinned packaging==25.0 in both repaired notebook and public workflow. Review run 49942647670 passed, but no private submit until both new CI gates pass. No CPU private compute initiated.

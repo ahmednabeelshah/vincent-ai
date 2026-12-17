@@ -11,7 +11,8 @@ dbutils.library.restartPython()
 
 # COMMAND ----------
 
-"""Actual V9B private CPU engineering parity only. No candidate publication."""
+"""Actual V9B private CPU engineering parity only. No candidate publication.
+Admission requires native tokenizer and all CPU kernel contract tests."""
 import gc
 import json
 import os

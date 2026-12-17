@@ -17,6 +17,8 @@ jobs:
       VINCENT_CPU_PROFILE: github-public
       CUDA_VISIBLE_DEVICES: ''
       NUMBA_THREADING_LAYER: workqueue
+      NUMBA_NUM_THREADS: '4'
+      VINCENT_CPU_KERNEL_TESTS: '1'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -43,3 +45,4 @@ jobs:
               raise AssertionError('public custody must fail closed')
           PY
           python -m unittest experiments.v9b_r3.round45_data_boundary_test bridge.checkpoint_custody_test -v
+          python -m unittest discover -s experiments/v9b_programs -p test_cpu_tokenizer_contract.py -v
