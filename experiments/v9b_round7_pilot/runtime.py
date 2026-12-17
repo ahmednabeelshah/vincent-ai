@@ -35,8 +35,8 @@ def run(dbutils,g,lease,root,report):
     from vincent.neural_fusion.paired_checkpoint_eval import batch_greedy,numeric_answer
     from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
     from decimal import Decimal
-    # Adapter deliberately absent until Codex supplies reviewed native-compatible
-    # implementation. Never silently fall back to a different training policy.
+    # Explicit native-reference mode uses the byte-pinned recovered objective.
+    # The Round8 optimized profile remains held; no automatic fallback.
     from experiments.v9b_round7_pilot.round8_adapter import exact_session,verify_adapter
     require(verify_adapter(g,root) is True,"unverified exact adapter")
     before=inventory(VOLUME);require(len(before)==16,"parent inventory")
@@ -62,7 +62,7 @@ def run(dbutils,g,lease,root,report):
             x=a[12*i:12*(i+1)];y=b[12*i:12*(i+1)]
             out[k]=dict(correct=sum(y),wins=sum(not p and q for p,q in zip(x,y)),losses=sum(p and not q for p,q in zip(x,y)),n=12)
         return out
-    report.update(actual_model=True,optimizer_steps=0,cpu_threads=threads,audit=audit,arms={},promotion_allowed=False,stage="RESTORE")
+    report.update(actual_model=True,optimizer_steps=0,cpu_threads=threads,audit=audit,arms={},promotion_allowed=False,stage="RESTORE",execution_profile=g["plan"].get("execution_profile","round8_exact"))
     start=time.monotonic()
     with tempfile.TemporaryDirectory(prefix="vincent-r7-pilot-") as tmp:
         scratch=Path(tmp)

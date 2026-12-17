@@ -17,7 +17,11 @@ def blockers(doc):
     if type(doc.get("updates_per_arm"))!=int or not 1<=doc["updates_per_arm"]<=4 or doc.get("arms")!=2:bad.append("pilot_bound")
     evidence=doc.get("evidence")
     if not isinstance(evidence,dict):evidence={}
-    for gate in REQUIRED:
+    profile=doc.get("execution_profile","round8_exact")
+    if profile not in ("round8_exact","native_reference"):bad.append("execution_profile")
+    if profile=="native_reference" and doc.get("engine_commit")!="6db5c58ba9934ed15349f58e2bb8966a5efaa049":bad.append("native_reference_source")
+    required=tuple("native_reference_compatibility" if gate=="codex_round8_ack" and profile=="native_reference" else gate for gate in REQUIRED)
+    for gate in required:
         receipt=evidence.get(gate)
         if not isinstance(receipt,dict) or receipt.get("verified") is not True or not HEX.fullmatch(str(receipt.get("receipt_sha256",""))) or receipt.get("experiment_digest")!=doc.get("experiment_digest"):
             bad.append(gate)
