@@ -1,3 +1,6 @@
+# First synthetic contract: HOLD
+Run 49999747322 failed 1/3: initial logits exact and all gradients present/finite, but SGD squared-logit one-step displacement assertion failed. Inventory/unknown-buffer tests passed, review 49999747223 passed. No B actual update or private launch. New diagnostic uses causal CE, Adam and exact converted parameter names (not bridges/norms selected by ambiguous suffix); retains strict all converted tensors nonzero gradient and changed gate. Failure preserved; no relaxation or claim of SGD success.
+
 # Vincent B independent lineage
 # Vincent B — full native network
 Owner directive 2026-12-17: all neural weights in all 27 native peer banks and all 56 expansion blocks, plus shared core/bridges/router/readout. These are extracted peer-derived native modules, not complete upstream LLMs. No LoRA-only or selective-unfreeze substitute. Same original immutable V9B parent, separate lineage. Never mutate A or load B with A's frozen-buffer optimizer/cache.

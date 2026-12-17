@@ -1,5 +1,10 @@
 """Synthetic public contracts only: real 27-bank topology, small random weights."""
 import unittest
+import os
+if os.getenv("GITHUB_ACTIONS")=="true":
+    from experiments.v9b_engine.resources import enter
+    admission=enter(threads=2,limit=4*1024**3)
+    print("VINCENT_B_RESOURCE",admission,flush=True)
 import torch
 from .inventory import classify
 from .convert import promote_disposable
@@ -20,18 +25,24 @@ class FullNetworkTests(unittest.TestCase):
         x,_=stress(1,12)
         m.eval()
         with torch.no_grad(): ref=m(x)["logits"].clone()
+        names={n[:-2] for n,b in m.named_buffers() if n.endswith("_q")}
         report=promote_disposable(m)
         self.assertEqual(report["added"],info["int8_elements"])
         with torch.no_grad(): self.assertTrue(torch.equal(ref,m(x)["logits"]))
-        m.train(); opt=torch.optim.SGD(m.parameters(),lr=.001)
-        loss=m(x)["logits"].square().mean(); loss.backward()
+        m.train(); opt=torch.optim.Adam(m.parameters(),lr=.0003,foreach=False)
+        z=m(x)["logits"][:,:-1]; loss=torch.nn.functional.cross_entropy(z.reshape(-1,z.shape[-1]),x[:,1:].reshape(-1)); loss.backward()
         ps=dict(m.named_parameters())
         self.assertTrue(all(p.grad is not None and torch.isfinite(p.grad).all() for p in ps.values()))
-        converted=[p for n,p in ps.items() if n.rsplit(".",1)[-1] in ("gate","up","down","weight","norm_weight") and (".base." in n or ".blocks." in n)]
-        self.assertTrue(converted)
-        before=[p.detach().clone() for p in converted]
+        self.assertEqual(len(names),report["added_tensors"])
+        converted={n:ps[n] for n in sorted(names)}
+        self.assertEqual(sum(p.numel() for p in converted.values()),report["added"])
+        zero=[n for n,p in converted.items() if not torch.count_nonzero(p.grad)]
+        before={n:p.detach().clone() for n,p in converted.items()}
         opt.step()
-        self.assertTrue(all(not torch.equal(a,b) for a,b in zip(before,converted)))
+        unchanged=[n for n,p in converted.items() if torch.equal(before[n],p)]
+        print("VINCENT_B_SYNTHETIC_UPDATE",dict(added_tensors=len(names),zero_grad=len(zero),unchanged=len(unchanged),loss=float(loss.detach()),total=report["total"]),flush=True)
+        self.assertFalse(zero,zero)
+        self.assertFalse(unchanged,unchanged)
     def test_unknown_buffer_rejected_before_mutation(self):
         m,_=fixture(.03,261217)
         m.register_buffer("unknown_neural",torch.ones(1))
