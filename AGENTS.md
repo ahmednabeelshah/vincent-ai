@@ -1,3 +1,6 @@
+## Round 7 isolated research — 2026-12-17
+Read latest main AGENTS.md and docs/research/round7/README.md. Normal ChatGPT High coordinates; Codex supports implementation. Public CPU tests only through GitHub Actions, private training only admitted free Databricks MCP V2. Preserve all banks, blocks, datasets, checkpoints and sealed panels. No promotion, quota bypass, paid compute, main changes or deployment. Do not repeat completed R6 diagnostic or Round45 parity. Native Journal and R6 Lineage remain distinct. Round7 code is opt-in and unvalidated until exact CI evidence.
+
 ## Round 6 on research/round6-adaptive-intelligence • 17 December 2026
 
 Read the latest main policy first, then [Round 6](docs/research/round6/README.md), the [exact review ledger](docs/research/round6/receipts.json), [private execution guide](docs/research/round6/execution.md) and the live integration handoff. Preserve the original V9B parent and all 27 banks, 56 expansion blocks, 29 registrations, 395 trainable tensors, 73,586,059 elements and 256 buffers. Never edit the fixed parser, historical panel or sealed acceptance rules to improve a score.

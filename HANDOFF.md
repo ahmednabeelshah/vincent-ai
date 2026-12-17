@@ -1,3 +1,6 @@
+## Round 7 initial recovery and implementation — 2026-12-17
+Read docs/research/round7/README.md for live receipts, hypothesis ledger, new fixture and exact source pins. Latest live Round45 training parity and R6 diagnostic completed; no additional private job needed to repeat them. Imported checkpoint sync engineering blobs from 881fc17b31c7be71a11beb0a97deb87126c710f9; Round6 base cbd85b42780516a0a85d28be1201f4493a051853. Eight model releases plus a separate 1190-byte synthetic custody smoke verified by metadata. No byte-level recovery in this session. H1 width audit and H2 toy residual exchange implemented but not yet validated; no learning gain. Inspect exact public workflow evidence; do not rerun if quota exhausted. Lineage-specific custody integration, H1 private notebook and semantic clearance still pending. No promotion.
+
 ## Round 6 handoff • 17 December 2026
 
 **Engineering validated. No demonstrated V9B learning gain.** This isolated branch starts from integration aaf0ed5ee4cdd257b61ab2ed958b97be92b422ee. Main policy read at aaa53f0541c8e9f90d3ac19bffa67ba574a8436b. No private job, credential operation, checkpoint transfer, deployment or production change was made by Round 6. Older instructions below describe earlier states.
