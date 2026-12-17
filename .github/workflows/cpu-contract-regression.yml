@@ -1,0 +1,59 @@
+name: CPU research contract regression
+on:
+  push:
+    branches: [research/round6-adaptive-intelligence]
+    paths:
+      - 'experiments/v9b_round6/**'
+      - 'experiments/v9b_round5/**'
+      - 'experiments/v9b_engine/**'
+      - 'experiments/v9b_r3/**'
+      - 'experiments/v9b_programs/test_cpu_tokenizer_contract.py'
+      - 'notebooks/research/cpu_*.py'
+      - 'vincent/neural_fusion/**'
+      - '.github/workflows/cpu-contract-regression.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-round6-public-cpu
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      VINCENT_CPU_KERNEL_TESTS: '1'
+      CUDA_VISIBLE_DEVICES: ''
+      NUMBA_THREADING_LAYER: workqueue
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify pinned review, deployment isolation and public scope
+        run: |
+          echo 'ce16d5553728f2f58fd53a00cf823d0e390f3f5fb92ec4cd2b9a1114b90692cb  .github/workflows/vincent-reviewed-research.yml' | sha256sum -c -
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python docs/research/round5/verify.py
+          python -m experiments.v9b_round5.scope_tests
+          python -m compileall -q experiments/v9b_r3 experiments/v9b_round6 notebooks/research vincent/neural_fusion/paired_checkpoint_eval.py
+      - name: Install pinned public CPU wheels
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Checked-out tokenizer, kernels and bounded parallel hashes
+        run: python -m experiments.v9b_round6.ci contract
+      - name: Native engine, recovery and Round 5 regressions
+        run: |
+          python -m experiments.v9b_engine.tests
+          python -m experiments.v9b_round5.tests
+      - name: Round 6 gradients, recovery, evidence gates and isolation
+        run: python -m experiments.v9b_round6.ci regression
+      - name: Bounded matched synthetic ablations
+        if: contains(github.event.head_commit.message, '[R6-screen]')
+        run: python -m experiments.v9b_round6.ci comparison
