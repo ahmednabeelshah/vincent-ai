@@ -1,3 +1,6 @@
+# B isolated checkpoint contract staged
+Distinct local-only per-parameter safetensors format (FP32 weights, Adam moments, exact step clocks, immutable parent and hashed manifest/shards); synthetic uninterrupted vs restored second-step equality and wrong-lineage rejection. No actual private publication. Actual disposable probe 954f572de392772f0b1930b74763585268739fac, pinned review 50002166078 PASS; require checkpoint contract PASS before admission. 
+
 # Full gradient engineering PASS; actual disposable step staged
 CI 50001547460/job154128821637: 5/5 contracts, two-step bit-exact raw/clipped gradients, weight and moment hashes, clock and loss. Review 50001547506 passed. Entry cpu_vincent_b_actual_step.py has explicit capacity gates, source pins, initial logit equality and all 520 gradient/update coverage, immutable parent verification. Width-12 engineering only, no persistence or learning claim. Persistent checkpoint requires separate B format; if insufficient capacity HOLD. Do not overlap private jobs. 
 
