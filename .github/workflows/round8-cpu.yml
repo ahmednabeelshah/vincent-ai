@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        arm: [rehearsal, contracts]
+        arm: [scratch, contracts]
     env:
       VINCENT_CPU_PROFILE: github-public
       CUDA_VISIBLE_DEVICES: ''
@@ -59,6 +59,9 @@ jobs:
       - name: Native transfer and checkpoint regression
         if: matrix.arm == 'contracts'
         run: python -m experiments.v9b_round8.ci
-      - name: Training and interruption parity
-        if: matrix.arm == 'rehearsal'
-        run: python -m experiments.v9b_round8.ci rehearse
+      - name: Matched first-pass SIMD study
+        if: matrix.arm == 'scratch'
+        run: |
+          for mode in native torch simd; do
+            python -m experiments.v9b_round8.ci scratch "$mode"
+          done

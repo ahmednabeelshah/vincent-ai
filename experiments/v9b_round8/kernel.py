@@ -9,7 +9,10 @@ import torch
 
 
 @contextmanager
-def compiled():
+def compiled(*, scratch_elements=0):
+    """Optional scratch aliases the next result. Only for immediate synchronous consumption."""
+    if type(scratch_elements) is not int or not 0<=scratch_elements<=64*1024**2:
+        raise ValueError("scratch limit")
     with tempfile.TemporaryDirectory() as tmp:
         start = time.perf_counter()
         path = str(Path(tmp)/'kernel.so')
@@ -22,6 +25,7 @@ def compiled():
         lib.lanes.argtypes = []
         lib.lanes.restype = c.c_int
         width = lib.lanes()
+        scratch = torch.empty(scratch_elements,dtype=torch.float32,device="cpu") if scratch_elements else None
 
         def run(q, s, lanes=width):
             if not (q.dtype == torch.int8 and s.dtype == torch.float32 and q.ndim == 2
@@ -29,7 +33,12 @@ def compiled():
                     and q.is_contiguous() and s.is_contiguous() and not s.requires_grad
                     and not q.is_neg() and not s.is_neg() and q.numel()):
                 raise ValueError('frozen contiguous nonempty CPU weights required')
-            out = torch.empty(q.shape, dtype=torch.float32, device='cpu')
+            if scratch is not None:
+                if q.numel()>scratch_elements or torch.is_grad_enabled():
+                    raise ValueError("unsafe scratch access")
+                out = scratch[:q.numel()].view_as(q)
+            else:
+                out = torch.empty(q.shape, dtype=torch.float32, device="cpu")
             lib.decode(q.data_ptr(), s.data_ptr(), out.data_ptr(), *q.shape, lanes)
             return out
         yield run, width, time.perf_counter()-start
