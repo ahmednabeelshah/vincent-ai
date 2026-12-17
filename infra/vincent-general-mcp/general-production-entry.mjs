@@ -1,3 +1,4 @@
+import {permitCpuMutation} from './cpu-group-runtime.mjs';
 import {standalone} from './standalone.mjs';
 import {handleBridge} from './interactive-notebook-bridge.mjs';
 import {handleNotebookTelemetry} from './interactive-notebook-monitor.mjs';
@@ -19,9 +20,16 @@ import {monitorRun,monitorConfigured} from './general-owner-monitor.mjs';
 export {VincentGpuJournal} from './general-journal-do.mjs';
 const reviewedFreeEnrollment=env=>freeEditionEnrollment(env)!==null;
 const reviewedFactory=env=>createReviewedRuntime(env,{api:makeGeneralDatabricksTransport(env,{freeEnrollment:reviewedFreeEnrollment}),journal:coordinatedJournal(env),freeEnrollment:reviewedFreeEnrollment,inspect:inspectReadiness,verifySource:verifyReviewedSource,digest:x=>digestHex('SHA-256',x)});
-const researchFactory=env=>({api:makeGeneralDatabricksTransport(env),journal:coordinatedJournal(env),
- inspect:inspectReadiness,registered:()=>sharedJournal(env).researchIds(),
- arm:id=>sharedJournal(env).armResearch(id),poll:id=>sharedJournal(env).researchStatus(id)});
+const researchFactory=env=>{
+ const stub=sharedJournal(env),shared=env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary');
+ const group={view:()=>stub.cpuView(),plan:x=>stub.cpuPlan(x),begin:x=>stub.cpuBegin(x),
+  join:x=>stub.cpuJoin(x),permit:x=>stub.cpuPermit(x),mark:x=>stub.cpuMark(x),
+  record:x=>stub.cpuRecord(x),verify:x=>stub.cpuVerify(x),arm:id=>stub.cpuArm(id)};
+ const api=makeGeneralDatabricksTransport(env,{cpuPermit:(profile,stage,runs)=>permitCpuMutation(profile,stage,runs,{group,shared})});
+ const journal={...coordinatedJournal(env),reconcileCpuGroup:()=>stub.reconcileCpuGroup(true)};
+ return {api,journal,inspect:inspectReadiness,parallel:{group,shared},registered:()=>stub.researchIds(),
+  arm:id=>stub.armResearch(id),poll:id=>stub.researchStatus(id)};
+};
 const existingWorker=createWorker({standaloneFactory:standalone,researchFactory,reviewedFactory,nativeFactory:env=>createNativeRuntime(env,{journal:coordinatedJournal(env)}),connectionProbe,monitor:monitorRun,monitorReady:monitorConfigured,standingFactory:(env,opts)=>createStandingRuntime(env,{...opts,journalFactory:coordinatedJournal}),runtimeFactory:(env,opts)=>createProductionRuntime(env,{...opts,journalFactory:coordinatedJournal})});
 
 export {VincentGeneralReadinessEvidence} from './general-readiness-evidence.mjs';
