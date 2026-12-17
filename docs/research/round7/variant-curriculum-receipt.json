@@ -1,0 +1,32 @@
+{
+  "schema": "round7-curriculum-design-receipt-v1",
+  "source_commit": "fd162541712e32470891cf2a2f9849f78baff688",
+  "contract": {
+    "run_id": 49985998248,
+    "job_id": 154078095744,
+    "passed": 5,
+    "conclusion": "success"
+  },
+  "review": {
+    "run_id": 49985998201,
+    "job_id": 154078095549,
+    "passed": 83,
+    "conclusion": "success"
+  },
+  "tests": [
+    "variant coverage and disjoint rows",
+    "invalid metadata rejection",
+    "insufficient capacity and budget fail closed",
+    "order invariance",
+    "widening without truncation"
+  ],
+  "actual_model": false,
+  "private_admission": false,
+  "decision": "conditional planning only; wait for actual terminal results before choosing a learning intervention",
+  "active_actual": {
+    "run_id": 765526953727288,
+    "state": "RUNNING",
+    "duration_ms": 782913,
+    "provider_quota_denied": false
+  }
+}
