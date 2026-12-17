@@ -1,6 +1,6 @@
 {
   "schema": 1,
   "free_accounts_confirmed": true,
-  "scope": "one request per shortlisted model, public synthetic fixture only",
-  "request": "owner confirmed all three secrets added after free-only setup instructions"
+  "scope": "one request per model: Gemini transient 503 retry and two catalog-confirmed OpenRouter zero-price models, no Groq retry",
+  "prior_catalog_run": 50073914955
 }
