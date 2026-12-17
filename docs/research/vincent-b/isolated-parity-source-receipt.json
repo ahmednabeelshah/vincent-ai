@@ -1,0 +1,19 @@
+{
+  "source": "c6ab406aad3f1a3a02a78cff2e633c464e0eaecc",
+  "notebook_sha256": "a23ecf1079a21a7428f26056ec90239f327e9288fa7ea1802a6b851aa0556e32",
+  "authenticated_review_digest": "532173da4a3bc630259972e57684c050766481bdd8df9544ba6649e960d5b1d3",
+  "contract": {
+    "run": 50034636647,
+    "job": 154240953722,
+    "conclusion": "success",
+    "evidence": "Public mocked child transport, fail-closed, deadline and source compile contracts only"
+  },
+  "review": {
+    "run": 50034636312,
+    "job": 154240951793,
+    "conclusion": "success"
+  },
+  "actual_model": false,
+  "submitted": false,
+  "blocker": "A 758985520283232 RUNNING at last observation; no overlap. Fresh CPU admission required after terminal reconciliation."
+}
