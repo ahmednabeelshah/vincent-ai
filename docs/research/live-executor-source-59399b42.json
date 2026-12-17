@@ -1,0 +1,228 @@
+{
+  "active": [
+    {
+      "version_id": "59399b42-06b9-4d81-885e-a65cb0204949",
+      "percentage": 100
+    }
+  ],
+  "latest": "59399b42-06b9-4d81-885e-a65cb0204949",
+  "version": "59399b42-06b9-4d81-885e-a65cb0204949",
+  "binding_count": 50,
+  "named_handlers": [
+    {
+      "name": "VincentGpuJournal",
+      "handlers": [
+        "class"
+      ]
+    },
+    {
+      "name": "VincentGeneralReadinessEvidence",
+      "handlers": [
+        "__workflow_entrypoint",
+        "run"
+      ]
+    }
+  ],
+  "manifest": [
+    {
+      "name": "cpu-research-runtime.mjs",
+      "bytes": 7504,
+      "sha256": "b5f2f8130a1166ddbd1ad6094f31e577c868e6fa5ba8e3fe05b6f2c093fcffc5"
+    },
+    {
+      "name": "file-admission.mjs",
+      "bytes": 5112,
+      "sha256": "466f60d09f2a0c5b8c67dcacd563e360154ecb55c5fc1aee7134cbea3f796453"
+    },
+    {
+      "name": "file-review-tool.mjs",
+      "bytes": 1511,
+      "sha256": "10fcab3bee235b1f22d3f514e73fa75554e957622d29236fec7d059a5cd4b190"
+    },
+    {
+      "name": "general-approval-review.mjs",
+      "bytes": 3922,
+      "sha256": "3cc00693fdf25aae40739cfca2f578c6d3099304433ac7ca3b79fc40dfe3670c"
+    },
+    {
+      "name": "general-connection-probe.mjs",
+      "bytes": 2439,
+      "sha256": "a6af67e84931ac8ebdb4b44ea616f5da5b3cdb2a7179480a3be7d2e6d9344e14"
+    },
+    {
+      "name": "general-coordination.mjs",
+      "bytes": 4053,
+      "sha256": "dc21a1ea0b3f766d7b65bcd63906ac32d08bc8ca5786884483715ac30b3b1aca"
+    },
+    {
+      "name": "general-coordinator-smoke.mjs",
+      "bytes": 3557,
+      "sha256": "c61cb3a79d99cb4c839de9cb43c6dd410fd1968f47fdf219c67b9aa3fddbf631"
+    },
+    {
+      "name": "general-databricks-transport.mjs",
+      "bytes": 30113,
+      "sha256": "e2a3f4556222df3c0fe57b0fac49b32d26969412af5813faadc8cd1b2c5151f3"
+    },
+    {
+      "name": "general-execution-controller.mjs",
+      "bytes": 7912,
+      "sha256": "42c86b06d35a7ec01a2181e1d23ad2f9acc683288e4502181b4091dcd5ea6805"
+    },
+    {
+      "name": "general-journal-do.mjs",
+      "bytes": 3416,
+      "sha256": "a8532cec370bc225a3c164943aa1c3505f5c828197879446c886137c2551ee89"
+    },
+    {
+      "name": "general-lifecycle-journal.mjs",
+      "bytes": 8838,
+      "sha256": "e766868d6089a535bb877d74797ec8dbd534816e1636bdbb5bb4e6aca662ba12"
+    },
+    {
+      "name": "general-native-a10-contract.mjs",
+      "bytes": 75385,
+      "sha256": "a90e70c2f87df1b36ecf8c1ae016912008178ac69ed3796cc0b9fbe69986fb7e"
+    },
+    {
+      "name": "general-native-a10-runtime.mjs",
+      "bytes": 62042,
+      "sha256": "dad6219619385e52ba218f32b10f4753bb64bc0940dd09803c18e9d4d3ca2119"
+    },
+    {
+      "name": "general-native-runtime.mjs",
+      "bytes": 11546,
+      "sha256": "a5a64781eb4ea8d5be25de8aef9a15fc517bb288b88f73e58372a93b0a0b068b"
+    },
+    {
+      "name": "general-owner-monitor.mjs",
+      "bytes": 9155,
+      "sha256": "a8e64a657509c8d001d06a275c41a9b8fc3f76317047794ccfe34b2ca4f160a5"
+    },
+    {
+      "name": "general-preflight-registration.mjs",
+      "bytes": 2032,
+      "sha256": "9ea59083d7de5083c7e9d97ae0c6e839b31ee17ba2a795a37eb4815d3c682686"
+    },
+    {
+      "name": "general-preflight-submit.mjs",
+      "bytes": 1501,
+      "sha256": "28dd638a60e32098ce599db1f96f1cebfd6e283763e6815ab1a38a6867c2fc02"
+    },
+    {
+      "name": "general-production-entry.mjs",
+      "bytes": 2921,
+      "sha256": "0ed464d79b5281dd58bf5974b619005c9bc011a13cc7b9e7a2cbc6f4d2ddc9a5"
+    },
+    {
+      "name": "general-production-runtime.mjs",
+      "bytes": 10619,
+      "sha256": "332a631214c536310b24e9d6c501e38216b7f95497f57d664868e00088fffd14"
+    },
+    {
+      "name": "general-readiness-evidence.mjs",
+      "bytes": 32667,
+      "sha256": "58e92c94a21af5a3fdf7e8c3acf0ee1372eea6a1212078f44753df5acc1a62f9"
+    },
+    {
+      "name": "general-saved-job-tools.mjs",
+      "bytes": 3504,
+      "sha256": "c9b1f5d536724ae859e7044a6b5ff5f636074326ebfa355d082c5b6269213e6c"
+    },
+    {
+      "name": "general-standing-runtime.mjs",
+      "bytes": 11965,
+      "sha256": "655115a1b4d7e603bec150cb0b4dea8fc49c3e60ef5c9093a97b3570f6dacdb3"
+    },
+    {
+      "name": "general-worker.mjs",
+      "bytes": 29873,
+      "sha256": "c4e999d2286202d779f70a85d2b12180d3066af3560df7d59749cfc7bc16432d"
+    },
+    {
+      "name": "github-source.mjs",
+      "bytes": 4436,
+      "sha256": "5386cf04b10fbf4f2353ade9b7e80a44a8259d2af685409e619068fa94a60c72"
+    },
+    {
+      "name": "interactive-notebook-bridge.mjs",
+      "bytes": 6876,
+      "sha256": "2f1da5951eb16e4d44e15cd530b35a5d63c996e4adb1144655680ec5e5b5690b"
+    },
+    {
+      "name": "interactive-notebook-monitor.mjs",
+      "bytes": 3572,
+      "sha256": "b1587446feabd89edad86d3b821f490bc50a07037d87c8c5c1a694abe53cd31e"
+    },
+    {
+      "name": "native-gate-config.mjs",
+      "bytes": 1351,
+      "sha256": "22fd43e2e7e12aae0631e1666e3343480509180dec4acaec13ec7e5fbfbb4093"
+    },
+    {
+      "name": "owner-zero-timeout.mjs",
+      "bytes": 1997,
+      "sha256": "73d5716669e6c19ef4a04d5ab0967dfa4b1062ec7cfab8189f2170b5b72585c2"
+    },
+    {
+      "name": "registered-workloads.mjs",
+      "bytes": 6529,
+      "sha256": "f1488be2fdb534f94d218e8561e64d659b176358bcfbc255fe52ddcc12c29e4f"
+    },
+    {
+      "name": "research-monitor.mjs",
+      "bytes": 2403,
+      "sha256": "87544597646d7da85c865f433ed6aab56c28f936b0135a9f5c00a68129770b6a"
+    },
+    {
+      "name": "research-runtime.mjs",
+      "bytes": 16306,
+      "sha256": "9286d6c17f3bd060995f05cffb5e8481c191fc1944918bdb6ef85fdbd5b9d423"
+    },
+    {
+      "name": "reviewed-gpu-source-review.mjs",
+      "bytes": 4341,
+      "sha256": "bcb83a17ef6556aab59ff49383dfab41661bd100ba927893613bac198813f413"
+    },
+    {
+      "name": "reviewed-gpu-workload-contract.mjs",
+      "bytes": 6330,
+      "sha256": "13a166a9be812739ec74eb398650c6514431f7d9f35857185e74fae2c11cc853"
+    },
+    {
+      "name": "reviewed-gpu-workload-runtime.mjs",
+      "bytes": 16428,
+      "sha256": "b9358c70f0a753d9305fcdd4e60fd41081a85f286acf1112ad0a6b60f2396b2b"
+    },
+    {
+      "name": "saved-job-launcher.mjs",
+      "bytes": 5719,
+      "sha256": "703d6e89d5597e02fa4ba6c8ef63bf6e9ef53e7b3f3e620eb3e20ef2482ab570"
+    },
+    {
+      "name": "standalone.mjs",
+      "bytes": 11076,
+      "sha256": "07cb4ce447b5bdc008486a4a647ea5f35b9bb68a4a9549a4a41472d7f1f9e34e"
+    },
+    {
+      "name": "trusted-readiness.mjs",
+      "bytes": 3166,
+      "sha256": "67e9e23c6c9af9a3ac052645aaa213ce278e5bca0cc829e864255cec4879fef6"
+    }
+  ],
+  "source_endpoint": "Cloudflare Worker content/v2",
+  "exact_ci_source": "1b691ae459849f096d19c5f0ce9cb014dc8d9009",
+  "integrated_ci": 50045731472,
+  "base_modules_identical": [
+    "cpu-research-runtime.mjs",
+    "general-lifecycle-journal.mjs",
+    "general-journal-do.mjs",
+    "general-production-entry.mjs",
+    "general-databricks-transport.mjs",
+    "research-runtime.mjs",
+    "general-coordination.mjs",
+    "research-monitor.mjs"
+  ],
+  "preserve_live_general_worker": true,
+  "legacy_version": "a911fe11-c189-4646-8bdb-afc00b65cdbe"
+}
