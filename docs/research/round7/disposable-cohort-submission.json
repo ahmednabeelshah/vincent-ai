@@ -1,0 +1,31 @@
+{
+  "schema": "round7-disposable-cohort-submission-v1",
+  "source_commit": "f146be072adcabe6bee7ce71894e4fc3065e73b8",
+  "prior_run": 977845428943600,
+  "notebook_sha256": "8668ed6132683b3a1a61f29b606fc6e7d5a9a6ba12ce93a284c42ddecbbe4a0f",
+  "bundle_digest": "8787765b17f14732ea5c092bfd8d70b29cfb991768434b69f1a69ca80e609f2c",
+  "contract": {
+    "run_id": 49984100997,
+    "job_id": 154071963543,
+    "passed": 11
+  },
+  "review": {
+    "run_id": 49984100970,
+    "job_id": 154071963118,
+    "passed": 83
+  },
+  "prepare": "READY",
+  "submit": "SUBMITTED",
+  "run_id": 765526953727288,
+  "job_id": 149861049380326,
+  "task_run_id": 154504259868260,
+  "registered": true,
+  "settings_verified": true,
+  "paid_compute": false,
+  "cpu_only": true,
+  "job_timeout_seconds": 0,
+  "task_timeout_seconds": 0,
+  "last_observed_state": "RUNNING",
+  "application_result": null,
+  "scope": "Repaired disposable actual-weight comparison; length-only smallest common width among 256,384,512; unchanged four-domain capacity, 12-case qualification, four matched steps per arm, no persistence or sealed evaluation. No duplicate or overlapping run. Exact original failure cause unconfirmed; monitor schema corrected based on deployed source."
+}
