@@ -33,3 +33,17 @@ class Contract(unittest.TestCase):
         self.assertEqual(len({r["family"] for r in pool}),12)
         self.assertEqual(sum(r["family"]=="scanner" for r in pool),24)
         self.assertEqual(len(lock_retention(pool,[True]*len(pool))),12)
+
+    def test_actual_public_generator_qualification(self):
+        from vincent.neural_fusion.arithmetic_continuation import curriculum
+        from vincent.neural_fusion.structured_arithmetic import make_curriculum
+        old, oldval, _ = curriculum()
+        structured, structval = make_curriculum()
+        known = {r["messages"][0]["content"] for r in oldval + structval}
+        known.update(r["prompt"] for r in new_tasks())
+        pool = qualification(old, structured, known)
+        self.assertEqual(len(pool), 90)
+        self.assertEqual(len({r["family"] for r in pool}), 12)
+        self.assertFalse(known.intersection(r["prompt"] for r in pool))
+        self.assertEqual(pool, qualification(old, structured, known))
+        self.assertEqual(len(lock_retention(pool, [True]*len(pool))), 12)
