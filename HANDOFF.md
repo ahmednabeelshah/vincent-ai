@@ -1,3 +1,6 @@
+## Round 7 learning receipt verified — HOLD
+Run 49960111703 and review 49960111285 SUCCESS. Full numbers in docs/research/round7/learning-receipt.json and interpretation in learning-results.md. Semantic 640/640, 3072/3072 corruptions rejected; 140 width 17→320 fixture examples. Seed59 parent failed 11/12 L; no continuation. Two eligible seeds: all arms retain 48/48 old; multi/backtrack 9/24 transfer vs control 0/24 but parent 9/24, seed31 all zero; 31/60 and 51/60 zero updates. Hold. Masked dispatch up to 5.03x, 4/9 not bitwise, only same sparse gates; categorically excluded from Exact Optimized Mode. No private job or duplicate recovery. Next: source grammar expansion, independent mastery qualification, transaction-safe analytic constraints and matched exposure/freeze controls.
+
 ## Round 7 continuation — public-only learning and adaptive compute
 Owner reports private recovery 683967774685216 separately active; do not submit recovery or private training. New distinct H1b/H6b/H4b protocol in docs/research/round7/learning-protocol.md. Public fixtures only, exact semantic grammar, connected conflict quarantine, multi-domain actual displacement and sparse stateless dispatch. No results claimed until CI logs verified. Prior exchange null result remains held.
 
