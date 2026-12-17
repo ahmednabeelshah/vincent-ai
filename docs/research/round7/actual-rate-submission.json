@@ -1,0 +1,33 @@
+{
+  "schema": "round7-actual-rate-submission-v1",
+  "source_commit": "2a976da0f46b343680e17d23c4e4349659cc74df",
+  "prior_run": 969885156175209,
+  "prior_application": "R7_FOUNDATION_HOLD_POST_FIT_answer_only_TimeoutError",
+  "entry": "notebooks/research/cpu_r7_actual_rate_calibration.py",
+  "notebook_sha256": "ac1b15938f28babd252bbe73e2b43ae8ebf802c017a06dc8b9157feaf6db082f",
+  "bundle_digest": "38bada9ae75f5791849a5cefe854f183c4d1fad2928946855d550a7ce6b81981",
+  "contract": {
+    "run_id": 49995273023,
+    "job_id": 154108315467,
+    "passed": 6
+  },
+  "review": {
+    "run_id": 49995272963,
+    "job_id": 154108315265,
+    "passed": 83
+  },
+  "prepare": "READY",
+  "submit": "SUBMITTED",
+  "run_id": 219216786757687,
+  "job_id": 439070599966268,
+  "task_run_id": 1019100546474220,
+  "registered": true,
+  "settings_verified": true,
+  "paid_compute": false,
+  "cpu_only": true,
+  "job_timeout_seconds": 0,
+  "task_timeout_seconds": 0,
+  "last_observed_state": "RUNNING",
+  "application_result": null,
+  "scope": "Three matched actual direct-answer rate arms 8 updates each, 1e-5/1e-4/3e-4, four screened original fit and four training-only calibration rows, selected-rate two-case native generation if RAM headroom, two-step actual Round8 cache parity and two-prompt first-pass logit/ID/text parity. No sealed data, durable candidate, external admission, paid compute or promotion. No duplicate or overlap."
+}
