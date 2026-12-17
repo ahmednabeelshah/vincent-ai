@@ -1,3 +1,6 @@
+# Vincent B research scope
+Read main AGENTS.md; all 27 native banks, all 56 blocks and shared neural weights; preserve immutable original checkpoint and A. Public tests synthetic only. Private free CPU exclusive with exact reviewed admission; no release or deployment. See docs/research/vincent-b/protocol.md.
+
 ## Round 7 isolated research — 2026-12-17
 Read latest main AGENTS.md and docs/research/round7/README.md. Normal ChatGPT High coordinates; Codex supports implementation. Public CPU tests only through GitHub Actions, private training only admitted free Databricks MCP V2. Preserve all banks, blocks, datasets, checkpoints and sealed panels. No promotion, quota bypass, paid compute, main changes or deployment. Do not repeat completed R6 diagnostic or Round45 parity. Native Journal and R6 Lineage remain distinct. Round7 code is opt-in and unvalidated until exact CI evidence.
 
