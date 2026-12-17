@@ -11,7 +11,6 @@ answers must be an array of five integers in order:
 code must contain only a Python function advance(state, gradients, active, lr). state maps names to tuples (weight, first_moment, second_moment, step), gradients maps exactly active names to finite scalar gradients. Implement standard Adam with beta1=.9 beta2=.999 epsilon=1e-8, per-name step counts, inactive state unchanged, no input mutation, fail closed on unknown or duplicate active names, mismatched gradient coverage, nonfinite input/state or invalid rate. No imports except math, no I/O, no external dependencies. Return a new dictionary. Do not include markdown fences in code."""
 EXPECTED=[6,7409117316,10780,200,8]
 CONFIG=[
- ("gemini","gemini-4-hydrogen","GEMINI_API_KEY","https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent"),
  ("openrouter","z-ai/glm-5.3:free","OPENROUTER_API_KEY","https://openrouter.ai/api/v1/chat/completions"),
  ("openrouter","nvidia/nemotron-3-ultra-550b-a55b:free","OPENROUTER_API_KEY","https://openrouter.ai/api/v1/chat/completions"),
 ]
@@ -22,7 +21,7 @@ def query(provider,model,key,url):
         body={"contents":[{"parts":[{"text":PROMPT}]}],"generationConfig":{"maxOutputTokens":2500,"temperature":0}}
         headers={"x-goog-api-key":key}
     else:
-        body={"model":model,"messages":[{"role":"user","content":PROMPT}],"max_tokens":2500,"temperature":0}
+        body={"model":model,"messages":[{"role":"user","content":PROMPT}],"max_tokens":6144,"temperature":0}
         headers={"Authorization":"Bearer "+key}
         if provider=="openrouter":body["provider"]={"allow_fallbacks":False,"max_price":{"prompt":0,"completion":0}}
     req=urllib.request.Request(url,data=json.dumps(body).encode(),headers={**headers,"Content-Type":"application/json"},method="POST")
@@ -38,27 +37,38 @@ def query(provider,model,key,url):
         answer=data["choices"][0]["message"]["content"]
         usage=data.get("usage",{})
         served=data.get("model",model)
-    return answer,usage,served
+    finish=data["candidates"][0].get("finishReason") if provider=="gemini" else data["choices"][0].get("finish_reason")
+    return answer,usage,served,finish
 def assess(answer):
-    if not isinstance(answer,str):raise ValueError("missing text")
-    value=json.loads(answer.strip())
+    if not isinstance(answer,str) or not answer.strip():raise ValueError("empty_content")
+    clean=answer.strip()
+    fence=re.fullmatch(r"```(?:json)?\s*\n(.*?)\n```",clean,re.S|re.I)
+    if fence:clean=fence.group(1).strip()
+    value=json.loads(clean)
     if not isinstance(value,dict) or set(value)!={"answers","code"}:raise ValueError("schema")
     a=value["answers"]; code=value["code"]
     if not isinstance(a,list) or len(a)!=5 or not all(type(x) is int for x in a):raise ValueError("answers")
     if not isinstance(code,str) or len(code)>12000:raise ValueError("code")
     return {"answers":a,"reasoning_correct":sum(x==y for x,y in zip(a,EXPECTED)),"reasoning_total":5,"code_unexecuted":code}
 def main():
-    if not all(os.getenv(x) for x in ("GROQ_API_KEY","GEMINI_API_KEY","OPENROUTER_API_KEY")):
-        print("HOLD: all three provider secrets must be configured before comparison");return 2
+    if not os.getenv("OPENROUTER_API_KEY"):
+        print("HOLD: OpenRouter secret missing");return 2
     # The owner must confirm provider accounts are unbilled/free tier.
     if os.getenv("VINCENT_FREE_ACCOUNTS_CONFIRMED")!="yes":
         print("HOLD: free-only account confirmation required");return 2
     for provider,model,env,url in CONFIG:
         start=time.monotonic();row={"provider":provider,"requested_model":model,"fixture":True}
         try:
-            answer,usage,served=query(provider,model,os.environ[env],url)
-            row.update(assess(answer),status="RESPONSE",served_model=served,
+            answer,usage,served,finish=query(provider,model,os.environ[env],url)
+            row.update(served_model=served,finish_reason=finish,content_chars=len(answer) if isinstance(answer,str) else 0,
                        usage={k:v for k,v in usage.items() if type(v) in (int,float)})
+            detail=usage.get("completion_tokens_details") or {}
+            row["reasoning_tokens"]=detail.get("reasoning_tokens") if isinstance(detail,dict) else None
+            if finish=="length":row.update(status="HOLD",reason="token_limit")
+            else:
+                try:row.update(assess(answer),status="RESPONSE")
+                except json.JSONDecodeError:row.update(status="HOLD",reason="invalid_json")
+                except ValueError as e:row.update(status="HOLD",reason=str(e) if str(e) in ("empty_content","schema","answers","code") else "validation")
         except urllib.error.HTTPError as e:row.update(status="HTTP_ERROR",http_status=e.code)
         except Exception as e:row.update(status="HOLD",error_type=type(e).__name__)
         row["elapsed_s"]=round(time.monotonic()-start,3)
