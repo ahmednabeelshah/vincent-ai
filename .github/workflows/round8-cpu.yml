@@ -39,9 +39,15 @@ jobs:
           python -m pip check
           echo "R8_INSTALL_END $(date +%s)"
       - name: Verify private source pins without running the private entry
+        env:
+          REVIEW_SHA256: ce16d5553728f2f58fd53a00cf823d0e390f3f5fb92ec4cd2b9a1114b90692cb
         run: |
           python - <<'PY'
           import ast, hashlib, pathlib
+          import os
+          workflow = pathlib.Path('.github/workflows/vincent-reviewed-research.yml')
+          assert hashlib.sha256(workflow.read_bytes()).hexdigest()==os.environ['REVIEW_SHA256']
+          assert os.environ['REVIEW_SHA256'] in pathlib.Path('infra/vincent-general-mcp/research-runtime.mjs').read_text()
           entry = pathlib.Path("notebooks/research/cpu_r8_a_native_parity.py")
           tree = ast.parse(entry.read_bytes())
           pins = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and getattr(n.targets[0],"id","")=="PINS")

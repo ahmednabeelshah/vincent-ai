@@ -1,0 +1,14 @@
+{
+  "source":"705c7a031fe802fb13b689f2654b8b38e13182a6",
+  "entry":"notebooks/research/cpu_r8_a_native_parity.py",
+  "entry_sha256":"251a20e544ea89ddc8d0419ec219bbe636f017cdb3c9860888babd605b2c6214",
+  "digest":"f39b83cab65692759c04257f179cec59e849f5be654e868a57aa778484eb584f",
+  "review":50038728180,
+  "cpu":50038728164,
+  "action":"prepare",
+  "result":"HOLD_SOURCE",
+  "submitted":false,
+  "expected_review_workflow_sha256":"ce16d5553728f2f58fd53a00cf823d0e390f3f5fb92ec4cd2b9a1114b90692cb",
+  "observed_review_workflow_sha256":"a636cca6338075781614bad92798f6b2183e81631b3d6e40b44b6d5c416b68e4",
+  "decision":"Retire this source. Restore the original executor-pinned file from f5bbb26, keep the same entry bytes and verify a fresh immutable commit."
+}
