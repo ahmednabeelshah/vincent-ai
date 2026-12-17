@@ -6,7 +6,9 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {reviewBundle} from '../../../infra/vincent-general-mcp/file-admission.mjs';
-import {validCPURequest} from '../../../infra/vincent-general-mcp/cpu-research-runtime.mjs';
+// Use the same local base-class definitions as the executor's own Node tests.
+import '../../../infra/vincent-general-mcp/node-cloudflare.test-helper.js';
+const {validCPURequest} = await import('../../../infra/vincent-general-mcp/cpu-research-runtime.mjs');
 
 const ledger = JSON.parse(readFileSync(new URL('./receipts.json', import.meta.url)));
 const git = (...args) => execFileSync('git', args, {maxBuffer: 1024 * 1024});
