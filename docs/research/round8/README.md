@@ -1,5 +1,7 @@
 # Round 8 CPU engineering
 
+[Actual Vincent A V9B result](actual-a.md) · [Authenticated terminal metrics](actual-a-terminal.json) · [Round 7 adapter](round7-integration.md)
+
 [Native parity qualification, matched memory results and recovery boundaries](qualification.md)
 
 [Continuation measurements, native journal and resource integration](continuation.md)

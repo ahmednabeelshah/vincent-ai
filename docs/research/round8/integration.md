@@ -1,5 +1,7 @@
 # Integrating the next CPU notebook
 
+See the [actual V9B rehearsal](actual-a.md) and [Round 7 integration scope](round7-integration.md). The completed private study is immutable at 15676d9. Its one-time authority does not carry to the newer source.
+
 Round 8 is an isolated research branch. No active notebook, deployed runner or prior review digest changes. Normal ChatGPT High owns the scientific protocol. No private Round 8 execution is authorized by this guide.
 
 ## Before a private job

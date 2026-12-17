@@ -1,10 +1,12 @@
 # CPU leaderboard and bottlenecks
 
+[Actual V9B measurements and timing boundaries](actual-a.md)
+
 [Native parity qualification, matched memory results and recovery boundaries](qualification.md)
 
 [Continuation with simultaneous RAM and speed measurements, certificate-free panels and setup costs](continuation.md)
 
-All measurements below use public random inputs. Within each table every comparison uses the same workload on a single runner. All ratios are reference time divided by candidate time. Refer to the linked JSON for variability, fingerprints and exact host limits.
+The synthetic tables below use public random inputs. Within each table every comparison uses the same workload on a single runner. All ratios are reference time divided by candidate time. Refer to the linked JSON for variability, fingerprints and exact host limits.
 
 ## Full-width training
 

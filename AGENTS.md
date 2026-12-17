@@ -1,5 +1,7 @@
 ## Round 8 engineering • research/round8-advanced-neural-engineering
 
+The [actual A result](docs/research/round8/actual-a.md) applies to 15676d9 only. Never repeat 956331030552731. The [Round 7 bridge](docs/research/round8/round7-integration.md) has synthetic evidence only. Preserve the reference objective, native fallback and separate admission.
+
 Read latest main AGENTS.md and this branch's HANDOFF.md before work. [Round 8 evidence](docs/research/round8/README.md) and [the integration guide](docs/research/round8/integration.md) govern new CPU entry points. Normal ChatGPT High coordinates scientific changes. Codex implements engineering. Keep main, other research branches, production, immutable releases, historical failures, grading and sealed panels intact.
 
 - Agents inspect, edit and transport code only. Run all eligible tests on public GitHub Actions through the pinned Round 8 workflow, on synthetic public inputs under github-public admission. Verify commit, job logs and receipts, including failed and slower paths. Never run computational tests locally. Avoid unchanged reruns.

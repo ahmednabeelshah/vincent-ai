@@ -37,7 +37,7 @@ The same run generated 192 tokens across three fresh prompts at batch three with
 
 ## Checkpoint boundary and disposition
 
-The [private entry](../../../notebooks/research/cpu_r8_a_native_parity.py) is restricted to the original 395-trainable-tensor Vincent A model. It verifies source hashes, the 16-file inventory, 29 registrations with zero external admissions and the 27-bank, 56-block graph. Only the new public engineering rows and prompts are used. No sealed evaluation or new dataset is involved.
+The [private entry](https://github.com/ahmednabeelshah/vincent-ai/blob/15676d9befac88bf0c12d0bcfd05eb16593d262e/notebooks/research/cpu_r8_a_native_parity.py) is restricted to the original 395-trainable-tensor Vincent A model. It verifies source hashes, the 16-file inventory, 29 registrations with zero external admissions and the 27-bank, 56-block graph. Only the new public engineering rows and prompts are used. No sealed evaluation or new dataset is involved.
 
 The implementation compares three native reentrant updates against three streamed updates with RAM AdamW and three streamed updates with paged Adam. It checkpoints the paged trajectory at step two, completes step three, then restores a fresh copy from a separate directory and repeats step three for exact comparison. Every update is audited. The restored moments and clocks are verified before advancing. A mismatch ends the study. The coordinator must examine the application result in addition to the provider state.
 
