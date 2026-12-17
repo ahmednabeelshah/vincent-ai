@@ -2,6 +2,8 @@
 
 The [ledger](receipts.json) contains full source commit IDs, notebook SHA-256s, expected review-file digests, request IDs, Actions results, test counts, timings and measured memory. The [scientific protocol](protocol.md) describes objectives and rejection rules. The coordinator must read live status first. No job is scheduled or started by the branch.
 
+Use the corrected ledger from af2bf331d50cfb7f002e895a95134b991d9b1510 or a separately verified successor. The [verifier](verify.mjs) reads immutable public Git objects and uses the executor's own reviewBundle. Expected digests cover repository, commit, path, kind and SHA-256, in that order. The byte count is outside this payload. The preliminary ledger in 93f3ec9 is invalid. The 10/10 checks in 49944510487 verify source identity and request shape, including the provenance of rejected entries. They cannot authorize execution.
+
 ## Exact coordination sequence
 
 1. Read the latest main and branch instructions. Reconcile Vincent General MCP V2's active-run list and both registries with the owner’s current integration handoff. The terminal repository receipt for 282529321754040 covers nine cases. Do not repeat them. The later run 671016169855139 stopped before training at the data boundary. The [integration handoff](https://github.com/ahmednabeelshah/vincent-ai/blob/4eb6ce5973c1c18dd6793212f3f138dae7f06129/HANDOFF.md) records parent **403391686720982**, task 744018840639088, as running. Monitor this exact parent through the coordinator. Obtain the final machine result before any other private work. Attribute any completed decode separately from a subsequent training failure.
