@@ -1,3 +1,6 @@
+## Round 7 continuation — public-only learning and adaptive compute
+Owner reports private recovery 683967774685216 separately active; do not submit recovery or private training. New distinct H1b/H6b/H4b protocol in docs/research/round7/learning-protocol.md. Public fixtures only, exact semantic grammar, connected conflict quarantine, multi-domain actual displacement and sparse stateless dispatch. No results claimed until CI logs verified. Prior exchange null result remains held.
+
 ## Round 7 native topology screen complete — HOLD
 Exact source 7f829902da4c0f9048f19e1045d7ea9b25bc8cd0; GitHub Actions 49958191951/job 153986573870 and review 49958191862 both SUCCESS. All three parents mastered old panel (24/24 aggregate). All three continuation arms identical: retention 22/24, new transfer 6/18, composition 12/24. Two old cases lost on seed 13. 180 warm + 270 continuation updates, 68.501s process, 533901312-byte peak RSS, adaptive 4-core CPU. No superiority or promotion. Receipt docs/research/round7/native-screen-receipt.json. Do not repeat or scale unchanged exchange. Prioritize H1 verified semantic curriculum, H6 retention with valid replay, and distinct R6 Lineage custody validation; all remain unadmitted for private training. Eight model releases verified metadata only; no byte restore. Main and Vercel untouched. No private Round 7 compute submitted.
 
