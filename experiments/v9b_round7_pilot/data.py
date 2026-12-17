@@ -41,7 +41,7 @@ def load(tok,g,lease):
     require(not panel_keys&train_keys,"development overlap")
     protected=historical+fresh_tasks(seed=261219,per_family=4)+tasks
     raw=VOLUME/"native_unification_inputs_v2/original_source"
-    report,eligible=audit(tok,train,val,protected,raw,lease)
+    report,eligible=audit(tok,train,val,protected,raw,lease,independent_deny=deny)
     require(report["scanned"]==30509 and sum(report["statuses"].values())==30509,"full audit accounting")
     # A conservative deny-only filter on the already reconstructed cohort.
     pools=defaultdict(list)
