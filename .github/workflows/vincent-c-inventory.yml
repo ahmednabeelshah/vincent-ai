@@ -1,0 +1,27 @@
+name: Vincent C inventory and capacity contracts
+on:
+  push:
+    branches: [research/vincent-c-complete-models]
+    paths:
+      - 'experiments/vincent_c/**'
+      - 'docs/research/vincent-c/source-inventory.json'
+      - '.github/workflows/vincent-c-inventory.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-c-inventory
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python3 -m unittest -v experiments.vincent_c.test_inventory
+          python3 -m experiments.vincent_c.inventory
