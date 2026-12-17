@@ -122,18 +122,18 @@ export function makeCpuGroupJournal(storage){
    if(expected.length!==got.length||expected.some((x,i)=>x!==got[i])||got.length+1>5)return out('HOLD_INVENTORY');
    return out('PERMITTED');
   }),
-  mark:({approval_id:k,now,shared}={})=>mutate(s=>{
+  mark:({approval_id:k,now,shared,job_id}={})=>mutate(s=>{
    const g=s.cpu_group,r=s.records[k];if(!g||!Object.values(g.lanes).includes(k)||
-    r.state!=='RESERVED'||!Number.isSafeInteger(now)||now<r.reserved_at||now>=r.expires)return out('DENIED');
+    r.state!=='RESERVED'||!id(job_id)||!Number.isSafeInteger(now)||now<r.reserved_at||now>=r.expires)return out('DENIED');
    if(k===g.anchor?(shared?.status!=='SUBMISSION_UNCERTAIN'||shared.approval_id!==k||shared.approval_sha256!==r.approval_sha256):!anchorMatches(s,shared))return out('HOLD_SHARED');
-   r.state='SUBMISSION_UNCERTAIN';return change('RECONCILE_SUBMISSION');
+   r.state='SUBMISSION_UNCERTAIN';r.job_id=job_id;return change('RECONCILE_SUBMISSION');
   }),
   // Preserve provider-returned run identity even if readback is delayed.
   // No additional lane can enter until verify() confirms it.
   record:({approval_id:k,approval_sha256,run_id,job_id,shared}={})=>mutate(s=>{
    const g=s.cpu_group,r=s.records[k];
    if(!g||!Object.values(g.lanes).includes(k)||!id(run_id)||!id(job_id)||
-    r.approval_sha256!==approval_sha256||r.state!=='SUBMISSION_UNCERTAIN')return out('DENIED');
+    r.approval_sha256!==approval_sha256||r.state!=='SUBMISSION_UNCERTAIN'||r.job_id!==job_id)return out('DENIED');
    if(k===g.anchor){
     if(!matches(shared,{approval_id:k,approval_sha256,run_id})&&
       !(shared?.status==='SUBMISSION_UNCERTAIN'&&shared.approval_id===k&&shared.approval_sha256===approval_sha256))return out('HOLD_SHARED');
