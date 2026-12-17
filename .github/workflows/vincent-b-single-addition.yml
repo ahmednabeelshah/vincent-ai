@@ -1,0 +1,59 @@
+name: Vincent B single addition diagnostic contracts
+on:
+  push:
+    branches: [research/vincent-b-full-network]
+    paths: ['notebooks/research/cpu_b_single_addition.py']
+permissions:
+  contents: read
+concurrency:
+  group: vincent-b-single-addition
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m compileall -q notebooks/research/cpu_b_single_addition.py experiments/vincent_single_addition.py
+          python - <<'PY'
+          import ast,hashlib,json,re
+          from pathlib import Path
+          from experiments.vincent_single_addition import select_tasks,STEPS
+          def sig(q):
+              nums=tuple(sorted(map(int,re.findall(r'[0-9]+',q))))
+              return {nums},True
+          def select(deny=set(),firewall=lambda q,k:False):
+              return select_tasks(deny,set(),lambda q:q,lambda q:q,sig,firewall)
+          fit,cal=select()
+          assert (len(fit),len(cal),STEPS)==(8,4,16)
+          assert select()==(fit,cal)
+          assert len(set().union(*(sig(r['prompt'])[0] for r in fit+cal)))==12
+          assert all(int(r['expected'])==sum(next(iter(sig(r['prompt'])[0]))) for r in fit+cal)
+          assert all(r['split']=='train' for r in fit) and all(r['split']=='calibration' for r in cal)
+          assert all(max(next(iter(sig(r['prompt'])[0])))<=9 for r in fit)
+          assert all(min(next(iter(sig(r['prompt'])[0])))>=11 for r in cal)
+          removed=next(iter(sig(fit[0]['prompt'])[0]))
+          assert all(removed not in sig(r['prompt'])[0] for r in select({removed})[0])
+          try: select(firewall=lambda q,k:True)
+          except ValueError: pass
+          else: raise AssertionError('protected overlap admitted')
+          source=ast.parse(Path('notebooks/research/cpu_b_single_addition.py').read_text())
+          pins={n.targets[0].id:ast.literal_eval(n.value) for n in source.body if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and n.targets[0].id in ('SOURCE_PINS','RUNTIME_SHA')}
+          for path,pin in pins['SOURCE_PINS'].items():
+              b=Path(path).read_bytes()
+              assert hashlib.sha1(b'blob '+str(len(b)).encode()+bytes((0,))+b,usedforsecurity=False).hexdigest()==pin,path
+          assert hashlib.sha256(Path('experiments/vincent_single_addition.py').read_bytes()).hexdigest()==pins['RUNTIME_SHA']
+          assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False
+          print('Deterministic generated curriculum, disjoint operands, deny firewall, pinned source and private-only boundary PASS')
+          PY
