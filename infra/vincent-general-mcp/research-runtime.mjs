@@ -127,6 +127,10 @@ export function ownerCancellationEvidence(r,history,job){
   return {...prior,ok,run_id:r.run_id,preceding_run_id:rows[1]?.run_id??null};
 }
 export async function reconcileResearch(api,journal,ids){
+  if(typeof journal.reconcileCpuGroup==='function'){
+   const cpu=await journal.reconcileCpuGroup();
+   if(cpu?.status!=='NO_CPU_GROUP')return cpu;
+  }
   const cur=await journal.current();
   if(cur.status!=='TRACKING'||!ids.includes(cur.run_id))return {status:'NO_RESEARCH_LEASE'};
   const r=await api.getRun(cur.run_id);
