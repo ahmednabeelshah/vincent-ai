@@ -99,6 +99,24 @@ export function makeCpuGroupJournal(storage){
    const {approval:a,profile:p,now}=x;s.records[a.approval_id]=newRecord(a,p,now);
    s.cpu_group.lanes[p.lineage]=a.approval_id;return change('RESERVED',{anchor:false});
   }),
+  // The ONLY transport exception to its legacy zero-active requirement.
+  // Match the exact reserved profile, phase, shared umbrella and active IDs.
+  permit:({approval_id:k,profile,stage,inventory,now,shared}={})=>mutate(s=>{
+   const g=s.cpu_group,r=s.records[k];
+   if(!g||g.phase!=='OPEN'||!Object.values(g.lanes).includes(k)||!profileOK(profile)||
+    JSON.stringify(r.cpu_profile)!==JSON.stringify(profile)||!fresh(inventory,now)||
+    !['CREATE','START'].includes(stage)||r.state!==(stage==='CREATE'?'RESERVED':'SUBMISSION_UNCERTAIN')||
+    r.run_id||now>=r.expires)return out('HOLD_PERMIT');
+   if(k===g.anchor){
+    if(shared?.status!==(stage==='CREATE'?'RESERVED':'SUBMISSION_UNCERTAIN')||
+      shared.approval_id!==k||shared.approval_sha256!==r.approval_sha256)return out('HOLD_SHARED');
+   }else if(!anchorMatches(s,shared))return out('HOLD_SHARED');
+   const others=Object.values(g.lanes).filter(x=>x!==k).map(x=>s.records[x]);
+   if(others.some(x=>x.state!=='TRACKING'||!id(x.run_id)))return out('HOLD_RECONCILE');
+   const expected=others.map(x=>x.run_id).sort((a,b)=>a-b),got=inventory.runs.map(x=>x.run_id).sort((a,b)=>a-b);
+   if(expected.length!==got.length||expected.some((x,i)=>x!==got[i])||got.length+1>5)return out('HOLD_INVENTORY');
+   return out('PERMITTED');
+  }),
   mark:({approval_id:k,now,shared}={})=>mutate(s=>{
    const g=s.cpu_group,r=s.records[k];if(!g||!Object.values(g.lanes).includes(k)||
     r.state!=='RESERVED'||!Number.isSafeInteger(now)||now<r.reserved_at||now>=r.expires)return out('DENIED');
