@@ -1,3 +1,7 @@
+# Vincent C permanent owner directive — quality first
+
+All C research must obey [QUALITY_FIRST.md](docs/research/vincent-c/QUALITY_FIRST.md): all 27 full original weight inventories and standalone semantics retained; no measured intelligence regression, per-item retention, exact optimization parity and independent statistical qualification before acceptance. Maximize measured end-to-end efficiency subject to these hard gates. Reject unqualified approximations and keep last qualified reference; unknown evidence is HOLD. The screening helper is not promotion or execution authorization. Existing infrastructure, rights and custody controls remain mandatory.
+
 # Vincent AI operating rules
 
 ## Permanent GitHub CPU memory profile — 2026-12-16
