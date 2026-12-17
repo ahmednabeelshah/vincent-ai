@@ -35,3 +35,8 @@ jobs:
           echo "R8_INSTALL_END $(date +%s)"
       - name: Bounded native topology benchmarks and contracts
         run: python -m experiments.v9b_round8.ci
+      - name: Fresh full-width random CPU training arms
+        run: |
+          python -m experiments.v9b_round8.ci native
+          python -m experiments.v9b_round8.ci cache
+          python -m experiments.v9b_round8.ci hybrid
