@@ -5,6 +5,7 @@ from statistics import mean
 import torch
 import torch.nn.functional as F
 from experiments.v9b_engine.resources import require
+from .omission import omissions
 from experiments.v9b_round7_foundation.design import partition
 
 
@@ -95,15 +96,15 @@ def diagnose(model, pairs, guard, *, max_ablations=27):
     def center(field):
         return [(l+r)/2 for l, r in zip(field[::2], field[1::2], strict=True)]
     margins = center([x["margin"] for x in rows])
-    causal = []
+    # Private measurement uses native reference. Faster replay is public R&D.
+    omitted = [[] for _ in peers[:max_ablations]]
     with torch.inference_mode():
-        for p in peers[:max_ablations]:
-            omitted = []
-            for x in rows:
-                guard()
-                z = model(x["ids"], omit_peer=p)["logits"][0, -1]
-                omitted.append(float(z[x["label"]]-z[x["foil"]]))
-            causal.append(mean(margins)-mean(center(omitted)))
+        for x in rows:
+            for dst, logits in zip(omitted, omissions(model, x["ids"], peers[:max_ablations],
+                                                     guard, fast=False), strict=True):
+                z = logits[0, -1]
+                dst.append(float(z[x["label"]]-z[x["foil"]]))
+    causal = [mean(margins)-mean(center(v)) for v in omitted]
     require(all(p.grad is None for p in model.parameters()), "gradient residue")
     def average(key):
         return list(map(mean, zip(*(x[key] for x in rows), strict=True)))
