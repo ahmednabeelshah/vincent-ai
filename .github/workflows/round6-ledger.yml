@@ -1,0 +1,42 @@
+name: Round 6 public source ledger
+on:
+  push:
+    branches: [research/round6-adaptive-intelligence]
+    paths:
+      - 'docs/research/round6/receipts.json'
+      - 'docs/research/round6/verify.mjs'
+      - '.github/workflows/round6-ledger.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 64
+          lfs: false
+          submodules: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22.17.1'
+      - name: Check each historical source against the executor
+        run: |
+          python3 - <<'PY'
+          import os, resource
+          from experiments.v9b_engine.resources import cpu_profile, budget, available_memory
+          from experiments.v9b_round5.hardware import machine
+          cores = min(4, machine()["cores"])
+          os.sched_setaffinity(0, sorted(os.sched_getaffinity(0))[:cores])
+          bound = min([budget(cpu_profile(), available_memory())] +
+                      [x for x in resource.getrlimit(resource.RLIMIT_AS) if x > 0])
+          resource.setrlimit(resource.RLIMIT_AS, (bound, bound))
+          print("Public metadata verification", cores, bound, flush=True)
+          os.execvp("node", ["node", "--disable-wasm-trap-handler", "--max-old-space-size=256",
+                             "--test", "docs/research/round6/verify.mjs"])
+          PY
