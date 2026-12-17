@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "run_id": 50051420830,
+  "job_id": 154298545656,
+  "source_commit": "6a61ca4bca8e4e087da9a267e26491a7fc8a9bc3",
+  "conclusion": "success",
+  "fixture": true,
+  "actual_source_model": false,
+  "seeds": [
+    13,
+    29,
+    47
+  ],
+  "peers": 27,
+  "all_parameters": 2007,
+  "steps_per_seed": 8,
+  "total_matched_steps": 24,
+  "finite_difference_max_error": 1.4244277415573214e-12,
+  "exact_gradient_and_weight_hash_parity": true,
+  "all_parameters_updated_each_step": true,
+  "initial_unchanged": true,
+  "reference_logical_weight_bytes": 16056,
+  "max_peer_logical_weight_bytes": 888,
+  "scratch_read_bytes_per_seed": 289008,
+  "scratch_write_bytes_per_seed": 144504,
+  "rss_measured": false,
+  "training_speed_measured": false,
+  "accuracy_measured": false,
+  "actual_training_admitted": false
+}
