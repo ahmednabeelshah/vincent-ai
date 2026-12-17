@@ -1,0 +1,29 @@
+{
+  "schema": "round7-actual-rate-source-receipt-v1",
+  "source_commit": "0a4326057e6d90da0831220df4a5e39323670986",
+  "round8_commit": "9d9b589fb99c0e4aeb3f1ad07de66243960c5b08",
+  "round8_engine_blob": "32b4c5ac3456cc89357e50bca25ecaa745c67474",
+  "contract": {
+    "run_id": 49993559933,
+    "job_id": 154102721126,
+    "passed": 5,
+    "conclusion": "success"
+  },
+  "review": {
+    "run_id": 49993559754,
+    "job_id": 154102720188,
+    "passed": 83,
+    "conclusion": "success"
+  },
+  "actual_model_execution": false,
+  "active_actual": {
+    "run_id": 969885156175209,
+    "state": "RUNNING",
+    "run_duration_ms": 2277838,
+    "monitor_checks": 8,
+    "monitor_failures": 0,
+    "provider_quota_denied": false
+  },
+  "decision": "Runtime staged, not admitted or submitted. Reconcile terminal microfit report first. Only if warranted, freeze representation from training-only measurements, create exact reviewed notebook, run checked-out regression, obtain fresh idle free CPU admission. No synthetic expansion or private overlap.",
+  "limits": "Source contracts only; targeted source selection not run on private corpus. Rows exclude previous shortest microfit rows; historical training exposure unknown. Cache parity and speed on actual weights unmeasured."
+}
