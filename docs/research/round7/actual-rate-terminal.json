@@ -1,0 +1,422 @@
+{
+  "run_id": 219216786757687,
+  "state": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS"
+  },
+  "tasks": [
+    {
+      "run_id": 1019100546474220,
+      "state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "task_key": "vincent"
+    }
+  ],
+  "tasks_truncated": false,
+  "start_time": 1797490221328,
+  "end_time": 1797491281492,
+  "run_duration": 1060164,
+  "reports": [
+    {
+      "run_id": 1019100546474220,
+      "task_key": "vincent",
+      "status": "RETRIEVED",
+      "report": {
+        "diagnostic_metrics": {},
+        "verdict": null,
+        "report_status": "R7_RATE_CALIBRATION_AND_CACHE_AUDIT_COMPLETE",
+        "stopped_reason": null,
+        "elapsed_minutes": null,
+        "config_hash": null,
+        "profile": null,
+        "platform": null,
+        "quality_claim_allowed": false,
+        "promotion_allowed": false,
+        "completed_candidates": [],
+        "selection": {
+          "lr": null,
+          "step": null,
+          "validation_loss": null,
+          "validation_loss_step0": null,
+          "manifest_sha256": null,
+          "training_helped_on_validation": null
+        },
+        "quality_gate": {
+          "status": "R7_RATE_CALIBRATION_AND_CACHE_AUDIT_COMPLETE",
+          "promotable": null,
+          "failed": [],
+          "metrics": {
+            "acceptance_opened": false,
+            "active_rate": {
+              "cache": {
+                "accelerated_calls": 0,
+                "cached_bytes": 0,
+                "fallback": [],
+                "hits": 0,
+                "verified": 0
+              },
+              "calibration": {
+                "hits": 0,
+                "mean_nll": 4.937754737006293,
+                "n": 9
+              },
+              "first_two_seconds": 18.973102138999934,
+              "fit": {
+                "hits": 4,
+                "mean_nll": 3.64751398563385,
+                "n": 13
+              },
+              "gradient_first": {
+                "embedding": {
+                  "elements": 99456,
+                  "nonzero": 7168,
+                  "norm": 1.0262129910613902,
+                  "rms": 0.0032540334573859207,
+                  "tensors": 1
+                },
+                "final_norm": {
+                  "elements": 128,
+                  "nonzero": 128,
+                  "norm": 0.4022853262653468,
+                  "rms": 0.03555733527175868,
+                  "tensors": 1
+                },
+                "layer0_core": {
+                  "elements": 57728,
+                  "nonzero": 57728,
+                  "norm": 10.673194273223926,
+                  "rms": 0.04442231207133055,
+                  "tensors": 10
+                },
+                "layer0_peer": {
+                  "elements": 23404079,
+                  "nonzero": 23379759,
+                  "norm": 2.1872890411060655,
+                  "rms": 0.0004521269546543941,
+                  "tensors": 121
+                },
+                "layer0_router": {
+                  "elements": 1152,
+                  "nonzero": 1152,
+                  "norm": 1.1094147633811302,
+                  "rms": 0.0326864459306361,
+                  "tensors": 1
+                },
+                "layer1_core": {
+                  "elements": 57728,
+                  "nonzero": 57728,
+                  "norm": 8.596002637165608,
+                  "rms": 0.035776947550942385,
+                  "tensors": 10
+                },
+                "layer1_peer": {
+                  "elements": 26668591,
+                  "nonzero": 26668335,
+                  "norm": 1.0444921940277268,
+                  "rms": 0.0002022577460550023,
+                  "tensors": 121
+                },
+                "layer1_router": {
+                  "elements": 1152,
+                  "nonzero": 1152,
+                  "norm": 1.265758085968359,
+                  "rms": 0.03729275524708049,
+                  "tensors": 1
+                },
+                "layer2_core": {
+                  "elements": 57728,
+                  "nonzero": 57728,
+                  "norm": 5.270322179543547,
+                  "rms": 0.021935316699282812,
+                  "tensors": 10
+                },
+                "layer2_peer": {
+                  "elements": 23137709,
+                  "nonzero": 23137197,
+                  "norm": 0.9312064284872584,
+                  "rms": 0.00019359127854512372,
+                  "tensors": 117
+                },
+                "layer2_router": {
+                  "elements": 1152,
+                  "nonzero": 1152,
+                  "norm": 0.8889479149617888,
+                  "rms": 0.026190879116296806,
+                  "tensors": 1
+                },
+                "readout": {
+                  "elements": 99456,
+                  "nonzero": 99456,
+                  "norm": 4.942113134065728,
+                  "rms": 0.015671017253253837,
+                  "tensors": 1
+                }
+              },
+              "gradient_last": {
+                "embedding": {
+                  "elements": 99456,
+                  "nonzero": 9088,
+                  "norm": 0.25060461068416895,
+                  "rms": 0.0007946457459070263,
+                  "tensors": 1
+                },
+                "final_norm": {
+                  "elements": 128,
+                  "nonzero": 128,
+                  "norm": 0.16830474664789277,
+                  "rms": 0.014876178457576102,
+                  "tensors": 1
+                },
+                "layer0_core": {
+                  "elements": 57728,
+                  "nonzero": 57728,
+                  "norm": 1.9263005428159528,
+                  "rms": 0.0080173490396232,
+                  "tensors": 10
+                },
+                "layer0_peer": {
+                  "elements": 23404079,
+                  "nonzero": 23379759,
+                  "norm": 0.41808913161161687,
+                  "rms": 0.00008642175876036593,
+                  "tensors": 121
+                },
+                "layer0_router": {
+                  "elements": 1152,
+                  "nonzero": 1152,
+                  "norm": 0.4923553708107791,
+                  "rms": 0.014506159227246629,
+                  "tensors": 1
+                },
+                "layer1_core": {
+                  "elements": 57728,
+                  "nonzero": 57728,
+                  "norm": 2.595353948288277,
+                  "rms": 0.01080197924586235,
+                  "tensors": 10
+                },
+                "layer1_peer": {
+                  "elements": 26668591,
+                  "nonzero": 26668335,
+                  "norm": 0.3615495663608728,
+                  "rms": 0.00007001124641949447,
+                  "tensors": 121
+                },
+                "layer1_router": {
+                  "elements": 1152,
+                  "nonzero": 1152,
+                  "norm": 0.2991559159955794,
+                  "rms": 0.00881396570135614,
+                  "tensors": 1
+                },
+                "layer2_core": {
+                  "elements": 57728,
+                  "nonzero": 57728,
+                  "norm": 1.8315177267693088,
+                  "rms": 0.007622858718765233,
+                  "tensors": 10
+                },
+                "layer2_peer": {
+                  "elements": 23137709,
+                  "nonzero": 23137197,
+                  "norm": 0.4194191335256186,
+                  "rms": 0.00008719429314659576,
+                  "tensors": 117
+                },
+                "layer2_router": {
+                  "elements": 1152,
+                  "nonzero": 1152,
+                  "norm": 0.8483978027545076,
+                  "rms": 0.024996159977978306,
+                  "tensors": 1
+                },
+                "readout": {
+                  "elements": 99456,
+                  "nonzero": 99456,
+                  "norm": 2.950312757756624,
+                  "rms": 0.009355188939445282,
+                  "tensors": 1
+                }
+              },
+              "mean_ce": 2.2759129237383604,
+              "mean_gradient_norm": 8.090600430965424,
+              "rate": 0.0003,
+              "readout_update": {
+                "changed": 99456,
+                "delta_norm": 0.060386737386390915,
+                "elements": 99456,
+                "relative_norm": 0.0013811216438513567
+              },
+              "seconds": 77.76321932899998,
+              "updates": 8,
+              "weights_changed": true
+            },
+            "actual_model": true,
+            "baseline_calibration": {
+              "hits": 0,
+              "mean_nll": 6.031944645775689,
+              "n": 9
+            },
+            "baseline_fit": {
+              "hits": 0,
+              "mean_nll": 5.397771505209116,
+              "n": 13
+            },
+            "cache_inference": {
+              "cache_used": true,
+              "cached": {
+                "forwards": 64,
+                "process_peak_rss": 4337631232,
+                "seconds": 271.0465735350001,
+                "weights": {
+                  "accelerated_calls": 0,
+                  "budget": 536870912,
+                  "cached_bytes": 536084480,
+                  "fallback": [],
+                  "hits": 1890,
+                  "install_s": 0.0029179890000250452,
+                  "verified": 0
+                }
+              },
+              "cases": 2,
+              "certificate_used": false,
+              "exact": true,
+              "reference": {
+                "forwards": 64,
+                "process_peak_rss": 4322893824,
+                "seconds": 276.72140973,
+                "weights": {
+                  "accelerated_calls": 0,
+                  "cached_bytes": 0,
+                  "fallback": [],
+                  "hits": 0,
+                  "verified": 0
+                }
+              }
+            },
+            "cache_training": {
+              "cache_used": true,
+              "cached_seconds": 23.30575434700006,
+              "exact": true,
+              "reference_seconds": 24.786759395000047,
+              "steps": 2,
+              "weights": {
+                "accelerated_calls": 0,
+                "budget": 536870912,
+                "cached_bytes": 536084480,
+                "fallback": [],
+                "hits": 90,
+                "install_s": 0.005135291999977198,
+                "verified": 0
+              }
+            },
+            "calibration_width": 287,
+            "cpu_threads": 4,
+            "elapsed_s": 1020.217452823,
+            "fit_width": 287,
+            "generated_calibration_baseline": {
+              "correct": 0,
+              "limit_reached": 2,
+              "n": 2,
+              "seconds": 276.72140973
+            },
+            "generated_calibration_selected": {
+              "correct": 0,
+              "limit_reached": 0,
+              "losses": 0,
+              "n": 2,
+              "seconds": 27.707330153000044,
+              "wins": 0
+            },
+            "optimizer_steps": 24,
+            "parent_unchanged": true,
+            "parity_arm": {
+              "cache": {
+                "accelerated_calls": 0,
+                "budget": 536870912,
+                "cached_bytes": 536084480,
+                "fallback": [],
+                "hits": 90,
+                "install_s": 0.005135291999977198,
+                "verified": 0
+              },
+              "first_two_seconds": 23.30575434700006,
+              "mean_ce": 3.3097296953201294,
+              "mean_gradient_norm": 12.803484439849854,
+              "rate": 0.00001,
+              "seconds": 23.831062340000017,
+              "updates": 2,
+              "weights_changed": true
+            },
+            "parity_steps": 2,
+            "peak_rss_bytes": 4337631232,
+            "persistent_candidate": false,
+            "promotion_allowed": false,
+            "rate_decision": {
+              "admitted": false,
+              "rate": 0.0003
+            },
+            "rates": {},
+            "scientific_admission": false,
+            "sealed_clearance": false,
+            "selected_snapshot_available": true,
+            "selected_verified": 8,
+            "selection_capacity": {
+              "funding": 1701,
+              "margin": 682,
+              "pnl": 1248,
+              "sizing": 1364
+            },
+            "selection_quarantine": {
+              "blocked": 30,
+              "conflict": 48,
+              "duplicate": 69
+            },
+            "source_custody": {
+              "bytes": 10476580,
+              "files": 6,
+              "persistent_write": false
+            },
+            "source_files_verified": 42
+          },
+          "recorded_candidate_replies": null,
+          "recorded_base_replies": null
+        },
+        "data": {
+          "train_rows": null,
+          "test_rows": null,
+          "supervised_tokens": null,
+          "trainable_params": null
+        },
+        "sequence_length": null,
+        "generation_limit": null,
+        "source_integrity": null,
+        "dependency_lock_ok": null
+      }
+    }
+  ],
+  "automatic_monitor": {
+    "run_id": 219216786757687,
+    "checks": 5,
+    "failures": 0,
+    "checked_ms": 1797491442101,
+    "state": "TERMINATED",
+    "task_state": "TERMINATED",
+    "reconciled": true,
+    "next_check_ms": null
+  },
+  "settings": {
+    "job_id": 439070599966268,
+    "commit": "2a976da0f46b343680e17d23c4e4349659cc74df",
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "a10": false,
+    "cpu_only": true,
+    "task_execution_ms": 1048000,
+    "quota_signal": false,
+    "provider_quota_denied": false
+  },
+  "registration": "research-journal"
+}
