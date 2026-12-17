@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        arm: [combined, contracts]
+        arm: [limited, contracts]
     env:
       VINCENT_CPU_PROFILE: github-public
       CUDA_VISIBLE_DEVICES: ''
@@ -41,9 +41,9 @@ jobs:
       - name: Native transfer and checkpoint regression
         if: matrix.arm == 'contracts'
         run: python -m experiments.v9b_round8.ci
-      - name: Matched throughput and audited next update
-        if: matrix.arm == 'combined'
+      - name: Native decoding under constrained cache budgets
+        if: matrix.arm == 'limited'
         run: |
-          for arm in control uncut hybrid; do
-            python -m experiments.v9b_round8.ci combined "$arm"
+          for arm in control scratch partial; do
+            python -m experiments.v9b_round8.ci limited "$arm"
           done

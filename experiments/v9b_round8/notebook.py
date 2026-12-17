@@ -7,12 +7,22 @@ from experiments.v9b_engine.resources import require
 from experiments.v9b_round5.scope import require_fixture_scope
 
 
+_worker = None
+
 def bootstrap():
     """Run after pinned dependencies and interpreter restart in the admitted notebook."""
     require_fixture_scope(False)
+    global _worker
+    from .capacity import limits
+    if _worker is not None:
+        from .engine import compatible
+        host = compatible()
+        require(_worker==(os.getpid(),host["threads"],host["torch"]) and host["threads"]<=limits()["cores"],
+                "worker changed")
+        return dict(host,reused=True)
     require(not {'torch','numba'} & set(sys.modules),'fresh interpreter required')
     from experiments.v9b_r3.cpu_runtime import available_threads
-    n = available_threads(4)
+    n = min(available_threads(4),limits()["cores"])
     os.environ.update(CUDA_VISIBLE_DEVICES='',OMP_NUM_THREADS=str(n),MKL_NUM_THREADS=str(n),
                       NUMBA_THREADING_LAYER='workqueue',NUMBA_NUM_THREADS=str(n),
                       OPENBLAS_NUM_THREADS='1',OMP_MAX_ACTIVE_LEVELS='1',MKL_DYNAMIC='FALSE')
@@ -24,13 +34,15 @@ def bootstrap():
     torch.set_num_interop_threads(1)
     torch.use_deterministic_algorithms(True)
     from .engine import compatible
-    return compatible()
+    host = compatible()
+    _worker = (os.getpid(),host["threads"],host["torch"])
+    return dict(host,reused=False)
 
 
 def execute(model, tok, *, rows=(), tasks=(), guard, mode='exact', tuning=None,
             journal=None, expected=None, certificate=None, batch_size=3,
             max_new_tokens=64, fixture=False, compare=False, cache_bytes=0, evaluation_tuning=None,
-            mirror=None, save_interval=None):
+            mirror=None, save_interval=None, adaptive_cap=None, expected_threads=None):
     """No job submission. Caller verifies parent, split, private admission and schedule."""
     require_fixture_scope(fixture)
     from .engine import Engine,Plan
@@ -43,6 +55,14 @@ def execute(model, tok, *, rows=(), tasks=(), guard, mode='exact', tuning=None,
     if rows and tuning is not None:
         require(all(p.storage=='ram' for p in tuning.get('candidates') or []),'Lineage needs AdamW')
     guard()
+    admission = None
+    if adaptive_cap is not None or expected_threads is not None:
+        from .capacity import plan
+        require(adaptive_cap is None or (mode=="exact" and not cache_bytes
+                and tuning is None and evaluation_tuning is None),"conflicting cache plans")
+        admission = plan(model,ceiling=cache_bytes if adaptive_cap is None else adaptive_cap,
+                         reserve=3072*1024**2,expected_threads=expected_threads)
+        cache_bytes = admission["cache_bytes"]
     engine = (tuned_engine(model,config=tuning,fixture=fixture) if tuning is not None
               else Engine(model,Plan(mode,cache_bytes=cache_bytes),fixture=fixture))
     if evaluation_tuning is not None:
@@ -54,6 +74,8 @@ def execute(model, tok, *, rows=(), tasks=(), guard, mode='exact', tuning=None,
                                             **evaluation_tuning)
         engine = Engine(model,selected,fixture=fixture)
         engine.info["tuning"] = dict(profile=profile["key"],hit=profile["hit"])
+    if admission is not None:
+        engine.info["capacity"] = admission
     saved = score = None
     with engine.session():
         if rows:

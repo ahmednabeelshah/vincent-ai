@@ -95,3 +95,31 @@ def combined(emit,arm):
            updates_s=len(times)/total,tokens_s=sum(widths)/total,profile=measured,
            cache_bytes=slab.cached_bytes if slab else 0,hits=slab.hits if slab else 0,
            audit_width=256,scale=1.)
+
+
+def limited(emit,arm):
+    """Low-RAM cold native execution, same full scorer, no shared outputs or KV."""
+    from .stream import Stream
+    import torch
+    require(arm in ('control','scratch','partial'),'unknown low-RAM arm')
+    m,tok,_ = fixture(824,1.)
+    m.eval().requires_grad_(False)
+    tasks = [dict(id=0,prompt='Add seven and three.',expected='10')]
+    engine = Engine(m,Plan('reference' if arm=='control' else 'experimental'),fixture=True)
+    trace = []
+    def capture(mod,args,out):
+        trace.append(tensors([('all',out['logits'])]))
+    t = time.perf_counter()
+    with engine.session(),m.register_forward_hook(capture):
+        slab = None if arm=='control' else Stream(m,192*MIB if arm=='partial' else 0)
+        with (slab.active() if slab else nullcontext()):
+            # Explicitly request the original full-prefix native reference decoder.
+            from vincent.neural_fusion.paired_checkpoint_eval import batch_greedy,numeric_answer
+            with torch.inference_mode():
+                out = batch_greedy(m,tok,[q['prompt'] for q in tasks],batch_size=1,max_new_tokens=64)
+            grade = [str(numeric_answer(o['generated_text'])) for o in out]
+    elapsed = time.perf_counter()-t
+    require(trace and (slab is None or len(slab.checked)==len(slab.stamps)),'incomplete trace')
+    paired(emit,'limited',arm,[dict(logits=digest(trace),answers=digest(out),grade=digest(grade))],
+           scale=1.,seed=824,seconds=elapsed,tokens=len(trace),tokens_s=len(trace)/elapsed,
+           cache=slab.cached_bytes if slab else 0,hits=slab.hits if slab else 0,**memory())

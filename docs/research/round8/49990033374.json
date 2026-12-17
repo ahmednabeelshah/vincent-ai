@@ -1,0 +1,560 @@
+{
+  "source": "102e7916d656cc83bb13521281a16fbd18bd15ab",
+  "run": 49990033374,
+  "conclusion": "success",
+  "review": 49990033343,
+  "review_job": 154091188531,
+  "scope": "synthetic CPU fixture, no private inputs",
+  "jobs": [
+    {
+      "job": 154091316520,
+      "arm": "screen (combined)",
+      "result": "success",
+      "started": "2026-12-17T06:13:13Z",
+      "completed": "2026-12-17T06:14:57Z",
+      "install_s": 29,
+      "rows": [
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15740076032,
+            "cpu_count": 4,
+            "address_limit": 13379064627,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13379064627
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15595884544,
+            "cpu": "x86_64",
+            "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+            "features": [
+              "avx2",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13379064627
+          },
+          "setup": 2.1120711549999953,
+          "sha": "102e7916d656cc83bb13521281a16fbd18bd15ab",
+          "run": "49990033374",
+          "synthetic": true
+        },
+        {
+          "tag": "combined",
+          "arm": "control",
+          "matched": true,
+          "differences": [
+            [],
+            [],
+            [],
+            [],
+            []
+          ],
+          "proof": "ac824722e3e4d9ec9484f2065b20c9553e7d9786d9e065b02ef7bbd2c3a9e7a7",
+          "seed": 4841,
+          "widths": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "times": [
+            3.9422411749999924,
+            3.5489134499999864,
+            3.536688084000019,
+            3.3858433770000147
+          ],
+          "total": 14.417739337,
+          "updates_s": 0.2774360048065835,
+          "tokens_s": 35.511808615242686,
+          "profile": {
+            "wall_s": 14.421537616000023,
+            "cpu_cores": 3.8856977053423725,
+            "stages": [
+              {
+                "stage": "backward",
+                "seconds": 8.465229999000002,
+                "share": 0.5869852594364295,
+                "n": 4,
+                "median_s": 2.1066569850000008,
+                "sd_s": 0.050834301683680805,
+                "min_s": 2.057508087000002,
+                "max_s": 2.194407941999998
+              },
+              {
+                "stage": "forward",
+                "seconds": 5.063180119999998,
+                "share": 0.3510846245952745,
+                "n": 4,
+                "median_s": 1.234747159500003,
+                "sd_s": 0.11615238992006208,
+                "min_s": 1.1398263780000093,
+                "max_s": 1.453859422999983
+              },
+              {
+                "stage": "optimizer",
+                "seconds": 0.6787208739999926,
+                "share": 0.047063003410051325,
+                "n": 4,
+                "median_s": 0.14684716099999662,
+                "sd_s": 0.04827322087734187,
+                "min_s": 0.1332714479999879,
+                "max_s": 0.25175510400001144
+              },
+              {
+                "stage": "clip",
+                "seconds": 0.1563968450000175,
+                "share": 0.010844671987437906,
+                "n": 4,
+                "median_s": 0.03901535149999802,
+                "sd_s": 0.0005172722415921251,
+                "min_s": 0.03847128800001087,
+                "max_s": 0.03989485400001058
+              },
+              {
+                "stage": "optimizer_init",
+                "seconds": 0.0009296629999937522,
+                "share": 0.00006446351455356151,
+                "n": 1,
+                "median_s": 0.0009296629999937522,
+                "sd_s": 0,
+                "min_s": 0.0009296629999937522,
+                "max_s": 0.0009296629999937522
+              }
+            ],
+            "unassigned_s": 0.057080115000019305,
+            "virtual": 2741354496,
+            "rss": 2156822528,
+            "peak_virtual": 3783675904,
+            "peak_rss": 3198713856,
+            "counters": {
+              "minor_faults": 5348796,
+              "major_faults": 0,
+              "voluntary_switches": 278,
+              "involuntary_switches": 15022,
+              "user_s": 44.311627,
+              "system_s": 11.726588999999999,
+              "cache_misses": null
+            }
+          },
+          "cache_bytes": 0,
+          "hits": 0,
+          "audit_width": 256,
+          "scale": 1
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15257206784,
+            "cpu_count": 4,
+            "address_limit": 12968625766,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 12968625766
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15257391104,
+            "cpu": "x86_64",
+            "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+            "features": [
+              "avx2",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 12968625766
+          },
+          "setup": 1.8808764909999809,
+          "sha": "102e7916d656cc83bb13521281a16fbd18bd15ab",
+          "run": "49990033374",
+          "synthetic": true
+        },
+        {
+          "tag": "combined",
+          "arm": "uncut",
+          "matched": true,
+          "differences": [
+            [],
+            [],
+            [],
+            [],
+            []
+          ],
+          "proof": "ac824722e3e4d9ec9484f2065b20c9553e7d9786d9e065b02ef7bbd2c3a9e7a7",
+          "seed": 4841,
+          "widths": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "times": [
+            3.333114563999999,
+            2.369412638,
+            2.1904750950000107,
+            2.2097951730000034
+          ],
+          "total": 10.115254231999984,
+          "updates_s": 0.395442359456063,
+          "tokens_s": 50.61662201037606,
+          "profile": {
+            "wall_s": 10.119042163000017,
+            "cpu_cores": 3.9376709345765706,
+            "stages": [
+              {
+                "stage": "forward",
+                "seconds": 4.850388050999982,
+                "share": 0.47933272466590604,
+                "n": 4,
+                "median_s": 0.9984438464999954,
+                "sd_s": 0.4046886715047292,
+                "min_s": 0.9437449739999977,
+                "max_s": 1.9097553839999932
+              },
+              {
+                "stage": "backward",
+                "seconds": 4.3978271150000126,
+                "share": 0.4346090315821135,
+                "n": 4,
+                "median_s": 1.0995879769999988,
+                "sd_s": 0.03164171602995658,
+                "min_s": 1.062225710000007,
+                "max_s": 1.136425451000008
+              },
+              {
+                "stage": "optimizer",
+                "seconds": 0.66509025000002,
+                "share": 0.06572660132121033,
+                "n": 4,
+                "median_s": 0.13772456300000613,
+                "sd_s": 0.05095905222263134,
+                "min_s": 0.13513759800000003,
+                "max_s": 0.2545035260000077
+              },
+              {
+                "stage": "clip",
+                "seconds": 0.1582236569999793,
+                "share": 0.01563622865200814,
+                "n": 4,
+                "median_s": 0.0395591619999891,
+                "sd_s": 0.0005411497934596551,
+                "min_s": 0.038842227000003504,
+                "max_s": 0.040263105999997606
+              },
+              {
+                "stage": "optimizer_init",
+                "seconds": 0.000893469000004643,
+                "share": 0.00008829580760831163,
+                "n": 1,
+                "median_s": 0.000893469000004643,
+                "sd_s": 0,
+                "min_s": 0.000893469000004643,
+                "max_s": 0.000893469000004643
+              }
+            ],
+            "unassigned_s": 0.04661962100001915,
+            "virtual": 2940092416,
+            "rss": 2338439168,
+            "peak_virtual": 3006152704,
+            "peak_rss": 2404036608,
+            "counters": {
+              "minor_faults": 1871399,
+              "major_faults": 0,
+              "voluntary_switches": 57,
+              "involuntary_switches": 7557,
+              "user_s": 35.702641,
+              "system_s": 4.1434750000000005,
+              "cache_misses": null
+            }
+          },
+          "cache_bytes": 0,
+          "hits": 0,
+          "audit_width": 256,
+          "scale": 1
+        },
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15423049728,
+            "cpu_count": 4,
+            "address_limit": 13109592268,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13109592268
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15332671488,
+            "cpu": "x86_64",
+            "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+            "features": [
+              "avx2",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13109592268
+          },
+          "setup": 1.8878372369999852,
+          "sha": "102e7916d656cc83bb13521281a16fbd18bd15ab",
+          "run": "49990033374",
+          "synthetic": true
+        },
+        {
+          "tag": "combined",
+          "arm": "hybrid",
+          "matched": true,
+          "differences": [
+            [],
+            [],
+            [],
+            [],
+            []
+          ],
+          "proof": "ac824722e3e4d9ec9484f2065b20c9553e7d9786d9e065b02ef7bbd2c3a9e7a7",
+          "seed": 4841,
+          "widths": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "times": [
+            3.3258366240000043,
+            2.311794168000006,
+            2.1519620429999975,
+            2.149158915000015
+          ],
+          "total": 9.952551454000002,
+          "updates_s": 0.4019069902313714,
+          "tokens_s": 51.44409474961554,
+          "profile": {
+            "wall_s": 9.956348566000003,
+            "cpu_cores": 3.93602310086097,
+            "stages": [
+              {
+                "stage": "forward",
+                "seconds": 4.781584112000019,
+                "share": 0.4802547922366519,
+                "n": 4,
+                "median_s": 0.9750646070000073,
+                "sd_s": 0.417192986359321,
+                "min_s": 0.9175585650000073,
+                "max_s": 1.9138963329999967
+              },
+              {
+                "stage": "backward",
+                "seconds": 4.325149405000019,
+                "share": 0.4344112077162504,
+                "n": 4,
+                "median_s": 1.0749720375000038,
+                "sd_s": 0.03621948632506405,
+                "min_s": 1.0449780980000014,
+                "max_s": 1.13022723200001
+              },
+              {
+                "stage": "optimizer",
+                "seconds": 0.6417974999999956,
+                "share": 0.06446113208527812,
+                "n": 4,
+                "median_s": 0.13599854449999782,
+                "sd_s": 0.04367964883401741,
+                "min_s": 0.13373637699999108,
+                "max_s": 0.23606403400000886
+              },
+              {
+                "stage": "clip",
+                "seconds": 0.15884254799999553,
+                "share": 0.015953895843143533,
+                "n": 4,
+                "median_s": 0.039802191000006815,
+                "sd_s": 0.0005425285235567265,
+                "min_s": 0.038991640999995525,
+                "max_s": 0.04024652499998638
+              },
+              {
+                "stage": "optimizer_init",
+                "seconds": 0.0008739579999996749,
+                "share": 0.00008777896778183918,
+                "n": 1,
+                "median_s": 0.0008739579999996749,
+                "sd_s": 0,
+                "min_s": 0.0008739579999996749,
+                "max_s": 0.0008739579999996749
+              }
+            ],
+            "unassigned_s": 0.0481010429999742,
+            "virtual": 3138756608,
+            "rss": 2537156608,
+            "peak_virtual": 3211112448,
+            "peak_rss": 2609143808,
+            "counters": {
+              "minor_faults": 1909630,
+              "major_faults": 0,
+              "voluntary_switches": 58,
+              "involuntary_switches": 8273,
+              "user_s": 35.005967,
+              "system_s": 4.183065,
+              "cache_misses": null
+            }
+          },
+          "cache_bytes": 200278016,
+          "hits": 144,
+          "audit_width": 256,
+          "scale": 1
+        }
+      ],
+      "failures": []
+    },
+    {
+      "job": 154091316858,
+      "arm": "screen (contracts)",
+      "result": "success",
+      "started": "2026-12-17T06:13:14Z",
+      "completed": "2026-12-17T06:14:08Z",
+      "install_s": 26,
+      "rows": [
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15768625152,
+            "cpu_count": 4,
+            "address_limit": 13403331379,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13403331379
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15586140160,
+            "cpu": "x86_64",
+            "model": "AMD EPYC 9V74 80-Core Processor",
+            "features": [
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13403331379
+          },
+          "setup": 1.8807962380000163,
+          "sha": "102e7916d656cc83bb13521281a16fbd18bd15ab",
+          "run": "49990033374",
+          "synthetic": true
+        },
+        {
+          "tag": "contracts",
+          "tests": 38,
+          "virtual": 1360846848,
+          "rss": 623054848,
+          "peak_virtual": 1423835136,
+          "peak_rss": 668811264
+        },
+        {
+          "tag": "tuning",
+          "choice": {
+            "mode": "exact",
+            "kernel": "torch",
+            "cache_bytes": 0,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0
+          },
+          "reused": true,
+          "hit": false,
+          "key": "6a0a9447c2b9b10892ffd88f5bbbe730dc7616dffbf2360ca3632a9d0d5408c9",
+          "records": [
+            {
+              "plan": {
+                "mode": "reference",
+                "kernel": "torch",
+                "cache_bytes": 0,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0
+              },
+              "proof": "4ec77ea63ca91a0495652b98e2ac60a8dc68cbffda877dda49741b44059261a6",
+              "active": true,
+              "cold": 0.2271991679999701,
+              "warm": [
+                0.20281030500001407,
+                0.20140380399999458
+              ],
+              "wall": 0.6314132769999787
+            },
+            {
+              "plan": {
+                "mode": "exact",
+                "kernel": "torch",
+                "cache_bytes": 134217728,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0
+              },
+              "proof": "4ec77ea63ca91a0495652b98e2ac60a8dc68cbffda877dda49741b44059261a6",
+              "active": true,
+              "cold": 0.21469868299993777,
+              "warm": [
+                0.199172577000013,
+                0.19826118800000359
+              ],
+              "wall": 0.6121324479999544
+            },
+            {
+              "plan": {
+                "mode": "exact",
+                "kernel": "numba",
+                "cache_bytes": 0,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0
+              },
+              "proof": "4ec77ea63ca91a0495652b98e2ac60a8dc68cbffda877dda49741b44059261a6",
+              "active": true,
+              "cold": 1.2269258319999494,
+              "warm": [
+                0.3525907800000141,
+                0.25137319500004196
+              ],
+              "wall": 1.8308898070000055
+            }
+          ]
+        }
+      ],
+      "failures": []
+    }
+  ]
+}

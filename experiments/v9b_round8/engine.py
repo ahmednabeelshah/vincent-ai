@@ -8,7 +8,7 @@ import torch
 
 from experiments.v9b_engine.optimizer import Adam
 from experiments.v9b_engine.remat import replace
-from experiments.v9b_engine.resources import require, available_memory, memory, MIB
+from experiments.v9b_engine.resources import require, memory, MIB
 from experiments.v9b_engine.train import graph, _EXCLUSIVE
 from experiments.v9b_engine.workload import digest, tensors
 from experiments.v9b_r3.cpu_inference_acceleration import exact_batch_greedy, _numba_dequant
@@ -297,10 +297,12 @@ class Student:
         e.failed = True  # Never retry a partial update.
         m, opt = self.model,self.opt
         m.zero_grad(set_to_none=True)
+        from .capacity import limits
+        require(e.host['threads'] <= limits()['cores'],'CPU allocation changed')
         with self.clock.span('forward'):
             loss,_ = objective(m,row,ARMS['control'],self.step+row.phase,
-                               () if getattr(e,'_uncut',False) else (0,1,2),
-                               reference=not getattr(e,'_uncut',False))
+                               () if e.plan.mode=='experimental' and getattr(e,'_uncut',False) else (0,1,2),
+                               reference=not (e.plan.mode=='experimental' and getattr(e,'_uncut',False)))
             require(torch.isfinite(loss), 'nonfinite objective')
         with self.clock.span('backward'):
             loss.backward()

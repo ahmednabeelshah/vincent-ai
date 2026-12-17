@@ -126,3 +126,31 @@ class NativeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'unbound native state'):
                 with Engine(m,fixture=True).session() as e,e.training(journal=other,expected=pin):
                     self.fail('changed objective')
+
+
+class Admission(unittest.TestCase):
+    def test_capacity(self):
+        import torch
+        from .capacity import plan,limits
+        from unittest.mock import patch
+        from experiments.v9b_engine.resources import MIB
+        m,_,_ = fixture(13,.03)
+        threads = torch.get_num_threads()
+        self.assertGreaterEqual(limits()['cores'],threads)
+        with patch('experiments.v9b_round8.capacity.limits',return_value=dict(cores=4,headroom=511*MIB)):
+            self.assertEqual(plan(m,ceiling=512*MIB,reserve=512*MIB)['cache_bytes'],0)
+            with self.assertRaises(ValueError):
+                plan(m,ceiling=512*MIB,reserve=512*MIB,expected_threads=threads+1)
+
+    def test_first_pass(self):
+        from .notebook import execute
+        from experiments.v9b_engine.resources import MIB
+        import torch
+        m,tok,_ = fixture(19,.03)
+        opts = dict(fixture=True,tasks=[dict(id='a',prompt='a?',expected='1')],
+                    guard=lambda:None,expected_threads=torch.get_num_threads(),max_new_tokens=4)
+        ref = execute(m,tok,mode='reference',**opts)
+        fast = execute(m,tok,adaptive_cap=512*MIB,**opts)
+        self.assertEqual(ref['score'],fast['score'])
+        self.assertGreater(fast['receipt']['weights']['hits'],0)
+        self.assertTrue(fast['receipt']['capacity']['full'])
