@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "track": "Unified",
+  "actual_parent_unchanged": true,
+  "qualified_candidate": false,
+  "source_refs": {
+    "A": "f9c37965fc21173dbd4bdf534428f7861a375c51",
+    "B": "8aad94f0bde9ffb3afa0d42d1ed062d0becc9ecb",
+    "engineering": "2e6c5afd4ee8af06ae8aefcdce870c4fe0a93b1b",
+    "C": "ce559b4846c71e60a4950dcbeb0b52a5d697afd9"
+  },
+  "experiments": [
+    {
+      "mode": "fast",
+      "run": 210780067783686,
+      "source": "5480ea8ddf439ca7bb5d3fba0036a1d654eade7d",
+      "updates": 16,
+      "trainable": 73586059,
+      "generated_fit": [
+        0,
+        2,
+        4
+      ],
+      "generated_calibration": [
+        0,
+        0,
+        4
+      ],
+      "peak_rss_bytes": 2906222592,
+      "provider_ms": 293419
+    },
+    {
+      "mode": "full",
+      "run": 378105143250751,
+      "source": "a829b31f4743d79391ff010c26e9fd4bbeab4753",
+      "updates": 16,
+      "trainable": 617426443,
+      "generated_fit": [
+        0,
+        2,
+        4
+      ],
+      "generated_calibration": [
+        0,
+        0,
+        4
+      ],
+      "peak_rss_bytes": 3462017024,
+      "provider_ms": 973271
+    }
+  ],
+  "next": "shared canonical parameter and optimizer state switching parity; do not rerun completed single addition"
+}
