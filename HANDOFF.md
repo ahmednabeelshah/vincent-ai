@@ -1,3 +1,6 @@
+## Round 7 full-corpus coverage research staged
+Origin receipts verified at 2b88c75c8e5ffe621f10c35f7c7d24f2277a9076. Full train-eligible source variant decoder and private row-reconciliation code in experiments/v9b_round7_complete/, public fixture test pending, real provenance inputs may be missing. New T4/answer-margin replay on fresh seeds, hold prior distillation. See docs/research/round7/full-audit-protocol.md. No private job, no approximate optimization or promotion; Round8 ack and exact native compatibility outstanding.
+
 ## Round 7 origin screen verified — HOLD
 # Original-format screen and mastered replay — verified
 Run 49965057749/job 154009325351, review 49965057722, exact source e6c14c8ceef490f46da291cf498008bacf0ccd96, both SUCCESS. 280/280 original-format fresh public references verified, 1568/1568 corruptions rejected, seven variants, 3/3 contracts. Train lengths full/compact: 140 0/0; 256 0/76; 384 128/224; 512 224/224. Fixture tokenizer only. No private coverage claim.
