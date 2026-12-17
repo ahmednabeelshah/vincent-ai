@@ -3,6 +3,7 @@
 A step can partially mutate scratch before an integrity error. Such an engine
 is permanently invalid. Roll back by restoring a separate clean instance.
 """
+from contextlib import contextmanager
 import hashlib
 import math
 from time import perf_counter
@@ -24,6 +25,43 @@ class Active:
 
     def named_parameters(self, **kwargs):
         return self.params.items()
+
+
+class Resident:
+    """Explicitly bounded whole-gradient alternative. Never mixes with a spool."""
+    def __init__(self, active, limit):
+        self.params = active
+        self.size = sum(p.nbytes for p in active.values())
+        check(0 < self.size <= limit, "resident budget")
+        self.hashes, self.norms, self.nonzero = {}, {}, {}
+        self.data = {}
+        self.writing = False
+
+    @contextmanager
+    def capture(self):
+        check(not self.data and not self.writing, "single capture")
+        self.writing = True
+        yield
+        for n, p in self.params.items():
+            g = p.grad
+            check(g is not None and g.shape == p.shape and torch.isfinite(g).all(), "gradient")
+            self.data[n] = g
+            self.hashes[n] = digest(g)
+            self.norms[n] = torch.linalg.vector_norm(g, 2)
+            self.nonzero[n] = bool(torch.count_nonzero(g))
+            p.grad = None
+        self.writing = False
+
+    clip = GradientSpool.clip
+
+    def close(self):
+        self.data.clear()
+
+
+def valid_range(x, nonnegative=False):
+    # One reduction, no tensor-sized finite/absolute/comparison temporaries.
+    lo, hi = torch.aminmax(x)
+    return math.isfinite(lo) and math.isfinite(hi) and (not nonnegative or lo >= 0)
 
 
 class StreamAdam(Adam):
@@ -85,7 +123,10 @@ class StreamAdam(Adam):
             for i in range(0, p.numel(), self.chunk):
                 k = min(self.chunk, p.numel()-i)
                 off = self.offset[n]+4*i
-                g = read_chunk(spool.file, spool.offset[n]+4*i, k)
+                if isinstance(spool, Resident):
+                    g = spool.data[n].view(-1)[i:i+k]
+                else:
+                    g = read_chunk(spool.file, spool.offset[n]+4*i, k)
                 raw.update(view(g))
                 g.mul_(coef)
                 post.update(view(g))
@@ -102,8 +143,7 @@ class StreamAdam(Adam):
                 v.mul_(.999).addcmul_(g, g, value=1-.999)
                 denom = v.sqrt().div_((1-.999**clock)**.5).add_(1e-8)
                 w.addcdiv_(m, denom, value=-(self.lr/(1-.9**clock)))
-                check(torch.isfinite(w).all() and torch.isfinite(m).all()
-                      and torch.isfinite(v).all() and (v >= 0).all(), "invalid update")
+                check(valid_range(w) and valid_range(m) and valid_range(v, True), "invalid update")
                 nm.update(view(m))
                 nv.update(view(v))
                 write_chunk(self.file, off, m)
@@ -173,12 +213,16 @@ class Unified:
         self.busy = False
         self.switch(self.mode, self.active)
 
-    def update(self, objective):
+    def update(self, objective, *, gradient_ram_bytes=0):
         self.ready()
         self.busy = True
         self.model.train()
         start = perf_counter()
-        spool = GradientSpool(Active(self.active), self.scratch)
+        check(type(gradient_ram_bytes) is int and 0 <= gradient_ram_bytes <= 512*1024**2,
+              "explicit gradient headroom required")
+        size = sum(p.nbytes for p in self.active.values())
+        spool = (Resident(self.active, gradient_ram_bytes) if size <= gradient_ram_bytes
+                 else GradientSpool(Active(self.active), self.scratch))
         try:
             with spool.capture():
                 loss = objective(self.model)
@@ -190,6 +234,7 @@ class Unified:
             self.steps += 1
             self.busy = False
             return dict(loss=float(loss.detach()), raw=spool.hashes, update=report,
+                        storage=type(spool).__name__,
                         nonzero=sum(spool.nonzero.values()), gradient_bytes=spool.size,
                         backward_including_forward_s=split-start, optimizer_s=perf_counter()-split)
         finally:

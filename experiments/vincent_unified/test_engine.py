@@ -73,7 +73,7 @@ class Contracts(unittest.TestCase):
             ref.step(active)
             ref_s = perf_counter()-start
             e.switch(mode, adaptive)
-            r = e.update(objective(i))
+            r = e.update(objective(i), gradient_ram_bytes=(16 << 20) if i % 2 else 0)
             self.assertEqual((float(loss.detach()), raw, float(norm), clipped),
                              (r["loss"], r["raw"], r["update"]["norm"], r["update"]["clipped"]))
             self.assertEqual(state(e.opt), state(ref))
@@ -123,6 +123,13 @@ class Contracts(unittest.TestCase):
             self.assertEqual(state(e.opt), state(b.opt))
             self.assertTrue(torch.count_nonzero(b.opt.read(down)[0]))
             self.assertEqual(b.opt.count[down], 2)
+
+    def test_extrema(self):
+        from .engine import valid_range
+        for bad in (float("nan"), float("inf"), -float("inf")):
+            self.assertFalse(valid_range(torch.tensor([1., bad, -1.])))
+        self.assertFalse(valid_range(torch.tensor([1., -1.]), True))
+        self.assertTrue(valid_range(torch.tensor([1., 0.]), True))
 
     def test_corruption_and_failure_lock(self):
         e = self.engine()
