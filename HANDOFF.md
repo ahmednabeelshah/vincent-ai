@@ -1,3 +1,6 @@
+# Numeric binding contracts PASS; actual A arm not yet admitted
+Source d14c8912ad262d4566e20b9976d88c11651d8bb5, CI 50000731891/job154126115350 3/3 exact control, contrast direction, first divergence; review 50000731834 PASS. Next: independently verified same-family training-only foils and matched direct-answer control/value-weighting/contrastive arms, separate calibration, held-out generated answers; no sealed evaluation or promotion until scientific gates. B independent actual inventory 923476147549780 terminal success: 617,426,443 neural weights, 520 trainable tensors after conversion, 125 formerly frozen tensors; B separate branch has exact two-step public gradient-spill parity and checkpoint contract staged. Do not overlap any active B/R8 private run. No dataset admission or actual numeric-binding training yet. 
+
 # Round 7 — numeric binding objective staged
 Terminal rate calibration failed admission despite fit improvement. Implemented distinct value-weighted CE and same-family first divergent numeric token contrast on one native forward; unmodified control parity and direction contracts staged on public synthetic fixtures only. See numeric-binding-protocol.md. No private data admission or training. B metadata-only run923476147549780 submitted; do not overlap. Preserve original historical/independent gates, actual B branch separate, no promotion.
 
