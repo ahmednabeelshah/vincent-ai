@@ -1,0 +1,734 @@
+{
+  "run_id": 49962154398,
+  "job_id": 153999784627,
+  "review_run_id": 49962154276,
+  "source_commit": "39809fabc438de0485dfd3c1f9009ae7b32783c9",
+  "conclusion": "success",
+  "contract_tests": 3,
+  "results": {
+    "public_structured_arithmetic": {
+      "host": {
+        "cores": 4,
+        "available_bytes": 15771721728,
+        "cpu_count": 4,
+        "address_limit": 13405963468,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "budget_ceiling": 13405963468
+      },
+      "result": {
+        "scope": "public_structured_arithmetic",
+        "counts": {
+          "verified": 1800
+        },
+        "domains": {
+          "add": 200,
+          "subtract": 200,
+          "multiply": 200,
+          "divide": 200,
+          "margin": 200,
+          "pnl": 200,
+          "funding": 200,
+          "risk": 200,
+          "scanner": 200
+        },
+        "train": 1728,
+        "validation": 72,
+        "attacks": {
+          "wrong_integer": 1728,
+          "extra_answer": 1728,
+          "wrong_split": 1728,
+          "wrong_domain": 1728,
+          "prompt_suffix": 1728,
+          "identity": 1728
+        },
+        "false_admits": {
+          "wrong_integer": 0,
+          "extra_answer": 0,
+          "wrong_split": 0,
+          "wrong_domain": 0,
+          "prompt_suffix": 0,
+          "identity": 0
+        },
+        "semantic_keys": 1800,
+        "fixture_sha256": "25de373582aa2af9a99a916e2d9f5e153b0c770322ded6cc15ab637ad6c68716",
+        "private_admission": false,
+        "promotion": false
+      },
+      "cost": {
+        "seconds": 2.184159519000005,
+        "virtual": 743202816,
+        "rss": 383807488,
+        "peak_virtual": 744656896,
+        "peak_rss": 384516096
+      }
+    },
+    "native_topology_fresh_retention": {
+      "host": {
+        "cores": 4,
+        "available_bytes": 15627702272,
+        "cpu_count": 4,
+        "address_limit": 13283546931,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "budget_ceiling": 13283546931
+      },
+      "result": {
+        "scope": "native_topology_fresh_retention",
+        "promotion": false,
+        "warm": 160,
+        "steps": 30,
+        "seeds": [
+          {
+            "seed": 59,
+            "qualification": [
+              12,
+              12
+            ],
+            "qualification_n": [
+              12,
+              12
+            ],
+            "arms": {},
+            "old_diagnostic_panel": [
+              12,
+              12
+            ],
+            "status": "REMEDIATION_DIAGNOSTIC_ONLY"
+          },
+          {
+            "seed": 71,
+            "qualification": [
+              12,
+              12
+            ],
+            "qualification_n": [
+              12,
+              12
+            ],
+            "arms": {
+              "control": {
+                "correct": [
+                  12,
+                  12,
+                  4,
+                  12
+                ],
+                "vs_parent": [
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 4,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 6,
+                    "losses": 7
+                  }
+                ],
+                "vs_control": [
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  }
+                ],
+                "stats": {
+                  "skipped": 0,
+                  "violations": 23,
+                  "raw_violations": 23,
+                  "raw_norm": 17.604962116143128,
+                  "actual_norm": 17.604962116143128,
+                  "old_conflict": 9,
+                  "current_conflicts": 27
+                },
+                "seconds": 10.903511823999992
+              },
+              "project": {
+                "correct": [
+                  12,
+                  12,
+                  2,
+                  11
+                ],
+                "vs_parent": [
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 2,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 8,
+                    "losses": 10
+                  }
+                ],
+                "vs_control": [
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 2
+                  },
+                  {
+                    "wins": 2,
+                    "losses": 3
+                  }
+                ],
+                "stats": {
+                  "skipped": 0,
+                  "violations": 0,
+                  "raw_violations": 29,
+                  "raw_norm": 17.06115297637177,
+                  "actual_norm": 17.04138396274052,
+                  "old_conflict": 9,
+                  "current_conflicts": 35
+                },
+                "seconds": 18.357421208000005
+              },
+              "matched_skip": {
+                "correct": [
+                  12,
+                  12,
+                  4,
+                  12
+                ],
+                "vs_parent": [
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 4,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 6,
+                    "losses": 7
+                  }
+                ],
+                "vs_control": [
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  }
+                ],
+                "stats": {
+                  "skipped": 0,
+                  "violations": 23,
+                  "raw_violations": 23,
+                  "raw_norm": 17.604962116143128,
+                  "actual_norm": 17.604962116143128,
+                  "old_conflict": 9,
+                  "current_conflicts": 27
+                },
+                "seconds": 12.237226417000016
+              }
+            },
+            "parent": [
+              12,
+              12,
+              0,
+              13
+            ],
+            "n": [
+              12,
+              12,
+              12,
+              24
+            ],
+            "project_vs_matched_skip": [
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 2
+              },
+              {
+                "wins": 2,
+                "losses": 3
+              }
+            ],
+            "status": "COMPLETE"
+          },
+          {
+            "seed": 82,
+            "qualification": [
+              12,
+              12
+            ],
+            "qualification_n": [
+              12,
+              12
+            ],
+            "arms": {
+              "control": {
+                "correct": [
+                  11,
+                  10,
+                  0,
+                  12
+                ],
+                "vs_parent": [
+                  {
+                    "wins": 0,
+                    "losses": 1
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 2
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 3
+                  },
+                  {
+                    "wins": 8,
+                    "losses": 12
+                  }
+                ],
+                "vs_control": [
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  }
+                ],
+                "stats": {
+                  "skipped": 0,
+                  "violations": 25,
+                  "raw_violations": 25,
+                  "raw_norm": 16.78498728945242,
+                  "actual_norm": 16.78498728945242,
+                  "old_conflict": 15,
+                  "current_conflicts": 31
+                },
+                "seconds": 11.082047573000011
+              },
+              "project": {
+                "correct": [
+                  12,
+                  9,
+                  3,
+                  18
+                ],
+                "vs_parent": [
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 3
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 8,
+                    "losses": 6
+                  }
+                ],
+                "vs_control": [
+                  {
+                    "wins": 1,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 1
+                  },
+                  {
+                    "wins": 3,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 6,
+                    "losses": 0
+                  }
+                ],
+                "stats": {
+                  "skipped": 0,
+                  "violations": 0,
+                  "raw_violations": 31,
+                  "raw_norm": 17.36947946297417,
+                  "actual_norm": 17.33684989342059,
+                  "old_conflict": 16,
+                  "current_conflicts": 33
+                },
+                "seconds": 18.052439553
+              },
+              "matched_skip": {
+                "correct": [
+                  11,
+                  10,
+                  0,
+                  12
+                ],
+                "vs_parent": [
+                  {
+                    "wins": 0,
+                    "losses": 1
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 2
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 3
+                  },
+                  {
+                    "wins": 8,
+                    "losses": 12
+                  }
+                ],
+                "vs_control": [
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  }
+                ],
+                "stats": {
+                  "skipped": 0,
+                  "violations": 25,
+                  "raw_violations": 25,
+                  "raw_norm": 16.78498728945242,
+                  "actual_norm": 16.78498728945242,
+                  "old_conflict": 15,
+                  "current_conflicts": 31
+                },
+                "seconds": 12.193105059999994
+              }
+            },
+            "parent": [
+              12,
+              12,
+              3,
+              16
+            ],
+            "n": [
+              12,
+              12,
+              12,
+              24
+            ],
+            "project_vs_matched_skip": [
+              {
+                "wins": 1,
+                "losses": 0
+              },
+              {
+                "wins": 0,
+                "losses": 1
+              },
+              {
+                "wins": 3,
+                "losses": 0
+              },
+              {
+                "wins": 6,
+                "losses": 0
+              }
+            ],
+            "status": "COMPLETE"
+          },
+          {
+            "seed": 96,
+            "qualification": [
+              12,
+              12
+            ],
+            "qualification_n": [
+              12,
+              12
+            ],
+            "arms": {
+              "control": {
+                "correct": [
+                  9,
+                  10,
+                  3,
+                  11
+                ],
+                "vs_parent": [
+                  {
+                    "wins": 0,
+                    "losses": 3
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 2
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 3
+                  },
+                  {
+                    "wins": 8,
+                    "losses": 7
+                  }
+                ],
+                "vs_control": [
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  }
+                ],
+                "stats": {
+                  "skipped": 0,
+                  "violations": 24,
+                  "raw_violations": 24,
+                  "raw_norm": 15.583245323876987,
+                  "actual_norm": 15.583245323876987,
+                  "old_conflict": 7,
+                  "current_conflicts": 39
+                },
+                "seconds": 11.036278230999983
+              },
+              "project": {
+                "correct": [
+                  12,
+                  12,
+                  6,
+                  12
+                ],
+                "vs_parent": [
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 8,
+                    "losses": 6
+                  }
+                ],
+                "vs_control": [
+                  {
+                    "wins": 3,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 2,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 3,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 2,
+                    "losses": 1
+                  }
+                ],
+                "stats": {
+                  "skipped": 0,
+                  "violations": 0,
+                  "raw_violations": 24,
+                  "raw_norm": 16.827583177641674,
+                  "actual_norm": 16.792079216231986,
+                  "old_conflict": 6,
+                  "current_conflicts": 40
+                },
+                "seconds": 18.210660170999972
+              },
+              "matched_skip": {
+                "correct": [
+                  9,
+                  10,
+                  3,
+                  11
+                ],
+                "vs_parent": [
+                  {
+                    "wins": 0,
+                    "losses": 3
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 2
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 3
+                  },
+                  {
+                    "wins": 8,
+                    "losses": 7
+                  }
+                ],
+                "vs_control": [
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  },
+                  {
+                    "wins": 0,
+                    "losses": 0
+                  }
+                ],
+                "stats": {
+                  "skipped": 0,
+                  "violations": 24,
+                  "raw_violations": 24,
+                  "raw_norm": 15.583245323876987,
+                  "actual_norm": 15.583245323876987,
+                  "old_conflict": 7,
+                  "current_conflicts": 39
+                },
+                "seconds": 12.48762573099998
+              }
+            },
+            "parent": [
+              12,
+              12,
+              6,
+              10
+            ],
+            "n": [
+              12,
+              12,
+              12,
+              24
+            ],
+            "project_vs_matched_skip": [
+              {
+                "wins": 3,
+                "losses": 0
+              },
+              {
+                "wins": 2,
+                "losses": 0
+              },
+              {
+                "wins": 3,
+                "losses": 0
+              },
+              {
+                "wins": 2,
+                "losses": 1
+              }
+            ],
+            "status": "COMPLETE"
+          }
+        ],
+        "peak_process_rss_bytes": 577736704
+      },
+      "cost": {
+        "seconds": 191.69901530700002,
+        "virtual": 1128509440,
+        "rss": 536846336,
+        "peak_virtual": 1200308224,
+        "peak_rss": 577736704
+      }
+    }
+  },
+  "decision": "HOLD_ANALYTIC_PROTECTION",
+  "private_admission": false,
+  "promotion": false
+}

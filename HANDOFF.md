@@ -1,3 +1,6 @@
+## Round 7 revision verified; actual recovery verified separately
+Run 49962154398 and review 49962154276 SUCCESS. Full receipt revision-receipt.json. Seed59 mastery 24/24, all three fresh seeds qualified. Analytic projection 69/72 old vs 64/72 control, 11/36 new vs 7/36, 41/72 composition vs 35/72, but parent 72/72 old and loss of 3 cases on seed82; gate FAILED. No projection promotion. Semantic combined 2440 clean and 13440 corruptions rejected; private corpus still unverified. Actual recovery 683967774685216 separately passed per MCP, immutable release 485753315 confirmed metadata. No duplicate recovery, no training submission. Round8 source c6c6d9676a32ff5c32a4d368f586d3aaa027c93d has distinct Lineage/Adam interface; do not conflate with native DurableJournal. Coordinate through issue #7.
+
 ## Round 7 revision staged — see predeclared protocol
 Original results preserved at 046f9ab; Codex Round8 shared coordination issue #7 explicitly excludes selective dispatch from Exact Optimized Mode. No Round8 branch change. New public-only semantic source-join contract and nine structured grammar variants, seed59 fixed balanced remediation diagnostic, fresh-seed retention with analytic two-anchor projection and matched-skip moment rollback control. Read docs/research/round7/revision-protocol.md. No results until exact CI logs. No private Databricks submission.
 
