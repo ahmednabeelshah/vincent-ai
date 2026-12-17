@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "date": "2026-12-17",
+  "scope": "rounded current public model-card/model-page figures, not pinned-revision exact tensor accounting",
+  "rows": [
+    {
+      "repo": "zai-org/GLM-5",
+      "total_billion": 744,
+      "active_billion": 40,
+      "evidence": "publisher model card",
+      "url": "https://huggingface.co/zai-org/GLM-5"
+    },
+    {
+      "repo": "moonshotai/Kimi-K2-Thinking",
+      "total_billion": 1000,
+      "active_billion": 32,
+      "evidence": "publisher model card",
+      "url": "https://huggingface.co/moonshotai/Kimi-K2-Thinking"
+    },
+    {
+      "repo": "openai/gpt-oss-120b",
+      "total_billion": 117,
+      "active_billion": 5.1,
+      "evidence": "publisher model card",
+      "url": "https://huggingface.co/openai/gpt-oss-120b"
+    },
+    {
+      "repo": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "total_billion": 235,
+      "active_billion": 22,
+      "evidence": "publisher model card",
+      "url": "https://huggingface.co/Qwen/Qwen3-235B-A22B-Instruct-2507"
+    },
+    {
+      "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+      "total_billion": 480,
+      "active_billion": 35,
+      "evidence": "publisher model card",
+      "url": "https://huggingface.co/Qwen/Qwen3-Coder-480B-A35B-Instruct"
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V3.2",
+      "total_billion": 685,
+      "active_billion": null,
+      "evidence": "Hugging Face model size metadata; may include storage/auxiliary tensors",
+      "url": "https://huggingface.co/deepseek-ai/DeepSeek-V3.2"
+    },
+    {
+      "repo": "moonshotai/Kimi-K2.5",
+      "total_billion": 1000,
+      "active_billion": 32,
+      "evidence": "publisher model card",
+      "url": "https://huggingface.co/moonshotai/Kimi-K2.5"
+    }
+  ],
+  "partial_rounded_total_billion": 4261,
+  "exact_logical_parameters": null,
+  "remaining_sources": 20,
+  "rights_approved": false
+}
