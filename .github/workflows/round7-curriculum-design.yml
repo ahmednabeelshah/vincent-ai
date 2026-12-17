@@ -1,0 +1,28 @@
+name: Round 7 variant curriculum planner contract
+on:
+  push:
+    branches: [research/round7-deep-neural-intelligence]
+    paths: ['experiments/v9b_round7_curriculum_design/**', '.github/workflows/round7-curriculum-design.yml']
+permissions:
+  contents: read
+concurrency:
+  group: vincent-round7-curriculum-design
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env:
+      VINCENT_CPU_PROFILE: github-public
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m unittest -v experiments.v9b_round7_curriculum_design.test_planner

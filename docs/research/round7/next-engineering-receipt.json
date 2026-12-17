@@ -1,0 +1,120 @@
+{
+  "schema": "round7-next-engineering-receipt-v1",
+  "source_commit": "6ab7740e1207755877b22cbd79eb8f8c384952c3",
+  "workflow": 49985535665,
+  "review": {
+    "run_id": 49985535466,
+    "job_id": 154076598549,
+    "passed": 83
+  },
+  "jobs": [
+    {
+      "id": 154076599632,
+      "conclusion": "success",
+      "admission": {
+        "address_limit": 4294967296,
+        "available_bytes": 15804788736,
+        "budget_ceiling": 13434070425,
+        "cpu_count": 2,
+        "profile": "github-public",
+        "python": "3.12.16",
+        "torch": "2.11.0+cpu"
+      },
+      "mode": "subspace",
+      "peak_rss_bytes": 397385728,
+      "result": {
+        "invalid_rejected": 3,
+        "quality_claim_allowed": false,
+        "trials": [
+          {
+            "basis_bytes": 1536,
+            "novel_residual_norm": 15.48639965057373,
+            "old_residual_max": 3.8218367984504e-15,
+            "protected_rank": 6,
+            "seed": 741,
+            "trainable": 192
+          },
+          {
+            "basis_bytes": 1536,
+            "novel_residual_norm": 14.413729667663574,
+            "old_residual_max": 1.408979274297392e-15,
+            "protected_rank": 6,
+            "seed": 753,
+            "trainable": 192
+          },
+          {
+            "basis_bytes": 1536,
+            "novel_residual_norm": 13.709407806396484,
+            "old_residual_max": 2.0848100281317715e-15,
+            "protected_rank": 6,
+            "seed": 769,
+            "trainable": 192
+          }
+        ]
+      },
+      "seconds": 0.006599987999997836
+    },
+    {
+      "id": 154076599285,
+      "conclusion": "success",
+      "admission": {
+        "address_limit": 4294967296,
+        "available_bytes": 15423270912,
+        "budget_ceiling": 13109780275,
+        "cpu_count": 2,
+        "profile": "github-public",
+        "python": "3.12.16",
+        "torch": "2.11.0+cpu"
+      },
+      "mode": "decode",
+      "peak_rss_bytes": 417660928,
+      "result": {
+        "actual_model": false,
+        "eligible_for_private_speedup": false,
+        "native_trials": [
+          {
+            "cases": 6,
+            "compact_seconds": 0.1581362830000046,
+            "exact": 6,
+            "reference_seconds": 0.16172558699997808,
+            "seed": 741,
+            "work": {
+              "executed_rows": 48,
+              "executed_slots": 1248,
+              "forwards": 16,
+              "reference_rows": 48,
+              "reference_slots": 1248
+            }
+          },
+          {
+            "cases": 6,
+            "compact_seconds": 0.1536523480000085,
+            "exact": 6,
+            "reference_seconds": 0.1539441919999831,
+            "seed": 753,
+            "work": {
+              "executed_rows": 48,
+              "executed_slots": 1248,
+              "forwards": 16,
+              "reference_rows": 48,
+              "reference_slots": 1248
+            }
+          }
+        ],
+        "quality_claim_allowed": false,
+        "staggered": {
+          "executed_rows": 21,
+          "executed_slots": 140,
+          "forwards": 9,
+          "reference_rows": 27,
+          "reference_slots": 189
+        },
+        "staggered_exact": 6
+      },
+      "seconds": 0.7683299279999858
+    }
+  ],
+  "actual_model": false,
+  "promotion_allowed": false,
+  "decision": "retain subspace as engineering hypothesis only; no private integration until actual results, admitted train-only activation coverage, matched controls and native evaluation. Active row decode parity 12/12 fixture; no material native fixture acceleration, keep reference authoritative."
+}
