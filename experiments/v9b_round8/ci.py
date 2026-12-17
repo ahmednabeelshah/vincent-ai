@@ -77,5 +77,8 @@ def baseline():
 
 if __name__ == '__main__':
     admit()
-    kernels()
-    baseline()
+    from .bench import compare,evaluate
+    compare(emit)
+    evaluate(emit)
+    from experiments.v9b_engine.resources import memory
+    emit('end',**memory())
