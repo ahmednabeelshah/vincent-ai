@@ -1,3 +1,6 @@
+# A actual binding three-arm diagnostic staged; no private overlap
+Source has exact ordinary CE control, 75/25 numeric-format weighting, same weighting plus first-divergent correct-vs-oracle-rejected foil margin. 16 original distinct fit rows, eight disjoint training-cal rows; each arm one matched pass, fixed exploratory 3e-4, 48 total possible updates, frozen tensor hash every step, per-arm teacher scores and four fixed generated calibration cases with 32-token cap. Baseline and all arms restored from same immutable original. No sealed evaluation, promotion or persistence; capacity can HOLD. Require exact review and regressions, idle registries, then actual run. B 82693068350132 RUNNING; do not launch until terminal. B first actual step 483505606876988 verified 520/520, terminal 83969bd. 
+
 # A selection 4/4 PASS, strengthened exact oracle foil gate
 50002946211/job154133413135 passed original fit-only variant contracts. New revision rejects alternatives accepted by either original independent checker within numeric tolerance, not merely Decimal inequality; test added. Actual B engineering run 483505606876988 SUCCESS, all 520 tensors and 125 former INT8 nonzero and changed, peak 3.29 GiB; terminal B commit 83969bd01960a235538052eb22f87d26d20d1f44. No actual A binding experiment submitted yet; separate runtime and review required. 
 

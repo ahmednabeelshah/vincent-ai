@@ -32,3 +32,4 @@ jobs:
           python -m pip check
           python -m unittest -v experiments.v9b_round7_binding.test_binding
           python -m unittest -v experiments.v9b_round7_binding.test_selection
+          python -m compileall -q notebooks/research/cpu_r7_actual_binding.py experiments/v9b_round7_binding/runtime.py
