@@ -295,7 +295,9 @@ class Student:
         m, opt = self.model,self.opt
         m.zero_grad(set_to_none=True)
         with self.clock.span('forward'):
-            loss,_ = objective(m,row,ARMS['control'],self.step+row.phase,(0,1,2),reference=True)
+            loss,_ = objective(m,row,ARMS['control'],self.step+row.phase,
+                               () if getattr(e,'_uncut',False) else (0,1,2),
+                               reference=not getattr(e,'_uncut',False))
             require(torch.isfinite(loss), 'nonfinite objective')
         with self.clock.span('backward'):
             loss.backward()

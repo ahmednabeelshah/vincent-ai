@@ -79,6 +79,10 @@ if __name__ == '__main__':
     admit()
     import sys
     if len(sys.argv)>1:
+        if sys.argv[1] in ("propagation","cold"):
+            from .phase2 import propagation,cold
+            {"propagation":propagation,"cold":cold}[sys.argv[1]](emit,sys.argv[2])
+            raise SystemExit
         if sys.argv[1] == "first_pass":
             from .scale import first_pass
             first_pass(emit)

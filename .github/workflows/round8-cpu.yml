@@ -12,6 +12,11 @@ jobs:
   screen:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        arm: [propagation, cold]
     env:
       VINCENT_CPU_PROFILE: github-public
       CUDA_VISIBLE_DEVICES: ''
@@ -33,8 +38,14 @@ jobs:
           python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
           python -m pip check
           echo "R8_INSTALL_END $(date +%s)"
-      - name: Bounded native topology benchmarks and contracts
-        run: python -m experiments.v9b_round8.ci
-      - name: Cold-panel native output and all-logit comparison
-        if: contains(github.event.head_commit.message, '[r8-first-pass]')
-        run: python -m experiments.v9b_round8.ci first_pass
+      - name: Matched fresh-process training
+        if: matrix.arm == 'propagation'
+        run: |
+          for arm in control stream uncut; do
+            python -m experiments.v9b_round8.ci propagation "$arm"
+          done
+      - name: First-use generation without a certificate
+        if: matrix.arm == 'cold'
+        run: |
+          python -m experiments.v9b_round8.ci cold control
+          python -m experiments.v9b_round8.ci cold full
