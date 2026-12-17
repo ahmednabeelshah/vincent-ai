@@ -1,3 +1,6 @@
+# Full gradient engineering PASS; actual disposable step staged
+CI 50001547460/job154128821637: 5/5 contracts, two-step bit-exact raw/clipped gradients, weight and moment hashes, clock and loss. Review 50001547506 passed. Entry cpu_vincent_b_actual_step.py has explicit capacity gates, source pins, initial logit equality and all 520 gradient/update coverage, immutable parent verification. Width-12 engineering only, no persistence or learning claim. Persistent checkpoint requires separate B format; if insufficient capacity HOLD. Do not overlap private jobs. 
+
 # Actual B inventory COMPLETE; gradient spool staged
 # B actual inventory and full-gradient engineering
 923476147549780 SUCCESS, actual pinned immutable checkpoint. 617,426,443 weights, 395 FP32 tensors/73,586,059 weights, 125 INT8 tensors/543,840,384 weights, 177,957 encoding scales excluded, zero other frozen coefficients. FP32 weight bytes 2,469,705,772; weight+grad 4,939,411,544; Adam lower bound 9,878,823,088. Original serialized payload 838,896,448; parent unchanged. See actual-inventory.json.
