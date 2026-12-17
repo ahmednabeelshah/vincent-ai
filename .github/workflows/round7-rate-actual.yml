@@ -2,7 +2,7 @@ name: Round 7 actual calibration source contract
 on:
   push:
     branches: [research/round7-deep-neural-intelligence]
-    paths: ['experiments/v9b_round7_rate_actual/**', '.github/workflows/round7-rate-actual.yml']
+    paths: ['experiments/v9b_round7_rate_actual/**', '.github/workflows/round7-rate-actual.yml', 'notebooks/research/cpu_r7_actual_rate_calibration.py']
 permissions:
   contents: read
 concurrency:
@@ -23,5 +23,5 @@ jobs:
           python-version: '3.12'
       - run: |
           python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
-          python -m compileall -q experiments/v9b_round7_rate_actual
+          python -m compileall -q experiments/v9b_round7_rate_actual notebooks/research/cpu_r7_actual_rate_calibration.py
           python -m unittest -v experiments.v9b_round7_rate_actual.test_contract experiments.v9b_round7_foundation_next.test_rates

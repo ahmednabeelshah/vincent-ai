@@ -1,0 +1,307 @@
+{
+  "schema": "round7-foundational-terminal-v1",
+  "authenticated_report": {
+    "run_id": 969885156175209,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS"
+    },
+    "tasks": [
+      {
+        "run_id": 86935347726398,
+        "state": {
+          "life_cycle_state": "TERMINATED",
+          "result_state": "SUCCESS"
+        },
+        "task_key": "vincent"
+      }
+    ],
+    "tasks_truncated": false,
+    "start_time": 1797487226117,
+    "end_time": 1797489572946,
+    "run_duration": 2346829,
+    "reports": [
+      {
+        "run_id": 86935347726398,
+        "task_key": "vincent",
+        "status": "RETRIEVED",
+        "report": {
+          "diagnostic_metrics": {},
+          "verdict": null,
+          "report_status": "R7_FOUNDATION_HOLD_POST_FIT_answer_only_TimeoutError",
+          "stopped_reason": null,
+          "elapsed_minutes": null,
+          "config_hash": null,
+          "profile": null,
+          "platform": null,
+          "quality_claim_allowed": false,
+          "promotion_allowed": false,
+          "completed_candidates": [],
+          "selection": {
+            "lr": null,
+            "step": null,
+            "validation_loss": null,
+            "validation_loss_step0": null,
+            "manifest_sha256": null,
+            "training_helped_on_validation": null
+          },
+          "quality_gate": {
+            "status": "R7_FOUNDATION_HOLD_POST_FIT_answer_only_TimeoutError",
+            "promotable": null,
+            "failed": [],
+            "metrics": {
+              "acceptance_opened": false,
+              "actual_model": true,
+              "arms": {
+                "answer_only": {
+                  "first_pass_ce": 3.3684247732162476,
+                  "frozen_unchanged": true,
+                  "mean_preclip_norm": 14.897248387336731,
+                  "min_changed_tensors": 395,
+                  "min_nonzero_gradients": 395,
+                  "second_pass_ce": 3.2273128628730774,
+                  "training_seconds": 75.62554780799974,
+                  "updates": 8,
+                  "weights_changed": true
+                },
+                "full": {
+                  "diagnostic_generation": {
+                    "categories": {
+                      "limit_reached": 0,
+                      "parsed": 11,
+                      "parsed_wrong": 11,
+                      "unparsed_other": 1
+                    },
+                    "correct": 0,
+                    "n": 12
+                  },
+                  "diagnostic_paired": {
+                    "correct": 0,
+                    "losses": 0,
+                    "n": 12,
+                    "wins": 0
+                  },
+                  "diagnostic_teacher": {
+                    "end_turn": {
+                      "hits": 12,
+                      "mean_nll": 0.03627735105692409,
+                      "n": 12
+                    },
+                    "eos": {
+                      "hits": 12,
+                      "mean_nll": 0.00014149285986301643,
+                      "n": 12
+                    },
+                    "header": {
+                      "hits": 36,
+                      "mean_nll": 0.00039546154281803564,
+                      "n": 36
+                    },
+                    "mixed": {
+                      "hits": 0,
+                      "mean_nll": null,
+                      "n": 0
+                    },
+                    "value": {
+                      "hits": 7,
+                      "mean_nll": 3.91287519575821,
+                      "n": 36
+                    }
+                  },
+                  "first_pass_ce": 1.8282679617404938,
+                  "fit_generation": {
+                    "categories": {
+                      "limit_reached": 4,
+                      "parsed": 0,
+                      "unparsed_other": 4
+                    },
+                    "correct": 0,
+                    "n": 4
+                  },
+                  "fit_paired": {
+                    "correct": 0,
+                    "losses": 0,
+                    "n": 4,
+                    "wins": 0
+                  },
+                  "fit_teacher": {
+                    "end_turn": {
+                      "hits": 3,
+                      "mean_nll": 1.9860748127102852,
+                      "n": 4
+                    },
+                    "eos": {
+                      "hits": 4,
+                      "mean_nll": 0.00005882782261323882,
+                      "n": 4
+                    },
+                    "header": {
+                      "hits": 8,
+                      "mean_nll": 3.2987746445360244,
+                      "n": 12
+                    },
+                    "mixed": {
+                      "hits": 0,
+                      "mean_nll": null,
+                      "n": 0
+                    },
+                    "value": {
+                      "hits": 0,
+                      "mean_nll": 5.807709376017253,
+                      "n": 9
+                    }
+                  },
+                  "frozen_unchanged": true,
+                  "mean_preclip_norm": 2.2177013158798218,
+                  "min_changed_tensors": 395,
+                  "min_nonzero_gradients": 395,
+                  "second_pass_ce": 1.8099355399608612,
+                  "training_seconds": 125.42371492799998,
+                  "updates": 8,
+                  "weights_changed": true
+                }
+              },
+              "cpu_threads": 4,
+              "diagnostic_n": 12,
+              "elapsed_s": 2305.706586683,
+              "optimizer_steps": 16,
+              "parent_diagnostic_seconds": 211.43996656299998,
+              "parent_fit_generation": {
+                "categories": {
+                  "limit_reached": 4,
+                  "parsed": 0,
+                  "unparsed_other": 4
+                },
+                "correct": 0,
+                "n": 4
+              },
+              "parent_fit_teacher": {
+                "end_turn": {
+                  "hits": 3,
+                  "mean_nll": 2.0291281938552856,
+                  "n": 4
+                },
+                "eos": {
+                  "hits": 4,
+                  "mean_nll": 0.00005888741952730925,
+                  "n": 4
+                },
+                "header": {
+                  "hits": 8,
+                  "mean_nll": 3.305861646765455,
+                  "n": 12
+                },
+                "mixed": {
+                  "hits": 0,
+                  "mean_nll": null,
+                  "n": 0
+                },
+                "value": {
+                  "hits": 0,
+                  "mean_nll": 5.794387790891859,
+                  "n": 9
+                }
+              },
+              "parent_generation": {
+                "categories": {
+                  "limit_reached": 0,
+                  "parsed": 11,
+                  "parsed_wrong": 11,
+                  "unparsed_other": 1
+                },
+                "correct": 0,
+                "n": 12
+              },
+              "parent_teacher": {
+                "end_turn": {
+                  "hits": 12,
+                  "mean_nll": 0.03884379635564983,
+                  "n": 12
+                },
+                "eos": {
+                  "hits": 12,
+                  "mean_nll": 0.00014707276235033836,
+                  "n": 12
+                },
+                "header": {
+                  "hits": 36,
+                  "mean_nll": 0.00039910524477212067,
+                  "n": 36
+                },
+                "mixed": {
+                  "hits": 0,
+                  "mean_nll": null,
+                  "n": 0
+                },
+                "value": {
+                  "hits": 7,
+                  "mean_nll": 3.9009147379547358,
+                  "n": 36
+                }
+              },
+              "peak_rss_bytes": 4004872192,
+              "persistent_candidate": false,
+              "promotion_allowed": false,
+              "scientific_admission": false,
+              "sealed_clearance": false,
+              "selected_verified": 4,
+              "selected_width": 284,
+              "selection_capacity": {
+                "funding": 1701,
+                "margin": 682,
+                "pnl": 1248,
+                "sizing": 1364
+              },
+              "selection_quarantine": {
+                "blocked": 30,
+                "conflict": 48,
+                "duplicate": 69
+              },
+              "source_custody": {
+                "bytes": 10476580,
+                "files": 6,
+                "persistent_write": false
+              },
+              "source_files_verified": 29
+            },
+            "recorded_candidate_replies": null,
+            "recorded_base_replies": null
+          },
+          "data": {
+            "train_rows": null,
+            "test_rows": null,
+            "supervised_tokens": null,
+            "trainable_params": null
+          },
+          "sequence_length": null,
+          "generation_limit": null,
+          "source_integrity": null,
+          "dependency_lock_ok": null
+        }
+      }
+    ],
+    "automatic_monitor": {
+      "run_id": 969885156175209,
+      "checks": 9,
+      "failures": 0,
+      "checked_ms": 1797489653446,
+      "state": "TERMINATED",
+      "task_state": "TERMINATED",
+      "reconciled": true,
+      "next_check_ms": null
+    },
+    "settings": {
+      "job_id": 273192452587142,
+      "commit": "8743880f828c5920849b571012628a92f6e22081",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 2334000,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    },
+    "registration": "research-journal"
+  },
+  "decision": "Actual 16 updates all 395 nonzero/changed; full no gain; direct answer accuracy unknown. Numeric deficits dominant on 12 probes. Direct representation selected for next rate calibration based on shorter training and larger within-objective loss decrease, not evaluation selection. Original disk parent final inventory check not reached at timeout; frozen buffers verified unchanged during completed updates; no durable candidate."
+}
