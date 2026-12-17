@@ -27,3 +27,33 @@ class TestReadOnly(unittest.TestCase):
                 with self.assertRaises(ValueError):_copy(Response(b),Path(tmp)/"one",4,lambda:None)
     def test_redirect(self):
         with self.assertRaises(ValueError):NoRedirect().redirect_request()
+
+
+class TestIndependentDeny(unittest.TestCase):
+    def test_deny_propagates_across_connected_aliases(self):
+        from experiments.v9b_round7_learning.semantic import quarantine
+        keep,counts=quarantine([{"a"},{"a","b"},{"b","c"},{"z"}],["1","1","1","2"],{"c"})
+        self.assertEqual(keep,[3])
+        self.assertEqual(counts.get("blocked"),3)
+        self.assertEqual(len(keep)+sum(counts.values()),4)
+    def test_quarantine_categories_exclusive(self):
+        from experiments.v9b_round7_learning.semantic import quarantine
+        keep,counts=quarantine([{"a"},{"a"},{"b"},{"b"},{"c"},{"c"},{"z"}],["1","2","3","3","4","5","6"],{"a"})
+        self.assertEqual(keep,[2,6])
+        self.assertEqual(counts,{"blocked":2,"duplicate":1,"conflict":2})
+        self.assertEqual(len(keep)+sum(counts.values()),7)
+    def test_independent_deny_wired_before_grouping(self):
+        # Source-only integration contract: no private data or model imports.
+        import ast
+        root=Path(__file__).resolve().parents[2]
+        audit=ast.parse((root/"experiments/v9b_round7_complete/audit.py").read_text())
+        fn=next(n for n in audit.body if isinstance(n,ast.FunctionDef) and n.name=="audit")
+        init=next(n for n in ast.walk(fn) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=="deny" for t in n.targets))
+        call=next(n for n in ast.walk(fn) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=="quarantine")
+        self.assertLess(init.lineno,call.lineno)
+        self.assertIn("independent_deny",ast.unparse(init.value))
+        self.assertEqual(ast.unparse(call.args[2]),"deny")
+        data=ast.parse((root/"experiments/v9b_round7_pilot/data.py").read_text())
+        calls=[n for n in ast.walk(data) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=="audit"]
+        self.assertEqual(len(calls),1)
+        self.assertTrue(any(k.arg=="independent_deny" and ast.unparse(k.value)=="deny" for k in calls[0].keywords))
