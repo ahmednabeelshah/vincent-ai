@@ -8,7 +8,7 @@ import torch
 
 from experiments.v9b_engine.optimizer import Adam
 from experiments.v9b_engine.remat import replace
-from experiments.v9b_engine.resources import require, available_memory, memory, MIB
+from experiments.v9b_engine.resources import require, memory, MIB
 from experiments.v9b_engine.train import graph, _EXCLUSIVE
 from experiments.v9b_engine.workload import digest, tensors
 from experiments.v9b_r3.cpu_inference_acceleration import exact_batch_greedy, _numba_dequant
@@ -30,7 +30,7 @@ class Plan:
 
     def __post_init__(self):
         require(self.mode in ('reference','exact','experimental')
-                and self.kernel in ('torch','numba','cpp')
+                and self.kernel in ('torch','numba','cpp','direct')
                 and self.storage in ('ram','paged')
                 and type(self.wave) is int and 1 <= self.wave <= 32
                 and type(self.cache_bytes) is int and 0 <= self.cache_bytes <= 2048*MIB
@@ -48,6 +48,11 @@ def compatible():
             and 1 <= h['threads'] <= min(h['cores'],4) and h['interop'] == 1
             and torch.get_float32_matmul_precision() == 'highest', 'CPU FP32 admission')
     return h
+
+
+def _direct(q,s):
+    """FP32 row scaling in one dispatch, with independent storage for autograd."""
+    return torch.mul(q,s[:,None])
 
 
 def _available(h):
@@ -75,6 +80,8 @@ def weights(model, plan, report, reserve):
         start = time.perf_counter()
         kernel = None
         try:
+            if plan.kernel == 'direct':
+                kernel = _direct
             if plan.kernel == 'cpp':
                 from .kernel import compiled
                 kernel, stats['lanes'], stats['compile_s'] = stack.enter_context(compiled())
@@ -188,8 +195,11 @@ class Engine:
         self.check()
         require(0 < lr < 1 and all(p.requires_grad for p in self.model.parameters()),
                 'dense training')
-        require(journal is None or (self.plan.storage == 'ram' and expected is not None
-                                    and journal.fixture == self.info['fixture']), 'Lineage requires pinned AdamW')
+        if journal is not None:
+            from .native import Native
+            require((self.plan.storage=="ram" or isinstance(journal,Native))
+                    and expected is not None and journal.fixture==self.info["fixture"],
+                    "pinned compatible journal required")
         self.model.train()
         self.model.zero_grad(set_to_none=True)
         with self.clock.span('optimizer_init'):
@@ -294,8 +304,12 @@ class Student:
         e.failed = True  # Never retry a partial update.
         m, opt = self.model,self.opt
         m.zero_grad(set_to_none=True)
+        from .capacity import limits
+        require(e.host['threads'] <= limits()['cores'],'CPU allocation changed')
         with self.clock.span('forward'):
-            loss,_ = objective(m,row,ARMS['control'],self.step+row.phase,(0,1,2),reference=True)
+            loss,_ = objective(m,row,ARMS['control'],self.step+row.phase,
+                               () if e.plan.mode=='experimental' and getattr(e,'_uncut',False) else (0,1,2),
+                               reference=not (e.plan.mode=='experimental' and getattr(e,'_uncut',False)))
             require(torch.isfinite(loss), 'nonfinite objective')
         with self.clock.span('backward'):
             loss.backward()
