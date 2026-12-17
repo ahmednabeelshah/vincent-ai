@@ -1,0 +1,189 @@
+{
+  "active": [
+    {
+      "version_id": "59399b42-06b9-4d81-885e-a65cb0204949",
+      "percentage": 100
+    }
+  ],
+  "latest": "c71176de-0c6c-40a3-9665-9961451002ac",
+  "staged": "c71176de-0c6c-40a3-9665-9961451002ac",
+  "verified_modules": 39,
+  "mismatch": [],
+  "actual_modules": 39,
+  "bindings_old": 50,
+  "bindings_new": 51,
+  "changed_bindings": [],
+  "added": [
+    {
+      "name": "VINCENT_GENERAL_PARALLEL_CPU_REGISTRY",
+      "type": "plain_text"
+    }
+  ],
+  "handlers_match": true,
+  "runtime_match": true,
+  "annotation": "1b691ae459849f096d19c5f0ce9cb014dc8d9009",
+  "hashes": [
+    {
+      "name": "cpu-group-journal.mjs",
+      "sha256": "6e0ac39da465842be4aafbf5cc2b95f00f58538e72fd1e3817bc04ea5705d142"
+    },
+    {
+      "name": "cpu-group-runtime.mjs",
+      "sha256": "90c7c7074cb38f5b3ddcf5a87fb2855b7045f9ca5d80ff04a4ae55cb789ede0a"
+    },
+    {
+      "name": "cpu-research-runtime.mjs",
+      "sha256": "cf0bc1edbabcaa7fb07b550db360bc2fff9645649a7f012e4395134488b086df"
+    },
+    {
+      "name": "file-admission.mjs",
+      "sha256": "466f60d09f2a0c5b8c67dcacd563e360154ecb55c5fc1aee7134cbea3f796453"
+    },
+    {
+      "name": "file-review-tool.mjs",
+      "sha256": "10fcab3bee235b1f22d3f514e73fa75554e957622d29236fec7d059a5cd4b190"
+    },
+    {
+      "name": "general-approval-review.mjs",
+      "sha256": "3cc00693fdf25aae40739cfca2f578c6d3099304433ac7ca3b79fc40dfe3670c"
+    },
+    {
+      "name": "general-connection-probe.mjs",
+      "sha256": "a6af67e84931ac8ebdb4b44ea616f5da5b3cdb2a7179480a3be7d2e6d9344e14"
+    },
+    {
+      "name": "general-coordination.mjs",
+      "sha256": "dc21a1ea0b3f766d7b65bcd63906ac32d08bc8ca5786884483715ac30b3b1aca"
+    },
+    {
+      "name": "general-coordinator-smoke.mjs",
+      "sha256": "c61cb3a79d99cb4c839de9cb43c6dd410fd1968f47fdf219c67b9aa3fddbf631"
+    },
+    {
+      "name": "general-databricks-transport.mjs",
+      "sha256": "43292549567a87e568f6ab9d9c439b430bbdbdb575047eb6094047c6c46db6c7"
+    },
+    {
+      "name": "general-execution-controller.mjs",
+      "sha256": "42c86b06d35a7ec01a2181e1d23ad2f9acc683288e4502181b4091dcd5ea6805"
+    },
+    {
+      "name": "general-journal-do.mjs",
+      "sha256": "553b41a70890950bb2ef21418ddba33826e0449885c35e0fe10c345dd49f32fe"
+    },
+    {
+      "name": "general-lifecycle-journal.mjs",
+      "sha256": "707c76103544215ae14a8e75a3373d30b644a72dc67c24578e18c72ff00882e4"
+    },
+    {
+      "name": "general-native-a10-contract.mjs",
+      "sha256": "a90e70c2f87df1b36ecf8c1ae016912008178ac69ed3796cc0b9fbe69986fb7e"
+    },
+    {
+      "name": "general-native-a10-runtime.mjs",
+      "sha256": "dad6219619385e52ba218f32b10f4753bb64bc0940dd09803c18e9d4d3ca2119"
+    },
+    {
+      "name": "general-native-runtime.mjs",
+      "sha256": "a5a64781eb4ea8d5be25de8aef9a15fc517bb288b88f73e58372a93b0a0b068b"
+    },
+    {
+      "name": "general-owner-monitor.mjs",
+      "sha256": "a8e64a657509c8d001d06a275c41a9b8fc3f76317047794ccfe34b2ca4f160a5"
+    },
+    {
+      "name": "general-preflight-registration.mjs",
+      "sha256": "9ea59083d7de5083c7e9d97ae0c6e839b31ee17ba2a795a37eb4815d3c682686"
+    },
+    {
+      "name": "general-preflight-submit.mjs",
+      "sha256": "28dd638a60e32098ce599db1f96f1cebfd6e283763e6815ab1a38a6867c2fc02"
+    },
+    {
+      "name": "general-production-entry.mjs",
+      "sha256": "6d41d064cbd6f6397783c3305a01e01824466998dd8e8d76109baf9d8bfa3f65"
+    },
+    {
+      "name": "general-production-runtime.mjs",
+      "sha256": "332a631214c536310b24e9d6c501e38216b7f95497f57d664868e00088fffd14"
+    },
+    {
+      "name": "general-readiness-evidence.mjs",
+      "sha256": "58e92c94a21af5a3fdf7e8c3acf0ee1372eea6a1212078f44753df5acc1a62f9"
+    },
+    {
+      "name": "general-saved-job-tools.mjs",
+      "sha256": "c9b1f5d536724ae859e7044a6b5ff5f636074326ebfa355d082c5b6269213e6c"
+    },
+    {
+      "name": "general-standing-runtime.mjs",
+      "sha256": "655115a1b4d7e603bec150cb0b4dea8fc49c3e60ef5c9093a97b3570f6dacdb3"
+    },
+    {
+      "name": "general-worker.mjs",
+      "sha256": "c4e999d2286202d779f70a85d2b12180d3066af3560df7d59749cfc7bc16432d"
+    },
+    {
+      "name": "github-source.mjs",
+      "sha256": "5386cf04b10fbf4f2353ade9b7e80a44a8259d2af685409e619068fa94a60c72"
+    },
+    {
+      "name": "interactive-notebook-bridge.mjs",
+      "sha256": "2f1da5951eb16e4d44e15cd530b35a5d63c996e4adb1144655680ec5e5b5690b"
+    },
+    {
+      "name": "interactive-notebook-monitor.mjs",
+      "sha256": "b1587446feabd89edad86d3b821f490bc50a07037d87c8c5c1a694abe53cd31e"
+    },
+    {
+      "name": "native-gate-config.mjs",
+      "sha256": "22fd43e2e7e12aae0631e1666e3343480509180dec4acaec13ec7e5fbfbb4093"
+    },
+    {
+      "name": "owner-zero-timeout.mjs",
+      "sha256": "73d5716669e6c19ef4a04d5ab0967dfa4b1062ec7cfab8189f2170b5b72585c2"
+    },
+    {
+      "name": "registered-workloads.mjs",
+      "sha256": "f1488be2fdb534f94d218e8561e64d659b176358bcfbc255fe52ddcc12c29e4f"
+    },
+    {
+      "name": "research-monitor.mjs",
+      "sha256": "87544597646d7da85c865f433ed6aab56c28f936b0135a9f5c00a68129770b6a"
+    },
+    {
+      "name": "research-runtime.mjs",
+      "sha256": "6661e5649c27ad06c161b5f9bf66b4a000e7c9527fbe093e8d012ae3e95ac4ad"
+    },
+    {
+      "name": "reviewed-gpu-source-review.mjs",
+      "sha256": "bcb83a17ef6556aab59ff49383dfab41661bd100ba927893613bac198813f413"
+    },
+    {
+      "name": "reviewed-gpu-workload-contract.mjs",
+      "sha256": "13a166a9be812739ec74eb398650c6514431f7d9f35857185e74fae2c11cc853"
+    },
+    {
+      "name": "reviewed-gpu-workload-runtime.mjs",
+      "sha256": "b9358c70f0a753d9305fcdd4e60fd41081a85f286acf1112ad0a6b60f2396b2b"
+    },
+    {
+      "name": "saved-job-launcher.mjs",
+      "sha256": "703d6e89d5597e02fa4ba6c8ef63bf6e9ef53e7b3f3e620eb3e20ef2482ab570"
+    },
+    {
+      "name": "standalone.mjs",
+      "sha256": "07cb4ce447b5bdc008486a4a647ea5f35b9bb68a4a9549a4a41472d7f1f9e34e"
+    },
+    {
+      "name": "trusted-readiness.mjs",
+      "sha256": "67e9e23c6c9af9a3ac052645aaa213ce278e5bca0cc829e864255cec4879fef6"
+    }
+  ],
+  "ci": 50045731472,
+  "legacy_ci": 34,
+  "integrated_ci": 6,
+  "first_unactivated_stage": "ac3de0e0-1e5e-4c62-b7bb-5b05fb1b8c9b",
+  "first_stage_reason": "Missing SQLite declarative export; corrected before activation",
+  "live_deployment": false
+}
