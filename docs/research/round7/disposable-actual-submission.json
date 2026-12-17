@@ -1,0 +1,28 @@
+{
+  "source_commit": "77667e1b449a9acfe0d06f696a910d89b308816f",
+  "notebook": "notebooks/research/cpu_r7_actual_disposable_comparison.py",
+  "notebook_sha256": "ea1fee0e919ec02273ed4d2a79bcee8df480c36e89ecfccaab837f40c8684bb0",
+  "bundle_digest": "3b2d474dab3b5f62a6a3fe9df1a35e98231e861cdbdff715cdde60acb0348495",
+  "contract": {
+    "run_id": 49978490114,
+    "passed": 7
+  },
+  "review": {
+    "run_id": 49978490141,
+    "passed": 83
+  },
+  "prepare": "READY",
+  "submit": "SUBMITTED",
+  "run_id": 70192161429757,
+  "job_id": 171700452744570,
+  "task_run_id": 190308303648340,
+  "registered": true,
+  "settings_verified": true,
+  "cpu": true,
+  "paid_compute": false,
+  "timeout_seconds": 0,
+  "last_observed_state": "RUNNING",
+  "actual_result": null,
+  "scope": "disposable original-parent actual-weight comparison; no persistent checkpoint or promotion; qualification and paired gates mandatory",
+  "formal_recovered_generation_pilot": "not submitted; independent evaluation and authenticated durable custody grants remain required"
+}
