@@ -1,0 +1,115 @@
+name: Vincent B optimizer pressure parity
+on:
+  push:
+    branches: [research/vincent-b-full-network]
+    paths: ['.github/workflows/vincent-b-optimizer-pressure.yml']
+permissions:
+  contents: read
+concurrency:
+  group: vincent-b-optimizer-pressure
+  cancel-in-progress: false
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - chunk: 1048576
+            order: '0 1048576'
+          - chunk: 4194304
+            order: '4194304 0'
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      NUMBA_THREADING_LAYER: workqueue
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify isolation and install pinned CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Paired large tensor pressure test in fresh processes
+        shell: bash
+        run: |
+          set -euo pipefail
+          for chunk in ${{ matrix.order }}; do
+            python - "$chunk" <<'PY'
+          import json, os, sys, tempfile, time, hashlib
+          from pathlib import Path
+          from experiments.v9b_engine.resources import enter, memory
+          admission = enter(threads=4)
+          import torch
+          from experiments.v9b_engine.optimizer import Adam
+          from experiments.vincent_b.stream import GradientSpool, digest
+          from experiments.vincent_b.block_adam import BlockAdam, region_hash
+          chunk = int(sys.argv[1])
+          assert chunk in (0, 1048576, 4194304)
+          g = torch.Generator().manual_seed(261217)
+          # Public random tensors only; heterogeneous regions and non-aligned tails.
+          sizes = (32*1024**2+13, 8*1024**2+7, 1024**2+3)
+          m = torch.nn.ParameterList([torch.nn.Parameter(torch.randn(n, generator=g)) for n in sizes])
+          records = []
+          with tempfile.TemporaryDirectory() as d:
+              s = GradientSpool(m, d)
+              opt = BlockAdam(m, scratch=d, chunk_elements=chunk) if chunk else Adam(m, storage="paged", scratch=d)
+              try:
+                  for i in range(2):
+                      t = time.monotonic()
+                      with s.capture():
+                          loss = sum(p.square().mean() + (i+1)*p[::7].mean() for p in m)
+                          loss.backward()
+                      capture = time.monotonic()-t
+                      before = memory()
+                      t = time.monotonic()
+                      r = opt.step_spooled(s) if chunk else s.step(opt)
+                      elapsed = time.monotonic()-t
+                      after = memory()
+                      # Independently re-read actual scratch bytes, not only stored hash metadata.
+                      moments = {}
+                      for n,p in opt.params.items():
+                          h = region_hash(opt.file,opt.offset[n],2*p.nbytes,1024**2).digest()
+                          assert h == opt.hashes[n]
+                          moments[n] = h.hex()
+                      assert all(r["changed"].values())
+                      records.append(dict(step=i+1, capture_s=capture, optimizer_s=elapsed,
+                        before=before, after=after, proof=dict(loss=float(loss.detach()),
+                        raw=dict(s.hashes), update=r, weights={n:digest(p) for n,p in m.named_parameters()},
+                        moments=moments, clocks=dict(opt.count))))
+              finally:
+                  s.close()
+                  opt.close()
+          result=dict(sha=os.environ["GITHUB_SHA"],run=os.environ["GITHUB_RUN_ID"],synthetic=True,
+                      chunk=chunk,sizes=sizes,admission=admission,records=records)
+          Path(os.environ["RUNNER_TEMP"],f"b-pressure-{chunk}.json").write_text(json.dumps(result))
+          print("B_PRESSURE_ARM",json.dumps(result,sort_keys=True),flush=True)
+          PY
+          done
+          python - "${{ matrix.chunk }}" <<'PY'
+          import json,os,sys
+          from pathlib import Path
+          d=Path(os.environ["RUNNER_TEMP"])
+          chunk=int(sys.argv[1])
+          a=json.loads((d/"b-pressure-0.json").read_text())
+          b=json.loads((d/f"b-pressure-{chunk}.json").read_text())
+          exact=[x["proof"]==y["proof"] for x,y in zip(a["records"],b["records"])]
+          t0=sum(x["optimizer_s"] for x in a["records"])
+          t1=sum(x["optimizer_s"] for x in b["records"])
+          p0=max(x["after"]["peak_rss"] for x in a["records"])
+          p1=max(x["after"]["peak_rss"] for x in b["records"])
+          print("B_PRESSURE_RESULT",json.dumps(dict(sha=a["sha"],run=a["run"],chunk=chunk,
+                synthetic=True,exact=exact,reference_s=t0,block_s=t1,speedup=t0/t1,
+                reference_peak_rss=p0,block_peak_rss=p1,peak_reduction=1-p1/p0),sort_keys=True),flush=True)
+          assert len(exact)==2 and all(exact), "blockwise numerical mismatch"
+          PY
