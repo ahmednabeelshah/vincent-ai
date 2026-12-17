@@ -1,0 +1,63 @@
+"""Importable entry for separately admitted CPU notebooks, no remote submissions."""
+import os
+import sys
+from importlib.metadata import version
+
+from experiments.v9b_engine.resources import require
+from experiments.v9b_round5.scope import require_fixture_scope
+
+
+def bootstrap():
+    """Run after pinned dependencies and interpreter restart in the admitted notebook."""
+    require_fixture_scope(False)
+    require(not {'torch','numba'} & set(sys.modules),'fresh interpreter required')
+    from experiments.v9b_r3.cpu_runtime import available_threads
+    n = available_threads(4)
+    os.environ.update(CUDA_VISIBLE_DEVICES='',OMP_NUM_THREADS=str(n),MKL_NUM_THREADS=str(n),
+                      NUMBA_THREADING_LAYER='workqueue',NUMBA_NUM_THREADS=str(n),
+                      OPENBLAS_NUM_THREADS='1',OMP_MAX_ACTIVE_LEVELS='1',MKL_DYNAMIC='FALSE')
+    for name,pin in [('torch','2.11.0+cpu'),('numpy','2.2.6'),('numba','0.61.2'),
+                     ('llvmlite','0.44.0'),('safetensors','0.7.0'),('packaging','25.0')]:
+        require(version(name)==pin,'CPU lock drift: '+name)
+    import torch
+    torch.set_num_threads(n)
+    torch.set_num_interop_threads(1)
+    torch.use_deterministic_algorithms(True)
+    from .engine import compatible
+    return compatible()
+
+
+def execute(model, tok, *, rows=(), tasks=(), guard, mode='exact', tuning=None,
+            journal=None, expected=None, certificate=None, batch_size=3,
+            max_new_tokens=64, fixture=False, compare=False, cache_bytes=0):
+    """No provider calls. Caller verifies parent, split, private admission and schedule."""
+    require_fixture_scope(fixture)
+    from .engine import Engine,Plan
+    from .tune import tuned_engine
+    require(mode in ('reference','exact') and (rows or tasks),'unsupported notebook operation')
+    require(not rows or (journal is not None and expected is not None),'durable training required')
+    require(tuning is None or (mode=='exact' and not cache_bytes),'contradictory plans')
+    guard()
+    engine = (tuned_engine(model,config=tuning,fixture=fixture) if tuning is not None
+              else Engine(model,Plan(mode,cache_bytes=cache_bytes),fixture=fixture))
+    saved = score = None
+    with engine.session():
+        if rows:
+            from experiments.v9b_engine.workload import digest
+            from dataclasses import asdict
+            require(all(r.split=='train' for r in rows),'training split')
+            with engine.training(journal=journal,expected=expected) as w:
+                order = digest([])
+                for r in rows[:w.step]:
+                    order = digest([order,asdict(r)])
+                require(w.step<len(rows) and order==w.progress['order'],'completed or changed trajectory')
+                for row in rows[w.step:]:
+                    guard()
+                    w.update(row)
+                guard()
+                saved = w.save()
+        if tasks:
+            guard()
+            score = engine.evaluate(tok,tasks,guard=guard,certificate=certificate,compare=compare,
+                                    batch_size=batch_size,max_new_tokens=max_new_tokens)
+    return dict(receipt=engine.receipt(),checkpoint=saved,score=score)

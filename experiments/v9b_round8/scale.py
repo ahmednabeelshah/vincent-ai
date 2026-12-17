@@ -63,3 +63,28 @@ def tuning(emit):
     q,again = autotune(None,**opts)
     require(before == digest(_rng()) and again['hit'] and p==q,'unstable profile')
     emit('tuning',choice=asdict(p),reused=True,**report)
+
+
+def audit(emit,arm):
+    """Every raw/clipped gradient, objective, RNG, moment and parameter, every step."""
+    m,_,rows = fixture(941,1.)
+    plan = {'base':Plan('reference'),'small':Plan(cache_bytes=512*MIB),
+            'large':Plan(cache_bytes=2048*MIB)}[arm]
+    e = Engine(m,plan,fixture=True)
+    elapsed,proofs = [],[]
+    widths = (96,192,320)
+    with e.session(),e.training() as w:
+        for row,width in zip(rows,widths):
+            before = time.perf_counter()
+            proofs.append(digest(w.update(extend(row,width),audit=True)))
+            elapsed.append(time.perf_counter()-before)
+    path = os.path.join(os.environ['RUNNER_TEMP'],'r8-audit')
+    if arm=='base':
+        with open(path,'x') as f:
+            f.write(digest(proofs))
+    else:
+        with open(path) as f:
+            require(f.read()==digest(proofs),'full-width gradient drift')
+        require(e.info['weights']['hits']>0,'no cache coverage')
+    emit('large_parity',name=arm,seed=941,scale=1.,step_proofs=proofs,widths=widths,
+         audited_step_s=elapsed,weights=e.info['weights'],**e.clock.report())
