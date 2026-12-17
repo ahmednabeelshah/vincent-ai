@@ -154,3 +154,33 @@ class Admission(unittest.TestCase):
         self.assertEqual(ref['score'],fast['score'])
         self.assertGreater(fast['receipt']['weights']['hits'],0)
         self.assertTrue(fast['receipt']['capacity']['full'])
+
+
+class RestoreOrder(unittest.TestCase):
+    def test_volume_resume_and_reject_before_publication(self):
+        store = Volume()
+        with tempfile.TemporaryDirectory() as tmp:
+            m,_,rows = fixture(13,.03)
+            with Simulation(Path(tmp)/'original',store,None) as journal:
+                with Engine(m,fixture=True).session() as e,e.training(
+                        journal=adapter(journal),expected=BINDING) as w:
+                    w.update(rows[0])
+                    pin = w.save()['sha256']
+                    locator = journal.published[-1]
+                    control = w.update(rows[1],audit=True)
+            for valid in (False,True):
+                m,_,rows = fixture(13,.03)
+                with Simulation(Path(tmp)/str(valid),store,None) as log:
+                    log.resume_pin = locator
+                    if not valid:
+                        other = Native(log,protocol='1'*64,fixture=True)
+                        with self.assertRaisesRegex(ValueError,'unbound native state'):
+                            with Engine(m,fixture=True).session() as e,e.training(
+                                    journal=other,expected=pin):
+                                self.fail('changed objective')
+                        self.assertFalse(log.published)
+                    else:
+                        with Engine(m,fixture=True).session() as e,e.training(
+                                journal=adapter(log),expected=pin) as w:
+                            self.assertEqual(w.update(rows[1],audit=True),control)
+                            self.assertEqual(log.published,[locator])

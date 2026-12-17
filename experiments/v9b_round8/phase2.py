@@ -123,3 +123,49 @@ def limited(emit,arm):
     paired(emit,'limited',arm,[dict(logits=digest(trace),answers=digest(out),grade=digest(grade))],
            scale=1.,seed=824,seconds=elapsed,tokens=len(trace),tokens_s=len(trace)/elapsed,
            cache=slab.cached_bytes if slab else 0,hits=slab.hits if slab else 0,**memory())
+
+
+def lifecycle(emit):
+    from .notebook import evaluate_panels,execute
+    from .validation import compare
+    import torch
+    from experiments.v9b_round6.lineage import _rng
+    seed = 817
+    panels = [[dict(id=i,prompt=f'What is {i}+1?',expected=str(i+1))] for i in range(3)]
+    def build():
+        m,tok,_ = fixture(seed,.18)
+        return m.eval().requires_grad_(False),tok
+    options = dict(guard=lambda:None,fixture=True,expected_threads=torch.get_num_threads(),
+                   batch_size=1,adaptive_cap=256*MIB)
+    for reuse in (False,True):
+        start = time.perf_counter()
+        scores = []
+        if reuse:
+            m,tok = build()
+            setup = time.perf_counter()-start
+            r = evaluate_panels(m,tok,panels,**options)
+            scores = r['scores']
+        else:
+            setup = 0.
+            for panel in panels:
+                t = time.perf_counter()
+                m,tok = build()
+                setup += time.perf_counter()-t
+                r = execute(m,tok,tasks=panel,**options)
+                scores.append(r['score'])
+                del m,tok
+        elapsed = time.perf_counter()-start
+        if not reuse:
+            oracle = scores
+        require(scores==oracle,'worker reuse drift')
+        emit('lifecycle',reuse=reuse,scale=.18,seed=seed,panels=len(panels),setup_s=setup,
+             wall_s=elapsed,proof=digest(scores),**memory())
+    def fresh():
+        return fixture(511,.04)[:2]
+    rows = fixture(511,.04)[2][:2]
+    state = digest(_rng())
+    for study in ('stream','cache'):
+        result = compare(fresh,rows,panels[0],study=study,guard=lambda:None,fixture=True,
+                         cache_bytes=64*MIB if study=='cache' else 0)
+        emit('handoff_validation',**result)
+        require(result['matched'] and state==digest(_rng()),'validation drift')

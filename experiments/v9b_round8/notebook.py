@@ -102,3 +102,29 @@ def execute(model, tok, *, rows=(), tasks=(), guard, mode='exact', tuning=None,
             score = engine.evaluate(tok,tasks,guard=guard,certificate=certificate,compare=compare,
                                     batch_size=batch_size,max_new_tokens=max_new_tokens)
     return dict(receipt=engine.receipt(),checkpoint=saved,score=score)
+
+
+def evaluate_panels(model,tok,panels,*,guard,adaptive_cap,expected_threads,
+                    batch_size=3,max_new_tokens=64,fixture=False):
+    """Share one frozen cache only. Never reuse previous outputs or omit a panel."""
+    require_fixture_scope(fixture)
+    from .capacity import plan,limits
+    from .engine import Engine,Plan
+    from experiments.v9b_engine.workload import tensors
+    require(not model.training and all(not p.requires_grad for p in model.parameters()),
+            'frozen evaluation parent required')
+    guard()
+    capacity = plan(model,ceiling=adaptive_cap,reserve=3072*1024**2,
+                    expected_threads=expected_threads)
+    engine = Engine(model,Plan(cache_bytes=capacity['cache_bytes']),fixture=fixture)
+    engine.info['capacity'] = capacity
+    scores = []
+    before = tensors(model.state_dict().items())
+    with engine.session():
+        for tasks in panels:
+            guard()
+            require(limits()['cores']>=expected_threads,'CPU allocation changed')
+            scores.append(engine.evaluate(tok,tasks,guard=guard,batch_size=batch_size,
+                                          max_new_tokens=max_new_tokens))
+    require(scores and before==tensors(model.state_dict().items()),'empty evaluation or mutation')
+    return dict(receipt=engine.receipt(),scores=scores)

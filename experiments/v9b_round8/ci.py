@@ -79,6 +79,10 @@ if __name__ == '__main__':
     admit()
     import sys
     if len(sys.argv)>1:
+        if sys.argv[1]=="lifecycle":
+            from .phase2 import lifecycle
+            lifecycle(emit)
+            raise SystemExit
         if sys.argv[1]=="limited":
             from .phase2 import limited
             limited(emit,sys.argv[2])
@@ -111,7 +115,7 @@ if __name__ == '__main__':
         'experiments.v9b_round8.test_research','bridge.test_github_journal',
         'experiments.v9b_round6.test_protocol'])
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    require(result.wasSuccessful() and result.testsRun>=40,'contract failure')
+    require(result.wasSuccessful() and result.testsRun>=41,'contract failure')
     from experiments.v9b_engine.resources import memory
     emit('contracts',tests=result.testsRun,**memory())
     from .scale import tuning

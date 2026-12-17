@@ -104,7 +104,24 @@ class Native:
                              torch.get_num_threads(),str(torch.__version__),
                              torch.backends.cpu.get_cpu_capability(),model.config])
         self._check(tr,expected_sha256)
-        state = self.log.restore(tr)
+        # Resolve the exact pinned bytes first. DurableJournal.restore normally
+        # republishes on resume. Defer that side effect until the objective,
+        # parent, optimizer, clocks and RNG have passed the additional checks.
+        log = self.log
+        if isinstance(log,DurableJournal) and not log.generations():
+            if log.resume_pin is not None:
+                name,key = log.resume_pin
+                match = GEN.fullmatch(name)
+                require(match is not None and key==expected_sha256,'invalid volume locator')
+                doc = custody.verify(log.store,key)
+                require(doc['kind']=='journal' and doc['source']==log.source
+                        and doc['step']==int(match[1]),'wrong volume lineage')
+                custody.restore(log.store,key,log.path/name)
+                log.resume_pin = None
+            elif log.github is not None and expected_sha256!=log.identity:
+                row = log.github.restore_latest(log,tr)
+                require(row and row[1]==expected_sha256,'remote advanced during restore')
+        state = Journal.restore(log,tr)
         require(self.log.fallbacks==0,'refusing older generation')
         result = None
         if tr.completed:
@@ -112,7 +129,14 @@ class Native:
                     and state.get('schema')=='r8-control-v1' and state['scope']==self.scope
                     and state['progress']['next']==tr.completed and state['rng']['torch']==
                     torch.get_rng_state().tolist(),'unbound native state')
+            for name,p in tr.params.items():
+                m,v = tr.opt.read(name)
+                require(torch.isfinite(p.detach()).all() and torch.isfinite(m).all()
+                        and torch.isfinite(v).all() and (v>=0).all(),'invalid restored state')
             _restore_rng(state['rng'])
+            if isinstance(log,DurableJournal):
+                log._publish(tr,log.generations()[0])
+                require(log.published[-1][1]==expected_sha256,'readback identity')
             result = dict(progress=state['progress'],step=tr.completed,sha256=expected_sha256)
         else:
             require(expected_sha256==self.log.identity and state is None,'unexpected empty restore')
