@@ -1,0 +1,31 @@
+{
+  "schema": "round7-admission-preflight-receipt-v1",
+  "source_commit": "253d1e3052fdee129ef340e64e1d46646f27234c",
+  "review_run": 49979063869,
+  "contract_run": 49979063936,
+  "bundle_digest": "a40cd1f73adcfef0a84eafcf53da09397e728a1d197abe20e03824229f720cc8",
+  "run_id": 1061628010876538,
+  "job_id": 245803268889246,
+  "task_run_id": 632439656680259,
+  "provider_state": "TERMINATED",
+  "provider_result": "SUCCESS",
+  "application_status": "R7_PILOT_METADATA_HOLD_EXISTING_AUTHENTICATED_PILOT_GRANT_Py4JJavaError",
+  "cpu_only": true,
+  "paid_compute": false,
+  "job_timeout_seconds": 0,
+  "task_timeout_seconds": 0,
+  "provider_quota_denied": false,
+  "training_performed": false,
+  "independent_admission": false,
+  "interpretation": "Existing CPU execution path succeeded. Authenticated pilot grant retrieval/check failed in the first grant stage; bounded report does not distinguish missing secret from ACL or provider error. No grant creation, no sealed panel opening, no audit repetition. Do not retry unchanged or infer absence of private artifacts.",
+  "disposable_repair": {
+    "prior_run": 70192161429757,
+    "repair_commit": "23da6f560579dc609e0c2058803282aa9ec42ad3",
+    "repair_contract": 49979143534,
+    "repair_review": 49979143614,
+    "additional_real_public_generator_regression_commit": "7ec377e223c1c7fc5bf38b4fa8e50350e3e93ccf",
+    "contract": 49980708417,
+    "review": 49980708364,
+    "status": "pending exact CI before submission"
+  }
+}
