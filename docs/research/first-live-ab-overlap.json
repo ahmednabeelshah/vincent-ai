@@ -1,0 +1,115 @@
+{
+  "status": "SIMULTANEOUS_PROVIDER_RUNNING",
+  "deployment": "6db7acdc-995f-4dcd-b8aa-3742dea766a1",
+  "version": "45d93221-90be-47ed-8cb3-dc6835160887",
+  "source_modules": 39,
+  "old_bindings_preserved": 50,
+  "registry_entries": 4,
+  "capacity": 2,
+  "paid_compute": false,
+  "scope": "visible secondary workspace inventory",
+  "active_count": 2,
+  "global_visibility_attested": false,
+  "review": {
+    "A": {
+      "review_run": 50048075521,
+      "contract_run": 50048075623,
+      "digest": "851ee5299c8f1790cd7eb9a294adecea081ac998f83f7f6929db2999610883e5"
+    },
+    "B": {
+      "review_run": 50048083328,
+      "contract_run": 50048083501,
+      "digest": "2821ac5b194a1057966dda01f4941e6e9a325bdd7a418a1a042c913eb05411b4"
+    }
+  },
+  "A": {
+    "run_id": 210780067783686,
+    "state": {
+      "life_cycle_state": "RUNNING",
+      "result_state": null
+    },
+    "tasks": [
+      {
+        "run_id": 137439473084582,
+        "state": {
+          "life_cycle_state": "RUNNING",
+          "result_state": null
+        },
+        "task_key": "vincent"
+      }
+    ],
+    "tasks_truncated": false,
+    "start_time": 1797509055000,
+    "end_time": 0,
+    "run_duration": 69825,
+    "automatic_monitor": {
+      "checks": 3,
+      "failures": 0,
+      "checked_ms": 1797509095000,
+      "state": "RUNNING",
+      "task_state": "RUNNING",
+      "run_id": 210780067783686,
+      "lineage": "A",
+      "reconciled": false,
+      "next_check_ms": 1797509396197
+    },
+    "settings": {
+      "job_id": 226715495687400,
+      "commit": "5480ea8ddf439ca7bb5d3fba0036a1d654eade7d",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 0,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    },
+    "registration": "research-journal"
+  },
+  "B": {
+    "run_id": 378105143250751,
+    "state": {
+      "life_cycle_state": "RUNNING",
+      "result_state": null
+    },
+    "tasks": [
+      {
+        "run_id": 765115998568465,
+        "state": {
+          "life_cycle_state": "RUNNING",
+          "result_state": null
+        },
+        "task_key": "vincent"
+      }
+    ],
+    "tasks_truncated": false,
+    "start_time": 1797509084111,
+    "end_time": 0,
+    "run_duration": 43129,
+    "automatic_monitor": {
+      "checks": 2,
+      "failures": 0,
+      "checked_ms": 1797509096000,
+      "state": "RUNNING",
+      "task_state": "RUNNING",
+      "run_id": 378105143250751,
+      "lineage": "B",
+      "reconciled": false,
+      "next_check_ms": 1797509396197
+    },
+    "settings": {
+      "job_id": 816261932493850,
+      "commit": "a829b31f4743d79391ff010c26e9fd4bbeab4753",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 0,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    },
+    "registration": "research-journal"
+  },
+  "quality_claim_allowed": false,
+  "checkpoint_promotion": false
+}
