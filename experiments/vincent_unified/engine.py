@@ -1,0 +1,199 @@
+"""Disposable Unified CPU graph. No source download or private publication.
+
+A step can partially mutate scratch before an integrity error. Such an engine
+is permanently invalid. Roll back by restoring a separate clean instance.
+"""
+import hashlib
+import math
+from time import perf_counter
+
+import torch
+from torch import nn
+
+from experiments.v9b_engine.optimizer import Adam
+from experiments.v9b_engine.workload import tensors
+from experiments.vincent_b.block_adam import read_chunk, write_chunk
+from experiments.vincent_b.convert import promote_disposable
+from experiments.vincent_b.stream import GradientSpool, check, digest, view
+from .mode_contract import Tensor, scope
+
+
+class Active:
+    def __init__(self, params):
+        self.params = params
+
+    def named_parameters(self, **kwargs):
+        return self.params.items()
+
+
+class StreamAdam(Adam):
+    """Same FP32 operation order. Hash raw and prior moments during reads.
+
+    Two independent SHA256 streams keep m/v byte order invariant across
+    chunk sizes. Recovery rechecks persisted bytes, never trusts caches.
+    """
+    def __init__(self, model, scratch, lr=3e-4, chunk=262144):
+        check(type(chunk) is int and 4096 <= chunk <= 2**22 and chunk % 4096 == 0, "chunk")
+        super().__init__(model, lr, storage="paged", scratch=scratch)
+        self.chunk = chunk
+        self.failed = False
+
+    def extend(self, name, p):
+        check(name not in self.params and not self.failed, "extension")
+        self.params[name] = p
+        self.offset[name] = self.max_state
+        self.max_state += 2*p.nbytes
+        self.file.truncate(self.max_state)
+
+    def step(self, *args, **kwargs):
+        raise RuntimeError("requires a complete fresh gradient spool")
+
+    def read(self, name):
+        check(not self.failed, "discard failed optimizer")
+        p = self.params[name]
+        if name not in self.count:
+            return torch.zeros_like(p), torch.zeros_like(p)
+        result = []
+        for j in range(2):
+            x = read_chunk(self.file, self.offset[name]+j*p.nbytes, p.numel())
+            check(digest(x) == self.hashes[name][j], "moment integrity")
+            result.append(x.reshape_as(p))
+        return tuple(result)
+
+    def write(self, name, step, m, v):
+        check(not self.failed and name not in self.count, "restore into clean state")
+        for j, x in enumerate((m, v)):
+            write_chunk(self.file, self.offset[name]+j*self.params[name].nbytes, x)
+        self.hashes[name] = digest(m), digest(v)
+        self.count[name] = step
+
+    @torch.no_grad()
+    def apply(self, spool, max_norm=1.):
+        check(not self.failed, "discard failed optimizer")
+        self.failed = True
+        active = {n: p for n, p in self.params.items() if p.requires_grad}
+        check(not spool.writing and list(active) == list(spool.params)
+              and all(p is spool.params[n] for n, p in active.items())
+              and all(p.grad is None for p in self.params.values()), "active identity")
+        check(math.isfinite(max_norm) and max_norm > 0, "clip")
+        norm, coef = spool.clip(max_norm)
+        changed, clipped = {}, {}
+        for n, p in active.items():
+            before = digest(p)
+            raw, post, om, ov, nm, nv = (hashlib.sha256() for _ in range(6))
+            clock = self.count.get(n, 0)+1
+            for i in range(0, p.numel(), self.chunk):
+                k = min(self.chunk, p.numel()-i)
+                off = self.offset[n]+4*i
+                g = read_chunk(spool.file, spool.offset[n]+4*i, k)
+                raw.update(view(g))
+                g.mul_(coef)
+                post.update(view(g))
+                if clock > 1:
+                    m = read_chunk(self.file, off, k)
+                    v = read_chunk(self.file, off+p.nbytes, k)
+                    om.update(view(m))
+                    ov.update(view(v))
+                else:
+                    m, v = torch.zeros_like(g), torch.zeros_like(g)
+                w = p.view(-1)[i:i+k]
+                w.mul_(1-self.lr*.01)
+                m.lerp_(g, 1-.9)
+                v.mul_(.999).addcmul_(g, g, value=1-.999)
+                denom = v.sqrt().div_((1-.999**clock)**.5).add_(1e-8)
+                w.addcdiv_(m, denom, value=-(self.lr/(1-.9**clock)))
+                check(torch.isfinite(w).all() and torch.isfinite(m).all()
+                      and torch.isfinite(v).all() and (v >= 0).all(), "invalid update")
+                nm.update(view(m))
+                nv.update(view(v))
+                write_chunk(self.file, off, m)
+                write_chunk(self.file, off+p.nbytes, v)
+            check(raw.hexdigest() == spool.hashes[n], "gradient integrity")
+            if clock > 1:
+                check((om.hexdigest(), ov.hexdigest()) == self.hashes[n], "moment integrity")
+            self.hashes[n] = nm.hexdigest(), nv.hexdigest()
+            self.count[n] = clock
+            clipped[n], changed[n] = post.hexdigest(), before != digest(p)
+        self.failed = False
+        return dict(norm=float(norm), coef=float(coef), changed=changed, clipped=clipped)
+
+
+class Residual(nn.Module):
+    def __init__(self, width, rank):
+        super().__init__()
+        self.down = nn.Linear(width, rank, bias=False)
+        self.up = nn.Linear(rank, width, bias=False)
+        nn.init.zeros_(self.up.weight)
+
+    def forward(self, x):
+        return x + self.up(torch.nn.functional.silu(self.down(x)))
+
+
+class Unified:
+    """Pass only a fresh disposable native model. No quantization after promotion."""
+    def __init__(self, model, scratch, **options):
+        self.model, self.scratch = model, scratch
+        self.fast = frozenset(dict(model.named_parameters()))
+        check(self.fast and any(n.endswith("_q") for n, _ in model.named_buffers()), "native parent")
+        self.conversion = promote_disposable(model)
+        self.buffers = tensors(model.named_buffers())
+        self.opt = StreamAdam(model, scratch, **options)
+        self.steps, self.ranks = 0, []
+        self.busy = False
+        self.switch("fast")
+
+    def ready(self):
+        check(not self.busy and not self.opt.failed and not self.opt.file.closed, "invalid state")
+        ps = list(self.model.named_parameters(remove_duplicate=False))
+        check(len(ps) == len(self.opt.params) and all(
+            self.opt.params.get(n) is p and p.grad is None for n, p in ps), "graph identity")
+        check(self.buffers == tensors(self.model.named_buffers()), "buffer drift")
+
+    def switch(self, mode, selected=()):
+        self.ready()
+        inv = [Tensor(n, p.numel(), n in self.fast) for n, p in self.opt.params.items()]
+        names = set(scope(inv, mode, selected))
+        self.active = {n: p for n, p in self.opt.params.items() if n in names}
+        for n, p in self.opt.params.items():
+            p.requires_grad_(n in names)
+        self.mode = mode
+
+    def expand(self, rank):
+        self.ready()
+        check(type(rank) is int and 0 < rank <= self.model.d_model, "residual rank")
+        self.busy = True
+        branch = Residual(self.model.d_model, rank)
+        name = "unified_residual_" + str(len(self.ranks))
+        self.model.add_module(name, branch)
+        # Native reference forward only. No stale accelerated or cached readout.
+        self.model.lm_head.register_forward_pre_hook(lambda mod, args: (branch(args[0]),))
+        for k, p in branch.named_parameters():
+            self.opt.extend(name+"."+k, p)
+        self.ranks.append(rank)
+        self.busy = False
+        self.switch(self.mode, self.active)
+
+    def update(self, objective):
+        self.ready()
+        self.busy = True
+        self.model.train()
+        start = perf_counter()
+        spool = GradientSpool(Active(self.active), self.scratch)
+        try:
+            with spool.capture():
+                loss = objective(self.model)
+                check(loss.ndim == 0 and torch.isfinite(loss), "finite scalar")
+                loss.backward()
+            split = perf_counter()
+            report = self.opt.apply(spool)
+            check(self.buffers == tensors(self.model.named_buffers()), "buffer drift")
+            self.steps += 1
+            self.busy = False
+            return dict(loss=float(loss.detach()), raw=spool.hashes, update=report,
+                        nonzero=sum(spool.nonzero.values()), gradient_bytes=spool.size,
+                        backward_including_forward_s=split-start, optimizer_s=perf_counter()-split)
+        finally:
+            spool.close()
+
+    def close(self):
+        self.opt.close()
