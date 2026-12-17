@@ -31,4 +31,5 @@ jobs:
           python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
           python -m pip check
           python -m unittest -v experiments.vincent_b.test_contract
+          python -m unittest -v experiments.vincent_b.test_stream
           python -m compileall -q notebooks/research/cpu_vincent_b_inventory.py
