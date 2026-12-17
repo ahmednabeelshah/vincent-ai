@@ -129,8 +129,10 @@ def independent(bundle):
     gate = _custodian()
     lock, receipt = bundle["lock"], bundle["receipt"]
     require(receipt["frozen_candidate"] == lock["candidate"] and
-            gate.digest(bundle["controls"]) == lock["all_control_hashes"] and
+            gate.digest(bundle["control_manifest"]) == lock["all_control_hashes"] and
+            bundle["control_manifest"].keys() == bundle["controls"].keys() and
+            all(gate.sha64(h) for h in bundle["control_manifest"].values()) and
             bundle["unsupported"] == {"tested":128,"assertions":0,"increase":0},
             "frozen controls, candidate or unsupported test")
-    result = gate.review(**{k:v for k,v in bundle.items() if k!="unsupported"})
+    result = gate.review(**{k:v for k,v in bundle.items() if k not in ("unsupported","control_manifest")})
     return dict(status="R6_CUSTODIAN_REVIEW", result=result, promotion_allowed=False)

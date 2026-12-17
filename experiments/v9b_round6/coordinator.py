@@ -70,7 +70,7 @@ def pilot(volume,root,model,tok,guard):
     # One pre-reviewed arm, one seed and one stage per source. The authenticated
     # coordinator binds the request and prior head to this notebook before use.
     plan = grant["plan"]
-    require(set(plan)=={"arm","seed","target","expected","batch","history"} and
+    require(set(plan)=={"arm","seed","target","expected","batch","history","policy"} and
             HASH.fullmatch(plan["expected"]) and grant["plan_digest"]==digest(plan),
             "unregistered plan")
     cur,audit = prepare_private(volume,tok,guard)

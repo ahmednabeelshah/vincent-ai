@@ -89,6 +89,8 @@ def advance(parent,tok,cur,guard,log,*,arm,seed,target,history,config,
     require(config==protocol(cur,tok,seed,config["batch"],policy),"input or code drift")
     scope = "fixture" if fixture else "private"
     prior = _authorized(target,arm,seed,history,budget_s,scope)
+    require(all(r["protocol"]==digest(config) for r in history if r["seed"]==seed),
+            "trial history belongs to another protocol")
     tic = time.monotonic()
     started = tic
     student = copy.deepcopy(parent,{id(b):b for b in parent.buffers()}).requires_grad_(True)
@@ -160,22 +162,39 @@ def advance(parent,tok,cur,guard,log,*,arm,seed,target,history,config,
             for k in ("transfer","dev") if k in point))
     curve[str(step)] = scores
     persist()
-    record = dict(arm=arm,seed=seed,step=step,scope=scope,protocol=digest(config),
-        trajectory=progress["trajectory"],checkpoint=head["sha256"],previous=prior,
-        seconds=progress["elapsed"],stable=not progress["rejected"],first=first,
-        dev=scores["dev"]["bits"],transfer=scores["transfer"]["bits"],
-        parent_transfer=curve["0"]["transfer"]["bits"],parent_dev=curve["0"]["dev"]["bits"])
-    if not fixture:
-        validate(record)
+    record = stage_record(head,config,arm,scope)
     return dict(status="REJECT_REGRESSION" if progress["rejected"] else "STAGE_COMPLETE",
                 record=record, curve={n:{k:summary(v) for k,v in x.items()} for n,x in curve.items()},
                 checkpoint=head["sha256"], step=step)
 
 
+def stage_record(head,config,arm,scope):
+    """Rebuild the exact private row from a verified journal receipt, without generation."""
+    step = head["step"]
+    progress = head["progress"]
+    curve = progress["curve"]
+    require(step in STAGES and str(step) in curve,"incomplete measurement")
+    scores = curve[str(step)]
+    first = curve["5"]["transfer"]["bits"][:4]
+    prior = progress["previous"]
+    record = dict(arm=arm,seed=config["seed"],step=step,scope=scope,protocol=digest(config),
+        trajectory=progress["trajectory"],checkpoint=head["sha256"],previous=prior,
+        seconds=progress["elapsed"],stable=not progress["rejected"],first=first,
+        dev=scores["dev"]["bits"],transfer=scores["transfer"]["bits"],
+        parent_transfer=curve["0"]["transfer"]["bits"],parent_dev=curve["0"]["dev"]["bits"])
+    if scope=="private":
+        validate(record)
+    return record
+
+
 def run_stage(model,tok,cur,guard,lease,*,arm,seed,target,history,expected,
               batch,policy="fixed",budget_s=2400):
     require_fixture_scope(False)
-    require(batch in (1,3) and batch<=allocate() and policy=="fixed", "matched pilot policy")
+    require(batch in (1,3) and batch<=allocate() and policy in ("fixed","adaptive"),
+            "matched pilot policy")
+    # Adaptive draws are a separate ablation. Divergent trajectories cannot
+    # satisfy the fixed paired controller and never unlock longer runs.
+    require(policy=="fixed" or target==10, "adaptive ablation is pilot only")
     config = protocol(cur,tok,seed,batch,policy)
     run_id = digest(dict(protocol=config,arm=arm))
     with Lineage(ROOT/run_id, MANIFEST,dict(protocol=config,arm=arm),lease=lease) as log:

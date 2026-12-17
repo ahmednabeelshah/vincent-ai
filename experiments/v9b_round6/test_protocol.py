@@ -143,3 +143,34 @@ class Authorization(unittest.TestCase):
                     messages=[dict(role="user",content="A?"),dict(role="assistant",content="B")])
             domains.add(make_row(tok,rec,140).domain)
         self.assertEqual(domains,{"synthetic_reference","verified_real_reference"})
+
+
+class CrossSession(unittest.TestCase):
+    def test_stage_record_readback(self):
+        original = record("guard",13)
+        config = dict(seed=13)
+        original["protocol"] = digest(config)
+        progress = dict(curve={"0":{"dev":{"bits":original["parent_dev"]},
+                                     "transfer":{"bits":original["parent_transfer"]}},
+                               "5":{"transfer":{"bits":original["first"]+[False]*12}},
+                               "10":{"dev":{"bits":original["dev"]},
+                                     "transfer":{"bits":original["transfer"]}}},
+                        rejected=False,trajectory=original["trajectory"],elapsed=original["seconds"],
+                        previous=original["previous"])
+        head = dict(step=10,progress=progress,sha256=original["checkpoint"])
+        self.assertEqual(training.stage_record(head,config,"guard","private"),original)
+        with self.assertRaises(ValueError):
+            training.stage_record(dict(head,step=7),config,"guard","private")
+
+    def test_later_stage_provenance(self):
+        prior = [record(arm,seed) for arm in ("control","guard") for seed in controller.SEEDS]
+        next_rows = [dict(r,step=25,checkpoint=digest([r["checkpoint"],25]),previous=r["checkpoint"])
+                     for r in prior]
+        self.assertIsNone(controller.assess(prior+next_rows,25,budget_s=2000)["review_arm"])
+        for row in next_rows:
+            if row["arm"]=="guard":
+                row["dev"]=[True]*4+[False]*32
+        self.assertEqual(controller.assess(prior+next_rows,25,budget_s=2000)["review_arm"],"guard")
+        next_rows[-1]["previous"]=digest("unrelated")
+        with self.assertRaises(ValueError):
+            controller.assess(prior+next_rows,25,budget_s=2000)

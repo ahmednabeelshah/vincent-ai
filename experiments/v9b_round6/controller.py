@@ -72,6 +72,9 @@ def assess(rows, stage, *, budget_s, scope="private"):
                     if current is row and (losses(previous["dev"],row["dev"]) or
                                            losses(previous["transfer"],row["transfer"])):
                         reason.add("stage_forgetting")
+                    if current is row and (sum(row["dev"]) <= sum(previous["dev"]) and
+                                           sum(row["transfer"]) <= sum(previous["transfer"])):
+                        reason.add("plateau")
             gain = sum(row["dev"]) - max(sum(row["parent_dev"]),sum(ctrl["dev"]))
             transfer = sum(row["transfer"]) - max(sum(row["parent_transfer"]),sum(ctrl["transfer"]))
             if gain < 2 or transfer < 1:
