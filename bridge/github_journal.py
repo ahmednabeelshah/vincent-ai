@@ -23,7 +23,10 @@ class Stream:
     def __init__(self, response):
         self.response = response
     def read(self, size=-1):
-        return self.response.raw.read(size)
+        try:
+            return self.response.raw.read(size)
+        except Exception:
+            raise RuntimeError('GitHub binary read interrupted; retry same checkpoint') from None
     def close(self):
         self.response.close()
 
@@ -71,13 +74,14 @@ class GitHubStore:
             r = self.s.request(method, url, timeout=(30, 300), **kwargs)
         except requests.RequestException:
             raise RuntimeError("GitHub transport failed; resume same checkpoint") from None
-        if not r.ok:
+        if not r.ok or 300 <= r.status_code < 400:
             code = r.status_code
             r.close()
             raise RuntimeError("GitHub HTTP " + str(code))
         return r
 
     def _json(self, method, url, **kwargs):
+        kwargs.setdefault('allow_redirects', False)
         with self._request(method, url, **kwargs) as r:
             return r.json()
 
