@@ -11,6 +11,8 @@ def pair_foils(tok,a,b,width=384):
     _,x,s=a;_,y,t=b
     if s["split"]!="train" or t["split"]!="train" or s["id"]==t["id"] or x.key==y.key or s["family"]!=t["family"] or s["meta"]["variant"]!=t["meta"]["variant"]:raise ValueError("fit pair provenance")
     if Decimal(s["answer"])==Decimal(t["answer"]):raise ValueError("equal answers")
+    from experiments.v9b_round7_origin.legacy import core
+    if core.check(core.Item.from_dict(s),"ANSWER: "+t["answer"]).correct or core.check(core.Item.from_dict(t),"ANSWER: "+s["answer"]).correct:raise ValueError("foil is accepted within oracle tolerance")
     def foil(q,other):
         r=dict(id=q["record_id"],messages=[dict(role="user",content=q["prompt"]),dict(role="assistant",content="ANSWER: "+other["answer"])],provenance=dict(split="train",source_kind="synthetic_reference",family=q["family"]))
         return make_row(tok,r,width)

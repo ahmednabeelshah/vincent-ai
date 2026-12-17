@@ -1,3 +1,6 @@
+# A selection 4/4 PASS, strengthened exact oracle foil gate
+50002946211/job154133413135 passed original fit-only variant contracts. New revision rejects alternatives accepted by either original independent checker within numeric tolerance, not merely Decimal inequality; test added. Actual B engineering run 483505606876988 SUCCESS, all 520 tensors and 125 former INT8 nonzero and changed, peak 3.29 GiB; terminal B commit 83969bd01960a235538052eb22f87d26d20d1f44. No actual A binding experiment submitted yet; separate runtime and review required. 
+
 # A expanded binding fit/calibration selection staged
 Preserved original training-only semantic firewall; exclude prior first three candidates per family, independently revalidate bounded candidates; four fit and two calibration per family, 16 fit/8 calibration total or HOLD. Foils paired only between two distinct independently verified fit rows of same variant; both divergent tokens must be numeric; no calibration answers used. Unit tests staged. Actual B 483505606876988 active, do not overlap. Actual A runtime still needs bounded match and numerical receipt protocol; no private admission yet.
 
