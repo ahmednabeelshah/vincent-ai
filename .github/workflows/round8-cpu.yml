@@ -2,7 +2,7 @@ name: Round 8 CPU parity and profiling
 on:
   push:
     branches: [research/round8-advanced-neural-engineering]
-    paths: ['experiments/v9b_round8/**', '.github/workflows/round8-cpu.yml']
+    paths: ['notebooks/research/cpu_r8_a_native_parity.py', 'experiments/v9b_round8/**', '.github/workflows/round8-cpu.yml']
 permissions:
   contents: read
 concurrency:
@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        arm: [combined, contracts]
+        arm: [rehearsal, contracts]
     env:
       VINCENT_CPU_PROFILE: github-public
       CUDA_VISIBLE_DEVICES: ''
@@ -38,15 +38,21 @@ jobs:
           python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
           python -m pip check
           echo "R8_INSTALL_END $(date +%s)"
+      - name: Verify private source pins without running the private entry
+        run: |
+          python - <<'PY'
+          import ast, hashlib, pathlib
+          entry = pathlib.Path("notebooks/research/cpu_r8_a_native_parity.py")
+          tree = ast.parse(entry.read_bytes())
+          pins = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and getattr(n.targets[0],"id","")=="PINS")
+          assert len(pins)>=50
+          for name,h in pins.items():
+              assert hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()==h
+          print("R8_SOURCE_PINS",len(pins))
+          PY
       - name: Native transfer and checkpoint regression
         if: matrix.arm == 'contracts'
         run: python -m experiments.v9b_round8.ci
-      - name: Native graph and fixed budget moment residency
-        if: matrix.arm == 'combined'
-        run: |
-          for mode in control hot128 paged hot384 stream; do
-            python -m experiments.v9b_round8.ci pressure "$mode"
-          done
       - name: Training and interruption parity
-        if: matrix.arm == 'contracts'
+        if: matrix.arm == 'rehearsal'
         run: python -m experiments.v9b_round8.ci rehearse

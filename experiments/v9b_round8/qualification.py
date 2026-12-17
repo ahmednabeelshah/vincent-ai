@@ -62,7 +62,10 @@ def _trial(factory,protocol,guard,report,space,fixture):
         cap = plan(m,ceiling=2048*MIB if mode=='exact' else 0,
                    reserve=3072*MIB,expected_threads=threads)
         trace = []
+        first_forward = []
         def capture(module,args,out):
+            if not first_forward:
+                first_forward.append(clock()-t)
             trace.append(tensors([('logits',out['logits'])]))
         engine = Engine(m,Plan(mode,cache_bytes=cap['cache_bytes']),fixture=fixture)
         t = clock()
@@ -74,6 +77,7 @@ def _trial(factory,protocol,guard,report,space,fixture):
         require(trace and n and info['generations'][0]['path']=='reference','native first pass')
         stats = info['weights']
         report['panel_'+mode] = dict(seconds=elapsed,forwards=len(trace),tokens=n,tokens_s=n/elapsed,
+            first_forward_s=first_forward[0],
             cached_bytes=stats['cached_bytes'],hits=stats['hits'],admitted=cap['cache_bytes'])
         return digest([trace,score['outputs'],score['bits'],_rng()])
 
@@ -92,6 +96,7 @@ def _trial(factory,protocol,guard,report,space,fixture):
     def trajectory(arm,oracle=None,resume=None):
         report['stage'] = arm
         m,tok,rows,tasks,bind = fresh()
+        frozen = tensors(m.named_buffers())
         native = arm=='native'
         durable = arm in ('stream','resume')
         cfg = Plan('reference') if native else Plan('experimental',storage='paged' if durable else 'ram')
@@ -104,6 +109,13 @@ def _trial(factory,protocol,guard,report,space,fixture):
             with e.training(journal=journal,expected=resume[1] if resume else bind,scratch=scratch) as w:
                 require(w.step==(2 if resume else 0),'resume cursor')
                 if resume:
+                    def restored():
+                        for name in w.params:
+                            a,b = w.opt.read(name)
+                            require(w.opt.count[name]==2,'clock drift')
+                            yield 'mean.'+name,a
+                            yield 'variance.'+name,b
+                    require(tensors(restored())==oracle[1]['moments'],'moment drift')
                     require(w.progress['order']==oracle[1]['order'] and digest(_rng())==oracle[1]['rng']
                             and tensors(m.named_parameters())==oracle[1]['weights'],'restore drift')
                 with (nullcontext() if native else streaming(e,uncut=True)) as slab:
@@ -111,6 +123,7 @@ def _trial(factory,protocol,guard,report,space,fixture):
                         guard()
                         step = w.update(rows[i],audit=True)
                         report['steps_completed'] += 1
+                        require(step['frozen']==frozen,'frozen drift')
                         if oracle is not None:
                             diff = [k for k in step if step[k]!=oracle[i][k]]
                             if diff:
@@ -125,6 +138,7 @@ def _trial(factory,protocol,guard,report,space,fixture):
                             require(locator[1]==head['sha256'],'head mismatch')
                 require(slab is None or len(slab.checked)==len(slab.stamps),'inactive stream')
             report[arm] = dict(audited_s=clock()-start,
+                compute_s=sum(sum(e.clock.events[k]) for k in ('forward','backward','clip','optimizer')),
                 stages={key:sum(v) for key,v in e.clock.events.items()})
         return proof,locator
 

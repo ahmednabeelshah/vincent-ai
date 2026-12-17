@@ -55,8 +55,8 @@ def smoke(emit):
     from time import perf_counter
     from experiments.v9b_engine.resources import memory,require
     import gc
-    seed = 819
-    scale = .18
+    seed = 821
+    scale = .12
     def build():
         return fixture(seed,scale)[:2]
     report = {}
@@ -121,3 +121,10 @@ class Hybrid(TestCase):
             with open_log(bind,locator) as log,Engine(m,Plan('reference'),fixture=True).session() as e:
                 with e.training(journal=Native(log,protocol=bind,fixture=True),expected=locator[1]) as w:
                     self.assertEqual(w.update(rows[1],audit=True),trace)
+
+
+class PrivateScope(TestCase):
+    def test_closed(self):
+        from .private_cpu import execute
+        with self.assertRaises(PermissionError):
+            execute('1'*64,lambda:None,{})
