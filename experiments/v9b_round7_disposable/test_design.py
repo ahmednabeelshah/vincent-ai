@@ -47,3 +47,27 @@ class Contract(unittest.TestCase):
         self.assertFalse(known.intersection(r["prompt"] for r in pool))
         self.assertEqual(pool, qualification(old, structured, known))
         self.assertEqual(len(lock_retention(pool, [True]*len(pool))), 12)
+
+    def test_reviewed_entry_bindings_and_transport(self):
+        import ast, hashlib, tempfile
+        from pathlib import Path
+        root=Path(__file__).resolve().parents[2]
+        entry=root/"notebooks/research/cpu_r7_actual_disposable_comparison.py"
+        nodes=ast.parse(entry.read_text()).body
+        selected=[n for n in nodes if (isinstance(n,ast.Assign) and any(isinstance(x,ast.Name) and x.id=="SOURCE_PINS" for x in n.targets)) or (isinstance(n,ast.FunctionDef) and n.name in {"verify_repaired_sources","result_envelope"})]
+        self.assertEqual(len(selected),3)
+        ns={"hashlib":hashlib}
+        exec(compile(ast.Module(body=selected,type_ignores=[]),str(entry),"exec"),ns)
+        self.assertEqual(ns["verify_repaired_sources"](root),19)
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"test.py"
+            p.write_bytes(b"fixed")
+            ns["SOURCE_PINS"]={"test.py":hashlib.sha1(b"blob 5"+bytes((0,))+b"fixed",usedforsecurity=False).hexdigest()}
+            self.assertEqual(ns["verify_repaired_sources"](Path(tmp)),1)
+            p.write_bytes(b"drift")
+            with self.assertRaises(ValueError):ns["verify_repaired_sources"](Path(tmp))
+            p.unlink()
+            with self.assertRaises(ValueError):ns["verify_repaired_sources"](Path(tmp))
+        report=ns["result_envelope"]("HOLD",{"optimizer_steps":0})
+        self.assertEqual(report["quality_gate"]["metrics"]["optimizer_steps"],0)
+        self.assertFalse(report["promotion_allowed"])
