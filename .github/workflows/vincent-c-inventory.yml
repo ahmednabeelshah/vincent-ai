@@ -23,5 +23,5 @@ jobs:
           submodules: false
       - run: |
           python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
-          python3 -m unittest -v experiments.vincent_c.test_inventory
+          python3 -m unittest -v experiments.vincent_c.test_inventory experiments.vincent_c.test_quality_gate
           python3 -m experiments.vincent_c.inventory
