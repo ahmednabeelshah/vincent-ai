@@ -1,0 +1,35 @@
+"""Optional local build in an admitted CPU job. No binary downloads."""
+import ctypes as c
+from contextlib import contextmanager
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+import torch
+
+
+@contextmanager
+def compiled():
+    with tempfile.TemporaryDirectory() as tmp:
+        start = time.perf_counter()
+        path = str(Path(tmp)/'kernel.so')
+        subprocess.run(['g++','-std=c++17','-O3','-fPIC','-shared','-fno-fast-math',
+                        '-ffp-contract=off',str(Path(__file__).with_name('dequant.cpp')),
+                        '-o',path], check=True, timeout=45)
+        lib = c.CDLL(path)
+        lib.decode.argtypes = [c.c_void_p]*3 + [c.c_size_t]*2 + [c.c_int]
+        lib.decode.restype = None
+        lib.lanes.argtypes = []
+        lib.lanes.restype = c.c_int
+        width = lib.lanes()
+
+        def run(q, s, lanes=width):
+            if not (q.dtype == torch.int8 and s.dtype == torch.float32 and q.ndim == 2
+                    and s.shape == (q.shape[0],) and q.device.type == s.device.type == 'cpu'
+                    and q.is_contiguous() and s.is_contiguous() and not s.requires_grad
+                    and not q.is_neg() and not s.is_neg() and q.numel()):
+                raise ValueError('frozen contiguous nonempty CPU weights required')
+            out = torch.empty(q.shape, dtype=torch.float32, device='cpu')
+            lib.decode(q.data_ptr(), s.data_ptr(), out.data_ptr(), *q.shape, lanes)
+            return out
+        yield run, width, time.perf_counter()-start

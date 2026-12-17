@@ -1,0 +1,81 @@
+"""Public-only entry. Never resolve a private checkpoint or dataset here."""
+import json
+import os
+import time
+from experiments.v9b_engine.resources import require
+from experiments.v9b_round5.hardware import start
+
+
+def emit(tag, **values):
+    print("R8_JSON", json.dumps(dict(tag=tag, **values), allow_nan=False), flush=True)
+
+
+def admit():
+    require(os.getenv('GITHUB_REF') == 'refs/heads/research/round8-advanced-neural-engineering'
+            and os.getenv('VINCENT_CPU_PROFILE') == 'github-public'
+            and os.getenv('GITHUB_ACTIONS') == 'true', 'bounded public Actions only')
+    begin = time.perf_counter()
+    host = start()
+    from .profile import hardware
+    emit('host', admission=host, hardware=hardware(), setup=time.perf_counter()-begin,
+         sha=os.environ['GITHUB_SHA'], run=os.environ['GITHUB_RUN_ID'], synthetic=True)
+
+
+def kernels():
+    import torch
+    from .kernel import compiled
+    from .profile import summary
+    from experiments.v9b_r3.cpu_inference_acceleration import _numba_dequant
+    gen = torch.Generator().manual_seed(812)
+    with compiled() as (cpp, width, setup):
+        variants = {'torch': lambda q,s: q.float()*s[:,None], 'numba': _numba_dequant()}
+        for lane in (1, 8, 16):
+            if lane <= width:
+                variants['cpp'+str(lane)] = lambda q,s,l=lane: cpp(q,s,l)
+        emit('cpp', compile_s=setup, lanes=width)
+        for rows, cols in [(13,37),(128,1024),(1536,3072),(4096,4096)]:
+            q = torch.randint(-128,128,(rows,cols),generator=gen,dtype=torch.int8)
+            s = torch.randn(rows,generator=gen)
+            ref = variants['torch'](q,s)
+            for name, fn in variants.items():
+                def once():
+                    t = time.perf_counter()
+                    out = fn(q,s)
+                    return time.perf_counter()-t, out
+                cold, out = once()
+                require(torch.equal(out.view(torch.int32),ref.view(torch.int32)), 'kernel drift')
+                del out
+                samples = [once()[0] for _ in range(9)]
+                emit('kernel', shape=[rows,cols], name=name, first_s=cold,
+                     bitwise=True, **summary(samples))
+
+
+def baseline():
+    import torch
+    from experiments.v9b_round5.fixture import synthetic
+    from experiments.v9b_round5.learning import objective, ARMS
+    from .profile import Timeline, operators
+    clock = Timeline()
+    with clock.span('fixture'):
+        m,tok,data = synthetic(13, .06)
+    with clock.span('optimizer_init'):
+        opt = torch.optim.AdamW(m.parameters(),lr=1e-5,foreach=False,fused=False)
+    for i,row in enumerate(data.current[:4]):
+        with clock.span('clear'):
+            opt.zero_grad(set_to_none=True)
+        with clock.span('forward'):
+            loss,_ = objective(m,row,ARMS['control'],i+row.phase,(0,1,2),reference=True)
+        with clock.span('backward'):
+            loss.backward()
+        with clock.span('clip'):
+            torch.nn.utils.clip_grad_norm_(m.parameters(),1.,foreach=False,error_if_nonfinite=True)
+        with clock.span('step'):
+            opt.step()
+    emit('baseline', seed=13, scale=.06, steps=4, **clock.report())
+    emit('ops', rows=operators(lambda: m(torch.tensor([row.ids]))))
+
+
+if __name__ == '__main__':
+    admit()
+    kernels()
+    baseline()
