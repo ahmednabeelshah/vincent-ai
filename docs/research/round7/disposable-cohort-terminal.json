@@ -1,0 +1,154 @@
+{
+  "schema": "round7-disposable-cohort-terminal-v1",
+  "source_commit": "f146be072adcabe6bee7ce71894e4fc3065e73b8",
+  "authenticated_report": {
+    "run_id": 765526953727288,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS"
+    },
+    "tasks": [
+      {
+        "run_id": 154504259868260,
+        "state": {
+          "life_cycle_state": "TERMINATED",
+          "result_state": "SUCCESS"
+        },
+        "task_key": "vincent"
+      }
+    ],
+    "tasks_truncated": false,
+    "start_time": 1797485452850,
+    "end_time": 1797486693551,
+    "run_duration": 1240701,
+    "reports": [
+      {
+        "run_id": 154504259868260,
+        "task_key": "vincent",
+        "status": "RETRIEVED",
+        "report": {
+          "diagnostic_metrics": {},
+          "verdict": null,
+          "report_status": "R7_DISPOSABLE_HOLD_PARENT_QUALIFICATION",
+          "stopped_reason": null,
+          "elapsed_minutes": null,
+          "config_hash": null,
+          "profile": null,
+          "platform": null,
+          "quality_claim_allowed": false,
+          "promotion_allowed": false,
+          "completed_candidates": [],
+          "selection": {
+            "lr": null,
+            "step": null,
+            "validation_loss": null,
+            "validation_loss_step0": null,
+            "manifest_sha256": null,
+            "training_helped_on_validation": null
+          },
+          "quality_gate": {
+            "status": "R7_DISPOSABLE_HOLD_PARENT_QUALIFICATION",
+            "promotable": null,
+            "failed": [],
+            "metrics": {
+              "acceptance_opened": false,
+              "actual_model": true,
+              "cohort_capacity": {},
+              "cohort_input": {
+                "funding": 1701,
+                "margin": 682,
+                "pnl": 1364,
+                "sizing": 1364
+              },
+              "cohort_selected_width": 384,
+              "cpu_threads": 4,
+              "elapsed_s": 1203.4897251070001,
+              "optimizer_steps": 0,
+              "paired_records": 5111,
+              "parent_unchanged": true,
+              "peak_rss_bytes": 2546225152,
+              "persistent_candidate": false,
+              "pilot_eligible_by_domain": {
+                "funding": 1701,
+                "margin": 682,
+                "pnl": 1248,
+                "sizing": 1364
+              },
+              "promotion_allowed": false,
+              "qualification": {
+                "by_family": {
+                  "scanner": 9,
+                  "subtract": 1
+                },
+                "correct": 10,
+                "locked": 0,
+                "seconds": 1086.956314679,
+                "tested": 90
+              },
+              "qualification_pool_size": 90,
+              "row_exposure": {
+                "compact": {
+                  "current": 4,
+                  "max_width": 378,
+                  "replay": 4,
+                  "updates": 4
+                },
+                "full": {
+                  "current": 4,
+                  "max_width": 378,
+                  "replay": 4,
+                  "updates": 4
+                }
+              },
+              "scientific_admission": false,
+              "sealed_clearance": false,
+              "source_custody": {
+                "bytes": 10476580,
+                "files": 6,
+                "persistent_write": false
+              },
+              "source_files_verified": 19,
+              "train_rows_verified": 30509,
+              "validation_rows_verified": 2069
+            },
+            "recorded_candidate_replies": null,
+            "recorded_base_replies": null
+          },
+          "data": {
+            "train_rows": null,
+            "test_rows": null,
+            "supervised_tokens": null,
+            "trainable_params": null
+          },
+          "sequence_length": null,
+          "generation_limit": null,
+          "source_integrity": null,
+          "dependency_lock_ok": null
+        }
+      }
+    ],
+    "automatic_monitor": {
+      "run_id": 765526953727288,
+      "checks": 6,
+      "failures": 0,
+      "checked_ms": 1797486974361,
+      "state": "TERMINATED",
+      "task_state": "TERMINATED",
+      "reconciled": true,
+      "next_check_ms": null
+    },
+    "settings": {
+      "job_id": 149861049380326,
+      "commit": "f146be072adcabe6bee7ce71894e4fc3065e73b8",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 1230000,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    },
+    "registration": "research-journal"
+  },
+  "decision": "HOLD_PARENT_QUALIFICATION; no full/compact learning result, cohort fixed, foundational diagnosis required"
+}
