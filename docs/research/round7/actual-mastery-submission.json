@@ -1,0 +1,26 @@
+{
+  "source": {
+    "action": "submit",
+    "commit": "7fd82109bb5a5be00e2d42c4ce451724f33314fa",
+    "path": "notebooks/research/cpu_r7_actual_mastery.py",
+    "ci_run": 50033735659,
+    "digest": "27ca83e0acf34ed926d0ff2f6d44683dc9a9b891afcfa0c31a9da2166cf2a908"
+  },
+  "review_ci": 50033735659,
+  "contract_ci": 50033735811,
+  "submission": {
+    "status": "SUBMITTED",
+    "commit": "7fd82109bb5a5be00e2d42c4ce451724f33314fa",
+    "digest": "27ca83e0acf34ed926d0ff2f6d44683dc9a9b891afcfa0c31a9da2166cf2a908",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "job_id": 454372218847529,
+    "run_id": 758985520283232,
+    "task_run_id": 1076514270752919,
+    "registered": true,
+    "settings_verified": true,
+    "state": "RUNNING"
+  }
+}
