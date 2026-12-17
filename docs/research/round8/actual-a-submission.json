@@ -1,0 +1,41 @@
+{
+  "scope": "Vincent A actual parent, disposable CPU diagnostic, no persistent publication",
+  "review": 50039286408,
+  "review_job": 154256944131,
+  "contracts": 50039286399,
+  "entry": {
+    "repository": "ahmednabeelshah/vincent-ai",
+    "commit": "15676d9befac88bf0c12d0bcfd05eb16593d262e",
+    "path": "notebooks/research/cpu_r8_a_native_parity.py",
+    "kind": "python",
+    "sha256": "251a20e544ea89ddc8d0419ec219bbe636f017cdb3c9860888babd605b2c6214"
+  },
+  "prior_held": "705c7a0-hold.json",
+  "prepare": {
+    "status": "READY",
+    "commit": "15676d9befac88bf0c12d0bcfd05eb16593d262e",
+    "digest": "b3d64989b748a5280be9001f34337c82037d0650c7ac53cefd0e3dcd978b8259",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "existing_job_id": null,
+    "compute_submitted": false
+  },
+  "submission": {
+    "status": "SUBMITTED",
+    "commit": "15676d9befac88bf0c12d0bcfd05eb16593d262e",
+    "digest": "b3d64989b748a5280be9001f34337c82037d0650c7ac53cefd0e3dcd978b8259",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "job_id": 855269429774304,
+    "run_id": 956331030552731,
+    "task_run_id": 275454944118499,
+    "registered": true,
+    "settings_verified": true,
+    "state": "RUNNING"
+  },
+  "coordination": 7804072216
+}

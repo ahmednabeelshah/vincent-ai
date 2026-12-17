@@ -1,0 +1,327 @@
+{
+  "source": "15676d9befac88bf0c12d0bcfd05eb16593d262e",
+  "run": 50039286399,
+  "conclusion": "success",
+  "review": 50039286408,
+  "review_job": 154256944131,
+  "review_result": "success",
+  "scope": "public synthetic CPU only",
+  "jobs": [
+    {
+      "job": 154256946537,
+      "arm": "screen (rehearsal)",
+      "result": "success",
+      "started": "2026-12-17T11:11:17Z",
+      "completed": "2026-12-17T11:12:26Z",
+      "install_s": 33,
+      "checks": [
+        " Ran 4 tests in 0.356s",
+        " R8_SOURCE_PINS 60"
+      ],
+      "rows": [
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15777370112,
+            "cpu_count": 4,
+            "address_limit": 13410764595,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13410764595
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15600680960,
+            "cpu": "x86_64",
+            "model": "AMD EPYC 7763 64-Core Processor",
+            "features": [
+              "avx2"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX2",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13410764595
+          },
+          "setup": 2.504532943000015,
+          "sha": "15676d9befac88bf0c12d0bcfd05eb16593d262e",
+          "run": "50039286399",
+          "synthetic": true
+        },
+        {
+          "tag": "rehearsal",
+          "seed": 821,
+          "scale": 0.12,
+          "setup_s": 0.3249498999999787,
+          "total_s": 21.321502067999972,
+          "matched": true,
+          "remote_transfer": false,
+          "publication": false,
+          "steps_completed": 10,
+          "fixture": true,
+          "threads": 4,
+          "load_s": [
+            0.1228250199999934,
+            0.11837808299998187,
+            0.11469618399996762,
+            0.11444781100004775,
+            0.11982932499995513
+          ],
+          "input_checks_s": [
+            0.038063116999978774,
+            0.03836951300002056,
+            0.0379178149999575,
+            0.0379357959999993,
+            0.03791436199998088
+          ],
+          "stage": "PANEL",
+          "native": {
+            "audited_s": 1.4236290520000239,
+            "compute_s": 0.9553496499999596,
+            "stages": {
+              "optimizer_init": 0.0010624970000208123,
+              "forward": 0.20652963200001295,
+              "backward": 0.5242590180000093,
+              "clip": 0.01983011199996554,
+              "optimizer": 0.20473088799997186
+            }
+          },
+          "stream_ram": {
+            "audited_s": 1.3415932519999956,
+            "compute_s": 0.834494382999992,
+            "stages": {
+              "optimizer_init": 0.001069990000019061,
+              "forward": 0.2852341159999696,
+              "backward": 0.3811922280000317,
+              "clip": 0.02634725199999366,
+              "optimizer": 0.14172078699999702
+            }
+          },
+          "stream": {
+            "audited_s": 3.4733820420000256,
+            "compute_s": 1.1180579169999874,
+            "stages": {
+              "optimizer_init": 0.0012327959999538507,
+              "restore": 0.03876347400000668,
+              "forward": 0.2683876789999431,
+              "backward": 0.3489719770000761,
+              "clip": 0.021327449999944292,
+              "optimizer": 0.4793708110000239,
+              "checkpoint": 1.0882975310000234
+            }
+          },
+          "resume": {
+            "audited_s": 2.157340296999962,
+            "compute_s": 0.4705426400000192,
+            "stages": {
+              "optimizer_init": 0.0011520069999733096,
+              "restore": 1.2716244820000497,
+              "forward": 0.1050921290000133,
+              "backward": 0.15472798199999716,
+              "clip": 0.006313556999998582,
+              "optimizer": 0.20440897200001018
+            }
+          },
+          "continuation_match": true,
+          "scratch_bytes": 106868859,
+          "duplicate_bytes": 0,
+          "panel_reference": {
+            "seconds": 5.742650013000002,
+            "forwards": 64,
+            "tokens": 168,
+            "tokens_s": 29.2547864870204,
+            "first_forward_s": 0.10124584600004027,
+            "cached_bytes": 0,
+            "hits": 0,
+            "admitted": 0
+          },
+          "panel_exact": {
+            "seconds": 5.366366429000038,
+            "forwards": 64,
+            "tokens": 168,
+            "tokens_s": 31.30609924289216,
+            "first_forward_s": 0.10615373100000625,
+            "cached_bytes": 32636928,
+            "hits": 7497,
+            "admitted": 32636928
+          },
+          "first_pass_match": true,
+          "cache_active": true,
+          "scratch_removed": true,
+          "virtual": 1206009856,
+          "rss": 615952384,
+          "peak_virtual": 1281462272,
+          "peak_rss": 661307392
+        },
+        {
+          "tag": "setup",
+          "rebuild": {
+            "n": 3,
+            "median_s": 0.3014967259999821,
+            "sd_s": 0.0042803245732043645,
+            "min_s": 0.2966179670000315,
+            "max_s": 0.3070943600000078
+          },
+          "copy": {
+            "n": 3,
+            "median_s": 0.11658279099998481,
+            "sd_s": 0.0002516033179389005,
+            "min_s": 0.11652778300003774,
+            "max_s": 0.11708688799996025
+          },
+          "samples": [
+            [
+              0.2966179670000315,
+              0.3014967259999821,
+              0.3070943600000078
+            ],
+            [
+              0.11658279099998481,
+              0.11708688799996025,
+              0.11652778300003774
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "job": 154256946964,
+      "arm": "screen (contracts)",
+      "result": "success",
+      "started": "2026-12-17T11:11:17Z",
+      "completed": "2026-12-17T11:12:20Z",
+      "install_s": 23,
+      "checks": [
+        " Ran 4 tests in 0.259s",
+        " R8_SOURCE_PINS 60",
+        " Ran 49 tests in 24.595s"
+      ],
+      "rows": [
+        {
+          "tag": "host",
+          "admission": {
+            "cores": 4,
+            "available_bytes": 15421480960,
+            "cpu_count": 4,
+            "address_limit": 13108258816,
+            "torch": "2.11.0+cpu",
+            "python": "3.12.16",
+            "profile": "github-public",
+            "budget_ceiling": 13108258816
+          },
+          "hardware": {
+            "cores": 4,
+            "available_bytes": 15283146752,
+            "cpu": "x86_64",
+            "model": "Intel(R) Xeon(R) 6975P-C",
+            "features": [
+              "amx_int8",
+              "amx_tile",
+              "avx2",
+              "avx512_bf16",
+              "avx512bw",
+              "avx512f"
+            ],
+            "torch": "2.11.0+cpu",
+            "threads": 4,
+            "interop": 1,
+            "capability": "AVX512",
+            "mkl": true,
+            "onednn": true,
+            "address_limit": 13108258816
+          },
+          "setup": 1.6507655840000552,
+          "sha": "15676d9befac88bf0c12d0bcfd05eb16593d262e",
+          "run": "50039286399",
+          "synthetic": true
+        },
+        {
+          "tag": "contracts",
+          "tests": 49,
+          "virtual": 1409183744,
+          "rss": 642748416,
+          "peak_virtual": 1518903296,
+          "peak_rss": 706154496
+        },
+        {
+          "tag": "tuning",
+          "choice": {
+            "mode": "exact",
+            "kernel": "torch",
+            "cache_bytes": 134217728,
+            "storage": "ram",
+            "wave": 8,
+            "min_elements": 0,
+            "moment_bytes": 0
+          },
+          "reused": true,
+          "hit": false,
+          "key": "ce6d930fc2745630f179205c4adb803413aea96255ec540c09f9ba32eccd2701",
+          "records": [
+            {
+              "plan": {
+                "mode": "reference",
+                "kernel": "torch",
+                "cache_bytes": 0,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0,
+                "moment_bytes": 0
+              },
+              "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+              "active": true,
+              "cold": 0.20623745800003235,
+              "warm": [
+                0.19713878100003512,
+                0.19845196899996154
+              ],
+              "wall": 0.601828208000029
+            },
+            {
+              "plan": {
+                "mode": "exact",
+                "kernel": "torch",
+                "cache_bytes": 134217728,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0,
+                "moment_bytes": 0
+              },
+              "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+              "active": true,
+              "cold": 0.20495925300008366,
+              "warm": [
+                0.1886512969999785,
+                0.19069585199997618
+              ],
+              "wall": 0.5843064020000384
+            },
+            {
+              "plan": {
+                "mode": "exact",
+                "kernel": "numba",
+                "cache_bytes": 0,
+                "storage": "ram",
+                "wave": 8,
+                "min_elements": 0,
+                "moment_bytes": 0
+              },
+              "proof": "fb8971e7776b90b5b5223ba6a75110968da01d6d8c5a8e49436a1e7e19c523a6",
+              "active": true,
+              "cold": 0.8000955949999025,
+              "warm": [
+                0.2412748950000605,
+                0.22211979300004714
+              ],
+              "wall": 1.26349028300001
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
