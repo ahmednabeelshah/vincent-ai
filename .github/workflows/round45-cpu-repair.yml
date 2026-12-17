@@ -4,6 +4,7 @@ on:
     branches: ['research/round4-round5-integration-20261216']
     paths:
       - 'notebooks/research/cpu_v9b_round45_repair.py'
+      - 'notebooks/research/cpu_v9b_round45_training_only.py'
       - 'experiments/v9b_r3/round45_data_boundary*.py'
       - 'experiments/v9b_engine/durable_fit.py'
       - '.github/workflows/round45-cpu-repair.yml'

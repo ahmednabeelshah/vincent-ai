@@ -72,3 +72,72 @@ def select_rows(tok,train,deny,check,*,stats):
     if len(rows)!=3:
         raise ValueError("insufficient distinct matched rows")
     return rows
+
+
+def select_parity_rows(tok, train, deny, check, *, max_width, stats):
+    """Engineering-only matched inputs; never a domain-balanced learning cohort.
+
+    Prefer complete short conversations, then widen within the admitted context.
+    No cropping, rewriting, re-tokenization shortcuts or fabricated provenance.
+    A same-domain fallback is legitimate for arithmetic equivalence only.
+    """
+    if not deny or type(max_width) is not int or not 8 <= max_width <= 256:
+        raise ValueError("invalid parity sequence budget or closed split")
+    blocked = set(deny)
+    seen_ids = set()
+    chosen = []
+    reserves = []
+    domains = set()
+    stats.update(scanned=0, overlap=0, unscreenable=0, too_long=0,
+                 duplicate_family=0, duplicate_identity=0, widened=0)
+    for item in train:
+        check()
+        stats["scanned"] += 1
+        if item["provenance"]["split"] != "train":
+            raise ValueError("foreign split")
+        key = digest(item["id"])
+        if key in seen_ids:
+            stats["duplicate_identity"] += 1
+            continue
+        seen_ids.add(key)
+        sig, screenable = signatures(item["messages"][0]["content"])
+        if not screenable:
+            stats["unscreenable"] += 1
+            continue
+        if sig & blocked:
+            stats["overlap"] += 1
+            continue
+        row = make_row(tok, item, min(140, max_width))
+        if row is None and max_width > 140:
+            row = make_row(tok, item, max_width)
+            if row is not None:
+                stats["widened"] += 1
+        if row is None:
+            stats["too_long"] += 1
+            continue
+        # Validate the exact native supervision mask and both complete turns.
+        enc = tok.encode_chat(item["messages"], max_length=max_width)
+        if (tuple(enc["input_ids"]) != row.ids
+                or enc["prompt_tokens"] != row.prompt
+                or enc["labels"] != [-100] * row.prompt + list(row.ids[row.prompt:])
+                or row.key != key or row.split != "train"
+                or tok.decode(row.ids) != tok.render_chat(item["messages"])):
+            raise ValueError("native sequence or supervision drift")
+        blocked.update(sig)
+        if row.domain not in domains:
+            chosen.append(row)
+            domains.add(row.domain)
+        else:
+            stats["duplicate_family"] += 1
+            if len(reserves) < 3:
+                reserves.append(row)
+        if len(chosen) == 3:
+            break
+    rows = (chosen + reserves)[:3]
+    if len(rows) != 3:
+        raise ValueError("insufficient distinct matched parity rows")
+    stats["selected_domains"] = len({r.domain for r in rows})
+    stats["same_domain_fallback"] = stats["selected_domains"] < 3
+    stats["selected_lengths"] = [len(r.ids) for r in rows]
+    stats["supervised_tokens"] = [len(r.ids) - r.prompt for r in rows]
+    return rows
