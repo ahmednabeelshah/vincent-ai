@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        arm: [step, panel]
+        arm: [pressure, contracts]
     env:
       VINCENT_CPU_PROFILE: github-public
       CUDA_VISIBLE_DEVICES: ''
@@ -39,17 +39,11 @@ jobs:
           python -m pip check
           echo "R8_INSTALL_END $(date +%s)"
       - name: Native transfer and checkpoint regression
-        if: matrix.arm == 'panel'
+        if: matrix.arm == 'contracts'
         run: python -m experiments.v9b_round8.ci
-      - name: Reentrant single-pass multiplication and fresh panel comparison
-        env:
-          ARM: ${{ matrix.arm }}
+      - name: Combined optimizer and activation pressure
+        if: matrix.arm == 'pressure'
         run: |
-          for seed in 901 902 903; do
-            order="control direct"
-            if [ "$seed" = 902 ]; then order="direct control"; fi
-            for mode in $order; do
-              python -m experiments.v9b_round8.ci direct "$ARM" "$mode" "$seed"
-            done
+          for mode in control stream eager paged; do
+            python -m experiments.v9b_round8.ci pressure "$mode"
           done
-          python -m experiments.v9b_round8.ci direct "$ARM"

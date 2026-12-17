@@ -79,6 +79,10 @@ if __name__ == '__main__':
     admit()
     import sys
     if len(sys.argv)>1:
+        if sys.argv[1]=="pressure":
+            from .pressure import run
+            run(emit,sys.argv[2])
+            raise SystemExit
         if sys.argv[1]=="direct":
             from .phase2 import direct,summarize
             if len(sys.argv)==3:
@@ -122,7 +126,7 @@ if __name__ == '__main__':
         'experiments.v9b_round8.test_research','bridge.test_github_journal',
         'experiments.v9b_round6.test_protocol'])
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    require(result.wasSuccessful() and result.testsRun>=42,'contract failure')
+    require(result.wasSuccessful() and result.testsRun>=43,'contract failure')
     from experiments.v9b_engine.resources import memory
     emit('contracts',tests=result.testsRun,**memory())
     from .scale import tuning

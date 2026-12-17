@@ -31,13 +31,15 @@ class Plan:
     def __post_init__(self):
         require(self.mode in ('reference','exact','experimental')
                 and self.kernel in ('torch','numba','cpp','direct')
-                and self.storage in ('ram','paged')
+                and self.storage in ('ram','paged','eager')
                 and type(self.wave) is int and 1 <= self.wave <= 32
                 and type(self.cache_bytes) is int and 0 <= self.cache_bytes <= 2048*MIB
                 and type(self.min_elements) is int and self.min_elements >= 0, 'invalid plan')
         if self.mode == 'reference':
             require(self.kernel == 'torch' and not self.cache_bytes and self.storage == 'ram',
                     'native reference has no overrides')
+        if self.storage=='eager':
+            require(self.mode=='experimental','early gradient release is a study only')
 
 
 def compatible():
@@ -203,7 +205,9 @@ class Engine:
         self.model.train()
         self.model.zero_grad(set_to_none=True)
         with self.clock.span('optimizer_init'):
-            if self.plan.storage == 'paged':
+            if self.plan.storage == 'eager':
+                opt = Adam(self.model,lr,storage='ram')
+            elif self.plan.storage == 'paged':
                 require(scratch is not None, 'private scratch required')
                 opt = Adam(self.model,lr,storage='paged',scratch=scratch)
             else:

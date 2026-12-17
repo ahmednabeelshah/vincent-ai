@@ -162,3 +162,22 @@ class Direct(TestCase):
         self.assertTrue(stats['fallback'])
         self.assertEqual(stats['accelerated_calls'],0)
         self.assertEqual(trial['score'],oracle['score'])
+
+
+class Release(TestCase):
+    def test_release_with_stream(self):
+        from .boundary import cases
+        from .stream import streaming
+        with self.assertRaises(ValueError):
+            Plan(storage='eager')
+        for seed in (191,192):
+            m,tok,_ = fixture(seed,.05)
+            rows,_ = cases(tok)
+            with Engine(m,Plan('reference'),fixture=True).session() as e,e.training() as w:
+                control = [w.update(r,audit=True) for r in rows]
+            m,_,_ = fixture(seed,.05)
+            with Engine(m,Plan('experimental',storage='eager'),fixture=True).session() as e:
+                with e.training() as w,streaming(e,uncut=True):
+                    for r,c in zip(rows,control):
+                        self.assertEqual(w.update(r,audit=True),c)
+                        self.assertTrue(all(p.grad is None for p in m.parameters()))
