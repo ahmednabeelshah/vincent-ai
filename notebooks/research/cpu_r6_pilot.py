@@ -3,7 +3,7 @@
 
 # COMMAND ----------
 
-# MAGIC %uv pip install numpy==2.2.6 numba==0.61.2 llvmlite==0.44.0 safetensors==0.7.0
+# MAGIC %uv pip install numpy==2.2.6 numba==0.61.2 llvmlite==0.44.0 safetensors==0.7.0 packaging==25.0
 
 # COMMAND ----------
 
