@@ -1,0 +1,21 @@
+{
+  "source": "954f572de392772f0b1930b74763585268739fac",
+  "path": "notebooks/research/cpu_vincent_b_actual_step.py",
+  "digest": "add2a4f96baf48076095c515053ff33c92477026d41350e46615f926e2f5ce4d",
+  "review": 50002166078,
+  "checkpoint_contract": 50002391871,
+  "checkpoint_commit": "38591a159491c5254977c18d0fbc8d00232d7471",
+  "contract_tests": 6,
+  "run_id": 483505606876988,
+  "task_run_id": 239662314830581,
+  "job_id": 521723912892757,
+  "state": "RUNNING_AT_SUBMISSION",
+  "registered": true,
+  "settings_verified": true,
+  "accelerator": "CPU",
+  "paid_compute": false,
+  "job_timeout_seconds": 0,
+  "task_timeout_seconds": 0,
+  "quality_claim_allowed": false,
+  "promotion_allowed": false
+}

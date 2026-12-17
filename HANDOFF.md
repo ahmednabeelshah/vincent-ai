@@ -1,3 +1,6 @@
+# Actual full-network step SUBMITTED; no overlap
+483505606876988 / task239662314830581 registered/settings verified free CPU, zero provider timeouts. Source 954f572de392772f0b1930b74763585268739fac review50002166078 PASS, separate checkpoint CI50002391871/job154131579560 6/6 PASS (two-step raw/clipped/Adam/weight bit parity 524 synthetic tensors; checkpoint exact resumed step/wrong-parent rejection). Recover terminal aggregate numerical receipt first, no repeat or overlap. If HOLD capacity, redesign weight paging; if COMPLETE, next actual B curriculum admission with matched A parent and separate authorized durable checkpoint. No intelligence/persistence claim from engineering probe. See actual-step-submission.json. 
+
 # B isolated checkpoint contract staged
 Distinct local-only per-parameter safetensors format (FP32 weights, Adam moments, exact step clocks, immutable parent and hashed manifest/shards); synthetic uninterrupted vs restored second-step equality and wrong-lineage rejection. No actual private publication. Actual disposable probe 954f572de392772f0b1930b74763585268739fac, pinned review 50002166078 PASS; require checkpoint contract PASS before admission. 
 
