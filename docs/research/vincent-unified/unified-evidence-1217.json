@@ -1,0 +1,4323 @@
+{
+ "scope": "Public synthetic fixtures and metadata only",
+ "actual_model": false,
+ "private_submitted": false,
+ "earlier": "cpu-50080543260.json",
+ "commit": "bf14acdf081aed3f085270a3da25a427ae76db13",
+ "source_blobs": {
+  ".github/workflows/vincent-unified-composition.yml": "106cfb0a69c9392a94b067c87a67f21d943a9445",
+  ".github/workflows/vincent-unified-cpu.yml": "ed5e6e5ad6db4179c93bc7b811e4cf2bfa4973b0",
+  ".github/workflows/vincent-unified-decision.yml": "a9e8746da5a8aec0a7eb2b44418081948f793b79",
+  ".github/workflows/vincent-unified-depth.yml": "7137b961ada6bdc8e0383bb59d1e7ffe03847f50",
+  ".github/workflows/vincent-unified-execution.yml": "d374f2bd6984eccd58b1e6c0d2a1baa53c49e557",
+  ".github/workflows/vincent-unified-gate.yml": "1dd3f724aa7a463886839bf64c44bd4e1d4d974f",
+  ".github/workflows/vincent-unified-key.yml": "8ca5e4239abdab6cfee14c5736891fc7169a0719",
+  ".github/workflows/vincent-unified-order.yml": "f56bca8c4d89cce64df2df80e130bc0b56e3c548",
+  ".github/workflows/vincent-unified-role.yml": "c062d895cfe78fc5d346baa67e838776e1e33e19",
+  ".github/workflows/vincent-unified-routing.yml": "75d36dd56269f9651082fd1f7270195bae0ddd4a",
+  ".github/workflows/vincent-unified-set.yml": "24da5bbcc56c2c3083470a0434c7a2024b379d69",
+  "experiments/vincent_unified/composition.py": "30c0257893bb44ad0f8e41fce5764990228c64ca",
+  "experiments/vincent_unified/decision.py": "b11f64256f16910cc0470542144937c888b56112",
+  "experiments/vincent_unified/depth_transfer.py": "e3e168a6ae4b5eadfc577fef67d156843da29f86",
+  "experiments/vincent_unified/engine.py": "e583306b58d88be786e864f03521d89759ab47cf",
+  "experiments/vincent_unified/execution.py": "315064cb2c85784bada90d22f7fd6088be39cff2",
+  "experiments/vincent_unified/gated_lookup.py": "b2c6c9936e814a051b52002abbdfa364acca8773",
+  "experiments/vincent_unified/key_attention.py": "1c73fd3fe306c9eb927b15f69115e786fbda1c6f",
+  "experiments/vincent_unified/omission.py": "7c749ac6e06575dc575e9b51b9ca16a5a0312a29",
+  "experiments/vincent_unified/order_transfer.py": "66d7e7105ab2f109e18a28230d3b833eb5215ae9",
+  "experiments/vincent_unified/pressure.py": "9e16e0f41b635aebfc2ffe6c11be4abba743dbdd",
+  "experiments/vincent_unified/private_probe.py": "3eac09ea968b3b4e9737ec5c50786223b73c38a8",
+  "experiments/vincent_unified/role_transfer.py": "d9ca11a83b3fe2127262a7f97af22eac4f60374d",
+  "experiments/vincent_unified/routing.py": "47705b548c08568f53cfb187c9bd9ce3038e978f",
+  "experiments/vincent_unified/set_input.py": "8f316467220c3c240d033eea3ba897986f1dd43c",
+  "experiments/vincent_unified/snapshot.py": "7e21e067179aada7194fb8177a6ea327edeef7da",
+  "experiments/vincent_unified/test_engine.py": "6fc2d99f0470f1e1a1295787cb65a44e67aa13d1",
+  "experiments/vincent_unified/test_execution.py": "993acdef67a0aa5171e12a5d837087ab28129716",
+  "experiments/vincent_unified/test_probe.py": "5c6d833bef5ff958605aaf24b7d5996b41c76401",
+  "notebooks/research/cpu_unified_decision.py": "5d79f4a10718530076572c14e7e1e4747cd52a23",
+  ".github/workflows/vincent-unified-stop.yml": "cab6e162fc05a7cd619883c2731202cb41f21e5a",
+  "experiments/vincent_unified/termination.py": "89dc2da2829f31834b6c0666f3561ad9365c9b2e",
+  ".github/workflows/vincent-unified-binary.yml": "8ee98fd052d6bd2857227488f574bc6bf8dc6228",
+  "experiments/vincent_unified/continuation_screen.py": "e9a9eb009c7f1e73484f571789ce8f8b6b8874bd",
+  ".github/workflows/vincent-unified-stationary.yml": "3ac312fdccfaaa5f25a2c60edcb55c0975d1938d",
+  "experiments/vincent_unified/stationary.py": "53ee7cfb8d309b3a992b388ac24a5c815b809c1e"
+ },
+ "experiments": [
+  {
+   "name": "cpu",
+   "commit": "da3ecbe0aaa76258f41a0e797f738abddbc0f528",
+   "run": 50081030279,
+   "conclusion": "success",
+   "review": 50081030134,
+   "mode": 50081030429,
+   "jobs": [
+    {
+     "job_id": 154401525343,
+     "tests": 4,
+     "RESOURCE": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13387249868,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15749705728,
+       "budget_ceiling": 13387249868
+      }
+     ],
+     "PARITY": [
+      {
+       "rows": [
+        {
+         "mode": "fast",
+         "active": 395,
+         "ref_s": 0.08596002600000219,
+         "loss": 7.352507591247559,
+         "storage": "GradientSpool",
+         "nonzero": 395,
+         "gradient_bytes": 11081260,
+         "backward_including_forward_s": 0.14974329900000072,
+         "optimizer_s": 0.273054345999995
+        },
+        {
+         "mode": "adaptive",
+         "active": 20,
+         "ref_s": 0.03445291600000644,
+         "loss": 7.14436149597168,
+         "storage": "Resident",
+         "nonzero": 20,
+         "gradient_bytes": 811520,
+         "backward_including_forward_s": 0.028808404999999482,
+         "optimizer_s": 0.012613465000001156
+        },
+        {
+         "mode": "full",
+         "active": 524,
+         "ref_s": 0.0960507409999991,
+         "loss": 6.834851264953613,
+         "storage": "GradientSpool",
+         "nonzero": 524,
+         "gradient_bytes": 13724204,
+         "backward_including_forward_s": 0.16762545099999926,
+         "optimizer_s": 0.4581178960000045
+        },
+        {
+         "mode": "fast",
+         "active": 395,
+         "ref_s": 0.0846997490000021,
+         "loss": 6.738204479217529,
+         "storage": "Resident",
+         "nonzero": 395,
+         "gradient_bytes": 11081260,
+         "backward_including_forward_s": 0.06765078800000168,
+         "optimizer_s": 0.17511401200000165
+        },
+        {
+         "mode": "full",
+         "active": 524,
+         "ref_s": 0.1013581739999978,
+         "loss": 6.439523220062256,
+         "storage": "GradientSpool",
+         "nonzero": 524,
+         "gradient_bytes": 13724204,
+         "backward_including_forward_s": 0.18009421100000367,
+         "optimizer_s": 0.25084825999999794
+        },
+        {
+         "mode": "adaptive",
+         "active": 20,
+         "ref_s": 0.03484475300000156,
+         "loss": 6.701590061187744,
+         "storage": "Resident",
+         "nonzero": 20,
+         "gradient_bytes": 811520,
+         "backward_including_forward_s": 0.03056855300000194,
+         "optimizer_s": 0.013187022000003878
+        }
+       ],
+       "memory": {
+        "virtual": 907427840,
+        "rss": 513814528,
+        "peak_virtual": 912936960,
+        "peak_rss": 519000064
+       },
+       "existing": 2770315,
+       "added": 660736,
+       "added_tensors": 129,
+       "total": 3431051
+      }
+     ],
+     "RESTORE": [
+      {
+       "cut": 2,
+       "bytes": 35992490,
+       "save_s": 0.24307485799999995,
+       "restore_s": 0.10495877800000386,
+       "clocks": 397,
+       "mode": "adaptive"
+      },
+      {
+       "cut": 3,
+       "bytes": 41303938,
+       "save_s": 0.2488802949999993,
+       "restore_s": 0.12356249300000144,
+       "clocks": 526,
+       "mode": "full"
+      }
+     ]
+    },
+    {
+     "job_id": 154401526615,
+     "ARM": [
+      {
+       "arm": "block",
+       "records": [
+        {
+         "capture": 0.32170185199993284,
+         "optimizer": 0.23966454200012777,
+         "proof": "cabbee57d3f18842629f98e407c8a09a69d610fde645062d7c3344035a3f35a7"
+        },
+        {
+         "capture": 0.24383155800001077,
+         "optimizer": 0.24208139200004553,
+         "proof": "5406985f9161d4d6b8d5ea43974ab15bbc8ba04b0f347b32f219e2ade1455eea"
+        },
+        {
+         "capture": 0.24947902899998553,
+         "optimizer": 0.24016160200017111,
+         "proof": "b9b173db5e5d4a60e0e97eee2ce0ab65eb82fb93c4438d3f6d8d82d08d2420ae"
+        },
+        {
+         "capture": 0.2512626860000182,
+         "optimizer": 0.2422005309999804,
+         "proof": "eb777cef49968b3ca7d4a065e779ec6766673d4ef1163aca2500b588bfb8eab6"
+        }
+       ],
+       "memory": {
+        "virtual": 1058766848,
+        "rss": 452632576,
+        "peak_virtual": 1226797056,
+        "peak_rss": 620101632
+       },
+       "admission": {
+        "cpu_count": 4,
+        "address_limit": 13387967078,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "available_bytes": 15750549504,
+        "budget_ceiling": 13387967078
+       },
+       "elements": 10682423,
+       "scratch_bytes": 128189076
+      },
+      {
+       "arm": "stream",
+       "records": [
+        {
+         "capture": 0.26106024000000616,
+         "optimizer": 0.20092091800006529,
+         "proof": "cabbee57d3f18842629f98e407c8a09a69d610fde645062d7c3344035a3f35a7"
+        },
+        {
+         "capture": 0.26519121299998005,
+         "optimizer": 0.24349417100006576,
+         "proof": "5406985f9161d4d6b8d5ea43974ab15bbc8ba04b0f347b32f219e2ade1455eea"
+        },
+        {
+         "capture": 0.262422818999994,
+         "optimizer": 0.23164675700013504,
+         "proof": "b9b173db5e5d4a60e0e97eee2ce0ab65eb82fb93c4438d3f6d8d82d08d2420ae"
+        },
+        {
+         "capture": 0.2585575919999883,
+         "optimizer": 0.23174629000004643,
+         "proof": "eb777cef49968b3ca7d4a065e779ec6766673d4ef1163aca2500b588bfb8eab6"
+        }
+       ],
+       "memory": {
+        "virtual": 1033433088,
+        "rss": 426954752,
+        "peak_virtual": 1226575872,
+        "peak_rss": 601038848
+       },
+       "admission": {
+        "cpu_count": 4,
+        "address_limit": 13113933824,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "available_bytes": 15428157440,
+        "budget_ceiling": 13113933824
+       },
+       "elements": 10682423,
+       "scratch_bytes": 128189076
+      },
+      {
+       "arm": "resident",
+       "records": [
+        {
+         "capture": 0.09850097599996843,
+         "optimizer": 0.16963497200003985,
+         "proof": "cabbee57d3f18842629f98e407c8a09a69d610fde645062d7c3344035a3f35a7"
+        },
+        {
+         "capture": 0.11617251500001657,
+         "optimizer": 0.20439095800020368,
+         "proof": "5406985f9161d4d6b8d5ea43974ab15bbc8ba04b0f347b32f219e2ade1455eea"
+        },
+        {
+         "capture": 0.100559801999907,
+         "optimizer": 0.19919370699994943,
+         "proof": "b9b173db5e5d4a60e0e97eee2ce0ab65eb82fb93c4438d3f6d8d82d08d2420ae"
+        },
+        {
+         "capture": 0.10039467599995078,
+         "optimizer": 0.21375207000005503,
+         "proof": "eb777cef49968b3ca7d4a065e779ec6766673d4ef1163aca2500b588bfb8eab6"
+        }
+       ],
+       "memory": {
+        "virtual": 1033863168,
+        "rss": 427442176,
+        "peak_virtual": 1226555392,
+        "peak_rss": 611999744
+       },
+       "admission": {
+        "cpu_count": 4,
+        "address_limit": 12919044300,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "available_bytes": 15198875648,
+        "budget_ceiling": 12919044300
+       },
+       "elements": 10682423,
+       "scratch_bytes": 85459384
+      },
+      {
+       "arm": "resident",
+       "records": [
+        {
+         "capture": 0.10203213599993433,
+         "optimizer": 0.17182486500018967,
+         "proof": "cabbee57d3f18842629f98e407c8a09a69d610fde645062d7c3344035a3f35a7"
+        },
+        {
+         "capture": 0.10530781399984335,
+         "optimizer": 0.20630674200015164,
+         "proof": "5406985f9161d4d6b8d5ea43974ab15bbc8ba04b0f347b32f219e2ade1455eea"
+        },
+        {
+         "capture": 0.10740129300006629,
+         "optimizer": 0.204988387999947,
+         "proof": "b9b173db5e5d4a60e0e97eee2ce0ab65eb82fb93c4438d3f6d8d82d08d2420ae"
+        },
+        {
+         "capture": 0.10610440200002813,
+         "optimizer": 0.20239754899989748,
+         "proof": "eb777cef49968b3ca7d4a065e779ec6766673d4ef1163aca2500b588bfb8eab6"
+        }
+       ],
+       "memory": {
+        "virtual": 1033879552,
+        "rss": 427376640,
+        "peak_virtual": 1226571776,
+        "peak_rss": 611958784
+       },
+       "admission": {
+        "cpu_count": 4,
+        "address_limit": 13073696972,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "available_bytes": 15380819968,
+        "budget_ceiling": 13073696972
+       },
+       "elements": 10682423,
+       "scratch_bytes": 85459384
+      },
+      {
+       "arm": "stream",
+       "records": [
+        {
+         "capture": 0.4026404989999719,
+         "optimizer": 0.7621674709998842,
+         "proof": "cabbee57d3f18842629f98e407c8a09a69d610fde645062d7c3344035a3f35a7"
+        },
+        {
+         "capture": 0.359150666000005,
+         "optimizer": 0.8004216989997985,
+         "proof": "5406985f9161d4d6b8d5ea43974ab15bbc8ba04b0f347b32f219e2ade1455eea"
+        },
+        {
+         "capture": 0.28826438599980975,
+         "optimizer": 0.2191457450001053,
+         "proof": "b9b173db5e5d4a60e0e97eee2ce0ab65eb82fb93c4438d3f6d8d82d08d2420ae"
+        },
+        {
+         "capture": 0.26241218000018307,
+         "optimizer": 0.21880405599995356,
+         "proof": "eb777cef49968b3ca7d4a065e779ec6766673d4ef1163aca2500b588bfb8eab6"
+        }
+       ],
+       "memory": {
+        "virtual": 1037590528,
+        "rss": 431181824,
+        "peak_virtual": 1226575872,
+        "peak_rss": 609218560
+       },
+       "admission": {
+        "cpu_count": 4,
+        "address_limit": 13161346252,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "available_bytes": 15483936768,
+        "budget_ceiling": 13161346252
+       },
+       "elements": 10682423,
+       "scratch_bytes": 128189076
+      },
+      {
+       "arm": "block",
+       "records": [
+        {
+         "capture": 0.32267166500014355,
+         "optimizer": 0.2394281949998458,
+         "proof": "cabbee57d3f18842629f98e407c8a09a69d610fde645062d7c3344035a3f35a7"
+        },
+        {
+         "capture": 0.2517538650001825,
+         "optimizer": 0.23921698999993168,
+         "proof": "5406985f9161d4d6b8d5ea43974ab15bbc8ba04b0f347b32f219e2ade1455eea"
+        },
+        {
+         "capture": 0.25081927300016105,
+         "optimizer": 0.23769071699985034,
+         "proof": "b9b173db5e5d4a60e0e97eee2ce0ab65eb82fb93c4438d3f6d8d82d08d2420ae"
+        },
+        {
+         "capture": 0.2506916419999925,
+         "optimizer": 0.23759130899998127,
+         "proof": "eb777cef49968b3ca7d4a065e779ec6766673d4ef1163aca2500b588bfb8eab6"
+        }
+       ],
+       "memory": {
+        "virtual": 1058549760,
+        "rss": 451891200,
+        "peak_virtual": 1226555392,
+        "peak_rss": 619163648
+       },
+       "admission": {
+        "cpu_count": 4,
+        "address_limit": 12991360614,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "available_bytes": 15283953664,
+        "budget_ceiling": 12991360614
+       },
+       "elements": 10682423,
+       "scratch_bytes": 128189076
+      }
+     ],
+     "RESULT": [
+      {
+       "exact": true,
+       "arms": {
+        "block": {
+         "median_optimizer_s": 0.23954636849998678,
+         "median_step_s": 0.4903057430001354,
+         "max_peak_rss": 620101632
+        },
+        "stream": {
+         "median_optimizer_s": 0.23169652350009073,
+         "median_step_s": 0.500739853500022,
+         "max_peak_rss": 609218560
+        },
+        "resident": {
+         "median_optimizer_s": 0.20339425350005058,
+         "median_step_s": 0.3100582534999603,
+         "max_peak_rss": 611999744
+        }
+       },
+       "sha": "da3ecbe0aaa76258f41a0e797f738abddbc0f528"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "one_hop",
+   "commit": "16fb3fbb958ac50aa262c86eb10cd32e70f262a9",
+   "run": 50081360813,
+   "conclusion": "success",
+   "review": 50081360771,
+   "mode": 50081360524,
+   "jobs": [
+    {
+     "job_id": 154402703861,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13128103936,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15444828160,
+       "budget_ceiling": 13128103936
+      }
+     ],
+     "ROUTING": [
+      {
+       "seed": 410,
+       "arm": "ce",
+       "steps": 64,
+       "train_s": 3.5364421390002008,
+       "scores": {
+        "train": {
+         "n": 128,
+         "exact": 128,
+         "value": 128,
+         "both": 64,
+         "positive_pairs": 64
+        },
+        "cross": {
+         "n": 128,
+         "exact": 128,
+         "value": 128,
+         "both": 64,
+         "positive_pairs": 64
+        },
+        "chain": {
+         "n": 128,
+         "exact": 64,
+         "value": 64,
+         "both": 0,
+         "positive_pairs": 64
+        }
+       },
+       "end_to_end_s": 5.053467195000167,
+       "memory": {
+        "virtual": 924811264,
+        "rss": 494231552,
+        "peak_virtual": 929042432,
+        "peak_rss": 498446336
+       }
+      },
+      {
+       "seed": 410,
+       "arm": "paired",
+       "steps": 64,
+       "train_s": 3.5649181730000237,
+       "scores": {
+        "train": {
+         "n": 128,
+         "exact": 128,
+         "value": 128,
+         "both": 64,
+         "positive_pairs": 64
+        },
+        "cross": {
+         "n": 128,
+         "exact": 128,
+         "value": 128,
+         "both": 64,
+         "positive_pairs": 64
+        },
+        "chain": {
+         "n": 128,
+         "exact": 64,
+         "value": 64,
+         "both": 0,
+         "positive_pairs": 8
+        }
+       },
+       "end_to_end_s": 5.006003983000028,
+       "memory": {
+        "virtual": 929087488,
+        "rss": 498536448,
+        "peak_virtual": 929087488,
+        "peak_rss": 498536448
+       }
+      },
+      {
+       "seed": 410,
+       "arm": "shuffled",
+       "steps": 64,
+       "train_s": 3.670390838000003,
+       "scores": {
+        "train": {
+         "n": 128,
+         "exact": 64,
+         "value": 64,
+         "both": 24,
+         "positive_pairs": 32
+        },
+        "cross": {
+         "n": 128,
+         "exact": 64,
+         "value": 64,
+         "both": 25,
+         "positive_pairs": 32
+        },
+        "chain": {
+         "n": 128,
+         "exact": 64,
+         "value": 64,
+         "both": 0,
+         "positive_pairs": 37
+        }
+       },
+       "end_to_end_s": 5.075864334000016,
+       "memory": {
+        "virtual": 929087488,
+        "rss": 498659328,
+        "peak_virtual": 929087488,
+        "peak_rss": 498659328
+       }
+      }
+     ]
+    },
+    {
+     "job_id": 154402704290,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13172083507,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15496568832,
+       "budget_ceiling": 13172083507
+      }
+     ],
+     "ROUTING": [
+      {
+       "seed": 817,
+       "arm": "shuffled",
+       "steps": 64,
+       "train_s": 3.780343398999946,
+       "scores": {
+        "train": {
+         "n": 128,
+         "exact": 64,
+         "value": 64,
+         "both": 28,
+         "positive_pairs": 32
+        },
+        "cross": {
+         "n": 128,
+         "exact": 64,
+         "value": 64,
+         "both": 28,
+         "positive_pairs": 32
+        },
+        "chain": {
+         "n": 128,
+         "exact": 64,
+         "value": 64,
+         "both": 0,
+         "positive_pairs": 32
+        }
+       },
+       "end_to_end_s": 5.1940509989999555,
+       "memory": {
+        "virtual": 925163520,
+        "rss": 494739456,
+        "peak_virtual": 928395264,
+        "peak_rss": 498016256
+       }
+      },
+      {
+       "seed": 817,
+       "arm": "paired",
+       "steps": 64,
+       "train_s": 3.646015944999988,
+       "scores": {
+        "train": {
+         "n": 128,
+         "exact": 128,
+         "value": 128,
+         "both": 64,
+         "positive_pairs": 64
+        },
+        "cross": {
+         "n": 128,
+         "exact": 128,
+         "value": 128,
+         "both": 64,
+         "positive_pairs": 64
+        },
+        "chain": {
+         "n": 128,
+         "exact": 67,
+         "value": 67,
+         "both": 3,
+         "positive_pairs": 32
+        }
+       },
+       "end_to_end_s": 5.055462976999991,
+       "memory": {
+        "virtual": 928632832,
+        "rss": 498384896,
+        "peak_virtual": 928632832,
+        "peak_rss": 498384896
+       }
+      },
+      {
+       "seed": 817,
+       "arm": "ce",
+       "steps": 64,
+       "train_s": 3.895633201999999,
+       "scores": {
+        "train": {
+         "n": 128,
+         "exact": 128,
+         "value": 128,
+         "both": 64,
+         "positive_pairs": 64
+        },
+        "cross": {
+         "n": 128,
+         "exact": 128,
+         "value": 128,
+         "both": 64,
+         "positive_pairs": 64
+        },
+        "chain": {
+         "n": 128,
+         "exact": 64,
+         "value": 64,
+         "both": 0,
+         "positive_pairs": 43
+        }
+       },
+       "end_to_end_s": 5.3029752549999785,
+       "memory": {
+        "virtual": 928645120,
+        "rss": 498425856,
+        "peak_virtual": 928645120,
+        "peak_rss": 498425856
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "supervision",
+   "commit": "439456fbe172498d6543fb6bbedb564856c77b3a",
+   "run": 50081831459,
+   "conclusion": "success",
+   "review": 50081831170,
+   "mode": 50081831180,
+   "jobs": [
+    {
+     "job_id": 154404384223,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13405155737,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15770771456,
+       "budget_ceiling": 13405155737
+      }
+     ],
+     "CHAIN": [
+      {
+       "seed": 410,
+       "arm": "neutral",
+       "steps": 192,
+       "train_s": 21.17101920799999,
+       "elapsed_s": 28.040707143999995,
+       "memory": {
+        "virtual": 959827968,
+        "rss": 566210560,
+        "peak_virtual": 976863232,
+        "peak_rss": 582787072
+       },
+       "scores": {
+        "train": {
+         "n": 256,
+         "first": 0,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 0,
+         "forced_flip": 0
+        },
+        "cross": {
+         "n": 256,
+         "first": 0,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 0,
+         "forced_flip": 0
+        },
+        "reordered": {
+         "n": 256,
+         "first": 0,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 0,
+         "forced_flip": 0
+        },
+        "direct": {
+         "n": 256,
+         "first": 0,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 0,
+         "forced_flip": 0
+        }
+       }
+      },
+      {
+       "seed": 410,
+       "arm": "nuisance",
+       "steps": 192,
+       "train_s": 21.338102101999993,
+       "elapsed_s": 28.24417029,
+       "memory": {
+        "virtual": 958382080,
+        "rss": 564883456,
+        "peak_virtual": 976863232,
+        "peak_rss": 582787072
+       },
+       "scores": {
+        "train": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 128,
+         "forced_flip": 0
+        },
+        "cross": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 128,
+         "forced_flip": 0
+        },
+        "reordered": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 128,
+         "forced_flip": 0
+        },
+        "direct": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 128,
+         "forced_flip": 0
+        }
+       }
+      },
+      {
+       "seed": 410,
+       "arm": "pointer",
+       "steps": 192,
+       "train_s": 21.192748916000014,
+       "elapsed_s": 28.321393135000008,
+       "memory": {
+        "virtual": 957153280,
+        "rss": 563851264,
+        "peak_virtual": 976863232,
+        "peak_rss": 582787072
+       },
+       "scores": {
+        "train": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "cross": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "reordered": {
+         "n": 256,
+         "first": 64,
+         "final_stop": 192,
+         "pairs": 64,
+         "oracle_final": 0,
+         "forced_flip": 0
+        },
+        "direct": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        }
+       }
+      }
+     ]
+    },
+    {
+     "job_id": 154404385082,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13385895526,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15748112384,
+       "budget_ceiling": 13385895526
+      }
+     ],
+     "CHAIN": [
+      {
+       "seed": 817,
+       "arm": "pointer",
+       "steps": 192,
+       "train_s": 21.791511201000006,
+       "elapsed_s": 28.445746674000006,
+       "memory": {
+        "virtual": 1005498368,
+        "rss": 574971904,
+        "peak_virtual": 1020588032,
+        "peak_rss": 589496320
+       },
+       "scores": {
+        "train": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "cross": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "reordered": {
+         "n": 256,
+         "first": 29,
+         "final_stop": 227,
+         "pairs": 99,
+         "oracle_final": 0,
+         "forced_flip": 0
+        },
+        "direct": {
+         "n": 256,
+         "first": 179,
+         "final_stop": 179,
+         "pairs": 51,
+         "oracle_final": 256,
+         "forced_flip": 256
+        }
+       }
+      },
+      {
+       "seed": 817,
+       "arm": "nuisance",
+       "steps": 192,
+       "train_s": 21.735837164000003,
+       "elapsed_s": 27.869118557999997,
+       "memory": {
+        "virtual": 1006227456,
+        "rss": 575623168,
+        "peak_virtual": 1020588032,
+        "peak_rss": 589496320
+       },
+       "scores": {
+        "train": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 128,
+         "forced_flip": 0
+        },
+        "cross": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 128,
+         "forced_flip": 0
+        },
+        "reordered": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 128,
+         "forced_flip": 0
+        },
+        "direct": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 128,
+         "forced_flip": 0
+        }
+       }
+      },
+      {
+       "seed": 817,
+       "arm": "neutral",
+       "steps": 192,
+       "train_s": 22.39123128,
+       "elapsed_s": 28.53675286699999,
+       "memory": {
+        "virtual": 1006325760,
+        "rss": 575770624,
+        "peak_virtual": 1020588032,
+        "peak_rss": 589496320
+       },
+       "scores": {
+        "train": {
+         "n": 256,
+         "first": 0,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 128,
+         "forced_flip": 0
+        },
+        "cross": {
+         "n": 256,
+         "first": 0,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 128,
+         "forced_flip": 0
+        },
+        "reordered": {
+         "n": 256,
+         "first": 0,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 128,
+         "forced_flip": 0
+        },
+        "direct": {
+         "n": 256,
+         "first": 0,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 128,
+         "forced_flip": 0
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "failed_assertion",
+   "commit": "d36e8bc0640c4062dc41a43acb820691c906a4d9",
+   "run": 50082054510,
+   "conclusion": "failure",
+   "review": 50082054342,
+   "mode": 50082054333,
+   "jobs": [
+    {
+     "job_id": 154405189397,
+     "tests": 3,
+     "RESOURCE": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13412561100,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15779483648,
+       "budget_ceiling": 13412561100
+      }
+     ],
+     "PROBE": [
+      {
+       "pairs": 1,
+       "positive": 1,
+       "both_correct": 0,
+       "centered_margin": 0.11821097135543823,
+       "top1": 0,
+       "mean_rank": 304.5,
+       "mean_prefix": 9,
+       "layer_lens": [
+        0.05242231488227844,
+        0.12915566563606262,
+        0.11821098625659943
+       ],
+       "bank_output_grad_l2": [
+        0.06277821213006973,
+        0.05948520824313164,
+        0.08166571706533432,
+        0.07355639711022377,
+        0.06514741480350494,
+        0.08497495949268341,
+        0.06786574050784111,
+        0.04109041020274162,
+        0.23091170191764832,
+        0.10644872859120369,
+        0.13086461275815964,
+        0.044158026576042175,
+        0.05594129301607609,
+        0.06987461820244789,
+        0.06846751272678375,
+        0.08166878670454025,
+        0.12847788631916046,
+        0.06260378472507,
+        0.08716057613492012,
+        0.04731554910540581,
+        0.07374374568462372,
+        0.07390091195702553,
+        0.04331022500991821,
+        0.047251829877495766,
+        0.1567375808954239,
+        0.0872649997472763,
+        0.10921397432684898
+       ],
+       "mean_route": [
+        0.11393221840262413,
+        0.1265396922826767,
+        0.10942695662379265,
+        0.10903597995638847,
+        0.10237128287553787,
+        0.11264104023575783,
+        0.10121645405888557,
+        0.11284594982862473,
+        0.11199041828513145,
+        0.1141498014330864,
+        0.14320927113294601,
+        0.11281028389930725,
+        0.10563679784536362,
+        0.10285433381795883,
+        0.10725511983036995,
+        0.09057131037116051,
+        0.12110423296689987,
+        0.10240883380174637,
+        0.10598307847976685,
+        0.14485064893960953,
+        0.14228474348783493,
+        0.09540954604744911,
+        0.119108896702528,
+        0.09042331948876381,
+        0.08937567844986916,
+        0.10980692505836487,
+        0.10275716334581375
+       ],
+       "omission_effect": [
+        -0.0006557703018188477,
+        0.00044555962085723877,
+        -0.00018443167209625244,
+        -0.0007469132542610168,
+        0.005636714398860931,
+        0.0026262104511260986,
+        0.0022075027227401733,
+        -0.0021808594465255737,
+        -0.005653277039527893,
+        0.00017897039651870728,
+        0.0001817643642425537,
+        0.0022110715508461,
+        -0.00014019012451171875,
+        0.0015682429075241089,
+        -0.0011631622910499573,
+        0.000688895583152771,
+        0.003920361399650574,
+        0.000385873019695282,
+        0.0012538209557533264,
+        -0.0008069872856140137,
+        -0.000905938446521759,
+        -0.001424252986907959,
+        0.0003127157688140869,
+        0.0006868094205856323,
+        0.004788298159837723,
+        -0.003959827125072479,
+        -0.0015295296907424927
+       ]
+      }
+     ],
+     "REPLAY": [
+      {
+       "exact": 108,
+       "timings": [
+        {
+         "width": 12,
+         "replay": false,
+         "seconds": 0.21450183999999695
+        },
+        {
+         "width": 12,
+         "replay": true,
+         "seconds": 0.09948845100000625
+        },
+        {
+         "width": 48,
+         "replay": true,
+         "seconds": 0.12691641600000025
+        },
+        {
+         "width": 48,
+         "replay": false,
+         "seconds": 0.2700637780000008
+        },
+        {
+         "width": 96,
+         "replay": false,
+         "seconds": 0.36406046299999417
+        },
+        {
+         "width": 96,
+         "replay": true,
+         "seconds": 0.1623655450000001
+        },
+        {
+         "width": 32,
+         "replay": true,
+         "seconds": 0.12885619600000098
+        },
+        {
+         "width": 32,
+         "replay": false,
+         "seconds": 0.25106664199999784
+        }
+       ],
+       "memory": {
+        "virtual": 850042880,
+        "rss": 425357312,
+        "peak_virtual": 859197440,
+        "peak_rss": 425357312
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "attribution",
+   "commit": "d9ddbdbde27a571f886b5372fad12aba58c9d388",
+   "run": 50082228416,
+   "conclusion": "success",
+   "review": 50082228384,
+   "mode": 50082228455,
+   "jobs": [
+    {
+     "job_id": 154405827735,
+     "tests": 3,
+     "RESOURCE": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13437659955,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15809011712,
+       "budget_ceiling": 13437659955
+      }
+     ],
+     "PROBE": [
+      {
+       "pairs": 1,
+       "positive": 1,
+       "both_correct": 0,
+       "centered_margin": 0.11821091920137405,
+       "top1": 0,
+       "mean_rank": 304.5,
+       "mean_prefix": 9,
+       "layer_lens": [
+        0.05242225527763367,
+        0.12915581464767456,
+        0.11821088194847107
+       ],
+       "bank_output_grad_l2": [
+        0.06277821213006973,
+        0.05948521010577679,
+        0.08166573196649551,
+        0.07355639711022377,
+        0.06514741107821465,
+        0.08497496321797371,
+        0.06786573678255081,
+        0.04109041392803192,
+        0.23091167956590652,
+        0.10644872859120369,
+        0.13086463510990143,
+        0.04415802098810673,
+        0.055941302329301834,
+        0.06987462192773819,
+        0.06846752017736435,
+        0.08166878670454025,
+        0.12847787141799927,
+        0.0626037772744894,
+        0.08716056123375893,
+        0.04731554538011551,
+        0.07374374940991402,
+        0.07390089705586433,
+        0.043310219421982765,
+        0.04725182615220547,
+        0.1567375734448433,
+        0.08726499602198601,
+        0.10921397805213928
+       ],
+       "mean_route": [
+        0.11393221840262413,
+        0.1265396997332573,
+        0.10942696034908295,
+        0.10903598368167877,
+        0.10237128287553787,
+        0.11264104023575783,
+        0.10121645778417587,
+        0.11284594982862473,
+        0.11199041828513145,
+        0.11414980888366699,
+        0.14320927113294601,
+        0.11281028017401695,
+        0.10563680157065392,
+        0.10285433009266853,
+        0.10725511983036995,
+        0.09057131037116051,
+        0.12110424041748047,
+        0.10240882635116577,
+        0.10598307475447655,
+        0.14485064893960953,
+        0.14228474348783493,
+        0.09540954604744911,
+        0.1191089004278183,
+        0.09042331203818321,
+        0.08937567099928856,
+        0.10980692505836487,
+        0.10275716707110405
+       ],
+       "omission_effect": [
+        -0.0006559416651725769,
+        0.0004454180598258972,
+        -0.00018446892499923706,
+        -0.0007470175623893738,
+        0.005636684596538544,
+        0.002626188099384308,
+        0.0022074654698371887,
+        -0.0021808817982673645,
+        -0.005653396248817444,
+        0.00017893314361572266,
+        0.0001817569136619568,
+        0.002210870385169983,
+        -0.00014029443264007568,
+        0.001568123698234558,
+        -0.0011632069945335388,
+        0.0006888210773468018,
+        0.003920234739780426,
+        0.0003857836127281189,
+        0.0012537837028503418,
+        -0.0008070245385169983,
+        -0.0009060278534889221,
+        -0.0014242231845855713,
+        0.0003127381205558777,
+        0.0006868019700050354,
+        0.004788260906934738,
+        -0.0039599016308784485,
+        -0.0015296563506126404
+       ]
+      }
+     ],
+     "REGISTRY": [
+      {
+       "pins": 57,
+       "admitted": 0,
+       "registered": 29,
+       "triage": {
+        "REVIEW_UPSTREAM_RIGHTS": 16,
+        "HOLD_UNAVAILABLE": 1,
+        "HOLD_LICENSE_MISSING": 3,
+        "HOLD_CUSTOM_OR_MIXED_TERMS": 7,
+        "HOLD_ACCESS": 1,
+        "HOLD_NONCOMMERCIAL": 1
+       },
+       "entry": "8a409130da25725f31f21a96b25a79757b1acc3929ebb135d1d10775a95cfc18"
+      }
+     ],
+     "REPLAY": [
+      {
+       "exact": 108,
+       "timings": [
+        {
+         "width": 12,
+         "replay": false,
+         "seconds": 0.48759949099999744
+        },
+        {
+         "width": 12,
+         "replay": true,
+         "seconds": 0.22122446599999535
+        },
+        {
+         "width": 48,
+         "replay": true,
+         "seconds": 0.27401896899999656
+        },
+        {
+         "width": 48,
+         "replay": false,
+         "seconds": 0.5878093930000148
+        },
+        {
+         "width": 96,
+         "replay": false,
+         "seconds": 0.7297903550000058
+        },
+        {
+         "width": 96,
+         "replay": true,
+         "seconds": 0.33409840400000235
+        },
+        {
+         "width": 32,
+         "replay": true,
+         "seconds": 0.2490295549999928
+        },
+        {
+         "width": 32,
+         "replay": false,
+         "seconds": 0.5477568029999986
+        }
+       ],
+       "memory": {
+        "virtual": 815149056,
+        "rss": 423518208,
+        "peak_virtual": 859181056,
+        "peak_rss": 423518208
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "order",
+   "commit": "fab0240a9968cf8ac7d2efd36f32062398a13255",
+   "run": 50082432939,
+   "conclusion": "success",
+   "review": 50082432831,
+   "mode": 50082432771,
+   "jobs": [
+    {
+     "job_id": 154406571925,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13418918502,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15786962944,
+       "budget_ceiling": 13418918502
+      }
+     ],
+     "ORDER": [
+      {
+       "arm": "fixed",
+       "seed": 1211,
+       "steps": 192,
+       "train_s": 34.846549719999985,
+       "elapsed_s": 48.967451665,
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 0,
+         "pairs": 0,
+         "oracle_final": 0,
+         "forced_flip": 0
+        },
+        "pointers": {
+         "n": 256,
+         "first": 64,
+         "final_stop": 64,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 64,
+         "final_stop": 192,
+         "pairs": 64,
+         "oracle_final": 0,
+         "forced_flip": 0
+        },
+        "direct": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        }
+       },
+       "memory": {
+        "virtual": 958586880,
+        "rss": 567025664,
+        "peak_virtual": 974811136,
+        "peak_rss": 582660096
+       }
+      },
+      {
+       "arm": "varied",
+       "seed": 1211,
+       "steps": 192,
+       "train_s": 35.42818163200002,
+       "elapsed_s": 49.499466778000055,
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 64,
+         "final_stop": 64,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        }
+       },
+       "memory": {
+        "virtual": 958963712,
+        "rss": 567468032,
+        "peak_virtual": 975048704,
+        "peak_rss": 583168000
+       }
+      },
+      {
+       "arm": "mixed",
+       "seed": 1211,
+       "steps": 192,
+       "train_s": 35.546954987999925,
+       "elapsed_s": 49.833227008999984,
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 64,
+         "final_stop": 82,
+         "pairs": 0,
+         "oracle_final": 207,
+         "forced_flip": 165
+        },
+        "direct": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        }
+       },
+       "memory": {
+        "virtual": 957706240,
+        "rss": 566259712,
+        "peak_virtual": 975048704,
+        "peak_rss": 583204864
+       }
+      }
+     ]
+    },
+    {
+     "job_id": 154406572556,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13384123392,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15746027520,
+       "budget_ceiling": 13384123392
+      }
+     ],
+     "ORDER": [
+      {
+       "arm": "mixed",
+       "seed": 991,
+       "steps": 192,
+       "train_s": 33.81084952799995,
+       "elapsed_s": 47.62219737699991,
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 192,
+         "final_stop": 192,
+         "pairs": 64,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 86,
+         "final_stop": 86,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        }
+       },
+       "memory": {
+        "virtual": 956854272,
+        "rss": 565190656,
+        "peak_virtual": 975167488,
+        "peak_rss": 583139328
+       }
+      },
+      {
+       "arm": "varied",
+       "seed": 991,
+       "steps": 192,
+       "train_s": 33.73547983900005,
+       "elapsed_s": 47.46232175099999,
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 132,
+         "final_stop": 132,
+         "pairs": 4,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        }
+       },
+       "memory": {
+        "virtual": 961069056,
+        "rss": 569679872,
+        "peak_virtual": 975405056,
+        "peak_rss": 583647232
+       }
+      },
+      {
+       "arm": "fixed",
+       "seed": 991,
+       "steps": 192,
+       "train_s": 33.796274702000005,
+       "elapsed_s": 47.572682905999955,
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 0,
+         "pairs": 0,
+         "oracle_final": 0,
+         "forced_flip": 0
+        },
+        "pointers": {
+         "n": 256,
+         "first": 64,
+         "final_stop": 64,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 64,
+         "final_stop": 192,
+         "pairs": 64,
+         "oracle_final": 0,
+         "forced_flip": 0
+        },
+        "direct": {
+         "n": 256,
+         "first": 106,
+         "final_stop": 106,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        }
+       },
+       "memory": {
+        "virtual": 960163840,
+        "rss": 568741888,
+        "peak_virtual": 975470592,
+        "peak_rss": 583979008
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "execution",
+   "commit": "d5a280613dfb624897b28b5ac73af302fd81cf1a",
+   "run": 50082675342,
+   "conclusion": "success",
+   "review": 50082674666,
+   "mode": 50082674933,
+   "jobs": [
+    {
+     "job_id": 154407389683,
+     "RESOURCE": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13135571968,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15453614080,
+       "budget_ceiling": 13135571968
+      }
+     ],
+     "PREFILL": [
+      {
+       "screen_only": true,
+       "results": [
+        {
+         "batch": 1,
+         "width": 12,
+         "rows": 0,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.006006519999999682,
+          0.006120899999984886,
+          0.006120967000015298,
+          0.006136716999975533
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 12,
+         "rows": 1,
+         "max_error": 4.842877388000488e-7,
+         "exact": false,
+         "argmax": true,
+         "seconds": [
+          0.006143635000000813,
+          0.006093536000008726,
+          0.006038109000002123,
+          0.006067513000004965
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 12,
+         "rows": 16,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.006078743000017539,
+          0.0061045490000140035,
+          0.006036660000006577,
+          0.006005673000004208
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 12,
+         "rows": 32,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.006059093000004623,
+          0.006000250999989021,
+          0.006013961999997264,
+          0.006042960999991465
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 193,
+         "rows": 0,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.013614322999984552,
+          0.013457743000003575,
+          0.013478472999992164,
+          0.013455050999994
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 193,
+         "rows": 1,
+         "max_error": 5.960464477539062e-7,
+         "exact": false,
+         "argmax": true,
+         "seconds": [
+          0.013421081000018376,
+          0.013305455000022448,
+          0.013430333999991717,
+          0.01332310099999745
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 193,
+         "rows": 16,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.01366467599999055,
+          0.013468042999988938,
+          0.01328865099998211,
+          0.013543462000001227
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 193,
+         "rows": 32,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.013347430000010263,
+          0.013413894999985132,
+          0.013527589000005946,
+          0.013512114000008069
+         ]
+        },
+        {
+         "batch": 2,
+         "width": 96,
+         "rows": 0,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.013332462999983363,
+          0.013298525000010386,
+          0.01324389000001247,
+          0.013388270000007196
+         ]
+        },
+        {
+         "batch": 2,
+         "width": 96,
+         "rows": 1,
+         "max_error": 5.960464477539062e-7,
+         "exact": false,
+         "argmax": true,
+         "seconds": [
+          0.013161123999992697,
+          0.01330330899997989,
+          0.01316493900000637,
+          0.013209340000003067
+         ]
+        },
+        {
+         "batch": 2,
+         "width": 96,
+         "rows": 16,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.013286359000005632,
+          0.0132417030000056,
+          0.01318800699999656,
+          0.013101231000007374
+         ]
+        },
+        {
+         "batch": 2,
+         "width": 96,
+         "rows": 32,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.013323267999993504,
+          0.013287953999991942,
+          0.013225499000014906,
+          0.013244734000011249
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 256,
+         "rows": 0,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.017007285999994792,
+          0.016857074999990118,
+          0.01666805000002114,
+          0.016835920000005444
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 256,
+         "rows": 1,
+         "max_error": 5.960464477539062e-7,
+         "exact": false,
+         "argmax": true,
+         "seconds": [
+          0.016730258999984926,
+          0.016613065999990795,
+          0.01677243399998929,
+          0.016682480000014266
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 256,
+         "rows": 16,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.016596796000015956,
+          0.016697781999994277,
+          0.01671174300000189,
+          0.017015187999987802
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 256,
+         "rows": 32,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.016648570999990397,
+          0.016750978999994004,
+          0.016909236999993027,
+          0.016715814999997747
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 511,
+         "rows": 0,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.02437794099998314,
+          0.02453189499999553,
+          0.02470148099999392,
+          0.024446501999989323
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 511,
+         "rows": 1,
+         "max_error": 5.960464477539062e-7,
+         "exact": false,
+         "argmax": true,
+         "seconds": [
+          0.02416053000001739,
+          0.02428971099999444,
+          0.02448489599998993,
+          0.024214120000010553
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 511,
+         "rows": 16,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.02408789800000477,
+          0.024309806000019307,
+          0.02436104800000294,
+          0.02416325400000119
+         ]
+        },
+        {
+         "batch": 1,
+         "width": 511,
+         "rows": 32,
+         "max_error": 0,
+         "exact": true,
+         "argmax": true,
+         "seconds": [
+          0.02407171600000879,
+          0.024231920999994827,
+          0.02429488699999638,
+          0.024708829999980253
+         ]
+        }
+       ],
+       "memory": {
+        "virtual": 852779008,
+        "rss": 418451456,
+        "peak_virtual": 859209728,
+        "peak_rss": 418451456
+       }
+      }
+     ],
+     "BACKWARD": [
+      {
+       "exact": true,
+       "records": [
+        {
+         "mode": "adaptive",
+         "n": 167,
+         "dense_s": 0.03898989600000391,
+         "reentrant_s": 0.04039605400001278
+        },
+        {
+         "mode": "fast",
+         "n": 395,
+         "dense_s": 0.06414796499998943,
+         "reentrant_s": 0.07028924799999459
+        },
+        {
+         "mode": "full",
+         "n": 524,
+         "dense_s": 0.07202683599999204,
+         "reentrant_s": 0.0797370700000215
+        },
+        {
+         "mode": "adaptive",
+         "n": 1,
+         "dense_s": 0.011098064999998769,
+         "reentrant_s": 0.010586324999991348
+        }
+       ],
+       "memory": {
+        "virtual": 887865344,
+        "rss": 458125312,
+        "peak_virtual": 887865344,
+        "peak_rss": 458125312
+       }
+      }
+     ],
+     "tests": 2
+    }
+   ]
+  },
+  {
+   "name": "structured",
+   "commit": "7dea9a3106f72d9700dd5806e1aea87fffe321d5",
+   "run": 50083375951,
+   "conclusion": "success",
+   "review": 50083375620,
+   "mode": 50083375623,
+   "jobs": [
+    {
+     "job_id": 154409824122,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13108767129,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15422078976,
+       "budget_ceiling": 13108767129
+      }
+     ],
+     "SET": [
+      {
+       "seed": 363,
+       "invariant": true,
+       "added": 115712,
+       "steps": 192,
+       "train_s": 16.805963944,
+       "elapsed_s": 23.364690568,
+       "memory": {
+        "virtual": 1005645824,
+        "rss": 588267520,
+        "peak_virtual": 1023164416,
+        "peak_rss": 605462528
+       },
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "equal_values": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 139,
+         "forced_flip": 118
+        }
+       }
+      },
+      {
+       "seed": 363,
+       "invariant": false,
+       "added": 115712,
+       "steps": 192,
+       "train_s": 16.076708415,
+       "elapsed_s": 21.990861186999993,
+       "memory": {
+        "virtual": 1011224576,
+        "rss": 594313216,
+        "peak_virtual": 1026625536,
+        "peak_rss": 609497088
+       },
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "equal_values": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 0,
+         "pairs": 0,
+         "oracle_final": 0,
+         "forced_flip": 0
+        }
+       }
+      }
+     ]
+    },
+    {
+     "job_id": 154409823546,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13408686080,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15774924800,
+       "budget_ceiling": 13408686080
+      }
+     ],
+     "SET": [
+      {
+       "seed": 709,
+       "invariant": false,
+       "added": 115712,
+       "steps": 192,
+       "train_s": 27.979149378000002,
+       "elapsed_s": 42.094215924,
+       "memory": {
+        "virtual": 956665856,
+        "rss": 576212992,
+        "peak_virtual": 981209088,
+        "peak_rss": 600453120
+       },
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "equal_values": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 0
+        }
+       }
+      },
+      {
+       "seed": 709,
+       "invariant": true,
+       "added": 115712,
+       "steps": 192,
+       "train_s": 28.053726353000016,
+       "elapsed_s": 43.36654015500001,
+       "memory": {
+        "virtual": 961318912,
+        "rss": 581439488,
+        "peak_virtual": 982446080,
+        "peak_rss": 602292224
+       },
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "equal_values": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 81,
+         "pairs": 0,
+         "oracle_final": 81,
+         "forced_flip": 81
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "attention",
+   "commit": "c62a322f1b344cf5d64041bd5fd5c9c470a453ba",
+   "run": 50083995633,
+   "conclusion": "success",
+   "review": 50083995412,
+   "mode": 50083995428,
+   "jobs": [
+    {
+     "job_id": 154411974863,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13387792998,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15750344704,
+       "budget_ceiling": 13387792998
+      }
+     ],
+     "KEY": [
+      {
+       "seed": 174,
+       "uniform": true,
+       "added": 24576,
+       "steps": 96,
+       "train_s": 13.656835874999999,
+       "elapsed_s": 31.750073780999998,
+       "memory": {
+        "virtual": 959922176,
+        "rss": 566628352,
+        "peak_virtual": 976408576,
+        "peak_rss": 582635520
+       },
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 159,
+         "final_stop": 159,
+         "pairs": 64,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 160,
+         "final_stop": 160,
+         "pairs": 64,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 98,
+         "final_stop": 98,
+         "pairs": 34,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 96,
+         "final_stop": 96,
+         "pairs": 32,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "equal_values": {
+         "n": 256,
+         "first": 156,
+         "final_stop": 64,
+         "pairs": 0,
+         "oracle_final": 64,
+         "forced_flip": 64
+        },
+        "equal_pointers": {
+         "n": 256,
+         "first": 186,
+         "final_stop": 186,
+         "pairs": 58,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both_equal": {
+         "n": 256,
+         "first": 164,
+         "final_stop": 71,
+         "pairs": 7,
+         "oracle_final": 75,
+         "forced_flip": 64
+        }
+       }
+      },
+      {
+       "seed": 174,
+       "uniform": false,
+       "added": 24576,
+       "steps": 96,
+       "train_s": 13.732722324999997,
+       "elapsed_s": 31.931430859999992,
+       "memory": {
+        "virtual": 961277952,
+        "rss": 568541184,
+        "peak_virtual": 976408576,
+        "peak_rss": 582635520
+       },
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 64,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "equal_values": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 0
+        },
+        "equal_pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both_equal": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 0
+        }
+       }
+      },
+      {
+       "seed": 827,
+       "uniform": false,
+       "added": 24576,
+       "steps": 96,
+       "train_s": 13.771868071,
+       "elapsed_s": 32.17239937100001,
+       "memory": {
+        "virtual": 959008768,
+        "rss": 566157312,
+        "peak_virtual": 976408576,
+        "peak_rss": 582635520
+       },
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 217,
+         "final_stop": 217,
+         "pairs": 89,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "equal_values": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 0
+        },
+        "equal_pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both_equal": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 0
+        }
+       }
+      },
+      {
+       "seed": 827,
+       "uniform": true,
+       "added": 24576,
+       "steps": 96,
+       "train_s": 13.943449324,
+       "elapsed_s": 32.081367943000004,
+       "memory": {
+        "virtual": 957980672,
+        "rss": 565129216,
+        "peak_virtual": 979423232,
+        "peak_rss": 586223616
+       },
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 126,
+         "final_stop": 126,
+         "pairs": 0,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "equal_values": {
+         "n": 256,
+         "first": 146,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 0
+        },
+        "equal_pointers": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 64,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both_equal": {
+         "n": 256,
+         "first": 155,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 0
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "gate",
+   "commit": "67dfbd7279bb8cc987f388184105f3f3cfdb27e1",
+   "run": 50084790476,
+   "conclusion": "success",
+   "review": 50084790542,
+   "mode": 50084790281,
+   "jobs": [
+    {
+     "job_id": 154414769710,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13363477504,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15721738240,
+       "budget_ceiling": 13363477504
+      }
+     ],
+     "GATE": [
+      {
+       "seed": 621,
+       "uniform": false,
+       "gated": true,
+       "added": 24705,
+       "steps": 96,
+       "train_s": 14.047665175000006,
+       "elapsed_s": 32.429892308999996,
+       "memory": {
+        "virtual": 958222336,
+        "rss": 564781056,
+        "peak_virtual": 977035264,
+        "peak_rss": 583385088
+       },
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "equal_values": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 0
+        },
+        "equal_pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both_equal": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 0
+        }
+       }
+      },
+      {
+       "seed": 621,
+       "uniform": false,
+       "gated": false,
+       "added": 24576,
+       "steps": 96,
+       "train_s": 13.902782611999982,
+       "elapsed_s": 32.35646976299998,
+       "memory": {
+        "virtual": 960991232,
+        "rss": 568119296,
+        "peak_virtual": 977035264,
+        "peak_rss": 583385088
+       },
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 192,
+         "final_stop": 192,
+         "pairs": 64,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "equal_values": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 0
+        },
+        "equal_pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both_equal": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 255,
+         "pairs": 127,
+         "oracle_final": 256,
+         "forced_flip": 0
+        }
+       }
+      }
+     ]
+    },
+    {
+     "job_id": 154414770280,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13152920780,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15474024448,
+       "budget_ceiling": 13152920780
+      }
+     ],
+     "GATE": [
+      {
+       "seed": 901,
+       "uniform": false,
+       "gated": false,
+       "added": 24576,
+       "steps": 96,
+       "train_s": 8.491346556000003,
+       "elapsed_s": 16.044960081999996,
+       "memory": {
+        "virtual": 1006370816,
+        "rss": 576208896,
+        "peak_virtual": 1022160896,
+        "peak_rss": 591491072
+       },
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 128,
+         "final_stop": 128,
+         "pairs": 64,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "equal_values": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 0
+        },
+        "equal_pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both_equal": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 252,
+         "pairs": 124,
+         "oracle_final": 256,
+         "forced_flip": 0
+        }
+       }
+      },
+      {
+       "seed": 901,
+       "uniform": false,
+       "gated": true,
+       "added": 24705,
+       "steps": 96,
+       "train_s": 8.662902299999999,
+       "elapsed_s": 16.146155844000006,
+       "memory": {
+        "virtual": 1006850048,
+        "rss": 577130496,
+        "peak_virtual": 1022160896,
+        "peak_rss": 591491072
+       },
+       "scores": {
+        "canonical": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "facts": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "direct": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "equal_values": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 0
+        },
+        "equal_pointers": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 256
+        },
+        "both_equal": {
+         "n": 256,
+         "first": 256,
+         "final_stop": 256,
+         "pairs": 128,
+         "oracle_final": 256,
+         "forced_flip": 0
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "role_transfer",
+   "commit": "0ca9eddd242dcf7f66f37c29efe404540976f773",
+   "run": 50115637800,
+   "conclusion": "success",
+   "review": 50115637556,
+   "mode": 50115637542,
+   "jobs": [
+    {
+     "job_id": 154523918686,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13352353792,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15708651520,
+       "budget_ceiling": 13352353792
+      }
+     ],
+     "ROLE": [
+      {
+       "contextual": true,
+       "seed": 341,
+       "steps": 192,
+       "initial": "036b0ec02292a8086c511e66e0bc57c8a8cd91b346ed575df28b3cf74a4139b1",
+       "train_s": 22.349280401,
+       "elapsed_s": 29.959499815000015,
+       "scores": {
+        "permutation": {
+         "n": 512,
+         "first": 512,
+         "value_stop": 512,
+         "exact": 512,
+         "direct": 256,
+         "indirect": 256,
+         "all_four": 128
+        },
+        "collapsed": {
+         "n": 512,
+         "first": 512,
+         "value_stop": 512,
+         "exact": 512,
+         "direct": 256,
+         "indirect": 256,
+         "all_four": 128
+        }
+       },
+       "mass_removed": {
+        "permutation": {
+         "n": 512,
+         "first": 512,
+         "value_stop": 512,
+         "exact": 512,
+         "direct": 256,
+         "indirect": 256,
+         "all_four": 128
+        },
+        "collapsed": {
+         "n": 512,
+         "first": 512,
+         "value_stop": 512,
+         "exact": 512,
+         "direct": 256,
+         "indirect": 256,
+         "all_four": 128
+        }
+       },
+       "memory": {
+        "virtual": 1003417600,
+        "rss": 572715008,
+        "peak_virtual": 1021292544,
+        "peak_rss": 591245312
+       }
+      },
+      {
+       "contextual": false,
+       "seed": 341,
+       "steps": 192,
+       "initial": "036b0ec02292a8086c511e66e0bc57c8a8cd91b346ed575df28b3cf74a4139b1",
+       "train_s": 22.86819221600001,
+       "elapsed_s": 26.666018318,
+       "scores": {
+        "permutation": {
+         "n": 512,
+         "first": 512,
+         "value_stop": 512,
+         "exact": 512,
+         "direct": 256,
+         "indirect": 256,
+         "all_four": 128
+        },
+        "collapsed": {
+         "n": 512,
+         "first": 512,
+         "value_stop": 512,
+         "exact": 512,
+         "direct": 256,
+         "indirect": 256,
+         "all_four": 128
+        }
+       },
+       "mass_removed": null,
+       "memory": {
+        "virtual": 1007177728,
+        "rss": 576659456,
+        "peak_virtual": 1021292544,
+        "peak_rss": 591245312
+       }
+      }
+     ]
+    },
+    {
+     "job_id": 154523918095,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13362359910,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15720423424,
+       "budget_ceiling": 13362359910
+      }
+     ],
+     "ROLE": [
+      {
+       "contextual": false,
+       "seed": 913,
+       "steps": 192,
+       "initial": "d2bfdd04f08727b2343ce3813a19d40c6d5b8a3da0e046b2368eff3c32b6bd5a",
+       "train_s": 21.76244027700001,
+       "elapsed_s": 25.430442702000008,
+       "scores": {
+        "permutation": {
+         "n": 512,
+         "first": 512,
+         "value_stop": 512,
+         "exact": 512,
+         "direct": 256,
+         "indirect": 256,
+         "all_four": 128
+        },
+        "collapsed": {
+         "n": 512,
+         "first": 512,
+         "value_stop": 512,
+         "exact": 512,
+         "direct": 256,
+         "indirect": 256,
+         "all_four": 128
+        }
+       },
+       "mass_removed": null,
+       "memory": {
+        "virtual": 1003769856,
+        "rss": 573259776,
+        "peak_virtual": 1022074880,
+        "peak_rss": 591015936
+       }
+      },
+      {
+       "contextual": true,
+       "seed": 913,
+       "steps": 192,
+       "initial": "d2bfdd04f08727b2343ce3813a19d40c6d5b8a3da0e046b2368eff3c32b6bd5a",
+       "train_s": 22.259322155999996,
+       "elapsed_s": 29.858250133,
+       "scores": {
+        "permutation": {
+         "n": 512,
+         "first": 512,
+         "value_stop": 512,
+         "exact": 512,
+         "direct": 256,
+         "indirect": 256,
+         "all_four": 128
+        },
+        "collapsed": {
+         "n": 512,
+         "first": 512,
+         "value_stop": 512,
+         "exact": 512,
+         "direct": 256,
+         "indirect": 256,
+         "all_four": 128
+        }
+       },
+       "mass_removed": {
+        "permutation": {
+         "n": 512,
+         "first": 512,
+         "value_stop": 512,
+         "exact": 512,
+         "direct": 256,
+         "indirect": 256,
+         "all_four": 128
+        },
+        "collapsed": {
+         "n": 512,
+         "first": 512,
+         "value_stop": 512,
+         "exact": 512,
+         "direct": 256,
+         "indirect": 256,
+         "all_four": 128
+        }
+       },
+       "memory": {
+        "virtual": 1003843584,
+        "rss": 573521920,
+        "peak_virtual": 1022074880,
+        "peak_rss": 591015936
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "depth_transfer",
+   "commit": "7f8ccdbe4f96667f46ba6770575b6b67834b74aa",
+   "run": 50116170971,
+   "conclusion": "success",
+   "review": 50116170814,
+   "mode": 50116171236,
+   "jobs": [
+    {
+     "job_id": 154525818947,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13421379993,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15789858816,
+       "budget_ceiling": 13421379993
+      }
+     ],
+     "DEPTH": [
+      {
+       "seed": 319,
+       "uniform": true,
+       "initial": "30fc2ef756988bb0ba22998dd2ba7489f02d4c6ebfa7e6ea6123369a52106aeb",
+       "train_s": 27.951636133,
+       "steps": 192,
+       "scores": {
+        "1": {
+         "n": 128,
+         "first": 111,
+         "path": 111,
+         "exact": 111,
+         "early_stop": 0,
+         "late_stop": 17,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 111
+        },
+        "2": {
+         "n": 128,
+         "first": 7,
+         "path": 7,
+         "exact": 7,
+         "early_stop": 111,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 7
+        },
+        "3": {
+         "n": 128,
+         "first": 7,
+         "path": 0,
+         "exact": 0,
+         "early_stop": 128,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 0
+        },
+        "4": {
+         "n": 128,
+         "first": 3,
+         "path": 0,
+         "exact": 0,
+         "early_stop": 128,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 0
+        }
+       },
+       "elapsed_s": 33.984111111,
+       "memory": {
+        "virtual": 959262720,
+        "rss": 565383168,
+        "peak_virtual": 978927616,
+        "peak_rss": 585543680
+       }
+      },
+      {
+       "seed": 319,
+       "uniform": false,
+       "initial": "30fc2ef756988bb0ba22998dd2ba7489f02d4c6ebfa7e6ea6123369a52106aeb",
+       "train_s": 27.663856823000003,
+       "steps": 192,
+       "scores": {
+        "1": {
+         "n": 128,
+         "first": 128,
+         "path": 128,
+         "exact": 128,
+         "early_stop": 0,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 128
+        },
+        "2": {
+         "n": 128,
+         "first": 128,
+         "path": 128,
+         "exact": 128,
+         "early_stop": 0,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 128
+        },
+        "3": {
+         "n": 128,
+         "first": 128,
+         "path": 81,
+         "exact": 81,
+         "early_stop": 47,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 81
+        },
+        "4": {
+         "n": 128,
+         "first": 128,
+         "path": 41,
+         "exact": 41,
+         "early_stop": 87,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 41
+        }
+       },
+       "elapsed_s": 33.57675523899999,
+       "memory": {
+        "virtual": 962240512,
+        "rss": 568455168,
+        "peak_virtual": 978927616,
+        "peak_rss": 585543680
+       }
+      }
+     ]
+    },
+    {
+     "job_id": 154525818036,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13434080870,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15804801024,
+       "budget_ceiling": 13434080870
+      }
+     ],
+     "DEPTH": [
+      {
+       "seed": 871,
+       "uniform": false,
+       "initial": "47785727e05d4843fc5db52441fdeb07c4a5a17972b91586b7fb292c8c5eb6b4",
+       "train_s": 29.051275402999977,
+       "steps": 192,
+       "scores": {
+        "1": {
+         "n": 128,
+         "first": 128,
+         "path": 128,
+         "exact": 128,
+         "early_stop": 0,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 128
+        },
+        "2": {
+         "n": 128,
+         "first": 128,
+         "path": 128,
+         "exact": 128,
+         "early_stop": 0,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 128
+        },
+        "3": {
+         "n": 128,
+         "first": 128,
+         "path": 83,
+         "exact": 83,
+         "early_stop": 45,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 83
+        },
+        "4": {
+         "n": 128,
+         "first": 128,
+         "path": 62,
+         "exact": 62,
+         "early_stop": 66,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 62
+        }
+       },
+       "elapsed_s": 34.08695263499999,
+       "memory": {
+        "virtual": 1004421120,
+        "rss": 574730240,
+        "peak_virtual": 1019199488,
+        "peak_rss": 588980224
+       }
+      },
+      {
+       "seed": 871,
+       "uniform": true,
+       "initial": "47785727e05d4843fc5db52441fdeb07c4a5a17972b91586b7fb292c8c5eb6b4",
+       "train_s": 28.78054958100006,
+       "steps": 192,
+       "scores": {
+        "1": {
+         "n": 128,
+         "first": 112,
+         "path": 112,
+         "exact": 112,
+         "early_stop": 0,
+         "late_stop": 16,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 112
+        },
+        "2": {
+         "n": 128,
+         "first": 8,
+         "path": 8,
+         "exact": 8,
+         "early_stop": 110,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 8
+        },
+        "3": {
+         "n": 128,
+         "first": 5,
+         "path": 0,
+         "exact": 0,
+         "early_stop": 128,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 0
+        },
+        "4": {
+         "n": 128,
+         "first": 10,
+         "path": 0,
+         "exact": 0,
+         "early_stop": 128,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 0
+        }
+       },
+       "elapsed_s": 33.90824913000006,
+       "memory": {
+        "virtual": 1005703168,
+        "rss": 575225856,
+        "peak_virtual": 1019871232,
+        "peak_rss": 589107200
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "local_termination",
+   "commit": "f422e130fb135e205f5509eded236595de1450a0",
+   "run": 50116712467,
+   "conclusion": "success",
+   "review": 50116712025,
+   "mode": 50116712477,
+   "jobs": [
+    {
+     "job_id": 154527759526,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13376564838,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15737135104,
+       "budget_ceiling": 13376564838
+      }
+     ],
+     "STOP": [
+      {
+       "seed": 401,
+       "local": true,
+       "initial": "528270a8eced087f28ff6c96ba3a76d4e604d5f6f1fc8dddf5870e228bc9d3e6",
+       "train_s": 28.008064738,
+       "steps": 192,
+       "scores": {
+        "1": {
+         "n": 128,
+         "first": 128,
+         "path": 128,
+         "exact": 128,
+         "early_stop": 0,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 128
+        },
+        "2": {
+         "n": 128,
+         "first": 128,
+         "path": 128,
+         "exact": 128,
+         "early_stop": 0,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 128
+        },
+        "3": {
+         "n": 128,
+         "first": 128,
+         "path": 96,
+         "exact": 96,
+         "early_stop": 32,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 96
+        },
+        "4": {
+         "n": 128,
+         "first": 128,
+         "path": 70,
+         "exact": 70,
+         "early_stop": 58,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 70
+        }
+       },
+       "elapsed_s": 32.84197664599999,
+       "memory": {
+        "virtual": 1007161344,
+        "rss": 577867776,
+        "peak_virtual": 1020583936,
+        "peak_rss": 590626816
+       }
+      },
+      {
+       "seed": 401,
+       "local": false,
+       "initial": "528270a8eced087f28ff6c96ba3a76d4e604d5f6f1fc8dddf5870e228bc9d3e6",
+       "train_s": 27.73390811200001,
+       "steps": 192,
+       "scores": {
+        "1": {
+         "n": 128,
+         "first": 128,
+         "path": 128,
+         "exact": 128,
+         "early_stop": 0,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 128
+        },
+        "2": {
+         "n": 128,
+         "first": 128,
+         "path": 128,
+         "exact": 128,
+         "early_stop": 0,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 128
+        },
+        "3": {
+         "n": 128,
+         "first": 128,
+         "path": 104,
+         "exact": 104,
+         "early_stop": 24,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 104
+        },
+        "4": {
+         "n": 128,
+         "first": 128,
+         "path": 66,
+         "exact": 66,
+         "early_stop": 62,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 66
+        }
+       },
+       "elapsed_s": 32.63083184300001,
+       "memory": {
+        "virtual": 1006968832,
+        "rss": 576618496,
+        "peak_virtual": 1021403136,
+        "peak_rss": 590716928
+       }
+      }
+     ]
+    },
+    {
+     "job_id": 154527759028,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13418514636,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15786487808,
+       "budget_ceiling": 13418514636
+      }
+     ],
+     "STOP": [
+      {
+       "seed": 967,
+       "local": false,
+       "initial": "77c0bd507975ebea7099ab093e38eca64c9280a9d5e5bdbd2051219e035716bc",
+       "train_s": 36.040549195,
+       "steps": 192,
+       "scores": {
+        "1": {
+         "n": 128,
+         "first": 128,
+         "path": 128,
+         "exact": 128,
+         "early_stop": 0,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 128
+        },
+        "2": {
+         "n": 128,
+         "first": 128,
+         "path": 128,
+         "exact": 128,
+         "early_stop": 0,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 128
+        },
+        "3": {
+         "n": 128,
+         "first": 128,
+         "path": 99,
+         "exact": 99,
+         "early_stop": 29,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 99
+        },
+        "4": {
+         "n": 128,
+         "first": 128,
+         "path": 68,
+         "exact": 68,
+         "early_stop": 60,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 68
+        }
+       },
+       "elapsed_s": 43.403278575,
+       "memory": {
+        "virtual": 957366272,
+        "rss": 566521856,
+        "peak_virtual": 978329600,
+        "peak_rss": 587010048
+       }
+      },
+      {
+       "seed": 967,
+       "local": true,
+       "initial": "77c0bd507975ebea7099ab093e38eca64c9280a9d5e5bdbd2051219e035716bc",
+       "train_s": 36.011452059999996,
+       "steps": 192,
+       "scores": {
+        "1": {
+         "n": 128,
+         "first": 128,
+         "path": 128,
+         "exact": 128,
+         "early_stop": 0,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 128
+        },
+        "2": {
+         "n": 128,
+         "first": 128,
+         "path": 128,
+         "exact": 128,
+         "early_stop": 0,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 128
+        },
+        "3": {
+         "n": 128,
+         "first": 128,
+         "path": 62,
+         "exact": 62,
+         "early_stop": 66,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 62
+        },
+        "4": {
+         "n": 128,
+         "first": 128,
+         "path": 18,
+         "exact": 18,
+         "early_stop": 110,
+         "late_stop": 0,
+         "correct_path_wrong_stop": 0,
+         "teacher_path": 18
+        }
+       },
+       "elapsed_s": 43.479011770000014,
+       "memory": {
+        "virtual": 963215360,
+        "rss": 571326464,
+        "peak_virtual": 978759680,
+        "peak_rss": 587010048
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "binary_decision",
+   "commit": "b887e81c2c00465f18d363720fbbac23b68269cf",
+   "run": 50117266230,
+   "conclusion": "success",
+   "review": 50117265995,
+   "mode": 50117265847,
+   "jobs": [
+    {
+     "job_id": 154529709822,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13424196608,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15793172480,
+       "budget_ceiling": 13424196608
+      }
+     ],
+     "BINARY": [
+      {
+       "seed": 1103,
+       "steps": 192,
+       "train_s": 25.463552906000004,
+       "synthetic_state": "49bae9a4765d8eb6c7855f6a4843b9c44b830a579ffc37624906bc496de84c86",
+       "scores": {
+        "joint_argmax": {
+         "1": {
+          "n": 128,
+          "first": 128,
+          "path": 128,
+          "exact": 128,
+          "early_stop": 0,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 128
+         },
+         "2": {
+          "n": 128,
+          "first": 128,
+          "path": 128,
+          "exact": 128,
+          "early_stop": 0,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 128
+         },
+         "3": {
+          "n": 128,
+          "first": 128,
+          "path": 82,
+          "exact": 82,
+          "early_stop": 46,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 82
+         },
+         "4": {
+          "n": 128,
+          "first": 128,
+          "path": 45,
+          "exact": 45,
+          "early_stop": 83,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 45
+         }
+        },
+        "binary_then_content": {
+         "1": {
+          "n": 128,
+          "first": 128,
+          "path": 128,
+          "exact": 128,
+          "early_stop": 0,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 128
+         },
+         "2": {
+          "n": 128,
+          "first": 128,
+          "path": 128,
+          "exact": 128,
+          "early_stop": 0,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 128
+         },
+         "3": {
+          "n": 128,
+          "first": 128,
+          "path": 82,
+          "exact": 82,
+          "early_stop": 46,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 82
+         },
+         "4": {
+          "n": 128,
+          "first": 128,
+          "path": 45,
+          "exact": 45,
+          "early_stop": 83,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 45
+         }
+        }
+       },
+       "elapsed_s": 34.34264606800001,
+       "memory": {
+        "virtual": 1009295360,
+        "rss": 578842624,
+        "peak_virtual": 1023586304,
+        "peak_rss": 592646144
+       }
+      }
+     ]
+    },
+    {
+     "job_id": 154529708949,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13439801139,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15811530752,
+       "budget_ceiling": 13439801139
+      }
+     ],
+     "BINARY": [
+      {
+       "seed": 1327,
+       "steps": 192,
+       "train_s": 22.5046647,
+       "synthetic_state": "48c1172ade207d78ef415347472ede632373d351f16ed4983e83bb351e4ea48a",
+       "scores": {
+        "joint_argmax": {
+         "1": {
+          "n": 128,
+          "first": 128,
+          "path": 128,
+          "exact": 128,
+          "early_stop": 0,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 128
+         },
+         "2": {
+          "n": 128,
+          "first": 128,
+          "path": 128,
+          "exact": 128,
+          "early_stop": 0,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 128
+         },
+         "3": {
+          "n": 128,
+          "first": 128,
+          "path": 108,
+          "exact": 108,
+          "early_stop": 20,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 108
+         },
+         "4": {
+          "n": 128,
+          "first": 128,
+          "path": 85,
+          "exact": 85,
+          "early_stop": 43,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 85
+         }
+        },
+        "binary_then_content": {
+         "1": {
+          "n": 128,
+          "first": 128,
+          "path": 128,
+          "exact": 128,
+          "early_stop": 0,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 128
+         },
+         "2": {
+          "n": 128,
+          "first": 128,
+          "path": 128,
+          "exact": 128,
+          "early_stop": 0,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 128
+         },
+         "3": {
+          "n": 128,
+          "first": 128,
+          "path": 108,
+          "exact": 108,
+          "early_stop": 20,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 108
+         },
+         "4": {
+          "n": 128,
+          "first": 128,
+          "path": 85,
+          "exact": 85,
+          "early_stop": 43,
+          "late_stop": 0,
+          "correct_path_wrong_stop": 0,
+          "teacher_path": 85
+         }
+        }
+       },
+       "elapsed_s": 31.727781498000006,
+       "memory": {
+        "virtual": 960892928,
+        "rss": 567205888,
+        "peak_virtual": 980705280,
+        "peak_rss": 586534912
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "stationary_queries",
+   "commit": "bf14acdf081aed3f085270a3da25a427ae76db13",
+   "run": 50117686021,
+   "conclusion": "success",
+   "review": 50117687021,
+   "mode": 50117685803,
+   "jobs": [
+    {
+     "job_id": 154531175081,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13402548019,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15767703552,
+       "budget_ceiling": 13402548019
+      }
+     ],
+     "STATE": [
+      {
+       "seed": 1481,
+       "steps": 192,
+       "train_s": 28.550527367,
+       "synthetic_state": "a6eab8e89d3f8ea43f4f41fd115cb2131eb5823def05140b4123a4a2e762542b",
+       "scores": {
+        "1": {
+         "reference": {
+          "n": 128,
+          "exact": 128
+         },
+         "stationary": {
+          "n": 128,
+          "exact": 128
+         },
+         "wins": 0,
+         "losses": 0
+        },
+        "2": {
+         "reference": {
+          "n": 128,
+          "exact": 128
+         },
+         "stationary": {
+          "n": 128,
+          "exact": 128
+         },
+         "wins": 0,
+         "losses": 0
+        },
+        "3": {
+         "reference": {
+          "n": 128,
+          "exact": 95,
+          "first_error_step_2": 33,
+          "premature_value_first": 33,
+          "any_early_stop": 33
+         },
+         "stationary": {
+          "n": 128,
+          "exact": 128
+         },
+         "wins": 33,
+         "losses": 0
+        },
+        "4": {
+         "reference": {
+          "n": 128,
+          "exact": 70,
+          "first_error_step_3": 35,
+          "premature_value_first": 58,
+          "any_early_stop": 58,
+          "first_error_step_2": 23
+         },
+         "stationary": {
+          "n": 128,
+          "exact": 128
+         },
+         "wins": 58,
+         "losses": 0
+        }
+       },
+       "elapsed_s": 37.990675634,
+       "memory": {
+        "virtual": 959057920,
+        "rss": 565489664,
+        "peak_virtual": 978808832,
+        "peak_rss": 584740864
+       }
+      }
+     ]
+    },
+    {
+     "job_id": 154531175598,
+     "ADMISSION": [
+      {
+       "cpu_count": 2,
+       "address_limit": 13383357440,
+       "torch": "2.11.0+cpu",
+       "python": "3.12.16",
+       "profile": "github-public",
+       "available_bytes": 15745126400,
+       "budget_ceiling": 13383357440
+      }
+     ],
+     "STATE": [
+      {
+       "seed": 1567,
+       "steps": 192,
+       "train_s": 28.399263579,
+       "synthetic_state": "ed12f0a661c7e77056c4629ba0106400c96ae9adc07dfc4ab7ba890e92a608ab",
+       "scores": {
+        "1": {
+         "reference": {
+          "n": 128,
+          "exact": 128
+         },
+         "stationary": {
+          "n": 128,
+          "exact": 128
+         },
+         "wins": 0,
+         "losses": 0
+        },
+        "2": {
+         "reference": {
+          "n": 128,
+          "exact": 128
+         },
+         "stationary": {
+          "n": 128,
+          "exact": 128
+         },
+         "wins": 0,
+         "losses": 0
+        },
+        "3": {
+         "reference": {
+          "n": 128,
+          "first_error_step_2": 30,
+          "premature_value_first": 30,
+          "any_early_stop": 30,
+          "exact": 98
+         },
+         "stationary": {
+          "n": 128,
+          "exact": 128
+         },
+         "wins": 30,
+         "losses": 0
+        },
+        "4": {
+         "reference": {
+          "n": 128,
+          "first_error_step_2": 39,
+          "premature_value_first": 57,
+          "any_early_stop": 57,
+          "exact": 71,
+          "first_error_step_3": 18
+         },
+         "stationary": {
+          "n": 128,
+          "exact": 128
+         },
+         "wins": 57,
+         "losses": 0
+        }
+       },
+       "elapsed_s": 36.38321178499999,
+       "memory": {
+        "virtual": 1005727744,
+        "rss": 575488000,
+        "peak_virtual": 1023320064,
+        "peak_rss": 592568320
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
