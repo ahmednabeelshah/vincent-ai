@@ -34,7 +34,7 @@ class Probe(unittest.TestCase):
             self.assertEqual(hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest(), pin, k)
         digest = hashlib.sha256(Path("experiments/vincent_unified/private_probe.py").read_bytes()).hexdigest()
         self.assertEqual(ast.literal_eval(assignments["RUNTIME_SHA"]), digest)
-        with self.assertRaises(PermissionError):
+        with self.assertRaisesRegex(ValueError, "^private executor$"):
             run(Path.cwd(), lambda:None, {})
         root = Path("vincent/neural_fusion")
         ds = json.loads((root/"frontier_dataset_registry.json").read_text())["datasets"]
