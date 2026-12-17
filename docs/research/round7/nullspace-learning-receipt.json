@@ -1,0 +1,1298 @@
+{
+  "schema": "round7-nullspace-learning-receipt-v1",
+  "source_commit": "dc64624ea99e27310c602542bd5b490757719eb5",
+  "workflow": 49986638552,
+  "review": {
+    "run_id": 49986638463,
+    "job_id": 154080157922,
+    "conclusion": "success",
+    "passed": 83
+  },
+  "jobs": [
+    {
+      "job_id": 154080159454,
+      "conclusion": "success",
+      "actual_model": false,
+      "admission": {
+        "address_limit": 4294967296,
+        "available_bytes": 15757094912,
+        "budget_ceiling": 13393530675,
+        "cpu_count": 2,
+        "profile": "github-public",
+        "python": "3.12.16",
+        "torch": "2.11.0+cpu"
+      },
+      "learning_steps": 80,
+      "peak_rss_bytes": 517156864,
+      "promotion_allowed": false,
+      "result": {
+        "ambient_dimension": 128,
+        "arms": {
+          "plain": {
+            "anchor_correct": 8,
+            "anchor_residual_max": 1.408718466758728,
+            "correct": [
+              12,
+              12,
+              9,
+              12
+            ],
+            "first_10_ce": 0.8244355887174606,
+            "last_10_ce": 0.23236653655767442,
+            "parameters": 2048,
+            "parent_unchanged": true,
+            "training_seconds": 0.06254282200001171,
+            "vs_parent": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 1,
+                "n": 24,
+                "wins": 1
+              }
+            ],
+            "vs_plain": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 24,
+                "wins": 0
+              }
+            ],
+            "zero_init_exact": true
+          },
+          "protected": {
+            "anchor_correct": 8,
+            "anchor_residual_max": 4.381000939899116e-15,
+            "correct": [
+              12,
+              12,
+              9,
+              12
+            ],
+            "first_10_ce": 0.9892240226268768,
+            "last_10_ce": 0.7486535370349884,
+            "parameters": 2048,
+            "parent_unchanged": true,
+            "training_seconds": 0.0664256979999891,
+            "vs_parent": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 1,
+                "n": 24,
+                "wins": 1
+              }
+            ],
+            "vs_plain": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 24,
+                "wins": 0
+              }
+            ],
+            "vs_random": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 24,
+                "wins": 0
+              }
+            ],
+            "zero_init_exact": true
+          },
+          "random": {
+            "anchor_correct": 8,
+            "anchor_residual_max": 1.3738269805908203,
+            "correct": [
+              12,
+              12,
+              9,
+              12
+            ],
+            "first_10_ce": 0.8500315457582474,
+            "last_10_ce": 0.22976760119199752,
+            "parameters": 2048,
+            "parent_unchanged": true,
+            "training_seconds": 0.06695317400001954,
+            "vs_parent": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 1,
+                "n": 24,
+                "wins": 1
+              }
+            ],
+            "vs_plain": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 24,
+                "wins": 0
+              }
+            ],
+            "zero_init_exact": true
+          }
+        },
+        "basis_rank": 24,
+        "gate": false,
+        "n": [
+          12,
+          12,
+          12,
+          24
+        ],
+        "parent": [
+          12,
+          12,
+          9,
+          12
+        ],
+        "protected_positions": 24,
+        "qualification": [
+          12,
+          12
+        ],
+        "qualification_n": [
+          12,
+          12
+        ],
+        "replay_mastered": [
+          120,
+          120
+        ],
+        "seconds": 26.26325952099998,
+        "seed": 801,
+        "status": "COMPLETE"
+      },
+      "seconds": 26.264925754000018,
+      "seed": 801,
+      "warm_steps": 160
+    },
+    {
+      "job_id": 154080159178,
+      "conclusion": "success",
+      "actual_model": false,
+      "admission": {
+        "address_limit": 4294967296,
+        "available_bytes": 15784849408,
+        "budget_ceiling": 13417121996,
+        "cpu_count": 2,
+        "profile": "github-public",
+        "python": "3.12.16",
+        "torch": "2.11.0+cpu"
+      },
+      "learning_steps": 80,
+      "peak_rss_bytes": 515346432,
+      "promotion_allowed": false,
+      "result": {
+        "ambient_dimension": 128,
+        "arms": {
+          "plain": {
+            "anchor_correct": 8,
+            "anchor_residual_max": 1.1197419166564941,
+            "correct": [
+              12,
+              12,
+              6,
+              11
+            ],
+            "first_10_ce": 0.6441665291786194,
+            "last_10_ce": 0.21965373009443284,
+            "parameters": 2048,
+            "parent_unchanged": true,
+            "training_seconds": 0.06956825400004618,
+            "vs_parent": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 6,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 11,
+                "losses": 3,
+                "n": 24,
+                "wins": 2
+              }
+            ],
+            "vs_plain": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 6,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 11,
+                "losses": 0,
+                "n": 24,
+                "wins": 0
+              }
+            ],
+            "zero_init_exact": true
+          },
+          "protected": {
+            "anchor_correct": 8,
+            "anchor_residual_max": 7.356409149103082e-15,
+            "correct": [
+              10,
+              12,
+              6,
+              12
+            ],
+            "first_10_ce": 0.7644385308027267,
+            "last_10_ce": 0.18576048761606218,
+            "parameters": 2048,
+            "parent_unchanged": true,
+            "training_seconds": 0.07522204299999657,
+            "vs_parent": [
+              {
+                "correct": 10,
+                "losses": 2,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 6,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 6,
+                "n": 24,
+                "wins": 6
+              }
+            ],
+            "vs_plain": [
+              {
+                "correct": 10,
+                "losses": 2,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 6,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 3,
+                "n": 24,
+                "wins": 4
+              }
+            ],
+            "vs_random": [
+              {
+                "correct": 10,
+                "losses": 2,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 6,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 3,
+                "n": 24,
+                "wins": 4
+              }
+            ],
+            "zero_init_exact": true
+          },
+          "random": {
+            "anchor_correct": 8,
+            "anchor_residual_max": 1.1180824041366577,
+            "correct": [
+              12,
+              12,
+              6,
+              11
+            ],
+            "first_10_ce": 0.6608016431331635,
+            "last_10_ce": 0.2211519867181778,
+            "parameters": 2048,
+            "parent_unchanged": true,
+            "training_seconds": 0.0746637240000041,
+            "vs_parent": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 6,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 11,
+                "losses": 3,
+                "n": 24,
+                "wins": 2
+              }
+            ],
+            "vs_plain": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 6,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 11,
+                "losses": 0,
+                "n": 24,
+                "wins": 0
+              }
+            ],
+            "zero_init_exact": true
+          }
+        },
+        "basis_rank": 24,
+        "gate": false,
+        "n": [
+          12,
+          12,
+          12,
+          24
+        ],
+        "parent": [
+          12,
+          12,
+          6,
+          12
+        ],
+        "protected_positions": 24,
+        "qualification": [
+          12,
+          12
+        ],
+        "qualification_n": [
+          12,
+          12
+        ],
+        "replay_mastered": [
+          120,
+          120
+        ],
+        "seconds": 28.566734112999995,
+        "seed": 812,
+        "status": "COMPLETE"
+      },
+      "seconds": 28.568244775999972,
+      "seed": 812,
+      "warm_steps": 160
+    },
+    {
+      "job_id": 154080159486,
+      "conclusion": "success",
+      "actual_model": false,
+      "admission": {
+        "address_limit": 4294967296,
+        "available_bytes": 15442092032,
+        "budget_ceiling": 13125778227,
+        "cpu_count": 2,
+        "profile": "github-public",
+        "python": "3.12.16",
+        "torch": "2.11.0+cpu"
+      },
+      "learning_steps": 80,
+      "peak_rss_bytes": 531443712,
+      "promotion_allowed": false,
+      "result": {
+        "ambient_dimension": 128,
+        "arms": {
+          "plain": {
+            "anchor_correct": 8,
+            "anchor_residual_max": 2.488199234008789,
+            "correct": [
+              12,
+              12,
+              0,
+              12
+            ],
+            "first_10_ce": 0.6890282690525055,
+            "last_10_ce": 0.1749596420675516,
+            "parameters": 2048,
+            "parent_unchanged": true,
+            "training_seconds": 0.030624627999941367,
+            "vs_parent": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 0,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 2,
+                "n": 24,
+                "wins": 2
+              }
+            ],
+            "vs_plain": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 0,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 24,
+                "wins": 0
+              }
+            ],
+            "zero_init_exact": true
+          },
+          "protected": {
+            "anchor_correct": 8,
+            "anchor_residual_max": 7.167161659895737e-15,
+            "correct": [
+              12,
+              12,
+              0,
+              12
+            ],
+            "first_10_ce": 0.7786674469709396,
+            "last_10_ce": 0.32544942758977413,
+            "parameters": 2048,
+            "parent_unchanged": true,
+            "training_seconds": 0.03441219000001183,
+            "vs_parent": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 0,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 5,
+                "n": 24,
+                "wins": 5
+              }
+            ],
+            "vs_plain": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 0,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 3,
+                "n": 24,
+                "wins": 3
+              }
+            ],
+            "vs_random": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 0,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 3,
+                "n": 24,
+                "wins": 3
+              }
+            ],
+            "zero_init_exact": true
+          },
+          "random": {
+            "anchor_correct": 8,
+            "anchor_residual_max": 2.5483884811401367,
+            "correct": [
+              12,
+              12,
+              0,
+              12
+            ],
+            "first_10_ce": 0.686644533276558,
+            "last_10_ce": 0.1750219024717808,
+            "parameters": 2048,
+            "parent_unchanged": true,
+            "training_seconds": 0.0339944889999515,
+            "vs_parent": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 0,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 2,
+                "n": 24,
+                "wins": 2
+              }
+            ],
+            "vs_plain": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 0,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 24,
+                "wins": 0
+              }
+            ],
+            "zero_init_exact": true
+          }
+        },
+        "basis_rank": 24,
+        "gate": false,
+        "n": [
+          12,
+          12,
+          12,
+          24
+        ],
+        "parent": [
+          12,
+          12,
+          0,
+          12
+        ],
+        "protected_positions": 24,
+        "qualification": [
+          12,
+          12
+        ],
+        "qualification_n": [
+          12,
+          12
+        ],
+        "replay_mastered": [
+          120,
+          120
+        ],
+        "seconds": 12.080840458000011,
+        "seed": 823,
+        "status": "COMPLETE"
+      },
+      "seconds": 12.082290537000063,
+      "seed": 823,
+      "warm_steps": 160
+    },
+    {
+      "job_id": 154080159465,
+      "conclusion": "success",
+      "actual_model": false,
+      "admission": {
+        "address_limit": 4294967296,
+        "available_bytes": 15720448000,
+        "budget_ceiling": 13362380800,
+        "cpu_count": 2,
+        "profile": "github-public",
+        "python": "3.12.16",
+        "torch": "2.11.0+cpu"
+      },
+      "learning_steps": 80,
+      "peak_rss_bytes": 514584576,
+      "promotion_allowed": false,
+      "result": {
+        "ambient_dimension": 128,
+        "arms": {
+          "plain": {
+            "anchor_correct": 6,
+            "anchor_residual_max": 1.9788414239883423,
+            "correct": [
+              9,
+              9,
+              9,
+              11
+            ],
+            "first_10_ce": 0.9481069654226303,
+            "last_10_ce": 0.19232324361801148,
+            "parameters": 2048,
+            "parent_unchanged": true,
+            "training_seconds": 0.033966176000006953,
+            "vs_parent": [
+              {
+                "correct": 9,
+                "losses": 3,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 3,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 3,
+                "n": 12,
+                "wins": 3
+              },
+              {
+                "correct": 11,
+                "losses": 9,
+                "n": 24,
+                "wins": 8
+              }
+            ],
+            "vs_plain": [
+              {
+                "correct": 9,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 11,
+                "losses": 0,
+                "n": 24,
+                "wins": 0
+              }
+            ],
+            "zero_init_exact": true
+          },
+          "protected": {
+            "anchor_correct": 8,
+            "anchor_residual_max": 3.52120744129443e-15,
+            "correct": [
+              12,
+              12,
+              3,
+              10
+            ],
+            "first_10_ce": 1.1296940565109252,
+            "last_10_ce": 0.4165197571186582,
+            "parameters": 2048,
+            "parent_unchanged": true,
+            "training_seconds": 0.03729693600001838,
+            "vs_parent": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 3,
+                "losses": 9,
+                "n": 12,
+                "wins": 3
+              },
+              {
+                "correct": 10,
+                "losses": 6,
+                "n": 24,
+                "wins": 4
+              }
+            ],
+            "vs_plain": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 3
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 3
+              },
+              {
+                "correct": 3,
+                "losses": 6,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 10,
+                "losses": 8,
+                "n": 24,
+                "wins": 7
+              }
+            ],
+            "vs_random": [
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 4
+              },
+              {
+                "correct": 12,
+                "losses": 0,
+                "n": 12,
+                "wins": 3
+              },
+              {
+                "correct": 3,
+                "losses": 6,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 10,
+                "losses": 8,
+                "n": 24,
+                "wins": 9
+              }
+            ],
+            "zero_init_exact": true
+          },
+          "random": {
+            "anchor_correct": 6,
+            "anchor_residual_max": 1.7942458391189575,
+            "correct": [
+              8,
+              9,
+              9,
+              9
+            ],
+            "first_10_ce": 1.0021184742450715,
+            "last_10_ce": 0.19141009524464608,
+            "parameters": 2048,
+            "parent_unchanged": true,
+            "training_seconds": 0.037114049999985355,
+            "vs_parent": [
+              {
+                "correct": 8,
+                "losses": 4,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 3,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 3,
+                "n": 12,
+                "wins": 3
+              },
+              {
+                "correct": 9,
+                "losses": 10,
+                "n": 24,
+                "wins": 7
+              }
+            ],
+            "vs_plain": [
+              {
+                "correct": 8,
+                "losses": 1,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 0,
+                "n": 12,
+                "wins": 0
+              },
+              {
+                "correct": 9,
+                "losses": 2,
+                "n": 24,
+                "wins": 0
+              }
+            ],
+            "zero_init_exact": true
+          }
+        },
+        "basis_rank": 24,
+        "gate": false,
+        "n": [
+          12,
+          12,
+          12,
+          24
+        ],
+        "parent": [
+          12,
+          12,
+          9,
+          12
+        ],
+        "protected_positions": 24,
+        "qualification": [
+          12,
+          12
+        ],
+        "qualification_n": [
+          12,
+          12
+        ],
+        "replay_mastered": [
+          120,
+          120
+        ],
+        "seconds": 17.937822116999996,
+        "seed": 834,
+        "status": "COMPLETE"
+      },
+      "seconds": 17.939730738999998,
+      "seed": 834,
+      "warm_steps": 160
+    }
+  ],
+  "aggregate": {
+    "panel_sizes": [
+      48,
+      48,
+      48,
+      96
+    ],
+    "correct": {
+      "parent": [
+        48,
+        48,
+        24,
+        48
+      ],
+      "plain": [
+        45,
+        45,
+        24,
+        46
+      ],
+      "random": [
+        44,
+        45,
+        24,
+        44
+      ],
+      "protected": [
+        46,
+        48,
+        18,
+        46
+      ]
+    },
+    "paired_vs_parent": {
+      "plain": [
+        {
+          "wins": 0,
+          "losses": 3
+        },
+        {
+          "wins": 0,
+          "losses": 3
+        },
+        {
+          "wins": 3,
+          "losses": 3
+        },
+        {
+          "wins": 13,
+          "losses": 15
+        }
+      ],
+      "random": [
+        {
+          "wins": 0,
+          "losses": 4
+        },
+        {
+          "wins": 0,
+          "losses": 3
+        },
+        {
+          "wins": 3,
+          "losses": 3
+        },
+        {
+          "wins": 12,
+          "losses": 16
+        }
+      ],
+      "protected": [
+        {
+          "wins": 0,
+          "losses": 2
+        },
+        {
+          "wins": 0,
+          "losses": 0
+        },
+        {
+          "wins": 3,
+          "losses": 9
+        },
+        {
+          "wins": 16,
+          "losses": 18
+        }
+      ]
+    },
+    "mean_training_ce": {
+      "plain": [
+        0.7764343380928039,
+        0.20482578808441756
+      ],
+      "random": [
+        0.79989904910326,
+        0.2043378964066505
+      ],
+      "protected": [
+        0.915506014227867,
+        0.41909580233987076
+      ]
+    },
+    "qualified": 4,
+    "gate_passed": 0,
+    "anchor_correct": {
+      "plain": 30,
+      "random": 30,
+      "protected": 32
+    },
+    "protected_basis_rank": 24,
+    "ambient_dimension": 128,
+    "protected_anchor_residual_max": 7.356409149103082e-15
+  },
+  "decision": "REJECT_ACTUAL_INTEGRATION; no learning scale or retry",
+  "actual_model": false,
+  "promotion_allowed": false,
+  "active_actual": {
+    "run_id": 765526953727288,
+    "state": {
+      "life_cycle_state": "RUNNING",
+      "result_state": null
+    },
+    "run_duration": 1222263,
+    "settings": {
+      "job_id": 149861049380326,
+      "commit": "f146be072adcabe6bee7ce71894e4fc3065e73b8",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 0,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    },
+    "automatic_monitor": {
+      "run_id": 765526953727288,
+      "checks": 5,
+      "failures": 0,
+      "checked_ms": 1797486672154,
+      "state": "RUNNING",
+      "task_state": "RUNNING",
+      "next_check_ms": 1797486972154
+    }
+  }
+}
