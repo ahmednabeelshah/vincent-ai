@@ -1,3 +1,6 @@
+# Actual B numerical learning SUBMITTED; no overlap
+82693068350132/task358197523195502 registered free CPU, source c817d119c9c1c401d7bf41cb69690249ebf86668, review50003757117 PASS, regression50003757176/job154136058781 6/6 PASS, source/digest verified. Two actual dense reference steps vs exact spooled first two, then six additional updates only if parity passes; teacher and two generated train-cal cases, no independent quality or persistence. Recover terminal receipt first; do not repeat or overlap. A selection corrected oracle tolerance and passed four tests. See actual-learning-submission.json. 
+
 # B actual train-only learning/parity staged; no launch yet
 Two actual dense-gradient + paged AdamW reference updates vs identical spooled updates (all 520 raw/clipped/weight/moment hashes, RNG, clocks, loss). Only after exact first two, six additional full-network steps on four previously screened original train-only direct-answer records; same calibration records as A prior exploratory rate comparison, fixed 3e-4 not admitted; teacher numeric hit/NLL and two generated calibration answers before/after. Explicit RAM/scratch bounds, no protected evaluation, no persistent candidate or quality claim; stage can HOLD. Require exact review and regression; check both registries idle before submitting. No overlap.
 

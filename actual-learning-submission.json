@@ -1,0 +1,19 @@
+{
+  "source": "c817d119c9c1c401d7bf41cb69690249ebf86668",
+  "path": "notebooks/research/cpu_vincent_b_actual_learning.py",
+  "digest": "eb6d0db893e7bdd79037e207210385cbdd51b70788abcb953611373d5f0214dd",
+  "review": 50003757117,
+  "regression": 50003757176,
+  "regression_job": 154136058781,
+  "regression_tests": 6,
+  "run_id": 82693068350132,
+  "task_run_id": 358197523195502,
+  "job_id": 670054184795250,
+  "state": "RUNNING_AT_SUBMISSION",
+  "registered": true,
+  "settings_verified": true,
+  "accelerator": "CPU",
+  "paid_compute": false,
+  "quality_claim_allowed": false,
+  "promotion_allowed": false
+}
