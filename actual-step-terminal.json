@@ -1,0 +1,131 @@
+{
+  "run_id": 483505606876988,
+  "state": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS"
+  },
+  "tasks": [
+    {
+      "run_id": 239662314830581,
+      "state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "task_key": "vincent"
+    }
+  ],
+  "tasks_truncated": false,
+  "start_time": 1797493146456,
+  "end_time": 1797493275898,
+  "run_duration": 129442,
+  "reports": [
+    {
+      "run_id": 239662314830581,
+      "task_key": "vincent",
+      "status": "RETRIEVED",
+      "report": {
+        "diagnostic_metrics": {},
+        "verdict": null,
+        "report_status": "VINCENT_B_ACTUAL_STEP_COMPLETE",
+        "stopped_reason": null,
+        "elapsed_minutes": null,
+        "config_hash": null,
+        "profile": null,
+        "platform": null,
+        "quality_claim_allowed": false,
+        "promotion_allowed": false,
+        "completed_candidates": [],
+        "selection": {
+          "lr": null,
+          "step": null,
+          "validation_loss": null,
+          "validation_loss_step0": null,
+          "manifest_sha256": null,
+          "training_helped_on_validation": null
+        },
+        "quality_gate": {
+          "status": "VINCENT_B_ACTUAL_STEP_COMPLETE",
+          "promotable": null,
+          "failed": [],
+          "metrics": {
+            "acceptance_opened": false,
+            "actual_model": true,
+            "after_loss": 4.783992767333984,
+            "available_after_conversion": 4946202624,
+            "available_before_conversion": 6565257216,
+            "before_loss": 8.206249237060547,
+            "changed_tensors": 520,
+            "clip_coefficient": 0.020275432616472244,
+            "conversion": {
+              "added": 543840384,
+              "added_tensors": 125,
+              "existing": 73586059,
+              "total": 617426443
+            },
+            "conversion_seconds": 2.5417760359999875,
+            "cpu_threads": 4,
+            "elapsed_s": 93.566712929,
+            "formerly_frozen_changed": 125,
+            "formerly_frozen_nonzero": 125,
+            "forward_backward_spill_seconds": 8.690984738000026,
+            "full_gradient_and_displacement_gate": true,
+            "gradient_norm": 49.32077407836914,
+            "gradient_scratch_bytes": 2469705772,
+            "gradient_tensors": 520,
+            "initial_available_bytes": 7771279360,
+            "initial_logits_exact": true,
+            "initial_scratch_bytes": 67192238080,
+            "moment_readback_tensors": 1040,
+            "native_banks": 27,
+            "native_expansion_blocks": 56,
+            "nonzero_gradient_tensors": 520,
+            "optimizer_seconds": 23.641617621999956,
+            "optimizer_steps": 1,
+            "optimizer_tensor_updates": 520,
+            "paged_moment_bytes": 4939411544,
+            "parent_unchanged": true,
+            "peak_rss_bytes": 3529678848,
+            "persistent_candidate": false,
+            "resident_after_conversion": 3235885056,
+            "restore_seconds": 3.041488878999985,
+            "rss_after_backward": 3252207616,
+            "verified_source_files": 13
+          },
+          "recorded_candidate_replies": null,
+          "recorded_base_replies": null
+        },
+        "data": {
+          "train_rows": null,
+          "test_rows": null,
+          "supervised_tokens": null,
+          "trainable_params": null
+        },
+        "sequence_length": null,
+        "generation_limit": null,
+        "source_integrity": null,
+        "dependency_lock_ok": null
+      }
+    }
+  ],
+  "automatic_monitor": {
+    "run_id": 483505606876988,
+    "checks": 1,
+    "failures": 0,
+    "checked_ms": 1797493159225,
+    "state": "RUNNING",
+    "task_state": "RUNNING",
+    "next_check_ms": 1797493459225
+  },
+  "settings": {
+    "job_id": 521723912892757,
+    "commit": "954f572de392772f0b1930b74763585268739fac",
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "a10": false,
+    "cpu_only": true,
+    "task_execution_ms": 117000,
+    "quota_signal": false,
+    "provider_quota_denied": false
+  },
+  "registration": "research-journal"
+}
