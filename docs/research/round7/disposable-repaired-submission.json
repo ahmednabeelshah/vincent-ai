@@ -1,0 +1,36 @@
+{
+  "schema": "round7-disposable-repaired-submission-v1",
+  "source_commit": "40d34f2d15a437697027aabcf76d5bd51412efaa",
+  "prior_failed_run": 70192161429757,
+  "prior_notebook_sha256": "ea1fee0e919ec02273ed4d2a79bcee8df480c36e89ecfccaab837f40c8684bb0",
+  "notebook": "notebooks/research/cpu_r7_actual_disposable_comparison.py",
+  "notebook_sha256": "e9dbf7609431281f5ab75466d8df814d23e7ecf26941ca2b4e962ecadbd01e89",
+  "bundle_digest": "37c50f59548b3ff0976501957a4bea2ab6b1160bd3e49fe3de4cfe42117ef99e",
+  "source_pins": 19,
+  "contract": {
+    "run_id": 49983001674,
+    "job_id": 154068322669,
+    "passed": 10
+  },
+  "review": {
+    "run_id": 49983001762,
+    "job_id": 154068322090,
+    "passed": 83
+  },
+  "prepare": "READY",
+  "submit": "SUBMITTED",
+  "run_id": 977845428943600,
+  "job_id": 169919670767666,
+  "task_run_id": 606367259411971,
+  "registered": true,
+  "settings_verified": true,
+  "workload": "research-cpu-v1",
+  "paid_compute": false,
+  "job_timeout_seconds": 0,
+  "task_timeout_seconds": 0,
+  "last_observed_state": "RUNNING",
+  "provider_result": null,
+  "application_result": null,
+  "scope": "disposable original-parent actual-weight full vs compact comparison; four matched updates per arm, pretraining retention qualification and paired development gate; no durable candidate, sealed evaluation or promotion",
+  "note": "New entry binds repaired qualification and runtime dependency versions and returns metrics in monitored envelope. Standalone original audit not repeated; exact cohort firewall remains mandatory. Formal pilot grant separately held. Do not resubmit while active or after terminal; first reconcile exact result."
+}
