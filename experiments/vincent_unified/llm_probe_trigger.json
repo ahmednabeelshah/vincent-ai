@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "free_accounts_confirmed": true,
+  "scope": "one request per shortlisted model, public synthetic fixture only",
+  "request": "owner confirmed all three secrets added after free-only setup instructions"
+}
