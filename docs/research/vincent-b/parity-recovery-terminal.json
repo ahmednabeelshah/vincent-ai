@@ -1,0 +1,154 @@
+{
+  "run_id": 619754456206841,
+  "state": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS"
+  },
+  "tasks": [
+    {
+      "run_id": 378253915577902,
+      "state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "task_key": "vincent"
+    }
+  ],
+  "tasks_truncated": false,
+  "start_time": 1797503702337,
+  "end_time": 1797503965429,
+  "run_duration": 263092,
+  "reports": [
+    {
+      "run_id": 378253915577902,
+      "task_key": "vincent",
+      "status": "RETRIEVED",
+      "report": {
+        "diagnostic_metrics": {},
+        "verdict": null,
+        "report_status": "VINCENT_B_RECOVERY_HOLD_SPOOL_RESTORE_CAPACITY_ValueError",
+        "stopped_reason": null,
+        "elapsed_minutes": null,
+        "config_hash": null,
+        "profile": null,
+        "platform": null,
+        "quality_claim_allowed": false,
+        "promotion_allowed": false,
+        "completed_candidates": [],
+        "selection": {
+          "lr": null,
+          "step": null,
+          "validation_loss": null,
+          "validation_loss_step0": null,
+          "manifest_sha256": null,
+          "training_helped_on_validation": null
+        },
+        "quality_gate": {
+          "status": "VINCENT_B_RECOVERY_HOLD_SPOOL_RESTORE_CAPACITY_ValueError",
+          "promotable": null,
+          "failed": [],
+          "metrics": {
+            "acceptance_opened": false,
+            "actual_model": true,
+            "available_after_release": 4902805504,
+            "available_before_backward": 6020341760,
+            "available_before_conversion": 6540083200,
+            "available_before_release": 4909821952,
+            "available_before_restore": 4902805504,
+            "baseline_source_run": 82693068350132,
+            "calibration_width": 287,
+            "cpu_threads": 4,
+            "elapsed_s": 220.23066613999998,
+            "fit_width": 287,
+            "max_fit_width": 125,
+            "optimizer_steps": 0,
+            "parent_unchanged": true,
+            "peak_rss_bytes": 5389971456,
+            "persistent_candidate": false,
+            "promotion_allowed": false,
+            "reference": [
+              {
+                "ce": 3.289348840713501,
+                "changed": 520,
+                "formerly_frozen_changed": 125,
+                "formerly_frozen_nonzero": 125,
+                "forward_backward_s": 13.115423124999978,
+                "nonzero": 520,
+                "norm": 16.0474796295166,
+                "optimizer_s": 12.634447148999982,
+                "rss_after_backward": 5090455552,
+                "step": 1
+              },
+              {
+                "ce": 3.214717149734497,
+                "changed": 520,
+                "formerly_frozen_changed": 125,
+                "formerly_frozen_nonzero": 125,
+                "forward_backward_s": 10.592677967000043,
+                "nonzero": 520,
+                "norm": 12.356379508972168,
+                "optimizer_s": 34.47871033299998,
+                "rss_after_backward": 5285978112,
+                "step": 2
+              }
+            ],
+            "reference_steps": 2,
+            "scientific_admission": false,
+            "selected_verified": 8,
+            "selection_capacity": {
+              "funding": 1701,
+              "margin": 682,
+              "pnl": 1248,
+              "sizing": 1364
+            },
+            "selection_quarantine": {
+              "blocked": 30,
+              "conflict": 48,
+              "duplicate": 69
+            },
+            "source_custody": {
+              "bytes": 10476580,
+              "files": 6,
+              "persistent_write": false
+            },
+            "source_files_verified": 48
+          },
+          "recorded_candidate_replies": null,
+          "recorded_base_replies": null
+        },
+        "data": {
+          "train_rows": null,
+          "test_rows": null,
+          "supervised_tokens": null,
+          "trainable_params": null
+        },
+        "sequence_length": null,
+        "generation_limit": null,
+        "source_integrity": null,
+        "dependency_lock_ok": null
+      }
+    }
+  ],
+  "automatic_monitor": {
+    "run_id": 619754456206841,
+    "checks": 2,
+    "failures": 0,
+    "checked_ms": 1797504017219,
+    "state": "TERMINATED",
+    "task_state": "TERMINATED",
+    "reconciled": true,
+    "next_check_ms": null
+  },
+  "settings": {
+    "job_id": 338087586834770,
+    "commit": "f345706d7fada59a9cc19a8ae158b99690926ae4",
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "a10": false,
+    "cpu_only": true,
+    "task_execution_ms": 250000,
+    "quota_signal": false,
+    "provider_quota_denied": false
+  },
+  "registration": "research-journal"
+}
