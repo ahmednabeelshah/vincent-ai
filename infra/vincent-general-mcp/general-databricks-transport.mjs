@@ -51,7 +51,7 @@ export function validSubmitPayload(p){
  n.base_parameters?.CONFIRM_GPU===(t.task_key==='validate'?'I-AUTHORIZE-GPU-VALIDATION':'I-AUTHORIZE-GPU-TRAINING')&&
  /^\d{1,12}$/.test(n.base_parameters?.AUTH_EXPIRES_UNIX||'');
 }
-export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.fetch(...a),clock=()=>Math.floor(Date.now()/1000),freeEnrollment=()=>false}={}){
+export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.fetch(...a),clock=()=>Math.floor(Date.now()/1000),freeEnrollment=()=>false,cpuPermit=null}={}){
  const cid=env.VINCENT_GENERAL_EXEC_CLIENT_ID,secret=env.VINCENT_GENERAL_EXEC_CLIENT_SECRET;
  if(cid!==EXECUTOR||!token(secret)||secret.length>2048)fail();
  let access,expiry=0;
@@ -265,13 +265,17 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   async createCPUResearch(profile){
    if(!cpuResearchPolicy(env)||!cpuProfileOK(profile))fail();
    const s=cpuSettings(profile);
-   if(await this.findCPUResearch(s.name)||(await this.listActiveRuns()).length)fail();
+   if(await this.findCPUResearch(s.name))fail();
+   const activeCPU=await this.listActiveRuns();
+   if(profile.lineage?typeof cpuPermit!=='function'||await cpuPermit(profile,'CREATE',activeCPU)!==true:activeCPU.length!==0)fail();
    const j=await jobCall('create',null,s);if(!id(j.job_id))fail();return j.job_id;
   },
   async startCPUResearch(jobId,profile,key){
    if(!cpuResearchPolicy(env)||!cpuProfileOK(profile)||!id(jobId)||!hex(key,64))fail();
    const j=await jobCall('get',{job_id:String(jobId)});
-   if(j.job_id!==jobId||!verifyCPUJob(j,profile)||!await this.researchUnused(jobId)||(await this.listActiveRuns()).length)fail();
+   if(j.job_id!==jobId||!verifyCPUJob(j,profile)||!await this.researchUnused(jobId))fail();
+   const activeCPU=await this.listActiveRuns();
+   if(profile.lineage?typeof cpuPermit!=='function'||await cpuPermit(profile,'START',activeCPU)!==true:activeCPU.length!==0)fail();
    const r=await jobCall('run-now',null,{job_id:jobId,idempotency_token:key});
    if(!id(r.run_id))fail();return r.run_id;
   },
