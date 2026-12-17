@@ -1,3 +1,12 @@
+## Round 8 engineering • research/round8-advanced-neural-engineering
+
+Read latest main AGENTS.md and this branch's HANDOFF.md before work. [Round 8 evidence](docs/research/round8/README.md) and [the integration guide](docs/research/round8/integration.md) govern new CPU entry points. Normal ChatGPT High coordinates scientific changes. Codex implements engineering. Keep main, other research branches, production, immutable releases, historical failures, grading and sealed panels intact.
+
+- Agents inspect, edit and transport code only. Run all eligible tests on public GitHub Actions through the pinned Round 8 workflow, on synthetic public inputs under github-public admission. Verify commit, job logs and receipts, including failed and slower paths. Never run computational tests locally. Avoid unchanged reruns.
+- Private execution requires a new separately reviewed, idle, no-cost Databricks Free Edition CPU admission. No concurrency with private training. Do not duplicate native recovery 683967774685216, the historical parity work or active coordinator runs. No private inputs on public CI, paid resources, GPU, deployment, release, automatic merge or architecture promotion.
+- Use the notebook entry for compatible controls. Exact is the preferred mode. Keep native FP32 reentrant order, RNG, objective, data, batch and generation protocol fixed. Validate token IDs, text, stops and scores. Do not infer output equivalence from margins, a synthetic result or a different checkpoint. Reject drift and discard a partially mutated student. Never remove a training block based on zero gain.
+- Keep experimental code isolated. Do not convert a Native Journal into Lineage or substitute a synthetic permission check for real custody. Reconcile durable heads and confirm current writer and transfer admission before publication. Never replace or delete a prior checkpoint.
+
 ## Round 7 isolated research — 2026-12-17
 Read latest main AGENTS.md and docs/research/round7/README.md. Normal ChatGPT High coordinates; Codex supports implementation. Public CPU tests only through GitHub Actions, private training only admitted free Databricks MCP V2. Preserve all banks, blocks, datasets, checkpoints and sealed panels. No promotion, quota bypass, paid compute, main changes or deployment. Do not repeat completed R6 diagnostic or Round45 parity. Native Journal and R6 Lineage remain distinct. Round7 code is opt-in and unvalidated until exact CI evidence.
 

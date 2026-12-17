@@ -1,3 +1,12 @@
+# Round 8 engineering handoff • 17 December 2026
+
+Read [evidence and compatibility](docs/research/round8/README.md), [leaderboard](docs/research/round8/leaderboard.md), [machine ledger](docs/research/round8/ledger.json) and [private integration steps](docs/research/round8/integration.md). This isolated branch inherits Round 7 at 15df97bbd703bed270d2ccb6d5cbb1a578d571dd. Do not carry old next-run instructions forward. Normal ChatGPT High owns the active Round 7 research. Recheck registries before any separate private authorization.
+
+- All Round 8 computation is synthetic on public GitHub Actions. No local tests, main edits, deployments, private jobs or promotions. The new code is opt-in for future reviewed notebooks. Trained V9B has not run the Round 8 engine.
+- Prior actual native Journal run 683967774685216 passed, restored step 1 and reproduced continuation. The private immutable release metadata agrees. Do not repeat. Separate Round 6 Lineage transport has fixture evidence only.
+- Full-width synthetic cache reduced three training updates from 9.002 s to 6.180 s with higher peak RSS. The per-step audit matched three widths under both cache caps. Prefer proven configurations with measured memory headroom. Retain the native reference on unsupported workloads. The actual learning and retention gates remain closed.
+- Keep every public run receipt linked to its exact SHA. Avoid repeating large screens. Do not change any running notebook or use this handoff as the reviewed executable source.
+
 ## Round 7 continuation — public-only learning and adaptive compute
 Owner reports private recovery 683967774685216 separately active; do not submit recovery or private training. New distinct H1b/H6b/H4b protocol in docs/research/round7/learning-protocol.md. Public fixtures only, exact semantic grammar, connected conflict quarantine, multi-domain actual displacement and sparse stateless dispatch. No results claimed until CI logs verified. Prior exchange null result remains held.
 
