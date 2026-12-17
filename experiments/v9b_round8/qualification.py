@@ -93,13 +93,14 @@ def _trial(factory,protocol,guard,report,space,fixture):
         report['stage'] = arm
         m,tok,rows,tasks,bind = fresh()
         native = arm=='native'
-        cfg = Plan('reference') if native else Plan('experimental',storage='paged')
+        durable = arm in ('stream','resume')
+        cfg = Plan('reference') if native else Plan('experimental',storage='paged' if durable else 'ram')
         e = Engine(m,cfg,fixture=fixture)
         proof = []
         locator = None
         start = clock()
-        with (nullcontext() if native else open_log(bind,resume)) as log,e.session():
-            journal = None if native else Native(log,protocol=protocol,fixture=fixture)
+        with (nullcontext() if not durable else open_log(bind,resume)) as log,e.session():
+            journal = None if not durable else Native(log,protocol=protocol,fixture=fixture)
             with e.training(journal=journal,expected=resume[1] if resume else bind,scratch=scratch) as w:
                 require(w.step==(2 if resume else 0),'resume cursor')
                 if resume:
@@ -117,7 +118,7 @@ def _trial(factory,protocol,guard,report,space,fixture):
                                 report['mismatch_step'] = i+1
                             require(not diff,'training drift')
                         proof.append(step)
-                        if i==1 and not native:
+                        if i==1 and durable:
                             guard()
                             head = w.save()
                             locator = log.published[-1]
@@ -127,12 +128,14 @@ def _trial(factory,protocol,guard,report,space,fixture):
                 stages={key:sum(v) for key,v in e.clock.events.items()})
         return proof,locator
 
-    report['stage'] = 'PANEL'
-    first_pass()
+    report['stage'] = 'TRAIN'
     oracle,_ = trajectory('native')
+    trajectory('stream_ram',oracle)
     _,locator = trajectory('stream',oracle)
     require(locator and store.written>0,'scratch snapshot missing')
     amount = store.written
     trajectory('resume',oracle,locator)
     require(store.written==amount,'duplicate publication')
     report.update(continuation_match=True,scratch_bytes=amount,duplicate_bytes=0)
+    report['stage'] = 'PANEL'
+    first_pass()

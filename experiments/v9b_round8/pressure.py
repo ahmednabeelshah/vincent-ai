@@ -14,14 +14,15 @@ from .stream import streaming
 
 
 def run(emit,arm):
-    seed = 1901
-    choices = ('control','stream','eager','paged')
+    seed = 1917
+    choices = ('control','stream','eager','paged','hot128','hot384')
     require(arm in choices,'arm')
     m,tok,rows = fixture(seed,1.)
     probes,_ = cases(tok)
-    widths = (96,160,224)
+    widths = (96,128,192,128)
+    cap = {'hot128':128,'hot384':384}.get(arm,0)*1024**2
     plan = Plan('reference') if arm=='control' else Plan('experimental',
-        storage=arm if arm in ('eager','paged') else 'ram')
+        storage='hybrid' if cap else arm if arm in ('eager','paged') else 'ram',moment_bytes=cap)
     e = Engine(m,plan,fixture=True)
     trace,times = [],[]
     with TemporaryDirectory() as scratch:
@@ -34,6 +35,7 @@ def run(emit,arm):
                     times.append(time.perf_counter()-t)
                 elapsed = time.perf_counter()-start
                 rss = memory()
+                allocated = os.fstat(worker.opt.file.fileno()).st_blocks*512 if getattr(worker.opt,'file',None) else 0
                 stages = {k:sum(v) for k,v in e.clock.events.items()}
                 trace.append(worker.update(probes[-1],audit=True))
                 require(slab is None or len(slab.checked)==len(slab.stamps),'partial stream')
@@ -44,6 +46,7 @@ def run(emit,arm):
             f.write(proof)
     match = path.read_text()==proof
     emit('pressure',seed=seed,scale=1.,widths=widths,arm=arm,matched=match,proof=proof,
-         seconds=elapsed,steps=times,stages=stages,updates_s=3/elapsed,tokens_s=sum(widths)/elapsed,
-         audit_width=len(probes[-1].ids),**rss)
+         seconds=elapsed,steps=times,stages=stages,updates_s=len(widths)/elapsed,tokens_s=sum(widths)/elapsed,
+         audit_width=len(probes[-1].ids),scratch_bytes=allocated,moments=e.info.get('moments'),**rss)
+    require(not cap or e.info["moments"]["hot_reads"]>0,"no resident reads")
     require(match,'numerical disagreement')

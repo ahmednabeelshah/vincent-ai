@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        arm: [rehearsal, contracts]
+        arm: [combined, contracts]
     env:
       VINCENT_CPU_PROFILE: github-public
       CUDA_VISIBLE_DEVICES: ''
@@ -41,6 +41,12 @@ jobs:
       - name: Native transfer and checkpoint regression
         if: matrix.arm == 'contracts'
         run: python -m experiments.v9b_round8.ci
-      - name: Private protocol on public random weights and isolated scratch
-        if: matrix.arm == 'rehearsal'
+      - name: Native graph and fixed budget moment residency
+        if: matrix.arm == 'combined'
+        run: |
+          for mode in control hot128 paged hot384 stream; do
+            python -m experiments.v9b_round8.ci pressure "$mode"
+          done
+      - name: Training and interruption parity
+        if: matrix.arm == 'contracts'
         run: python -m experiments.v9b_round8.ci rehearse

@@ -27,17 +27,21 @@ class Plan:
     storage: str = 'ram'
     wave: int = 8
     min_elements: int = 0
+    moment_bytes: int = 0
 
     def __post_init__(self):
         require(self.mode in ('reference','exact','experimental')
                 and self.kernel in ('torch','numba','cpp','direct')
-                and self.storage in ('ram','paged','eager')
+                and self.storage in ('ram','paged','eager','hybrid')
                 and type(self.wave) is int and 1 <= self.wave <= 32
                 and type(self.cache_bytes) is int and 0 <= self.cache_bytes <= 2048*MIB
                 and type(self.min_elements) is int and self.min_elements >= 0, 'invalid plan')
         if self.mode == 'reference':
             require(self.kernel == 'torch' and not self.cache_bytes and self.storage == 'ram',
                     'native reference has no overrides')
+        require(type(self.moment_bytes) is int and (
+            (self.storage=='hybrid' and self.mode=='experimental' and 0<self.moment_bytes<=512*MIB)
+            or (self.storage!='hybrid' and self.moment_bytes==0)), 'experimental moment cap')
         if self.storage=='eager':
             require(self.mode=='experimental','early gradient release is a study only')
 
@@ -207,6 +211,13 @@ class Engine:
         with self.clock.span('optimizer_init'):
             if self.plan.storage == 'eager':
                 opt = Adam(self.model,lr,storage='ram')
+            elif self.plan.storage=='hybrid':
+                from .hybrid_moments import HybridAdam
+                from .capacity import limits
+                require(scratch is not None,'private scratch required')
+                admitted = min(self.plan.moment_bytes,max(0,limits()['headroom']-self.reserve)//2)
+                opt = HybridAdam(self.model,lr,scratch=scratch,cap_bytes=admitted,
+                                 reserve_bytes=max(1024*MIB,self.reserve))
             elif self.plan.storage == 'paged':
                 require(scratch is not None, 'private scratch required')
                 opt = Adam(self.model,lr,storage='paged',scratch=scratch)
@@ -225,6 +236,8 @@ class Engine:
             yield worker
         finally:
             if isinstance(opt,Adam):
+                if self.plan.storage=='hybrid':
+                    self.info['moments'] = opt.report()
                 opt.close()
 
     @torch.no_grad()
