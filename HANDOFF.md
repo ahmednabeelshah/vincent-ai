@@ -1,3 +1,7 @@
+## Public contract bootstrap correction
+
+Run 49942647729 failed in the fresh runner before tests: safetensors.torch imports packaging, not installed by its metadata. Pinned packaging==25.0 in both repaired notebook and public workflow. Review run 49942647670 passed, but no private submit until both new CI gates pass. No CPU private compute initiated.
+
 ## Round45 CPU repair — explicit pending continuation (2026-12-17)
 
 Rechecked run 671016169855139: provider SUCCESS but scientific DATA_BOUNDARY ValueError, zero updates. Exact failing substage unavailable. Run 315747789466174 independently rechecked: 236 synthetic bytes verified, exact restore/membership, idempotence/resume and reconciled, no actual checkpoint transfer. Existing 9/9 inference run not repeated. New entry notebooks/research/cpu_v9b_round45_repair.py separates the remaining 27 cases from training data admission, identifies each data substage, fails closed on pinned historical identity and native tokenizer/source schema, and quarantines unscreenable prompts while keeping validation deny keys. Added public regression CI and separate opt-in durable_fit session adapter for new admitted private training, preserving unchanged existing fit/source identity. Actual zero-cost capacity admission is required before native custody; no actual retention bytes transferred. Source and tests pending CI/native verification. No GPU, paid fallback, deployment or Round 6 changes.
