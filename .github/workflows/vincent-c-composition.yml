@@ -1,0 +1,26 @@
+name: Vincent C full-weight composition fixture
+on:
+  push:
+    branches: [research/vincent-c-complete-models]
+    paths:
+      - 'experiments/vincent_c/compose_stream.py'
+      - '.github/workflows/vincent-c-composition.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-c-composition
+  cancel-in-progress: false
+jobs:
+  exact-stream:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Verify inventory and joint full-weight streaming fixture
+        run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python3 -m experiments.vincent_c.compose_stream
