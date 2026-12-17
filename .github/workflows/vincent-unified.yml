@@ -1,0 +1,25 @@
+name: Vincent Unified mode contracts
+on:
+  push:
+    branches: [research/vincent-unified]
+    paths:
+      - 'experiments/vincent_unified/**'
+      - '.github/workflows/vincent-unified.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-unified-contracts
+  cancel-in-progress: false
+jobs:
+  mode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python3 -m unittest -v experiments.vincent_unified.test_mode_contract
