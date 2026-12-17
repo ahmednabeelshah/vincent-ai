@@ -31,3 +31,4 @@ jobs:
           python -m pip install --only-binary=:all -r experiments/v9b_next/requirements.lock
           python -m pip check
           python -m unittest -v experiments.v9b_round7_binding.test_binding
+          python -m unittest -v experiments.v9b_round7_binding.test_selection
