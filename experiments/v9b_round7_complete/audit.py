@@ -69,7 +69,7 @@ def real_verify(r,rebuilt):
     if clean(r["meta"])!=clean(old["meta"]):return "real_provenance_mismatch",None
     return "verified",dict(family="real",variant=old["meta"]["variant"],compact=None,answer=old["answer"])
 
-def audit(tok,train,validation,protected,raw_root,guard,*,fixture=False,synthetic=None,real=None,rebuilt=None):
+def audit(tok,train,validation,protected,raw_root,guard,*,fixture=False,synthetic=None,real=None,rebuilt=None,independent_deny=None):
     from experiments.v9b_r3.round45_data_boundary import signatures
     from experiments.v9b_round6.data import _Protected,_masked,_normalize
     if not fixture:
@@ -88,7 +88,7 @@ def audit(tok,train,validation,protected,raw_root,guard,*,fixture=False,syntheti
     # Existing protected fuzzy guard is applied in addition to validation
     # exact/operation/template denial; never consume labels for training.
     firewall=_Protected(known)
-    deny=set();templates=set()
+    deny=set(independent_deny or ());templates=set()
     for row in validation:
         q=row["messages"][0]["content"];deny.update(signatures(q)[0]);templates.add(_masked(_normalize(q)))
     statuses=Counter();family=Counter();widths={str(w):Counter() for w in (140,256,384,512)}
@@ -113,6 +113,7 @@ def audit(tok,train,validation,protected,raw_root,guard,*,fixture=False,syntheti
         sigs.append(keys);answers.append(_normalize(a));candidates.append((row,data))
         if status=="verified":verified+=1
     kept,quarantined=quarantine(sigs,answers,deny)
+    if len(kept)+sum(quarantined.values())!=len(train):raise ValueError("quarantine accounting")
     eligible=[]
     for i in kept:
         row,d=candidates[i]
