@@ -1,0 +1,47 @@
+{
+  "source_commit": "ae124763b99dda977534b2d513adadc0b00dc3c7",
+  "contract_run": 49973926982,
+  "contract_job": 154038637904,
+  "contract_tests": {
+    "passed": 9,
+    "failed": 0
+  },
+  "review_run": 49973927000,
+  "review_job": 154038638466,
+  "review_tests": {
+    "python": 12,
+    "node": 71,
+    "failed": 0
+  },
+  "source_inventory": {
+    "historical_commit": "453ea2fa12756f00f5e40b0d58a2216a8e20d9a2",
+    "files": 6,
+    "bytes": 10476580,
+    "metadata_verified": true,
+    "live_private_bytes_read": 0,
+    "live_private_staging_verified": false
+  },
+  "source_review": {
+    "audit": {
+      "path": "notebooks/research/cpu_r7_full_semantic_audit.py",
+      "sha256": "decc280cdad86c8fe06a94a0e0bf340621cd3a53e0f780b25dfa0c01df61606c",
+      "digest": "60db65ad1ecee5b96230791002a7afb7ff069b8850d9d04e8b3b82413a7af39c"
+    },
+    "pilot": {
+      "path": "notebooks/research/cpu_r7_actual_curriculum_pilot.py",
+      "sha256": "4b79a681718fba3a60c33b285b6f3fc8e4970ed9e9c8b26ae04c270c61efca5f",
+      "digest": "9a303d70a36fca5457f5c05bbd1d24d16b3bc0250fc57802132054a95a2352eb"
+    },
+    "execution_approval": false,
+    "review_trailer_present": false
+  },
+  "round8": {
+    "head": "c6c6d9676a32ff5c32a4d368f586d3aaa027c93d",
+    "ack": false,
+    "exact_native_adapter": false,
+    "issue_comment": 7794833479
+  },
+  "private_records_audited": 0,
+  "private_runs_submitted": 0,
+  "promotion": false
+}
