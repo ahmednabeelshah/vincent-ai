@@ -193,8 +193,9 @@ def scan(api, config):
             "invalid controller configuration")
     require(config.get("queue_issue") == 8, "unexpected queue issue")
     tracks = config["branches"]
-    require(len(tracks) == 4 and {t["track"] for t in tracks} ==
-            {"A", "B", "C", "engineering"}, "invalid configured tracks")
+    require(tracks == [{"track": "Unified", "ref": "research/vincent-unified"}],
+            "only unified research is active")
+    require(config["seed_milestones"] == [], "retired seeds prohibited")
     seeds = config["seed_milestones"]
     snapshot = {"schema": 1, "mode": "PUBLIC_EVIDENCE_ONLY",
                 "branches": [], "milestones": [], "private_submission": False}

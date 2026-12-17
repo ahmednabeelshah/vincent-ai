@@ -5,9 +5,9 @@ from scripts import vincent_controller as m
 
 SHA = "a" * 40
 HEAD = "b" * 40
-BRANCH = "research/vincent-b-full-network"
+BRANCH = "research/vincent-unified"
 RAW = b"# Databricks notebook source\nprint('fixture')\n"
-C = {"id":"b-fixture","track":"B","kind":"full-network-parity","source_sha":SHA,
+C = {"id":"b-fixture","track":"Unified","kind":"full-network-parity","source_sha":SHA,
      "notebook":"notebooks/research/cpu_fixture.py",
      "notebook_sha256":hashlib.sha256(RAW).hexdigest(),
      "review_run":100,"contract_run":101,
@@ -49,15 +49,13 @@ class Fake:
 
 def config():
     return {"schema":1,"repository":m.REPO,"queue_issue":8,
-        "branches":[{"track":"A","ref":"research/round7-deep-neural-intelligence"},
-                    {"track":"B","ref":BRANCH},
-                    {"track":"C","ref":"research/vincent-c-complete-models"},
-                    {"track":"engineering","ref":"research/round8-advanced-neural-engineering"}],
-        "seed_milestones":[dict(C)]}
+        "branches":[{"track":"Unified","ref":BRANCH}],
+        "seed_milestones":[]}
+
 
 class ControllerTests(unittest.TestCase):
     def test_exact_pass(self):
-        m.verify(Fake(),m.declaration(C,"B"),BRANCH,HEAD)
+        m.verify(Fake(),m.declaration(C,"Unified"),BRANCH,HEAD)
 
     def test_ci_failure(self):
         f=Fake()
@@ -111,23 +109,24 @@ class ControllerTests(unittest.TestCase):
                             ("track","A"),("kind","minor"),("contract_run",100)):
             bad=dict(C);bad[field]=value
             with self.assertRaises(m.GateError):
-                m.declaration(bad,"B")
+                m.declaration(bad,"Unified")
 
     def test_seed_and_explicit_retirement(self):
         f=Fake()
-        self.assertEqual(m.read_manifest(f,HEAD,"B",[C]),[C])
+        self.assertEqual(m.read_manifest(f,HEAD,"Unified",[C]),[C])
         f.files[(m.MANIFEST,HEAD)]=b'{"schema":1,"milestones":[]}'
-        self.assertEqual(m.read_manifest(f,HEAD,"B",[C]),[])
+        self.assertEqual(m.read_manifest(f,HEAD,"Unified",[C]),[])
 
     def test_malformed_manifest_fails_closed(self):
         f=Fake()
         f.files[(m.MANIFEST,HEAD)]=b'bad JSON'
         result=m.scan(f,config())
         self.assertEqual(result["milestones"],[])
-        self.assertEqual(result["branches"][1]["status"],"MANIFEST_OR_API_HOLD")
+        self.assertEqual(result["branches"][0]["status"],"MANIFEST_OR_API_HOLD")
 
     def test_scan_and_dedupe(self):
         f=Fake()
+        f.files[(m.MANIFEST,HEAD)]=json.dumps({"schema":1,"milestones":[C]}).encode()
         result=m.scan(f,config())
         self.assertEqual(result["milestones"][0]["status"],"PUBLIC_EVIDENCE_PASSED")
         self.assertFalse(result["private_submission"])
@@ -146,6 +145,12 @@ class ControllerTests(unittest.TestCase):
         f.paths["/issues/8"]["state"]="closed"
         self.assertEqual(m.publish(f,8,result),"PAUSED")
         self.assertEqual(len(f.writes),1)
+
+    def test_retired_tracks_and_seeds_rejected(self):
+        for bad in ({"branches":[{"track":"C","ref":"research/vincent-c-complete-models"}]}, {"seed_milestones":[C]}):
+            cfg=config();cfg.update(bad)
+            with self.assertRaises(m.GateError):
+                m.scan(Fake(),cfg)
 
     def test_publish_ownership(self):
         f=Fake()
