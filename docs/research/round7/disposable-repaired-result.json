@@ -1,0 +1,18 @@
+{
+  "schema": "round7-disposable-repaired-result-v1",
+  "source_commit": "40d34f2d15a437697027aabcf76d5bd51412efaa",
+  "run_id": 977845428943600,
+  "task_run_id": 606367259411971,
+  "job_id": 169919670767666,
+  "provider_state": "TERMINATED",
+  "provider_result": "SUCCESS",
+  "application_status": "R7_DISPOSABLE_HOLD_MATCHED_COHORT_ValueError",
+  "provider_run_duration_ms": 139851,
+  "task_execution_ms": 128000,
+  "provider_quota_denied": false,
+  "optimizer_steps": 0,
+  "optimizer_steps_basis": "Control flow: failure stage before model restore or optimizer; actual metric absent",
+  "actual_quality_measured": false,
+  "metrics_retrieved": false,
+  "diagnosis": "Exact exception message unavailable. Fixed 256-width cohort may have insufficient full/compact pairs; alternative causes include make_row or identity invariant. Deployed monitor reads quality_gate.result, not metrics. Native context cap 512. New source selects smallest common width 256/384/512 from admitted train-only lengths, preserves all domain/row/qualification gates, and creates private optimizer scratch directory before Adam initialization. No standalone audit repeat, no sealed panel, no persistence."
+}

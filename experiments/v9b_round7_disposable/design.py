@@ -57,23 +57,49 @@ def lock_retention(pool,bits):
             if groups[f] and len(chosen)<12:chosen.append(groups[f].pop(0))
     return chosen
 
-def cohort(tok,eligible,guard):
+COHORT_WIDTHS=(256,384,512)
+
+def cohort(tok,eligible,guard,report):
+    """Select the smallest common native context bound using training lengths only.
+    Never truncate, relax provenance, or select from development outcomes.
+    Keep fixed domains, >=4 pairs per domain, 4 updates and 8 unique rows.
+    """
     from experiments.v9b_round5.curriculum import make_row
     pools=defaultdict(list)
+    capacity={str(w):{f:0 for f in DOMAINS} for w in COHORT_WIDTHS}
+    report["cohort_capacity"]=capacity
+    report["cohort_input"]={f:0 for f in DOMAINS}
+    report["stage"]="COHORT_ENCODE"
     for row,d in eligible:
         guard()
-        if d["family"] not in DOMAINS:continue
-        a=deepcopy(row);a["provenance"]["family"]=d["family"]
+        family=d["family"]
+        if family not in DOMAINS:continue
+        report["cohort_input"][family]+=1
+        a=deepcopy(row);a["provenance"]["family"]=family
         b=deepcopy(a);b["messages"][1]["content"]=d["compact"]
-        x,y=make_row(tok,a,256),make_row(tok,b,256)
-        if x and y:
-            if x.ids[:x.prompt]!=y.ids[:y.prompt] or x.key!=y.key:raise ValueError("matched prefix")
-            pools[d["family"]].append((x,y))
-    counts={f:len(pools[f]) for f in DOMAINS}
-    if any(n<4 for n in counts.values()):return [],counts
+        x,y=make_row(tok,a,512),make_row(tok,b,512)
+        if x is None or y is None:continue
+        if x.ids[:x.prompt]!=y.ids[:y.prompt] or x.key!=y.key:
+            report["stage"]="COHORT_PREFIX"
+            raise ValueError("matched prefix")
+        if not all(z.split=="train" and 0<z.prompt<=z.answer<z.end<=len(z.ids)<=512 for z in (x,y)):
+            report["stage"]="COHORT_ROW_CONTRACT"
+            raise ValueError("matched row contract")
+        width=max(len(x.ids),len(y.ids))
+        pools[family].append((x,y))
+        for w in COHORT_WIDTHS:
+            if width<=w:capacity[str(w)][family]+=1
+    selected=next((w for w in COHORT_WIDTHS if min(capacity[str(w)].values())>=4),None)
+    if selected is None:
+        report["stage"]="COHORT_CAPACITY"
+        return [],capacity["512"]
+    report["cohort_selected_width"]=selected
+    counts=capacity[str(selected)]
     schedule=[]
+    report["stage"]="COHORT_SELECT"
     for f in DOMAINS:
-        rows=sorted(pools[f],key=lambda r:hashlib.sha256(("r7-actual-disposable:"+r[0].key).encode()).hexdigest())
+        rows=sorted((pair for pair in pools[f] if max(map(lambda z:len(z.ids),pair))<=selected),
+                    key=lambda r:hashlib.sha256(("r7-actual-disposable:"+r[0].key).encode()).hexdigest())
         schedule.append((rows[0],rows[1][0]))
     keys={a.key for (a,_),r in schedule}|{r.key for _,r in schedule}
     if len(keys)!=8:raise ValueError("cohort overlap")

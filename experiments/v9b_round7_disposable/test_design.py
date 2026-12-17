@@ -69,5 +69,33 @@ class Contract(unittest.TestCase):
             p.unlink()
             with self.assertRaises(ValueError):ns["verify_repaired_sources"](Path(tmp))
         report=ns["result_envelope"]("HOLD",{"optimizer_steps":0})
-        self.assertEqual(report["quality_gate"]["metrics"]["optimizer_steps"],0)
+        self.assertEqual(report["quality_gate"]["result"]["optimizer_steps"],0)
         self.assertFalse(report["promotion_allowed"])
+
+    def test_native_tokenizer_cohort_context_and_no_truncation(self):
+        from .design import cohort,DOMAINS
+        from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
+        tok=VincentNeutralTokenizer([])
+        def rows(length, omit=None):
+            out=[]
+            for f in DOMAINS:
+                for i in range(3 if f==omit else 4):
+                    q=f"Fictional test {f} {i}."
+                    record=dict(id=q,messages=[dict(role="user",content=q),dict(role="assistant",content="x"*length+"\nANSWER: 1")],provenance=dict(split="train",source_kind="generated_reference",family=f))
+                    out.append((record,dict(family=f,compact="ANSWER: 1")))
+            return out
+        for n,width in ((100,256),(280,384),(400,512)):
+            report={}
+            schedule,counts=cohort(tok,rows(n),lambda:None,report)
+            self.assertEqual(report["cohort_selected_width"],width)
+            self.assertEqual(set(counts.values()),{4})
+            self.assertEqual(len(schedule),4)
+            self.assertEqual(len({x.key for (x,_),y in schedule}|{y.key for _,y in schedule}),8)
+            self.assertTrue(all(a.ids[:a.prompt]==b.ids[:b.prompt] and len(a.ids)>n for (a,b),_ in schedule))
+        for inputs in (rows(550),rows(100,omit="sizing")):
+            report={}
+            schedule,_=cohort(tok,inputs,lambda:None,report)
+            self.assertFalse(schedule)
+            self.assertEqual(report["stage"],"COHORT_CAPACITY")
+        report={}
+        self.assertEqual(cohort(tok,rows(280),lambda:None,report)[0],cohort(tok,list(reversed(rows(280))),lambda:None,{})[0])

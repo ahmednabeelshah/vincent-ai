@@ -19,8 +19,8 @@ from pathlib import Path
 # Git blob identities from the repaired immutable tree; the executor reviews this
 # entry's SHA-256 and exact commit. Native recovery pins are also checked in run().
 SOURCE_PINS = {
-    "experiments/v9b_round7_disposable/design.py":"ef4149f227b236b89fe1a7449b1c1a662677cb52",
-    "experiments/v9b_round7_disposable/runtime.py":"ae895611aa428ac1b1a9e7037776836a1f8b253d",
+    "experiments/v9b_round7_disposable/design.py":"3b216a530bcf67beb71320f2ca6819d549c64fad",
+    "experiments/v9b_round7_disposable/runtime.py":"b5bb94de1b26073bd47b2410064f7c82e062c634",
     "experiments/v9b_round7_pilot/runtime.py":"d66875ea8f1a46c23beb68f235757d4a1131ff16",
     "experiments/v9b_round7_pilot/admit.py":"e8c8e1f8a8abca6255419bb6b9ea984d69875744",
     "experiments/v9b_round7_pilot/round8_adapter.py":"c6f58ce8dff1e299b8adba65732b80a22a4fed30",
@@ -52,7 +52,7 @@ def verify_repaired_sources(root):
 
 def result_envelope(status, metrics):
     return dict(status=status, execution_device="cpu", quality_claim_allowed=False,
-                promotion_allowed=False, quality_gate=dict(status=status, metrics=metrics))
+                promotion_allowed=False, quality_gate=dict(status=status, result=metrics))
 
 start=time.monotonic()
 metrics=dict(optimizer_steps=0,promotion_allowed=False,scientific_admission=False,stage="PRIVATE_BOUNDARY")

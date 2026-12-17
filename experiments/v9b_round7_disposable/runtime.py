@@ -61,9 +61,13 @@ def run(root,guard,report):
             k,ok=signatures(q)
             if ok and not firewall.hits(q,k):safe.append((row,d))
         report["stage"]="MATCHED_COHORT"
-        schedule,counts=cohort(tok,safe,guard)
+        schedule,counts=cohort(tok,safe,guard,report)
         report.update(pilot_eligible_by_domain=counts,paired_records=audited["paired_records"],train_rows_verified=30509,validation_rows_verified=2069)
-        require(len(schedule)==4,"cohort insufficient")
+        if not schedule:
+            require(inventory(VOLUME)==before,"parent changed")
+            report["parent_unchanged"]=True
+            return "R7_DISPOSABLE_HOLD_COHORT_CAPACITY"
+        require(len(schedule)==4,"cohort size")
         report["row_exposure"]={mode:dict(updates=4,current=4,replay=4,supervised_tokens=sum(len(p[index].ids)-p[index].prompt+len(r.ids)-r.prompt for p,r in schedule),max_width=max(max(len(p[index].ids),len(r.ids)) for p,r in schedule)) for mode,index in (("full",0),("compact",1))}
         del train,val,eligible,safe,audited,old,oldval,structured,structval,known,exposed
         gc.collect()
@@ -93,7 +97,11 @@ def run(root,guard,report):
             m=model().train().requires_grad_(True)
             require(tensors(m.state_dict().items())==parent_hash,"matched parent")
             params=dict(m.named_parameters());torch.manual_seed(410)
-            opt=Adam(m,1e-5,storage="paged",scratch=scratch/(name+"-adam"))
+            report["stage"]="OPTIMIZER_SETUP_"+name
+            adam_dir=scratch/(name+"-adam")
+            adam_dir.mkdir(mode=0o700)
+            opt=Adam(m,1e-5,storage="paged",scratch=adam_dir)
+            report["stage"]="TRAIN_"+name
             loss_total=0.;tic=time.monotonic()
             try:
                 for i,(pair,replay) in enumerate(schedule):
