@@ -24,7 +24,7 @@ try:
     from experiments.v9b_round7_pilot.admit import open_grant,VOLUME
     g,lease=open_grant(dbutils,root/"notebooks/research/cpu_r7_actual_curriculum_pilot.py","pilot")
     from experiments.v9b_round7_pilot.runtime import run
-    metrics.update(run(dbutils,g,lease,root))
+    run(dbutils,g,lease,root,metrics)
     status="R7_ACTUAL_CURRICULUM_PILOT_COMPLETE"
 except Exception as exc:
     status="HOLD_"+type(exc).__name__

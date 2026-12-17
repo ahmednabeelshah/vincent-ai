@@ -27,10 +27,18 @@ try:
     preflight()
     from bridge.private_v9b_bundle import PARENT,inventory
     from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
-    from experiments.v9b_round7_pilot.data import load
+    from experiments.v9b_round7_complete.audit import audit
+    from vincent.neural_fusion.vincent_native.training_and_datasets import load_verified_trading_corpus,load_pinned_validation
+    from vincent.neural_fusion.paired_checkpoint_eval import build_panels,fresh_tasks
     before=inventory(VOLUME)
     tok=VincentNeutralTokenizer.load(VOLUME/PARENT/"tokenizer.json")
-    report,_,_=load(tok,g,lease)
+    train,_=load_verified_trading_corpus(VOLUME/"native_unification_inputs_v2/corpus")
+    val,_=load_pinned_validation(VOLUME/"native_unification_inputs_v2/validation")
+    hist,identity=build_panels(train,val)
+    if identity["task_sha256"]!="99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec":raise ValueError("historical identity")
+    report,_=audit(tok,train,val,hist+fresh_tasks(seed=261219,per_family=4),VOLUME/"native_unification_inputs_v2/original_source",lease)
+    report["sealed_clearance"]=False
+    report["scientific_admission"]=False
     if inventory(VOLUME)!=before:raise ValueError("parent changed")
     metrics.update(report)
     status="R7_FULL_SEMANTIC_AUDIT_COMPLETE"

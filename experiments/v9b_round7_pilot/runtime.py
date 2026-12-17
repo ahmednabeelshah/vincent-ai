@@ -20,7 +20,8 @@ def preflight():
     require((torch.__version__.split("+")[0],numpy.__version__,numba.__version__,llvmlite.__version__,safetensors.__version__)==("2.11.0","2.2.6","0.61.2","0.44.0","0.7.0"),"dependency drift")
     return n
 
-def run(dbutils,g,lease,root):
+def run(dbutils,g,lease,root,report):
+    report["stage"]="CPU_PREFLIGHT"
     threads=preflight()
     import torch
     from bridge import checkpoint_custody as c
@@ -61,7 +62,7 @@ def run(dbutils,g,lease,root):
             x=a[12*i:12*(i+1)];y=b[12*i:12*(i+1)]
             out[k]=dict(correct=sum(y),wins=sum(not p and q for p,q in zip(x,y)),losses=sum(p and not q for p,q in zip(x,y)),n=12)
         return out
-    report=dict(actual_model=True,optimizer_steps=0,cpu_threads=threads,audit=audit,arms={},promotion_allowed=False)
+    report.update(actual_model=True,optimizer_steps=0,cpu_threads=threads,audit=audit,arms={},promotion_allowed=False,stage="RESTORE")
     start=time.monotonic()
     with tempfile.TemporaryDirectory(prefix="vincent-r7-pilot-") as tmp:
         scratch=Path(tmp)
@@ -84,6 +85,7 @@ def run(dbutils,g,lease,root):
             finally:tr.opt.close()
             # New scientific fork intentionally uses fresh matched optimizer.
             return m,identity
+        report["stage"]="PARENT_EVAL"
         m,parent_hash=fork("parent");t=time.monotonic();parent=evaluate(m)
         report["parent"]=compare(parent,parent);report["parent_eval_s"]=time.monotonic()-t
         require(all(parent[:12]),"parent retention qualification")
@@ -91,6 +93,7 @@ def run(dbutils,g,lease,root):
         remaining=g["github_admission"]["remaining_transfer_bytes"];capacity=g["volume_admission"]["remaining_bytes"]
         answers={}
         for name,index in (("full",0),("compact",1)):
+            report["stage"]="FORK_"+name
             m,got=fork(name);require(got==parent_hash,"matched parent")
             torch.manual_seed(410);tr=make_tr(m,scratch/(name+"-adam"))
             binding=native_digest(["round7-curriculum-v1",PARENT_ID,parent_hash,g["source"],g["plan"]["experiment_digest"],name,g["plan"]["curriculum_digest"],tok.sha256(),410,"paged-reference"])
@@ -100,6 +103,7 @@ def run(dbutils,g,lease,root):
                 t=time.monotonic()
                 with DurableJournal(scratch/(name+"-journal"),binding,g["source"],vol,github_admission=gh,secret_reader=dbutils.secrets.get) as log:
                     require(log.restore(tr) is None,"existing fork; reconcile, never repeat")
+                    report["stage"]="TRAIN_"+name
                     with exact_session(m,g,root):
                         for pair,replay in schedule:
                             lease();m.train();m.zero_grad(set_to_none=True)
@@ -111,8 +115,10 @@ def run(dbutils,g,lease,root):
                             torch.nn.utils.clip_grad_norm_(list(tr.params.values()),1.,foreach=False,error_if_nonfinite=True)
                             tr.opt.step(list(tr.params));tr.completed+=1;report["optimizer_steps"]+=1
                             require(tensors(m.named_buffers())==frozen,"buffer drift")
+                    report["stage"]="EVAL_"+name
                     train_s=time.monotonic()-t;t=time.monotonic();answers[name]=evaluate(m);eval_s=time.monotonic()-t
                     require(tr.completed==4 and len(tr.opt.count)==395 and set(tr.opt.count.values())=={4},"optimizer coverage")
+                    report["stage"]="PUBLISH_"+name
                     lease();t=time.monotonic()
                     log.save(tr,{"experiment":"round7-curriculum-v1","arm":name,"step":4})
                     require(len(log.github_published)==1 and len(log.published)==1,"durability")
@@ -121,10 +127,12 @@ def run(dbutils,g,lease,root):
                         release_id=log.github.rel["id"],updates=4)
             finally:tr.opt.close()
             del tr,m;gc.collect()
+        report["stage"]="COMPARE"
         report["compact_vs_full"]=compare(answers["full"],answers["compact"])
         v=report["arms"]["compact"]["vs_parent"];w=report["compact_vs_full"]
         report["scientific_gate"]=v["retention"]["losses"]==w["retention"]["losses"]==0 and v["transfer"]["correct"]>report["parent"]["transfer"]["correct"] and w["transfer"]["wins"]>w["transfer"]["losses"] and v["composition"]["losses"]==w["composition"]["losses"]==0
         report["transfer_bytes_charged"]=g["github_admission"]["remaining_transfer_bytes"]-remaining
     require(inventory(VOLUME)==before,"original parent changed")
     report.update(parent_unchanged=True,elapsed_s=time.monotonic()-start,peak_rss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*1024)
+    report["stage"]="COMPLETE"
     return report

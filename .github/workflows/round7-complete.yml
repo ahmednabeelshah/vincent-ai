@@ -31,7 +31,12 @@ jobs:
           python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
           python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
           python -m pip check
+      - name: Targeted semantic repair and fresh fixture
+        if: contains(github.event.head_commit.message, '[semantic-repair]')
+        run: python -m experiments.v9b_round7_complete.repair_ci
       - name: All original synthetic variants
+        if: "!contains(github.event.head_commit.message, '[semantic-repair]')"
         run: python -m experiments.v9b_round7_complete.ci semantic
       - name: Temperature and answer-margin replay
+        if: contains(github.event.head_commit.message, '[new-replay-screen]')
         run: python -m experiments.v9b_round7_complete.ci replay

@@ -40,7 +40,7 @@ SCHEMAS={
 "risk.var_hist":"scale:r rets:l alpha:i",
 "risk.es_hist":"scale:r rets:l alpha:i",
 "research.threshold_check":"t_scale:r t_min:i pf_min:r dd_max:i rows:u",
-"research.cost_flip":"n:i scale:r trades:t cost:i mode:s ask:s thr:r",
+"research.cost_flip":"n:i scale:r trades:j cost:i mode:s ask:s thr:r",
 "research.multiple_testing":("m:i alpha:r mode:s","m:i alpha:r mode:s ps:l"),
 "research.insufficient_sample":"sid:s t_min:i m_min:i pf_min:r trades:i months:i pf:r net:r",
 "research.sharpe_tstat":"n:i trials:i z:r sr:r",
@@ -79,7 +79,7 @@ def decode(v,t):
         return p
     if not isinstance(v,list) or not 0<len(v)<=64:raise ValueError("list")
     if t=="l":return [decode(x,"r") for x in v]
-    shapes={"t":"rr","p":"sirr","u":"sirrr","z":"rrr"}
+    shapes={"t":"rr","j":"ir","p":"sirr","u":"sirrr","z":"rrr"}
     if t not in shapes:raise ValueError("schema")
     fmt=shapes[t]
     if any(not isinstance(x,list) or len(x)!=len(fmt) for x in v):raise ValueError("row shape")

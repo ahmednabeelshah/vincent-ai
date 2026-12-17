@@ -1,3 +1,6 @@
+## Round 7 full-source and margin replay completed; targeted repair staged
+Run 49969300673/job154023322496 verified. Receipt full-coverage-receipt.json. 41/42 variants and 656/672 verified; cost_flip tuple typing bug isolated, targeted fresh test only. Temperature+margin retains 72/72 old but 12/36 transfer vs weighted16 and composition39/72 vs parent37, individual regression remains. HOLD. No duplicate learning on targeted repair. Audit-only entry decoupled from private pilot's panel admission; reports sealed clearance false. Pilot partial progress now retained on errors. Round8 ack/adapter and private raw assets, authenticated grants remain missing. No actual private submission. Source contract CI 49969924935 passed before this repair; new exact CI required.
+
 ## Round 7 private pilot source staged; hard HOLD
 Private entries and contract in docs/research/round7/private-entry-status.md. Native recovery-critical six blobs exact to 6db5c58. No submission: original raw source availability, private cohort/panel/deny evidence, Codex ack/native adapter, exact review digest and fresh authenticated admission missing. Adapter stub deliberately denies. No approximate execution or promotion. Origin workflow incidentally triggered by shared legacy paths; preserve original receipt and avoid repeats.
 
