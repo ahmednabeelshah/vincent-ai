@@ -1,3 +1,8 @@
+## Round 7 origin screen verified — HOLD
+# Original-format screen and mastered replay — verified
+Run 49965057749/job 154009325351, review 49965057722, exact source e6c14c8ceef490f46da291cf498008bacf0ccd96, both SUCCESS. 280/280 original-format fresh public references verified, 1568/1568 corruptions rejected, seven variants, 3/3 contracts. Train lengths full/compact: 140 0/0; 256 0/76; 384 128/224; 512 224/224. Fixture tokenizer only. No private coverage claim.
+All three fresh parents qualified 24/24; all 720 training replay examples parent-mastered across seeds. Parent retention/new/composition 72/72,3/36,34/72; control 72/72,12/36,41/72; weighted CE and KL each 72/72,12/36,40/72. Distillation identical per case to weighted CE, one composition case worse vs standard control (seed125). No gate passed; no repeat unchanged. Public fixture process 122.925s, peak RSS 585502720. Zero observed old loss does not imply universal retention. Next distinct margin-aware distillation on fresh seeds, with separate paired controls; audit actual original dataset separately. No new private job.
+
 ## Round 7 pinned original curriculum and actual pilot planning
 Recovery verified; native Journal vs Round8 Lineage compatibility pending. Issue #7 comment 7793534142 asks Codex for exact interface/ack. Read docs/research/round7/actual-pilot-plan.md: fail-closed three-stage plan, no executable private notebook or authorization yet. Seven original quant variants now reconstructed using verbatim public source at 453ea2fa12756f00f5e40b0d58a2216a8e20d9a2, third rational oracle and compact trace; fresh source fixture CI pending. New mastered-replay distillation vs matched CE control, three fresh seeds, no repeated failed projection. No private job, no main/Vercel changes.
 
