@@ -1,0 +1,124 @@
+{
+  "schema": "round7-foundation-next-contract-v1",
+  "source_commit": "93c19ac21170cadd95d55fc19962d28b0f726580",
+  "round8_source": "76a8262b7194f92fa8a231619d56bb2f40c560b2",
+  "workflow": 49990032870,
+  "rate_contract": {
+    "job": 154091187833,
+    "passed": 3,
+    "conclusion": "success"
+  },
+  "review": {
+    "run": 49990032727,
+    "job": 154091186659,
+    "passed": 83,
+    "conclusion": "success"
+  },
+  "cache_contract": {
+    "job": 154091187319,
+    "conclusion": "success",
+    "results": [
+      {
+        "seed": 943,
+        "steps": 3,
+        "exact_generations": 3,
+        "exact": true,
+        "reference": {
+          "seconds": 0.49982440200000156,
+          "weights": {
+            "backend": "torch",
+            "hits": 0,
+            "cached_bytes": 0,
+            "verified": 0,
+            "accelerated_calls": 0,
+            "fallback": []
+          }
+        },
+        "cached": {
+          "seconds": 0.4865591249999994,
+          "weights": {
+            "backend": "torch",
+            "hits": 1547,
+            "cached_bytes": 2637824,
+            "verified": 0,
+            "accelerated_calls": 0,
+            "fallback": [],
+            "budget": 67108864,
+            "install_s": 0.0013507809999993015
+          }
+        }
+      },
+      {
+        "seed": 957,
+        "steps": 3,
+        "exact_generations": 3,
+        "exact": true,
+        "reference": {
+          "seconds": 0.49385349399999257,
+          "weights": {
+            "backend": "torch",
+            "hits": 0,
+            "cached_bytes": 0,
+            "verified": 0,
+            "accelerated_calls": 0,
+            "fallback": []
+          }
+        },
+        "cached": {
+          "seconds": 0.4921468360000034,
+          "weights": {
+            "backend": "torch",
+            "hits": 1547,
+            "cached_bytes": 2637824,
+            "verified": 0,
+            "accelerated_calls": 0,
+            "fallback": [],
+            "budget": 67108864,
+            "install_s": 0.0013946939999982533
+          }
+        }
+      }
+    ],
+    "admission": {
+      "cpu_count": 2,
+      "address_limit": 4294967296,
+      "torch": "2.11.0+cpu",
+      "python": "3.12.16",
+      "profile": "github-public",
+      "available_bytes": 15465213952,
+      "budget_ceiling": 13145431859
+    },
+    "peak_rss": 436011008,
+    "actual_model": false,
+    "promotion_allowed": false
+  },
+  "decision": "Public exact compatibility only; private cache effect unverified, no optimized training admission. LR selection engineering only; wait for terminal actual result before scientifically justified follow-up.",
+  "actual": {
+    "run_id": 969885156175209,
+    "state": {
+      "life_cycle_state": "RUNNING",
+      "result_state": null
+    },
+    "duration_ms": 841879,
+    "automatic_monitor": {
+      "run_id": 969885156175209,
+      "checks": 3,
+      "failures": 0,
+      "checked_ms": 1797487842930,
+      "state": "RUNNING",
+      "task_state": "RUNNING",
+      "next_check_ms": 1797488142930
+    },
+    "settings": {
+      "job_id": 273192452587142,
+      "commit": "8743880f828c5920849b571012628a92f6e22081",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 0,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    }
+  }
+}
