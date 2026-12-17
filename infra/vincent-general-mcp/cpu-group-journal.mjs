@@ -24,16 +24,21 @@ const profileOK=p=>lane(p?.lineage)&&hex(p.commit,40)&&hex(p.source_sha256,64)&&
  Number.isSafeInteger(p.memory_bytes)&&p.memory_bytes>0;
 const grantOK=(a,now)=>a?.verified===true&&hex(a.approval_id,32)&&hex(a.approval_sha256,64)&&
  a.approval_sha256.startsWith(a.approval_id)&&Number.isSafeInteger(a.expires)&&a.expires>now&&a.expires-now<=300;
+const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const matches=(g,r)=>g?.status==='TRACKING'&&g.approval_id===r?.approval_id&&
  g.approval_sha256===r?.approval_sha256&&g.run_id===r?.run_id;
 function groupOK(s){
  const g=s.cpu_group;
  if(!g||g.schema!==1||g.anchor!==s.lease||!['OPEN','DRAINING'].includes(g.phase)||
  ![2,3].includes(g.cap)||!g.lanes||!g.anchor_terminal&&s.records[g.anchor]?.state==='TERMINAL')return false;
- if(!hex(g.anchor,32)||!own(s.records,g.anchor)||Object.keys(g.lanes).length>g.cap)return false;
+ if(!hex(g.anchor,32)||!own(s.records,g.anchor)||Object.keys(g.lanes).length>g.cap||new Set(Object.values(g.lanes)).size!==Object.keys(g.lanes).length)return false;
+ if(g.phase==='DRAINING'&&Object.keys(g.lanes).length!==0||g.phase==='OPEN'&&Object.keys(g.lanes).length===0)return false;
+ if(!g.anchor_terminal&&!Object.values(g.lanes).includes(g.anchor))return false;
  for(const [l,k] of Object.entries(g.lanes)){
   const r=s.records[k];if(!lane(l)||!hex(k,32)||!r||r.cpu_profile?.lineage!==l||
-   !profileOK(r.cpu_profile)||!['RESERVED','SUBMISSION_UNCERTAIN','TRACKING'].includes(r.state))return false;
+   !profileOK(r.cpu_profile)||!['RESERVED','SUBMISSION_UNCERTAIN','TRACKING'].includes(r.state)||
+   r.run_id&&s.runs[String(r.run_id)]!==k||r.state==='TRACKING'&&(!id(r.run_id)||!id(r.job_id)))return false;
  }
  if(g.anchor_terminal&&(!id(g.anchor_terminal.run_id)||!TERMINAL.has(g.anchor_terminal.state)||
    s.records[g.anchor].run_id!==g.anchor_terminal.run_id))return false;
@@ -104,7 +109,7 @@ export function makeCpuGroupJournal(storage){
   permit:({approval_id:k,profile,stage,inventory,now,shared}={})=>mutate(s=>{
    const g=s.cpu_group,r=s.records[k];
    if(!g||g.phase!=='OPEN'||!Object.values(g.lanes).includes(k)||!profileOK(profile)||
-    JSON.stringify(r.cpu_profile)!==JSON.stringify(profile)||!fresh(inventory,now)||
+    !same(r.cpu_profile,profile)||!fresh(inventory,now)||
     !['CREATE','START'].includes(stage)||r.state!==(stage==='CREATE'?'RESERVED':'SUBMISSION_UNCERTAIN')||
     r.run_id||now>=r.expires)return out('HOLD_PERMIT');
    if(k===g.anchor){
@@ -129,22 +134,25 @@ export function makeCpuGroupJournal(storage){
    const g=s.cpu_group,r=s.records[k];
    if(!g||!Object.values(g.lanes).includes(k)||!id(run_id)||!id(job_id)||
     r.approval_sha256!==approval_sha256||r.state!=='SUBMISSION_UNCERTAIN')return out('DENIED');
-   if(k===g.anchor?!matches(shared,{approval_id:k,approval_sha256,run_id}):!anchorMatches(s,shared))return out('HOLD_SHARED');
+   if(k===g.anchor){
+    if(!matches(shared,{approval_id:k,approval_sha256,run_id})&&
+      !(shared?.status==='SUBMISSION_UNCERTAIN'&&shared.approval_id===k&&shared.approval_sha256===approval_sha256))return out('HOLD_SHARED');
+   }else if(!anchorMatches(s,shared))return out('HOLD_SHARED');
    if(r.run_id===run_id&&r.job_id===job_id&&s.runs[String(run_id)]===k)return out('RECORDED');
    if(r.run_id||own(s.runs,String(run_id)))return out('HOLD_IDENTITY');
    r.run_id=run_id;r.job_id=job_id;s.runs[String(run_id)]=k;
    return change('RECORDED');
   }),
-  verify:({approval_id:k,provider,now}={})=>mutate(s=>{
+  verify:({approval_id:k,provider,now,shared}={})=>mutate(s=>{
    const g=s.cpu_group,r=s.records[k];if(!g||!Object.values(g.lanes).includes(k)||
-    !r.run_id||r.state!=='SUBMISSION_UNCERTAIN'||!runMatches(r,provider)||!Number.isSafeInteger(now))return out('HOLD_IDENTITY');
+    !r.run_id||r.state!=='SUBMISSION_UNCERTAIN'||!runMatches(r,provider)||!Number.isSafeInteger(now)||!anchorMatches(s,shared))return out('HOLD_IDENTITY');
    r.state='TRACKING';r.monitor={checks:1,failures:0,checked_ms:now*1000,state:provider.state.life_cycle_state};
    return change('TRACKING',{run_id:r.run_id});
   }),
-  observe:({approval_id:k,provider,now}={})=>mutate(s=>{
+  observe:({approval_id:k,provider,now,shared}={})=>mutate(s=>{
    const g=s.cpu_group,r=s.records[k];
    if(!g||!Object.values(g.lanes).includes(k)||!['TRACKING','SUBMISSION_UNCERTAIN'].includes(r.state)||
-    !runMatches(r,provider)||!Number.isSafeInteger(now))return out('HOLD_IDENTITY');
+    !runMatches(r,provider)||!Number.isSafeInteger(now)||!anchorMatches(s,shared))return out('HOLD_IDENTITY');
    const state=provider.state.life_cycle_state;
    r.state='TRACKING';r.monitor={checks:(r.monitor?.checks??0)+1,failures:0,checked_ms:now*1000,state,
     task_state:provider.tasks[0].state?.life_cycle_state??'UNKNOWN'};
