@@ -1,3 +1,6 @@
+# Vincent Unified is the only active neural research track
+Read main AGENTS.md and docs/research/vincent-unified/README.md. A/B/C historical scope below is superseded. Preserve original checkpoints; use unified fast/adaptive/full modes, progressive expansion, frontier reasoning datasets and trading-first specialization. No independent A/B/C runs or repeated completed diagnostics.
+
 # Vincent B research scope
 Read main AGENTS.md; all 27 native banks, all 56 blocks and shared neural weights; preserve immutable original checkpoint and A. Public tests synthetic only. Private free CPU exclusive with exact reviewed admission; no release or deployment. See docs/research/vincent-b/protocol.md.
 
