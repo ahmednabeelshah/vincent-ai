@@ -11,10 +11,9 @@ answers must be an array of five integers in order:
 code must contain only a Python function advance(state, gradients, active, lr). state maps names to tuples (weight, first_moment, second_moment, step), gradients maps exactly active names to finite scalar gradients. Implement standard Adam with beta1=.9 beta2=.999 epsilon=1e-8, per-name step counts, inactive state unchanged, no input mutation, fail closed on unknown or duplicate active names, mismatched gradient coverage, nonfinite input/state or invalid rate. No imports except math, no I/O, no external dependencies. Return a new dictionary. Do not include markdown fences in code."""
 EXPECTED=[6,7409117316,10780,200,8]
 CONFIG=[
- ("groq","openai/gpt-oss-120b","GROQ_API_KEY","https://api.groq.com/openai/v1/chat/completions"),
- ("groq","qwen/qwen3.8-27b","GROQ_API_KEY","https://api.groq.com/openai/v1/chat/completions"),
  ("gemini","gemini-4-hydrogen","GEMINI_API_KEY","https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent"),
- ("openrouter","deepseek/deepseek-v4.1-flash-1214:free","OPENROUTER_API_KEY","https://openrouter.ai/api/v1/chat/completions"),
+ ("openrouter","z-ai/glm-5.3:free","OPENROUTER_API_KEY","https://openrouter.ai/api/v1/chat/completions"),
+ ("openrouter","nvidia/nemotron-3-ultra-550b-a55b:free","OPENROUTER_API_KEY","https://openrouter.ai/api/v1/chat/completions"),
 ]
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
