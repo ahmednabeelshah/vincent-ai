@@ -36,6 +36,7 @@ export function planIsolatedCPU(state,verified,inventory){
   if(new Set(state.slots.map(s=>s.lineage)).size!==state.slots.length||
      new Set(state.slots.map(s=>s.notebook)).size!==state.slots.length)return fail('SLOT_COLLISION');
   if(state.slots.some(s=>s.lineage===verified.lineage||s.notebook===verified.notebook))return fail('LINEAGE_BUSY');
+  if(state.slots.some(s=>s.status==='RESERVED'))return fail('SUBMISSION_IN_PROGRESS');
   if(state.slots.length>=CPU_CAP)return fail('CPU_CAPACITY');
   const seen=new Set();
   for(const r of inventory.runs){
@@ -57,6 +58,13 @@ export function reserveIsolatedCPU(state,verified,inventory){
   // the production durable journal, not this module or a separate lane object.
   return {...decision,next:{...state,slots:[...state.slots,decision.reservation],
     usedNotebookHashes:[...state.usedNotebookHashes,verified.notebook]}};
+}
+export function registerIsolatedCPU(state,lineage,observed){
+  if(!state||!Array.isArray(state.slots)||!observed||observed.providerReadVerified!==true||
+     observed.settingsVerified!==true||!validID(observed.runId)||!ACTIVE.has(observed.state))return fail('REGISTRATION_UNVERIFIED');
+  const s=state.slots.find(s=>s.lineage===lineage&&s.status==='RESERVED'&&s.notebook===observed.notebook);
+  if(!s||state.slots.some(x=>x.runId===observed.runId))return fail('RUN_IDENTITY');
+  return {ok:true,next:{...state,slots:state.slots.map(x=>x===s?{...s,status:'TRACKING',runId:observed.runId}:x)}};
 }
 export function terminalIsolatedCPU(state,lineage,observed){
   if(!state||!Array.isArray(state.slots)||!observed||observed.providerReadVerified!==true||
