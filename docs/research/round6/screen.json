@@ -1,0 +1,647 @@
+{
+  "run": 49941014744,
+  "sha": "596c838add9400448997bd97def9518cdfe24792",
+  "scope": "synthetic",
+  "promotion": false,
+  "trials": [
+    {
+      "seed": 13,
+      "parent": [
+        5,
+        3
+      ],
+      "arms": {
+        "control": {
+          "correct": [
+            4,
+            4
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 1,
+              "losses": 2
+            },
+            {
+              "wins": 1,
+              "losses": 0
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.185887177999973,
+          "last_update_ce": 0.39399901032447815
+        },
+        "prefix": {
+          "correct": [
+            4,
+            2
+          ],
+          "vs_control": [
+            {
+              "wins": 2,
+              "losses": 2
+            },
+            {
+              "wins": 0,
+              "losses": 2
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 3,
+              "losses": 4
+            },
+            {
+              "wins": 1,
+              "losses": 2
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.176030454000056,
+          "last_update_ce": 0.4689668118953705
+        },
+        "head": {
+          "correct": [
+            6,
+            4
+          ],
+          "vs_control": [
+            {
+              "wins": 2,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 1,
+              "losses": 0
+            },
+            {
+              "wins": 1,
+              "losses": 0
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.181490578000023,
+          "last_update_ce": 0.39243921637535095
+        },
+        "credit": {
+          "correct": [
+            4,
+            4
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 1,
+              "losses": 2
+            },
+            {
+              "wins": 1,
+              "losses": 0
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.3605000190000283,
+          "last_update_ce": 0.39406535029411316
+        },
+        "align": {
+          "correct": [
+            4,
+            4
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 1,
+              "losses": 2
+            },
+            {
+              "wins": 1,
+              "losses": 0
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.353562657999987,
+          "last_update_ce": 0.39399728178977966
+        },
+        "guard": {
+          "correct": [
+            6,
+            3
+          ],
+          "vs_control": [
+            {
+              "wins": 2,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 1
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 1,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.4044360169999663,
+          "last_update_ce": 0.37016257643699646
+        },
+        "joint": {
+          "correct": [
+            6,
+            3
+          ],
+          "vs_control": [
+            {
+              "wins": 2,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 1
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 1,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.6101167880000276,
+          "last_update_ce": 0.38302847743034363
+        }
+      },
+      "draws": "c9eb850415a9004dcd68d62075a752593e88c7fef4316f813728e9e15a83ad7f"
+    },
+    {
+      "seed": 29,
+      "parent": [
+        2,
+        3
+      ],
+      "arms": {
+        "control": {
+          "correct": [
+            4,
+            2
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 2,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 1
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.224871705999931,
+          "last_update_ce": 0.402860164642334
+        },
+        "prefix": {
+          "correct": [
+            4,
+            3
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 0
+            },
+            {
+              "wins": 2,
+              "losses": 1
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 2,
+              "losses": 0
+            },
+            {
+              "wins": 1,
+              "losses": 1
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.231521505000046,
+          "last_update_ce": 0.36690327525138855
+        },
+        "head": {
+          "correct": [
+            4,
+            2
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 2,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 1
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.2173123759999953,
+          "last_update_ce": 0.3967614471912384
+        },
+        "credit": {
+          "correct": [
+            4,
+            2
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 2,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 1
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.394192696999994,
+          "last_update_ce": 0.40302667021751404
+        },
+        "align": {
+          "correct": [
+            4,
+            2
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 2,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 1
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.36733713000001,
+          "last_update_ce": 0.4028628170490265
+        },
+        "guard": {
+          "correct": [
+            4,
+            4
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 0
+            },
+            {
+              "wins": 2,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 2,
+              "losses": 0
+            },
+            {
+              "wins": 1,
+              "losses": 0
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.4013902890000054,
+          "last_update_ce": 0.36964714527130127
+        },
+        "joint": {
+          "correct": [
+            4,
+            2
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 2,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 1
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.692662896999991,
+          "last_update_ce": 0.39129146933555603
+        }
+      },
+      "draws": "c9eb850415a9004dcd68d62075a752593e88c7fef4316f813728e9e15a83ad7f"
+    },
+    {
+      "seed": 47,
+      "parent": [
+        4,
+        2
+      ],
+      "arms": {
+        "control": {
+          "correct": [
+            7,
+            3
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 3,
+              "losses": 0
+            },
+            {
+              "wins": 1,
+              "losses": 0
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.23083950299997,
+          "last_update_ce": 0.36269310116767883
+        },
+        "prefix": {
+          "correct": [
+            4,
+            2
+          ],
+          "vs_control": [
+            {
+              "wins": 1,
+              "losses": 4
+            },
+            {
+              "wins": 1,
+              "losses": 2
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 4,
+              "losses": 4
+            },
+            {
+              "wins": 2,
+              "losses": 2
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.216991198999949,
+          "last_update_ce": 0.43842148780822754
+        },
+        "head": {
+          "correct": [
+            6,
+            4
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 1
+            },
+            {
+              "wins": 1,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 3,
+              "losses": 1
+            },
+            {
+              "wins": 2,
+              "losses": 0
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.2369227210000417,
+          "last_update_ce": 0.38249802589416504
+        },
+        "credit": {
+          "correct": [
+            7,
+            3
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 3,
+              "losses": 0
+            },
+            {
+              "wins": 1,
+              "losses": 0
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.4040784559999793,
+          "last_update_ce": 0.36266228556632996
+        },
+        "align": {
+          "correct": [
+            7,
+            3
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 0
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 3,
+              "losses": 0
+            },
+            {
+              "wins": 1,
+              "losses": 0
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.4084121089999826,
+          "last_update_ce": 0.36269351840019226
+        },
+        "guard": {
+          "correct": [
+            6,
+            3
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 1
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 2,
+              "losses": 0
+            },
+            {
+              "wins": 1,
+              "losses": 0
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.409284322000076,
+          "last_update_ce": 0.3426949977874756
+        },
+        "joint": {
+          "correct": [
+            6,
+            3
+          ],
+          "vs_control": [
+            {
+              "wins": 0,
+              "losses": 1
+            },
+            {
+              "wins": 0,
+              "losses": 0
+            }
+          ],
+          "vs_parent": [
+            {
+              "wins": 2,
+              "losses": 0
+            },
+            {
+              "wins": 1,
+              "losses": 0
+            }
+          ],
+          "steps": 10,
+          "seconds": 2.5969954979999557,
+          "last_update_ce": 0.34201669692993164
+        }
+      },
+      "draws": "c9eb850415a9004dcd68d62075a752593e88c7fef4316f813728e9e15a83ad7f"
+    }
+  ]
+}

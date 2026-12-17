@@ -110,3 +110,36 @@ class Selection(unittest.TestCase):
         self.assertEqual(measured["bits"],[True,False])
         self.assertEqual(measured["categories"]["format_only_correct"],1)
         self.assertNotIn("bits",evaluation.summary(measured))
+
+
+class Authorization(unittest.TestCase):
+    def test_scoped_admission(self):
+        from .coordinator import validate_grant, SCOPE
+        receipt=dict(workload_id="research-cpu-v1",entry="e",purpose="pilot",parent=MANIFEST,
+                     commit="b"*40,ci_run=1,contracts_run=2,provider_receipt="c"*64,
+                     issued=100,expires=120,**dict.fromkeys(SCOPE,True))
+        validate_grant(receipt,"pilot","e",105)
+        for k in SCOPE:
+            with self.assertRaises(ValueError):
+                validate_grant(dict(receipt,**{k:False}),"pilot","e",105)
+        for name,entry,now in (("historical","e",105),("pilot","d",105),("pilot","e",120)):
+            with self.assertRaises(ValueError):
+                validate_grant(receipt,name,entry,now)
+
+    def test_private_entry_guard(self):
+        from . import coordinator
+        for fn in (coordinator.diagnostic,coordinator.pilot,coordinator.historical,coordinator.independent):
+            with self.assertRaises(ValueError):
+                fn(None,None,None,None,None)
+
+    def test_two_reference_kinds_cannot_supply_three_families(self):
+        from vincent.neural_fusion.unified_trading import TRAIN_ASSETS
+        from experiments.v9b_round5.curriculum import make_row
+        _,tok,_ = synthetic()
+        kinds = {a[3] for a in TRAIN_ASSETS}
+        domains = set()
+        for kind in kinds:
+            rec = dict(id=kind,provenance=dict(split="train",source_kind=kind),
+                    messages=[dict(role="user",content="A?"),dict(role="assistant",content="B")])
+            domains.add(make_row(tok,rec,140).domain)
+        self.assertEqual(domains,{"synthetic_reference","verified_real_reference"})
