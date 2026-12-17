@@ -35,10 +35,8 @@ jobs:
           echo "R8_INSTALL_END $(date +%s)"
       - name: Bounded native topology benchmarks and contracts
         run: python -m experiments.v9b_round8.ci
-      - name: Bounded thread sensitivity
+      - name: Fresh experimental memory and optimizer arms
         run: |
-          R8_THREADS=1 python -m experiments.v9b_round8.ci threads
-          R8_THREADS=2 python -m experiments.v9b_round8.ci threads
-          python -m experiments.v9b_round8.ci threads
-      - name: Full-width generation through the notebook entry
-        run: python -m experiments.v9b_round8.ci decode
+          for arm in control slab slab_uncut fused_adam; do
+            python -m experiments.v9b_round8.ci memory "$arm"
+          done
