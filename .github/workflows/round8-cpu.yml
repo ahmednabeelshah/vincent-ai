@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        arm: [propagation, cold]
+        arm: [combined, contracts]
     env:
       VINCENT_CPU_PROFILE: github-public
       CUDA_VISIBLE_DEVICES: ''
@@ -38,14 +38,12 @@ jobs:
           python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
           python -m pip check
           echo "R8_INSTALL_END $(date +%s)"
-      - name: Matched fresh-process training
-        if: matrix.arm == 'propagation'
+      - name: Native transfer and checkpoint regression
+        if: matrix.arm == 'contracts'
+        run: python -m experiments.v9b_round8.ci
+      - name: Matched throughput and audited next update
+        if: matrix.arm == 'combined'
         run: |
-          for arm in control stream uncut; do
-            python -m experiments.v9b_round8.ci propagation "$arm"
+          for arm in control uncut hybrid; do
+            python -m experiments.v9b_round8.ci combined "$arm"
           done
-      - name: First-use generation without a certificate
-        if: matrix.arm == 'cold'
-        run: |
-          python -m experiments.v9b_round8.ci cold control
-          python -m experiments.v9b_round8.ci cold full

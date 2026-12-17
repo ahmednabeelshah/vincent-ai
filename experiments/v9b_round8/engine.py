@@ -188,8 +188,11 @@ class Engine:
         self.check()
         require(0 < lr < 1 and all(p.requires_grad for p in self.model.parameters()),
                 'dense training')
-        require(journal is None or (self.plan.storage == 'ram' and expected is not None
-                                    and journal.fixture == self.info['fixture']), 'Lineage requires pinned AdamW')
+        if journal is not None:
+            from .native import Native
+            require((self.plan.storage=="ram" or isinstance(journal,Native))
+                    and expected is not None and journal.fixture==self.info["fixture"],
+                    "pinned compatible journal required")
         self.model.train()
         self.model.zero_grad(set_to_none=True)
         with self.clock.span('optimizer_init'):

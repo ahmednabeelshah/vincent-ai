@@ -79,6 +79,10 @@ if __name__ == '__main__':
     admit()
     import sys
     if len(sys.argv)>1:
+        if sys.argv[1]=="combined":
+            from .phase2 import combined
+            combined(emit,sys.argv[2])
+            raise SystemExit
         if sys.argv[1] in ("propagation","cold"):
             from .phase2 import propagation,cold
             {"propagation":propagation,"cold":cold}[sys.argv[1]](emit,sys.argv[2])
@@ -99,11 +103,11 @@ if __name__ == '__main__':
         raise SystemExit
     import unittest
     suite = unittest.defaultTestLoader.loadTestsFromNames([
-        'experiments.v9b_round8.test_engine','experiments.v9b_round8.test_properties',
+        'experiments.v9b_round8.test_native','experiments.v9b_round8.test_engine','experiments.v9b_round8.test_properties',
         'experiments.v9b_round8.test_research','bridge.test_github_journal',
         'experiments.v9b_round6.test_protocol'])
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    require(result.wasSuccessful() and result.testsRun>=35,'contract failure')
+    require(result.wasSuccessful() and result.testsRun>=38,'contract failure')
     from experiments.v9b_engine.resources import memory
     emit('contracts',tests=result.testsRun,**memory())
     from .scale import tuning

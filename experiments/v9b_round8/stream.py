@@ -12,7 +12,7 @@ from .engine import compatible, _available
 
 class Stream(Workspace):
     """Reuse the reviewed first-order product and branch logic without selective replay."""
-    def __init__(self,model):
+    def __init__(self,model,cache_bytes=0):
         self.modules,self.norms = [],[]
         self.selective = False
         self.lock = threading.Lock()
@@ -42,18 +42,30 @@ class Stream(Workspace):
         self.buf = torch.empty(maximum,dtype=torch.float32,device='cpu')
         self.bytes = self.buf.nbytes
         self.checked = set()
+        self.cache = {}
+        self.hits = self.cached_bytes = 0
+        self.limit = min(cache_bytes,max(0,_available(compatible())-3072*MIB))
 
     def mm(self,x,q,s,backward):
         require(threading.get_ident()==self.owner and not torch.is_grad_enabled()
                 and x.dtype==torch.float32 and x.device.type=='cpu'
                 and self.stamps.get(id(q))==(q._version,id(s),s._version),'unsafe workspace')
         with self.lock:
+            if id(q) in self.cache:
+                w = self.cache[id(q)]
+                self.hits += 1
+                if backward:
+                    return x.reshape(-1,x.shape[-1]).mm(w).view(*x.shape[:-1],q.shape[1])
+                return F.linear(x,w)
             w = self.buf[:q.numel()].view_as(q)
             torch.mul(q,s[:,None],out=w)
             if id(q) not in self.checked:
                 require(torch.equal(w.view(torch.int32),(q.float()*s[:,None]).view(torch.int32)),
                         'row scaling drift')
                 self.checked.add(id(q))
+                if w.nbytes >= 4*MIB and self.cached_bytes+w.nbytes <= self.limit:
+                    self.cache[id(q)] = w.clone()
+                    self.cached_bytes += w.nbytes
             self.calls += 1
             self.traffic += w.nbytes
             if backward:
@@ -62,12 +74,13 @@ class Stream(Workspace):
 
 
 @contextmanager
-def streaming(engine, *, uncut=False):
+def streaming(engine, *, uncut=False, cache_bytes=0):
     """Experimental training scope. Restore the native objective and branch descriptors on exit."""
     engine.check()
     require(engine.plan.mode=='experimental' and engine.plan.kernel=='torch'
             and not engine.plan.cache_bytes and engine.model.training,'isolated study only')
     from experiments.v9b_engine.remat import replace
-    stream = Stream(engine.model)
+    require(type(cache_bytes) is int and 0<=cache_bytes<=512*MIB,'stream cache cap')
+    stream = Stream(engine.model,cache_bytes)
     with stream.active(),replace(engine,'_uncut',uncut):
         yield stream

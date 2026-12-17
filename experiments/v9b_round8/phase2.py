@@ -68,3 +68,30 @@ def cold(emit,arm):
     paired(emit,'cold',arm,[dict(logits=digest(trace),answers=digest(score['outputs']),
            grade=digest(score['bits']))],seed=728,scale=1.,tokens=len(trace),seconds=elapsed,
            tokens_s=len(trace)/elapsed,profile=info)
+
+
+def combined(emit,arm):
+    """Time a non-audited run separately from an audited continuation."""
+    require(arm in ('control','uncut','hybrid'),'arm')
+    seed = 4841
+    widths = (128,128,128,128)
+    m,_,rows = fixture(seed,1.)
+    e = Engine(m,Plan('reference' if arm=='control' else 'experimental'),fixture=True)
+    times,trace = [],[]
+    t = time.perf_counter()
+    with e.session(), e.training() as w:
+        ctx = nullcontext() if arm=='control' else streaming(
+            e,uncut=True,cache_bytes=192*MIB if arm=='hybrid' else 0)
+        with ctx as slab:
+            for width,row in zip(widths,rows):
+                start = time.perf_counter()
+                trace.append(w.update(extend(row,width)))
+                times.append(time.perf_counter()-start)
+            total = time.perf_counter()-t
+            measured = e.clock.report()
+            tail = w.update(extend(rows[4],256),audit=True)
+            trace.append(tail)
+    paired(emit,'combined',arm,trace,seed=seed,widths=widths,times=times,total=total,
+           updates_s=len(times)/total,tokens_s=sum(widths)/total,profile=measured,
+           cache_bytes=slab.cached_bytes if slab else 0,hits=slab.hits if slab else 0,
+           audit_width=256,scale=1.)
