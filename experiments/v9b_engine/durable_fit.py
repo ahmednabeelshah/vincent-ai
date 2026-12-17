@@ -2,6 +2,7 @@
 from .fit import ensure, require, digest, tensors, Journal, identity, Trainer, validate
 from .checkpoint import GEN
 from bridge import checkpoint_custody as custody
+from bridge.github_journal import GitHubStore
 import time
 import re
 import torch
@@ -12,7 +13,7 @@ class DurableJournal(Journal):
     The caller must supply independent free-only capacity admission for this run.
     No credentials, provider or production settings are changed by this adapter.
     """
-    def __init__(self,path,binding,source,admission,*,resume=None):
+    def __init__(self,path,binding,source,admission,*,resume=None,github_admission=None,secret_reader=None):
         custody.private_scope()
         require(custody.COMMIT.fullmatch(source or ""),"exact reviewed source required")
         require(admission.get("volume")==custody.VOLUME
@@ -28,8 +29,25 @@ class DurableJournal(Journal):
         self.remaining=admission["remaining_bytes"]
         self.resume_pin=resume
         self.published=[]
+        self.github_published=[]
+        self.github=None
+        if github_admission is not None:
+            require(callable(secret_reader),'Databricks secret reader required')
+            self.github=GitHubStore(binding,source,github_admission,secret_reader)
+
+    def __exit__(self,*args):
+        try:
+            return super().__exit__(*args)
+        finally:
+            if self.github is not None:
+                self.github.close()
 
     def restore(self,tr):
+        remote=None
+        if self.github is not None:
+            remote=self.github.latest()
+            if self.resume_pin is None and not self.generations() and remote is not None:
+                self.github.restore_latest(self,tr)
         if self.resume_pin is not None:
             require(not self.generations(),"ambiguous local and durable resume")
             name,checkpoint_id=self.resume_pin
@@ -44,6 +62,8 @@ class DurableJournal(Journal):
             self.verify(tr,target)
             self.resume_pin=None
         result=super().restore(tr)
+        if remote is not None:
+            require(tr.completed>=remote[0],'refusing rollback behind GitHub checkpoint')
         if tr.completed:
             # Require durable readback before advancing after an interruption.
             generation=next(p for p in self.generations() if p not in self.failed and int(GEN.fullmatch(p.name)[1])==tr.completed)
@@ -68,9 +88,13 @@ class DurableJournal(Journal):
         require(custody.verify(self.store,checkpoint_id)==doc,"durable readback mismatch")
         self.remaining-=size
         self.published.append((generation.name,checkpoint_id))
+        if self.github is not None:
+            github_id=self.github.publish(generation,doc)
+            require(github_id==checkpoint_id,'backup identity mismatch')
+            self.github_published.append((generation.name,github_id))
 
 def session(m,x,y,*,policy,journal,total_steps,batch_size,tokenizer_hash,source,admission,resume=None,seed=410,
-            interval=1,scratch=None,fault=None):
+            interval=1,scratch=None,fault=None,github_admission=None,secret_reader=None):
     """Train to an absolute update count using a cyclic sequence of seeded permutations.
 
     x,y are *already authorized training data*, with native unshifted assistant labels.
@@ -87,7 +111,7 @@ def session(m,x,y,*,policy,journal,total_steps,batch_size,tokenizer_hash,source,
     with Trainer(m,policy,scratch) as trainer:
         binding=identity(trainer,data_hash,seed,tokenizer_hash)
         buffers=tensors(m.named_buffers())
-        with DurableJournal(journal,binding,source,admission,resume=resume) as log:
+        with DurableJournal(journal,binding,source,admission,resume=resume,github_admission=github_admission,secret_reader=secret_reader) as log:
             start=time.perf_counter()
             state=log.restore(trainer)
             load=time.perf_counter()-start
@@ -117,4 +141,5 @@ def session(m,x,y,*,policy,journal,total_steps,batch_size,tokenizer_hash,source,
             return dict(completed=trainer.completed,resumed=resumed,identity=binding,
                         recovered_older_generations=log.fallbacks,restore_seconds=load,
                         metadata=state,timings=timings,durable_generations=log.published,weights=tensors(m.named_parameters()),
-                        moments=tensors(trainer.opt.items()),counts=digest(trainer.opt.count))
+                        moments=tensors(trainer.opt.items()),counts=digest(trainer.opt.count),
+                        github_generations=log.github_published)
