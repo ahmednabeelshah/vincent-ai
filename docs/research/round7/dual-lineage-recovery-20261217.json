@@ -1,0 +1,407 @@
+{
+  "scope": "authenticated bounded numerical report recovery; no weights or private data",
+  "round7_source": "640773f72f7868b3f1e350abbd956f94d3c4adc9",
+  "round8_source": "a3561b0d24fbba0e5602869c09322903b31be622",
+  "b_optimizer_source": "de73edfcba1516cb7d698fb5af76ce20fd98ce11",
+  "b_optimizer_ci": 50005452715,
+  "a_binding": {
+    "review_ci": 50004398919,
+    "contract_ci": 50004399052,
+    "entry_sha256": "d5dea6a8cc1470e63b96767d9d6edbd822739c426a076a4fcda163b25bf65ea9",
+    "review_digest": "04ab3dc82689cf231130a34b71b86ea2af7f226ea3b9d0cca19bc9565c289f80",
+    "prepare": "HOLD_READINESS",
+    "active": 1,
+    "submitted": false
+  },
+  "runs": [
+    {
+      "run_id": 923476147549780,
+      "state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "tasks": [
+        {
+          "run_id": 850008320566216,
+          "state": {
+            "life_cycle_state": "TERMINATED",
+            "result_state": "SUCCESS"
+          },
+          "task_key": "vincent"
+        }
+      ],
+      "tasks_truncated": false,
+      "start_time": 1797492218256,
+      "end_time": 1797492251461,
+      "run_duration": 33205,
+      "reports": [
+        {
+          "run_id": 850008320566216,
+          "task_key": "vincent",
+          "status": "RETRIEVED",
+          "report": {
+            "diagnostic_metrics": {},
+            "verdict": null,
+            "report_status": "VINCENT_B_FULL_PARAMETER_INVENTORY_COMPLETE",
+            "stopped_reason": null,
+            "elapsed_minutes": null,
+            "config_hash": null,
+            "profile": null,
+            "platform": null,
+            "quality_claim_allowed": false,
+            "promotion_allowed": false,
+            "completed_candidates": [],
+            "selection": {
+              "lr": null,
+              "step": null,
+              "validation_loss": null,
+              "validation_loss_step0": null,
+              "manifest_sha256": null,
+              "training_helped_on_validation": null
+            },
+            "quality_gate": {
+              "status": "VINCENT_B_FULL_PARAMETER_INVENTORY_COMPLETE",
+              "promotable": null,
+              "failed": [],
+              "metrics": {
+                "acceptance_opened": false,
+                "actual_model": true,
+                "bf16_weight_gradient_bytes": 2469705772,
+                "elapsed_s": 14.738387560000035,
+                "existing_float_elements": 73586059,
+                "existing_float_tensors": 395,
+                "fp32_adam_weight_gradient_moments_bytes": 9878823088,
+                "fp32_sgd_weight_gradient_momentum_bytes": 7409117316,
+                "fp32_weight_bytes": 2469705772,
+                "fp32_weight_gradient_bytes": 4939411544,
+                "frozen_float_coefficients": 0,
+                "frozen_float_tensors": 0,
+                "full_network_elements": 617426443,
+                "int8_neural_elements": 543840384,
+                "int8_neural_tensors": 125,
+                "native_banks": 27,
+                "native_expansion_blocks": 56,
+                "optimizer_steps": 0,
+                "parent_unchanged": true,
+                "persistent_candidate": false,
+                "quantization_scale_elements": 177957,
+                "serialized_payload_bytes": 838896448
+              },
+              "recorded_candidate_replies": null,
+              "recorded_base_replies": null
+            },
+            "data": {
+              "train_rows": null,
+              "test_rows": null,
+              "supervised_tokens": null,
+              "trainable_params": null
+            },
+            "sequence_length": null,
+            "generation_limit": null,
+            "source_integrity": null,
+            "dependency_lock_ok": null
+          }
+        }
+      ],
+      "automatic_monitor": null,
+      "settings": {
+        "job_id": 1008247165412890,
+        "commit": "86e25656f1289f8504816cd88037b92f47147af0",
+        "job_timeout_seconds": 0,
+        "task_timeout_seconds": 0,
+        "a10": false,
+        "cpu_only": true,
+        "task_execution_ms": 21000,
+        "quota_signal": false,
+        "provider_quota_denied": false
+      },
+      "registration": "research-journal"
+    },
+    {
+      "run_id": 483505606876988,
+      "state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "tasks": [
+        {
+          "run_id": 239662314830581,
+          "state": {
+            "life_cycle_state": "TERMINATED",
+            "result_state": "SUCCESS"
+          },
+          "task_key": "vincent"
+        }
+      ],
+      "tasks_truncated": false,
+      "start_time": 1797493146456,
+      "end_time": 1797493275898,
+      "run_duration": 129442,
+      "reports": [
+        {
+          "run_id": 239662314830581,
+          "task_key": "vincent",
+          "status": "RETRIEVED",
+          "report": {
+            "diagnostic_metrics": {},
+            "verdict": null,
+            "report_status": "VINCENT_B_ACTUAL_STEP_COMPLETE",
+            "stopped_reason": null,
+            "elapsed_minutes": null,
+            "config_hash": null,
+            "profile": null,
+            "platform": null,
+            "quality_claim_allowed": false,
+            "promotion_allowed": false,
+            "completed_candidates": [],
+            "selection": {
+              "lr": null,
+              "step": null,
+              "validation_loss": null,
+              "validation_loss_step0": null,
+              "manifest_sha256": null,
+              "training_helped_on_validation": null
+            },
+            "quality_gate": {
+              "status": "VINCENT_B_ACTUAL_STEP_COMPLETE",
+              "promotable": null,
+              "failed": [],
+              "metrics": {
+                "acceptance_opened": false,
+                "actual_model": true,
+                "after_loss": 4.783992767333984,
+                "available_after_conversion": 4946202624,
+                "available_before_conversion": 6565257216,
+                "before_loss": 8.206249237060547,
+                "changed_tensors": 520,
+                "clip_coefficient": 0.020275432616472244,
+                "conversion": {
+                  "added": 543840384,
+                  "added_tensors": 125,
+                  "existing": 73586059,
+                  "total": 617426443
+                },
+                "conversion_seconds": 2.5417760359999875,
+                "cpu_threads": 4,
+                "elapsed_s": 93.566712929,
+                "formerly_frozen_changed": 125,
+                "formerly_frozen_nonzero": 125,
+                "forward_backward_spill_seconds": 8.690984738000026,
+                "full_gradient_and_displacement_gate": true,
+                "gradient_norm": 49.32077407836914,
+                "gradient_scratch_bytes": 2469705772,
+                "gradient_tensors": 520,
+                "initial_available_bytes": 7771279360,
+                "initial_logits_exact": true,
+                "initial_scratch_bytes": 67192238080,
+                "moment_readback_tensors": 1040,
+                "native_banks": 27,
+                "native_expansion_blocks": 56,
+                "nonzero_gradient_tensors": 520,
+                "optimizer_seconds": 23.641617621999956,
+                "optimizer_steps": 1,
+                "optimizer_tensor_updates": 520,
+                "paged_moment_bytes": 4939411544,
+                "parent_unchanged": true,
+                "peak_rss_bytes": 3529678848,
+                "persistent_candidate": false,
+                "resident_after_conversion": 3235885056,
+                "restore_seconds": 3.041488878999985,
+                "rss_after_backward": 3252207616,
+                "verified_source_files": 13
+              },
+              "recorded_candidate_replies": null,
+              "recorded_base_replies": null
+            },
+            "data": {
+              "train_rows": null,
+              "test_rows": null,
+              "supervised_tokens": null,
+              "trainable_params": null
+            },
+            "sequence_length": null,
+            "generation_limit": null,
+            "source_integrity": null,
+            "dependency_lock_ok": null
+          }
+        }
+      ],
+      "automatic_monitor": null,
+      "settings": {
+        "job_id": 521723912892757,
+        "commit": "954f572de392772f0b1930b74763585268739fac",
+        "job_timeout_seconds": 0,
+        "task_timeout_seconds": 0,
+        "a10": false,
+        "cpu_only": true,
+        "task_execution_ms": 117000,
+        "quota_signal": false,
+        "provider_quota_denied": false
+      },
+      "registration": "research-journal"
+    },
+    {
+      "run_id": 82693068350132,
+      "state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "tasks": [
+        {
+          "run_id": 358197523195502,
+          "state": {
+            "life_cycle_state": "TERMINATED",
+            "result_state": "SUCCESS"
+          },
+          "task_key": "vincent"
+        }
+      ],
+      "tasks_truncated": false,
+      "start_time": 1797493692335,
+      "end_time": 1797494225094,
+      "run_duration": 532759,
+      "reports": [
+        {
+          "run_id": 358197523195502,
+          "task_key": "vincent",
+          "status": "RETRIEVED",
+          "report": {
+            "diagnostic_metrics": {},
+            "verdict": null,
+            "report_status": "VINCENT_B_LEARNING_HOLD_SPOOLED_ACTUAL_PARITY_ValueError",
+            "stopped_reason": null,
+            "elapsed_minutes": null,
+            "config_hash": null,
+            "profile": null,
+            "platform": null,
+            "quality_claim_allowed": false,
+            "promotion_allowed": false,
+            "completed_candidates": [],
+            "selection": {
+              "lr": null,
+              "step": null,
+              "validation_loss": null,
+              "validation_loss_step0": null,
+              "manifest_sha256": null,
+              "training_helped_on_validation": null
+            },
+            "quality_gate": {
+              "status": "VINCENT_B_LEARNING_HOLD_SPOOLED_ACTUAL_PARITY_ValueError",
+              "promotable": null,
+              "failed": [],
+              "metrics": {
+                "acceptance_opened": false,
+                "actual_model": true,
+                "baseline_calibration": {
+                  "hits": 0,
+                  "mean_nll": 6.031944645775689,
+                  "n": 9
+                },
+                "baseline_fit": {
+                  "hits": 0,
+                  "mean_nll": 5.397771505209116,
+                  "n": 13
+                },
+                "baseline_generated": {
+                  "correct": 0,
+                  "n": 2,
+                  "seconds": 261.43694193299996
+                },
+                "calibration_width": 287,
+                "cpu_threads": 4,
+                "elapsed_s": 485.6481598969999,
+                "fit_width": 287,
+                "max_fit_width": 125,
+                "optimizer_steps": 0,
+                "peak_rss_bytes": 5396672512,
+                "persistent_candidate": false,
+                "promotion_allowed": false,
+                "reference": [
+                  {
+                    "ce": 3.289348840713501,
+                    "changed": 520,
+                    "formerly_frozen_changed": 125,
+                    "formerly_frozen_nonzero": 125,
+                    "forward_backward_s": 11.764268560999994,
+                    "nonzero": 520,
+                    "norm": 16.0474796295166,
+                    "optimizer_s": 12.527996785999903,
+                    "rss_after_backward": 5103738880,
+                    "step": 1
+                  },
+                  {
+                    "ce": 3.214717149734497,
+                    "changed": 520,
+                    "formerly_frozen_changed": 125,
+                    "formerly_frozen_nonzero": 125,
+                    "forward_backward_s": 11.348811009999963,
+                    "nonzero": 520,
+                    "norm": 12.356379508972168,
+                    "optimizer_s": 33.782117624999955,
+                    "rss_after_backward": 5295222784,
+                    "step": 2
+                  }
+                ],
+                "reference_steps": 2,
+                "scientific_admission": false,
+                "selected_verified": 8,
+                "selection_capacity": {
+                  "funding": 1701,
+                  "margin": 682,
+                  "pnl": 1248,
+                  "sizing": 1364
+                },
+                "selection_quarantine": {
+                  "blocked": 30,
+                  "conflict": 48,
+                  "duplicate": 69
+                },
+                "source_custody": {
+                  "bytes": 10476580,
+                  "files": 6,
+                  "persistent_write": false
+                },
+                "source_files_verified": 48
+              },
+              "recorded_candidate_replies": null,
+              "recorded_base_replies": null
+            },
+            "data": {
+              "train_rows": null,
+              "test_rows": null,
+              "supervised_tokens": null,
+              "trainable_params": null
+            },
+            "sequence_length": null,
+            "generation_limit": null,
+            "source_integrity": null,
+            "dependency_lock_ok": null
+          }
+        }
+      ],
+      "automatic_monitor": {
+        "run_id": 82693068350132,
+        "checks": 3,
+        "failures": 0,
+        "checked_ms": 1797494309234,
+        "state": "TERMINATED",
+        "task_state": "TERMINATED",
+        "reconciled": true,
+        "next_check_ms": null
+      },
+      "settings": {
+        "job_id": 670054184795250,
+        "commit": "c817d119c9c1c401d7bf41cb69690249ebf86668",
+        "job_timeout_seconds": 0,
+        "task_timeout_seconds": 0,
+        "a10": false,
+        "cpu_only": true,
+        "task_execution_ms": 521000,
+        "quota_signal": false,
+        "provider_quota_denied": false
+      },
+      "registration": "research-journal"
+    }
+  ],
+  "interpretation": "Engineering sequence loss decrease and tensor-level full-network displacement are not independent accuracy or promotion evidence. Continue B terminal reconciliation before A submission; no overlap, private publication or paid fallback."
+}
