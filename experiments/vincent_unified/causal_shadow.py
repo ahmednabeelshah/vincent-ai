@@ -85,8 +85,8 @@ class CausalShadow(nn.Module):
         return result
 
 def same(a,b):
-    return torch.equal(a.detach().contiguous().view(torch.uint8),
-                       b.detach().contiguous().view(torch.uint8))
+    return torch.equal(a.detach().contiguous().reshape(-1).view(torch.uint8),
+                       b.detach().contiguous().reshape(-1).view(torch.uint8))
 
 def main():
     from experiments.v9b_engine.workload import fixture,tensors,stress
