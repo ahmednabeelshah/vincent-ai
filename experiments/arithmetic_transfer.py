@@ -1,4 +1,4 @@
-"""Bounded public sequential arithmetic transfer diagnostic."""
+"""Operation-conditioned continual learning diagnostic; isolated arm has additional capacity."""
 import json, random, time, os
 import torch
 from torch.nn import functional as F
@@ -19,10 +19,31 @@ def tensors(rows,width,sub):
     y=torch.tensor([[int(c) for c in str(b-a if sub else a+b).zfill(width+1)[::-1]] for a,b in rows])
     return x,y
 
+class OperationColumns(torch.nn.Module):
+    """Explicit task conditioning, with optional frozen independent pathways."""
+    def __init__(self, seed, isolated):
+        super().__init__()
+        self.shared=NeuralColumns("recurrent",seed)
+        self.operation=torch.nn.Embedding(2,32)
+        self.isolated=isolated
+        self.second=NeuralColumns("recurrent",seed) if isolated else None
+
+    def forward(self,x,sub=False):
+        m=self.second if self.isolated and sub else self.shared
+        h=m.input_proj(m.embed(x).flatten(-2))
+        h=h+self.operation.weight[int(sub)]
+        state=m.initial.expand(h.shape[0],-1)
+        timeline=[]
+        for step in h.unbind(1):
+            state=m.cell(step,state)
+            timeline.append(state)
+        h=torch.stack(timeline,dim=1)
+        return m.head(h+m.ff(m.norm(h)))
+
 @torch.no_grad()
-def score(m, data):
+def score(m, data, sub=False):
     x,y=data
-    return float(m(x).argmax(-1).eq(y).all(-1).float().mean())
+    return float(m(x,sub).argmax(-1).eq(y).all(-1).float().mean())
 
 def run():
     ensure()
@@ -32,28 +53,28 @@ def run():
     train={}
     fresh={}
     for width in (2,3,4):
-        rows=panel(width,82931+width,1280)
-        random.Random(38291+width).shuffle(rows)
+        rows=panel(width,983721+width,1280)
+        random.Random(982913+width).shuffle(rows)
         train[width]=rows[:1024]
         fresh[width]=rows[1024:]
         require(not set(train[width]) & set(fresh[width]),"overlap")
     results=[]
     for seed in SEEDS:
-        for mode in ("two_digit","mixed_length","mixed_replay"):
-            m=NeuralColumns("recurrent",seed)
+        for mode in ("conditioned_sequential","conditioned_replay","isolated_replay"):
+            m=OperationColumns(seed,mode=="isolated_replay")
             opt=torch.optim.AdamW(m.parameters(),lr=.003,foreach=False)
             gen=torch.Generator().manual_seed(seed+81)
             pools={(w,s):tensors(train[w],w,s) for w in (2,3) for s in (False,True)}
             positions=0
             for step in range(768):
                 sub=step>=512
-                width=2 if mode=="two_digit" else 2+step%2
-                if mode=="mixed_replay" and sub and step%4==0: sub=False
+                width=2+(step//2)%2
+                if mode!="conditioned_sequential" and sub and step%4==0: sub=False
                 x,y=pools[width,sub]
                 # Match supervised positions: 12 examples x 3 or 9 x 4.
                 idx=torch.randint(len(x),(36//(width+1),),generator=gen)
                 opt.zero_grad(set_to_none=True)
-                loss=F.cross_entropy(m(x[idx]).flatten(0,1),y[idx].flatten())
+                loss=F.cross_entropy(m(x[idx],sub).flatten(0,1),y[idx].flatten())
                 require(bool(torch.isfinite(loss)),"nonfinite")
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(m.parameters(),1.)
@@ -65,6 +86,6 @@ def run():
                     require(time.monotonic()-start<240 and process_memory_stats()["peak_rss_bytes"]<2**31,"resource cap")
             require(positions==768*36,"position match")
             after={str(w):score(m,tensors(fresh[w],w,False)) for w in (2,3,4)}
-            subtraction={str(w):score(m,tensors(fresh[w],w,True)) for w in (2,3,4)}
-            results.append(dict(seed=seed,arm=mode,addition_before=before,addition_after=after,subtraction=subtraction,positions=positions))
+            subtraction={str(w):score(m,tensors(fresh[w],w,True),True) for w in (2,3,4)}
+            results.append(dict(seed=seed,arm=mode,addition_before=before,addition_after=after,subtraction=subtraction,positions=positions,parameters=sum(p.numel() for p in m.parameters())))
     print("TRANSFER_RESULT",json.dumps(dict(results=results,updates=4*3*768,positions=4*3*768*36,wall_seconds=time.monotonic()-start,peak_rss_bytes=process_memory_stats()["peak_rss_bytes"],panel_digest=stable_digest(fresh),actual_617m_training=False,private_acceptance=False,auto_promoted=False),sort_keys=True),flush=True)
