@@ -1,0 +1,30 @@
+{
+  "scope": "public_synthetic_only",
+  "head_sha": "3a7274e20f660c8955e9bc53f45da11e5838fc68",
+  "run_id": 50233622296,
+  "conclusion": "success",
+  "jobs": [
+    {
+      "id": 154929255496,
+      "suite": "factory",
+      "tests": 11
+    },
+    {
+      "id": 154929255169,
+      "suite": "vri",
+      "tests": 9
+    },
+    {
+      "id": 154929255726,
+      "suite": "acceptance-native",
+      "tests": 34
+    }
+  ],
+  "total_tests": 54,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "new_tests": 8,
+  "actual_model": false,
+  "logs_inspected": true
+}

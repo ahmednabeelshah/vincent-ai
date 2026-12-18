@@ -1,0 +1,52 @@
+name: Vincent native CAS durable pin contract
+on:
+  push:
+    branches: [research/vincent-integrated-intelligence]
+    paths:
+      - 'bridge/native_cas_journal.py'
+      - 'bridge/test_native_cas_journal.py'
+      - '.github/workflows/vincent-native-cas-pin.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-native-cas-pin-bounded
+  cancel-in-progress: false
+jobs:
+  native-pin-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      NUMBA_THREADING_LAYER: workqueue
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Independently test native pin and exact continuation
+        run: |
+          python - <<'PY'
+          import json, unittest
+          from experiments.v9b_engine.resources import enter
+          print("NATIVE_PIN_RESOURCES",json.dumps(enter(threads=2)),flush=True)
+          import torch
+          torch.set_num_threads(2)
+          suite=unittest.defaultTestLoader.loadTestsFromName("bridge.test_native_cas_journal")
+          result=unittest.TextTestRunner(verbosity=2).run(suite)
+          print("NATIVE_PIN_RESULT",json.dumps(dict(scope="public_synthetic_only",tests=result.testsRun,
+                failures=len(result.failures),errors=len(result.errors),success=result.wasSuccessful())),flush=True)
+          if not result.wasSuccessful():raise SystemExit(1)
+          PY

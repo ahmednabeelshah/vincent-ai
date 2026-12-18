@@ -1,0 +1,20 @@
+{
+  "status": "SUBMITTED",
+  "commit": "e49f452d9d43d9bfbf189ab36a81258101d4fd03",
+  "digest": "33719bd5ca80d8163e0886fe95ea9449aaa086cad369dd8b4665abb2f11aef7d",
+  "accelerator": "CPU",
+  "paid_compute": false,
+  "job_timeout_seconds": 0,
+  "task_timeout_seconds": 0,
+  "job_id": 10967164923369,
+  "run_id": 697849198775270,
+  "task_run_id": 621810098206578,
+  "registered": true,
+  "settings_verified": true,
+  "state": "RUNNING",
+  "review_ci": 50213594273,
+  "scope": "private_actual_native_content_history_zero_update",
+  "quality_claim_allowed": false,
+  "promotion_allowed": false,
+  "terminal_verified": false
+}

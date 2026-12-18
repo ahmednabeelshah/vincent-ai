@@ -1,6 +1,6 @@
 # Integrated private execution and verifier — contract v1.1 (2026-12-18)
 
-## Recovered admission (preliminary; actual run not yet terminal)
+## Recovered admission (actual diagnostic terminal, content-history running)
 
 The earlier DENIED came from a malformed request identifier (33 rather than 32
 hex characters). The current CPU route uses the first 32 characters of the
@@ -13,12 +13,7 @@ Correct request identifier aeb0daedca6516aaa1cd3779c5881f9a.
 Prepare READY and submit once returned registered=true, settings_verified=true,
 accelerator CPU, paid_compute=false, zero job/task timeout (application guard
 2100 seconds). Provider job 968102127439152, run 428409781880058, task
-805499130943815. Independently read RUNNING, no quota signal. No training,
-acceptance, quality result or full checkpoint claimed. Existing private route
-remains exclusive; do not repeat or use legacy/GPU routes. Reconcile terminal
-application result and idle registries before further admission. Next distinct
-content history qualification source e49f452d9d43d9bfbf189ab36a81258101d4fd03,
-review 50213594273, exact reviewed source only and no learning updates.
+805499130943815. Independently verified provider TERMINATED/SUCCESS and actual application UNIFIED_DECISION_PROBE_COMPLETE; no quota signal. 58 source files verified, 4 threads, 545.750s app / 585.595s provider, 4,125,618,176B peak RSS; immutable parent unchanged, zero optimizer steps and acceptance unopened. 4 valid train-only pairs (8 decisions): 0/8 top-1, mean rank 39.375, 2/4 positive mean contrast, 0/4 both signed decisions correct; centered margin 0.0139478. These are train-only first-divergence measurements, not heldout generated learning. Receipt private-428409781880058.json. No repeat. After terminal reconciliation, subsequent distinct content-history source e49f452d9d43d9bfbf189ab36a81258101d4fd03, review 50213594273, fresh exact review + prepare READY, submitted once: job 10967164923369/run 697849198775270/task 621810098206578, registered RUNNING, settings verified free CPU only. Eight audited actual tokens planned and zero optimizer steps; qualification not yet verified. Receipt private-697849198775270-admission.json. Existing private route remains exclusive; do not repeat or use legacy/GPU routes.
 
 ## Independently protected verifier implementation
 
@@ -143,3 +138,52 @@ do not wire verdicts into adaptive rewards. Native content-history is a
 zero-update architecture contract, not intelligence acquisition. Actual
 challenge A/B/C/D qualification remains HOLD until matched training, retention,
 heldout generalization, exact full-state continuation and independent admission.
+
+## Actual diagnostic interpretation and next candidate research
+Actual centered signed contrast rose across the three layer-lens projections
+(-0.08309, -0.01660, +0.01395), but all eight target tokens failed top-1. The
+largest observed bank-output gradient norm was 0.76446, smallest 0.00378
+(202.47x), bank index 23 had the largest gradient and negative signed
+omission contribution -0.02109; bank index 17 had the greatest positive
+omission contribution +0.02255. Observed Pearson association of gradient norm /
+signed omission = -0.352, route weight / signed omission = +0.102 (descriptive
+27 dependent banks, four train-only pairs). 14 positive and 13 negative
+omission contributions; do not rank, prune or route banks solely by gradient
+or gate weight. These actual omission interventions affect these contexts,
+not generalized causal evidence. No learning, retention or speed superiority.
+
+Next distinct actual intelligence pilot: preregister matched native CE versus
+same complete answer CE + paired first-divergence centered contrast, plus
+a shuffled-foil control preserving true answer targets and training tokens.
+Use fresh eligible development prompts and retention audits, fixed parser,
+independent train-family and semantic exclusion; never open acceptance.
+Measure generated exact answers, correct token rank, paired signed margins,
+per-family retention, training/inference CPU/RSS and exact optimizer clocks.
+Require verified native content contract and authorized training/custody
+admission; do not run from an unreviewed or moving branch. No scientific
+qualification from selected train cohorts.
+
+## Native Journal integration (new, test pending at commit)
+`bridge/native_cas_journal.py` implements opt-in CASJournal and protected
+append-only SQLite RootRegistry. A native checkpoint is registered only
+after capacity admission, local native Journal verification, immutable
+publication, byte-exact remote readback + independent local restore, native
+schema/clock verification and exclusive-lease recheck. Registry append pins
+step/root/previous atomically with expected-root semantics. A failure before
+registration poisons the disposable trainer; reopen fresh scratch from last
+registered root. Corruption can fall back to older pinned remote roots but
+new publication is locked until independent rollback review. Provider and
+capacity errors are never classified as corruption. Frozen buffers are
+checked against the parent-bound digest and remain in the independently
+verified immutable parent; full-mode promoted parameters and optimizer
+moments are segmented local Journal state. RootRegistry requires persistent
+private owner-only POSIX SQLite, not FUSE; actual deployment is not claimed.
+The independent named-stream RNG envelope and data-cursor commitments remain
+required for real full-state workloads. No private read/write or model update
+through this adapter yet.
+
+Public 54/54 pass on 3a7274e20f660c8955e9bc53f45da11e5838fc68, workflow
+50233622296, 11+9+34 tests; eight new custody/verifier tests. Exact logs and
+resource admission inspected. Scope public fixtures only. Separate targeted
+native pin workflow exercises registry restore and interruption without
+repeating the completed 54-test suite.
