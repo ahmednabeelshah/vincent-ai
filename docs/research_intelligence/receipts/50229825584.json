@@ -1,0 +1,70 @@
+{
+  "schema": "integrated-evidence-v1",
+  "date": "2026-12-18",
+  "source": "bf485f3ca31a0044681efaec19f40c319416a008",
+  "run_id": 50229825584,
+  "scope": "public_synthetic_only",
+  "tests": 39,
+  "failures": 0,
+  "jobs": [
+    {
+      "job_id": 154916956234,
+      "suite": "factory",
+      "tests": 11,
+      "seconds": 8.187,
+      "address_limit": 13408411033
+    },
+    {
+      "job_id": 154916955839,
+      "suite": "vri",
+      "tests": 9,
+      "seconds": 28.287,
+      "address_limit": 13354773504
+    },
+    {
+      "job_id": 154916956143,
+      "suite": "acceptance-native",
+      "tests": 19,
+      "seconds": 0.927,
+      "address_limit": 13405284556
+    }
+  ],
+  "prior_actual_reverified": [
+    {
+      "run": 683967774685216,
+      "status": "ACTUAL_TRAINING_STATE_RECOVERY_PASS",
+      "tensors": 395,
+      "snapshot_bytes": 883193490,
+      "continuation_exact": true
+    },
+    {
+      "run": 210780067783686,
+      "updates": 16,
+      "generated_fit": 2,
+      "generated_fit_n": 4,
+      "generated_calibration": 0,
+      "generated_calibration_n": 4,
+      "provider_seconds": 293.419,
+      "peak_rss_bytes": 2906222592
+    },
+    {
+      "run": 378105143250751,
+      "updates": 16,
+      "generated_fit": 2,
+      "generated_fit_n": 4,
+      "generated_calibration": 0,
+      "generated_calibration_n": 4,
+      "provider_seconds": 973.271,
+      "peak_rss_bytes": 3462017024
+    }
+  ],
+  "private_prepare": {
+    "workload": "research-cpu-v1",
+    "source": "d9ddbdbde27a571f886b5372fad12aba58c9d388",
+    "review": "aeb0daedca6516aaa1cd3779c5881f9ac3c220ea5f9fa6e21b59b0f0c9a66f3b",
+    "status": "DENIED",
+    "submitted": false
+  },
+  "actual_scientific_qualification": false,
+  "auto_promotion": false
+}
