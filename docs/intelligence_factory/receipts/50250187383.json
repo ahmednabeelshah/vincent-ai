@@ -1,0 +1,29 @@
+{
+  "scope": "public_synthetic_cpu_demonstration",
+  "head_sha": "07f1a7e0127297c1c211e2cb1652c9fb4127ddbb",
+  "run_id": 50250187383,
+  "review_ci_run_id": 50250187573,
+  "workflow": ".github/workflows/vincent-intelligence-factory.yml",
+  "jobs": {
+    "unit_tests": {
+      "job_id": 154983414672,
+      "conclusion": "success"
+    },
+    "e2e_demo": {
+      "job_id": 154983414933,
+      "conclusion": "success"
+    }
+  },
+  "verified_upgrades": [
+    "AntitheticResidualBranch exported from vincent.factory with exact step-0 preservation and nonzero step-0 inner gradients"
+  ],
+  "prior_archived_receipts": [
+    "docs/intelligence_factory/receipts/50220658280.json"
+  ],
+  "invariants": {
+    "cpu_only": true,
+    "auto_promoted": false,
+    "external_llm_api_used": false,
+    "frontier_intelligence_claimed": false
+  }
+}
