@@ -1,0 +1,57 @@
+{
+  "schema": "integrated-evidence-v1",
+  "source": "a7f608670df6f9dfb4635f0eafcbb1426d0425b8",
+  "run": 50230957351,
+  "review_run": 50230957355,
+  "scope": "public_synthetic_only",
+  "tests": 46,
+  "failures": 0,
+  "jobs": [
+    {
+      "id": 154920591147,
+      "suite": "factory",
+      "tests": 11,
+      "seconds": 9.562,
+      "address_limit": 13412272128
+    },
+    {
+      "id": 154920590755,
+      "suite": "acceptance-native",
+      "tests": 26,
+      "seconds": 3.719,
+      "address_limit": 13429081292
+    },
+    {
+      "id": 154920590871,
+      "suite": "vri",
+      "tests": 9,
+      "seconds": 28.864
+    }
+  ],
+  "native_fixture": {
+    "parameters": 3433107,
+    "added": 2056,
+    "peers": 27,
+    "blocks": 56,
+    "exact_resume": true,
+    "step1_loss": 7.023168087005615,
+    "step2_loss": 6.855827331542969,
+    "actual_weights": false
+  },
+  "private_custody_inventory": {
+    "private": true,
+    "immutable_releases": 10,
+    "assets": 124,
+    "observed_used_bytes": 5396907223,
+    "original_release": 484448688,
+    "original_bytes": 872249716,
+    "remaining_capacity_verified": false,
+    "transfer_allowance_verified": false
+  },
+  "private_prepare_status": "DENIED",
+  "actual_model_training_this_integration": false,
+  "automatic_promotion": false,
+  "phase1_engineering_status": "PARTIAL_PUBLIC_PASS",
+  "phase2_status": "HOLD_PRIVATE_ADMISSION",
+  "phase3_contract_ready": true
+}

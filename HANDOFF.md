@@ -1,3 +1,7 @@
+# Integrated programme verified source — 2026-12-18
+
+Public integration code `a7f608670df6f9dfb4635f0eafcbb1426d0425b8`, CI 50230957351 SUCCESS 46/46 (jobs 154920591147, 154920590755, 154920590871). [Independent evidence and Phase 3 contract](docs/research_intelligence/INTEGRATED_PHASE_CONTRACT.md); [receipt](docs/research_intelligence/receipts/50230957351.json). Native public 27-bank/56-block graph training and exact segmented resume measured. Actual scientific qualification HOLD: existing exact CPU decision prepare DENIED, no submission. Restore standing policy/zero-timeout, free quota, ACL, registry/lease and custody evidence; do not bypass or repeat old actual tests. Independent verifier provisioning, real dataset rights and actual four challenge executions remain open. Preserve all older branches and immutable parent. Gemini coordination issue #14 comment 7831005156. No deployment or indefinite operation.
+
 # Integrated VRI/VIF branch handoff — 2026-12-18
 
 Read [integrated contract v1](docs/research_intelligence/INTEGRATED_PHASE_CONTRACT.md). This branch imports the latest VRI/VIF sources and verified supplementary native custody code. Legacy discovery is not qualification. New acceptance ledger is a private-verifier interface only, not activated. Actual-model experiments remain HOLD pending independent private execution admission. All earlier handoffs retained below.
