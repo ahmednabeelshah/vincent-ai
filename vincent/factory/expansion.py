@@ -5,6 +5,8 @@ keeping parent checkpoints strictly immutable.
 
 Supports:
   - Function-preserving zero-initialized residual extensions
+  - Function-preserving antithetic residual extensions (AntitheticResidualBranch:
+    exact step-0 logit preservation + immediate non-zero step-0 inner gradients)
   - Selective addition of trainable cognitive neural modules
   - Function-preserving depth expansion (zero-init residual transformer block)
   - Function-preserving FFN width expansion (Net2Wider-style zero-column pad)
@@ -21,6 +23,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import torch
 from torch import nn
 
+from .antithetic import AntitheticResidualBranch
 from .cognitive import build_cognitive_module
 from .compiler import ArchitectureCompiler, ComponentSpec, FactoryTransformerBlock, VincentFactoryLM, ZeroInitResidualBlock
 from .contracts import ResourceBudget, model_state_digest, require, stable_digest
@@ -216,6 +219,21 @@ class ProgressiveExpansionEngine:
                 self.compiler.attach_to_native(
                     child,
                     ComponentSpec(name=name, kind="residual_branch", kwargs={"rank": rank}),
+                    verify_preservation=True,
+                )
+
+        elif expansion_kind == "antithetic_residual":
+            rank = int(spec.get("rank", 16))
+            init_std = float(spec.get("init_std", 0.08))
+            seed = int(spec.get("seed", 261218))
+            name = str(spec.get("name", f"antithetic_ext_{len(getattr(child, 'extension_order', []))}"))
+            branch = AntitheticResidualBranch(int(child.d_model), rank=rank, init_std=init_std, seed=seed)
+            if isinstance(child, VincentFactoryLM):
+                child.attach_extension(name, branch)
+            else:
+                self.compiler.attach_to_native(
+                    child,
+                    ComponentSpec(name=name, kind="antithetic_residual", kwargs={"rank": rank, "init_std": init_std, "seed": seed}),
                     verify_preservation=True,
                 )
 
