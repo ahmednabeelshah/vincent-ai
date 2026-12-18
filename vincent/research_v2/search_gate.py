@@ -45,7 +45,7 @@ def finalize_family(panels):
     require(len({p["label"] for p in panels}) == len(panels), "duplicate panel")
     rows = [dict(r, panel=p["label"], binding=p["binding"])
             for p in panels for r in p["comparisons"]]
-    require(1 <= len(rows) <= 64, "family size")
+    require(1 <= len(rows) <= 128, "family size")
     for row, p in zip(rows, holm_bonferroni([r["two_sided_signflip_p"] for r in rows])):
         row["holm_p"] = p
         row["exploratory_superiority"] = bool(p < .05 and row["mean_delta"] >= .02 and row["ci95_low"] > 0)
