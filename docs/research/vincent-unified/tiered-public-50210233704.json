@@ -1,0 +1,396 @@
+{
+  "source": "991110e888fea98bee385bf4d9194170d1b2ee75",
+  "review": {
+    "run": 50210233713,
+    "job": 154852644167,
+    "conclusion": "success"
+  },
+  "run": 50210233704,
+  "conclusion": "success",
+  "contracts": {
+    "job": 154852644586,
+    "admission": {
+      "cpu_count": 2,
+      "address_limit": 13128573952,
+      "torch": "2.11.0+cpu",
+      "python": "3.12.16",
+      "profile": "github-public",
+      "available_bytes": 15445381120,
+      "budget_ceiling": 13128573952
+    },
+    "tests": 3,
+    "rows": [
+      {
+        "mode": "fast",
+        "storage": "TieredSpool",
+        "gradient": 11081260,
+        "ram": 4,
+        "proof": "02585e285c4133121735cca43e87dd1cd91ca5345f7b174042b505f0f7d631d6"
+      },
+      {
+        "mode": "adaptive",
+        "storage": "TieredSpool",
+        "gradient": 636928,
+        "ram": 16388,
+        "proof": "91caa5e7cb58818e69cac6bd26a3ba84576f43dfb5784b92b163c8c0e5c073c4"
+      },
+      {
+        "mode": "full",
+        "storage": "TieredSpool",
+        "gradient": 13724204,
+        "ram": 6862100,
+        "proof": "17fb32bb00e708cd4b95682441a9f73472658222a986e20f246ec7d89c561079"
+      },
+      {
+        "mode": "adaptive",
+        "storage": "TieredSpool",
+        "gradient": 636928,
+        "ram": 636924,
+        "proof": "92621da75fe029340296abf03c1d3cd55104d0152baab36b837b422784fcf954"
+      },
+      {
+        "mode": "fast",
+        "storage": "GradientSpool",
+        "gradient": 11081260,
+        "ram": 0,
+        "proof": "9057d86c9a16922b3e92b402f113c8eb371b6042f154b844b4f74f01c30d5ce3"
+      },
+      {
+        "mode": "full",
+        "storage": "Resident",
+        "gradient": 13724204,
+        "ram": 13724204,
+        "proof": "1682c87cb4a0994850941a6460b427729194a621baad55c9d5d380b1f88e9eb4"
+      }
+    ],
+    "memory": {
+      "virtual": 872902656,
+      "rss": 459472896,
+      "peak_virtual": 886366208,
+      "peak_rss": 472948736
+    }
+  },
+  "pressure": {
+    "job": 154852644239,
+    "rows": [
+      {
+        "budget": 0,
+        "gradient_scratch": 50594360,
+        "moment_scratch": 101188720,
+        "elements": 12648590,
+        "records": [
+          {
+            "capture": 0.4455855160000084,
+            "wall": 1.9875104130000096,
+            "cpu": 1.498153732,
+            "proof": "2be5453f2fa34a01e01aea7a32544ffc66bb9d42ef099b6c1e691bd65b2cd5c5"
+          },
+          {
+            "capture": 0.4072266730000109,
+            "wall": 1.1480459800000062,
+            "cpu": 1.7819871030000005,
+            "proof": "03d8a67bbb5ed983c857a7f32cdd4dd066b302ed2e0778f3d7e9ff7e3a93195b"
+          },
+          {
+            "capture": 0.43444439400001045,
+            "wall": 1.2069037690000073,
+            "cpu": 1.8253369680000002,
+            "proof": "e8d5e2a391c9ea7852b26f3a1428abd71e01c40e0520fdf2522299b6ab153f30"
+          },
+          {
+            "capture": 0.4340611259999889,
+            "wall": 1.1492482539999997,
+            "cpu": 1.7765570089999994,
+            "proof": "e3f8d16e96d8ad9f46ae5c3666f1710cbf1c49e431c081787afe2b08ce5fb7c1"
+          }
+        ],
+        "memory": {
+          "virtual": 1058189312,
+          "rss": 455311360,
+          "peak_virtual": 1257140224,
+          "peak_rss": 654086144
+        },
+        "admission": {
+          "cpu_count": 4,
+          "address_limit": 13427493683,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15797051392,
+          "budget_ceiling": 13427493683
+        },
+        "process_wall": 9.310770364999996
+      },
+      {
+        "budget": 12582916,
+        "gradient_scratch": 38011444,
+        "moment_scratch": 101188720,
+        "elements": 12648590,
+        "records": [
+          {
+            "capture": 0.33154933699999845,
+            "wall": 1.140216572,
+            "cpu": 1.509275637,
+            "proof": "2be5453f2fa34a01e01aea7a32544ffc66bb9d42ef099b6c1e691bd65b2cd5c5"
+          },
+          {
+            "capture": 0.3189569629999909,
+            "wall": 1.0204652789999926,
+            "cpu": 1.738706563,
+            "proof": "03d8a67bbb5ed983c857a7f32cdd4dd066b302ed2e0778f3d7e9ff7e3a93195b"
+          },
+          {
+            "capture": 0.36295450300001164,
+            "wall": 0.9979072290000062,
+            "cpu": 1.7205742370000001,
+            "proof": "e8d5e2a391c9ea7852b26f3a1428abd71e01c40e0520fdf2522299b6ab153f30"
+          },
+          {
+            "capture": 0.359541796000002,
+            "wall": 0.9975235590000011,
+            "cpu": 1.77448229,
+            "proof": "e3f8d16e96d8ad9f46ae5c3666f1710cbf1c49e431c081787afe2b08ce5fb7c1"
+          }
+        ],
+        "memory": {
+          "virtual": 1062055936,
+          "rss": 458571776,
+          "peak_virtual": 1288568832,
+          "peak_rss": 684990464
+        },
+        "admission": {
+          "cpu_count": 4,
+          "address_limit": 13230240153,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15564988416,
+          "budget_ceiling": 13230240153
+        },
+        "process_wall": 7.247214036000003
+      },
+      {
+        "budget": 37748740,
+        "gradient_scratch": 12845620,
+        "moment_scratch": 101188720,
+        "elements": 12648590,
+        "records": [
+          {
+            "capture": 0.20801029499999402,
+            "wall": 0.9823576470000006,
+            "cpu": 1.460247328,
+            "proof": "2be5453f2fa34a01e01aea7a32544ffc66bb9d42ef099b6c1e691bd65b2cd5c5"
+          },
+          {
+            "capture": 0.2167667840000007,
+            "wall": 0.7951284540000074,
+            "cpu": 1.7374951060000003,
+            "proof": "03d8a67bbb5ed983c857a7f32cdd4dd066b302ed2e0778f3d7e9ff7e3a93195b"
+          },
+          {
+            "capture": 0.21077776200000642,
+            "wall": 0.7212039770000018,
+            "cpu": 1.7261696830000002,
+            "proof": "e8d5e2a391c9ea7852b26f3a1428abd71e01c40e0520fdf2522299b6ab153f30"
+          },
+          {
+            "capture": 0.26328340099999537,
+            "wall": 0.8355595809999983,
+            "cpu": 1.7818688509999996,
+            "proof": "e3f8d16e96d8ad9f46ae5c3666f1710cbf1c49e431c081787afe2b08ce5fb7c1"
+          }
+        ],
+        "memory": {
+          "virtual": 1057878016,
+          "rss": 454389760,
+          "peak_virtual": 1294581760,
+          "peak_rss": 690892800
+        },
+        "admission": {
+          "cpu_count": 4,
+          "address_limit": 13018645913,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15316054016,
+          "budget_ceiling": 13018645913
+        },
+        "process_wall": 6.527478932999998
+      },
+      {
+        "budget": 37748740,
+        "gradient_scratch": 12845620,
+        "moment_scratch": 101188720,
+        "elements": 12648590,
+        "records": [
+          {
+            "capture": 0.2594217549999911,
+            "wall": 0.6466707529999951,
+            "cpu": 1.6077018550000002,
+            "proof": "2be5453f2fa34a01e01aea7a32544ffc66bb9d42ef099b6c1e691bd65b2cd5c5"
+          },
+          {
+            "capture": 0.23174363600000447,
+            "wall": 1.1543533730000064,
+            "cpu": 1.755938488,
+            "proof": "03d8a67bbb5ed983c857a7f32cdd4dd066b302ed2e0778f3d7e9ff7e3a93195b"
+          },
+          {
+            "capture": 0.21459644200000128,
+            "wall": 0.7282016080000062,
+            "cpu": 1.7410619729999999,
+            "proof": "e8d5e2a391c9ea7852b26f3a1428abd71e01c40e0520fdf2522299b6ab153f30"
+          },
+          {
+            "capture": 0.23901279399998998,
+            "wall": 0.7402573099999898,
+            "cpu": 1.7365935149999991,
+            "proof": "e3f8d16e96d8ad9f46ae5c3666f1710cbf1c49e431c081787afe2b08ce5fb7c1"
+          }
+        ],
+        "memory": {
+          "virtual": 1057882112,
+          "rss": 454529024,
+          "peak_virtual": 1294585856,
+          "peak_rss": 691023872
+        },
+        "admission": {
+          "cpu_count": 4,
+          "address_limit": 12916666368,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15196078080,
+          "budget_ceiling": 12916666368
+        },
+        "process_wall": 6.455722888000011
+      },
+      {
+        "budget": 12582916,
+        "gradient_scratch": 38011444,
+        "moment_scratch": 101188720,
+        "elements": 12648590,
+        "records": [
+          {
+            "capture": 0.36545455499999946,
+            "wall": 1.3710459130000032,
+            "cpu": 1.505017578,
+            "proof": "2be5453f2fa34a01e01aea7a32544ffc66bb9d42ef099b6c1e691bd65b2cd5c5"
+          },
+          {
+            "capture": 0.3227460309999941,
+            "wall": 1.1876676529999912,
+            "cpu": 1.7540156110000003,
+            "proof": "03d8a67bbb5ed983c857a7f32cdd4dd066b302ed2e0778f3d7e9ff7e3a93195b"
+          },
+          {
+            "capture": 0.3662684949999999,
+            "wall": 1.034453518999996,
+            "cpu": 1.7405079949999998,
+            "proof": "e8d5e2a391c9ea7852b26f3a1428abd71e01c40e0520fdf2522299b6ab153f30"
+          },
+          {
+            "capture": 0.3702983940000024,
+            "wall": 1.0095683629999996,
+            "cpu": 1.7806660440000002,
+            "proof": "e3f8d16e96d8ad9f46ae5c3666f1710cbf1c49e431c081787afe2b08ce5fb7c1"
+          }
+        ],
+        "memory": {
+          "virtual": 1062060032,
+          "rss": 458690560,
+          "peak_virtual": 1288556544,
+          "peak_rss": 685096960
+        },
+        "admission": {
+          "cpu_count": 4,
+          "address_limit": 12861545676,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15131230208,
+          "budget_ceiling": 12861545676
+        },
+        "process_wall": 7.761649124000002
+      },
+      {
+        "budget": 0,
+        "gradient_scratch": 50594360,
+        "moment_scratch": 101188720,
+        "elements": 12648590,
+        "records": [
+          {
+            "capture": 0.3836512630000044,
+            "wall": 1.4448626829999967,
+            "cpu": 1.5113744100000002,
+            "proof": "2be5453f2fa34a01e01aea7a32544ffc66bb9d42ef099b6c1e691bd65b2cd5c5"
+          },
+          {
+            "capture": 0.42146228599999347,
+            "wall": 1.184736878999999,
+            "cpu": 1.8141936400000005,
+            "proof": "03d8a67bbb5ed983c857a7f32cdd4dd066b302ed2e0778f3d7e9ff7e3a93195b"
+          },
+          {
+            "capture": 0.44323048900000117,
+            "wall": 1.184666973000006,
+            "cpu": 1.8081854219999993,
+            "proof": "e8d5e2a391c9ea7852b26f3a1428abd71e01c40e0520fdf2522299b6ab153f30"
+          },
+          {
+            "capture": 0.41766841600001214,
+            "wall": 1.193850903000012,
+            "cpu": 1.786111549000001,
+            "proof": "e3f8d16e96d8ad9f46ae5c3666f1710cbf1c49e431c081787afe2b08ce5fb7c1"
+          }
+        ],
+        "memory": {
+          "virtual": 1057890304,
+          "rss": 454541312,
+          "peak_virtual": 1256841216,
+          "peak_rss": 653279232
+        },
+        "admission": {
+          "cpu_count": 4,
+          "address_limit": 12868080640,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15138918400,
+          "budget_ceiling": 12868080640
+        },
+        "process_wall": 8.14922679
+      }
+    ],
+    "result": {
+      "sha": "991110e888fea98bee385bf4d9194170d1b2ee75",
+      "exact": true,
+      "arms": {
+        "0": {
+          "median_step": [
+            1.1780760115000035,
+            1.1892938910000055
+          ],
+          "peak_rss": 654086144,
+          "gradient_scratch": 50594360
+        },
+        "12582916": {
+          "median_step": [
+            1.0091862539999994,
+            1.1110605859999936
+          ],
+          "peak_rss": 685096960,
+          "gradient_scratch": 38011444
+        },
+        "37748740": {
+          "median_step": [
+            0.8153440175000028,
+            0.734229458999998
+          ],
+          "peak_rss": 691023872,
+          "gradient_scratch": 12845620
+        }
+      }
+    }
+  }
+}

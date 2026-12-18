@@ -1,0 +1,357 @@
+{
+  "source": "6922deef83db6441585576f3fa7560ad8a3d4431",
+  "run": 50206067770,
+  "conclusion": "success",
+  "jobs": [
+    {
+      "job": 154838735715,
+      "arms": [
+        {
+          "seed": 1993,
+          "persistent": true,
+          "initial": "b892aed64765f442b414d9cd30fbbc134182aec7b5135eb8b76114702fb1e5d3",
+          "updates": 128,
+          "input_tokens": 58652,
+          "parameters": 2803340,
+          "train_s": 14.044560232999999,
+          "scores": {
+            "2": {
+              "n": 112,
+              "exact": 112,
+              "path": 112,
+              "both": 56,
+              "premature_stop": 0,
+              "fork_value": 112,
+              "correct_stop": 112,
+              "opposite_fork_value": 0
+            },
+            "3": {
+              "n": 112,
+              "exact": 112,
+              "path": 112,
+              "both": 56,
+              "premature_stop": 0,
+              "fork_value": 112,
+              "correct_stop": 112,
+              "opposite_fork_value": 0
+            },
+            "4": {
+              "n": 112,
+              "exact": 112,
+              "path": 112,
+              "both": 56,
+              "premature_stop": 0,
+              "fork_value": 112,
+              "correct_stop": 112,
+              "opposite_fork_value": 0
+            }
+          },
+          "swapped": {
+            "2": {
+              "n": 112,
+              "exact": 0,
+              "path": 0,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 0,
+              "correct_stop": 112,
+              "opposite_fork_value": 112
+            },
+            "3": {
+              "n": 112,
+              "exact": 0,
+              "path": 0,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 0,
+              "correct_stop": 112,
+              "opposite_fork_value": 112
+            },
+            "4": {
+              "n": 112,
+              "exact": 0,
+              "path": 0,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 0,
+              "correct_stop": 112,
+              "opposite_fork_value": 112
+            }
+          },
+          "elapsed_s": 17.36876563300001,
+          "memory": {
+            "virtual": 1133936640,
+            "rss": 707858432,
+            "peak_virtual": 1153286144,
+            "peak_rss": 726884352
+          }
+        },
+        {
+          "seed": 1993,
+          "persistent": false,
+          "initial": "b892aed64765f442b414d9cd30fbbc134182aec7b5135eb8b76114702fb1e5d3",
+          "updates": 128,
+          "input_tokens": 58652,
+          "parameters": 2803340,
+          "train_s": 13.612005460000006,
+          "scores": {
+            "2": {
+              "n": 112,
+              "exact": 56,
+              "path": 56,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 56,
+              "correct_stop": 112,
+              "opposite_fork_value": 56
+            },
+            "3": {
+              "n": 112,
+              "exact": 56,
+              "path": 56,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 56,
+              "correct_stop": 112,
+              "opposite_fork_value": 56
+            },
+            "4": {
+              "n": 112,
+              "exact": 56,
+              "path": 56,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 56,
+              "correct_stop": 112,
+              "opposite_fork_value": 56
+            }
+          },
+          "swapped": {
+            "2": {
+              "n": 112,
+              "exact": 56,
+              "path": 56,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 56,
+              "correct_stop": 112,
+              "opposite_fork_value": 56
+            },
+            "3": {
+              "n": 112,
+              "exact": 56,
+              "path": 56,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 56,
+              "correct_stop": 112,
+              "opposite_fork_value": 56
+            },
+            "4": {
+              "n": 112,
+              "exact": 56,
+              "path": 56,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 56,
+              "correct_stop": 112,
+              "opposite_fork_value": 56
+            }
+          },
+          "elapsed_s": 16.995945938000006,
+          "memory": {
+            "virtual": 1126584320,
+            "rss": 700592128,
+            "peak_virtual": 1153286144,
+            "peak_rss": 726884352
+          }
+        }
+      ],
+      "admission": {
+        "cpu_count": 2,
+        "address_limit": 13121471488,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "available_bytes": 15437025280,
+        "budget_ceiling": 13121471488
+      },
+      "data": "ea3bcc0f80315918daaac354a4fda45fd6ee5671a97d4a7d92712fd0012390e6"
+    },
+    {
+      "job": 154838735924,
+      "arms": [
+        {
+          "seed": 1831,
+          "persistent": false,
+          "initial": "bbcfd0fd644e003ed46d13229d76d2df43c8743547e9bf797e04f9f4015b38d9",
+          "updates": 128,
+          "input_tokens": 58652,
+          "parameters": 2803340,
+          "train_s": 25.744459212000002,
+          "scores": {
+            "2": {
+              "n": 112,
+              "exact": 56,
+              "path": 56,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 56,
+              "correct_stop": 112,
+              "opposite_fork_value": 56
+            },
+            "3": {
+              "n": 112,
+              "exact": 56,
+              "path": 56,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 56,
+              "correct_stop": 112,
+              "opposite_fork_value": 56
+            },
+            "4": {
+              "n": 112,
+              "exact": 56,
+              "path": 56,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 56,
+              "correct_stop": 112,
+              "opposite_fork_value": 56
+            }
+          },
+          "swapped": {
+            "2": {
+              "n": 112,
+              "exact": 56,
+              "path": 56,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 56,
+              "correct_stop": 112,
+              "opposite_fork_value": 56
+            },
+            "3": {
+              "n": 112,
+              "exact": 56,
+              "path": 56,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 56,
+              "correct_stop": 112,
+              "opposite_fork_value": 56
+            },
+            "4": {
+              "n": 112,
+              "exact": 56,
+              "path": 56,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 56,
+              "correct_stop": 112,
+              "opposite_fork_value": 56
+            }
+          },
+          "elapsed_s": 34.194771033,
+          "memory": {
+            "virtual": 1091391488,
+            "rss": 697573376,
+            "peak_virtual": 1113608192,
+            "peak_rss": 719495168
+          }
+        },
+        {
+          "seed": 1831,
+          "persistent": true,
+          "initial": "bbcfd0fd644e003ed46d13229d76d2df43c8743547e9bf797e04f9f4015b38d9",
+          "updates": 128,
+          "input_tokens": 58652,
+          "parameters": 2803340,
+          "train_s": 25.728586905,
+          "scores": {
+            "2": {
+              "n": 112,
+              "exact": 112,
+              "path": 112,
+              "both": 56,
+              "premature_stop": 0,
+              "fork_value": 112,
+              "correct_stop": 112,
+              "opposite_fork_value": 0
+            },
+            "3": {
+              "n": 112,
+              "exact": 112,
+              "path": 112,
+              "both": 56,
+              "premature_stop": 0,
+              "fork_value": 112,
+              "correct_stop": 112,
+              "opposite_fork_value": 0
+            },
+            "4": {
+              "n": 112,
+              "exact": 112,
+              "path": 112,
+              "both": 56,
+              "premature_stop": 0,
+              "fork_value": 112,
+              "correct_stop": 112,
+              "opposite_fork_value": 0
+            }
+          },
+          "swapped": {
+            "2": {
+              "n": 112,
+              "exact": 0,
+              "path": 0,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 0,
+              "correct_stop": 112,
+              "opposite_fork_value": 112
+            },
+            "3": {
+              "n": 112,
+              "exact": 0,
+              "path": 0,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 0,
+              "correct_stop": 112,
+              "opposite_fork_value": 112
+            },
+            "4": {
+              "n": 112,
+              "exact": 0,
+              "path": 0,
+              "both": 0,
+              "premature_stop": 0,
+              "fork_value": 0,
+              "correct_stop": 112,
+              "opposite_fork_value": 112
+            }
+          },
+          "elapsed_s": 34.1932504,
+          "memory": {
+            "virtual": 1088434176,
+            "rss": 695001088,
+            "peak_virtual": 1113608192,
+            "peak_rss": 719495168
+          }
+        }
+      ],
+      "admission": {
+        "cpu_count": 2,
+        "address_limit": 13426184601,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "available_bytes": 15795511296,
+        "budget_ceiling": 13426184601
+      },
+      "data": "ea3bcc0f80315918daaac354a4fda45fd6ee5671a97d4a7d92712fd0012390e6"
+    }
+  ]
+}
