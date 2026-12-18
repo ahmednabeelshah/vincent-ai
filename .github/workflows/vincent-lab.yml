@@ -2,7 +2,7 @@ name: Vincent offline research lab
 on:
   push:
     branches: [research/vincent-unified-autonomous-lab]
-    paths: ['vincent/lab/**', 'tests/test_vans_*.py', '.github/workflows/vincent-lab.yml']
+    paths: ['tools/vincent_lab/**', 'vincent/lab/**', 'tests/test_vans_*.py', '.github/workflows/vincent-lab.yml']
 permissions:
   contents: read
 concurrency:
@@ -30,6 +30,11 @@ jobs:
           python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
           python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
           python -m pip check
+      - name: Render portable weights and exercise offline interactions
+        run: |
+          python tools/vincent_lab/portable.py Vincent_Offline_Lab.html
+          node tools/vincent_lab/test_console.cjs
+          sha256sum Vincent_Offline_Lab.html
       - name: Contract tests
         run: |
           python - <<'PY'

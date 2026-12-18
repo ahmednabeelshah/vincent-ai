@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>Vincent • Offline lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101615;color:#edf3ee;font:16px/1.5 system-ui,sans-serif}main{max-width:840px;padding:24px clamp(16px,4vw,42px);margin:auto}
+header,nav,.row{display:flex;align-items:center;gap:12px}header{justify-content:space-between;padding-bottom:21px;border-bottom:1px solid #394440}small,.tag{font:12px ui-monospace,monospace;letter-spacing:1.4px;color:#acdabb}.brand{font-size:22px;font-weight:650;letter-spacing:-.9px}
+i{display:inline-block;width:18px;height:18px;border:4px solid #b2f5cd;transform:rotate(45deg);border-radius:0 9px 9px;margin:0 12px 0 4px}
+h1{font:normal clamp(32px,5vw,44px)/1.1 Georgia,serif;letter-spacing:-1px;margin:26px 0 10px}p{color:#b3c1bb;margin:10px 0 20px;font-size:15px}nav{gap:4px;flex-wrap:wrap;margin:24px 0 16px}button,input,textarea,select{font:inherit;border:1px solid #44504c;border-radius:8px;background:#111916;color:inherit;padding:11px 12px}
+button{cursor:pointer;padding:11px 18px;font-weight:600}nav button{border:none;background:none;font-size:14px;padding:10px 13px;color:#afbbb6}button.active{background:#2a3f36;color:#c9ffde}button.go{background:#b6f6cf;color:#102919;margin-top:18px;border:none}
+article{padding:clamp(16px,4vw,28px);background:#1a2421;border:1px solid #36433e;border-radius:16px}
+label{display:block;font-size:14px;color:#d1dcd5}input,select,textarea{display:block;width:100%;color:white;margin-top:6px;min-width:0}
+textarea,input{font:16px/1.4 ui-monospace,monospace}textarea{min-height:90px}#fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin:18px 0 0}
+output{display:block;margin-top:24px;border-top:1px solid #3a4b44;padding-top:18px;overflow-wrap:anywhere}strong{font:500 30px/1.5 ui-monospace,monospace;color:#b6f6cf;display:block}#detail{font-size:14px;color:#bdcdc3;white-space:pre-wrap}
+details{margin:20px 0;color:#c6d1c9;font-size:14px}summary{cursor:pointer;font-weight:600}footer{font-size:13px;color:#98aba2;padding-top:15px;border-top:1px solid #394440}
+[hidden]{display:none!important}button:hover{filter:brightness(1.13)}:focus-visible{outline:2px solid #a8ffd1;outline-offset:3px}
+</style></head>
+<body><main><header><span class="brand"><i></i>Vincent</span><small>OFFLINE LAB / 01</small></header>
+<h1>Try a learned skill</h1><p>Run the saved models or teach a small rule from examples. All calculations stay on your device.</p>
+<nav><button class="active">Calculate</button><button>Instructions</button><button>Teach a rule</button></nav>
+<article>
+<section><label>Learned calculation<select id="task"><option value="trading">Trading · net profit or loss</option><option value="motion">Motion · final position</option><option value="inventory">Inventory · shortage plus incoming</option><option value="routing">Logic · choose a branch</option><option value="composition">Arithmetic · scaled difference plus magnitude</option></select></label>
+<p id="help"></p><div id="fields"></div></section>
+<section hidden><label>Instructions<textarea id="phrase">keep unique then sort descending then double values</textarea></label>
+<label>Integer list<input id="xs" value="3, 1, 3, -2"></label><details><summary>Supported commands</summary><p id="vocab"></p>Join up to 12 commands with “then”.</details></section>
+<section hidden><label>Examples with A, B and the answer<textarea rows="8" id="examples">1,2,5
+3,2,9
+4,5,23
+2,6,15
+5,3,18
+7,8,59
+6,2,15
+9,4,39</textarea></label>
+<p>The last two rows are reserved for checking. This small browser learner tries a constant, then up to two terms from A, B, A×B, A², B² and |A−B|, each with an integer coefficient from −4 through 4.</p>
+<label>New A and B<input id="query" value="8, 3"></label></section>
+<button class="go" id="go">Calculate</button>
+<output aria-live="polite"><span class="tag" id="tag"></span><strong id="value"></strong><div id="detail"></div></output>
+</article>
+<details><summary>What was tested</summary><p>Five numerical tasks, each with 96 confirmation, 96 larger or shifted input and 96 retention examples. The exported model was exact within 0.000001 on these 1,440 synthetic questions. A greedy control tied it. The instruction model matched 768 generated programs using 12 operations. These tests use fixed task formats. They do not measure general intelligence.</p></details>
+<footer>Research edition · The calculation and instruction tabs use saved GitHub weights. The rule tab is a separate in-memory demonstration. It cannot change Vincent’s main model. No market feed, prediction service or order execution.</footer>
+</main>
+<script>
+"use strict";
+const skills=@skills@,language=@language@,allowed=@allowed@;
+const $=id=>document.getElementById(id),buttons=Array.from(document.querySelectorAll("nav button")),sections=Array.from(document.querySelectorAll("section"));
+const inputs={trading:[3,102,111,1,2],motion:[5,8,3,1],inventory:[14,9,2],routing:[-1,9,4],composition:[3,10,6,-2]};
+const notes={trading:"Synthetic long position. Use a fixed fee per unit per side and a total funding cost in the same units. No price prediction.",motion:"Enter half the acceleration, initial position, velocity and elapsed time in consistent units.",inventory:"Only a positive shortage counts. Incoming units are added separately.",routing:"A positive condition selects the positive branch. Zero selects the other branch.",composition:"The factor scales the difference. The offset contributes its absolute value."};
+let tab=0;
+function check(ok,msg){if(!ok)throw Error(msg)}
+function num(x){check(String(x).trim()!==""&&Number.isFinite(+x)&&Math.abs(+x)<=1e6,"Enter a number between −1,000,000 and 1,000,000.");return +x}
+function fields(){
+ const t=$("task").value;$("help").textContent=notes[t];$("fields").replaceChildren();
+ skills.columns[t].forEach((c,i)=>{let l=document.createElement("label"),f=document.createElement("input");l.textContent=c.replaceAll("_"," ");f.type="number";f.step="any";f.value=inputs[t][i];l.append(f);$("fields").append(l)})
+}
+function numeric(t,x){
+ const term=s=>{if(/^x\d$/.test(s))return x[+s[1]];
+ if(s==="abs(x0-x1)")return Math.abs(x[0]-x[1]);
+ if(/^pos\(x\d\)$/.test(s))return +(x[+s[5]]>0);
+ throw Error("Unknown term")};
+ return Object.entries(skills.models[t].weights).reduce((a,[k,v])=>a+k.split("*").reduce((b,s)=>b*term(s),v),0)
+}
+function instruction(phrase){
+ check(allowed.includes(phrase),"Choose a command from the supported list.");
+ const w=language.weights,words=phrase.split(" "),x=language.vocab.map(t=>words.filter(v=>v===t).length);
+ function layer(a,i){return w[i+".weight"].map((r,j)=>r.reduce((s,v,k)=>s+v*a[k],w[i+".bias"][j]))}
+ const scores=layer(layer(x,0).map(Math.tanh),2);return language.ops[scores.indexOf(Math.max(...scores))]
+}
+function operate(o,x){
+ return {asc:()=>x.sort((a,b)=>a-b),desc:()=>x.sort((a,b)=>b-a),rev:()=>x.reverse(),unique:()=>Array.from(new Set(x)),first:()=>x.slice(1),last:()=>x.slice(0,-1),lrot:()=>x.slice(1).concat(x.slice(0,1)),rrot:()=>x.slice(-1).concat(x.slice(0,-1)),pos:()=>x.filter(v=>v>0),neg:()=>x.filter(v=>v<0),dbl:()=>x.map(v=>2*v),abs:()=>x.map(Math.abs)}[o]()
+}
+function learn(rows,q){
+ const labels=["A","B","A×B","A²","B²","|A−B|"],terms=([a,b])=>[a,b,a*b,a*a,b*b,Math.abs(a-b)];
+ check(rows.length>=6&&rows.length<=100&&rows.every(r=>r.length===3&&r.every(Number.isSafeInteger)&&r.every(v=>Math.abs(v)<=10000))&&q.length===2,"Use 6 to 100 integer triples within ±10,000 and a pair to predict.");
+ check(new Set(rows.map(r=>r.slice(0,2).join(","))).size===rows.length,"Use distinct input pairs.");
+ let trials=0;const fit=rows.slice(0,-2),candidates=[[]];
+ for(let i=0;i<6;i++)for(let c=-4;c<=4;c++)if(c)candidates.push([[i,c]]);
+ for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)for(let c=-4;c<=4;c++)for(let d=-4;d<=4;d++)if(c&&d)candidates.push([[i,c],[j,d]]);
+ for(const spec of candidates){
+   trials++;const f=r=>spec.reduce((s,[i,c])=>s+c*terms(r)[i],0),b=fit[0][2]-f(fit[0]);
+   if(!fit.every(r=>f(r)+b===r[2]))continue;
+   const formula=spec.map(([i,c])=>c+" × "+labels[i]).concat([b]).join(" + ").replaceAll("+ -","− ");
+   check(rows.slice(-2).every(r=>f(r)+b===r[2]),"The fitted rule failed the reserved examples. Prediction withheld. Add more training rows.");
+   return [f(q)+b,formula+"\n"+trials+" candidates checked · 2/2 reserved rows correct"]
+ }
+ throw Error("No exact rule found within this search space.")
+}
+function run(){
+ try{
+ let v,d;
+ if(tab===0){const t=$("task").value,x=Array.from(document.querySelectorAll("#fields input"),e=>num(e.value));v=Number(numeric(t,x).toPrecision(12));d=t==="trading"?"Net result in the input currency, after fees and funding.":"Calculated from the saved numerical model."}
+ if(tab===1){const p=$("phrase").value.toLowerCase().split(" then ").map(s=>s.trim());check(p.length<=12,"Use up to 12 commands.");const ops=p.map(instruction);let x=$("xs").value.split(",").map(num);check(x.length<=128&&x.every(Number.isInteger),"Enter up to 128 integers.");for(const o of ops)x=operate(o,x);v="["+x.join(", ")+"]";d=ops.join(" → ")}
+ if(tab===2)[v,d]=learn($("examples").value.trim().split(/\r?\n/).map(r=>r.split(",").map(num)),$("query").value.split(",").map(num));
+ $("tag").textContent=["RESULT","GENERATED PLAN","LEARNED RULE"][tab];$("value").textContent=v;$("detail").textContent=d;
+ }catch(e){$("tag").textContent="CHECK INPUT";$("value").textContent="";$("detail").textContent=e.message}
+}
+buttons.forEach((b,i)=>b.onclick=()=>{tab=i;buttons.forEach((v,j)=>v.classList.toggle("active",j===i));sections.forEach((v,j)=>v.hidden=i!==j);$("go").textContent=["Calculate","Run instructions","Learn and predict"][i];run()});
+$("task").onchange=()=>{fields();run()};$("go").onclick=run;$("vocab").textContent=allowed.join(" · ");
+document.querySelector("article").oninput=()=>{for(const id of ["tag","value","detail"])$(id).textContent=""};
+fields();run();
+</script></body></html>
