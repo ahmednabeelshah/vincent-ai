@@ -1,11 +1,11 @@
 {
   "total": {
-    "files": 640,
-    "bytes": 14223535,
-    "code_lines": 85784,
-    "unique_sha256": 614,
-    "duplicate_groups": 6,
-    "additional_duplicate_copies": 26
+    "files": 1206,
+    "bytes": 19624353,
+    "code_lines": 120918,
+    "unique_sha256": 1064,
+    "duplicate_groups": 87,
+    "additional_duplicate_copies": 142
   },
   "sources": [
     {
@@ -82,6 +82,73 @@
       "code_lines": 26024,
       "submodules": [],
       "missing": []
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "upstream_commit": "91b255f83f9790e924becc5854dc33265cf4bead",
+      "upstream_ref": "v1.0.0",
+      "upstream_tree_sha": "29de1a93566f14fd2464040b0e679e36b82a6bd6",
+      "destination_tree_sha": "29de1a93566f14fd2464040b0e679e36b82a6bd6",
+      "tree_identical": true,
+      "license": "MIT",
+      "license_path": "LICENSE",
+      "files": 67,
+      "upstream_files": 67,
+      "bytes": 292249,
+      "code_lines": 4071,
+      "submodules": [],
+      "missing": []
+    },
+    {
+      "repo": "modelcontextprotocol/typescript-sdk",
+      "upstream_commit": "cab95e53a054dfa5a0743d26ec33f6baa4765e25",
+      "upstream_ref": "1.0.0",
+      "upstream_tree_sha": "aeffdc131a55b82eb89a113eed4e10f89c005bf1",
+      "destination_tree_sha": "aeffdc131a55b82eb89a113eed4e10f89c005bf1",
+      "tree_identical": true,
+      "license": "MIT",
+      "license_path": "LICENSE",
+      "files": 33,
+      "upstream_files": 33,
+      "bytes": 369390,
+      "code_lines": 4839,
+      "submodules": [],
+      "missing": []
+    },
+    {
+      "repo": "openai/swarm",
+      "upstream_commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+      "upstream_ref": "main",
+      "upstream_tree_sha": "68c59b2a6cb5e754f45b96a8345b5a73bce77003",
+      "destination_tree_sha": "68c59b2a6cb5e754f45b96a8345b5a73bce77003",
+      "tree_identical": true,
+      "license": "MIT",
+      "license_path": "LICENSE",
+      "files": 288,
+      "upstream_files": 288,
+      "bytes": 984981,
+      "code_lines": 3725,
+      "submodules": [],
+      "missing": []
+    },
+    {
+      "repo": "MohitGoyal09/AgentForge",
+      "upstream_commit": "19ac59ab0fc8b2fb0a25a2849ea72add2e21f76f",
+      "upstream_ref": "main",
+      "upstream_tree_sha": "00e090331ec62934bc69d3d0f2351343a740c18d",
+      "destination_tree_sha": "00e090331ec62934bc69d3d0f2351343a740c18d",
+      "tree_identical": true,
+      "license": "MIT",
+      "license_path": "LICENSE",
+      "files": 178,
+      "upstream_files": 178,
+      "bytes": 3754198,
+      "code_lines": 22499,
+      "submodules": [],
+      "missing": []
     }
-  ]
+  ],
+  "first_acquisition_commit": "9b6d14e3b86ffc8d373d506e4edf32f2f1dabca3",
+  "repository_candidates": 30,
+  "revision_attempts": 33
 }

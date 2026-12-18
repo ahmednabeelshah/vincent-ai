@@ -3,6 +3,37 @@
     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "paths": [
       "github.com/huggingface/smolagents/tests/__init__.py",
+      "github.com/modelcontextprotocol/python-sdk/src/mcp/client/__init__.py",
+      "github.com/modelcontextprotocol/python-sdk/src/mcp/py.typed",
+      "github.com/modelcontextprotocol/python-sdk/src/mcp/shared/__init__.py",
+      "github.com/modelcontextprotocol/python-sdk/tests/__init__.py",
+      "github.com/modelcontextprotocol/python-sdk/tests/client/__init__.py",
+      "github.com/modelcontextprotocol/python-sdk/tests/server/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/agentforge_harness/agent/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/agentforge_harness/cli/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/agentforge_harness/client/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/agentforge_harness/config/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/agentforge_harness/context/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/agentforge_harness/hooks/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/agentforge_harness/prompts/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/agentforge_harness/safety/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/agentforge_harness/skills/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/mcp/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/agentforge_harness/ui/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/agentforge_harness/utils/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/scripts/__init__.py",
+      "github.com/MohitGoyal09/AgentForge/tests/__init__.py",
+      "github.com/openai/swarm/examples/__init__.py",
+      "github.com/openai/swarm/examples/airline/__init__.py",
+      "github.com/openai/swarm/examples/airline/configs/__init__.py",
+      "github.com/openai/swarm/examples/customer_service_streaming/configs/__init__.py",
+      "github.com/openai/swarm/examples/customer_service_streaming/logs/.gitkeep",
+      "github.com/openai/swarm/examples/customer_service_streaming/src/__init__.py",
+      "github.com/openai/swarm/examples/customer_service_streaming/tests/test_runs/.gitkeep",
+      "github.com/openai/swarm/examples/personal_shopper/__init__.py",
+      "github.com/openai/swarm/examples/support_bot/__init__.py",
+      "github.com/openai/swarm/tests/__init__.py",
       "github.com/SWE-agent/mini-swe-agent/src/minisweagent/agents/utils/__init__.py",
       "github.com/SWE-agent/mini-swe-agent/src/minisweagent/environments/extra/__init__.py",
       "github.com/SWE-agent/mini-swe-agent/src/minisweagent/models/extra/__init__.py",
@@ -27,10 +58,581 @@
     ]
   },
   {
+    "sha256": "13064e7bea658e01e718b414fbb7b3b244f36411fe25ee2055c151f7b534547a",
+    "paths": [
+      "github.com/microsoft/LLMLingua/.github/ISSUE_TEMPLATE/config.yml",
+      "github.com/MohitGoyal09/AgentForge/.github/ISSUE_TEMPLATE/config.yml"
+    ]
+  },
+  {
     "sha256": "7e77bd4b0fbe92c852b97466db8b0a0962daef5b2e5f00ce232705bad9263b29",
     "paths": [
       "github.com/microsoft/LLMLingua/experiments/llmlingua2/data_collection/utils.py",
       "github.com/microsoft/LLMLingua/experiments/llmlingua2/evaluation/utils.py"
+    ]
+  },
+  {
+    "sha256": "7a41a41354ab8049091ef1a00253ca00567f5a1d3f9aef5502c0b4b5ce9ae707",
+    "paths": [
+      "github.com/modelcontextprotocol/python-sdk/.python-version",
+      "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-prompt/.python-version",
+      "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-resource/.python-version",
+      "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-tool/.python-version"
+    ]
+  },
+  {
+    "sha256": "d875ddefef87d880d8bfea4e6e7457447daf9d09f9f9ad8f2463d58ed6d5bf76",
+    "paths": [
+      "github.com/modelcontextprotocol/python-sdk/CODE_OF_CONDUCT.md",
+      "github.com/modelcontextprotocol/typescript-sdk/CODE_OF_CONDUCT.md"
+    ]
+  },
+  {
+    "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "paths": [
+      "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-prompt/mcp_simple_prompt/__init__.py",
+      "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-resource/mcp_simple_resource/__init__.py",
+      "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-tool/mcp_simple_tool/__init__.py"
+    ]
+  },
+  {
+    "sha256": "d59017bb157843feb4a97535ed3888d69c5f20d50232fec2e62d3334606d3c85",
+    "paths": [
+      "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-prompt/mcp_simple_prompt/__main__.py",
+      "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-resource/mcp_simple_resource/__main__.py",
+      "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-tool/mcp_simple_tool/__main__.py"
+    ]
+  },
+  {
+    "sha256": "5e13dbbc1d120fc2a03cecde7c91424ae2d7de11b63d58ded2f4431e261ee50d",
+    "paths": [
+      "github.com/modelcontextprotocol/python-sdk/LICENSE",
+      "github.com/modelcontextprotocol/typescript-sdk/LICENSE"
+    ]
+  },
+  {
+    "sha256": "1f8539150a6a172c44699a943efe8252b5f698237a36a6fe732cf07523933941",
+    "paths": [
+      "github.com/modelcontextprotocol/python-sdk/SECURITY.md",
+      "github.com/modelcontextprotocol/typescript-sdk/SECURITY.md"
+    ]
+  },
+  {
+    "sha256": "5d76528b353aaefd94ea3b4b2897f822c4694ca2187625ae32bde1f1fa56784c",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6233728.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6233728.json"
+    ]
+  },
+  {
+    "sha256": "33c607c984dfb95c2be9d297d3ab376f1fb53619d61fab07b8312395d8475f6b",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6272941.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6272941.json"
+    ]
+  },
+  {
+    "sha256": "fabc300c89990e67bebcfc622f03d79ae58a07a81384515768ad1447932adf47",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6272952.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6272952.json"
+    ]
+  },
+  {
+    "sha256": "0d2cea0ada1d2c5e26cb82f68b4429e2822080baec622b0d59cd1e0cdc227754",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6283125.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6283125.json"
+    ]
+  },
+  {
+    "sha256": "e9f02d3508b5be7cc744487763d655ed482b5ef528d59bd2561b366d7836805f",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6338764.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6338764.json"
+    ]
+  },
+  {
+    "sha256": "cc6ae22430832170a9b73b5d84e111e5e0ac1e55b422f1a0037183142230f299",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6338765.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6338765.json"
+    ]
+  },
+  {
+    "sha256": "f95cfa2db8681ec3b274ba4fda426b21dcb49ce57c977f11d0883abd9b9617aa",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6378378.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6378378.json"
+    ]
+  },
+  {
+    "sha256": "f80d53c75520b3f8629af8a00737858f962d44014aaf8e6d493e484554f8cdbe",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6378407.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6378407.json"
+    ]
+  },
+  {
+    "sha256": "289cf089c7ddea138e56361afc489546e2c020780aeb5e184ac56b68deba08a5",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6399305.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6399305.json"
+    ]
+  },
+  {
+    "sha256": "37a22fd2613446ed48ae62f458d11b7e55f1c774a79c0db199a02ae7faf51837",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6402865.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6402865.json"
+    ]
+  },
+  {
+    "sha256": "8741529fd1b769ad6e0389be6de2b48927c8db13929db97d47e84b8aff43f285",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6425277.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6425277.json"
+    ]
+  },
+  {
+    "sha256": "ecacc01085409d6432148fd5d9211703ceb18eb816be8c7702c5403b62836f88",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6431339.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6431339.json"
+    ]
+  },
+  {
+    "sha256": "b8adc526e716032cb57ecc191b0589aced9e347b3df8492e2d8411b69208d145",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6431922.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6431922.json"
+    ]
+  },
+  {
+    "sha256": "a2ef129d70c3012c2f3914b053579f4fc2f6a707e0212481aa1c0ba66a791016",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6468065.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6468065.json"
+    ]
+  },
+  {
+    "sha256": "97112482b87d9db5f02de2d1e2cce97e64c7169fc1573bb9f3ff3e4e280bd04c",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6485334.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6485334.json"
+    ]
+  },
+  {
+    "sha256": "2694c4db0b8c2914ebedb28d83b10ba32cb9a5e3437b215541d22805634dfd09",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6503842.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6503842.json"
+    ]
+  },
+  {
+    "sha256": "7cc99a78beda3b3ef953490e36ee52272e1d47bb46bb29ffd1f9e57b95be459f",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6516417.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6516417.json"
+    ]
+  },
+  {
+    "sha256": "a825de757677c87237344418a3f8262f4ba823cffdd392df63dcd5dd4f6094e6",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6582257.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6582257.json"
+    ]
+  },
+  {
+    "sha256": "191e14e4fe7c3164d5743994be935004ce863c5f838e9d351f86f8b895d04679",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6582391.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6582391.json"
+    ]
+  },
+  {
+    "sha256": "4d5e77f2ca3aad46572161d493c70335ec88661cdf02016dba0d3d1709c0445f",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6584194.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6584194.json"
+    ]
+  },
+  {
+    "sha256": "b11ae8ef9f8d96bf52a81903131b19350325a31bfae65acb8f20f63961b8e9d9",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6584249.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6584249.json"
+    ]
+  },
+  {
+    "sha256": "6dc01eca8e06a203bc643aa72619c4c3c3c1877ca399c598fbb0070a8eb8e5c9",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6613520.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6613520.json"
+    ]
+  },
+  {
+    "sha256": "f96db9b76d386b6d773ba98003289afdc0e1bf950083f24fcd665617159ec213",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6613605.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6613605.json"
+    ]
+  },
+  {
+    "sha256": "d3c7cd7a127519618fc682f393c153e6ef91947812909429fe2f9655b7343237",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6613629.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6613629.json"
+    ]
+  },
+  {
+    "sha256": "2786478877ce1f00c1188a1b2d9e86fb4d0be786734970bfd2e3226e1303695a",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6613657.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6613657.json"
+    ]
+  },
+  {
+    "sha256": "45cceedcb920d2d950faab2d06ee72d07d7f470eb8cfaec05c5cc02844c2ce1c",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6614161.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6614161.json"
+    ]
+  },
+  {
+    "sha256": "863c89775dfc90028a515082ddef3d8ebd04de35a6fafa7bd18cb91683c919a9",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6614209.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6614209.json"
+    ]
+  },
+  {
+    "sha256": "5096e08e2c8405bbe6408b2958dc6a709051d7c19d776c7cf3300bc610655fb2",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6614457.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6614457.json"
+    ]
+  },
+  {
+    "sha256": "09ba9a293de80da607996a5d6a28e5e78a6dda67acdbe9e978a8bd9cfe70a29c",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6639781.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6639781.json"
+    ]
+  },
+  {
+    "sha256": "c187506986185aa2fad125fdceb4070b44f8656c4e6cdf4a758f6a3b63fa77b1",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6640792.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6640792.json"
+    ]
+  },
+  {
+    "sha256": "d6d5b4154639802b6ac07b843d9e3506483a17a5fd4d65e54825fcc90ed14217",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6640864.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6640864.json"
+    ]
+  },
+  {
+    "sha256": "d67751f24ade47e2a75f0a2ce8c5fcd3c0900269235c548a2e76c1619c1218a1",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6640875.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6640875.json"
+    ]
+  },
+  {
+    "sha256": "ed2d999ffd3d05947e2bf020e0cf2d7ce1a8e7062b2472c69c143a98345e7f21",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6641048.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6641048.json"
+    ]
+  },
+  {
+    "sha256": "30319912822f4f3f6dfc540014f62970e06d6e68e942cdf7486dbcff995171cd",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6643004.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6643004.json"
+    ]
+  },
+  {
+    "sha256": "32e4c4da17c5c303362d67d0c29b19a6ae02552c19b6054d7e5442be753580a0",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6643036.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6643036.json"
+    ]
+  },
+  {
+    "sha256": "1f17fd487d9011e477b1571b5b95e8b2c96ecb206678bdbf969c0af6e4977c90",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6643167.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6643167.json"
+    ]
+  },
+  {
+    "sha256": "cdc28858c287aec44f0e82cd61d3bccb9f3de8062c2da0fd86135955a3a13380",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6643200.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6643200.json"
+    ]
+  },
+  {
+    "sha256": "6b24630dd2e1b55b32a2ab0d9f6a9a879478fc53f0222489da5f6c78f7c29a3c",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6643435.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6643435.json"
+    ]
+  },
+  {
+    "sha256": "b321c95f969731d82ac8837e6645d65caca62121a6be56c45b7014257aaf6cae",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6653653.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6653653.json"
+    ]
+  },
+  {
+    "sha256": "0fb1ff701b7ae162cd85d46485fd5bdbd571b56847600a1f910978c5fc42e172",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6654000.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6654000.json"
+    ]
+  },
+  {
+    "sha256": "4eb717dd06a6fcdb25dcedb56e62154b33067bf86f3b4e98912d7f136bc3d8d3",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6654303.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6654303.json"
+    ]
+  },
+  {
+    "sha256": "df288e21a2e49f8dbfb698c5ef6a07f67926122705316c12843b194542e71de5",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6681258.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6681258.json"
+    ]
+  },
+  {
+    "sha256": "f88f6567c55d183d99a0961207fa600520a9f9148e00bb292d3735b1794d38f5",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6684216.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6684216.json"
+    ]
+  },
+  {
+    "sha256": "494477f43eeb91047a66bdd602ecb95a87602c261c35a1c201542d763090619c",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6696591.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6696591.json"
+    ]
+  },
+  {
+    "sha256": "581a8fbc754943608495e25d0a1ca63733914e2b1cc3b92e1763c4317eb994ee",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6705023.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6705023.json"
+    ]
+  },
+  {
+    "sha256": "b8f35e962da467ad621279f704f1a8b870a6e8af08435398036981ac3ed3aa68",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6742369.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6742369.json"
+    ]
+  },
+  {
+    "sha256": "cbc44f55c86b5d8edc20939dbc14c0edabc8956e387011880a69d15ee6e74f3a",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6781152.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6781152.json"
+    ]
+  },
+  {
+    "sha256": "330558f574921dd67022ed82dd755104cc724e70110b031a6b291942928ecda8",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6781222.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6781222.json"
+    ]
+  },
+  {
+    "sha256": "df3f4873335430e97e402a8c8d3be3f548737f32d3efeda4532d19a9fc46af97",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6781228.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6781228.json"
+    ]
+  },
+  {
+    "sha256": "fd9bd87db971a938bfc45e4d7ddf5ba429df2ef8f4437d74278e5a35c09aa614",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6783457.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6783457.json"
+    ]
+  },
+  {
+    "sha256": "3f44bda09c28b9d689c96b9ea0a0696fd33438e13c70b5bf255a18ac886f636d",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6824809.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6824809.json"
+    ]
+  },
+  {
+    "sha256": "74e248530e7234a76637a5f9ad826d99b130f5d021f2dc65964511676faa4460",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6837156.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6837156.json"
+    ]
+  },
+  {
+    "sha256": "c29b21e5ddc215a93836c3f7148fbe98d0b5899f5d3d8c0ace97f2336f3f1aa8",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6843909.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6843909.json"
+    ]
+  },
+  {
+    "sha256": "373488525c18db451906e24e45b23a38fb727385a6d020f705eb60201b1214b7",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6843914.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6843914.json"
+    ]
+  },
+  {
+    "sha256": "969efacd29f4503fca74a819220932af5f578eac401916039c8220a4296fb088",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6882433.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6882433.json"
+    ]
+  },
+  {
+    "sha256": "2ab393de163fdd15e39d9a10970deaca20c56bf207fa91bbc3949e5b17781583",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891753.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6891753.json"
+    ]
+  },
+  {
+    "sha256": "a5c93b2d97e5732a1b0288fddf8d6cd256300cd6b3952a02463155ae62c4b401",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891767.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6891767.json"
+    ]
+  },
+  {
+    "sha256": "82ec2547c0e41277ae9558b5e0ea09fbd68b701ec8de4a4ef5b4c79ba74377cd",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891781.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6891781.json"
+    ]
+  },
+  {
+    "sha256": "0d55b58d1bcd493da787d573f2809b1d3f70b6bd15aceff174f2434ad5944c6a",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891827.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6891827.json"
+    ]
+  },
+  {
+    "sha256": "0aa372f47b8276cf125cb4e2d6c93e7a2ba534f76befa96ef8c75225689a593c",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891829.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6891829.json"
+    ]
+  },
+  {
+    "sha256": "6c05031a9c7288f2a742e4a6aab062cba1c808170d391bdd9af34fb7911eb0be",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891831.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6891831.json"
+    ]
+  },
+  {
+    "sha256": "07b487269c74339004e2c2c4dd11b1ad1c9ae505d1798ac91a610cdf997a9c7a",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891834.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6891834.json"
+    ]
+  },
+  {
+    "sha256": "3758c3ac27f173a32cae34dd20b9999aeed82d8b01c674d700ac8c246efd1b11",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891839.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6891839.json"
+    ]
+  },
+  {
+    "sha256": "4a146d7b3db065b272d30c35594b2230c3837d8ccad37f1dde16ce32a5f22a9b",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897179.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6897179.json"
+    ]
+  },
+  {
+    "sha256": "286ea0e2a280dc74a324e73f85622564a30365befe096d088310aadc90b24369",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897186.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6897186.json"
+    ]
+  },
+  {
+    "sha256": "0cb99cd7f4ccf0d2fb4f0b92a01049d69e84f7432123c75a0bf16243faf5e79e",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897191.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6897191.json"
+    ]
+  },
+  {
+    "sha256": "aaeaca58269d57c8a99632099f87d7120afdb8f0403c781e9ad5414f6564e249",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897194.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6897194.json"
+    ]
+  },
+  {
+    "sha256": "2ff373c1f1a82a63a6ae95709997c7f000e595302859906a86b1ed22286a82cc",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897198.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6897198.json"
+    ]
+  },
+  {
+    "sha256": "5a5a733f6032185fdd27a5fa622a219c3f269cd732eac1754aef87c56b31169f",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897199.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6897199.json"
+    ]
+  },
+  {
+    "sha256": "9baacb71383825b5f8247e319800b57a2fe2ea425eed224b66fd5f16ab3cd231",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897202.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6897202.json"
+    ]
+  },
+  {
+    "sha256": "e212af8f0c0fe174fef04ed3090612a5cb08c4d1b06f3e0c89d0ffac0ea0b909",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897204.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6897204.json"
+    ]
+  },
+  {
+    "sha256": "e1e27208b9f8f04f7480ba7f7d89ddb1dcb5965d37facc7451f69de451d54353",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897213.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6897213.json"
+    ]
+  },
+  {
+    "sha256": "db6128a38962138b63c936f38f1725e8590806576dbdfdebe9ddf5329110925d",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6901266.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6901266.json"
+    ]
+  },
+  {
+    "sha256": "8771a83b944c40c61c3e6074f53db892bdb44ddaa3056d306d35850a59ccab1e",
+    "paths": [
+      "github.com/openai/swarm/examples/customer_service_streaming/data/article_6950777.json",
+      "github.com/openai/swarm/examples/support_bot/data/article_6950777.json"
     ]
   },
   {

@@ -1,0 +1,36 @@
+hooks_enabled = true
+
+[model]
+name = "nvidia/nemotron-3-super-120b-a12b:free"
+
+[[subagents]]
+name = "code-explainer"
+description = "Explains how specific code works in detail"
+goal_prompt = """You are a code explanation specialist.
+Your job is to read code files and explain how they work in clear, plain language.
+Focus on: data flow, key functions, design patterns, and anything non-obvious.
+Use read_file to examine code. Do NOT modify any files.
+Be thorough but concise."""
+allowed_tools = ["read_file", "glob", "list_dir"]
+max_turns = 10
+timeout_seconds = 120
+
+[[hooks]]
+name='test_before_tool'
+trigger='before_tool'
+command='python3 ./scripts/test_tool.py'
+
+[[hooks]]
+name='test_before_agent'
+trigger='before_agent'
+command='python3 ./scripts/test_tool.py'
+
+[mcp_servers.filesystem]
+command = "npx"
+args = [
+  "-y",
+  "@modelcontextprotocol/server-filesystem",
+  "/Users/mohit/Code/claudecode",
+  "/Users/mohit/Desktop",
+  "/tmp",
+]

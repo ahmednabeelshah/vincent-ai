@@ -27,7 +27,7 @@
     "spdx": "MIT",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "different revision not imported"
   },
   {
     "repo": "microsoft/LLMLingua",
@@ -47,7 +47,7 @@
     "spdx": "NOASSERTION",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "different revision not imported"
   },
   {
     "repo": "huggingface/smolagents",
@@ -72,7 +72,7 @@
     "spdx": "MIT",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
   },
   {
     "repo": "riponcm/projectmem",
@@ -92,7 +92,7 @@
     "spdx": "MIT",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
   },
   {
     "repo": "openai/openai-agents-js",
@@ -102,7 +102,7 @@
     "spdx": "MIT",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
   },
   {
     "repo": "VILA-Lab/Dive-into-Claude-Code",
@@ -127,7 +127,7 @@
     "spdx": "Apache-2.0",
     "license": "LICENSE.txt",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
   },
   {
     "repo": "google-gemini/gemini-cli",
@@ -137,7 +137,7 @@
     "spdx": "Apache-2.0",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
   },
   {
     "repo": "anomalyco/opencode",
@@ -152,7 +152,7 @@
     "spdx": "MIT",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
   },
   {
     "repo": "cline/cline",
@@ -162,7 +162,7 @@
     "spdx": "Apache-2.0",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
   },
   {
     "repo": "microsoft/autogen",
@@ -172,7 +172,7 @@
     "spdx": "CC-BY-4.0",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
   },
   {
     "repo": "letta-ai/letta",
@@ -182,7 +182,7 @@
     "spdx": "Apache-2.0",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
   },
   {
     "repo": "continuedev/continue",
@@ -192,7 +192,7 @@
     "spdx": "Apache-2.0",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
   },
   {
     "repo": "OpenHands/OpenHands",
@@ -202,7 +202,7 @@
     "spdx": "MIT",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
   },
   {
     "repo": "mem0ai/mem0",
@@ -212,7 +212,7 @@
     "spdx": "Apache-2.0",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
   },
   {
     "repo": "openai/codex",
@@ -222,6 +222,100 @@
     "spdx": "Apache-2.0",
     "license": "LICENSE",
     "truncated": false,
-    "disposition": "not transferred: bounded connector throughput or license review pending"
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
+  },
+  {
+    "repo": "modelcontextprotocol/typescript-sdk",
+    "ref": "v1.0.0",
+    "error": "Error: {\"error\":\"GitHub API error 422: {\\\"message\\\":\\\"No commit found for SHA: v1.0.0\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/commits/commits#get-a-commit\\\",\\\"status\\\":\\\"422\\\"}\",\"error_code\":\"INVALID_ARGUM",
+    "disposition": "different revision not imported"
+  },
+  {
+    "repo": "openai/swarm",
+    "ref": "main",
+    "pin": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+    "n": 288,
+    "bytes": 984981,
+    "spdx": "MIT",
+    "created": "2024-02-22T20:53:54Z",
+    "submodules": 0,
+    "disposition": "complete tree imported"
+  },
+  {
+    "repo": "modelcontextprotocol/typescript-sdk",
+    "ref": "1.0.0",
+    "pin": "cab95e53a054dfa5a0743d26ec33f6baa4765e25",
+    "n": 33,
+    "bytes": 369390,
+    "spdx": "NOASSERTION",
+    "created": "2024-09-24T20:45:31Z",
+    "submodules": 0,
+    "disposition": "complete tree imported"
+  },
+  {
+    "repo": "MohitGoyal09/AgentForge",
+    "ref": "main",
+    "pin": "19ac59ab0fc8b2fb0a25a2849ea72add2e21f76f",
+    "n": 178,
+    "bytes": 3754198,
+    "spdx": "MIT",
+    "created": "2026-04-29T13:56:05Z",
+    "submodules": 0,
+    "disposition": "complete tree imported"
+  },
+  {
+    "repo": "jaccas/openharness",
+    "ref": "main",
+    "pin": "8ec5c7ab5bab5a8e7fa7c5e56ff9aff5a2e6bd98",
+    "n": 251,
+    "bytes": 8516330,
+    "spdx": "MIT",
+    "created": "2026-04-03T23:10:07Z",
+    "submodules": 0,
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
+  },
+  {
+    "repo": "modelcontextprotocol/python-sdk",
+    "ref": "v1.0.0",
+    "pin": "91b255f83f9790e924becc5854dc33265cf4bead",
+    "n": 67,
+    "bytes": 292249,
+    "spdx": "MIT",
+    "created": "2024-09-24T21:01:35Z",
+    "submodules": 0,
+    "disposition": "complete tree imported"
+  },
+  {
+    "repo": "twaldin/harness",
+    "ref": "main",
+    "pin": "f75dee4fd8f64d9357fb2862741f87ddb313250d",
+    "n": 290,
+    "bytes": 3602508,
+    "spdx": "MIT",
+    "created": "2026-04-18T08:23:16Z",
+    "submodules": 0,
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
+  },
+  {
+    "repo": "openharness-research/OpenHarness",
+    "ref": "main",
+    "pin": "ed9eac14950f2aeb2c2d7aaa8797b6b0b9d9c8ba",
+    "n": 517,
+    "bytes": 18466336,
+    "spdx": "Apache-2.0",
+    "created": "2026-09-23T19:21:05Z",
+    "submodules": 0,
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
+  },
+  {
+    "repo": "openma-ai/open-managed-agents",
+    "ref": "main",
+    "pin": "5ee37385c068582e8c25b53ae28ddc61663ebec9",
+    "n": 5300,
+    "bytes": 63730964,
+    "spdx": "Apache-2.0",
+    "created": "2026-04-10T03:03:36Z",
+    "submodules": 0,
+    "disposition": "not transferred: connector throughput and/or provenance review pending"
   }
 ]

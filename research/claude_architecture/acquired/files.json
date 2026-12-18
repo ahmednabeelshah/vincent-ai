@@ -1890,6 +1890,5100 @@
     "status": "acquired"
   },
   {
+    "path": "github.com/modelcontextprotocol/python-sdk/.github/workflows/main-checks.yml",
+    "source_git_blob": "d6d45650a50268beffa75270e42e518272fde08c",
+    "mode": "100644",
+    "bytes": 117,
+    "sha256": "1676e2fa4bcecda2407a1b5c5cb570178e0aba0fc8beb98add7956eb0dedbda2",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/.github/workflows/publish-pypi.yml",
+    "source_git_blob": "fddf83fa767819f66715778de7133ad2e8d0b457",
+    "mode": "100644",
+    "bytes": 1179,
+    "sha256": "6e76ca3b6e79541d7476359fc9f8225a5a782016d2e4e2fee93b22bd42eb1028",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/.github/workflows/pull-request-checks.yml",
+    "source_git_blob": "a7e7a8bf13236f9da3e5e6ccfe5916e9e16db35d",
+    "mode": "100644",
+    "bytes": 105,
+    "sha256": "af811f6d6d4a6cd8f733f23713cd98fa725882dcf0566e35efefe0ae0ee3cafe",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/.github/workflows/shared.yml",
+    "source_git_blob": "2be9f129c430bc0e770ba67d80f96ee439ab0458",
+    "mode": "100644",
+    "bytes": 1468,
+    "sha256": "7addc6b44effbea286128268bda5c94e5febec677709992e354a32598ac6d6dd",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/.gitignore",
+    "source_git_blob": "82f927558a3dff0ea8c20858856e70779fd02c93",
+    "mode": "100644",
+    "bytes": 3139,
+    "sha256": "1674ac8ed7488af605be80c1f3a20bc1f4c2b47b8549346722948385ffc87e8c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/.python-version",
+    "source_git_blob": "c8cfe3959183f8e9a50f83f54cd723f2dc9c252d",
+    "mode": "100644",
+    "bytes": 5,
+    "sha256": "7a41a41354ab8049091ef1a00253ca00567f5a1d3f9aef5502c0b4b5ce9ae707",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/CODE_OF_CONDUCT.md",
+    "source_git_blob": "05c32c6053c1edd9a2faaf1b6ebf565c6650fa28",
+    "mode": "100644",
+    "bytes": 5223,
+    "sha256": "d875ddefef87d880d8bfea4e6e7457447daf9d09f9f9ad8f2463d58ed6d5bf76",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/CONTRIBUTING.md",
+    "source_git_blob": "02cf3879d58513a9947d75144b1c56d86048607e",
+    "mode": "100644",
+    "bytes": 1368,
+    "sha256": "2474bd48a178740c653dc53c3bf00e99344d574ad440dcc196eb418d2d0b0010",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/README.md",
+    "source_git_blob": "5ed4dd55f5262113a3469dbd4824a101ab6b91db",
+    "mode": "100644",
+    "bytes": 207,
+    "sha256": "4c0e907969c65eb025411d02126d15c33ef659904cb8be75f2cb2c8c09c2776d",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-prompt/.python-version",
+    "source_git_blob": "c8cfe3959183f8e9a50f83f54cd723f2dc9c252d",
+    "mode": "100644",
+    "bytes": 5,
+    "sha256": "7a41a41354ab8049091ef1a00253ca00567f5a1d3f9aef5502c0b4b5ce9ae707",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-prompt/mcp_simple_prompt/__init__.py",
+    "source_git_blob": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+    "mode": "100644",
+    "bytes": 1,
+    "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "code_lines": 1,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-prompt/mcp_simple_prompt/__main__.py",
+    "source_git_blob": "17889d09ca3ef798c271893ddb54adc0465ca140",
+    "mode": "100644",
+    "bytes": 54,
+    "sha256": "d59017bb157843feb4a97535ed3888d69c5f20d50232fec2e62d3334606d3c85",
+    "code_lines": 5,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-prompt/mcp_simple_prompt/server.py",
+    "source_git_blob": "55b58b564d2fadbf5e647f27861dde1290971329",
+    "mode": "100644",
+    "bytes": 3830,
+    "sha256": "b70896f114bd9e9d951e091eda853e944c76c5e67fd30d09bdf9169588498464",
+    "code_lines": 134,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-prompt/pyproject.toml",
+    "source_git_blob": "0292d00f31ee05954846a2f3290bf1f92a9213b2",
+    "mode": "100644",
+    "bytes": 1244,
+    "sha256": "763bece9c6ff8e637f00c53c5df2ee3a3bbdeed3f493ccd5e07c03788fe9a1f0",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-prompt/README.md",
+    "source_git_blob": "20acad55cf85b24e3087d97eedc073df0f750dee",
+    "mode": "100644",
+    "bytes": 1013,
+    "sha256": "86b2eb3cd7fdd3f7f3144fbfcdfa84426aeff6b2ecfa48725347ac29c9b67baf",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-prompt/uv.lock",
+    "source_git_blob": "5fd4dd99d65b5d8fff4d5727885285f87fb56dab",
+    "mode": "100644",
+    "bytes": 38510,
+    "sha256": "2028ba72cfa44121d45a24b36214cfc60a51cf23981963715984dcb5d372e8b5",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-resource/.python-version",
+    "source_git_blob": "c8cfe3959183f8e9a50f83f54cd723f2dc9c252d",
+    "mode": "100644",
+    "bytes": 5,
+    "sha256": "7a41a41354ab8049091ef1a00253ca00567f5a1d3f9aef5502c0b4b5ce9ae707",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-resource/mcp_simple_resource/__init__.py",
+    "source_git_blob": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+    "mode": "100644",
+    "bytes": 1,
+    "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "code_lines": 1,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-resource/mcp_simple_resource/__main__.py",
+    "source_git_blob": "17889d09ca3ef798c271893ddb54adc0465ca140",
+    "mode": "100644",
+    "bytes": 54,
+    "sha256": "d59017bb157843feb4a97535ed3888d69c5f20d50232fec2e62d3334606d3c85",
+    "code_lines": 5,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-resource/mcp_simple_resource/server.py",
+    "source_git_blob": "520c8871b552ab1bc9373c886e1b2ea7d74a5141",
+    "mode": "100644",
+    "bytes": 2640,
+    "sha256": "1aae1c73aa07f8ca4c5175762a388436e13b3c4cd481dff5a5dde48789768a21",
+    "code_lines": 91,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-resource/pyproject.toml",
+    "source_git_blob": "542308229d07f125503dda32fe8a9d252b21b586",
+    "mode": "100644",
+    "bytes": 1254,
+    "sha256": "65a0c6235ef1a746c75d872a12b0ba23d7b5e252290f6fa8582e1e9735c7f74f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-resource/README.md",
+    "source_git_blob": "28569a7ca4a72ca0679ff29ace8904e6c9f6ff46",
+    "mode": "100644",
+    "bytes": 805,
+    "sha256": "274ea5714fa0f8fe023035697cdba9c76cf640338398a78bd37870fdc4d79601",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-tool/.python-version",
+    "source_git_blob": "c8cfe3959183f8e9a50f83f54cd723f2dc9c252d",
+    "mode": "100644",
+    "bytes": 5,
+    "sha256": "7a41a41354ab8049091ef1a00253ca00567f5a1d3f9aef5502c0b4b5ce9ae707",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-tool/mcp_simple_tool/__init__.py",
+    "source_git_blob": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+    "mode": "100644",
+    "bytes": 1,
+    "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "code_lines": 1,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-tool/mcp_simple_tool/__main__.py",
+    "source_git_blob": "17889d09ca3ef798c271893ddb54adc0465ca140",
+    "mode": "100644",
+    "bytes": 54,
+    "sha256": "d59017bb157843feb4a97535ed3888d69c5f20d50232fec2e62d3334606d3c85",
+    "code_lines": 5,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-tool/mcp_simple_tool/server.py",
+    "source_git_blob": "a0f5b7b765c707227c0f3467b4047756ee878a02",
+    "mode": "100644",
+    "bytes": 3157,
+    "sha256": "15480fa4ed90ddfb575048d8b5f42eb102fcc5e02c36ef19b9d3ef450d4bd331",
+    "code_lines": 105,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-tool/pyproject.toml",
+    "source_git_blob": "7750677d46636e17024615f38f4d05e311827150",
+    "mode": "100644",
+    "bytes": 1236,
+    "sha256": "3cf2ece60de4e7b3f1f586e4ce7a29794b1b708dc3701e893ccf09941f0d40fc",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-tool/README.md",
+    "source_git_blob": "a444e07b548b84b828d3abb579a61662eccd4480",
+    "mode": "100644",
+    "bytes": 827,
+    "sha256": "b1b27ffa76494a2c7b0605d513cdf2ba74e60e27aea3d07dbcfba0b43d12eedf",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/examples/servers/simple-tool/uv.lock",
+    "source_git_blob": "e77248f80e7dc82e5ee6ebd89a4307532ec7de63",
+    "mode": "100644",
+    "bytes": 38531,
+    "sha256": "f456ff8b541095a2f0f12c451b514490f0fd00a4bfd0dacd6b0565fc0a73a285",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/LICENSE",
+    "source_git_blob": "3d48435454b105021b4f777c11b6b07d8d2ffea3",
+    "mode": "100644",
+    "bytes": 1071,
+    "sha256": "5e13dbbc1d120fc2a03cecde7c91424ae2d7de11b63d58ded2f4431e261ee50d",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/pyproject.toml",
+    "source_git_blob": "765862e7e111412e5abeb46b7343b66d9185a1ce",
+    "mode": "100644",
+    "bytes": 1716,
+    "sha256": "be074f3b003d37180a582a50e24e6f7ae67e07bce45f7ec1af99dcfc80e1f3e6",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/README.md",
+    "source_git_blob": "01b702cfb178e96cc61a594e99755d7381cb1855",
+    "mode": "100644",
+    "bytes": 12845,
+    "sha256": "46a77096017ced3e83109a9581ffc7782f9d65a81b78fd7c1f3ddd544e20cb54",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/RELEASE.md",
+    "source_git_blob": "3e62ea88a88eddc607c43053af2f8d73cd17f701",
+    "mode": "100644",
+    "bytes": 421,
+    "sha256": "83cbe243865d093f64e1658451843e7912d4196ea0e2e3832bbf1cb311c8c165",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/SECURITY.md",
+    "source_git_blob": "8c09400cce6c2f2b486ba990647950720e6b954c",
+    "mode": "100644",
+    "bytes": 837,
+    "sha256": "1f8539150a6a172c44699a943efe8252b5f698237a36a6fe732cf07523933941",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/__init__.py",
+    "source_git_blob": "0d3c372ce78af6c7b1162421dd02dccc6a2098d7",
+    "mode": "100644",
+    "bytes": 2601,
+    "sha256": "7ca0a039d37b727ee047760615a1b25791a87bc036b04ca594b72c4643748be8",
+    "code_lines": 114,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/client/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/client/__main__.py",
+    "source_git_blob": "121e3ff45b2a013933ef9281350795461743a7c1",
+    "mode": "100644",
+    "bytes": 2050,
+    "sha256": "f849607f8096e1a36c6ae5bd2e72a7d67f5cafa5a86f581f0141423c43e262bf",
+    "code_lines": 76,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/client/session.py",
+    "source_git_blob": "27ca74d8cd50624a42e840a4e36244f596d7c839",
+    "mode": "100644",
+    "bytes": 8029,
+    "sha256": "7761edca04ca86187474cb107fcd8a50adc7243660c5c9bfa71a60256d61a1f6",
+    "code_lines": 234,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/client/sse.py",
+    "source_git_blob": "abafacb962b879c42292f7e18a79d3b374eb02ee",
+    "mode": "100644",
+    "bytes": 6535,
+    "sha256": "8c85a346235799f8e5992bc067dd836deb7b73b0047f9571a47ad903485fce3e",
+    "code_lines": 142,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/client/stdio.py",
+    "source_git_blob": "e79a816e4e7a42223fd8e0a89ace4c5fd695ed4a",
+    "mode": "100644",
+    "bytes": 3938,
+    "sha256": "801f373036b6de1c2784e0e183145751890898ca7c26798e0708d3f5ccac98ca",
+    "code_lines": 128,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/py.typed",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/server/__init__.py",
+    "source_git_blob": "aaf58143524a4691a047729032f0d2025d6f41d6",
+    "mode": "100644",
+    "bytes": 17914,
+    "sha256": "0874beedb7be886e73d4c3999de9b7eba78bbedfea70e389e3f760f608a5a451",
+    "code_lines": 481,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/server/__main__.py",
+    "source_git_blob": "1970eca7d320afb498ee60e20eb7986d0d523525",
+    "mode": "100644",
+    "bytes": 1328,
+    "sha256": "29a9144aab85ed1e38520c20dcde5540226c3e7b0456b6f093e5274477ab570c",
+    "code_lines": 50,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/server/models.py",
+    "source_git_blob": "377ed517582c302429e95c4e6623894cdc30d5dd",
+    "mode": "100644",
+    "bytes": 305,
+    "sha256": "53502fe7d374892d251e44e10ee9ff7e807bfba868832b05f24705302859491b",
+    "code_lines": 16,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/server/session.py",
+    "source_git_blob": "43809702a3ad8f280937980f83060feba675a58a",
+    "mode": "100644",
+    "bytes": 10369,
+    "sha256": "c4c9d376b80c6cac0aa2d7ced20dbf4e213912afa95d5c72cf58bdaeb714d64b",
+    "code_lines": 288,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/server/sse.py",
+    "source_git_blob": "65369a785144f3fe9e7c871fb2d6c944fe7fcb11",
+    "mode": "100644",
+    "bytes": 6854,
+    "sha256": "33ba00341e60ef87af83eda853caf21d11960f2e8aceed24502160f24aaa958d",
+    "code_lines": 178,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/server/stdio.py",
+    "source_git_blob": "d74d6bc4c51630384f402e81e592dd5c8d9b339a",
+    "mode": "100644",
+    "bytes": 2889,
+    "sha256": "75c6212f6dd66e31a3b9bf25818eea4b74b91c4e4a5d3bc38c2c5cdcaa943909",
+    "code_lines": 83,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/server/websocket.py",
+    "source_git_blob": "bd3d632ee14bb74410020a22d011a4adc4d3efff",
+    "mode": "100644",
+    "bytes": 2225,
+    "sha256": "15be729c8324542c26a41e41985a8db77afbc7cbc1aa67c398fff9d8bce50df0",
+    "code_lines": 61,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/shared/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/shared/context.py",
+    "source_git_blob": "760d55877ea39a7ad5a6663665558cb0f241515c",
+    "mode": "100644",
+    "bytes": 350,
+    "sha256": "6a8976cd44125a666e3d5959885940e045bcff382cd6f1aeaebf6fa848e01cf8",
+    "code_lines": 14,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/shared/exceptions.py",
+    "source_git_blob": "d8855b8dce7cc47fc39e0147b626762fcf606954",
+    "mode": "100644",
+    "bytes": 171,
+    "sha256": "252066492fbaeec2dd322871f27c234ea85628894ea0a3875572a59ac544f7c4",
+    "code_lines": 9,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/shared/memory.py",
+    "source_git_blob": "72549925b218399ade27ad67dabae44a331aba52",
+    "mode": "100644",
+    "bytes": 2804,
+    "sha256": "36c484d59a61326c9270335fd4dcb369c1713cf2f53cc2c1ab6ce947dba410fa",
+    "code_lines": 87,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/shared/progress.py",
+    "source_git_blob": "19ea5ede2abce21734ee5feab030a06d793e7cc7",
+    "mode": "100644",
+    "bytes": 1033,
+    "sha256": "9d6362778786605f885a856d785c5c5d6899df47326c1898ac7d7fa44b49b28e",
+    "code_lines": 40,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/shared/session.py",
+    "source_git_blob": "0d0905ee309228c277a9bbc35cfca068b51b1369",
+    "mode": "100644",
+    "bytes": 10383,
+    "sha256": "021b84690151f25ef0cfe5f08108b7db3cd345db2b2d5e0008f4cbb22ad40a43",
+    "code_lines": 288,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/shared/version.py",
+    "source_git_blob": "51bf3521ddfba814a79741fa90060f0c49795932",
+    "mode": "100644",
+    "bytes": 106,
+    "sha256": "ce31a776dc48048bde61c6008f48151c134ded45cbd9b1d7bdb0769b8bdcab35",
+    "code_lines": 3,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/src/mcp/types.py",
+    "source_git_blob": "a2b897403818fddd45cd0245c8b26dc8f8b224ab",
+    "mode": "100644",
+    "bytes": 30118,
+    "sha256": "a35f07b32db41d2b624481d1b40b42933a99e1454ca1a0357cdd7fcc365d14d6",
+    "code_lines": 1041,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/tests/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/tests/client/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/tests/client/test_session.py",
+    "source_git_blob": "d15d16f24b4131e72eced8c34ee60afd084f608c",
+    "mode": "100644",
+    "bytes": 3329,
+    "sha256": "10d3a63b01fb96e3f8723ee6b34bd08f01fc6b5f61d5f74d23f3d1fd29dbb919",
+    "code_lines": 98,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/tests/client/test_stdio.py",
+    "source_git_blob": "0bdec72d09884fac91f753714845ee43347bfe09",
+    "mode": "100644",
+    "bytes": 1319,
+    "sha256": "c67c3839709721cfd1844c5585ffb1efe41f9bde1b893a074dfc9f3c8737612a",
+    "code_lines": 38,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/tests/conftest.py",
+    "source_git_blob": "8d792aa2969d0939f5ab5bfd33f2bea02e8cfb91",
+    "mode": "100644",
+    "bytes": 699,
+    "sha256": "21b277ff70069bb83144378f88424bc403625a7433082d2a23ec9e6c69c134d2",
+    "code_lines": 29,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/tests/server/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/tests/server/test_session.py",
+    "source_git_blob": "a78ca90efc13db4a5ea19d73b82235259f355101",
+    "mode": "100644",
+    "bytes": 3102,
+    "sha256": "fbd6ecc38cc98ae6a7e9940434e16de1dffa580caa1e977adedb62628da7513d",
+    "code_lines": 100,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/tests/server/test_stdio.py",
+    "source_git_blob": "85c5bf219bc708a7f35451462e2a157535f0c913",
+    "mode": "100644",
+    "bytes": 2231,
+    "sha256": "854be8f2cb87d18c2ceab8b947d3fc4798a5a9bc54d8b26bbd921e5ae281088d",
+    "code_lines": 68,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/tests/shared/test_memory.py",
+    "source_git_blob": "0a0515ca79b3165551cb85dfcfdd1de16f736957",
+    "mode": "100644",
+    "bytes": 805,
+    "sha256": "a3f52ea98346620a795a177577d41aee8db1345306a14f42d39e74a88eeb5ae3",
+    "code_lines": 28,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/tests/test_types.py",
+    "source_git_blob": "c3981ad3e0d4cfb4d609666e335f62cac038d3ea",
+    "mode": "100644",
+    "bytes": 892,
+    "sha256": "7bc28a9d3fd5755939063947919ae6ca9860a752ed7ea8664116619fdffbbe86",
+    "code_lines": 29,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/python-sdk/uv.lock",
+    "source_git_blob": "b3fb27d81d1b1f39fcab2ab787cf0163f4823eab",
+    "mode": "100644",
+    "bytes": 46942,
+    "sha256": "8772336d03af8ad00c641a7bc9cf61941b02e90be9114301087a40a5d2a7aecb",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/.gitattributes",
+    "source_git_blob": "cf9687215b2cb3f1984eb29cf0896bff9a215ab0",
+    "mode": "100644",
+    "bytes": 42,
+    "sha256": "6f190896ad466cdeb275063c52df6f748785a3887f64ac8d754838f78acbd991",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/.github/workflows/main.yml",
+    "source_git_blob": "70b04b6fcb2663b4e0eb5dd2203e0f1fe4daf2fd",
+    "mode": "100644",
+    "bytes": 1024,
+    "sha256": "9b3d088b436c999022561bb8a3012b50bb14a9b9ccc50549d5bc78718f6cb52e",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/.gitignore",
+    "source_git_blob": "6c4bf1a6b8dd91747b75b41201997aca14e44019",
+    "mode": "100644",
+    "bytes": 2059,
+    "sha256": "8fb7360e8612760724d4c5a4d414a76bd064eb05cf722ee64f91aadd37f4ceab",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/.npmrc",
+    "source_git_blob": "218528f42f60ee3843128d094e365efdeb1443cc",
+    "mode": "100644",
+    "bytes": 41,
+    "sha256": "33769117081377bc5ffb26dc13ab06941d23af8246a9fec3e2c3ca5b1d1dd56e",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/CODE_OF_CONDUCT.md",
+    "source_git_blob": "05c32c6053c1edd9a2faaf1b6ebf565c6650fa28",
+    "mode": "100644",
+    "bytes": 5223,
+    "sha256": "d875ddefef87d880d8bfea4e6e7457447daf9d09f9f9ad8f2463d58ed6d5bf76",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/CONTRIBUTING.md",
+    "source_git_blob": "ace9542dbf87d4d2f1369187a84eb55f1aaede64",
+    "mode": "100644",
+    "bytes": 1458,
+    "sha256": "f55a4650a4100f5c5d31a4900f497b55854a7ba5ac8fc47ffe8072d9e9d34078",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/eslint.config.mjs",
+    "source_git_blob": "515114cf28faceb1fca2fe1f15cbd5e746e11285",
+    "mode": "100644",
+    "bytes": 438,
+    "sha256": "8674ad71223b444ff72d963e8f106b5cfd0ba893186c13e76e56d53e998f3f31",
+    "code_lines": 19,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/jest.config.js",
+    "source_git_blob": "17ab1fbe6c3039ff357486b189d11c122a533db3",
+    "mode": "100644",
+    "bytes": 318,
+    "sha256": "e7496fc3e6962c384acb2cfbc5c4160b0075ae0991b90cd7b136582166a23976",
+    "code_lines": 12,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/LICENSE",
+    "source_git_blob": "3d48435454b105021b4f777c11b6b07d8d2ffea3",
+    "mode": "100644",
+    "bytes": 1071,
+    "sha256": "5e13dbbc1d120fc2a03cecde7c91424ae2d7de11b63d58ded2f4431e261ee50d",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/package-lock.json",
+    "source_git_blob": "75d0203cd46ab0b11f71073b0e3088c025577ae5",
+    "mode": "100644",
+    "bytes": 222425,
+    "sha256": "2a05958dcb2cf6d636958ba8db05c035841ea9668e03dce49f45c2f6800a4e87",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/package.json",
+    "source_git_blob": "7356aa401c2f72c4fb03808e0cba7aa14559e7e4",
+    "mode": "100644",
+    "bytes": 1488,
+    "sha256": "3f4c1ee15d352b77e737410c9af5eae89792a160353383ea714ccd663b0c96c9",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/README.md",
+    "source_git_blob": "8a427b8dd0e743a1e29115dd5d32c64120bbd8eb",
+    "mode": "100644",
+    "bytes": 2933,
+    "sha256": "4e52c8656a1e0d067cf017b13dee31e0a956d9b19ccef97f3e41bf581d8ddd9d",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/SECURITY.md",
+    "source_git_blob": "8c09400cce6c2f2b486ba990647950720e6b954c",
+    "mode": "100644",
+    "bytes": 837,
+    "sha256": "1f8539150a6a172c44699a943efe8252b5f698237a36a6fe732cf07523933941",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/cli.ts",
+    "source_git_blob": "d5444972d1e2c809966828b299cc680abda12e8c",
+    "mode": "100644",
+    "bytes": 4036,
+    "sha256": "4d63d3ab742fb9659990804c7f3033387968e952d76d98b3183c110f81994a11",
+    "code_lines": 162,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/client/index.test.ts",
+    "source_git_blob": "55a113eaa8e873a841c73d0c0d238b91bc234f51",
+    "mode": "100644",
+    "bytes": 12859,
+    "sha256": "7cc30844bb8b231554bfa1bcaa849757ab5bacb0c22c30d989e3ec55d061e471",
+    "code_lines": 549,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/client/index.ts",
+    "source_git_blob": "1ad51616667d63a3f5050e1add8548ac6422ee76",
+    "mode": "100644",
+    "bytes": 10474,
+    "sha256": "04baf22c6fdf0272d2a1d283cdc4321d87713898ed881c500a98cd09b3e9676b",
+    "code_lines": 406,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/client/sse.ts",
+    "source_git_blob": "e7f0dc6ba7cea4e1bdb6f9c8166fd2debd21ab47",
+    "mode": "100644",
+    "bytes": 3244,
+    "sha256": "a9a7de211b449872dd4cbb26489f31a3e2128dcd1088526e81e3088a80637101",
+    "code_lines": 113,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/client/stdio.test.ts",
+    "source_git_blob": "646f9ea5d5ea8d3c457aabbb9c73aefcc074ba5b",
+    "mode": "100644",
+    "bytes": 1381,
+    "sha256": "c5a3659d6420563d4544e5294ee64fd0019f5c14600826e924ded41549aaad73",
+    "code_lines": 61,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/client/stdio.ts",
+    "source_git_blob": "47824b2d6e3cbaf1213282674ff933f7a8caf269",
+    "mode": "100644",
+    "bytes": 5927,
+    "sha256": "b9de001002fbb4d7c045753459cc135186ecd160d419d3c72f0edc822554acab",
+    "code_lines": 212,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/client/websocket.ts",
+    "source_git_blob": "3ca760820dd055c6d89d326e7cb903000325da59",
+    "mode": "100644",
+    "bytes": 1922,
+    "sha256": "22d298639028add43ba15aeecf2ad50aa194644bd93c6733e03fa9b787743b8e",
+    "code_lines": 77,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/inMemory.test.ts",
+    "source_git_blob": "f7e9e979e0b2ff09a29477ad73b64e37bbd6641d",
+    "mode": "100644",
+    "bytes": 2484,
+    "sha256": "d401ab0010674dd3632687a57f9e122e2a67ccda575ea49bb49aa46e7272c55c",
+    "code_lines": 94,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/inMemory.ts",
+    "source_git_blob": "2763f38c1ceca37e95b4c29c6fc2cd409fd8d6a9",
+    "mode": "100644",
+    "bytes": 1703,
+    "sha256": "fb21a312d54df69d1332b468ccbd6f8923e7ac0946b0cc8a55883b5f87e60c57",
+    "code_lines": 54,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/server/index.test.ts",
+    "source_git_blob": "0a23955af531ea04ec3be528633be7f899cd8b81",
+    "mode": "100644",
+    "bytes": 12930,
+    "sha256": "2e3846c0860ea9281328554259e35e0e48df98c12b4de6f64b6246888579fa01",
+    "code_lines": 547,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/server/index.ts",
+    "source_git_blob": "d15ad3c0d534633ccf5faffd45b32ef24cede6de",
+    "mode": "100644",
+    "bytes": 8453,
+    "sha256": "53b8796dd812e6cce15a5c5899943e1ee9515c1f6abdf68a7fe56fd2fbfd8bbd",
+    "code_lines": 308,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/server/sse.ts",
+    "source_git_blob": "1342fcc3fb9d9f9231d603e19444fa2460ce34f3",
+    "mode": "100644",
+    "bytes": 3951,
+    "sha256": "7210f4d11cbd89f2d807120ca736af1c62d366f51990d72a582715a70f86dec6",
+    "code_lines": 144,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/server/stdio.test.ts",
+    "source_git_blob": "5243268d8563060474c31030f7b8baca3d1452f1",
+    "mode": "100644",
+    "bytes": 2323,
+    "sha256": "c951c9ae2fc26882bd6da8f6e1c3ef449f3792ceababc6d819e8543542c6ef36",
+    "code_lines": 102,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/server/stdio.ts",
+    "source_git_blob": "f0eff82cde3cf40bc64bd6486053674d37383009",
+    "mode": "100644",
+    "bytes": 2216,
+    "sha256": "e217813ea51fb49e9c3e49d52532acb1b693abc74e9762da460599e047ff0e53",
+    "code_lines": 81,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/shared/protocol.ts",
+    "source_git_blob": "03dffa778da5b035b37fc34bf87449570704e13d",
+    "mode": "100644",
+    "bytes": 15125,
+    "sha256": "dc39a60afca7fd03216b8b12240d22d3e658fda2bb45d1491d6240e0dba013a5",
+    "code_lines": 540,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/shared/stdio.test.ts",
+    "source_git_blob": "b122796644920d0b1663061909e2f8b60b242f79",
+    "mode": "100644",
+    "bytes": 1048,
+    "sha256": "afa352bd49378bad0ee0513ae759e265a9bf7426c1344b782b3f9497850ad606",
+    "code_lines": 35,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/shared/stdio.ts",
+    "source_git_blob": "a30e90bc4f5c6ed59d4cc1277b29f757280e725f",
+    "mode": "100644",
+    "bytes": 951,
+    "sha256": "17e50360799cff8d59f26ff9564089cf0cacd81d504b528b22b61f8f53a15be5",
+    "code_lines": 39,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/shared/transport.ts",
+    "source_git_blob": "5843cf00e644626c9bfb6a4ee295fd56de6f10e6",
+    "mode": "100644",
+    "bytes": 1300,
+    "sha256": "3e9ea4717cb351bf2ec5fd56e2b70b809f4c08e2992647c8fc449ca4810dac6b",
+    "code_lines": 44,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/src/types.ts",
+    "source_git_blob": "44a44d8f08320cd4f0c3152b1b246e2e7ea80a29",
+    "mode": "100644",
+    "bytes": 37247,
+    "sha256": "475ec09f5732009f79bb479a2a0bcf2410504e558caed65edcf2d2a7340fa805",
+    "code_lines": 1240,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/modelcontextprotocol/typescript-sdk/tsconfig.json",
+    "source_git_blob": "dc96ff04d0d21687e3a02cd1958b9517898e7e6d",
+    "mode": "100644",
+    "bytes": 459,
+    "sha256": "01ae3aea8582c7e91c0382fde7e49fa8f5def1136ad09bdbf42f45305bdeb91e",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/.agentforge/config.toml",
+    "source_git_blob": "1b2652810db0281513463558e06dd37412f6f561",
+    "mode": "100644",
+    "bytes": 939,
+    "sha256": "ddd74645ce33c19861535c3835de4caa604f43a2f4c06bde45a0ed1aa03ac694",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/.agentforge/skills/explore/SKILL.md",
+    "source_git_blob": "3a455147c630faa7cbe93a245ad42e1af30e88a9",
+    "mode": "100644",
+    "bytes": 499,
+    "sha256": "eb7b43f9e9e8149eac1d0613898af5447a807d7d2425326498025a7a3e28e806",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/.agentforge/tools/test_tool.py",
+    "source_git_blob": "fa3db4aac096d107137ac49aae8405cdf347713e",
+    "mode": "100644",
+    "bytes": 821,
+    "sha256": "cb8410bb7ca9051817d336d3498cb88ebd737061212e5fcea18934aeef4cca15",
+    "code_lines": 25,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/.env.example",
+    "source_git_blob": "13c72f862f57e2949b71bf500b4da848bdc4bf40",
+    "mode": "100644",
+    "bytes": 40,
+    "sha256": "98219d67d46a28010d8d59f64677d8f85512086d60ab87f681008b9e1972011c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/.github/ISSUE_TEMPLATE/bug_report.md",
+    "source_git_blob": "b441f3408d0aaf1831b8da563410ca1769cc2dbe",
+    "mode": "100644",
+    "bytes": 586,
+    "sha256": "bd3b396c80f3c80ae6c4f7c7b788497d3f68a2814e6233fc2167e39ade3e1e27",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/.github/ISSUE_TEMPLATE/config.yml",
+    "source_git_blob": "0086358db1eb971c0cfa8739c27518bbc18a5ff4",
+    "mode": "100644",
+    "bytes": 27,
+    "sha256": "13064e7bea658e01e718b414fbb7b3b244f36411fe25ee2055c151f7b534547a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/.github/ISSUE_TEMPLATE/feature_request.md",
+    "source_git_blob": "4d945559ec7e176eb8f81b741d455bee61c20e53",
+    "mode": "100644",
+    "bytes": 553,
+    "sha256": "8a37f55e755745b558a0ba7a90427feb8e6d4b8d366a55ed72eaec3cd1bdda1c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/.github/workflows/tests.yml",
+    "source_git_blob": "228a1f849d06b529c20dce0fc628ef7b47d29d19",
+    "mode": "100644",
+    "bytes": 494,
+    "sha256": "347e33d7a3987a74cf9bb71e72a1deabc513d7b2a9ed438a0c4fd63aa37d4a55",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/.gitignore",
+    "source_git_blob": "bc556c0b440820d9d0fe8b71347ab33f1ae52298",
+    "mode": "100644",
+    "bytes": 278,
+    "sha256": "defeea96fe3d05137695011e68aa69e0a12cdc3d79fef5419d605892eba28b4c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/__init__.py",
+    "source_git_blob": "1d8c022cad862191ab821893b733ecb13564c27f",
+    "mode": "100644",
+    "bytes": 57,
+    "sha256": "780ed646f27a8397937b2cbda75e70d379dcd8fcf6d9ed1240f5acc11fb3a9f7",
+    "code_lines": 3,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/agent/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/agent/agent.py",
+    "source_git_blob": "2823aef6e4d14653cb2979e9321fef1a4a6bad19",
+    "mode": "100644",
+    "bytes": 25697,
+    "sha256": "7edd561131ee7723ffd51c93f6757e38fba5ddbefd3d341639d0cf1c00253abd",
+    "code_lines": 548,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/agent/events.py",
+    "source_git_blob": "73e364cce8d21454ceedaab2234f8da5be696787",
+    "mode": "100644",
+    "bytes": 10277,
+    "sha256": "57a4f0bc315ad7dfb4a5862b3b5e441801d99b73bff619d6236f9e9973e8def9",
+    "code_lines": 340,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/agent/modes.py",
+    "source_git_blob": "4d540407b25342fd22f03cc0dc65997f831d4788",
+    "mode": "100644",
+    "bytes": 90,
+    "sha256": "0ec0c234cefcce17de9e73343b4207353232d188f8a29ae51bd1b6e5253aa14d",
+    "code_lines": 6,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/agent/persistence.py",
+    "source_git_blob": "ed09fd5a5879a57c7fb1ec12b4a947de25e6662d",
+    "mode": "100644",
+    "bytes": 10717,
+    "sha256": "230b859e139f5f515575f8bba155b78380f13741cc3805023dfabc4800cc7eb4",
+    "code_lines": 292,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/agent/session_store.py",
+    "source_git_blob": "96bb2b3272974774338f25ea9c1cd2c5cf986700",
+    "mode": "100644",
+    "bytes": 7308,
+    "sha256": "91802101a65195e89ef5201bdb1191e71ada1903b5497ed1a5bcacf4ca1314f4",
+    "code_lines": 212,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/agent/session_tree.py",
+    "source_git_blob": "67ef2c60c5304884be41b1c812f51a21c290ed43",
+    "mode": "100644",
+    "bytes": 13840,
+    "sha256": "7d16dc742be9cdf69739948ed34a570f7d3d12113eafcd6db91815ad377a8fa8",
+    "code_lines": 391,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/agent/session.py",
+    "source_git_blob": "bdef13a4aa56952877e2d85c54f1f2252a7db4a7",
+    "mode": "100644",
+    "bytes": 20804,
+    "sha256": "d9b07cabe0c283310f519bd2fb6b5995b133ddaa389980a78413c97499e25018",
+    "code_lines": 530,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/agent/steering_queue.py",
+    "source_git_blob": "ced07981b4d98b0aaed1a6b3dfd1e1c25deeb587",
+    "mode": "100644",
+    "bytes": 837,
+    "sha256": "a574458f8c11916e837702125413debe17d1beea625f8bce1a7f65c18b674161",
+    "code_lines": 28,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/agent/subagent_runner.py",
+    "source_git_blob": "4eaa171fef99075aac5ca1115902559c796b8479",
+    "mode": "100644",
+    "bytes": 961,
+    "sha256": "e922e79b8a79e48bd523a0bb5e4ec7847525bc7c62b3b43c7baae549accc4cb8",
+    "code_lines": 23,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/cli/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/cli/command_registry.py",
+    "source_git_blob": "fdd78b02ed5310bd8e60c4917784ef865cdd9f3b",
+    "mode": "100644",
+    "bytes": 33268,
+    "sha256": "67f372a95cb9c2c7fa9e62e034a9ae29e532c6c86e7da85ece3bfcfc796c347d",
+    "code_lines": 842,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/cli/command_result.py",
+    "source_git_blob": "9b3406e6ece2c4cb844abb79917c2ba7e011ddc2",
+    "mode": "100644",
+    "bytes": 2160,
+    "sha256": "67bed4cc97e39f5da0859a8057190d7510086559b10d3fb7dcdf7c18e9e900d8",
+    "code_lines": 54,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/cli/commands.py",
+    "source_git_blob": "b90e96c0af2d30e4a5c20c2b00b89136972be2fa",
+    "mode": "100644",
+    "bytes": 12599,
+    "sha256": "7ab151f7df4d8e1f799927cbe3473804195df752a6a24c7fb3c215bc8983ce51",
+    "code_lines": 325,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/cli/doctor.py",
+    "source_git_blob": "681997bb557e96ab17dc3c2e83c7d59221f02604",
+    "mode": "100644",
+    "bytes": 25804,
+    "sha256": "1df6b1cd0abee4bff448af54afa25008cfa7746acf6c48d73fa3a910d807c40e",
+    "code_lines": 819,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/cli/models.py",
+    "source_git_blob": "c8f8d723bf23dddc7ce3ce56ddd6256435c9e54a",
+    "mode": "100644",
+    "bytes": 4837,
+    "sha256": "beda05d7bd0401b6d9ff935a96414c14a3cb2667a87bd8d066ac8c5cf60d6774",
+    "code_lines": 146,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/cli/report.py",
+    "source_git_blob": "c03606b9cf5ddb889c14d7103b6d26cc35af3873",
+    "mode": "100644",
+    "bytes": 9771,
+    "sha256": "2c92c92f7a712a983b7f327a08a7868395d269891545f978b1592db5d8e64932",
+    "code_lines": 249,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/cli/run.py",
+    "source_git_blob": "5172363a4dae18bfebd2baef410039bcb63b856a",
+    "mode": "100644",
+    "bytes": 5281,
+    "sha256": "457baa316a3774738307e36ed13902cc70ec462878fd11459afd9ec54d7321ce",
+    "code_lines": 163,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/cli/setup.py",
+    "source_git_blob": "c4167d4976383bd2c30369dec7f44243f50e7869",
+    "mode": "100644",
+    "bytes": 9415,
+    "sha256": "2b260a602e31fc929e59ac3b20c06a88eca156b72d2fe60f9e58badd1ef9cf0f",
+    "code_lines": 275,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/client/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/client/llm_client.py",
+    "source_git_blob": "12b7bcce81f842046bd70187ddb3226dab0454bc",
+    "mode": "100644",
+    "bytes": 1432,
+    "sha256": "617beb1d6fa3303c09ce9b325405c85726aa26127a2b33f093c94863108163dc",
+    "code_lines": 48,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/client/providers/__init__.py",
+    "source_git_blob": "86c72bcadf3adfce5214a6d4ca7607d651e5986a",
+    "mode": "100644",
+    "bytes": 1139,
+    "sha256": "73135b1b61fce668840278478cafc17766242c2ffcbb6b68bc04c2b92db41e79",
+    "code_lines": 30,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/client/providers/anthropic.py",
+    "source_git_blob": "0accab229f882fc53b1355646f52ddd0290c77d5",
+    "mode": "100644",
+    "bytes": 12020,
+    "sha256": "e8b9c862581f4e7d94a7079588e9ef9d8ee2324cac08f79787fdb8332660a91e",
+    "code_lines": 302,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/client/providers/base.py",
+    "source_git_blob": "24d1e2bce4484ea79efb222d86d98e50fae8049c",
+    "mode": "100644",
+    "bytes": 3303,
+    "sha256": "4a9b7436634ea4d9bf409d0664bc36d89546d2d6cd67d3c00a5dfa7d4fc0dc50",
+    "code_lines": 90,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/client/providers/fake.py",
+    "source_git_blob": "8ee5910f4f04cb326692ed23c2d94c7d95c3afce",
+    "mode": "100644",
+    "bytes": 1360,
+    "sha256": "8390cb3a3eec557130aec99fce66c66c2158719c765328e99299d1a1605bfe55",
+    "code_lines": 39,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/client/providers/openai_compatible.py",
+    "source_git_blob": "4cbfc1a331dae2b1da773677f16a92b5a30a1433",
+    "mode": "100644",
+    "bytes": 8218,
+    "sha256": "dd80316ff0a83a4864d70b028428e7c7df480bb5f27938fb97fbe35e53f55316",
+    "code_lines": 218,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/client/response.py",
+    "source_git_blob": "2a4fc1a13f96b0270ecd4a6e82a213643c5ea9bb",
+    "mode": "100644",
+    "bytes": 2387,
+    "sha256": "40f825fd52984a5869892e4dcddd67cf2a869206e17d6350b84edc67643b8287",
+    "code_lines": 95,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/client/thinking.py",
+    "source_git_blob": "f0b11b0d513453664e95cb20b5d97b54ae244847",
+    "mode": "100644",
+    "bytes": 1351,
+    "sha256": "e3030366bb07e08a95b2bc3363c7506396e063431c6f12d24ee0bcee39a941aa",
+    "code_lines": 47,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/config/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/config/config.py",
+    "source_git_blob": "06cda88674eb48af5033a621fbc993c929d2db6b",
+    "mode": "100644",
+    "bytes": 9328,
+    "sha256": "9fcb249e56b3fd00ed47610becd83ba260a6ab7ea2d9c4849c5dfbb23be84db9",
+    "code_lines": 257,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/config/loader.py",
+    "source_git_blob": "7361278a70bc77dccbfd01af169be3356f24a48f",
+    "mode": "100644",
+    "bytes": 4652,
+    "sha256": "5adb147d5cf52f78c38c55173ef0b957ed73248caca009029d655dccddd1c098",
+    "code_lines": 170,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/context/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/context/compaction.py",
+    "source_git_blob": "3b2da384d6a0ab6903cc17886cb50cd059f255b9",
+    "mode": "100644",
+    "bytes": 3989,
+    "sha256": "2d0c7aeb574bc01d3eddbadcf85bea925c6514fa9d631fa33b047ec42f45ae66",
+    "code_lines": 105,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/context/loop_detector.py",
+    "source_git_blob": "d09bce70fa465e10b27daa5a5b9c750a96d916b2",
+    "mode": "100644",
+    "bytes": 1703,
+    "sha256": "34f88b07c63b84362b6011d255b56ab39dd241fa771189ee4d59486788428a0f",
+    "code_lines": 51,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/context/manager.py",
+    "source_git_blob": "bf543ab3ff8c4b49e601424bf62b9b70a6a06624",
+    "mode": "100644",
+    "bytes": 17500,
+    "sha256": "9fda9014d715638acacf19a9d5609d3aba704823a6d955e81b27bdfcadbdd737",
+    "code_lines": 458,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/hooks/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/hooks/hook_system.py",
+    "source_git_blob": "6a4628a7a0601877ec6224be38c1ee74feaeefde",
+    "mode": "100644",
+    "bytes": 4952,
+    "sha256": "9a8b8442e24409207a4edf5eb4e903ddf9976f96dff1f5d9e039251ee04bcb85",
+    "code_lines": 152,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/prompts/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/prompts/system.py",
+    "source_git_blob": "3725c1a7da1155fb1a10b668b7ce0c40d019f4e8",
+    "mode": "100644",
+    "bytes": 14819,
+    "sha256": "780ba853f8ef0fc4fba83dda2941626575c2c822c5214c137f12509176b18834",
+    "code_lines": 381,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/safety/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/safety/approval.py",
+    "source_git_blob": "7a949762df6997823346f44bf357cf88e155d064",
+    "mode": "100644",
+    "bytes": 7946,
+    "sha256": "3b6d6c8aeb693948dffffc173e3bd14f0f0723d60eda2eb0254eaff4e2fefa5f",
+    "code_lines": 218,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/safety/circuit_breaker.py",
+    "source_git_blob": "5fd2cfbaec1d126485212cafa15ca7e4360c3b9d",
+    "mode": "100644",
+    "bytes": 2611,
+    "sha256": "48dfaf00c56494690b0e16d71b37396cb5513a8b78f67a0414e777d89addb44c",
+    "code_lines": 78,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/safety/output_hygiene.py",
+    "source_git_blob": "f1200b9b38bac00afbe0f50c13b3a3637ea37ef9",
+    "mode": "100644",
+    "bytes": 5181,
+    "sha256": "c894e81cad2e9a1710029980e059b4fd3af7b8e06155bbafcf58247ee3f17d43",
+    "code_lines": 169,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/safety/prompt_injection.py",
+    "source_git_blob": "8f16a52f846ba159f0c61b102539d5e1bd40726f",
+    "mode": "100644",
+    "bytes": 1789,
+    "sha256": "c5f348492e0d8515d9cf5c9f19ea691a49ab233566273b066a1f2f465281f242",
+    "code_lines": 58,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/skills/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/skills/manager.py",
+    "source_git_blob": "51147ff2e6033ea7aad7f424fd7dee1eeabc2606",
+    "mode": "100644",
+    "bytes": 16874,
+    "sha256": "0ee6eab51f123b7527f466b92646218310e1b0b854c319c25a6ede90463a842b",
+    "code_lines": 518,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/base.py",
+    "source_git_blob": "f3e9a76fd9a220758a450cebd916f94da2f12e14",
+    "mode": "100644",
+    "bytes": 7105,
+    "sha256": "5500f15a917f74ea1fb0dd6b81f76b656210a6203876ad0a6c0321d6d8e11e03",
+    "code_lines": 231,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/__init__.py",
+    "source_git_blob": "297134832a292bd93ce163d54699379769aeed29",
+    "mode": "100644",
+    "bytes": 1547,
+    "sha256": "e16e5709b0ec052eb90269bb1127a02413ad5a45d443aad0cfa6dcd10cd70f6c",
+    "code_lines": 50,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/append_file.py",
+    "source_git_blob": "74218c64b907ffee17ad76c88e761dbbb073e62e",
+    "mode": "100644",
+    "bytes": 4670,
+    "sha256": "7f5ae2b1c0455ba597354c88aec7d0dd045a96767fa573c1a9c9035dba76494b",
+    "code_lines": 121,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/edit_file.py",
+    "source_git_blob": "cce2e76b72282003cfe8a88acff7c87593d56893",
+    "mode": "100644",
+    "bytes": 8849,
+    "sha256": "0afd221e85532a2d1d0dd03eda08b1fa202216d818841c820a5327fc85a16f70",
+    "code_lines": 241,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/git_diff.py",
+    "source_git_blob": "fb36f9dc24de09f73890fe6622b2a14be0d187ec",
+    "mode": "100644",
+    "bytes": 6600,
+    "sha256": "e47bda79ee1fa7ec421ecf772404834ca75fa5422277363a37bd9fc8c47ce41c",
+    "code_lines": 182,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/glob.py",
+    "source_git_blob": "16ba7c548474a6c1d282e427a4e61d6258d0107c",
+    "mode": "100644",
+    "bytes": 2398,
+    "sha256": "c8d98fe2169e50bf19e017438b0fad2f8f38c7ac0b07a2f9d4002c5fab8bf34e",
+    "code_lines": 68,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/grep.py",
+    "source_git_blob": "460ff46f6165797cba2d0b94420f3a028b64f432",
+    "mode": "100644",
+    "bytes": 5098,
+    "sha256": "c79318801785e84c1fd253e6a145ec2cb917f812afcb76cd09a14145c3b285af",
+    "code_lines": 132,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/list_dir.py",
+    "source_git_blob": "445f8d29512b52a9d50b867f310c9ad633248522",
+    "mode": "100644",
+    "bytes": 2597,
+    "sha256": "4351fe4c479269eedc46f7acccb5c4a847be5935416e4a1a7a4036919f084900",
+    "code_lines": 76,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/memory.py",
+    "source_git_blob": "c616f49dc7a5d3d66a45fb7878d4fd90b54df8f4",
+    "mode": "100644",
+    "bytes": 6901,
+    "sha256": "1285afe84af7f42ecc60aad4e54360c021390a3570acebde0b7f2fb62b5544e8",
+    "code_lines": 173,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/patch.py",
+    "source_git_blob": "1413177610a042d22e3369a205f1355d9a9cd0af",
+    "mode": "100644",
+    "bytes": 21082,
+    "sha256": "5ce56fa731c8748bebc0dfdef42cdf2305e215e5e9c9da702df4e0a3ab443272",
+    "code_lines": 566,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/read_file.py",
+    "source_git_blob": "33bf5bf2c5ba83243a2883b799c435c7482a5a06",
+    "mode": "100644",
+    "bytes": 6388,
+    "sha256": "bddfd683bd8173c6b71e5c1a48fcc6f6669bdfc58409bbba8edd03136df30c44",
+    "code_lines": 169,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/shell.py",
+    "source_git_blob": "d617cd71df37e498521a1203153677ba883be0a3",
+    "mode": "100644",
+    "bytes": 6199,
+    "sha256": "010a04bcc6d041435081311e94be116c91a2891e151b271d6fceecb2440204f8",
+    "code_lines": 184,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/todo.py",
+    "source_git_blob": "188965a6619f4f67f1d343525556617be85ed2e1",
+    "mode": "100644",
+    "bytes": 4114,
+    "sha256": "a32750a0e23b4e3c4c46bc86c398d121d12fcb0449386648fbd40b1d8384a594",
+    "code_lines": 92,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/web_fetch.py",
+    "source_git_blob": "fb09e6af80202e5e52be5883202438a2627f0e67",
+    "mode": "100644",
+    "bytes": 4175,
+    "sha256": "17e8978e6bab1fe4c723f0e4e8c365e74aeaf959077a3d65184feed866a4042f",
+    "code_lines": 111,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/web_search.py",
+    "source_git_blob": "655fcdd15e4a3ac2963cd9e04c0957fe74d46730",
+    "mode": "100644",
+    "bytes": 2449,
+    "sha256": "72c6ecc260586f24c039a32d71f341758f44a139071ddc8c0cffc07e81ec230f",
+    "code_lines": 72,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/builtin/write_file.py",
+    "source_git_blob": "b626c003a8de4414662f1fcb2bfc4f6b4c3e9546",
+    "mode": "100644",
+    "bytes": 4102,
+    "sha256": "8fa14923f735ad3e979263bd5bd4c05cbca0f3891073a753d1fb5cfaff491789",
+    "code_lines": 120,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/discovery.py",
+    "source_git_blob": "b335a6dd4c9f61edf4d53fb008a51a4b50d82912",
+    "mode": "100644",
+    "bytes": 3154,
+    "sha256": "9350170232b832c9615d246ffab72d9e296b33eacd6b4c717aa15b929d5c4717",
+    "code_lines": 91,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/mcp/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/mcp/client.py",
+    "source_git_blob": "7e5a3dff878a1eb056efcfca442aa0f847525a33",
+    "mode": "100644",
+    "bytes": 4499,
+    "sha256": "e02afd950b29aa4b75590767279b5f54e3beecd3c221d1e31586778d1a852bf9",
+    "code_lines": 143,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/mcp/mcp_manager.py",
+    "source_git_blob": "98ebaf9117ea3a62e3def77d1b16175680960271",
+    "mode": "100644",
+    "bytes": 2474,
+    "sha256": "f2801949edfb9041e17dc0657a91468aef3779b792e516b453f296c3e4541c84",
+    "code_lines": 83,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/mcp/mcp_tool.py",
+    "source_git_blob": "e9344183e0d22a440fa63d32bd5f86cf31ff2d30",
+    "mode": "100644",
+    "bytes": 2395,
+    "sha256": "8caccf43254597954a423f7b81fb89aca9e9040da13a6d608c4262422bd89138",
+    "code_lines": 70,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/registry.py",
+    "source_git_blob": "7bf8e4ee5eb1f902a03affa2c1c17fddf87e1caf",
+    "mode": "100644",
+    "bytes": 7201,
+    "sha256": "5287569afb59330a2eb8f9c8a35d478b1be725086ef333023d8484edb9379c58",
+    "code_lines": 195,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/tools/subagents.py",
+    "source_git_blob": "f63ebfca558b3b07f0b754a193cfc37abc5d7e88",
+    "mode": "100644",
+    "bytes": 9564,
+    "sha256": "88a8d4be40a60105253b6e3ab29f477ee952eb06a054737c3907158fcce37dc6",
+    "code_lines": 254,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/ui/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/ui/tui.py",
+    "source_git_blob": "d50e6842c3c0cb90fffc9a4a5575f732d4f1caf6",
+    "mode": "100644",
+    "bytes": 41567,
+    "sha256": "5fd25e617750f0599c541ba19283845eb21c09d11d27d2983428d0609304c558",
+    "code_lines": 1190,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/utils/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/utils/errors.py",
+    "source_git_blob": "b32f5fde9ef62d08a53b6564c05820c722082668",
+    "mode": "100644",
+    "bytes": 1428,
+    "sha256": "a48230cfa5195e4c4c2f82cbfdd13d7323305d7d463f5ab59499ed4abd8ecba5",
+    "code_lines": 49,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/utils/paths.py",
+    "source_git_blob": "6ff7928ff356f40b5a5dc66f232d3f21825a7925",
+    "mode": "100644",
+    "bytes": 1623,
+    "sha256": "89b2084581695b61577e0b6ae6825d7f4b8aed70be5386bcef94141ef6714466",
+    "code_lines": 56,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/utils/redaction.py",
+    "source_git_blob": "81206de878b4c50cf7482035b2961e4a6d531de1",
+    "mode": "100644",
+    "bytes": 6754,
+    "sha256": "fe0bb2d8bf972580f31408f5160415a68b47d2efdd98e9b121654b5856df1410",
+    "code_lines": 213,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/agentforge_harness/utils/text.py",
+    "source_git_blob": "206be97e1068ccfe7210ce3d3ab6787aa086752c",
+    "mode": "100644",
+    "bytes": 2175,
+    "sha256": "73ffa49e2addc8fb5d894f8c1b7636b6690ab6311acdb83e5660992474b9de38",
+    "code_lines": 78,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/assets/banner.png",
+    "source_git_blob": "262197e72b36733e966f53a3406e85dfa15d4ad4",
+    "mode": "100644",
+    "bytes": 972303,
+    "sha256": "f58207b9cc38fe93d686b2e258abb2118e499dce6ae4aa36b8323c5e7c99769f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/assets/tui-welcome.svg",
+    "source_git_blob": "44c7bd57d5b93ceef2eb71dba8618a8b83f06c4d",
+    "mode": "100644",
+    "bytes": 24088,
+    "sha256": "e2e441019c35a6073a7a28967d056be1c5d6433f6d7cf3ee3f7721bd40ded604",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/CHANGELOG.md",
+    "source_git_blob": "f6c0d744e8e7a2775d23884d9bab51550a7aa65f",
+    "mode": "100644",
+    "bytes": 4693,
+    "sha256": "53cc9aa41e83a78950c02b9b5b2f22b121fbdea97b6166a4e6ef96c8b04ae73e",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/CONTRIBUTING.md",
+    "source_git_blob": "9ff5d530dbbab80929cf9b56d6c8d325fc37542e",
+    "mode": "100644",
+    "bytes": 2276,
+    "sha256": "dfe89b7d972f448970bfa7cc50306fca2b6fd34e8509e5a48b78227ea86f3a6d",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/architecture.md",
+    "source_git_blob": "e18a7b054014165405ac95f3626d31e8888c7782",
+    "mode": "100644",
+    "bytes": 4004,
+    "sha256": "4ab53a4da0126c715743d3e9723e44f63dc2faa01b1b6c83db4f2712a0ef511a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/assets/banner.png",
+    "source_git_blob": "eba5bbdfd6be605db0901a817b306e6e54a87cc2",
+    "mode": "100644",
+    "bytes": 1832183,
+    "sha256": "b8cac84ae763ea035fd7829ee36589429dcf10dc772a9fca37e286bd7f8f9206",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/cli.md",
+    "source_git_blob": "79216c84d0d4aa12a0c672012532edbb4b4607b6",
+    "mode": "100644",
+    "bytes": 3635,
+    "sha256": "691f52ce28b035921db3bdb49f67e64e47ee387e06d74ad3fca52e4ab582672b",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/configuration.md",
+    "source_git_blob": "4c9c7c96ce9c2cdf14b20ab8112060ac5c52cc79",
+    "mode": "100644",
+    "bytes": 4555,
+    "sha256": "fb5eb7b50ec10912fa6a7a7f93290d6da1644a54b165bb2ce7bf9a49471c9630",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/extensions.md",
+    "source_git_blob": "8f6af41e76a137db5ffc3133a8cf5017c10eda74",
+    "mode": "100644",
+    "bytes": 2449,
+    "sha256": "4910e6ce44acd49824f30fd925b25ffd35ef7cfaffe3d238af0f0d4ff3233f18",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/getting-started.md",
+    "source_git_blob": "7ba5f66a684154202b81e809f2be6c7587600be1",
+    "mode": "100644",
+    "bytes": 2412,
+    "sha256": "3a33508bca8017c7a3c6e4b5e535661b9a9d9fbd66c336bb027b8977f390d43c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/IMPROVEMENT-PLAN.md",
+    "source_git_blob": "f7c68b8433a757e9495fa0cf457bb381b13733a2",
+    "mode": "100644",
+    "bytes": 13973,
+    "sha256": "49ea1086588c113c84a9df06fec191962ab2d5d4194e6262a11b38052f357d00",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/manual-testing.md",
+    "source_git_blob": "ebec39f397916092f029c2621c34c12158d4eac5",
+    "mode": "100644",
+    "bytes": 2749,
+    "sha256": "19816be83194415886aa0cd93e7faaad046e695df83c647ae6455f5ac5b2ce87",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/persistence.md",
+    "source_git_blob": "e3f2d3c341d0107e555d8aa80bb717f2caf6b735",
+    "mode": "100644",
+    "bytes": 3017,
+    "sha256": "de833c9b94f9613beccd6ada4f29094417d5a79c027532899e4de3652ebc2fa5",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/prompt-pipeline.md",
+    "source_git_blob": "ce54ec6efb1d8cf69b70b657799d48e20c18e7b5",
+    "mode": "100644",
+    "bytes": 11853,
+    "sha256": "3ef3c643ccc2cff650c6a4785ef0f5680667fcf76f3b9fb1a8f59eaf013e9571",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/providers.md",
+    "source_git_blob": "ebd40f3e40d0863040591c99005de86afef3a5a3",
+    "mode": "100644",
+    "bytes": 1955,
+    "sha256": "82d9a6c7d6affc7e7173738645dccf622b8b9bef9ea58d447149af673a970592",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/README.md",
+    "source_git_blob": "2db92fe0ab4290464776110fc2ca7dddd9df9e26",
+    "mode": "100644",
+    "bytes": 1617,
+    "sha256": "e3c40fff87fa434e21ddfb7a4e0cf893fefb49bc984a2638049a66f5cd5639f1",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/release.md",
+    "source_git_blob": "cc6b986a1abc545743a030e58fec6f710d5a5d8c",
+    "mode": "100644",
+    "bytes": 2441,
+    "sha256": "64a1ec8f3a80db67645f76517656833fd02fd4d34bd41da8adf1b46f587c4589",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/skills.md",
+    "source_git_blob": "9240be8f107981518e9270733e95098073d385eb",
+    "mode": "100644",
+    "bytes": 3468,
+    "sha256": "866312acbef4016faabdf7ab9bd8c5c969bd11c7c0850cd77c837782aeff779a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/docs/tool-reliability.md",
+    "source_git_blob": "d9557ee900ea5c0e0692ebdadca944ba59b10c14",
+    "mode": "100644",
+    "bytes": 2500,
+    "sha256": "42298e6fa3a14020ea094efe53718fb574a6c14e153a4ae9d568b97654629744",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/examples/custom_tool.py",
+    "source_git_blob": "b954b5ce6ad898c5d66826fbc2dc1e311351af6b",
+    "mode": "100644",
+    "bytes": 1362,
+    "sha256": "01ed0125f7f687587837b572a4074443e89c21396d90d7a425841eb953a44723",
+    "code_lines": 36,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/examples/hooks/log_tool_call.py",
+    "source_git_blob": "89e7a41ac921c9b01ea35e91c88494c9fbdb90f0",
+    "mode": "100644",
+    "bytes": 650,
+    "sha256": "f986a2e08126cc476e206fbafd2c173645705406978a76f65f0f827cc052e393",
+    "code_lines": 23,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/examples/README.md",
+    "source_git_blob": "ea987a6796bd2a1ed74eee6854c8f05c04331990",
+    "mode": "100644",
+    "bytes": 1192,
+    "sha256": "ff4d8131b3cb336d2adca6350dab7660cadfe4c7c89cd667a1b59ffad42841f2",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/examples/skills/api-interface-design/SKILL.md",
+    "source_git_blob": "27d90e8c679f1e657ab872ff3c26413d0794cfa0",
+    "mode": "100644",
+    "bytes": 893,
+    "sha256": "069ba82f986687fd405772f8397cd4595154fbae158be15c8e9e1b76d1beacf7",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/examples/subagents/code-review.toml",
+    "source_git_blob": "c3a6d4f504ead361482d6fc36ae4b341438b4382",
+    "mode": "100644",
+    "bytes": 527,
+    "sha256": "34e124f1ab168eb75bd2a5092de88138298eb492240aa0923460fa1e411d2544",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/LICENSE",
+    "source_git_blob": "94768920c14070a1c6d7a86ef400d830bad04007",
+    "mode": "100644",
+    "bytes": 1068,
+    "sha256": "8354488856d859543754c415835f0415510cd139f70b7c57e75dccd554442719",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/main.py",
+    "source_git_blob": "eacdca76dd23a38b5ece8192898bfe67db2e83d3",
+    "mode": "100644",
+    "bytes": 81,
+    "sha256": "58f77916418c11e2dbd8bc43dbc434a4369881b6b04d51849b338c647f300620",
+    "code_lines": 4,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/MANIFEST.in",
+    "source_git_blob": "9635fca79202371feecf306c27170ee30c9b8192",
+    "mode": "100644",
+    "bytes": 276,
+    "sha256": "be8f0050ed00404f9401cac72c3c21456887da1c11aab59935849ac9db891d85",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/pyproject.toml",
+    "source_git_blob": "3c75d38851249d51166bfd6321a14392db8b304e",
+    "mode": "100644",
+    "bytes": 1756,
+    "sha256": "fa9e0654057f279b299c35b87bd633855617369ddf94c382bf075b127df78d38",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/README.MD",
+    "source_git_blob": "e207bac32b1746688e30e1e79fc7ba17fea1d0d5",
+    "mode": "100644",
+    "bytes": 34066,
+    "sha256": "c20aef7d689e5f75ae66986c34b1ea93dfbe6bac4ea297e4d2221d934599e756",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/requirements.txt",
+    "source_git_blob": "b5951d7fc5fd0e6710af14afbafea4807af5caed",
+    "mode": "100644",
+    "bytes": 128,
+    "sha256": "eab160e8663bd8fa03ae39614396d743048660e8c62882eca4493b672f12f888",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/ROADMAP.md",
+    "source_git_blob": "9a843bf6905df3aa6cd51a70e95723885f0d61c9",
+    "mode": "100644",
+    "bytes": 8718,
+    "sha256": "f4ee939b0addc05325323ec298b55b5d2a6a7b6c9f73938e939032970a2b4bf2",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/scripts/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/scripts/release_smoke.py",
+    "source_git_blob": "a9be6c8d63e77119bb4e89c2d6c0f4f28963a7e7",
+    "mode": "100644",
+    "bytes": 4108,
+    "sha256": "dc2d55e2577f3486bb8aebfefd0acb0fc2e3d3eb284efe01a9178f2778b2cf0e",
+    "code_lines": 122,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/scripts/test_tool.py",
+    "source_git_blob": "8f5305adc3849c0aabdd4e49545040c41babed7d",
+    "mode": "100644",
+    "bytes": 836,
+    "sha256": "64e870e37acbe05234d27dca92bb2ec247975dd0ff49c7b6862de4fd6e4aeb1d",
+    "code_lines": 34,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/SECURITY.md",
+    "source_git_blob": "ffb35ec1030c3d98c1c6ef99eb14dcda122d64b5",
+    "mode": "100644",
+    "bytes": 1873,
+    "sha256": "fcf336286aa5f0d23524ba92c601f75d95d3b46312e7c20fa8d6b39a1c5a7c08",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/conftest.py",
+    "source_git_blob": "5e7dad8984c371b3c0ff5f3b5c2b82e0026beb11",
+    "mode": "100644",
+    "bytes": 3197,
+    "sha256": "e675403889f42a0d9db96d9296c22c1566239b6e2744565b8dd7b9eba3cb6a9a",
+    "code_lines": 122,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_agent_events.py",
+    "source_git_blob": "82b4c1a3f8ed3d110e5ffe80b60a4f7c65de2139",
+    "mode": "100644",
+    "bytes": 7944,
+    "sha256": "1f388045160d244a83026d0e4d6a01ede47da6a6c02d0a82530a08d97fc1f464",
+    "code_lines": 203,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_agent_plan_mode.py",
+    "source_git_blob": "12598c89c6ef163ece17e71f9fea58ccb48f1111",
+    "mode": "100644",
+    "bytes": 2588,
+    "sha256": "a9740ffd25360a4910fa260d0898efe97206a9a6c0ab05f281aeec5755070f12",
+    "code_lines": 72,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_agent_session.py",
+    "source_git_blob": "0f45f5a8fc796d0697301b2dc5270349f4aae248",
+    "mode": "100644",
+    "bytes": 5492,
+    "sha256": "eccde5cc6b69f2054be42329a85d098cfe56cf8f182f9853819c39872dabb62d",
+    "code_lines": 146,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_approval_policy.py",
+    "source_git_blob": "4ad1804fbaace0ff02ccc32774392fcd2b3ae0f5",
+    "mode": "100644",
+    "bytes": 7487,
+    "sha256": "f0b1b1c84cda616dfb14f98a86c9e1db99632d0a6ba27b833f2ca77110e93149",
+    "code_lines": 234,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_approval_redaction.py",
+    "source_git_blob": "a2f6b24170c85aa36d8603bc302bd50a9a9bb0bf",
+    "mode": "100644",
+    "bytes": 4414,
+    "sha256": "2d77f22971e2adb8c79263beaa141d9790259773bbba96e03717bd8000c37a10",
+    "code_lines": 132,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_branching_api.py",
+    "source_git_blob": "57b34ecaa7e45733b127c804c8a78740ed8dfe25",
+    "mode": "100644",
+    "bytes": 7414,
+    "sha256": "0782c70a694319e2dd09d18bf0088b1c8f5f0ada7b1adebd35eb11052a989002",
+    "code_lines": 229,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_circuit_breaker.py",
+    "source_git_blob": "9905d706371ab3f77af6ab272710281a94568384",
+    "mode": "100644",
+    "bytes": 4461,
+    "sha256": "e206fa2a04fa9089e62e1a56818657cf29f8fdc99dc5943e2ac5a7b28d2bf03e",
+    "code_lines": 124,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_cli_commands.py",
+    "source_git_blob": "e046425ffccf2563e2983c566e84900b4bbd741b",
+    "mode": "100644",
+    "bytes": 6553,
+    "sha256": "cce8838f581636571f7839def65a2e75c5213b5143f9ee2252d0f726ab3656c7",
+    "code_lines": 176,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_cli_models.py",
+    "source_git_blob": "c52bed228078bb489a3c72945a163f2cd205a829",
+    "mode": "100644",
+    "bytes": 2158,
+    "sha256": "3db448fd891bb4f533b733748a91887f07d4ce06ff2d587ed6e83aa46f5b6932",
+    "code_lines": 64,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_command_registry_guards.py",
+    "source_git_blob": "e40a3682f081cf15ef1fd7e0e645a4e6468ad961",
+    "mode": "100644",
+    "bytes": 2483,
+    "sha256": "f11bc42d34ae8a4cb012264701dd8dac075850e1c5b0dd15e43cd91bc7f68b7d",
+    "code_lines": 77,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_command_registry.py",
+    "source_git_blob": "cc8bed2bafd69ed38218043d0b97b394e29b806a",
+    "mode": "100644",
+    "bytes": 13514,
+    "sha256": "fc42e3fed1ed362ca67d3d53b1b90fce3aefa8160d26df70f4cebe33789897f1",
+    "code_lines": 357,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_config.py",
+    "source_git_blob": "fb99382218039e9de8f0b29aafda7919762062d9",
+    "mode": "100644",
+    "bytes": 5734,
+    "sha256": "88b6d659abf319190f82adeb12760ebcce7fbeffcaa260ac77f6c07cab8b89e9",
+    "code_lines": 136,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_context_manager.py",
+    "source_git_blob": "908ba98b719b71ebb2556d05988c7a97d47ddc11",
+    "mode": "100644",
+    "bytes": 4533,
+    "sha256": "1833f7c240d415c3d34df389f3c0f5f9f1f3b7ba0f5d02e767594b46f4818508",
+    "code_lines": 120,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_discovery.py",
+    "source_git_blob": "24c6aab2c4de83292011afc7063879720f4e066b",
+    "mode": "100644",
+    "bytes": 4586,
+    "sha256": "fb9275f42553c222db68b1fa7f0375b914251072a7e3d3ed59ff0cd74fd74c72",
+    "code_lines": 126,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_doctor.py",
+    "source_git_blob": "81fb17284c871750d2726df5d332e59910727a6e",
+    "mode": "100644",
+    "bytes": 14173,
+    "sha256": "a70a5019b2626bf54a7fdf4cb8f00d3941cea733ba166b23c12f08d37e2af460",
+    "code_lines": 379,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_events.py",
+    "source_git_blob": "c3a7f585d762e294a631a65bb26c0f4e14c7aac3",
+    "mode": "100644",
+    "bytes": 5037,
+    "sha256": "18e3d427e2482dd60c483294c9fc73a235484eb8055fa0021dfb57e905aad85d",
+    "code_lines": 144,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_llm_client.py",
+    "source_git_blob": "16de75cba1173c40e0da51c23893656aaa8864b1",
+    "mode": "100644",
+    "bytes": 13271,
+    "sha256": "934d5e8ec07aa9b67e89bb7ddbe26de5c3a9f05d39cdff0066af20ca4aa581b2",
+    "code_lines": 395,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_loop_detector.py",
+    "source_git_blob": "7fbdadcab71c02561b8f712afcc5f4b1e0d79ec0",
+    "mode": "100644",
+    "bytes": 2719,
+    "sha256": "81aae09ac0e273a06830bf77989c4c0c8d34136f5ff491118c47d45c135d1d42",
+    "code_lines": 70,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_mcp_manager.py",
+    "source_git_blob": "9613522842cfd722c891a8ec5c078d19f50962b3",
+    "mode": "100644",
+    "bytes": 1120,
+    "sha256": "7eacbdf4fa346839dffbd9816bb145efb7413ab499e3b05f7770c43ce54578f2",
+    "code_lines": 35,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_mcp_reconnect.py",
+    "source_git_blob": "8dce56d3273dcbeef7762a31042abcdb46a95fb4",
+    "mode": "100644",
+    "bytes": 3292,
+    "sha256": "ddb1f2e6a055613e3887704e0006698617dfc8088aaa2833969917bd99fce16f",
+    "code_lines": 99,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_mcp_tool.py",
+    "source_git_blob": "1b9f85f2f79db62f564de077453029c5611e2837",
+    "mode": "100644",
+    "bytes": 4923,
+    "sha256": "5deadb6318519e50147da27b8dd2bbd5ff1f21ccde54d4b81f2fee139ccc5768",
+    "code_lines": 151,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_output_hygiene.py",
+    "source_git_blob": "10300bec86907ab1f4a11489fd05320d60da4381",
+    "mode": "100644",
+    "bytes": 4126,
+    "sha256": "de4e11bca940872155d86d476c4df7911d6de8e8fdb164f7536fc816b78aaae1",
+    "code_lines": 123,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_parallel_tools.py",
+    "source_git_blob": "85b673535a6a19e48096dc109a1ceb66784811ee",
+    "mode": "100644",
+    "bytes": 4066,
+    "sha256": "12c3c3b1d4a442507c85329146fcdbef1ce7a3c934f055e87e860b2d49936c1b",
+    "code_lines": 123,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_persistence.py",
+    "source_git_blob": "06c393bfe9b9de0ba9fd48e139a6450f3695b0d5",
+    "mode": "100644",
+    "bytes": 5301,
+    "sha256": "a87dd982d04b3f89d583792b0be24bcc11b27eb8fbc35b38a35c6211b89c2cc7",
+    "code_lines": 140,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_prompt_injection.py",
+    "source_git_blob": "41c56baf5f7f477bd521828a6f3e78a3128d48f5",
+    "mode": "100644",
+    "bytes": 4710,
+    "sha256": "bd415fa6f84bf84f6d5663de0c701a5c2af19f4833fc3e88575ed86585535831",
+    "code_lines": 127,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_provider_base.py",
+    "source_git_blob": "c35fc332519d897058ebf7be46b6c803ec6c8738",
+    "mode": "100644",
+    "bytes": 1484,
+    "sha256": "411b6f16f238c437b591efb1cddb0c570476ee86a2831a003257f4d69030f0ee",
+    "code_lines": 47,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_redaction.py",
+    "source_git_blob": "3766744c79653e6ad6fa692811937110e97f867f",
+    "mode": "100644",
+    "bytes": 4697,
+    "sha256": "c9ccc76637d8dfab8783f73a96d9021b38519cd13e2a2d1b595aca4a08756d55",
+    "code_lines": 143,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_report.py",
+    "source_git_blob": "edb9f34d123f52da2befda6ae5d402c7e0154d6f",
+    "mode": "100644",
+    "bytes": 2971,
+    "sha256": "b169f4fb94883e800d83a3bad1515be590a9aed9ff804da1cfb547c5c6e3bd5f",
+    "code_lines": 90,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_response.py",
+    "source_git_blob": "03f6b39a4a0d54b2554fab3af53a045cdec5bf6d",
+    "mode": "100644",
+    "bytes": 1065,
+    "sha256": "aed8aed4719854d6737b8f230e150a61d9710d0c75b74411cbcbd630d889c656",
+    "code_lines": 27,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_run_diagnostics.py",
+    "source_git_blob": "e0bd5445c8f21618f81f3449440d93074f996bbb",
+    "mode": "100644",
+    "bytes": 6379,
+    "sha256": "5cdd8cc74f5ef3fcb1b156f35b929d3a33dec1ae0f82b874299fb47a7da2f855",
+    "code_lines": 184,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_schema_version.py",
+    "source_git_blob": "acdd76bdf560d5146f65d96a052659016559d736",
+    "mode": "100644",
+    "bytes": 3663,
+    "sha256": "7c037ba877f1f166918db987839d4e69d6233ae02c01b4b7049a5ea80ac48c59",
+    "code_lines": 101,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_session_control.py",
+    "source_git_blob": "7c1fbd512e13d1a145ff612410bb5db911e98522",
+    "mode": "100644",
+    "bytes": 6857,
+    "sha256": "203b6706102ec3f0907c43c4ea71b9613deadb0f9e7591dc02f361caf857d0d3",
+    "code_lines": 189,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_session_prompt.py",
+    "source_git_blob": "2c103abe419eea2d48f9c1be8fa382652edf20a6",
+    "mode": "100644",
+    "bytes": 2148,
+    "sha256": "81377943d016aae8b6c9e4e66e24dd6203dadf1e20e8ae84e69e434072a8bcb8",
+    "code_lines": 60,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_session_store.py",
+    "source_git_blob": "e51cf76d77d2752faba5b1f2da822e662da52fca",
+    "mode": "100644",
+    "bytes": 7818,
+    "sha256": "68be14a9d1be227fe55aab909f71ff9ac3017224ae155b5fdc44dd2610cc3407",
+    "code_lines": 272,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_session_tree_integration.py",
+    "source_git_blob": "e2df6fab8c5493205eb16303736f53e765fbde17",
+    "mode": "100644",
+    "bytes": 17273,
+    "sha256": "2b4a57fa32132d221287fbf17253047cf2017448e82f136169d92cc9e438339c",
+    "code_lines": 499,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_session_tree.py",
+    "source_git_blob": "cb3e2eed5a09a8b1f531e0266420bb563d16fd7a",
+    "mode": "100644",
+    "bytes": 11295,
+    "sha256": "9f54af092c306d089eb9057288b5edfb325109a42939ff90c10c1e58b1bbf32a",
+    "code_lines": 278,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_setup.py",
+    "source_git_blob": "ad0f42740eec2e91fa5873e6f84770a41900f8cd",
+    "mode": "100644",
+    "bytes": 5529,
+    "sha256": "084d334bd27b445a79e71437aeacc5564b86660d74dc29e82732e91229469103",
+    "code_lines": 160,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_skill_allowed_tools.py",
+    "source_git_blob": "dae71743c9c42ab6f3df42a041cd04852d54c711",
+    "mode": "100644",
+    "bytes": 3003,
+    "sha256": "babdc03c3128cd257ed335cc354972498c99088b738a29ffe763801057735235",
+    "code_lines": 94,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_skill_body_cap.py",
+    "source_git_blob": "19d9ebd35c4cf413de03a6878566c0bfe802f8ef",
+    "mode": "100644",
+    "bytes": 3635,
+    "sha256": "8504436409ce0a9e95bd9c71c18b7602295774bc7f99210930fa93b08ef5d5f6",
+    "code_lines": 101,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_skill_prompt.py",
+    "source_git_blob": "ffd18dd13e55fb4dbb07e2b2a10ab6586dae3f25",
+    "mode": "100644",
+    "bytes": 1960,
+    "sha256": "25e7c10f08884bc77418984e454368cecd98e302559def9cc41255b92b1d4fcd",
+    "code_lines": 58,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_skills_manager.py",
+    "source_git_blob": "1d7c71d8ccc21fccf2d41ed04b004b9f4551d106",
+    "mode": "100644",
+    "bytes": 5393,
+    "sha256": "8c10cb1ed4da3a5103cd5e8ace765e379ecb7ead6ec6b5279347c6cc84a5886b",
+    "code_lines": 184,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_steering_queue.py",
+    "source_git_blob": "1d7fdfaf73c21e5a390d23317d7c5d8435f34cd2",
+    "mode": "100644",
+    "bytes": 1169,
+    "sha256": "bd2381c62c7f1ddc45f5d97078c0a52e66930d0aacc1bafde9199864b7b52059",
+    "code_lines": 46,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_subagents.py",
+    "source_git_blob": "9a95aa68e10a41f26d87eb66eb03fba31aadc866",
+    "mode": "100644",
+    "bytes": 4937,
+    "sha256": "910b07399584fdfe8512f4e0dd44e44b9a0fc79d8138fab27cc1b86e62614c0d",
+    "code_lines": 125,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_thinking.py",
+    "source_git_blob": "f641e5c891c8399e12ae04d1cc1062f14f6dc27e",
+    "mode": "100644",
+    "bytes": 10108,
+    "sha256": "3a30b6f0fcbd711fbcb66dfff205bced40aec19e20ee05080081be71eb0e0523",
+    "code_lines": 328,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_tool_file.py",
+    "source_git_blob": "6d8194cc35ebf0eb30c8951222321dc67603b25c",
+    "mode": "100644",
+    "bytes": 21685,
+    "sha256": "2d0ede678e5817f9704c0c321eee18b880bede4c9bcab38f65c4572a0966d641",
+    "code_lines": 505,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_tool_git_diff.py",
+    "source_git_blob": "a346b14fc7328e59a2873545499e76299b0e8b57",
+    "mode": "100644",
+    "bytes": 2564,
+    "sha256": "4f1fd723f19aafa6e9459b25342fc911280306a734746f08950173d261173333",
+    "code_lines": 71,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_tool_memory.py",
+    "source_git_blob": "e92c66c21cf8857d6ea08af8e444ee6c522f72e8",
+    "mode": "100644",
+    "bytes": 6238,
+    "sha256": "f47235b586a188d388eb150f0f0916d59f12e5c4c67ca62f25f78093b5848dfd",
+    "code_lines": 151,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_tool_patch.py",
+    "source_git_blob": "5f94cb60c659c03fa32d0347f9eacf14d6779048",
+    "mode": "100644",
+    "bytes": 5950,
+    "sha256": "05ca7580059bc2efc72bf2f3b196e0e780ce6929a58b7ba2ab69f972a7dac8b6",
+    "code_lines": 196,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_tool_result.py",
+    "source_git_blob": "a24bda19fdd2b632fe424db305165156d771b2c0",
+    "mode": "100644",
+    "bytes": 877,
+    "sha256": "d4399ee5dae3ba086331cfb5e51dd611b32439a57d6bac1c45f07ea5eb3c3138",
+    "code_lines": 27,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_tool_shell.py",
+    "source_git_blob": "36d06d5b10e62a7dd387a228556e00b07608ff99",
+    "mode": "100644",
+    "bytes": 4059,
+    "sha256": "cf5384d70082e3a9d2f242e7d466d651f358e5152b399015d9aafcc4fabd4d72",
+    "code_lines": 96,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_tool_todos.py",
+    "source_git_blob": "0f93219eda04ebc57bda42ac771329194fffaf79",
+    "mode": "100644",
+    "bytes": 4494,
+    "sha256": "e1995c54bc54adf4b8194325b1d9bc240e2673ff5beeb6dfecb6c29d0b9cc18e",
+    "code_lines": 109,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_tool_web.py",
+    "source_git_blob": "994b0f6178c675fc44cddca63958d43bb113596b",
+    "mode": "100644",
+    "bytes": 5114,
+    "sha256": "2c470fb63ee5caeb3c5e9fa1162e8fbb035d2b9fc2943a7c3c15d07fbe32a9aa",
+    "code_lines": 120,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_transcript_repair.py",
+    "source_git_blob": "a3980793182328410bae1558ef933619696af844",
+    "mode": "100644",
+    "bytes": 2793,
+    "sha256": "796b0e099eeb1dc7a61b102fe4dbf0bbcb1e69e83897f0216485647a8f225d11",
+    "code_lines": 85,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/MohitGoyal09/AgentForge/tests/test_utils_paths.py",
+    "source_git_blob": "1eefc53ac9c712dc758588e0f6c6e244716e3de2",
+    "mode": "100644",
+    "bytes": 2417,
+    "sha256": "ef54b6528ab3e093e04afee25b3dbd909a029dc92e5e72d508bd4f320a073742",
+    "code_lines": 65,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/.gitignore",
+    "source_git_blob": "3e3760376b450b5a9b9e6c9c8ff79d2305903cc0",
+    "mode": "100644",
+    "bytes": 1476,
+    "sha256": "2dbd3204cecaaa35983b8590b3c94373041cd5650603a3b670d476a34161471a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/.pre-commit-config.yaml",
+    "source_git_blob": "d4c1787e28488fcd584871e5fcea75a88ce129c3",
+    "mode": "100644",
+    "bytes": 206,
+    "sha256": "ef8e7a584d4438b0bfdb32b09b6f97230d00a311f2de3989c158ce74cc731b6f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/assets/diagram.png",
+    "source_git_blob": "c1440a8ffc288ae052800f8819a1775d901dd4fa",
+    "mode": "100644",
+    "bytes": 142995,
+    "sha256": "bc19ec982532c462ec81f0fe92d23a0bdd9e26c8905c0b65162448e27cdd1943",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/assets/logo.png",
+    "source_git_blob": "d67b1a93712270e2263a237cff50a1b3f1e00bd5",
+    "mode": "100644",
+    "bytes": 160385,
+    "sha256": "ef8b6966b544a37711ec642f93fd1275313e4e354f04f2133404241e0a410193",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/assets/swarm_diagram.png",
+    "source_git_blob": "80c1820d3fe6395eb44a929e612ba14a4e56758f",
+    "mode": "100644",
+    "bytes": 117795,
+    "sha256": "eb821addafce281869b6a639ee6936c25b177794c22346c120d318c635fd512c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/configs/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/configs/agents.py",
+    "source_git_blob": "592bd86f544e35a8f7b79c31621d554b4bb243dc",
+    "mode": "100644",
+    "bytes": 3305,
+    "sha256": "2987a41dfaee3a5711a2d417aa58a2d5342781908ff6f0cb41436f52dbdf80c9",
+    "code_lines": 92,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/configs/tools.py",
+    "source_git_blob": "02ba0a7f0e3f4bc8bda47c0d5347ca2aa1562035",
+    "mode": "100644",
+    "bytes": 586,
+    "sha256": "b6de017087e48e6f850f2a55cc15f76aa7a8c4e94459df5908806def538d1fe0",
+    "code_lines": 28,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/data/routines/baggage/policies.py",
+    "source_git_blob": "4cf81838618d150731b2ab1405f99522f8c7cb0a",
+    "mode": "100644",
+    "bytes": 1709,
+    "sha256": "b4fa0110fabf9643cf14d22669cb8ab6c4c8f584108df1dbf7e78c46e6aba57a",
+    "code_lines": 30,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/data/routines/flight_modification/policies.py",
+    "source_git_blob": "9e170a6daead28263a6fa782d9d9ce263efb44bf",
+    "mode": "100644",
+    "bytes": 2802,
+    "sha256": "487ef2077d7876087153d809aa22103f2782977bdc47e8efde94b947a5000682",
+    "code_lines": 45,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/data/routines/prompts.py",
+    "source_git_blob": "910b0f1d1b4aa48474c9fec6fbfe9f7bed7bb24c",
+    "mode": "100644",
+    "bytes": 1775,
+    "sha256": "34ff549d7d36e68a68804242a0b9f163c7d256444ad5a980d2041cef2e981bb3",
+    "code_lines": 24,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/evals/eval_cases/flight_modification_cases.json",
+    "source_git_blob": "240f95dc145a55bf5dbf7d841f6b08ce906693b1",
+    "mode": "100644",
+    "bytes": 519,
+    "sha256": "8c336e9b36b0d972656cf192de8e7b2582197ad7b02e62d0c7b41f35beadafda",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/evals/eval_cases/triage_cases.json",
+    "source_git_blob": "2fcb4095179c12d0d6a17bfe1e6c9f267634cc02",
+    "mode": "100644",
+    "bytes": 653,
+    "sha256": "138e5636b62bdcb09713899bb0e24b9874b4b25ec83e1fd35b40e459ed1d6218",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/evals/eval_results/flight_modification_evals.json",
+    "source_git_blob": "b7d37f60acbfae1ed0fc3b4b55a46077ed3c9761",
+    "mode": "100644",
+    "bytes": 13720,
+    "sha256": "b51de5748b253d5f15df5050fc85fb0d0032374642a13f2e421b378c623c0a24",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/evals/eval_results/triage_evals.json",
+    "source_git_blob": "8b06ddae71f5030f935fa15d0d1f96ddc4ca2ae4",
+    "mode": "100644",
+    "bytes": 17946,
+    "sha256": "431c47a278246a336250db3d18224504a1f37c86c15cbc78a859db2de2cade82",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/evals/eval_utils.py",
+    "source_git_blob": "1e069e86baf2dec3c8fa7d48892ff6b067405765",
+    "mode": "100644",
+    "bytes": 3633,
+    "sha256": "fcac1dec34349a06e1df5c8924b2110fc7b58b5091b328be0cd1b8f661eecc28",
+    "code_lines": 106,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/evals/function_evals.py",
+    "source_git_blob": "69113c19ddac2d666d9d74d10891d98e651b86d5",
+    "mode": "100644",
+    "bytes": 859,
+    "sha256": "2bc2ec8daf01254cb6b5938c8678681bb735fd9e2ed22f02a6ea9c424d938c72",
+    "code_lines": 30,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/main.py",
+    "source_git_blob": "8eaa0551014be5a0135835bc2a630bcf416e20ad",
+    "mode": "100644",
+    "bytes": 699,
+    "sha256": "185b37cf3286f144ceaec72a101f974190eabf2de2ab261429593ede12c5ff18",
+    "code_lines": 19,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/airline/README.md",
+    "source_git_blob": "e9a5959da958c8f1204e3514b4263992a79982e0",
+    "mode": "100644",
+    "bytes": 1889,
+    "sha256": "2e4245e412f0bf9badc7bd83258a5b0e7a8ad7596698705b69588acfcf473a76",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/basic/agent_handoff.py",
+    "source_git_blob": "fa9558c3682d9f312c0e35b65c1e34ac22d21964",
+    "mode": "100644",
+    "bytes": 585,
+    "sha256": "8a6686e93f7320282fa3879d25e39ebd099419e0b43094f504fc5e16cd612767",
+    "code_lines": 26,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/basic/bare_minimum.py",
+    "source_git_blob": "9124145b541d98e90fe92996e018fb9d369c28ea",
+    "mode": "100644",
+    "bytes": 274,
+    "sha256": "95ccea96cf5a3cb12d8d19f5594589ae0e42265be05f066bf3ebb9fe1fb37a08",
+    "code_lines": 13,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/basic/context_variables.py",
+    "source_git_blob": "5ac382a2beacc771b03924d3fd53f45ec55b5d35",
+    "mode": "100644",
+    "bytes": 966,
+    "sha256": "531db40ff84d3b92ce4cca92992b20e210ae8960cb5ffc2c6b153173723f230f",
+    "code_lines": 38,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/basic/function_calling.py",
+    "source_git_blob": "5709e9c2e726ccafc9a6b48cc8773c6db3fe9626",
+    "mode": "100644",
+    "bytes": 400,
+    "sha256": "b536ca33b3bf6677b539929312f554d8c1b2b2a75ff2c42febc62cb37e4e39d8",
+    "code_lines": 19,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/basic/README.md",
+    "source_git_blob": "43b05ef614c3da255e50e43a6cb3e70d4831b7ab",
+    "mode": "100644",
+    "bytes": 1392,
+    "sha256": "80cc4e4e55100bd4ffa70cced613f83bbe80a2922831232800c25202d4ae22b8",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/basic/simple_loop_no_helpers.py",
+    "source_git_blob": "b2e9e986c601a7154cccb81fa9a7c526cecee471",
+    "mode": "100644",
+    "bytes": 611,
+    "sha256": "2ef569519f6cdc2ab98845d22c719f884727ef2cdb4651bec9b66ef743b910e6",
+    "code_lines": 27,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_lite/logs/session_20240425-175026.json",
+    "source_git_blob": "daba75621183f4f3239373113746802c96f6641a",
+    "mode": "100644",
+    "bytes": 1374,
+    "sha256": "8458f43abc6c74b6f32584bc53db6d479f1fe3e5c5601a301c5fed36ed78bedb",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_lite/logs/session_20240425-175112.json",
+    "source_git_blob": "12509825d25ecc4710ca709135ac4963dd888052",
+    "mode": "100644",
+    "bytes": 1749,
+    "sha256": "4f1378aaa2ee43ce45c3f269264c67948c115319ff256b5bb7f92b4894420400",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_lite/logs/session_20240425-175154.json",
+    "source_git_blob": "56f8a1948776253344984be3697d975ff86c785f",
+    "mode": "100644",
+    "bytes": 1624,
+    "sha256": "42d5988e751713e4fe98174b30e6800a9bc76775e503a4ed33eca850468a9c06",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_lite/logs/session_20240425-175210.json",
+    "source_git_blob": "68dc3f448852dd1b90fdcf9510ec3fd00f11d85d",
+    "mode": "100644",
+    "bytes": 1936,
+    "sha256": "b6fc59274cdc394f9d6ece15f0b0c14b79ff3ff7b504a7a5ea6e2eed41bfaa47",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/.gitignore",
+    "source_git_blob": "46433828dd87ba7c511dd8d89c86f9bae40f8f5a",
+    "mode": "100644",
+    "bytes": 116,
+    "sha256": "e3b3022883038ccedf25136e85f939d6da0c9f41d1c94f9f1c62a5fad3263856",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/configs/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/configs/assistants/user_interface/assistant.json",
+    "source_git_blob": "2339cf8837ae47fa62703f29656eb92e258c2e70",
+    "mode": "100644",
+    "bytes": 400,
+    "sha256": "712e1f45f57c24a9a90096bada83caea1f01c3159f8e874b854b248074c8e6e0",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/configs/general.py",
+    "source_git_blob": "c51768080de841d0b4c778ebf5f255cb4c81a157",
+    "mode": "100644",
+    "bytes": 438,
+    "sha256": "38f45a8514c2129a31d9cf61b746112d88b66163510122261f90497f8e345910",
+    "code_lines": 22,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/configs/prompts.py",
+    "source_git_blob": "23f46bd3eb59264043bcd4e62a2f378b1f9c64c2",
+    "mode": "100644",
+    "bytes": 8271,
+    "sha256": "f6b8cb9dbe78496177dc5d4a1a6651dc6356fa20afbe44ecee84dc28782f1fb8",
+    "code_lines": 191,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/configs/swarm_tasks.json",
+    "source_git_blob": "38eb45e346e987dc503a8facce09d9634e32523c",
+    "mode": "100644",
+    "bytes": 390,
+    "sha256": "afe61289d440a5c78e9247a22f9a9651c08505f356420b3c86342c1a0b5d5fd7",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/configs/tools/query_docs/handler.py",
+    "source_git_blob": "8cb656b51154b7b5a1cd025cb47f7621ab858e15",
+    "mode": "100644",
+    "bytes": 1646,
+    "sha256": "91b9c772bbd0de3fc29895a3f66c4d060cff6f88db51901ef4d826ae3f0ef150",
+    "code_lines": 56,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/configs/tools/query_docs/tool.json",
+    "source_git_blob": "b833626f7b026c16f522a78a92782c080a47be64",
+    "mode": "100644",
+    "bytes": 475,
+    "sha256": "5acadc25c15c58637773662414d810dbf1547a65cea348879a03dff2960215be",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/configs/tools/send_email/handler.py",
+    "source_git_blob": "03325af5017396e2183d25924a36b8d8a36e6af2",
+    "mode": "100644",
+    "bytes": 269,
+    "sha256": "cc313e81abf2a92d8bc5d5352df5609721d1cf90aa90d7a761eb335f0a5d429e",
+    "code_lines": 5,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/configs/tools/send_email/tool.json",
+    "source_git_blob": "91e683969e0d821ecb848fb4b8ebccd246507245",
+    "mode": "100644",
+    "bytes": 628,
+    "sha256": "56e714e71f35b3a649d270089acd3fd4b48f2ef62d28d6a17fa526be61dc9014",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/configs/tools/submit_ticket/handler.py",
+    "source_git_blob": "04f16a1565841b6d376c53489aa62a9c9c5c181c",
+    "mode": "100644",
+    "bytes": 191,
+    "sha256": "9db836c58766373307049e2afc618b6b2841a405993d767dd3af4c8f7339ea29",
+    "code_lines": 4,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/configs/tools/submit_ticket/tool.json",
+    "source_git_blob": "f5e821d459eae114fc996919ab9ec0ef4e5f4122",
+    "mode": "100644",
+    "bytes": 460,
+    "sha256": "e064bec2a626deb522a950a4fb4dffbcd930915c9452bd3b2e01511eb783a5a0",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6233728.json",
+    "source_git_blob": "763853d64876d7f8bcc1fc131f3824d0ba046c05",
+    "mode": "100644",
+    "bytes": 7781,
+    "sha256": "5d76528b353aaefd94ea3b4b2897f822c4694ca2187625ae32bde1f1fa56784c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6272941.json",
+    "source_git_blob": "d0ac766eadac17151ee8945561e14b599c6aa432",
+    "mode": "100644",
+    "bytes": 8059,
+    "sha256": "33c607c984dfb95c2be9d297d3ab376f1fb53619d61fab07b8312395d8475f6b",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6272952.json",
+    "source_git_blob": "d0c49a69e1e238760ef74b25493ac2b6a8ef77da",
+    "mode": "100644",
+    "bytes": 4744,
+    "sha256": "fabc300c89990e67bebcfc622f03d79ae58a07a81384515768ad1447932adf47",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6283125.json",
+    "source_git_blob": "1671e7fea5680a99c54cd0df3aa51684ff32d29f",
+    "mode": "100644",
+    "bytes": 2967,
+    "sha256": "0d2cea0ada1d2c5e26cb82f68b4429e2822080baec622b0d59cd1e0cdc227754",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6338764.json",
+    "source_git_blob": "bde36cdcd526c03b877ee1603d6ea7df667a6a9e",
+    "mode": "100644",
+    "bytes": 2279,
+    "sha256": "e9f02d3508b5be7cc744487763d655ed482b5ef528d59bd2561b366d7836805f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6338765.json",
+    "source_git_blob": "cd4fc893dc055fc807157c90ecabb7c1076ce35d",
+    "mode": "100644",
+    "bytes": 823,
+    "sha256": "cc6ae22430832170a9b73b5d84e111e5e0ac1e55b422f1a0037183142230f299",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6378378.json",
+    "source_git_blob": "9f4d09dac19795df874daee9eeef7f3e0878a7fd",
+    "mode": "100644",
+    "bytes": 683,
+    "sha256": "f95cfa2db8681ec3b274ba4fda426b21dcb49ce57c977f11d0883abd9b9617aa",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6378407.json",
+    "source_git_blob": "e228a8c48bbb7510b7204fb5878ff9323bfdb526",
+    "mode": "100644",
+    "bytes": 8296,
+    "sha256": "f80d53c75520b3f8629af8a00737858f962d44014aaf8e6d493e484554f8cdbe",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6399305.json",
+    "source_git_blob": "b90ae739bd991205984202097f4998f1b664e3dc",
+    "mode": "100644",
+    "bytes": 1975,
+    "sha256": "289cf089c7ddea138e56361afc489546e2c020780aeb5e184ac56b68deba08a5",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6402865.json",
+    "source_git_blob": "9d75b8203cdc4e9190f0b6327527f6e123e54bd8",
+    "mode": "100644",
+    "bytes": 306,
+    "sha256": "37a22fd2613446ed48ae62f458d11b7e55f1c774a79c0db199a02ae7faf51837",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6425277.json",
+    "source_git_blob": "beeaf5b38186879c554fb9ce3c7dc00545015f2a",
+    "mode": "100644",
+    "bytes": 509,
+    "sha256": "8741529fd1b769ad6e0389be6de2b48927c8db13929db97d47e84b8aff43f285",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6431339.json",
+    "source_git_blob": "b14e61c95411a847f3bf1394e407baaf4d0797ef",
+    "mode": "100644",
+    "bytes": 298,
+    "sha256": "ecacc01085409d6432148fd5d9211703ceb18eb816be8c7702c5403b62836f88",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6431922.json",
+    "source_git_blob": "efc6ecdbf21dfd3e6e2f755643f826c3ce0a5910",
+    "mode": "100644",
+    "bytes": 438,
+    "sha256": "b8adc526e716032cb57ecc191b0589aced9e347b3df8492e2d8411b69208d145",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6468065.json",
+    "source_git_blob": "c67ce54e0ed588ba158b90caec56148d8601f241",
+    "mode": "100644",
+    "bytes": 2410,
+    "sha256": "a2ef129d70c3012c2f3914b053579f4fc2f6a707e0212481aa1c0ba66a791016",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6485334.json",
+    "source_git_blob": "f9538a8b77a6153492b01460192e922ceb74b559",
+    "mode": "100644",
+    "bytes": 3269,
+    "sha256": "97112482b87d9db5f02de2d1e2cce97e64c7169fc1573bb9f3ff3e4e280bd04c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6503842.json",
+    "source_git_blob": "717106893b1c602ef89482545d5e4da7d1401d32",
+    "mode": "100644",
+    "bytes": 835,
+    "sha256": "2694c4db0b8c2914ebedb28d83b10ba32cb9a5e3437b215541d22805634dfd09",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6516417.json",
+    "source_git_blob": "76da49d2f0d104648a9a1e255540dbbcb80860da",
+    "mode": "100644",
+    "bytes": 4380,
+    "sha256": "7cc99a78beda3b3ef953490e36ee52272e1d47bb46bb29ffd1f9e57b95be459f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6582257.json",
+    "source_git_blob": "7c198dc2a37d554e2a70706dd0f61be5ac1f88da",
+    "mode": "100644",
+    "bytes": 891,
+    "sha256": "a825de757677c87237344418a3f8262f4ba823cffdd392df63dcd5dd4f6094e6",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6582391.json",
+    "source_git_blob": "c987ba50f05a636a81f80e6512bf95a1204d0288",
+    "mode": "100644",
+    "bytes": 1109,
+    "sha256": "191e14e4fe7c3164d5743994be935004ce863c5f838e9d351f86f8b895d04679",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6584194.json",
+    "source_git_blob": "3a7cd6b82505f4dfdb4ebd6d99b2c1f1ef2c9a43",
+    "mode": "100644",
+    "bytes": 673,
+    "sha256": "4d5e77f2ca3aad46572161d493c70335ec88661cdf02016dba0d3d1709c0445f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6584249.json",
+    "source_git_blob": "a097ee2413777f880453495ab258e64db9c68657",
+    "mode": "100644",
+    "bytes": 508,
+    "sha256": "b11ae8ef9f8d96bf52a81903131b19350325a31bfae65acb8f20f63961b8e9d9",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6613520.json",
+    "source_git_blob": "39d24447207277a292ae904176324d8d1ddd854c",
+    "mode": "100644",
+    "bytes": 6372,
+    "sha256": "6dc01eca8e06a203bc643aa72619c4c3c3c1877ca399c598fbb0070a8eb8e5c9",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6613605.json",
+    "source_git_blob": "cb6e6ab5b07e01252f2625dd64d9967866cb680c",
+    "mode": "100644",
+    "bytes": 714,
+    "sha256": "f96db9b76d386b6d773ba98003289afdc0e1bf950083f24fcd665617159ec213",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6613629.json",
+    "source_git_blob": "7eeac7bb1630365da329131492c3bd776e913e1a",
+    "mode": "100644",
+    "bytes": 2363,
+    "sha256": "d3c7cd7a127519618fc682f393c153e6ef91947812909429fe2f9655b7343237",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6613657.json",
+    "source_git_blob": "1a8320da9bb2bde70c728c7fc9894c4b9e7fce2e",
+    "mode": "100644",
+    "bytes": 856,
+    "sha256": "2786478877ce1f00c1188a1b2d9e86fb4d0be786734970bfd2e3226e1303695a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6614161.json",
+    "source_git_blob": "ba5595252f781d3d1b85c865b4c8273b16e99f82",
+    "mode": "100644",
+    "bytes": 581,
+    "sha256": "45cceedcb920d2d950faab2d06ee72d07d7f470eb8cfaec05c5cc02844c2ce1c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6614209.json",
+    "source_git_blob": "6374d83e26adbf10a76cbc5fed33518d12cfefb8",
+    "mode": "100644",
+    "bytes": 1348,
+    "sha256": "863c89775dfc90028a515082ddef3d8ebd04de35a6fafa7bd18cb91683c919a9",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6614457.json",
+    "source_git_blob": "6992dcba19852975ecfc3c2e1b87a4b8a20504e5",
+    "mode": "100644",
+    "bytes": 1454,
+    "sha256": "5096e08e2c8405bbe6408b2958dc6a709051d7c19d776c7cf3300bc610655fb2",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6639781.json",
+    "source_git_blob": "09638090bf7789f9e540b1a949de82f9c6262103",
+    "mode": "100644",
+    "bytes": 896,
+    "sha256": "09ba9a293de80da607996a5d6a28e5e78a6dda67acdbe9e978a8bd9cfe70a29c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6640792.json",
+    "source_git_blob": "ba004309c6be29582286517f35d6f95d9193d9ae",
+    "mode": "100644",
+    "bytes": 562,
+    "sha256": "c187506986185aa2fad125fdceb4070b44f8656c4e6cdf4a758f6a3b63fa77b1",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6640864.json",
+    "source_git_blob": "db26ed9b256aac1b6f73e22a5fb144c17f709735",
+    "mode": "100644",
+    "bytes": 990,
+    "sha256": "d6d5b4154639802b6ac07b843d9e3506483a17a5fd4d65e54825fcc90ed14217",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6640875.json",
+    "source_git_blob": "ff3e08ecb50442abc7aa3e5f0e12d06688a1e878",
+    "mode": "100644",
+    "bytes": 1164,
+    "sha256": "d67751f24ade47e2a75f0a2ce8c5fcd3c0900269235c548a2e76c1619c1218a1",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6641048.json",
+    "source_git_blob": "f48ea21d9a0f147006292dabc4a4d36ab0be6f01",
+    "mode": "100644",
+    "bytes": 987,
+    "sha256": "ed2d999ffd3d05947e2bf020e0cf2d7ce1a8e7062b2472c69c143a98345e7f21",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6643004.json",
+    "source_git_blob": "a1ba59f0b7db75f57d4f2aa94eeac41fd1a4cc53",
+    "mode": "100644",
+    "bytes": 1286,
+    "sha256": "30319912822f4f3f6dfc540014f62970e06d6e68e942cdf7486dbcff995171cd",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6643036.json",
+    "source_git_blob": "755cdd515897bf8537026b89e58935fafd795cff",
+    "mode": "100644",
+    "bytes": 619,
+    "sha256": "32e4c4da17c5c303362d67d0c29b19a6ae02552c19b6054d7e5442be753580a0",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6643167.json",
+    "source_git_blob": "9bc87153ecae5fbc6652239293794ff3c2dea92d",
+    "mode": "100644",
+    "bytes": 1296,
+    "sha256": "1f17fd487d9011e477b1571b5b95e8b2c96ecb206678bdbf969c0af6e4977c90",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6643200.json",
+    "source_git_blob": "96009f75f2074be489dcf4fe5670ce0787dc71c8",
+    "mode": "100644",
+    "bytes": 1427,
+    "sha256": "cdc28858c287aec44f0e82cd61d3bccb9f3de8062c2da0fd86135955a3a13380",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6643435.json",
+    "source_git_blob": "b9ad1f4f46cce8dfc3411e58e53e96454ceec44a",
+    "mode": "100644",
+    "bytes": 983,
+    "sha256": "6b24630dd2e1b55b32a2ab0d9f6a9a879478fc53f0222489da5f6c78f7c29a3c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6653653.json",
+    "source_git_blob": "b4a7439ec8522794f12b0cbb55467a84b14e950f",
+    "mode": "100644",
+    "bytes": 686,
+    "sha256": "b321c95f969731d82ac8837e6645d65caca62121a6be56c45b7014257aaf6cae",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6654000.json",
+    "source_git_blob": "7784b22aa38e6f4ba864e5b9289c2f6dcbe9a38a",
+    "mode": "100644",
+    "bytes": 9214,
+    "sha256": "0fb1ff701b7ae162cd85d46485fd5bdbd571b56847600a1f910978c5fc42e172",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6654303.json",
+    "source_git_blob": "dcdae03466b1919a1914faec43763558b4031331",
+    "mode": "100644",
+    "bytes": 2408,
+    "sha256": "4eb717dd06a6fcdb25dcedb56e62154b33067bf86f3b4e98912d7f136bc3d8d3",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6681258.json",
+    "source_git_blob": "2c8faa41725114acffe9356060cad811cbb80763",
+    "mode": "100644",
+    "bytes": 3579,
+    "sha256": "df288e21a2e49f8dbfb698c5ef6a07f67926122705316c12843b194542e71de5",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6684216.json",
+    "source_git_blob": "76764e7a5e26f4e353b025b9206719fe666b8876",
+    "mode": "100644",
+    "bytes": 2277,
+    "sha256": "f88f6567c55d183d99a0961207fa600520a9f9148e00bb292d3735b1794d38f5",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6696591.json",
+    "source_git_blob": "13321beb0d2d69f7bec2c0ea1498fd05bffbb404",
+    "mode": "100644",
+    "bytes": 665,
+    "sha256": "494477f43eeb91047a66bdd602ecb95a87602c261c35a1c201542d763090619c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6705023.json",
+    "source_git_blob": "c0d6c5b180e36ac416ddeb740b63a639344fbad3",
+    "mode": "100644",
+    "bytes": 4154,
+    "sha256": "581a8fbc754943608495e25d0a1ca63733914e2b1cc3b92e1763c4317eb994ee",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6742369.json",
+    "source_git_blob": "1dc1048b2ebfd2bd56966be0194331c64d7ec99a",
+    "mode": "100644",
+    "bytes": 997,
+    "sha256": "b8f35e962da467ad621279f704f1a8b870a6e8af08435398036981ac3ed3aa68",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6781152.json",
+    "source_git_blob": "356ddf6c815577f76007660f012456108953f537",
+    "mode": "100644",
+    "bytes": 866,
+    "sha256": "cbc44f55c86b5d8edc20939dbc14c0edabc8956e387011880a69d15ee6e74f3a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6781222.json",
+    "source_git_blob": "fe78a6d74efa59977df02aacc9dd159990b9dc7b",
+    "mode": "100644",
+    "bytes": 805,
+    "sha256": "330558f574921dd67022ed82dd755104cc724e70110b031a6b291942928ecda8",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6781228.json",
+    "source_git_blob": "eb301480bc942285b119e1d7cf6c941fe1fb0a9b",
+    "mode": "100644",
+    "bytes": 790,
+    "sha256": "df3f4873335430e97e402a8c8d3be3f548737f32d3efeda4532d19a9fc46af97",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6783457.json",
+    "source_git_blob": "d61d201186ad94069793f387f16afacdd8fe1d46",
+    "mode": "100644",
+    "bytes": 4907,
+    "sha256": "fd9bd87db971a938bfc45e4d7ddf5ba429df2ef8f4437d74278e5a35c09aa614",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6811186.json",
+    "source_git_blob": "ea388d6284ca3a18995d58f08819649c1fa28e0d",
+    "mode": "100644",
+    "bytes": 4676,
+    "sha256": "42d1b6b60dd41850ee1034e0906f39073b98ab36b91f7fb16678b16e68bf00ac",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6824809.json",
+    "source_git_blob": "c9111049060ff6e70490093a831fe39e709e5e18",
+    "mode": "100644",
+    "bytes": 2439,
+    "sha256": "3f44bda09c28b9d689c96b9ea0a0696fd33438e13c70b5bf255a18ac886f636d",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6825453.json",
+    "source_git_blob": "6b323b1ef9f9ef92d05da064ff631f015bd56027",
+    "mode": "100644",
+    "bytes": 21537,
+    "sha256": "3512cc49c7784cdf420b6345e364762dc0837b48ff1fbc460b2d2d606bc4927b",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6837156.json",
+    "source_git_blob": "dc1e627c383165474662b20791ee2bbf7a4c26b0",
+    "mode": "100644",
+    "bytes": 272,
+    "sha256": "74e248530e7234a76637a5f9ad826d99b130f5d021f2dc65964511676faa4460",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6843909.json",
+    "source_git_blob": "03863b2b3b315608358016bd5b1e4e7510499f13",
+    "mode": "100644",
+    "bytes": 697,
+    "sha256": "c29b21e5ddc215a93836c3f7148fbe98d0b5899f5d3d8c0ace97f2336f3f1aa8",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6843914.json",
+    "source_git_blob": "96d63621a5843237872f5c1f3b3679760c363370",
+    "mode": "100644",
+    "bytes": 287,
+    "sha256": "373488525c18db451906e24e45b23a38fb727385a6d020f705eb60201b1214b7",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6882433.json",
+    "source_git_blob": "c7a191a7954c35cb78cc3a412c767b4d65a57cb6",
+    "mode": "100644",
+    "bytes": 2351,
+    "sha256": "969efacd29f4503fca74a819220932af5f578eac401916039c8220a4296fb088",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891753.json",
+    "source_git_blob": "8e7b98ef6e3148c58322655f664bf757748f250d",
+    "mode": "100644",
+    "bytes": 2254,
+    "sha256": "2ab393de163fdd15e39d9a10970deaca20c56bf207fa91bbc3949e5b17781583",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891767.json",
+    "source_git_blob": "b0e69e98894d0097074118a95e4ce96504714c75",
+    "mode": "100644",
+    "bytes": 1101,
+    "sha256": "a5c93b2d97e5732a1b0288fddf8d6cd256300cd6b3952a02463155ae62c4b401",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891781.json",
+    "source_git_blob": "ca9264d10eec9cbc3547428da07c548f0317c884",
+    "mode": "100644",
+    "bytes": 1277,
+    "sha256": "82ec2547c0e41277ae9558b5e0ea09fbd68b701ec8de4a4ef5b4c79ba74377cd",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891827.json",
+    "source_git_blob": "5ef9ba258393fcf28caedd854bd76f03e1a1aa53",
+    "mode": "100644",
+    "bytes": 917,
+    "sha256": "0d55b58d1bcd493da787d573f2809b1d3f70b6bd15aceff174f2434ad5944c6a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891829.json",
+    "source_git_blob": "157e41e5019a17b96d781488868b4964f8df31e9",
+    "mode": "100644",
+    "bytes": 1850,
+    "sha256": "0aa372f47b8276cf125cb4e2d6c93e7a2ba534f76befa96ef8c75225689a593c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891831.json",
+    "source_git_blob": "a563d1ae75cad53ad7b4f25f1ed7ab12b9b34157",
+    "mode": "100644",
+    "bytes": 1416,
+    "sha256": "6c05031a9c7288f2a742e4a6aab062cba1c808170d391bdd9af34fb7911eb0be",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891834.json",
+    "source_git_blob": "28e1e0db0394ee31e35e78b71e5a4c7ab7b3634d",
+    "mode": "100644",
+    "bytes": 1337,
+    "sha256": "07b487269c74339004e2c2c4dd11b1ad1c9ae505d1798ac91a610cdf997a9c7a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6891839.json",
+    "source_git_blob": "0f4575d3f198285f0ad93018b950b06ce6c74e68",
+    "mode": "100644",
+    "bytes": 2751,
+    "sha256": "3758c3ac27f173a32cae34dd20b9999aeed82d8b01c674d700ac8c246efd1b11",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897179.json",
+    "source_git_blob": "4a472a50385d39851d71262385b1a0dccd10586f",
+    "mode": "100644",
+    "bytes": 1384,
+    "sha256": "4a146d7b3db065b272d30c35594b2230c3837d8ccad37f1dde16ce32a5f22a9b",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897186.json",
+    "source_git_blob": "af8790795005a157881762f419cbfa7b574671f3",
+    "mode": "100644",
+    "bytes": 1394,
+    "sha256": "286ea0e2a280dc74a324e73f85622564a30365befe096d088310aadc90b24369",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897191.json",
+    "source_git_blob": "8839b36d998cfbac2fdc848ecbad802382faa84d",
+    "mode": "100644",
+    "bytes": 1558,
+    "sha256": "0cb99cd7f4ccf0d2fb4f0b92a01049d69e84f7432123c75a0bf16243faf5e79e",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897194.json",
+    "source_git_blob": "fcb92fe02eac16c05f65e54fda9599392b0bd1e9",
+    "mode": "100644",
+    "bytes": 1692,
+    "sha256": "aaeaca58269d57c8a99632099f87d7120afdb8f0403c781e9ad5414f6564e249",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897198.json",
+    "source_git_blob": "64912fd5f882eb3cf57ee8a65cd9ac25352c6727",
+    "mode": "100644",
+    "bytes": 760,
+    "sha256": "2ff373c1f1a82a63a6ae95709997c7f000e595302859906a86b1ed22286a82cc",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897199.json",
+    "source_git_blob": "5d5fd1e4698e76b7615c699908abb8564b6b3fcf",
+    "mode": "100644",
+    "bytes": 804,
+    "sha256": "5a5a733f6032185fdd27a5fa622a219c3f269cd732eac1754aef87c56b31169f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897202.json",
+    "source_git_blob": "60ddb4471077da7384a392dc4fc0606241fb7853",
+    "mode": "100644",
+    "bytes": 1079,
+    "sha256": "9baacb71383825b5f8247e319800b57a2fe2ea425eed224b66fd5f16ab3cd231",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897204.json",
+    "source_git_blob": "16c42916436e4f2ab0dd8ccbb7b013146521e7e3",
+    "mode": "100644",
+    "bytes": 1413,
+    "sha256": "e212af8f0c0fe174fef04ed3090612a5cb08c4d1b06f3e0c89d0ffac0ea0b909",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6897213.json",
+    "source_git_blob": "a1540b5d68b5880d4a5476cc54ab7dee2f6dcce8",
+    "mode": "100644",
+    "bytes": 4033,
+    "sha256": "e1e27208b9f8f04f7480ba7f7d89ddb1dcb5965d37facc7451f69de451d54353",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6901266.json",
+    "source_git_blob": "bece5eabc61c292df4afb9401f1dc3fef9274155",
+    "mode": "100644",
+    "bytes": 450,
+    "sha256": "db6128a38962138b63c936f38f1725e8590806576dbdfdebe9ddf5329110925d",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/data/article_6950777.json",
+    "source_git_blob": "57406f07c3cebd00530720969b497c24fe9cbc03",
+    "mode": "100644",
+    "bytes": 4082,
+    "sha256": "8771a83b944c40c61c3e6074f53db892bdb44ddaa3056d306d35850a59ccab1e",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/docker-compose.yaml",
+    "source_git_blob": "366d256d3500b61f78896a97ec4ad8433e113d7d",
+    "mode": "100644",
+    "bytes": 142,
+    "sha256": "dc5f9131e7095b4e5d218b98f9463b8ade4b0ac6b25cfbf2622a9faa4de95ba9",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/logs/.gitkeep",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/main.py",
+    "source_git_blob": "3ec1898c8b0d8e436d7275f5100f9ea243ed04c3",
+    "mode": "100644",
+    "bytes": 2597,
+    "sha256": "6b5a6f9f0d07c093ce0d4227647505cf0b5d16d43f8654c881fdda88c87cab93",
+    "code_lines": 72,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/prep_data.py",
+    "source_git_blob": "466a3675b9c5195774d2d72e56e8f9eeefebd244",
+    "mode": "100644",
+    "bytes": 1569,
+    "sha256": "a00f4abcad81141e45b51048005aa84a569ba6e5ed69e646a29997cec78c6bbf",
+    "code_lines": 78,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/arg_parser.py",
+    "source_git_blob": "de2d0fa6803a8e0656ea0ea9505c9eadb02ceedb",
+    "mode": "100644",
+    "bytes": 907,
+    "sha256": "e2aee86f7947a3d08777688cb5c8e88e5d242885a6fc2e1bdf1836748e0afe55",
+    "code_lines": 14,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/evals/eval_function.py",
+    "source_git_blob": "1149a18c7bf85cc46518b6b34fdaf77ce8cfe85c",
+    "mode": "100644",
+    "bytes": 2254,
+    "sha256": "b056f8995965d130dedc9f8daeaa19ff441c29128a7b975287e0b3b519bdf28d",
+    "code_lines": 68,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/runs/run.py",
+    "source_git_blob": "4594126ad1ca06c83048bb3fed2b8d47d5de8c1f",
+    "mode": "100644",
+    "bytes": 1471,
+    "sha256": "20602ce1ac61e48c204070692136b5ed25421ce2bc46fdc33236f61735e77a20",
+    "code_lines": 41,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/swarm/assistants.py",
+    "source_git_blob": "0a641d7ff17f805389e42c922a6cd047ec4b2f92",
+    "mode": "100644",
+    "bytes": 3353,
+    "sha256": "d31dfb5138a3973745985fa77c9e7431f6943c894b8f35d3e8be4b40147e5c14",
+    "code_lines": 81,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/swarm/conversation.py",
+    "source_git_blob": "8a9e5961ef957e02fcb8ae28a7fbba248d7424be",
+    "mode": "100644",
+    "bytes": 849,
+    "sha256": "9585adde57fe9d65dbdf856452032777d6c6585a616eb53dead286789866d924",
+    "code_lines": 26,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/swarm/engines/assistants_engine.py",
+    "source_git_blob": "92678448ebf5fcee9455a7569193371d0366d4e5",
+    "mode": "100644",
+    "bytes": 15333,
+    "sha256": "8ff2c5d11dd55497f5f830fbb67326845c9ac654115c83048865db347389b0ca",
+    "code_lines": 355,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/swarm/engines/engine.py",
+    "source_git_blob": "4d5ab015884ce4721d268cbfbd17a62b68fe4820",
+    "mode": "100644",
+    "bytes": 91,
+    "sha256": "a044247d6485d8e5b357c6aad49b82b942a0c9290e8f9242d9a10d9cab8a9bd2",
+    "code_lines": 4,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/swarm/engines/local_engine.py",
+    "source_git_blob": "aa2fc99e70e8b2f5f81f4b5ba953e280858bd781",
+    "mode": "100644",
+    "bytes": 19899,
+    "sha256": "abf96d6ddeda65d55751cf846722d6f4e2d7c90dd62b6523832e504f6591e1cc",
+    "code_lines": 402,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/swarm/swarm.py",
+    "source_git_blob": "a5743ee45fd761ce8584071875659d51bba70784",
+    "mode": "100644",
+    "bytes": 1858,
+    "sha256": "21fd3c0164ffd9d2bf78d34039888171e4cf287578b94b5b8ac6ee416e12baa4",
+    "code_lines": 46,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/swarm/tool.py",
+    "source_git_blob": "fa6e0ef1abf69a23491e8a2de7fa8d907facc96e",
+    "mode": "100644",
+    "bytes": 642,
+    "sha256": "d5bc0454130bf4933dfac72830f179f1b6dad084f5ca00a202d6ff40ee4d5efe",
+    "code_lines": 26,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/tasks/task.py",
+    "source_git_blob": "6c350c2f89785cbe6ab824eac69431e2d6cd7c2a",
+    "mode": "100644",
+    "bytes": 750,
+    "sha256": "3d6e6cc68618ff375350cdb55016f23c354d9374231074f4e29578860dce3d63",
+    "code_lines": 18,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/utils.py",
+    "source_git_blob": "7e6c36b15152897844cfe026c7c18a3787be47d3",
+    "mode": "100644",
+    "bytes": 1484,
+    "sha256": "baea223f4ef0c66c4a595128b2c6c02ca959e3887302f98bbf4b17a69e57bebe",
+    "code_lines": 40,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/src/validator.py",
+    "source_git_blob": "a7a138f59c8163bdf3660ff233a913ea4350bad9",
+    "mode": "100644",
+    "bytes": 3205,
+    "sha256": "259fa35a2bf111d2efde0ea37aabfdb148a0804066ac1a11fd18f5a0fbe69b0b",
+    "code_lines": 66,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/tests/test_prompts.jsonl",
+    "source_git_blob": "b1f95ee0ba302e5284fa3683066fb1a26ed03ce0",
+    "mode": "100644",
+    "bytes": 603,
+    "sha256": "d4a0164081b124aa47947a72e03a6a7ec6845ca8ba0af36f1e43008043b7e2bf",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service_streaming/tests/test_runs/.gitkeep",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service/logs/session_20240422-134602.json",
+    "source_git_blob": "373d9f37c56dde12a0a33538c1e70093f046ca7a",
+    "mode": "100644",
+    "bytes": 1554,
+    "sha256": "e2992b8373f503a49c3a69e921c40c9b8cea49ed227e5676d2c023b02b0ff708",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service/logs/session_20240422-135231.json",
+    "source_git_blob": "3de6ba5a495fa9790d82095abe305453917e73e7",
+    "mode": "100644",
+    "bytes": 1959,
+    "sha256": "d9593369b79121e4727f92d117488c8bc306af662d74914423be86ca221d961f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service/logs/session_20240422-135321.json",
+    "source_git_blob": "2dce495f09dfb0b90e4a7c6e5d6ba78560ecd0ec",
+    "mode": "100644",
+    "bytes": 2128,
+    "sha256": "28a6b5a717243d8b01283dcf8c831308157ae6af6a1d2bb4f0a5cad87a88002f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service/logs/session_20240422-140035.json",
+    "source_git_blob": "b6be7037babcc0008c9f97d80115af65e2956af8",
+    "mode": "100644",
+    "bytes": 558,
+    "sha256": "34d86d8221b5fd19cc9f879add0bb9c2f5eea41fcf107893ff5844ea18229556",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/customer_service/logs/session_20240422-141344.json",
+    "source_git_blob": "a935fb21518d41dd97f5e206968a8ccad424506c",
+    "mode": "100644",
+    "bytes": 558,
+    "sha256": "d3ace38d257ae6b15c8c0d68c957b429cfb6ea05d46ba0d9c0614489090d9247",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/personal_shopper/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/personal_shopper/database.py",
+    "source_git_blob": "abdfad42d788f874ce523a263ab7b72af6ca3416",
+    "mode": "100644",
+    "bytes": 4463,
+    "sha256": "e3748afcce10d7f208dc6d75e5afb421cf26c67e4fad8292f1a5368bc4e5781b",
+    "code_lines": 188,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/personal_shopper/main.py",
+    "source_git_blob": "e66945301da0f09264741431928bd706a0255c93",
+    "mode": "100644",
+    "bytes": 4927,
+    "sha256": "af540dd3d84d1c282d4d6bd133b1b0f7a53f1138cbaf7dc8a07e7fbdcaf75fa9",
+    "code_lines": 133,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/personal_shopper/README.md",
+    "source_git_blob": "7bbfa1fdf582210f990a623fe93878c89ea08ed9",
+    "mode": "100644",
+    "bytes": 870,
+    "sha256": "fa97e91f52c1cd3132ae554b634e5a7f490986a28692d9815e18d3224d6fb287",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/customer_service.py",
+    "source_git_blob": "8424ee860e864b10627c4e88f21277cdd2ac2817",
+    "mode": "100644",
+    "bytes": 2714,
+    "sha256": "798f1957913fc591e59be40c77742627269322d12d6db7a21e39dbe4073a7973",
+    "code_lines": 98,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6233728.json",
+    "source_git_blob": "763853d64876d7f8bcc1fc131f3824d0ba046c05",
+    "mode": "100644",
+    "bytes": 7781,
+    "sha256": "5d76528b353aaefd94ea3b4b2897f822c4694ca2187625ae32bde1f1fa56784c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6272941.json",
+    "source_git_blob": "d0ac766eadac17151ee8945561e14b599c6aa432",
+    "mode": "100644",
+    "bytes": 8059,
+    "sha256": "33c607c984dfb95c2be9d297d3ab376f1fb53619d61fab07b8312395d8475f6b",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6272952.json",
+    "source_git_blob": "d0c49a69e1e238760ef74b25493ac2b6a8ef77da",
+    "mode": "100644",
+    "bytes": 4744,
+    "sha256": "fabc300c89990e67bebcfc622f03d79ae58a07a81384515768ad1447932adf47",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6283125.json",
+    "source_git_blob": "1671e7fea5680a99c54cd0df3aa51684ff32d29f",
+    "mode": "100644",
+    "bytes": 2967,
+    "sha256": "0d2cea0ada1d2c5e26cb82f68b4429e2822080baec622b0d59cd1e0cdc227754",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6338764.json",
+    "source_git_blob": "bde36cdcd526c03b877ee1603d6ea7df667a6a9e",
+    "mode": "100644",
+    "bytes": 2279,
+    "sha256": "e9f02d3508b5be7cc744487763d655ed482b5ef528d59bd2561b366d7836805f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6338765.json",
+    "source_git_blob": "cd4fc893dc055fc807157c90ecabb7c1076ce35d",
+    "mode": "100644",
+    "bytes": 823,
+    "sha256": "cc6ae22430832170a9b73b5d84e111e5e0ac1e55b422f1a0037183142230f299",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6378378.json",
+    "source_git_blob": "9f4d09dac19795df874daee9eeef7f3e0878a7fd",
+    "mode": "100644",
+    "bytes": 683,
+    "sha256": "f95cfa2db8681ec3b274ba4fda426b21dcb49ce57c977f11d0883abd9b9617aa",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6378407.json",
+    "source_git_blob": "e228a8c48bbb7510b7204fb5878ff9323bfdb526",
+    "mode": "100644",
+    "bytes": 8296,
+    "sha256": "f80d53c75520b3f8629af8a00737858f962d44014aaf8e6d493e484554f8cdbe",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6399305.json",
+    "source_git_blob": "b90ae739bd991205984202097f4998f1b664e3dc",
+    "mode": "100644",
+    "bytes": 1975,
+    "sha256": "289cf089c7ddea138e56361afc489546e2c020780aeb5e184ac56b68deba08a5",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6402865.json",
+    "source_git_blob": "9d75b8203cdc4e9190f0b6327527f6e123e54bd8",
+    "mode": "100644",
+    "bytes": 306,
+    "sha256": "37a22fd2613446ed48ae62f458d11b7e55f1c774a79c0db199a02ae7faf51837",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6425277.json",
+    "source_git_blob": "beeaf5b38186879c554fb9ce3c7dc00545015f2a",
+    "mode": "100644",
+    "bytes": 509,
+    "sha256": "8741529fd1b769ad6e0389be6de2b48927c8db13929db97d47e84b8aff43f285",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6431339.json",
+    "source_git_blob": "b14e61c95411a847f3bf1394e407baaf4d0797ef",
+    "mode": "100644",
+    "bytes": 298,
+    "sha256": "ecacc01085409d6432148fd5d9211703ceb18eb816be8c7702c5403b62836f88",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6431922.json",
+    "source_git_blob": "efc6ecdbf21dfd3e6e2f755643f826c3ce0a5910",
+    "mode": "100644",
+    "bytes": 438,
+    "sha256": "b8adc526e716032cb57ecc191b0589aced9e347b3df8492e2d8411b69208d145",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6468065.json",
+    "source_git_blob": "c67ce54e0ed588ba158b90caec56148d8601f241",
+    "mode": "100644",
+    "bytes": 2410,
+    "sha256": "a2ef129d70c3012c2f3914b053579f4fc2f6a707e0212481aa1c0ba66a791016",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6485334.json",
+    "source_git_blob": "f9538a8b77a6153492b01460192e922ceb74b559",
+    "mode": "100644",
+    "bytes": 3269,
+    "sha256": "97112482b87d9db5f02de2d1e2cce97e64c7169fc1573bb9f3ff3e4e280bd04c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6503842.json",
+    "source_git_blob": "717106893b1c602ef89482545d5e4da7d1401d32",
+    "mode": "100644",
+    "bytes": 835,
+    "sha256": "2694c4db0b8c2914ebedb28d83b10ba32cb9a5e3437b215541d22805634dfd09",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6516417.json",
+    "source_git_blob": "76da49d2f0d104648a9a1e255540dbbcb80860da",
+    "mode": "100644",
+    "bytes": 4380,
+    "sha256": "7cc99a78beda3b3ef953490e36ee52272e1d47bb46bb29ffd1f9e57b95be459f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6582257.json",
+    "source_git_blob": "7c198dc2a37d554e2a70706dd0f61be5ac1f88da",
+    "mode": "100644",
+    "bytes": 891,
+    "sha256": "a825de757677c87237344418a3f8262f4ba823cffdd392df63dcd5dd4f6094e6",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6582391.json",
+    "source_git_blob": "c987ba50f05a636a81f80e6512bf95a1204d0288",
+    "mode": "100644",
+    "bytes": 1109,
+    "sha256": "191e14e4fe7c3164d5743994be935004ce863c5f838e9d351f86f8b895d04679",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6584194.json",
+    "source_git_blob": "3a7cd6b82505f4dfdb4ebd6d99b2c1f1ef2c9a43",
+    "mode": "100644",
+    "bytes": 673,
+    "sha256": "4d5e77f2ca3aad46572161d493c70335ec88661cdf02016dba0d3d1709c0445f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6584249.json",
+    "source_git_blob": "a097ee2413777f880453495ab258e64db9c68657",
+    "mode": "100644",
+    "bytes": 508,
+    "sha256": "b11ae8ef9f8d96bf52a81903131b19350325a31bfae65acb8f20f63961b8e9d9",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6613520.json",
+    "source_git_blob": "39d24447207277a292ae904176324d8d1ddd854c",
+    "mode": "100644",
+    "bytes": 6372,
+    "sha256": "6dc01eca8e06a203bc643aa72619c4c3c3c1877ca399c598fbb0070a8eb8e5c9",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6613605.json",
+    "source_git_blob": "cb6e6ab5b07e01252f2625dd64d9967866cb680c",
+    "mode": "100644",
+    "bytes": 714,
+    "sha256": "f96db9b76d386b6d773ba98003289afdc0e1bf950083f24fcd665617159ec213",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6613629.json",
+    "source_git_blob": "7eeac7bb1630365da329131492c3bd776e913e1a",
+    "mode": "100644",
+    "bytes": 2363,
+    "sha256": "d3c7cd7a127519618fc682f393c153e6ef91947812909429fe2f9655b7343237",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6613657.json",
+    "source_git_blob": "1a8320da9bb2bde70c728c7fc9894c4b9e7fce2e",
+    "mode": "100644",
+    "bytes": 856,
+    "sha256": "2786478877ce1f00c1188a1b2d9e86fb4d0be786734970bfd2e3226e1303695a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6614161.json",
+    "source_git_blob": "ba5595252f781d3d1b85c865b4c8273b16e99f82",
+    "mode": "100644",
+    "bytes": 581,
+    "sha256": "45cceedcb920d2d950faab2d06ee72d07d7f470eb8cfaec05c5cc02844c2ce1c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6614209.json",
+    "source_git_blob": "6374d83e26adbf10a76cbc5fed33518d12cfefb8",
+    "mode": "100644",
+    "bytes": 1348,
+    "sha256": "863c89775dfc90028a515082ddef3d8ebd04de35a6fafa7bd18cb91683c919a9",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6614457.json",
+    "source_git_blob": "6992dcba19852975ecfc3c2e1b87a4b8a20504e5",
+    "mode": "100644",
+    "bytes": 1454,
+    "sha256": "5096e08e2c8405bbe6408b2958dc6a709051d7c19d776c7cf3300bc610655fb2",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6639781.json",
+    "source_git_blob": "09638090bf7789f9e540b1a949de82f9c6262103",
+    "mode": "100644",
+    "bytes": 896,
+    "sha256": "09ba9a293de80da607996a5d6a28e5e78a6dda67acdbe9e978a8bd9cfe70a29c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6640792.json",
+    "source_git_blob": "ba004309c6be29582286517f35d6f95d9193d9ae",
+    "mode": "100644",
+    "bytes": 562,
+    "sha256": "c187506986185aa2fad125fdceb4070b44f8656c4e6cdf4a758f6a3b63fa77b1",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6640864.json",
+    "source_git_blob": "db26ed9b256aac1b6f73e22a5fb144c17f709735",
+    "mode": "100644",
+    "bytes": 990,
+    "sha256": "d6d5b4154639802b6ac07b843d9e3506483a17a5fd4d65e54825fcc90ed14217",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6640875.json",
+    "source_git_blob": "ff3e08ecb50442abc7aa3e5f0e12d06688a1e878",
+    "mode": "100644",
+    "bytes": 1164,
+    "sha256": "d67751f24ade47e2a75f0a2ce8c5fcd3c0900269235c548a2e76c1619c1218a1",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6641048.json",
+    "source_git_blob": "f48ea21d9a0f147006292dabc4a4d36ab0be6f01",
+    "mode": "100644",
+    "bytes": 987,
+    "sha256": "ed2d999ffd3d05947e2bf020e0cf2d7ce1a8e7062b2472c69c143a98345e7f21",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6643004.json",
+    "source_git_blob": "a1ba59f0b7db75f57d4f2aa94eeac41fd1a4cc53",
+    "mode": "100644",
+    "bytes": 1286,
+    "sha256": "30319912822f4f3f6dfc540014f62970e06d6e68e942cdf7486dbcff995171cd",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6643036.json",
+    "source_git_blob": "755cdd515897bf8537026b89e58935fafd795cff",
+    "mode": "100644",
+    "bytes": 619,
+    "sha256": "32e4c4da17c5c303362d67d0c29b19a6ae02552c19b6054d7e5442be753580a0",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6643167.json",
+    "source_git_blob": "9bc87153ecae5fbc6652239293794ff3c2dea92d",
+    "mode": "100644",
+    "bytes": 1296,
+    "sha256": "1f17fd487d9011e477b1571b5b95e8b2c96ecb206678bdbf969c0af6e4977c90",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6643200.json",
+    "source_git_blob": "96009f75f2074be489dcf4fe5670ce0787dc71c8",
+    "mode": "100644",
+    "bytes": 1427,
+    "sha256": "cdc28858c287aec44f0e82cd61d3bccb9f3de8062c2da0fd86135955a3a13380",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6643435.json",
+    "source_git_blob": "b9ad1f4f46cce8dfc3411e58e53e96454ceec44a",
+    "mode": "100644",
+    "bytes": 983,
+    "sha256": "6b24630dd2e1b55b32a2ab0d9f6a9a879478fc53f0222489da5f6c78f7c29a3c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6653653.json",
+    "source_git_blob": "b4a7439ec8522794f12b0cbb55467a84b14e950f",
+    "mode": "100644",
+    "bytes": 686,
+    "sha256": "b321c95f969731d82ac8837e6645d65caca62121a6be56c45b7014257aaf6cae",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6654000.json",
+    "source_git_blob": "7784b22aa38e6f4ba864e5b9289c2f6dcbe9a38a",
+    "mode": "100644",
+    "bytes": 9214,
+    "sha256": "0fb1ff701b7ae162cd85d46485fd5bdbd571b56847600a1f910978c5fc42e172",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6654303.json",
+    "source_git_blob": "dcdae03466b1919a1914faec43763558b4031331",
+    "mode": "100644",
+    "bytes": 2408,
+    "sha256": "4eb717dd06a6fcdb25dcedb56e62154b33067bf86f3b4e98912d7f136bc3d8d3",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6681258.json",
+    "source_git_blob": "2c8faa41725114acffe9356060cad811cbb80763",
+    "mode": "100644",
+    "bytes": 3579,
+    "sha256": "df288e21a2e49f8dbfb698c5ef6a07f67926122705316c12843b194542e71de5",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6684216.json",
+    "source_git_blob": "76764e7a5e26f4e353b025b9206719fe666b8876",
+    "mode": "100644",
+    "bytes": 2277,
+    "sha256": "f88f6567c55d183d99a0961207fa600520a9f9148e00bb292d3735b1794d38f5",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6696591.json",
+    "source_git_blob": "13321beb0d2d69f7bec2c0ea1498fd05bffbb404",
+    "mode": "100644",
+    "bytes": 665,
+    "sha256": "494477f43eeb91047a66bdd602ecb95a87602c261c35a1c201542d763090619c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6705023.json",
+    "source_git_blob": "c0d6c5b180e36ac416ddeb740b63a639344fbad3",
+    "mode": "100644",
+    "bytes": 4154,
+    "sha256": "581a8fbc754943608495e25d0a1ca63733914e2b1cc3b92e1763c4317eb994ee",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6742369.json",
+    "source_git_blob": "1dc1048b2ebfd2bd56966be0194331c64d7ec99a",
+    "mode": "100644",
+    "bytes": 997,
+    "sha256": "b8f35e962da467ad621279f704f1a8b870a6e8af08435398036981ac3ed3aa68",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6781152.json",
+    "source_git_blob": "356ddf6c815577f76007660f012456108953f537",
+    "mode": "100644",
+    "bytes": 866,
+    "sha256": "cbc44f55c86b5d8edc20939dbc14c0edabc8956e387011880a69d15ee6e74f3a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6781222.json",
+    "source_git_blob": "fe78a6d74efa59977df02aacc9dd159990b9dc7b",
+    "mode": "100644",
+    "bytes": 805,
+    "sha256": "330558f574921dd67022ed82dd755104cc724e70110b031a6b291942928ecda8",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6781228.json",
+    "source_git_blob": "eb301480bc942285b119e1d7cf6c941fe1fb0a9b",
+    "mode": "100644",
+    "bytes": 790,
+    "sha256": "df3f4873335430e97e402a8c8d3be3f548737f32d3efeda4532d19a9fc46af97",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6783457.json",
+    "source_git_blob": "d61d201186ad94069793f387f16afacdd8fe1d46",
+    "mode": "100644",
+    "bytes": 4907,
+    "sha256": "fd9bd87db971a938bfc45e4d7ddf5ba429df2ef8f4437d74278e5a35c09aa614",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6811186.json",
+    "source_git_blob": "373e955be56570a7ced8d1eb25c1e768e48df5e4",
+    "mode": "100644",
+    "bytes": 4663,
+    "sha256": "4e0bf14d1a224518b8ec06261fd39d17f2d4a4eeb9b2b4c12f117e011407c08d",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6824809.json",
+    "source_git_blob": "c9111049060ff6e70490093a831fe39e709e5e18",
+    "mode": "100644",
+    "bytes": 2439,
+    "sha256": "3f44bda09c28b9d689c96b9ea0a0696fd33438e13c70b5bf255a18ac886f636d",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6825453.json",
+    "source_git_blob": "a382efa31a5e67b5d74c280754d9386c1756749e",
+    "mode": "100644",
+    "bytes": 21540,
+    "sha256": "24c63d6e90f9d33a28321aaf75aaa5449e5ac1c6652d2fef39a814b215326d7c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6837156.json",
+    "source_git_blob": "dc1e627c383165474662b20791ee2bbf7a4c26b0",
+    "mode": "100644",
+    "bytes": 272,
+    "sha256": "74e248530e7234a76637a5f9ad826d99b130f5d021f2dc65964511676faa4460",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6843909.json",
+    "source_git_blob": "03863b2b3b315608358016bd5b1e4e7510499f13",
+    "mode": "100644",
+    "bytes": 697,
+    "sha256": "c29b21e5ddc215a93836c3f7148fbe98d0b5899f5d3d8c0ace97f2336f3f1aa8",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6843914.json",
+    "source_git_blob": "96d63621a5843237872f5c1f3b3679760c363370",
+    "mode": "100644",
+    "bytes": 287,
+    "sha256": "373488525c18db451906e24e45b23a38fb727385a6d020f705eb60201b1214b7",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6882433.json",
+    "source_git_blob": "c7a191a7954c35cb78cc3a412c767b4d65a57cb6",
+    "mode": "100644",
+    "bytes": 2351,
+    "sha256": "969efacd29f4503fca74a819220932af5f578eac401916039c8220a4296fb088",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6891753.json",
+    "source_git_blob": "8e7b98ef6e3148c58322655f664bf757748f250d",
+    "mode": "100644",
+    "bytes": 2254,
+    "sha256": "2ab393de163fdd15e39d9a10970deaca20c56bf207fa91bbc3949e5b17781583",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6891767.json",
+    "source_git_blob": "b0e69e98894d0097074118a95e4ce96504714c75",
+    "mode": "100644",
+    "bytes": 1101,
+    "sha256": "a5c93b2d97e5732a1b0288fddf8d6cd256300cd6b3952a02463155ae62c4b401",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6891781.json",
+    "source_git_blob": "ca9264d10eec9cbc3547428da07c548f0317c884",
+    "mode": "100644",
+    "bytes": 1277,
+    "sha256": "82ec2547c0e41277ae9558b5e0ea09fbd68b701ec8de4a4ef5b4c79ba74377cd",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6891827.json",
+    "source_git_blob": "5ef9ba258393fcf28caedd854bd76f03e1a1aa53",
+    "mode": "100644",
+    "bytes": 917,
+    "sha256": "0d55b58d1bcd493da787d573f2809b1d3f70b6bd15aceff174f2434ad5944c6a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6891829.json",
+    "source_git_blob": "157e41e5019a17b96d781488868b4964f8df31e9",
+    "mode": "100644",
+    "bytes": 1850,
+    "sha256": "0aa372f47b8276cf125cb4e2d6c93e7a2ba534f76befa96ef8c75225689a593c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6891831.json",
+    "source_git_blob": "a563d1ae75cad53ad7b4f25f1ed7ab12b9b34157",
+    "mode": "100644",
+    "bytes": 1416,
+    "sha256": "6c05031a9c7288f2a742e4a6aab062cba1c808170d391bdd9af34fb7911eb0be",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6891834.json",
+    "source_git_blob": "28e1e0db0394ee31e35e78b71e5a4c7ab7b3634d",
+    "mode": "100644",
+    "bytes": 1337,
+    "sha256": "07b487269c74339004e2c2c4dd11b1ad1c9ae505d1798ac91a610cdf997a9c7a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6891839.json",
+    "source_git_blob": "0f4575d3f198285f0ad93018b950b06ce6c74e68",
+    "mode": "100644",
+    "bytes": 2751,
+    "sha256": "3758c3ac27f173a32cae34dd20b9999aeed82d8b01c674d700ac8c246efd1b11",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6897179.json",
+    "source_git_blob": "4a472a50385d39851d71262385b1a0dccd10586f",
+    "mode": "100644",
+    "bytes": 1384,
+    "sha256": "4a146d7b3db065b272d30c35594b2230c3837d8ccad37f1dde16ce32a5f22a9b",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6897186.json",
+    "source_git_blob": "af8790795005a157881762f419cbfa7b574671f3",
+    "mode": "100644",
+    "bytes": 1394,
+    "sha256": "286ea0e2a280dc74a324e73f85622564a30365befe096d088310aadc90b24369",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6897191.json",
+    "source_git_blob": "8839b36d998cfbac2fdc848ecbad802382faa84d",
+    "mode": "100644",
+    "bytes": 1558,
+    "sha256": "0cb99cd7f4ccf0d2fb4f0b92a01049d69e84f7432123c75a0bf16243faf5e79e",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6897194.json",
+    "source_git_blob": "fcb92fe02eac16c05f65e54fda9599392b0bd1e9",
+    "mode": "100644",
+    "bytes": 1692,
+    "sha256": "aaeaca58269d57c8a99632099f87d7120afdb8f0403c781e9ad5414f6564e249",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6897198.json",
+    "source_git_blob": "64912fd5f882eb3cf57ee8a65cd9ac25352c6727",
+    "mode": "100644",
+    "bytes": 760,
+    "sha256": "2ff373c1f1a82a63a6ae95709997c7f000e595302859906a86b1ed22286a82cc",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6897199.json",
+    "source_git_blob": "5d5fd1e4698e76b7615c699908abb8564b6b3fcf",
+    "mode": "100644",
+    "bytes": 804,
+    "sha256": "5a5a733f6032185fdd27a5fa622a219c3f269cd732eac1754aef87c56b31169f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6897202.json",
+    "source_git_blob": "60ddb4471077da7384a392dc4fc0606241fb7853",
+    "mode": "100644",
+    "bytes": 1079,
+    "sha256": "9baacb71383825b5f8247e319800b57a2fe2ea425eed224b66fd5f16ab3cd231",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6897204.json",
+    "source_git_blob": "16c42916436e4f2ab0dd8ccbb7b013146521e7e3",
+    "mode": "100644",
+    "bytes": 1413,
+    "sha256": "e212af8f0c0fe174fef04ed3090612a5cb08c4d1b06f3e0c89d0ffac0ea0b909",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6897213.json",
+    "source_git_blob": "a1540b5d68b5880d4a5476cc54ab7dee2f6dcce8",
+    "mode": "100644",
+    "bytes": 4033,
+    "sha256": "e1e27208b9f8f04f7480ba7f7d89ddb1dcb5965d37facc7451f69de451d54353",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6901266.json",
+    "source_git_blob": "bece5eabc61c292df4afb9401f1dc3fef9274155",
+    "mode": "100644",
+    "bytes": 450,
+    "sha256": "db6128a38962138b63c936f38f1725e8590806576dbdfdebe9ddf5329110925d",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/data/article_6950777.json",
+    "source_git_blob": "57406f07c3cebd00530720969b497c24fe9cbc03",
+    "mode": "100644",
+    "bytes": 4082,
+    "sha256": "8771a83b944c40c61c3e6074f53db892bdb44ddaa3056d306d35850a59ccab1e",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/docker-compose.yaml",
+    "source_git_blob": "30e889de36a91b8817e379f993d167155aa7a470",
+    "mode": "100644",
+    "bytes": 122,
+    "sha256": "f3ba15fa37f473cf6f4751351ab22eccf7767f0f3ef660bf8f8b09854695a3a7",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/main.py",
+    "source_git_blob": "556c794a5ad83739c7f57e2981a4017600ab6a23",
+    "mode": "100644",
+    "bytes": 2745,
+    "sha256": "a706d583a56f4528500d198470947195cb9ba6dc460564aa54f87a16446d22c9",
+    "code_lines": 95,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/Makefile",
+    "source_git_blob": "3fa23fe6e7ca678e7e2045fc1ef1c07a2fba9360",
+    "mode": "100644",
+    "bytes": 112,
+    "sha256": "23d4560431386f40ec58100fe1e43ffc27e143d42ed6ef538f6e32b787e74f49",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/prep_data.py",
+    "source_git_blob": "04a827954f73ca100cad823898749bbe79fa4881",
+    "mode": "100644",
+    "bytes": 1779,
+    "sha256": "b644f430785d03944a619a9c0c62629347fa155bc6a89a4bbc3cff6e20603f24",
+    "code_lines": 80,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/README.md",
+    "source_git_blob": "3c35d95b928b057a068e1c1dbb2b0c3a910ff147",
+    "mode": "100644",
+    "bytes": 908,
+    "sha256": "a1c07be99f578497497d36df47a2e02a48d3d6060bf649b149d5d7fe4194f4bc",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/support_bot/requirements.txt",
+    "source_git_blob": "bea461b8577d5e26ae9ce5b90edd14d8d669c4b9",
+    "mode": "100644",
+    "bytes": 13,
+    "sha256": "e4fa08fee22d4ea048073a7daa802bac73323ab086697bb75fa6e438e9ba22ea",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/triage_agent/agents.py",
+    "source_git_blob": "bd0995b9068c2090799b3a926a48840a309b07f5",
+    "mode": "100644",
+    "bytes": 1465,
+    "sha256": "fe361e9db4d0d6f26f90124feab38135d383a1709197ffd1944ebc75d0185d9e",
+    "code_lines": 46,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/triage_agent/evals_util.py",
+    "source_git_blob": "5996f3b535103ca0b14857d4dd8d06c8c615359d",
+    "mode": "100644",
+    "bytes": 588,
+    "sha256": "b30fd7d1754c05c431edfaa2d6fdeae74ae2e50f77ffb6a563c494faca21b90e",
+    "code_lines": 23,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/triage_agent/evals.py",
+    "source_git_blob": "8f378693b21ca6bef9f7893ea36f485bc5b3ed0b",
+    "mode": "100644",
+    "bytes": 2599,
+    "sha256": "36fe19156ae86a59998d039cf2d2efb79cf0406d37a839383f351457afef6c2b",
+    "code_lines": 70,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/triage_agent/README.md",
+    "source_git_blob": "5ca4d33cb226ca45a31380cac6de45daddbe99cf",
+    "mode": "100644",
+    "bytes": 742,
+    "sha256": "1abbe2c36af8691d73ba6087311279edb5b490342e5603d368782c5ffe75e44f",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/triage_agent/run.py",
+    "source_git_blob": "3c18c8aa5c301d30f05379d6c6586bea18daa056",
+    "mode": "100644",
+    "bytes": 129,
+    "sha256": "3b94216776050b63ae8298471e2a4cb529d16c2108dabedc6e0f392cfca075c0",
+    "code_lines": 5,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/weather_agent/agents.py",
+    "source_git_blob": "dd6d75eb04655cc2705024a05d18f30198d51120",
+    "mode": "100644",
+    "bytes": 561,
+    "sha256": "9249cbb45f7c9f7d33c6ac1a15d68fe1bf1d6fdeb21525d2741a82f09d82f6e3",
+    "code_lines": 23,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/weather_agent/evals.py",
+    "source_git_blob": "324c8f2b18574bdbc3890edf7dfa199e68bd28ed",
+    "mode": "100644",
+    "bytes": 1041,
+    "sha256": "8d4d94824d7c4f1ff445ac696c499e93c8d322f8cb9b6a11285cde73bd121260",
+    "code_lines": 44,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/weather_agent/README.md",
+    "source_git_blob": "64836f93899e1cf2ab2c1ed5eb153db703add78e",
+    "mode": "100644",
+    "bytes": 752,
+    "sha256": "b510bac5c096a8c77474cc9d6242c1aae2984bbecb3c46be0503b20dcac3cbad",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/examples/weather_agent/run.py",
+    "source_git_blob": "19057d2b643cef08c5fc31c18aebdf879c2e5a05",
+    "mode": "100644",
+    "bytes": 144,
+    "sha256": "859dc8c32b02e126c808520a19d56bed5553221aab28a07dd4be4d69a946bfc2",
+    "code_lines": 5,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/LICENSE",
+    "source_git_blob": "91ba98f3a21392ddd8c0e375f1f01e6d85d9e623",
+    "mode": "100644",
+    "bytes": 1063,
+    "sha256": "d831db55645e47ca8e491c5a0e37f1ee744d7b10bf5aa8d50146c795ac0176c0",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240402-112114.json",
+    "source_git_blob": "356f3d98f76685fea58310bc9c8d6c9ac6578b92",
+    "mode": "100644",
+    "bytes": 288,
+    "sha256": "e9a052ee157007f544bdc0a8d01d8c06556b9466c6f1e6a866f4e25c4d2327f4",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240402-112443.json",
+    "source_git_blob": "838302819b6d00401c6d74c01851139bc64a569d",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "adda8b6311d0e1f41136c1086bcf1d3bb540c252a590e5ef04541960b434d76c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240402-112456.json",
+    "source_git_blob": "8b2eb411e4a3d8cc97a6162953c29320a2b0de05",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "15620dc9ca8107e12ced9f057de7b596da21c4eeaf605abf231f971ee7df3941",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240402-112501.json",
+    "source_git_blob": "5632a787082bb001251449c0936f37e96bc8b42c",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "02a1d9c8404d5f44891b0f2adc165bc7af67546262522bc66eba3fbcabe2dd45",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240402-113222.json",
+    "source_git_blob": "c080c818eb363ce5bfb5272bffe3376926ce82c4",
+    "mode": "100644",
+    "bytes": 264,
+    "sha256": "9787e901426158623e498d9beacfa6968a1c173fbf6458a8d788aee7462d31c4",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240402-113415.json",
+    "source_git_blob": "0af28e741f082ed059eed68e4da93232d71134fe",
+    "mode": "100644",
+    "bytes": 462,
+    "sha256": "eaebd563019e784d397aa8ce3962069b7f26ffea6747638f261d49783b352e41",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-135655.json",
+    "source_git_blob": "eb7ba766cfaf5f9df9ee789cea7a1a4e2af9aec9",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "b831acba54573bea41ee6715549b20798ff5830ad4def69a95913b364f533c53",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-135657.json",
+    "source_git_blob": "ddb0eac4a674f1ea32266419ea0484f8e7c3a1c4",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "553bd065fd83850c8949aaf5c74e3c146a9e8d8b55e91a9bde39d8c88165b716",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-135728.json",
+    "source_git_blob": "f519ead6c1f0614aae3f393f8c18b8cd05b17fb7",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "16de8dc13e15a6013b9a390221382d1511ad5fc211ca089b83b9dbfc193dcffa",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-140427.json",
+    "source_git_blob": "b8984838b2456b0049018b96661e2bcef972f866",
+    "mode": "100644",
+    "bytes": 296,
+    "sha256": "f6fe179aaf47d763e3c3cc7300a555df5b1cfbef2ca63e3fb6489d06706fd869",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-140502.json",
+    "source_git_blob": "4d986a65d920f164ad565b89f5eab2b3bf609906",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "8f00c473a5ab7143e1eb5941cca875bb4e2b5f9aaa94e97997fc31f1b0b811a2",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-140516.json",
+    "source_git_blob": "8e193f587fa7ddeeed7b1428bf0c229a9be58596",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "ae4148b42144c855eab507eda23602efc9c78867360c4156306540df6d29a259",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-140553.json",
+    "source_git_blob": "a5bec2391c57135a92b2fc2bb54252a4c0e4980d",
+    "mode": "100644",
+    "bytes": 309,
+    "sha256": "4010656e37e737962561295bf7fc91a5b1ce7362dbbc72d7d3ce3e10d6a5a599",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-141416.json",
+    "source_git_blob": "0cc684232ef4b3b8cde7e605ba4b12bfe612f601",
+    "mode": "100644",
+    "bytes": 306,
+    "sha256": "f74faaebc4d8fb4c7003c7352bbf15e076402f75095b061809033514462d6b12",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-141509.json",
+    "source_git_blob": "5cac94a3e44663070a3c24656358a4051119b460",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "c04f3fb0e0eacd81e115dbdb7dd73bdd4702ddba822dc4df92442865cf91301a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-141709.json",
+    "source_git_blob": "37b515c94df02ff8db9d3803595f67a52291885f",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "598dc88bd1190bb1ce2aef918ea8a9eeea220483268ef4ea0da5c27ffe66881c",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-145129.json",
+    "source_git_blob": "5bce91c463cf0e96ca074e78becbbe46d688a449",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "a96c4d27eabd54f4eb3a91989a5b81d46dc9f295e49831e7bc0e7c9ab9cdac34",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-145324.json",
+    "source_git_blob": "ae9fcc9ae3f2941ceb2e43441210e8bb38e83445",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "e8fecaba434e931b165414d8d127e6855ebed72c3b5b06aef48de5f1985d61ff",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-145907.json",
+    "source_git_blob": "6be63c2ff23800c051a19f602d436076a166f5a9",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "9f1b81ba7fc8ab4395a469ab01f68f7ad914443c3a55bb08edc5db886fa336fe",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-145930.json",
+    "source_git_blob": "4003061043315b0387ab2713747f124a659c8a41",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "64328ef0f46949389dc25d18de8041008f249aa4e3a56864fc318d025b71aab3",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-150004.json",
+    "source_git_blob": "f49fe69d7a87d588a7fdf43b202c0403f0d86698",
+    "mode": "100644",
+    "bytes": 279,
+    "sha256": "18b224d471ae485c3b9dc1294c600a7b7ac8bb37e89d0a2520f796a00a318955",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-150040.json",
+    "source_git_blob": "bf4475169ec2df1b60f3c2a052683e47697998b7",
+    "mode": "100644",
+    "bytes": 286,
+    "sha256": "80686c5bab4ed1623f79ba5d8a69b291afa87f9b682edd3ea49c75a526ececd9",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-155814.json",
+    "source_git_blob": "f9b30be69aa22f022e89e31b8bc698693a4772de",
+    "mode": "100644",
+    "bytes": 314,
+    "sha256": "899ddcb9d619dd1382630d8731bea8a5416647281c0b8ad4c061249549e3ada8",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-172809.json",
+    "source_git_blob": "5958ac250116374410481a44baff76214373bd54",
+    "mode": "100644",
+    "bytes": 314,
+    "sha256": "477ea8f819c15f848ec33ccd81fe15afd7a61621378fc46b9b3a4be6ddcaa155",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-211732.json",
+    "source_git_blob": "c644a910b1f903fcf1924235d95910cbc5552edd",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "8228af93ef56a3e9dbfde4e8c1b6b25ec825d86e00d50e98ab4cb5f4dfe9e524",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-211813.json",
+    "source_git_blob": "1529a60ec7d061a11073f1225d93d781d4053197",
+    "mode": "100644",
+    "bytes": 296,
+    "sha256": "1f0cfcd810d89074f27e3bf6c0f75ccc0fcf9e0655e3d85fac1040ca54edd558",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-211942.json",
+    "source_git_blob": "bda33ca0ad587e2b633f9b7918c8acfc4a949d0c",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "c1c34a39cef7b93e9efb6886203b40eb47c6809f7d43efd79a9e92802d8ae5b0",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-212341.json",
+    "source_git_blob": "9d3623c8e648e8352f149a39ed63e11cfe632c06",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "808c05632eb3aa2b9201a7183b64bf90635967181f5aa23a0f05435e00a1d52a",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-212431.json",
+    "source_git_blob": "f82b5eac1a059f898b7b04fa8c445d80d4c8b5a2",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "1b663a82075f241e297d76ad37de79349de6966de4b5eeedcba7142218be47db",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-212748.json",
+    "source_git_blob": "6395daa88b099f17db69ea112a2f5cef8831e78b",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "b5687e24802a28f6b0f89f4c3b400e18f52f9449a505926a07ba2a3fb63d2286",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/logs/session_20240425-213023.json",
+    "source_git_blob": "1dbca36d446032c159eca65b2af0b6a96890a786",
+    "mode": "100644",
+    "bytes": 222,
+    "sha256": "8f69af0231d416db0a86797772616f533c65e41f749b3e6ecebb0ea3a3a67a82",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/pyproject.toml",
+    "source_git_blob": "7fd26b970b848120ad4f6ab398e1864ab0111e60",
+    "mode": "100644",
+    "bytes": 80,
+    "sha256": "1c557fcb2d563b509abf60fdb4132d72373474dbf6d059d752b2b780788d43ed",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/README.md",
+    "source_git_blob": "bcc1e195f17f6442fba96318fd2288a8c08653ac",
+    "mode": "100644",
+    "bytes": 16860,
+    "sha256": "59245018ba7a6681c116b503428bf573b78494aaaeab7c29ea54d65c901ef3eb",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/SECURITY.md",
+    "source_git_blob": "f3ecd61a17d18372ed1c1958bf93f9803e13f193",
+    "mode": "100644",
+    "bytes": 415,
+    "sha256": "75504ea604e1235000b9707b3a7a368165e8ca4bf6b92b066e2036cf90730ebd",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/setup.cfg",
+    "source_git_blob": "e64c27eedc0c0f88632926d2636bb8d0ada944cf",
+    "mode": "100644",
+    "bytes": 549,
+    "sha256": "c553bbdfcea29838238c7510a2356a87a12c319769a4ca75f4cfdd7861565cc6",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/swarm/__init__.py",
+    "source_git_blob": "a47b62100f25e59653fd41db8563ea54e2781013",
+    "mode": "100644",
+    "bytes": 101,
+    "sha256": "27a5a4284ef143567d928ba5f7bad4082df42cc55efbc4e1dabf6cd7799b6bb9",
+    "code_lines": 4,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/swarm/core.py",
+    "source_git_blob": "65dedf1a021f8f23152b5a0c67d9b82509175e50",
+    "mode": "100644",
+    "bytes": 10219,
+    "sha256": "b393be51475f83aa185a84f19c6a9ee35abe62a52738aa3e5547ee301e13e881",
+    "code_lines": 292,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/swarm/repl/__init__.py",
+    "source_git_blob": "2a1cb40c7e1b60e1716a1d8ff6658f60db678901",
+    "mode": "100644",
+    "bytes": 32,
+    "sha256": "84d5371f18c9262eb0e71831df89f7db9dd024fb29165b6b2bb00cd06ff54e51",
+    "code_lines": 1,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/swarm/repl/repl.py",
+    "source_git_blob": "50c3d0ee1c5bc04011d40815dda50d13c23fd528",
+    "mode": "100644",
+    "bytes": 2609,
+    "sha256": "b1f55d4a20eb4ada59cb165e84f9f49c0c6a6a36b67b248bf6ff427d68591157",
+    "code_lines": 87,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/swarm/types.py",
+    "source_git_blob": "0099abbd122717151d76a53bf4f8b4f446407ed6",
+    "mode": "100644",
+    "bytes": 1102,
+    "sha256": "871eb1e477e7e0c004f4d7bdc3336a1c4c902867cef5ba1e1d72d4440c68b848",
+    "code_lines": 41,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/swarm/util.py",
+    "source_git_blob": "520c8da2daaec40bee726004b0e07ec3521d9f53",
+    "mode": "100644",
+    "bytes": 2469,
+    "sha256": "0f2539e5b32d06a7480d2fcde8e56a3ff40d50ce83870831eded59271d57ac4a",
+    "code_lines": 87,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/tests/__init__.py",
+    "source_git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "mode": "100644",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/tests/mock_client.py",
+    "source_git_blob": "9551c2551bcd9b7e465af430a01a2986aafdfef9",
+    "mode": "100644",
+    "bytes": 2912,
+    "sha256": "cc073f05877d2f619ae8ac6791af87af8baf5064af3886c924d7e3c2cf31cfd9",
+    "code_lines": 96,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/tests/test_core.py",
+    "source_git_blob": "c44072942bcb40f2e0e692aa02b2e097b148ee9f",
+    "mode": "100644",
+    "bytes": 4782,
+    "sha256": "f80747b7d10c7a4fd1dc057fb4b0ee3fe2bd395101a46d3b3cdbae17e0cf13e7",
+    "code_lines": 145,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/tests/test_runs/test_20240402-113647.json",
+    "source_git_blob": "604a2afda91c9103089d83cd7a22b6cc3c2872f9",
+    "mode": "100644",
+    "bytes": 260,
+    "sha256": "40a6ab03fffafb73b7307c3bb30a979d0c7c18b4a3e12e50f57290c5dacc67da",
+    "code_lines": 0,
+    "status": "acquired"
+  },
+  {
+    "path": "github.com/openai/swarm/tests/test_util.py",
+    "source_git_blob": "fe3d70e2e3dbb31d6ce4e83189abfdf5d3de5361",
+    "mode": "100644",
+    "bytes": 1519,
+    "sha256": "38894d0aa10cf57dffdf979eb3ad9191618989eda66050741caa059cd0c6dda7",
+    "code_lines": 50,
+    "status": "acquired"
+  },
+  {
     "path": "github.com/riponcm/projectmem/.github/FUNDING.yml",
     "source_git_blob": "70ae6fe82449b4eaad0e09c7e493ac2a2d5517c0",
     "mode": "100644",
