@@ -2,20 +2,24 @@
 
 Integrates Phase 3 (`research/vincent-autonomous-scientist`) cleanly with ChatGPT's
 Phase 1/2 branch (`research/vincent-integrated-intelligence`) without duplicating
-completed private runs or modifying ChatGPT's active branch:
-  - Encodes verified prior actual private runs (`428409781880058`, `697849198775270`)
-    and enforces strict duplicate-submission refusal (`assert_not_duplicate_private_run`).
-  - Explicitly distinguishes engineering parity findings (run `697849198775270`: 1.584x–1.827x
-    cached speedup on 2 short prefixes, 8/8 argmax agreement, 0 optimizer steps) from
-    intelligence acquisition claims (`intelligence_improvement_claimed=False`).
+completed private runs or modifying canonical `research/vincent-unified`:
+  - Encodes verified prior actual private runs (`428409781880058`, `697849198775270`,
+    `468794554374217`) and enforces strict duplicate-submission refusal
+    (`assert_not_duplicate_private_run`).
+  - Explicitly distinguishes engineering parity/continuation findings (run `697849198775270`:
+    1.584x–1.827x cached speedup on 2 short prefixes, 8/8 argmax agreement, 0 optimizer steps;
+    run `468794554374217`: full 617,426,443-param / 520-tensor / 7.41 GB local segmented
+    exact save+restore+next-update proof on synthetic stress tokens) from intelligence
+    acquisition claims (`intelligence_improvement_claimed=False`).
   - Produces reviewed, self-contained executable Actual-617M Experiment Packages (Tracks A–F)
     conforming to `WorkIntegrationEnvelope` (`vri-work-phase3-contract-v1`) and
-    `PRIVATE_OPERATIONAL_CONTRACT_1_1.md` for ChatGPT Work submission once private gates clear.
+    `PRIVATE_OPERATIONAL_CONTRACT_1_1.md` for ChatGPT Work submission once remaining
+    private gates clear.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from dataclasses import asdict, dataclass
+from typing import Any, Dict, List, Optional, Tuple
 
 from .contracts import (
     CANONICAL_NATIVE_BANKS,
@@ -23,7 +27,6 @@ from .contracts import (
     CANONICAL_NATIVE_PARAM_COUNT,
     WORK_INTEGRATION_CONTRACT_VERSION,
     ImmutableAcceptancePolicy,
-    Phase3Budget,
     require,
     stable_digest,
 )
@@ -71,6 +74,38 @@ PRIOR_VERIFIED_ACTUAL_RUNS: Dict[str, Dict[str, Any]] = {
         "intelligence_improvement_claimed": False,
         "do_not_repeat": True,
     },
+    "468794554374217": {
+        "run_id": 468794554374217,
+        "job_id": 64021447070998,
+        "task_run_id": 105268123664581,
+        "source_commit": "f5b9df722f166c3bd2cfcd8cec8a248869c4d436",
+        "scope": "private_actual_full_local_numeric_continuation",
+        "status": "TERMINATED/SUCCESS",
+        "application_status": "UNIFIED_FULL_LOCAL_ACTUAL_CONTINUATION_COMPLETE",
+        "optimizer_steps": 3,
+        "parent_unchanged": True,
+        "findings": {
+            "actual_model": True,
+            "full_parameters": 617426443,
+            "logical_tensors": 520,
+            "checkpoint_bytes": 7409492036,
+            "checkpoint_shards": 317,
+            "segments": 977,
+            "weights_moments_clocks_rng_exact": True,
+            "next_update_exact": True,
+            "continued_state_exact": True,
+            "peak_child_rss_bytes": 3347021824,
+            "elapsed_s": 533.9815,
+            "save_seconds": 112.0013,
+            "restore_seconds": 53.8896,
+            "remote_bytes_written": 0,
+            "persistent_candidate": False,
+            "synthetic_stress_only": True,
+            "source_files_verified": 99,
+        },
+        "intelligence_improvement_claimed": False,
+        "do_not_repeat": True,
+    },
 }
 
 IN_FLIGHT_PRIVATE_RUN_REFERENCE: Dict[str, Any] = {
@@ -79,7 +114,10 @@ IN_FLIGHT_PRIVATE_RUN_REFERENCE: Dict[str, Any] = {
     "task_run_id": 105268123664581,
     "source_commit": "f5b9df722f166c3bd2cfcd8cec8a248869c4d436",
     "scope": "private_actual_full_local_numeric_continuation",
-    "must_reconcile_terminal_before_next_private_submit": True,
+    "status": "TERMINATED/SUCCESS",
+    "application_status": "UNIFIED_FULL_LOCAL_ACTUAL_CONTINUATION_COMPLETE",
+    "terminal_verified": True,
+    "must_reconcile_terminal_before_next_private_submit": False,
 }
 
 
@@ -155,10 +193,10 @@ class Phase12IntegrationAdapter:
             "free_cpu_route": "research-cpu-v1",
         }
         common_prereqs = (
-            f"Reconcile terminal state of in-flight run {IN_FLIGHT_PRIVATE_RUN_REFERENCE['run_id']} first",
+            "Run 468794554374217 TERMINAL/SUCCESS verified (full 617M/520-tensor/7.41GB local exact continuation complete); reconcile journal once with execute scope",
             "Verify distinct independent verifier principal & sealed non-overlapping acceptance panel",
             "Verify approved dataset rights/quarantine clearance (0 unapproved external shards)",
-            "Verify remote CAS durable capacity & zero-transfer admission before persistent candidate publication",
+            "Verify remote CAS durable capacity (>=7.41 GB) & zero-transfer admission before persistent candidate publication",
         )
 
         specs = [
@@ -174,6 +212,7 @@ class Phase12IntegrationAdapter:
                 ),
                 reused_actual_findings=(
                     "428409781880058 (0/8 top-1, avoid gradient-only bank selection)",
+                    "468794554374217 (full 617M local 520-tensor exact continuation verified at 3.12 GiB peak RSS)",
                 ),
                 controls=("conventional_native_ce", "shuffled_foil_control"),
                 retention_protection_mechanism=best_retention_mechanism,
@@ -197,6 +236,7 @@ class Phase12IntegrationAdapter:
                 ),
                 reused_actual_findings=(
                     "428409781880058 (decision diagnostic)",
+                    "468794554374217 (exact full-state continuation proven)",
                     "Phase 3 public CPU retention-lab ranking",
                 ),
                 controls=("full_finetune_replay", "frozen_parent_extension"),
@@ -264,6 +304,7 @@ class Phase12IntegrationAdapter:
                 ),
                 reused_actual_findings=(
                     "697849198775270 (1.584x-1.827x cached speedup on 2 short prefixes; 8/8 argmax parity)",
+                    "468794554374217 (7.41 GB / 520-tensor / 317-shard / 977-segment local exact continuation in 533.98s, 3.12 GiB RSS)",
                 ),
                 controls=("exact_full_prefix_reference", "monolithic_checkpoint_reference"),
                 retention_protection_mechanism="exact_state_custody_zero_drift",
@@ -286,6 +327,7 @@ class Phase12IntegrationAdapter:
                 ),
                 reused_actual_findings=(
                     "697849198775270 (27-bank/56-block base verified)",
+                    "468794554374217 (617M full FP32 baseline occupies 7.41 GB checkpoint, 3.12 GiB peak RSS)",
                 ),
                 controls=("unexpanded_617m_matched_compute",),
                 retention_protection_mechanism=best_retention_mechanism,

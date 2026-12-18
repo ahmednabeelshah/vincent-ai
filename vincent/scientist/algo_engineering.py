@@ -19,6 +19,7 @@ from __future__ import annotations
 import ast
 from dataclasses import asdict, dataclass, field
 import hashlib
+import json
 from pathlib import Path
 import tempfile
 import time
@@ -58,7 +59,7 @@ class ComputeAlgorithmIR:
     hyperparams: Dict[str, Any]
     max_allowed_numeric_error: float
     expected_benefit: str
-    custody_class: str = "exact_inference_runtime"
+    custody_class: str = "exact_inference_runtime"  # "exact_state_custody" | "exact_inference_runtime" | "approximate_not_for_exact_custody"
 
     def __post_init__(self) -> None:
         require(self.primitive in ALLOWED_COMPUTE_PRIMITIVES, f"Unapproved compute primitive: {self.primitive}")
@@ -93,9 +94,9 @@ class ComputeBenchmarkReceipt:
     reference_wall_ms: float
     candidate_wall_ms: float
     speedup_ratio: float
-    reference_bytes: int
-    candidate_bytes: int
-    memory_reduction_ratio: float
+    reference_bytes: int  # theoretical reference buffer bytes
+    candidate_bytes: int  # theoretical candidate buffer bytes
+    memory_reduction_ratio: float  # theoretical buffer ratio (explicitly distinguished from OS RSS)
     measured_tracemalloc_ref_peak_bytes: int
     measured_tracemalloc_cand_peak_bytes: int
     measured_rss_bytes_before: int
@@ -223,7 +224,7 @@ class ComputeEngineeringLab:
                 primitive="lm_incremental_prefix_cache",
                 hyperparams={"prefix_len": 16, "suffix_queries": 8},
                 max_allowed_numeric_error=1e-5,
-                expected_benefit="End-to-end VincentFactoryLM cached prefix embedding reuse with exact parity",
+                expected_benefit="End-to-end VincentFactoryLM cached prefix embedding/block reuse with exact parity",
                 custody_class="exact_inference_runtime",
             ),
         ]
@@ -547,6 +548,7 @@ class ComputeEngineeringLab:
         x1 = torch.randint(1, 64, (2, 12), dtype=torch.long)
         x2 = torch.randint(1, 64, (2, 12), dtype=torch.long)
 
+        # Step 1 identical on both
         opt_ref.zero_grad(set_to_none=True)
         m_ref(x1, labels=x1)["loss"].backward()
         opt_ref.step()
@@ -567,7 +569,7 @@ class ComputeEngineeringLab:
         def _cand_segmented():
             with tempfile.TemporaryDirectory() as td:
                 seg_dir = Path(td)
-                manifest: Dict[str, Any] = {"tensors": [], "rng_sha": ""}
+                manifest = {"tensors": [], "opt_steps": {}, "rng_sha": ""}
                 total_sz = 0
                 for name, tensor in m_cand.state_dict().items():
                     raw = tensor.detach().cpu().contiguous().numpy().tobytes()
@@ -580,7 +582,9 @@ class ComputeEngineeringLab:
                             sp.write_bytes(chunk)
                             total_sz += len(chunk)
                         segs.append(h)
-                    manifest["tensors"].append({"name": name, "shape": list(tensor.shape), "segs": segs})
+                    manifest["tensors"].append(
+                        {"name": name, "shape": list(tensor.shape), "dtype": str(tensor.dtype), "segs": segs}
+                    )
                 rng_raw = rng_state.numpy().tobytes()
                 rng_h = hashlib.sha256(rng_raw).hexdigest()
                 (seg_dir / f"{rng_h}.bin").write_bytes(rng_raw)
@@ -597,7 +601,9 @@ class ComputeEngineeringLab:
                         chunk = (seg_dir / f"{h}.bin").read_bytes()
                         require(hashlib.sha256(chunk).hexdigest() == h, "Segment SHA-256 mismatch")
                         buf.extend(chunk)
-                    rebuilt_sd[entry["name"]] = torch.frombuffer(buf, dtype=torch.float32).clone().reshape(entry["shape"])
+                    dt_name = str(entry["dtype"]).split(".")[-1]
+                    dt = getattr(torch, dt_name, torch.float32)
+                    rebuilt_sd[entry["name"]] = torch.frombuffer(buf, dtype=dt).clone().reshape(entry["shape"])
                 restored_rng = torch.frombuffer(
                     bytearray((seg_dir / f"{manifest['rng_sha']}.bin").read_bytes()), dtype=torch.uint8
                 ).clone()
