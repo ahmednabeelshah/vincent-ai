@@ -1,0 +1,20 @@
+{
+  "scope": "public_synthetic_only",
+  "head_sha": "b9a2c638b5aa1cb2d51e8aa45c23cc14535b4d94",
+  "run_id": 50244779541,
+  "job_id": 154965680996,
+  "conclusion": "success",
+  "tests": 4,
+  "failures": 0,
+  "errors": 0,
+  "actual_model": false,
+  "logs_inspected": true,
+  "matched_foil_control": true,
+  "causal_label_alignment": true,
+  "distinct_finite_gradients": true,
+  "antithetic_step0_bitwise_parity": true,
+  "antithetic_step0_inner_gradients_nonzero": true,
+  "dual_rate_param_separation_verified": true,
+  "runner_address_limit": 13176870707,
+  "runner_cpu_count": 2
+}
