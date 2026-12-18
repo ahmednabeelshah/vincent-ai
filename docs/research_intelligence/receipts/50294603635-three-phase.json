@@ -1,0 +1,305 @@
+{
+  "source_commit": "20ba16d301338bc560b9b03c692d174af42adf74",
+  "run_id": 50294603635,
+  "job": 155133029839,
+  "suites": {
+    "factory": 14,
+    "vri": 9,
+    "acceptance_native": 34,
+    "three_phase": 8
+  },
+  "review_run": 50294603683,
+  "receipt": {
+    "actual_617m_training": false,
+    "all_arms_trained": true,
+    "auto_promoted": false,
+    "cycle_complete": true,
+    "elapsed_seconds": 11.8706,
+    "external_llm_api_used": false,
+    "indefinite_scheduling": false,
+    "isolation": {
+      "cpu_only": true,
+      "cuda_visible_devices": "",
+      "deterministic_algorithms": true,
+      "torch_threads": 2,
+      "torch_version": "2.11.0+cpu"
+    },
+    "parent_immutable_verified": true,
+    "phase1": {
+      "expansion": {
+        "added_parameters": 1536,
+        "child_parameters": 72432,
+        "child_state_digest": "e9e6a57393353015787b3ae6363d9f7316daeefee72e394575cd53a08528b27a",
+        "details": {
+          "optimizer_migration": {
+            "migrated_tensors": 0,
+            "resized_tensors": 0
+          },
+          "spec": {
+            "name": "integrated_antithetic",
+            "rank": 8,
+            "seed": 262703
+          }
+        },
+        "evidence": null,
+        "expansion_id": "exp-9f571c7b1b83",
+        "expansion_kind": "antithetic_residual",
+        "function_preserved": true,
+        "max_abs_logit_diff": 0,
+        "optimizer_migrated": true,
+        "parent_immutable_verified": true,
+        "parent_parameters": 70896,
+        "parent_state_digest": "072d94f59535ae272d056dfbda32ca0a68b7c83e038ceb634eac209a34c81b99",
+        "rolled_back": true
+      },
+      "gradient_check": {
+        "down_grad_nonzero": true,
+        "exact_step0_preserved": true,
+        "ref_frozen": true,
+        "step0_max_abs_diff": 0,
+        "up_grad_nonzero": true
+      },
+      "reference_unchanged_all_arms": true,
+      "rollback": {
+        "expansion_id": "exp-9f571c7b1b83",
+        "restored_parent_digest": "072d94f59535ae272d056dfbda32ca0a68b7c83e038ceb634eac209a34c81b99",
+        "rolled_back": true
+      }
+    },
+    "phase2": {
+      "arms": {
+        "conventional_control": {
+          "accuracy": 0.25,
+          "invention_id": "ctrl-conventional",
+          "retention_accuracy": 0,
+          "state_digests": [
+            "c6aaea05de17a4f57fea2d9304f728186fb19176a57609854a26bf9611c0d62b",
+            "c927897521733b222c5220e2258dacc6fd154390f981aed3d517630f82293f98"
+          ],
+          "tokens_by_seed": [
+            3936,
+            3936
+          ],
+          "updates_by_seed": [
+            4,
+            4
+          ]
+        },
+        "fixed_control": {
+          "accuracy": 0.25,
+          "invention_id": "ctrl-fixed-search",
+          "retention_accuracy": 0,
+          "state_digests": [
+            "5b940e213ae6056c11626f07146595c6aa63f0d7037b4e49aaf97d29c2af913d",
+            "5da76eaa32c6c0e8074840573e5f8b725af9927f436cfa880e3f33473632cee4"
+          ],
+          "tokens_by_seed": [
+            3936,
+            3936
+          ],
+          "updates_by_seed": [
+            4,
+            4
+          ]
+        },
+        "invented": {
+          "accuracy": 0.25,
+          "invention_id": "inv-366afd1d1c",
+          "retention_accuracy": 0.0625,
+          "state_digests": [
+            "8c0530626e3758db7ab1ced6dff570c1e342d1e760824ac40a74098ff31f6bcf",
+            "4e77e45ec6556b36374398a5bedf1be812b577c5ac8fdcd6dbf8c913c5fe45be"
+          ],
+          "tokens_by_seed": [
+            3936,
+            3936
+          ],
+          "updates_by_seed": [
+            4,
+            4
+          ]
+        },
+        "matched_control": {
+          "accuracy": 0.25,
+          "invention_id": "ctrl-matched-residual",
+          "retention_accuracy": 0,
+          "state_digests": [
+            "97103104c5926ceaa0f2c5e6ad897a69d0111645197b2381fd7cf1a845b22361",
+            "5a6d3b4048850ddcac1102385aedb90f4af04f8498979783d4f88ab0718eae79"
+          ],
+          "tokens_by_seed": [
+            3936,
+            3936
+          ],
+          "updates_by_seed": [
+            4,
+            4
+          ]
+        },
+        "random_control": {
+          "accuracy": 0.25,
+          "invention_id": "ctrl-random-search",
+          "retention_accuracy": 0.0625,
+          "state_digests": [
+            "0710efb0e8110fd85163e6826b5e541fa9035b51dd2d1afdd7058a59318bf002",
+            "cf0fab8b7152094769d713700c207c3c5a4ee69325cf27c5ce9b1083968c2a62"
+          ],
+          "tokens_by_seed": [
+            3936,
+            3936
+          ],
+          "updates_by_seed": [
+            4,
+            4
+          ]
+        }
+      },
+      "cycle_id": "vri-cycle-af6864e29925",
+      "development_receipt_digest": "7291c48dece020be99e51d7df38db058a6472098cb7486e9a1063ed0a162887c",
+      "followup": {
+        "claim": "Follow-up after 'vri-hyp-930791563f11' (qualified=0, rejected=1). Weakness in 'causal' (acc=0.000, OOD=0.000) stems from distractor interference across token positions; a novel salience-routed causal graph with learned gating will improve OOD structural transfer while preserving retention.",
+        "competing_explanations": [
+          "OOD errors may stem from unencountered token layouts rather than attention routing.",
+          "Salience gating could overfit in-distribution prompt templates."
+        ],
+        "epistemic_status": "diagnostic_intervention",
+        "expected_direction": "increase",
+        "falsification_criterion": "Falsified if OOD and held-out accuracy do not beat fixed-search and matched controls across multiple seeds or if compute overhead violates RAM/wall ceilings.",
+        "hypothesis_id": "vri-next-e0cdb56abbd0",
+        "max_retention_drop": 0.08,
+        "mechanism_family": "salience_routed_attention",
+        "metadata": {
+          "parent_hypothesis_id": "vri-hyp-930791563f11",
+          "primary_diagnostic_signal": "missing_primitive_knowledge",
+          "prior_cycle_qualified": 0,
+          "prior_cycle_rejected": 1
+        },
+        "minimum_effect_size": 0.05,
+        "parent_evidence_digests": [
+          "vri-hyp-930791563f11",
+          "7197c14cdfbc2d87673c91efa54d37b38a44c204afe049958e13efb14b0cd31a"
+        ],
+        "prior_confidence": 0.48,
+        "proposed_invention_kinds": [
+          "neural_architecture_graph",
+          "hybrid_algorithmic_mechanism"
+        ],
+        "target_domain": "causal",
+        "uncertainty_std": 0.2234,
+        "weakness_metric": "heldout_accuracy:causal",
+        "weakness_value": 0
+      },
+      "hypothesis": {
+        "claim": "Weakness in 'causal' (acc=0.000, cf=0.000) stems from insufficient sequential state propagation; a synthesized gated memory-routing DAG will improve held-out and counterfactual accuracy over parameter-matched residual controls.",
+        "competing_explanations": [
+          "Improvement could be pure parameter-count scaling rather than state-propagation structure.",
+          "Weakness could be optimization/curriculum exposure rather than architectural bottleneck."
+        ],
+        "epistemic_status": "diagnostic_intervention",
+        "expected_direction": "increase",
+        "falsification_criterion": "Falsified if multi-seed held-out gain on 'causal' <= 0.04 OR fails to exceed parameter-matched control OR retention drops > 0.08.",
+        "hypothesis_id": "vri-hyp-930791563f11",
+        "max_retention_drop": 0.08,
+        "mechanism_family": "gated_recurrent_memory",
+        "metadata": {
+          "primary_diagnostic_signal": "missing_primitive_knowledge"
+        },
+        "minimum_effect_size": 0.05,
+        "parent_evidence_digests": [
+          "7197c14cdfbc2d87673c91efa54d37b38a44c204afe049958e13efb14b0cd31a"
+        ],
+        "prior_confidence": 0.56,
+        "proposed_invention_kinds": [
+          "neural_architecture_graph",
+          "mathematical_memory_rule"
+        ],
+        "target_domain": "causal",
+        "uncertainty_std": 0.222,
+        "weakness_metric": "heldout_accuracy:causal",
+        "weakness_value": 0
+      },
+      "research_memory_digest": "3c2981bda2d53f8d066d63f5e376aed0b62e5efef7070d0b50f1d54e597e3079"
+    },
+    "phase3": {
+      "comparisons": {
+        "conventional_control": {
+          "ci95_high": 0,
+          "ci95_low": 0,
+          "holm_p": 1,
+          "mean_delta": 0,
+          "paired_seeds": 2,
+          "question_clusters": 24,
+          "resamples": 4096,
+          "sampling_unit": "independent_heldout_question",
+          "two_sided_signflip_p": 1
+        },
+        "fixed_control": {
+          "ci95_high": 0,
+          "ci95_low": 0,
+          "holm_p": 1,
+          "mean_delta": 0,
+          "paired_seeds": 2,
+          "question_clusters": 24,
+          "resamples": 4096,
+          "sampling_unit": "independent_heldout_question",
+          "two_sided_signflip_p": 1
+        },
+        "matched_control": {
+          "ci95_high": 0,
+          "ci95_low": 0,
+          "holm_p": 1,
+          "mean_delta": 0,
+          "paired_seeds": 2,
+          "question_clusters": 24,
+          "resamples": 4096,
+          "sampling_unit": "independent_heldout_question",
+          "two_sided_signflip_p": 1
+        },
+        "parent": {
+          "ci95_high": 0.4166667,
+          "ci95_low": 0.0833333,
+          "holm_p": 0.15625,
+          "mean_delta": 0.25,
+          "paired_seeds": 2,
+          "question_clusters": 24,
+          "resamples": 4096,
+          "sampling_unit": "independent_heldout_question",
+          "two_sided_signflip_p": 0.03125
+        },
+        "random_control": {
+          "ci95_high": 0.0625,
+          "ci95_low": -0.0625,
+          "holm_p": 1,
+          "mean_delta": 0,
+          "paired_seeds": 2,
+          "question_clusters": 24,
+          "resamples": 4096,
+          "sampling_unit": "independent_heldout_question",
+          "two_sided_signflip_p": 1
+        }
+      },
+      "confirmation_digest": "22b005acc52f68021b2dc181c24e9533ea11f00a2bf6bffd9d84281b74a5e957",
+      "feedback_to_development": false,
+      "passed_exploratory_screen": false,
+      "policy_digest": "2377b0fadb9a8f2d3bc6c82905edbb00ee3535b1cbac9133b3a4087d95cc15fa",
+      "requires_private_independent_acceptance": true,
+      "retention_digest": "14558788ece1e1f907778d7f752ad4f77e55877198608813c94b8589d4722dfc",
+      "scientific_admission": false,
+      "screen_reasons": [
+        "effect_or_uncertainty:parent",
+        "effect_or_uncertainty:conventional_control",
+        "effect_or_uncertainty:fixed_control",
+        "effect_or_uncertainty:matched_control",
+        "effect_or_uncertainty:random_control"
+      ],
+      "seeds": [
+        262714,
+        262732
+      ],
+      "unique_questions": 24
+    },
+    "schema": "vincent-three-phase-public-v1",
+    "scope": "public_synthetic_only",
+    "training_tokens_including_prefix_replay": 59040
+  }
+}
