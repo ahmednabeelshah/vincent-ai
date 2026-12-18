@@ -42,11 +42,11 @@ from vincent.factory import (
     model_state_digest,
 )
 from vincent.factory.cognitive import MatchedResidualControl
-from vincent.vri.arch_invention import ArchNodeSpec, ArchGraphSpec, ArchitectureInventionEngine
+from vincent.vri.arch_invention import ArchitectureInventionEngine
 from vincent.vri.meta_research import FixedSearchControl, RandomSearchControl
 
 from .algo_engineering import ComputeEngineeringLab
-from .arch_invention import ExpandableArchSpec, ExpandableArchitectureInventor
+from .arch_invention import ExpandableArchitectureInventor
 from .contracts import (
     OperatingMode,
     SCIENTIST_SCHEMA_VERSION,
@@ -58,7 +58,7 @@ from .contracts import (
     require,
     stable_digest,
 )
-from .knowledge import ReplicationJustification, ScientificKnowledgeBase
+from .knowledge import ScientificKnowledgeBase
 from .math_invention import AdvancedMathInventor
 from .programmes import build_four_research_programmes
 from .reasoning import AutonomousScientificReasoner, DynamicScientificHypothesis
@@ -239,16 +239,21 @@ class AutonomousResearchOrchestrator:
         self.mode = mode
         self.seed = int(seed)
 
-        self.curriculum = CurriculumEngine(master_seed=seed)
+        if verification_authority is not None:
+            self.verification = verification_authority
+            self.curriculum = verification_authority.curriculum
+        else:
+            self.curriculum = CurriculumEngine(master_seed=seed)
+            self.verification = SealedVerificationAuthority(
+                policy=ImmutableAcceptancePolicy(),
+                curriculum=self.curriculum,
+            )
+
         self.compiler = ArchitectureCompiler()
         self.diagnostics = FailureAnalysisEngine(self.curriculum)
         self.trainer = UnifiedTrainingOrchestrator(self.budget.to_vif_budget())
         self.candidate_registry = CandidateRegistry(self.work_dir / "review_registry.json")
 
-        self.verification = verification_authority or SealedVerificationAuthority(
-            policy=ImmutableAcceptancePolicy(),
-            curriculum=self.curriculum,
-        )
         self.knowledge = ScientificKnowledgeBase(storage_dir=self.work_dir / "knowledge")
         self.reasoner = AutonomousScientificReasoner()
         self.math_inventor = AdvancedMathInventor(seed=seed)
@@ -489,7 +494,7 @@ class AutonomousResearchOrchestrator:
         compute_receipts: List[Dict[str, Any]] = []
         if run_compute_track:
             for ir in self.compute_lab.synthesize_default_candidates():
-                q_item, _ = self.queue.enqueue(
+                self.queue.enqueue(
                     job_id=f"c{cycle_index}_{ir.algorithm_id}",
                     track="compute_engineering",
                     config_fingerprint=ir.digest(),
@@ -646,7 +651,7 @@ class AutonomousResearchOrchestrator:
             if not allowed:
                 continue
 
-            q_item, _enq = self.queue.enqueue(
+            self.queue.enqueue(
                 job_id=f"c{cycle_index}_{prop.proposal_id}",
                 track="neural_discovery",
                 config_fingerprint=fp,
@@ -797,7 +802,6 @@ class AutonomousResearchOrchestrator:
             priority=next_hyp.expected_information_gain_bits,
         )
 
-        # Compare Adaptive strategy vs Fixed & Random & Conventional on the exact same fresh confirmation panel
         adaptive_mean = (
             round(sum(v.confirmation_mean_accuracy for v in invented_verdicts) / len(invented_verdicts), 5)
             if invented_verdicts
