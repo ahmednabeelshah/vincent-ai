@@ -815,8 +815,13 @@ class AutonomousResearchOrchestrator:
             if invented_verdicts
             else 0.0
         )
-        adaptive_best = round(max((v.confirmation_mean_accuracy for v in invented_verdicts), default=0.0), 5)
-        adaptive_best_ret = round(max((v.retention_mean_accuracy for v in invented_verdicts), default=0.0), 5)
+        # Select using exploratory evidence only, never the confirmation outcomes.
+        eligible = [v for v in invented_verdicts if not bundle_map[v.candidate_id]["pre_rejection_reasons"]]
+        selected = max(eligible, key=lambda v: (
+            bundle_map[v.candidate_id]["exploratory_mean_accuracy"], v.candidate_id
+        ), default=None)
+        adaptive_best = round(selected.confirmation_mean_accuracy, 5) if selected else 0.0
+        adaptive_best_ret = round(selected.retention_mean_accuracy, 5) if selected else 0.0
 
         strategy_comparison = {
             "fresh_confirmation_panel_digest": confirmation_panel.sealed_digest,
@@ -825,6 +830,8 @@ class AutonomousResearchOrchestrator:
             "parameter_matched_residual_control": {"confirmation_accuracy": strong_controls["parameter_matched_residual_control"], "retention_accuracy": _ret_mean(matched_bundle)},
             "fixed_search_control": {"confirmation_accuracy": strong_controls["fixed_search_control"], "retention_accuracy": _ret_mean(fixed_bundle)},
             "random_search_control": {"confirmation_accuracy": strong_controls["random_search_control"], "retention_accuracy": _ret_mean(rand_bundle)},
+            "adaptive_selection_basis": "exploratory_accuracy_only",
+            "adaptive_selected_candidate_id": selected.candidate_id if selected else None,
             "adaptive_vri_mean_accuracy": adaptive_mean,
             "adaptive_vri_best_accuracy": adaptive_best,
             "adaptive_vri_best_retention": adaptive_best_ret,
