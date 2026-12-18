@@ -1,4 +1,4 @@
-"""Comprehensive regression, spawn-concurrency, fencing, retention-frontier & antithetic tests (`vincent.scientist`)."""
+"""Comprehensive regression, spawn-concurrency, fencing, retention-frontier & trading-generalization tests (`vincent.scientist`)."""
 from __future__ import annotations
 
 import json
@@ -15,6 +15,7 @@ from vincent.factory import ArchitectureCompiler, CurriculumEngine
 from vincent.vri.math_discovery import ExprNode
 from vincent.scientist import (
     RETENTION_FRONTIER_ARMS,
+    TRADING_GENERALIZATION_ARMS,
     AdvancedMathInventor,
     AntitheticZeroInitModule,
     AutonomousScientificReasoner,
@@ -29,6 +30,7 @@ from vincent.scientist import (
     RetentionFrontierLab,
     ScientificKnowledgeBase,
     SealedVerificationAuthority,
+    TradingGeneralizationLab,
     audit_expression_non_degeneracy,
     compute_expected_information_gain,
     compute_measured_information_gain_bits,
@@ -313,56 +315,54 @@ class TestMathNonDegeneracyArchAndCompute(unittest.TestCase):
         self.assertTrue(nat["detached_cleanly"])
 
 
-class TestRetentionFrontierAndIntegration(unittest.TestCase):
-    def test_margin_guard_zero_at_init_and_frontier_lab_matched_tokens(self) -> None:
+class TestTradingGeneralizationAndIntegration(unittest.TestCase):
+    def test_margin_guard_and_trading_generalization_lab_matched_tokens(self) -> None:
         torch.manual_seed(261218)
         t_logits = torch.randn(2, 6, 16)
         labels = torch.tensor([[-100, -100, -100, 3, 4, -100], [-100, -100, 5, 6, -100, -100]])
         self.assertEqual(float(replay_decision_margin_guard_loss(t_logits.clone(), t_logits, labels).item()), 0.0)
-        degraded = t_logits * 0.2
-        self.assertGreater(float(replay_decision_margin_guard_loss(degraded, t_logits, labels).item()), 0.0)
+        self.assertGreater(float(replay_decision_margin_guard_loss(t_logits * 0.2, t_logits, labels).item()), 0.0)
 
         compiler = ArchitectureCompiler()
         spec = compiler.registry.get_template("vincent-factory-synthetic-tiny")
         raw, _ = compiler.compile(spec, seed=261218)
         auth = SealedVerificationAuthority(policy=ImmutableAcceptancePolicy(), curriculum=CurriculumEngine(master_seed=261218))
-        exp_p = auth.create_exploratory_panel(name="rf_exp", domains=["logic", "causal"], per_domain=4, seed=261218)
-        cal_ret_p = auth.create_exploratory_panel(name="rf_calret", domains=["logic"], per_domain=4, seed=261218 + 313)
-        conf_p = auth.mint_fresh_confirmation_panel(domains=["logic", "causal"], per_domain=4, base_seed=261218)
-        ret_p = auth.create_retention_panel(domains=["logic"], per_domain=4, seed=261218)
-        t_logic = auth.curriculum.build_split_panel(["logic"], split="train", per_domain=24, complexity=1)
-        t_causal = auth.curriculum.build_split_panel(["causal"], split="train", per_domain=24, complexity=1)
+        exp_p = auth.create_exploratory_panel(name="tg_exp", domains=["trading", "causal"], per_domain=4, seed=261218)
+        conf_p = auth.mint_fresh_confirmation_panel(domains=["trading", "causal"], per_domain=4, base_seed=261218)
+        ret_p = auth.create_retention_panel(domains=["logic", "arithmetic"], per_domain=4, seed=261218)
+        t_train = auth.curriculum.build_split_panel(["trading", "causal"], split="train", per_domain=16, complexity=1)
+        t_replay = auth.curriculum.build_split_panel(["logic", "arithmetic"], split="train", per_domain=16, complexity=1)
 
         arch_inv = ExpandableArchitectureInventor(seed=261218)
         ext = arch_inv.compile(
             arch_inv.invent_architecture(
                 d_model=int(raw.d_model),
-                name="rf_ext",
+                name="tg_ext",
                 preferred_ops=("gated_recurrence", "stability_residual_gate"),
                 discover_new_primitive=False,
                 num_nodes=2,
             )
         )
-        lab = RetentionFrontierLab(authority=auth)
+        lab = TradingGeneralizationLab(authority=auth)
         res = lab.run_study(
             parent_model=raw,
-            train_tasks=t_causal,
-            replay_tasks=t_logic,
+            train_tasks=t_train,
+            replay_tasks=t_replay,
             exploratory_panel=exp_p,
-            calibration_retention_panel=cal_ret_p,
             confirmation_panel=conf_p,
             retention_panel=ret_p,
             extension_module=ext,
-            arms=RETENTION_FRONTIER_ARMS,
+            arms=TRADING_GENERALIZATION_ARMS,
             seeds=(261218, 261235),
             steps=4,
         )
-        self.assertEqual(len(res["verdicts"]), 7)
+        self.assertEqual(len(res["verdicts"]), 4)
         self.assertTrue(res["matched_tokens_exact"])
-        self.assertEqual(res["selection_basis"], "exploratory_accuracy_and_calibration_retention_only")
         for v in res["verdicts"]:
             self.assertTrue(v["parent_immutable_verified"])
             self.assertTrue(v["reproducibility_verified"])
+            self.assertIn("trading", v["per_domain_confirmation_accuracy"])
+            self.assertIn("causal", v["per_domain_confirmation_accuracy"])
 
     def test_archived_receipts_and_duplicate_private_run_blocking(self) -> None:
         adapter = Phase12IntegrationAdapter()
@@ -375,9 +375,13 @@ class TestRetentionFrontierAndIntegration(unittest.TestCase):
                 adapter.assert_not_duplicate_private_run(completed_scope)
 
         root = Path(__file__).resolve().parents[1]
-        r502_c = json.loads((root / "docs" / "autonomous_scientist" / "receipts" / "50244771731.json").read_text(encoding="utf-8"))
-        self.assertEqual(r502_c["jobs"]["unit-tests"]["tests_passed"], 12)
-        self.assertTrue(r502_c["key_scientific_findings"]["dual_rate_anchor_study"]["breakthrough_beat_strongest_control_and_matched_residual"])
+        r502_d = json.loads((root / "docs" / "autonomous_scientist" / "receipts" / "50249378699.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            r502_d["breakthrough_milestone"]["first_mechanism_qualified_under_unchanged_immutable_policy"],
+            "antithetic_two_phase_consolidate",
+        )
+        self.assertEqual(r502_d["breakthrough_milestone"]["retention_delta"], 0.0)
+        self.assertGreaterEqual(r502_d["breakthrough_milestone"]["excess_over_strong_control"], 0.06)
 
     def test_cli_and_full_phase3_validation_demo(self) -> None:
         self.assertEqual(sci_cli_main(["inspect"]), 0)
@@ -391,7 +395,7 @@ class TestRetentionFrontierAndIntegration(unittest.TestCase):
                 seed=261218,
                 include_native_617m_check=False,
                 steps_per_arm=10,
-                run_retention_frontier_study=False,
+                run_trading_generalization_study=False,
             )
             self.assertFalse(receipt["frontier_creativity_claimed"])
             self.assertFalse(receipt["auto_promoted"])

@@ -85,6 +85,11 @@ from .strategy import (
     Phase3Proposal,
     compute_measured_information_gain_bits,
 )
+from .trading_generalization import (
+    TRADING_GENERALIZATION_ARMS,
+    TradingGeneralizationLab,
+    TradingGeneralizationVerdict,
+)
 from .verification import ConfirmationVerdict, SealedVerificationAuthority
 from .work_integration import (
     IN_FLIGHT_PRIVATE_RUN_REFERENCE,
@@ -147,6 +152,9 @@ __all__ = [
     "replay_decision_margin_guard_loss",
     "train_retention_frontier_arm",
     "RetentionFrontierLab",
+    "TRADING_GENERALIZATION_ARMS",
+    "TradingGeneralizationVerdict",
+    "TradingGeneralizationLab",
     "PHASE3_STRATEGY_ARMS",
     "compute_measured_information_gain_bits",
     "Phase3Proposal",

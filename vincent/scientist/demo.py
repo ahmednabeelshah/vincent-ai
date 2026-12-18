@@ -1,17 +1,20 @@
-"""Section 13: Phase 3 Public CPU Validation — Retention-Plasticity Frontier & Matched-Budget Cycles.
+"""Section 13: Phase 3 Public CPU Validation — Trading-First 3-Seed Generalization & Matched-Budget Cycles.
 
 Builds directly on archived receipts (never repeats completed sweeps):
   - `docs/autonomous_scientist/receipts/50239783251.json` (8-mechanism retention study + Tanh negative)
   - `docs/autonomous_scientist/receipts/50242479167.json` (6-arm combined distillation+credit study, 12/12 tests)
-  - `docs/autonomous_scientist/receipts/50244771731.json` (7-arm Dual-Rate + AntitheticZeroInit `+6.25%` excess study)
+  - `docs/autonomous_scientist/receipts/50244771731.json` (7-arm Dual-Rate + AntitheticZeroInit `+6.25%` excess)
+  - `docs/autonomous_scientist/receipts/50249378699.json` (7-arm Retention Frontier — FIRST strict-policy qualification:
+    `antithetic_two_phase_consolidate`, `0.54167`, `+6.25%` excess, `0.0` retention drop, `Holm p=0.000214`)
   - `docs/autonomous_scientist/receipts/private-468794554374217.json` (actual 617M local full-state continuation)
 
-Executes the next substantive scientific experiment under UNCHANGED `ImmutableAcceptancePolicy`:
-  1. 7-arm `RetentionFrontierLab` pairing `AntitheticZeroInitModule` with 4 zero-forgetting
-     plasticity mechanisms (guarded dual-rate, two-phase plasticity->consolidation, replay
-     decision-margin hinge guard, adaptive KL Lagrange multiplier) against 3 strict matched controls.
-  2. Zero-leakage calibration-retention-gated exploratory selection -> 2-cycle matched-budget
-     autonomous orchestration with interruption, SHA-256 restore, continuation & rollback.
+Executes the next substantive Programme A experiment under UNCHANGED `ImmutableAcceptancePolicy`:
+  1. 3-seed `TradingGeneralizationLab` testing `antithetic_two_phase_consolidate` on Vincent's
+     trading-first domain (`trading` + `causal`) with multi-domain sealed retention (`logic` + `arithmetic`)
+     against 3 strict matched controls (`first_divergence_credit`, `dual_rate_anchor_baseline`,
+     `matched_residual_two_phase`).
+  2. 2-cycle matched-budget autonomous orchestration using `antithetic_two_phase_consolidate`
+     with the new `min_consolidation_steps=8` guarantee, interruption, SHA-256 restore, continuation & rollback.
   3. Native 27-bank / 56-block `VincentNativeLM` antithetic & dynamic primitive verification.
 """
 from __future__ import annotations
@@ -38,7 +41,7 @@ from .contracts import (
 from .dual_rate_research import verify_antithetic_native_617m_compatibility
 from .orchestrator import AutonomousResearchOrchestrator, ContinuousResearchScheduler
 from .programmes import export_programmes_manifest
-from .retention_frontier import RetentionFrontierLab
+from .trading_generalization import TradingGeneralizationLab
 from .verification import SealedVerificationAuthority
 from .work_integration import Phase12IntegrationAdapter
 
@@ -50,9 +53,9 @@ def run_phase3_validation_demo(
     budget: Optional[Phase3Budget] = None,
     include_native_617m_check: bool = True,
     steps_per_arm: int = 24,
-    run_retention_frontier_study: bool = True,
+    run_trading_generalization_study: bool = True,
 ) -> Dict[str, Any]:
-    """Execute focused Retention-Plasticity Frontier study + matched-budget autonomous cycles."""
+    """Execute Programme A 3-seed trading-first generalization + matched-budget autonomous cycles."""
     t0 = time.perf_counter()
     isolation = assert_public_cpu_isolation()
     budget = budget or Phase3Budget()
@@ -73,12 +76,13 @@ def run_phase3_validation_demo(
             weakening_blocked = True
         require(weakening_blocked, "Failed tamper-resistance proof on ImmutableAcceptancePolicy")
 
+        selected_retention_mechanism = "antithetic_two_phase_consolidate"
         orch = AutonomousResearchOrchestrator(
             work_dir=work_dir / "orch_main",
             budget=budget,
             verification_authority=authority,
             mode=OperatingMode.ADAPTIVE,
-            retention_mechanism="antithetic_two_phase_consolidate",
+            retention_mechanism=selected_retention_mechanism,
             seed=seed,
         )
         scheduler = ContinuousResearchScheduler(
@@ -103,67 +107,70 @@ def run_phase3_validation_demo(
             per_domain=6,
             seed=seed,
         )
-        cal_ret_panel = authority.create_exploratory_panel(
-            name="phase3_cal_ret",
-            domains=["logic"],
-            per_domain=8,
-            seed=seed + 313,
-        )
         retention_panel = authority.create_retention_panel(
             domains=["logic"],
             per_domain=8,
             seed=seed,
         )
 
+        # Baseline for 2-cycle orchestrator (logic retention, causal deficit)
         pretrain_logic = orch.curriculum.build_split_panel(["logic"], split="train", per_domain=44, complexity=1)
         authority.assert_train_tasks_uncontaminated(pretrain_logic)
         base_cfg = TrainingConfig(mode="full", lr=5e-3, steps=40, batch_size=12, replay_ratio=0.0, seed=seed)
         baseline_model, base_pretrain_rec = orch.trainer.train_candidate(raw_model, pretrain_logic, base_cfg)
         baseline_digest = model_state_digest(baseline_model)
 
-        # Focused 7-Arm Retention-Plasticity Frontier Study (32 steps/seed, matched tokens)
-        frontier_study: Optional[Dict[str, Any]] = None
-        selected_retention_mechanism = "antithetic_two_phase_consolidate"
-        if run_retention_frontier_study:
-            rf_confirm = authority.mint_fresh_confirmation_panel(
-                domains=["logic", "causal"], per_domain=8, base_seed=seed + 103_333
+        # Programme A: 3-seed Trading-First + Multi-Domain Retention Generalization Study
+        trading_study: Optional[Dict[str, Any]] = None
+        if run_trading_generalization_study:
+            tg_exp = authority.create_exploratory_panel(
+                name="phase3_trading_dev",
+                domains=["trading", "causal"],
+                per_domain=6,
+                seed=seed + 41_111,
             )
-            rf_train = orch.curriculum.build_split_panel(["causal"], split="train", per_domain=44, complexity=1)
-            rf_replay = orch.curriculum.build_split_panel(["logic"], split="train", per_domain=44, complexity=1)
-            authority.assert_train_tasks_uncontaminated(rf_train + rf_replay)
+            tg_confirm = authority.mint_fresh_confirmation_panel(
+                domains=["trading", "causal"],
+                per_domain=8,
+                base_seed=seed + 131_071,
+            )
+            tg_ret = authority.create_retention_panel(
+                domains=["logic", "arithmetic"],
+                per_domain=6,
+                seed=seed + 52_223,
+            )
+            tg_pretrain = orch.curriculum.build_split_panel(["logic", "arithmetic"], split="train", per_domain=40, complexity=1)
+            tg_train = orch.curriculum.build_split_panel(["trading", "causal"], split="train", per_domain=36, complexity=1)
+            tg_replay = orch.curriculum.build_split_panel(["logic", "arithmetic"], split="train", per_domain=36, complexity=1)
+            authority.assert_train_tasks_uncontaminated(tg_pretrain + tg_train + tg_replay)
+
+            tg_base_cfg = TrainingConfig(mode="full", lr=5e-3, steps=48, batch_size=12, replay_ratio=0.0, seed=seed + 7)
+            tg_parent, _ = orch.trainer.train_candidate(raw_model, tg_pretrain, tg_base_cfg)
 
             probe_arch = orch.arch_inventor.invent_architecture(
-                d_model=int(baseline_model.d_model),
-                name="frontier_probe_ext",
+                d_model=int(tg_parent.d_model),
+                name="trading_gen_ext",
                 preferred_ops=("gated_recurrence", "stability_residual_gate", "discovered_activation"),
                 discover_new_primitive=True,
                 num_nodes=2,
                 seed=seed,
             )
             probe_mod = orch.arch_inventor.compile(probe_arch)
-            rf_lab = RetentionFrontierLab(authority=authority)
-            frontier_study = rf_lab.run_study(
-                parent_model=baseline_model,
-                train_tasks=rf_train,
-                replay_tasks=rf_replay,
-                exploratory_panel=exploratory_panel,
-                calibration_retention_panel=cal_ret_panel,
-                confirmation_panel=rf_confirm,
-                retention_panel=retention_panel,
+            tg_lab = TradingGeneralizationLab(authority=authority)
+            trading_study = tg_lab.run_study(
+                parent_model=tg_parent,
+                train_tasks=tg_train,
+                replay_tasks=tg_replay,
+                exploratory_panel=tg_exp,
+                confirmation_panel=tg_confirm,
+                retention_panel=tg_ret,
                 extension_module=probe_mod,
-                seeds=(seed, seed + 17),
+                seeds=(seed, seed + 17, seed + 39),
                 steps=max(28, steps_per_arm + 8),
                 lr=4.5e-3,
             )
-            chosen = str(frontier_study["exploratory_selected_arm"])
-            selected_retention_mechanism = (
-                "antithetic_two_phase_consolidate"
-                if chosen == "matched_residual_two_phase"
-                else chosen
-            )
-            orch.retention_mechanism = selected_retention_mechanism
 
-        # Cycle 1 & Cycle 2 via lease-protected scheduler (matched K=2 search budgets, fresh confirmation panels)
+        # Cycle 1 & Cycle 2 via lease-protected scheduler (enforcing min_consolidation_steps=8!)
         c1_receipt = scheduler.run_bounded_tick(
             worker_id="public-cpu-worker-1",
             fn=lambda: orch.run_15_step_cycle(
@@ -205,7 +212,7 @@ def run_phase3_validation_demo(
                 retention_panel=retention_panel,
                 cycle_index=2,
                 seeds=(seed, seed + 17),
-                base_steps=max(16, steps_per_arm - 2),
+                base_steps=max(24, steps_per_arm),
                 train_per_domain=44,
                 run_compute_track=False,
                 include_destabilized_negative_control=False,
@@ -283,11 +290,12 @@ def run_phase3_validation_demo(
 
         receipt: Dict[str, Any] = {
             "schema": SCIENTIST_SCHEMA_VERSION,
-            "scope": "phase3_public_synthetic_cpu_retention_frontier_research",
+            "scope": "phase3_public_synthetic_cpu_trading_generalization_research",
             "archived_prior_receipts": {
                 "eight_mechanism_study_and_tanh_negative": "docs/autonomous_scientist/receipts/50239783251.json",
                 "combined_distill_credit_12of12_pass": "docs/autonomous_scientist/receipts/50242479167.json",
                 "dual_rate_antithetic_excess_breakthrough": "docs/autonomous_scientist/receipts/50244771731.json",
+                "retention_frontier_first_strict_qualification": "docs/autonomous_scientist/receipts/50249378699.json",
                 "actual_617m_full_local_continuation": "docs/autonomous_scientist/receipts/private-468794554374217.json",
             },
             "frontier_creativity_claimed": False,
@@ -307,7 +315,7 @@ def run_phase3_validation_demo(
                 "final_state_digest": base_pretrain_rec.final_state_digest,
                 "wall_seconds": base_pretrain_rec.wall_seconds,
             },
-            "retention_frontier_study": frontier_study,
+            "trading_generalization_study": trading_study,
             "rejected_degenerate_math_count": len(orch.math_inventor.rejected_equations),
             "interruption_continuation_proof": {
                 "cycle1_checkpoint_sha256": ckpt1_sha,

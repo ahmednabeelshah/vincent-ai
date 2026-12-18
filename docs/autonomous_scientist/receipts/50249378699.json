@@ -1,0 +1,63 @@
+{
+  "scope": "phase3_public_synthetic_cpu_retention_frontier_research",
+  "run_id": 50249378699,
+  "head_sha": "413027747e40d6f8169ad52716d76b39f2b3b4dd",
+  "review_ci_run_id": 50249378901,
+  "conclusion": "success",
+  "jobs": {
+    "unit-tests": {
+      "job_id": 154980748745,
+      "conclusion": "success"
+    },
+    "phase3-validate": {
+      "job_id": 154980748316,
+      "conclusion": "success",
+      "total_wall_seconds": 305.1874,
+      "peak_rss_bytes": 508456960,
+      "receipt_sha256": "412547b2c1088536c05d8c9fef255988b2faf012017ac708e5b15e199ec5293f"
+    }
+  },
+  "do_not_repeat_7arm_single_domain_frontier_sweep": true,
+  "breakthrough_milestone": {
+    "first_mechanism_qualified_under_unchanged_immutable_policy": "antithetic_two_phase_consolidate",
+    "policy_digest": "2377b0fadb9a8f2d3bc6c82905edbb00ee3535b1cbac9133b3a4087d95cc15fa",
+    "confirmation_mean_accuracy": 0.54167,
+    "confirmation_std_accuracy": 0.0,
+    "baseline_confirmation_accuracy": 0.20833,
+    "gain_vs_baseline": 0.33334,
+    "strongest_control_name": "dual_rate_anchor_baseline",
+    "strongest_control_accuracy": 0.47917,
+    "excess_over_strong_control": 0.0625,
+    "excess_over_matched_residual_two_phase": 0.08334,
+    "baseline_retention_accuracy": 0.75,
+    "retention_mean_accuracy": 0.75,
+    "retention_delta": 0.0,
+    "ood_accuracy": 0.4375,
+    "counterfactual_consistency": 0.29167,
+    "mcnemar_p_vs_baseline": 0.000031,
+    "holm_p_vs_baseline": 0.000214,
+    "bootstrap_delta_vs_baseline_ci": [0.20833, 0.45833],
+    "bootstrap_delta_vs_strong_control_ci": [-0.02083, 0.14583],
+    "rejection_reasons": [],
+    "reproducibility_verified": true,
+    "parent_immutable_verified": true
+  },
+  "all_7_arms_summary": [
+    {"arm": "antithetic_two_phase_consolidate", "role": "frontier_candidate", "conf_acc": 0.54167, "ret_acc": 0.75, "ret_delta": 0.0, "ood": 0.4375, "cf": 0.29167, "holm_p_base": 0.000214, "qualified": true},
+    {"arm": "antithetic_margin_guard_credit", "role": "frontier_candidate", "conf_acc": 0.52083, "ret_acc": 0.6875, "ret_delta": -0.0625, "ood": 0.375, "cf": 0.25, "holm_p_base": 0.000366, "qualified": false},
+    {"arm": "dual_rate_anchor_baseline", "role": "control", "conf_acc": 0.47917, "ret_acc": 0.75, "ret_delta": 0.0, "ood": 0.375, "cf": 0.25, "holm_p_base": 0.001221, "qualified": false},
+    {"arm": "matched_residual_two_phase", "role": "control", "conf_acc": 0.45833, "ret_acc": 0.75, "ret_delta": 0.0, "ood": 0.375, "cf": 0.27083, "holm_p_base": 0.001953, "qualified": false},
+    {"arm": "first_divergence_credit", "role": "control", "conf_acc": 0.4375, "ret_acc": 0.625, "ret_delta": -0.125, "ood": 0.375, "cf": 0.1875, "holm_p_base": 0.00293, "qualified": false},
+    {"arm": "antithetic_guarded_dual_rate", "role": "frontier_candidate", "conf_acc": 0.4375, "ret_acc": 0.75, "ret_delta": 0.0, "ood": 0.375, "cf": 0.25, "holm_p_base": 0.00293, "qualified": false},
+    {"arm": "antithetic_calibrated_lagrange", "role": "frontier_candidate", "conf_acc": 0.39583, "ret_acc": 0.75, "ret_delta": 0.0, "ood": 0.3125, "cf": 0.22917, "holm_p_base": 0.003906, "qualified": false}
+  ],
+  "cycles_and_limitations": {
+    "cycle_1_retention_delta": -0.0625,
+    "cycle_2_retention_delta": -0.0625,
+    "cycle_2_controls_at_0_75_retention": ["strong_conventional_control", "fixed_search_control"],
+    "diagnosis": "32-step frontier study allocated 8 consolidation steps (0.75->0.75 exact retention); shorter 22-24 step cycles gave only 5-6 consolidation steps. Next experiment enforces min_consolidation_steps=8 and tests 3-seed trading-first + multi-domain generalization.",
+    "public_synthetic_only": true,
+    "actual_617m_superiority_claimed": false,
+    "auto_promoted": false
+  }
+}
