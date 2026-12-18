@@ -37,3 +37,15 @@ At 52e1d65ec43f265be8d32b2d4d604d0cf5b14007, job 154915255135 passed all six tes
 ### Interpretation and continuation
 
 The first screen's reference process took 5.016 s when first and 4.538 s when last, including startup, fixture construction and audits. In contrast its first optimizer step took about 145 ms in both orders, faster than subsequent steps (168–172 ms). The first update starts from zero moments and omits prior-state reads and hashes. Do not confuse process startup effects with optimizer latency. An independent future study could break down prior reads, validation, SHA-256 and tensor arithmetic on the same bytes and thread budget before attempting a layout change. Keep the integrity gate and measure steady-state separately from initialization. Do not repeat these overlap arms as a standalone diagnostic.
+
+## Native-shaped result and decision
+
+[Run 50229299325](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50229299325) jobs 154915255135 and 154915255463 and review 50229299361 passed on 52e1d65ec43f265be8d32b2d4d604d0cf5b14007. [Exact logs summarized as a receipt](moment-public-50229299325.json). All six processes matched the same five-step proof sequence. Each had 27 banks, 56 blocks, 524 tensors, 14,098,891 elements and 169,186,692 bytes of logical scratch.
+
+| Path | Pairs per process | Forward optimizer ms | Reverse optimizer ms | Forward step ms | Reverse step ms | Peak RSS bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Reference | 0 | 406.95 | 404.63 | 857.71 | 813.71 | 479096832 |
+| Both | 720 | 416.02 | 413.52 | 826.32 | 830.74 | 478580736 |
+| Deferred | 1535 | 424.92 | 425.79 | 834.90 | 835.94 | 478425088 |
+
+**Reject both overlap paths for acceleration.** Seventy tensors exceeded one chunk and 163 additional tensors qualified for deferred single-chunk work. More dispatches coincided with higher CPU cost. Deferred optimizer time rose 4.4% and 5.2% against reference. Whole-step differences reversed sign with order. Neither timing requirement held consistently. Keep the code experimental and opt-in on this branch, with reference as default. Two orders on one synthetic runner cannot establish performance at full scale. No learning, private-model, trading or expansion evidence was generated.
