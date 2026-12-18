@@ -74,15 +74,15 @@ class TestScientificReasoningEngine(unittest.TestCase):
     def test_causal_vs_correlational_contradictions_and_competing_hypotheses(self) -> None:
         eng = ScientificReasoningEngine()
         self.assertEqual(
-            eng.classify_evidence_tier(False, False, 1, False, effect_size=0.2),
+            eng.classify_evidence_tier(has_matched_control=False, has_counterfactual_intervention=False, seeds_replicated=1, retention_checked=False, effect_size=0.2),
             EpistemicStatus.CORRELATIONAL.value,
         )
         self.assertEqual(
-            eng.classify_evidence_tier(True, True, 2, True, holm_adjusted_p=0.04, effect_size=0.25),
+            eng.classify_evidence_tier(has_matched_control=True, has_counterfactual_intervention=True, seeds_replicated=2, retention_checked=True, holm_adjusted_p=0.04, effect_size=0.25),
             EpistemicStatus.CAUSAL_SUPPORTED.value,
         )
         self.assertEqual(
-            eng.classify_evidence_tier(True, True, 2, True, holm_adjusted_p=0.5, effect_size=-0.1),
+            eng.classify_evidence_tier(has_matched_control=True, has_counterfactual_intervention=True, seeds_replicated=2, retention_checked=True, holm_adjusted_p=0.5, effect_size=-0.1),
             EpistemicStatus.FALSIFIED.value,
         )
 
@@ -169,7 +169,7 @@ class TestResearchMemoryAndMetaResearch(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             mem = ResearchMemory(storage_dir=Path(td))
             snap0 = mem.save_snapshot("before")
-            fp = mem.experiment_fingerprint("a" * 64, "b" * 64, "c" * 64, "d" * 64, (1, 2))
+            fp = mem.experiment_fingerprint(parent_state_digest="a" * 64, panel_digest="b" * 64, invention_fingerprint="c" * 64, training_config_digest="d" * 64, seeds=(1, 2))
             mem.record_experiment(fp, {
                 "invention_id": "inv-bad-1", "invention_name": "failed_candidate", "hypothesis_id": "hyp-1",
                 "target_domain": "causal", "mechanism_family": "gated_recurrent_memory",
