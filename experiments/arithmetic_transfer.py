@@ -121,3 +121,55 @@ def run():
             subtraction={str(w):score(m,tensors(fresh[w],w,True),True) for w in (2,3,4,5)}
             results.append(dict(seed=seed,arm=mode,addition_before=before,addition_after=after,subtraction=subtraction,positions=positions,parameters=sum(p.numel() for p in m.parameters())))
     print("TRANSFER_RESULT",json.dumps(dict(results=results,updates=4*4*768,positions=sum(r['positions'] for r in results),wall_seconds=time.monotonic()-start,peak_rss_bytes=process_memory_stats()["peak_rss_bytes"],panel_digest=stable_digest(fresh),actual_617m_training=False,private_acceptance=False,auto_promoted=False),sort_keys=True),flush=True)
+    multitask_run()
+
+def multitask_run():
+    """Learn operation routing from symbol tokens; no arithmetic in prediction."""
+    start=time.monotonic()
+    records=[]
+    for seed in SEEDS:
+        for mode in ("shared","routed"):
+            torch.manual_seed(seed)
+            # Fixed-width operands and explicit operation symbol, not answer hints.
+            class Net(torch.nn.Module):
+                def __init__(self):
+                    super().__init__()
+                    self.emb=torch.nn.Embedding(14,24)
+                    self.enc=torch.nn.GRU(24,48,batch_first=True)
+                    self.route=torch.nn.Linear(48,4)
+                    self.experts=torch.nn.ModuleList([torch.nn.Linear(48,48) for _ in range(4)])
+                    self.head=torch.nn.Linear(48,40)
+                def forward(self,x):
+                    h=self.enc(self.emb(x))[1][-1]
+                    weights=self.route(h).softmax(-1)
+                    z=torch.stack([torch.tanh(e(h)) for e in self.experts],1)
+                    if mode=="shared": weights=torch.ones_like(weights)/4
+                    return self.head(h+(z*weights.unsqueeze(-1)).sum(1)).reshape(-1,4,10)
+            def dataset(split):
+                rng=random.Random(seed+ (9123 if split else 123))
+                rows=[]
+                for op in range(4):
+                    pairs=[(a,b) for a in range(1,20) for b in range(1,20) if (a*23+b)%5==0 if op!=3 or a>=b]
+                    if not split:
+                        pairs=[(a,b) for a in range(1,20) for b in range(1,20) if (a*23+b)%5!=0 if op!=3 or a>=b]
+                    rng.shuffle(pairs)
+                    for a,b in pairs:
+                        if op==1 and a<b: continue
+                        y=(a+b,a-b,a*b,a//b)[op]
+                        x=[int(c) for c in f"{a:02d}"]+[10+op]+[int(c) for c in f"{b:02d}"]
+                        rows.append((x,[int(c) for c in f"{y:04d}"],op))
+                return tuple(torch.tensor(t) for t in zip(*rows))
+            x,y,_=dataset(False);tx,ty,ops=dataset(True)
+            m=Net();opt=torch.optim.AdamW(m.parameters(),lr=.003,foreach=False)
+            gen=torch.Generator().manual_seed(seed)
+            for step in range(512):
+                idx=torch.randint(len(x),(32,),generator=gen)
+                opt.zero_grad(set_to_none=True)
+                loss=F.cross_entropy(m(x[idx]).flatten(0,1),y[idx].flatten())
+                require(bool(torch.isfinite(loss)),"multitask finite")
+                loss.backward();torch.nn.utils.clip_grad_norm_(m.parameters(),1.);opt.step()
+                if step%32==0: require(time.monotonic()-start<180 and process_memory_stats()["peak_rss_bytes"]<2**31,"multitask cap")
+            with torch.no_grad():
+                ok=m(tx).argmax(-1).eq(ty).all(-1)
+                records.append(dict(seed=seed,arm=mode,accuracy=[float(ok[ops==i].float().mean()) for i in range(4)],counts=[int((ops==i).sum()) for i in range(4)]))
+    print("MULTITASK_RESULT",json.dumps(dict(records=records,updates=4096,wall_seconds=time.monotonic()-start,private_acceptance=False),sort_keys=True),flush=True)
