@@ -14,7 +14,9 @@ def panel(width, seed, n):
     return sorted(rows)
 
 def tensors(rows,width,sub):
-    x=encode_inputs(rows,width)
+    require(2 <= width <= 5 and len(rows)>0,"bounded hybrid width")
+    require(all(10**(width-1)<=a<=b<10**width for a,b in rows),"pair width/order")
+    x=torch.tensor([[[int(i),int(j)] for i,j in zip(str(a)[::-1],str(b)[::-1])]+[[0,0]] for a,b in rows],dtype=torch.long)
     if sub: x=x.flip(-1)
     y=torch.tensor([[int(c) for c in str(b-a if sub else a+b).zfill(width+1)[::-1]] for a,b in rows])
     return x,y
@@ -73,6 +75,14 @@ def run():
         train[width]=rows[:1024]
         fresh[width]=rows[1024:]
         require(not set(train[width]) & set(fresh[width]),"overlap")
+    # Preflight every supported width and both operations before training.
+    for w in (2,3,4,5):
+        for sub in (False,True):
+            x,y=tensors(fresh[w][:2],w,sub)
+            require(x.shape==(2,w+1,2) and y.shape==(2,w+1),'preflight shape')
+            probe=OperationColumns(SEEDS[0],True)
+            probe.mode='adaptive_long_replay'
+            require(probe(x,sub).shape==(2,w+1,10),'preflight forward')
     results=[]
     for seed in SEEDS:
         for mode in ("hybrid_adaptive_cross","adaptive_replay","adaptive_long","adaptive_long_replay"):
@@ -93,7 +103,7 @@ def run():
                     with torch.no_grad():
                         m.operation.weight[1].copy_(m.operation.weight[0])
                 x,y=pools[width,sub]
-                # Match supervised positions: 12 examples x 3 or 9 x 4.
+                # Match 60 supervised positions for widths 2, 3 and 4.
                 idx=torch.randint(len(x),(60//(width+1),),generator=gen)
                 opt.zero_grad(set_to_none=True)
                 loss=F.cross_entropy(m(x[idx],sub).flatten(0,1),y[idx].flatten())
@@ -110,4 +120,4 @@ def run():
             after={str(w):score(m,tensors(fresh[w],w,False)) for w in (2,3,4,5)}
             subtraction={str(w):score(m,tensors(fresh[w],w,True),True) for w in (2,3,4,5)}
             results.append(dict(seed=seed,arm=mode,addition_before=before,addition_after=after,subtraction=subtraction,positions=positions,parameters=sum(p.numel() for p in m.parameters())))
-    print("TRANSFER_RESULT",json.dumps(dict(results=results,updates=4*4*768,positions=4*3*768*60,wall_seconds=time.monotonic()-start,peak_rss_bytes=process_memory_stats()["peak_rss_bytes"],panel_digest=stable_digest(fresh),actual_617m_training=False,private_acceptance=False,auto_promoted=False),sort_keys=True),flush=True)
+    print("TRANSFER_RESULT",json.dumps(dict(results=results,updates=4*4*768,positions=sum(r['positions'] for r in results),wall_seconds=time.monotonic()-start,peak_rss_bytes=process_memory_stats()["peak_rss_bytes"],panel_digest=stable_digest(fresh),actual_617m_training=False,private_acceptance=False,auto_promoted=False),sort_keys=True),flush=True)
