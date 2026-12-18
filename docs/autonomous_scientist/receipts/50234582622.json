@@ -1,0 +1,3268 @@
+{
+  "run_id": 50234582622,
+  "head_sha": "d8e690541f01ab725d34dc9e3f53dd55e053689c",
+  "unit_tests": "success",
+  "validation_job": "success",
+  "receipt": {
+    "acceptance_policy": {
+      "allow_auto_promotion": false,
+      "max_holm_alpha": 0.1,
+      "max_retention_drop": 0.02,
+      "min_confirmation_seeds": 2,
+      "min_excess_over_strong_control": 0.02,
+      "min_gain_vs_untrained_baseline": 0.05,
+      "policy_id": "vincent-phase3-strict-v1",
+      "require_contamination_free": true,
+      "require_fresh_confirmation_panel": true,
+      "require_numerical_stability": true,
+      "require_reproducibility": true
+    },
+    "acceptance_policy_weakening_blocked": true,
+    "auto_promoted": false,
+    "baseline_compile": {
+      "resources": {
+        "adamw_moment_bytes": 505728,
+        "estimated_activation_bytes": 589824,
+        "estimated_peak_train_bytes": 1601280,
+        "flops_per_step_train": 48549888,
+        "flops_per_token_forward": 126432,
+        "fp32_buffers": 0,
+        "fp32_parameters": 63216,
+        "gradient_bytes": 252864,
+        "int8_frozen_elements": 0,
+        "resident_weight_bytes": 252864,
+        "total_elements": 63216,
+        "trainable_parameters": 63216
+      },
+      "spec_digest": "5434b488f5a48d77cab676910edc91f9b0f7884efdcf7ebb413155b545e0b46e",
+      "state_digest": "ed54efa10303979b2efe70b155598cc9df216dbec329e25c8f8fbd81fc57b50a",
+      "validation": {
+        "d_model": 48,
+        "hidden_shape": [
+          1,
+          4,
+          48
+        ],
+        "logits_shape": [
+          1,
+          4,
+          128
+        ],
+        "max_seq_len": 96,
+        "valid": true,
+        "vocab_size": 128
+      }
+    },
+    "baseline_pretrain": {
+      "final_state_digest": "8f89693381cb96cd102c93cc3af535dfa98a87d4e8115e3b57ee78b5fca5419f",
+      "run_id": "run-1cee59fdeb5e",
+      "steps_completed": 40,
+      "wall_seconds": 0.21719
+    },
+    "beyond_617m_scaling_projection": {
+      "added_blocks": 56,
+      "arbitrary_parameter_ceiling": null,
+      "base_banks": 27,
+      "base_blocks": 56,
+      "base_canonical_parameters": 617426443,
+      "exceeds_617m": true,
+      "fp32_storage_gib": 4.9371,
+      "int8_frozen_plus_fp32_active_gib": 3.212,
+      "projected_invented_module_parameters": 3220366,
+      "projected_total_parameters": 1325289881
+    },
+    "budget": {
+      "allow_auto_promotion": false,
+      "allow_external_llm_api": false,
+      "allow_gpu": false,
+      "allow_indefinite_scheduling": false,
+      "allow_paid_compute": false,
+      "allow_private_checkpoint_access": false,
+      "allow_production_deployment": false,
+      "lease_timeout_seconds": 120,
+      "max_candidates_per_cycle": 6,
+      "max_cpu_threads": 2,
+      "max_cycles_per_session": 6,
+      "max_disk_mib": 256,
+      "max_parallel_tracks": 2,
+      "max_ram_mib": 2048,
+      "max_seeds_per_confirmation": 2,
+      "max_steps_per_candidate": 80,
+      "max_training_tokens": 250000,
+      "max_transient_retries": 2,
+      "max_wall_seconds": 240
+    },
+    "cycle_1_receipt": {
+      "acceptance_policy_digest": "2377b0fadb9a8f2d3bc6c82905edbb00ee3535b1cbac9133b3a4087d95cc15fa",
+      "anomalies_detected": [
+        {
+          "anomaly_id": "anom-dom-8100ef7d94",
+          "description": "Sharp domain asymmetry: 'causal'=0.000 vs 'logic'=0.444.",
+          "domain": "causal",
+          "evidence_tier": "correlational",
+          "expected_value": 0.44444,
+          "kind": "domain_deficit",
+          "observed_value": 0,
+          "severity": 0.9444
+        },
+        {
+          "anomaly_id": "anom-cal-13763a4b6a",
+          "description": "Severe overconfidence / miscalibration (ECE=0.726, retention=0.750).",
+          "domain": "causal",
+          "evidence_tier": "correlational",
+          "expected_value": 0.1,
+          "kind": "calibration_inversion",
+          "observed_value": 0.72644,
+          "severity": 0.7264
+        },
+        {
+          "anomaly_id": "anom-cf-91c5c597af",
+          "description": "Counterfactual pair consistency (0.056) lags base accuracy (0.222), indicating surface shortcuts.",
+          "domain": "causal",
+          "evidence_tier": "diagnostic_intervention",
+          "expected_value": 0.5,
+          "kind": "counterfactual_shortcut",
+          "observed_value": 0.05556,
+          "severity": 0.4667
+        }
+      ],
+      "auto_promoted": false,
+      "competing_hypotheses": [
+        {
+          "anomaly_ids": [
+            "anom-dom-8100ef7d94"
+          ],
+          "combined_finding_ids": [],
+          "competing_explanations": [
+            "Inductive bias 'anchor_protected_memory' (gated_recurrence, discovered_activation, stability_residual_gate) causally resolves domain_deficit beyond parameter scaling.",
+            "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity."
+          ],
+          "discriminating_plan": {
+            "control_arm": "strongest_of_conventional_matched_fixed_random",
+            "decision_rule_a": "excess_over_strong_control >= 0.02 AND retention_delta >= -0.02 AND holm_p <= 0.10",
+            "decision_rule_b": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+            "discriminating_observable": "fresh_confirmation_excess_over_strong_controls_AND_retention_delta",
+            "expected_information_gain_bits": 0.36569,
+            "explanation_a": "Inductive bias 'anchor_protected_memory' (gated_recurrence, discovered_activation, stability_residual_gate) causally resolves domain_deficit beyond parameter scaling.",
+            "explanation_b": "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity.",
+            "intervention_arm": "invented_anchor_protected_memory",
+            "plan_id": "disc-41581d1b66"
+          },
+          "epistemic_status": "correlational",
+          "expected_information_gain_bits": 0.36569,
+          "falsification_criterion": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+          "hypothesis_id": "sci-edb23c0e53",
+          "mechanism_family": "anchor_protected_memory",
+          "metadata": {},
+          "origin_kind": "anomaly_driven",
+          "prior_probability": 0.5,
+          "recommended_primitives": [
+            "gated_recurrence",
+            "discovered_activation",
+            "stability_residual_gate"
+          ],
+          "requires_retention_protection": true,
+          "revised_from_hypothesis_id": null,
+          "statement": "Targeting anomaly [domain_deficit] on 'causal': Sharp domain asymmetry: 'causal'=0.000 vs 'logic'=0.444. Test newly synthesized 'anchor_protected_memory' architecture with retention-preserving anchor regularization.",
+          "target_domain": "causal",
+          "uncertainty_std": 0.2236
+        },
+        {
+          "anomaly_ids": [
+            "anom-cal-13763a4b6a"
+          ],
+          "combined_finding_ids": [],
+          "competing_explanations": [
+            "Inductive bias 'cross_bank_salience_routing' (causal_salience_attn, cross_bank_mixer, discovered_propagation) causally resolves calibration_inversion beyond parameter scaling.",
+            "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity."
+          ],
+          "discriminating_plan": {
+            "control_arm": "strongest_of_conventional_matched_fixed_random",
+            "decision_rule_a": "excess_over_strong_control >= 0.02 AND retention_delta >= -0.02 AND holm_p <= 0.10",
+            "decision_rule_b": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+            "discriminating_observable": "fresh_confirmation_excess_over_strong_controls_AND_retention_delta",
+            "expected_information_gain_bits": 0.36569,
+            "explanation_a": "Inductive bias 'cross_bank_salience_routing' (causal_salience_attn, cross_bank_mixer, discovered_propagation) causally resolves calibration_inversion beyond parameter scaling.",
+            "explanation_b": "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity.",
+            "intervention_arm": "invented_cross_bank_salience_routing",
+            "plan_id": "disc-58748eaef4"
+          },
+          "epistemic_status": "correlational",
+          "expected_information_gain_bits": 0.36569,
+          "falsification_criterion": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+          "hypothesis_id": "sci-fa95dfbb0a",
+          "mechanism_family": "cross_bank_salience_routing",
+          "metadata": {},
+          "origin_kind": "anomaly_driven",
+          "prior_probability": 0.5,
+          "recommended_primitives": [
+            "causal_salience_attn",
+            "cross_bank_mixer",
+            "discovered_propagation"
+          ],
+          "requires_retention_protection": true,
+          "revised_from_hypothesis_id": null,
+          "statement": "Targeting anomaly [calibration_inversion] on 'causal': Severe overconfidence / miscalibration (ECE=0.726, retention=0.750). Test newly synthesized 'cross_bank_salience_routing' architecture with retention-preserving anchor regularization.",
+          "target_domain": "causal",
+          "uncertainty_std": 0.2236
+        },
+        {
+          "anomaly_ids": [
+            "anom-cf-91c5c597af"
+          ],
+          "combined_finding_ids": [],
+          "competing_explanations": [
+            "Inductive bias 'error_verifying_ponder' (adaptive_ponder_cell, error_verification_gate, discovered_activation) causally resolves counterfactual_shortcut beyond parameter scaling.",
+            "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity."
+          ],
+          "discriminating_plan": {
+            "control_arm": "strongest_of_conventional_matched_fixed_random",
+            "decision_rule_a": "excess_over_strong_control >= 0.02 AND retention_delta >= -0.02 AND holm_p <= 0.10",
+            "decision_rule_b": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+            "discriminating_observable": "fresh_confirmation_excess_over_strong_controls_AND_retention_delta",
+            "expected_information_gain_bits": 0.36569,
+            "explanation_a": "Inductive bias 'error_verifying_ponder' (adaptive_ponder_cell, error_verification_gate, discovered_activation) causally resolves counterfactual_shortcut beyond parameter scaling.",
+            "explanation_b": "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity.",
+            "intervention_arm": "invented_error_verifying_ponder",
+            "plan_id": "disc-bd1bc7f2d4"
+          },
+          "epistemic_status": "diagnostic_intervention",
+          "expected_information_gain_bits": 0.36569,
+          "falsification_criterion": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+          "hypothesis_id": "sci-c5d4978511",
+          "mechanism_family": "error_verifying_ponder",
+          "metadata": {},
+          "origin_kind": "anomaly_driven",
+          "prior_probability": 0.5,
+          "recommended_primitives": [
+            "adaptive_ponder_cell",
+            "error_verification_gate",
+            "discovered_activation"
+          ],
+          "requires_retention_protection": true,
+          "revised_from_hypothesis_id": null,
+          "statement": "Targeting anomaly [counterfactual_shortcut] on 'causal': Counterfactual pair consistency (0.056) lags base accuracy (0.222), indicating surface shortcuts. Test newly synthesized 'error_verifying_ponder' architecture with retention-preserving anchor regularization.",
+          "target_domain": "causal",
+          "uncertainty_std": 0.2236
+        },
+        {
+          "anomaly_ids": [
+            "anom-dom-8100ef7d94"
+          ],
+          "combined_finding_ids": [],
+          "competing_explanations": [
+            "Inductive bias 'content_slot_latent_bridge' (content_slot_memory, latent_key_router, discovered_propagation) causally resolves domain_deficit beyond parameter scaling.",
+            "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity."
+          ],
+          "discriminating_plan": {
+            "control_arm": "strongest_of_conventional_matched_fixed_random",
+            "decision_rule_a": "excess_over_strong_control >= 0.02 AND retention_delta >= -0.02 AND holm_p <= 0.10",
+            "decision_rule_b": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+            "discriminating_observable": "fresh_confirmation_excess_over_strong_controls_AND_retention_delta",
+            "expected_information_gain_bits": 0.36569,
+            "explanation_a": "Inductive bias 'content_slot_latent_bridge' (content_slot_memory, latent_key_router, discovered_propagation) causally resolves domain_deficit beyond parameter scaling.",
+            "explanation_b": "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity.",
+            "intervention_arm": "invented_content_slot_latent_bridge",
+            "plan_id": "disc-9545694c76"
+          },
+          "epistemic_status": "correlational",
+          "expected_information_gain_bits": 0.36569,
+          "falsification_criterion": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+          "hypothesis_id": "sci-c1ecc2db7e",
+          "mechanism_family": "content_slot_latent_bridge",
+          "metadata": {},
+          "origin_kind": "anomaly_driven",
+          "prior_probability": 0.5,
+          "recommended_primitives": [
+            "content_slot_memory",
+            "latent_key_router",
+            "discovered_propagation"
+          ],
+          "requires_retention_protection": true,
+          "revised_from_hypothesis_id": null,
+          "statement": "Targeting anomaly [domain_deficit] on 'causal': Sharp domain asymmetry: 'causal'=0.000 vs 'logic'=0.444. Test newly synthesized 'content_slot_latent_bridge' architecture with retention-preserving anchor regularization.",
+          "target_domain": "causal",
+          "uncertainty_std": 0.2236
+        }
+      ],
+      "compute_engineering_receipts": [
+        {
+          "algorithm_id": "algo-prefix-cache-v1",
+          "candidate_bytes": 12288,
+          "candidate_wall_ms": 0.1192,
+          "category": "inference_cache",
+          "details": {},
+          "max_abs_error": 0,
+          "max_allowed_error": 0.00001,
+          "memory_reduction_ratio": 6.5,
+          "name": "exact_prefix_hidden_cache_reuse",
+          "numerical_correctness_passed": true,
+          "qualified": true,
+          "reference_bytes": 79872,
+          "reference_wall_ms": 0.3154,
+          "rejection_reasons": [],
+          "security_audit_passed": true,
+          "source_sha256": "1b48b5bc01c0dbc419a7fb51b73e4c5279aa34773ea330f3f78df8d6beb8bf0f",
+          "speedup_ratio": 2.6448
+        },
+        {
+          "algorithm_id": "algo-chunk-grad-v1",
+          "candidate_bytes": 32768,
+          "candidate_wall_ms": 0.8476,
+          "category": "memory_efficient_training",
+          "details": {},
+          "max_abs_error": 0,
+          "max_allowed_error": 0.00001,
+          "memory_reduction_ratio": 4,
+          "name": "microbatch_chunked_grad_accumulation",
+          "numerical_correctness_passed": true,
+          "qualified": true,
+          "reference_bytes": 131072,
+          "reference_wall_ms": 0.4863,
+          "rejection_reasons": [],
+          "security_audit_passed": true,
+          "source_sha256": "083f5e3904af447411e82d7513d3c687401d2087a09b3b8ee0285b08dd1e0dd7",
+          "speedup_ratio": 0.5737
+        },
+        {
+          "algorithm_id": "algo-sparse-part-v1",
+          "candidate_bytes": 110592,
+          "candidate_wall_ms": 0.1286,
+          "category": "adaptive_participation",
+          "details": {
+            "active_blocks": 4,
+            "total_blocks": 8
+          },
+          "max_abs_error": 0.00086,
+          "max_allowed_error": 0.25,
+          "memory_reduction_ratio": 2,
+          "name": "energy_gated_adaptive_participation",
+          "numerical_correctness_passed": true,
+          "qualified": true,
+          "reference_bytes": 221184,
+          "reference_wall_ms": 0.041,
+          "rejection_reasons": [],
+          "security_audit_passed": true,
+          "source_sha256": "36ceb579db214dabe9a493e9e1c8ee5cdc43b2335eb93f6309d007b03cfc082b",
+          "speedup_ratio": 0.3188
+        },
+        {
+          "algorithm_id": "algo-int8-moments-v1",
+          "candidate_bytes": 69632,
+          "candidate_wall_ms": 0.1697,
+          "category": "checkpoint_compression",
+          "details": {},
+          "max_abs_error": 0.008262,
+          "max_allowed_error": 0.02,
+          "memory_reduction_ratio": 3.7647,
+          "name": "blockwise_int8_adam_moment_codec",
+          "numerical_correctness_passed": true,
+          "qualified": true,
+          "reference_bytes": 262144,
+          "reference_wall_ms": 0.0221,
+          "rejection_reasons": [],
+          "security_audit_passed": true,
+          "source_sha256": "2e31d3adea494309fb66d46ac70992fa8ac5a0a886162bc262961e694a542abb",
+          "speedup_ratio": 0.1303
+        },
+        {
+          "algorithm_id": "algo-fused-swiglu-v1",
+          "candidate_bytes": 524288,
+          "candidate_wall_ms": 1.6109,
+          "category": "cpu_vectorization",
+          "details": {},
+          "max_abs_error": 0,
+          "max_allowed_error": 0.0001,
+          "memory_reduction_ratio": 1,
+          "name": "contiguous_fused_gate_up_gemm_cpu",
+          "numerical_correctness_passed": true,
+          "qualified": false,
+          "reference_bytes": 524288,
+          "reference_wall_ms": 1.3012,
+          "rejection_reasons": [
+            "no_measured_cpu_speedup:0.808x"
+          ],
+          "security_audit_passed": true,
+          "source_sha256": "d086b0373b643452f9a874ac44a92ef342439bd27940ff075afffaa9c0b2f67e",
+          "speedup_ratio": 0.8077
+        }
+      ],
+      "confirmation_verdicts": [
+        {
+          "added_parameters": 7076,
+          "auto_promoted": false,
+          "baseline_confirmation_accuracy": 0.25,
+          "bootstrap_delta_ci_high": 0.35417,
+          "bootstrap_delta_ci_low": 0.02083,
+          "candidate_id": "p3prop-db782000b563",
+          "candidate_name": "p3_symbolic_m_anchor_pro",
+          "confirmation_mean_accuracy": 0.4375,
+          "confirmation_panel_digest": "525ef75131893153e41853a11598109c04429ec463aa5dafdcc8f559828819e6",
+          "confirmation_std_accuracy": 0.02083,
+          "confirmation_worst_seed_accuracy": 0.41667,
+          "contamination_free": true,
+          "counterfactual_consistency": 0.16667,
+          "excess_over_strong_control": -0.08333,
+          "exploratory_mean_accuracy": 0.22223,
+          "exploratory_panel_digest": "0490a1e18786298a078c7ca7ef87c520202cf890fa32f2484927ca9776e79d4e",
+          "fresh_panel_enforced": true,
+          "frontier_creativity_claimed": false,
+          "gain_vs_baseline": 0.1875,
+          "holm_adjusted_p_vs_baseline": 0.190704,
+          "mcnemar_raw_p_vs_baseline": 0.063568,
+          "numerical_stability_ok": true,
+          "ood_accuracy": 0.1875,
+          "peak_rss_bytes": 466010112,
+          "policy_digest": "2377b0fadb9a8f2d3bc6c82905edbb00ee3535b1cbac9133b3a4087d95cc15fa",
+          "qualified_for_review": false,
+          "rejection_reasons": [
+            "did_not_beat_strong_control(parameter_matched_residual_control):-0.0833<0.0200",
+            "retention_drop_exceeded:-0.2500<-0.0200",
+            "holm_p_exceeded:0.1907>0.1000"
+          ],
+          "reproducibility_verified": true,
+          "retention_delta": -0.25,
+          "retention_mean_accuracy": 0.5,
+          "seeds_evaluated": [
+            261218,
+            261235
+          ],
+          "strongest_control_accuracy": 0.52083,
+          "strongest_control_name": "parameter_matched_residual_control",
+          "tokens_processed": 2610,
+          "verdict_sha256": "cae97138c0d82db4f8221f94234c2e8acc6a2bcdf0b6c1f16059c33ead6241ee",
+          "wall_seconds": 1.92201,
+          "wilson_ci_high": 0.57725,
+          "wilson_ci_low": 0.30701
+        },
+        {
+          "added_parameters": 11164,
+          "auto_promoted": false,
+          "baseline_confirmation_accuracy": 0.25,
+          "bootstrap_delta_ci_high": 0.39583,
+          "bootstrap_delta_ci_low": 0,
+          "candidate_id": "p3prop-2d9cb4175523",
+          "candidate_name": "p3_differenti_anchor_pro",
+          "confirmation_mean_accuracy": 0.4375,
+          "confirmation_panel_digest": "525ef75131893153e41853a11598109c04429ec463aa5dafdcc8f559828819e6",
+          "confirmation_std_accuracy": 0.02083,
+          "confirmation_worst_seed_accuracy": 0.41667,
+          "contamination_free": true,
+          "counterfactual_consistency": 0.1875,
+          "excess_over_strong_control": -0.08333,
+          "exploratory_mean_accuracy": 0.25,
+          "exploratory_panel_digest": "0490a1e18786298a078c7ca7ef87c520202cf890fa32f2484927ca9776e79d4e",
+          "fresh_panel_enforced": true,
+          "frontier_creativity_claimed": false,
+          "gain_vs_baseline": 0.1875,
+          "holm_adjusted_p_vs_baseline": 0.190704,
+          "mcnemar_raw_p_vs_baseline": 0.09314,
+          "numerical_stability_ok": true,
+          "ood_accuracy": 0.3125,
+          "peak_rss_bytes": 466010112,
+          "policy_digest": "2377b0fadb9a8f2d3bc6c82905edbb00ee3535b1cbac9133b3a4087d95cc15fa",
+          "qualified_for_review": false,
+          "rejection_reasons": [
+            "did_not_beat_strong_control(parameter_matched_residual_control):-0.0833<0.0200",
+            "retention_drop_exceeded:-0.2500<-0.0200",
+            "holm_p_exceeded:0.1907>0.1000"
+          ],
+          "reproducibility_verified": true,
+          "retention_delta": -0.25,
+          "retention_mean_accuracy": 0.5,
+          "seeds_evaluated": [
+            261218,
+            261235
+          ],
+          "strongest_control_accuracy": 0.52083,
+          "strongest_control_name": "parameter_matched_residual_control",
+          "tokens_processed": 2610,
+          "verdict_sha256": "db04a7abe70dda442d2a182455b4771a3bde5b1f30291923ae3f4f042dcbe6ce",
+          "wall_seconds": 1.46007,
+          "wilson_ci_high": 0.57725,
+          "wilson_ci_low": 0.30701
+        },
+        {
+          "added_parameters": 0,
+          "auto_promoted": false,
+          "baseline_confirmation_accuracy": 0.25,
+          "bootstrap_delta_ci_high": 0.14583,
+          "bootstrap_delta_ci_low": -0.22917,
+          "candidate_id": "neg_destab_c1",
+          "candidate_name": "unsuccessful_destabilized_control",
+          "confirmation_mean_accuracy": 0.20833,
+          "confirmation_panel_digest": "525ef75131893153e41853a11598109c04429ec463aa5dafdcc8f559828819e6",
+          "confirmation_std_accuracy": 0,
+          "confirmation_worst_seed_accuracy": 0.20833,
+          "contamination_free": true,
+          "counterfactual_consistency": 0,
+          "excess_over_strong_control": -0.3125,
+          "exploratory_mean_accuracy": 0.38889,
+          "exploratory_panel_digest": "0490a1e18786298a078c7ca7ef87c520202cf890fa32f2484927ca9776e79d4e",
+          "fresh_panel_enforced": true,
+          "frontier_creativity_claimed": false,
+          "gain_vs_baseline": -0.04167,
+          "holm_adjusted_p_vs_baseline": 0.831812,
+          "mcnemar_raw_p_vs_baseline": 0.831812,
+          "numerical_stability_ok": true,
+          "ood_accuracy": 0.25,
+          "peak_rss_bytes": 466010112,
+          "policy_digest": "2377b0fadb9a8f2d3bc6c82905edbb00ee3535b1cbac9133b3a4087d95cc15fa",
+          "qualified_for_review": false,
+          "rejection_reasons": [
+            "insufficient_baseline_gain:-0.0417<0.0500",
+            "did_not_beat_strong_control(parameter_matched_residual_control):-0.3125<0.0200",
+            "retention_drop_exceeded:-0.7500<-0.0200",
+            "holm_p_exceeded:0.8318>0.1000"
+          ],
+          "reproducibility_verified": true,
+          "retention_delta": -0.75,
+          "retention_mean_accuracy": 0,
+          "seeds_evaluated": [
+            261218,
+            261235
+          ],
+          "strongest_control_accuracy": 0.52083,
+          "strongest_control_name": "parameter_matched_residual_control",
+          "tokens_processed": 1152,
+          "verdict_sha256": "e2f6695fdac25a6cda58cc4582808ecb58d8953a497959664995e9aa7a96f4bc",
+          "wall_seconds": 0.11766,
+          "wilson_ci_high": 0.34259,
+          "wilson_ci_low": 0.1173
+        }
+      ],
+      "cycle_index": 1,
+      "cycle_wall_seconds": 16.1591,
+      "exploratory_panel_digest": "0490a1e18786298a078c7ca7ef87c520202cf890fa32f2484927ca9776e79d4e",
+      "external_llm_api_used": false,
+      "fresh_confirmation_panel_digest": "525ef75131893153e41853a11598109c04429ec463aa5dafdcc8f559828819e6",
+      "frontier_creativity_claimed": false,
+      "invented_proposals": [
+        {
+          "allocated_steps": 27,
+          "anchor_weight": 0.08,
+          "arch_spec": {
+            "d_model": 48,
+            "discovered_primitives": [
+              {
+                "base_combinator": "routed_mix",
+                "math_program": {
+                  "expression": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "h"
+                  },
+                  "fit_loss": 0.491713,
+                  "formula_str": "h",
+                  "learnable_scale_init": 0.25,
+                  "program_id": "advmath-e8596e6af690",
+                  "role": "stability_transform",
+                  "search_method": "genetic_programming",
+                  "validation_metrics": {
+                    "depth": 1,
+                    "inferred_dimension": "tensor",
+                    "max_abs_grad": 3.6,
+                    "max_abs_output": 12.6,
+                    "size": 1
+                  },
+                  "variables": [
+                    "delta",
+                    "h"
+                  ]
+                },
+                "origin_hypothesis_id": "sci-edb23c0e53",
+                "primitive_name": "discovered_prim_d27f6112",
+                "sub_ops": [
+                  "gated_recurrence",
+                  "discovered_activation"
+                ]
+              }
+            ],
+            "graph_id": "exp-arch-0395d530d8b3",
+            "math_activation": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "x"
+                    },
+                    "op": "gate_blend",
+                    "right": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "x"
+                    },
+                    "value": null
+                  },
+                  "op": "gate_blend",
+                  "right": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "x"
+                    },
+                    "op": "gate_blend",
+                    "right": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "x"
+                    },
+                    "value": null
+                  },
+                  "value": null
+                },
+                "op": "gate_blend",
+                "right": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "x"
+                },
+                "value": null
+              },
+              "fit_loss": 0.149536,
+              "formula_str": "gate_blend(gate_blend(gate_blend(x, x), gate_blend(x, x)), x)",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-d468289ce205",
+              "role": "activation",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 4,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 7.14286,
+                "max_abs_output": 25,
+                "size": 9
+              },
+              "variables": [
+                "x"
+              ]
+            },
+            "math_memory_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "s"
+                },
+                "op": "silu",
+                "right": null,
+                "value": null
+              },
+              "fit_loss": 0.131963,
+              "formula_str": "silu(s)",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-171edcfc4afd",
+              "role": "memory_rule",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 2,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.88843,
+                "max_abs_output": 20,
+                "size": 2
+              },
+              "variables": [
+                "s",
+                "x"
+              ]
+            },
+            "math_propagation_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "scalar",
+                      "left": null,
+                      "op": "const",
+                      "right": null,
+                      "value": -0.978
+                    },
+                    "op": "add",
+                    "right": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "q"
+                    },
+                    "value": null
+                  },
+                  "op": "softplus",
+                  "right": null,
+                  "value": null
+                },
+                "op": "tanh",
+                "right": null,
+                "value": null
+              },
+              "fit_loss": 0.081562,
+              "formula_str": "tanh(softplus(add(-0.9780, q)))",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-b2eaee20adff",
+              "role": "adaptive_routing",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 4,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.0564,
+                "max_abs_output": 1,
+                "size": 5
+              },
+              "variables": [
+                "k",
+                "q"
+              ]
+            },
+            "math_stability_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": null,
+                "op": "var",
+                "right": null,
+                "value": "h"
+              },
+              "fit_loss": 0.491713,
+              "formula_str": "h",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-e8596e6af690",
+              "role": "stability_transform",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 1,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 3.6,
+                "max_abs_output": 12.6,
+                "size": 1
+              },
+              "variables": [
+                "delta",
+                "h"
+              ]
+            },
+            "mutation_history": [],
+            "name": "p3_symbolic_m_anchor_pro",
+            "nodes": [
+              {
+                "inputs": [
+                  "INPUT"
+                ],
+                "node_id": "n0",
+                "op": "discovered_prim_d27f6112",
+                "params": {},
+                "width": 16
+              },
+              {
+                "inputs": [
+                  "INPUT",
+                  "n0"
+                ],
+                "node_id": "n1",
+                "op": "gated_recurrence",
+                "params": {},
+                "width": 16
+              },
+              {
+                "inputs": [
+                  "n1"
+                ],
+                "node_id": "n2",
+                "op": "discovered_activation",
+                "params": {},
+                "width": 32
+              }
+            ],
+            "output_node": "n2",
+            "parent_graph_id": null
+          },
+          "design_vector": [
+            0.6,
+            0.5,
+            0.5,
+            0.45,
+            0.55
+          ],
+          "expected_information_gain_bits": 0.36569,
+          "lr": 0.0045,
+          "math_discoveries": [
+            {
+              "dimensional_and_numerical_ok": true,
+              "fit_loss": 0.149536,
+              "formula_str": "gate_blend(gate_blend(gate_blend(x, x), gate_blend(x, x)), x)",
+              "novelty": {
+                "classification": "predefined_equivalent",
+                "functional_signature": [
+                  -0.9013,
+                  -0.912,
+                  -0.9134,
+                  -0.8195,
+                  -0.305,
+                  0.2597,
+                  0.8106,
+                  1.5181
+                ],
+                "mathematically_novel_proven": false,
+                "min_l2_distance_to_archive": -1,
+                "min_l2_distance_to_known": 0.07179,
+                "nearest_known_baseline": "softplus",
+                "nodes_removed_by_simplification": 0,
+                "program_id": "math-8de68bb8080d",
+                "raw_formula": "gate_blend(gate_blend(gate_blend(x, x), gate_blend(x, x)), x)",
+                "role": "activation",
+                "simplified_formula": "gate_blend(gate_blend(gate_blend(x, x), gate_blend(x, x)), x)"
+              },
+              "program": {
+                "expression": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": {
+                        "dimension": "tensor",
+                        "left": null,
+                        "op": "var",
+                        "right": null,
+                        "value": "x"
+                      },
+                      "op": "gate_blend",
+                      "right": {
+                        "dimension": "tensor",
+                        "left": null,
+                        "op": "var",
+                        "right": null,
+                        "value": "x"
+                      },
+                      "value": null
+                    },
+                    "op": "gate_blend",
+                    "right": {
+                      "dimension": "tensor",
+                      "left": {
+                        "dimension": "tensor",
+                        "left": null,
+                        "op": "var",
+                        "right": null,
+                        "value": "x"
+                      },
+                      "op": "gate_blend",
+                      "right": {
+                        "dimension": "tensor",
+                        "left": null,
+                        "op": "var",
+                        "right": null,
+                        "value": "x"
+                      },
+                      "value": null
+                    },
+                    "value": null
+                  },
+                  "op": "gate_blend",
+                  "right": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "x"
+                  },
+                  "value": null
+                },
+                "fit_loss": 0.149536,
+                "formula_str": "gate_blend(gate_blend(gate_blend(x, x), gate_blend(x, x)), x)",
+                "learnable_scale_init": 0.25,
+                "program_id": "advmath-d468289ce205",
+                "role": "activation",
+                "search_method": "genetic_programming",
+                "validation_metrics": {
+                  "depth": 4,
+                  "inferred_dimension": "tensor",
+                  "max_abs_grad": 7.14286,
+                  "max_abs_output": 25,
+                  "size": 9
+                },
+                "variables": [
+                  "x"
+                ]
+              },
+              "program_id": "advmath-d468289ce205",
+              "role": "activation",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 4,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 7.14286,
+                "max_abs_output": 25,
+                "size": 9
+              }
+            },
+            {
+              "dimensional_and_numerical_ok": true,
+              "fit_loss": 0.491713,
+              "formula_str": "h",
+              "novelty": {
+                "classification": "trivial_recombination",
+                "functional_signature": [
+                  -0.7854,
+                  -1.0613,
+                  -0.1727,
+                  1.0885,
+                  1.5989,
+                  0.9036,
+                  -0.3778,
+                  -1.1038
+                ],
+                "mathematically_novel_proven": false,
+                "min_l2_distance_to_archive": 1.58991,
+                "min_l2_distance_to_known": 0.3768,
+                "nearest_known_baseline": "exp_neg_sq",
+                "nodes_removed_by_simplification": 0,
+                "program_id": "math-0aa00fb3ae79",
+                "raw_formula": "h",
+                "role": "stability_transform",
+                "simplified_formula": "h"
+              },
+              "program": {
+                "expression": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "h"
+                },
+                "fit_loss": 0.491713,
+                "formula_str": "h",
+                "learnable_scale_init": 0.25,
+                "program_id": "advmath-e8596e6af690",
+                "role": "stability_transform",
+                "search_method": "genetic_programming",
+                "validation_metrics": {
+                  "depth": 1,
+                  "inferred_dimension": "tensor",
+                  "max_abs_grad": 3.6,
+                  "max_abs_output": 12.6,
+                  "size": 1
+                },
+                "variables": [
+                  "delta",
+                  "h"
+                ]
+              },
+              "program_id": "advmath-e8596e6af690",
+              "role": "stability_transform",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 1,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 3.6,
+                "max_abs_output": 12.6,
+                "size": 1
+              }
+            }
+          ],
+          "novelty_score": 1,
+          "proposal_id": "p3prop-db782000b563",
+          "replay_ratio": 0.55,
+          "strategy_arm": "symbolic_math_composite",
+          "training_mode": "full"
+        },
+        {
+          "allocated_steps": 27,
+          "anchor_weight": 0.1,
+          "arch_spec": {
+            "d_model": 48,
+            "discovered_primitives": [
+              {
+                "base_combinator": "gated_parallel",
+                "math_program": {
+                  "expression": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "h"
+                    },
+                    "op": "rms_scale",
+                    "right": null,
+                    "value": null
+                  },
+                  "fit_loss": 0.509069,
+                  "formula_str": "rms_scale(h)",
+                  "learnable_scale_init": 0.25,
+                  "program_id": "advmath-f7e8414deb54",
+                  "role": "stability_transform",
+                  "search_method": "genetic_programming",
+                  "validation_metrics": {
+                    "depth": 2,
+                    "inferred_dimension": "tensor",
+                    "max_abs_grad": 0,
+                    "max_abs_output": 1.87179,
+                    "size": 2
+                  },
+                  "variables": [
+                    "delta",
+                    "h"
+                  ]
+                },
+                "origin_hypothesis_id": "sci-edb23c0e53",
+                "primitive_name": "discovered_prim_a89888ae",
+                "sub_ops": [
+                  "gated_recurrence",
+                  "discovered_activation"
+                ]
+              }
+            ],
+            "graph_id": "exp-arch-d9f8edcadde1",
+            "math_activation": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "scalar",
+                    "left": null,
+                    "op": "const",
+                    "right": null,
+                    "value": 1.3817
+                  },
+                  "op": "mul",
+                  "right": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "x"
+                    },
+                    "op": "tanh",
+                    "right": null,
+                    "value": null
+                  },
+                  "value": null
+                },
+                "op": "add",
+                "right": {
+                  "dimension": "scalar",
+                  "left": null,
+                  "op": "const",
+                  "right": null,
+                  "value": -0.2684
+                },
+                "value": null
+              },
+              "fit_loss": 1.893819,
+              "formula_str": "add(mul(1.3817, tanh(x)), -0.2684)",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-9fe490a41645",
+              "role": "activation",
+              "search_method": "differentiable_search",
+              "validation_metrics": {
+                "depth": 4,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.28156,
+                "max_abs_output": 1.6501,
+                "size": 6
+              },
+              "variables": [
+                "x"
+              ]
+            },
+            "math_memory_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "s"
+                },
+                "op": "sigmoid",
+                "right": null,
+                "value": null
+              },
+              "fit_loss": 0.23514,
+              "formula_str": "sigmoid(s)",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-2491c181db0c",
+              "role": "memory_rule",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 2,
+                "inferred_dimension": "gate",
+                "max_abs_grad": 0.04179,
+                "max_abs_output": 1,
+                "size": 2
+              },
+              "variables": [
+                "s",
+                "x"
+              ]
+            },
+            "math_propagation_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "q"
+                },
+                "op": "sigmoid",
+                "right": null,
+                "value": null
+              },
+              "fit_loss": 0.055867,
+              "formula_str": "sigmoid(q)",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-0abb0ebe9ef5",
+              "role": "adaptive_routing",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 2,
+                "inferred_dimension": "gate",
+                "max_abs_grad": 0.04064,
+                "max_abs_output": 1,
+                "size": 2
+              },
+              "variables": [
+                "k",
+                "q"
+              ]
+            },
+            "math_stability_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "h"
+                },
+                "op": "rms_scale",
+                "right": null,
+                "value": null
+              },
+              "fit_loss": 0.509069,
+              "formula_str": "rms_scale(h)",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-f7e8414deb54",
+              "role": "stability_transform",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 2,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0,
+                "max_abs_output": 1.87179,
+                "size": 2
+              },
+              "variables": [
+                "delta",
+                "h"
+              ]
+            },
+            "mutation_history": [],
+            "name": "p3_differenti_anchor_pro",
+            "nodes": [
+              {
+                "inputs": [
+                  "INPUT"
+                ],
+                "node_id": "n0",
+                "op": "discovered_prim_a89888ae",
+                "params": {},
+                "width": 24
+              },
+              {
+                "inputs": [
+                  "INPUT",
+                  "n0"
+                ],
+                "node_id": "n1",
+                "op": "gated_recurrence",
+                "params": {},
+                "width": 24
+              },
+              {
+                "inputs": [
+                  "n1"
+                ],
+                "node_id": "n2",
+                "op": "discovered_activation",
+                "params": {},
+                "width": 24
+              }
+            ],
+            "output_node": "n2",
+            "parent_graph_id": null
+          },
+          "design_vector": [
+            0.6,
+            0.55,
+            0.5,
+            0.4,
+            0.55
+          ],
+          "expected_information_gain_bits": 0.36569,
+          "lr": 0.004,
+          "math_discoveries": [
+            {
+              "dimensional_and_numerical_ok": true,
+              "fit_loss": 1.893819,
+              "formula_str": "add(mul(1.3817, tanh(x)), -0.2684)",
+              "novelty": {
+                "classification": "predefined_equivalent",
+                "functional_signature": [
+                  -1.1635,
+                  -1.153,
+                  -1.0922,
+                  -0.7863,
+                  0.0866,
+                  0.8717,
+                  1.1106,
+                  1.1562
+                ],
+                "mathematically_novel_proven": false,
+                "min_l2_distance_to_archive": 0.39791,
+                "min_l2_distance_to_known": 0,
+                "nearest_known_baseline": "tanh",
+                "nodes_removed_by_simplification": 0,
+                "program_id": "dmath-27fcfcbd80ab",
+                "raw_formula": "add(mul(1.3817, tanh(x)), -0.2684)",
+                "role": "activation",
+                "simplified_formula": "add(mul(1.3817, tanh(x)), -0.2684)"
+              },
+              "program": {
+                "expression": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "scalar",
+                      "left": null,
+                      "op": "const",
+                      "right": null,
+                      "value": 1.3817
+                    },
+                    "op": "mul",
+                    "right": {
+                      "dimension": "tensor",
+                      "left": {
+                        "dimension": "tensor",
+                        "left": null,
+                        "op": "var",
+                        "right": null,
+                        "value": "x"
+                      },
+                      "op": "tanh",
+                      "right": null,
+                      "value": null
+                    },
+                    "value": null
+                  },
+                  "op": "add",
+                  "right": {
+                    "dimension": "scalar",
+                    "left": null,
+                    "op": "const",
+                    "right": null,
+                    "value": -0.2684
+                  },
+                  "value": null
+                },
+                "fit_loss": 1.893819,
+                "formula_str": "add(mul(1.3817, tanh(x)), -0.2684)",
+                "learnable_scale_init": 0.25,
+                "program_id": "advmath-9fe490a41645",
+                "role": "activation",
+                "search_method": "differentiable_search",
+                "validation_metrics": {
+                  "depth": 4,
+                  "inferred_dimension": "tensor",
+                  "max_abs_grad": 0.28156,
+                  "max_abs_output": 1.6501,
+                  "size": 6
+                },
+                "variables": [
+                  "x"
+                ]
+              },
+              "program_id": "advmath-9fe490a41645",
+              "role": "activation",
+              "search_method": "differentiable_search",
+              "validation_metrics": {
+                "depth": 4,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.28156,
+                "max_abs_output": 1.6501,
+                "size": 6
+              }
+            },
+            {
+              "dimensional_and_numerical_ok": true,
+              "fit_loss": 0.509069,
+              "formula_str": "rms_scale(h)",
+              "novelty": {
+                "classification": "trivial_recombination",
+                "functional_signature": [
+                  -0.7854,
+                  -1.0613,
+                  -0.1727,
+                  1.0885,
+                  1.5989,
+                  0.9036,
+                  -0.3778,
+                  -1.1038
+                ],
+                "mathematically_novel_proven": false,
+                "min_l2_distance_to_archive": 0,
+                "min_l2_distance_to_known": 0.3768,
+                "nearest_known_baseline": "exp_neg_sq",
+                "nodes_removed_by_simplification": 0,
+                "program_id": "math-8e22a8eff063",
+                "raw_formula": "rms_scale(h)",
+                "role": "stability_transform",
+                "simplified_formula": "rms_scale(h)"
+              },
+              "program": {
+                "expression": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "h"
+                  },
+                  "op": "rms_scale",
+                  "right": null,
+                  "value": null
+                },
+                "fit_loss": 0.509069,
+                "formula_str": "rms_scale(h)",
+                "learnable_scale_init": 0.25,
+                "program_id": "advmath-f7e8414deb54",
+                "role": "stability_transform",
+                "search_method": "genetic_programming",
+                "validation_metrics": {
+                  "depth": 2,
+                  "inferred_dimension": "tensor",
+                  "max_abs_grad": 0,
+                  "max_abs_output": 1.87179,
+                  "size": 2
+                },
+                "variables": [
+                  "delta",
+                  "h"
+                ]
+              },
+              "program_id": "advmath-f7e8414deb54",
+              "role": "stability_transform",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 2,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0,
+                "max_abs_output": 1.87179,
+                "size": 2
+              }
+            }
+          ],
+          "novelty_score": 1,
+          "proposal_id": "p3prop-2d9cb4175523",
+          "replay_ratio": 0.55,
+          "strategy_arm": "differentiable_stability_search",
+          "training_mode": "full"
+        }
+      ],
+      "knowledge_summary": {
+        "costs": {
+          "experiments_executed": 3,
+          "justified_replications": 0,
+          "max_peak_rss_bytes": 466010112,
+          "repeated_failures_blocked": 0,
+          "total_tokens_processed": 6372,
+          "total_wall_seconds": 3.49974
+        },
+        "counts": {
+          "algorithms": 5,
+          "architectures": 2,
+          "hypotheses": 5,
+          "lineage_edges": 4,
+          "math_discoveries": 4,
+          "negative_results_preserved": 3,
+          "open_contradictions": 0,
+          "positive_results": 0,
+          "resolved_contradictions": 0,
+          "unresolved_questions": 1
+        },
+        "family_statistics": {
+          "anchor_protected_memory": {
+            "mean_excess_over_strong_control": -0.15972,
+            "mean_retention_delta": -0.41667,
+            "qualification_rate": 0,
+            "trials": 3
+          }
+        },
+        "knowledge_digest": "88ceaa15fb5b97aad44302dccade78e0b95e5a77c4f44e6c20a1b23aca4f2a6c",
+        "schema": "vincent-autonomous-scientist-v3"
+      },
+      "long_term_agenda": [
+        {
+          "expected_information_gain_bits": 0.36569,
+          "horizon_step": 1,
+          "hypothesis_id": "sci-edb23c0e53",
+          "mechanism_family": "anchor_protected_memory",
+          "open_contradictions": 0,
+          "origin_kind": "anomaly_driven",
+          "retention_guard_required": true,
+          "target_domain": "causal"
+        },
+        {
+          "expected_information_gain_bits": 0.36569,
+          "horizon_step": 2,
+          "hypothesis_id": "sci-fa95dfbb0a",
+          "mechanism_family": "cross_bank_salience_routing",
+          "open_contradictions": 0,
+          "origin_kind": "anomaly_driven",
+          "retention_guard_required": true,
+          "target_domain": "causal"
+        },
+        {
+          "expected_information_gain_bits": 0.36569,
+          "horizon_step": 3,
+          "hypothesis_id": "sci-c5d4978511",
+          "mechanism_family": "error_verifying_ponder",
+          "open_contradictions": 0,
+          "origin_kind": "anomaly_driven",
+          "retention_guard_required": true,
+          "target_domain": "causal"
+        }
+      ],
+      "operating_mode": "adaptive",
+      "parent_immutable_verified": true,
+      "parent_state_digest": "8f89693381cb96cd102c93cc3af535dfa98a87d4e8115e3b57ee78b5fca5419f",
+      "queue_summary": {
+        "active_leases": 0,
+        "max_concurrent_leases": 2,
+        "status_counts": {
+          "completed": 7
+        },
+        "total_jobs": 7
+      },
+      "registered_for_review": [],
+      "rejected_candidates": [
+        "p3_symbolic_m_anchor_pro",
+        "p3_differenti_anchor_pro",
+        "unsuccessful_destabilized_control"
+      ],
+      "schema": "vincent-autonomous-scientist-v3",
+      "selected_hypothesis": {
+        "anomaly_ids": [
+          "anom-dom-8100ef7d94"
+        ],
+        "combined_finding_ids": [],
+        "competing_explanations": [
+          "Inductive bias 'anchor_protected_memory' (gated_recurrence, discovered_activation, stability_residual_gate) causally resolves domain_deficit beyond parameter scaling.",
+          "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity."
+        ],
+        "discriminating_plan": {
+          "control_arm": "strongest_of_conventional_matched_fixed_random",
+          "decision_rule_a": "excess_over_strong_control >= 0.02 AND retention_delta >= -0.02 AND holm_p <= 0.10",
+          "decision_rule_b": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+          "discriminating_observable": "fresh_confirmation_excess_over_strong_controls_AND_retention_delta",
+          "expected_information_gain_bits": 0.36569,
+          "explanation_a": "Inductive bias 'anchor_protected_memory' (gated_recurrence, discovered_activation, stability_residual_gate) causally resolves domain_deficit beyond parameter scaling.",
+          "explanation_b": "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity.",
+          "intervention_arm": "invented_anchor_protected_memory",
+          "plan_id": "disc-41581d1b66"
+        },
+        "epistemic_status": "correlational",
+        "expected_information_gain_bits": 0.36569,
+        "falsification_criterion": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+        "hypothesis_id": "sci-edb23c0e53",
+        "mechanism_family": "anchor_protected_memory",
+        "metadata": {},
+        "origin_kind": "anomaly_driven",
+        "prior_probability": 0.5,
+        "recommended_primitives": [
+          "gated_recurrence",
+          "discovered_activation",
+          "stability_residual_gate"
+        ],
+        "requires_retention_protection": true,
+        "revised_from_hypothesis_id": null,
+        "statement": "Targeting anomaly [domain_deficit] on 'causal': Sharp domain asymmetry: 'causal'=0.000 vs 'logic'=0.444. Test newly synthesized 'anchor_protected_memory' architecture with retention-preserving anchor regularization.",
+        "target_domain": "causal",
+        "uncertainty_std": 0.2236
+      },
+      "strategy_comparison": {
+        "adaptive_beats_conventional_control": false,
+        "adaptive_beats_fixed_control": false,
+        "adaptive_beats_random_control": true,
+        "adaptive_vri_best_accuracy": 0.4375,
+        "adaptive_vri_best_retention": 0.5,
+        "adaptive_vri_mean_accuracy": 0.4375,
+        "baseline_untrained_target": 0.25,
+        "fixed_search_control": {
+          "confirmation_accuracy": 0.47917,
+          "retention_accuracy": 0.5
+        },
+        "fresh_confirmation_panel_digest": "525ef75131893153e41853a11598109c04429ec463aa5dafdcc8f559828819e6",
+        "parameter_matched_residual_control": {
+          "confirmation_accuracy": 0.52083,
+          "retention_accuracy": 0.5
+        },
+        "random_search_control": {
+          "confirmation_accuracy": 0.39583,
+          "retention_accuracy": 0.5
+        },
+        "strong_conventional_control": {
+          "confirmation_accuracy": 0.4375,
+          "retention_accuracy": 0.5
+        }
+      },
+      "strategy_updates": [
+        {
+          "consecutive_failures": {
+            "anchor_protected_evolution": 0,
+            "bayesian_eig_design": 0,
+            "cross_domain_transfer_qd": 0,
+            "differentiable_stability_search": 0,
+            "symbolic_math_composite": 1
+          },
+          "elite_updated": true,
+          "excess_over_strong_control": -0.08333,
+          "proposal_id": "p3prop-db782000b563",
+          "qd_coverage_cells": 1,
+          "qualified": false,
+          "retention_delta": -0.25,
+          "scientific_reward": -0.8124,
+          "strategy_arm": "symbolic_math_composite",
+          "target_domain": "causal",
+          "weights_after": {
+            "anchor_protected_evolution": 0.24875,
+            "bayesian_eig_design": 0.24875,
+            "cross_domain_transfer_qd": 0.24875,
+            "differentiable_stability_search": 0.24875,
+            "symbolic_math_composite": 0.005
+          },
+          "weights_before": {
+            "anchor_protected_evolution": 0.2,
+            "bayesian_eig_design": 0.2,
+            "cross_domain_transfer_qd": 0.2,
+            "differentiable_stability_search": 0.2,
+            "symbolic_math_composite": 0.2
+          }
+        },
+        {
+          "consecutive_failures": {
+            "anchor_protected_evolution": 0,
+            "bayesian_eig_design": 0,
+            "cross_domain_transfer_qd": 0,
+            "differentiable_stability_search": 1,
+            "symbolic_math_composite": 1
+          },
+          "elite_updated": true,
+          "excess_over_strong_control": -0.08333,
+          "proposal_id": "p3prop-2d9cb4175523",
+          "qd_coverage_cells": 2,
+          "qualified": false,
+          "retention_delta": -0.25,
+          "scientific_reward": -0.8124,
+          "strategy_arm": "differentiable_stability_search",
+          "target_domain": "causal",
+          "weights_after": {
+            "anchor_protected_evolution": 0.32624,
+            "bayesian_eig_design": 0.32624,
+            "cross_domain_transfer_qd": 0.32624,
+            "differentiable_stability_search": 0.01064,
+            "symbolic_math_composite": 0.01064
+          },
+          "weights_before": {
+            "anchor_protected_evolution": 0.24875,
+            "bayesian_eig_design": 0.24875,
+            "cross_domain_transfer_qd": 0.24875,
+            "differentiable_stability_search": 0.24875,
+            "symbolic_math_composite": 0.005
+          }
+        }
+      ],
+      "subsequent_hypothesis": {
+        "anomaly_ids": [
+          "anom-dom-8100ef7d94"
+        ],
+        "combined_finding_ids": [],
+        "competing_explanations": [
+          "Revised mechanism 'anchor_protected_memory' corrects failure mode (did_not_beat_strong_control(parameter_matched_residual_control):-0.0833<0.0200; retention_drop_exceeded:-0.2500<-0.0200; holm_p_exceeded:0.1907>0.1000; did_not_beat_strong_control(parameter_matched_residual_control):-0.0833<0.0200) and beats strong controls.",
+          "Task bottleneck lies in data/curriculum representation rather than pre-head architectural bias."
+        ],
+        "discriminating_plan": {
+          "control_arm": "strongest_prior_control_plus_replay",
+          "decision_rule_a": "excess_over_strong_control >= 0.02 AND retention_delta >= -0.02",
+          "decision_rule_b": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+          "discriminating_observable": "fresh_confirmation_excess_AND_zero_retention_regression",
+          "expected_information_gain_bits": 0.41273,
+          "explanation_a": "Revised mechanism 'anchor_protected_memory' corrects failure mode (did_not_beat_strong_control(parameter_matched_residual_control):-0.0833<0.0200; retention_drop_exceeded:-0.2500<-0.0200; holm_p_exceeded:0.1907>0.1000; did_not_beat_strong_control(parameter_matched_residual_control):-0.0833<0.0200) and beats strong controls.",
+          "explanation_b": "Task bottleneck lies in data/curriculum representation rather than pre-head architectural bias.",
+          "intervention_arm": "revised_anchor_protected_memory",
+          "plan_id": "disc-rev-ca71d4bab8"
+        },
+        "epistemic_status": "diagnostic_intervention",
+        "expected_information_gain_bits": 0.41273,
+        "falsification_criterion": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+        "hypothesis_id": "sci-rev-7c1fc87843",
+        "mechanism_family": "anchor_protected_memory",
+        "metadata": {
+          "prior_failure_reasons": [
+            "did_not_beat_strong_control(parameter_matched_residual_control):-0.0833<0.0200",
+            "retention_drop_exceeded:-0.2500<-0.0200",
+            "holm_p_exceeded:0.1907>0.1000",
+            "did_not_beat_strong_control(parameter_matched_residual_control):-0.0833<0.0200"
+          ]
+        },
+        "origin_kind": "theory_revision",
+        "prior_probability": 0.545,
+        "recommended_primitives": [
+          "stability_residual_gate",
+          "gated_recurrence",
+          "discovered_activation"
+        ],
+        "requires_retention_protection": true,
+        "revised_from_hypothesis_id": "sci-edb23c0e53",
+        "statement": "Theory revision of 'sci-edb23c0e53': Prior theory suffered retention degradation; revising to enforce adaptive-scope + anchor-regularized zero-init residual pathways.",
+        "target_domain": "causal",
+        "uncertainty_std": 0.2636
+      }
+    },
+    "cycle_2_receipt": {
+      "acceptance_policy_digest": "2377b0fadb9a8f2d3bc6c82905edbb00ee3535b1cbac9133b3a4087d95cc15fa",
+      "anomalies_detected": [
+        {
+          "anomaly_id": "anom-ret-fa17763609",
+          "description": "Prior plasticity updates degraded retention by up to -0.750 across 3 runs.",
+          "domain": "causal",
+          "evidence_tier": "diagnostic_intervention",
+          "expected_value": 0,
+          "kind": "retention_plasticity_conflict",
+          "observed_value": -0.75,
+          "severity": 1
+        },
+        {
+          "anomaly_id": "anom-dom-8100ef7d94",
+          "description": "Sharp domain asymmetry: 'causal'=0.000 vs 'logic'=0.444.",
+          "domain": "causal",
+          "evidence_tier": "correlational",
+          "expected_value": 0.44444,
+          "kind": "domain_deficit",
+          "observed_value": 0,
+          "severity": 0.9444
+        },
+        {
+          "anomaly_id": "anom-plat-9e98cebe44",
+          "description": "3 prior candidate(s) failed to exceed strong conventional/fixed controls.",
+          "domain": "causal",
+          "evidence_tier": "diagnostic_intervention",
+          "expected_value": 0,
+          "kind": "control_matching_plateau",
+          "observed_value": 3,
+          "severity": 0.75
+        },
+        {
+          "anomaly_id": "anom-cal-13763a4b6a",
+          "description": "Severe overconfidence / miscalibration (ECE=0.726, retention=0.750).",
+          "domain": "causal",
+          "evidence_tier": "correlational",
+          "expected_value": 0.1,
+          "kind": "calibration_inversion",
+          "observed_value": 0.72644,
+          "severity": 0.7264
+        },
+        {
+          "anomaly_id": "anom-cf-91c5c597af",
+          "description": "Counterfactual pair consistency (0.056) lags base accuracy (0.222), indicating surface shortcuts.",
+          "domain": "causal",
+          "evidence_tier": "diagnostic_intervention",
+          "expected_value": 0.5,
+          "kind": "counterfactual_shortcut",
+          "observed_value": 0.05556,
+          "severity": 0.4667
+        }
+      ],
+      "auto_promoted": false,
+      "competing_hypotheses": [
+        {
+          "anomaly_ids": [
+            "anom-ret-fa17763609",
+            "anom-dom-8100ef7d94"
+          ],
+          "combined_finding_ids": [
+            "algo-chunk-grad-v1",
+            "algo-fused-swiglu-v1"
+          ],
+          "competing_explanations": [
+            "Composing mechanisms from 'algo-chunk-grad-v1' and 'algo-fused-swiglu-v1' yields super-additive generalization + efficiency.",
+            "Combining distinct findings increases interference/compute cost with zero net gain over single arms."
+          ],
+          "discriminating_plan": {
+            "control_arm": "strongest_single_baseline_control",
+            "decision_rule_a": "fresh_excess >= 0.02 AND retention_delta >= -0.02",
+            "decision_rule_b": "fresh_excess < 0.02 OR wall_time_regression > 2.5x without accuracy gain",
+            "discriminating_observable": "fresh_confirmation_excess_AND_gain_per_cpu_second",
+            "expected_information_gain_bits": 0.39039,
+            "explanation_a": "Composing mechanisms from 'algo-chunk-grad-v1' and 'algo-fused-swiglu-v1' yields super-additive generalization + efficiency.",
+            "explanation_b": "Combining distinct findings increases interference/compute cost with zero net gain over single arms.",
+            "intervention_arm": "composed_cross_finding_dag",
+            "plan_id": "disc-comb-48778899db"
+          },
+          "epistemic_status": "diagnostic_intervention",
+          "expected_information_gain_bits": 0.39039,
+          "falsification_criterion": "fresh_excess < 0.02 OR wall_time_regression > 2.5x without accuracy gain",
+          "hypothesis_id": "sci-comb-48778899db",
+          "mechanism_family": "cross_bank_salience_routing",
+          "metadata": {},
+          "origin_kind": "cross_finding_synthesis",
+          "prior_probability": 0.51,
+          "recommended_primitives": [
+            "causal_salience_attn",
+            "cross_bank_mixer",
+            "discovered_propagation"
+          ],
+          "requires_retention_protection": true,
+          "revised_from_hypothesis_id": null,
+          "statement": "Cross-finding synthesis combining 'algo-chunk-grad-v1' with 'algo-fused-swiglu-v1' to address 'causal' weakness while maintaining compute efficiency and retention.",
+          "target_domain": "causal",
+          "uncertainty_std": 0.2236
+        },
+        {
+          "anomaly_ids": [
+            "anom-plat-9e98cebe44"
+          ],
+          "combined_finding_ids": [],
+          "competing_explanations": [
+            "Inductive bias 'error_verifying_ponder' (adaptive_ponder_cell, error_verification_gate, discovered_activation) causally resolves control_matching_plateau beyond parameter scaling.",
+            "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity."
+          ],
+          "discriminating_plan": {
+            "control_arm": "strongest_of_conventional_matched_fixed_random",
+            "decision_rule_a": "excess_over_strong_control >= 0.02 AND retention_delta >= -0.02 AND holm_p <= 0.10",
+            "decision_rule_b": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+            "discriminating_observable": "fresh_confirmation_excess_over_strong_controls_AND_retention_delta",
+            "expected_information_gain_bits": 0.36569,
+            "explanation_a": "Inductive bias 'error_verifying_ponder' (adaptive_ponder_cell, error_verification_gate, discovered_activation) causally resolves control_matching_plateau beyond parameter scaling.",
+            "explanation_b": "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity.",
+            "intervention_arm": "invented_error_verifying_ponder",
+            "plan_id": "disc-f91546fc7d"
+          },
+          "epistemic_status": "diagnostic_intervention",
+          "expected_information_gain_bits": 0.36569,
+          "falsification_criterion": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+          "hypothesis_id": "sci-144afc3d4a",
+          "mechanism_family": "error_verifying_ponder",
+          "metadata": {},
+          "origin_kind": "anomaly_driven",
+          "prior_probability": 0.5,
+          "recommended_primitives": [
+            "adaptive_ponder_cell",
+            "error_verification_gate",
+            "discovered_activation"
+          ],
+          "requires_retention_protection": true,
+          "revised_from_hypothesis_id": null,
+          "statement": "Targeting anomaly [control_matching_plateau] on 'causal': 3 prior candidate(s) failed to exceed strong conventional/fixed controls. Test newly synthesized 'error_verifying_ponder' architecture with retention-preserving anchor regularization.",
+          "target_domain": "causal",
+          "uncertainty_std": 0.2236
+        },
+        {
+          "anomaly_ids": [
+            "anom-cal-13763a4b6a"
+          ],
+          "combined_finding_ids": [],
+          "competing_explanations": [
+            "Inductive bias 'content_slot_latent_bridge' (content_slot_memory, latent_key_router, discovered_propagation) causally resolves calibration_inversion beyond parameter scaling.",
+            "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity."
+          ],
+          "discriminating_plan": {
+            "control_arm": "strongest_of_conventional_matched_fixed_random",
+            "decision_rule_a": "excess_over_strong_control >= 0.02 AND retention_delta >= -0.02 AND holm_p <= 0.10",
+            "decision_rule_b": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+            "discriminating_observable": "fresh_confirmation_excess_over_strong_controls_AND_retention_delta",
+            "expected_information_gain_bits": 0.36569,
+            "explanation_a": "Inductive bias 'content_slot_latent_bridge' (content_slot_memory, latent_key_router, discovered_propagation) causally resolves calibration_inversion beyond parameter scaling.",
+            "explanation_b": "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity.",
+            "intervention_arm": "invented_content_slot_latent_bridge",
+            "plan_id": "disc-6484cb003d"
+          },
+          "epistemic_status": "correlational",
+          "expected_information_gain_bits": 0.36569,
+          "falsification_criterion": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+          "hypothesis_id": "sci-77f4afce2a",
+          "mechanism_family": "content_slot_latent_bridge",
+          "metadata": {},
+          "origin_kind": "anomaly_driven",
+          "prior_probability": 0.5,
+          "recommended_primitives": [
+            "content_slot_memory",
+            "latent_key_router",
+            "discovered_propagation"
+          ],
+          "requires_retention_protection": true,
+          "revised_from_hypothesis_id": null,
+          "statement": "Targeting anomaly [calibration_inversion] on 'causal': Severe overconfidence / miscalibration (ECE=0.726, retention=0.750). Test newly synthesized 'content_slot_latent_bridge' architecture with retention-preserving anchor regularization.",
+          "target_domain": "causal",
+          "uncertainty_std": 0.2236
+        },
+        {
+          "anomaly_ids": [
+            "anom-dom-8100ef7d94"
+          ],
+          "combined_finding_ids": [],
+          "competing_explanations": [
+            "Inductive bias 'anchor_protected_memory' (gated_recurrence, discovered_activation, stability_residual_gate) causally resolves domain_deficit beyond parameter scaling.",
+            "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity."
+          ],
+          "discriminating_plan": {
+            "control_arm": "strongest_of_conventional_matched_fixed_random",
+            "decision_rule_a": "excess_over_strong_control >= 0.02 AND retention_delta >= -0.02 AND holm_p <= 0.10",
+            "decision_rule_b": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+            "discriminating_observable": "fresh_confirmation_excess_over_strong_controls_AND_retention_delta",
+            "expected_information_gain_bits": 0.31625,
+            "explanation_a": "Inductive bias 'anchor_protected_memory' (gated_recurrence, discovered_activation, stability_residual_gate) causally resolves domain_deficit beyond parameter scaling.",
+            "explanation_b": "Observed gains are fully explained by conventional replay training or parameter-matched residual capacity.",
+            "intervention_arm": "invented_anchor_protected_memory",
+            "plan_id": "disc-41581d1b66"
+          },
+          "epistemic_status": "correlational",
+          "expected_information_gain_bits": 0.31625,
+          "falsification_criterion": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+          "hypothesis_id": "sci-79c93e567c",
+          "mechanism_family": "anchor_protected_memory",
+          "metadata": {},
+          "origin_kind": "anomaly_driven",
+          "prior_probability": 0.3086,
+          "recommended_primitives": [
+            "gated_recurrence",
+            "discovered_activation",
+            "stability_residual_gate"
+          ],
+          "requires_retention_protection": true,
+          "revised_from_hypothesis_id": null,
+          "statement": "Targeting anomaly [domain_deficit] on 'causal': Sharp domain asymmetry: 'causal'=0.000 vs 'logic'=0.444. Test newly synthesized 'anchor_protected_memory' architecture with retention-preserving anchor regularization.",
+          "target_domain": "causal",
+          "uncertainty_std": 0.1633
+        }
+      ],
+      "compute_engineering_receipts": [],
+      "confirmation_verdicts": [
+        {
+          "added_parameters": 9618,
+          "auto_promoted": false,
+          "baseline_confirmation_accuracy": 0.25,
+          "bootstrap_delta_ci_high": 0.375,
+          "bootstrap_delta_ci_low": 0.0625,
+          "candidate_id": "p3prop-5ae35a83389a",
+          "candidate_name": "p3_cross_doma_cross_bank",
+          "confirmation_mean_accuracy": 0.45833,
+          "confirmation_panel_digest": "8dd4420d89b7e91cd26b4d28784165b4ac690b8170aa3059e5bc8a590a87d4d1",
+          "confirmation_std_accuracy": 0,
+          "confirmation_worst_seed_accuracy": 0.45833,
+          "contamination_free": true,
+          "counterfactual_consistency": 0.16667,
+          "excess_over_strong_control": -0.02084,
+          "exploratory_mean_accuracy": 0.25,
+          "exploratory_panel_digest": "0490a1e18786298a078c7ca7ef87c520202cf890fa32f2484927ca9776e79d4e",
+          "fresh_panel_enforced": true,
+          "frontier_creativity_claimed": false,
+          "gain_vs_baseline": 0.20833,
+          "holm_adjusted_p_vs_baseline": 0.042542,
+          "mcnemar_raw_p_vs_baseline": 0.021271,
+          "numerical_stability_ok": true,
+          "ood_accuracy": 0.5,
+          "peak_rss_bytes": 473313280,
+          "policy_digest": "2377b0fadb9a8f2d3bc6c82905edbb00ee3535b1cbac9133b3a4087d95cc15fa",
+          "qualified_for_review": false,
+          "rejection_reasons": [
+            "did_not_beat_strong_control(fixed_search_control):-0.0208<0.0200",
+            "retention_drop_exceeded:-0.2500<-0.0200"
+          ],
+          "reproducibility_verified": true,
+          "retention_delta": -0.25,
+          "retention_mean_accuracy": 0.5,
+          "seeds_evaluated": [
+            261218,
+            261235
+          ],
+          "strongest_control_accuracy": 0.47917,
+          "strongest_control_name": "fixed_search_control",
+          "tokens_processed": 2223,
+          "verdict_sha256": "28d0f44b44d4fd4cf3567488b38867905cb28d39e80e8545e1ec31a8c6cdba24",
+          "wall_seconds": 0.51875,
+          "wilson_ci_high": 0.59709,
+          "wilson_ci_low": 0.32575
+        },
+        {
+          "added_parameters": 11154,
+          "auto_promoted": false,
+          "baseline_confirmation_accuracy": 0.25,
+          "bootstrap_delta_ci_high": 0.35417,
+          "bootstrap_delta_ci_low": 0.0625,
+          "candidate_id": "p3prop-b75742e7fdab",
+          "candidate_name": "p3_bayesian_e_cross_bank",
+          "confirmation_mean_accuracy": 0.45833,
+          "confirmation_panel_digest": "8dd4420d89b7e91cd26b4d28784165b4ac690b8170aa3059e5bc8a590a87d4d1",
+          "confirmation_std_accuracy": 0.04167,
+          "confirmation_worst_seed_accuracy": 0.41667,
+          "contamination_free": true,
+          "counterfactual_consistency": 0.16667,
+          "excess_over_strong_control": -0.02083,
+          "exploratory_mean_accuracy": 0.38889,
+          "exploratory_panel_digest": "0490a1e18786298a078c7ca7ef87c520202cf890fa32f2484927ca9776e79d4e",
+          "fresh_panel_enforced": true,
+          "frontier_creativity_claimed": false,
+          "gain_vs_baseline": 0.20833,
+          "holm_adjusted_p_vs_baseline": 0.042542,
+          "mcnemar_raw_p_vs_baseline": 0.021271,
+          "numerical_stability_ok": true,
+          "ood_accuracy": 0.625,
+          "peak_rss_bytes": 473313280,
+          "policy_digest": "2377b0fadb9a8f2d3bc6c82905edbb00ee3535b1cbac9133b3a4087d95cc15fa",
+          "qualified_for_review": false,
+          "rejection_reasons": [
+            "did_not_beat_strong_control(fixed_search_control):-0.0208<0.0200",
+            "retention_drop_exceeded:-0.2500<-0.0200"
+          ],
+          "reproducibility_verified": true,
+          "retention_delta": -0.25,
+          "retention_mean_accuracy": 0.5,
+          "seeds_evaluated": [
+            261218,
+            261235
+          ],
+          "strongest_control_accuracy": 0.47917,
+          "strongest_control_name": "fixed_search_control",
+          "tokens_processed": 2067,
+          "verdict_sha256": "87eb8d4f94711cdd57bb1ccbea57894839d4498689c95dcb1e95405163a22dcd",
+          "wall_seconds": 0.52652,
+          "wilson_ci_high": 0.59709,
+          "wilson_ci_low": 0.32575
+        }
+      ],
+      "cycle_index": 2,
+      "cycle_wall_seconds": 14.9863,
+      "exploratory_panel_digest": "0490a1e18786298a078c7ca7ef87c520202cf890fa32f2484927ca9776e79d4e",
+      "external_llm_api_used": false,
+      "fresh_confirmation_panel_digest": "8dd4420d89b7e91cd26b4d28784165b4ac690b8170aa3059e5bc8a590a87d4d1",
+      "frontier_creativity_claimed": false,
+      "invented_proposals": [
+        {
+          "allocated_steps": 23,
+          "anchor_weight": 0.12,
+          "arch_spec": {
+            "d_model": 48,
+            "discovered_primitives": [
+              {
+                "base_combinator": "routed_mix",
+                "math_program": {
+                  "expression": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": {
+                        "dimension": "tensor",
+                        "left": null,
+                        "op": "var",
+                        "right": null,
+                        "value": "h"
+                      },
+                      "op": "sin_bound",
+                      "right": null,
+                      "value": null
+                    },
+                    "op": "rms_scale",
+                    "right": null,
+                    "value": null
+                  },
+                  "fit_loss": 0.499368,
+                  "formula_str": "rms_scale(sin_bound(h))",
+                  "learnable_scale_init": 0.25,
+                  "program_id": "advmath-1e3483e5ae52",
+                  "role": "stability_transform",
+                  "search_method": "genetic_programming",
+                  "validation_metrics": {
+                    "depth": 3,
+                    "inferred_dimension": "tensor",
+                    "max_abs_grad": 0,
+                    "max_abs_output": 1.80416,
+                    "size": 3
+                  },
+                  "variables": [
+                    "delta",
+                    "h"
+                  ]
+                },
+                "origin_hypothesis_id": "sci-comb-48778899db",
+                "primitive_name": "discovered_prim_678d24ab",
+                "sub_ops": [
+                  "causal_salience_attn",
+                  "cross_bank_mixer"
+                ]
+              }
+            ],
+            "graph_id": "exp-arch-af76952d29bf",
+            "math_activation": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "x"
+                },
+                "op": "silu",
+                "right": null,
+                "value": null
+              },
+              "fit_loss": 0.007045,
+              "formula_str": "silu(x)",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-f9988c369cfd",
+              "role": "activation",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 2,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.88843,
+                "max_abs_output": 20,
+                "size": 2
+              },
+              "variables": [
+                "x"
+              ]
+            },
+            "math_memory_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "x"
+                    },
+                    "op": "sin_bound",
+                    "right": null,
+                    "value": null
+                  },
+                  "op": "sin_bound",
+                  "right": null,
+                  "value": null
+                },
+                "op": "sin_bound",
+                "right": null,
+                "value": null
+              },
+              "fit_loss": 0.19106,
+              "formula_str": "sin_bound(sin_bound(sin_bound(x)))",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-ea970794ac49",
+              "role": "memory_rule",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 4,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.07872,
+                "max_abs_output": 0.74547,
+                "size": 4
+              },
+              "variables": [
+                "s",
+                "x"
+              ]
+            },
+            "math_propagation_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "k"
+                  },
+                  "op": "sin_bound",
+                  "right": null,
+                  "value": null
+                },
+                "op": "sigmoid",
+                "right": null,
+                "value": null
+              },
+              "fit_loss": 0.088682,
+              "formula_str": "sigmoid(sin_bound(k))",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-fe71d763dbbd",
+              "role": "adaptive_routing",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 3,
+                "inferred_dimension": "gate",
+                "max_abs_grad": 0.03766,
+                "max_abs_output": 0.61761,
+                "size": 3
+              },
+              "variables": [
+                "k",
+                "q"
+              ]
+            },
+            "math_stability_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "h"
+                  },
+                  "op": "sin_bound",
+                  "right": null,
+                  "value": null
+                },
+                "op": "rms_scale",
+                "right": null,
+                "value": null
+              },
+              "fit_loss": 0.499368,
+              "formula_str": "rms_scale(sin_bound(h))",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-1e3483e5ae52",
+              "role": "stability_transform",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 3,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0,
+                "max_abs_output": 1.80416,
+                "size": 3
+              },
+              "variables": [
+                "delta",
+                "h"
+              ]
+            },
+            "mutation_history": [],
+            "name": "p3_cross_doma_cross_bank",
+            "nodes": [
+              {
+                "inputs": [
+                  "INPUT"
+                ],
+                "node_id": "n0",
+                "op": "discovered_prim_678d24ab",
+                "params": {},
+                "width": 16
+              },
+              {
+                "inputs": [
+                  "INPUT",
+                  "n0"
+                ],
+                "node_id": "n1",
+                "op": "causal_salience_attn",
+                "params": {},
+                "width": 32
+              },
+              {
+                "inputs": [
+                  "n1"
+                ],
+                "node_id": "n2",
+                "op": "cross_bank_mixer",
+                "params": {},
+                "width": 16
+              }
+            ],
+            "output_node": "n2",
+            "parent_graph_id": null
+          },
+          "design_vector": [
+            0.6,
+            0.6,
+            0.65,
+            0.45,
+            0.6
+          ],
+          "expected_information_gain_bits": 0.39039,
+          "lr": 0.0045,
+          "math_discoveries": [
+            {
+              "dimensional_and_numerical_ok": true,
+              "fit_loss": 0.007045,
+              "formula_str": "silu(x)",
+              "novelty": {
+                "classification": "predefined_equivalent",
+                "functional_signature": [
+                  -0.6829,
+                  -0.7482,
+                  -0.8185,
+                  -0.8091,
+                  -0.5626,
+                  0.0024,
+                  0.7776,
+                  1.6121
+                ],
+                "mathematically_novel_proven": false,
+                "min_l2_distance_to_archive": -1,
+                "min_l2_distance_to_known": 0,
+                "nearest_known_baseline": "silu",
+                "nodes_removed_by_simplification": 0,
+                "program_id": "math-1ce1837c927f",
+                "raw_formula": "silu(x)",
+                "role": "activation",
+                "simplified_formula": "silu(x)"
+              },
+              "program": {
+                "expression": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "x"
+                  },
+                  "op": "silu",
+                  "right": null,
+                  "value": null
+                },
+                "fit_loss": 0.007045,
+                "formula_str": "silu(x)",
+                "learnable_scale_init": 0.25,
+                "program_id": "advmath-f9988c369cfd",
+                "role": "activation",
+                "search_method": "genetic_programming",
+                "validation_metrics": {
+                  "depth": 2,
+                  "inferred_dimension": "tensor",
+                  "max_abs_grad": 0.88843,
+                  "max_abs_output": 20,
+                  "size": 2
+                },
+                "variables": [
+                  "x"
+                ]
+              },
+              "program_id": "advmath-f9988c369cfd",
+              "role": "activation",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 2,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.88843,
+                "max_abs_output": 20,
+                "size": 2
+              }
+            },
+            {
+              "dimensional_and_numerical_ok": true,
+              "fit_loss": 0.499368,
+              "formula_str": "rms_scale(sin_bound(h))",
+              "novelty": {
+                "classification": "genuinely_distinct_candidate",
+                "functional_signature": [
+                  -0.823,
+                  -1.0277,
+                  -0.2267,
+                  1.1434,
+                  1.5428,
+                  0.9641,
+                  -0.4433,
+                  -1.0547
+                ],
+                "mathematically_novel_proven": false,
+                "min_l2_distance_to_archive": 1.67131,
+                "min_l2_distance_to_known": 0.38292,
+                "nearest_known_baseline": "exp_neg_sq",
+                "nodes_removed_by_simplification": 0,
+                "program_id": "math-295b262971ce",
+                "raw_formula": "rms_scale(sin_bound(h))",
+                "role": "stability_transform",
+                "simplified_formula": "rms_scale(sin_bound(h))"
+              },
+              "program": {
+                "expression": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "h"
+                    },
+                    "op": "sin_bound",
+                    "right": null,
+                    "value": null
+                  },
+                  "op": "rms_scale",
+                  "right": null,
+                  "value": null
+                },
+                "fit_loss": 0.499368,
+                "formula_str": "rms_scale(sin_bound(h))",
+                "learnable_scale_init": 0.25,
+                "program_id": "advmath-1e3483e5ae52",
+                "role": "stability_transform",
+                "search_method": "genetic_programming",
+                "validation_metrics": {
+                  "depth": 3,
+                  "inferred_dimension": "tensor",
+                  "max_abs_grad": 0,
+                  "max_abs_output": 1.80416,
+                  "size": 3
+                },
+                "variables": [
+                  "delta",
+                  "h"
+                ]
+              },
+              "program_id": "advmath-1e3483e5ae52",
+              "role": "stability_transform",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 3,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0,
+                "max_abs_output": 1.80416,
+                "size": 3
+              }
+            }
+          ],
+          "novelty_score": 2.23642,
+          "proposal_id": "p3prop-5ae35a83389a",
+          "replay_ratio": 0.6,
+          "strategy_arm": "cross_domain_transfer_qd",
+          "training_mode": "full"
+        },
+        {
+          "allocated_steps": 23,
+          "anchor_weight": 0.1413,
+          "arch_spec": {
+            "d_model": 48,
+            "discovered_primitives": [
+              {
+                "base_combinator": "residual_cascade",
+                "math_program": {
+                  "expression": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "h"
+                  },
+                  "fit_loss": 0.555353,
+                  "formula_str": "h",
+                  "learnable_scale_init": 0.25,
+                  "program_id": "advmath-e8596e6af690",
+                  "role": "stability_transform",
+                  "search_method": "genetic_programming",
+                  "validation_metrics": {
+                    "depth": 1,
+                    "inferred_dimension": "tensor",
+                    "max_abs_grad": 3.6,
+                    "max_abs_output": 12.6,
+                    "size": 1
+                  },
+                  "variables": [
+                    "delta",
+                    "h"
+                  ]
+                },
+                "origin_hypothesis_id": "sci-comb-48778899db",
+                "primitive_name": "discovered_prim_d5801b76",
+                "sub_ops": [
+                  "causal_salience_attn",
+                  "cross_bank_mixer"
+                ]
+              }
+            ],
+            "graph_id": "exp-arch-dc9f866caeb7",
+            "math_activation": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "x"
+                },
+                "op": "silu",
+                "right": null,
+                "value": null
+              },
+              "fit_loss": 0.007045,
+              "formula_str": "silu(x)",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-f9988c369cfd",
+              "role": "activation",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 2,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.88843,
+                "max_abs_output": 20,
+                "size": 2
+              },
+              "variables": [
+                "x"
+              ]
+            },
+            "math_memory_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "s"
+                },
+                "op": "sub",
+                "right": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "s"
+                    },
+                    "op": "safe_div",
+                    "right": {
+                      "dimension": "scalar",
+                      "left": null,
+                      "op": "const",
+                      "right": null,
+                      "value": 1.2822
+                    },
+                    "value": null
+                  },
+                  "op": "tanh",
+                  "right": null,
+                  "value": null
+                },
+                "value": null
+              },
+              "fit_loss": 0.242142,
+              "formula_str": "sub(s, tanh(safe_div(s, 1.2822)))",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-2c9b10e93010",
+              "role": "memory_rule",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 4,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 6.85714,
+                "max_abs_output": 24,
+                "size": 6
+              },
+              "variables": [
+                "s",
+                "x"
+              ]
+            },
+            "math_propagation_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "q"
+                    },
+                    "op": "exp_neg_sq",
+                    "right": null,
+                    "value": null
+                  },
+                  "op": "sigmoid",
+                  "right": null,
+                  "value": null
+                },
+                "op": "tanh",
+                "right": null,
+                "value": null
+              },
+              "fit_loss": 0.064037,
+              "formula_str": "tanh(sigmoid(exp_neg_sq(q)))",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-b6eb212cc4cf",
+              "role": "adaptive_routing",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 4,
+                "inferred_dimension": "gate",
+                "max_abs_grad": 0.01402,
+                "max_abs_output": 0.62251,
+                "size": 4
+              },
+              "variables": [
+                "k",
+                "q"
+              ]
+            },
+            "math_stability_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": null,
+                "op": "var",
+                "right": null,
+                "value": "h"
+              },
+              "fit_loss": 0.555353,
+              "formula_str": "h",
+              "learnable_scale_init": 0.25,
+              "program_id": "advmath-e8596e6af690",
+              "role": "stability_transform",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 1,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 3.6,
+                "max_abs_output": 12.6,
+                "size": 1
+              },
+              "variables": [
+                "delta",
+                "h"
+              ]
+            },
+            "mutation_history": [],
+            "name": "p3_bayesian_e_cross_bank",
+            "nodes": [
+              {
+                "inputs": [
+                  "INPUT"
+                ],
+                "node_id": "n0",
+                "op": "discovered_prim_d5801b76",
+                "params": {},
+                "width": 16
+              },
+              {
+                "inputs": [
+                  "n0"
+                ],
+                "node_id": "n1",
+                "op": "causal_salience_attn",
+                "params": {},
+                "width": 32
+              },
+              {
+                "inputs": [
+                  "INPUT",
+                  "n1"
+                ],
+                "node_id": "n2",
+                "op": "cross_bank_mixer",
+                "params": {},
+                "width": 32
+              }
+            ],
+            "output_node": "n2",
+            "parent_graph_id": null
+          },
+          "design_vector": [
+            0.4775,
+            0.913,
+            0.9166,
+            0.9403,
+            0.0086
+          ],
+          "expected_information_gain_bits": 0.39039,
+          "lr": 0.00579,
+          "math_discoveries": [
+            {
+              "dimensional_and_numerical_ok": true,
+              "fit_loss": 0.007045,
+              "formula_str": "silu(x)",
+              "novelty": {
+                "classification": "predefined_equivalent",
+                "functional_signature": [
+                  -0.6829,
+                  -0.7482,
+                  -0.8185,
+                  -0.8091,
+                  -0.5626,
+                  0.0024,
+                  0.7776,
+                  1.6121
+                ],
+                "mathematically_novel_proven": false,
+                "min_l2_distance_to_archive": 0,
+                "min_l2_distance_to_known": 0,
+                "nearest_known_baseline": "silu",
+                "nodes_removed_by_simplification": 0,
+                "program_id": "math-1ce1837c927f",
+                "raw_formula": "silu(x)",
+                "role": "activation",
+                "simplified_formula": "silu(x)"
+              },
+              "program": {
+                "expression": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "x"
+                  },
+                  "op": "silu",
+                  "right": null,
+                  "value": null
+                },
+                "fit_loss": 0.007045,
+                "formula_str": "silu(x)",
+                "learnable_scale_init": 0.25,
+                "program_id": "advmath-f9988c369cfd",
+                "role": "activation",
+                "search_method": "genetic_programming",
+                "validation_metrics": {
+                  "depth": 2,
+                  "inferred_dimension": "tensor",
+                  "max_abs_grad": 0.88843,
+                  "max_abs_output": 20,
+                  "size": 2
+                },
+                "variables": [
+                  "x"
+                ]
+              },
+              "program_id": "advmath-f9988c369cfd",
+              "role": "activation",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 2,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.88843,
+                "max_abs_output": 20,
+                "size": 2
+              }
+            },
+            {
+              "dimensional_and_numerical_ok": true,
+              "fit_loss": 0.555353,
+              "formula_str": "h",
+              "novelty": {
+                "classification": "trivial_recombination",
+                "functional_signature": [
+                  -0.7854,
+                  -1.0613,
+                  -0.1727,
+                  1.0885,
+                  1.5989,
+                  0.9036,
+                  -0.3778,
+                  -1.1038
+                ],
+                "mathematically_novel_proven": false,
+                "min_l2_distance_to_archive": 0.04143,
+                "min_l2_distance_to_known": 0.3768,
+                "nearest_known_baseline": "exp_neg_sq",
+                "nodes_removed_by_simplification": 0,
+                "program_id": "math-67c2a07340bf",
+                "raw_formula": "h",
+                "role": "stability_transform",
+                "simplified_formula": "h"
+              },
+              "program": {
+                "expression": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "h"
+                },
+                "fit_loss": 0.555353,
+                "formula_str": "h",
+                "learnable_scale_init": 0.25,
+                "program_id": "advmath-e8596e6af690",
+                "role": "stability_transform",
+                "search_method": "genetic_programming",
+                "validation_metrics": {
+                  "depth": 1,
+                  "inferred_dimension": "tensor",
+                  "max_abs_grad": 3.6,
+                  "max_abs_output": 12.6,
+                  "size": 1
+                },
+                "variables": [
+                  "delta",
+                  "h"
+                ]
+              },
+              "program_id": "advmath-e8596e6af690",
+              "role": "stability_transform",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 1,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 3.6,
+                "max_abs_output": 12.6,
+                "size": 1
+              }
+            }
+          ],
+          "novelty_score": 2.23782,
+          "proposal_id": "p3prop-b75742e7fdab",
+          "replay_ratio": 0.501,
+          "strategy_arm": "bayesian_eig_design",
+          "training_mode": "full"
+        }
+      ],
+      "knowledge_summary": {
+        "costs": {
+          "experiments_executed": 5,
+          "justified_replications": 0,
+          "max_peak_rss_bytes": 473313280,
+          "repeated_failures_blocked": 0,
+          "total_tokens_processed": 10662,
+          "total_wall_seconds": 4.54501
+        },
+        "counts": {
+          "algorithms": 5,
+          "architectures": 4,
+          "hypotheses": 10,
+          "lineage_edges": 7,
+          "math_discoveries": 6,
+          "negative_results_preserved": 5,
+          "open_contradictions": 0,
+          "positive_results": 0,
+          "resolved_contradictions": 0,
+          "unresolved_questions": 2
+        },
+        "family_statistics": {
+          "anchor_protected_memory": {
+            "mean_excess_over_strong_control": -0.15972,
+            "mean_retention_delta": -0.41667,
+            "qualification_rate": 0,
+            "trials": 3
+          },
+          "cross_bank_salience_routing": {
+            "mean_excess_over_strong_control": -0.02083,
+            "mean_retention_delta": -0.25,
+            "qualification_rate": 0,
+            "trials": 2
+          }
+        },
+        "knowledge_digest": "554bddef81800c7dc78a2a28e15a2b4ce670f3a7777d88aedb5285020df87401",
+        "schema": "vincent-autonomous-scientist-v3"
+      },
+      "long_term_agenda": [
+        {
+          "expected_information_gain_bits": 0.39039,
+          "horizon_step": 1,
+          "hypothesis_id": "sci-comb-48778899db",
+          "mechanism_family": "cross_bank_salience_routing",
+          "open_contradictions": 0,
+          "origin_kind": "cross_finding_synthesis",
+          "retention_guard_required": true,
+          "target_domain": "causal"
+        },
+        {
+          "expected_information_gain_bits": 0.36569,
+          "horizon_step": 2,
+          "hypothesis_id": "sci-144afc3d4a",
+          "mechanism_family": "error_verifying_ponder",
+          "open_contradictions": 0,
+          "origin_kind": "anomaly_driven",
+          "retention_guard_required": true,
+          "target_domain": "causal"
+        },
+        {
+          "expected_information_gain_bits": 0.36569,
+          "horizon_step": 3,
+          "hypothesis_id": "sci-77f4afce2a",
+          "mechanism_family": "content_slot_latent_bridge",
+          "open_contradictions": 0,
+          "origin_kind": "anomaly_driven",
+          "retention_guard_required": true,
+          "target_domain": "causal"
+        }
+      ],
+      "operating_mode": "adaptive",
+      "parent_immutable_verified": true,
+      "parent_state_digest": "8f89693381cb96cd102c93cc3af535dfa98a87d4e8115e3b57ee78b5fca5419f",
+      "queue_summary": {
+        "active_leases": 0,
+        "max_concurrent_leases": 2,
+        "status_counts": {
+          "completed": 2
+        },
+        "total_jobs": 2
+      },
+      "registered_for_review": [],
+      "rejected_candidates": [
+        "p3_cross_doma_cross_bank",
+        "p3_bayesian_e_cross_bank"
+      ],
+      "schema": "vincent-autonomous-scientist-v3",
+      "selected_hypothesis": {
+        "anomaly_ids": [
+          "anom-ret-fa17763609",
+          "anom-dom-8100ef7d94"
+        ],
+        "combined_finding_ids": [
+          "algo-chunk-grad-v1",
+          "algo-fused-swiglu-v1"
+        ],
+        "competing_explanations": [
+          "Composing mechanisms from 'algo-chunk-grad-v1' and 'algo-fused-swiglu-v1' yields super-additive generalization + efficiency.",
+          "Combining distinct findings increases interference/compute cost with zero net gain over single arms."
+        ],
+        "discriminating_plan": {
+          "control_arm": "strongest_single_baseline_control",
+          "decision_rule_a": "fresh_excess >= 0.02 AND retention_delta >= -0.02",
+          "decision_rule_b": "fresh_excess < 0.02 OR wall_time_regression > 2.5x without accuracy gain",
+          "discriminating_observable": "fresh_confirmation_excess_AND_gain_per_cpu_second",
+          "expected_information_gain_bits": 0.39039,
+          "explanation_a": "Composing mechanisms from 'algo-chunk-grad-v1' and 'algo-fused-swiglu-v1' yields super-additive generalization + efficiency.",
+          "explanation_b": "Combining distinct findings increases interference/compute cost with zero net gain over single arms.",
+          "intervention_arm": "composed_cross_finding_dag",
+          "plan_id": "disc-comb-48778899db"
+        },
+        "epistemic_status": "diagnostic_intervention",
+        "expected_information_gain_bits": 0.39039,
+        "falsification_criterion": "fresh_excess < 0.02 OR wall_time_regression > 2.5x without accuracy gain",
+        "hypothesis_id": "sci-comb-48778899db",
+        "mechanism_family": "cross_bank_salience_routing",
+        "metadata": {},
+        "origin_kind": "cross_finding_synthesis",
+        "prior_probability": 0.51,
+        "recommended_primitives": [
+          "causal_salience_attn",
+          "cross_bank_mixer",
+          "discovered_propagation"
+        ],
+        "requires_retention_protection": true,
+        "revised_from_hypothesis_id": null,
+        "statement": "Cross-finding synthesis combining 'algo-chunk-grad-v1' with 'algo-fused-swiglu-v1' to address 'causal' weakness while maintaining compute efficiency and retention.",
+        "target_domain": "causal",
+        "uncertainty_std": 0.2236
+      },
+      "strategy_comparison": {
+        "adaptive_beats_conventional_control": false,
+        "adaptive_beats_fixed_control": false,
+        "adaptive_beats_random_control": true,
+        "adaptive_vri_best_accuracy": 0.45833,
+        "adaptive_vri_best_retention": 0.5,
+        "adaptive_vri_mean_accuracy": 0.45833,
+        "baseline_untrained_target": 0.25,
+        "fixed_search_control": {
+          "confirmation_accuracy": 0.47917,
+          "retention_accuracy": 0.5
+        },
+        "fresh_confirmation_panel_digest": "8dd4420d89b7e91cd26b4d28784165b4ac690b8170aa3059e5bc8a590a87d4d1",
+        "parameter_matched_residual_control": {
+          "confirmation_accuracy": 0.4375,
+          "retention_accuracy": 0.5
+        },
+        "random_search_control": {
+          "confirmation_accuracy": 0.4375,
+          "retention_accuracy": 0.5
+        },
+        "strong_conventional_control": {
+          "confirmation_accuracy": 0.45833,
+          "retention_accuracy": 0.5
+        }
+      },
+      "strategy_updates": [
+        {
+          "consecutive_failures": {
+            "anchor_protected_evolution": 0,
+            "bayesian_eig_design": 0,
+            "cross_domain_transfer_qd": 1,
+            "differentiable_stability_search": 1,
+            "symbolic_math_composite": 1
+          },
+          "elite_updated": true,
+          "excess_over_strong_control": -0.02084,
+          "proposal_id": "p3prop-5ae35a83389a",
+          "qd_coverage_cells": 3,
+          "qualified": false,
+          "retention_delta": -0.25,
+          "scientific_reward": -0.68545,
+          "strategy_arm": "cross_domain_transfer_qd",
+          "target_domain": "causal",
+          "weights_after": {
+            "anchor_protected_evolution": 0.46572,
+            "bayesian_eig_design": 0.46572,
+            "cross_domain_transfer_qd": 0.02791,
+            "differentiable_stability_search": 0.02032,
+            "symbolic_math_composite": 0.02032
+          },
+          "weights_before": {
+            "anchor_protected_evolution": 0.32624,
+            "bayesian_eig_design": 0.32624,
+            "cross_domain_transfer_qd": 0.32624,
+            "differentiable_stability_search": 0.01064,
+            "symbolic_math_composite": 0.01064
+          }
+        },
+        {
+          "consecutive_failures": {
+            "anchor_protected_evolution": 0,
+            "bayesian_eig_design": 1,
+            "cross_domain_transfer_qd": 1,
+            "differentiable_stability_search": 1,
+            "symbolic_math_composite": 1
+          },
+          "elite_updated": true,
+          "excess_over_strong_control": -0.02083,
+          "proposal_id": "p3prop-b75742e7fdab",
+          "qd_coverage_cells": 4,
+          "qualified": false,
+          "retention_delta": -0.25,
+          "scientific_reward": -0.68543,
+          "strategy_arm": "bayesian_eig_design",
+          "target_domain": "causal",
+          "weights_after": {
+            "anchor_protected_evolution": 0.79723,
+            "bayesian_eig_design": 0.05867,
+            "cross_domain_transfer_qd": 0.05867,
+            "differentiable_stability_search": 0.04272,
+            "symbolic_math_composite": 0.04272
+          },
+          "weights_before": {
+            "anchor_protected_evolution": 0.46572,
+            "bayesian_eig_design": 0.46572,
+            "cross_domain_transfer_qd": 0.02791,
+            "differentiable_stability_search": 0.02032,
+            "symbolic_math_composite": 0.02032
+          }
+        }
+      ],
+      "subsequent_hypothesis": {
+        "anomaly_ids": [
+          "anom-ret-fa17763609",
+          "anom-dom-8100ef7d94"
+        ],
+        "combined_finding_ids": [],
+        "competing_explanations": [
+          "Revised mechanism 'anchor_protected_memory' corrects failure mode (did_not_beat_strong_control(fixed_search_control):-0.0208<0.0200; retention_drop_exceeded:-0.2500<-0.0200; did_not_beat_strong_control(fixed_search_control):-0.0208<0.0200; retention_drop_exceeded:-0.2500<-0.0200) and beats strong controls.",
+          "Task bottleneck lies in data/curriculum representation rather than pre-head architectural bias."
+        ],
+        "discriminating_plan": {
+          "control_arm": "strongest_prior_control_plus_replay",
+          "decision_rule_a": "excess_over_strong_control >= 0.02 AND retention_delta >= -0.02",
+          "decision_rule_b": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+          "discriminating_observable": "fresh_confirmation_excess_AND_zero_retention_regression",
+          "expected_information_gain_bits": 0.41148,
+          "explanation_a": "Revised mechanism 'anchor_protected_memory' corrects failure mode (did_not_beat_strong_control(fixed_search_control):-0.0208<0.0200; retention_drop_exceeded:-0.2500<-0.0200; did_not_beat_strong_control(fixed_search_control):-0.0208<0.0200; retention_drop_exceeded:-0.2500<-0.0200) and beats strong controls.",
+          "explanation_b": "Task bottleneck lies in data/curriculum representation rather than pre-head architectural bias.",
+          "intervention_arm": "revised_anchor_protected_memory",
+          "plan_id": "disc-rev-136b2c5925"
+        },
+        "epistemic_status": "diagnostic_intervention",
+        "expected_information_gain_bits": 0.41148,
+        "falsification_criterion": "excess_over_strong_control < 0.02 OR retention_delta < -0.02",
+        "hypothesis_id": "sci-rev-8c37185c63",
+        "mechanism_family": "anchor_protected_memory",
+        "metadata": {
+          "prior_failure_reasons": [
+            "did_not_beat_strong_control(fixed_search_control):-0.0208<0.0200",
+            "retention_drop_exceeded:-0.2500<-0.0200",
+            "did_not_beat_strong_control(fixed_search_control):-0.0208<0.0200",
+            "retention_drop_exceeded:-0.2500<-0.0200"
+          ]
+        },
+        "origin_kind": "theory_revision",
+        "prior_probability": 0.5535,
+        "recommended_primitives": [
+          "stability_residual_gate",
+          "gated_recurrence",
+          "discovered_activation"
+        ],
+        "requires_retention_protection": true,
+        "revised_from_hypothesis_id": "sci-comb-48778899db",
+        "statement": "Theory revision of 'sci-comb-48778899db': Prior theory suffered retention degradation; revising to enforce adaptive-scope + anchor-regularized zero-init residual pathways.",
+        "target_domain": "causal",
+        "uncertainty_std": 0.2636
+      }
+    },
+    "external_llm_api_used": false,
+    "fresh_confirmation_panels_distinct": true,
+    "frontier_creativity_claimed": false,
+    "indefinite_scheduling_blocked": true,
+    "interruption_continuation_proof": {
+      "cycle1_checkpoint_sha256": "d88abeb998302301960af8d5b7c2238c6d99ce7b8e245425d560a83d00b874a2",
+      "cycle1_knowledge_digest": "88ceaa15fb5b97aad44302dccade78e0b95e5a77c4f44e6c20a1b23aca4f2a6c",
+      "cycle2_checkpoint_sha256": "8cc522124839399f60c2b4842a91527754c5156f68abcf95b0fb62c9d28a8778",
+      "cycle2_knowledge_digest": "554bddef81800c7dc78a2a28e15a2b4ce670f3a7777d88aedb5285020df87401",
+      "rollback_verified": true
+    },
+    "isolation": {
+      "cpu_only": true,
+      "cuda_visible_devices": "",
+      "deterministic_algorithms": true,
+      "torch_threads": 2,
+      "torch_version": "2.11.0+cpu"
+    },
+    "native_617m_topology_compatibility": {
+      "added_parameters": 13476,
+      "arbitrary_parameter_ceiling": null,
+      "canonical_parameter_inventory": 617426443,
+      "detached_cleanly": true,
+      "discovered_primitives_used": 1,
+      "function_preserved": true,
+      "max_abs_logit_diff": 0,
+      "native_blocks": 56,
+      "native_peers": 27
+    },
+    "parent_immutable_verified": true,
+    "process_memory": {
+      "peak_rss_bytes": 473313280,
+      "peak_virtual_bytes": 904605696,
+      "rss_bytes": 468004864,
+      "virtual_bytes": 898969600
+    },
+    "programmes_manifest": {
+      "canonical_baseline": {
+        "arbitrary_parameter_ceiling": null,
+        "banks": 27,
+        "blocks": 56,
+        "parameters": 617426443
+      },
+      "programmes": {
+        "A": {
+          "code": "A",
+          "falsification_gates": [
+            "excess_over_strongest_control >= 0.02 on fresh confirmation panel",
+            "retention_delta >= -0.02 across >= 2 seeds",
+            "holm_adjusted_p <= 0.10"
+          ],
+          "native_integration_hook": "vincent.factory.orchestrator.NativeUnifiedBridge",
+          "open_scientific_questions": [
+            "Which inductive biases and trace-structured objectives improve compositional & OOD reasoning without degrading retained domains?",
+            "Can discovered memory-gating laws outperform conventional replay on trading PnL/risk arithmetic and counterfactual causal chains?"
+          ],
+          "predetermined_solution_assumed": false,
+          "primary_metrics": [
+            "fresh_confirmation_accuracy",
+            "ood_accuracy",
+            "counterfactual_consistency",
+            "retention_delta"
+          ],
+          "programme_id": "prog-A-neural-intelligence",
+          "required_controls": [
+            "conventional_unexpanded",
+            "parameter_matched_residual",
+            "fixed_search",
+            "random_search"
+          ],
+          "retention_domains": [
+            "logic",
+            "arithmetic"
+          ],
+          "specialization_phase": "trading_first",
+          "target_domains": [
+            "trading",
+            "causal",
+            "composition",
+            "conflicting"
+          ],
+          "title": "Programme A — Neural Intelligence (Trading-First & General Reasoning)"
+        },
+        "B": {
+          "code": "B",
+          "falsification_gates": [
+            "max_abs_step0_logit_diff <= 1e-6 on 27-bank/56-block VincentNativeLM",
+            "discovered primitive must beat parameter-matched featureless residual control"
+          ],
+          "native_integration_hook": "vincent.scientist.arch_invention.ExpandableArchitectureInventor.verify_native_617m_topology_compatibility",
+          "open_scientific_questions": [
+            "Can dynamically discovered composite primitives (cross-bank mixers, error-verification gates, latent routers) beat static cognitive templates?",
+            "Which math-discovered activation/stability equations preserve gradient health across multi-hop depths?"
+          ],
+          "predetermined_solution_assumed": false,
+          "primary_metrics": [
+            "fresh_confirmation_accuracy",
+            "excess_over_strong_control",
+            "step0_logit_preservation",
+            "gain_per_cpu_second"
+          ],
+          "programme_id": "prog-B-architecture-invention",
+          "required_controls": [
+            "conventional_unexpanded",
+            "parameter_matched_residual",
+            "fixed_search",
+            "random_search"
+          ],
+          "retention_domains": [
+            "logic"
+          ],
+          "specialization_phase": "trading_first",
+          "target_domains": [
+            "causal",
+            "relational",
+            "contextual",
+            "trading"
+          ],
+          "title": "Programme B — Autonomous Architecture Invention"
+        },
+        "C": {
+          "code": "C",
+          "falsification_gates": [
+            "static AST security audit passed",
+            "max_abs_error <= algorithm_tolerance",
+            "measured speedup >= 1.15x OR memory_reduction >= 1.5x"
+          ],
+          "native_integration_hook": "vincent.scientist.algo_engineering.ComputeEngineeringLab",
+          "open_scientific_questions": [
+            "Which restricted-IR CPU algorithms (prefix cache reuse, microbatch chunking, blockwise int8 moment codecs, sparse participation) reduce wall time or peak RAM while keeping numeric drift below strict bounds?",
+            "Do fused CPU kernels outperform PyTorch reference BLAS on Vincent's actual tensor widths, or should they be honestly rejected?"
+          ],
+          "predetermined_solution_assumed": false,
+          "primary_metrics": [
+            "speedup_ratio",
+            "memory_reduction_ratio",
+            "max_abs_error",
+            "security_audit_passed"
+          ],
+          "programme_id": "prog-C-computational-engineering",
+          "required_controls": [
+            "exact_dense_reference_cpu"
+          ],
+          "retention_domains": [
+            "logic"
+          ],
+          "specialization_phase": "general_intelligence",
+          "target_domains": [
+            "algorithmic",
+            "trading"
+          ],
+          "title": "Programme C — Computational Engineering Research"
+        },
+        "D": {
+          "code": "D",
+          "falsification_gates": [
+            "arbitrary_parameter_ceiling is None",
+            "function_preserved == True at step 0",
+            "immutable parent checkpoint digest unchanged",
+            "separate private admission + owner approval required before actual 617M execution"
+          ],
+          "native_integration_hook": "vincent.factory.expansion.ProgressiveExpansionEngine",
+          "open_scientific_questions": [
+            "Under what capacity-saturation and retention conditions does expanding beyond 617,426,443 parameters (27 banks, 56 blocks) justify its free-CPU/RAM/storage cost?",
+            "Can function-preserving expansion + anchor protection prevent forgetting while scaling trading-first and general reasoning capacity?"
+          ],
+          "predetermined_solution_assumed": false,
+          "primary_metrics": [
+            "projected_total_parameters",
+            "retention_delta",
+            "fresh_confirmation_excess",
+            "ram_feasibility"
+          ],
+          "programme_id": "prog-D-progressive-expansion",
+          "required_controls": [
+            "unexpanded_617m_matched_steps",
+            "parameter_matched_residual"
+          ],
+          "retention_domains": [
+            "logic",
+            "arithmetic"
+          ],
+          "specialization_phase": "trading_first",
+          "target_domains": [
+            "trading",
+            "scientific",
+            "planning",
+            "causal"
+          ],
+          "title": "Programme D — Progressive Intelligence Expansion Beyond 617M Parameters"
+        }
+      },
+      "schema": "vincent-autonomous-scientist-v3",
+      "trading_first_specialization": true
+    },
+    "receipt_sha256": "05532e37645f795ca2908869d638a88e30de76bd4f149f15bb27430c925d1d51",
+    "scheduler_state": {
+      "active_lease": null,
+      "human_approval_gates": {
+        "canonical_promotion_cleared": false,
+        "indefinite_scheduling_cleared": false
+      },
+      "indefinite_scheduling_active": false,
+      "progress_reports": [
+        {
+          "cycle_index": 1,
+          "qualified_count": 0,
+          "rejected_count": 3,
+          "tick": 1,
+          "wall_seconds": 16.1658,
+          "worker_id": "public-cpu-worker-1"
+        },
+        {
+          "cycle_index": 2,
+          "qualified_count": 0,
+          "rejected_count": 2,
+          "tick": 2,
+          "wall_seconds": 14.9888,
+          "worker_id": "public-cpu-worker-2"
+        }
+      ],
+      "schema": "vincent-autonomous-scientist-v3",
+      "ticks_completed": 2,
+      "total_wall_seconds": 31.1546
+    },
+    "schema": "vincent-autonomous-scientist-v3",
+    "scope": "phase3_public_synthetic_cpu_validation",
+    "total_wall_seconds": 31.5312,
+    "work_integration_envelope_digest": "9c39b854d00fc23769f02add5538014cd700419596a9c36509af2db878cf930e"
+  }
+}
