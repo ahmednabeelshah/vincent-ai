@@ -1,0 +1,66 @@
+name: Vincent offline research lab
+on:
+  push:
+    branches: [research/vincent-unified-autonomous-lab]
+    paths: ['vincent/lab/**', 'tests/test_vans_*.py', '.github/workflows/vincent-lab.yml']
+permissions:
+  contents: read
+concurrency:
+  group: vincent-bounded-lab
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Check isolation and install CPU lock
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Contract tests
+        run: |
+          python - <<'PY'
+          import unittest
+          from experiments.v9b_engine.resources import enter
+          print("ADMISSION", enter(threads=2), flush=True)
+          tests = unittest.defaultTestLoader.discover('tests',pattern='test_vans_*.py')
+          assert tests.countTestCases() >= 2
+          if not unittest.TextTestRunner(verbosity=2).run(tests).wasSuccessful():
+              raise SystemExit(1)
+          PY
+      - name: Matched trading context intervention
+        if: contains(github.event.head_commit.message, '[trace-study]')
+        run: |
+          mkdir -p evidence
+          timeout 480s python - <<'PY'
+          import json
+          from experiments.v9b_engine.resources import enter,memory
+          print("ADMISSION",enter(threads=2),flush=True)
+          from vincent.lab.trace import run
+          result=run()
+          result['resources']=memory()
+          with open('evidence/trace.json','w') as f:
+              json.dump(result,f,allow_nan=False)
+          result.pop('outcomes')
+          print("TRACE_RESULT",json.dumps(result,allow_nan=False),flush=True)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success() && hashFiles('evidence/**') != ''
+        with:
+          name: vincent-public-lab
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
