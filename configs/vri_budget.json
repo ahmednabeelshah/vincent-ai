@@ -1,0 +1,19 @@
+{
+  "max_cpu_threads": 2,
+  "max_ram_mib": 2048,
+  "max_wall_seconds": 180.0,
+  "max_training_tokens": 200000,
+  "max_disk_mib": 256,
+  "max_candidates_per_cycle": 6,
+  "max_steps_per_candidate": 80,
+  "max_seeds_per_verification": 2,
+  "max_evolution_generations": 6,
+  "max_evolution_population": 12,
+  "max_cycles_per_session": 4,
+  "allow_gpu": false,
+  "allow_paid_compute": false,
+  "allow_external_llm_api": false,
+  "allow_auto_promotion": false,
+  "allow_indefinite_scheduling": false,
+  "allow_private_checkpoint_access": false
+}

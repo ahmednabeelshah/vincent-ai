@@ -1,0 +1,14 @@
+{
+  "schema": "vincent-research-intelligence-v1",
+  "vif_bridge_contract": "vri-vif-contract-v1",
+  "default_operating_mode": "adaptive",
+  "supported_operating_modes": ["assisted", "autonomous", "adaptive"],
+  "trading_first_specialization": true,
+  "indefinite_scheduling_enabled": false,
+  "auto_promotion_enabled": false,
+  "external_llm_api_enabled": false,
+  "budget_file": "configs/vri_budget.json",
+  "canonical_model_branch": "research/vincent-unified",
+  "intelligence_factory_branch": "research/vincent-intelligence-factory",
+  "vri_development_branch": "research/vincent-research-intelligence"
+}
