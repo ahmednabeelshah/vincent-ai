@@ -1,0 +1,48 @@
+{
+  "kind": "public-native-shaped-synthetic-contract",
+  "actual_model": false,
+  "source": "6e3e13fd469ee800a4d94e5b892935c2482dad88",
+  "run_id": 50208985790,
+  "job_id": 154848711321,
+  "conclusion": "success",
+  "admission": {
+    "cpu_count": 2,
+    "address_limit": 13403992883,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "github-public",
+    "available_bytes": 15769403392,
+    "budget_ceiling": 13403992883
+  },
+  "result": {
+    "fixture_scale": 0.03,
+    "peers": 27,
+    "blocks": 56,
+    "parent_parameters": 2770315,
+    "adapter_parameters": 17856,
+    "disabled_bit_parity": true,
+    "zero_initialized_bit_parity": true,
+    "prefix_causality": true,
+    "batch_permutation": true,
+    "repeat_reset": true,
+    "parent_unchanged": true,
+    "optimizer_state_continuation": true,
+    "projection_grad": [
+      0.049088671803474426,
+      0.04908027499914169
+    ],
+    "training_loss": [
+      7.0888190269470215,
+      7.086595058441162
+    ],
+    "two_step_and_restore_s": 0.15526371099999636,
+    "actual_weights": false
+  },
+  "previous_failure": {
+    "source": "4b3b67283c7706c5ee1af929cc702888fd47b1bd",
+    "run_id": 50208951456,
+    "job_id": 154848379750,
+    "reason": "scalar byte view requires flattening before reinterpretation"
+  },
+  "gate": "HOLD_NATIVE_ACTUAL_AND_CANONICAL_JOURNAL_MODE_PARITY"
+}
