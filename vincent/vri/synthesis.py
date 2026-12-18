@@ -72,7 +72,11 @@ class TypedIRInstruction:
         require(len(self.inputs) >= 1, f"IR instruction {self.out_var} requires >= 1 input")
 
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)\n\n\n@dataclass(frozen=True)\nclass TypedAlgorithmIR:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class TypedAlgorithmIR:
     """Typed, operator-validated intermediate representation for a candidate algorithm."""
 
     ir_id: str
