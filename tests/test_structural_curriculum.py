@@ -40,3 +40,16 @@ def test_teacher_immutable_and_kl_gradient():
     assert any(p.grad is not None and p.grad.abs().sum()>0 for p in model.parameters())
     assert all(p.grad is None for p in teacher.parameters())
     assert before==model_state_digest(teacher)
+
+
+def test_holm_family_accepts_ninety_prespecified_contrasts():
+    from vincent.research_v2.search_gate import finalize_family
+    panels = [
+        dict(label=f"panel-{i}", binding=f"binding-{i}", comparisons=[
+            dict(control=f"control-{j}", candidate="candidate",
+                 two_sided_signflip_p=0.5, mean_delta=0.0, ci95_low=0.0)
+            for j in range(10)
+        ])
+        for i in range(9)
+    ]
+    assert len(finalize_family(panels)) == 90
