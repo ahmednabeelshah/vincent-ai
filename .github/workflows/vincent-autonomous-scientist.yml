@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        suite: [unit-tests, phase3-validate]
+        suite: [unit-tests, phase3-validate, independent-five-seed]
     env:
       VINCENT_CPU_PROFILE: github-public
       CUDA_VISIBLE_DEVICES: ''
@@ -70,3 +70,9 @@ jobs:
           )
           print("PHASE3_VALIDATION_RECEIPT", json.dumps(receipt, sort_keys=True), flush=True)
           PY
+
+      - name: Independent public five-seed replication, ablation, trading output audit
+        if: matrix.suite == 'independent-five-seed'
+        run: |
+          python -m unittest -v tests.test_scientist_audit
+          python -m vincent.scientist.five_seed_campaign
