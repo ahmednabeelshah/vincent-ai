@@ -3,18 +3,23 @@
   "head_sha": "b9a2c638b5aa1cb2d51e8aa45c23cc14535b4d94",
   "run_id": 50244779541,
   "job_id": 154965680996,
+  "review_ci_run_id": 50244779507,
+  "workflow": ".github/workflows/vincent-decision-credit.yml",
   "conclusion": "success",
   "tests": 4,
   "failures": 0,
   "errors": 0,
-  "actual_model": false,
   "logs_inspected": true,
-  "matched_foil_control": true,
-  "causal_label_alignment": true,
-  "distinct_finite_gradients": true,
-  "antithetic_step0_bitwise_parity": true,
-  "antithetic_step0_inner_gradients_nonzero": true,
-  "dual_rate_param_separation_verified": true,
+  "actual_model": false,
+  "verified_contracts": [
+    "exact_alignment_matched_foil_and_no_future_index",
+    "same_ce_different_contrast_and_gradients",
+    "no_valid_distinct_shuffle_or_wrong_labels",
+    "antithetic_step0_bitwise_parity_and_nonzero_inner_gradients"
+  ],
+  "runner_cpu_count": 2,
   "runner_address_limit": 13176870707,
-  "runner_cpu_count": 2
+  "runner_available_bytes": 15502200832,
+  "torch_version": "2.11.0+cpu",
+  "python_version": "3.12.16"
 }

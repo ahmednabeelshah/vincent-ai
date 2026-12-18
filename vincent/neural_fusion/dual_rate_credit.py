@@ -1,13 +1,18 @@
-"""Native Dual-Rate Anchor + Antithetic Zero-Init Adapter for First-Divergence Decision Credit.
+"""Native Dual-Rate Anchor + Antithetic Zero-Init + Replay-KL Adapter for First-Divergence Decision Credit.
 
 Unifies Phase 1/2 native decision-credit (`vincent/neural_fusion/decision_credit.py`)
-with Phase 3's retention-preserving Dual-Rate Anchor and Antithetic Zero-Init
-mechanism on branch `research/vincent-integrated-intelligence`:
+with Phase 3's retention-preserving Dual-Rate Anchor, Fisher weighting, frozen-teacher
+answer-focused KL guard, and Antithetic Zero-Init mechanism on branch
+`research/vincent-integrated-intelligence`:
   - `NativeAntitheticExtension`: guarantees exact bitwise step-0 parity with parent
     while providing immediate non-zero step-0 gradients through inner layers.
-  - `dual_rate_credit_step`: separates backbone vs extension learning rates, applies
-    L2 backbone anchor regularization against the immutable step-0 snapshot, and
-    evaluates identical matched `conventional` / `paired` / `shuffled` credit arms.
+  - `build_dual_rate_param_groups`: separates backbone vs extension learning rates
+    and captures immutable step-0 backbone anchors.
+  - `dual_rate_anchor_credit_loss`: matched `conventional` / `paired` / `shuffled`
+    credit arms plus L2 (or Fisher-weighted) backbone anchor penalty.
+  - `dual_rate_retention_credit_loss`: full unified native objective combining
+    matched decision-credit + frozen-teacher answer-focused replay KL + replay CE +
+    L2/Fisher backbone anchor penalty.
 
 Developmental public-fixture contract only; zero private corpus/acceptance access,
 zero automatic promotion, immutable parent preserved.
@@ -16,13 +21,18 @@ from __future__ import annotations
 
 import copy
 import math
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import torch
 from torch import nn
 from torch.nn import functional as F
 
-from .decision_credit import DecisionPlan, credit_loss
+from .decision_credit import (
+    DecisionPlan,
+    ReplayAnchorPlan,
+    credit_loss,
+    retention_protected_credit_loss,
+)
 
 
 class NativeAntitheticExtension(nn.Module):
@@ -84,6 +94,25 @@ def build_dual_rate_param_groups(
     return groups, anchor_map
 
 
+def _compute_anchor_penalty(
+    model: nn.Module,
+    anchor_map: Dict[str, torch.Tensor],
+    ref_tensor: torch.Tensor,
+    fisher_weights: Optional[Dict[str, torch.Tensor]] = None,
+) -> torch.Tensor:
+    anc = ref_tensor.new_zeros(())
+    if not anchor_map:
+        return anc
+    for name, p in model.named_parameters():
+        if name in anchor_map:
+            diff_sq = (p - anchor_map[name]).pow(2)
+            if fisher_weights and name in fisher_weights:
+                anc = anc + (fisher_weights[name] * diff_sq).mean()
+            else:
+                anc = anc + diff_sq.mean()
+    return anc
+
+
 def dual_rate_anchor_credit_loss(
     model: nn.Module,
     ids: torch.Tensor,
@@ -93,18 +122,57 @@ def dual_rate_anchor_credit_loss(
     *,
     anchor_map: Dict[str, torch.Tensor],
     anchor_weight: float = 0.04,
+    fisher_weights: Optional[Dict[str, torch.Tensor]] = None,
     memory_enabled: bool = False,
 ) -> Tuple[torch.Tensor, Dict[str, Any]]:
-    """Compute matched first-divergence decision-credit loss plus backbone L2 anchor penalty."""
+    """Compute matched first-divergence decision-credit loss plus backbone L2/Fisher anchor penalty."""
     base_loss, rec = credit_loss(model, ids, labels, plan, arm, memory_enabled=memory_enabled)
-    anc = base_loss.new_zeros(())
-    if anchor_weight > 0.0 and anchor_map:
-        for name, p in model.named_parameters():
-            if name in anchor_map:
-                anc = anc + (p - anchor_map[name]).pow(2).mean()
-        total_loss = base_loss + float(anchor_weight) * anc
-    else:
-        total_loss = base_loss
+    anc = _compute_anchor_penalty(model, anchor_map, base_loss, fisher_weights=fisher_weights) if anchor_weight > 0.0 else base_loss.new_zeros(())
+    total_loss = base_loss + float(anchor_weight) * anc if anchor_weight > 0.0 else base_loss
     if not bool(torch.isfinite(total_loss).item()):
         raise ValueError("Non-finite dual-rate anchor credit loss")
+    return total_loss, {**rec, "anchor_penalty": anc.detach(), "total_loss": total_loss.detach()}
+
+
+def dual_rate_retention_credit_loss(
+    model: nn.Module,
+    ids: torch.Tensor,
+    labels: torch.Tensor,
+    plan: DecisionPlan,
+    arm: str,
+    *,
+    replay_ids: torch.Tensor,
+    replay_labels: torch.Tensor,
+    teacher_replay_logits: torch.Tensor,
+    replay_plan: ReplayAnchorPlan,
+    anchor_map: Dict[str, torch.Tensor],
+    anchor_weight: float = 0.04,
+    fisher_weights: Optional[Dict[str, torch.Tensor]] = None,
+    replay_ce_weight: float = 0.5,
+    kl_weight: float = 0.9,
+    kl_temp: float = 2.0,
+    memory_enabled: bool = False,
+) -> Tuple[torch.Tensor, Dict[str, Any]]:
+    """Unified native objective: matched credit + answer-focused replay KL + L2/Fisher backbone anchor."""
+    if anchor_weight < 0.0:
+        raise ValueError("anchor_weight must be non-negative")
+    ret_loss, rec = retention_protected_credit_loss(
+        model,
+        ids,
+        labels,
+        plan,
+        arm,
+        replay_ids=replay_ids,
+        replay_labels=replay_labels,
+        teacher_replay_logits=teacher_replay_logits,
+        replay_plan=replay_plan,
+        memory_enabled=memory_enabled,
+        replay_ce_weight=replay_ce_weight,
+        kl_weight=kl_weight,
+        kl_temp=kl_temp,
+    )
+    anc = _compute_anchor_penalty(model, anchor_map, ret_loss, fisher_weights=fisher_weights) if anchor_weight > 0.0 else ret_loss.new_zeros(())
+    total_loss = ret_loss + float(anchor_weight) * anc if anchor_weight > 0.0 else ret_loss
+    if not bool(torch.isfinite(total_loss).item()):
+        raise ValueError("Non-finite dual-rate retention credit loss")
     return total_loss, {**rec, "anchor_penalty": anc.detach(), "total_loss": total_loss.detach()}

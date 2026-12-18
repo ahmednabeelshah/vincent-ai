@@ -1,13 +1,19 @@
-"""New first-divergence native objective and dual-rate anchor contracts; public fixture only."""
+"""New first-divergence native objective, replay-KL retention guard, and dual-rate anchor contracts; public fixture only."""
 import unittest
 import torch
 from torch import nn
 from torch.nn import functional as F
-from vincent.neural_fusion.decision_credit import freeze_pairs, credit_loss
+from vincent.neural_fusion.decision_credit import (
+    credit_loss,
+    freeze_pairs,
+    freeze_replay_anchor,
+    retention_protected_credit_loss,
+)
 from vincent.neural_fusion.dual_rate_credit import (
     NativeAntitheticExtension,
     build_dual_rate_param_groups,
     dual_rate_anchor_credit_loss,
+    dual_rate_retention_credit_loss,
 )
 
 
@@ -16,6 +22,12 @@ def batch():
                         [1, 6, 5, 13, 2, 0], [1, 4, 3, 5, 14, 2]])
     labels = torch.tensor([[-100, -100, 5, 11, 2, -100], [-100, -100, -100, 5, 12, 2],
                            [-100, -100, 5, 13, 2, -100], [-100, -100, -100, 5, 14, 2]])
+    return ids, labels
+
+
+def replay_batch():
+    ids = torch.tensor([[1, 3, 4, 15, 2, 0], [1, 7, 6, 16, 2, 0]])
+    labels = torch.tensor([[-100, -100, -100, 15, 2, -100], [-100, -100, -100, 16, 2, -100]])
     return ids, labels
 
 
@@ -86,6 +98,79 @@ class Credit(unittest.TestCase):
         with self.assertRaises(ValueError):
             freeze_pairs(ids, labels, eos_id=2, pad_id=0)
 
+    def test_retention_protected_credit_zero_kl_at_init_and_positive_on_nonuniform_drift(self):
+        ids, labels = batch()
+        r_ids, r_labels = replay_batch()
+        p = freeze_pairs(ids, labels, eos_id=2, pad_id=0)
+        m = Fixture()
+        with torch.no_grad():
+            t_logits = m(r_ids, r_labels)["logits"].detach().clone()
+        rp = freeze_replay_anchor(r_ids, r_labels, t_logits)
+        self.assertEqual(rp.answer_positions, 4)
+
+        grads = {}
+        for arm in ("conventional", "paired", "shuffled"):
+            m.zero_grad(set_to_none=True)
+            loss, rec = retention_protected_credit_loss(
+                m,
+                ids,
+                labels,
+                p,
+                arm,
+                replay_ids=r_ids,
+                replay_labels=r_labels,
+                teacher_replay_logits=t_logits,
+                replay_plan=rp,
+            )
+            self.assertAlmostEqual(float(rec["replay_kl_answer"]), 0.0, places=6)
+            self.assertAlmostEqual(float(rec["replay_kl_focused"]), 0.0, places=6)
+            self.assertEqual(rec["total_supervised_tokens"], 16)
+            loss.backward()
+            self.assertTrue(torch.isfinite(m.table.weight.grad).all())
+            grads[arm] = m.table.weight.grad.clone()
+
+        self.assertFalse(torch.equal(grads["paired"], grads["shuffled"]))
+        self.assertFalse(torch.equal(grads["paired"], grads["conventional"]))
+
+        # Non-uniform logit perturbation breaks softmax shift invariance -> KL must be strictly positive
+        with torch.no_grad():
+            m.table.weight[:, 0].add_(1.5)
+        _, rec_drifted = retention_protected_credit_loss(
+            m,
+            ids,
+            labels,
+            p,
+            "paired",
+            replay_ids=r_ids,
+            replay_labels=r_labels,
+            teacher_replay_logits=t_logits,
+            replay_plan=rp,
+        )
+        self.assertGreater(float(rec_drifted["replay_kl_answer"]), 1e-3)
+
+    def test_retention_protected_credit_rejects_tampered_replay_or_teacher(self):
+        ids, labels = batch()
+        r_ids, r_labels = replay_batch()
+        p = freeze_pairs(ids, labels, eos_id=2, pad_id=0)
+        m = Fixture()
+        with torch.no_grad():
+            t_logits = m(r_ids, r_labels)["logits"].detach().clone()
+        rp = freeze_replay_anchor(r_ids, r_labels, t_logits)
+
+        bad_r = r_ids.clone()
+        bad_r[0, 1] = 9
+        with self.assertRaises(ValueError):
+            retention_protected_credit_loss(
+                m, ids, labels, p, "paired", replay_ids=bad_r, replay_labels=r_labels, teacher_replay_logits=t_logits, replay_plan=rp
+            )
+
+        bad_t = t_logits.clone()
+        bad_t[0, 0, 0] += 0.5
+        with self.assertRaises(ValueError):
+            retention_protected_credit_loss(
+                m, ids, labels, p, "paired", replay_ids=r_ids, replay_labels=r_labels, teacher_replay_logits=bad_t, replay_plan=rp
+            )
+
 
 class TestDualRateNativeCredit(unittest.TestCase):
     def test_antithetic_step0_bitwise_parity_and_nonzero_inner_gradients(self):
@@ -94,11 +179,9 @@ class TestDualRateNativeCredit(unittest.TestCase):
         m_base = Fixture(with_dual_rate_ext=False)
         m_ext = Fixture(with_dual_rate_ext=True)
 
-        # Exact bitwise step-0 parity with base model
         with torch.no_grad():
             self.assertTrue(torch.equal(m_base(ids, labels)["logits"], m_ext(ids, labels)["logits"]))
 
-        # Dual-rate param separation & anchor penalty
         groups, anchor = build_dual_rate_param_groups(
             m_ext, extension_prefix="dual_rate_ext.", base_lr=4e-3, backbone_mult=0.55, extension_mult=1.9
         )
@@ -109,12 +192,61 @@ class TestDualRateNativeCredit(unittest.TestCase):
         loss, rec = dual_rate_anchor_credit_loss(m_ext, ids, labels, plan, "paired", anchor_map=anchor, anchor_weight=0.04)
         self.assertEqual(float(rec["anchor_penalty"].item()), 0.0)
         loss.backward()
-        # BOTH inner down AND up projections receive immediate nonzero gradients on step 0!
         self.assertGreater(float(m_ext.dual_rate_ext.down.weight.grad.abs().sum().item()), 0.0)
         self.assertGreater(float(m_ext.dual_rate_ext.up.weight.grad.abs().sum().item()), 0.0)
-        # Frozen antithetic references receive ZERO gradients
         self.assertIsNone(m_ext.dual_rate_ext.ref_down.weight.grad)
         self.assertIsNone(m_ext.dual_rate_ext.ref_up.weight.grad)
+
+    def test_unified_dual_rate_retention_credit_fisher_anchor_and_kl(self):
+        ids, labels = batch()
+        r_ids, r_labels = replay_batch()
+        plan = freeze_pairs(ids, labels, eos_id=2, pad_id=0)
+        m_ext = Fixture(with_dual_rate_ext=True)
+        with torch.no_grad():
+            t_logits = m_ext(r_ids, r_labels)["logits"].detach().clone()
+        rp = freeze_replay_anchor(r_ids, r_labels, t_logits)
+        _, anchor = build_dual_rate_param_groups(m_ext, extension_prefix="dual_rate_ext.")
+        fisher = {"table.weight": torch.full_like(m_ext.table.weight, 2.5)}
+
+        m_ext.zero_grad(set_to_none=True)
+        loss, rec = dual_rate_retention_credit_loss(
+            m_ext,
+            ids,
+            labels,
+            plan,
+            "paired",
+            replay_ids=r_ids,
+            replay_labels=r_labels,
+            teacher_replay_logits=t_logits,
+            replay_plan=rp,
+            anchor_map=anchor,
+            anchor_weight=0.05,
+            fisher_weights=fisher,
+        )
+        self.assertAlmostEqual(float(rec["replay_kl_answer"]), 0.0, places=6)
+        self.assertEqual(float(rec["anchor_penalty"]), 0.0)
+        loss.backward()
+        self.assertGreater(float(m_ext.dual_rate_ext.down.weight.grad.abs().sum().item()), 0.0)
+        self.assertGreater(float(m_ext.dual_rate_ext.up.weight.grad.abs().sum().item()), 0.0)
+
+        with torch.no_grad():
+            m_ext.table.weight[:, 0].add_(1.5)
+        _, rec_drifted = dual_rate_retention_credit_loss(
+            m_ext,
+            ids,
+            labels,
+            plan,
+            "paired",
+            replay_ids=r_ids,
+            replay_labels=r_labels,
+            teacher_replay_logits=t_logits,
+            replay_plan=rp,
+            anchor_map=anchor,
+            anchor_weight=0.05,
+            fisher_weights=fisher,
+        )
+        self.assertGreater(float(rec_drifted["replay_kl_answer"]), 1e-3)
+        self.assertGreater(float(rec_drifted["anchor_penalty"]), 0.1)
 
 
 if __name__ == "__main__":
