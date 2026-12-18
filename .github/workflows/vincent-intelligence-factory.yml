@@ -5,6 +5,7 @@ on:
     paths:
       - 'vincent/factory/**'
       - 'tests/test_intelligence_factory.py'
+      - 'tests/test_antithetic_expansion.py'
       - 'configs/factory_budget.json'
       - '.github/workflows/vincent-intelligence-factory.yml'
 permissions:
@@ -47,7 +48,7 @@ jobs:
           import json, unittest
           from experiments.v9b_engine.resources import enter
           print("FACTORY_RESOURCE", json.dumps(enter(threads=2)), flush=True)
-          suite = unittest.defaultTestLoader.loadTestsFromName("tests.test_intelligence_factory")
+          suite = unittest.defaultTestLoader.loadTestsFromNames(["tests.test_intelligence_factory", "tests.test_antithetic_expansion"])
           res = unittest.TextTestRunner(verbosity=2).run(suite)
           if not res.wasSuccessful():
               raise SystemExit(1)

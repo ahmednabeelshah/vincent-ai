@@ -20,7 +20,24 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from .antithetic import AntitheticResidualBranch
 from .contracts import FACTORY_SCHEMA_VERSION, model_state_digest, require, stable_digest
+
+
+class _NativeExtensionHook:
+    """Own the extension reference in a deepcopy-aware callable, not a closure.
+
+    When a parent is copied, Python's deepcopy memo maps this reference to
+    the copied module registered on the child. A closure would keep calling
+    the original parent's extension, even while the child is training.
+    """
+
+    def __init__(self, extension: nn.Module) -> None:
+        self.extension = extension
+
+    def __call__(self, _mod: nn.Module, args: Tuple[torch.Tensor, ...]) -> Tuple[torch.Tensor, ...]:
+        out = self.extension(args[0])
+        return (out[0],) if isinstance(out, tuple) else (out,)
 
 
 class FactoryRMSNorm(nn.Module):
@@ -374,6 +391,7 @@ class ArchitectureRegistry:
 
     def _register_defaults(self) -> None:
         self.register_component("residual_branch", lambda d_model, rank=16: ZeroInitResidualBlock(d_model, rank))
+        self.register_component("antithetic_residual", AntitheticResidualBranch)
         # Canonical Vincent 617.43M inventory spec (metadata blueprint; no arbitrary ceiling)
         self.register_template(
             ArchitectureSpec(
@@ -545,13 +563,7 @@ class ArchitectureCompiler:
         module = self.registry.build_component(comp, d_model=int(model.d_model))
         model.add_module(comp.name, module)
 
-        def _hook(_mod: nn.Module, args: Tuple[torch.Tensor, ...]) -> Tuple[torch.Tensor, ...]:
-            out = module(args[0])
-            if isinstance(out, tuple):
-                return (out[0],)
-            return (out,)
-
-        handle = model.lm_head.register_forward_pre_hook(_hook)
+        handle = model.lm_head.register_forward_pre_hook(_NativeExtensionHook(module))
         if not hasattr(model, "_factory_extension_handles"):
             model._factory_extension_handles = {}
         model._factory_extension_handles[comp.name] = handle
