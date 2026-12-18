@@ -1,0 +1,66 @@
+name: Vincent Unified addressed memory refinement
+on:
+  push:
+    branches: [research/unified-dynamic-memory-20261218]
+    paths: ['experiments/vincent_unified/address_memory.py', '.github/workflows/vincent-unified-address-memory.yml']
+permissions:
+  contents: read
+concurrency:
+  group: vincent-unified-address-memory
+  cancel-in-progress: false
+jobs:
+  matched:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        seed: [5843, 6299, 7103]
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      NUMBA_THREADING_LAYER: workqueue
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify isolation and install pinned CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Five matched arms in independent processes
+        run: |
+          set -euo pipefail
+          seed=${{ matrix.seed }}
+          arms="attention full_recurrent gated anchored dual"
+          if [ "$seed" = 6299 ]; then arms="dual anchored gated full_recurrent attention"; fi
+          if [ "$seed" = 7103 ]; then arms="gated attention dual full_recurrent anchored"; fi
+          for arm in $arms; do
+            python -m experiments.vincent_unified.address_memory "$seed" "$arm" | tee "$arm.log"
+          done
+          python - <<'PY'
+          import json, pathlib
+          rs=[]
+          hashes=[]
+          for p in pathlib.Path('.').glob('*.log'):
+              lines=p.read_text().splitlines()
+              found=[l for l in lines if l.startswith('U_ADDRESS ')]
+              if not found: continue
+              assert len(found)==1
+              rs.append(json.loads(found[0].split(' ',1)[1]))
+              hashes.extend(l.split(' ',1)[1] for l in lines if l.startswith('U_ADDRESS_DATA '))
+          assert len(rs)==5 and len(set(hashes))==1 and len(hashes)==5
+          for k in ('initial','parameters','updates','examples','events','supervised_tokens'):
+              assert len({r[k] for r in rs})==1,k
+          print('U_ADDRESS_MATCHED',json.dumps({'arms':len(rs),'data_sha256':hashes[0],'seed':rs[0]['seed']}))
+          PY
