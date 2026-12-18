@@ -1,15 +1,21 @@
-"""Section 13: Phase 3 Public CPU Validation — Combined Distillation+Credit & Matched-Budget Cycles.
+"""Section 13: Phase 3 Public CPU Validation — Retention-Plasticity Frontier & Matched-Budget Cycles.
 
-Avoids repeating the already-archived 8-mechanism retention sweep (Run 50239783251,
-`docs/autonomous_scientist/receipts/50239783251.json`), preserves the negative
-activation result vs Tanh (`advmath-aceb9c939243`), and executes the next substantive
-scientific experiment:
-  - 6-arm `CombinedDistillCreditLab` study combining `parent_output_distillation` +
-    `first_divergence_credit` (answer-focused KL, dual-rate anchor, zero-shift frozen parent)
-    against matched controls on a fresh one-time confirmation panel under unchanged
-    `ImmutableAcceptancePolicy` (`max_retention_drop=0.02`, `min_excess_over_strong_control=0.02`).
-  - Feeds the exploratory-selected mechanism into a 2-cycle matched-budget autonomous
-    orchestration drill with interruption, SHA-256 restore, continuation, and rollback.
+Avoids repeating already-archived sweeps:
+  - Run `50239783251`: 8-mechanism retention sweep + negative activation result vs Tanh
+  - Run `50242479167`: 6-arm combined distillation+credit study (`dual_rate_anchor_distill_credit`
+    preserved 100% retention 0.75->0.75 with +0.1667 gain, while unconstrained controls dropped
+    retention by -0.0625 to -0.125)
+  - Run `468794554374217`: actual 617.43M / 520-tensor / 7.409 GB local exact continuation
+
+Executes the next substantive Phase 3 experiment:
+  1. 5-arm `RetentionFrontierLab` comparing 3 genuinely new selective retention-protection
+     mechanisms (`fisher_selective_dual_rate_credit`, `adaptive_kl_lagrange_credit`,
+     `two_phase_plasticity_consolidation`) against matched controls (`first_divergence_credit`,
+     `dual_rate_anchor_distill_credit`) with zero-leakage calibration-retention selection.
+  2. Feeds the calibration-retention-feasible exploratory winner into 2 matched-budget
+     autonomous cycles (`search_budget_matched == True`) under unchanged strict
+     `ImmutableAcceptancePolicy`, with interruption, SHA-256 restore, continuation & rollback.
+  3. Verifies 27-bank / 56-block `VincentNativeLM` compatibility & >617M scaling projection.
 """
 from __future__ import annotations
 
@@ -32,9 +38,9 @@ from .contracts import (
     require,
     stable_digest,
 )
-from .distill_credit_research import CombinedDistillCreditLab
 from .orchestrator import AutonomousResearchOrchestrator, ContinuousResearchScheduler
 from .programmes import export_programmes_manifest
+from .retention_frontier import RetentionFrontierLab
 from .verification import SealedVerificationAuthority
 from .work_integration import Phase12IntegrationAdapter
 
@@ -46,15 +52,16 @@ def run_phase3_validation_demo(
     budget: Optional[Phase3Budget] = None,
     include_native_617m_check: bool = True,
     steps_per_arm: int = 24,
-    run_combined_distill_credit_study: bool = True,
+    run_combined_distill_credit_study: bool = False,
+    run_retention_frontier_study: bool = True,
 ) -> Dict[str, Any]:
-    """Execute focused Phase 3 combined distillation+credit study + matched-budget autonomous cycles."""
+    """Execute Phase 3 Round 3 Retention-Plasticity Frontier + matched-budget autonomous cycles."""
     t0 = time.perf_counter()
     isolation = assert_public_cpu_isolation()
     budget = budget or Phase3Budget()
 
-    tmp_ctx = tempfile.TemporaryDirectory(prefix="vincent-phase3-scientist-")
-    work_dir = Path(output_dir) if output_dir is not None else Path(tmp_ctx.name)
+    tmp_ctx = tempfile.TemporaryDirectory(prefix="vincent-scientist-p3-")
+    work_dir = Path(output_dir) if output_dir else Path(tmp_ctx.name)
     work_dir.mkdir(parents=True, exist_ok=True)
 
     try:
@@ -74,7 +81,7 @@ def run_phase3_validation_demo(
             budget=budget,
             verification_authority=authority,
             mode=OperatingMode.ADAPTIVE,
-            retention_mechanism="focused_answer_kl_plus_credit",
+            retention_mechanism="dual_rate_anchor_distill_credit",
             seed=seed,
         )
         scheduler = ContinuousResearchScheduler(
@@ -94,58 +101,61 @@ def run_phase3_validation_demo(
         raw_model, compile_info = orch.compiler.compile(spec, seed=seed)
 
         exploratory_panel = authority.create_exploratory_panel(
-            name="phase3_dev",
-            domains=["logic", "causal"],
-            per_domain=6,
-            seed=seed,
+            name="p3_dev", domains=["logic", "causal"], per_domain=6, seed=seed
         )
-        retention_panel = authority.create_retention_panel(
+        calibration_retention_panel = authority.evaluator.create_sealed_panel(
+            "p3_cal_ret",
             domains=["logic"],
+            split="calibration",
             per_domain=8,
-            seed=seed,
+            complexities=(1,),
+            include_ood=False,
+            seed=seed + 31_337,
         )
+        retention_panel = authority.create_retention_panel(domains=["logic"], per_domain=8, seed=seed)
 
-        pretrain_logic = orch.curriculum.build_split_panel(["logic"], split="train", per_domain=44, complexity=1)
+        pretrain_logic = orch.curriculum.build_split_panel(["logic"], split="train", per_domain=56, complexity=1)
         authority.assert_train_tasks_uncontaminated(pretrain_logic)
         base_cfg = TrainingConfig(mode="full", lr=5e-3, steps=40, batch_size=12, replay_ratio=0.0, seed=seed)
         baseline_model, base_pretrain_rec = orch.trainer.train_candidate(raw_model, pretrain_logic, base_cfg)
         baseline_digest = model_state_digest(baseline_model)
 
-        # Focused 6-arm Combined Distillation + First-Divergence Credit Study (replaces repeated 8-arm sweep)
-        combined_study: Optional[Dict[str, Any]] = None
-        selected_retention_mechanism = "focused_answer_kl_plus_credit"
-        if run_combined_distill_credit_study:
-            comb_confirm = authority.mint_fresh_confirmation_panel(
-                domains=["logic", "causal"], per_domain=8, base_seed=seed + 77_777
+        # Round 3: 5-arm Retention-Plasticity Frontier Study (replaces repeated 8-arm and 6-arm sweeps)
+        frontier_study: Optional[Dict[str, Any]] = None
+        selected_retention_mechanism = "dual_rate_anchor_distill_credit"
+        if run_retention_frontier_study:
+            front_confirm = authority.mint_fresh_confirmation_panel(
+                domains=["logic", "causal"], per_domain=8, base_seed=seed + 99_991
             )
-            comb_train = orch.curriculum.build_split_panel(["causal"], split="train", per_domain=44, complexity=1)
-            comb_replay = orch.curriculum.build_split_panel(["logic"], split="train", per_domain=44, complexity=1)
-            authority.assert_train_tasks_uncontaminated(comb_train + comb_replay)
+            front_train = orch.curriculum.build_split_panel(["causal"], split="train", per_domain=44, complexity=1)
+            front_replay = orch.curriculum.build_split_panel(["logic"], split="train", per_domain=44, complexity=1)
+            authority.assert_train_tasks_uncontaminated(front_train + front_replay)
 
             probe_arch = orch.arch_inventor.invent_architecture(
                 d_model=int(baseline_model.d_model),
-                name="comb_distill_credit_ext",
+                name="frontier_ret_ext",
                 preferred_ops=("gated_recurrence", "stability_residual_gate", "discovered_activation"),
                 discover_new_primitive=True,
                 num_nodes=2,
                 seed=seed,
             )
             probe_mod = orch.arch_inventor.compile(probe_arch)
-            comb_lab = CombinedDistillCreditLab(authority=authority)
-            combined_study = comb_lab.run_study(
+            front_lab = RetentionFrontierLab(authority=authority)
+            frontier_study = front_lab.run_study(
                 parent_model=baseline_model,
-                train_tasks=comb_train,
-                replay_tasks=comb_replay,
+                train_tasks=front_train,
+                replay_tasks=front_replay,
                 exploratory_panel=exploratory_panel,
-                confirmation_panel=comb_confirm,
+                calibration_retention_panel=calibration_retention_panel,
+                confirmation_panel=front_confirm,
                 retention_panel=retention_panel,
                 extension_module=probe_mod,
                 seeds=(seed, seed + 17),
                 steps=max(16, steps_per_arm),
                 lr=4.5e-3,
             )
-            # Select strictly via exploratory accuracy (zero confirmation leakage!)
-            selected_retention_mechanism = str(combined_study["exploratory_selected_mechanism"])
+            # Zero-leakage selection: exploratory accuracy subject to calibration retention >= -0.02
+            selected_retention_mechanism = str(frontier_study["exploratory_retention_feasible_mechanism"])
             orch.retention_mechanism = selected_retention_mechanism
 
         # Cycle 1 via lease-protected scheduler (matched K=2 budgets, fresh confirmation panel)
@@ -178,8 +188,8 @@ def run_phase3_validation_demo(
             seed=seed,
         )
         restored_meta = resumed_orch.restore_checkpoint(ckpt1_path, ckpt1_sha)
-        require(restored_meta["completed_cycles"] == 1, "Exact continuation cycle mismatch")
-        require(resumed_orch.knowledge.digest() == kb_digest_after_c1, "Restored knowledge digest mismatch")
+        require(restored_meta["completed_cycles"] == 1, "Expected 1 completed cycle on restore")
+        require(resumed_orch.knowledge.digest() == kb_digest_after_c1, "Knowledge digest changed across restore")
 
         c2_receipt = scheduler.run_bounded_tick(
             worker_id="public-cpu-worker-2",
@@ -246,14 +256,15 @@ def run_phase3_validation_demo(
             and c1_receipt["fresh_confirmation_panel_digest"] != exploratory_panel.sealed_digest
             and c2_receipt["fresh_confirmation_panel_digest"] != exploratory_panel.sealed_digest
         )
-        require(fresh_panels_distinct, "Fresh confirmation panels were not strictly distinct")
-        require(model_state_digest(baseline_model) == baseline_digest, "Immutable baseline parent mutated")
+        require(fresh_panels_distinct, "Fresh confirmation panels were not distinct across cycles")
+        require(model_state_digest(baseline_model) == baseline_digest, "Baseline parent mutated")
 
         receipt: Dict[str, Any] = {
             "schema": SCIENTIST_SCHEMA_VERSION,
-            "scope": "phase3_public_synthetic_cpu_combined_distill_credit_validation",
+            "scope": "phase3_public_synthetic_cpu_retention_frontier_validation",
             "archived_prior_receipts": {
                 "eight_mechanism_study_and_tanh_negative": "docs/autonomous_scientist/receipts/50239783251.json",
+                "six_arm_combined_distill_credit": "docs/autonomous_scientist/receipts/50242479167.json",
                 "actual_617m_full_local_continuation": "docs/autonomous_scientist/receipts/private-468794554374217.json",
             },
             "frontier_creativity_claimed": False,
@@ -266,6 +277,7 @@ def run_phase3_validation_demo(
             "isolation": isolation,
             "budget": budget.to_dict(),
             "acceptance_policy": strict_policy.to_dict(),
+            "programmes_manifest": export_programmes_manifest(),
             "baseline_compile": compile_info,
             "baseline_pretrain": {
                 "run_id": base_pretrain_rec.run_id,
@@ -273,7 +285,8 @@ def run_phase3_validation_demo(
                 "final_state_digest": base_pretrain_rec.final_state_digest,
                 "wall_seconds": base_pretrain_rec.wall_seconds,
             },
-            "combined_distill_credit_study": combined_study,
+            "retention_frontier_study": frontier_study,
+            "selected_cycle_retention_mechanism": selected_retention_mechanism,
             "rejected_degenerate_math_count": len(orch.math_inventor.rejected_equations),
             "interruption_continuation_proof": {
                 "cycle1_checkpoint_sha256": ckpt1_sha,
@@ -282,10 +295,9 @@ def run_phase3_validation_demo(
                 "cycle2_knowledge_digest": kb_digest_after_c2,
                 "rollback_verified": rollback_verified,
             },
+            "scheduler_state": scheduler.state,
             "cycle_1_receipt": c1_receipt,
             "cycle_2_receipt": c2_receipt,
-            "scheduler_state": scheduler.state,
-            "programmes_manifest": export_programmes_manifest(),
             "beyond_617m_scaling_projection": scaling_proj,
             "native_617m_topology_compatibility": native_compat,
             "work_integration_envelope_digest": envelope.envelope_sha256,

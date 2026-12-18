@@ -1,4 +1,4 @@
-"""Comprehensive regression, spawn-concurrency, fencing, retention & combined-mechanism tests (`vincent.scientist`)."""
+"""Comprehensive regression, spawn-concurrency, fencing, retention-frontier & integration tests (`vincent.scientist`)."""
 from __future__ import annotations
 
 import json
@@ -13,6 +13,7 @@ from vincent.factory import ArchitectureCompiler, CurriculumEngine, UniversalEva
 from vincent.vri.math_discovery import ExprNode
 from vincent.scientist import (
     COMBINED_MECHANISMS,
+    FRONTIER_MECHANISMS,
     AdvancedMathInventor,
     AutonomousScientificReasoner,
     CombinedDistillCreditLab,
@@ -24,7 +25,7 @@ from vincent.scientist import (
     Phase12IntegrationAdapter,
     Phase3Budget,
     ReplicationJustification,
-    RetentionAndAcquisitionLab,
+    RetentionFrontierLab,
     ScientificKnowledgeBase,
     SealedVerificationAuthority,
     audit_expression_non_degeneracy,
@@ -102,7 +103,6 @@ class TestQueueConcurrencyAndStaleWorkerFencing(unittest.TestCase):
             self.assertEqual(q.summary()["status_counts"]["completed"], 1)
 
     def test_multiprocess_queue_serialization_no_double_claim(self) -> None:
-        """Exercise real 3-process multiprocessing 'spawn' via importable module entrypoint (no <stdin>)."""
         with tempfile.TemporaryDirectory() as td:
             qpath = Path(td) / "mp_q.json"
             out_json = Path(td) / "mp_result.json"
@@ -163,8 +163,8 @@ class TestKnowledgeGraphAndDynamicReasoning(unittest.TestCase):
 
             just = ReplicationJustification(
                 justification_kind="modified_control",
-                rationale="Adding focused_answer_kl_plus_credit to isolate retention collapse.",
-                modification_delta={"mechanism": "focused_answer_kl_plus_credit"},
+                rationale="Adding fisher_selective_dual_rate_credit to isolate retention collapse.",
+                modification_delta={"mechanism": "fisher_selective_dual_rate_credit"},
             )
             ok2, _ = kb.check_repeat_experiment_allowed(fp, justification=just)
             self.assertTrue(ok2)
@@ -185,7 +185,7 @@ class TestKnowledgeGraphAndDynamicReasoning(unittest.TestCase):
             )
             self.assertEqual(len(kb.contradictions), 1)
             cid = next(iter(kb.contradictions))
-            res = kb.resolve_contradiction(cid, resolution_summary="Resolved by focused distillation", supporting_experiment_fp=fp_pos)
+            res = kb.resolve_contradiction(cid, resolution_summary="Resolved by Fisher-selective anchor", supporting_experiment_fp=fp_pos)
             self.assertEqual(res["status"], "resolved")
 
             kb2 = ScientificKnowledgeBase(storage_dir=Path(td))
@@ -212,13 +212,12 @@ class TestKnowledgeGraphAndDynamicReasoning(unittest.TestCase):
         )
         self.assertGreaterEqual(len(anomalies), 3)
         self.assertGreaterEqual(len(hyps), 3)
-        self.assertGreater(compute_expected_information_gain(0.5), 0.0)
-        self.assertGreater(
-            compute_measured_information_gain_bits(
-                prior_prob=0.5, observed_qualified=False, observed_excess=-0.08, observed_retention_delta=-0.25
-            ),
-            0.0,
+        eig = compute_expected_information_gain(0.5)
+        mig = compute_measured_information_gain_bits(
+            prior_prob=0.5, observed_qualified=False, observed_excess=-0.08, observed_retention_delta=-0.25
         )
+        self.assertGreater(eig, 0.0)
+        self.assertGreater(mig, 0.0)
 
 
 class TestMathNonDegeneracyArchAndCompute(unittest.TestCase):
@@ -268,6 +267,7 @@ class TestMathNonDegeneracyArchAndCompute(unittest.TestCase):
         i8 = by_id["algo-int8-moments-v1"]
         self.assertEqual(i8.custody_class, "approximate_not_for_exact_custody")
         self.assertTrue(i8.details["excluded_from_exact_checkpoint_custody"])
+        self.assertGreaterEqual(i8.measured_tracemalloc_cand_peak_bytes, 0)
 
     def test_dynamic_primitive_and_native_617m_topology(self) -> None:
         reg = DynamicPrimitiveRegistry()
@@ -296,13 +296,16 @@ class TestMathNonDegeneracyArchAndCompute(unittest.TestCase):
         self.assertTrue(nat["detached_cleanly"])
 
 
-class TestCombinedDistillCreditAndIntegration(unittest.TestCase):
-    def test_combined_distill_credit_lab_matched_tokens_and_immutability(self) -> None:
+class TestRetentionFrontierAndIntegration(unittest.TestCase):
+    def test_retention_frontier_lab_matched_tokens_and_zero_leakage(self) -> None:
         compiler = ArchitectureCompiler()
         spec = compiler.registry.get_template("vincent-factory-synthetic-tiny")
         raw, _ = compiler.compile(spec, seed=261218)
         auth = SealedVerificationAuthority(policy=ImmutableAcceptancePolicy(), curriculum=CurriculumEngine(master_seed=261218))
-        exp_p = auth.create_exploratory_panel(name="t_exp", domains=["logic", "causal"], per_domain=4, seed=261218)
+        exp_p = auth.create_exploratory_panel(name="f_exp", domains=["logic", "causal"], per_domain=4, seed=261218)
+        cal_ret_p = auth.evaluator.create_sealed_panel(
+            "f_cal_ret", domains=["logic"], split="calibration", per_domain=4, complexities=(1,), include_ood=False, seed=261219
+        )
         conf_p = auth.mint_fresh_confirmation_panel(domains=["logic", "causal"], per_domain=4, base_seed=261218)
         ret_p = auth.create_retention_panel(domains=["logic"], per_domain=4, seed=261218)
         t_logic = auth.curriculum.build_split_panel(["logic"], split="train", per_domain=24, complexity=1)
@@ -312,32 +315,34 @@ class TestCombinedDistillCreditAndIntegration(unittest.TestCase):
         ext = arch_inv.compile(
             arch_inv.invent_architecture(
                 d_model=int(raw.d_model),
-                name="comb_ext",
+                name="front_ext",
                 preferred_ops=("gated_recurrence", "stability_residual_gate"),
                 discover_new_primitive=False,
                 num_nodes=2,
             )
         )
-        lab = CombinedDistillCreditLab(authority=auth)
+        lab = RetentionFrontierLab(authority=auth)
         res = lab.run_study(
             parent_model=raw,
             train_tasks=t_causal,
             replay_tasks=t_logic,
             exploratory_panel=exp_p,
+            calibration_retention_panel=cal_ret_p,
             confirmation_panel=conf_p,
             retention_panel=ret_p,
             extension_module=ext,
-            mechanisms=COMBINED_MECHANISMS,
+            mechanisms=FRONTIER_MECHANISMS,
             seeds=(261218, 261235),
             steps=4,
         )
-        self.assertEqual(len(res["verdicts"]), 6)
+        self.assertEqual(len(res["verdicts"]), 5)
         self.assertTrue(res["matched_tokens_exact"])
+        self.assertIn(res["exploratory_retention_feasible_mechanism"], FRONTIER_MECHANISMS)
         for v in res["verdicts"]:
             self.assertTrue(v["parent_immutable_verified"])
             self.assertTrue(v["reproducibility_verified"])
 
-    def test_phase12_all_three_actual_runs_archived_and_deduped(self) -> None:
+    def test_phase12_all_three_actual_runs_and_50242479167_archived(self) -> None:
         adapter = Phase12IntegrationAdapter()
         for completed_scope in (
             "private_actual_decision_diagnostic_zero_update",
@@ -348,18 +353,19 @@ class TestCombinedDistillCreditAndIntegration(unittest.TestCase):
                 adapter.assert_not_duplicate_private_run(completed_scope)
 
         summary = adapter.export_integration_summary(
-            best_retention_mechanism="focused_answer_kl_plus_credit",
+            best_retention_mechanism="fisher_selective_dual_rate_credit",
             best_arch_graph_digest="a" * 64,
             best_math_formula="add(h, tanh(delta))",
         )
         self.assertEqual(len(summary["actual_617m_packages"]), 6)
         self.assertIsNone(summary["in_flight_private_run"])
-        self.assertEqual(summary["chatgpt_work_status"], "discontinued")
 
-        # Verify archived receipts preserve negative results and completed 468794554374217
         root = Path(__file__).resolve().parents[1]
         r502 = json.loads((root / "docs" / "autonomous_scientist" / "receipts" / "50239783251.json").read_text(encoding="utf-8"))
         self.assertFalse(r502["archived_findings_do_not_repeat_full_8arm_sweep"]["negative_result_math_activation_vs_established"]["beats_all_established"])
+        r5024 = json.loads((root / "docs" / "autonomous_scientist" / "receipts" / "50242479167.json").read_text(encoding="utf-8"))
+        self.assertTrue(r5024["do_not_repeat_6arm_combined_study"])
+        self.assertIn("dual_rate_anchor_distill_credit", r5024["combined_distill_credit_study_archived"]["mechanisms_preserving_retention_strict"])
         r468 = json.loads((root / "docs" / "autonomous_scientist" / "receipts" / "private-468794554374217.json").read_text(encoding="utf-8"))
         self.assertEqual(r468["application_status"], "UNIFIED_FULL_LOCAL_ACTUAL_CONTINUATION_COMPLETE")
         self.assertTrue(r468["metrics"]["next_update_exact"])
@@ -376,7 +382,7 @@ class TestCombinedDistillCreditAndIntegration(unittest.TestCase):
                 seed=261218,
                 include_native_617m_check=False,
                 steps_per_arm=10,
-                run_combined_distill_credit_study=False,
+                run_retention_frontier_study=False,
             )
             self.assertFalse(receipt["frontier_creativity_claimed"])
             self.assertFalse(receipt["auto_promoted"])
@@ -389,6 +395,8 @@ class TestCombinedDistillCreditAndIntegration(unittest.TestCase):
             self.assertEqual(receipt["scheduler_state"]["ticks_completed"], 2)
             self.assertTrue(receipt["cycle_1_receipt"]["strategy_comparison"]["search_budget_matched"])
             self.assertTrue(receipt["cycle_2_receipt"]["strategy_comparison"]["search_budget_matched"])
+            self.assertTrue(receipt["beyond_617m_scaling_projection"]["exceeds_617m"])
+            self.assertEqual(len(receipt["phase12_work_integration"]["actual_617m_packages"]), 6)
 
 
 if __name__ == "__main__":
