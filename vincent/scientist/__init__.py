@@ -66,6 +66,13 @@ from .reasoning import (
     NeuralAnomaly,
     compute_expected_information_gain,
 )
+from .retention_frontier import (
+    RETENTION_FRONTIER_ARMS,
+    FrontierArmVerdict,
+    RetentionFrontierLab,
+    replay_decision_margin_guard_loss,
+    train_retention_frontier_arm,
+)
 from .retention_learning import (
     RETENTION_MECHANISMS,
     RetentionAndAcquisitionLab,
@@ -135,6 +142,11 @@ __all__ = [
     "train_dual_rate_arm",
     "DualRateAnchorResearchLab",
     "verify_antithetic_native_617m_compatibility",
+    "RETENTION_FRONTIER_ARMS",
+    "FrontierArmVerdict",
+    "replay_decision_margin_guard_loss",
+    "train_retention_frontier_arm",
+    "RetentionFrontierLab",
     "PHASE3_STRATEGY_ARMS",
     "compute_measured_information_gain_bits",
     "Phase3Proposal",

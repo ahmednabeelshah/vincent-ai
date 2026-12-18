@@ -51,6 +51,7 @@ from .knowledge import ScientificKnowledgeBase
 from .math_invention import AdvancedMathInventor
 from .programmes import build_four_research_programmes
 from .reasoning import AutonomousScientificReasoner, DynamicScientificHypothesis
+from .retention_frontier import RETENTION_FRONTIER_ARMS, train_retention_frontier_arm
 from .retention_learning import train_with_retention_mechanism
 from .strategy import AdaptiveResearchStrategyEngine, Phase3Proposal
 from .verification import ConfirmationVerdict, SealedVerificationAuthority
@@ -281,7 +282,7 @@ class DurableExperimentQueue:
 
 
 class AutonomousResearchOrchestrator:
-    """Executes the 15-step Phase 3 cycle with matched budgets, dual-rate anchor & fresh confirmation."""
+    """Executes the 15-step Phase 3 cycle with matched budgets, retention frontier & fresh confirmation."""
 
     def __init__(
         self,
@@ -290,7 +291,7 @@ class AutonomousResearchOrchestrator:
         budget: Optional[Phase3Budget] = None,
         verification_authority: Optional[SealedVerificationAuthority] = None,
         mode: OperatingMode = OperatingMode.ADAPTIVE,
-        retention_mechanism: str = "dual_rate_antithetic_extension",
+        retention_mechanism: str = "antithetic_two_phase_consolidate",
         seed: int = 261218,
     ) -> None:
         self.work_dir = Path(work_dir)
@@ -393,6 +394,19 @@ class AutonomousResearchOrchestrator:
         lr: float,
         seed: int,
     ) -> Tuple[VincentFactoryLM, Dict[str, Any]]:
+        if mechanism in RETENTION_FRONTIER_ARMS:
+            return train_retention_frontier_arm(
+                parent_model,
+                arm=mechanism,
+                train_tasks=train_tasks,
+                replay_tasks=replay_tasks,
+                extension_module=extension_module,
+                extension_name=extension_name,
+                steps=steps,
+                batch_size=batch_size,
+                lr=lr,
+                seed=seed,
+            )
         if mechanism in DUAL_RATE_RESEARCH_ARMS:
             return train_dual_rate_arm(
                 parent_model,
