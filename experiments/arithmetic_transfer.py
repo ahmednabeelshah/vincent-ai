@@ -1,4 +1,4 @@
-"""Matched-capacity hybrid transfer: fresh expert versus inherited expert with optional balanced replay."""
+"""Hybrid transfer, low replay, frozen donor residual and input-dependent neural gating."""
 import json, random, time, os
 import torch
 from torch.nn import functional as F
@@ -26,12 +26,27 @@ class OperationColumns(torch.nn.Module):
         self.shared=NeuralColumns("recurrent",seed)
         self.operation=torch.nn.Embedding(2,32)
         self.isolated=isolated
+        self.cross=torch.nn.Parameter(torch.zeros(32))
+        self.router=torch.nn.Linear(32,32)
+        self.mode=""
         self.second=NeuralColumns("recurrent",seed) if isolated else None
 
     def forward(self,x,sub=False):
         m=self.second if self.isolated and sub else self.shared
         h=m.input_proj(m.embed(x).flatten(-2))
         h=h+self.operation.weight[int(sub)]
+        if sub and self.mode in ("hybrid_cross_residual","hybrid_adaptive_cross"):
+            with torch.no_grad():
+                donor=self.shared.input_proj(self.shared.embed(x).flatten(-2))
+                state=self.shared.initial.expand(h.shape[0],-1)
+                states=[]
+                for step in donor.unbind(1):
+                    state=self.shared.cell(step,state)
+                    states.append(state)
+                donor=torch.stack(states,dim=1)
+            gate=torch.tanh(self.cross)
+            if self.mode=="hybrid_adaptive_cross": gate=gate*torch.sigmoid(self.router(h))
+            h=h+gate*donor
         state=m.initial.expand(h.shape[0],-1)
         timeline=[]
         for step in h.unbind(1):
@@ -53,15 +68,16 @@ def run():
     train={}
     fresh={}
     for width in (2,3,4):
-        rows=panel(width,771921+width,1280)
-        random.Random(771913+width).shuffle(rows)
+        rows=panel(width,873921+width,1280)
+        random.Random(873913+width).shuffle(rows)
         train[width]=rows[:1024]
         fresh[width]=rows[1024:]
         require(not set(train[width]) & set(fresh[width]),"overlap")
     results=[]
     for seed in SEEDS:
-        for mode in ("isolated_fresh","hybrid_transfer","hybrid_transfer_replay"):
+        for mode in ("hybrid_transfer","hybrid_low_replay","hybrid_cross_residual","hybrid_adaptive_cross"):
             m=OperationColumns(seed,True)
+            m.mode=mode
             opt=torch.optim.AdamW(m.parameters(),lr=.003,foreach=False)
             gen=torch.Generator().manual_seed(seed+81)
             pools={(w,s):tensors(train[w],w,s) for w in (2,3) for s in (False,True)}
@@ -69,7 +85,7 @@ def run():
             for step in range(768):
                 sub=step>=512
                 width=2+step%2
-                if mode=="hybrid_transfer_replay" and sub and step%8 in (0,1): sub=False
+                if mode=="hybrid_low_replay" and sub and step%16 in (0,1): sub=False
                 if step==512 and mode!="isolated_fresh":
                     m.second.load_state_dict(m.shared.state_dict())
                     with torch.no_grad():
@@ -92,4 +108,4 @@ def run():
             after={str(w):score(m,tensors(fresh[w],w,False)) for w in (2,3,4)}
             subtraction={str(w):score(m,tensors(fresh[w],w,True),True) for w in (2,3,4)}
             results.append(dict(seed=seed,arm=mode,addition_before=before,addition_after=after,subtraction=subtraction,positions=positions,parameters=sum(p.numel() for p in m.parameters())))
-    print("TRANSFER_RESULT",json.dumps(dict(results=results,updates=4*3*768,positions=4*3*768*36,wall_seconds=time.monotonic()-start,peak_rss_bytes=process_memory_stats()["peak_rss_bytes"],panel_digest=stable_digest(fresh),actual_617m_training=False,private_acceptance=False,auto_promoted=False),sort_keys=True),flush=True)
+    print("TRANSFER_RESULT",json.dumps(dict(results=results,updates=4*4*768,positions=4*3*768*36,wall_seconds=time.monotonic()-start,peak_rss_bytes=process_memory_stats()["peak_rss_bytes"],panel_digest=stable_digest(fresh),actual_617m_training=False,private_acceptance=False,auto_promoted=False),sort_keys=True),flush=True)
