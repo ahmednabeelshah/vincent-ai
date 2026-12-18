@@ -1,0 +1,30 @@
+{
+  "scope": "public_synthetic_only",
+  "head_sha": "f04cd11d2d48b8f72d82e1131f9498c73d9c6a9a",
+  "run_id": 50249561939,
+  "job_id": 154981353875,
+  "review_ci_run_id": 50249562130,
+  "workflow": ".github/workflows/vincent-decision-credit.yml",
+  "conclusion": "success",
+  "tests": 8,
+  "failures": 0,
+  "errors": 0,
+  "wall_seconds": 0.034,
+  "logs_inspected": true,
+  "actual_model": false,
+  "verified_contracts": [
+    "exact_alignment_matched_foil_and_no_future_index",
+    "same_ce_different_contrast_and_gradients",
+    "no_valid_distinct_shuffle_or_wrong_labels",
+    "retention_protected_credit_zero_kl_at_init_and_positive_on_nonuniform_drift",
+    "retention_protected_credit_rejects_tampered_replay_or_teacher",
+    "antithetic_step0_bitwise_parity_and_nonzero_inner_gradients",
+    "unified_dual_rate_retention_credit_fisher_anchor_and_kl",
+    "replay_margin_guard_zero_at_init_and_activates_on_margin_shrink"
+  ],
+  "runner_cpu_count": 2,
+  "runner_address_limit": 13396274176,
+  "runner_available_bytes": 15760322560,
+  "torch_version": "2.11.0+cpu",
+  "python_version": "3.12.16"
+}
