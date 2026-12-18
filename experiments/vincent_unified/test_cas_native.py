@@ -47,13 +47,15 @@ class NativeCAS(unittest.TestCase):
             t.update(objective,gradient_ram_bytes=32<<20)
             p=a.save(log,{"cut":1})
             log.verify(a,p)
-            first,rec1=c.publish(store,p,previous=None,budget=budget(),**args)
+            first,rec1=c.publish(store,p,previous=None,budget=budget(objects=20000),layout="tensor",**args)
             t.update(objective,gradient_ram_bytes=32<<20)
             p=a.save(log,{"cut":2})
             log.verify(a,p)
             start=perf_counter()
-            second,rec2=c.publish(store,p,previous=first,budget=budget(),**args)
+            second,rec2=c.publish(store,p,previous=first,budget=budget(objects=20000),layout="tensor",**args)
             save=perf_counter()-start
+            self.assertGreater(rec2["reused_chunks"],0)
+            self.assertLess(rec2["new_payload_bytes"],rec2["unique_bytes"])
             cut=state(t.engine); rng=torch.get_rng_state().clone()
             expected=t.update(objective,gradient_ram_bytes=32<<20)
             end=state(t.engine)
@@ -71,6 +73,6 @@ class NativeCAS(unittest.TestCase):
             actual=t2.update(objective,gradient_ram_bytes=32<<20)
             for k in ("loss","raw","update"): self.assertEqual(expected[k],actual[k])
             self.assertEqual(end,state(t2.engine))
-        print("NATIVE_CAS",json.dumps(dict(actual_weights=False,first=rec1,second=rec2,
+        print("NATIVE_TENSOR_CAS",json.dumps(dict(actual_weights=False,first=rec1,second=rec2,
              weights_moments_clocks_rng_exact=True,next_update_exact=True,logical_tensors=len(t.engine.opt.params),
              segments=len(a.parts),save_s=save,restore_s=restore),sort_keys=True))

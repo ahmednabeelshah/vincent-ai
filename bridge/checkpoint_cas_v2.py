@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import tempfile
 
 
@@ -157,9 +158,27 @@ def read_exact(store, kind, key, n, budget):
     return b
 
 
+def extents(spec, layout):
+    """Decode implicit v2 file chunks or explicit tensor-boundary extents."""
+    left = spec["size"]
+    for item in spec["chunks"]:
+        if layout == "tensor":
+            check(isinstance(item, dict) and set(item) == {"key", "size"}, "extent schema")
+            key, n = item["key"], item["size"]
+            check(type(n) is int and 0 < n <= min(CHUNK, left), "extent size")
+        else:
+            key, n = item, min(CHUNK, left)
+        check(n > 0 and valid_id(key), "chunk address")
+        yield key, n
+        left -= n
+    check(not left, "file coverage")
+
+
 def validate(doc):
-    check(isinstance(doc, dict) and set(doc) == {"version", "binding", "parent", "source", "step",
-          "previous", "chunk_bytes", "files"}, "checkpoint schema")
+    fields = {"version", "binding", "parent", "source", "step", "previous", "chunk_bytes", "files"}
+    check(isinstance(doc, dict) and set(doc) in (fields, fields | {"layout"}), "checkpoint schema")
+    layout = doc.get("layout", "file")
+    check(layout in ("file", "tensor"), "chunk layout")
     check(doc["version"] == 2 and valid_id(doc["binding"]) and valid_id(doc["parent"])
           and isinstance(doc["source"], str) and SOURCE.fullmatch(doc["source"])
           and type(doc["step"]) is int and doc["step"] > 0
@@ -173,20 +192,57 @@ def validate(doc):
         check(isinstance(name, str) and MEMBER.fullmatch(name) and isinstance(spec, dict)
               and set(spec) == {"size", "sha256", "chunks"}
               and type(spec["size"]) is int and spec["size"] > 0 and valid_id(spec["sha256"])
-              and isinstance(spec["chunks"], list) and len(spec["chunks"]) ==
-              (spec["size"] + CHUNK - 1) // CHUNK, "file schema")
-        left = spec["size"]
-        for key in spec["chunks"]:
-            n = min(CHUNK, left)
-            check(valid_id(key) and unique.setdefault(key, n) == n, "chunk schema")
-            left -= n
-        check(not left, "file coverage")
+              and isinstance(spec["chunks"], list) and bool(spec["chunks"]), "file schema")
+        if layout == "file":
+            check(len(spec["chunks"]) == (spec["size"] + CHUNK - 1) // CHUNK, "file chunk count")
+        for key, n in extents(spec, layout):
+            check(unique.setdefault(key, n) == n, "chunk schema")
     check(files["COMPLETE"]["size"] == 64, "native marker size")
     return unique
 
 
-def scan(folder, *, binding, parent, source, previous, budget):
+def ranges(path, layout, budget):
+    """Byte-exact partition at safetensors data boundaries, independent of packing.
+
+    Header is also preserved exactly. No tensor materialization or decoding;
+    native Journal remains responsible for dtype, shape and optimizer semantics.
+    """
+    size = path.stat().st_size
+    if layout == "file" or not path.name.endswith(".safetensors"):
+        yield (0, size)
+        return
+    with path.open("rb") as stream:
+        raw = stream.read(8)
+        check(len(raw) == 8, "safetensors header")
+        n = struct.unpack("<Q", raw)[0]
+        admit(n <= budget.manifest, "safetensors header allowance")
+        check(0 < n <= size - 8, "safetensors header length")
+        try:
+            doc = json.loads(stream.read(n))
+            check(isinstance(doc, dict), "safetensors header schema")
+            offsets = []
+            for name, info in doc.items():
+                if name == "__metadata__":
+                    continue
+                a, b = info["data_offsets"]
+                check(type(a) is int and type(b) is int and 0 <= a <= b <= size-8-n,
+                      "safetensors offsets")
+                if a != b:
+                    offsets.append((a,b))
+        except (KeyError, TypeError, UnicodeError, ValueError) as e:
+            raise Integrity("invalid safetensors extents") from e
+    yield (0, 8+n)
+    offset = 0
+    for a,b in sorted(offsets):
+        check(a == offset, "safetensors data gap or overlap")
+        yield (8+n+a, b-a)
+        offset = b
+    check(offset == size-8-n, "safetensors data coverage")
+
+
+def scan(folder, *, binding, parent, source, previous, budget, layout="file"):
     """Read committed native files in chunks; retain only chunk indices in RAM."""
+    check(layout in ("file", "tensor"), "chunk layout")
     folder = Path(folder)
     check(folder.is_dir() and not folder.is_symlink(), "generation path")
     match = GEN.fullmatch(folder.name)
@@ -214,15 +270,21 @@ def scan(folder, *, binding, parent, source, previous, budget):
         regular(p)
         h, chunks, size = sha256(), [], 0
         with p.open("rb") as f:
-            while b := f.read(CHUNK):
-                key = digest(b)
-                locations.setdefault(key, (p, size, len(b)))
-                h.update(b)
-                chunks.append(key)
-                size += len(b)
-                # Bound metadata growth by explicit negotiated allowance.
-                indexed += 1
-                admit(indexed * 66 <= budget.manifest, "chunk index too large")
+            for offset, length in ranges(p, layout, budget):
+                check(offset == size, "invalid extent order")
+                for _ in range(0, length, CHUNK):
+                    n = min(CHUNK, offset+length-size)
+                    b = f.read(n)
+                    check(len(b) == n, "source truncated")
+                    key = digest(b)
+                    locations.setdefault(key, (p, size, n))
+                    h.update(b)
+                    chunks.append({"key": key, "size": n} if layout == "tensor" else key)
+                    size += n
+                    indexed += 1
+                    admit(indexed * (100 if layout == "tensor" else 66) <= budget.manifest,
+                          "chunk index too large")
+            check(not f.read(1), "source grew")
         files[name] = {"size": size, "sha256": h.hexdigest(), "chunks": chunks}
         if name in native["files"]:
             check([size, h.hexdigest()] == native["files"][name], "native shard corruption")
@@ -230,6 +292,8 @@ def scan(folder, *, binding, parent, source, previous, budget):
           and files["COMPLETE"]["sha256"] == digest(digest(native_bytes).encode()), "source changed")
     doc = dict(version=2, binding=binding, parent=parent, source=source, previous=previous,
                step=int(match[1]), chunk_bytes=CHUNK, files=files)
+    if layout != "file":
+        doc["layout"] = layout
     validate(doc)
     admit(len(canonical(doc)) <= budget.manifest, "manifest allowance")
     return doc, locations
@@ -252,14 +316,14 @@ def load(store, key, budget):
         raise Integrity("invalid manifest") from e
 
 
-def publish(store, folder, *, binding, parent, source, previous, budget, fault=None):
+def publish(store, folder, *, binding, parent, source, previous, budget, fault=None, layout="file"):
     """Verify a native generation before calling. No model mutation or promotion.
 
     Receipts are never a mutable 'latest' pointer. The caller's exclusive lease
     pins an ordered list of committed IDs, and must retain older roots.
     """
     doc, locations = scan(folder, binding=binding, parent=parent, source=source,
-                          previous=previous, budget=budget)
+                          previous=previous, budget=budget, layout=layout)
     if previous is not None:
         old = load(store, previous, budget)
         check(old["binding"] == binding and old["parent"] == parent and old["source"] == source
@@ -318,8 +382,8 @@ def restore(store, key, target_root, *, binding, parent, source, budget):
         for n, spec in doc["files"].items():
             left, h = spec["size"], sha256()
             with (stage / n).open("xb") as f:
-                for k in spec["chunks"]:
-                    b = read_exact(store, "chunks", k, min(CHUNK, left), budget)
+                for k, length in extents(spec, doc.get("layout", "file")):
+                    b = read_exact(store, "chunks", k, length, budget)
                     h.update(b)
                     f.write(b)
                     left -= len(b)
