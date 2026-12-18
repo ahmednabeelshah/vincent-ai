@@ -16,6 +16,8 @@ Implements:
 from __future__ import annotations
 
 import copy
+from functools import wraps
+import fcntl
 from dataclasses import asdict, dataclass, field
 import json
 import os
@@ -86,6 +88,25 @@ class ExperimentQueueItem:
         return asdict(self)
 
 
+def _queue_transaction(method):
+    """Serialize queue transactions across CPU worker processes."""
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        if getattr(self, "_transaction_active", False):
+            return method(self, *args, **kwargs)
+        with self.path.with_suffix(self.path.suffix + ".lock").open("a") as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+            self._transaction_active = True
+            try:
+                if self.path.is_file():
+                    self._load()
+                return method(self, *args, **kwargs)
+            finally:
+                self._transaction_active = False
+                fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+    return wrapped
+
+
 class DurableExperimentQueue:
     """Persistent JSON queue supporting dependencies, deduplication, leases & retry recovery."""
 
@@ -121,6 +142,7 @@ class DurableExperimentQueue:
             tmp = Path(tf.name)
         os.replace(tmp, self.path)
 
+    @_queue_transaction
     def enqueue(
         self,
         *,
@@ -135,6 +157,7 @@ class DurableExperimentQueue:
         for existing in self.items.values():
             if existing.config_fingerprint == config_fingerprint and existing.status in ("queued", "leased", "completed"):
                 return existing, False
+        require(job_id not in self.items, "Queue job ID collision")
         item = ExperimentQueueItem(
             job_id=job_id,
             track=track,
@@ -147,10 +170,12 @@ class DurableExperimentQueue:
         self._persist()
         return item, True
 
+    @_queue_transaction
     def active_lease_count(self, now: Optional[float] = None) -> int:
         ts = time.time() if now is None else now
         return sum(1 for it in self.items.values() if it.status == "leased" and it.lease_expires_at > ts)
 
+    @_queue_transaction
     def reclaim_expired_leases(self, now: Optional[float] = None) -> int:
         ts = time.time() if now is None else now
         reclaimed = 0
@@ -164,6 +189,7 @@ class DurableExperimentQueue:
             self._persist()
         return reclaimed
 
+    @_queue_transaction
     def acquire_next_lease(self, worker_id: str, *, now: Optional[float] = None) -> Optional[ExperimentQueueItem]:
         """Acquire a concurrency-bounded lease for the next dependency-ready queued item."""
         ts = time.time() if now is None else now
@@ -187,6 +213,7 @@ class DurableExperimentQueue:
             return it
         return None
 
+    @_queue_transaction
     def mark_completed(self, job_id: str) -> None:
         require(job_id in self.items, f"Unknown queue job: {job_id}")
         it = self.items[job_id]
@@ -195,6 +222,7 @@ class DurableExperimentQueue:
         it.lease_expires_at = 0.0
         self._persist()
 
+    @_queue_transaction
     def mark_transient_failure(self, job_id: str, error: str) -> str:
         """Re-queue job on transient error if retries remain; otherwise mark permanently failed."""
         require(job_id in self.items, f"Unknown queue job: {job_id}")
@@ -209,6 +237,7 @@ class DurableExperimentQueue:
         self._persist()
         return it.status
 
+    @_queue_transaction
     def summary(self) -> Dict[str, Any]:
         counts: Dict[str, int] = {}
         for it in self.items.values():
