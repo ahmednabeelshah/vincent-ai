@@ -1,0 +1,65 @@
+name: Vincent Intelligence Factory public CPU
+on:
+  push:
+    branches: [research/vincent-intelligence-factory]
+    paths:
+      - 'vincent/factory/**'
+      - 'tests/test_intelligence_factory.py'
+      - 'configs/factory_budget.json'
+      - '.github/workflows/vincent-intelligence-factory.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-intelligence-factory-public
+  cancel-in-progress: false
+jobs:
+  factory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        suite: [unit-tests, e2e-demo]
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      NUMBA_THREADING_LAYER: workqueue
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify isolation and install pinned CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Intelligence Factory regression suite
+        if: matrix.suite == 'unit-tests'
+        run: |
+          python - <<'PY'
+          import json, unittest
+          from experiments.v9b_engine.resources import enter
+          print("FACTORY_RESOURCE", json.dumps(enter(threads=2)), flush=True)
+          suite = unittest.defaultTestLoader.loadTestsFromName("tests.test_intelligence_factory")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful():
+              raise SystemExit(1)
+          PY
+      - name: End-to-end public synthetic Intelligence Factory demonstration
+        if: matrix.suite == 'e2e-demo'
+        run: |
+          python - <<'PY'
+          import json
+          from experiments.v9b_engine.resources import enter
+          print("FACTORY_RESOURCE", json.dumps(enter(threads=2)), flush=True)
+          from vincent.factory.demo import run_factory_demonstration
+          receipt = run_factory_demonstration(seed=261218, baseline_steps=110, candidate_steps=120, verify_native_bridge=True)
+          print("FACTORY_DEMO_RECEIPT", json.dumps(receipt, sort_keys=True), flush=True)
+          PY
