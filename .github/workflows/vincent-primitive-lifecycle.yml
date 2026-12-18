@@ -1,0 +1,83 @@
+name: Vincent bounded primitive research lifecycle
+on:
+  push:
+    branches: [research/vincent-integrated-intelligence]
+    paths:
+      - 'experiments/primitive_lifecycle.py'
+      - 'tests/test_primitive_lifecycle.py'
+      - '.github/workflows/vincent-primitive-lifecycle.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-primitive-lifecycle-bounded
+  cancel-in-progress: false
+jobs:
+  experiment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install reviewed CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Regression tests and first research cycle
+        run: |
+          python - <<'PY'
+          import json, os, unittest
+          from pathlib import Path
+          from experiments.v9b_engine.resources import enter
+          print("PRIMITIVE_RESOURCE",json.dumps(enter(threads=2)),flush=True)
+          import torch
+          torch.set_num_threads(2)
+          suite=unittest.defaultTestLoader.loadTestsFromName("tests.test_primitive_lifecycle")
+          result=unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful(): raise SystemExit(1)
+          from experiments.primitive_lifecycle import execute
+          execute(Path(os.environ["RUNNER_TEMP"])/"vincent-research-memory",1)
+          PY
+      - name: Recover persisted memory in a new process and execute next cycle
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from experiments.v9b_engine.resources import enter
+          print("PRIMITIVE_RESOURCE",json.dumps(enter(threads=2)),flush=True)
+          import torch
+          torch.set_num_threads(2)
+          from experiments.primitive_lifecycle import execute
+          execute(Path(os.environ["RUNNER_TEMP"])/"vincent-research-memory",2)
+          PY
+      - name: Reopen durable memory and reconcile bounded public receipts
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from experiments.v9b_engine.resources import enter
+          enter(threads=2)
+          from experiments.primitive_lifecycle import events, TOTAL_CAP
+          from vincent.vri.memory import ResearchMemory
+          m=ResearchMemory(Path(os.environ["RUNNER_TEMP"])/"vincent-research-memory")
+          ev=events(m)
+          assert [x["state"] for x in ev]==["claimed","complete","claimed","complete"]
+          assert ev[0]["fingerprint"]!=ev[2]["fingerprint"]
+          assert ev[2]["hypothesis"]["basis"]==ev[0]["fingerprint"]
+          assert m.costs["total_experiments_run"]==2
+          assert m.costs["total_tokens_processed"]==TOTAL_CAP
+          assert len(m.negative_results())==2 and not m.positive_results()
+          print("PRIMITIVE_MEMORY_RECEIPT",json.dumps({"audit":m.export_audit_bundle(),"memory":m.to_dict()},sort_keys=True,allow_nan=False),flush=True)
+          PY

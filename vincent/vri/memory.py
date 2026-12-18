@@ -15,6 +15,7 @@ Supports atomic snapshot save, exact continuation restore, rollback, and audit e
 from __future__ import annotations
 
 import copy
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -45,12 +46,15 @@ class ResearchMemory:
         self.unresolved_questions: List[str] = []
         self.strategy_updates: List[Dict[str, Any]] = []
         self._snapshots: Dict[str, Dict[str, Any]] = {}
+        self._persisted_digest: Optional[str] = None
 
         if self.storage_dir is not None:
             self.storage_dir.mkdir(parents=True, exist_ok=True)
             state_file = self.storage_dir / "research_memory.json"
             if state_file.is_file():
-                self.load_from_dict(json.loads(state_file.read_text(encoding="utf-8")))
+                data = json.loads(state_file.read_text(encoding="utf-8"))
+                self.load_from_dict(data)
+                self._persisted_digest = stable_digest(data)
 
     def experiment_fingerprint(
         self,
@@ -111,6 +115,9 @@ class ResearchMemory:
         """Record an experiment outcome, updating costs, evidence, and negative-result archive."""
         rec = copy.deepcopy(experiment_record)
         rec["experiment_fingerprint"] = fingerprint
+        if fingerprint in self.experiments:
+            require(self.experiments[fingerprint] == rec, "conflicting immutable experiment receipt")
+            return  # exact replay is not another completed experiment or another budget charge
         self.experiments[fingerprint] = rec
 
         self.costs["total_wall_seconds"] = round(
@@ -136,6 +143,7 @@ class ResearchMemory:
                 "qualified_for_review": bool(rec.get("qualified_for_review", False)),
                 "accuracy_gain": float(rec.get("accuracy_gain", 0.0)),
                 "retention_delta": float(rec.get("retention_delta", 0.0)),
+                **({"retention_measured": bool(rec["retention_measured"])} if "retention_measured" in rec else {}),
                 "holm_adjusted_p": float(rec.get("holm_adjusted_p", 1.0)),
             }
         )
@@ -149,6 +157,7 @@ class ResearchMemory:
                 metrics={
                     "accuracy_gain": rec.get("accuracy_gain", 0.0),
                     "retention_delta": rec.get("retention_delta", 0.0),
+                    **({"retention_measured": bool(rec["retention_measured"])} if "retention_measured" in rec else {}),
                     "holm_adjusted_p": rec.get("holm_adjusted_p", 1.0),
                 },
             )
@@ -242,15 +251,37 @@ class ResearchMemory:
             return
         self.storage_dir.mkdir(parents=True, exist_ok=True)
         dest = self.storage_dir / "research_memory.json"
-        raw = json.dumps(self.to_dict(), indent=2, sort_keys=True)
-        with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=self.storage_dir, prefix=".vri-mem-", delete=False
-        ) as tf:
-            tf.write(raw)
-            tf.flush()
-            os.fsync(tf.fileno())
-            tmp_path = Path(tf.name)
-        os.replace(tmp_path, dest)
+        payload = self.to_dict()
+        raw = json.dumps(payload, indent=2, sort_keys=True, allow_nan=False)
+        # Lock only the durable commit; stale writers must reload before any
+        # additional mutation. Do not silently overwrite another research cycle.
+        lock_path = self.storage_dir / ".research_memory.lock"
+        fd = os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        tmp_path = None
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            on_disk = stable_digest(json.loads(dest.read_text(encoding="utf-8"))) if dest.exists() else None
+            require(on_disk == self._persisted_digest, "stale research memory writer; reload")
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=self.storage_dir, prefix=".vri-mem-", delete=False
+            ) as tf:
+                tmp_path = Path(tf.name)
+                tf.write(raw)
+                tf.flush()
+                os.fsync(tf.fileno())
+            os.replace(tmp_path, dest)
+            tmp_path = None
+            # Directory durability matters after a process or machine interruption.
+            directory_fd = os.open(self.storage_dir, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
+            self._persisted_digest = stable_digest(payload)
+        finally:
+            if tmp_path is not None:
+                tmp_path.unlink(missing_ok=True)
+            os.close(fd)
 
     def export_audit_bundle(self) -> Dict[str, Any]:
         """Produce a self-contained machine-readable audit summary."""

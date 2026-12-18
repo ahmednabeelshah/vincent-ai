@@ -1,0 +1,59 @@
+{
+  "schema": "vincent-operational-recovery-audit-v1",
+  "date": "2026-12-18",
+  "scope": "read-only custody/authorization inventory; no private state uploaded or training started",
+  "parent_checkpoint": {
+    "status": "PASS",
+    "private_release_asset_count": 6,
+    "verified_bytes": 872249716,
+    "verification": "All lengths and SHA-256 matched immutable release metadata; pinned private bundle verifier reconstructed parent from existing owner library files; no model inference or training repeated."
+  },
+  "actual_full_state": {
+    "status": "HOLD",
+    "bytes": 7409492036,
+    "shards": 317,
+    "existing_run": "468794554374217",
+    "restoration": "Existing local exact full-state/next-update continuation receipt; no remote publication or recovery demonstrated."
+  },
+  "github_private_release_inventory": {
+    "releases": 10,
+    "immutable_releases": 10,
+    "assets": 124,
+    "bytes": 5396907223,
+    "actions_artifacts": 0,
+    "limit_evidence": "Provider documentation: at most 1000 assets per release, each under 2 GiB; no published total release size or bandwidth cap.",
+    "assessment": "Private immutable releases are a plausible sufficient-capacity transport; no authorized reviewed full-state upload/readback bridge, restore reserve or current private execution/transfer authorization attestation."
+  },
+  "cloudflare": {
+    "r2": "HTTP 403 / code 10042: R2 must be enabled",
+    "billing": "403; billing read not granted",
+    "accepted_account_members": 1,
+    "assessment": "Free Standard storage allowance alone does not establish existing paid-overage-free full-state/restore capacity; no enablement or billing modification."
+  },
+  "databricks": {
+    "oauth": "verified",
+    "execute_scope": "verified",
+    "checkpoint_read_scope": "verified",
+    "checkpoint_permission_in_token": false,
+    "previous_model_read_jobs": [
+      "428409781880058",
+      "697849198775270",
+      "468794554374217"
+    ],
+    "assessment": "Existing successful private CPU model read is not new export or durable CAS write authorization. No current capacity/transfer/restore reserve attested."
+  },
+  "independent_verifier": {
+    "status": "HOLD",
+    "assessment": "No genuinely distinct authorized identity verified; repository collaborator inventory unavailable through app; a single Cloudflare member is not independent verification. No fabricated signing role."
+  },
+  "datasets": {
+    "registered": 29,
+    "cleared": 0,
+    "status": "HOLD",
+    "assessment": "Quarantine receipt and latest frontier review remain controlling. New public original procedural integer tasks are development only, not sealed acceptance. No external shards loaded."
+  },
+  "execution_controller": {
+    "status": "HOLD",
+    "assessment": "Existing GitHub controller and experiment queue inspected; existing Research Controller app not available through current connection. Bounded public VRI-memory probe is not deployment or authorization for indefinite autonomous execution."
+  }
+}
