@@ -36,6 +36,7 @@ from .distill_credit_research import (
 from .dual_rate_research import AntitheticZeroInitModule, _estimate_diagonal_fisher_weights
 from .retention_frontier import replay_decision_margin_guard_loss, train_retention_frontier_arm
 from .verification import SealedVerificationAuthority
+from .clustered_stats import paired_question_cluster_inference
 
 REPLICATION_5SEED_ARMS: Tuple[str, ...] = (
     "first_divergence_credit",
@@ -219,6 +220,9 @@ class ReplicationArmVerdict:
     beats_strongest_control: bool
     qualified_under_immutable_policy: bool
     qualified_strong_control: bool
+    cluster_p_vs_baseline: float
+    cluster_p_vs_strong_control: float
+    independent_question_clusters: int
     rejection_reasons: Tuple[str, ...]
     reproducibility_verified: bool
     parent_immutable_verified: bool
@@ -289,11 +293,11 @@ class ReplicationAndAblationLab:
                 if idx == 0:
                     _, ra = train_retention_frontier_arm(
                         parent_model, arm=arm, train_tasks=train_tasks, replay_tasks=replay_tasks,
-                        extension_module=mod_arm, extension_name=f"r5_{arm[:10]}", steps=min(2, steps), lr=lr, seed=int(s),
+                        extension_module=mod_arm, extension_name=f"r5_{arm[:10]}", steps=steps, lr=lr, seed=int(s),
                     )
                     _, rb = train_retention_frontier_arm(
                         parent_model, arm=arm, train_tasks=train_tasks, replay_tasks=replay_tasks,
-                        extension_module=mod_arm, extension_name=f"r5_{arm[:10]}", steps=min(2, steps), lr=lr, seed=int(s),
+                        extension_module=mod_arm, extension_name=f"r5_{arm[:10]}", steps=steps, lr=lr, seed=int(s),
                     )
                     repro_ok = ra["final_state_digest"] == rb["final_state_digest"]
 
@@ -332,6 +336,7 @@ class ReplicationAndAblationLab:
             conf_reps = r["conf_reps"]
             accs, rets, oods, cfs = [], [], [], []
             pooled_base, pooled_cand, pooled_ctrl = [], [], []
+            base_rows, cand_rows, ctrl_rows = [], [], []
             hits_tot, n_tot = 0, 0
             for s in sorted(conf_reps):
                 rep = conf_reps[s]
@@ -343,8 +348,11 @@ class ReplicationAndAblationLab:
                 n_tot += int(rep.dimensions["generated_answer_accuracy"]["total"])
                 pooled_base.extend(base_conf.per_item_correct)
                 pooled_cand.extend(rep.per_item_correct)
+                base_rows.append(list(base_conf.per_item_correct))
+                cand_rows.append(list(rep.per_item_correct))
                 if s in strongest_ctrl_reps:
                     pooled_ctrl.extend(strongest_ctrl_reps[s].per_item_correct)
+                    ctrl_rows.append(list(strongest_ctrl_reps[s].per_item_correct))
 
             mean_acc = sum(accs) / len(accs)
             std_acc = math.sqrt(sum((a - mean_acc) ** 2 for a in accs) / len(accs))
@@ -355,8 +363,12 @@ class ReplicationAndAblationLab:
             _, w_lo, w_hi = wilson_ci(hits_tot, n_tot)
             p_base = float(mcnemar_exact_p(pooled_base, pooled_cand)["exact_two_sided_p"])
             p_ctrl = float(mcnemar_exact_p(pooled_ctrl, pooled_cand)["exact_two_sided_p"]) if pooled_ctrl else 1.0
-            ci_base = paired_bootstrap_ci(pooled_base, pooled_cand)
-            ci_ctrl = paired_bootstrap_ci(pooled_ctrl, pooled_cand) if pooled_ctrl else (0.0, 0.0)
+            # Repeat evaluations of one question across seeds are correlated. Do not
+            # treat these as independent observations for confirmation p-values.
+            cl_base = paired_question_cluster_inference(base_rows, cand_rows)
+            cl_ctrl = paired_question_cluster_inference(ctrl_rows, cand_rows) if ctrl_rows else None
+            ci_base = (cl_base.ci95_low, cl_base.ci95_high)
+            ci_ctrl = (cl_ctrl.ci95_low, cl_ctrl.ci95_high) if cl_ctrl else (0.0, 0.0)
 
             reasons: List[str] = []
             if not r["repro_ok"]:
@@ -370,8 +382,8 @@ class ReplicationAndAblationLab:
             if ret_delta < -policy.max_retention_drop:
                 reasons.append(f"retention_drop_exceeded:{ret_delta:.4f}<-{policy.max_retention_drop:.4f}")
 
-            raw_ps_base.append(p_base)
-            raw_ps_ctrl.append(p_ctrl)
+            raw_ps_base.append(cl_base.two_sided_signflip_p)
+            raw_ps_ctrl.append(cl_ctrl.two_sided_signflip_p if cl_ctrl else 1.0)
             prelim.append({
                 "reasons_pre_holm": reasons, "ret_delta": ret_delta, "excess_ctrl": excess_ctrl,
                 "kw": {
@@ -397,6 +409,9 @@ class ReplicationAndAblationLab:
                     "bootstrap_delta_vs_strong_control_ci": ci_ctrl,
                     "mcnemar_p_vs_baseline": round(p_base, 6), "holm_p_vs_baseline": round(p_base, 6),
                     "mcnemar_p_vs_strong_control": round(p_ctrl, 6), "holm_p_vs_strong_control": round(p_ctrl, 6),
+                    "cluster_p_vs_baseline": cl_base.two_sided_signflip_p,
+                    "cluster_p_vs_strong_control": cl_ctrl.two_sided_signflip_p if cl_ctrl else 1.0,
+                    "independent_question_clusters": cl_base.question_clusters,
                     "preserves_retention_strict": ret_delta >= -policy.max_retention_drop,
                     "beats_strongest_control": excess_ctrl >= policy.min_excess_over_strong_control,
                     "qualified_under_immutable_policy": False, "qualified_strong_control": False,
@@ -416,19 +431,26 @@ class ReplicationAndAblationLab:
             reasons = list(item["reasons_pre_holm"])
             if pb > policy.max_holm_alpha:
                 reasons.append(f"holm_p_exceeded:{pb:.4f}>{policy.max_holm_alpha:.4f}")
+            if len(kw["seeds"]) < 5:
+                reasons.append("five_seed_replication_incomplete")
+            if pc > policy.max_holm_alpha:
+                reasons.append(f"strong_control_cluster_holm_p_exceeded:{pc:.4f}>{policy.max_holm_alpha:.4f}")
+            if kw["bootstrap_delta_vs_strong_control_ci"][0] <= 0:
+                reasons.append("question_cluster_ci_does_not_exclude_zero")
             kw["rejection_reasons"] = tuple(reasons)
             kw["qualified_under_immutable_policy"] = len(reasons) == 0
             kw["qualified_strong_control"] = (
                 len(reasons) == 0
                 and item["excess_ctrl"] >= policy.min_excess_over_strong_control
                 and float(pc) <= policy.max_holm_alpha
+                and kw["bootstrap_delta_vs_strong_control_ci"][0] > 0
             )
             verdicts.append(ReplicationArmVerdict(**kw))
 
         token_counts = {v.tokens_processed for v in verdicts}
         return {
             "policy_digest": policy.digest(),
-            "dependence_note": "Pooled per-item McNemar/bootstrap tests treat repeated seeds as correlated; inspect per-seed std/worst-seed alongside Holm p-values.",
+            "dependence_note": "Holm confirmation p-values and bootstrap CIs are clustered by distinct held-out question, retaining seed dependence; pooled McNemar is descriptive only. The same panel is evaluated across seeds. No private-model claim.",
             "antithetic_step0_verification": anti_verify,
             "exploratory_panel_digest": exploratory_panel.sealed_digest,
             "confirmation_panel_digest": confirmation_panel.sealed_digest,
