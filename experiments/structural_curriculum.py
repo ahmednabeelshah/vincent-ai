@@ -23,14 +23,16 @@ from vincent.research_v2.search_gate import compare_panel, finalize_family
 ROOT = Path("public-structural-curriculum")
 ARCHIVE = Path("docs/research_intelligence/receipts/50349524459-research-v2.json")
 PARENT = "role_supervised"
-ARMS = ("replay", "diverse", "progressive", "protected")
+ARMS = ("replay", "diverse", "progressive", "protected", "compute_matched")
 STEPS = 384
 TRAIN_FIRST = (*old.NEW_FIRST, *prior_v2.NEW_FIRST)
 TRAIN_SECOND = (*old.NEW_SECOND, *prior_v2.NEW_SECOND)
 TEST_FIRST = ("first from A P B", "begin by P B with A", "start with A and P B")
 TEST_SECOND = ("apply Q to C then", "finally apply Q to C", "Q C next")
 CONTROLS = old.MODES
-FAMILY = [(PARENT, a) for a in ARMS] + [("replay", a) for a in ARMS if a != "replay"]
+FAMILY = ([(PARENT, a) for a in ARMS] +
+          [("replay", a) for a in ARMS if a != "replay"] +
+          [("compute_matched", "protected")])
 
 
 def compose(first, second):
@@ -100,6 +102,11 @@ def diverse_count(arm, step):
     return (8,24,24,8)[step//(STEPS//4)]
 
 
+def kl_weight(arm):
+    require(arm in ARMS, "KL arm")
+    return .25 if arm == "protected" else 0.0
+
+
 def replay_kl(model, teacher, x):
     # Match frozen parent distributions, using only the replay TRAIN input.
     with torch.no_grad():
@@ -138,8 +145,10 @@ def train():
                 batch = tuple(torch.cat((r[ids[:k]],a[ids[k:]])) for r,a in zip(rr,aa))
                 opt.zero_grad(set_to_none=True)
                 loss = old.loss_for(model,*batch)
-                if arm == "protected":
-                    loss = loss + .25 * replay_kl(model,teacher,batch[0][:k])
+                if arm in ("protected", "compute_matched"):
+                    # The zero-weight control runs the identical teacher/student KL path.
+                    # protected vs compute_matched isolates regularization from extra compute.
+                    loss = loss + kl_weight(arm) * replay_kl(model,teacher,batch[0][:k])
                     teacher_examples += k
                 require(bool(torch.isfinite(loss)),"finite loss")
                 loss.backward()
@@ -156,6 +165,7 @@ def train():
                 diverse_examples=total_diverse,replay_examples=32*STEPS-total_diverse,
                 extra_teacher_examples=teacher_examples,extra_student_examples=teacher_examples,
                 dev_scores={k:sum(good[i] for i in ix)/len(ix) for k,ix in groups.items()},
+                regularization_weight=kl_weight(arm),
                 wall_seconds=time.monotonic()-tick))
             raw[f"{seed}-{arm}"] = model.state_dict()
     require(before == {f"{s}-{m}":model_state_digest(v) for (s,m),v in parents.items()},"frozen parent drift")
@@ -261,16 +271,19 @@ def evaluate():
                 comparisons.append(dict(label=f"{phase}/{group}/{metric}",**res))
                 guard(start,360)
     results=finalize_family(comparisons)
-    require(len(results)==64,"predeclared comparison count")
+    require(len(results)==90,"predeclared comparison count")
     recommendations=[]
     for a in ARMS:
-        controls=(*CONTROLS,*(("replay",) if a!="replay" else ()))
+        controls=(*CONTROLS,*(("replay",) if a!="replay" else ()),
+                  *(("compute_matched",) if a=="protected" else ()))
         primary=[r for r in results if r["candidate"]==a and r["panel"]=="novel_stress/heldout_pair/plan"]
         primary_pass=all(any(r["control"]==c and r["exploratory_superiority"] for r in primary) for c in controls)
         no_drop=all(g["accuracy"][a][k]>=g["accuracy"][c][k]-.02
                     for ph in groups.values() for g in ph["groups"].values() for k in ("plan","answer") for c in controls)
         recommendations.append(dict(candidate=a,primary_superiority=primary_pass,no_observed_drop_over_2pp=no_drop,
-            status="exploratory_followup" if primary_pass and no_drop else "hold",auto_promoted=False))
+            role="diagnostic_control" if a=="compute_matched" else "candidate",
+            status="diagnostic_control" if a=="compute_matched" else ("exploratory_followup" if primary_pass and no_drop else "hold"),
+            auto_promoted=False))
     require(before=={f"{s}-{m}":model_state_digest(v) for (s,m),v in models.items()},"planner drift")
     require(experts=={str(s):{k:model_state_digest(m) for k,m in bank.items()} for s,bank in banks.items()},"expert drift")
     out=dict(source=os.environ["GITHUB_SHA"],groups=groups,comparisons=results,recommendations=recommendations,
@@ -278,7 +291,7 @@ def evaluate():
         candidate_updates=current["updates"],new_questions=2688,baseline_updates=0,specialist_updates=0,
         actual_617m_training=False,private_acceptance=False,auto_promoted=False,
         frozen_expert_digests=experts,paired_outcomes_digest=stable_digest(raw),
-        parameter_compute_note="identical nominal architecture, semantic draws, updates; protected adds replay teacher/student forwards",
+        parameter_compute_note="replay/diverse/progressive controls as before; protected and compute_matched share progressive batches and identical teacher/student KL compute, differing only in KL weight (0.25 vs 0.0)",
         wall_seconds=time.monotonic()-start,peak_rss_bytes=process_memory_stats()["peak_rss_bytes"])
     write_json(ROOT/"paired-outcomes.json",raw)
     write_json(ROOT/"final-receipt.json",out)
