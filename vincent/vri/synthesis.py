@@ -271,7 +271,7 @@ class AlgorithmSynthesisEngine:
                 rejection_reasons=rejection_reasons,
                 static_audit_passed=False,
                 sandbox_tests_passed=sandbox_results,
-                max_abs_step0_diff=float("inf"),
+                max_abs_step0_diff=-1.0,
                 nonzero_grad_tensors=0,
                 forward_latency_ms=0.0,
                 peak_rss_bytes=process_memory_stats()["peak_rss_bytes"],
