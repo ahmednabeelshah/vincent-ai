@@ -14,21 +14,19 @@
 | `697849198775270` | Native content-history parity (0 updates) | `TERMINATED/SUCCESS` | 27 banks / 56 blocks, 16,642 ext params, bitwise parent parity, 8/8 argmax, max drift `6.676e-6`, 1.584x/1.827x cached speedup, 2.403 GB RSS | `docs/research_intelligence/receipts/private-697849198775270.json` |
 | `468794554374217` | Full 617.43M local segmented continuation (`f5b9df72`) | `TERMINATED/SUCCESS` | 617,426,443 params / 520 tensors / 7.409 GB / 317 shards / 977 segments, `weights_moments_clocks_rng_exact=true`, `next_update_exact=true`, 3.347 GB peak RSS, 533.98s, 0 remote bytes, synthetic stress only, parent unchanged | `docs/research_intelligence/receipts/private-468794554374217.json` |
 
-## Latest Verified Public CPU Engineering & Scientific Receipts (DO NOT REPEAT)
+## Latest Verified Public CPU Engineering & Scientific Milestones (2026-12-18)
 
-- **Phase 1/2 (`research/vincent-integrated-intelligence`):**
-  - Run `50244779541` (`b9a2c638`): `4/4` PASS (`docs/research_intelligence/receipts/50244779541.json`).
-  - Run `50245322155` (`75bb301e`): `7/7` PASS (`docs/research_intelligence/receipts/50245322155.json`) — unified `dual_rate_retention_credit_loss` (credit + replay KL + Fisher anchor + `NativeAntitheticExtension`).
-  - Current commit adds `replay_decision_margin_guard_loss` (`margin_guard_weight`) and regression test #8 in `tests/test_decision_credit.py`.
-- **Phase 3 (`research/vincent-autonomous-scientist`):**
-  - Run `50244771731` (`b1470d94`): **12/12 unit tests PASS** + **phase3-validate PASS**, archived at `docs/autonomous_scientist/receipts/50244771731.json`.
-  - **Scientific Breakthrough:** `AntitheticZeroInitModule` (`0.0` step-0 diff, `18/18` Factory / `10/10` 27-bank/56-block `VincentNativeLM` step-0 inner gradients) + dual-rate anchor achieved **`0.43750` confirmation accuracy (`+6.25%` over strongest control `first_divergence_credit` `0.37500`, `+8.33%` over parameter-matched antithetic residual `0.35417`, `Holm p = 0.00684`, OOD `0.1875`)**; failed ONLY retention by 1/8 items (`0.750 -> 0.625`).
-  - Commit `41302774` launched 7-arm `RetentionFrontierLab` (guarded dual-rate, two-phase consolidation, replay decision-margin hinge guard, adaptive KL Lagrange) under UNCHANGED `ImmutableAcceptancePolicy`.
-
-## Vincent Research Controller MCP Diagnostic (Post `redirect:"manual"` Patch)
-
-- **Fixed & Working:** `research_validate_package`, `research_read_files`, `research_collect_results`, `vincent_general_*`.
-- **Intermittent Blocker:** `research_recover_project` (bursting ~16 subrequests across 4 branches) and concurrent `research_read_files` calls hit `GitHub HTTP 403` (unauthenticated GitHub REST API rate limit on Cloudflare Worker egress IP — needs a read-only GitHub token + `User-Agent` header on Worker).
+- **Vincent Research Controller MCP:** Fully operational (`github_write_configured: true`); authenticated `research_recover_project`, `research_read_files`, `research_validate_package`, `research_collect_results`, and `research_apply_package` verified with zero HTTP 403 errors.
+- **Phase 3 Breakthrough (`research/vincent-autonomous-scientist`, CI `50249378699` PASS, 12/12 tests OK):**
+  - **`antithetic_two_phase_consolidate` is the FIRST mechanism to qualify under UNCHANGED `ImmutableAcceptancePolicy`** (`0.54167` confirmation acc, `std=0.0`, `+33.33%` vs baseline `0.20833`, `Holm p=0.000214`, **`+6.25%` excess over strongest control `dual_rate_anchor_baseline` `0.47917`**, **`+8.33%` over parameter-matched antithetic residual `0.45833`**, **`0.750` exact retention / `0.0` forgetting**, OOD `0.4375`, CF `0.29167`).
+  - Honest limitation tracked: on 2 seeds / 48 pooled items, `mcnemar_p_vs_strong_control = 0.375` (`bootstrap CI [-0.021, +0.146]`). Next Phase 3 commit runs a 4-seed / 144-item high-power replication & strong-consolidation study.
+- **Phase 1/2 Integrated (`research/vincent-integrated-intelligence`):**
+  - Run `50249561939` (`f04cd11d`): **8/8 PASS** (`docs/research_intelligence/receipts/50249561939.json`).
+  - Current commit ports `TwoPhaseConsolidationSchedule` into `vincent/neural_fusion/dual_rate_credit.py` and expands `tests/test_decision_credit.py` to **9 tests**.
+- **Phase 1 Factory (`research/vincent-intelligence-factory`):**
+  - Run `50250187383` (`07f1a7e0`): **PASS** (both `unit-tests` and `e2e-demo`, archived at `docs/intelligence_factory/receipts/50250187383.json`).
+- **Phase 2 VRI (`research/vincent-research-intelligence`):**
+  - Run `50250705774` (`912f562b`): **PASS** (both `unit-tests` and `e2e-demo`, `AntitheticVRIModule` + non-degenerate math audit).
 
 ## Gates Still HOLD (Do Not Bypass)
 

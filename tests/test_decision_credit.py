@@ -1,4 +1,4 @@
-"""New first-divergence native objective, replay-KL, margin-guard, and dual-rate anchor contracts; public fixture only."""
+"""New first-divergence native objective, replay-KL, margin-guard, two-phase & dual-rate contracts; public fixture only."""
 import unittest
 import torch
 from torch import nn
@@ -11,6 +11,7 @@ from vincent.neural_fusion.decision_credit import (
 )
 from vincent.neural_fusion.dual_rate_credit import (
     NativeAntitheticExtension,
+    TwoPhaseConsolidationSchedule,
     build_dual_rate_param_groups,
     dual_rate_anchor_credit_loss,
     dual_rate_retention_credit_loss,
@@ -239,7 +240,6 @@ class TestDualRateNativeCredit(unittest.TestCase):
         loss.backward()
         self.assertTrue(torch.isfinite(m_ext.table.weight.grad).all())
 
-        # Shrink student replay margins by scaling weights down -> margin guard activates strictly > 0
         with torch.no_grad():
             m_ext.table.weight.mul_(0.25)
         m_ext.zero_grad(set_to_none=True)
@@ -251,6 +251,21 @@ class TestDualRateNativeCredit(unittest.TestCase):
         self.assertGreater(float(rec2["replay_margin_guard"]), 1e-2)
         loss2.backward()
         self.assertGreater(float(m_ext.dual_rate_ext.down.weight.grad.abs().sum().item()), 0.0)
+
+    def test_two_phase_consolidation_schedule_enforces_consolidation_phase_and_weights(self):
+        sched = TwoPhaseConsolidationSchedule(total_steps=24, plasticity_fraction=0.68, min_consolidation_steps=8)
+        self.assertEqual(sched.phase1_end, 16)
+        p1 = sched.step_policy(0)
+        p2 = sched.step_policy(16)
+        self.assertEqual(p1["phase"], "plasticity")
+        self.assertEqual(p2["phase"], "consolidation")
+        self.assertGreater(p1["backbone_lr_mult"], p2["backbone_lr_mult"])
+        self.assertGreater(p1["extension_lr_mult"], p2["extension_lr_mult"])
+        self.assertGreater(p2["kl_weight"], p1["kl_weight"])
+        self.assertGreater(p2["margin_guard_weight"], p1["margin_guard_weight"])
+        self.assertGreater(p2["anchor_weight"], p1["anchor_weight"])
+        with self.assertRaises(ValueError):
+            sched.step_policy(24)
 
 
 if __name__ == "__main__":

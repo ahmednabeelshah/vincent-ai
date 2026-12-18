@@ -1,21 +1,20 @@
-"""Native Dual-Rate Anchor + Antithetic Zero-Init + Replay-KL & Margin-Guard Adapter.
+"""Native Dual-Rate Anchor + Antithetic Zero-Init + Replay-KL, Margin-Guard & Two-Phase Consolidation Adapter.
 
 Unifies Phase 1/2 native decision-credit (`vincent/neural_fusion/decision_credit.py`)
-with Phase 3's retention-preserving Dual-Rate Anchor, Fisher weighting, frozen-teacher
-answer-focused KL guard, replay decision-margin hinge guard, and Antithetic Zero-Init
-mechanism on branch `research/vincent-integrated-intelligence`:
-  - `NativeAntitheticExtension`: guarantees exact bitwise step-0 parity with parent
-    while providing immediate non-zero step-0 gradients through inner layers.
+with Phase 3's FIRST qualifying retention-preserving mechanism (Run 50249378699:
+`antithetic_two_phase_consolidate` — +33.33% vs baseline, +6.25% vs strongest control,
++8.33% vs parameter-matched residual, 0.0 forgetting, Holm p=0.000214):
+  - `NativeAntitheticExtension`: exact bitwise step-0 parity with parent while
+    providing immediate non-zero step-0 gradients through inner layers.
   - `build_dual_rate_param_groups`: separates backbone vs extension learning rates
     and captures immutable step-0 backbone anchors.
+  - `TwoPhaseConsolidationSchedule`: deterministic two-phase plasticity -> retention
+    consolidation schedule returning per-step LR multipliers and loss weights.
   - `replay_decision_margin_guard_loss`: exact zero at step 0; activates ONLY when
-    student top-1 vs runner-up margin on supervised replay answer tokens drops below
+    student top-1 vs runner-up margin on supervised replay answer tokens shrinks below
     the frozen teacher's margin.
-  - `dual_rate_anchor_credit_loss`: matched `conventional` / `paired` / `shuffled`
-    credit arms plus L2 (or Fisher-weighted) backbone anchor penalty.
-  - `dual_rate_retention_credit_loss`: full unified native objective combining
-    matched decision-credit + frozen-teacher answer-focused replay KL + replay CE +
-    optional replay decision-margin hinge guard + L2/Fisher backbone anchor penalty.
+  - `dual_rate_anchor_credit_loss` & `dual_rate_retention_credit_loss`: full unified
+    native objectives across matched `conventional` / `paired` / `shuffled` credit arms.
 
 Developmental public-fixture contract only; zero private corpus/acceptance access,
 zero automatic promotion, immutable parent preserved.
@@ -23,6 +22,7 @@ zero automatic promotion, immutable parent preserved.
 from __future__ import annotations
 
 import copy
+from dataclasses import dataclass
 import math
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -36,6 +36,59 @@ from .decision_credit import (
     credit_loss,
     retention_protected_credit_loss,
 )
+
+
+@dataclass(frozen=True)
+class TwoPhaseConsolidationSchedule:
+    """Deterministic plasticity -> retention-consolidation schedule verified in Phase 3 Run 50249378699."""
+
+    total_steps: int
+    plasticity_fraction: float = 0.68
+    min_consolidation_steps: int = 8
+    backbone_plasticity_mult: float = 0.52
+    extension_plasticity_mult: float = 2.05
+    backbone_consolidation_mult: float = 0.20
+    extension_consolidation_mult: float = 0.55
+    cos_floor: float = 0.45
+
+    def __post_init__(self) -> None:
+        if self.total_steps < 2:
+            raise ValueError("total_steps must be >= 2")
+        if not (0.2 <= self.plasticity_fraction <= 0.9):
+            raise ValueError("plasticity_fraction must be in [0.2, 0.9]")
+
+    @property
+    def phase1_end(self) -> int:
+        raw = int(round(self.total_steps * self.plasticity_fraction))
+        if self.total_steps >= self.min_consolidation_steps + 4:
+            return max(1, min(self.total_steps - self.min_consolidation_steps, raw))
+        return max(1, min(self.total_steps - 1, raw))
+
+    def step_policy(self, step: int) -> Dict[str, Any]:
+        """Return phase name, LR multipliers, and retention/plasticity loss weights for 0-based step."""
+        if step < 0 or step >= self.total_steps:
+            raise ValueError(f"step {step} out of range [0, {self.total_steps})")
+        p1 = self.phase1_end
+        if step < p1:
+            cos_m = self.cos_floor + (1.0 - self.cos_floor) * 0.5 * (1.0 + math.cos(math.pi * step / max(p1, 1)))
+            return {
+                "phase": "plasticity",
+                "backbone_lr_mult": round(self.backbone_plasticity_mult * cos_m, 6),
+                "extension_lr_mult": round(self.extension_plasticity_mult * cos_m, 6),
+                "replay_ce_weight": 0.55,
+                "kl_weight": 1.05,
+                "margin_guard_weight": 0.45,
+                "anchor_weight": 0.05,
+            }
+        return {
+            "phase": "consolidation",
+            "backbone_lr_mult": self.backbone_consolidation_mult,
+            "extension_lr_mult": self.extension_consolidation_mult,
+            "replay_ce_weight": 1.35,
+            "kl_weight": 2.80,
+            "margin_guard_weight": 2.00,
+            "anchor_weight": 0.12,
+        }
 
 
 class NativeAntitheticExtension(nn.Module):
