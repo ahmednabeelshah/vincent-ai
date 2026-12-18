@@ -1,39 +1,38 @@
 # Vincent Intelligence Factory
 
-**Branch:** `research/vincent-intelligence-factory` (isolated from canonical `research/vincent-unified`)  
-**Scope:** Reusable neural intelligence development platform for Vincent AI (public free-CPU only; no GPU, no paid compute, no external LLM APIs, no automatic canonical promotion).
+Standalone, reusable neural intelligence development platform for Project Vincent (`vincent/factory/`), isolated on branch `research/vincent-intelligence-factory` (based on canonical `research/vincent-unified` at `bab6139dfe0d347875712c50a7cd6af371dcb041`).
 
-## Architecture Overview
+## Core Subsystems
 
-| Subsystem | Module | Responsibility |
+| Module | Path | Purpose |
 |---|---|---|
-| Core Contracts & Budgets | `vincent/factory/contracts.py` | `ResourceBudget`, `CandidateStatus`, `ResearchHypothesis`, SHA-256 `stable_digest`, bit-exact `tensor_state_digest`, CPU isolation guards |
-| Architecture Compiler | `vincent/factory/compiler.py` | `ArchitectureSpec`, `ArchitectureRegistry`, `ArchitectureCompiler`, `VincentFactoryLM`, >617M scaling estimator, function-preserving `VincentNativeLM` hook attach/detach |
-| Cognitive Library | `vincent/factory/cognitive.py` | 16 genuinely trainable neural modules (zero-init residuals, gradient flow, resource estimates, matched controls), separated from deterministic utilities |
-| Curriculum Engine | `vincent/factory/curriculum.py` | 15 procedural verifiable domains, OOD structures, counterfactual pairs, `ContaminationFirewall`, lazy `iter_tasks()` streaming, calibration-only progression |
-| Failure-Analysis Engine | `vincent/factory/diagnostics.py` | 11 failure modes with matched probes, `causal_claim_proven=False` epistemic guard, capability profiles & `ResearchHypothesis` output |
-| Universal Evaluator | `vincent/factory/evaluator.py` | 12-axis sealed evaluation (`SealedEvaluationPanel`), Wilson 95% CIs, paired McNemar exact p-values, anti-arbitrary-score guard |
-| Progressive Expansion | `vincent/factory/expansion.py` | Function-preserving residual, cognitive, FFN width, and Transformer depth expansion; AdamW moment migration; utilization diagnostics; evidence gate; rollback |
-| Knowledge Acquisition | `vincent/factory/knowledge.py` | Fail-closed audit of `vincent/neural_fusion/frontier_dataset_registry.json` (29 registered, 0 auto-admitted), lazy JSONL streaming, dedup, contamination check, trading-first Phase 1 gating |
-| Training Orchestration | `vincent/factory/orchestrator.py` | `fast`/`adaptive`/`full` modes via `experiments.vincent_unified.mode_contract`, `NativeUnifiedOrchestrator` wrapping `Unified` + `snapshot`, `FactoryTrainer` + `FactoryCheckpointJournal` for exact interrupt/resume |
-| Bounded Search Engine | `vincent/factory/search.py` | Deduplicated, budget-filtered experiment search, early divergence rejection, Holm-Bonferroni correction, efficiency ranking, durable JSONL `ExperimentRegistry` |
-| Autonomous Loop | `vincent/factory/loop.py` | 12-step deterministic scientific loop registering qualifying candidates as `review_ready` (never auto-promoted) |
-| Demonstration & CLI | `vincent/factory/demo.py`, `vincent/factory/cli.py` | Full 12-milestone public synthetic demo + unified CLI |
+| Contracts & Budgets | `vincent/factory/contracts.py` | Fail-closed `ResourceBudget` (CPU-only, no paid/GPU/LLM API/auto-promotion), SHA-256 lineage digests, memory telemetry |
+| Architecture Compiler | `vincent/factory/compiler.py` | Extensible `ArchitectureSpec` & `ArchitectureRegistry` (617M canonical + >1.2B templates, no arbitrary cap), `VincentFactoryLM`, function-preserving `VincentNativeLM` hook attach/detach, FLOP/RAM estimator |
+| Cognitive Library | `vincent/factory/cognitive.py` | 16 genuinely trainable neural mechanisms (zero-init residual, gradient-verified, matched controls) explicitly separated from deterministic utilities |
+| Curriculum Engine | `vincent/factory/curriculum.py` | 15 procedural domains, independent answer verifiers, OOD structural variants, counterfactual generators, `ContaminationFirewall`, lazy streaming, calibration-only scheduler |
+| Failure Diagnostics | `vincent/factory/diagnostics.py` | 11 diagnostic failure modes using hint/distractor/counterfactual interventions (`causal_proof_claimed=False`) |
+| Universal Evaluator | `vincent/factory/evaluator.py` | 12-axis scientific evaluator, sealed panels, Wilson 95% CI, exact McNemar paired tests, anti-arbitrary-score guard |
+| Progressive Expansion | `vincent/factory/expansion.py` | Function-preserving residual/cognitive/depth/FFN-width expansion, AdamW moment migration, spectral utilization diagnostics, immutable parent + rollback |
+| Knowledge Acquisition | `vincent/factory/knowledge.py` | Audits Vincent's 29-dataset `frontier_dataset_registry.json` fail-closed (0 auto-admitted), quality/dedup/contamination filtering, lazy streaming, trading-first gating |
+| Unified Orchestration | `vincent/factory/orchestrator.py` | Reuses Vincent's canonical `mode_contract.scope` (`fast`/`adaptive`/`full`) and `NativeUnifiedBridge` (`Unified` + `snapshot`), atomic SHA-256 checkpointing & exact continuation |
+| Bounded Search | `vincent/factory/search.py` | Budget-aware candidate screening, calibration early rejection, Holm-Bonferroni multiple-comparison control, JSONL deduplication ledger, efficiency metrics |
+| Autonomous Loop | `vincent/factory/loop.py` | 12-step scientific improvement loop + independent review `CandidateRegistry` (`auto_promoted=False`) |
+| CLI & Demo | `vincent/factory/cli.py`, `vincent/factory/demo.py` | Unified CLI + full 12-requirement synthetic CPU demonstration |
 
-## Unified CLI
+## Quick CLI Commands
 
 ```bash
-python -m vincent.factory.cli inspect
-python -m vincent.factory.cli modules
+python -m vincent.factory.cli inspect-registry
+python -m vincent.factory.cli list-modules
 python -m vincent.factory.cli audit-datasets
-python -m vincent.factory.cli curriculum --domain trading --count 5 --complexity 2
-python -m vincent.factory.cli compile --template vincent-native-expanded-1p2b
-python -m vincent.factory.cli demo --out /tmp/vincent-factory-demo
+python -m vincent.factory.cli estimate-arch --template vincent-native-expanded-1p2b
+python -m vincent.factory.cli generate-tasks --domain trading --count 5 --complexity 2
+python -m vincent.factory.cli demo --budget configs/factory_budget.json
 ```
 
-## Resource & Safety Restrictions
+## Non-Negotiable Safety & Resource Policies
 
-- Free CPU only (`configs/factory_budget.json`: `allow_gpu=false`, `allow_paid_compute=false`, `allow_external_llm_api=false`, `allow_auto_promotion=false`).
-- Sealed evaluation panels cannot be silently consumed by training (`SealedEvaluationPanel.assert_not_training` + `ContaminationFirewall`).
-- Immutable parent weights are hashed before and after every expansion and loop cycle.
-- All 29 external dataset candidates remain quarantined (`admitted_for_training=0`) until independent rights, provenance, and revision clearance.
+- Authorized free CPU only (`VINCENT_CPU_PROFILE=github-public` on public GitHub Actions; `4 GiB` bounded default locally).
+- Zero GPU, zero paid compute, zero external LLM APIs, zero production deployments (`vercel.json` disabled).
+- Zero private checkpoint exposure and zero mutation of immutable parent checkpoints.
+- Zero automatic dataset admission and zero automatic promotion into canonical models.

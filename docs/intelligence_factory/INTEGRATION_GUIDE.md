@@ -1,44 +1,41 @@
-# Vincent Intelligence Factory — Integration Guide
+# Integration Guide — Vincent Intelligence Factory
 
-## 1. Reusing Canonical Vincent Native Contracts
+## 1. Compatibility with Existing Vincent Native Components
 
-Vincent Intelligence Factory is explicitly engineered to **reuse**, never replace, the canonical native architecture, mode contract, optimizer, and checkpoint primitives in `research/vincent-unified`:
+The Intelligence Factory reuses — rather than replaces — Vincent's validated native infrastructure:
 
-| Native Vincent Component | Factory Integration Point |
-|---|---|
-| `vincent/neural_fusion/vincent_native/architecture.py` (`VincentNativeLM`) | `ArchitectureCompiler.compile(spec)` & `attach_to_native()` / `detach_from_native()` |
-| `experiments/vincent_unified/mode_contract.py` (`Tensor`, `scope`) | `FactoryTrainer.switch_mode()` and `NativeUnifiedOrchestrator.switch()` |
-| `experiments/vincent_unified/engine.py` (`Unified`, `StreamAdam`) | `NativeUnifiedOrchestrator` in `vincent/factory/orchestrator.py` |
-| `experiments/vincent_unified/snapshot.py` (`save`, `restore`) | `NativeUnifiedOrchestrator.save_snapshot()` / `restore_snapshot()` |
-| `experiments/v9b_engine/resources.py` (`enter`, `VINCENT_CPU_PROFILE=github-public`) | Public GitHub Actions CPU runner profile |
-| `vincent/neural_fusion/frontier_dataset_registry.json` (29 datasets) | `KnowledgeAcquisitionEngine.audit_registry()` |
+- **Native Architecture (`vincent/neural_fusion/vincent_native/architecture.py`):**
+  - `ArchitectureCompiler.compile(spec)` supports both `vincent_factory_lm` (synthetic CPU experiments) and `vincent_native_lm` (real 27-bank / 56-block `VincentNativeLM`).
+  - `ArchitectureCompiler.attach_to_native(model, ComponentSpec(...))` installs any of the 16 trainable cognitive modules via a pre-`lm_head` forward hook with verified step-0 logit preservation (`max_abs_logit_diff <= 1e-6`).
+- **Canonical Training Modes (`experiments/vincent_unified/mode_contract.py` & `engine.py`):**
+  - `resolve_parameter_scope()` delegates directly to `experiments.vincent_unified.mode_contract.scope()` for authoritative `fast`, `adaptive`, and `full` mode resolution.
+  - `NativeUnifiedBridge` directly invokes `experiments.vincent_unified.engine.Unified` (`StreamAdam`, `GradientSpool`) and `experiments.vincent_unified.snapshot.save`/`restore` on native `VincentNativeLM` graphs.
+- **Resource Policy (`experiments/v9b_engine/resources.py`):**
+  - Public GitHub CPU jobs call `enter(threads=2)` with `VINCENT_CPU_PROFILE=github-public`, `CUDA_VISIBLE_DEVICES=''`, and `NUMBA_THREADING_LAYER=workqueue` before numerical imports.
+- **Dataset Registry (`vincent/neural_fusion/frontier_dataset_registry.json`):**
+  - `KnowledgeAcquisitionEngine()` automatically loads all 29 registered datasets and preserves `training_approved=False` fail-closed.
 
-## 2. Attaching a Cognitive Mechanism to `VincentNativeLM`
-
-Attach zero-initialized trainable modules **before** initializing `Unified` (so `Unified` captures the expanded parameter inventory and `StreamAdam` tracks their moments):
+## 2. Adding a Custom Cognitive Module
 
 ```python
-from pathlib import Path
-from experiments.v9b_engine.workload import fixture
-from vincent.factory.compiler import ArchitectureCompiler, ComponentSpec
-from vincent.factory.orchestrator import NativeUnifiedOrchestrator
+from vincent.factory import ArchitectureCompiler, CognitiveModuleBase
+import torch
+from torch import nn
 
-model, info = fixture(0.03, seed=261218)  # 27 banks, 56 blocks (synthetic)
+class CustomMemory(CognitiveModuleBase):
+    MECHANISM_KIND = "custom_memory"
+    def __init__(self, d_model: int, rank: int = 16) -> None:
+        super().__init__(d_model)
+        self.down = nn.Linear(d_model, rank, bias=False)
+        self.up = nn.Linear(rank, d_model, bias=False)
+        nn.init.zeros_(self.up.weight)
+    def forward(self, h: torch.Tensor):
+        return h + self.up(torch.nn.functional.silu(self.down(h))), {}
+
 compiler = ArchitectureCompiler()
-receipt = compiler.attach_to_native(
-    model,
-    ComponentSpec(name="factory_working_memory", kind="working_memory", kwargs={"state_dim": 16}),
-    verify_preservation=True,
-)
-assert receipt["function_preserved"] is True
-
-orch = NativeUnifiedOrchestrator(model, Path("/tmp/vincent-scratch"), lr=3e-4, chunk=4096)
-orch.switch("adaptive", [n for n in orch.engine.opt.params if n.startswith("factory_working_memory.")])
+compiler.registry.register_component("custom_memory", CustomMemory)
 ```
 
-## 3. Private Actual-Model Execution Gate
+## 3. Private-Model Execution Boundary
 
-Do **not** invoke the public workflow or `VINCENT_CPU_PROFILE=github-public` on private checkpoints. Actual 617.43M checkpoint execution remains strictly governed by:
-1. Primary coordinator review on `research/vincent-unified` / Issue #14.
-2. Exact-commit `Vincent-Review:` notebook digest verification.
-3. Private free-CPU admission and immutable parent custody (`DurableJournal` / `bridge/github_journal.py`).
+Private V9B checkpoint training or evaluation is **never** performed by public Intelligence Factory workflows. Any future private run must pass through the existing exclusive primary coordinator, reviewed notebook SHA-256 admission (`Vincent-Review:`), and `DurableJournal` custody controls.

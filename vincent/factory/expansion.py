@@ -16,8 +16,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import asdict, dataclass, field
-import math
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import torch
 from torch import nn
@@ -150,11 +149,7 @@ class ProgressiveExpansionEngine:
         new_model: nn.Module,
         lr: float = 3e-3,
     ) -> Tuple[torch.optim.AdamW, Dict[str, Any]]:
-        """Migrate AdamW exp_avg, exp_avg_sq, and step clocks to expanded parameters.
-
-        Preserves existing parameter moments exactly and zero-initializes newly
-        added slices or newly added parameter tensors.
-        """
+        """Migrate AdamW exp_avg, exp_avg_sq, and step clocks to expanded parameters."""
         new_opt = torch.optim.AdamW(new_model.parameters(), lr=lr, weight_decay=0.01)
         if old_optimizer is None:
             return new_opt, {"migrated_tensors": 0, "resized_tensors": 0}
@@ -209,7 +204,6 @@ class ProgressiveExpansionEngine:
             probe_x = torch.tensor([[1, 2, 3, 4]], dtype=torch.long) % vocab
         parent_logits = self._probe_logits(parent_model, probe_x)
 
-        # Clone into an isolated candidate; parent_model is NEVER mutated.
         child = copy.deepcopy(parent_model)
 
         if expansion_kind == "residual_branch":
@@ -270,7 +264,6 @@ class ProgressiveExpansionEngine:
                     new_gate.weight[:old_ffn].copy_(layer.gate_proj.weight)
                     new_up.weight[:old_ffn].copy_(layer.up_proj.weight)
                     new_down.weight[:, :old_ffn].copy_(layer.down_proj.weight)
-                    # Zero-init new down_proj columns => exact function preservation at step 0
                     nn.init.zeros_(new_down.weight[:, old_ffn:])
 
                     layer.gate_proj = new_gate
@@ -295,7 +288,6 @@ class ProgressiveExpansionEngine:
         child_digest = model_state_digest(child)
         exp_id = f"exp-{stable_digest([parent_digest_before, child_digest, expansion_kind, spec])[:12]}"
 
-        # Store rollback snapshot keyed by expansion_id
         self._rollback_snapshots[exp_id] = {k: v.detach().clone() for k, v in parent_model.state_dict().items()}
 
         receipt = ExpansionReceipt(
