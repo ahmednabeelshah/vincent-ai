@@ -1,0 +1,3220 @@
+{
+  "kind": "public-synthetic-verified",
+  "source": "7273f3c6342db785fc217186455aa29967bc75ec",
+  "run_id": 50208203732,
+  "conclusion": "success",
+  "data_sha256": "168b53c6a2ba39a077813783e23eb6af01fadb8b5701bc3582fc110dc8338c86",
+  "gate": "HOLD_FOR_SAME_ADDRESS_CONTROLS_AND_NATIVE_PARITY",
+  "actual_model": false,
+  "jobs": [
+    {
+      "job_id": 154845866977,
+      "admission": [
+        {
+          "cpu_count": 2,
+          "address_limit": 13387312537,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15749779456,
+          "budget_ceiling": 13387312537
+        },
+        {
+          "cpu_count": 2,
+          "address_limit": 13308050432,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15656529920,
+          "budget_ceiling": 13308050432
+        },
+        {
+          "cpu_count": 2,
+          "address_limit": 13362290278,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15720341504,
+          "budget_ceiling": 13362290278
+        },
+        {
+          "cpu_count": 2,
+          "address_limit": 13415788544,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15783280640,
+          "budget_ceiling": 13415788544
+        },
+        {
+          "cpu_count": 2,
+          "address_limit": 13434578739,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15805386752,
+          "budget_ceiling": 13434578739
+        }
+      ],
+      "matched": [
+        {
+          "arms": 5,
+          "data_sha256": "168b53c6a2ba39a077813783e23eb6af01fadb8b5701bc3582fc110dc8338c86",
+          "seed": 5843
+        }
+      ],
+      "results": [
+        {
+          "arm": "attention",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 0,
+              "changed": 14,
+              "correct_original": 10,
+              "n": 64
+            },
+            "conflict": {
+              "both": 1,
+              "changed": 12,
+              "correct_original": 10,
+              "n": 64
+            },
+            "order": {
+              "both": 0,
+              "changed": 6,
+              "correct_original": 13,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 4,
+              "changed": 22,
+              "correct_original": 7,
+              "n": 64
+            },
+            "pair": {
+              "both": 0,
+              "changed": 20,
+              "correct_original": 4,
+              "n": 64
+            }
+          },
+          "eval_s": 0.11128128299999673,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": false,
+          "initial": "a8950d4af887ddb55833b5ea36208e44919f2fe10fdd341ab8c0905bf5ef2341",
+          "loss_first": 1.7090621292591095,
+          "loss_last": 1.251758199930191,
+          "max_rss_process_kib": 422204,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 7,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 7
+              },
+              "conflict": {
+                "exact": 14,
+                "first": 17,
+                "n": 64,
+                "second_given_first": 14
+              },
+              "order": {
+                "exact": 11,
+                "first": 18,
+                "n": 64,
+                "second_given_first": 11
+              },
+              "overwrite": {
+                "exact": 6,
+                "first": 15,
+                "n": 64,
+                "second_given_first": 6
+              },
+              "pair": {
+                "exact": 2,
+                "first": 20,
+                "n": 64,
+                "second_given_first": 2
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 11,
+                "first": 25,
+                "n": 64,
+                "second_given_first": 11
+              },
+              "conflict": {
+                "exact": 24,
+                "first": 27,
+                "n": 64,
+                "second_given_first": 24
+              },
+              "order": {
+                "exact": 9,
+                "first": 19,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "overwrite": {
+                "exact": 5,
+                "first": 11,
+                "n": 64,
+                "second_given_first": 5
+              },
+              "pair": {
+                "exact": 6,
+                "first": 28,
+                "n": 64,
+                "second_given_first": 6
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 9,
+                "first": 19,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "conflict": {
+                "exact": 15,
+                "first": 20,
+                "n": 64,
+                "second_given_first": 15
+              },
+              "order": {
+                "exact": 6,
+                "first": 15,
+                "n": 64,
+                "second_given_first": 6
+              },
+              "overwrite": {
+                "exact": 4,
+                "first": 15,
+                "n": 64,
+                "second_given_first": 4
+              },
+              "pair": {
+                "exact": 2,
+                "first": 17,
+                "n": 64,
+                "second_given_first": 2
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 17,
+                "first": 34,
+                "n": 64,
+                "second_given_first": 17
+              },
+              "conflict": {
+                "exact": 21,
+                "first": 31,
+                "n": 64,
+                "second_given_first": 21
+              },
+              "order": {
+                "exact": 15,
+                "first": 32,
+                "n": 64,
+                "second_given_first": 15
+              },
+              "overwrite": {
+                "exact": 13,
+                "first": 23,
+                "n": 64,
+                "second_given_first": 13
+              },
+              "pair": {
+                "exact": 8,
+                "first": 26,
+                "n": 64,
+                "second_given_first": 8
+              }
+            }
+          },
+          "seed": 5843,
+          "stored_read_slots_at_32": 38,
+          "supervised_tokens": 25600,
+          "train_s": 2.242376145999998,
+          "updates": 400
+        },
+        {
+          "arm": "full_recurrent",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 0,
+              "changed": 0,
+              "correct_original": 2,
+              "n": 64
+            },
+            "conflict": {
+              "both": 0,
+              "changed": 0,
+              "correct_original": 5,
+              "n": 64
+            },
+            "order": {
+              "both": 0,
+              "changed": 0,
+              "correct_original": 3,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 0,
+              "changed": 0,
+              "correct_original": 3,
+              "n": 64
+            },
+            "pair": {
+              "both": 0,
+              "changed": 0,
+              "correct_original": 1,
+              "n": 64
+            }
+          },
+          "eval_s": 0.10628475900000467,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": false,
+          "initial": "a8950d4af887ddb55833b5ea36208e44919f2fe10fdd341ab8c0905bf5ef2341",
+          "loss_first": 1.7045124650001526,
+          "loss_last": 1.5149798035621642,
+          "max_rss_process_kib": 421460,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 2,
+                "first": 7,
+                "n": 64,
+                "second_given_first": 2
+              },
+              "conflict": {
+                "exact": 6,
+                "first": 6,
+                "n": 64,
+                "second_given_first": 6
+              },
+              "order": {
+                "exact": 4,
+                "first": 13,
+                "n": 64,
+                "second_given_first": 4
+              },
+              "overwrite": {
+                "exact": 9,
+                "first": 15,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "pair": {
+                "exact": 0,
+                "first": 6,
+                "n": 64,
+                "second_given_first": 0
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 4,
+                "first": 14,
+                "n": 64,
+                "second_given_first": 4
+              },
+              "conflict": {
+                "exact": 12,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 12
+              },
+              "order": {
+                "exact": 3,
+                "first": 9,
+                "n": 64,
+                "second_given_first": 3
+              },
+              "overwrite": {
+                "exact": 2,
+                "first": 13,
+                "n": 64,
+                "second_given_first": 2
+              },
+              "pair": {
+                "exact": 2,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 2
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 1,
+                "first": 9,
+                "n": 64,
+                "second_given_first": 1
+              },
+              "conflict": {
+                "exact": 10,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 10
+              },
+              "order": {
+                "exact": 4,
+                "first": 8,
+                "n": 64,
+                "second_given_first": 4
+              },
+              "overwrite": {
+                "exact": 2,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 2
+              },
+              "pair": {
+                "exact": 1,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 1
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 1,
+                "first": 10,
+                "n": 64,
+                "second_given_first": 1
+              },
+              "conflict": {
+                "exact": 9,
+                "first": 11,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "order": {
+                "exact": 4,
+                "first": 14,
+                "n": 64,
+                "second_given_first": 4
+              },
+              "overwrite": {
+                "exact": 2,
+                "first": 7,
+                "n": 64,
+                "second_given_first": 2
+              },
+              "pair": {
+                "exact": 4,
+                "first": 10,
+                "n": 64,
+                "second_given_first": 4
+              }
+            }
+          },
+          "seed": 5843,
+          "stored_read_slots_at_32": 38,
+          "supervised_tokens": 25600,
+          "train_s": 2.1190328419999958,
+          "updates": 400
+        },
+        {
+          "arm": "gated",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 1,
+              "changed": 13,
+              "correct_original": 6,
+              "n": 64
+            },
+            "conflict": {
+              "both": 2,
+              "changed": 10,
+              "correct_original": 12,
+              "n": 64
+            },
+            "order": {
+              "both": 0,
+              "changed": 9,
+              "correct_original": 4,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 0,
+              "changed": 10,
+              "correct_original": 4,
+              "n": 64
+            },
+            "pair": {
+              "both": 0,
+              "changed": 15,
+              "correct_original": 1,
+              "n": 64
+            }
+          },
+          "eval_s": 0.16834923700000104,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": true,
+          "initial": "a8950d4af887ddb55833b5ea36208e44919f2fe10fdd341ab8c0905bf5ef2341",
+          "loss_first": 1.7069645822048187,
+          "loss_last": 1.3893568456172942,
+          "max_rss_process_kib": 424508,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 9,
+                "first": 21,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "conflict": {
+                "exact": 12,
+                "first": 18,
+                "n": 64,
+                "second_given_first": 12
+              },
+              "order": {
+                "exact": 3,
+                "first": 8,
+                "n": 64,
+                "second_given_first": 3
+              },
+              "overwrite": {
+                "exact": 5,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 5
+              },
+              "pair": {
+                "exact": 8,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 8
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 6,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 6
+              },
+              "conflict": {
+                "exact": 19,
+                "first": 25,
+                "n": 64,
+                "second_given_first": 19
+              },
+              "order": {
+                "exact": 9,
+                "first": 23,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "overwrite": {
+                "exact": 3,
+                "first": 11,
+                "n": 64,
+                "second_given_first": 3
+              },
+              "pair": {
+                "exact": 6,
+                "first": 16,
+                "n": 64,
+                "second_given_first": 6
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 7,
+                "first": 15,
+                "n": 64,
+                "second_given_first": 7
+              },
+              "conflict": {
+                "exact": 13,
+                "first": 17,
+                "n": 64,
+                "second_given_first": 13
+              },
+              "order": {
+                "exact": 9,
+                "first": 19,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "overwrite": {
+                "exact": 1,
+                "first": 14,
+                "n": 64,
+                "second_given_first": 1
+              },
+              "pair": {
+                "exact": 6,
+                "first": 18,
+                "n": 64,
+                "second_given_first": 6
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 13,
+                "first": 24,
+                "n": 64,
+                "second_given_first": 13
+              },
+              "conflict": {
+                "exact": 14,
+                "first": 21,
+                "n": 64,
+                "second_given_first": 14
+              },
+              "order": {
+                "exact": 11,
+                "first": 24,
+                "n": 64,
+                "second_given_first": 11
+              },
+              "overwrite": {
+                "exact": 5,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 5
+              },
+              "pair": {
+                "exact": 4,
+                "first": 19,
+                "n": 64,
+                "second_given_first": 4
+              }
+            }
+          },
+          "seed": 5843,
+          "stored_read_slots_at_32": 6,
+          "supervised_tokens": 25600,
+          "train_s": 3.613602137000001,
+          "updates": 400
+        },
+        {
+          "arm": "anchored",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 64,
+              "changed": 64,
+              "correct_original": 64,
+              "n": 64
+            },
+            "conflict": {
+              "both": 34,
+              "changed": 51,
+              "correct_original": 51,
+              "n": 64
+            },
+            "order": {
+              "both": 12,
+              "changed": 34,
+              "correct_original": 25,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 13,
+              "changed": 46,
+              "correct_original": 23,
+              "n": 64
+            },
+            "pair": {
+              "both": 59,
+              "changed": 62,
+              "correct_original": 60,
+              "n": 64
+            }
+          },
+          "eval_s": 0.17043520699999704,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": true,
+          "initial": "a8950d4af887ddb55833b5ea36208e44919f2fe10fdd341ab8c0905bf5ef2341",
+          "loss_first": 1.6810389518737794,
+          "loss_last": 0.29790017306804656,
+          "max_rss_process_kib": 424092,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 54,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 54
+              },
+              "order": {
+                "exact": 28,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 28
+              },
+              "overwrite": {
+                "exact": 25,
+                "first": 25,
+                "n": 64,
+                "second_given_first": 25
+              },
+              "pair": {
+                "exact": 62,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 62
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 62,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 62
+              },
+              "conflict": {
+                "exact": 55,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 55
+              },
+              "order": {
+                "exact": 28,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 28
+              },
+              "overwrite": {
+                "exact": 12,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 12
+              },
+              "pair": {
+                "exact": 62,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 62
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 52,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 52
+              },
+              "order": {
+                "exact": 34,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 34
+              },
+              "overwrite": {
+                "exact": 10,
+                "first": 10,
+                "n": 64,
+                "second_given_first": 10
+              },
+              "pair": {
+                "exact": 61,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 61
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 51,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 51
+              },
+              "order": {
+                "exact": 31,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 31
+              },
+              "overwrite": {
+                "exact": 26,
+                "first": 26,
+                "n": 64,
+                "second_given_first": 26
+              },
+              "pair": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              }
+            }
+          },
+          "seed": 5843,
+          "stored_read_slots_at_32": 6,
+          "supervised_tokens": 25600,
+          "train_s": 3.779409287,
+          "updates": 400
+        },
+        {
+          "arm": "dual",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 63,
+              "changed": 64,
+              "correct_original": 63,
+              "n": 64
+            },
+            "conflict": {
+              "both": 34,
+              "changed": 51,
+              "correct_original": 50,
+              "n": 64
+            },
+            "order": {
+              "both": 10,
+              "changed": 36,
+              "correct_original": 25,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 63,
+              "changed": 64,
+              "correct_original": 63,
+              "n": 64
+            },
+            "pair": {
+              "both": 42,
+              "changed": 50,
+              "correct_original": 43,
+              "n": 64
+            }
+          },
+          "eval_s": 0.18602592999999956,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": true,
+          "initial": "a8950d4af887ddb55833b5ea36208e44919f2fe10fdd341ab8c0905bf5ef2341",
+          "loss_first": 1.6826338589191436,
+          "loss_last": 0.22320486903190612,
+          "max_rss_process_kib": 425656,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 63,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 63
+              },
+              "conflict": {
+                "exact": 54,
+                "first": 63,
+                "n": 64,
+                "second_given_first": 54
+              },
+              "order": {
+                "exact": 27,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 27
+              },
+              "overwrite": {
+                "exact": 63,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 63
+              },
+              "pair": {
+                "exact": 41,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 41
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 55,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 55
+              },
+              "order": {
+                "exact": 30,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 30
+              },
+              "overwrite": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "pair": {
+                "exact": 46,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 46
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 52,
+                "first": 63,
+                "n": 64,
+                "second_given_first": 52
+              },
+              "order": {
+                "exact": 30,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 30
+              },
+              "overwrite": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "pair": {
+                "exact": 53,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 53
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 51,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 51
+              },
+              "order": {
+                "exact": 25,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 25
+              },
+              "overwrite": {
+                "exact": 63,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 63
+              },
+              "pair": {
+                "exact": 43,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 43
+              }
+            }
+          },
+          "seed": 5843,
+          "stored_read_slots_at_32": 12,
+          "supervised_tokens": 25600,
+          "train_s": 4.399511800999996,
+          "updates": 400
+        }
+      ]
+    },
+    {
+      "job_id": 154845867342,
+      "admission": [
+        {
+          "cpu_count": 2,
+          "address_limit": 13390118707,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15753080832,
+          "budget_ceiling": 13390118707
+        },
+        {
+          "cpu_count": 2,
+          "address_limit": 13411544473,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15778287616,
+          "budget_ceiling": 13411544473
+        },
+        {
+          "cpu_count": 2,
+          "address_limit": 13413198233,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15780233216,
+          "budget_ceiling": 13413198233
+        },
+        {
+          "cpu_count": 2,
+          "address_limit": 13411527065,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15778267136,
+          "budget_ceiling": 13411527065
+        },
+        {
+          "cpu_count": 2,
+          "address_limit": 13415067852,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15782432768,
+          "budget_ceiling": 13415067852
+        }
+      ],
+      "matched": [
+        {
+          "arms": 5,
+          "data_sha256": "168b53c6a2ba39a077813783e23eb6af01fadb8b5701bc3582fc110dc8338c86",
+          "seed": 6299
+        }
+      ],
+      "results": [
+        {
+          "arm": "dual",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 63,
+              "changed": 64,
+              "correct_original": 63,
+              "n": 64
+            },
+            "conflict": {
+              "both": 33,
+              "changed": 51,
+              "correct_original": 51,
+              "n": 64
+            },
+            "order": {
+              "both": 10,
+              "changed": 35,
+              "correct_original": 29,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 64,
+              "changed": 64,
+              "correct_original": 64,
+              "n": 64
+            },
+            "pair": {
+              "both": 16,
+              "changed": 36,
+              "correct_original": 20,
+              "n": 64
+            }
+          },
+          "eval_s": 0.2943088689999911,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": true,
+          "initial": "faf06a4f8e19e23c3377f02dce91f2abe262a2a367ca35053db1c9dcb00e5aae",
+          "loss_first": 1.6781469941139222,
+          "loss_last": 0.2664979539811611,
+          "max_rss_process_kib": 430776,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 63,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 63
+              },
+              "conflict": {
+                "exact": 54,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 54
+              },
+              "order": {
+                "exact": 25,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 25
+              },
+              "overwrite": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "pair": {
+                "exact": 26,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 26
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 62,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 62
+              },
+              "conflict": {
+                "exact": 55,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 55
+              },
+              "order": {
+                "exact": 34,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 34
+              },
+              "overwrite": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "pair": {
+                "exact": 24,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 24
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 62,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 62
+              },
+              "conflict": {
+                "exact": 52,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 52
+              },
+              "order": {
+                "exact": 32,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 32
+              },
+              "overwrite": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "pair": {
+                "exact": 30,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 30
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 61,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 61
+              },
+              "conflict": {
+                "exact": 51,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 51
+              },
+              "order": {
+                "exact": 23,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 23
+              },
+              "overwrite": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "pair": {
+                "exact": 20,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 20
+              }
+            }
+          },
+          "seed": 6299,
+          "stored_read_slots_at_32": 12,
+          "supervised_tokens": 25600,
+          "train_s": 6.948546802999992,
+          "updates": 400
+        },
+        {
+          "arm": "anchored",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 63,
+              "changed": 63,
+              "correct_original": 63,
+              "n": 64
+            },
+            "conflict": {
+              "both": 34,
+              "changed": 51,
+              "correct_original": 51,
+              "n": 64
+            },
+            "order": {
+              "both": 12,
+              "changed": 35,
+              "correct_original": 28,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 14,
+              "changed": 45,
+              "correct_original": 22,
+              "n": 64
+            },
+            "pair": {
+              "both": 33,
+              "changed": 45,
+              "correct_original": 37,
+              "n": 64
+            }
+          },
+          "eval_s": 0.2601785029999917,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": true,
+          "initial": "faf06a4f8e19e23c3377f02dce91f2abe262a2a367ca35053db1c9dcb00e5aae",
+          "loss_first": 1.674569571018219,
+          "loss_last": 0.37530035302042963,
+          "max_rss_process_kib": 428568,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 54,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 54
+              },
+              "order": {
+                "exact": 29,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 29
+              },
+              "overwrite": {
+                "exact": 28,
+                "first": 28,
+                "n": 64,
+                "second_given_first": 28
+              },
+              "pair": {
+                "exact": 40,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 40
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 63,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 63
+              },
+              "conflict": {
+                "exact": 55,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 55
+              },
+              "order": {
+                "exact": 34,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 34
+              },
+              "overwrite": {
+                "exact": 10,
+                "first": 10,
+                "n": 64,
+                "second_given_first": 10
+              },
+              "pair": {
+                "exact": 41,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 41
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 52,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 52
+              },
+              "order": {
+                "exact": 33,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 33
+              },
+              "overwrite": {
+                "exact": 17,
+                "first": 17,
+                "n": 64,
+                "second_given_first": 17
+              },
+              "pair": {
+                "exact": 42,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 42
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 51,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 51
+              },
+              "order": {
+                "exact": 26,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 26
+              },
+              "overwrite": {
+                "exact": 25,
+                "first": 25,
+                "n": 64,
+                "second_given_first": 25
+              },
+              "pair": {
+                "exact": 35,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 35
+              }
+            }
+          },
+          "seed": 6299,
+          "stored_read_slots_at_32": 6,
+          "supervised_tokens": 25600,
+          "train_s": 6.230610474999992,
+          "updates": 400
+        },
+        {
+          "arm": "gated",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 1,
+              "changed": 11,
+              "correct_original": 6,
+              "n": 64
+            },
+            "conflict": {
+              "both": 5,
+              "changed": 17,
+              "correct_original": 15,
+              "n": 64
+            },
+            "order": {
+              "both": 0,
+              "changed": 11,
+              "correct_original": 1,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 0,
+              "changed": 13,
+              "correct_original": 5,
+              "n": 64
+            },
+            "pair": {
+              "both": 0,
+              "changed": 13,
+              "correct_original": 2,
+              "n": 64
+            }
+          },
+          "eval_s": 0.237970353999998,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": true,
+          "initial": "faf06a4f8e19e23c3377f02dce91f2abe262a2a367ca35053db1c9dcb00e5aae",
+          "loss_first": 1.6854235231876373,
+          "loss_last": 1.3808908939361573,
+          "max_rss_process_kib": 429400,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 9,
+                "first": 25,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "conflict": {
+                "exact": 10,
+                "first": 14,
+                "n": 64,
+                "second_given_first": 10
+              },
+              "order": {
+                "exact": 4,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 4
+              },
+              "overwrite": {
+                "exact": 6,
+                "first": 14,
+                "n": 64,
+                "second_given_first": 6
+              },
+              "pair": {
+                "exact": 7,
+                "first": 20,
+                "n": 64,
+                "second_given_first": 7
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 8,
+                "first": 13,
+                "n": 64,
+                "second_given_first": 8
+              },
+              "conflict": {
+                "exact": 18,
+                "first": 25,
+                "n": 64,
+                "second_given_first": 18
+              },
+              "order": {
+                "exact": 11,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 11
+              },
+              "overwrite": {
+                "exact": 1,
+                "first": 8,
+                "n": 64,
+                "second_given_first": 1
+              },
+              "pair": {
+                "exact": 7,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 7
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 7,
+                "first": 16,
+                "n": 64,
+                "second_given_first": 7
+              },
+              "conflict": {
+                "exact": 14,
+                "first": 19,
+                "n": 64,
+                "second_given_first": 14
+              },
+              "order": {
+                "exact": 7,
+                "first": 17,
+                "n": 64,
+                "second_given_first": 7
+              },
+              "overwrite": {
+                "exact": 2,
+                "first": 9,
+                "n": 64,
+                "second_given_first": 2
+              },
+              "pair": {
+                "exact": 5,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 5
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 14,
+                "first": 24,
+                "n": 64,
+                "second_given_first": 14
+              },
+              "conflict": {
+                "exact": 17,
+                "first": 25,
+                "n": 64,
+                "second_given_first": 17
+              },
+              "order": {
+                "exact": 10,
+                "first": 24,
+                "n": 64,
+                "second_given_first": 10
+              },
+              "overwrite": {
+                "exact": 6,
+                "first": 13,
+                "n": 64,
+                "second_given_first": 6
+              },
+              "pair": {
+                "exact": 6,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 6
+              }
+            }
+          },
+          "seed": 6299,
+          "stored_read_slots_at_32": 6,
+          "supervised_tokens": 25600,
+          "train_s": 5.842514602999998,
+          "updates": 400
+        },
+        {
+          "arm": "full_recurrent",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 0,
+              "changed": 13,
+              "correct_original": 2,
+              "n": 64
+            },
+            "conflict": {
+              "both": 3,
+              "changed": 15,
+              "correct_original": 14,
+              "n": 64
+            },
+            "order": {
+              "both": 1,
+              "changed": 16,
+              "correct_original": 9,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 0,
+              "changed": 23,
+              "correct_original": 9,
+              "n": 64
+            },
+            "pair": {
+              "both": 0,
+              "changed": 12,
+              "correct_original": 3,
+              "n": 64
+            }
+          },
+          "eval_s": 0.15053292100000704,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": false,
+          "initial": "faf06a4f8e19e23c3377f02dce91f2abe262a2a367ca35053db1c9dcb00e5aae",
+          "loss_first": 1.6832408726215362,
+          "loss_last": 1.3533083975315094,
+          "max_rss_process_kib": 426096,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 8,
+                "first": 20,
+                "n": 64,
+                "second_given_first": 8
+              },
+              "conflict": {
+                "exact": 8,
+                "first": 10,
+                "n": 64,
+                "second_given_first": 8
+              },
+              "order": {
+                "exact": 1,
+                "first": 5,
+                "n": 64,
+                "second_given_first": 1
+              },
+              "overwrite": {
+                "exact": 4,
+                "first": 21,
+                "n": 64,
+                "second_given_first": 4
+              },
+              "pair": {
+                "exact": 3,
+                "first": 23,
+                "n": 64,
+                "second_given_first": 3
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 5,
+                "first": 16,
+                "n": 64,
+                "second_given_first": 5
+              },
+              "conflict": {
+                "exact": 20,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 20
+              },
+              "order": {
+                "exact": 9,
+                "first": 19,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "overwrite": {
+                "exact": 7,
+                "first": 23,
+                "n": 64,
+                "second_given_first": 7
+              },
+              "pair": {
+                "exact": 4,
+                "first": 20,
+                "n": 64,
+                "second_given_first": 4
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 3,
+                "first": 16,
+                "n": 64,
+                "second_given_first": 3
+              },
+              "conflict": {
+                "exact": 11,
+                "first": 17,
+                "n": 64,
+                "second_given_first": 11
+              },
+              "order": {
+                "exact": 9,
+                "first": 13,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "overwrite": {
+                "exact": 4,
+                "first": 19,
+                "n": 64,
+                "second_given_first": 4
+              },
+              "pair": {
+                "exact": 5,
+                "first": 18,
+                "n": 64,
+                "second_given_first": 5
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 12,
+                "first": 32,
+                "n": 64,
+                "second_given_first": 12
+              },
+              "conflict": {
+                "exact": 18,
+                "first": 24,
+                "n": 64,
+                "second_given_first": 18
+              },
+              "order": {
+                "exact": 19,
+                "first": 37,
+                "n": 64,
+                "second_given_first": 19
+              },
+              "overwrite": {
+                "exact": 18,
+                "first": 32,
+                "n": 64,
+                "second_given_first": 18
+              },
+              "pair": {
+                "exact": 1,
+                "first": 23,
+                "n": 64,
+                "second_given_first": 1
+              }
+            }
+          },
+          "seed": 6299,
+          "stored_read_slots_at_32": 38,
+          "supervised_tokens": 25600,
+          "train_s": 3.2704494080000046,
+          "updates": 400
+        },
+        {
+          "arm": "attention",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 10,
+              "changed": 30,
+              "correct_original": 23,
+              "n": 64
+            },
+            "conflict": {
+              "both": 16,
+              "changed": 39,
+              "correct_original": 29,
+              "n": 64
+            },
+            "order": {
+              "both": 1,
+              "changed": 15,
+              "correct_original": 22,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 25,
+              "changed": 50,
+              "correct_original": 35,
+              "n": 64
+            },
+            "pair": {
+              "both": 3,
+              "changed": 31,
+              "correct_original": 9,
+              "n": 64
+            }
+          },
+          "eval_s": 0.15850542299999404,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": false,
+          "initial": "faf06a4f8e19e23c3377f02dce91f2abe262a2a367ca35053db1c9dcb00e5aae",
+          "loss_first": 1.6884902894496918,
+          "loss_last": 0.5260606691241264,
+          "max_rss_process_kib": 426200,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 19,
+                "first": 37,
+                "n": 64,
+                "second_given_first": 19
+              },
+              "conflict": {
+                "exact": 26,
+                "first": 29,
+                "n": 64,
+                "second_given_first": 26
+              },
+              "order": {
+                "exact": 17,
+                "first": 33,
+                "n": 64,
+                "second_given_first": 17
+              },
+              "overwrite": {
+                "exact": 39,
+                "first": 57,
+                "n": 64,
+                "second_given_first": 39
+              },
+              "pair": {
+                "exact": 8,
+                "first": 32,
+                "n": 64,
+                "second_given_first": 8
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 25,
+                "first": 44,
+                "n": 64,
+                "second_given_first": 25
+              },
+              "conflict": {
+                "exact": 40,
+                "first": 49,
+                "n": 64,
+                "second_given_first": 40
+              },
+              "order": {
+                "exact": 24,
+                "first": 42,
+                "n": 64,
+                "second_given_first": 24
+              },
+              "overwrite": {
+                "exact": 41,
+                "first": 60,
+                "n": 64,
+                "second_given_first": 41
+              },
+              "pair": {
+                "exact": 13,
+                "first": 41,
+                "n": 64,
+                "second_given_first": 13
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 17,
+                "first": 32,
+                "n": 64,
+                "second_given_first": 17
+              },
+              "conflict": {
+                "exact": 24,
+                "first": 33,
+                "n": 64,
+                "second_given_first": 24
+              },
+              "order": {
+                "exact": 14,
+                "first": 27,
+                "n": 64,
+                "second_given_first": 14
+              },
+              "overwrite": {
+                "exact": 28,
+                "first": 61,
+                "n": 64,
+                "second_given_first": 28
+              },
+              "pair": {
+                "exact": 4,
+                "first": 30,
+                "n": 64,
+                "second_given_first": 4
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 37,
+                "first": 56,
+                "n": 64,
+                "second_given_first": 37
+              },
+              "conflict": {
+                "exact": 45,
+                "first": 56,
+                "n": 64,
+                "second_given_first": 45
+              },
+              "order": {
+                "exact": 24,
+                "first": 61,
+                "n": 64,
+                "second_given_first": 24
+              },
+              "overwrite": {
+                "exact": 50,
+                "first": 58,
+                "n": 64,
+                "second_given_first": 50
+              },
+              "pair": {
+                "exact": 19,
+                "first": 59,
+                "n": 64,
+                "second_given_first": 19
+              }
+            }
+          },
+          "seed": 6299,
+          "stored_read_slots_at_32": 38,
+          "supervised_tokens": 25600,
+          "train_s": 3.485125010999994,
+          "updates": 400
+        }
+      ]
+    },
+    {
+      "job_id": 154845867485,
+      "admission": [
+        {
+          "cpu_count": 2,
+          "address_limit": 13387751219,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15750295552,
+          "budget_ceiling": 13387751219
+        },
+        {
+          "cpu_count": 2,
+          "address_limit": 13413452390,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15780532224,
+          "budget_ceiling": 13413452390
+        },
+        {
+          "cpu_count": 2,
+          "address_limit": 13402394828,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15767523328,
+          "budget_ceiling": 13402394828
+        },
+        {
+          "cpu_count": 2,
+          "address_limit": 13420715008,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15789076480,
+          "budget_ceiling": 13420715008
+        },
+        {
+          "cpu_count": 2,
+          "address_limit": 13400674918,
+          "torch": "2.11.0+cpu",
+          "python": "3.12.16",
+          "profile": "github-public",
+          "available_bytes": 15765499904,
+          "budget_ceiling": 13400674918
+        }
+      ],
+      "matched": [
+        {
+          "arms": 5,
+          "data_sha256": "168b53c6a2ba39a077813783e23eb6af01fadb8b5701bc3582fc110dc8338c86",
+          "seed": 7103
+        }
+      ],
+      "results": [
+        {
+          "arm": "gated",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 1,
+              "changed": 17,
+              "correct_original": 9,
+              "n": 64
+            },
+            "conflict": {
+              "both": 3,
+              "changed": 11,
+              "correct_original": 11,
+              "n": 64
+            },
+            "order": {
+              "both": 0,
+              "changed": 13,
+              "correct_original": 3,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 0,
+              "changed": 11,
+              "correct_original": 6,
+              "n": 64
+            },
+            "pair": {
+              "both": 0,
+              "changed": 13,
+              "correct_original": 1,
+              "n": 64
+            }
+          },
+          "eval_s": 0.24809905600000093,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": true,
+          "initial": "a085025a4182c6eaf778060edb7d2d9c4016e33a00bc8bfcfe0d334ea3735390",
+          "loss_first": 1.6824130594730378,
+          "loss_last": 1.379179698228836,
+          "max_rss_process_kib": 429836,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 8,
+                "first": 23,
+                "n": 64,
+                "second_given_first": 8
+              },
+              "conflict": {
+                "exact": 9,
+                "first": 15,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "order": {
+                "exact": 3,
+                "first": 11,
+                "n": 64,
+                "second_given_first": 3
+              },
+              "overwrite": {
+                "exact": 4,
+                "first": 13,
+                "n": 64,
+                "second_given_first": 4
+              },
+              "pair": {
+                "exact": 8,
+                "first": 20,
+                "n": 64,
+                "second_given_first": 8
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 6,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 6
+              },
+              "conflict": {
+                "exact": 20,
+                "first": 26,
+                "n": 64,
+                "second_given_first": 20
+              },
+              "order": {
+                "exact": 9,
+                "first": 20,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "overwrite": {
+                "exact": 2,
+                "first": 11,
+                "n": 64,
+                "second_given_first": 2
+              },
+              "pair": {
+                "exact": 6,
+                "first": 19,
+                "n": 64,
+                "second_given_first": 6
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 8,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 8
+              },
+              "conflict": {
+                "exact": 13,
+                "first": 18,
+                "n": 64,
+                "second_given_first": 13
+              },
+              "order": {
+                "exact": 7,
+                "first": 19,
+                "n": 64,
+                "second_given_first": 7
+              },
+              "overwrite": {
+                "exact": 2,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 2
+              },
+              "pair": {
+                "exact": 4,
+                "first": 15,
+                "n": 64,
+                "second_given_first": 4
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 12,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 12
+              },
+              "conflict": {
+                "exact": 14,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 14
+              },
+              "order": {
+                "exact": 13,
+                "first": 24,
+                "n": 64,
+                "second_given_first": 13
+              },
+              "overwrite": {
+                "exact": 6,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 6
+              },
+              "pair": {
+                "exact": 6,
+                "first": 24,
+                "n": 64,
+                "second_given_first": 6
+              }
+            }
+          },
+          "seed": 7103,
+          "stored_read_slots_at_32": 6,
+          "supervised_tokens": 25600,
+          "train_s": 6.4239825800000006,
+          "updates": 400
+        },
+        {
+          "arm": "attention",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 2,
+              "changed": 30,
+              "correct_original": 13,
+              "n": 64
+            },
+            "conflict": {
+              "both": 9,
+              "changed": 31,
+              "correct_original": 27,
+              "n": 64
+            },
+            "order": {
+              "both": 2,
+              "changed": 19,
+              "correct_original": 17,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 8,
+              "changed": 33,
+              "correct_original": 14,
+              "n": 64
+            },
+            "pair": {
+              "both": 2,
+              "changed": 19,
+              "correct_original": 4,
+              "n": 64
+            }
+          },
+          "eval_s": 0.16302248399999542,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": false,
+          "initial": "a085025a4182c6eaf778060edb7d2d9c4016e33a00bc8bfcfe0d334ea3735390",
+          "loss_first": 1.6833691954612733,
+          "loss_last": 1.031754931807518,
+          "max_rss_process_kib": 425768,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 10,
+                "first": 34,
+                "n": 64,
+                "second_given_first": 10
+              },
+              "conflict": {
+                "exact": 20,
+                "first": 24,
+                "n": 64,
+                "second_given_first": 20
+              },
+              "order": {
+                "exact": 11,
+                "first": 30,
+                "n": 64,
+                "second_given_first": 11
+              },
+              "overwrite": {
+                "exact": 17,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 17
+              },
+              "pair": {
+                "exact": 6,
+                "first": 24,
+                "n": 64,
+                "second_given_first": 6
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 14,
+                "first": 28,
+                "n": 64,
+                "second_given_first": 14
+              },
+              "conflict": {
+                "exact": 30,
+                "first": 34,
+                "n": 64,
+                "second_given_first": 30
+              },
+              "order": {
+                "exact": 11,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 11
+              },
+              "overwrite": {
+                "exact": 11,
+                "first": 16,
+                "n": 64,
+                "second_given_first": 11
+              },
+              "pair": {
+                "exact": 9,
+                "first": 34,
+                "n": 64,
+                "second_given_first": 9
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 9,
+                "first": 24,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "conflict": {
+                "exact": 22,
+                "first": 30,
+                "n": 64,
+                "second_given_first": 22
+              },
+              "order": {
+                "exact": 14,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 14
+              },
+              "overwrite": {
+                "exact": 9,
+                "first": 20,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "pair": {
+                "exact": 5,
+                "first": 25,
+                "n": 64,
+                "second_given_first": 5
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 21,
+                "first": 43,
+                "n": 64,
+                "second_given_first": 21
+              },
+              "conflict": {
+                "exact": 37,
+                "first": 48,
+                "n": 64,
+                "second_given_first": 37
+              },
+              "order": {
+                "exact": 24,
+                "first": 49,
+                "n": 64,
+                "second_given_first": 24
+              },
+              "overwrite": {
+                "exact": 18,
+                "first": 21,
+                "n": 64,
+                "second_given_first": 18
+              },
+              "pair": {
+                "exact": 11,
+                "first": 42,
+                "n": 64,
+                "second_given_first": 11
+              }
+            }
+          },
+          "seed": 7103,
+          "stored_read_slots_at_32": 38,
+          "supervised_tokens": 25600,
+          "train_s": 3.687747547000008,
+          "updates": 400
+        },
+        {
+          "arm": "dual",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 64,
+              "changed": 64,
+              "correct_original": 64,
+              "n": 64
+            },
+            "conflict": {
+              "both": 34,
+              "changed": 51,
+              "correct_original": 51,
+              "n": 64
+            },
+            "order": {
+              "both": 12,
+              "changed": 34,
+              "correct_original": 28,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 64,
+              "changed": 64,
+              "correct_original": 64,
+              "n": 64
+            },
+            "pair": {
+              "both": 60,
+              "changed": 64,
+              "correct_original": 61,
+              "n": 64
+            }
+          },
+          "eval_s": 0.295014117000008,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": true,
+          "initial": "a085025a4182c6eaf778060edb7d2d9c4016e33a00bc8bfcfe0d334ea3735390",
+          "loss_first": 1.685035026073456,
+          "loss_last": 0.1338643865659833,
+          "max_rss_process_kib": 430476,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 54,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 54
+              },
+              "order": {
+                "exact": 28,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 28
+              },
+              "overwrite": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "pair": {
+                "exact": 63,
+                "first": 63,
+                "n": 64,
+                "second_given_first": 63
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 62,
+                "first": 63,
+                "n": 64,
+                "second_given_first": 62
+              },
+              "conflict": {
+                "exact": 55,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 55
+              },
+              "order": {
+                "exact": 31,
+                "first": 63,
+                "n": 64,
+                "second_given_first": 31
+              },
+              "overwrite": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "pair": {
+                "exact": 62,
+                "first": 62,
+                "n": 64,
+                "second_given_first": 62
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 63,
+                "first": 63,
+                "n": 64,
+                "second_given_first": 63
+              },
+              "conflict": {
+                "exact": 52,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 52
+              },
+              "order": {
+                "exact": 33,
+                "first": 62,
+                "n": 64,
+                "second_given_first": 33
+              },
+              "overwrite": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "pair": {
+                "exact": 59,
+                "first": 59,
+                "n": 64,
+                "second_given_first": 59
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 63,
+                "first": 63,
+                "n": 64,
+                "second_given_first": 63
+              },
+              "conflict": {
+                "exact": 51,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 51
+              },
+              "order": {
+                "exact": 25,
+                "first": 63,
+                "n": 64,
+                "second_given_first": 25
+              },
+              "overwrite": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "pair": {
+                "exact": 62,
+                "first": 62,
+                "n": 64,
+                "second_given_first": 62
+              }
+            }
+          },
+          "seed": 7103,
+          "stored_read_slots_at_32": 12,
+          "supervised_tokens": 25600,
+          "train_s": 7.430972279000002,
+          "updates": 400
+        },
+        {
+          "arm": "full_recurrent",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 0,
+              "changed": 11,
+              "correct_original": 7,
+              "n": 64
+            },
+            "conflict": {
+              "both": 2,
+              "changed": 9,
+              "correct_original": 12,
+              "n": 64
+            },
+            "order": {
+              "both": 0,
+              "changed": 9,
+              "correct_original": 3,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 0,
+              "changed": 12,
+              "correct_original": 4,
+              "n": 64
+            },
+            "pair": {
+              "both": 0,
+              "changed": 12,
+              "correct_original": 3,
+              "n": 64
+            }
+          },
+          "eval_s": 0.15159051599999884,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": false,
+          "initial": "a085025a4182c6eaf778060edb7d2d9c4016e33a00bc8bfcfe0d334ea3735390",
+          "loss_first": 1.6819049656391143,
+          "loss_last": 1.368085616827011,
+          "max_rss_process_kib": 426188,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 9,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "conflict": {
+                "exact": 8,
+                "first": 9,
+                "n": 64,
+                "second_given_first": 8
+              },
+              "order": {
+                "exact": 3,
+                "first": 8,
+                "n": 64,
+                "second_given_first": 3
+              },
+              "overwrite": {
+                "exact": 5,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 5
+              },
+              "pair": {
+                "exact": 5,
+                "first": 16,
+                "n": 64,
+                "second_given_first": 5
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 5,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 5
+              },
+              "conflict": {
+                "exact": 15,
+                "first": 19,
+                "n": 64,
+                "second_given_first": 15
+              },
+              "order": {
+                "exact": 7,
+                "first": 14,
+                "n": 64,
+                "second_given_first": 7
+              },
+              "overwrite": {
+                "exact": 3,
+                "first": 17,
+                "n": 64,
+                "second_given_first": 3
+              },
+              "pair": {
+                "exact": 3,
+                "first": 14,
+                "n": 64,
+                "second_given_first": 3
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 5,
+                "first": 15,
+                "n": 64,
+                "second_given_first": 5
+              },
+              "conflict": {
+                "exact": 9,
+                "first": 15,
+                "n": 64,
+                "second_given_first": 9
+              },
+              "order": {
+                "exact": 7,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 7
+              },
+              "overwrite": {
+                "exact": 7,
+                "first": 23,
+                "n": 64,
+                "second_given_first": 7
+              },
+              "pair": {
+                "exact": 3,
+                "first": 15,
+                "n": 64,
+                "second_given_first": 3
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 11,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 11
+              },
+              "conflict": {
+                "exact": 15,
+                "first": 23,
+                "n": 64,
+                "second_given_first": 15
+              },
+              "order": {
+                "exact": 7,
+                "first": 22,
+                "n": 64,
+                "second_given_first": 7
+              },
+              "overwrite": {
+                "exact": 10,
+                "first": 26,
+                "n": 64,
+                "second_given_first": 10
+              },
+              "pair": {
+                "exact": 5,
+                "first": 19,
+                "n": 64,
+                "second_given_first": 5
+              }
+            }
+          },
+          "seed": 7103,
+          "stored_read_slots_at_32": 38,
+          "supervised_tokens": 25600,
+          "train_s": 3.4743985690000017,
+          "updates": 400
+        },
+        {
+          "arm": "anchored",
+          "cell_calls_per_example": "one_per_event",
+          "counterfactual": {
+            "compose": {
+              "both": 64,
+              "changed": 64,
+              "correct_original": 64,
+              "n": 64
+            },
+            "conflict": {
+              "both": 36,
+              "changed": 53,
+              "correct_original": 51,
+              "n": 64
+            },
+            "order": {
+              "both": 8,
+              "changed": 35,
+              "correct_original": 26,
+              "n": 64
+            },
+            "overwrite": {
+              "both": 15,
+              "changed": 46,
+              "correct_original": 23,
+              "n": 64
+            },
+            "pair": {
+              "both": 63,
+              "changed": 63,
+              "correct_original": 63,
+              "n": 64
+            }
+          },
+          "eval_s": 0.2624275659999995,
+          "events": 179200,
+          "examples": 12800,
+          "extra_write_attention": true,
+          "initial": "a085025a4182c6eaf778060edb7d2d9c4016e33a00bc8bfcfe0d334ea3735390",
+          "loss_first": 1.6822526097297668,
+          "loss_last": 0.28043190240859983,
+          "max_rss_process_kib": 428564,
+          "parameters": 41190,
+          "scores": {
+            "burst32": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 54,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 54
+              },
+              "order": {
+                "exact": 29,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 29
+              },
+              "overwrite": {
+                "exact": 29,
+                "first": 29,
+                "n": 64,
+                "second_given_first": 29
+              },
+              "pair": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              }
+            },
+            "depth24": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 56,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 56
+              },
+              "order": {
+                "exact": 28,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 28
+              },
+              "overwrite": {
+                "exact": 12,
+                "first": 12,
+                "n": 64,
+                "second_given_first": 12
+              },
+              "pair": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              }
+            },
+            "depth32": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 52,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 52
+              },
+              "order": {
+                "exact": 35,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 35
+              },
+              "overwrite": {
+                "exact": 17,
+                "first": 17,
+                "n": 64,
+                "second_given_first": 17
+              },
+              "pair": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              }
+            },
+            "iid16": {
+              "compose": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              },
+              "conflict": {
+                "exact": 51,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 51
+              },
+              "order": {
+                "exact": 28,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 28
+              },
+              "overwrite": {
+                "exact": 27,
+                "first": 27,
+                "n": 64,
+                "second_given_first": 27
+              },
+              "pair": {
+                "exact": 64,
+                "first": 64,
+                "n": 64,
+                "second_given_first": 64
+              }
+            }
+          },
+          "seed": 7103,
+          "stored_read_slots_at_32": 6,
+          "supervised_tokens": 25600,
+          "train_s": 6.564584719999999,
+          "updates": 400
+        }
+      ]
+    }
+  ],
+  "aggregate": {
+    "attention": {
+      "n": 3,
+      "train": 3.1384162346666664,
+      "eval": 0.1442697299999954,
+      "rss": 424724,
+      "exact": {
+        "burst32": 213,
+        "depth24": 273,
+        "depth32": 182,
+        "iid16": 360
+      },
+      "task": {
+        "burst32": {
+          "compose": 36,
+          "conflict": 60,
+          "order": 39,
+          "overwrite": 62,
+          "pair": 16
+        },
+        "depth24": {
+          "compose": 50,
+          "conflict": 94,
+          "order": 44,
+          "overwrite": 57,
+          "pair": 28
+        },
+        "depth32": {
+          "compose": 35,
+          "conflict": 61,
+          "order": 34,
+          "overwrite": 41,
+          "pair": 11
+        },
+        "iid16": {
+          "compose": 75,
+          "conflict": 103,
+          "order": 63,
+          "overwrite": 81,
+          "pair": 38
+        }
+      },
+      "counter": 83,
+      "counter_task": {
+        "compose": 12,
+        "conflict": 26,
+        "order": 3,
+        "overwrite": 37,
+        "pair": 5
+      },
+      "per_seed": {
+        "5843": {
+          "exact": 205,
+          "counter": 5
+        },
+        "6299": {
+          "exact": 514,
+          "counter": 55
+        },
+        "7103": {
+          "exact": 309,
+          "counter": 23
+        }
+      },
+      "total": 1028,
+      "cost": 0.0003624867587939583
+    },
+    "full_recurrent": {
+      "n": 3,
+      "train": 2.9546269396666673,
+      "eval": 0.13613606533333686,
+      "rss": 424581.3333333333,
+      "exact": {
+        "burst32": 75,
+        "depth24": 101,
+        "depth32": 81,
+        "iid16": 136
+      },
+      "task": {
+        "burst32": {
+          "compose": 19,
+          "conflict": 22,
+          "order": 8,
+          "overwrite": 18,
+          "pair": 8
+        },
+        "depth24": {
+          "compose": 14,
+          "conflict": 47,
+          "order": 19,
+          "overwrite": 12,
+          "pair": 9
+        },
+        "depth32": {
+          "compose": 9,
+          "conflict": 30,
+          "order": 20,
+          "overwrite": 13,
+          "pair": 9
+        },
+        "iid16": {
+          "compose": 24,
+          "conflict": 42,
+          "order": 30,
+          "overwrite": 30,
+          "pair": 10
+        }
+      },
+      "counter": 6,
+      "counter_task": {
+        "compose": 0,
+        "conflict": 5,
+        "order": 1,
+        "overwrite": 0,
+        "pair": 0
+      },
+      "per_seed": {
+        "5843": {
+          "exact": 82,
+          "counter": 0
+        },
+        "6299": {
+          "exact": 169,
+          "counter": 4
+        },
+        "7103": {
+          "exact": 142,
+          "counter": 2
+        }
+      },
+      "total": 393,
+      "cost": 0.001008415298765458
+    },
+    "gated": {
+      "n": 3,
+      "train": 5.29336644,
+      "eval": 0.218139549,
+      "rss": 427914.6666666667,
+      "exact": {
+        "burst32": 105,
+        "depth24": 131,
+        "depth32": 105,
+        "iid16": 151
+      },
+      "task": {
+        "burst32": {
+          "compose": 26,
+          "conflict": 31,
+          "order": 10,
+          "overwrite": 15,
+          "pair": 23
+        },
+        "depth24": {
+          "compose": 20,
+          "conflict": 57,
+          "order": 29,
+          "overwrite": 6,
+          "pair": 19
+        },
+        "depth32": {
+          "compose": 22,
+          "conflict": 40,
+          "order": 23,
+          "overwrite": 5,
+          "pair": 15
+        },
+        "iid16": {
+          "compose": 39,
+          "conflict": 45,
+          "order": 34,
+          "overwrite": 17,
+          "pair": 16
+        }
+      },
+      "counter": 13,
+      "counter_task": {
+        "compose": 3,
+        "conflict": 10,
+        "order": 0,
+        "overwrite": 0,
+        "pair": 0
+      },
+      "per_seed": {
+        "5843": {
+          "exact": 163,
+          "counter": 3
+        },
+        "6299": {
+          "exact": 169,
+          "counter": 6
+        },
+        "7103": {
+          "exact": 160,
+          "counter": 4
+        }
+      },
+      "total": 492,
+      "cost": 0.0012633564613899614
+    },
+    "anchored": {
+      "n": 3,
+      "train": 5.524868160666664,
+      "eval": 0.23101375866666274,
+      "rss": 427074.6666666667,
+      "exact": {
+        "burst32": 688,
+        "depth24": 646,
+        "depth32": 661,
+        "iid16": 671
+      },
+      "task": {
+        "burst32": {
+          "compose": 192,
+          "conflict": 162,
+          "order": 86,
+          "overwrite": 82,
+          "pair": 166
+        },
+        "depth24": {
+          "compose": 189,
+          "conflict": 166,
+          "order": 90,
+          "overwrite": 34,
+          "pair": 167
+        },
+        "depth32": {
+          "compose": 192,
+          "conflict": 156,
+          "order": 102,
+          "overwrite": 44,
+          "pair": 167
+        },
+        "iid16": {
+          "compose": 192,
+          "conflict": 153,
+          "order": 85,
+          "overwrite": 78,
+          "pair": 163
+        }
+      },
+      "counter": 524,
+      "counter_task": {
+        "compose": 191,
+        "conflict": 104,
+        "order": 32,
+        "overwrite": 42,
+        "pair": 155
+      },
+      "per_seed": {
+        "5843": {
+          "exact": 909,
+          "counter": 182
+        },
+        "6299": {
+          "exact": 827,
+          "counter": 156
+        },
+        "7103": {
+          "exact": 930,
+          "counter": 186
+        }
+      },
+      "total": 2666,
+      "cost": 0.00018660238987614115
+    },
+    "dual": {
+      "n": 3,
+      "train": 6.259676960999997,
+      "eval": 0.2584496386666662,
+      "rss": 428969.3333333333,
+      "exact": {
+        "burst32": 753,
+        "depth24": 772,
+        "depth32": 774,
+        "iid16": 730
+      },
+      "task": {
+        "burst32": {
+          "compose": 190,
+          "conflict": 162,
+          "order": 80,
+          "overwrite": 191,
+          "pair": 130
+        },
+        "depth24": {
+          "compose": 188,
+          "conflict": 165,
+          "order": 95,
+          "overwrite": 192,
+          "pair": 132
+        },
+        "depth32": {
+          "compose": 189,
+          "conflict": 156,
+          "order": 95,
+          "overwrite": 192,
+          "pair": 142
+        },
+        "iid16": {
+          "compose": 188,
+          "conflict": 153,
+          "order": 73,
+          "overwrite": 191,
+          "pair": 125
+        }
+      },
+      "counter": 632,
+      "counter_task": {
+        "compose": 190,
+        "conflict": 101,
+        "order": 32,
+        "overwrite": 191,
+        "pair": 118
+      },
+      "per_seed": {
+        "5843": {
+          "exact": 1016,
+          "counter": 212
+        },
+        "6299": {
+          "exact": 930,
+          "counter": 186
+        },
+        "7103": {
+          "exact": 1083,
+          "counter": 234
+        }
+      },
+      "total": 3029,
+      "cost": 0.00018060771395294635
+    }
+  }
+}
