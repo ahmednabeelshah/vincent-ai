@@ -7,7 +7,9 @@ def test_schedule_and_compute():
     for arm in c.ARMS:
         n=sum(c.diverse_count(arm,i) for i in range(c.STEPS))
         assert n==(0 if arm=="replay" else 16*c.STEPS)
-    assert len(c.FAMILY)*8+8==64
+    assert len(c.FAMILY)*8+10==90
+    assert [c.diverse_count("protected",i) for i in range(c.STEPS)] == [c.diverse_count("compute_matched",i) for i in range(c.STEPS)]
+    assert c.kl_weight("protected")==.25 and c.kl_weight("compute_matched")==0.0
 
 def test_templates_and_tokenization():
     r,d,f,s=c.template_sets()
