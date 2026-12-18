@@ -1,0 +1,17 @@
+{
+  "scope": "public_synthetic_only",
+  "head_sha": "89ca774c9a4a1f48eae81ea9c8191a7b6e43d018",
+  "run_id": 50235220124,
+  "job_id": 154934508565,
+  "conclusion": "success",
+  "tests": 3,
+  "failures": 0,
+  "errors": 0,
+  "actual_model": false,
+  "logs_inspected": true,
+  "matched_foil_control": true,
+  "causal_label_alignment": true,
+  "distinct_finite_gradients": true,
+  "runner_address_limit": 13361952563,
+  "runner_cpu_count": 2
+}

@@ -203,8 +203,7 @@ fresh development/retention structure. Use
 with admitted precision/scope/gradient budget and immutable parent. The actual
 learning pilot is not submitted yet: requires full-state actual numeric
 qualification, private storage and rights/independent cohort approval. Do
-not open acceptance or interpret exploratory ranks as success. Targeted
-public objective-contract CI pending at code commit.
+not open acceptance or interpret exploratory ranks as success. Targeted public objective-contract CI 50235220124/job154934508565 PASS 3/3 (source 89ca774c9a4a1f48eae81ea9c8191a7b6e43d018). Causal logit alignment, matched foil multiset, distinct finite gradients and bad-input rejection; no actual learning evidence.
 
 Current private checkpoint repository independently refreshed: private true,
 10 immutable published releases / 124 assets / 5396907223 bytes, no active
@@ -217,3 +216,27 @@ zero_timeout_policy_configured flags remain false on the separate legacy
 route and are not a reason to modify this working CPU route. No new provider
 permissions, auth changes or manual actions were needed to run both actual
 engineering workloads.
+
+## Separate full-state actual numerical qualification (review staged)
+The remote storage/zero-transfer gate remains closed; this distinct notebook
+uses only admitted private provider temporary scratch. It restores the
+immutable original, promotes all 520 FP32 trainable tensors / 617426443
+coefficients, performs one actual full-model stress optimizer step, writes a
+segmented local Journal with all weights, two exact Adam states, clocks,
+global+registered Python/NumPy/torch RNG and deterministic cursor, then
+computes one reference next update. Fresh process restores the exact journal,
+checks all state digests and executes the same next update. Actual synthetic
+token stress, not intelligence learning; no private training corpus used,
+checkpoint/transfer/promotion prohibited. Parent inventory guarded in both
+processes. 24 GiB initial reference local scratch, 12 GiB restoration
+scratch, live available RAM (including 6 GiB before original restore, 2 GiB
+after promotion), exact four CPU threads and 2100s application deadline.
+If resources unavailable or any numerical proof fails return HOLD, never
+substitute synthetic weights or retry automatically. Ephemeral local
+checkpoint is deleted only within its own temporary scratch on session exit;
+immutable original and previous remote roots unaffected. No external
+checkpoint publication or transfer. This enables actual local numerical
+continuation evidence independent of remote capacity and independent
+scientific learning gates. Entry notebooks/research/cpu_unified_full_local_continuation.py,
+99 pinned source files, new runtime verification/full_state_local.py.
+Exact source review and free CPU preparation required before single submit.
