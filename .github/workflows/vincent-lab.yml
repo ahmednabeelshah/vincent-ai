@@ -57,6 +57,24 @@ jobs:
           result.pop('outcomes')
           print("TRACE_RESULT",json.dumps(result,allow_nan=False),flush=True)
           PY
+      - name: Learn and freeze public skills
+        if: contains(github.event.head_commit.message, '[cycle-study]')
+        run: |
+          timeout 240s python - <<'PY'
+          from experiments.v9b_engine.resources import enter
+          print("ADMISSION",enter(threads=2),flush=True)
+          from vincent.lab.campaign import run
+          run('evidence')
+          PY
+      - name: Score frozen public skills in a fresh process
+        if: contains(github.event.head_commit.message, '[cycle-study]')
+        run: |
+          timeout 180s python - <<'PY'
+          from experiments.v9b_engine.resources import enter
+          print("ADMISSION",enter(threads=2),flush=True)
+          from vincent.lab.campaign import verify
+          verify('evidence')
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: success() && hashFiles('evidence/**') != ''
         with:
