@@ -361,7 +361,7 @@ class AutonomousResearchOrchestrator:
         conf_reports: Dict[int, EvaluationReport] = {}
         receipts: Dict[int, TrainingReceipt] = {}
         models: Dict[int, VincentFactoryLM] = {}
-        repro_ok = True
+        repro_ok = not check_repro
         wall_tot, toks_tot, peak_rss = 0.0, 0, 0
 
         if contam_free and preserved:
@@ -623,6 +623,14 @@ class AutonomousResearchOrchestrator:
             return round(
                 sum(r.dimensions["catastrophic_forgetting"]["retention_accuracy"] for r in reps.values()) / len(reps), 5
             )
+
+        # A failed or partial control is not a zero-accuracy baseline.
+        # Fail closed rather than qualifying against incomplete evidence.
+        for control in (conv_bundle, matched_bundle, fixed_bundle, rand_bundle):
+            require(set(control["confirmation_reports_by_seed"]) == set(active_seeds),
+                    f"Incomplete control evidence: {control['candidate_name']}")
+            require(not control["pre_rejection_reasons"],
+                    f"Invalid control evidence: {control['candidate_name']}")
 
         strong_controls = {
             "strong_conventional_control": _conf_mean(conv_bundle),
