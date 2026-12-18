@@ -1,3 +1,9 @@
+## Vincent Unified bounded autonomous lab
+
+See [the working commands and limits](VINCENT_LAB.md) and [registered studies and results](docs/research_intelligence/LAB.md). The dated entries below are inherited history. This isolated research branch is based on 5abb761fde41117ae20e38dd2ee687178e6e50c7. No merge of unrelated changes. Public-only code at 6de5a71eb5c0476e67da6b10f173dcbcc904e887 passed [19 tests, both CLI examples and offline-model checks](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50362753504). The first serialization check failed at 50362312629 because integer-looking floating point weights changed representation. Exact bytes were restored from the frozen output. Review 50362753497 passed. The event-driven [example learner](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50362312838) also passed. The agent prepared source and a portable export. GitHub Actions executed bounded public CPU training and testing. No agent-local training or private execution exception. No indefinite scheduling, release, trading execution or automatic promotion.
+
+Protect the frozen baseline and avoid duplicate studies. Public evidence demonstrates small structured calculations and limited command composition. Direct text generation is still poor. No established neural-search advantage or live market evidence. Private actual learning remains on hold for resource, custody, verifier, dataset and scientific admission. No private bytes are needed in public runners.
+
 # Phase 1/2/3 Unified Integration Status & Handoff — 2026-12-18
 
 **Primary Branch (Phases 1/2 Integrated):** `research/vincent-integrated-intelligence`  
@@ -153,3 +159,4 @@ Exact commit b5bcbb4366cd0990a8a48a103640a96cfbb68444; run 50349524459 SUCCESS, 
 ## Structural curriculum continuation — pending exact CI
 
 New `experiments/structural_curriculum.py`, `tests/test_structural_curriculum.py`, `.github/workflows/vincent-structural-curriculum.yml` and `docs/research_intelligence/STRUCTURAL_CURRICULUM_V1.md`. Reuse exact role-supervised parent from run 50319244065 for four matched 384-step continuations across four seeds (6,144 new steps). Replay-only vs diverse vs progressive vs progressive+protected KL; same nominal model and semantic draws, protected extra compute reported. New independent semantic identities and untouched local syntax evaluation, 2,688 questions, 64 prespecified paired contrasts with Holm correction. Only public CPU, no old updates, native weights, automatic promotion or deployment. Static compile passed; no local runtime training. Follow-up variable-length plans and weak experts remain pending distinct experimental design/result. Private 617M learning hold unchanged.
+

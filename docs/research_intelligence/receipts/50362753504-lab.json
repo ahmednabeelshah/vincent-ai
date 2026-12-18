@@ -1,0 +1,18 @@
+{
+  "source": "6de5a71eb5c0476e67da6b10f173dcbcc904e887",
+  "run_id": 50362753504,
+  "job_id": 155368822569,
+  "tests": "19",
+  "admission": "ADMISSION {'cpu_count': 2, 'address_limit': 13410311987, 'torch': '2.11.0+cpu', 'python': '3.12.16', 'profile': 'github-public', 'available_bytes': 15776837632, 'budget_ceiling': 13410311987}",
+  "result": {
+    "portable": "PORTABLE_OK 5 models, 36 phrases, sequence, discovery, rejection",
+    "html_sha256": "0461e06362a4d6d0f4cb71c92c722d633c433055e5d92c3acb376d962f2f17e8",
+    "tests": 19,
+    "cli": [
+      "19",
+      "[6,2,-4]"
+    ],
+    "prior_error": "50362312629 numeric JSON reserialization lost float type. Recovered exact original serialized bytes. Both frozen SHA-256 checks passed.",
+    "review": 50362753497
+  }
+}
