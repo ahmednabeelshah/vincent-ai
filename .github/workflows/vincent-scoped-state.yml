@@ -40,7 +40,7 @@ jobs:
             unittest.defaultTestLoader.discover('tests',pattern='test_vans_scoped_snapshot.py'),
             unittest.defaultTestLoader.discover('tests',pattern='test_vans_native_*.py'),
           ])
-          assert suites.countTestCases() >= 7
+          assert suites.countTestCases() >= 8
           if not unittest.TextTestRunner(verbosity=2).run(suites).wasSuccessful():
               raise SystemExit(1)
           PY

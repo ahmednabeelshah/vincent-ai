@@ -212,7 +212,7 @@ class NativeResearch:
                 e.switch("adaptive",active)
                 if c["checkpoint"]:
                     z=c["checkpoint"]
-                    check(re.fullmatch("[0-9a-f]{32}\.snapshot",z["file"]) is not None,"checkpoint basename")
+                    check(re.fullmatch(r"[0-9a-f]{32}\.snapshot",z["file"]) is not None,"checkpoint basename")
                     cursor=restore(e,ref,self.plan["parent"],arm_pin,self.root/z["file"],z["sha256"],
                                    max_bytes=self.plan["max_bytes"])
                     check(cursor==c["step"]==e.steps,"committed cursor")

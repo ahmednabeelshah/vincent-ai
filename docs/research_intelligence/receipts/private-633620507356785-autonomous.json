@@ -1,0 +1,32 @@
+{
+  "run_id": 633620507356785,
+  "state": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS"
+  },
+  "source": "c0de179d684fab444cb9b5b89e25ecde8c075826",
+  "report": "AUTONOMOUS_BACKUP_FIXTURE_COMPLETE",
+  "metrics": {
+    "actual_checkpoint_transferred": false,
+    "actual_model": false,
+    "asset_id": 903455393,
+    "bytes_readback": 131072,
+    "draft_readback_exact": true,
+    "elapsed_s": 3.9959531639999852,
+    "hard_no_paid_transfer_proven": false,
+    "immutable_fixture_verified": true,
+    "optimizer_steps": 0,
+    "promotion_allowed": false,
+    "published_readback_exact": true,
+    "release_id": 488580294,
+    "remote_bytes_written": 65536,
+    "remote_quota_verified": false,
+    "synthetic_only": true,
+    "transfer_bound_bytes": 262144
+  },
+  "settings": {
+    "cpu_only": true,
+    "quota_signal": false,
+    "task_execution_ms": 10000
+  }
+}

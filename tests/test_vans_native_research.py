@@ -79,3 +79,13 @@ class NativeSupervisor(unittest.TestCase):
         p,r=self.bind(cohort(),seed=124)
         with self.assertRaisesRegex(ValueError,"campaign plan"):
             self.supervisor(p,r).tick()
+
+    def test_storage_budget_fails_closed(self):
+        p,r=self.bind(cohort(),max_bytes=100)
+        with self.assertRaisesRegex(ValueError,"budget"):
+            self.supervisor(p,r).tick()
+        j=self.supervisor(p,r).tick()
+        self.assertEqual(j["status"],"INTEGRITY_STOP")
+        self.assertEqual(j["current"]["step"],0)
+        self.assertEqual(j["ticks"],1)
+        self.assertFalse(list(self.root.glob("*.snapshot")))
