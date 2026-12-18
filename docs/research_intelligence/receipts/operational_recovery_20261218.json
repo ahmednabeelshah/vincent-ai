@@ -22,7 +22,11 @@
     "bytes": 5396907223,
     "actions_artifacts": 0,
     "limit_evidence": "Provider documentation: at most 1000 assets per release, each under 2 GiB; no published total release size or bandwidth cap.",
-    "assessment": "Private immutable releases are a plausible sufficient-capacity transport; no authorized reviewed full-state upload/readback bridge, restore reserve or current private execution/transfer authorization attestation."
+    "assessment": "Live signed-in account/repo administration verifies immutability enabled, existing private included compute fully consumed, zero-dollar Actions usage blocked; no new private workflow dispatch permitted. Release storage viable in principle, but no authorized reviewed direct full-state transport/restore reserve evidenced.",
+    "live_repository_immutability_enabled": true,
+    "private_actions_included_compute_exhausted": true,
+    "private_actions_zero_spend_guard": "configured; usage blocked",
+    "account_included_actions_storage": "approximately 0.1 GB remaining, not a Releases capacity measure"
   },
   "cloudflare": {
     "r2": "HTTP 403 / code 10042: R2 must be enabled",
@@ -44,7 +48,7 @@
   },
   "independent_verifier": {
     "status": "HOLD",
-    "assessment": "No genuinely distinct authorized identity verified; repository collaborator inventory unavailable through app; a single Cloudflare member is not independent verification. No fabricated signing role."
+    "assessment": "No distinct authorized identity established; direct GitHub collaborator page requires additional account reauthentication (sudo), no security or permission change made. Single Cloudflare member is not independent authority."
   },
   "datasets": {
     "registered": 29,
