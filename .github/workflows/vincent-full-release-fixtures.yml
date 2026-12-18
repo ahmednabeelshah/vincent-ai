@@ -1,0 +1,33 @@
+name: Vincent full-state private release transport fixtures
+on:
+  push:
+    branches: [research/vincent-integrated-intelligence]
+    paths:
+      - 'bridge/github_full_release.py'
+      - 'bridge/test_github_full_release.py'
+      - '.github/workflows/vincent-full-release-fixtures.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-full-release-fixtures
+  cancel-in-progress: false
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Full-state release fixtures without network or private data
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m unittest -v bridge.test_github_full_release bridge.test_github_journal
