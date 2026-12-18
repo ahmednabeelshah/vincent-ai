@@ -9,12 +9,12 @@ use an independently admitted parent factory, data, free CPU and POSIX disk.
 from __future__ import annotations
 
 import fcntl
-import hashlib
 import json
 import math
 import os
 from pathlib import Path
 import random
+import re
 import tempfile
 import uuid
 
@@ -28,17 +28,18 @@ PARTS = ("train", "dev", "retention")
 
 
 def bind_plan(cohorts, *, parent, source, tokenizer, seed, arms, steps,
-              max_ticks, max_bytes, context, vocab):
+              max_ticks, max_bytes, context, vocab, eos, generation_limit):
     """Freeze a reviewed menu, budgets and disjoint tokenized cohorts.
     IDs and semantic keys are externally supplied; equality checks do not rule
     out paraphrases or historical leakage. No scientific acceptance here.
     """
-    import re
     check(all(isinstance(v,str) and re.fullmatch("[0-9a-f]{64}",v)
               for v in (parent,source,tokenizer)), "pinned source/parent/tokenizer")
     check(type(seed) is int and 0<=seed<2**32 and type(context) is int
           and 2<=context<=512 and type(vocab) is int and 2<=vocab<=2**20,
           "native config")
+    check(type(eos) is int and 0<=eos<vocab and type(generation_limit) is int
+          and 1<=generation_limit<context,"fixed generation contract")
     check(type(steps) is int and 1<=steps<=64 and 2<=len(arms)<=8
           and type(max_ticks) is int and len(arms)*(steps+1)<=max_ticks<=1024
           and type(max_bytes) is int and 0<max_bytes<=2**30,"explicit finite budgets")
@@ -65,6 +66,8 @@ def bind_plan(cohorts, *, parent, source, tokenizer, seed, arms, steps,
                   "causal token labels")
             k=next((j for j,v in enumerate(y) if v!=-100),len(y))
             check(0<k<len(y) and all(v!=-100 for v in y[k:]),"masked prompt, nonempty target")
+            check(k+generation_limit<=context and len(x)-k<=generation_limit
+                  and x[-1]==eos and eos not in x[k:-1],"complete target and generation budget")
             p=sha(x[:k]); t=sha(x)
             check(i not in ids and s not in semantics and p not in prompts and t not in inputs,
                   "duplicate/leaked row")
@@ -73,6 +76,7 @@ def bind_plan(cohorts, *, parent, source, tokenizer, seed, arms, steps,
     return dict(schema="native-dev-research-1",parent=parent,source=source,
                 tokenizer=tokenizer,seed=seed,arms=checked,steps=steps,
                 max_ticks=max_ticks,max_bytes=max_bytes,context=context,vocab=vocab,
+                eos=eos,generation_limit=generation_limit,
                 data=sha(rows)),rows
 
 
@@ -95,10 +99,11 @@ def _tensors(row):
 
 
 @torch.no_grad()
-def _measure(e, rows):
+def _measure(e, rows, guard, plan):
     e.model.eval()
-    n=0; loss=0.; correct=0
+    n=0; loss=0.; correct=0; exact=0
     for row in rows:
+        guard()
         x,y=_tensors(row)
         q=e.model(x,labels=y)
         m=y[:,1:]!=-100
@@ -107,7 +112,18 @@ def _measure(e, rows):
         check(math.isfinite(v),"nonfinite development loss")
         loss+=v*count;n+=count
         correct+=int(((q["logits"][:,:-1].argmax(-1)==y[:,1:])&m).sum())
-    return dict(loss=loss/n,teacher_forced_accuracy=correct/n,tokens=n)
+        k=next(i for i,v in enumerate(row["labels"]) if v!=-100)
+        prefix=x[:,:k].clone()
+        generated=[]
+        for _ in range(plan["generation_limit"]):
+            guard()
+            token=int(e.model(prefix)["logits"][0,-1].argmax())
+            generated.append(token)
+            if token==plan["eos"]:break
+            prefix=torch.cat([prefix,torch.tensor([[token]],dtype=torch.long)],dim=1)
+        exact+=int(generated==row["ids"][k:])
+    return dict(loss=loss/n,teacher_forced_accuracy=correct/n,tokens=n,
+                generated_exact=exact/len(rows),questions=len(rows))
 
 
 class NativeResearch:
@@ -140,8 +156,9 @@ class NativeResearch:
         if not j["completed"]:return rest[0]
         # Diagnosis on development loss and retention only. Fixed first arm is
         # the trained control; never access independent acceptance outcomes.
-        safe=[v for v in j["completed"] if v["retention_delta"]<=0.02]
-        best=min(safe,key=lambda v:v["dev_after"]["loss"]) if safe else j["completed"][0]
+        safe=[v for v in j["completed"] if v["retention_delta"]<=0.02
+              and v["retention_after"]["generated_exact"]>=v["retention_before"]["generated_exact"]]
+        best=min(safe,key=lambda v:(-v["dev_after"]["generated_exact"],v["dev_after"]["loss"])) if safe else j["completed"][0]
         b=self.plan["arms"][best["arm"]]
         def priority(i):
             a=self.plan["arms"][i]
@@ -149,6 +166,14 @@ class NativeResearch:
                 return (abs(math.log(a["lr"]/b["lr"])), -a["rank"],i)
             return (abs(a["rank"]-b["rank"]),abs(math.log(a["lr"]/b["lr"])),i)
         return min(rest,key=priority)
+
+    def run(self, tickets):
+        """Run an explicitly bounded number of tickets; resume later on same root."""
+        check(type(tickets) is int and 1<=tickets<=self.plan["max_ticks"],"invocation ticket budget")
+        for _ in range(tickets):
+            j=self.tick()
+            if j["status"] in ("COMPLETE","BUDGET_STOP","INTEGRITY_STOP"):break
+        return j
 
     def tick(self):
         """One resource-guarded ticket. An interrupted attempt burns a ticket.
@@ -177,6 +202,9 @@ class NativeResearch:
                 e=self.factory(a["lr"])
                 check(e.opt.lr==a["lr"] and e.model.d_model>=a["rank"],"factory config")
                 ref=baseline(e,self.plan["parent"])
+                immutable=sha([ref["tensors"],{k:v for k,v in ref["graph"].items() if k!="lr"}])
+                check(j.get("parent_reference",immutable)==immutable,"parent drift between arms")
+                j["parent_reference"]=immutable
                 random.seed(self.plan["seed"]);np.random.seed(self.plan["seed"]);torch.manual_seed(self.plan["seed"])
                 e.expand(a["rank"])
                 active=[n for n in e.opt.params if n.startswith("unified_residual_0.")]
@@ -184,12 +212,13 @@ class NativeResearch:
                 e.switch("adaptive",active)
                 if c["checkpoint"]:
                     z=c["checkpoint"]
+                    check(re.fullmatch("[0-9a-f]{32}\.snapshot",z["file"]) is not None,"checkpoint basename")
                     cursor=restore(e,ref,self.plan["parent"],arm_pin,self.root/z["file"],z["sha256"],
                                    max_bytes=self.plan["max_bytes"])
                     check(cursor==c["step"]==e.steps,"committed cursor")
                 if c["step"]==0:
-                    c["dev_before"]=_measure(e,self.rows["dev"])
-                    c["retention_before"]=_measure(e,self.rows["retention"])
+                    c["dev_before"]=_measure(e,self.rows["dev"],self.guard,self.plan)
+                    c["retention_before"]=_measure(e,self.rows["retention"],self.guard,self.plan)
                 if c["step"]<self.plan["steps"]:
                     self.guard()
                     x,y=_tensors(self.rows["train"][c["step"]%len(self.rows["train"])])
@@ -205,7 +234,7 @@ class NativeResearch:
                     c.update(step=e.steps,checkpoint=dict(z,file=file),last_train_loss=r["loss"])
                 else:
                     self.guard()
-                    dev=_measure(e,self.rows["dev"]);ret=_measure(e,self.rows["retention"])
+                    dev=_measure(e,self.rows["dev"],self.guard,self.plan);ret=_measure(e,self.rows["retention"],self.guard,self.plan)
                     c.update(dev_after=dev,retention_after=ret,
                              dev_delta=dev["loss"]-c["dev_before"]["loss"],
                              retention_delta=ret["loss"]-c["retention_before"]["loss"])

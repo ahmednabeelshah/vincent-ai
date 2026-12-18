@@ -26,7 +26,7 @@ class NativeSupervisor(unittest.TestCase):
     def bind(self,data,**kwargs):
         opts=dict(parent="a"*64,source="b"*64,tokenizer="c"*64,seed=123,
                   arms=[dict(rank=2,lr=.001),dict(rank=4,lr=.001)],steps=2,
-                  max_ticks=8,max_bytes=2**20,context=12,vocab=256)
+                  max_ticks=8,max_bytes=2**20,context=12,vocab=256,eos=2,generation_limit=4)
         opts.update(kwargs)
         return bind_plan(data,**opts)
 
@@ -40,7 +40,7 @@ class NativeSupervisor(unittest.TestCase):
         self.assertTrue((self.root/j["current"]["checkpoint"]["file"]).is_file())
         j=self.supervisor().tick()
         self.assertEqual(j["current"]["step"],2)
-        for _ in range(4):j=self.supervisor().tick()
+        j=self.supervisor().run(4)
         self.assertEqual(j["status"],"COMPLETE")
         self.assertEqual(j["ticks"],6)
         self.assertEqual(len(j["completed"]),2)
@@ -50,6 +50,7 @@ class NativeSupervisor(unittest.TestCase):
             self.assertEqual(c["checkpoint"]["stored_tensors"],2)
             self.assertIn("retention_delta",c)
             self.assertIn("dev_after",c)
+            self.assertIn("generated_exact",c["dev_after"])
         self.assertEqual(self.supervisor().tick(),j)
         print("NATIVE_RESEARCH_EVIDENCE",[(c["arm"],c["step"],c["dev_delta"],
                    c["retention_delta"],c["checkpoint"]["bytes"]) for c in j["completed"]])
