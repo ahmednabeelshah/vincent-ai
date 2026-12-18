@@ -1,0 +1,150 @@
+name: Vincent protected continuation and composed reasoning
+on:
+  push:
+    branches: [research/vincent-integrated-intelligence]
+    paths:
+      - 'experiments/continued_specialists.py'
+      - 'tests/test_continued_specialists.py'
+      - '.github/workflows/vincent-continued-specialists.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: vincent-specialist-continuation-public
+  cancel-in-progress: false
+env:
+  VINCENT_CPU_PROFILE: github-public
+  CUDA_VISIBLE_DEVICES: ''
+  OMP_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install reviewed CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Preflight continuation parity and program firewalls
+        run: |
+          python - <<'PY'
+          import json
+          from experiments.v9b_engine.resources import enter
+          print("CONTINUATION_RESOURCE",json.dumps(enter(threads=2)),flush=True)
+          import torch, unittest
+          torch.set_num_threads(2)
+          suite=unittest.defaultTestLoader.loadTestsFromName("tests.test_continued_specialists")
+          if not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful(): raise SystemExit(1)
+          PY
+  continue:
+    needs: preflight
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - task: multiply_digit
+            artifact: 17234098003
+          - task: divide_digit
+            artifact: 17235516005
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install reviewed CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ahmednabeelshah/vincent-ai
+          run-id: 50314018130
+          artifact-ids: ${{ matrix.artifact }}
+          path: prior/${{ matrix.task }}
+          merge-multiple: true
+      - name: Recover exact parent; train matched continuation arms
+        env:
+          TASK: ${{ matrix.task }}
+        run: |
+          python - <<'PY'
+          import json
+          from experiments.v9b_engine.resources import enter
+          print("CONTINUATION_RESOURCE",json.dumps(enter(threads=2)),flush=True)
+          import os
+          from experiments.continued_specialists import train
+          train(os.environ["TASK"])
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.task }}
+          path: continued-public/${{ matrix.task }}/
+          if-no-files-found: error
+          retention-days: 7
+  compose:
+    needs: continue
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install reviewed CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ahmednabeelshah/vincent-ai
+          run-id: 50314018130
+          artifact-ids: '17233678645,17233537818,17234098003,17235516005,17234361831'
+          path: prior
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          path: continued-public
+      - name: Independent recovery, frozen dev recipes and fresh composed reasoning
+        run: |
+          python - <<'PY'
+          import json
+          from experiments.v9b_engine.resources import enter
+          print("CONTINUATION_RESOURCE",json.dumps(enter(threads=2)),flush=True)
+          from experiments.continued_specialists import evaluate
+          evaluate()
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: continued-public-receipt
+          path: |
+            continued-public/final-receipt.json
+            continued-public/paired-outcomes.json
+            continued-public/selected-weights.pt
+          if-no-files-found: error
+          retention-days: 7
