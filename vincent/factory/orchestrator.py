@@ -222,7 +222,11 @@ class FactoryCheckpointStore:
         with tempfile.NamedTemporaryFile(dir=dest.parent, prefix=".ckpt-", delete=False) as tf:
             tmp_path = Path(tf.name)
         try:
-            torch.save(payload, tmp_path)
+            # File objects avoid PyTorch's archive filename restriction on hidden temp files.
+            with tmp_path.open("wb") as stream:
+                torch.save(payload, stream)
+                stream.flush()
+                os.fsync(stream.fileno())
             raw = tmp_path.read_bytes()
             sha = hashlib.sha256(raw).hexdigest()
             os.link(tmp_path, dest)
