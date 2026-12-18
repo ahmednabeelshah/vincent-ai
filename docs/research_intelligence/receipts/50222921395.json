@@ -1,0 +1,3025 @@
+{
+  "source_commit": "9bfe7041e29db4d94c1d285220b10451c5aec86e",
+  "run_id": 50222921395,
+  "jobs": {
+    "unit": 154894508710,
+    "demo": 154894508314
+  },
+  "tests_passed": 9,
+  "limitations": [
+    "Best candidate ties conventional and fixed search; no demonstrated superiority. Review-ready is not promotion.",
+    "Synthetic only; comprehensive source and sealed-panel audit pending."
+  ],
+  "receipt": {
+    "auto_promoted": false,
+    "baseline_compile": {
+      "resources": {
+        "adamw_moment_bytes": 505728,
+        "estimated_activation_bytes": 589824,
+        "estimated_peak_train_bytes": 1601280,
+        "flops_per_step_train": 48549888,
+        "flops_per_token_forward": 126432,
+        "fp32_buffers": 0,
+        "fp32_parameters": 63216,
+        "gradient_bytes": 252864,
+        "int8_frozen_elements": 0,
+        "resident_weight_bytes": 252864,
+        "total_elements": 63216,
+        "trainable_parameters": 63216
+      },
+      "spec_digest": "5434b488f5a48d77cab676910edc91f9b0f7884efdcf7ebb413155b545e0b46e",
+      "state_digest": "ed54efa10303979b2efe70b155598cc9df216dbec329e25c8f8fbd81fc57b50a",
+      "validation": {
+        "d_model": 48,
+        "hidden_shape": [
+          1,
+          4,
+          48
+        ],
+        "logits_shape": [
+          1,
+          4,
+          128
+        ],
+        "max_seq_len": 96,
+        "valid": true,
+        "vocab_size": 128
+      }
+    },
+    "baseline_pretrain": {
+      "final_state_digest": "74301c0b4de9112938357162f70f389f17fa077d9783724ea79f95d43ca5adec",
+      "run_id": "run-202efe73f7c5",
+      "steps_completed": 45,
+      "wall_seconds": 0.2479
+    },
+    "budget": {
+      "allow_auto_promotion": false,
+      "allow_external_llm_api": false,
+      "allow_gpu": false,
+      "allow_indefinite_scheduling": false,
+      "allow_paid_compute": false,
+      "allow_private_checkpoint_access": false,
+      "max_candidates_per_cycle": 6,
+      "max_cpu_threads": 2,
+      "max_cycles_per_session": 4,
+      "max_disk_mib": 256,
+      "max_evolution_generations": 6,
+      "max_evolution_population": 12,
+      "max_ram_mib": 2048,
+      "max_seeds_per_verification": 2,
+      "max_steps_per_candidate": 80,
+      "max_training_tokens": 200000,
+      "max_wall_seconds": 180
+    },
+    "cycle_1_receipt": {
+      "auto_promoted": false,
+      "baseline_evaluation": {
+        "arbitrary_composite_score_emitted": false,
+        "counterfactual_both_correct": 3,
+        "counterfactual_total": 24,
+        "dimensions": {
+          "catastrophic_forgetting": {
+            "delta_vs_parent": 0,
+            "retention_accuracy": 0.75,
+            "retention_hits": 6,
+            "retention_total": 8
+          },
+          "compositional_generalization": {
+            "accuracy": 0,
+            "ci95_high": 0,
+            "ci95_low": 0,
+            "hits": 0,
+            "total": 0
+          },
+          "computational_efficiency": {
+            "accuracy_per_second": 1.27264,
+            "tokens_generated": 446,
+            "tokens_per_second": 2270.387,
+            "wall_seconds": 0.19644
+          },
+          "confidence_calibration": {
+            "brier": 0.68893,
+            "ece": 0.70893
+          },
+          "cross_domain_transfer": {
+            "accuracy": 0,
+            "ci95_high": 0,
+            "ci95_low": 0,
+            "hits": 0,
+            "total": 0
+          },
+          "generated_answer_accuracy": {
+            "accuracy": 0.25,
+            "ci95_high": 0.44899,
+            "ci95_low": 0.11999,
+            "hits": 6,
+            "total": 24
+          },
+          "memory_retention": {
+            "accuracy": 0,
+            "ci95_high": 0,
+            "ci95_low": 0,
+            "hits": 0,
+            "total": 0
+          },
+          "primitive_mastery": {
+            "accuracy": 0.25,
+            "ci95_high": 0.49498,
+            "ci95_low": 0.10182,
+            "hits": 4,
+            "total": 16
+          },
+          "reasoning_depth": {
+            "accuracy": 0,
+            "ci95_high": 0,
+            "ci95_low": 0,
+            "hits": 0,
+            "total": 0
+          },
+          "robustness": {
+            "accuracy": 0.33333,
+            "ci95_high": 0.53294,
+            "ci95_low": 0.17972,
+            "hits": 8,
+            "total": 24
+          },
+          "self_correction": {
+            "accuracy": 0,
+            "ci95_high": 0,
+            "ci95_low": 0,
+            "hits": 0,
+            "total": 0
+          },
+          "unseen_problem_structures": {
+            "accuracy": 0.25,
+            "ci95_high": 0.59072,
+            "ci95_low": 0.07148,
+            "hits": 2,
+            "total": 8
+          }
+        },
+        "frontier_intelligence_claimed": false,
+        "model_label": "vincent_baseline_parent",
+        "panel_digest": "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c",
+        "peak_rss_bytes": 422580224,
+        "per_domain": {
+          "causal": {
+            "accuracy": 0,
+            "ci95_high": 0.24249,
+            "ci95_low": 0,
+            "hits": 0,
+            "total": 12
+          },
+          "logic": {
+            "accuracy": 0.5,
+            "ci95_high": 0.74622,
+            "ci95_low": 0.25378,
+            "hits": 6,
+            "total": 12
+          }
+        },
+        "per_item_correct": [
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "seed": 261218,
+        "tokens_generated": 446,
+        "wall_seconds": 0.19644
+      },
+      "control_outcomes": {
+        "conventional_unexpanded": {
+          "mean_heldout_accuracy": 0.5,
+          "tokens_processed": 2679,
+          "wall_seconds": 0.59723
+        },
+        "fixed_search": {
+          "added_parameters": 2928,
+          "mean_heldout_accuracy": 0.5,
+          "wall_seconds": 0.69148
+        },
+        "parameter_matched_residual": {
+          "added_parameters": 10368,
+          "mean_heldout_accuracy": 0.39583,
+          "wall_seconds": 0.67569
+        },
+        "random_search": {
+          "added_parameters": 4112,
+          "mean_heldout_accuracy": 0.45833,
+          "wall_seconds": 0.71742
+        }
+      },
+      "cycle_id": "vri-cycle-313e35f8af31",
+      "cycle_index": 1,
+      "cycle_wall_seconds": 13.2858,
+      "evidence_analysis": {
+        "analysis_id": "analysis-e162a66fb282",
+        "causal_classification": {
+          "diagnostic_probes": "diagnostic_intervention",
+          "prior_memory_causal_claims": "unresolved",
+          "weakness_detection": "correlational"
+        },
+        "competing_hypotheses": [
+          {
+            "claim": "Weakness in 'causal' (acc=0.000, cf=0.125) stems from insufficient sequential state propagation; a synthesized gated memory-routing DAG will improve held-out and counterfactual accuracy over parameter-matched residual controls.",
+            "competing_explanations": [
+              "Improvement could be pure parameter-count scaling rather than state-propagation structure.",
+              "Weakness could be optimization/curriculum exposure rather than architectural bottleneck."
+            ],
+            "epistemic_status": "diagnostic_intervention",
+            "expected_direction": "increase",
+            "falsification_criterion": "Falsified if multi-seed held-out gain on 'causal' <= 0.04 OR fails to exceed parameter-matched control OR retention drops > 0.08.",
+            "hypothesis_id": "vri-hyp-4bd521e50736",
+            "max_retention_drop": 0.08,
+            "mechanism_family": "gated_recurrent_memory",
+            "metadata": {
+              "primary_diagnostic_signal": "missing_primitive_knowledge"
+            },
+            "minimum_effect_size": 0.05,
+            "parent_evidence_digests": [
+              "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c"
+            ],
+            "prior_confidence": 0.56,
+            "proposed_invention_kinds": [
+              "neural_architecture_graph",
+              "mathematical_memory_rule"
+            ],
+            "target_domain": "causal",
+            "uncertainty_std": 0.222,
+            "weakness_metric": "heldout_accuracy:causal",
+            "weakness_value": 0
+          },
+          {
+            "claim": "Weakness in 'causal' (acc=0.000, ECE=0.709) stems from suboptimal smooth gating nonlinearity; a symbolically discovered bounded activation and residual propagation equation will improve generalization and calibration.",
+            "competing_explanations": [
+              "Standard SiLU residual branch with matched parameters may achieve identical gains.",
+              "Calibration error may originate in label entropy rather than hidden activation shape."
+            ],
+            "epistemic_status": "diagnostic_intervention",
+            "expected_direction": "increase",
+            "falsification_criterion": "Falsified if synthesized activation+propagation fails numerical stability OR held-out gain on 'causal' <= 0.04 OR ECE worsens by > 0.05.",
+            "hypothesis_id": "vri-hyp-f4b03120bc81",
+            "max_retention_drop": 0.08,
+            "mechanism_family": "symbolic_nonlinear_gating",
+            "metadata": {
+              "primary_diagnostic_signal": "missing_primitive_knowledge"
+            },
+            "minimum_effect_size": 0.05,
+            "parent_evidence_digests": [
+              "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c"
+            ],
+            "prior_confidence": 0.52,
+            "proposed_invention_kinds": [
+              "mathematical_activation",
+              "mathematical_propagation"
+            ],
+            "target_domain": "causal",
+            "uncertainty_std": 0.2234,
+            "weakness_metric": "heldout_accuracy:causal",
+            "weakness_value": 0
+          },
+          {
+            "claim": "Weakness in 'causal' (acc=0.000, OOD=0.250) stems from distractor interference across token positions; a novel salience-routed causal graph with learned gating will improve OOD structural transfer while preserving retention.",
+            "competing_explanations": [
+              "OOD errors may stem from unencountered token layouts rather than attention routing.",
+              "Salience gating could overfit in-distribution prompt templates."
+            ],
+            "epistemic_status": "diagnostic_intervention",
+            "expected_direction": "increase",
+            "falsification_criterion": "Falsified if OOD and held-out accuracy do not beat fixed-search and matched controls across multiple seeds or if compute overhead violates RAM/wall ceilings.",
+            "hypothesis_id": "vri-hyp-844a17443c9b",
+            "max_retention_drop": 0.08,
+            "mechanism_family": "salience_routed_attention",
+            "metadata": {
+              "primary_diagnostic_signal": "missing_primitive_knowledge"
+            },
+            "minimum_effect_size": 0.05,
+            "parent_evidence_digests": [
+              "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c"
+            ],
+            "prior_confidence": 0.48,
+            "proposed_invention_kinds": [
+              "neural_architecture_graph",
+              "hybrid_algorithmic_mechanism"
+            ],
+            "target_domain": "causal",
+            "uncertainty_std": 0.2234,
+            "weakness_metric": "heldout_accuracy:causal",
+            "weakness_value": 0
+          },
+          {
+            "claim": "Weakness in 'causal' (retention=0.750) stems from gradient interference between new tasks and retained representations; a synthesized curvature-damped update rule will achieve better plasticity-retention balance than standard fixed updates.",
+            "competing_explanations": [
+              "Replay ratio alone may account for retention preservation without changing update math.",
+              "Damped updates could slow convergence within bounded CPU step budgets."
+            ],
+            "epistemic_status": "diagnostic_intervention",
+            "expected_direction": "increase",
+            "falsification_criterion": "Falsified if retention drops > 0.05 OR held-out gain fails to exceed standard AdamW baseline.",
+            "hypothesis_id": "vri-hyp-057eb34d6b1b",
+            "max_retention_drop": 0.08,
+            "mechanism_family": "stability_aware_update_rule",
+            "metadata": {
+              "primary_diagnostic_signal": "missing_primitive_knowledge"
+            },
+            "minimum_effect_size": 0.05,
+            "parent_evidence_digests": [
+              "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c"
+            ],
+            "prior_confidence": 0.475,
+            "proposed_invention_kinds": [
+              "mathematical_optimizer",
+              "hybrid_algorithmic_mechanism"
+            ],
+            "target_domain": "causal",
+            "uncertainty_std": 0.2233,
+            "weakness_metric": "heldout_accuracy:causal",
+            "weakness_value": 0
+          }
+        ],
+        "contradictions": [],
+        "evidence_summary": {
+          "calibration_ece": 0.70893,
+          "counterfactual_consistency": 0.125,
+          "domain_scores": {
+            "causal": 0,
+            "logic": 0.5
+          },
+          "historical_records_consulted": 0,
+          "ood_accuracy": 0.25,
+          "retention_accuracy": 0.75
+        },
+        "opportunities": [
+          {
+            "estimated_information_gain": 1,
+            "opportunity_id": "opp-be903fc490c2",
+            "rationale": "Mechanism family 'adaptive_ponder_refinement' has n=0 trials on weak domain 'causal' (expected info gain=1.000).",
+            "target_domain": "causal",
+            "unexplored_mechanism_family": "adaptive_ponder_refinement"
+          },
+          {
+            "estimated_information_gain": 1,
+            "opportunity_id": "opp-b8a3e382fb15",
+            "rationale": "Mechanism family 'content_addressed_slots' has n=0 trials on weak domain 'causal' (expected info gain=1.000).",
+            "target_domain": "causal",
+            "unexplored_mechanism_family": "content_addressed_slots"
+          },
+          {
+            "estimated_information_gain": 1,
+            "opportunity_id": "opp-625d8acba814",
+            "rationale": "Mechanism family 'cross_scale_residual_bridge' has n=0 trials on weak domain 'causal' (expected info gain=1.000).",
+            "target_domain": "causal",
+            "unexplored_mechanism_family": "cross_scale_residual_bridge"
+          },
+          {
+            "estimated_information_gain": 1,
+            "opportunity_id": "opp-849b2c60e61b",
+            "rationale": "Mechanism family 'gated_recurrent_memory' has n=0 trials on weak domain 'causal' (expected info gain=1.000).",
+            "target_domain": "causal",
+            "unexplored_mechanism_family": "gated_recurrent_memory"
+          },
+          {
+            "estimated_information_gain": 1,
+            "opportunity_id": "opp-a893e91f3364",
+            "rationale": "Mechanism family 'salience_routed_attention' has n=0 trials on weak domain 'causal' (expected info gain=1.000).",
+            "target_domain": "causal",
+            "unexplored_mechanism_family": "salience_routed_attention"
+          }
+        ],
+        "unresolved_questions": [
+          "Does the top mechanism for 'causal' generalize to unseen OOD depths without extra replay?",
+          "Can synthesized math/graph primitives beat parameter-matched residual controls across >=2 fresh seeds?"
+        ],
+        "weakest_accuracy": 0,
+        "weakest_domain": "causal"
+      },
+      "external_llm_api_used": false,
+      "frontier_creativity_claimed": false,
+      "memory_audit": {
+        "costs": {
+          "duplicate_experiments_skipped": 0,
+          "max_peak_rss_bytes": 457461760,
+          "total_experiments_run": 3,
+          "total_tokens_processed": 6894,
+          "total_wall_seconds": 4.44565
+        },
+        "counts": {
+          "experiments": 3,
+          "hypotheses": 5,
+          "inventions": 2,
+          "lineage_edges": 2,
+          "negative_results_preserved": 3,
+          "positive_evidence": 2,
+          "strategy_updates": 2,
+          "unresolved_questions": 2
+        },
+        "memory_digest": "32185b27c15865e4f2accf5a0ce11660d54f5f0aa9c5f21c5985e1dfe86c32e7",
+        "schema": "vincent-research-intelligence-v1"
+      },
+      "meta_strategy_updates": [
+        {
+          "elite_archive_updated": true,
+          "proposal_id": "prop-b36271aeb242",
+          "qd_archive_cells": 1,
+          "qualified": true,
+          "reward": 0.13125,
+          "strategy_arm": "symbolic_math_guided",
+          "weights_after": {
+            "bayesian_surrogate": 0.23858,
+            "differentiable_search": 0.23858,
+            "evolutionary_graph": 0.23858,
+            "novelty_qd_archive": 0.23858,
+            "symbolic_math_guided": 0.0457
+          },
+          "weights_before": {
+            "bayesian_surrogate": 0.2,
+            "differentiable_search": 0.2,
+            "evolutionary_graph": 0.2,
+            "novelty_qd_archive": 0.2,
+            "symbolic_math_guided": 0.2
+          }
+        },
+        {
+          "elite_archive_updated": true,
+          "proposal_id": "prop-782a716cebab",
+          "qd_archive_cells": 1,
+          "qualified": true,
+          "reward": 0.25625,
+          "strategy_arm": "novelty_qd_archive",
+          "weights_after": {
+            "bayesian_surrogate": 0.26905,
+            "differentiable_search": 0.26905,
+            "evolutionary_graph": 0.26905,
+            "novelty_qd_archive": 0.11137,
+            "symbolic_math_guided": 0.08148
+          },
+          "weights_before": {
+            "bayesian_surrogate": 0.23858,
+            "differentiable_search": 0.23858,
+            "evolutionary_graph": 0.23858,
+            "novelty_qd_archive": 0.23858,
+            "symbolic_math_guided": 0.0457
+          }
+        }
+      ],
+      "operating_mode": "adaptive",
+      "parent_immutable_verified": true,
+      "parent_state_digest": "74301c0b4de9112938357162f70f389f17fa077d9783724ea79f95d43ca5adec",
+      "registered_for_review": [
+        {
+          "accuracy_gain": 0.125,
+          "auto_promoted": false,
+          "baseline_accuracy": 0.25,
+          "candidate_id": "inv-ce1cd4e947",
+          "candidate_name": "vri_sym_gated_recu",
+          "candidate_state_digest": "e1b49bf7cf625b136adab0feed0d3f881b0448b1a0377de2c98413f4645a1026",
+          "heldout_accuracy": 0.375,
+          "holm_adjusted_p": 0.359131,
+          "hypothesis_id": "vri-hyp-4bd521e50736",
+          "mcnemar_p": 0.179565,
+          "parent_state_digest": "74301c0b4de9112938357162f70f389f17fa077d9783724ea79f95d43ca5adec",
+          "peak_rss_bytes": 457461760,
+          "requires_independent_review": true,
+          "retention_accuracy": 0.6875,
+          "retention_delta": -0.0625,
+          "status": "review_ready",
+          "tokens_processed": 2679,
+          "training_wall_seconds": 3.16258
+        },
+        {
+          "accuracy_gain": 0.25,
+          "auto_promoted": false,
+          "baseline_accuracy": 0.25,
+          "candidate_id": "inv-feacc5cf2f",
+          "candidate_name": "vri_qd_gated_recu",
+          "candidate_state_digest": "cf674eb3d97ebe308905ecaf086ec007719b6c6d69ab648d36c31776e1e61286",
+          "heldout_accuracy": 0.5,
+          "holm_adjusted_p": 0.012543,
+          "hypothesis_id": "vri-hyp-4bd521e50736",
+          "mcnemar_p": 0.004181,
+          "parent_state_digest": "74301c0b4de9112938357162f70f389f17fa077d9783724ea79f95d43ca5adec",
+          "peak_rss_bytes": 457461760,
+          "requires_independent_review": true,
+          "retention_accuracy": 0.6875,
+          "retention_delta": -0.0625,
+          "status": "review_ready",
+          "tokens_processed": 2679,
+          "training_wall_seconds": 1.1252
+        }
+      ],
+      "rejected_candidates": [
+        "unsuccessful_destabilized_candidate"
+      ],
+      "sandbox_rejected_inventions": [
+        {
+          "candidate_tag": "unsafe_ast_candidate",
+          "validation": {
+            "control_parameter_count": 0,
+            "forward_latency_ms": 0,
+            "ir_id": "ir-93ce1cd4e947",
+            "max_abs_step0_diff": -1,
+            "nonzero_grad_tensors": 0,
+            "parameter_count": 0,
+            "passed": false,
+            "peak_rss_bytes": 422580224,
+            "rejection_reasons": [
+              "forbidden_import:os"
+            ],
+            "sandbox_tests_passed": {
+              "cpu_only_execution": false,
+              "finite_nonzero_gradients": false,
+              "finite_outputs_normal_and_extreme": false,
+              "latency_within_bound": false,
+              "resource_bounds": false,
+              "shape_contract": false,
+              "static_safety_audit": false,
+              "step0_function_preservation": false
+            },
+            "source_sha256": "30c2a831737a771523d9d60a155c348af206759ba6f6c7afad748cc5b7779df8",
+            "static_audit_passed": false
+          }
+        },
+        {
+          "candidate_tag": "nan_unstable_candidate",
+          "validation": {
+            "control_parameter_count": 0,
+            "forward_latency_ms": 1.74,
+            "ir_id": "ir-93ce1cd4e947",
+            "max_abs_step0_diff": -1,
+            "nonzero_grad_tensors": 0,
+            "parameter_count": 10409,
+            "passed": false,
+            "peak_rss_bytes": 422580224,
+            "rejection_reasons": [
+              "nonfinite_forward_output"
+            ],
+            "sandbox_tests_passed": {
+              "cpu_only_execution": true,
+              "finite_nonzero_gradients": false,
+              "finite_outputs_normal_and_extreme": false,
+              "latency_within_bound": true,
+              "resource_bounds": true,
+              "shape_contract": true,
+              "static_safety_audit": true,
+              "step0_function_preservation": false
+            },
+            "source_sha256": "eed18bf17ed0cea0fbd2ab26e594db2e24e927fdff1bcf704e58f955e9f2d202",
+            "static_audit_passed": true
+          }
+        }
+      ],
+      "schema": "vincent-research-intelligence-v1",
+      "selected_hypothesis": {
+        "claim": "Weakness in 'causal' (acc=0.000, cf=0.125) stems from insufficient sequential state propagation; a synthesized gated memory-routing DAG will improve held-out and counterfactual accuracy over parameter-matched residual controls.",
+        "competing_explanations": [
+          "Improvement could be pure parameter-count scaling rather than state-propagation structure.",
+          "Weakness could be optimization/curriculum exposure rather than architectural bottleneck."
+        ],
+        "epistemic_status": "diagnostic_intervention",
+        "expected_direction": "increase",
+        "falsification_criterion": "Falsified if multi-seed held-out gain on 'causal' <= 0.04 OR fails to exceed parameter-matched control OR retention drops > 0.08.",
+        "hypothesis_id": "vri-hyp-4bd521e50736",
+        "max_retention_drop": 0.08,
+        "mechanism_family": "gated_recurrent_memory",
+        "metadata": {
+          "primary_diagnostic_signal": "missing_primitive_knowledge"
+        },
+        "minimum_effect_size": 0.05,
+        "parent_evidence_digests": [
+          "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c"
+        ],
+        "prior_confidence": 0.56,
+        "proposed_invention_kinds": [
+          "neural_architecture_graph",
+          "mathematical_memory_rule"
+        ],
+        "target_domain": "causal",
+        "uncertainty_std": 0.222,
+        "weakness_metric": "heldout_accuracy:causal",
+        "weakness_value": 0
+      },
+      "subsequent_hypothesis": {
+        "claim": "Follow-up after 'vri-hyp-4bd521e50736' (qualified=2, rejected=1). Weakness in 'logic' (acc=0.500, cf=0.083) stems from insufficient sequential state propagation; a synthesized gated memory-routing DAG will improve held-out and counterfactual accuracy over parameter-matched residual controls.",
+        "competing_explanations": [
+          "Improvement could be pure parameter-count scaling rather than state-propagation structure.",
+          "Weakness could be optimization/curriculum exposure rather than architectural bottleneck."
+        ],
+        "epistemic_status": "diagnostic_intervention",
+        "expected_direction": "increase",
+        "falsification_criterion": "Falsified if multi-seed held-out gain on 'logic' <= 0.04 OR fails to exceed parameter-matched control OR retention drops > 0.08.",
+        "hypothesis_id": "vri-next-7a66f253127d",
+        "max_retention_drop": 0.08,
+        "mechanism_family": "gated_recurrent_memory",
+        "metadata": {
+          "parent_hypothesis_id": "vri-hyp-4bd521e50736",
+          "primary_diagnostic_signal": "incorrect_reasoning",
+          "prior_cycle_qualified": 2,
+          "prior_cycle_rejected": 1
+        },
+        "minimum_effect_size": 0.05,
+        "parent_evidence_digests": [
+          "vri-hyp-4bd521e50736",
+          "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c"
+        ],
+        "prior_confidence": 0.6057,
+        "proposed_invention_kinds": [
+          "neural_architecture_graph",
+          "mathematical_memory_rule"
+        ],
+        "target_domain": "logic",
+        "uncertainty_std": 0.1728,
+        "weakness_metric": "heldout_accuracy:logic",
+        "weakness_value": 0.5
+      },
+      "synthesized_inventions": [
+        {
+          "arch_graph": {
+            "d_model": 48,
+            "graph_id": "arch-5118cc880d0c",
+            "math_activation": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "x"
+                  },
+                  "op": "silu",
+                  "right": null,
+                  "value": null
+                },
+                "op": "gate_blend",
+                "right": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "x"
+                  },
+                  "op": "add",
+                  "right": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "x"
+                  },
+                  "value": null
+                },
+                "value": null
+              },
+              "fit_loss": 0.008063,
+              "formula_str": "gate_blend(silu(x), add(x, x))",
+              "learnable_scale_init": 0.25,
+              "program_id": "math-c789961fb394",
+              "role": "activation",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 3,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.89233,
+                "max_abs_output": 20,
+                "size": 6
+              },
+              "variables": [
+                "x"
+              ]
+            },
+            "math_memory_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "s"
+                  },
+                  "op": "silu",
+                  "right": null,
+                  "value": null
+                },
+                "op": "add",
+                "right": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "scalar",
+                    "left": null,
+                    "op": "const",
+                    "right": null,
+                    "value": 0.152
+                  },
+                  "op": "abs_smooth",
+                  "right": null,
+                  "value": null
+                },
+                "value": null
+              },
+              "fit_loss": 0.216043,
+              "formula_str": "add(silu(s), abs_smooth(0.1520))",
+              "learnable_scale_init": 0.25,
+              "program_id": "math-fcb0c7923f78",
+              "role": "memory_rule",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 3,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.93579,
+                "max_abs_output": 20.15233,
+                "size": 5
+              },
+              "variables": [
+                "s",
+                "x"
+              ]
+            },
+            "math_propagation_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "c"
+                  },
+                  "op": "gate_blend",
+                  "right": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "c"
+                  },
+                  "value": null
+                },
+                "op": "gate_blend",
+                "right": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "c"
+                },
+                "value": null
+              },
+              "fit_loss": 0.027027,
+              "formula_str": "gate_blend(gate_blend(c, c), c)",
+              "learnable_scale_init": 0.25,
+              "program_id": "math-8543fc69ecf1",
+              "role": "propagation_rule",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 3,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 7.14286,
+                "max_abs_output": 25,
+                "size": 5
+              },
+              "variables": [
+                "c",
+                "h"
+              ]
+            },
+            "mutation_history": [],
+            "name": "vri_sym_gated_recu",
+            "nodes": [
+              {
+                "inputs": [
+                  "INPUT"
+                ],
+                "node_id": "n0",
+                "op": "gated_recurrence",
+                "params": {},
+                "width": 24
+              },
+              {
+                "inputs": [
+                  "INPUT",
+                  "n0"
+                ],
+                "node_id": "n1",
+                "op": "rms_norm",
+                "params": {},
+                "width": 32
+              },
+              {
+                "inputs": [
+                  "n0",
+                  "n1"
+                ],
+                "node_id": "n2",
+                "op": "content_slot_memory",
+                "params": {
+                  "slots": 4
+                },
+                "width": 32
+              }
+            ],
+            "output_node": "n2",
+            "parent_graph_id": null
+          },
+          "estimated_flops_per_token": 21170,
+          "estimated_parameters": 10409,
+          "estimated_ram_bytes": 526992,
+          "estimated_storage_bytes": 41636,
+          "hypothesis_id": "vri-hyp-4bd521e50736",
+          "invention_id": "inv-ce1cd4e947",
+          "invention_kind": "hybrid_algorithmic_mechanism",
+          "ir_program": {
+            "d_model": 48,
+            "instructions": [
+              {
+                "attrs": {},
+                "inputs": [
+                  "INPUT"
+                ],
+                "op": "gated_recurrence",
+                "out_type": "Tensor[B,T,24]",
+                "out_var": "n0",
+                "width": 24
+              },
+              {
+                "attrs": {},
+                "inputs": [
+                  "INPUT",
+                  "n0"
+                ],
+                "op": "rms_norm",
+                "out_type": "Tensor[B,T,32]",
+                "out_var": "n1",
+                "width": 32
+              },
+              {
+                "attrs": {
+                  "slots": 4
+                },
+                "inputs": [
+                  "n0",
+                  "n1"
+                ],
+                "op": "content_slot_memory",
+                "out_type": "Tensor[B,T,32]",
+                "out_var": "n2",
+                "width": 32
+              }
+            ],
+            "ir_id": "ir-93ce1cd4e947",
+            "math_formulas": {
+              "math_activation": "gate_blend(silu(x), add(x, x))",
+              "math_memory_rule": "add(silu(s), abs_smooth(0.1520))",
+              "math_propagation_rule": "gate_blend(gate_blend(c, c), c)"
+            },
+            "name": "vri_sym_gated_recu",
+            "output_var": "n2"
+          },
+          "math_expression": {
+            "expression": {
+              "dimension": "tensor",
+              "left": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "x"
+                },
+                "op": "silu",
+                "right": null,
+                "value": null
+              },
+              "op": "gate_blend",
+              "right": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "x"
+                },
+                "op": "add",
+                "right": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "x"
+                },
+                "value": null
+              },
+              "value": null
+            },
+            "fit_loss": 0.008063,
+            "formula_str": "gate_blend(silu(x), add(x, x))",
+            "learnable_scale_init": 0.25,
+            "program_id": "math-c789961fb394",
+            "role": "activation",
+            "search_method": "genetic_programming",
+            "validation_metrics": {
+              "depth": 3,
+              "inferred_dimension": "tensor",
+              "max_abs_grad": 0.89233,
+              "max_abs_output": 20,
+              "size": 6
+            },
+            "variables": [
+              "x"
+            ]
+          },
+          "metadata": {},
+          "name": "vri_sym_gated_recu",
+          "novelty_implies_improvement": false,
+          "novelty_score": 1,
+          "parent_invention_id": null,
+          "strategy_origin": "symbolic_math_guided",
+          "structural_descriptor": [
+            3,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0.611,
+            0.667
+          ]
+        },
+        {
+          "arch_graph": {
+            "d_model": 48,
+            "graph_id": "arch-447f68090e8c",
+            "math_activation": null,
+            "math_memory_rule": null,
+            "math_propagation_rule": null,
+            "mutation_history": [],
+            "name": "vri_qd_gated_recu",
+            "nodes": [
+              {
+                "inputs": [
+                  "INPUT"
+                ],
+                "node_id": "n0",
+                "op": "discovered_propagation",
+                "params": {},
+                "width": 24
+              },
+              {
+                "inputs": [
+                  "INPUT",
+                  "n0"
+                ],
+                "node_id": "n1",
+                "op": "routed_dual_expert",
+                "params": {},
+                "width": 24
+              },
+              {
+                "inputs": [
+                  "INPUT",
+                  "n1"
+                ],
+                "node_id": "n2",
+                "op": "gated_recurrence",
+                "params": {},
+                "width": 32
+              }
+            ],
+            "output_node": "n2",
+            "parent_graph_id": null
+          },
+          "estimated_flops_per_token": 25796,
+          "estimated_parameters": 12738,
+          "estimated_ram_bytes": 531488,
+          "estimated_storage_bytes": 50952,
+          "hypothesis_id": "vri-hyp-4bd521e50736",
+          "invention_id": "inv-feacc5cf2f",
+          "invention_kind": "hybrid_algorithmic_mechanism",
+          "ir_program": {
+            "d_model": 48,
+            "instructions": [
+              {
+                "attrs": {},
+                "inputs": [
+                  "INPUT"
+                ],
+                "op": "discovered_propagation",
+                "out_type": "Tensor[B,T,24]",
+                "out_var": "n0",
+                "width": 24
+              },
+              {
+                "attrs": {},
+                "inputs": [
+                  "INPUT",
+                  "n0"
+                ],
+                "op": "routed_dual_expert",
+                "out_type": "Tensor[B,T,24]",
+                "out_var": "n1",
+                "width": 24
+              },
+              {
+                "attrs": {},
+                "inputs": [
+                  "INPUT",
+                  "n1"
+                ],
+                "op": "gated_recurrence",
+                "out_type": "Tensor[B,T,32]",
+                "out_var": "n2",
+                "width": 32
+              }
+            ],
+            "ir_id": "ir-64feacc5cf2f",
+            "math_formulas": {},
+            "name": "vri_qd_gated_recu",
+            "output_var": "n2"
+          },
+          "math_expression": null,
+          "metadata": {},
+          "name": "vri_qd_gated_recu",
+          "novelty_implies_improvement": false,
+          "novelty_score": 1,
+          "parent_invention_id": null,
+          "strategy_origin": "novelty_qd_archive",
+          "structural_descriptor": [
+            3,
+            1,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0.556,
+            0.667
+          ]
+        }
+      ],
+      "verification_verdicts": [
+        {
+          "accuracy_gain_vs_baseline": 0.125,
+          "accuracy_gain_vs_fixed_control": -0.125,
+          "accuracy_gain_vs_matched_control": -0.02083,
+          "accuracy_gain_vs_random_control": -0.08333,
+          "added_parameters": 10409,
+          "auto_promoted": false,
+          "baseline_mean_accuracy": 0.25,
+          "bootstrap_delta_ci_high": 0.27083,
+          "bootstrap_delta_ci_low": -0.02083,
+          "contamination_free": true,
+          "counterfactual_consistency": 0.0625,
+          "frontier_creativity_claimed": false,
+          "gain_per_1k_tokens": 0.04666,
+          "gain_per_cpu_second": 0.03952,
+          "holm_adjusted_p": 0.359131,
+          "invention_id": "inv-ce1cd4e947",
+          "invention_name": "vri_sym_gated_recu",
+          "mcnemar_raw_p": 0.179565,
+          "mean_heldout_accuracy": 0.375,
+          "novelty_implies_improvement": false,
+          "numerical_stability_ok": true,
+          "ood_accuracy": 0.25,
+          "peak_rss_bytes": 457461760,
+          "qualified_for_review": true,
+          "receipt_digest": "fa12fc6b62202ba50dd21ae5ed78de61bdaff22f18361e64ab84f2b063e12ec8",
+          "rejection_reasons": [],
+          "reproducibility_verified": true,
+          "retention_delta": -0.0625,
+          "retention_mean_accuracy": 0.6875,
+          "seeds_evaluated": [
+            261218,
+            261235
+          ],
+          "std_heldout_accuracy": 0.04167,
+          "tokens_processed": 2679,
+          "wall_seconds": 3.16258,
+          "wilson_ci_high": 0.51637,
+          "wilson_ci_low": 0.25215,
+          "worst_seed_accuracy": 0.33333
+        },
+        {
+          "accuracy_gain_vs_baseline": 0.25,
+          "accuracy_gain_vs_fixed_control": 0,
+          "accuracy_gain_vs_matched_control": 0.10417,
+          "accuracy_gain_vs_random_control": 0.04167,
+          "added_parameters": 12738,
+          "auto_promoted": false,
+          "baseline_mean_accuracy": 0.25,
+          "bootstrap_delta_ci_high": 0.375,
+          "bootstrap_delta_ci_low": 0.10417,
+          "contamination_free": true,
+          "counterfactual_consistency": 0.10417,
+          "frontier_creativity_claimed": false,
+          "gain_per_1k_tokens": 0.09332,
+          "gain_per_cpu_second": 0.22218,
+          "holm_adjusted_p": 0.012543,
+          "invention_id": "inv-feacc5cf2f",
+          "invention_name": "vri_qd_gated_recu",
+          "mcnemar_raw_p": 0.004181,
+          "mean_heldout_accuracy": 0.5,
+          "novelty_implies_improvement": false,
+          "numerical_stability_ok": true,
+          "ood_accuracy": 0.4375,
+          "peak_rss_bytes": 457461760,
+          "qualified_for_review": true,
+          "receipt_digest": "56adb991cd411fd3d528012ca206c37d1c6423e744a2eb331a102b53d0f56bae",
+          "rejection_reasons": [],
+          "reproducibility_verified": true,
+          "retention_delta": -0.0625,
+          "retention_mean_accuracy": 0.6875,
+          "seeds_evaluated": [
+            261218,
+            261235
+          ],
+          "std_heldout_accuracy": 0.04167,
+          "tokens_processed": 2679,
+          "wall_seconds": 1.1252,
+          "wilson_ci_high": 0.63611,
+          "wilson_ci_low": 0.36389,
+          "worst_seed_accuracy": 0.45833
+        },
+        {
+          "accuracy_gain_vs_baseline": -0.125,
+          "accuracy_gain_vs_fixed_control": -0.375,
+          "accuracy_gain_vs_matched_control": -0.27083,
+          "accuracy_gain_vs_random_control": -0.33333,
+          "added_parameters": 0,
+          "auto_promoted": false,
+          "baseline_mean_accuracy": 0.25,
+          "bootstrap_delta_ci_high": 0.04167,
+          "bootstrap_delta_ci_low": -0.29167,
+          "contamination_free": true,
+          "counterfactual_consistency": 0,
+          "frontier_creativity_claimed": false,
+          "gain_per_1k_tokens": -0.08138,
+          "gain_per_cpu_second": -0.79179,
+          "holm_adjusted_p": 0.359131,
+          "invention_id": "inv-destabilized-neg-ctrl",
+          "invention_name": "unsuccessful_destabilized_candidate",
+          "mcnemar_raw_p": 0.237885,
+          "mean_heldout_accuracy": 0.125,
+          "novelty_implies_improvement": false,
+          "numerical_stability_ok": true,
+          "ood_accuracy": 0.25,
+          "peak_rss_bytes": 457461760,
+          "qualified_for_review": false,
+          "receipt_digest": "d6243a1c46f92205b7cfc4e4e61b3a0e2b6816642193ba4352b425fcbf051f05",
+          "rejection_reasons": [
+            "insufficient_gain:-0.1250<0.0500",
+            "retention_drop_exceeded:-0.7500<-0.0800"
+          ],
+          "reproducibility_verified": true,
+          "retention_delta": -0.75,
+          "retention_mean_accuracy": 0,
+          "seeds_evaluated": [
+            261218,
+            261235
+          ],
+          "std_heldout_accuracy": 0,
+          "tokens_processed": 1536,
+          "wall_seconds": 0.15787,
+          "wilson_ci_high": 0.247,
+          "wilson_ci_low": 0.05857,
+          "worst_seed_accuracy": 0.125
+        }
+      ],
+      "vif_contract_version": "vri-vif-contract-v1"
+    },
+    "cycle_2_receipt": {
+      "auto_promoted": false,
+      "baseline_evaluation": {
+        "arbitrary_composite_score_emitted": false,
+        "counterfactual_both_correct": 3,
+        "counterfactual_total": 24,
+        "dimensions": {
+          "catastrophic_forgetting": {
+            "delta_vs_parent": 0,
+            "retention_accuracy": 0.75,
+            "retention_hits": 6,
+            "retention_total": 8
+          },
+          "compositional_generalization": {
+            "accuracy": 0,
+            "ci95_high": 0,
+            "ci95_low": 0,
+            "hits": 0,
+            "total": 0
+          },
+          "computational_efficiency": {
+            "accuracy_per_second": 1.27345,
+            "tokens_generated": 446,
+            "tokens_per_second": 2271.838,
+            "wall_seconds": 0.19632
+          },
+          "confidence_calibration": {
+            "brier": 0.68893,
+            "ece": 0.70893
+          },
+          "cross_domain_transfer": {
+            "accuracy": 0,
+            "ci95_high": 0,
+            "ci95_low": 0,
+            "hits": 0,
+            "total": 0
+          },
+          "generated_answer_accuracy": {
+            "accuracy": 0.25,
+            "ci95_high": 0.44899,
+            "ci95_low": 0.11999,
+            "hits": 6,
+            "total": 24
+          },
+          "memory_retention": {
+            "accuracy": 0,
+            "ci95_high": 0,
+            "ci95_low": 0,
+            "hits": 0,
+            "total": 0
+          },
+          "primitive_mastery": {
+            "accuracy": 0.25,
+            "ci95_high": 0.49498,
+            "ci95_low": 0.10182,
+            "hits": 4,
+            "total": 16
+          },
+          "reasoning_depth": {
+            "accuracy": 0,
+            "ci95_high": 0,
+            "ci95_low": 0,
+            "hits": 0,
+            "total": 0
+          },
+          "robustness": {
+            "accuracy": 0.33333,
+            "ci95_high": 0.53294,
+            "ci95_low": 0.17972,
+            "hits": 8,
+            "total": 24
+          },
+          "self_correction": {
+            "accuracy": 0,
+            "ci95_high": 0,
+            "ci95_low": 0,
+            "hits": 0,
+            "total": 0
+          },
+          "unseen_problem_structures": {
+            "accuracy": 0.25,
+            "ci95_high": 0.59072,
+            "ci95_low": 0.07148,
+            "hits": 2,
+            "total": 8
+          }
+        },
+        "frontier_intelligence_claimed": false,
+        "model_label": "vincent_baseline_parent",
+        "panel_digest": "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c",
+        "peak_rss_bytes": 457461760,
+        "per_domain": {
+          "causal": {
+            "accuracy": 0,
+            "ci95_high": 0.24249,
+            "ci95_low": 0,
+            "hits": 0,
+            "total": 12
+          },
+          "logic": {
+            "accuracy": 0.5,
+            "ci95_high": 0.74622,
+            "ci95_low": 0.25378,
+            "hits": 6,
+            "total": 12
+          }
+        },
+        "per_item_correct": [
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "seed": 261218,
+        "tokens_generated": 446,
+        "wall_seconds": 0.19632
+      },
+      "control_outcomes": {
+        "conventional_unexpanded": {
+          "mean_heldout_accuracy": 0.39583,
+          "tokens_processed": 1342,
+          "wall_seconds": 0.39835
+        },
+        "fixed_search": {
+          "added_parameters": 2928,
+          "mean_heldout_accuracy": 0.5,
+          "wall_seconds": 0.45828
+        },
+        "parameter_matched_residual": {
+          "added_parameters": 12288,
+          "mean_heldout_accuracy": 0.39583,
+          "wall_seconds": 0.44177
+        },
+        "random_search": {
+          "added_parameters": 10441,
+          "mean_heldout_accuracy": 0.375,
+          "wall_seconds": 0.63075
+        }
+      },
+      "cycle_id": "vri-cycle-80afcbf552c8",
+      "cycle_index": 2,
+      "cycle_wall_seconds": 8.7267,
+      "evidence_analysis": {
+        "analysis_id": "analysis-e162a66fb282",
+        "causal_classification": {
+          "diagnostic_probes": "diagnostic_intervention",
+          "prior_memory_causal_claims": "causal_supported",
+          "weakness_detection": "correlational"
+        },
+        "competing_hypotheses": [
+          {
+            "claim": "Weakness in 'causal' (acc=0.000, cf=0.125) stems from insufficient sequential state propagation; a synthesized gated memory-routing DAG will improve held-out and counterfactual accuracy over parameter-matched residual controls.",
+            "competing_explanations": [
+              "Improvement could be pure parameter-count scaling rather than state-propagation structure.",
+              "Weakness could be optimization/curriculum exposure rather than architectural bottleneck."
+            ],
+            "epistemic_status": "diagnostic_intervention",
+            "expected_direction": "increase",
+            "falsification_criterion": "Falsified if multi-seed held-out gain on 'causal' <= 0.04 OR fails to exceed parameter-matched control OR retention drops > 0.08.",
+            "hypothesis_id": "vri-hyp-4bd521e50736",
+            "max_retention_drop": 0.08,
+            "mechanism_family": "gated_recurrent_memory",
+            "metadata": {
+              "primary_diagnostic_signal": "missing_primitive_knowledge"
+            },
+            "minimum_effect_size": 0.05,
+            "parent_evidence_digests": [
+              "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c"
+            ],
+            "prior_confidence": 0.6057,
+            "proposed_invention_kinds": [
+              "neural_architecture_graph",
+              "mathematical_memory_rule"
+            ],
+            "target_domain": "causal",
+            "uncertainty_std": 0.1728,
+            "weakness_metric": "heldout_accuracy:causal",
+            "weakness_value": 0
+          },
+          {
+            "claim": "Weakness in 'causal' (acc=0.000, ECE=0.709) stems from suboptimal smooth gating nonlinearity; a symbolically discovered bounded activation and residual propagation equation will improve generalization and calibration.",
+            "competing_explanations": [
+              "Standard SiLU residual branch with matched parameters may achieve identical gains.",
+              "Calibration error may originate in label entropy rather than hidden activation shape."
+            ],
+            "epistemic_status": "diagnostic_intervention",
+            "expected_direction": "increase",
+            "falsification_criterion": "Falsified if synthesized activation+propagation fails numerical stability OR held-out gain on 'causal' <= 0.04 OR ECE worsens by > 0.05.",
+            "hypothesis_id": "vri-hyp-f4b03120bc81",
+            "max_retention_drop": 0.08,
+            "mechanism_family": "symbolic_nonlinear_gating",
+            "metadata": {
+              "primary_diagnostic_signal": "missing_primitive_knowledge"
+            },
+            "minimum_effect_size": 0.05,
+            "parent_evidence_digests": [
+              "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c"
+            ],
+            "prior_confidence": 0.52,
+            "proposed_invention_kinds": [
+              "mathematical_activation",
+              "mathematical_propagation"
+            ],
+            "target_domain": "causal",
+            "uncertainty_std": 0.2234,
+            "weakness_metric": "heldout_accuracy:causal",
+            "weakness_value": 0
+          },
+          {
+            "claim": "Weakness in 'causal' (acc=0.000, OOD=0.250) stems from distractor interference across token positions; a novel salience-routed causal graph with learned gating will improve OOD structural transfer while preserving retention.",
+            "competing_explanations": [
+              "OOD errors may stem from unencountered token layouts rather than attention routing.",
+              "Salience gating could overfit in-distribution prompt templates."
+            ],
+            "epistemic_status": "diagnostic_intervention",
+            "expected_direction": "increase",
+            "falsification_criterion": "Falsified if OOD and held-out accuracy do not beat fixed-search and matched controls across multiple seeds or if compute overhead violates RAM/wall ceilings.",
+            "hypothesis_id": "vri-hyp-844a17443c9b",
+            "max_retention_drop": 0.08,
+            "mechanism_family": "salience_routed_attention",
+            "metadata": {
+              "primary_diagnostic_signal": "missing_primitive_knowledge"
+            },
+            "minimum_effect_size": 0.05,
+            "parent_evidence_digests": [
+              "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c"
+            ],
+            "prior_confidence": 0.48,
+            "proposed_invention_kinds": [
+              "neural_architecture_graph",
+              "hybrid_algorithmic_mechanism"
+            ],
+            "target_domain": "causal",
+            "uncertainty_std": 0.2234,
+            "weakness_metric": "heldout_accuracy:causal",
+            "weakness_value": 0
+          },
+          {
+            "claim": "Weakness in 'causal' (retention=0.750) stems from gradient interference between new tasks and retained representations; a synthesized curvature-damped update rule will achieve better plasticity-retention balance than standard fixed updates.",
+            "competing_explanations": [
+              "Replay ratio alone may account for retention preservation without changing update math.",
+              "Damped updates could slow convergence within bounded CPU step budgets."
+            ],
+            "epistemic_status": "diagnostic_intervention",
+            "expected_direction": "increase",
+            "falsification_criterion": "Falsified if retention drops > 0.05 OR held-out gain fails to exceed standard AdamW baseline.",
+            "hypothesis_id": "vri-hyp-057eb34d6b1b",
+            "max_retention_drop": 0.08,
+            "mechanism_family": "stability_aware_update_rule",
+            "metadata": {
+              "primary_diagnostic_signal": "missing_primitive_knowledge"
+            },
+            "minimum_effect_size": 0.05,
+            "parent_evidence_digests": [
+              "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c"
+            ],
+            "prior_confidence": 0.475,
+            "proposed_invention_kinds": [
+              "mathematical_optimizer",
+              "hybrid_algorithmic_mechanism"
+            ],
+            "target_domain": "causal",
+            "uncertainty_std": 0.2233,
+            "weakness_metric": "heldout_accuracy:causal",
+            "weakness_value": 0
+          }
+        ],
+        "contradictions": [
+          {
+            "contradiction_id": "contra-a9d9260699ea",
+            "domain": "causal",
+            "explanation_candidates": [
+              "seed_sensitivity_or_optimization_instability",
+              "hidden_retention_vs_plasticity_tradeoff",
+              "uncontrolled_parameter_or_compute_confounder"
+            ],
+            "magnitude_spread": 0.375,
+            "mechanism_family": "gated_recurrent_memory",
+            "negative_evidence_ids": [
+              "inv-destabilized-neg-ctrl"
+            ],
+            "positive_evidence_ids": [
+              "inv-ce1cd4e947",
+              "inv-feacc5cf2f"
+            ]
+          }
+        ],
+        "evidence_summary": {
+          "calibration_ece": 0.70893,
+          "counterfactual_consistency": 0.125,
+          "domain_scores": {
+            "causal": 0,
+            "logic": 0.5
+          },
+          "historical_records_consulted": 3,
+          "ood_accuracy": 0.25,
+          "retention_accuracy": 0.75
+        },
+        "opportunities": [
+          {
+            "estimated_information_gain": 1,
+            "opportunity_id": "opp-be903fc490c2",
+            "rationale": "Mechanism family 'adaptive_ponder_refinement' has n=0 trials on weak domain 'causal' (expected info gain=1.000).",
+            "target_domain": "causal",
+            "unexplored_mechanism_family": "adaptive_ponder_refinement"
+          },
+          {
+            "estimated_information_gain": 1,
+            "opportunity_id": "opp-b8a3e382fb15",
+            "rationale": "Mechanism family 'content_addressed_slots' has n=0 trials on weak domain 'causal' (expected info gain=1.000).",
+            "target_domain": "causal",
+            "unexplored_mechanism_family": "content_addressed_slots"
+          },
+          {
+            "estimated_information_gain": 1,
+            "opportunity_id": "opp-625d8acba814",
+            "rationale": "Mechanism family 'cross_scale_residual_bridge' has n=0 trials on weak domain 'causal' (expected info gain=1.000).",
+            "target_domain": "causal",
+            "unexplored_mechanism_family": "cross_scale_residual_bridge"
+          },
+          {
+            "estimated_information_gain": 1,
+            "opportunity_id": "opp-a893e91f3364",
+            "rationale": "Mechanism family 'salience_routed_attention' has n=0 trials on weak domain 'causal' (expected info gain=1.000).",
+            "target_domain": "causal",
+            "unexplored_mechanism_family": "salience_routed_attention"
+          },
+          {
+            "estimated_information_gain": 1,
+            "opportunity_id": "opp-81a6f438a0e2",
+            "rationale": "Mechanism family 'stability_aware_update_rule' has n=0 trials on weak domain 'causal' (expected info gain=1.000).",
+            "target_domain": "causal",
+            "unexplored_mechanism_family": "stability_aware_update_rule"
+          }
+        ],
+        "unresolved_questions": [
+          "Does the top mechanism for 'causal' generalize to unseen OOD depths without extra replay?",
+          "Can synthesized math/graph primitives beat parameter-matched residual controls across >=2 fresh seeds?",
+          "Resolve 1 contradiction(s) in mechanism family 'gated_recurrent_memory'."
+        ],
+        "weakest_accuracy": 0,
+        "weakest_domain": "causal"
+      },
+      "external_llm_api_used": false,
+      "frontier_creativity_claimed": false,
+      "memory_audit": {
+        "costs": {
+          "duplicate_experiments_skipped": 0,
+          "max_peak_rss_bytes": 458137600,
+          "total_experiments_run": 5,
+          "total_tokens_processed": 9578,
+          "total_wall_seconds": 6.39163
+        },
+        "counts": {
+          "experiments": 5,
+          "hypotheses": 6,
+          "inventions": 4,
+          "lineage_edges": 4,
+          "negative_results_preserved": 5,
+          "positive_evidence": 2,
+          "strategy_updates": 4,
+          "unresolved_questions": 3
+        },
+        "memory_digest": "f43536e411b572ed72e5e1140b5e848f0bb2cb21f07fc6bc4433d116e5609804",
+        "schema": "vincent-research-intelligence-v1"
+      },
+      "meta_strategy_updates": [
+        {
+          "elite_archive_updated": true,
+          "proposal_id": "prop-376c924bae66",
+          "qd_archive_cells": 2,
+          "qualified": false,
+          "reward": -0.21667,
+          "strategy_arm": "evolutionary_graph",
+          "weights_after": {
+            "bayesian_surrogate": 0.32151,
+            "differentiable_search": 0.32151,
+            "evolutionary_graph": 0.0537,
+            "novelty_qd_archive": 0.17515,
+            "symbolic_math_guided": 0.12814
+          },
+          "weights_before": {
+            "bayesian_surrogate": 0.26905,
+            "differentiable_search": 0.26905,
+            "evolutionary_graph": 0.26905,
+            "novelty_qd_archive": 0.11137,
+            "symbolic_math_guided": 0.08148
+          }
+        },
+        {
+          "elite_archive_updated": true,
+          "proposal_id": "prop-432490dd0849",
+          "qd_archive_cells": 3,
+          "qualified": false,
+          "reward": -0.1125,
+          "strategy_arm": "differentiable_search",
+          "weights_after": {
+            "bayesian_surrogate": 0.383,
+            "differentiable_search": 0.10075,
+            "evolutionary_graph": 0.07765,
+            "novelty_qd_archive": 0.25329,
+            "symbolic_math_guided": 0.18531
+          },
+          "weights_before": {
+            "bayesian_surrogate": 0.32151,
+            "differentiable_search": 0.32151,
+            "evolutionary_graph": 0.0537,
+            "novelty_qd_archive": 0.17515,
+            "symbolic_math_guided": 0.12814
+          }
+        }
+      ],
+      "operating_mode": "adaptive",
+      "parent_immutable_verified": true,
+      "parent_state_digest": "74301c0b4de9112938357162f70f389f17fa077d9783724ea79f95d43ca5adec",
+      "registered_for_review": [],
+      "rejected_candidates": [
+        "evo_init_3",
+        "vri_diff_gated_recu"
+      ],
+      "sandbox_rejected_inventions": [],
+      "schema": "vincent-research-intelligence-v1",
+      "selected_hypothesis": {
+        "claim": "Weakness in 'causal' (acc=0.000, cf=0.125) stems from insufficient sequential state propagation; a synthesized gated memory-routing DAG will improve held-out and counterfactual accuracy over parameter-matched residual controls.",
+        "competing_explanations": [
+          "Improvement could be pure parameter-count scaling rather than state-propagation structure.",
+          "Weakness could be optimization/curriculum exposure rather than architectural bottleneck."
+        ],
+        "epistemic_status": "diagnostic_intervention",
+        "expected_direction": "increase",
+        "falsification_criterion": "Falsified if multi-seed held-out gain on 'causal' <= 0.04 OR fails to exceed parameter-matched control OR retention drops > 0.08.",
+        "hypothesis_id": "vri-hyp-4bd521e50736",
+        "max_retention_drop": 0.08,
+        "mechanism_family": "gated_recurrent_memory",
+        "metadata": {
+          "primary_diagnostic_signal": "missing_primitive_knowledge"
+        },
+        "minimum_effect_size": 0.05,
+        "parent_evidence_digests": [
+          "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c"
+        ],
+        "prior_confidence": 0.6057,
+        "proposed_invention_kinds": [
+          "neural_architecture_graph",
+          "mathematical_memory_rule"
+        ],
+        "target_domain": "causal",
+        "uncertainty_std": 0.1728,
+        "weakness_metric": "heldout_accuracy:causal",
+        "weakness_value": 0
+      },
+      "subsequent_hypothesis": {
+        "claim": "Follow-up after 'vri-hyp-4bd521e50736' (qualified=0, rejected=2). Weakness in 'causal' (acc=0.000, ECE=0.709) stems from suboptimal smooth gating nonlinearity; a symbolically discovered bounded activation and residual propagation equation will improve generalization and calibration.",
+        "competing_explanations": [
+          "Standard SiLU residual branch with matched parameters may achieve identical gains.",
+          "Calibration error may originate in label entropy rather than hidden activation shape."
+        ],
+        "epistemic_status": "diagnostic_intervention",
+        "expected_direction": "increase",
+        "falsification_criterion": "Falsified if synthesized activation+propagation fails numerical stability OR held-out gain on 'causal' <= 0.04 OR ECE worsens by > 0.05.",
+        "hypothesis_id": "vri-next-4954765c5748",
+        "max_retention_drop": 0.08,
+        "mechanism_family": "symbolic_nonlinear_gating",
+        "metadata": {
+          "parent_hypothesis_id": "vri-hyp-4bd521e50736",
+          "primary_diagnostic_signal": "missing_primitive_knowledge",
+          "prior_cycle_qualified": 0,
+          "prior_cycle_rejected": 2
+        },
+        "minimum_effect_size": 0.05,
+        "parent_evidence_digests": [
+          "vri-hyp-4bd521e50736",
+          "d952344b52df7b202a83631c79f40556249f56dca1c5469612ab7bbebea3198c"
+        ],
+        "prior_confidence": 0.52,
+        "proposed_invention_kinds": [
+          "mathematical_activation",
+          "mathematical_propagation"
+        ],
+        "target_domain": "causal",
+        "uncertainty_std": 0.2234,
+        "weakness_metric": "heldout_accuracy:causal",
+        "weakness_value": 0
+      },
+      "synthesized_inventions": [
+        {
+          "arch_graph": {
+            "d_model": 48,
+            "graph_id": "arch-706aba0cd2ad",
+            "math_activation": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "x"
+                  },
+                  "op": "silu",
+                  "right": null,
+                  "value": null
+                },
+                "op": "gate_blend",
+                "right": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "x"
+                    },
+                    "op": "add",
+                    "right": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "x"
+                    },
+                    "value": null
+                  },
+                  "op": "silu",
+                  "right": null,
+                  "value": null
+                },
+                "value": null
+              },
+              "fit_loss": 0.008228,
+              "formula_str": "gate_blend(silu(x), silu(add(x, x)))",
+              "learnable_scale_init": 0.25,
+              "program_id": "math-2baa50d210fd",
+              "role": "activation",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 4,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.89248,
+                "max_abs_output": 20,
+                "size": 7
+              },
+              "variables": [
+                "x"
+              ]
+            },
+            "math_memory_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "s"
+                  },
+                  "op": "rms_scale",
+                  "right": null,
+                  "value": null
+                },
+                "op": "silu",
+                "right": null,
+                "value": null
+              },
+              "fit_loss": 0.207092,
+              "formula_str": "silu(rms_scale(s))",
+              "learnable_scale_init": 0.25,
+              "program_id": "math-fec0c3db3528",
+              "role": "memory_rule",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 3,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.01878,
+                "max_abs_output": 1.60635,
+                "size": 3
+              },
+              "variables": [
+                "s",
+                "x"
+              ]
+            },
+            "math_propagation_rule": null,
+            "mutation_history": [],
+            "name": "evo_init_3",
+            "nodes": [
+              {
+                "inputs": [
+                  "INPUT"
+                ],
+                "node_id": "n0",
+                "op": "discovered_propagation",
+                "params": {},
+                "width": 32
+              },
+              {
+                "inputs": [
+                  "n0"
+                ],
+                "node_id": "n1",
+                "op": "content_slot_memory",
+                "params": {
+                  "slots": 4
+                },
+                "width": 24
+              },
+              {
+                "inputs": [
+                  "INPUT",
+                  "n1"
+                ],
+                "node_id": "n2",
+                "op": "gated_recurrence",
+                "params": {},
+                "width": 16
+              },
+              {
+                "inputs": [
+                  "n1",
+                  "n2"
+                ],
+                "node_id": "n3",
+                "op": "causal_salience_attn",
+                "params": {},
+                "width": 32
+              }
+            ],
+            "output_node": "n3",
+            "parent_graph_id": null
+          },
+          "estimated_flops_per_token": 28900,
+          "estimated_parameters": 12258,
+          "estimated_ram_bytes": 622112,
+          "estimated_storage_bytes": 49032,
+          "hypothesis_id": "vri-hyp-4bd521e50736",
+          "invention_id": "inv-f013e46901",
+          "invention_kind": "hybrid_algorithmic_mechanism",
+          "ir_program": {
+            "d_model": 48,
+            "instructions": [
+              {
+                "attrs": {},
+                "inputs": [
+                  "INPUT"
+                ],
+                "op": "discovered_propagation",
+                "out_type": "Tensor[B,T,32]",
+                "out_var": "n0",
+                "width": 32
+              },
+              {
+                "attrs": {
+                  "slots": 4
+                },
+                "inputs": [
+                  "n0"
+                ],
+                "op": "content_slot_memory",
+                "out_type": "Tensor[B,T,24]",
+                "out_var": "n1",
+                "width": 24
+              },
+              {
+                "attrs": {},
+                "inputs": [
+                  "INPUT",
+                  "n1"
+                ],
+                "op": "gated_recurrence",
+                "out_type": "Tensor[B,T,16]",
+                "out_var": "n2",
+                "width": 16
+              },
+              {
+                "attrs": {},
+                "inputs": [
+                  "n1",
+                  "n2"
+                ],
+                "op": "causal_salience_attn",
+                "out_type": "Tensor[B,T,32]",
+                "out_var": "n3",
+                "width": 32
+              }
+            ],
+            "ir_id": "ir-07f013e46901",
+            "math_formulas": {
+              "math_activation": "gate_blend(silu(x), silu(add(x, x)))",
+              "math_memory_rule": "silu(rms_scale(s))"
+            },
+            "name": "evo_init_3",
+            "output_var": "n3"
+          },
+          "math_expression": {
+            "expression": {
+              "dimension": "tensor",
+              "left": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "x"
+                },
+                "op": "silu",
+                "right": null,
+                "value": null
+              },
+              "op": "gate_blend",
+              "right": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "x"
+                  },
+                  "op": "add",
+                  "right": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "x"
+                  },
+                  "value": null
+                },
+                "op": "silu",
+                "right": null,
+                "value": null
+              },
+              "value": null
+            },
+            "fit_loss": 0.008228,
+            "formula_str": "gate_blend(silu(x), silu(add(x, x)))",
+            "learnable_scale_init": 0.25,
+            "program_id": "math-2baa50d210fd",
+            "role": "activation",
+            "search_method": "genetic_programming",
+            "validation_metrics": {
+              "depth": 4,
+              "inferred_dimension": "tensor",
+              "max_abs_grad": 0.89248,
+              "max_abs_output": 20,
+              "size": 7
+            },
+            "variables": [
+              "x"
+            ]
+          },
+          "metadata": {},
+          "name": "evo_init_3",
+          "novelty_implies_improvement": false,
+          "novelty_score": 1.87423,
+          "parent_invention_id": null,
+          "strategy_origin": "evolutionary_graph",
+          "structural_descriptor": [
+            4,
+            1,
+            1,
+            1,
+            0,
+            0,
+            1,
+            0.542,
+            0.5
+          ]
+        },
+        {
+          "arch_graph": {
+            "d_model": 48,
+            "graph_id": "arch-9555a5e0cf56",
+            "math_activation": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "scalar",
+                    "left": null,
+                    "op": "const",
+                    "right": null,
+                    "value": 1.3817
+                  },
+                  "op": "mul",
+                  "right": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "x"
+                    },
+                    "op": "tanh",
+                    "right": null,
+                    "value": null
+                  },
+                  "value": null
+                },
+                "op": "add",
+                "right": {
+                  "dimension": "scalar",
+                  "left": null,
+                  "op": "const",
+                  "right": null,
+                  "value": -0.2684
+                },
+                "value": null
+              },
+              "fit_loss": 1.893819,
+              "formula_str": "add(mul(1.3817, tanh(x)), -0.2684)",
+              "learnable_scale_init": 0.25,
+              "program_id": "dmath-27fcfcbd80ab",
+              "role": "activation",
+              "search_method": "differentiable_search",
+              "validation_metrics": {
+                "depth": 4,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.28156,
+                "max_abs_output": 1.6501,
+                "size": 6
+              },
+              "variables": [
+                "x"
+              ]
+            },
+            "math_memory_rule": null,
+            "math_propagation_rule": {
+              "expression": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "tensor",
+                  "left": null,
+                  "op": "var",
+                  "right": null,
+                  "value": "c"
+                },
+                "op": "tanh",
+                "right": null,
+                "value": null
+              },
+              "fit_loss": 0.02724,
+              "formula_str": "tanh(c)",
+              "learnable_scale_init": 0.25,
+              "program_id": "math-81e4f34fae4f",
+              "role": "propagation_rule",
+              "search_method": "genetic_programming",
+              "validation_metrics": {
+                "depth": 2,
+                "inferred_dimension": "tensor",
+                "max_abs_grad": 0.10384,
+                "max_abs_output": 1,
+                "size": 2
+              },
+              "variables": [
+                "c",
+                "h"
+              ]
+            },
+            "mutation_history": [],
+            "name": "vri_diff_gated_recu",
+            "nodes": [
+              {
+                "inputs": [
+                  "INPUT"
+                ],
+                "node_id": "n0",
+                "op": "discovered_propagation",
+                "params": {},
+                "width": 32
+              },
+              {
+                "inputs": [
+                  "n0"
+                ],
+                "node_id": "n1",
+                "op": "causal_salience_attn",
+                "params": {},
+                "width": 32
+              },
+              {
+                "inputs": [
+                  "n1"
+                ],
+                "node_id": "n2",
+                "op": "discovered_activation",
+                "params": {},
+                "width": 16
+              }
+            ],
+            "output_node": "n2",
+            "parent_graph_id": null
+          },
+          "estimated_flops_per_token": 20390,
+          "estimated_parameters": 8051,
+          "estimated_ram_bytes": 456496,
+          "estimated_storage_bytes": 32204,
+          "hypothesis_id": "vri-hyp-4bd521e50736",
+          "invention_id": "inv-dd4d61c1be",
+          "invention_kind": "hybrid_algorithmic_mechanism",
+          "ir_program": {
+            "d_model": 48,
+            "instructions": [
+              {
+                "attrs": {},
+                "inputs": [
+                  "INPUT"
+                ],
+                "op": "discovered_propagation",
+                "out_type": "Tensor[B,T,32]",
+                "out_var": "n0",
+                "width": 32
+              },
+              {
+                "attrs": {},
+                "inputs": [
+                  "n0"
+                ],
+                "op": "causal_salience_attn",
+                "out_type": "Tensor[B,T,32]",
+                "out_var": "n1",
+                "width": 32
+              },
+              {
+                "attrs": {},
+                "inputs": [
+                  "n1"
+                ],
+                "op": "discovered_activation",
+                "out_type": "Tensor[B,T,16]",
+                "out_var": "n2",
+                "width": 16
+              }
+            ],
+            "ir_id": "ir-0bdd4d61c1be",
+            "math_formulas": {
+              "math_activation": "add(mul(1.3817, tanh(x)), -0.2684)",
+              "math_propagation_rule": "tanh(c)"
+            },
+            "name": "vri_diff_gated_recu",
+            "output_var": "n2"
+          },
+          "math_expression": {
+            "expression": {
+              "dimension": "tensor",
+              "left": {
+                "dimension": "tensor",
+                "left": {
+                  "dimension": "scalar",
+                  "left": null,
+                  "op": "const",
+                  "right": null,
+                  "value": 1.3817
+                },
+                "op": "mul",
+                "right": {
+                  "dimension": "tensor",
+                  "left": {
+                    "dimension": "tensor",
+                    "left": null,
+                    "op": "var",
+                    "right": null,
+                    "value": "x"
+                  },
+                  "op": "tanh",
+                  "right": null,
+                  "value": null
+                },
+                "value": null
+              },
+              "op": "add",
+              "right": {
+                "dimension": "scalar",
+                "left": null,
+                "op": "const",
+                "right": null,
+                "value": -0.2684
+              },
+              "value": null
+            },
+            "fit_loss": 1.893819,
+            "formula_str": "add(mul(1.3817, tanh(x)), -0.2684)",
+            "learnable_scale_init": 0.25,
+            "program_id": "dmath-27fcfcbd80ab",
+            "role": "activation",
+            "search_method": "differentiable_search",
+            "validation_metrics": {
+              "depth": 4,
+              "inferred_dimension": "tensor",
+              "max_abs_grad": 0.28156,
+              "max_abs_output": 1.6501,
+              "size": 6
+            },
+            "variables": [
+              "x"
+            ]
+          },
+          "metadata": {},
+          "name": "vri_diff_gated_recu",
+          "novelty_implies_improvement": false,
+          "novelty_score": 2.41869,
+          "parent_invention_id": null,
+          "strategy_origin": "differentiable_search",
+          "structural_descriptor": [
+            3,
+            0,
+            0,
+            1,
+            0,
+            0,
+            2,
+            0.556,
+            0
+          ]
+        }
+      ],
+      "verification_verdicts": [
+        {
+          "accuracy_gain_vs_baseline": 0.20833,
+          "accuracy_gain_vs_fixed_control": -0.04167,
+          "accuracy_gain_vs_matched_control": 0.0625,
+          "accuracy_gain_vs_random_control": 0.08333,
+          "added_parameters": 12258,
+          "auto_promoted": false,
+          "baseline_mean_accuracy": 0.25,
+          "bootstrap_delta_ci_high": 0.35417,
+          "bootstrap_delta_ci_low": 0.04167,
+          "contamination_free": true,
+          "counterfactual_consistency": 0.14583,
+          "frontier_creativity_claimed": false,
+          "gain_per_1k_tokens": 0.15524,
+          "gain_per_cpu_second": 0.12489,
+          "holm_adjusted_p": 0.042542,
+          "invention_id": "inv-f013e46901",
+          "invention_name": "evo_init_3",
+          "mcnemar_raw_p": 0.021271,
+          "mean_heldout_accuracy": 0.45833,
+          "novelty_implies_improvement": false,
+          "numerical_stability_ok": true,
+          "ood_accuracy": 0.375,
+          "peak_rss_bytes": 458137600,
+          "qualified_for_review": false,
+          "receipt_digest": "c4d6843a474b9e549002eaadb283bf78ae72469f49be9086c7efe5a3a03737a7",
+          "rejection_reasons": [
+            "retention_drop_exceeded:-0.2500<-0.0800"
+          ],
+          "reproducibility_verified": true,
+          "retention_delta": -0.25,
+          "retention_mean_accuracy": 0.5,
+          "seeds_evaluated": [
+            261218,
+            261235
+          ],
+          "std_heldout_accuracy": 0.08333,
+          "tokens_processed": 1342,
+          "wall_seconds": 1.6681,
+          "wilson_ci_high": 0.59709,
+          "wilson_ci_low": 0.32575,
+          "worst_seed_accuracy": 0.375
+        },
+        {
+          "accuracy_gain_vs_baseline": 0.125,
+          "accuracy_gain_vs_fixed_control": -0.125,
+          "accuracy_gain_vs_matched_control": -0.02083,
+          "accuracy_gain_vs_random_control": 0,
+          "added_parameters": 8051,
+          "auto_promoted": false,
+          "baseline_mean_accuracy": 0.25,
+          "bootstrap_delta_ci_high": 0.25,
+          "bootstrap_delta_ci_low": -0.02083,
+          "contamination_free": true,
+          "counterfactual_consistency": 0.1875,
+          "frontier_creativity_claimed": false,
+          "gain_per_1k_tokens": 0.09314,
+          "gain_per_cpu_second": 0.44983,
+          "holm_adjusted_p": 0.145996,
+          "invention_id": "inv-dd4d61c1be",
+          "invention_name": "vri_diff_gated_recu",
+          "mcnemar_raw_p": 0.145996,
+          "mean_heldout_accuracy": 0.375,
+          "novelty_implies_improvement": false,
+          "numerical_stability_ok": true,
+          "ood_accuracy": 0.4375,
+          "peak_rss_bytes": 457756672,
+          "qualified_for_review": false,
+          "receipt_digest": "59b6d20f13ec80119561dfb92a4efb8bdeaa0b3bc078f65ed75d2684186bbe13",
+          "rejection_reasons": [
+            "retention_drop_exceeded:-0.1250<-0.0800"
+          ],
+          "reproducibility_verified": true,
+          "retention_delta": -0.125,
+          "retention_mean_accuracy": 0.625,
+          "seeds_evaluated": [
+            261218,
+            261235
+          ],
+          "std_heldout_accuracy": 0.04167,
+          "tokens_processed": 1342,
+          "wall_seconds": 0.27788,
+          "wilson_ci_high": 0.51637,
+          "wilson_ci_low": 0.25215,
+          "worst_seed_accuracy": 0.33333
+        }
+      ],
+      "vif_contract_version": "vri-vif-contract-v1"
+    },
+    "external_llm_api_used": false,
+    "frontier_creativity_claimed": false,
+    "independent_audit": {
+      "auto_promoted": false,
+      "completed_cycles": 2,
+      "external_llm_api_used": false,
+      "memory_audit": {
+        "costs": {
+          "duplicate_experiments_skipped": 0,
+          "max_peak_rss_bytes": 458137600,
+          "total_experiments_run": 5,
+          "total_tokens_processed": 9578,
+          "total_wall_seconds": 6.39163
+        },
+        "counts": {
+          "experiments": 5,
+          "hypotheses": 6,
+          "inventions": 4,
+          "lineage_edges": 4,
+          "negative_results_preserved": 5,
+          "positive_evidence": 2,
+          "strategy_updates": 4,
+          "unresolved_questions": 3
+        },
+        "memory_digest": "f43536e411b572ed72e5e1140b5e848f0bb2cb21f07fc6bc4433d116e5609804",
+        "schema": "vincent-research-intelligence-v1"
+      },
+      "meta_research_state": {
+        "bandit": {
+          "arms": [
+            "symbolic_math_guided",
+            "evolutionary_graph",
+            "bayesian_surrogate",
+            "novelty_qd_archive",
+            "differentiable_search"
+          ],
+          "counts": {
+            "bayesian_surrogate": 0,
+            "differentiable_search": 1,
+            "evolutionary_graph": 1,
+            "novelty_qd_archive": 1,
+            "symbolic_math_guided": 1
+          },
+          "exploration_c": 0.85,
+          "reward_sq_sums": {
+            "bayesian_surrogate": 0,
+            "differentiable_search": 0.012656,
+            "evolutionary_graph": 0.046946,
+            "novelty_qd_archive": 0.065664,
+            "symbolic_math_guided": 0.017227
+          },
+          "reward_sums": {
+            "bayesian_surrogate": 0,
+            "differentiable_search": -0.1125,
+            "evolutionary_graph": -0.21667,
+            "novelty_qd_archive": 0.25625,
+            "symbolic_math_guided": 0.13125
+          },
+          "weights": {
+            "bayesian_surrogate": 0.383,
+            "differentiable_search": 0.10075,
+            "evolutionary_graph": 0.07765,
+            "novelty_qd_archive": 0.25329,
+            "symbolic_math_guided": 0.18531
+          }
+        },
+        "bo": {
+          "X": [
+            [
+              0.6,
+              0.5,
+              0.4,
+              0.5,
+              0.45
+            ],
+            [
+              0.6,
+              0.5,
+              0.5,
+              0.5,
+              0.45
+            ],
+            [
+              0.8,
+              0.5,
+              0.4,
+              0.5,
+              0.45
+            ],
+            [
+              0.6,
+              0.55,
+              0.35,
+              0.45,
+              0.45
+            ]
+          ],
+          "length_scale": 0.45,
+          "y": [
+            0.13125,
+            0.25625,
+            -0.21667000000000003,
+            -0.1125
+          ]
+        },
+        "qd_archive": {
+          "cells": {
+            "c3:memory": {
+              "cell_key": "c3:memory",
+              "descriptor": [
+                3,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1,
+                0.556,
+                0.667
+              ],
+              "graph_id": "arch-447f68090e8c",
+              "quality": 0.25625,
+              "spec": {
+                "d_model": 48,
+                "graph_id": "arch-447f68090e8c",
+                "math_activation": null,
+                "math_memory_rule": null,
+                "math_propagation_rule": null,
+                "mutation_history": [],
+                "name": "vri_qd_gated_recu",
+                "nodes": [
+                  {
+                    "inputs": [
+                      "INPUT"
+                    ],
+                    "node_id": "n0",
+                    "op": "discovered_propagation",
+                    "params": {},
+                    "width": 24
+                  },
+                  {
+                    "inputs": [
+                      "INPUT",
+                      "n0"
+                    ],
+                    "node_id": "n1",
+                    "op": "routed_dual_expert",
+                    "params": {},
+                    "width": 24
+                  },
+                  {
+                    "inputs": [
+                      "INPUT",
+                      "n1"
+                    ],
+                    "node_id": "n2",
+                    "op": "gated_recurrence",
+                    "params": {},
+                    "width": 32
+                  }
+                ],
+                "output_node": "n2",
+                "parent_graph_id": null
+              }
+            },
+            "c3:routing_attn": {
+              "cell_key": "c3:routing_attn",
+              "descriptor": [
+                3,
+                0,
+                0,
+                1,
+                0,
+                0,
+                2,
+                0.556,
+                0
+              ],
+              "graph_id": "arch-9555a5e0cf56",
+              "quality": -0.1125,
+              "spec": {
+                "d_model": 48,
+                "graph_id": "arch-9555a5e0cf56",
+                "math_activation": {
+                  "expression": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": {
+                        "dimension": "scalar",
+                        "left": null,
+                        "op": "const",
+                        "right": null,
+                        "value": 1.3817
+                      },
+                      "op": "mul",
+                      "right": {
+                        "dimension": "tensor",
+                        "left": {
+                          "dimension": "tensor",
+                          "left": null,
+                          "op": "var",
+                          "right": null,
+                          "value": "x"
+                        },
+                        "op": "tanh",
+                        "right": null,
+                        "value": null
+                      },
+                      "value": null
+                    },
+                    "op": "add",
+                    "right": {
+                      "dimension": "scalar",
+                      "left": null,
+                      "op": "const",
+                      "right": null,
+                      "value": -0.2684
+                    },
+                    "value": null
+                  },
+                  "fit_loss": 1.893819,
+                  "formula_str": "add(mul(1.3817, tanh(x)), -0.2684)",
+                  "learnable_scale_init": 0.25,
+                  "program_id": "dmath-27fcfcbd80ab",
+                  "role": "activation",
+                  "search_method": "differentiable_search",
+                  "validation_metrics": {
+                    "depth": 4,
+                    "inferred_dimension": "tensor",
+                    "max_abs_grad": 0.28156,
+                    "max_abs_output": 1.6501,
+                    "size": 6
+                  },
+                  "variables": [
+                    "x"
+                  ]
+                },
+                "math_memory_rule": null,
+                "math_propagation_rule": {
+                  "expression": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": null,
+                      "op": "var",
+                      "right": null,
+                      "value": "c"
+                    },
+                    "op": "tanh",
+                    "right": null,
+                    "value": null
+                  },
+                  "fit_loss": 0.02724,
+                  "formula_str": "tanh(c)",
+                  "learnable_scale_init": 0.25,
+                  "program_id": "math-81e4f34fae4f",
+                  "role": "propagation_rule",
+                  "search_method": "genetic_programming",
+                  "validation_metrics": {
+                    "depth": 2,
+                    "inferred_dimension": "tensor",
+                    "max_abs_grad": 0.10384,
+                    "max_abs_output": 1,
+                    "size": 2
+                  },
+                  "variables": [
+                    "c",
+                    "h"
+                  ]
+                },
+                "mutation_history": [],
+                "name": "vri_diff_gated_recu",
+                "nodes": [
+                  {
+                    "inputs": [
+                      "INPUT"
+                    ],
+                    "node_id": "n0",
+                    "op": "discovered_propagation",
+                    "params": {},
+                    "width": 32
+                  },
+                  {
+                    "inputs": [
+                      "n0"
+                    ],
+                    "node_id": "n1",
+                    "op": "causal_salience_attn",
+                    "params": {},
+                    "width": 32
+                  },
+                  {
+                    "inputs": [
+                      "n1"
+                    ],
+                    "node_id": "n2",
+                    "op": "discovered_activation",
+                    "params": {},
+                    "width": 16
+                  }
+                ],
+                "output_node": "n2",
+                "parent_graph_id": null
+              }
+            },
+            "c4:memory": {
+              "cell_key": "c4:memory",
+              "descriptor": [
+                4,
+                1,
+                1,
+                1,
+                0,
+                0,
+                1,
+                0.542,
+                0.5
+              ],
+              "graph_id": "arch-706aba0cd2ad",
+              "quality": -0.21667,
+              "spec": {
+                "d_model": 48,
+                "graph_id": "arch-706aba0cd2ad",
+                "math_activation": {
+                  "expression": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": {
+                        "dimension": "tensor",
+                        "left": null,
+                        "op": "var",
+                        "right": null,
+                        "value": "x"
+                      },
+                      "op": "silu",
+                      "right": null,
+                      "value": null
+                    },
+                    "op": "gate_blend",
+                    "right": {
+                      "dimension": "tensor",
+                      "left": {
+                        "dimension": "tensor",
+                        "left": {
+                          "dimension": "tensor",
+                          "left": null,
+                          "op": "var",
+                          "right": null,
+                          "value": "x"
+                        },
+                        "op": "add",
+                        "right": {
+                          "dimension": "tensor",
+                          "left": null,
+                          "op": "var",
+                          "right": null,
+                          "value": "x"
+                        },
+                        "value": null
+                      },
+                      "op": "silu",
+                      "right": null,
+                      "value": null
+                    },
+                    "value": null
+                  },
+                  "fit_loss": 0.008228,
+                  "formula_str": "gate_blend(silu(x), silu(add(x, x)))",
+                  "learnable_scale_init": 0.25,
+                  "program_id": "math-2baa50d210fd",
+                  "role": "activation",
+                  "search_method": "genetic_programming",
+                  "validation_metrics": {
+                    "depth": 4,
+                    "inferred_dimension": "tensor",
+                    "max_abs_grad": 0.89248,
+                    "max_abs_output": 20,
+                    "size": 7
+                  },
+                  "variables": [
+                    "x"
+                  ]
+                },
+                "math_memory_rule": {
+                  "expression": {
+                    "dimension": "tensor",
+                    "left": {
+                      "dimension": "tensor",
+                      "left": {
+                        "dimension": "tensor",
+                        "left": null,
+                        "op": "var",
+                        "right": null,
+                        "value": "s"
+                      },
+                      "op": "rms_scale",
+                      "right": null,
+                      "value": null
+                    },
+                    "op": "silu",
+                    "right": null,
+                    "value": null
+                  },
+                  "fit_loss": 0.207092,
+                  "formula_str": "silu(rms_scale(s))",
+                  "learnable_scale_init": 0.25,
+                  "program_id": "math-fec0c3db3528",
+                  "role": "memory_rule",
+                  "search_method": "genetic_programming",
+                  "validation_metrics": {
+                    "depth": 3,
+                    "inferred_dimension": "tensor",
+                    "max_abs_grad": 0.01878,
+                    "max_abs_output": 1.60635,
+                    "size": 3
+                  },
+                  "variables": [
+                    "s",
+                    "x"
+                  ]
+                },
+                "math_propagation_rule": null,
+                "mutation_history": [],
+                "name": "evo_init_3",
+                "nodes": [
+                  {
+                    "inputs": [
+                      "INPUT"
+                    ],
+                    "node_id": "n0",
+                    "op": "discovered_propagation",
+                    "params": {},
+                    "width": 32
+                  },
+                  {
+                    "inputs": [
+                      "n0"
+                    ],
+                    "node_id": "n1",
+                    "op": "content_slot_memory",
+                    "params": {
+                      "slots": 4
+                    },
+                    "width": 24
+                  },
+                  {
+                    "inputs": [
+                      "INPUT",
+                      "n1"
+                    ],
+                    "node_id": "n2",
+                    "op": "gated_recurrence",
+                    "params": {},
+                    "width": 16
+                  },
+                  {
+                    "inputs": [
+                      "n1",
+                      "n2"
+                    ],
+                    "node_id": "n3",
+                    "op": "causal_salience_attn",
+                    "params": {},
+                    "width": 32
+                  }
+                ],
+                "output_node": "n3",
+                "parent_graph_id": null
+              }
+            }
+          },
+          "coverage_cells": 3,
+          "descriptors": [
+            [
+              3,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0.611,
+              0.667
+            ],
+            [
+              3,
+              1,
+              0,
+              0,
+              0,
+              1,
+              1,
+              0.556,
+              0.667
+            ],
+            [
+              4,
+              1,
+              1,
+              1,
+              0,
+              0,
+              1,
+              0.542,
+              0.5
+            ],
+            [
+              3,
+              0,
+              0,
+              1,
+              0,
+              0,
+              2,
+              0.556,
+              0
+            ]
+          ]
+        },
+        "update_history": [
+          {
+            "elite_archive_updated": true,
+            "proposal_id": "prop-b36271aeb242",
+            "qd_archive_cells": 1,
+            "qualified": true,
+            "reward": 0.13125,
+            "strategy_arm": "symbolic_math_guided",
+            "weights_after": {
+              "bayesian_surrogate": 0.23858,
+              "differentiable_search": 0.23858,
+              "evolutionary_graph": 0.23858,
+              "novelty_qd_archive": 0.23858,
+              "symbolic_math_guided": 0.0457
+            },
+            "weights_before": {
+              "bayesian_surrogate": 0.2,
+              "differentiable_search": 0.2,
+              "evolutionary_graph": 0.2,
+              "novelty_qd_archive": 0.2,
+              "symbolic_math_guided": 0.2
+            }
+          },
+          {
+            "elite_archive_updated": true,
+            "proposal_id": "prop-782a716cebab",
+            "qd_archive_cells": 1,
+            "qualified": true,
+            "reward": 0.25625,
+            "strategy_arm": "novelty_qd_archive",
+            "weights_after": {
+              "bayesian_surrogate": 0.26905,
+              "differentiable_search": 0.26905,
+              "evolutionary_graph": 0.26905,
+              "novelty_qd_archive": 0.11137,
+              "symbolic_math_guided": 0.08148
+            },
+            "weights_before": {
+              "bayesian_surrogate": 0.23858,
+              "differentiable_search": 0.23858,
+              "evolutionary_graph": 0.23858,
+              "novelty_qd_archive": 0.23858,
+              "symbolic_math_guided": 0.0457
+            }
+          },
+          {
+            "elite_archive_updated": true,
+            "proposal_id": "prop-376c924bae66",
+            "qd_archive_cells": 2,
+            "qualified": false,
+            "reward": -0.21667,
+            "strategy_arm": "evolutionary_graph",
+            "weights_after": {
+              "bayesian_surrogate": 0.32151,
+              "differentiable_search": 0.32151,
+              "evolutionary_graph": 0.0537,
+              "novelty_qd_archive": 0.17515,
+              "symbolic_math_guided": 0.12814
+            },
+            "weights_before": {
+              "bayesian_surrogate": 0.26905,
+              "differentiable_search": 0.26905,
+              "evolutionary_graph": 0.26905,
+              "novelty_qd_archive": 0.11137,
+              "symbolic_math_guided": 0.08148
+            }
+          },
+          {
+            "elite_archive_updated": true,
+            "proposal_id": "prop-432490dd0849",
+            "qd_archive_cells": 3,
+            "qualified": false,
+            "reward": -0.1125,
+            "strategy_arm": "differentiable_search",
+            "weights_after": {
+              "bayesian_surrogate": 0.383,
+              "differentiable_search": 0.10075,
+              "evolutionary_graph": 0.07765,
+              "novelty_qd_archive": 0.25329,
+              "symbolic_math_guided": 0.18531
+            },
+            "weights_before": {
+              "bayesian_surrogate": 0.32151,
+              "differentiable_search": 0.32151,
+              "evolutionary_graph": 0.0537,
+              "novelty_qd_archive": 0.17515,
+              "symbolic_math_guided": 0.12814
+            }
+          }
+        ]
+      },
+      "operating_mode": "adaptive",
+      "rejected_count": 3,
+      "review_ready_count": 2,
+      "schema": "vincent-research-intelligence-v1",
+      "session_id": "vri-demo-main"
+    },
+    "interruption_continuation_proof": {
+      "checkpoint_sha256": "cb6b8667b45ab34adb787cc16773eece9adf37c9935bfad071af2f155733868c",
+      "cycle1_memory_digest": "32185b27c15865e4f2accf5a0ce11660d54f5f0aa9c5f21c5985e1dfe86c32e7",
+      "final_completed_cycles": 2,
+      "final_memory_digest": "f43536e411b572ed72e5e1140b5e848f0bb2cb21f07fc6bc4433d116e5609804",
+      "interrupted_after_cycle": 1,
+      "resumed_from_cycle": 1,
+      "rollback_verified": true
+    },
+    "isolation": {
+      "cpu_only": true,
+      "cuda_visible_devices": "",
+      "deterministic_algorithms": true,
+      "torch_threads": 2,
+      "torch_version": "2.11.0+cpu"
+    },
+    "native_27bank_56block_compatibility": {
+      "added_parameters": 17449,
+      "arbitrary_parameter_ceiling": null,
+      "detached_cleanly": true,
+      "function_preserved": true,
+      "max_abs_logit_diff": 0,
+      "native_blocks": 56,
+      "native_d_model": 128,
+      "native_peers": 27
+    },
+    "novelty_implies_improvement": false,
+    "parent_immutable_verified": true,
+    "process_memory": {
+      "peak_rss_bytes": 457756672,
+      "peak_virtual_bytes": 870547456,
+      "rss_bytes": 451502080,
+      "virtual_bytes": 864030720
+    },
+    "receipt_sha256": "2d8d015401ea693dd3058d90da1b0b9640c81ef656d42162f3cbde56645d7b85",
+    "schema": "vincent-research-intelligence-v1",
+    "scope": "public_synthetic_cpu_demonstration",
+    "synthesized_optimizer_rule_check": {
+      "finite": true,
+      "formula": "gate_blend(gate_blend(m, safe_div(v, -1.4250)), safe_div(v, -1.3319))",
+      "probe_losses": [
+        0.04346,
+        0.0434,
+        0.04328
+      ],
+      "program_id": "math-26e78b628d2d"
+    },
+    "total_wall_seconds": 22.5273
+  }
+}
