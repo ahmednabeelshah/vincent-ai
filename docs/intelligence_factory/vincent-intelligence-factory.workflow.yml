@@ -48,8 +48,8 @@ jobs:
           from experiments.v9b_engine.resources import enter
           print("FACTORY_RESOURCE", json.dumps(enter(threads=2)), flush=True)
           suite = unittest.defaultTestLoader.loadTestsFromName("tests.test_intelligence_factory")
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          if not result.wasSuccessful():
+          res = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not res.wasSuccessful():
               raise SystemExit(1)
           PY
       - name: End-to-end public synthetic Intelligence Factory demonstration
@@ -59,7 +59,8 @@ jobs:
           import json
           from experiments.v9b_engine.resources import enter
           print("FACTORY_RESOURCE", json.dumps(enter(threads=2)), flush=True)
-          from vincent.factory.demo import run_factory_demonstration
-          receipt = run_factory_demonstration(seed=261218, baseline_steps=110, candidate_steps=120, verify_native_bridge=True)
+          from vincent.factory import ResourceBudget, run_end_to_end_demo
+          budget = ResourceBudget.from_json("configs/factory_budget.json")
+          receipt = run_end_to_end_demo(seed=261218, budget=budget, include_native_bridge_check=True)
           print("FACTORY_DEMO_RECEIPT", json.dumps(receipt, sort_keys=True), flush=True)
           PY

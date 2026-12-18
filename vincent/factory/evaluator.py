@@ -136,6 +136,8 @@ class UniversalEvaluator:
             tasks.extend(eng.build_split_panel(domains, split=split, per_domain=per_domain, complexity=comp, ood_structure=False))
         if include_ood:
             tasks.extend(eng.build_split_panel(domains, split=split, per_domain=max(1, per_domain // 2), complexity=max(complexities), ood_structure=True))
+        for t in tasks:
+            self.curriculum.firewall.register(t)
         digest = stable_digest([panel_name, split, seed, [t.problem_id for t in tasks]])
         panel = SealedEvaluationPanel(
             panel_name=panel_name,
@@ -245,7 +247,6 @@ class UniversalEvaluator:
                 if task.verify(s_pred):
                     sc_fixed += 1
 
-        # Optional separate retention panel for catastrophic forgetting measurement
         ret_hits = ret_tot = 0
         if retention_panel is not None:
             for rtask in retention_panel.tasks:

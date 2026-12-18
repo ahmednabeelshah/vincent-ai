@@ -142,7 +142,7 @@ def _symbol_pool(split: str, ood: bool) -> List[str]:
 
 def _gen_arithmetic(rng: random.Random, split: str, seed: int, complexity: int, ood: bool, cf_flip: bool) -> CurriculumTask:
     terms = complexity + (2 if ood else 1)
-    lo, hi = (1, 9) if complexity == 1 else (5, 10 ** min(complexity, 3))
+    lo, hi = (1, 19) if complexity == 1 else (5, 10 ** min(complexity, 3))
     nums = [rng.randint(lo, hi) for _ in range(terms)]
     ops = [rng.choice(["+", "-", "*"]) for _ in range(terms - 1)]
     if cf_flip:
@@ -176,7 +176,7 @@ def _gen_arithmetic(rng: random.Random, split: str, seed: int, complexity: int, 
 
 def _gen_logic(rng: random.Random, split: str, seed: int, complexity: int, ood: bool, cf_flip: bool) -> CurriculumTask:
     n_vars = complexity + (2 if ood else 1)
-    syms = _symbol_pool(split, ood)[:n_vars]
+    syms = rng.sample(_symbol_pool(split, ood), n_vars)
     vals = {s: rng.choice([0, 1]) for s in syms}
     if cf_flip:
         vals[syms[0]] = 1 - vals[syms[0]]
@@ -223,7 +223,6 @@ def _gen_relational(rng: random.Random, split: str, seed: int, complexity: int, 
     if cf_flip:
         chain[-1] = alt_end
     edges = [(chain[i], chain[i + 1]) for i in range(hops)]
-    # Add distractor edges
     edges_shuffled = list(edges)
     rng.shuffle(edges_shuffled)
     edge_str = "; ".join(f"{u}->{v}" for u, v in edges_shuffled)
@@ -299,7 +298,7 @@ def _gen_composition(rng: random.Random, split: str, seed: int, complexity: int,
 
 def _gen_causal(rng: random.Random, split: str, seed: int, complexity: int, ood: bool, cf_flip: bool) -> CurriculumTask:
     depth = complexity + (2 if ood else 1)
-    syms = _symbol_pool(split, ood)[: depth + 1]
+    syms = rng.sample(_symbol_pool(split, ood), depth + 1)
     base = rng.choice([0, 1])
     inverts = [rng.choice([False, True]) for _ in range(depth)]
     do_idx = rng.randint(0, max(0, depth - 1))
@@ -326,7 +325,7 @@ def _gen_causal(rng: random.Random, split: str, seed: int, complexity: int, ood:
         prompt=prompt,
         answer=str(cur),
         trace=" -> ".join(trace),
-        semantic_key=("causal", base, tuple(inverts), do_idx, do_val),
+        semantic_key=("causal", tuple(syms), base, tuple(inverts), do_idx, do_val),
         is_ood=ood,
         is_cf=cf_flip,
     )
@@ -446,7 +445,6 @@ def _gen_planning(rng: random.Random, split: str, seed: int, complexity: int, oo
     target = start + complexity * 2 + (3 if ood else 1)
     if cf_flip:
         target += 2
-    # Minimum number of +2 / +1 steps to reach target from start
     diff = target - start
     steps_min = (diff // 2) + (diff % 2)
     prompt = f"PLAN start={start} goal={target} actions=[+1,+2] min_steps | ANSWER:"
@@ -519,7 +517,6 @@ def _gen_uncertainty(rng: random.Random, split: str, seed: int, complexity: int,
         p_win = 100 - p_win if p_win != 50 else 75
     gain = rng.randint(2, 10) * 10
     loss = rng.randint(1, 5) * 10
-    # Expected value * 100 / 100 = (p_win * gain - (100 - p_win) * loss) // 100
     ev_num = p_win * gain - (100 - p_win) * loss
     ev_str = f"{ev_num / 100:.2f}"
     prompt = f"UNCERTAINTY p_win={p_win}% gain=+{gain} loss=-{loss} expected_value | ANSWER:"
