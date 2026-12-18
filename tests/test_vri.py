@@ -170,7 +170,7 @@ class TestResearchMemoryAndMetaResearch(unittest.TestCase):
             mem = ResearchMemory(storage_dir=Path(td))
             snap0 = mem.save_snapshot("before")
             fp = mem.experiment_fingerprint(parent_state_digest="a" * 64, panel_digest="b" * 64, invention_fingerprint="c" * 64, training_config_digest="d" * 64, seeds=(1, 2))
-            mem.record_experiment(fp, {
+            mem.record_experiment(fingerprint=fp, experiment_record={
                 "invention_id": "inv-bad-1", "invention_name": "failed_candidate", "hypothesis_id": "hyp-1",
                 "target_domain": "causal", "mechanism_family": "gated_recurrent_memory",
                 "qualified_for_review": False, "rejection_reasons": ["insufficient_gain"],
