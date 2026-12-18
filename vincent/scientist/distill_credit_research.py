@@ -14,9 +14,9 @@ Controls (matched budget):
   3. `matched_residual_distill_credit`    — Parameter-matched featureless residual with combined objective
 
 New Combined Research Mechanisms:
-  4. `focused_answer_kl_plus_credit`      — Answer-position-weighted teacher KL (2.5x on supervised
-                                            answer logits + 0.5x full-seq KL) + first-divergence credit
-                                            + cosine LR annealing
+  4. `focused_answer_kl_plus_credit`      — Answer-position-weighted teacher KL (2.6x on supervised
+                                            answer logits + 0.4x full-seq KL) + first-divergence credit
+                                            + cosine LR annealing + parent L2 anchor
   5. `dual_rate_anchor_distill_credit`    — Dual LR (0.35x backbone, 1.6x invented extension) +
                                             parent L2 anchor + answer-focused KL + first-divergence credit
   6. `gated_frozen_parent_distill_credit` — 100% frozen parent weights + invented extension trained
@@ -26,7 +26,7 @@ New Combined Research Mechanisms:
 from __future__ import annotations
 
 import copy
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 import math
 import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -36,8 +36,6 @@ from torch import nn
 from torch.nn import functional as F
 
 from vincent.factory import (
-    CurriculumEngine,
-    EvaluationReport,
     SealedEvaluationPanel,
     VincentFactoryLM,
     model_state_digest,
@@ -48,12 +46,8 @@ from vincent.factory.orchestrator import AsciiCodec
 from vincent.factory.search import holm_bonferroni
 from vincent.vri.verification import paired_bootstrap_ci
 
-from .contracts import ImmutableAcceptancePolicy, process_memory_stats, require, stable_digest
-from .retention_learning import (
-    _compute_first_divergence_contrast_loss,
-    _sanitize_ext_name,
-    train_with_retention_mechanism,
-)
+from .contracts import ImmutableAcceptancePolicy, process_memory_stats, require
+from .retention_learning import train_with_retention_mechanism
 from .verification import SealedVerificationAuthority
 
 COMBINED_MECHANISMS: Tuple[str, ...] = (
@@ -64,6 +58,44 @@ COMBINED_MECHANISMS: Tuple[str, ...] = (
     "dual_rate_anchor_distill_credit",
     "gated_frozen_parent_distill_credit",
 )
+
+
+def _sanitize_ext_name(name: str) -> str:
+    safe = "".join(c if (c.isalnum() or c == "_") else "_" for c in name)
+    if not safe or not safe[0].isalpha():
+        safe = f"ext_{safe}"
+    return safe
+
+
+def _compute_first_divergence_contrast_loss(
+    logits: torch.Tensor,
+    labels: torch.Tensor,
+) -> torch.Tensor:
+    """First-divergence answer-token contrast loss aligned with native decision_credit."""
+    bsz, seqlen, _vocab = logits.shape
+    margins: List[torch.Tensor] = []
+    first_pos: List[int] = []
+    first_tok: List[int] = []
+    for i in range(bsz):
+        kept = torch.nonzero(labels[i].ne(-100), as_tuple=True)[0]
+        if len(kept) == 0:
+            continue
+        p = int(kept[0].item())
+        if 0 < p < seqlen:
+            first_pos.append(p - 1)
+            first_tok.append(int(labels[i, p].item()))
+    if len(first_tok) < 2:
+        return logits.new_zeros(())
+    for idx, (pos, tgt) in enumerate(zip(first_pos, first_tok)):
+        foils = [t for t in first_tok if t != tgt]
+        if not foils:
+            continue
+        foil = foils[idx % len(foils)]
+        margin = logits[idx, pos, tgt] - logits[idx, pos, foil]
+        margins.append(F.softplus(-margin))
+    if not margins:
+        return logits.new_zeros(())
+    return torch.stack(margins).mean()
 
 
 def _answer_focused_kl_loss(
@@ -78,7 +110,6 @@ def _answer_focused_kl_loss(
     t_all = F.softmax(teacher_logits / temp, dim=-1)
     kl_all = F.kl_div(s_all, t_all, reduction="batchmean") * (temp ** 2)
 
-    # Shifted alignment: logit at position t predicts token at t+1 (labels[:, 1:])
     ans_mask = labels[:, 1:].ne(-100)
     if bool(ans_mask.any().item()):
         s_ans = student_logits[:, :-1, :][ans_mask]
@@ -163,7 +194,6 @@ def train_combined_distill_credit(
         opt = torch.optim.AdamW(param_groups, weight_decay=0.01)
         trainable_params = backbone_p + ext_p
     else:
-        # focused_answer_kl_plus_credit OR matched_residual_distill_credit (identical objective!)
         for name, p in child.named_parameters():
             p.requires_grad_(True)
             if not name.startswith(ext_prefix):
@@ -185,7 +215,6 @@ def train_combined_distill_credit(
 
     child.train()
     for step in range(steps):
-        # Smooth cosine annealing down to 25% of initial LR
         cos_mult = 0.25 + 0.75 * 0.5 * (1.0 + math.cos(math.pi * step / max(steps, 1)))
         for grp, blr in zip(opt.param_groups, base_lrs):
             grp["lr"] = blr * cos_mult
@@ -208,7 +237,6 @@ def train_combined_distill_credit(
         credit = _compute_first_divergence_contrast_loss(out_t["logits"], ty)
 
         if mechanism == "gated_frozen_parent_distill_credit":
-            # Force extension hidden shift to vanish on retained replay states while preserving logits
             zero_shift_pen = (out_r["hidden"] - t_hidden_r).pow(2).mean()
             loss = out_t["loss"] + credit_weight * credit + 0.6 * out_r["loss"] + 1.5 * kl_focused + 5.0 * zero_shift_pen
         else:
@@ -247,7 +275,7 @@ class CombinedArmVerdict:
     """Strict confirmation verdict for one arm in the combined distillation+credit study."""
 
     mechanism: str
-    arm_role: str  # "control" | "combined_candidate"
+    arm_role: str
     seeds: Tuple[int, ...]
     steps_per_seed: int
     tokens_processed: int
@@ -310,7 +338,6 @@ class CombinedDistillCreditLab:
         steps: int = 24,
         lr: float = 4.5e-3,
     ) -> Dict[str, Any]:
-        """Run matched controls + combined candidates with exploratory selection & fresh confirmation."""
         policy: ImmutableAcceptancePolicy = self.authority.policy
         parent_sha = model_state_digest(parent_model)
         self.authority.assert_train_tasks_uncontaminated(list(train_tasks) + list(replay_tasks))
@@ -423,7 +450,6 @@ class CombinedDistillCreditLab:
                 "repro_ok": repro_ok,
             }
 
-        # Identify strongest control on confirmation panel
         ctrl_names = [m for m in mechanisms if m in self.CONTROL_ARMS]
         require(len(ctrl_names) >= 1, "At least one matched control required")
         strongest_ctrl = max(sorted(ctrl_names), key=lambda m: raw_runs[m]["conf_mean"])
@@ -536,7 +562,6 @@ class CombinedDistillCreditLab:
             kw["qualified_under_immutable_policy"] = len(reasons) == 0
             verdicts.append(CombinedArmVerdict(**kw))
 
-        # Exploratory-only selection (never selects winner using confirmation panel!)
         usable = [v for v in verdicts if v.mechanism != "gated_frozen_parent_distill_credit"]
         exp_selected = max(usable, key=lambda v: (v.exploratory_mean_accuracy, v.mechanism))
         any_preserves_ret = [v.mechanism for v in verdicts if v.preserves_retention_strict]
