@@ -1,4 +1,4 @@
-"""Vincent Research Intelligence — Phase 3: Autonomous Scientist (`vincent.scientist`)."""
+"""Vincent Research Intelligence — Phase 3: Autonomous Scientific Research & Invention (`vincent.scientist`)."""
 from __future__ import annotations
 
 from .algo_engineering import (
@@ -34,6 +34,14 @@ from .distill_credit_research import (
     CombinedDistillCreditLab,
     train_combined_distill_credit,
 )
+from .dual_rate_research import (
+    DUAL_RATE_RESEARCH_ARMS,
+    AntitheticZeroInitModule,
+    DualRateAnchorResearchLab,
+    DualRateArmVerdict,
+    train_dual_rate_arm,
+    verify_antithetic_native_617m_compatibility,
+)
 from .knowledge import KnowledgeEdge, ReplicationJustification, ScientificKnowledgeBase
 from .math_invention import (
     AdvancedMathInventor,
@@ -58,17 +66,8 @@ from .reasoning import (
     NeuralAnomaly,
     compute_expected_information_gain,
 )
-from .retention_frontier import (
-    FRONTIER_CONTROL_MECHANISMS,
-    FRONTIER_MECHANISMS,
-    FRONTIER_NEW_MECHANISMS,
-    FrontierArmVerdict,
-    RetentionFrontierLab,
-    train_frontier_mechanism,
-)
 from .retention_learning import (
     RETENTION_MECHANISMS,
-    SINGLE_RETENTION_MECHANISMS,
     RetentionAndAcquisitionLab,
     RetentionMechanismReceipt,
     train_with_retention_mechanism,
@@ -94,8 +93,8 @@ __all__ = [
     "CANONICAL_NATIVE_BANKS",
     "CANONICAL_NATIVE_BLOCKS",
     "OperatingMode",
-    "Phase3Budget",
     "ImmutableAcceptancePolicy",
+    "Phase3Budget",
     "WorkIntegrationEnvelope",
     "KnowledgeEdge",
     "ReplicationJustification",
@@ -122,7 +121,6 @@ __all__ = [
     "ComputeAlgorithmIR",
     "ComputeBenchmarkReceipt",
     "ComputeEngineeringLab",
-    "SINGLE_RETENTION_MECHANISMS",
     "RETENTION_MECHANISMS",
     "RetentionMechanismReceipt",
     "train_with_retention_mechanism",
@@ -131,12 +129,12 @@ __all__ = [
     "CombinedArmVerdict",
     "train_combined_distill_credit",
     "CombinedDistillCreditLab",
-    "FRONTIER_CONTROL_MECHANISMS",
-    "FRONTIER_NEW_MECHANISMS",
-    "FRONTIER_MECHANISMS",
-    "FrontierArmVerdict",
-    "train_frontier_mechanism",
-    "RetentionFrontierLab",
+    "DUAL_RATE_RESEARCH_ARMS",
+    "AntitheticZeroInitModule",
+    "DualRateArmVerdict",
+    "train_dual_rate_arm",
+    "DualRateAnchorResearchLab",
+    "verify_antithetic_native_617m_compatibility",
     "PHASE3_STRATEGY_ARMS",
     "compute_measured_information_gain_bits",
     "Phase3Proposal",

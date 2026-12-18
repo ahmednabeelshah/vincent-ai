@@ -1,21 +1,4 @@
-"""Sections 9, 10 & 14: Autonomous Research Orchestration & Continuous Scheduler Readiness.
-
-Preserves all Phase 3 corrections from commits 39bbf3e5..6fb80d24 and completes:
-  1. `DurableExperimentQueue` — Cross-process `fcntl.flock` transaction locking,
-     job-ID collision rejection, dependency management, AND monotonic `fence_epoch` +
-     `lease_token` stale-worker fencing (`PermissionError("stale_worker_fenced:...")`).
-  2. `AutonomousResearchOrchestrator` — Full 15-step autonomous research cycle with:
-       - Strictly matched search budgets (`search_budget_matched: True`): Adaptive,
-         Fixed, and Random search ALL evaluate identical candidate counts (`K=2`),
-         identical steps, identical tokens, and identical seeds!
-       - Exploratory-only winner selection per strategy (zero confirmation leakage)
-       - Mandatory reproducibility probe on EVERY candidate (`check_repro=True`)
-       - Fail-closed validation of ALL controls
-       - Support for both original retention mechanisms and combined distillation+credit mechanisms
-       - Measured information gain vs hypothetical EIG separation
-  3. `ContinuousResearchScheduler` — Persistent, lease-protected, budget-enforcing
-     controller refusing indefinite scheduling prior to qualification & owner approval.
-"""
+"""Sections 9, 10 & 14: Autonomous Research Orchestration & Continuous Scheduler Readiness."""
 from __future__ import annotations
 
 import copy
@@ -41,7 +24,6 @@ from vincent.factory import (
     ReviewCandidateEntry,
     SealedEvaluationPanel,
     TrainingConfig,
-    TrainingReceipt,
     UnifiedTrainingOrchestrator,
     VincentFactoryLM,
     model_state_digest,
@@ -64,6 +46,7 @@ from .contracts import (
     stable_digest,
 )
 from .distill_credit_research import COMBINED_MECHANISMS, train_combined_distill_credit
+from .dual_rate_research import DUAL_RATE_RESEARCH_ARMS, train_dual_rate_arm
 from .knowledge import ScientificKnowledgeBase
 from .math_invention import AdvancedMathInventor
 from .programmes import build_four_research_programmes
@@ -75,8 +58,6 @@ from .verification import ConfirmationVerdict, SealedVerificationAuthority
 
 @dataclass
 class ExperimentQueueItem:
-    """Durable experiment queue job with dependency, lease, and monotonic stale-worker fencing."""
-
     job_id: str
     track: str
     config_fingerprint: str
@@ -96,8 +77,6 @@ class ExperimentQueueItem:
 
 
 def _queue_transaction(method):
-    """Serialize queue transactions across CPU worker processes via fcntl.flock."""
-
     @wraps(method)
     def wrapped(self, *args, **kwargs):
         if getattr(self, "_transaction_active", False):
@@ -161,7 +140,6 @@ class DurableExperimentQueue:
         worker_id: Optional[str] = None,
         fence_epoch: Optional[int] = None,
     ) -> None:
-        """Reject any stale or unauthorized worker attempting to mutate a leased job."""
         if item.status != "leased":
             raise PermissionError(
                 f"stale_worker_fenced:job={item.job_id}:status={item.status}:epoch={item.fence_epoch}"
@@ -303,7 +281,7 @@ class DurableExperimentQueue:
 
 
 class AutonomousResearchOrchestrator:
-    """Executes the 15-step Phase 3 cycle with matched budgets, retention protection & fresh confirmation."""
+    """Executes the 15-step Phase 3 cycle with matched budgets, dual-rate anchor & fresh confirmation."""
 
     def __init__(
         self,
@@ -312,7 +290,7 @@ class AutonomousResearchOrchestrator:
         budget: Optional[Phase3Budget] = None,
         verification_authority: Optional[SealedVerificationAuthority] = None,
         mode: OperatingMode = OperatingMode.ADAPTIVE,
-        retention_mechanism: str = "focused_answer_kl_plus_credit",
+        retention_mechanism: str = "dual_rate_antithetic_extension",
         seed: int = 261218,
     ) -> None:
         self.work_dir = Path(work_dir)
@@ -415,6 +393,19 @@ class AutonomousResearchOrchestrator:
         lr: float,
         seed: int,
     ) -> Tuple[VincentFactoryLM, Dict[str, Any]]:
+        if mechanism in DUAL_RATE_RESEARCH_ARMS:
+            return train_dual_rate_arm(
+                parent_model,
+                arm=mechanism,
+                train_tasks=train_tasks,
+                replay_tasks=replay_tasks,
+                extension_module=extension_module,
+                extension_name=extension_name,
+                steps=steps,
+                batch_size=batch_size,
+                lr=lr,
+                seed=seed,
+            )
         if mechanism in COMBINED_MECHANISMS:
             return train_combined_distill_credit(
                 parent_model,

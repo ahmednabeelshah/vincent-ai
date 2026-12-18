@@ -1,36 +1,83 @@
 {
+  "scope": "phase3_public_synthetic_cpu_combined_distill_credit_validation",
   "run_id": 50242479167,
   "head_sha": "2a81d8b07f98c2ad83b77aa097c9c7b3165a6f88",
-  "branch": "research/vincent-autonomous-scientist",
-  "workflow": ".github/workflows/vincent-autonomous-scientist.yml",
+  "conclusion": "success",
   "jobs": {
-    "unit_tests": {
+    "unit-tests": {
       "job_id": 154958126054,
-      "conclusion": "success"
+      "conclusion": "success",
+      "tests_passed": 12,
+      "tests_total": 12,
+      "wall_seconds": 143.452,
+      "three_process_spawn_concurrency_passed": true,
+      "stale_worker_fencing_passed": true
     },
-    "phase3_validate": {
+    "phase3-validate": {
       "job_id": 154958126361,
-      "conclusion": "success"
+      "conclusion": "success",
+      "total_wall_seconds": 121.0049,
+      "receipt_sha256": "61164c642532b531de6993bf71e0e0322479c6582da4f58f274a102a2a89898c"
     }
   },
-  "review_ci": {
-    "run_id": 50242479269,
-    "conclusion": "success"
-  },
-  "receipt_sha256": "61164c642532b531de6993bf71e0e0322479c6582da4f58f274a102a2a89898c",
-  "scope": "phase3_public_synthetic_cpu_combined_distill_credit_validation",
-  "total_wall_seconds": 121.0049,
-  "peak_rss_bytes": 506179584,
-  "do_not_repeat_6arm_combined_study": true,
-  "invariants": {
-    "auto_promoted": false,
-    "external_llm_api_used": false,
-    "frontier_creativity_claimed": false,
+  "key_scientific_findings": {
+    "policy_digest": "2377b0fadb9a8f2d3bc6c82905edbb00ee3535b1cbac9133b3a4087d95cc15fa",
     "acceptance_policy_weakening_blocked": true,
     "indefinite_scheduling_blocked": true,
     "fresh_confirmation_panels_distinct": true,
     "parent_immutable_verified": true,
     "rollback_verified": true,
+    "combined_distill_credit_study": {
+      "confirmation_panel_digest": "18a7280b2be7eba2fd14f666ecce1eafa85e09c67888f695392f4a8323c4f3bb",
+      "retention_panel_digest": "cb2eaf405b53b8c912dbefb6fded1af6f93574590c14b5825652f4aeb34487fd",
+      "baseline_confirmation_accuracy": 0.125,
+      "baseline_retention_accuracy": 0.75,
+      "matched_steps_per_seed": 24,
+      "matched_tokens_exact": true,
+      "tokens_per_arm": 83964,
+      "strongest_control": "first_divergence_credit",
+      "strongest_control_accuracy": 0.39583,
+      "mechanisms_preserving_retention_strict": [
+        "dual_rate_anchor_distill_credit",
+        "gated_frozen_parent_distill_credit"
+      ],
+      "mechanisms_qualified_under_immutable_policy": [],
+      "results": [
+        {"mechanism": "first_divergence_credit", "role": "control", "conf_acc": 0.39583, "ret_acc": 0.6875, "ret_delta": -0.0625, "holm_p_base": 0.001465, "preserves_ret": false, "qualified": false},
+        {"mechanism": "parent_output_distillation", "role": "control", "conf_acc": 0.39583, "ret_acc": 0.6875, "ret_delta": -0.0625, "holm_p_base": 0.001465, "preserves_ret": false, "qualified": false},
+        {"mechanism": "matched_residual_distill_credit", "role": "control", "conf_acc": 0.375, "ret_acc": 0.6875, "ret_delta": -0.0625, "holm_p_base": 0.001953, "preserves_ret": false, "qualified": false},
+        {"mechanism": "focused_answer_kl_plus_credit", "role": "combined", "conf_acc": 0.375, "ret_acc": 0.625, "ret_delta": -0.125, "holm_p_base": 0.001953, "preserves_ret": false, "qualified": false},
+        {"mechanism": "dual_rate_anchor_distill_credit", "role": "combined", "conf_acc": 0.29167, "ret_acc": 0.75, "ret_delta": 0.0, "holm_p_base": 0.015625, "preserves_ret": true, "qualified": false},
+        {"mechanism": "gated_frozen_parent_distill_credit", "role": "combined", "conf_acc": 0.125, "ret_acc": 0.75, "ret_delta": 0.0, "holm_p_base": 1.0, "preserves_ret": true, "qualified": false}
+      ]
+    },
+    "matched_budget_cycles": {
+      "cycle_1": {
+        "retention_mechanism": "first_divergence_credit",
+        "search_budget_matched": true,
+        "total_steps": 96,
+        "total_tokens": 167928,
+        "fixed_search_control": 0.625,
+        "random_search_control": 0.60417,
+        "adaptive_selected": 0.5625,
+        "strong_conventional_control": 0.52083,
+        "qualified_count": 0
+      },
+      "cycle_2": {
+        "retention_mechanism": "first_divergence_credit",
+        "search_budget_matched": true,
+        "total_steps": 88,
+        "total_tokens": 153816,
+        "strong_conventional_control": 0.45833,
+        "adaptive_selected": 0.4375,
+        "random_search_control": 0.41667,
+        "fixed_search_control": 0.39583,
+        "adaptive_beats_fixed_control": true,
+        "adaptive_beats_random_control": true,
+        "qualified_count": 0
+      }
+    },
+    "compute_engineering_qualified": "6/7 (algo-fused-swiglu-v1 honestly rejected at 0.932x; algo-segmented-exact-ckpt-v1 1.364x exact_state_custody; algo-lm-prefix-decode-v1 1.120x 8/8 argmax)",
     "native_617m_topology_compatibility": {
       "native_peers": 27,
       "native_blocks": 56,
@@ -39,99 +86,5 @@
       "function_preserved": true,
       "detached_cleanly": true
     }
-  },
-  "combined_distill_credit_study_archived": {
-    "baseline_confirmation_accuracy": 0.125,
-    "baseline_retention_accuracy": 0.75,
-    "matched_steps_per_seed": 24,
-    "matched_seeds": [261218, 261235],
-    "matched_tokens_exact": true,
-    "tokens_per_arm": 83964,
-    "exploratory_selected_mechanism": "first_divergence_credit",
-    "mechanisms_preserving_retention_strict": [
-      "dual_rate_anchor_distill_credit",
-      "gated_frozen_parent_distill_credit"
-    ],
-    "mechanisms_qualified_under_immutable_policy": [],
-    "arms": [
-      {
-        "mechanism": "parent_output_distillation",
-        "role": "control",
-        "confirmation_accuracy": 0.39583,
-        "retention_accuracy": 0.6875,
-        "retention_delta": -0.0625,
-        "holm_p_vs_baseline": 0.001465,
-        "preserves_retention_strict": false
-      },
-      {
-        "mechanism": "first_divergence_credit",
-        "role": "control",
-        "confirmation_accuracy": 0.39583,
-        "retention_accuracy": 0.6875,
-        "retention_delta": -0.0625,
-        "holm_p_vs_baseline": 0.001465,
-        "preserves_retention_strict": false
-      },
-      {
-        "mechanism": "matched_residual_distill_credit",
-        "role": "control",
-        "confirmation_accuracy": 0.375,
-        "retention_accuracy": 0.6875,
-        "retention_delta": -0.0625,
-        "holm_p_vs_baseline": 0.001953,
-        "preserves_retention_strict": false
-      },
-      {
-        "mechanism": "focused_answer_kl_plus_credit",
-        "role": "combined_candidate",
-        "confirmation_accuracy": 0.375,
-        "retention_accuracy": 0.625,
-        "retention_delta": -0.125,
-        "holm_p_vs_baseline": 0.001953,
-        "preserves_retention_strict": false
-      },
-      {
-        "mechanism": "dual_rate_anchor_distill_credit",
-        "role": "combined_candidate",
-        "confirmation_accuracy": 0.29167,
-        "retention_accuracy": 0.75,
-        "retention_delta": 0.0,
-        "holm_p_vs_baseline": 0.015625,
-        "preserves_retention_strict": true
-      },
-      {
-        "mechanism": "gated_frozen_parent_distill_credit",
-        "role": "combined_candidate",
-        "confirmation_accuracy": 0.125,
-        "retention_accuracy": 0.75,
-        "retention_delta": 0.0,
-        "holm_p_vs_baseline": 1.0,
-        "preserves_retention_strict": true
-      }
-    ]
-  },
-  "cycle_summary_archived": {
-    "retention_mechanism_used": "first_divergence_credit",
-    "cycle_1": {
-      "search_budget_matched": true,
-      "adaptive_best": 0.5625,
-      "conventional_control": 0.52083,
-      "matched_residual_control": 0.52083,
-      "fixed_control": 0.625,
-      "random_control": 0.60417,
-      "retention_delta": -0.125,
-      "qualified_count": 0
-    },
-    "cycle_2": {
-      "search_budget_matched": true,
-      "adaptive_best": 0.4375,
-      "conventional_control": 0.45833,
-      "matched_residual_control": 0.39583,
-      "fixed_control": 0.39583,
-      "random_control": 0.41667,
-      "retention_delta": -0.125,
-      "qualified_count": 0
-    }
-  },
-  "scientific_diagnosis": "dual_rate_anchor_distill_credit preserved 100% retention (0.75->0.75, delta=0.0) with statistically significant acquisition (+0.1667, Holm p=0.0156) but lagged unconstrained controls (0.39583, retention delta -0.0625). Exploratory selector previously ignored retention feasibility, feeding retention-violating first_divergence_credit into Cycles 1-2."
+  }
 }

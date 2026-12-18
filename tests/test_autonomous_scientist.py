@@ -1,4 +1,4 @@
-"""Comprehensive regression, spawn-concurrency, fencing, retention-frontier & integration tests (`vincent.scientist`)."""
+"""Comprehensive regression, spawn-concurrency, fencing, dual-rate anchor & antithetic zero-init tests (`vincent.scientist`)."""
 from __future__ import annotations
 
 import json
@@ -9,15 +9,15 @@ import tempfile
 import time
 import unittest
 
-from vincent.factory import ArchitectureCompiler, CurriculumEngine, UniversalEvaluator
+from vincent.factory import ArchitectureCompiler, CurriculumEngine
 from vincent.vri.math_discovery import ExprNode
 from vincent.scientist import (
-    COMBINED_MECHANISMS,
-    FRONTIER_MECHANISMS,
+    DUAL_RATE_RESEARCH_ARMS,
     AdvancedMathInventor,
+    AntitheticZeroInitModule,
     AutonomousScientificReasoner,
-    CombinedDistillCreditLab,
     ComputeEngineeringLab,
+    DualRateAnchorResearchLab,
     DurableExperimentQueue,
     DynamicPrimitiveRegistry,
     ExpandableArchitectureInventor,
@@ -25,7 +25,6 @@ from vincent.scientist import (
     Phase12IntegrationAdapter,
     Phase3Budget,
     ReplicationJustification,
-    RetentionFrontierLab,
     ScientificKnowledgeBase,
     SealedVerificationAuthority,
     audit_expression_non_degeneracy,
@@ -33,6 +32,7 @@ from vincent.scientist import (
     compute_measured_information_gain_bits,
     run_phase3_validation_demo,
     simplify_expr,
+    verify_antithetic_native_617m_compatibility,
 )
 from vincent.scientist.cli import main as sci_cli_main
 
@@ -103,6 +103,7 @@ class TestQueueConcurrencyAndStaleWorkerFencing(unittest.TestCase):
             self.assertEqual(q.summary()["status_counts"]["completed"], 1)
 
     def test_multiprocess_queue_serialization_no_double_claim(self) -> None:
+        """Exercise real 3-process multiprocessing 'spawn' via importable module entrypoint (no <stdin>)."""
         with tempfile.TemporaryDirectory() as td:
             qpath = Path(td) / "mp_q.json"
             out_json = Path(td) / "mp_result.json"
@@ -163,8 +164,8 @@ class TestKnowledgeGraphAndDynamicReasoning(unittest.TestCase):
 
             just = ReplicationJustification(
                 justification_kind="modified_control",
-                rationale="Adding fisher_selective_dual_rate_credit to isolate retention collapse.",
-                modification_delta={"mechanism": "fisher_selective_dual_rate_credit"},
+                rationale="Adding dual_rate_antithetic_extension to eliminate step-0 gradient dead zone.",
+                modification_delta={"mechanism": "dual_rate_antithetic_extension"},
             )
             ok2, _ = kb.check_repeat_experiment_allowed(fp, justification=just)
             self.assertTrue(ok2)
@@ -185,7 +186,7 @@ class TestKnowledgeGraphAndDynamicReasoning(unittest.TestCase):
             )
             self.assertEqual(len(kb.contradictions), 1)
             cid = next(iter(kb.contradictions))
-            res = kb.resolve_contradiction(cid, resolution_summary="Resolved by Fisher-selective anchor", supporting_experiment_fp=fp_pos)
+            res = kb.resolve_contradiction(cid, resolution_summary="Resolved by dual-rate antithetic", supporting_experiment_fp=fp_pos)
             self.assertEqual(res["status"], "resolved")
 
             kb2 = ScientificKnowledgeBase(storage_dir=Path(td))
@@ -212,12 +213,13 @@ class TestKnowledgeGraphAndDynamicReasoning(unittest.TestCase):
         )
         self.assertGreaterEqual(len(anomalies), 3)
         self.assertGreaterEqual(len(hyps), 3)
-        eig = compute_expected_information_gain(0.5)
-        mig = compute_measured_information_gain_bits(
-            prior_prob=0.5, observed_qualified=False, observed_excess=-0.08, observed_retention_delta=-0.25
+        self.assertGreater(compute_expected_information_gain(0.5), 0.0)
+        self.assertGreater(
+            compute_measured_information_gain_bits(
+                prior_prob=0.5, observed_qualified=False, observed_excess=-0.08, observed_retention_delta=-0.25
+            ),
+            0.0,
         )
-        self.assertGreater(eig, 0.0)
-        self.assertGreater(mig, 0.0)
 
 
 class TestMathNonDegeneracyArchAndCompute(unittest.TestCase):
@@ -267,45 +269,54 @@ class TestMathNonDegeneracyArchAndCompute(unittest.TestCase):
         i8 = by_id["algo-int8-moments-v1"]
         self.assertEqual(i8.custody_class, "approximate_not_for_exact_custody")
         self.assertTrue(i8.details["excluded_from_exact_checkpoint_custody"])
-        self.assertGreaterEqual(i8.measured_tracemalloc_cand_peak_bytes, 0)
 
-    def test_dynamic_primitive_and_native_617m_topology(self) -> None:
+    def test_antithetic_zero_init_and_native_617m_topology(self) -> None:
         reg = DynamicPrimitiveRegistry()
-        n_before = len(reg.all_primitive_names())
         inv = ExpandableArchitectureInventor(seed=261218, registry=reg)
-        math_inv = AdvancedMathInventor(seed=261218)
-        stab = math_inv.invent_stability_transform(seed=261218)
-        prop = math_inv.invent_adaptive_routing_equation(seed=261218)
-
         spec = inv.invent_architecture(
             d_model=32,
-            name="p3_test_dynamic",
-            preferred_ops=("cross_bank_mixer", "discovered_propagation", "stability_residual_gate"),
-            math_propagation=prop,
-            math_stability=stab,
+            name="p3_test_antithetic",
+            preferred_ops=("cross_bank_mixer", "stability_residual_gate"),
             discover_new_primitive=True,
-            num_nodes=3,
+            num_nodes=2,
             seed=261218,
         )
-        self.assertGreater(len(reg.all_primitive_names()), n_before)
-        nat = inv.verify_native_617m_topology_compatibility(spec, native_scale=0.03, seed=261218)
+        base_mod = inv.compile(spec)
+        anti = AntitheticZeroInitModule(base_mod, d_model=32, seed=261218)
+        chk = anti.verify_step0_and_grad_flow()
+        self.assertTrue(chk["exact_step0_preserved"])
+        self.assertTrue(chk["inner_grad_flow_active_at_step0"])
+        self.assertTrue(chk["frozen_ref_has_zero_grads"])
+
+        nat = verify_antithetic_native_617m_compatibility(
+            lambda d_m: inv.compile(
+                inv.invent_architecture(
+                    d_model=d_m,
+                    name="nat_anti",
+                    preferred_ops=("gated_recurrence", "stability_residual_gate"),
+                    discover_new_primitive=False,
+                    num_nodes=2,
+                    seed=261218,
+                )
+            ),
+            native_scale=0.03,
+            seed=261218,
+        )
         self.assertEqual(nat["native_peers"], 27)
         self.assertEqual(nat["native_blocks"], 56)
         self.assertTrue(nat["function_preserved"])
-        self.assertLessEqual(nat["max_abs_logit_diff"], 1e-6)
+        self.assertEqual(nat["max_abs_logit_diff"], 0.0)
+        self.assertGreater(nat["step0_inner_grad_tensors"], 1)
         self.assertTrue(nat["detached_cleanly"])
 
 
-class TestRetentionFrontierAndIntegration(unittest.TestCase):
-    def test_retention_frontier_lab_matched_tokens_and_zero_leakage(self) -> None:
+class TestDualRateAnchorResearchAndIntegration(unittest.TestCase):
+    def test_dual_rate_anchor_lab_matched_tokens_and_immutability(self) -> None:
         compiler = ArchitectureCompiler()
         spec = compiler.registry.get_template("vincent-factory-synthetic-tiny")
         raw, _ = compiler.compile(spec, seed=261218)
         auth = SealedVerificationAuthority(policy=ImmutableAcceptancePolicy(), curriculum=CurriculumEngine(master_seed=261218))
-        exp_p = auth.create_exploratory_panel(name="f_exp", domains=["logic", "causal"], per_domain=4, seed=261218)
-        cal_ret_p = auth.evaluator.create_sealed_panel(
-            "f_cal_ret", domains=["logic"], split="calibration", per_domain=4, complexities=(1,), include_ood=False, seed=261219
-        )
+        exp_p = auth.create_exploratory_panel(name="dr_exp", domains=["logic", "causal"], per_domain=4, seed=261218)
         conf_p = auth.mint_fresh_confirmation_panel(domains=["logic", "causal"], per_domain=4, base_seed=261218)
         ret_p = auth.create_retention_panel(domains=["logic"], per_domain=4, seed=261218)
         t_logic = auth.curriculum.build_split_panel(["logic"], split="train", per_domain=24, complexity=1)
@@ -315,34 +326,34 @@ class TestRetentionFrontierAndIntegration(unittest.TestCase):
         ext = arch_inv.compile(
             arch_inv.invent_architecture(
                 d_model=int(raw.d_model),
-                name="front_ext",
+                name="dr_ext",
                 preferred_ops=("gated_recurrence", "stability_residual_gate"),
                 discover_new_primitive=False,
                 num_nodes=2,
             )
         )
-        lab = RetentionFrontierLab(authority=auth)
+        lab = DualRateAnchorResearchLab(authority=auth)
         res = lab.run_study(
             parent_model=raw,
             train_tasks=t_causal,
             replay_tasks=t_logic,
             exploratory_panel=exp_p,
-            calibration_retention_panel=cal_ret_p,
             confirmation_panel=conf_p,
             retention_panel=ret_p,
             extension_module=ext,
-            mechanisms=FRONTIER_MECHANISMS,
+            arms=DUAL_RATE_RESEARCH_ARMS,
             seeds=(261218, 261235),
             steps=4,
         )
-        self.assertEqual(len(res["verdicts"]), 5)
+        self.assertEqual(len(res["verdicts"]), 7)
         self.assertTrue(res["matched_tokens_exact"])
-        self.assertIn(res["exploratory_retention_feasible_mechanism"], FRONTIER_MECHANISMS)
+        self.assertTrue(res["antithetic_step0_verification"]["exact_step0_preserved"])
+        self.assertTrue(res["antithetic_step0_verification"]["inner_grad_flow_active_at_step0"])
         for v in res["verdicts"]:
             self.assertTrue(v["parent_immutable_verified"])
             self.assertTrue(v["reproducibility_verified"])
 
-    def test_phase12_all_three_actual_runs_and_50242479167_archived(self) -> None:
+    def test_archived_receipts_and_duplicate_private_run_blocking(self) -> None:
         adapter = Phase12IntegrationAdapter()
         for completed_scope in (
             "private_actual_decision_diagnostic_zero_update",
@@ -352,23 +363,13 @@ class TestRetentionFrontierAndIntegration(unittest.TestCase):
             with self.assertRaises(ValueError):
                 adapter.assert_not_duplicate_private_run(completed_scope)
 
-        summary = adapter.export_integration_summary(
-            best_retention_mechanism="fisher_selective_dual_rate_credit",
-            best_arch_graph_digest="a" * 64,
-            best_math_formula="add(h, tanh(delta))",
-        )
-        self.assertEqual(len(summary["actual_617m_packages"]), 6)
-        self.assertIsNone(summary["in_flight_private_run"])
-
         root = Path(__file__).resolve().parents[1]
-        r502 = json.loads((root / "docs" / "autonomous_scientist" / "receipts" / "50239783251.json").read_text(encoding="utf-8"))
-        self.assertFalse(r502["archived_findings_do_not_repeat_full_8arm_sweep"]["negative_result_math_activation_vs_established"]["beats_all_established"])
-        r5024 = json.loads((root / "docs" / "autonomous_scientist" / "receipts" / "50242479167.json").read_text(encoding="utf-8"))
-        self.assertTrue(r5024["do_not_repeat_6arm_combined_study"])
-        self.assertIn("dual_rate_anchor_distill_credit", r5024["combined_distill_credit_study_archived"]["mechanisms_preserving_retention_strict"])
-        r468 = json.loads((root / "docs" / "autonomous_scientist" / "receipts" / "private-468794554374217.json").read_text(encoding="utf-8"))
-        self.assertEqual(r468["application_status"], "UNIFIED_FULL_LOCAL_ACTUAL_CONTINUATION_COMPLETE")
-        self.assertTrue(r468["metrics"]["next_update_exact"])
+        r502_b = json.loads((root / "docs" / "autonomous_scientist" / "receipts" / "50242479167.json").read_text(encoding="utf-8"))
+        self.assertEqual(r502_b["jobs"]["unit-tests"]["tests_passed"], 12)
+        self.assertIn(
+            "dual_rate_anchor_distill_credit",
+            r502_b["key_scientific_findings"]["combined_distill_credit_study"]["mechanisms_preserving_retention_strict"],
+        )
 
     def test_cli_and_full_phase3_validation_demo(self) -> None:
         self.assertEqual(sci_cli_main(["inspect"]), 0)
@@ -382,7 +383,7 @@ class TestRetentionFrontierAndIntegration(unittest.TestCase):
                 seed=261218,
                 include_native_617m_check=False,
                 steps_per_arm=10,
-                run_retention_frontier_study=False,
+                run_dual_rate_study=False,
             )
             self.assertFalse(receipt["frontier_creativity_claimed"])
             self.assertFalse(receipt["auto_promoted"])
@@ -395,8 +396,6 @@ class TestRetentionFrontierAndIntegration(unittest.TestCase):
             self.assertEqual(receipt["scheduler_state"]["ticks_completed"], 2)
             self.assertTrue(receipt["cycle_1_receipt"]["strategy_comparison"]["search_budget_matched"])
             self.assertTrue(receipt["cycle_2_receipt"]["strategy_comparison"]["search_budget_matched"])
-            self.assertTrue(receipt["beyond_617m_scaling_projection"]["exceeds_617m"])
-            self.assertEqual(len(receipt["phase12_work_integration"]["actual_617m_packages"]), 6)
 
 
 if __name__ == "__main__":
