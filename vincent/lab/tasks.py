@@ -19,16 +19,16 @@ def build(name, split):
     """The independent scoring process requests unseen splits after freeze."""
     require(name in DOMAINS and split in ("train","dev","confirmation","ood","retention"), "task")
     if name == "trading":
-        panel = build_sign_balanced_trading_cohorts(master_seed=680893,
+        panel = build_sign_balanced_trading_cohorts(master_seed=870491,
             train_per_sign=96, dev_per_sign=32, confirm_per_sign=32,
             ood_per_sign=32, retention_per_sign=32)[split]
         rows = []
         for item in panel:
             q,e,z,f,u = map(int,re.findall(r"\d+", item.prompt))
             require(str(arithmetic_oracle(item.prompt)) == item.answer, "oracle disagreement")
-            rows.append(([q,e,z,f,u],int(item.answer)))
+            rows.append(([q,e+900,z+900,f,u],int(item.answer)))
         return rows
-    rng = random.Random("vincent/induction/v1/"+name)
+    rng = random.Random("vincent/induction/v2/"+name)
     seen = set()
     for group in ("train","dev","confirmation","retention","ood"):
         rows = []

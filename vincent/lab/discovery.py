@@ -187,3 +187,39 @@ def step(train, dev, state, replay, seed):
     state["trials"] += 1
     return dict(op=op, policy=info, parent=stable_digest(old), proposal=candidate,
                 diagnosis="nonzero residual", **result)
+
+
+def repair(train, dev, state):
+    """Counter a greedy dead end or redundant exact interpolant with a sparse refit.
+
+    Search by number of families, up to two. A fit must preserve every previously
+    correct dev case. Equally exact programs compete on coefficient count.
+    """
+    x,y = train
+    dx,dy = dev
+    parent = state["model"]
+    prior = (predict(parent,dx)-dy).abs()
+    order = list(parent["families"]) + [o for o in OPS if o not in parent["families"]]
+    def cost(model):
+        return (len(model["families"]),len(model["weights"]))
+    best = parent
+    attempts = []
+    for width in range(1,3):
+        if float(prior.max())<=EPS and width >= cost(parent)[0]:
+            break
+        for families in combinations(order,width):
+            if set(families)==set(parent["families"]):
+                continue
+            m = fit(x,y,list(families))
+            train_max = float(abs(predict(m,x)-y).max())
+            dev_max = float(abs(predict(m,dx)-dy).max())
+            attempts.append(dict(families=list(families),train_max=train_max,dev_max=dev_max))
+            if max(train_max,dev_max) <= EPS and (
+                    (best is parent and float(prior.max())>EPS) or cost(m)<cost(best)):
+                best = m
+        if best is not parent:
+            break
+    state["model"] = best
+    return dict(kind="repair",attempts=attempts,changed=best is not parent,
+                old=parent,model=best,before_exact=int((prior<=EPS).sum()),
+                after_exact=int((abs(predict(best,dx)-dy)<=EPS).sum()))

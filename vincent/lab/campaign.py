@@ -12,8 +12,8 @@ from .discovery import fit, predict, EPS, OPS
 from .engine import train, unpack, export, encode
 from .tasks import build, DOMAINS, COLUMNS
 
-SEEDS = (91703, 91711, 91733, 91757)
-CONTROLS = ("linear","all_terms","random")
+SEEDS = (118033, 118043, 118051, 118057)
+CONTROLS = ("linear","all_terms","random","greedy")
 FAMILY = [(c,"adaptive") for c in CONTROLS]
 
 
@@ -64,7 +64,8 @@ def run(root):
             skill = state["skills"][n]
             t,d = map(unpack,tasks[n])
             ctrl = random_path(t,d,seed+j*100,skill["baseline"])
-            models[n] = dict(adaptive=skill["model"],linear=skill["baseline"],
+            fix = next(e for e in state["events"] if e["kind"]=="repair" and e["target"]==n)
+            models[n] = dict(greedy=fix["old"],refits=len(fix["attempts"]),adaptive=skill["model"],linear=skill["baseline"],
                             random=ctrl["model"],all_terms=fit(*t,list(OPS)),
                             random_trials=ctrl["trials"],adaptive_trials=skill["trials"])
         events = [e for e in state["events"] if e["kind"]=="experiment"]
@@ -124,6 +125,7 @@ def verify(root):
     receipt = dict(frozen_digest=stable_digest(frozen),bundle_digest=stable_digest(bundle),
              scores=scores,questions_per_panel=96, tests=tests,resources=memory(),
              autonomous_trials=[sum(m["adaptive_trials"] for m in r["models"].values()) for r in runs],
+             refits=[sum(m["refits"] for m in r["models"].values()) for r in runs],
              random_trials=[sum(m["random_trials"] for m in r["models"].values()) for r in runs],
              scientific_acceptance=False,private_updates=0,auto_promoted=False,
              scope="public, structured numeric inputs, synthetic, exploratory")

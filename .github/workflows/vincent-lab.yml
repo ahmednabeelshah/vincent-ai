@@ -75,6 +75,28 @@ jobs:
           from vincent.lab.campaign import verify
           verify('evidence')
           PY
+      - name: Induce language commands from demonstration feedback
+        if: contains(github.event.head_commit.message, '[program-study]')
+        run: |
+          mkdir -p evidence
+          timeout 120s python - <<'PY'
+          from experiments.v9b_engine.resources import enter
+          print("ADMISSION",enter(threads=2),flush=True)
+          from vincent.lab.language import fit,score
+          from vincent.lab.engine import encode
+          from vincent.factory.contracts import stable_digest
+          for i in (82937,82939,82963,82981):
+              model=fit(i)
+              result=score(model)
+              print("PROGRAM",encode(dict(seed=i,digest=stable_digest(model),results=result,history=model["history"],updates=model["updates"])),flush=True)
+              with open(f'evidence/language-{i}.json','w') as f:
+                  f.write(encode(model))
+              if i==82937:
+                  import zlib,base64
+                  raw=base64.b64encode(zlib.compress(encode(model).encode())).decode()
+                  for start in range(0,len(raw),2048):
+                      print('PUBLIC_LANGUAGE_WEIGHTS',raw[start:start+2048])
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: success() && hashFiles('evidence/**') != ''
         with:

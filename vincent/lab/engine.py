@@ -6,9 +6,9 @@ import sqlite3
 from vincent.factory.contracts import require, stable_digest
 from vincent.scientist.contracts import ImmutableAcceptancePolicy
 from vincent.vri.memory import ResearchMemory
-from .discovery import EPS, matrix, fit, step, predict
+from .discovery import EPS, matrix, fit, step, predict, repair
 
-VERSION = "vincent-lab-1.0"
+VERSION = "vincent-lab-1.1"
 
 
 def encode(data):
@@ -93,6 +93,7 @@ def train(path, tasks, seed, *, limit=96):
             skill = state["skills"][name]
             result = step(t,d,skill,state["replay"],seed+100*state["cursor"]+skill["trials"])
             if result is None:
+                state["events"].append(dict(target=name,**repair(t,d,skill)))
                 dx,dy = d
                 ok = bool((abs(predict(skill["model"],dx)-dy) <= EPS).all())
                 event = dict(kind="freeze",target=name,solved_dev=ok,
@@ -131,5 +132,6 @@ def export(state):
             hypothesis_id=key,target_domain=e["target"],mechanism_family=e["op"],
             accuracy_gain=(e["after_exact"]-e["before_exact"])/e["n"],
             epistemic_status="development_only", qualified_for_review=False,
-            dev_accepted=e["accepted"],retention_measured=False))
+            dev_accepted=e["accepted"],retention_measured=False,
+            rejection_reasons=["public_development_only" if e["accepted"] else "no_retained_improvement"]))
     return memory.to_dict()
