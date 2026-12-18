@@ -4,7 +4,8 @@ Translates constrained mathematical (`SymbolicProgram`) and neural architectural
 (`ArchGraphSpec`) representations into:
   - Typed Intermediate Representation (`TypedAlgorithmIR`) using only validated operators
   - Auditable Python source code verified by static AST safety inspection
-  - Executable PyTorch candidate modules + matched scientific controls
+  - Executable PyTorch candidate modules (+ optional opt-in `AntitheticVRIModule` wrapper)
+    and matched scientific controls
   - Auto-generated verification tests run in a restricted, resource-bounded sandbox
 
 Rejects invalid, unsafe, resource-excessive, or numerically unstable implementations.
@@ -22,6 +23,7 @@ from torch import nn
 
 from vincent.factory.cognitive import MatchedResidualControl
 
+from .antithetic_guard import AntitheticVRIModule, audit_non_degenerate_expression
 from .arch_invention import ARCH_PRIMITIVE_OPS, ArchGraphSpec, ArchitectureInventionEngine, InventedNeuralModule
 from .contracts import VRIBudget, process_memory_stats, require, stable_digest
 from .math_discovery import BINARY_OPS, UNARY_OPS, SymbolicProgram, check_dimensional_and_numerical_consistency
@@ -70,11 +72,7 @@ class TypedIRInstruction:
         require(len(self.inputs) >= 1, f"IR instruction {self.out_var} requires >= 1 input")
 
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
-
-
-@dataclass(frozen=True)
-class TypedAlgorithmIR:
+        return asdict(self)\n\n\n@dataclass(frozen=True)\nclass TypedAlgorithmIR:
     """Typed, operator-validated intermediate representation for a candidate algorithm."""
 
     ir_id: str
@@ -114,6 +112,8 @@ class SynthesisValidationReceipt:
     parameter_count: int
     control_parameter_count: int
     source_sha256: str
+    antithetic_wrapped: bool = False
+    non_degenerate_math_audit_passed: bool = True
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -126,7 +126,7 @@ class SynthesizedCandidateBundle:
     ir: TypedAlgorithmIR
     graph_spec: ArchGraphSpec
     generated_source: str
-    module: Optional[InventedNeuralModule]
+    module: Optional[nn.Module]
     matched_control: Optional[MatchedResidualControl]
     validation: SynthesisValidationReceipt
 
@@ -215,21 +215,24 @@ class AlgorithmSynthesisEngine:
 
         return len(reasons) == 0, reasons
 
-    def build_matched_control(self, module: InventedNeuralModule) -> MatchedResidualControl:
+    def build_matched_control(self, module: nn.Module) -> MatchedResidualControl:
         """Construct a parameter-matched featureless residual MLP scientific control."""
-        params = module.parameter_count()
-        rank = max(4, int(round(params / max(2 * module.d_model, 1))))
-        return MatchedResidualControl(d_model=module.d_model, rank=rank)
+        params = int(sum(p.numel() for p in module.parameters()))
+        d_model = int(getattr(module, "d_model", 32))
+        rank = max(4, int(round(params / max(2 * d_model, 1))))
+        return MatchedResidualControl(d_model=d_model, rank=rank)
 
     def synthesize_and_validate(
         self,
         graph_spec: ArchGraphSpec,
         *,
         budget: Optional[VRIBudget] = None,
-        max_candidate_params: int = 80_000,
+        max_candidate_params: int = 160_000,
         max_forward_ms: float = 500.0,
         custom_source_override: Optional[str] = None,
         inject_instability: bool = False,
+        use_antithetic_wrapper: bool = False,
+        enforce_non_degenerate_math: bool = False,
     ) -> SynthesizedCandidateBundle:
         """Synthesize IR, audit safety, run restricted sandbox tests, and build scientific control."""
         budget = budget or VRIBudget()
@@ -240,7 +243,7 @@ class AlgorithmSynthesisEngine:
         static_ok, static_reasons = self.static_safety_audit(source)
         rejection_reasons: List[str] = list(static_reasons)
 
-        # Validate any embedded symbolic math formulas
+        non_deg_ok = True
         for key, var_dims in (
             ("math_activation", {"x": "tensor"}),
             ("math_memory_rule", {"s": "tensor", "x": "tensor"}),
@@ -252,6 +255,11 @@ class AlgorithmSynthesisEngine:
                 ok_m, m_reasons, _ = check_dimensional_and_numerical_consistency(prog.expression, var_dims)
                 if not ok_m:
                     rejection_reasons.extend(f"{key}:{r}" for r in m_reasons)
+                if enforce_non_degenerate_math:
+                    ok_nd, nd_reasons, _ = audit_non_degenerate_expression(prog.expression, var_dims)
+                    if not ok_nd:
+                        non_deg_ok = False
+                        rejection_reasons.extend(f"{key}_non_deg:{r}" for r in nd_reasons)
 
         sandbox_results: Dict[str, bool] = {
             "static_safety_audit": static_ok,
@@ -278,6 +286,8 @@ class AlgorithmSynthesisEngine:
                 parameter_count=0,
                 control_parameter_count=0,
                 source_sha256=src_sha,
+                antithetic_wrapped=use_antithetic_wrapper,
+                non_degenerate_math_audit_passed=non_deg_ok,
             )
             return SynthesizedCandidateBundle(
                 ir=ir,
@@ -288,15 +298,21 @@ class AlgorithmSynthesisEngine:
                 validation=receipt,
             )
 
-        # Compile candidate inside restricted CPU-only environment
-        mod = self.arch_engine.compile_module(graph_spec)
+        base_mod: nn.Module = self.arch_engine.compile_module(graph_spec)
         if inject_instability:
             with torch.no_grad():
-                mod.out_proj.weight.fill_(float("nan"))
+                base_mod.out_proj.weight.fill_(float("nan"))
 
-        params = mod.parameter_count()
+        mod: nn.Module = (
+            AntitheticVRIModule(base_mod, d_model=graph_spec.d_model, seed=261218)
+            if use_antithetic_wrapper
+            else base_mod
+        )
+
+        params = int(sum(p.numel() for p in mod.parameters()))
         est = self.arch_engine.estimate_graph_resources(graph_spec)
-        ram_ok = est["ram_peak_bytes"] <= budget.max_ram_mib * (1 << 20)
+        est_peak = int(est["ram_peak_bytes"]) * (2 if use_antithetic_wrapper else 1)
+        ram_ok = est_peak <= budget.max_ram_mib * (1 << 20)
         param_ok = params <= max_candidate_params
         sandbox_results["resource_bounds"] = bool(ram_ok and param_ok)
         if not param_ok:
@@ -309,7 +325,6 @@ class AlgorithmSynthesisEngine:
         if not cpu_ok:
             rejection_reasons.append("non_cpu_tensor_detected")
 
-        # Execute auto-generated behavioral & numerical stability tests
         torch.manual_seed(261218)
         x = torch.randn(2, 8, graph_spec.d_model, dtype=torch.float32, requires_grad=True)
         x_ext = (torch.randn(1, 6, graph_spec.d_model, dtype=torch.float32) * 15.0).clamp(-30.0, 30.0)
@@ -381,6 +396,8 @@ class AlgorithmSynthesisEngine:
             parameter_count=params,
             control_parameter_count=ctrl_params,
             source_sha256=src_sha,
+            antithetic_wrapped=use_antithetic_wrapper,
+            non_degenerate_math_audit_passed=non_deg_ok,
         )
         return SynthesizedCandidateBundle(
             ir=ir,
