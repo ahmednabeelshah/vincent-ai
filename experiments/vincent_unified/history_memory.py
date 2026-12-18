@@ -95,7 +95,7 @@ def evaluate(model, rows, persistent, swap=False):
     import torch
     model.eval()
     total={"n":0,"exact":0,"path":0,"both":0,"premature_stop":0,
-           "fork_value":0,"correct_stop":0}
+           "fork_value":0,"correct_stop":0,"opposite_fork_value":0}
     examples=[]
     for prefix,pairs in rows:
         for i,(origin,target) in enumerate(pairs):
@@ -107,7 +107,7 @@ def evaluate(model, rows, persistent, swap=False):
             state=[row[1] for row in batch]
             targets=[row[3] for row in batch]
             predictions=[]
-            for step in range(len(targets[0])):
+            for step in range(5):
                 # Intervention time is fixed by the synthetic panel, only
                 # in this diagnostic; ordinary generation has no depth hint.
                 use_swap=swap and step==len(targets[0])-2
@@ -117,12 +117,14 @@ def evaluate(model, rows, persistent, swap=False):
                 predictions.append(state)
             for i,pred in enumerate(zip(*predictions)):
                 truth=targets[i]
+                pred=pred[:len(truth)]
                 hit=list(pred)==truth
                 total["n"]+=1
                 total["exact"]+=int(hit)
                 total["path"]+=int(list(pred[:-1])==truth[:-1])
                 total["premature_stop"]+=int(STOP in pred[:-1])
                 total["fork_value"]+=int(pred[-2]==truth[-2])
+                total["opposite_fork_value"]+=int(pred[-2]==targets[i^1][-2])
                 total["correct_stop"]+=int(pred[-1]==STOP)
                 if i%2==0:
                     previous=hit
