@@ -151,7 +151,17 @@ def read_exact(store, kind, key, n, budget):
         check(store.size(kind, key) == n, "object size")
         budget.charge(transfer=n)
         with closing(store.read(kind, key)) as f:
-            b = f.read(n + 1)
+            # Network streams may return short reads without EOF. Retain no
+            # more than one bounded object, and reject an unexpected suffix.
+            data = bytearray()
+            while len(data) <= n:
+                chunk = f.read(n + 1 - len(data))
+                if not chunk:
+                    break
+                check(isinstance(chunk, bytes) and len(chunk) <= n + 1 - len(data),
+                      "invalid provider stream")
+                data.extend(chunk)
+            b = bytes(data)
     except FileNotFoundError as e:
         raise Integrity("missing immutable object") from e
     check(len(b) == n and digest(b) == key, "object integrity")
@@ -316,7 +326,8 @@ def load(store, key, budget):
         raise Integrity("invalid manifest") from e
 
 
-def publish(store, folder, *, binding, parent, source, previous, budget, fault=None, layout="file"):
+def publish(store, folder, *, binding, parent, source, previous, budget, fault=None, layout="file",
+            restore_root=None):
     """Verify a native generation before calling. No model mutation or promotion.
 
     Receipts are never a mutable 'latest' pointer. The caller's exclusive lease
@@ -336,9 +347,19 @@ def publish(store, folder, *, binding, parent, source, previous, budget, fault=N
     incoming = sum(n for k, n in unique.items() if k not in existing)
     new_manifest = 0 if committed else len(raw)
     needed_objects = len(unique) - len(existing) + int(not committed)
+    logical = sum(f["size"] for f in doc["files"].values())
+    transfer = incoming + sum(unique.values()) + new_manifest + len(raw)
+    if restore_root is not None:
+        root = Path(restore_root)
+        check(root.is_dir() and not root.is_symlink() and not root.stat().st_mode & 0o077,
+              "private restore directory")
+        check(not (root / f"g-{doc['step']:012d}-{identity[:32]}").exists(),
+              "fresh restore required")
+        admit(logical <= budget.scratch and logical <= shutil.disk_usage(root).free,
+              "reserved restoration capacity")
+        transfer += logical + len(raw)  # read the committed manifest and all extents
     admit(incoming + new_manifest <= budget.storage and needed_objects <= budget.objects
-          and incoming + sum(unique.values()) + new_manifest + len(raw) <= budget.transfer,
-          "full publication budget")
+          and transfer <= budget.transfer, "full publication and requested restoration budget")
     for k, n in unique.items():
         if k not in existing:
             p, offset, size = locations[k]
@@ -395,8 +416,18 @@ def restore(store, key, target_root, *, binding, parent, source, budget):
             native = json.loads((stage / "manifest.json").read_bytes())
         except (UnicodeError, ValueError) as e:
             raise Integrity("restored native manifest parse") from e
-        check((stage / "COMPLETE").read_text() == doc["files"]["manifest.json"]["sha256"]
-              and native["identity"] == binding and native["step"] == doc["step"], "restored native binding")
+        check(isinstance(native, dict) and isinstance(native.get("files"), dict)
+              and (stage / "COMPLETE").read_text() == doc["files"]["manifest.json"]["sha256"]
+              and native.get("identity") == binding and native.get("step") == doc["step"],
+              "restored native binding")
+        # A cryptographically valid CAS manifest is not sufficient: it must
+        # describe exactly the native generation that its COMPLETE marker binds.
+        native_files = native["files"]
+        check(set(native_files) == set(doc["files"]) - {"manifest.json", "COMPLETE"},
+              "restored native membership")
+        for name, declared in native_files.items():
+            spec = doc["files"][name]
+            check(declared == [spec["size"], spec["sha256"]], "restored native shard binding")
         sync_dir(stage)
         # Exclusive executor/Journal lease required. Never replace an existing generation.
         check(not target.exists(), "restore collision")
@@ -417,3 +448,24 @@ def restore_first(store, ordered_ids, target_root, *, binding, parent, source, b
         except Integrity:
             failures.append(key)
     raise Integrity("no verified committed generation")
+
+
+def publish_and_restore(store, folder, target_root, *, binding, parent, source,
+                        previous, budget, layout="tensor"):
+    """Admit publication AND independent byte-exact restore before the first write.
+
+    Caller must hold the same exclusive private executor lease until both
+    complete. Native optimizer/model continuation is a separate required test.
+    A failure after publication leaves the immutable root intact; the caller
+    may retry exact restoration after fresh admission, never silently promote.
+    """
+    root = Path(target_root)
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    identity, publication = publish(store, folder, binding=binding, parent=parent,
+        source=source, previous=previous, budget=budget, layout=layout, restore_root=root)
+    restored, doc = restore(store, identity, root, binding=binding, parent=parent,
+                            source=source, budget=budget)
+    return identity, restored, dict(publication=publication,
+        restored_bytes=sum(f["size"] for f in doc["files"].values()),
+        byte_exact_verified=True, native_continuation_verified=False,
+        automatic_promotion=False)

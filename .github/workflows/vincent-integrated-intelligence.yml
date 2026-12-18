@@ -9,6 +9,9 @@ on:
       - 'experiments/vincent_unified/**'
       - 'bridge/checkpoint_cas*'
       - 'tests/test_integrated_acceptance.py'
+      - 'verification/private_science.py'
+      - 'tests/test_private_science.py'
+      - 'bridge/test_checkpoint_cas_transport.py'
       - '.github/workflows/vincent-integrated-intelligence.yml'
 permissions:
   contents: read
@@ -60,6 +63,7 @@ jobs:
               "vri": ["tests.test_vri"],
               "acceptance-native": ["tests.test_integrated_acceptance", "tests.test_vri_native_integration", "tests.test_integrated_resource_guards",
                   "bridge.test_checkpoint_cas_v2", "bridge.test_checkpoint_cas_admission",
+                  "bridge.test_checkpoint_cas_transport", "tests.test_private_science",
                   "experiments.vincent_unified.test_rng_custody",
                   "experiments.vincent_unified.test_qualification_gate"],
           }

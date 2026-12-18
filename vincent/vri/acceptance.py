@@ -122,7 +122,7 @@ class AcceptanceLedger:
         check(self.db.execute("SELECT body FROM policy WHERE id=1").fetchone()[0]==body, "immutable policy")
         self.cpu,self.tokens,self.max_attempts=total_cpu_seconds,total_tokens,max_attempts
 
-    def reserve(self, plan):
+    def reserve(self, plan, *, admission_check=None):
         panels, items = validate_plan(plan)
         plan_id=digest(plan)
         self.db.execute("BEGIN IMMEDIATE")
@@ -131,6 +131,10 @@ class AcceptanceLedger:
             check(count<self.max_attempts and cpu+plan["budget"]["cpu_seconds"]<=self.cpu
                   and tokens+plan["budget"]["tokens"]<=self.tokens, "session resource admission denied")
             idx=count+1
+            # The independent private verifier may require a preregistered
+            # conservative power design under the exact adaptive alpha.
+            if admission_check is not None:
+                admission_check(0.05/(idx*(idx+1)))
             self.db.execute("INSERT INTO trials(idx,plan_id,candidate,body,cpu,tokens) VALUES(?,?,?,?,?,?)",
                 (idx,plan_id,plan["candidate"],json.dumps(plan,sort_keys=True),plan["budget"]["cpu_seconds"],plan["budget"]["tokens"]))
             for i in items:
