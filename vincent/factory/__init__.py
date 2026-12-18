@@ -2,7 +2,8 @@
 
 Provides modular architecture compilation, 16 trainable cognitive mechanisms,
 15-domain procedural curriculum generation, 11-mode failure-analysis diagnostics,
-12-axis sealed scientific evaluation, function-preserving progressive expansion,
+12-axis sealed scientific evaluation, function-preserving progressive expansion
+(including AntitheticResidualBranch eliminating step-0 inner gradient dead zones),
 fail-closed knowledge acquisition, unified training orchestration, bounded
 experiment search, and a 12-step autonomous scientific improvement loop
 compatible with VincentNativeLM and Unified.
@@ -12,6 +13,7 @@ no private checkpoint exposure, and no unverified dataset admission.
 """
 from __future__ import annotations
 
+from .antithetic import AntitheticResidualBranch
 from .cognitive import (
     COGNITIVE_REGISTRY,
     DETERMINISTIC_UTILITY_REGISTRY,
@@ -104,6 +106,7 @@ __all__ = [
     "model_state_digest",
     "assert_public_cpu_isolation",
     "require",
+    "AntitheticResidualBranch",
     "ArchitectureSpec",
     "ComponentSpec",
     "ArchitectureRegistry",

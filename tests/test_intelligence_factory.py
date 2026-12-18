@@ -1,7 +1,8 @@
 """Comprehensive automated regression suite for Vincent Intelligence Factory.
 
-Tests all 12 Factory subsystems, fail-closed safety invariants, real 27-bank /
-56-block VincentNativeLM compatibility, and the end-to-end synthetic demo.
+Tests all 12 Factory subsystems, AntitheticResidualBranch step-0 preservation &
+gradient flow, fail-closed safety invariants, real 27-bank / 56-block
+VincentNativeLM compatibility, and the end-to-end synthetic demo.
 Runs strictly on authorized public CPU without external APIs or private weights.
 """
 from __future__ import annotations
@@ -17,6 +18,7 @@ from vincent.factory import (
     DETERMINISTIC_UTILITY_REGISTRY,
     DOMAINS,
     FAILURE_MODES,
+    AntitheticResidualBranch,
     ArchitectureCompiler,
     ArchitectureSpec,
     ComponentSpec,
@@ -81,6 +83,29 @@ class TestArchitectureCompiler(unittest.TestCase):
         self.assertGreater(rep["added_parameters"], 0)
         compiler.detach_from_native(model, "factory_wm")
         self.assertFalse(hasattr(model, "factory_wm"))
+
+    def test_antithetic_residual_branch_exact_step0_and_native_attach(self) -> None:
+        branch = AntitheticResidualBranch(d_model=32, rank=12, seed=261218)
+        chk = branch.verify_step0_and_gradients()
+        self.assertTrue(chk["exact_step0_preserved"])
+        self.assertEqual(chk["step0_max_abs_diff"], 0.0)
+        self.assertTrue(chk["down_grad_nonzero"])
+        self.assertTrue(chk["up_grad_nonzero"])
+        self.assertTrue(chk["ref_frozen"])
+
+        compiler = ArchitectureCompiler()
+        compiler.registry.register_component("antithetic_residual_branch", AntitheticResidualBranch)
+        native_spec = compiler.registry.get_template("vincent-native-617m-canonical")
+        native_model, _ = compiler.compile(native_spec, seed=261218, native_scale=0.03)
+        rep = compiler.attach_to_native(
+            native_model,
+            ComponentSpec(name="factory_anti", kind="antithetic_residual_branch", kwargs={"rank": 12}),
+            verify_preservation=True,
+        )
+        self.assertTrue(rep["function_preserved"])
+        self.assertEqual(rep["max_abs_logit_diff"], 0.0)
+        compiler.detach_from_native(native_model, "factory_anti")
+        self.assertFalse(hasattr(native_model, "factory_anti"))
 
 
 class TestCognitiveLibrary(unittest.TestCase):
@@ -331,4 +356,4 @@ class TestOrchestrationSearchAndDemo(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main()
