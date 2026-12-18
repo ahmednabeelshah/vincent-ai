@@ -41,6 +41,10 @@ jobs:
           if not unittest.TextTestRunner(verbosity=2).run(tests).wasSuccessful():
               raise SystemExit(1)
           PY
+      - name: Check user commands from clean processes
+        run: |
+          python -m vincent.lab predict trading '{"quantity":3,"entry":102,"exit":111,"fee_per_side":1,"funding":2}'
+          python -m vincent.lab sequence 'keep unique then sort descending then double values' '[3,1,3,-2]'
       - name: Matched trading context intervention
         if: contains(github.event.head_commit.message, '[trace-study]')
         run: |

@@ -1,0 +1,56 @@
+name: Vincent learn from a public fixture
+on:
+  push:
+    branches: [research/vincent-unified-autonomous-lab]
+    paths: ['lab_requests/current.json']
+permissions:
+  contents: read
+concurrency:
+  group: vincent-inbox
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Check isolation and install CPU lock
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Infer an isolated candidate and test restart
+        run: |
+          timeout 90s python - <<'PY'
+          from experiments.v9b_engine.resources import enter
+          print("ADMISSION",enter(threads=2),flush=True)
+          from vincent.lab.cli import learn,read
+          from vincent.lab.engine import encode
+          from pathlib import Path
+          request=read('lab_requests/current.json')
+          learn(request,'evidence',limit=2)
+          result=learn(request,'evidence')
+          assert result['frozen']
+          assert learn(request,'evidence')==result
+          print("INBOX",encode(result))
+          if result['dev_exact']:
+              skill=read(Path('evidence')/result['request']/'skills.json')
+              print("NEW_SKILL",encode(skill))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vincent-public-candidate
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30

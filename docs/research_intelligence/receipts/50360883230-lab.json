@@ -1,0 +1,326 @@
+{
+  "source": "6df17be9355921a705dc8610f680cba7eef288c8",
+  "run_id": 50360883230,
+  "job_id": 155362331840,
+  "tests": "2",
+  "admission": "ADMISSION {'cpu_count': 2, 'address_limit': 13368595456, 'torch': '2.11.0+cpu', 'python': '3.12.16', 'profile': 'github-public', 'available_bytes': 15727759360, 'budget_ceiling': 13368595456}",
+  "artifact": "https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50360883230/artifacts/17255433753",
+  "result": {
+    "preflight": {
+      "direct96": {
+        "admitted": true,
+        "include_trace": false,
+        "max_seq_len": 96,
+        "max_new_tokens": 8,
+        "items_checked": 360,
+        "max_prompt_tokens": 86,
+        "max_target_tokens_with_eos": 5,
+        "max_full_train_tokens": 90,
+        "failure_count": 0,
+        "sample_failures": []
+      },
+      "direct192": {
+        "admitted": true,
+        "include_trace": false,
+        "max_seq_len": 192,
+        "max_new_tokens": 8,
+        "items_checked": 360,
+        "max_prompt_tokens": 86,
+        "max_target_tokens_with_eos": 5,
+        "max_full_train_tokens": 90,
+        "failure_count": 0,
+        "sample_failures": []
+      },
+      "trace192": {
+        "admitted": true,
+        "include_trace": true,
+        "max_seq_len": 192,
+        "max_new_tokens": 72,
+        "items_checked": 360,
+        "max_prompt_tokens": 86,
+        "max_target_tokens_with_eos": 54,
+        "max_full_train_tokens": 139,
+        "failure_count": 0,
+        "sample_failures": []
+      }
+    },
+    "seeds": [
+      71011,
+      71023,
+      71039,
+      71047,
+      71059
+    ],
+    "steps": 64,
+    "batch": 12,
+    "binding": "bbd4ba944aa4dbfec4547a679db6fa3650318e10cb8070f66d416c96eae3e887",
+    "scope": "synthetic generated final answers only, unequal supervision, exploratory",
+    "budgets": {
+      "direct96": [
+        {
+          "supervised": 2259,
+          "nonpad": 66771,
+          "dense": 72960
+        },
+        {
+          "supervised": 2247,
+          "nonpad": 66759,
+          "dense": 72960
+        },
+        {
+          "supervised": 2214,
+          "nonpad": 66726,
+          "dense": 72960
+        },
+        {
+          "supervised": 2265,
+          "nonpad": 66777,
+          "dense": 72960
+        },
+        {
+          "supervised": 2275,
+          "nonpad": 66787,
+          "dense": 72960
+        }
+      ],
+      "direct192": [
+        {
+          "supervised": 2259,
+          "nonpad": 66771,
+          "dense": 146688
+        },
+        {
+          "supervised": 2247,
+          "nonpad": 66759,
+          "dense": 146688
+        },
+        {
+          "supervised": 2214,
+          "nonpad": 66726,
+          "dense": 146688
+        },
+        {
+          "supervised": 2265,
+          "nonpad": 66777,
+          "dense": 146688
+        },
+        {
+          "supervised": 2275,
+          "nonpad": 66787,
+          "dense": 146688
+        }
+      ],
+      "trace192": [
+        {
+          "supervised": 35684,
+          "nonpad": 100196,
+          "dense": 146688
+        },
+        {
+          "supervised": 35670,
+          "nonpad": 100182,
+          "dense": 146688
+        },
+        {
+          "supervised": 35585,
+          "nonpad": 100097,
+          "dense": 146688
+        },
+        {
+          "supervised": 35739,
+          "nonpad": 100251,
+          "dense": 146688
+        },
+        {
+          "supervised": 35772,
+          "nonpad": 100284,
+          "dense": 146688
+        }
+      ]
+    },
+    "correct": {
+      "dev": {
+        "direct96": {
+          "positive": 0,
+          "negative": 3,
+          "zero": 24
+        },
+        "direct192": {
+          "positive": 0,
+          "negative": 3,
+          "zero": 24
+        },
+        "trace192": {
+          "positive": 0,
+          "negative": 0,
+          "zero": 0
+        }
+      },
+      "confirmation": {
+        "direct96": {
+          "positive": 0,
+          "negative": 4,
+          "zero": 48
+        },
+        "direct192": {
+          "positive": 0,
+          "negative": 4,
+          "zero": 48
+        },
+        "trace192": {
+          "positive": 0,
+          "negative": 0,
+          "zero": 0
+        }
+      },
+      "ood": {
+        "direct96": {
+          "positive": 0,
+          "negative": 0,
+          "zero": 40
+        },
+        "direct192": {
+          "positive": 0,
+          "negative": 0,
+          "zero": 40
+        },
+        "trace192": {
+          "positive": 0,
+          "negative": 0,
+          "zero": 0
+        }
+      },
+      "retention": {
+        "direct96": {
+          "positive": 0,
+          "negative": 1,
+          "zero": 32
+        },
+        "direct192": {
+          "positive": 0,
+          "negative": 1,
+          "zero": 32
+        },
+        "trace192": {
+          "positive": 0,
+          "negative": 0,
+          "zero": 0
+        }
+      }
+    },
+    "comparisons": [
+      {
+        "split": "dev",
+        "control": "direct96",
+        "question_clusters": 36,
+        "paired_seeds": 5,
+        "mean_delta": -0.15,
+        "ci95_low": -0.2166667,
+        "ci95_high": -0.0944444,
+        "two_sided_signflip_p": 0.00048804,
+        "resamples": 2048,
+        "sampling_unit": "independent_heldout_question",
+        "holm_p": 0.00390432
+      },
+      {
+        "split": "dev",
+        "control": "direct192",
+        "question_clusters": 36,
+        "paired_seeds": 5,
+        "mean_delta": -0.15,
+        "ci95_low": -0.2166667,
+        "ci95_high": -0.0944444,
+        "two_sided_signflip_p": 0.00048804,
+        "resamples": 2048,
+        "sampling_unit": "independent_heldout_question",
+        "holm_p": 0.00390432
+      },
+      {
+        "split": "confirmation",
+        "control": "direct96",
+        "question_clusters": 72,
+        "paired_seeds": 5,
+        "mean_delta": -0.1444444,
+        "ci95_low": -0.1916667,
+        "ci95_high": -0.1027778,
+        "two_sided_signflip_p": 0.00048804,
+        "resamples": 2048,
+        "sampling_unit": "independent_heldout_question",
+        "holm_p": 0.00390432
+      },
+      {
+        "split": "confirmation",
+        "control": "direct192",
+        "question_clusters": 72,
+        "paired_seeds": 5,
+        "mean_delta": -0.1444444,
+        "ci95_low": -0.1916667,
+        "ci95_high": -0.1027778,
+        "two_sided_signflip_p": 0.00048804,
+        "resamples": 2048,
+        "sampling_unit": "independent_heldout_question",
+        "holm_p": 0.00390432
+      },
+      {
+        "split": "ood",
+        "control": "direct96",
+        "question_clusters": 60,
+        "paired_seeds": 5,
+        "mean_delta": -0.1333333,
+        "ci95_low": -0.18,
+        "ci95_high": -0.0866667,
+        "two_sided_signflip_p": 0.00048804,
+        "resamples": 2048,
+        "sampling_unit": "independent_heldout_question",
+        "holm_p": 0.00390432
+      },
+      {
+        "split": "ood",
+        "control": "direct192",
+        "question_clusters": 60,
+        "paired_seeds": 5,
+        "mean_delta": -0.1333333,
+        "ci95_low": -0.18,
+        "ci95_high": -0.0866667,
+        "two_sided_signflip_p": 0.00048804,
+        "resamples": 2048,
+        "sampling_unit": "independent_heldout_question",
+        "holm_p": 0.00390432
+      },
+      {
+        "split": "retention",
+        "control": "direct96",
+        "question_clusters": 48,
+        "paired_seeds": 5,
+        "mean_delta": -0.1375,
+        "ci95_low": -0.1958333,
+        "ci95_high": -0.0875,
+        "two_sided_signflip_p": 0.00048804,
+        "resamples": 2048,
+        "sampling_unit": "independent_heldout_question",
+        "holm_p": 0.00390432
+      },
+      {
+        "split": "retention",
+        "control": "direct192",
+        "question_clusters": 48,
+        "paired_seeds": 5,
+        "mean_delta": -0.1375,
+        "ci95_low": -0.1958333,
+        "ci95_high": -0.0875,
+        "two_sided_signflip_p": 0.00048804,
+        "resamples": 2048,
+        "sampling_unit": "independent_heldout_question",
+        "holm_p": 0.00390432
+      }
+    ],
+    "elapsed": 20.046600695000052,
+    "auto_promoted": false,
+    "resources": {
+      "virtual": 814813184,
+      "rss": 415707136,
+      "peak_virtual": 861175808,
+      "peak_rss": 415707136
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "columns": {
+    "composition": [
+      "factor",
+      "left",
+      "right",
+      "offset"
+    ],
+    "inventory": [
+      "demand",
+      "stock",
+      "incoming"
+    ],
+    "motion": [
+      "initial",
+      "velocity",
+      "time",
+      "half_acceleration"
+    ],
+    "routing": [
+      "condition",
+      "positive_branch",
+      "other_branch"
+    ],
+    "trading": [
+      "quantity",
+      "entry",
+      "exit",
+      "fee_per_side",
+      "funding"
+    ]
+  },
+  "models": {
+    "composition": {
+      "families": [
+        "product",
+        "switch"
+      ],
+      "weights": {
+        "pos(x3)*x3": 2,
+        "x0*x1": 1,
+        "x0*x2": -1,
+        "x3": -1
+      },
+      "width": 4
+    },
+    "inventory": {
+      "families": [
+        "hinge"
+      ],
+      "weights": {
+        "abs(x0-x1)": 0.5000000000000001,
+        "x0": 0.5000000000000006,
+        "x1": -0.49999999999999983,
+        "x2": 0.9999999999999993
+      },
+      "width": 3
+    },
+    "motion": {
+      "families": [
+        "cubic",
+        "product"
+      ],
+      "weights": {
+        "x0": 1,
+        "x1*x2": 1,
+        "x2*x2*x3": 1
+      },
+      "width": 4
+    },
+    "routing": {
+      "families": [
+        "switch"
+      ],
+      "weights": {
+        "pos(x0)*x1": 1,
+        "pos(x0)*x2": -1,
+        "x2": 1
+      },
+      "width": 3
+    },
+    "trading": {
+      "families": [
+        "product"
+      ],
+      "weights": {
+        "x0*x1": -1,
+        "x0*x2": 1,
+        "x0*x3": -2,
+        "x4": -1
+      },
+      "width": 5
+    }
+  },
+  "scope": "public_synthetic_research_only",
+  "seed": 118033,
+  "version": 1
+}

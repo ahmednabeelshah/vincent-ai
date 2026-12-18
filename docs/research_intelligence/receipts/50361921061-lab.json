@@ -1,0 +1,1227 @@
+{
+  "source": "b9c98f4f13aadcfcef6cf659564e34d8c51d38ea",
+  "run_id": 50361921061,
+  "job_id": 155365900754,
+  "tests": "14",
+  "admission": "ADMISSION {'cpu_count': 2, 'address_limit': 13395236659, 'torch': '2.11.0+cpu', 'python': '3.12.16', 'profile': 'github-public', 'available_bytes': 15759101952, 'budget_ceiling': 13395236659}",
+  "artifact": "https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50361921061/artifacts/17256311803",
+  "result": {
+    "freeze": {
+      "digest": "a62690d47f8acc04fb31f294b2474055196746d9d8af18b7bd3c356703662bf0",
+      "seconds": 11.651558568000041,
+      "seeds": [
+        {
+          "accepted": 9,
+          "experiments": 10,
+          "head": "08331d5df21e5aa9c4003c437c6d53531994b81366ffdf4a7deaa9b321f89a47",
+          "neural_updates": 360,
+          "seed": 118033
+        },
+        {
+          "accepted": 10,
+          "experiments": 12,
+          "head": "598a56f94425a5d0b1c89e0bd7d905834a14dac65ad1833a7b31fe6f02562954",
+          "neural_updates": 432,
+          "seed": 118043
+        },
+        {
+          "accepted": 9,
+          "experiments": 12,
+          "head": "89d69900a5602fdaf569726ef8fa8ce86eabeb351b6521fc48071bbd4ff56012",
+          "neural_updates": 432,
+          "seed": 118051
+        },
+        {
+          "accepted": 11,
+          "experiments": 14,
+          "head": "350af21aba2fc9881ac2fc439754cbb9c5174872d0ab6d3645a740033c420c54",
+          "neural_updates": 504,
+          "seed": 118057
+        }
+      ]
+    },
+    "evaluation": {
+      "auto_promoted": false,
+      "autonomous_trials": [
+        10,
+        12,
+        12,
+        14
+      ],
+      "bundle_digest": "474b6a2dc34fe9e1f87f451dc29c4db0618d53dbcf7f7505f4a4a4f83ca1098d",
+      "frozen_digest": "a62690d47f8acc04fb31f294b2474055196746d9d8af18b7bd3c356703662bf0",
+      "private_updates": 0,
+      "questions_per_panel": 96,
+      "random_trials": [
+        17,
+        13,
+        12,
+        21
+      ],
+      "refits": [
+        25,
+        30,
+        25,
+        40
+      ],
+      "resources": {
+        "peak_rss": 392634368,
+        "peak_virtual": 712200192,
+        "rss": 392634368,
+        "virtual": 712200192
+      },
+      "scientific_acceptance": false,
+      "scope": "public, structured numeric inputs, synthetic, exploratory",
+      "scores": {
+        "composition/confirmation": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            96,
+            96,
+            96,
+            96
+          ]
+        },
+        "composition/ood": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            96,
+            96,
+            96,
+            96
+          ]
+        },
+        "composition/retention": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            96,
+            96,
+            96,
+            96
+          ]
+        },
+        "inventory/confirmation": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            0,
+            96,
+            96,
+            96
+          ]
+        },
+        "inventory/ood": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            0,
+            96,
+            96,
+            96
+          ]
+        },
+        "inventory/retention": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            0,
+            96,
+            96,
+            96
+          ]
+        },
+        "motion/confirmation": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            96,
+            0,
+            96,
+            96
+          ]
+        },
+        "motion/ood": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            96,
+            0,
+            96,
+            96
+          ]
+        },
+        "motion/retention": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            96,
+            0,
+            96,
+            96
+          ]
+        },
+        "routing/confirmation": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            96,
+            96,
+            96,
+            96
+          ]
+        },
+        "routing/ood": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            96,
+            96,
+            96,
+            96
+          ]
+        },
+        "routing/retention": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            96,
+            96,
+            96,
+            96
+          ]
+        },
+        "trading/confirmation": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            96,
+            96,
+            96,
+            96
+          ]
+        },
+        "trading/ood": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            96,
+            96,
+            96,
+            18
+          ]
+        },
+        "trading/retention": {
+          "adaptive": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "all_terms": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "greedy": [
+            96,
+            96,
+            96,
+            96
+          ],
+          "linear": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "random": [
+            96,
+            96,
+            96,
+            96
+          ]
+        }
+      },
+      "tests": [
+        [
+          "trading/confirmation",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "trading/confirmation",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "trading/confirmation",
+          "random",
+          0,
+          1,
+          false
+        ],
+        [
+          "trading/confirmation",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "trading/ood",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "trading/ood",
+          "all_terms",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "trading/ood",
+          "random",
+          0.203125,
+          0.0292824,
+          true
+        ],
+        [
+          "trading/ood",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "trading/retention",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "trading/retention",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "trading/retention",
+          "random",
+          0,
+          1,
+          false
+        ],
+        [
+          "trading/retention",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "inventory/confirmation",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "inventory/confirmation",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "inventory/confirmation",
+          "random",
+          0.25,
+          0.0292824,
+          true
+        ],
+        [
+          "inventory/confirmation",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "inventory/ood",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "inventory/ood",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "inventory/ood",
+          "random",
+          0.25,
+          0.0292824,
+          true
+        ],
+        [
+          "inventory/ood",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "inventory/retention",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "inventory/retention",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "inventory/retention",
+          "random",
+          0.25,
+          0.0292824,
+          true
+        ],
+        [
+          "inventory/retention",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "motion/confirmation",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "motion/confirmation",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "motion/confirmation",
+          "random",
+          0.25,
+          0.0292824,
+          true
+        ],
+        [
+          "motion/confirmation",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "motion/ood",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "motion/ood",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "motion/ood",
+          "random",
+          0.25,
+          0.0292824,
+          true
+        ],
+        [
+          "motion/ood",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "motion/retention",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "motion/retention",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "motion/retention",
+          "random",
+          0.25,
+          0.0292824,
+          true
+        ],
+        [
+          "motion/retention",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "routing/confirmation",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "routing/confirmation",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "routing/confirmation",
+          "random",
+          0,
+          1,
+          false
+        ],
+        [
+          "routing/confirmation",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "routing/ood",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "routing/ood",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "routing/ood",
+          "random",
+          0,
+          1,
+          false
+        ],
+        [
+          "routing/ood",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "routing/retention",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "routing/retention",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "routing/retention",
+          "random",
+          0,
+          1,
+          false
+        ],
+        [
+          "routing/retention",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "composition/confirmation",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "composition/confirmation",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "composition/confirmation",
+          "random",
+          0,
+          1,
+          false
+        ],
+        [
+          "composition/confirmation",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "composition/ood",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "composition/ood",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "composition/ood",
+          "random",
+          0,
+          1,
+          false
+        ],
+        [
+          "composition/ood",
+          "greedy",
+          0,
+          1,
+          false
+        ],
+        [
+          "composition/retention",
+          "linear",
+          1,
+          0.0292824,
+          true
+        ],
+        [
+          "composition/retention",
+          "all_terms",
+          0,
+          1,
+          false
+        ],
+        [
+          "composition/retention",
+          "random",
+          0,
+          1,
+          false
+        ],
+        [
+          "composition/retention",
+          "greedy",
+          0,
+          1,
+          false
+        ]
+      ]
+    },
+    "programs": [
+      {
+        "digest": "8ef45f60639cdd1c6a6f90e8f1682d15d62fa95e260ed74e63cd72668a13379a",
+        "history": [
+          {
+            "queries": 24,
+            "rolled_back": false,
+            "unresolved": 20,
+            "valid": 24
+          },
+          {
+            "queries": 44,
+            "rolled_back": false,
+            "unresolved": 0,
+            "valid": 24
+          }
+        ],
+        "results": {
+          "known/1": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "known/10": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "known/3": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "known/6": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/1": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/10": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/3": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/6": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          }
+        },
+        "seed": 82937,
+        "updates": 80
+      },
+      {
+        "digest": "00a039d8c00ef005d75338e0c6b5c74cb40b476c12f6d541163ff4b62d06c38d",
+        "history": [
+          {
+            "queries": 24,
+            "rolled_back": false,
+            "unresolved": 20,
+            "valid": 24
+          },
+          {
+            "queries": 44,
+            "rolled_back": false,
+            "unresolved": 0,
+            "valid": 24
+          }
+        ],
+        "results": {
+          "known/1": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "known/10": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "known/3": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "known/6": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/1": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/10": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/3": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/6": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          }
+        },
+        "seed": 82939,
+        "updates": 80
+      },
+      {
+        "digest": "aece1ebe62b524f04b821e225b822c9ba5a7db9b6ba21089a50fde575cb87e38",
+        "history": [
+          {
+            "queries": 24,
+            "rolled_back": false,
+            "unresolved": 20,
+            "valid": 24
+          },
+          {
+            "queries": 44,
+            "rolled_back": false,
+            "unresolved": 0,
+            "valid": 24
+          }
+        ],
+        "results": {
+          "known/1": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "known/10": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "known/3": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "known/6": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/1": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/10": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/3": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/6": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          }
+        },
+        "seed": 82963,
+        "updates": 80
+      },
+      {
+        "digest": "ff4dde6bec67b18e0957cda54412b5554ee304e9fb5639543b6aa2cde0858667",
+        "history": [
+          {
+            "queries": 24,
+            "rolled_back": false,
+            "unresolved": 20,
+            "valid": 24
+          },
+          {
+            "queries": 44,
+            "rolled_back": false,
+            "unresolved": 0,
+            "valid": 24
+          }
+        ],
+        "results": {
+          "known/1": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "known/10": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "known/3": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "known/6": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/1": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/10": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/3": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          },
+          "rephrased/6": {
+            "answers": 96,
+            "n": 96,
+            "programs": 96
+          }
+        },
+        "seed": 82981,
+        "updates": 80
+      }
+    ]
+  }
+}
