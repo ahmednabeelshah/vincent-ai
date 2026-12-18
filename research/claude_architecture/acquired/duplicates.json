@@ -1,0 +1,64 @@
+[
+  {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "paths": [
+      "github.com/huggingface/smolagents/tests/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/src/minisweagent/agents/utils/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/src/minisweagent/environments/extra/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/src/minisweagent/models/extra/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/src/minisweagent/models/utils/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/src/minisweagent/py.typed",
+      "github.com/SWE-agent/mini-swe-agent/src/minisweagent/run/benchmarks/utils/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/src/minisweagent/run/extra/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/src/minisweagent/utils/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/tests/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/tests/agents/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/tests/config/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/tests/environments/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/tests/models/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/tests/run/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/tests/test_data/__init__.py",
+      "github.com/SWE-agent/mini-swe-agent/tests/utils/__init__.py",
+      "github.com/SWE-agent/SWE-ReX/src/swerex/deployment/hooks/__init__.py",
+      "github.com/SWE-agent/SWE-ReX/src/swerex/py.typed",
+      "github.com/SWE-agent/SWE-ReX/src/swerex/runtime/__init__.py",
+      "github.com/SWE-agent/SWE-ReX/src/swerex/utils/__init__.py",
+      "github.com/SWE-agent/SWE-ReX/tests/__init__.py"
+    ]
+  },
+  {
+    "sha256": "7e77bd4b0fbe92c852b97466db8b0a0962daef5b2e5f00ce232705bad9263b29",
+    "paths": [
+      "github.com/microsoft/LLMLingua/experiments/llmlingua2/data_collection/utils.py",
+      "github.com/microsoft/LLMLingua/experiments/llmlingua2/evaluation/utils.py"
+    ]
+  },
+  {
+    "sha256": "35d83d89e663e3dc35d880f09399ec4b38969c1faedd8da9f65fc0d605ab9c79",
+    "paths": [
+      "github.com/SWE-agent/mini-swe-agent/.github/dependabot.yml",
+      "github.com/SWE-agent/SWE-ReX/.github/dependabot.yml"
+    ]
+  },
+  {
+    "sha256": "81299815a04dc5b7547f4a9ff756eed64d52958e0fb0f32ee846606d9d69c507",
+    "paths": [
+      "github.com/SWE-agent/mini-swe-agent/docs/assets/bubbles.css",
+      "github.com/SWE-agent/SWE-ReX/docs/css/bubbles.css"
+    ]
+  },
+  {
+    "sha256": "00b3ae5c3a0c48fa4a838f2eca2316bcf25eff1d303c478b77cdcf1e82a5eb35",
+    "paths": [
+      "github.com/SWE-agent/mini-swe-agent/docs/assets/mkdocstrings.css",
+      "github.com/SWE-agent/SWE-ReX/docs/css/mkdocstrings.css"
+    ]
+  },
+  {
+    "sha256": "59e5d1609c91f918dc2873bd738e9fc624464a9c0c7b0c03b6cc977afb392a7a",
+    "paths": [
+      "github.com/SWE-agent/mini-swe-agent/docs/assets/navigation_cards.css",
+      "github.com/SWE-agent/SWE-ReX/docs/css/navigation_cards.css"
+    ]
+  }
+]

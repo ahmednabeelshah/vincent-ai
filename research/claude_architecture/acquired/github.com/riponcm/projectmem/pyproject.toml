@@ -1,0 +1,89 @@
+[build-system]
+requires = ["hatchling>=1.18,<1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "projectmem"
+version = "0.3.7"
+description = "Coding agent memory — local-first memory and judgment for AI coding agents. One MCP server for every project; warns before repeating failed fixes."
+authors = [{ name = "Ripon Chandra Malo" }]
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = [
+  # Phrase-based: single generic words ("ai", "memory") cannot rank on PyPI.
+  # "coding-agent-memory" is the canonical phrase the docs and site all use;
+  # it also contains "agent-memory" as a substring, so it carries the category.
+  "coding-agent-memory", "ai-coding-agent-memory", "agent-memory",
+  "ai-agent-memory", "ai-coding-memory", "agentic-memory", "llm-memory",
+  "memory-for-ai-coding-agents", "persistent-memory", "project-memory",
+  "mcp", "mcp-server", "model-context-protocol", "memory-mcp",
+  "claude", "claude-code", "claude-desktop", "cursor", "codex",
+  "coding-agent", "ai-pair-programming",
+  "local-first", "developer-tools", "pre-commit", "ai-memory",
+]
+dependencies = [
+  "typer>=0.12",
+  "mcp>=1.0,<3",
+  "watchdog>=4.0",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Documentation",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8",
+  "ruff>=0.4",
+]
+
+[project.urls]
+Homepage = "https://projectmem.dev"
+Repository = "https://github.com/riponcm/projectmem"
+Documentation = "https://projectmem.dev/guide"
+Changelog = "https://projectmem.dev/changelog"
+Issues = "https://github.com/riponcm/projectmem/issues"
+Paper = "https://arxiv.org/abs/2606.12329"
+
+[project.scripts]
+projectmem = "projectmem.cli:main"
+pjm = "projectmem.cli:main"
+pjm-mcp = "projectmem.mcp_server:main"
+pjm-edit-hook = "projectmem.edit_hook:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/projectmem"]
+
+[tool.hatch.build.targets.sdist]
+# An allowlist, not a denylist: hatch otherwise packs every file git does not
+# ignore, so a local untracked folder (paper drafts, scratch data) would ship
+# to PyPI the moment someone builds in a working checkout. Marketing assets are
+# linked from GitHub in the README, so brand/ stays out too.
+only-include = [
+  "src",
+  "tests",
+  "README.md",
+  "LICENSE",
+  "CHANGELOG.md",
+  "SECURITY.md",
+  "TUTORIAL.md",
+  "llms.txt",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"

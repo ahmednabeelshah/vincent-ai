@@ -1,0 +1,87 @@
+{
+  "total": {
+    "files": 640,
+    "bytes": 14223535,
+    "code_lines": 85784,
+    "unique_sha256": 614,
+    "duplicate_groups": 6,
+    "additional_duplicate_copies": 26
+  },
+  "sources": [
+    {
+      "repo": "SWE-agent/SWE-ReX",
+      "upstream_commit": "5c995c365dfb1fd5bc56fda688be5d8538f9931f",
+      "upstream_tree_sha": "c81ed793f80bb9108b71969c78bb19d42deaa1a9",
+      "destination_tree_sha": "c81ed793f80bb9108b71969c78bb19d42deaa1a9",
+      "tree_identical": true,
+      "license": "MIT",
+      "license_path": "LICENSE.txt",
+      "files": 95,
+      "upstream_files": 95,
+      "bytes": 1834657,
+      "code_lines": 4923,
+      "submodules": [],
+      "missing": []
+    },
+    {
+      "repo": "SWE-agent/mini-swe-agent",
+      "upstream_commit": "42ca5f0b0fa4ea3d5efb1842e7a5f74b9f7917da",
+      "upstream_tree_sha": "a4d92a62b79e0d96fcff9315fe87aebbe4540a6f",
+      "destination_tree_sha": "a4d92a62b79e0d96fcff9315fe87aebbe4540a6f",
+      "tree_identical": true,
+      "license": "MIT",
+      "license_path": "LICENSE.md",
+      "files": 223,
+      "upstream_files": 223,
+      "bytes": 1542097,
+      "code_lines": 15803,
+      "submodules": [],
+      "missing": []
+    },
+    {
+      "repo": "microsoft/LLMLingua",
+      "upstream_commit": "2c6af3f84b9a8f85d6b0903ec13dbed26b7dccf8",
+      "upstream_tree_sha": "ad069466ba44834fb260414d91d7e188bbe25448",
+      "destination_tree_sha": "ad069466ba44834fb260414d91d7e188bbe25448",
+      "tree_identical": true,
+      "license": "MIT",
+      "license_path": "LICENSE",
+      "files": 74,
+      "upstream_files": 74,
+      "bytes": 4432403,
+      "code_lines": 6788,
+      "submodules": [],
+      "missing": []
+    },
+    {
+      "repo": "huggingface/smolagents",
+      "upstream_commit": "cc3bff97d2454bfaa40dd0f3fc1a9c47aac890e7",
+      "upstream_tree_sha": "b4c8967a212ed21522c0d14ec67bf8594a813725",
+      "destination_tree_sha": "b4c8967a212ed21522c0d14ec67bf8594a813725",
+      "tree_identical": true,
+      "license": "Apache-2.0",
+      "license_path": "LICENSE",
+      "files": 136,
+      "upstream_files": 136,
+      "bytes": 2312821,
+      "code_lines": 32246,
+      "submodules": [],
+      "missing": []
+    },
+    {
+      "repo": "riponcm/projectmem",
+      "upstream_commit": "d0d6f29d26e580d39640ed6c82a88f61d99eb739",
+      "upstream_tree_sha": "59d671ee602fc6dabdca8be185ae99dfce5c980b",
+      "destination_tree_sha": "59d671ee602fc6dabdca8be185ae99dfce5c980b",
+      "tree_identical": true,
+      "license": "MIT",
+      "license_path": "LICENSE",
+      "files": 112,
+      "upstream_files": 112,
+      "bytes": 4101557,
+      "code_lines": 26024,
+      "submodules": [],
+      "missing": []
+    }
+  ]
+}

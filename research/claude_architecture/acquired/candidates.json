@@ -1,0 +1,227 @@
+[
+  {
+    "repo": "SWE-agent/SWE-ReX",
+    "pin": "5c995c365dfb1fd5bc56fda688be5d8538f9931f",
+    "n": 95,
+    "bytes": 1834657,
+    "spdx": "MIT",
+    "license": "LICENSE.txt",
+    "truncated": false,
+    "disposition": "complete tree imported"
+  },
+  {
+    "repo": "SWE-agent/mini-swe-agent",
+    "pin": "42ca5f0b0fa4ea3d5efb1842e7a5f74b9f7917da",
+    "n": 223,
+    "bytes": 1542097,
+    "spdx": "MIT",
+    "license": "LICENSE.md",
+    "truncated": false,
+    "disposition": "complete tree imported"
+  },
+  {
+    "repo": "modelcontextprotocol/python-sdk",
+    "pin": "c1ba87894b7c6a2921d349e674ec4ffbb7f6abae",
+    "n": 1782,
+    "bytes": 16093578,
+    "spdx": "MIT",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "microsoft/LLMLingua",
+    "pin": "2c6af3f84b9a8f85d6b0903ec13dbed26b7dccf8",
+    "n": 74,
+    "bytes": 4432403,
+    "spdx": "MIT",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "complete tree imported"
+  },
+  {
+    "repo": "modelcontextprotocol/typescript-sdk",
+    "pin": "fae78de4b96fac9a5999e8dbbaf089750e60461f",
+    "n": 1394,
+    "bytes": 13478263,
+    "spdx": "NOASSERTION",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "huggingface/smolagents",
+    "pin": "cc3bff97d2454bfaa40dd0f3fc1a9c47aac890e7",
+    "n": 136,
+    "bytes": 2312821,
+    "spdx": "Apache-2.0",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "complete tree imported"
+  },
+  {
+    "repo": "anthropics/anthropic-cookbook",
+    "error": "TypeError: Cannot read properties of undefined (reading 'tree')",
+    "disposition": "metadata or tree fetch failed"
+  },
+  {
+    "repo": "langchain-ai/langgraph",
+    "pin": "452cf7cd7941c826eac700af27374650198dca13",
+    "n": 714,
+    "bytes": 14603585,
+    "spdx": "MIT",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "riponcm/projectmem",
+    "pin": "d0d6f29d26e580d39640ed6c82a88f61d99eb739",
+    "n": 112,
+    "bytes": 4101557,
+    "spdx": "MIT",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "complete tree imported"
+  },
+  {
+    "repo": "openai/openai-agents-python",
+    "pin": "bc66eb31a815c818e1b5c22a712114dfd0e725a2",
+    "n": 1765,
+    "bytes": 28973672,
+    "spdx": "MIT",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "openai/openai-agents-js",
+    "pin": "3f3d0a6880e666a9232229eb7d3efd54d513e417",
+    "n": 1699,
+    "bytes": 19935789,
+    "spdx": "MIT",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "VILA-Lab/Dive-into-Claude-Code",
+    "pin": "3f309448822848004352489f404cfe02160b3bd4",
+    "n": 29,
+    "bytes": 7164815,
+    "spdx": "NOASSERTION",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "excluded: noncommercial-sharealike rights require intended-use review"
+  },
+  {
+    "repo": "block/goose",
+    "error": "TypeError: Cannot read properties of undefined (reading 'tree')",
+    "disposition": "metadata or tree fetch failed"
+  },
+  {
+    "repo": "Aider-AI/aider",
+    "pin": "5dc9490bb35f9729ef2c95d00a19ccd30c26339c",
+    "n": 691,
+    "bytes": 77744649,
+    "spdx": "Apache-2.0",
+    "license": "LICENSE.txt",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "google-gemini/gemini-cli",
+    "pin": "d2cc59adf56107c77deb2bf633a1d4e4886e954a",
+    "n": 3084,
+    "bytes": 111591282,
+    "spdx": "Apache-2.0",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "anomalyco/opencode",
+    "error": "Error",
+    "disposition": "metadata or tree fetch failed"
+  },
+  {
+    "repo": "SWE-agent/SWE-agent",
+    "pin": "3ea751c087f32b16e039a2233dd6eefecef325d5",
+    "n": 409,
+    "bytes": 36068366,
+    "spdx": "MIT",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "cline/cline",
+    "pin": "9989d14323e87ca176c90916100e9437751b9129",
+    "n": 4585,
+    "bytes": 77246579,
+    "spdx": "Apache-2.0",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "microsoft/autogen",
+    "pin": "8390985108cb1e3881f5f7297765758d8ad2540c",
+    "n": 1837,
+    "bytes": 48345965,
+    "spdx": "CC-BY-4.0",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "letta-ai/letta",
+    "pin": "8816d3a8516893bfdc0fa14bfb1235226012e295",
+    "n": 12,
+    "bytes": 60526,
+    "spdx": "Apache-2.0",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "continuedev/continue",
+    "pin": "5522c6f44ca0ac3528b37244818fbfa39b5af470",
+    "n": 3058,
+    "bytes": 283463694,
+    "spdx": "Apache-2.0",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "OpenHands/OpenHands",
+    "pin": "a9112e5c417b365115159baeddf3cc2cc8284a17",
+    "n": 3142,
+    "bytes": 34655654,
+    "spdx": "MIT",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "mem0ai/mem0",
+    "pin": "01e71093f862b7a76d83384433f7be3a955da06e",
+    "n": 1843,
+    "bytes": 37386734,
+    "spdx": "Apache-2.0",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  },
+  {
+    "repo": "openai/codex",
+    "pin": "c52c62b6ba14fa7ff487096c9dab5fe525b551d2",
+    "n": 11367,
+    "bytes": 122867935,
+    "spdx": "Apache-2.0",
+    "license": "LICENSE",
+    "truncated": false,
+    "disposition": "not transferred: bounded connector throughput or license review pending"
+  }
+]
