@@ -70,7 +70,10 @@ class StreamAdam(Adam):
     Two independent SHA256 streams keep m/v byte order invariant across
     chunk sizes. Recovery rechecks persisted bytes, never trusts caches.
     """
-    def __init__(self, model, scratch, lr=3e-4, chunk=262144):
+    def __init__(self, model, scratch, lr=3e-4, chunk=262144, *, moment_policy="reference"):
+        check(moment_policy in ("reference", "sync", "hash", "write", "both"), "moment policy")
+        self.moment_policy = moment_policy
+        self.submitted_pairs = 0
         check(type(chunk) is int and 4096 <= chunk <= 2**22 and chunk % 4096 == 0, "chunk")
         super().__init__(model, lr, storage="paged", scratch=scratch)
         self.chunk = chunk
@@ -109,6 +112,20 @@ class StreamAdam(Adam):
     def apply(self, spool, max_norm=1.):
         check(not self.failed, "discard failed optimizer")
         self.failed = True
+        pipeline = None
+        if self.moment_policy != "reference":
+            from .moment_pipeline import MomentPipeline
+            pipeline = MomentPipeline(self.file, self.chunk, self.moment_policy)
+        try:
+            report = self._apply_chunks(spool, max_norm, pipeline)
+        finally:
+            if pipeline is not None:
+                pipeline.close()
+                self.submitted_pairs += pipeline.submitted
+        self.failed = False
+        return report
+
+    def _apply_chunks(self, spool, max_norm, pipeline):
         active = {n: p for n, p in self.params.items() if p.requires_grad}
         check(not spool.writing and list(active) == list(spool.params)
               and all(p is spool.params[n] for n, p in active.items())
@@ -144,17 +161,21 @@ class StreamAdam(Adam):
                 denom = v.sqrt().div_((1-.999**clock)**.5).add_(1e-8)
                 w.addcdiv_(m, denom, value=-(self.lr/(1-.9**clock)))
                 check(valid_range(w) and valid_range(m) and valid_range(v, True), "invalid update")
-                nm.update(view(m))
-                nv.update(view(v))
-                write_chunk(self.file, off, m)
-                write_chunk(self.file, off+p.nbytes, v)
+                if pipeline is None:
+                    nm.update(view(m))
+                    nv.update(view(v))
+                    write_chunk(self.file, off, m)
+                    write_chunk(self.file, off+p.nbytes, v)
+                else:
+                    pipeline.put(off, p.nbytes, m, v, (nm, nv))
+            if pipeline is not None:
+                pipeline.drain()
             check(raw.hexdigest() == spool.hashes[n], "gradient integrity")
             if clock > 1:
                 check((om.hexdigest(), ov.hexdigest()) == self.hashes[n], "moment integrity")
             self.hashes[n] = nm.hexdigest(), nv.hexdigest()
             self.count[n] = clock
             clipped[n], changed[n] = post.hexdigest(), before != digest(p)
-        self.failed = False
         return dict(norm=float(norm), coef=float(coef), changed=changed, clipped=clipped)
 
 
