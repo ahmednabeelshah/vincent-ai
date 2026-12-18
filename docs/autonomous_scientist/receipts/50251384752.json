@@ -2,14 +2,12 @@
   "scope": "phase3_public_synthetic_cpu_trading_generalization_research",
   "run_id": 50251384752,
   "head_sha": "56867fc3a69dc217b0dc2a5d20a08c0aed1adc78",
+  "review_ci_run_id": 50251384901,
   "conclusion": "success",
   "jobs": {
     "unit-tests": {
       "job_id": 154987343260,
-      "conclusion": "success",
-      "tests_passed": 12,
-      "tests_total": 12,
-      "wall_seconds": 135.494
+      "conclusion": "success"
     },
     "phase3-validate": {
       "job_id": 154987342972,
@@ -19,52 +17,36 @@
       "receipt_sha256": "353282720bb48e2213759906ef562b298d5187d89f285ac0e944005a67102d0b"
     }
   },
-  "key_scientific_findings": {
-    "policy_digest": "2377b0fadb9a8f2d3bc6c82905edbb00ee3535b1cbac9133b3a4087d95cc15fa",
-    "trading_generalization_study_3seed": {
-      "matched_seeds": [261218, 261235, 261257],
-      "matched_steps_per_seed": 32,
-      "matched_tokens_exact": true,
-      "tokens_per_arm": 171348,
-      "baseline_confirmation_accuracy": 0.0,
-      "baseline_retention_accuracy": 0.16667,
-      "strongest_control": "matched_residual_two_phase",
-      "strongest_control_accuracy": 0.25,
-      "arms_preserving_retention_strict": [
-        "first_divergence_credit",
-        "dual_rate_anchor_baseline",
-        "matched_residual_two_phase",
-        "antithetic_two_phase_consolidate"
-      ],
-      "arms_qualified_under_immutable_policy": [],
-      "negative_diagnostic_finding_preserved": "All 4 arms scored 0.000 on multi-digit signed trading PnL arithmetic under 32 direct-answer steps without trace supervision (include_trace=False), while acquiring 0.4722-0.5000 on causal with positive retention transfer (+0.194 to +0.222). Next Programme A test requires step-by-step trace supervision (include_trace=True) vs direct-answer control.",
-      "results": [
-        {"arm": "matched_residual_two_phase", "role": "control", "conf_acc": 0.25, "std": 0.05893, "worst_seed": 0.16667, "causal": 0.5, "trading": 0.0, "ret_acc": 0.38889, "ret_delta": 0.22222, "holm_p_base": 0.000031, "qualified": false},
-        {"arm": "antithetic_two_phase_consolidate", "role": "candidate", "conf_acc": 0.23611, "std": 0.01964, "worst_seed": 0.20833, "causal": 0.47222, "trading": 0.0, "ret_acc": 0.38889, "ret_delta": 0.22222, "holm_p_base": 0.000046, "qualified": false},
-        {"arm": "dual_rate_anchor_baseline", "role": "control", "conf_acc": 0.23611, "std": 0.01964, "worst_seed": 0.20833, "causal": 0.47222, "trading": 0.0, "ret_acc": 0.36111, "ret_delta": 0.19444, "holm_p_base": 0.000046, "qualified": false},
-        {"arm": "first_divergence_credit", "role": "control", "conf_acc": 0.13889, "std": 0.01964, "worst_seed": 0.125, "causal": 0.27778, "trading": 0.0, "ret_acc": 0.38889, "ret_delta": 0.22222, "holm_p_base": 0.001953, "qualified": false}
-      ]
-    },
-    "matched_budget_cycles_with_min_consolidation_8": {
-      "cycle_1": {
-        "p3_differenti_anchor_pro_retention": 0.75,
-        "p3_differenti_anchor_pro_retention_delta": 0.0,
-        "strong_conventional_control": {"acc": 0.4375, "ret": 0.75},
-        "adaptive_selected": {"acc": 0.39583, "ret": 0.75},
-        "qualified_count": 0
-      },
-      "cycle_2": {
-        "adaptive_beats_conventional_control": true,
-        "adaptive_beats_fixed_control": true,
-        "adaptive_beats_random_control": true,
-        "p3_cross_doma_cross_bank": {"acc": 0.45833, "std": 0.0, "excess_vs_strong_ctrl": 0.02083, "ood": 0.5, "ret": 0.6875, "sole_rejection": "retention_drop_exceeded"},
-        "p3_bayesian_e_cross_bank": {"acc": 0.375, "ret": 0.75, "ret_delta": 0.0},
-        "fixed_search_control": {"acc": 0.4375, "ret": 0.6875},
-        "random_search_control": {"acc": 0.4375, "ret": 0.6875},
-        "strong_conventional_control": {"acc": 0.4375, "ret": 0.75},
-        "qualified_count": 0
-      }
-    },
-    "compute_engineering_qualified": "6/7 (algo-fused-swiglu-v1 rejected at 0.920x; algo-segmented-exact-ckpt-v1 1.352x exact_state_custody; algo-lm-prefix-decode-v1 1.106x 8/8 argmax)"
+  "trading_generalization_3seed_negative_finding": {
+    "domains_target": ["trading", "causal"],
+    "domains_retention": ["logic", "arithmetic"],
+    "seeds": [261218, 261235, 261257],
+    "tokens_per_arm": 171348,
+    "baseline_confirmation_accuracy": 0.0,
+    "baseline_retention_accuracy": 0.16667,
+    "strongest_control": "matched_residual_two_phase",
+    "strongest_control_accuracy": 0.25,
+    "arms_qualified_under_immutable_policy": [],
+    "verdicts": [
+      {"arm": "first_divergence_credit", "conf_acc": 0.13889, "causal_acc": 0.27778, "trading_acc": 0.0, "ret_acc": 0.38889, "ret_delta": 0.22222, "qualified": false},
+      {"arm": "dual_rate_anchor_baseline", "conf_acc": 0.23611, "causal_acc": 0.47222, "trading_acc": 0.0, "ret_acc": 0.36111, "ret_delta": 0.19444, "qualified": false},
+      {"arm": "matched_residual_two_phase", "conf_acc": 0.25, "causal_acc": 0.5, "trading_acc": 0.0, "ret_acc": 0.38889, "ret_delta": 0.22222, "qualified": false},
+      {"arm": "antithetic_two_phase_consolidate", "conf_acc": 0.23611, "causal_acc": 0.47222, "trading_acc": 0.0, "ret_acc": 0.38889, "ret_delta": 0.22222, "qualified": false}
+    ],
+    "root_cause_diagnosis": "trading_acc=0.0 across ALL 4 arms without trace supervision (synthetic trading PnL format/codec bottleneck + low baseline retention 0.16667); causal reached 0.50 on matched_residual_two_phase and 0.47222 on antithetic_two_phase_consolidate."
+  },
+  "cycles_with_min_consolidation_8": {
+    "cycle_1_adaptive_selected_acc": 0.39583,
+    "cycle_1_strong_control_acc": 0.4375,
+    "cycle_2_adaptive_beats_all_controls": true,
+    "cycle_2_adaptive_best_acc": 0.45833,
+    "cycle_2_adaptive_best_retention": 0.6875,
+    "cycle_2_strong_conventional_retention": 0.75
+  },
+  "invariants": {
+    "cpu_only": true,
+    "auto_promoted": false,
+    "external_llm_api_used": false,
+    "frontier_intelligence_claimed": false
   }
 }

@@ -66,6 +66,13 @@ from .reasoning import (
     NeuralAnomaly,
     compute_expected_information_gain,
 )
+from .replication_ablation import (
+    CONSOLIDATION_ABLATION_CONFIGS,
+    REPLICATION_5SEED_ARMS,
+    ReplicationAndAblationLab,
+    ReplicationArmVerdict,
+    train_scheduled_two_phase_arm,
+)
 from .retention_frontier import (
     RETENTION_FRONTIER_ARMS,
     FrontierArmVerdict,
@@ -152,6 +159,11 @@ __all__ = [
     "replay_decision_margin_guard_loss",
     "train_retention_frontier_arm",
     "RetentionFrontierLab",
+    "REPLICATION_5SEED_ARMS",
+    "CONSOLIDATION_ABLATION_CONFIGS",
+    "ReplicationArmVerdict",
+    "train_scheduled_two_phase_arm",
+    "ReplicationAndAblationLab",
     "TRADING_GENERALIZATION_ARMS",
     "TradingGeneralizationVerdict",
     "TradingGeneralizationLab",
