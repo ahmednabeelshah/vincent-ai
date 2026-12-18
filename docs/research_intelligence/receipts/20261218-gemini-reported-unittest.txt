@@ -1,0 +1,28 @@
+exit_code=0
+elapsed_seconds=12.2366
+
+STDOUT:
+
+STDERR:
+OpenBLAS WARNING - could not determine the L2 cache size on this system, assuming 256k
+test_no_silent_truncation_raises (tests.test_trading_trace_campaign.TestTradingTraceCampaign) ... ok
+test_preflight_blocks_96_and_admits_192 (tests.test_trading_trace_campaign.TestTradingTraceCampaign) ... ok
+test_sign_balance_disjointness_and_oracle (tests.test_trading_trace_campaign.TestTradingTraceCampaign) ... ok
+test_tiny_cpu_smoke_pipeline (tests.test_trading_trace_campaign.TestTradingTraceCampaign) ... ok
+test_kl_and_margin_guard_zero_at_init_positive_on_drift (tests.test_vri_two_phase_bridge.TestVRITwoPhaseBridge) ... ok
+test_multicycle_monitor_blocks_retention_drop (tests.test_vri_two_phase_bridge.TestVRITwoPhaseBridge) ... ok
+test_schedule_enforces_min_consolidation_steps (tests.test_vri_two_phase_bridge.TestVRITwoPhaseBridge) ... ok
+test_training_keeps_parent_immutable_and_updates_child (tests.test_vri_two_phase_bridge.TestVRITwoPhaseBridge) ... ok
+test_antithetic_efficiency_confirms_dead_zone_resolution (tests.test_factory_cpu_accel.TestFactoryCPUAccel) ... ok
+test_prefix_cache_parity_and_adaptive_skip_guard (tests.test_factory_cpu_accel.TestFactoryCPUAccel) ... ok
+test_segmented_exact_store_restore_corrupt_detect_and_next_update (tests.test_factory_cpu_accel.TestFactoryCPUAccel) ... ok
+test_admission_gate_fails_closed_and_passes_when_complete (tests.test_native_two_phase_transfer.TestNativeTwoPhaseTransfer) ... ok
+test_deepcopy_safe_hook_isolation (tests.test_native_two_phase_transfer.TestNativeTwoPhaseTransfer) ... ok
+test_strong_control_gate_rejects_underpowered_and_accepts_clear_win (tests.test_native_two_phase_transfer.TestNativeTwoPhaseTransfer) ... ok
+test_lifecycle_dedup_fencing_pause_resume_and_restart (tests.test_persistent_research_controller.TestPersistentResearchController) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 8.884s
+
+OK
+

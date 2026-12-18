@@ -1,0 +1,83 @@
+{
+  "antithetic_efficiency_d48_r12": {
+    "antithetic": {
+      "frozen_ref_params": 1152,
+      "mean_fwd_bwd_ms": 0.5881,
+      "memory_bytes_fp32": 9216,
+      "step0_down_grad_l1": 0.313485,
+      "step0_max_abs_diff": 0.0,
+      "step0_up_grad_l1": 3.09781,
+      "total_params": 2304,
+      "trainable_params": 1152
+    },
+    "antithetic_inner_grad_active": true,
+    "d_model": 48,
+    "overhead_ratio_wall_time": 1.2255,
+    "rank": 12,
+    "trainable_params_matched": true,
+    "zero_init": {
+      "frozen_ref_params": 0,
+      "mean_fwd_bwd_ms": 0.4799,
+      "memory_bytes_fp32": 4608,
+      "step0_down_grad_l1": 0.0,
+      "step0_max_abs_diff": 0.0,
+      "step0_up_grad_l1": 2.075025,
+      "total_params": 1152,
+      "trainable_params": 1152
+    },
+    "zero_init_inner_dead_zone_confirmed": true
+  },
+  "cli_smoke_passed": true,
+  "cuda_disabled_env": "",
+  "preflight_192_direct": {
+    "admitted": true,
+    "failure_count": 0,
+    "include_trace": false,
+    "items_checked": 216,
+    "max_full_train_tokens": 88,
+    "max_new_tokens": 64,
+    "max_prompt_tokens": 84,
+    "max_seq_len": 192,
+    "max_target_tokens_with_eos": 5,
+    "sample_failures": []
+  },
+  "preflight_192_trace": {
+    "admitted": true,
+    "failure_count": 0,
+    "include_trace": true,
+    "items_checked": 216,
+    "max_full_train_tokens": 137,
+    "max_new_tokens": 64,
+    "max_prompt_tokens": 84,
+    "max_seq_len": 192,
+    "max_target_tokens_with_eos": 54,
+    "sample_failures": []
+  },
+  "preflight_96_trace": {
+    "admitted": false,
+    "failure_count": 432,
+    "include_trace": true,
+    "items_checked": 216,
+    "max_full_train_tokens": 137,
+    "max_new_tokens": 12,
+    "max_prompt_tokens": 84,
+    "max_seq_len": 96,
+    "max_target_tokens_with_eos": 54,
+    "sample_failures": [
+      "train_context_overflow:train:09b7f76d4ad2f14f:128>96",
+      "decode_budget_too_small:train:09b7f76d4ad2f14f:46>12",
+      "train_context_overflow:train:87c8eb388eb313e7:129>96",
+      "decode_budget_too_small:train:87c8eb388eb313e7:47>12",
+      "train_context_overflow:train:550dfcb389513010:128>96",
+      "decode_budget_too_small:train:550dfcb389513010:46>12",
+      "train_context_overflow:train:e4e864e0a676fee1:125>96",
+      "decode_budget_too_small:train:e4e864e0a676fee1:43>12",
+      "train_context_overflow:train:b1b9ad14de2cadc1:128>96",
+      "decode_budget_too_small:train:b1b9ad14de2cadc1:46>12"
+    ]
+  },
+  "sandbox_python": "3.10.16 (main, Apr  8 2025, 01:38:46) [GCC 12.2.0]",
+  "sandbox_torch": "2.2.2+cu121",
+  "unit_test_elapsed_seconds": 12.2366,
+  "unit_test_exit_code": 0
+}
