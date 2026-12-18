@@ -71,7 +71,7 @@ class StreamAdam(Adam):
     chunk sizes. Recovery rechecks persisted bytes, never trusts caches.
     """
     def __init__(self, model, scratch, lr=3e-4, chunk=262144, *, moment_policy="reference"):
-        check(moment_policy in ("reference", "sync", "hash", "write", "both"), "moment policy")
+        check(moment_policy in ("reference", "sync", "hash", "write", "both", "deferred"), "moment policy")
         self.moment_policy = moment_policy
         self.submitted_pairs = 0
         check(type(chunk) is int and 4096 <= chunk <= 2**22 and chunk % 4096 == 0, "chunk")
@@ -168,13 +168,14 @@ class StreamAdam(Adam):
                     write_chunk(self.file, off+p.nbytes, v)
                 else:
                     pipeline.put(off, p.nbytes, m, v, (nm, nv))
-            if pipeline is not None:
-                pipeline.drain()
             check(raw.hexdigest() == spool.hashes[n], "gradient integrity")
             if clock > 1:
                 check((om.hexdigest(), ov.hexdigest()) == self.hashes[n], "moment integrity")
-            self.hashes[n] = nm.hexdigest(), nv.hexdigest()
-            self.count[n] = clock
+            if pipeline is None:
+                self.hashes[n] = nm.hexdigest(), nv.hexdigest()
+                self.count[n] = clock
+            else:
+                pipeline.publish(self, n, clock, (nm, nv))
             clipped[n], changed[n] = post.hexdigest(), before != digest(p)
         return dict(norm=float(norm), coef=float(coef), changed=changed, clipped=clipped)
 

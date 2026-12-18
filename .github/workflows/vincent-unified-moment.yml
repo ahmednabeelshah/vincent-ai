@@ -1,8 +1,8 @@
-name: Vincent Unified moment overlap
+name: Vincent Unified deferred moment replication
 on:
   push:
     branches: [research/unified-moment-pipeline-20261218]
-    paths: ['experiments/vincent_unified/engine.py', 'experiments/vincent_unified/moment_pipeline.py', 'experiments/vincent_unified/moment_screen.py', 'experiments/vincent_unified/test_moment_pipeline.py', '.github/workflows/vincent-unified-moment.yml']
+    paths: ['experiments/vincent_unified/native_moment.py', 'experiments/vincent_unified/test_moment_deferred.py', 'experiments/vincent_unified/engine.py', 'experiments/vincent_unified/moment_pipeline.py', 'experiments/vincent_unified/moment_screen.py', 'experiments/vincent_unified/test_moment_pipeline.py', '.github/workflows/vincent-unified-moment.yml']
 permissions:
   contents: read
 concurrency:
@@ -44,8 +44,8 @@ jobs:
           import json
           print("M_ADMISSION", json.dumps(enter(threads=2)))
           import unittest
-          unittest.main(module="experiments.vincent_unified.test_moment_pipeline", verbosity=2)
+          unittest.main(module="experiments.vincent_unified.test_moment_deferred", verbosity=2)
           PY
       - name: Matched optimizer experiments
         if: matrix.suite == 'pressure'
-        run: python -m experiments.vincent_unified.moment_screen
+        run: python -m experiments.vincent_unified.native_moment
