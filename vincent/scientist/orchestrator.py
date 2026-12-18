@@ -361,7 +361,7 @@ class AutonomousResearchOrchestrator:
         conf_reports: Dict[int, EvaluationReport] = {}
         receipts: Dict[int, TrainingReceipt] = {}
         models: Dict[int, VincentFactoryLM] = {}
-        repro_ok = not check_repro
+        repro_ok = False
         wall_tot, toks_tot, peak_rss = 0.0, 0, 0
 
         if contam_free and preserved:
@@ -686,7 +686,7 @@ class AutonomousResearchOrchestrator:
                 steps=prop.allocated_steps,
                 replay_ratio=prop.replay_ratio,
                 anchor_weight=prop.anchor_weight,
-                check_repro=(idx == 0),
+                check_repro=True,
             )
             self.queue.mark_completed(leased.job_id)
             candidate_bundles.append(bundle)
@@ -749,7 +749,7 @@ class AutonomousResearchOrchestrator:
                     target_domain=target_domain,
                     excess_over_strong_control=v.excess_over_strong_control,
                     retention_delta=v.retention_delta,
-                    information_gain_bits=selected_hyp.expected_information_gain_bits,
+                    information_gain_bits=0.0,  # Expected information is not measured information gain.
                     wall_seconds=v.wall_seconds,
                     qualified=v.qualified_for_review,
                 )
@@ -831,6 +831,8 @@ class AutonomousResearchOrchestrator:
             "fixed_search_control": {"confirmation_accuracy": strong_controls["fixed_search_control"], "retention_accuracy": _ret_mean(fixed_bundle)},
             "random_search_control": {"confirmation_accuracy": strong_controls["random_search_control"], "retention_accuracy": _ret_mean(rand_bundle)},
             "adaptive_selection_basis": "exploratory_accuracy_only",
+            "search_budget_matched": False,
+            "strategy_superiority_claim_allowed": False,
             "adaptive_selected_candidate_id": selected.candidate_id if selected else None,
             "adaptive_vri_mean_accuracy": adaptive_mean,
             "adaptive_vri_best_accuracy": adaptive_best,
