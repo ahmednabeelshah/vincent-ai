@@ -1,4 +1,4 @@
-"""New first-divergence native objective, replay-KL retention guard, and dual-rate anchor contracts; public fixture only."""
+"""New first-divergence native objective, replay-KL, margin-guard, and dual-rate anchor contracts; public fixture only."""
 import unittest
 import torch
 from torch import nn
@@ -14,6 +14,7 @@ from vincent.neural_fusion.dual_rate_credit import (
     build_dual_rate_param_groups,
     dual_rate_anchor_credit_loss,
     dual_rate_retention_credit_loss,
+    replay_decision_margin_guard_loss,
 )
 
 
@@ -112,15 +113,8 @@ class Credit(unittest.TestCase):
         for arm in ("conventional", "paired", "shuffled"):
             m.zero_grad(set_to_none=True)
             loss, rec = retention_protected_credit_loss(
-                m,
-                ids,
-                labels,
-                p,
-                arm,
-                replay_ids=r_ids,
-                replay_labels=r_labels,
-                teacher_replay_logits=t_logits,
-                replay_plan=rp,
+                m, ids, labels, p, arm,
+                replay_ids=r_ids, replay_labels=r_labels, teacher_replay_logits=t_logits, replay_plan=rp,
             )
             self.assertAlmostEqual(float(rec["replay_kl_answer"]), 0.0, places=6)
             self.assertAlmostEqual(float(rec["replay_kl_focused"]), 0.0, places=6)
@@ -132,19 +126,11 @@ class Credit(unittest.TestCase):
         self.assertFalse(torch.equal(grads["paired"], grads["shuffled"]))
         self.assertFalse(torch.equal(grads["paired"], grads["conventional"]))
 
-        # Non-uniform logit perturbation breaks softmax shift invariance -> KL must be strictly positive
         with torch.no_grad():
             m.table.weight[:, 0].add_(1.5)
         _, rec_drifted = retention_protected_credit_loss(
-            m,
-            ids,
-            labels,
-            p,
-            "paired",
-            replay_ids=r_ids,
-            replay_labels=r_labels,
-            teacher_replay_logits=t_logits,
-            replay_plan=rp,
+            m, ids, labels, p, "paired",
+            replay_ids=r_ids, replay_labels=r_labels, teacher_replay_logits=t_logits, replay_plan=rp,
         )
         self.assertGreater(float(rec_drifted["replay_kl_answer"]), 1e-3)
 
@@ -210,18 +196,9 @@ class TestDualRateNativeCredit(unittest.TestCase):
 
         m_ext.zero_grad(set_to_none=True)
         loss, rec = dual_rate_retention_credit_loss(
-            m_ext,
-            ids,
-            labels,
-            plan,
-            "paired",
-            replay_ids=r_ids,
-            replay_labels=r_labels,
-            teacher_replay_logits=t_logits,
-            replay_plan=rp,
-            anchor_map=anchor,
-            anchor_weight=0.05,
-            fisher_weights=fisher,
+            m_ext, ids, labels, plan, "paired",
+            replay_ids=r_ids, replay_labels=r_labels, teacher_replay_logits=t_logits, replay_plan=rp,
+            anchor_map=anchor, anchor_weight=0.05, fisher_weights=fisher,
         )
         self.assertAlmostEqual(float(rec["replay_kl_answer"]), 0.0, places=6)
         self.assertEqual(float(rec["anchor_penalty"]), 0.0)
@@ -232,21 +209,48 @@ class TestDualRateNativeCredit(unittest.TestCase):
         with torch.no_grad():
             m_ext.table.weight[:, 0].add_(1.5)
         _, rec_drifted = dual_rate_retention_credit_loss(
-            m_ext,
-            ids,
-            labels,
-            plan,
-            "paired",
-            replay_ids=r_ids,
-            replay_labels=r_labels,
-            teacher_replay_logits=t_logits,
-            replay_plan=rp,
-            anchor_map=anchor,
-            anchor_weight=0.05,
-            fisher_weights=fisher,
+            m_ext, ids, labels, plan, "paired",
+            replay_ids=r_ids, replay_labels=r_labels, teacher_replay_logits=t_logits, replay_plan=rp,
+            anchor_map=anchor, anchor_weight=0.05, fisher_weights=fisher,
         )
         self.assertGreater(float(rec_drifted["replay_kl_answer"]), 1e-3)
         self.assertGreater(float(rec_drifted["anchor_penalty"]), 0.1)
+
+    def test_replay_margin_guard_zero_at_init_and_activates_on_margin_shrink(self):
+        ids, labels = batch()
+        r_ids, r_labels = replay_batch()
+        plan = freeze_pairs(ids, labels, eos_id=2, pad_id=0)
+        m_ext = Fixture(with_dual_rate_ext=True)
+        with torch.no_grad():
+            t_logits = m_ext(r_ids, r_labels)["logits"].detach().clone()
+        rp = freeze_replay_anchor(r_ids, r_labels, t_logits)
+        _, anchor = build_dual_rate_param_groups(m_ext, extension_prefix="dual_rate_ext.")
+
+        self.assertEqual(float(replay_decision_margin_guard_loss(t_logits.clone(), t_logits, r_labels).item()), 0.0)
+        self.assertGreater(float(replay_decision_margin_guard_loss(t_logits * 0.25, t_logits, r_labels).item()), 0.0)
+
+        m_ext.zero_grad(set_to_none=True)
+        loss, rec = dual_rate_retention_credit_loss(
+            m_ext, ids, labels, plan, "paired",
+            replay_ids=r_ids, replay_labels=r_labels, teacher_replay_logits=t_logits, replay_plan=rp,
+            anchor_map=anchor, anchor_weight=0.05, margin_guard_weight=1.5,
+        )
+        self.assertEqual(float(rec["replay_margin_guard"]), 0.0)
+        loss.backward()
+        self.assertTrue(torch.isfinite(m_ext.table.weight.grad).all())
+
+        # Shrink student replay margins by scaling weights down -> margin guard activates strictly > 0
+        with torch.no_grad():
+            m_ext.table.weight.mul_(0.25)
+        m_ext.zero_grad(set_to_none=True)
+        loss2, rec2 = dual_rate_retention_credit_loss(
+            m_ext, ids, labels, plan, "paired",
+            replay_ids=r_ids, replay_labels=r_labels, teacher_replay_logits=t_logits, replay_plan=rp,
+            anchor_map=anchor, anchor_weight=0.05, margin_guard_weight=1.5,
+        )
+        self.assertGreater(float(rec2["replay_margin_guard"]), 1e-2)
+        loss2.backward()
+        self.assertGreater(float(m_ext.dual_rate_ext.down.weight.grad.abs().sum().item()), 0.0)
 
 
 if __name__ == "__main__":

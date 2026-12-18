@@ -14,16 +14,21 @@
 | `697849198775270` | Native content-history parity (0 updates) | `TERMINATED/SUCCESS` | 27 banks / 56 blocks, 16,642 ext params, bitwise parent parity, 8/8 argmax, max drift `6.676e-6`, 1.584x/1.827x cached speedup, 2.403 GB RSS | `docs/research_intelligence/receipts/private-697849198775270.json` |
 | `468794554374217` | Full 617.43M local segmented continuation (`f5b9df72`) | `TERMINATED/SUCCESS` | 617,426,443 params / 520 tensors / 7.409 GB / 317 shards / 977 segments, `weights_moments_clocks_rng_exact=true`, `next_update_exact=true`, 3.347 GB peak RSS, 533.98s, 0 remote bytes, synthetic stress only, parent unchanged | `docs/research_intelligence/receipts/private-468794554374217.json` |
 
-## Latest Verified Public CPU Engineering Receipts (DO NOT REPEAT)
+## Latest Verified Public CPU Engineering & Scientific Receipts (DO NOT REPEAT)
 
-- **Run `50244779541` (`b9a2c638`):** `Vincent matched native decision-credit contract` **4/4 PASS** (`docs/research_intelligence/receipts/50244779541.json`).
-- **Run `50245322155` (`75bb301e`):** `Vincent matched native decision-credit contract` **7/7 PASS** (`docs/research_intelligence/receipts/50245322155.json`) — verified unified `dual_rate_retention_credit_loss` (matched `conventional`/`paired`/`shuffled` decision-credit + frozen-teacher answer-focused replay KL + Fisher-weighted L2 backbone anchor + `NativeAntitheticExtension` exact step-0 parity with nonzero step-0 inner gradients + tamper rejection).
+- **Phase 1/2 (`research/vincent-integrated-intelligence`):**
+  - Run `50244779541` (`b9a2c638`): `4/4` PASS (`docs/research_intelligence/receipts/50244779541.json`).
+  - Run `50245322155` (`75bb301e`): `7/7` PASS (`docs/research_intelligence/receipts/50245322155.json`) — unified `dual_rate_retention_credit_loss` (credit + replay KL + Fisher anchor + `NativeAntitheticExtension`).
+  - Current commit adds `replay_decision_margin_guard_loss` (`margin_guard_weight`) and regression test #8 in `tests/test_decision_credit.py`.
+- **Phase 3 (`research/vincent-autonomous-scientist`):**
+  - Run `50244771731` (`b1470d94`): **12/12 unit tests PASS** + **phase3-validate PASS**, archived at `docs/autonomous_scientist/receipts/50244771731.json`.
+  - **Scientific Breakthrough:** `AntitheticZeroInitModule` (`0.0` step-0 diff, `18/18` Factory / `10/10` 27-bank/56-block `VincentNativeLM` step-0 inner gradients) + dual-rate anchor achieved **`0.43750` confirmation accuracy (`+6.25%` over strongest control `first_divergence_credit` `0.37500`, `+8.33%` over parameter-matched antithetic residual `0.35417`, `Holm p = 0.00684`, OOD `0.1875`)**; failed ONLY retention by 1/8 items (`0.750 -> 0.625`).
+  - Commit `41302774` launched 7-arm `RetentionFrontierLab` (guarded dual-rate, two-phase consolidation, replay decision-margin hinge guard, adaptive KL Lagrange) under UNCHANGED `ImmutableAcceptancePolicy`.
 
-## Vincent Research Controller MCP Diagnostic (2026-12-18)
+## Vincent Research Controller MCP Diagnostic (Post `redirect:"manual"` Patch)
 
-- Cloudflare `fetch_redirect_error` compatibility flag repair verified.
-- Working: `vincent_general_capabilities`, `vincent_general_connection_probe`, `vincent_general_review_file`, `research_collect_results`.
-- Blocker on Worker GitHub routes (`research_recover_project` branches, `research_read_files`, `research_validate_package`): **`GitHub HTTP 403`** (unauthenticated GitHub API rate limit on Cloudflare shared IP or missing GitHub read token / `User-Agent` header on Worker).
+- **Fixed & Working:** `research_validate_package`, `research_read_files`, `research_collect_results`, `vincent_general_*`.
+- **Intermittent Blocker:** `research_recover_project` (bursting ~16 subrequests across 4 branches) and concurrent `research_read_files` calls hit `GitHub HTTP 403` (unauthenticated GitHub REST API rate limit on Cloudflare Worker egress IP — needs a read-only GitHub token + `User-Agent` header on Worker).
 
 ## Gates Still HOLD (Do Not Bypass)
 
@@ -31,9 +36,3 @@
 - Distinct independent verifier principal & sealed non-overlapping acceptance panel.
 - Approved dataset rights / quarantine clearance (0 unapproved external shards).
 - No paid compute, no GPU, no external LLM API, no automatic promotion, no indefinite scheduling. See [Contract v1.1](docs/research_intelligence/PRIVATE_OPERATIONAL_CONTRACT_1_1.md).
-
-## Exact Next Executable Task
-
-1. Reconcile and archive Phase 3 `DualRateAnchorResearchLab` run (`50244771731` / latest) on `research/vincent-autonomous-scientist`.
-2. Keep actual-617M persistent learning Track A/B (`dual_rate_retention_credit_loss` + `NativeAntitheticExtension`) **HOLD** until remote CAS capacity (`>= 7.41 GB`), distinct verifier identity, and approved dataset rights are explicitly cleared.
-3. Configure authenticated GitHub read token (`Authorization: Bearer ...` + `User-Agent`) on the Research Controller Cloudflare Worker to clear `GitHub HTTP 403`.
