@@ -1,9 +1,10 @@
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
 import torch
 from vincent.factory import CurriculumEngine
 from experiments.trading_context_screen import (
-    ARMS, WIDTH, MatchedContextCodec, representations, trading_trace,
+    ARMS, WIDTH, MatchedContextCodec, representations, trading_trace, fresh,
 )
 
 
@@ -37,6 +38,18 @@ class TradingContextTests(unittest.TestCase):
                 self.assertTrue(torch.all(y[p+len(target):]==-100))
         with self.assertRaises(ValueError):
             codec.encode_task(replace(self.tasks[0],prompt="x"*WIDTH),include_trace=True)
+
+    def test_fresh_panel_rejects_cross_split_semantic_collision(self):
+        engine = CurriculumEngine(master_seed=262801)
+        seen = engine.generate_one("arithmetic", split="train", index=0)
+        engine.firewall.register(seen)
+        collision = replace(seen, split="retention", problem_id="collision")
+        valid = engine.generate_one("arithmetic", split="retention", index=1)
+        self.assertNotEqual(seen.semantic_id,valid.semantic_id)
+        with patch.object(engine, "generate_one", side_effect=[collision,valid]):
+            self.assertEqual(fresh(engine,"retention","arithmetic",1),[valid])
+        self.assertEqual(engine.firewall._semantic_split[seen.semantic_id],"train")
+        self.assertNotIn("collision",engine.firewall._problem_split)
 
     def test_shuffled_control_and_lineage_binding(self):
         compact = representations(self.tasks,"compact")

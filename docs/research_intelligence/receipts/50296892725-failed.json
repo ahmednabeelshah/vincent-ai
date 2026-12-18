@@ -1,0 +1,15 @@
+{
+  "schema": "vincent-trading-context-failed-v1",
+  "source_commit": "1f2663021fda05ed6f7ad805db9d15820a713391",
+  "run_id": 50296892725,
+  "job_id": 155140781170,
+  "public_synthetic_only": true,
+  "regression_tests": 3,
+  "regression_passed": true,
+  "conclusion": "failure",
+  "stage": "fresh_retention_panel",
+  "error": "Semantic leakage between train and retention",
+  "scientific_result_available": false,
+  "auto_promoted": false,
+  "actual_617m_training": false
+}

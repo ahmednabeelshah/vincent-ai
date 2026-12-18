@@ -93,8 +93,19 @@ def generated_rows(model, tasks, codec):
 
 
 def fresh(engine, split, domain, size, complexity=1, ood=False):
-    panel = engine.build_split_panel([domain], split=split, per_domain=size,
-                                     complexity=complexity, ood_structure=ood)
+    # Reject exact/semantic collisions before registering a candidate. A fixed,
+    # bounded deterministic scan uses IDs alone, never answers or model scores.
+    panel = []
+    for index in range(max(64, size*8)):
+        task = engine.generate_one(domain, split=split, index=index,
+                                   complexity=complexity, ood_structure=ood)
+        if (task.semantic_id in engine.firewall._semantic_split or
+                task.problem_id in engine.firewall._problem_split):
+            continue
+        engine.firewall.register(task)
+        panel.append(task)
+        if len(panel) == size:
+            break
     require(len(panel) == size and len({t.semantic_id for t in panel}) == size, "panel dedup")
     return panel
 
