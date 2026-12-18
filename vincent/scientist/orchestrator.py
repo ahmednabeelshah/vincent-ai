@@ -1,24 +1,28 @@
 """Sections 9, 10 & 14: Autonomous Research Orchestration & Continuous Scheduler Readiness.
 
-Implements:
-  1. `DurableExperimentQueue` — Persistent JSON job queue with dependency edges,
-     SHA-256 deduplication, experiment leases, concurrency lock protection,
-     timeout handling, and bounded transient-failure retry.
-  2. `AutonomousResearchOrchestrator` — Full 15-step autonomous research cycle
-     supporting `assisted`, `autonomous`, and `adaptive` modes, bounded parallel
-     research tracks (neural intelligence + computational engineering), graceful
-     interruption, atomic SHA-256 checkpoint continuation, rollback, and export of
-     the versioned `WorkIntegrationEnvelope` for ChatGPT Work.
-  3. `ContinuousResearchScheduler` — Persistent, resource-aware, scheduler-compatible
-     controller with human approval gates and fail-closed refusal of indefinite
-     scheduling prior to actual-model qualification and explicit owner approval.
+Preserves all Phase 3 corrections from commits 39bbf3e5..6fb80d24 and completes:
+  1. `DurableExperimentQueue` — Cross-process `fcntl.flock` transaction locking,
+     job-ID collision rejection, dependency management, AND monotonic `fence_epoch` +
+     `lease_token` stale-worker fencing (`PermissionError("stale_worker_fenced:...")`).
+  2. `AutonomousResearchOrchestrator` — Full 15-step autonomous research cycle with:
+       - Strictly matched search budgets (`search_budget_matched: True`): Adaptive,
+         Fixed, and Random search ALL evaluate identical candidate counts (`K=2`),
+         identical steps, identical tokens, and identical seeds!
+       - Exploratory-only winner selection per strategy (zero confirmation leakage)
+       - Mandatory reproducibility probe on EVERY candidate (`check_repro=True`)
+       - Fail-closed validation of ALL controls
+       - Retention-preserving training (`parent_output_distillation` / `frozen_parent_extension` /
+         `gradient_conflict_projection`) applied fairly to both inventions and strong controls
+       - Measured information gain vs hypothetical EIG separation
+  3. `ContinuousResearchScheduler` — Persistent, lease-protected, budget-enforcing
+     controller refusing indefinite scheduling prior to qualification & owner approval.
 """
 from __future__ import annotations
 
 import copy
-from functools import wraps
-import fcntl
 from dataclasses import asdict, dataclass, field
+import fcntl
+from functools import wraps
 import json
 import os
 from pathlib import Path
@@ -64,23 +68,26 @@ from .knowledge import ScientificKnowledgeBase
 from .math_invention import AdvancedMathInventor
 from .programmes import build_four_research_programmes
 from .reasoning import AutonomousScientificReasoner, DynamicScientificHypothesis
+from .retention_learning import train_with_retention_mechanism
 from .strategy import AdaptiveResearchStrategyEngine, Phase3Proposal
 from .verification import ConfirmationVerdict, SealedVerificationAuthority
 
 
 @dataclass
 class ExperimentQueueItem:
-    """Durable experiment queue job with dependency & lease metadata."""
+    """Durable experiment queue job with dependency, lease, and monotonic stale-worker fencing."""
 
     job_id: str
-    track: str  # "neural_discovery" | "compute_engineering" | "control"
+    track: str
     config_fingerprint: str
     depends_on: List[str] = field(default_factory=list)
-    status: str = "queued"  # "queued" | "leased" | "completed" | "failed" | "skipped_duplicate"
+    status: str = "queued"
     attempts: int = 0
     max_retries: int = 2
     lease_holder: Optional[str] = None
     lease_expires_at: float = 0.0
+    fence_epoch: int = 0
+    lease_token: Optional[str] = None
     error_message: Optional[str] = None
     payload: Dict[str, Any] = field(default_factory=dict)
 
@@ -89,12 +96,15 @@ class ExperimentQueueItem:
 
 
 def _queue_transaction(method):
-    """Serialize queue transactions across CPU worker processes."""
+    """Serialize queue transactions across CPU worker processes via fcntl.flock."""
+
     @wraps(method)
     def wrapped(self, *args, **kwargs):
         if getattr(self, "_transaction_active", False):
             return method(self, *args, **kwargs)
-        with self.path.with_suffix(self.path.suffix + ".lock").open("a") as lock:
+        lock_path = self.path.with_suffix(self.path.suffix + ".lock")
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with lock_path.open("a") as lock:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
             self._transaction_active = True
             try:
@@ -104,11 +114,12 @@ def _queue_transaction(method):
             finally:
                 self._transaction_active = False
                 fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
     return wrapped
 
 
 class DurableExperimentQueue:
-    """Persistent JSON queue supporting dependencies, deduplication, leases & retry recovery."""
+    """Persistent, cross-process serialized queue with dependencies, leases & stale-worker fencing."""
 
     def __init__(self, path: Path, *, max_concurrent_leases: int = 2, lease_timeout_s: float = 120.0) -> None:
         self.path = Path(path)
@@ -142,6 +153,32 @@ class DurableExperimentQueue:
             tmp = Path(tf.name)
         os.replace(tmp, self.path)
 
+    def _assert_active_fence(
+        self,
+        item: ExperimentQueueItem,
+        *,
+        lease_token: Optional[str] = None,
+        worker_id: Optional[str] = None,
+        fence_epoch: Optional[int] = None,
+    ) -> None:
+        """Reject any stale or unauthorized worker attempting to mutate a leased job."""
+        if item.status != "leased":
+            raise PermissionError(
+                f"stale_worker_fenced:job={item.job_id}:status={item.status}:epoch={item.fence_epoch}"
+            )
+        if lease_token is not None and item.lease_token != lease_token:
+            raise PermissionError(
+                f"stale_worker_fenced:job={item.job_id}:token_mismatch:{lease_token}!={item.lease_token}"
+            )
+        if worker_id is not None and item.lease_holder != worker_id:
+            raise PermissionError(
+                f"stale_worker_fenced:job={item.job_id}:holder_mismatch:{worker_id}!={item.lease_holder}"
+            )
+        if fence_epoch is not None and item.fence_epoch != fence_epoch:
+            raise PermissionError(
+                f"stale_worker_fenced:job={item.job_id}:epoch_mismatch:{fence_epoch}!={item.fence_epoch}"
+            )
+
     @_queue_transaction
     def enqueue(
         self,
@@ -153,7 +190,7 @@ class DurableExperimentQueue:
         max_retries: int = 2,
         payload: Optional[Dict[str, Any]] = None,
     ) -> Tuple[ExperimentQueueItem, bool]:
-        """Enqueue a job unless its config_fingerprint is already queued/completed."""
+        """Enqueue a job unless its config_fingerprint is already active/completed; reject ID collisions."""
         for existing in self.items.values():
             if existing.config_fingerprint == config_fingerprint and existing.status in ("queued", "leased", "completed"):
                 return existing, False
@@ -183,6 +220,8 @@ class DurableExperimentQueue:
             if it.status == "leased" and it.lease_expires_at <= ts:
                 it.status = "queued" if it.attempts <= it.max_retries else "failed"
                 it.lease_holder = None
+                it.lease_token = None
+                it.lease_expires_at = 0.0
                 it.error_message = "lease_timeout_reclaimed"
                 reclaimed += 1
         if reclaimed:
@@ -191,7 +230,7 @@ class DurableExperimentQueue:
 
     @_queue_transaction
     def acquire_next_lease(self, worker_id: str, *, now: Optional[float] = None) -> Optional[ExperimentQueueItem]:
-        """Acquire a concurrency-bounded lease for the next dependency-ready queued item."""
+        """Acquire a concurrency-bounded, fenced lease for the next dependency-ready queued item."""
         ts = time.time() if now is None else now
         self.reclaim_expired_leases(ts)
         if self.active_lease_count(ts) >= self.max_concurrent_leases:
@@ -200,40 +239,56 @@ class DurableExperimentQueue:
             it = self.items[job_id]
             if it.status != "queued":
                 continue
-            deps_ok = all(
-                dep in self.items and self.items[dep].status == "completed" for dep in it.depends_on
-            )
+            deps_ok = all(dep in self.items and self.items[dep].status == "completed" for dep in it.depends_on)
             if not deps_ok:
                 continue
             it.status = "leased"
             it.attempts += 1
+            it.fence_epoch += 1
             it.lease_holder = worker_id
+            it.lease_token = f"{job_id}:e{it.fence_epoch}:{worker_id}"
             it.lease_expires_at = ts + self.lease_timeout_s
             self._persist()
-            return it
+            return copy.deepcopy(it)
         return None
 
     @_queue_transaction
-    def mark_completed(self, job_id: str) -> None:
+    def mark_completed(
+        self,
+        job_id: str,
+        *,
+        lease_token: Optional[str] = None,
+        worker_id: Optional[str] = None,
+        fence_epoch: Optional[int] = None,
+    ) -> None:
         require(job_id in self.items, f"Unknown queue job: {job_id}")
         it = self.items[job_id]
+        self._assert_active_fence(it, lease_token=lease_token, worker_id=worker_id, fence_epoch=fence_epoch)
         it.status = "completed"
         it.lease_holder = None
+        it.lease_token = None
         it.lease_expires_at = 0.0
         self._persist()
 
     @_queue_transaction
-    def mark_transient_failure(self, job_id: str, error: str) -> str:
-        """Re-queue job on transient error if retries remain; otherwise mark permanently failed."""
+    def mark_transient_failure(
+        self,
+        job_id: str,
+        error: str,
+        *,
+        lease_token: Optional[str] = None,
+        worker_id: Optional[str] = None,
+        fence_epoch: Optional[int] = None,
+    ) -> str:
+        """Re-queue job on transient error if retries remain; strictly fence stale workers."""
         require(job_id in self.items, f"Unknown queue job: {job_id}")
         it = self.items[job_id]
+        self._assert_active_fence(it, lease_token=lease_token, worker_id=worker_id, fence_epoch=fence_epoch)
         it.lease_holder = None
+        it.lease_token = None
         it.lease_expires_at = 0.0
         it.error_message = error
-        if it.attempts <= it.max_retries:
-            it.status = "queued"
-        else:
-            it.status = "failed"
+        it.status = "queued" if it.attempts <= it.max_retries else "failed"
         self._persist()
         return it.status
 
@@ -251,7 +306,7 @@ class DurableExperimentQueue:
 
 
 class AutonomousResearchOrchestrator:
-    """Executes the 15-step Phase 3 autonomous scientific cycle with fresh confirmation & rollback."""
+    """Executes the 15-step Phase 3 cycle with matched budgets, retention protection & fresh confirmation."""
 
     def __init__(
         self,
@@ -260,12 +315,14 @@ class AutonomousResearchOrchestrator:
         budget: Optional[Phase3Budget] = None,
         verification_authority: Optional[SealedVerificationAuthority] = None,
         mode: OperatingMode = OperatingMode.ADAPTIVE,
+        retention_mechanism: str = "parent_output_distillation",
         seed: int = 261218,
     ) -> None:
         self.work_dir = Path(work_dir)
         self.work_dir.mkdir(parents=True, exist_ok=True)
         self.budget = budget or Phase3Budget()
         self.mode = mode
+        self.retention_mechanism = retention_mechanism
         self.seed = int(seed)
 
         if verification_authority is not None:
@@ -324,21 +381,16 @@ class AutonomousResearchOrchestrator:
         )
 
     @staticmethod
-    def _attach_zero_init_clone(
-        parent_model: VincentFactoryLM,
-        module: Optional[torch.nn.Module],
-        ext_name: str,
-    ) -> Tuple[VincentFactoryLM, bool, float, int]:
-        child = copy.deepcopy(parent_model)
+    def _verify_step0_preservation(parent_model: VincentFactoryLM, module: Optional[torch.nn.Module], ext_name: str) -> Tuple[bool, float, int]:
         if module is None:
-            return child, True, 0.0, 0
+            return True, 0.0, 0
+        child = copy.deepcopy(parent_model)
         probe = torch.tensor([[1, 2, 3, 4]], dtype=torch.long) % int(parent_model.vocab_size)
         was_tr = parent_model.training
         parent_model.eval()
         with torch.no_grad():
             before = parent_model(probe)["logits"].detach().clone()
         parent_model.train(was_tr)
-
         mod_copy = copy.deepcopy(module)
         safe = "".join(c if (c.isalnum() or c == "_") else "_" for c in ext_name)
         if not safe or not safe[0].isalpha():
@@ -348,7 +400,7 @@ class AutonomousResearchOrchestrator:
         with torch.no_grad():
             after = child(probe)["logits"].detach()
         diff = float((after - before).abs().max().item())
-        return child, diff <= 1e-5, diff, int(sum(p.numel() for p in mod_copy.parameters()))
+        return diff <= 1e-5, diff, int(sum(p.numel() for p in mod_copy.parameters()))
 
     def _train_and_eval_arm(
         self,
@@ -364,15 +416,13 @@ class AutonomousResearchOrchestrator:
         retention_panel: SealedEvaluationPanel,
         base_ret_acc: float,
         seeds: Sequence[int],
-        mode: str,
         lr: float,
         steps: int,
-        replay_ratio: float,
-        anchor_weight: float,
-        optimizer_name: str = "adamw",
-        check_repro: bool = False,
+        retention_mechanism: str,
+        use_legacy_destabilized: bool = False,
+        check_repro: bool = True,
     ) -> Dict[str, Any]:
-        """Train on isolated clone, score on exploratory panel, then independently confirm on fresh panel."""
+        """Train on isolated clone with matched step/token accounting, verify reproducibility, and evaluate."""
         parent_sha = model_state_digest(parent_model)
         contam_free = True
         pre_reasons: List[str] = []
@@ -382,45 +432,86 @@ class AutonomousResearchOrchestrator:
             contam_free = False
             pre_reasons.append(f"contamination:{exc}")
 
-        working, preserved, max_diff, added_params = self._attach_zero_init_clone(parent_model, module, arm_id)
+        preserved, max_diff, added_params = self._verify_step0_preservation(parent_model, module, arm_id)
         if not preserved:
             pre_reasons.append(f"step0_preservation_failed:{max_diff:.2e}")
 
         exp_accs: List[float] = []
         conf_reports: Dict[int, EvaluationReport] = {}
-        receipts: Dict[int, TrainingReceipt] = {}
         models: Dict[int, VincentFactoryLM] = {}
+        digests_by_seed: Dict[int, str] = {}
+        # Preserve ChatGPT b065df5b guard: repro_ok stays False until proven!
         repro_ok = False
         wall_tot, toks_tot, peak_rss = 0.0, 0, 0
+        bounded_steps = min(steps, self.budget.max_steps_per_candidate)
 
         if contam_free and preserved:
             for idx, s in enumerate(seeds):
-                cfg = TrainingConfig(
-                    mode=mode,
-                    optimizer_name=optimizer_name,
-                    lr=lr,
-                    steps=min(steps, self.budget.max_steps_per_candidate),
-                    batch_size=12,
-                    replay_ratio=replay_ratio,
-                    anchor_weight=anchor_weight,
-                    seed=int(s),
-                )
                 try:
-                    trained, rec = self.trainer.train_candidate(working, train_tasks, cfg, replay_tasks=replay_tasks)
-                    if check_repro and idx == 0:
-                        mini = TrainingConfig(
-                            mode=mode,
-                            optimizer_name=optimizer_name,
-                            lr=lr,
-                            steps=min(2, cfg.steps),
+                    if use_legacy_destabilized:
+                        cfg = TrainingConfig(
+                            mode="fast",
+                            optimizer_name="sgd",
+                            lr=0.85,
+                            steps=bounded_steps,
                             batch_size=12,
-                            replay_ratio=replay_ratio,
-                            anchor_weight=anchor_weight,
+                            replay_ratio=0.0,
+                            anchor_weight=0.0,
                             seed=int(s),
                         )
-                        _, ra = self.trainer.train_candidate(working, train_tasks, mini, replay_tasks=replay_tasks)
-                        _, rb = self.trainer.train_candidate(working, train_tasks, mini, replay_tasks=replay_tasks)
-                        repro_ok = ra.final_state_digest == rb.final_state_digest
+                        trained, rec = self.trainer.train_candidate(parent_model, train_tasks, cfg, replay_tasks=replay_tasks)
+                        wall_tot += float(rec.wall_seconds)
+                        toks_tot += int(rec.tokens_processed)
+                        peak_rss = max(peak_rss, int(rec.peak_rss_bytes))
+                        digests_by_seed[int(s)] = rec.final_state_digest
+                        if check_repro and idx == 0:
+                            mini = TrainingConfig(mode="fast", optimizer_name="sgd", lr=0.85, steps=min(2, bounded_steps), batch_size=12, replay_ratio=0.0, seed=int(s))
+                            _, ra = self.trainer.train_candidate(parent_model, train_tasks, mini, replay_tasks=replay_tasks)
+                            _, rb = self.trainer.train_candidate(parent_model, train_tasks, mini, replay_tasks=replay_tasks)
+                            repro_ok = ra.final_state_digest == rb.final_state_digest
+                    else:
+                        trained, info = train_with_retention_mechanism(
+                            parent_model,
+                            mechanism=retention_mechanism,
+                            train_tasks=train_tasks,
+                            replay_tasks=replay_tasks,
+                            extension_module=module,
+                            extension_name=f"ext_{arm_id[-8:]}",
+                            steps=bounded_steps,
+                            batch_size=12,
+                            lr=lr,
+                            seed=int(s),
+                        )
+                        wall_tot += float(info["wall_seconds"])
+                        toks_tot += int(info["tokens_processed"])
+                        peak_rss = max(peak_rss, int(info["peak_rss_bytes"]))
+                        digests_by_seed[int(s)] = str(info["final_state_digest"])
+                        if check_repro and idx == 0:
+                            _, ra = train_with_retention_mechanism(
+                                parent_model,
+                                mechanism=retention_mechanism,
+                                train_tasks=train_tasks,
+                                replay_tasks=replay_tasks,
+                                extension_module=module,
+                                extension_name=f"ext_{arm_id[-8:]}",
+                                steps=min(2, bounded_steps),
+                                batch_size=12,
+                                lr=lr,
+                                seed=int(s),
+                            )
+                            _, rb = train_with_retention_mechanism(
+                                parent_model,
+                                mechanism=retention_mechanism,
+                                train_tasks=train_tasks,
+                                replay_tasks=replay_tasks,
+                                extension_module=module,
+                                extension_name=f"ext_{arm_id[-8:]}",
+                                steps=min(2, bounded_steps),
+                                batch_size=12,
+                                lr=lr,
+                                seed=int(s),
+                            )
+                            repro_ok = ra["final_state_digest"] == rb["final_state_digest"]
 
                     exp_rep = self._eval_on_panel(
                         trained,
@@ -438,11 +529,7 @@ class AutonomousResearchOrchestrator:
                     )
                     exp_accs.append(float(exp_rep.dimensions["generated_answer_accuracy"]["accuracy"]))
                     conf_reports[int(s)] = conf_rep
-                    receipts[int(s)] = rec
                     models[int(s)] = trained
-                    wall_tot += float(rec.wall_seconds)
-                    toks_tot += int(rec.tokens_processed)
-                    peak_rss = max(peak_rss, int(rec.peak_rss_bytes))
                 except ValueError as exc:
                     pre_reasons.append(f"train_error_s{s}:{exc}")
 
@@ -452,12 +539,14 @@ class AutonomousResearchOrchestrator:
             "candidate_name": arm_name,
             "exploratory_mean_accuracy": (sum(exp_accs) / len(exp_accs)) if exp_accs else 0.0,
             "confirmation_reports_by_seed": conf_reports,
-            "train_receipts_by_seed": receipts,
+            "train_receipts_by_seed": {},
             "models_by_seed": models,
+            "final_state_digests": digests_by_seed,
             "added_parameters": added_params,
             "reproducibility_verified": repro_ok,
             "contamination_free": contam_free,
             "pre_rejection_reasons": pre_reasons,
+            "steps_per_seed": bounded_steps,
             "wall_seconds": round(wall_tot, 5),
             "tokens_processed": toks_tot,
             "peak_rss_bytes": max(peak_rss, process_memory_stats()["peak_rss_bytes"]),
@@ -473,25 +562,25 @@ class AutonomousResearchOrchestrator:
         retention_panel: SealedEvaluationPanel,
         cycle_index: int,
         seeds: Sequence[int] = (261218, 261235),
-        base_steps: int = 24,
+        base_steps: int = 18,
         train_per_domain: int = 44,
         human_objective: Optional[Dict[str, Any]] = None,
         run_compute_track: bool = True,
         include_destabilized_negative_control: bool = True,
     ) -> Dict[str, Any]:
-        """Execute all 15 Phase 3 steps with fresh one-time confirmation & strong-control gating."""
+        """Execute all 15 Phase 3 steps with matched search budgets, fencing & fresh confirmation."""
         t0 = time.perf_counter()
         parent_digest = model_state_digest(parent_model)
         active_seeds = tuple(int(s) for s in seeds[: self.budget.max_seeds_per_confirmation])
+        search_k = 2  # Strictly matched candidate count across Adaptive, Fixed, and Random strategies!
 
-        # Step 1: Mint a FRESH one-time confirmation panel for this cycle (prevents adaptive overfitting!)
+        # Step 1: Mint a FRESH one-time confirmation panel for this cycle
         confirmation_panel = self.verification.mint_fresh_confirmation_panel(
             domains=domains,
             per_domain=8,
             base_seed=self.seed + cycle_index * 7919,
         )
 
-        # Evaluate baseline on BOTH exploratory and fresh confirmation panels
         base_exp_rep = self._eval_on_panel(
             parent_model, label="baseline_exploratory", panel=exploratory_panel, retention_panel=retention_panel
         )
@@ -500,7 +589,7 @@ class AutonomousResearchOrchestrator:
         )
         base_ret_acc = float(base_conf_rep.dimensions["catastrophic_forgetting"]["retention_accuracy"])
 
-        # Step 2 & 3: Detect unexplained anomalies & dynamically synthesize competing hypotheses
+        # Step 2 & 3: Detect anomalies & dynamically synthesize competing hypotheses
         cal_tasks = self.curriculum.build_split_panel(domains, split="calibration", per_domain=6, complexity=1)
         obs = self.diagnostics.run_diagnostic_probes(self.trainer.codec.make_predict_fn(parent_model), cal_tasks, run_interventions=True)
         diag_profile = self.diagnostics.analyze(obs).to_dict()
@@ -514,12 +603,12 @@ class AutonomousResearchOrchestrator:
         for h in hypotheses:
             self.knowledge.record_hypothesis(h.to_dict())
 
-        # Step 4: Prioritize research opportunities & plan long-term research agenda
+        # Step 4: Prioritize opportunities & plan long-term research agenda
         selected_hyp: DynamicScientificHypothesis = hypotheses[0]
         agenda = self.strategy.plan_long_term_agenda(hypotheses=hypotheses, knowledge=self.knowledge, horizon_cycles=3)
         target_domain = selected_hyp.target_domain
 
-        # Parallel Track 2 (Computational Engineering Research — Section 6)
+        # Parallel Track 2: Computational Engineering Research with fenced leases
         compute_receipts: List[Dict[str, Any]] = []
         if run_compute_track:
             for ir in self.compute_lab.synthesize_default_candidates():
@@ -533,15 +622,22 @@ class AutonomousResearchOrchestrator:
                     bench = self.compute_lab.benchmark_candidate(ir, seed=active_seeds[0])
                     compute_receipts.append(bench.to_dict())
                     self.knowledge.record_algorithm(bench.to_dict())
-                    self.queue.mark_completed(leased.job_id)
+                    self.queue.mark_completed(
+                        leased.job_id,
+                        lease_token=leased.lease_token,
+                        worker_id=leased.lease_holder,
+                        fence_epoch=leased.fence_epoch,
+                    )
 
-        # Step 5 & 6: Invent candidate mechanisms (with dynamically discovered primitives & math laws)
+        # Step 5 & 6: Invent K=2 adaptive proposals with strictly matched steps
         proposals = self.strategy.propose_adaptive_candidates(
             hypothesis=selected_hyp,
             d_model=int(parent_model.d_model),
             budget=self.budget,
             base_steps=base_steps,
-            count=2,
+            count=search_k,
+            retention_mechanism=self.retention_mechanism,
+            match_budget_steps=True,
             seed=active_seeds[0] + cycle_index * 197,
         )
         for prop in proposals:
@@ -549,12 +645,11 @@ class AutonomousResearchOrchestrator:
             for md in prop.math_discoveries:
                 self.knowledge.record_math_discovery(md)
 
-        # Generate train & retention replay tasks strictly outside ALL sealed panels (exploratory + fresh confirmation + retention)
         train_tasks = self.curriculum.build_split_panel([target_domain], split="train", per_domain=train_per_domain, complexity=1)
         replay_tasks = self.curriculum.build_split_panel(retention_domains, split="train", per_domain=train_per_domain, complexity=1)
         self.verification.assert_train_tasks_uncontaminated(train_tasks + replay_tasks)
 
-        # Step 7 & 8: Run STRONG independent controls under matched step budgets
+        # Step 7 & 8: Run STRONG controls under STRICTLY MATCHED budgets (same retention mechanism, steps, tokens, seeds, and K=2 for Fixed/Random!)
         conv_bundle = self._train_and_eval_arm(
             parent_model=parent_model,
             module=None,
@@ -567,19 +662,17 @@ class AutonomousResearchOrchestrator:
             retention_panel=retention_panel,
             base_ret_acc=base_ret_acc,
             seeds=active_seeds,
-            mode="full",
             lr=4.5e-3,
             steps=base_steps,
-            replay_ratio=0.55,
-            anchor_weight=0.05,
+            retention_mechanism=self.retention_mechanism,
+            check_repro=True,
         )
 
         first_mod = self.arch_inventor.compile(proposals[0].arch_spec)
         matched_rank = max(4, int(round(first_mod.parameter_count() / max(2 * int(parent_model.d_model), 1))))
-        matched_ctrl_mod = MatchedResidualControl(d_model=int(parent_model.d_model), rank=matched_rank)
         matched_bundle = self._train_and_eval_arm(
             parent_model=parent_model,
-            module=matched_ctrl_mod,
+            module=MatchedResidualControl(d_model=int(parent_model.d_model), rank=matched_rank),
             arm_id=f"ctrl_match_c{cycle_index}",
             arm_name="parameter_matched_residual_control",
             train_tasks=train_tasks,
@@ -589,97 +682,111 @@ class AutonomousResearchOrchestrator:
             retention_panel=retention_panel,
             base_ret_acc=base_ret_acc,
             seeds=active_seeds,
-            mode="full",
             lr=4.5e-3,
             steps=base_steps,
-            replay_ratio=0.55,
-            anchor_weight=0.05,
+            retention_mechanism=self.retention_mechanism,
+            check_repro=True,
         )
 
-        # Non-adaptive Fixed Search Control & Random Search Control (matched budget)
+        # Matched-budget Fixed Search (K=2 candidates, same base_steps, exploratory-only winner selection!)
         base_arch_eng = ArchitectureInventionEngine(seed=active_seeds[0])
-        fixed_prop = FixedSearchControl().propose(d_model=int(parent_model.d_model), seed=active_seeds[0])
-        rand_prop = RandomSearchControl(base_arch_eng).propose(d_model=int(parent_model.d_model), seed=active_seeds[0] + cycle_index * 53)
-        fixed_bundle = self._train_and_eval_arm(
-            parent_model=parent_model,
-            module=base_arch_eng.compile_module(fixed_prop.graph_spec),
-            arm_id=f"ctrl_fixed_c{cycle_index}",
-            arm_name="fixed_search_control",
-            train_tasks=train_tasks,
-            replay_tasks=replay_tasks,
-            exploratory_panel=exploratory_panel,
-            confirmation_panel=confirmation_panel,
-            retention_panel=retention_panel,
-            base_ret_acc=base_ret_acc,
-            seeds=active_seeds,
-            mode="full",
-            lr=fixed_prop.lr,
-            steps=base_steps,
-            replay_ratio=0.50,
-            anchor_weight=0.0,
-        )
-        rand_bundle = self._train_and_eval_arm(
-            parent_model=parent_model,
-            module=base_arch_eng.compile_module(rand_prop.graph_spec),
-            arm_id=f"ctrl_rand_c{cycle_index}",
-            arm_name="random_search_control",
-            train_tasks=train_tasks,
-            replay_tasks=replay_tasks,
-            exploratory_panel=exploratory_panel,
-            confirmation_panel=confirmation_panel,
-            retention_panel=retention_panel,
-            base_ret_acc=base_ret_acc,
-            seeds=active_seeds,
-            mode="full",
-            lr=rand_prop.lr,
-            steps=base_steps,
-            replay_ratio=rand_prop.replay_ratio,
-            anchor_weight=0.0,
-        )
+        fixed_candidates: List[Dict[str, Any]] = []
+        for k_idx in range(search_k):
+            fp = FixedSearchControl().propose(d_model=int(parent_model.d_model), seed=active_seeds[0] + k_idx)
+            fixed_lr = 4.0e-3 if k_idx == 0 else 5.0e-3
+            fixed_candidates.append(
+                self._train_and_eval_arm(
+                    parent_model=parent_model,
+                    module=base_arch_eng.compile_module(fp.graph_spec),
+                    arm_id=f"ctrl_fixed_c{cycle_index}_k{k_idx}",
+                    arm_name=f"fixed_search_control_k{k_idx}",
+                    train_tasks=train_tasks,
+                    replay_tasks=replay_tasks,
+                    exploratory_panel=exploratory_panel,
+                    confirmation_panel=confirmation_panel,
+                    retention_panel=retention_panel,
+                    base_ret_acc=base_ret_acc,
+                    seeds=active_seeds,
+                    lr=fixed_lr,
+                    steps=base_steps,
+                    retention_mechanism=self.retention_mechanism,
+                    check_repro=True,
+                )
+            )
+        fixed_winner = max(fixed_candidates, key=lambda b: (b["exploratory_mean_accuracy"], b["candidate_id"]))
+
+        # Matched-budget Random Search (K=2 candidates, same base_steps, exploratory-only winner selection!)
+        random_candidates: List[Dict[str, Any]] = []
+        for k_idx in range(search_k):
+            rp = RandomSearchControl(base_arch_eng).propose(
+                d_model=int(parent_model.d_model), seed=active_seeds[0] + cycle_index * 53 + k_idx * 97
+            )
+            random_candidates.append(
+                self._train_and_eval_arm(
+                    parent_model=parent_model,
+                    module=base_arch_eng.compile_module(rp.graph_spec),
+                    arm_id=f"ctrl_rand_c{cycle_index}_k{k_idx}",
+                    arm_name=f"random_search_control_k{k_idx}",
+                    train_tasks=train_tasks,
+                    replay_tasks=replay_tasks,
+                    exploratory_panel=exploratory_panel,
+                    confirmation_panel=confirmation_panel,
+                    retention_panel=retention_panel,
+                    base_ret_acc=base_ret_acc,
+                    seeds=active_seeds,
+                    lr=rp.lr,
+                    steps=base_steps,
+                    retention_mechanism=self.retention_mechanism,
+                    check_repro=True,
+                )
+            )
+        random_winner = max(random_candidates, key=lambda b: (b["exploratory_mean_accuracy"], b["candidate_id"]))
 
         def _conf_mean(b: Dict[str, Any]) -> float:
             reps = b["confirmation_reports_by_seed"]
-            if not reps:
-                return 0.0
             return round(
                 sum(r.dimensions["generated_answer_accuracy"]["accuracy"] for r in reps.values()) / len(reps), 5
-            )
+            ) if reps else 0.0
 
         def _ret_mean(b: Dict[str, Any]) -> float:
             reps = b["confirmation_reports_by_seed"]
-            if not reps:
-                return 0.0
             return round(
                 sum(r.dimensions["catastrophic_forgetting"]["retention_accuracy"] for r in reps.values()) / len(reps), 5
-            )
+            ) if reps else 0.0
 
-        # A failed or partial control is not a zero-accuracy baseline.
-        # Fail closed rather than qualifying against incomplete evidence.
-        for control in (conv_bundle, matched_bundle, fixed_bundle, rand_bundle):
-            require(set(control["confirmation_reports_by_seed"]) == set(active_seeds),
-                    f"Incomplete control evidence: {control['candidate_name']}")
-            require(not control["pre_rejection_reasons"],
-                    f"Invalid control evidence: {control['candidate_name']}")
+        # Preserve ChatGPT d8e69054 guard: fail closed on incomplete or invalid control evidence!
+        for control in [conv_bundle, matched_bundle] + fixed_candidates + random_candidates:
+            require(
+                set(control["confirmation_reports_by_seed"]) == set(active_seeds),
+                f"Incomplete control evidence: {control['candidate_name']}",
+            )
+            require(not control["pre_rejection_reasons"], f"Invalid control evidence: {control['candidate_name']}")
+            require(control["reproducibility_verified"], f"Control failed reproducibility: {control['candidate_name']}")
 
         strong_controls = {
             "strong_conventional_control": _conf_mean(conv_bundle),
             "parameter_matched_residual_control": _conf_mean(matched_bundle),
-            "fixed_search_control": _conf_mean(fixed_bundle),
-            "random_search_control": _conf_mean(rand_bundle),
+            "fixed_search_control": _conf_mean(fixed_winner),
+            "random_search_control": _conf_mean(random_winner),
+        }
+        strong_control_reports = {
+            "strong_conventional_control": conv_bundle["confirmation_reports_by_seed"],
+            "parameter_matched_residual_control": matched_bundle["confirmation_reports_by_seed"],
+            "fixed_search_control": fixed_winner["confirmation_reports_by_seed"],
+            "random_search_control": random_winner["confirmation_reports_by_seed"],
         }
 
-        # Execute invented proposals through the durable queue with lease protection
+        # Execute Adaptive K=2 proposals through durable fenced queue
         candidate_bundles: List[Dict[str, Any]] = []
         prop_by_id: Dict[str, Phase3Proposal] = {}
         cfg_by_id: Dict[str, Dict[str, Any]] = {}
 
-        for idx, prop in enumerate(proposals):
+        for prop in proposals:
             cfg_meta = {
                 "parent_digest": parent_digest,
                 "arch_digest": prop.arch_spec.digest(),
                 "lr": prop.lr,
-                "replay_ratio": prop.replay_ratio,
-                "anchor_weight": prop.anchor_weight,
+                "retention_mechanism": prop.retention_mechanism,
                 "steps": prop.allocated_steps,
                 "seeds": list(active_seeds),
             }
@@ -710,14 +817,17 @@ class AutonomousResearchOrchestrator:
                 retention_panel=retention_panel,
                 base_ret_acc=base_ret_acc,
                 seeds=active_seeds,
-                mode=prop.training_mode,
                 lr=prop.lr,
                 steps=prop.allocated_steps,
-                replay_ratio=prop.replay_ratio,
-                anchor_weight=prop.anchor_weight,
+                retention_mechanism=prop.retention_mechanism,
                 check_repro=True,
             )
-            self.queue.mark_completed(leased.job_id)
+            self.queue.mark_completed(
+                leased.job_id,
+                lease_token=leased.lease_token,
+                worker_id=leased.lease_holder,
+                fence_epoch=leased.fence_epoch,
+            )
             candidate_bundles.append(bundle)
             prop_by_id[prop.proposal_id] = prop
             cfg_by_id[prop.proposal_id] = cfg_meta
@@ -736,31 +846,31 @@ class AutonomousResearchOrchestrator:
                 retention_panel=retention_panel,
                 base_ret_acc=base_ret_acc,
                 seeds=active_seeds,
-                mode="fast",
-                optimizer_name="sgd",
                 lr=0.85,
                 steps=base_steps,
-                replay_ratio=0.0,
-                anchor_weight=0.0,
+                retention_mechanism="full_finetune_replay",
+                use_legacy_destabilized=True,
+                check_repro=True,
             )
             candidate_bundles.append(neg_bundle)
             cfg_by_id[neg_bundle["candidate_id"]] = neg_cfg
 
-        # Step 9, 10, 11: Independent SealedVerificationAuthority evaluates on FRESH one-time confirmation panel
+        # Step 9, 10, 11: Independent SealedVerificationAuthority on FRESH one-time confirmation panel
         verdicts: List[ConfirmationVerdict] = self.verification.qualify_on_fresh_confirmation_panel(
             exploratory_panel=exploratory_panel,
             confirmation_panel=confirmation_panel,
             baseline_confirmation_report=base_conf_rep,
             strong_control_confirmation_scores=strong_controls,
             candidate_bundles=candidate_bundles,
+            strong_control_reports_by_name=strong_control_reports,
         )
 
-        # Step 12 & 13: Update ScientificKnowledgeBase, adapt StrategyEngine, register qualified candidates
+        # Step 12 & 13: Update ScientificKnowledgeBase, adapt StrategyEngine with MEASURED IG, register review entries
         strategy_updates: List[Dict[str, Any]] = []
         registered_entries: List[Dict[str, Any]] = []
         rejected_candidates: List[str] = []
-
         bundle_map = {b["candidate_id"]: b for b in candidate_bundles}
+
         for v in verdicts:
             b = bundle_map[v.candidate_id]
             self.knowledge.record_experiment_outcome(
@@ -776,17 +886,17 @@ class AutonomousResearchOrchestrator:
                 upd = self.strategy.update_from_verification(
                     proposal=prop_by_id[v.candidate_id],
                     target_domain=target_domain,
+                    prior_probability=selected_hyp.prior_probability,
                     excess_over_strong_control=v.excess_over_strong_control,
                     retention_delta=v.retention_delta,
-                    information_gain_bits=0.0,  # Expected information is not measured information gain.
                     wall_seconds=v.wall_seconds,
                     qualified=v.qualified_for_review,
                 )
                 strategy_updates.append(upd)
 
             cand_digest = (
-                next(iter(b["train_receipts_by_seed"].values())).final_state_digest
-                if b["train_receipts_by_seed"]
+                next(iter(b["final_state_digests"].values()))
+                if b.get("final_state_digests")
                 else parent_digest
             )
             entry = ReviewCandidateEntry(
@@ -815,7 +925,7 @@ class AutonomousResearchOrchestrator:
             else:
                 rejected_candidates.append(v.candidate_name)
 
-        # Step 14: Theory revision if all invented candidates were falsified; otherwise synthesize next objective
+        # Step 14: Theory revision if all invented candidates falsified; else synthesize next objective
         invented_verdicts = [v for v in verdicts if v.candidate_id in prop_by_id]
         if invented_verdicts and not any(v.qualified_for_review for v in invented_verdicts):
             all_reasons = [r for v in invented_verdicts for r in v.rejection_reasons]
@@ -834,34 +944,74 @@ class AutonomousResearchOrchestrator:
             next_hyp = next_hyps[0]
         self.knowledge.record_hypothesis(next_hyp.to_dict())
         self.knowledge.add_unresolved_question(
-            f"Can revised theory '{next_hyp.mechanism_family}' surpass strong controls ({strong_controls}) with zero forgetting?",
+            f"Can '{next_hyp.mechanism_family}' beat matched strong controls ({strong_controls}) with retention >= {base_ret_acc - 0.02:.2f}?",
             domain=next_hyp.target_domain,
             priority=next_hyp.expected_information_gain_bits,
         )
 
-        adaptive_mean = (
-            round(sum(v.confirmation_mean_accuracy for v in invented_verdicts) / len(invented_verdicts), 5)
-            if invented_verdicts
-            else 0.0
-        )
-        # Select using exploratory evidence only, never the confirmation outcomes.
+        # Preserve ChatGPT 7d995098 guard: select Adaptive winner using EXPLORATORY accuracy ONLY!
         eligible = [v for v in invented_verdicts if not bundle_map[v.candidate_id]["pre_rejection_reasons"]]
-        selected = max(eligible, key=lambda v: (
-            bundle_map[v.candidate_id]["exploratory_mean_accuracy"], v.candidate_id
-        ), default=None)
+        selected = max(
+            eligible,
+            key=lambda v: (bundle_map[v.candidate_id]["exploratory_mean_accuracy"], v.candidate_id),
+            default=None,
+        )
+        adaptive_mean = round(sum(v.confirmation_mean_accuracy for v in invented_verdicts) / len(invented_verdicts), 5) if invented_verdicts else 0.0
         adaptive_best = round(selected.confirmation_mean_accuracy, 5) if selected else 0.0
         adaptive_best_ret = round(selected.retention_mean_accuracy, 5) if selected else 0.0
 
+        adaptive_total_steps = sum(bundle_map[v.candidate_id]["steps_per_seed"] * len(active_seeds) for v in invented_verdicts)
+        fixed_total_steps = sum(b["steps_per_seed"] * len(active_seeds) for b in fixed_candidates)
+        random_total_steps = sum(b["steps_per_seed"] * len(active_seeds) for b in random_candidates)
+        adaptive_total_tokens = sum(bundle_map[v.candidate_id]["tokens_processed"] for v in invented_verdicts)
+        fixed_total_tokens = sum(b["tokens_processed"] for b in fixed_candidates)
+        random_total_tokens = sum(b["tokens_processed"] for b in random_candidates)
+
+        budget_matched = (
+            len(invented_verdicts) == len(fixed_candidates) == len(random_candidates) == search_k
+            and adaptive_total_steps == fixed_total_steps == random_total_steps
+            and adaptive_total_tokens == fixed_total_tokens == random_total_tokens
+        )
+        # Strict superiority gate: matched budget + beats ALL controls + statistically significant vs strong control + preserves retention!
+        superiority_allowed = bool(
+            budget_matched
+            and selected is not None
+            and selected.qualified_for_review
+            and selected.excess_over_strong_control >= self.verification.policy.min_excess_over_strong_control
+            and selected.holm_adjusted_p_vs_strong_control <= self.verification.policy.max_holm_alpha
+        )
+
         strategy_comparison = {
             "fresh_confirmation_panel_digest": confirmation_panel.sealed_digest,
+            "retention_mechanism_used_across_all_arms": self.retention_mechanism,
             "baseline_untrained_target": round(float(base_conf_rep.dimensions["generated_answer_accuracy"]["accuracy"]), 5),
+            "baseline_retention": round(base_ret_acc, 5),
             "strong_conventional_control": {"confirmation_accuracy": strong_controls["strong_conventional_control"], "retention_accuracy": _ret_mean(conv_bundle)},
             "parameter_matched_residual_control": {"confirmation_accuracy": strong_controls["parameter_matched_residual_control"], "retention_accuracy": _ret_mean(matched_bundle)},
-            "fixed_search_control": {"confirmation_accuracy": strong_controls["fixed_search_control"], "retention_accuracy": _ret_mean(fixed_bundle)},
-            "random_search_control": {"confirmation_accuracy": strong_controls["random_search_control"], "retention_accuracy": _ret_mean(rand_bundle)},
+            "fixed_search_control": {
+                "candidates_evaluated": len(fixed_candidates),
+                "total_steps": fixed_total_steps,
+                "total_tokens": fixed_total_tokens,
+                "selected_candidate_id": fixed_winner["candidate_id"],
+                "confirmation_accuracy": strong_controls["fixed_search_control"],
+                "retention_accuracy": _ret_mean(fixed_winner),
+            },
+            "random_search_control": {
+                "candidates_evaluated": len(random_candidates),
+                "total_steps": random_total_steps,
+                "total_tokens": random_total_tokens,
+                "selected_candidate_id": random_winner["candidate_id"],
+                "confirmation_accuracy": strong_controls["random_search_control"],
+                "retention_accuracy": _ret_mean(random_winner),
+            },
+            "adaptive_search_budget": {
+                "candidates_evaluated": len(invented_verdicts),
+                "total_steps": adaptive_total_steps,
+                "total_tokens": adaptive_total_tokens,
+            },
             "adaptive_selection_basis": "exploratory_accuracy_only",
-            "search_budget_matched": False,
-            "strategy_superiority_claim_allowed": False,
+            "search_budget_matched": budget_matched,
+            "strategy_superiority_claim_allowed": superiority_allowed,
             "adaptive_selected_candidate_id": selected.candidate_id if selected else None,
             "adaptive_vri_mean_accuracy": adaptive_mean,
             "adaptive_vri_best_accuracy": adaptive_best,
@@ -876,6 +1026,7 @@ class AutonomousResearchOrchestrator:
             "schema": SCIENTIST_SCHEMA_VERSION,
             "cycle_index": cycle_index,
             "operating_mode": self.mode.value,
+            "retention_mechanism": self.retention_mechanism,
             "acceptance_policy_digest": self.verification.policy.digest(),
             "exploratory_panel_digest": exploratory_panel.sealed_digest,
             "fresh_confirmation_panel_digest": confirmation_panel.sealed_digest,
@@ -905,10 +1056,10 @@ class AutonomousResearchOrchestrator:
         return receipt
 
     def save_checkpoint(self, *, parent_state_digest: str) -> Tuple[Path, str]:
-        """Atomically save complete orchestrator state (knowledge + strategy + receipts)."""
         payload = {
             "schema": SCIENTIST_SCHEMA_VERSION,
             "mode": self.mode.value,
+            "retention_mechanism": self.retention_mechanism,
             "completed_cycles": self.completed_cycles,
             "parent_state_digest": parent_state_digest,
             "policy_digest": self.verification.policy.digest(),
@@ -941,6 +1092,7 @@ class AutonomousResearchOrchestrator:
         require(data.get("policy_digest") == self.verification.policy.digest(), "Acceptance policy digest mismatch")
 
         self.mode = OperatingMode(str(data["mode"]))
+        self.retention_mechanism = str(data.get("retention_mechanism", self.retention_mechanism))
         self.completed_cycles = int(data["completed_cycles"])
         self.cycle_receipts = list(data["cycle_receipts"])
         self.knowledge.load_from_dict(data["knowledge_state"])
@@ -953,7 +1105,6 @@ class AutonomousResearchOrchestrator:
         scheduler_state: Dict[str, Any],
         checkpoint_refs: Sequence[Dict[str, Any]],
     ) -> WorkIntegrationEnvelope:
-        """Emit the complete 13-facet versioned WorkIntegrationEnvelope for ChatGPT Work."""
         progs = build_four_research_programmes()
         last = self.cycle_receipts[-1] if self.cycle_receipts else {}
         eid = f"work-env-{stable_digest([self.completed_cycles, self.knowledge.digest(), self.verification.policy.digest()])[:12]}"
@@ -986,11 +1137,7 @@ class AutonomousResearchOrchestrator:
 
 
 class ContinuousResearchScheduler:
-    """Section 10: Persistent, lease-protected, budget-enforcing scheduler-compatible controller.
-
-    FAIL-CLOSED GUARD: Refuses indefinite scheduling (`indefinite=True`) prior to
-    integrated actual-model qualification and explicit owner approval.
-    """
+    """Section 10: Persistent, lease-protected, budget-enforcing scheduler-compatible controller."""
 
     def __init__(
         self,
@@ -1030,7 +1177,6 @@ class ContinuousResearchScheduler:
         os.replace(tmp, self.state_path)
 
     def admit_tick(self, *, requested_cycles: int = 1, indefinite: bool = False) -> Dict[str, Any]:
-        """Enforce hard budget, cycle cap, concurrency lease, and indefinite-scheduling locks."""
         if indefinite and not (self.indefinite_approved_by_owner and self.actual_model_qualified):
             raise PermissionError(
                 "Indefinite scheduling refused: requires integrated actual-model qualification AND explicit owner approval."
@@ -1053,7 +1199,6 @@ class ContinuousResearchScheduler:
         fn: Callable[[], Dict[str, Any]],
         indefinite: bool = False,
     ) -> Dict[str, Any]:
-        """Execute one lease-protected, budget-checked autonomous research tick."""
         self.admit_tick(requested_cycles=1, indefinite=indefinite)
         t0 = time.perf_counter()
         self.state["active_lease"] = {

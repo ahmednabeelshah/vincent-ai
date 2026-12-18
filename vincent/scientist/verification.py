@@ -2,23 +2,21 @@
 
 Decouples final qualification completely from the autonomous research controller:
   1. Holds a cryptographically sealed `ImmutableAcceptancePolicy` whose digest cannot
-     be mutated or weakened by the research controller (any weakening attempt raises
-     `PermissionError`).
+     be mutated or weakened by the research controller (attempts raise `PermissionError`).
   2. Strictly separates 3 disjoint evaluation panel tiers to prevent adaptive overfitting:
-       - `exploratory_dev_panel`: used during search, ranking, and strategy adaptation
+       - `exploratory_dev_panel`: used during search, ranking, and strategy selection
        - `fresh_confirmation_panel`: freshly minted, one-time-use sealed panel per confirmation
        - `sealed_retention_panel`: catastrophic forgetting guard
-  3. Requires reproducible improvement over STRONG controls (conventional, parameter-matched,
-     fixed-search, random-search), strict retention preservation (`retention_delta >= -max_retention_drop`),
-     Holm-Bonferroni correction, numerical stability, reproducibility, and zero contamination.
+  3. Computes paired McNemar exact p-values, Holm-Bonferroni correction, Wilson 95% CIs,
+     and paired bootstrap 95% CIs against BOTH the untrained baseline AND the strongest
+     trained control, alongside semantic overlap checks, reproducibility, and retention gates.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 import math
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-import torch
 from torch import nn
 
 from vincent.factory import CurriculumEngine, EvaluationReport, SealedEvaluationPanel, UniversalEvaluator
@@ -58,13 +56,19 @@ class ConfirmationVerdict:
     wilson_ci_high: float
     bootstrap_delta_ci_low: float
     bootstrap_delta_ci_high: float
+    bootstrap_vs_strong_control_ci_low: float
+    bootstrap_vs_strong_control_ci_high: float
     mcnemar_raw_p_vs_baseline: float
     holm_adjusted_p_vs_baseline: float
+    mcnemar_raw_p_vs_strong_control: float
+    holm_adjusted_p_vs_strong_control: float
     ood_accuracy: float
+    compositional_accuracy: float
     counterfactual_consistency: float
     numerical_stability_ok: bool
     reproducibility_verified: bool
     contamination_free: bool
+    semantic_overlap_checked: bool
     wall_seconds: float
     tokens_processed: int
     peak_rss_bytes: int
@@ -104,14 +108,12 @@ class SealedVerificationAuthority:
 
     @property
     def policy(self) -> ImmutableAcceptancePolicy:
-        """Read-only access to the immutable acceptance policy."""
         require(self._policy.digest() == self._policy_digest, "Policy integrity violation")
         return self._policy
 
     def attempt_policy_update(self, proposed_policy: ImmutableAcceptancePolicy) -> None:
         """Explicitly block any attempt by the research controller to weaken acceptance criteria."""
         proposed_policy.assert_not_weakened_relative_to(self._policy)
-        # Even non-weakening edits require external human approval outside autonomous research
         raise PermissionError(
             "Autonomous research controllers cannot modify ImmutableAcceptancePolicy; "
             "independent human sign-off is required."
@@ -125,7 +127,6 @@ class SealedVerificationAuthority:
         per_domain: int = 6,
         seed: int = 261218,
     ) -> SealedEvaluationPanel:
-        """Create an exploratory panel strictly for search/selection (never final qualification)."""
         panel = self.evaluator.create_sealed_panel(
             f"exploratory_{name}",
             domains=domains,
@@ -145,7 +146,6 @@ class SealedVerificationAuthority:
         per_domain: int = 8,
         base_seed: int = 261218,
     ) -> SealedEvaluationPanel:
-        """Mint a brand-new, one-time-use confirmation panel disjoint from all prior panels."""
         self._confirmation_counter += 1
         fresh_seed = int(base_seed) + self._confirmation_counter * 104_729
         panel = self.evaluator.create_sealed_panel(
@@ -185,6 +185,7 @@ class SealedVerificationAuthority:
         )
 
     def assert_train_tasks_uncontaminated(self, train_tasks: Sequence[Any]) -> None:
+        """Enforce both exact prompt-hash and semantic-ID non-overlap against all sealed panels."""
         self.evaluator.assert_not_in_sealed_panels(train_tasks)
 
     def qualify_on_fresh_confirmation_panel(
@@ -195,6 +196,7 @@ class SealedVerificationAuthority:
         baseline_confirmation_report: EvaluationReport,
         strong_control_confirmation_scores: Dict[str, float],
         candidate_bundles: Sequence[Dict[str, Any]],
+        strong_control_reports_by_name: Optional[Dict[str, Dict[int, EvaluationReport]]] = None,
     ) -> List[ConfirmationVerdict]:
         """Run final independent qualification on a fresh one-time confirmation panel."""
         policy = self.policy
@@ -214,9 +216,11 @@ class SealedVerificationAuthority:
         require(len(strong_control_confirmation_scores) >= 1, "At least one strong control required")
         strongest_ctrl_name = max(sorted(strong_control_confirmation_scores), key=lambda k: strong_control_confirmation_scores[k])
         strongest_ctrl_acc = float(strong_control_confirmation_scores[strongest_ctrl_name])
+        strongest_ctrl_reps = (strong_control_reports_by_name or {}).get(strongest_ctrl_name, {})
 
         prelim: List[Dict[str, Any]] = []
-        raw_ps: List[float] = []
+        raw_ps_base: List[float] = []
+        raw_ps_ctrl: List[float] = []
 
         for bundle in candidate_bundles:
             cid = str(bundle["candidate_id"])
@@ -232,7 +236,8 @@ class SealedVerificationAuthority:
 
             seeds = tuple(sorted(conf_reports))
             if not seeds:
-                raw_ps.append(1.0)
+                raw_ps_base.append(1.0)
+                raw_ps_ctrl.append(1.0)
                 prelim.append(
                     {
                         "kwargs": {
@@ -260,13 +265,19 @@ class SealedVerificationAuthority:
                             "wilson_ci_high": 0.0,
                             "bootstrap_delta_ci_low": 0.0,
                             "bootstrap_delta_ci_high": 0.0,
+                            "bootstrap_vs_strong_control_ci_low": 0.0,
+                            "bootstrap_vs_strong_control_ci_high": 0.0,
                             "mcnemar_raw_p_vs_baseline": 1.0,
                             "holm_adjusted_p_vs_baseline": 1.0,
+                            "mcnemar_raw_p_vs_strong_control": 1.0,
+                            "holm_adjusted_p_vs_strong_control": 1.0,
                             "ood_accuracy": 0.0,
+                            "compositional_accuracy": 0.0,
                             "counterfactual_consistency": 0.0,
                             "numerical_stability_ok": False,
                             "reproducibility_verified": repro_ok,
                             "contamination_free": contam_free,
+                            "semantic_overlap_checked": contam_free,
                             "wall_seconds": float(bundle.get("wall_seconds", 0.0)),
                             "tokens_processed": int(bundle.get("tokens_processed", 0)),
                             "peak_rss_bytes": int(bundle.get("peak_rss_bytes", 0)),
@@ -276,8 +287,8 @@ class SealedVerificationAuthority:
                 )
                 continue
 
-            accs, rets, oods, cfs = [], [], [], []
-            pooled_base, pooled_cand = [], []
+            accs, rets, oods, comps, cfs = [], [], [], [], []
+            pooled_base, pooled_cand, pooled_ctrl = [], [], []
             hits_tot, n_tot = 0, 0
             wall_s, toks_tot, peak_rss = 0.0, 0, 0
             stab_ok = True
@@ -288,12 +299,15 @@ class SealedVerificationAuthority:
                 accs.append(float(rep.dimensions["generated_answer_accuracy"]["accuracy"]))
                 rets.append(float(rep.dimensions["catastrophic_forgetting"]["retention_accuracy"]))
                 oods.append(float(rep.dimensions["unseen_problem_structures"]["accuracy"]))
+                comps.append(float(rep.dimensions.get("compositional_generalization", {}).get("accuracy", 0.0)))
                 cf_r = (rep.counterfactual_both_correct / rep.counterfactual_total) if rep.counterfactual_total > 0 else 0.0
                 cfs.append(cf_r)
                 hits_tot += int(rep.dimensions["generated_answer_accuracy"]["hits"])
                 n_tot += int(rep.dimensions["generated_answer_accuracy"]["total"])
                 pooled_base.extend(baseline_confirmation_report.per_item_correct)
                 pooled_cand.extend(rep.per_item_correct)
+                if s in strongest_ctrl_reps:
+                    pooled_ctrl.extend(strongest_ctrl_reps[s].per_item_correct)
                 trec = train_receipts.get(s)
                 if trec is not None:
                     wall_s += float(trec.wall_seconds)
@@ -304,21 +318,35 @@ class SealedVerificationAuthority:
                     if not ok_s:
                         stab_ok = False
                         stab_reasons.extend(rs)
+            if wall_s == 0.0:
+                wall_s = float(bundle.get("wall_seconds", 0.0))
+            if toks_tot == 0:
+                toks_tot = int(bundle.get("tokens_processed", 0))
+            peak_rss = max(peak_rss, int(bundle.get("peak_rss_bytes", 0)))
 
             mean_acc = sum(accs) / len(accs)
             std_acc = math.sqrt(sum((a - mean_acc) ** 2 for a in accs) / len(accs))
             worst_acc = min(accs)
             mean_ret = sum(rets) / len(rets)
             mean_ood = sum(oods) / len(oods)
+            mean_comp = sum(comps) / len(comps)
             mean_cf = sum(cfs) / len(cfs)
 
             gain_base = mean_acc - base_acc
             excess_ctrl = mean_acc - strongest_ctrl_acc
             ret_delta = mean_ret - base_ret
             _, w_lo, w_hi = wilson_ci(hits_tot, n_tot)
-            mc = mcnemar_exact_p(pooled_base, pooled_cand)
-            raw_p = float(mc["exact_two_sided_p"])
+            mc_base = mcnemar_exact_p(pooled_base, pooled_cand)
+            raw_p_base = float(mc_base["exact_two_sided_p"])
             b_lo, b_hi = paired_bootstrap_ci(pooled_base, pooled_cand)
+
+            if pooled_ctrl and len(pooled_ctrl) == len(pooled_cand):
+                mc_ctrl = mcnemar_exact_p(pooled_ctrl, pooled_cand)
+                raw_p_ctrl = float(mc_ctrl["exact_two_sided_p"])
+                c_lo, c_hi = paired_bootstrap_ci(pooled_ctrl, pooled_cand)
+            else:
+                raw_p_ctrl = 1.0
+                c_lo, c_hi = 0.0, 0.0
 
             reasons: List[str] = list(pre_reasons) + list(stab_reasons)
             if len(seeds) < policy.min_confirmation_seeds:
@@ -338,7 +366,8 @@ class SealedVerificationAuthority:
             if ret_delta < -policy.max_retention_drop:
                 reasons.append(f"retention_drop_exceeded:{ret_delta:.4f}<-{policy.max_retention_drop:.4f}")
 
-            raw_ps.append(raw_p)
+            raw_ps_base.append(raw_p_base)
+            raw_ps_ctrl.append(raw_p_ctrl)
             prelim.append(
                 {
                     "reasons_pre_holm": reasons,
@@ -349,7 +378,7 @@ class SealedVerificationAuthority:
                         "exploratory_panel_digest": exploratory_panel.sealed_digest,
                         "confirmation_panel_digest": confirmation_panel.sealed_digest,
                         "fresh_panel_enforced": True,
-                        "qualified_for_review": False,  # finalized after Holm adjustment
+                        "qualified_for_review": False,
                         "rejection_reasons": (),
                         "seeds_evaluated": seeds,
                         "exploratory_mean_accuracy": round(exp_acc, 5),
@@ -367,13 +396,19 @@ class SealedVerificationAuthority:
                         "wilson_ci_high": round(w_hi, 5),
                         "bootstrap_delta_ci_low": b_lo,
                         "bootstrap_delta_ci_high": b_hi,
-                        "mcnemar_raw_p_vs_baseline": round(raw_p, 6),
-                        "holm_adjusted_p_vs_baseline": round(raw_p, 6),
+                        "bootstrap_vs_strong_control_ci_low": c_lo,
+                        "bootstrap_vs_strong_control_ci_high": c_hi,
+                        "mcnemar_raw_p_vs_baseline": round(raw_p_base, 6),
+                        "holm_adjusted_p_vs_baseline": round(raw_p_base, 6),
+                        "mcnemar_raw_p_vs_strong_control": round(raw_p_ctrl, 6),
+                        "holm_adjusted_p_vs_strong_control": round(raw_p_ctrl, 6),
                         "ood_accuracy": round(mean_ood, 5),
+                        "compositional_accuracy": round(mean_comp, 5),
                         "counterfactual_consistency": round(mean_cf, 5),
                         "numerical_stability_ok": stab_ok,
                         "reproducibility_verified": repro_ok,
                         "contamination_free": contam_free,
+                        "semantic_overlap_checked": contam_free,
                         "wall_seconds": round(wall_s, 5),
                         "tokens_processed": toks_tot,
                         "peak_rss_bytes": peak_rss,
@@ -382,14 +417,16 @@ class SealedVerificationAuthority:
                 }
             )
 
-        adj_ps = holm_bonferroni(raw_ps)
+        adj_ps_base = holm_bonferroni(raw_ps_base)
+        adj_ps_ctrl = holm_bonferroni(raw_ps_ctrl)
         verdicts: List[ConfirmationVerdict] = []
-        for item, adj_p in zip(prelim, adj_ps):
+        for item, adj_pb, adj_pc in zip(prelim, adj_ps_base, adj_ps_ctrl):
             kw = item["kwargs"]
-            kw["holm_adjusted_p_vs_baseline"] = round(float(adj_p), 6)
+            kw["holm_adjusted_p_vs_baseline"] = round(float(adj_pb), 6)
+            kw["holm_adjusted_p_vs_strong_control"] = round(float(adj_pc), 6)
             reasons = list(item.get("reasons_pre_holm", kw["rejection_reasons"]))
-            if kw["seeds_evaluated"] and adj_p > policy.max_holm_alpha:
-                reasons.append(f"holm_p_exceeded:{adj_p:.4f}>{policy.max_holm_alpha:.4f}")
+            if kw["seeds_evaluated"] and adj_pb > policy.max_holm_alpha:
+                reasons.append(f"holm_p_exceeded:{adj_pb:.4f}>{policy.max_holm_alpha:.4f}")
             kw["rejection_reasons"] = tuple(reasons)
             kw["qualified_for_review"] = len(reasons) == 0
             verdicts.append(ConfirmationVerdict(**kw))

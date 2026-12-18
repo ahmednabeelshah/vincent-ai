@@ -1,23 +1,16 @@
-"""Section 13: Mandatory Phase 3 Public CPU Experimental Validation (`run_phase3_validation_demo`).
+"""Section 13: Complete Phase 3 Public CPU Experimental Validation (`run_phase3_validation_demo`).
 
-Executes a real, deterministic, CPU-only multi-cycle Phase 3 validation proving:
-  1. Autonomous anomaly detection & dynamic generation of competing scientific hypotheses
-  2. Mathematical invention with algebraic simplification & functional novelty audit
-  3. Expandable neural architecture invention discovering & registering NEW primitives
-  4. Executable computational engineering algorithm synthesis & CPU benchmarking
-  5. Independent comparison of Adaptive Strategy vs Fixed Search vs Random Search vs Strong Controls
-     on FRESH one-time-use sealed confirmation panels (zero repeated-panel overfitting!)
-  6. Honest rejection of unsuccessful inventions & preservation of negative results
-  7. Persistent scientific knowledge graph updates & contradiction/theory revision
-  8. Research strategy adaptation rewarding strong-control excess + retention + EIG
-  9. Multiple research cycles with exact interruption, SHA-256 restore, continuation & rollback
- 10. Durable experiment queue leases, scheduler budget enforcement & indefinite-schedule refusal
- 11. Tamper-resistance proof that the autonomous controller CANNOT weaken acceptance criteria
- 12. Real 27-bank / 56-block `VincentNativeLM` compatibility & >617M scaling projection
- 13. Export of versioned 13-facet `WorkIntegrationEnvelope` for ChatGPT Work
-
-Honesty disclaimer: passing public CPU validation does NOT establish frontier-level
-scientific creativity or actual 617.43M checkpoint superiority.
+Executes a real, deterministic, CPU-only Phase 3 validation proving:
+  1. Comparative 8-mechanism Intelligence Acquisition & Retention study (`RetentionAndAcquisitionLab`)
+     directly addressing the 75% -> 50% retention degradation
+  2. Non-degenerate Mathematical Invention across 6 families + activation benchmark vs SiLU/GELU/Tanh
+  3. Matched-budget Adaptive vs Fixed vs Random vs Strong Conventional/Matched-Residual comparisons
+     (`search_budget_matched == True`, exploratory-only selection, fresh one-time confirmation panels)
+  4. 7 Computational Engineering benchmarks distinguishing theoretical bytes vs measured RAM/tracemalloc
+     and keeping approximate codecs strictly separate from exact-state segmented checkpoint custody
+  5. Exact interruption, SHA-256 restore, continuation, rollback, and tamper-resistant acceptance policy
+  6. Real 27-bank / 56-block `VincentNativeLM` compatibility & >617M scaling projection
+  7. Phase 1/2 integration adapter (`WorkIntegrationEnvelope`) + reviewed Actual-617M packages (Tracks A–F)
 """
 from __future__ import annotations
 
@@ -29,6 +22,7 @@ from typing import Any, Dict, Optional
 
 from vincent.factory import TrainingConfig, model_state_digest
 
+from .arch_invention import ExpandableArchSpec, ExpandableNodeSpec
 from .contracts import (
     ImmutableAcceptancePolicy,
     OperatingMode,
@@ -41,7 +35,9 @@ from .contracts import (
 )
 from .orchestrator import AutonomousResearchOrchestrator, ContinuousResearchScheduler
 from .programmes import export_programmes_manifest
+from .retention_learning import RetentionAndAcquisitionLab
 from .verification import SealedVerificationAuthority
+from .work_integration import Phase12IntegrationAdapter
 
 
 def run_phase3_validation_demo(
@@ -50,7 +46,8 @@ def run_phase3_validation_demo(
     seed: int = 261218,
     budget: Optional[Phase3Budget] = None,
     include_native_617m_check: bool = True,
-    steps_per_arm: int = 24,
+    steps_per_arm: int = 20,
+    run_retention_lab: bool = True,
 ) -> Dict[str, Any]:
     """Execute the complete Phase 3 Autonomous Scientist public CPU validation."""
     t0 = time.perf_counter()
@@ -62,11 +59,10 @@ def run_phase3_validation_demo(
     work_dir.mkdir(parents=True, exist_ok=True)
 
     try:
-        # 1. Establish independent SealedVerificationAuthority with ImmutableAcceptancePolicy
+        # 1. Independent SealedVerificationAuthority with tamper-resistant ImmutableAcceptancePolicy
         strict_policy = ImmutableAcceptancePolicy()
         authority = SealedVerificationAuthority(policy=strict_policy)
 
-        # Prove fail-closed that autonomous research CANNOT weaken acceptance criteria
         weakening_blocked = False
         try:
             weak_policy = ImmutableAcceptancePolicy(min_excess_over_strong_control=0.0, max_retention_drop=0.05)
@@ -75,12 +71,13 @@ def run_phase3_validation_demo(
             weakening_blocked = True
         require(weakening_blocked, "Failed tamper-resistance proof on ImmutableAcceptancePolicy")
 
-        # 2. Initialize Phase 3 Orchestrator & Scheduler
+        # 2. Initialize Orchestrator & Scheduler
         orch = AutonomousResearchOrchestrator(
             work_dir=work_dir / "orch_main",
             budget=budget,
             verification_authority=authority,
             mode=OperatingMode.ADAPTIVE,
+            retention_mechanism="parent_output_distillation",
             seed=seed,
         )
         scheduler = ContinuousResearchScheduler(
@@ -89,7 +86,6 @@ def run_phase3_validation_demo(
             indefinite_approved_by_owner=False,
             actual_model_qualified=False,
         )
-        # Prove indefinite scheduling is blocked fail-closed
         indefinite_blocked = False
         try:
             scheduler.admit_tick(requested_cycles=1, indefinite=True)
@@ -119,7 +115,51 @@ def run_phase3_validation_demo(
         baseline_model, base_pretrain_rec = orch.trainer.train_candidate(raw_model, pretrain_logic, base_cfg)
         baseline_digest = model_state_digest(baseline_model)
 
-        # 4. Cycle 1 via lease-protected ContinuousResearchScheduler
+        # 4. Run 8-mechanism Intelligence Acquisition & Retention Comparative Study (Section 4)
+        retention_study: Optional[Dict[str, Any]] = None
+        selected_retention_mechanism = "parent_output_distillation"
+        if run_retention_lab:
+            ret_panel_confirm = authority.mint_fresh_confirmation_panel(
+                domains=["logic", "causal"], per_domain=8, base_seed=seed + 55_555
+            )
+            ret_train_causal = orch.curriculum.build_split_panel(["causal"], split="train", per_domain=44, complexity=1)
+            ret_replay_logic = orch.curriculum.build_split_panel(["logic"], split="train", per_domain=44, complexity=1)
+            authority.assert_train_tasks_uncontaminated(ret_train_causal + ret_replay_logic)
+
+            probe_arch = orch.arch_inventor.invent_architecture(
+                d_model=int(baseline_model.d_model),
+                name="retention_lab_ext",
+                preferred_ops=("gated_recurrence", "stability_residual_gate", "discovered_activation"),
+                discover_new_primitive=True,
+                num_nodes=2,
+                seed=seed,
+            )
+            probe_mod = orch.arch_inventor.compile(probe_arch)
+            ret_lab = RetentionAndAcquisitionLab(curriculum=orch.curriculum, evaluator=authority.evaluator)
+            retention_study = ret_lab.run_comparative_study(
+                parent_model=baseline_model,
+                train_tasks=ret_train_causal,
+                replay_tasks=ret_replay_logic,
+                confirmation_panel=ret_panel_confirm,
+                retention_panel=retention_panel,
+                extension_module=probe_mod,
+                seeds=(seed, seed + 17),
+                steps=max(16, steps_per_arm),
+                lr=4.5e-3,
+            )
+            # Pick the best retention-preserving mechanism that works with or without extensions
+            for r in retention_study["results"]:
+                if r["mechanism"] == retention_study["best_retention_preserving_mechanism"]:
+                    if r["mechanism"] != "frozen_parent_extension":
+                        selected_retention_mechanism = r["mechanism"]
+                    break
+            orch.retention_mechanism = selected_retention_mechanism
+
+        # 5. Benchmark non-degenerate discovered activation against SiLU / GELU / Tanh (Section 5)
+        act_rec = orch.math_inventor.invent_activation(seed=seed, use_differentiable=False)
+        math_baseline_bench = orch.math_inventor.benchmark_activation_against_established(act_rec, seed=seed, steps=40)
+
+        # 6. Cycle 1 via lease-protected ContinuousResearchScheduler (matched K=2 search budgets!)
         c1_receipt = scheduler.run_bounded_tick(
             worker_id="public-cpu-worker-1",
             fn=lambda: orch.run_15_step_cycle(
@@ -139,12 +179,13 @@ def run_phase3_validation_demo(
         ckpt1_path, ckpt1_sha = orch.save_checkpoint(parent_state_digest=baseline_digest)
         kb_digest_after_c1 = orch.knowledge.digest()
 
-        # 5. Graceful interruption & exact continuation in a BRAND-NEW Orchestrator instance for Cycle 2
+        # 7. Graceful interruption & exact continuation in a BRAND-NEW Orchestrator instance for Cycle 2
         resumed_orch = AutonomousResearchOrchestrator(
             work_dir=work_dir / "orch_resumed",
             budget=budget,
             verification_authority=authority,
             mode=OperatingMode.ADAPTIVE,
+            retention_mechanism=selected_retention_mechanism,
             seed=seed,
         )
         restored_meta = resumed_orch.restore_checkpoint(ckpt1_path, ckpt1_sha)
@@ -161,7 +202,7 @@ def run_phase3_validation_demo(
                 retention_panel=retention_panel,
                 cycle_index=2,
                 seeds=(seed, seed + 17),
-                base_steps=max(16, steps_per_arm - 4),
+                base_steps=max(16, steps_per_arm - 2),
                 train_per_domain=44,
                 run_compute_track=False,
                 include_destabilized_negative_control=False,
@@ -170,19 +211,14 @@ def run_phase3_validation_demo(
         ckpt2_path, ckpt2_sha = resumed_orch.save_checkpoint(parent_state_digest=baseline_digest)
         kb_digest_after_c2 = resumed_orch.knowledge.digest()
 
-        # Verify rollback to Cycle 1 restores exact Cycle 1 knowledge digest, then re-restore Cycle 2
         resumed_orch.restore_checkpoint(ckpt1_path, ckpt1_sha)
         rollback_verified = resumed_orch.knowledge.digest() == kb_digest_after_c1
         require(rollback_verified, "Rollback to Cycle 1 failed")
         resumed_orch.restore_checkpoint(ckpt2_path, ckpt2_sha)
         require(resumed_orch.knowledge.digest() == kb_digest_after_c2, "Re-restore to Cycle 2 failed")
 
-        # 6. Verify 27-bank / 56-block VincentNativeLM compatibility + >617M expansion projection
-        native_compat: Optional[Dict[str, Any]] = None
-        scaling_proj: Optional[Dict[str, Any]] = None
+        # 8. Verify 27-bank / 56-block VincentNativeLM compatibility + >617M scaling projection
         top_prop_raw = c1_receipt["invented_proposals"][0]
-        from .arch_invention import ExpandableArchSpec, ExpandableNodeSpec
-
         g_raw = top_prop_raw["arch_spec"]
         top_spec = ExpandableArchSpec(
             graph_id=str(g_raw["graph_id"]),
@@ -197,12 +233,13 @@ def run_phase3_validation_demo(
             math_stability_rule=g_raw.get("math_stability_rule"),
         )
         scaling_proj = orch.arch_inventor.project_beyond_617m_scaling(spec=top_spec, target_d_model=1024, extra_blocks=56)
-        if include_native_617m_check:
-            native_compat = orch.arch_inventor.verify_native_617m_topology_compatibility(
-                top_spec, native_scale=0.03, seed=seed
-            )
+        native_compat = (
+            orch.arch_inventor.verify_native_617m_topology_compatibility(top_spec, native_scale=0.03, seed=seed)
+            if include_native_617m_check
+            else None
+        )
 
-        # 7. Export versioned ChatGPT Work integration envelope
+        # 9. Export Phase 1/2 WorkIntegrationEnvelope & Actual-617M Experiment Packages (Tracks A–F)
         envelope = resumed_orch.export_work_integration_envelope(
             scheduler_state=scheduler.state,
             checkpoint_refs=[
@@ -210,8 +247,13 @@ def run_phase3_validation_demo(
                 {"cycle": 2, "path": str(ckpt2_path), "sha256": ckpt2_sha},
             ],
         )
+        work_adapter = Phase12IntegrationAdapter(policy=strict_policy)
+        phase12_integration = work_adapter.export_integration_summary(
+            best_retention_mechanism=selected_retention_mechanism,
+            best_arch_graph_digest=top_spec.digest(),
+            best_math_formula=act_rec.program.formula_str,
+        )
 
-        # Verify distinct fresh confirmation panels across Cycle 1 and Cycle 2
         fresh_panels_distinct = (
             c1_receipt["fresh_confirmation_panel_digest"] != c2_receipt["fresh_confirmation_panel_digest"]
             and c1_receipt["fresh_confirmation_panel_digest"] != exploratory_panel.sealed_digest
@@ -240,6 +282,9 @@ def run_phase3_validation_demo(
                 "final_state_digest": base_pretrain_rec.final_state_digest,
                 "wall_seconds": base_pretrain_rec.wall_seconds,
             },
+            "retention_and_acquisition_study": retention_study,
+            "math_activation_vs_established_benchmark": math_baseline_bench,
+            "rejected_degenerate_math_count": len(orch.math_inventor.rejected_equations),
             "interruption_continuation_proof": {
                 "cycle1_checkpoint_sha256": ckpt1_sha,
                 "cycle2_checkpoint_sha256": ckpt2_sha,
@@ -254,6 +299,7 @@ def run_phase3_validation_demo(
             "beyond_617m_scaling_projection": scaling_proj,
             "native_617m_topology_compatibility": native_compat,
             "work_integration_envelope_digest": envelope.envelope_sha256,
+            "phase12_work_integration": phase12_integration,
             "total_wall_seconds": round(time.perf_counter() - t0, 4),
             "process_memory": process_memory_stats(),
         }

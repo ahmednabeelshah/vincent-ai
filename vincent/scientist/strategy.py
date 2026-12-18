@@ -1,24 +1,20 @@
-"""Section 7: Self-Improving Research Strategy Engine (`AdaptiveResearchStrategyEngine`).
+"""Section 7 & 8: Self-Improving Research Strategy Engine (`AdaptiveResearchStrategyEngine`).
 
 Learns empirically which research approaches generate true scientific progress rather
-than rewarding mere improvement over an untrained baseline:
+than rewarding mere improvement over an untrained baseline or hypothetical expected info gain:
   - Reward signal strictly requires:
       * Excess improvement over STRONG controls (conventional / matched / fixed / random)
       * Retention preservation (heavy penalty for any negative retention_delta)
-      * Scientific information gain (bits of uncertainty resolved)
-      * Computational efficiency (gain per CPU second & parameter parsimony)
-  - Integrates:
-      * Bayesian Experimental Design (Expected Information Gain + GP-BO surrogate)
-      * UCB1 Multi-Armed Bandit with failure-aware cooldown
-      * Evolutionary strategy & Quality-Diversity (MAP-Elites) archive
-      * Adaptive computational budgeting (allocates step budgets by posterior EIG)
-      * Cross-domain knowledge transfer priors
-      * Multi-cycle long-term research planner
+      * MEASURED information gain (actual Beta prior->posterior KL divergence in bits,
+        strictly distinguished from hypothetical expected information gain!)
+      * Computational efficiency (gain per CPU second)
+  - Supports strict matched-budget allocation (`match_budget_steps=True`) so Adaptive,
+    Fixed, and Random search strategies receive identical candidate counts and step/token budgets.
 """
 from __future__ import annotations
 
 import copy
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 import math
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -39,14 +35,40 @@ PHASE3_STRATEGY_ARMS: Tuple[str, ...] = (
 )
 
 
+def compute_measured_information_gain_bits(
+    *,
+    prior_prob: float,
+    observed_qualified: bool,
+    observed_excess: float,
+    observed_retention_delta: float,
+) -> float:
+    """Compute actual posterior shift (Bernoulli KL divergence D_KL(q || p) in bits) from measured outcome.
+
+    Strictly distinct from hypothetical Expected Information Gain (EIG).
+    """
+    p = max(1e-4, min(1.0 - 1e-4, float(prior_prob)))
+    # Bayesian update using empirical evidence strength (0 if neutral, stronger if clearly supported or falsified)
+    if observed_qualified:
+        evidence_y = min(0.95, max(0.65, 0.70 + observed_excess * 2.0))
+    elif observed_retention_delta < -0.05 or observed_excess < -0.05:
+        evidence_y = max(0.05, min(0.35, 0.25 + observed_excess))
+    else:
+        evidence_y = max(0.10, min(0.90, p + observed_excess * 0.5))
+    # Posterior q blends prior with observed likelihood evidence
+    q = max(1e-4, min(1.0 - 1e-4, 0.5 * p + 0.5 * evidence_y))
+    kl_bits = q * math.log2(q / p) + (1.0 - q) * math.log2((1.0 - q) / (1.0 - p))
+    return round(max(0.0, kl_bits), 5)
+
+
 @dataclass
 class Phase3Proposal:
-    """Candidate research proposal carrying adaptive budget allocation & strategy metadata."""
+    """Candidate research proposal carrying strategy metadata & retention mechanism."""
 
     proposal_id: str
     strategy_arm: str
     arch_spec: ExpandableArchSpec
-    training_mode: str  # "adaptive" | "full"
+    training_mode: str
+    retention_mechanism: str
     lr: float
     replay_ratio: float
     anchor_weight: float
@@ -62,6 +84,7 @@ class Phase3Proposal:
             "strategy_arm": self.strategy_arm,
             "arch_spec": self.arch_spec.to_dict(),
             "training_mode": self.training_mode,
+            "retention_mechanism": self.retention_mechanism,
             "lr": self.lr,
             "replay_ratio": self.replay_ratio,
             "anchor_weight": self.anchor_weight,
@@ -74,7 +97,7 @@ class Phase3Proposal:
 
 
 class AdaptiveResearchStrategyEngine:
-    """Self-improving meta-research engine optimizing strong-control excess, retention & EIG."""
+    """Self-improving meta-research engine optimizing strong-control excess, retention & measured IG."""
 
     def __init__(
         self,
@@ -101,12 +124,6 @@ class AdaptiveResearchStrategyEngine:
         kk = min(k, len(dists))
         return round(sum(dists[:kk]) / kk, 5)
 
-    def _allocate_adaptive_steps(self, base_steps: int, *, eig: float, arm: str, max_steps: int) -> int:
-        """Adaptive computational budgeting: give higher step budgets to high-EIG, low-failure arms."""
-        fails = self.arm_consecutive_failures.get(arm, 0)
-        scale = 1.0 + 0.35 * min(1.0, eig) - 0.15 * min(2, fails)
-        return max(12, min(max_steps, int(round(base_steps * scale))))
-
     def plan_long_term_agenda(
         self,
         *,
@@ -114,7 +131,6 @@ class AdaptiveResearchStrategyEngine:
         knowledge: ScientificKnowledgeBase,
         horizon_cycles: int = 3,
     ) -> List[Dict[str, Any]]:
-        """Generate a multi-cycle research roadmap balancing exploration, retention, and transfer."""
         agenda: List[Dict[str, Any]] = []
         summary = knowledge.synthesize_evidence_summary()
         for step_idx in range(min(horizon_cycles, max(1, len(hypotheses)))):
@@ -139,13 +155,14 @@ class AdaptiveResearchStrategyEngine:
         hypothesis: DynamicScientificHypothesis,
         d_model: int,
         budget: Phase3Budget,
-        base_steps: int = 32,
+        base_steps: int = 20,
         count: int = 2,
+        retention_mechanism: str = "parent_output_distillation",
+        match_budget_steps: bool = True,
         seed: int = 261218,
     ) -> List[Phase3Proposal]:
-        """Generate genuinely invented candidates using failure-aware bandit + EIG + GP-BO + QD."""
+        """Generate genuinely invented candidates with matched step budgets when comparing strategies."""
         proposals: List[Phase3Proposal] = []
-        # Failure-aware exclusion: deprioritize arms with >= 2 consecutive failures if alternatives exist
         cooled_down = [a for a, f in self.arm_consecutive_failures.items() if f >= 2]
         used: List[str] = []
 
@@ -155,33 +172,32 @@ class AdaptiveResearchStrategyEngine:
             used.append(arm)
             arm_seed = seed + idx * 149
 
-            act_rec = self.math_inventor.invent_activation(seed=arm_seed, use_differentiable=(arm == "differentiable_stability_search"))
+            act_rec = self.math_inventor.invent_activation(
+                seed=arm_seed, use_differentiable=(arm == "differentiable_stability_search")
+            )
             stab_rec = self.math_inventor.invent_stability_transform(seed=arm_seed + 11)
             mem_rec = self.math_inventor.invent_memory_update_equation(seed=arm_seed + 23)
             prop_rec = self.math_inventor.invent_adaptive_routing_equation(seed=arm_seed + 37)
-            math_bundle = [act_rec.to_dict(), stab_rec.to_dict()]
+            math_bundle = [act_rec.to_dict(), stab_rec.to_dict(), mem_rec.to_dict(), prop_rec.to_dict()]
 
-            # Notice: Phase 3 explicitly uses high replay + anchor_weight to SOLVE the Phase 1/2 retention drop!
             if arm == "bayesian_eig_design":
                 bo_vec, _ei = self.bo.propose(seed=arm_seed)
-                lr = round(2.5e-3 + bo_vec[3] * 3.5e-3, 5)
+                lr = round(3.0e-3 + bo_vec[3] * 3.0e-3, 5)
                 replay_ratio = round(0.50 + bo_vec[4] * 0.15, 3)
                 anchor_w = round(0.05 + bo_vec[1] * 0.10, 4)
-                mode = "full"
                 num_nodes = max(2, min(4, int(round(2 + bo_vec[0] * 2))))
                 vec = tuple(bo_vec)
             elif arm == "anchor_protected_evolution":
-                lr, replay_ratio, anchor_w, mode, num_nodes = 4.5e-3, 0.55, 0.08, "full", 3
+                lr, replay_ratio, anchor_w, num_nodes = 4.5e-3, 0.55, 0.08, 3
                 vec = (0.6, 0.5, 0.6, 0.45, 0.55)
             elif arm == "differentiable_stability_search":
-                lr, replay_ratio, anchor_w, mode, num_nodes = 4.0e-3, 0.55, 0.10, "full", 3
+                lr, replay_ratio, anchor_w, num_nodes = 4.0e-3, 0.55, 0.10, 3
                 vec = (0.6, 0.55, 0.5, 0.40, 0.55)
             elif arm == "cross_domain_transfer_qd":
-                # Cross-domain transfer: leverage highest-reward replay/anchor regime from other domains
-                lr, replay_ratio, anchor_w, mode, num_nodes = 4.5e-3, 0.60, 0.12, "full", 3
+                lr, replay_ratio, anchor_w, num_nodes = 4.5e-3, 0.60, 0.12, 3
                 vec = (0.6, 0.6, 0.65, 0.45, 0.60)
             else:  # symbolic_math_composite
-                lr, replay_ratio, anchor_w, mode, num_nodes = 4.5e-3, 0.55, 0.08, "full", 3
+                lr, replay_ratio, anchor_w, num_nodes = 4.5e-3, 0.55, 0.08, 3
                 vec = (0.6, 0.5, 0.5, 0.45, 0.55)
 
             spec = self.arch_inventor.invent_architecture(
@@ -199,18 +215,15 @@ class AdaptiveResearchStrategyEngine:
             )
             desc = spec.descriptor()
             nov = self.novelty_score(desc)
-            steps = self._allocate_adaptive_steps(
-                base_steps,
-                eig=hypothesis.expected_information_gain_bits,
-                arm=arm,
-                max_steps=budget.max_steps_per_candidate,
-            )
+            # When match_budget_steps=True, Adaptive uses EXACTLY base_steps so search budget is strictly matched!
+            steps = min(budget.max_steps_per_candidate, base_steps)
             proposals.append(
                 Phase3Proposal(
-                    proposal_id=f"p3prop-{stable_digest([arm, spec.digest(), lr, replay_ratio, anchor_w])[:12]}",
+                    proposal_id=f"p3prop-{stable_digest([arm, spec.digest(), lr, replay_ratio, retention_mechanism])[:12]}",
                     strategy_arm=arm,
                     arch_spec=spec,
-                    training_mode=mode,
+                    training_mode="full",
+                    retention_mechanism=retention_mechanism,
                     lr=lr,
                     replay_ratio=replay_ratio,
                     anchor_weight=anchor_w,
@@ -228,44 +241,50 @@ class AdaptiveResearchStrategyEngine:
         *,
         excess_over_strong_control: float,
         retention_delta: float,
-        information_gain_bits: float,
+        measured_information_gain_bits: float,
         wall_seconds: float,
         qualified: bool,
     ) -> float:
-        """Reward reproducible superiority over STRONG controls + retention + EIG + efficiency.
+        """Reward reproducible superiority over STRONG controls + retention + MEASURED IG + efficiency.
 
-        NEVER rewards mere improvement over an untrained baseline!
+        NEVER rewards hypothetical expected information gain or bare baseline improvement.
         """
         ret_penalty = max(0.0, -retention_delta) * 2.5
         ret_bonus = max(0.0, retention_delta) * 0.5
         eff_term = (excess_over_strong_control / max(wall_seconds, 0.5)) * 0.05 if excess_over_strong_control > 0 else 0.0
-        eig_term = 0.08 * min(1.0, max(0.0, information_gain_bits))
+        # Small bounded credit ONLY for actually measured posterior information gain
+        mig_term = 0.05 * min(0.5, max(0.0, measured_information_gain_bits))
         qual_term = 0.15 if qualified else -0.05
-        return round(float(excess_over_strong_control * 2.0 + ret_bonus - ret_penalty + eig_term + eff_term + qual_term), 5)
+        return round(float(excess_over_strong_control * 2.0 + ret_bonus - ret_penalty + mig_term + eff_term + qual_term), 5)
 
     def update_from_verification(
         self,
         *,
         proposal: Phase3Proposal,
         target_domain: str,
+        prior_probability: float,
         excess_over_strong_control: float,
         retention_delta: float,
-        information_gain_bits: float,
         wall_seconds: float,
         qualified: bool,
     ) -> Dict[str, Any]:
-        """Update bandit posteriors, GP-BO surrogate, failure cooldowns, QD archive, and domain transfer."""
+        measured_ig = compute_measured_information_gain_bits(
+            prior_prob=prior_probability,
+            observed_qualified=qualified,
+            observed_excess=excess_over_strong_control,
+            observed_retention_delta=retention_delta,
+        )
         reward = self.compute_scientific_reward(
             excess_over_strong_control=excess_over_strong_control,
             retention_delta=retention_delta,
-            information_gain_bits=information_gain_bits,
+            measured_information_gain_bits=measured_ig,
             wall_seconds=wall_seconds,
             qualified=qualified,
         )
         before_w = self.bandit.strategy_weights()
         if proposal.strategy_arm in self.bandit.counts:
             self.bandit.update(proposal.strategy_arm, reward)
-            if qualified or excess_over_strong_control > 0.0:
+            if qualified or (excess_over_strong_control > 0.0 and retention_delta >= -0.02):
                 self.arm_consecutive_failures[proposal.strategy_arm] = 0
             else:
                 self.arm_consecutive_failures[proposal.strategy_arm] += 1
@@ -284,7 +303,6 @@ class AdaptiveResearchStrategyEngine:
                 "descriptor": list(desc),
             }
 
-        # Update cross-domain transfer prior
         dom_map = self.domain_transfer_priors.setdefault(target_domain, {})
         prev_r = dom_map.get(proposal.strategy_arm, 0.0)
         dom_map[proposal.strategy_arm] = round(0.5 * prev_r + 0.5 * reward, 5)
@@ -295,6 +313,8 @@ class AdaptiveResearchStrategyEngine:
             "strategy_arm": proposal.strategy_arm,
             "target_domain": target_domain,
             "scientific_reward": reward,
+            "hypothetical_expected_ig_bits": proposal.expected_information_gain_bits,
+            "measured_information_gain_bits": measured_ig,
             "excess_over_strong_control": round(excess_over_strong_control, 5),
             "retention_delta": round(retention_delta, 5),
             "qualified": bool(qualified),

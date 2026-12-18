@@ -33,6 +33,8 @@ from .math_invention import (
     AdvancedMathInventor,
     MathematicalDiscoveryRecord,
     MathematicalNoveltyReport,
+    audit_expression_non_degeneracy,
+    collect_used_variables,
     simplify_expr,
 )
 from .orchestrator import (
@@ -49,8 +51,25 @@ from .reasoning import (
     NeuralAnomaly,
     compute_expected_information_gain,
 )
-from .strategy import PHASE3_STRATEGY_ARMS, AdaptiveResearchStrategyEngine, Phase3Proposal
+from .retention_learning import (
+    RETENTION_MECHANISMS,
+    RetentionAndAcquisitionLab,
+    RetentionMechanismReceipt,
+    train_with_retention_mechanism,
+)
+from .strategy import (
+    PHASE3_STRATEGY_ARMS,
+    AdaptiveResearchStrategyEngine,
+    Phase3Proposal,
+    compute_measured_information_gain_bits,
+)
 from .verification import ConfirmationVerdict, SealedVerificationAuthority
+from .work_integration import (
+    IN_FLIGHT_PRIVATE_RUN_REFERENCE,
+    PRIOR_VERIFIED_ACTUAL_RUNS,
+    Actual617MExperimentPackage,
+    Phase12IntegrationAdapter,
+)
 
 __all__ = [
     "SCIENTIST_SCHEMA_VERSION",
@@ -70,7 +89,9 @@ __all__ = [
     "DynamicScientificHypothesis",
     "compute_expected_information_gain",
     "AutonomousScientificReasoner",
+    "collect_used_variables",
     "simplify_expr",
+    "audit_expression_non_degeneracy",
     "MathematicalNoveltyReport",
     "MathematicalDiscoveryRecord",
     "AdvancedMathInventor",
@@ -85,7 +106,12 @@ __all__ = [
     "ComputeAlgorithmIR",
     "ComputeBenchmarkReceipt",
     "ComputeEngineeringLab",
+    "RETENTION_MECHANISMS",
+    "RetentionMechanismReceipt",
+    "train_with_retention_mechanism",
+    "RetentionAndAcquisitionLab",
     "PHASE3_STRATEGY_ARMS",
+    "compute_measured_information_gain_bits",
     "Phase3Proposal",
     "AdaptiveResearchStrategyEngine",
     "ConfirmationVerdict",
@@ -97,5 +123,9 @@ __all__ = [
     "DurableExperimentQueue",
     "AutonomousResearchOrchestrator",
     "ContinuousResearchScheduler",
+    "PRIOR_VERIFIED_ACTUAL_RUNS",
+    "IN_FLIGHT_PRIVATE_RUN_REFERENCE",
+    "Actual617MExperimentPackage",
+    "Phase12IntegrationAdapter",
     "run_phase3_validation_demo",
 ]
