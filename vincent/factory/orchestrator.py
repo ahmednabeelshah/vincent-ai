@@ -280,7 +280,14 @@ def resolve_parameter_scope(
     """Use Vincent's canonical `mode_contract.scope()` to resolve active parameters."""
     inv: List[ModeTensor] = []
     selected: List[str] = []
+    permanent_refs = {
+        id(p) for m in model.modules()
+        if getattr(m, "_vincent_permanent_reference", False)
+        for p in m.parameters()
+    }
     for name, p in model.named_parameters():
+        if id(p) in permanent_refs:
+            continue
         is_fast = any(name.startswith(pref) for pref in fast_prefixes)
         inv.append(ModeTensor(name=name, size=int(p.numel()), fast=is_fast))
         if any(name.startswith(pref) for pref in adaptive_prefixes):

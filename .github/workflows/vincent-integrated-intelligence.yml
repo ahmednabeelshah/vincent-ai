@@ -5,6 +5,9 @@ on:
     paths:
       - 'vincent/factory/**'
       - 'vincent/vri/**'
+      - 'vincent/scientist/**'
+      - 'tests/test_three_phase_integration.py'
+      - 'tests/test_antithetic_expansion.py'
       - 'vincent/neural_fusion/vincent_native/**'
       - 'experiments/vincent_unified/**'
       - 'bridge/checkpoint_cas*'
@@ -26,7 +29,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        suite: [factory, vri, acceptance-native]
+        suite: [factory, vri, acceptance-native, three-phase]
     env:
       VINCENT_CPU_PROFILE: github-public
       CUDA_VISIBLE_DEVICES: ''
@@ -59,7 +62,8 @@ jobs:
           import torch
           torch.set_num_threads(2)
           suites = {
-              "factory": ["tests.test_intelligence_factory"],
+              "factory": ["tests.test_intelligence_factory", "tests.test_antithetic_expansion"],
+              "three-phase": ["tests.test_three_phase_integration", "tests.test_scientist_audit"],
               "vri": ["tests.test_vri"],
               "acceptance-native": ["tests.test_integrated_acceptance", "tests.test_vri_native_integration", "tests.test_integrated_resource_guards",
                   "bridge.test_checkpoint_cas_v2", "bridge.test_checkpoint_cas_admission",

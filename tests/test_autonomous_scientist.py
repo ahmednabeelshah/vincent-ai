@@ -1,0 +1,383 @@
+"""Comprehensive regression, spawn-concurrency, fencing, retention-frontier, replication & trading tests (`vincent.scientist`)."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+import torch
+
+from vincent.factory import ArchitectureCompiler, CurriculumEngine
+from vincent.vri.math_discovery import ExprNode
+from vincent.scientist import (
+    CONSOLIDATION_ABLATION_CONFIGS,
+    REPLICATION_5SEED_ARMS,
+    RETENTION_FRONTIER_ARMS,
+    TRADING_GENERALIZATION_ARMS,
+    AdvancedMathInventor,
+    AntitheticZeroInitModule,
+    AutonomousScientificReasoner,
+    ComputeEngineeringLab,
+    DurableExperimentQueue,
+    DynamicPrimitiveRegistry,
+    ExpandableArchitectureInventor,
+    ImmutableAcceptancePolicy,
+    Phase12IntegrationAdapter,
+    Phase3Budget,
+    ReplicationAndAblationLab,
+    ReplicationJustification,
+    RetentionFrontierLab,
+    ScientificKnowledgeBase,
+    SealedVerificationAuthority,
+    TradingGeneralizationLab,
+    audit_expression_non_degeneracy,
+    compute_expected_information_gain,
+    compute_measured_information_gain_bits,
+    replay_decision_margin_guard_loss,
+    run_phase3_validation_demo,
+    simplify_expr,
+    train_scheduled_two_phase_arm,
+    verify_antithetic_native_617m_compatibility,
+)
+from vincent.scientist.cli import main as sci_cli_main
+
+
+class TestPhase3ContractsAndPolicyTamperResistance(unittest.TestCase):
+    def test_budget_config_and_fail_closed_constraints(self) -> None:
+        cfg_path = Path(__file__).resolve().parents[1] / "configs" / "phase3_scientist_budget.json"
+        b = Phase3Budget.from_json(cfg_path)
+        self.assertFalse(b.allow_gpu)
+        self.assertFalse(b.allow_paid_compute)
+        self.assertFalse(b.allow_external_llm_api)
+        self.assertFalse(b.allow_auto_promotion)
+        self.assertFalse(b.allow_indefinite_scheduling)
+        self.assertFalse(b.allow_private_checkpoint_access)
+        self.assertFalse(b.allow_production_deployment)
+
+        for bad in (
+            {"allow_gpu": True},
+            {"allow_paid_compute": True},
+            {"allow_external_llm_api": True},
+            {"allow_auto_promotion": True},
+            {"allow_indefinite_scheduling": True},
+            {"allow_private_checkpoint_access": True},
+            {"allow_production_deployment": True},
+        ):
+            with self.assertRaises(ValueError):
+                Phase3Budget(**bad)
+
+    def test_acceptance_policy_cannot_be_weakened_by_controller(self) -> None:
+        strict = ImmutableAcceptancePolicy(min_excess_over_strong_control=0.03, max_retention_drop=0.02)
+        auth = SealedVerificationAuthority(policy=strict)
+        weak = ImmutableAcceptancePolicy(min_excess_over_strong_control=0.0, max_retention_drop=0.05)
+        with self.assertRaises(PermissionError):
+            weak.assert_not_weakened_relative_to(strict)
+        with self.assertRaises(PermissionError):
+            auth.attempt_policy_update(weak)
+        with self.assertRaises(PermissionError):
+            auth.attempt_policy_update(strict)
+
+
+class TestQueueConcurrencyAndStaleWorkerFencing(unittest.TestCase):
+    def test_stale_worker_fencing_and_job_id_collision_rejection(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            q = DurableExperimentQueue(Path(td) / "q.json", max_concurrent_leases=1, lease_timeout_s=5.0)
+            q.enqueue(job_id="j1", track="control", config_fingerprint="fp1", max_retries=2)
+            _, added_dup = q.enqueue(job_id="j1_other", track="control", config_fingerprint="fp1")
+            self.assertFalse(added_dup)
+            with self.assertRaises(ValueError):
+                q.enqueue(job_id="j1", track="control", config_fingerprint="fp_different")
+
+            now = time.time()
+            lease_a = q.acquire_next_lease("worker_A", now=now)
+            self.assertIsNotNone(lease_a)
+            self.assertEqual(lease_a.fence_epoch, 1)
+
+            lease_b = q.acquire_next_lease("worker_B", now=now + 10.0)
+            self.assertIsNotNone(lease_b)
+            self.assertEqual(lease_b.job_id, "j1")
+            self.assertEqual(lease_b.fence_epoch, 2)
+            self.assertNotEqual(lease_a.lease_token, lease_b.lease_token)
+
+            with self.assertRaises(PermissionError):
+                q.mark_completed("j1", lease_token=lease_a.lease_token, worker_id="worker_A", fence_epoch=1)
+            with self.assertRaises(PermissionError):
+                q.mark_transient_failure("j1", "stale_err", lease_token=lease_a.lease_token, worker_id="worker_A", fence_epoch=1)
+
+            q.mark_completed("j1", lease_token=lease_b.lease_token, worker_id="worker_B", fence_epoch=2)
+            self.assertEqual(q.summary()["status_counts"]["completed"], 1)
+
+    def test_multiprocess_queue_serialization_no_double_claim(self) -> None:
+        """Exercise real 3-process multiprocessing 'spawn' via importable module entrypoint (no <stdin>)."""
+        with tempfile.TemporaryDirectory() as td:
+            qpath = Path(td) / "mp_q.json"
+            out_json = Path(td) / "mp_result.json"
+            q = DurableExperimentQueue(qpath, max_concurrent_leases=2, lease_timeout_s=30.0)
+            for i in range(8):
+                q.enqueue(job_id=f"mp_job_{i:02d}", track="neural_discovery", config_fingerprint=f"fp_{i:02d}")
+
+            proc = subprocess.run(
+                [
+                    sys.executable, "-m", "vincent.scientist.queue_worker",
+                    "--queue-path", str(qpath), "--workers", "3", "--out-json", str(out_json),
+                ],
+                capture_output=True, text=True, timeout=45, check=False,
+            )
+            self.assertEqual(proc.returncode, 0, msg=f"stderr={proc.stderr}")
+            res = json.loads(out_json.read_text(encoding="utf-8"))
+            self.assertEqual(res["exit_codes"], [0, 0, 0])
+            claimed_ids = [row[0] for row in res["claimed"]]
+            self.assertEqual(len(claimed_ids), 8)
+            self.assertEqual(len(set(claimed_ids)), 8)
+            self.assertEqual(res["summary"]["status_counts"].get("completed"), 8)
+
+
+class TestKnowledgeGraphAndDynamicReasoning(unittest.TestCase):
+    def test_knowledge_graph_repeat_blocking_contradiction_and_rollback(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            kb = ScientificKnowledgeBase(storage_dir=Path(td))
+            snap0 = kb.save_snapshot("init")
+            cfg = {"arch": "g1", "lr": 0.004}
+            fp = kb.record_experiment_outcome(
+                config=cfg,
+                outcome={
+                    "candidate_id": "c-neg", "candidate_name": "failed_arm", "hypothesis_id": "h1",
+                    "target_domain": "causal", "mechanism_family": "anchor_protected_memory",
+                    "qualified_for_review": False, "accuracy_gain_vs_baseline": -0.05,
+                    "excess_over_strong_control": -0.15, "retention_delta": -0.10,
+                    "rejection_reasons": ["retention_drop_exceeded"],
+                },
+            )
+            ok, reason = kb.check_repeat_experiment_allowed(fp)
+            self.assertFalse(ok)
+            self.assertIn("blocked_repeated_failed_experiment", reason)
+
+            just = ReplicationJustification(
+                justification_kind="modified_control",
+                rationale="Adding antithetic_two_phase_consolidate to preserve zero forgetting.",
+                modification_delta={"mechanism": "antithetic_two_phase_consolidate"},
+            )
+            ok2, _ = kb.check_repeat_experiment_allowed(fp, justification=just)
+            self.assertTrue(ok2)
+
+            fp_pos = kb.record_experiment_outcome(
+                config={"arch": "g2", "lr": 0.004},
+                outcome={
+                    "candidate_id": "c-pos", "candidate_name": "good_arm", "hypothesis_id": "h1",
+                    "target_domain": "causal", "mechanism_family": "anchor_protected_memory",
+                    "qualified_for_review": True, "accuracy_gain_vs_baseline": 0.30,
+                    "excess_over_strong_control": 0.08, "retention_delta": 0.02,
+                },
+            )
+            self.assertEqual(len(kb.contradictions), 1)
+            cid = next(iter(kb.contradictions))
+            res = kb.resolve_contradiction(cid, resolution_summary="Resolved by retention frontier", supporting_experiment_fp=fp_pos)
+            self.assertEqual(res["status"], "resolved")
+
+            kb2 = ScientificKnowledgeBase(storage_dir=Path(td))
+            self.assertEqual(kb2.digest(), kb.digest())
+            self.assertEqual(kb.rollback_to_snapshot("init"), snap0)
+            self.assertEqual(len(kb.negative_results), 0)
+
+    def test_dynamic_reasoner_and_measured_vs_expected_ig(self) -> None:
+        kb = ScientificKnowledgeBase()
+        reasoner = AutonomousScientificReasoner()
+        eval_rep = {
+            "per_domain": {"logic": {"accuracy": 0.75}, "causal": {"accuracy": 0.0}},
+            "dimensions": {
+                "generated_answer_accuracy": {"accuracy": 0.35},
+                "confidence_calibration": {"ece": 0.55},
+                "unseen_problem_structures": {"accuracy": 0.10},
+                "catastrophic_forgetting": {"retention_accuracy": 0.75},
+            },
+            "counterfactual_both_correct": 1, "counterfactual_total": 10,
+        }
+        anomalies, hyps = reasoner.synthesize_hypotheses(
+            eval_report=eval_rep, diagnostic_profile={}, knowledge=kb, max_hypotheses=4
+        )
+        self.assertGreaterEqual(len(anomalies), 3)
+        self.assertGreaterEqual(len(hyps), 3)
+        self.assertGreater(compute_expected_information_gain(0.5), 0.0)
+        self.assertGreater(
+            compute_measured_information_gain_bits(
+                prior_prob=0.5, observed_qualified=False, observed_excess=-0.08, observed_retention_delta=-0.25
+            ),
+            0.0,
+        )
+
+
+class TestMathNonDegeneracyArchAndCompute(unittest.TestCase):
+    def test_reject_ignored_input_variables_and_validate_six_math_families(self) -> None:
+        deg_h = ExprNode(op="var", value="h", dimension="tensor")
+        ok_deg, reasons_deg, _ = audit_expression_non_degeneracy(deg_h, {"h": "tensor", "delta": "tensor"})
+        self.assertFalse(ok_deg)
+        self.assertTrue(any("ignored_input_variables:delta" in r for r in reasons_deg))
+
+        x = ExprNode(op="var", value="x")
+        gb = ExprNode(op="gate_blend", left=x, right=x)
+        gb2 = ExprNode(op="gate_blend", left=gb, right=x)
+        self.assertEqual(simplify_expr(gb2).digest(), gb.digest())
+
+        inv = AdvancedMathInventor(seed=261218)
+        recs = [
+            inv.invent_activation(seed=261218), inv.invent_gradient_propagation_rule(seed=261218),
+            inv.invent_optimizer_equation(seed=261218), inv.invent_memory_update_equation(seed=261218),
+            inv.invent_adaptive_routing_equation(seed=261218), inv.invent_stability_transform(seed=261218),
+        ]
+        for r in recs:
+            self.assertTrue(r.dimensional_and_numerical_ok)
+            self.assertTrue(r.non_degenerate_ok)
+            self.assertTrue(r.novelty.all_required_vars_active)
+            self.assertEqual(r.validation_metrics["missing_variables"], [])
+            self.assertFalse(r.novelty.mathematically_novel_proven)
+
+    def test_compute_engineering_measured_ram_and_exact_segmented_custody(self) -> None:
+        lab = ComputeEngineeringLab()
+        cands = lab.synthesize_default_candidates()
+        self.assertEqual(len(cands), 7)
+
+        bad_sec = lab.benchmark_candidate(cands[0], override_source="import os\nos.system('id')\n")
+        self.assertFalse(bad_sec.security_audit_passed)
+        self.assertFalse(bad_sec.qualified)
+
+        by_id = {ir.algorithm_id: lab.benchmark_candidate(ir, seed=261218) for ir in cands}
+        seg = by_id["algo-segmented-exact-ckpt-v1"]
+        self.assertEqual(seg.custody_class, "exact_state_custody")
+        self.assertTrue(seg.qualified)
+        self.assertEqual(seg.max_abs_error, 0.0)
+        self.assertTrue(seg.details["exact_next_update_digest_match"])
+
+        i8 = by_id["algo-int8-moments-v1"]
+        self.assertEqual(i8.custody_class, "approximate_not_for_exact_custody")
+        self.assertTrue(i8.details["excluded_from_exact_checkpoint_custody"])
+
+    def test_antithetic_zero_init_and_native_617m_topology(self) -> None:
+        reg = DynamicPrimitiveRegistry()
+        inv = ExpandableArchitectureInventor(seed=261218, registry=reg)
+        spec = inv.invent_architecture(
+            d_model=32, name="p3_test_antithetic",
+            preferred_ops=("cross_bank_mixer", "stability_residual_gate"),
+            discover_new_primitive=True, num_nodes=2, seed=261218,
+        )
+        base_mod = inv.compile(spec)
+        anti = AntitheticZeroInitModule(base_mod, d_model=32, seed=261218)
+        chk = anti.verify_step0_and_grad_flow()
+        self.assertTrue(chk["exact_step0_preserved"])
+        self.assertTrue(chk["inner_grad_flow_active_at_step0"])
+        self.assertTrue(chk["frozen_ref_has_zero_grads"])
+
+        nat = verify_antithetic_native_617m_compatibility(
+            lambda d_m: inv.compile(
+                inv.invent_architecture(
+                    d_model=d_m, name="nat_anti",
+                    preferred_ops=("gated_recurrence", "stability_residual_gate"),
+                    discover_new_primitive=False, num_nodes=2, seed=261218,
+                )
+            ),
+            native_scale=0.03, seed=261218,
+        )
+        self.assertEqual(nat["native_peers"], 27)
+        self.assertEqual(nat["native_blocks"], 56)
+        self.assertTrue(nat["function_preserved"])
+        self.assertEqual(nat["max_abs_logit_diff"], 0.0)
+        self.assertGreater(nat["step0_inner_grad_tensors"], 1)
+        self.assertTrue(nat["detached_cleanly"])
+
+
+class TestReplicationAblationAndTradingGeneralization(unittest.TestCase):
+    def test_replication_ablation_and_trading_generalization_lab(self) -> None:
+        torch.manual_seed(261218)
+        t_logits = torch.randn(2, 6, 16)
+        labels = torch.tensor([[-100, -100, -100, 3, 4, -100], [-100, -100, 5, 6, -100, -100]])
+        self.assertEqual(float(replay_decision_margin_guard_loss(t_logits.clone(), t_logits, labels).item()), 0.0)
+        self.assertGreater(float(replay_decision_margin_guard_loss(t_logits * 0.2, t_logits, labels).item()), 0.0)
+
+        compiler = ArchitectureCompiler()
+        spec = compiler.registry.get_template("vincent-factory-synthetic-tiny")
+        raw, _ = compiler.compile(spec, seed=261218)
+        auth = SealedVerificationAuthority(policy=ImmutableAcceptancePolicy(), curriculum=CurriculumEngine(master_seed=261218))
+        exp_p = auth.create_exploratory_panel(name="tg_exp", domains=["trading", "causal"], per_domain=4, seed=261218)
+        conf_p = auth.mint_fresh_confirmation_panel(domains=["trading", "causal"], per_domain=4, base_seed=261218)
+        ret_p = auth.create_retention_panel(domains=["logic", "arithmetic"], per_domain=4, seed=261218)
+        t_train = auth.curriculum.build_split_panel(["trading", "causal"], split="train", per_domain=16, complexity=1)
+        t_replay = auth.curriculum.build_split_panel(["logic", "arithmetic"], split="train", per_domain=16, complexity=1)
+
+        arch_inv = ExpandableArchitectureInventor(seed=261218)
+        ext = arch_inv.compile(
+            arch_inv.invent_architecture(
+                d_model=int(raw.d_model), name="tg_ext",
+                preferred_ops=("gated_recurrence", "stability_residual_gate"),
+                discover_new_primitive=False, num_nodes=2,
+            )
+        )
+        lab = TradingGeneralizationLab(authority=auth)
+        res = lab.run_study(
+            parent_model=raw, train_tasks=t_train, replay_tasks=t_replay,
+            exploratory_panel=exp_p, confirmation_panel=conf_p, retention_panel=ret_p,
+            extension_module=ext, arms=TRADING_GENERALIZATION_ARMS, seeds=(261218, 261235), steps=4,
+        )
+        self.assertEqual(len(res["verdicts"]), 4)
+        self.assertTrue(res["matched_tokens_exact"])
+
+        rep_lab = ReplicationAndAblationLab(authority=auth)
+        abl = rep_lab.run_consolidation_ablation(
+            parent_model=raw, train_tasks=t_train, replay_tasks=t_replay,
+            confirmation_panel=conf_p, retention_panel=ret_p, extension_module=ext,
+            seeds=(261218,), steps=8,
+        )
+        self.assertEqual(len(abl["results"]), len(CONSOLIDATION_ABLATION_CONFIGS))
+        self.assertTrue(abl["matched_tokens_exact"])
+        _, info = train_scheduled_two_phase_arm(
+            raw, train_tasks=t_train, replay_tasks=t_replay, extension_module=ext,
+            steps=8, seed=261218, adaptive=True,
+        )
+        self.assertGreaterEqual(info["actual_consolidation_steps"], 1)
+        self.assertIn("qualified_strong_control", rep_lab.run_5seed_replication(
+            parent_model=raw, train_tasks=t_train, replay_tasks=t_replay,
+            exploratory_panel=exp_p, confirmation_panel=conf_p, retention_panel=ret_p,
+            extension_module=ext, arms=REPLICATION_5SEED_ARMS[:2], seeds=(261218, 261235), steps=4,
+        )["verdicts"][0])
+
+    def test_archived_receipts_and_duplicate_private_run_blocking(self) -> None:
+        adapter = Phase12IntegrationAdapter()
+        for completed_scope in (
+            "private_actual_decision_diagnostic_zero_update",
+            "private_actual_native_content_history_zero_update_engineering",
+            "private_actual_full_local_numeric_continuation",
+        ):
+            with self.assertRaises(ValueError):
+                adapter.assert_not_duplicate_private_run(completed_scope)
+
+        root = Path(__file__).resolve().parents[1]
+        r502_d = json.loads((root / "docs" / "autonomous_scientist" / "receipts" / "50249378699.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            r502_d["breakthrough_milestone"]["first_mechanism_qualified_under_unchanged_immutable_policy"],
+            "antithetic_two_phase_consolidate",
+        )
+
+    def test_cli_and_full_phase3_validation_demo(self) -> None:
+        self.assertEqual(sci_cli_main(["inspect"]), 0)
+        self.assertEqual(sci_cli_main(["programmes"]), 0)
+        self.assertEqual(sci_cli_main(["benchmark-compute"]), 0)
+        self.assertEqual(sci_cli_main(["invent-math", "--kind", "stability"]), 0)
+
+        with tempfile.TemporaryDirectory() as td:
+            receipt = run_phase3_validation_demo(
+                output_dir=Path(td), seed=261218, include_native_617m_check=False,
+                steps_per_arm=10, run_trading_generalization_study=False,
+            )
+            self.assertFalse(receipt["frontier_creativity_claimed"])
+            self.assertFalse(receipt["auto_promoted"])
+            self.assertFalse(receipt["external_llm_api_used"])
+            self.assertTrue(receipt["indefinite_scheduling_blocked"])
+            self.assertTrue(receipt["acceptance_policy_weakening_blocked"])
+            self.assertTrue(receipt["fresh_confirmation_panels_distinct"])
+            self.assertTrue(receipt["parent_immutable_verified"])
+
+
+if __name__ == "__main__":
+    unittest.main()

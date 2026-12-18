@@ -20,6 +20,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from .antithetic import AntitheticResidualBranch
 from .contracts import FACTORY_SCHEMA_VERSION, model_state_digest, require, stable_digest
 
 
@@ -374,6 +375,7 @@ class ArchitectureRegistry:
 
     def _register_defaults(self) -> None:
         self.register_component("residual_branch", lambda d_model, rank=16: ZeroInitResidualBlock(d_model, rank))
+        self.register_component("antithetic_residual", AntitheticResidualBranch)
         # Canonical Vincent 617.43M inventory spec (metadata blueprint; no arbitrary ceiling)
         self.register_template(
             ArchitectureSpec(

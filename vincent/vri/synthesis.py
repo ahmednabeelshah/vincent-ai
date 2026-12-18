@@ -22,6 +22,7 @@ from torch import nn
 
 from vincent.factory.cognitive import MatchedResidualControl
 
+from .antithetic_guard import AntitheticVRIModule, audit_non_degenerate_expression
 from .arch_invention import ARCH_PRIMITIVE_OPS, ArchGraphSpec, ArchitectureInventionEngine, InventedNeuralModule
 from .contracts import VRIBudget, process_memory_stats, require, stable_digest
 from .math_discovery import BINARY_OPS, UNARY_OPS, SymbolicProgram, check_dimensional_and_numerical_consistency
@@ -114,6 +115,8 @@ class SynthesisValidationReceipt:
     parameter_count: int
     control_parameter_count: int
     source_sha256: str
+    antithetic_wrapped: bool = False
+    non_degenerate_math_audit_passed: bool = True
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -126,7 +129,7 @@ class SynthesizedCandidateBundle:
     ir: TypedAlgorithmIR
     graph_spec: ArchGraphSpec
     generated_source: str
-    module: Optional[InventedNeuralModule]
+    module: Optional[nn.Module]
     matched_control: Optional[MatchedResidualControl]
     validation: SynthesisValidationReceipt
 
@@ -215,9 +218,9 @@ class AlgorithmSynthesisEngine:
 
         return len(reasons) == 0, reasons
 
-    def build_matched_control(self, module: InventedNeuralModule) -> MatchedResidualControl:
+    def build_matched_control(self, module: nn.Module) -> MatchedResidualControl:
         """Construct a parameter-matched featureless residual MLP scientific control."""
-        params = module.parameter_count()
+        params = sum(p.numel() for p in module.parameters() if p.requires_grad)
         rank = max(4, int(round(params / max(2 * module.d_model, 1))))
         return MatchedResidualControl(d_model=module.d_model, rank=rank)
 
@@ -230,6 +233,8 @@ class AlgorithmSynthesisEngine:
         max_forward_ms: float = 500.0,
         custom_source_override: Optional[str] = None,
         inject_instability: bool = False,
+        use_antithetic_wrapper: bool = False,
+        enforce_non_degenerate_math: bool = False,
     ) -> SynthesizedCandidateBundle:
         """Synthesize IR, audit safety, run restricted sandbox tests, and build scientific control."""
         budget = budget or VRIBudget()
@@ -244,6 +249,7 @@ class AlgorithmSynthesisEngine:
             static_ok = False
             rejection_reasons.append("source_not_compiler_output")
 
+        non_deg_ok = True
         # Validate any embedded symbolic math formulas
         for key, var_dims in (
             ("math_activation", {"x": "tensor"}),
@@ -256,6 +262,11 @@ class AlgorithmSynthesisEngine:
                 ok_m, m_reasons, _ = check_dimensional_and_numerical_consistency(prog.expression, var_dims)
                 if not ok_m:
                     rejection_reasons.extend(f"{key}:{r}" for r in m_reasons)
+                if enforce_non_degenerate_math:
+                    ok_nd, nd_reasons, _ = audit_non_degenerate_expression(prog.expression, var_dims)
+                    if not ok_nd:
+                        non_deg_ok = False
+                        rejection_reasons.extend(f"{key}_non_deg:{r}" for r in nd_reasons)
 
         sandbox_results: Dict[str, bool] = {
             "static_safety_audit": static_ok,
@@ -269,10 +280,12 @@ class AlgorithmSynthesisEngine:
         }
 
         est = self.arch_engine.estimate_graph_resources(graph_spec)
-        preflight_ok = est["ram_peak_bytes"] <= budget.max_ram_mib * (1 << 20) and est["parameters"] <= max_candidate_params
+        # Frozen snapshots consume memory even though they do not consume trainable parameters.
+        multiplier = 2 if use_antithetic_wrapper else 1
+        preflight_ok = multiplier * est["ram_peak_bytes"] <= budget.max_ram_mib * (1 << 20) and multiplier * est["parameters"] <= max_candidate_params
         if not preflight_ok:
             rejection_reasons.append("preallocation_resource_budget_exceeded")
-        if not static_ok or not preflight_ok:
+        if not static_ok or not preflight_ok or not non_deg_ok:
             receipt = SynthesisValidationReceipt(
                 ir_id=ir.ir_id,
                 passed=False,
@@ -286,6 +299,8 @@ class AlgorithmSynthesisEngine:
                 parameter_count=0,
                 control_parameter_count=0,
                 source_sha256=src_sha,
+                antithetic_wrapped=use_antithetic_wrapper,
+                non_degenerate_math_audit_passed=non_deg_ok,
             )
             return SynthesizedCandidateBundle(
                 ir=ir,
@@ -302,9 +317,12 @@ class AlgorithmSynthesisEngine:
             with torch.no_grad():
                 mod.out_proj.weight.fill_(float("nan"))
 
-        params = mod.parameter_count()
-        require(params == est["parameters"], "analytic parameter count disagrees with allocation")
-        ram_ok = est["ram_peak_bytes"] <= budget.max_ram_mib * (1 << 20)
+        require(mod.parameter_count() == est["parameters"], "analytic parameter count disagrees with allocation")
+        if use_antithetic_wrapper:
+            mod = AntitheticVRIModule(mod, d_model=graph_spec.d_model, seed=261218)
+        params = sum(p.numel() for p in mod.parameters())
+        require(params == multiplier * est["parameters"], "wrapped parameter count differs from preflight")
+        ram_ok = multiplier * est["ram_peak_bytes"] <= budget.max_ram_mib * (1 << 20)
         param_ok = params <= max_candidate_params
         sandbox_results["resource_bounds"] = bool(ram_ok and param_ok)
         if not param_ok:
@@ -389,6 +407,8 @@ class AlgorithmSynthesisEngine:
             parameter_count=params,
             control_parameter_count=ctrl_params,
             source_sha256=src_sha,
+            antithetic_wrapped=use_antithetic_wrapper,
+            non_degenerate_math_audit_passed=non_deg_ok,
         )
         return SynthesizedCandidateBundle(
             ir=ir,
