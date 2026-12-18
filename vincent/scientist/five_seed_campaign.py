@@ -92,6 +92,10 @@ def run() -> dict:
         extension_module=extension, seeds=SEEDS[:2], steps=32,
     )
     output_audit = audit_public_trading_contract(train, max_seq_len=parent.max_seq_len)
+    trading_n = sum(t.domain == "trading" for t in train)
+    assert output_audit["oracle_exact"] == trading_n, "Independent arithmetic oracle disagreement"
+    assert output_audit["answer_target_complete"] == trading_n, "Incomplete supervised trading answers"
+    assert output_audit["answer_token_roundtrip_exact"] == trading_n, "Trading answer codec corrupt"
     generated = audit_generated_trading(
         [t for t in conf.tasks if t.domain == "trading"],
         AsciiCodec().make_predict_fn(parent),
