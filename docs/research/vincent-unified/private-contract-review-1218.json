@@ -1,0 +1,157 @@
+{
+  "source": "e49f452d9d43d9bfbf189ab36a81258101d4fd03",
+  "entry": "notebooks/research/cpu_unified_content_contract.py",
+  "review": {
+    "files": [
+      {
+        "repository": "ahmednabeelshah/vincent-ai",
+        "commit": "e49f452d9d43d9bfbf189ab36a81258101d4fd03",
+        "path": "notebooks/research/cpu_unified_content_contract.py",
+        "kind": "python",
+        "sha256": "b72d22cc765db3efe4637e85a217b62ea3225c460f24ef4481ec05772ea3d86d"
+      }
+    ],
+    "digest": "33719bd5ca80d8163e0886fe95ea9449aaa086cad369dd8b4665abb2f11aef7d"
+  },
+  "request_identity": "33719bd5ca80d8163e0886fe95ea9449",
+  "ci": {
+    "run": 50213594273,
+    "job": 154863823845,
+    "conclusion": "success"
+  },
+  "registered": false,
+  "submitted": false,
+  "execution_approved": false,
+  "precondition": "Primary owner independently reconciles decision diagnostic and all private scientific/custody/CPU gates",
+  "actual_recovered": [
+    {
+      "run": 683967774685216,
+      "provider_state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "source": "6db5c58ba9934ed15349f58e2bb8966a5efaa049",
+      "status": "ACTUAL_TRAINING_STATE_RECOVERY_PASS",
+      "quality_claim_allowed": false,
+      "metrics": {
+        "actual_model": true,
+        "continuation_exact": true,
+        "counts_exact": true,
+        "cpu_threads": 4,
+        "elapsed_seconds": 1031.488078814,
+        "frozen_exact": true,
+        "moments_exact": true,
+        "optimizer_steps": 3,
+        "optimizer_tensors": 395,
+        "parent_unchanged": true,
+        "peak_rss_bytes": 2880450560,
+        "promotion_allowed": false,
+        "release_id": 485753315,
+        "restored_step": 1,
+        "rng_exact": true,
+        "snapshot_bytes": 883193490,
+        "transfer_bytes_charged": 3532801065,
+        "upload_verified": true,
+        "weights_exact": true
+      }
+    },
+    {
+      "run": 550931004995274,
+      "provider_state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "source": "e47f23d864b1fbe01faf80d5298feb9793b4f0ad",
+      "status": "R7_READONLY_ORIGINAL_AUDIT_COMPLETE",
+      "quality_claim_allowed": false,
+      "metrics": {
+        "actual_private_corpus": true,
+        "audit": {
+          "paired_records": 5111,
+          "private_admission": false,
+          "quarantine": {
+            "blocked": 30,
+            "conflict": 48,
+            "duplicate": 69
+          },
+          "scanned": 30509,
+          "screened_domains": {
+            "funding": 3712,
+            "margin": 3410,
+            "micro": 4092,
+            "pnl": 3376,
+            "real": 489,
+            "research": 3700,
+            "risk": 4771,
+            "scanner": 3402,
+            "sizing": 3410
+          },
+          "source_counts": {
+            "real": 519,
+            "real_rebuilt": 519,
+            "synthetic": 29990
+          },
+          "statuses": {
+            "verified": 30509
+          },
+          "training_performed": false,
+          "verified": 30509,
+          "widths": {}
+        },
+        "cpu_threads": 4,
+        "elapsed_s": 93.86391944899998,
+        "optimizer_steps": 0,
+        "parent_files_verified": 16,
+        "parent_unchanged": true,
+        "peak_rss_bytes": 826228736,
+        "promotion_allowed": false,
+        "scientific_admission": false,
+        "sealed_clearance": false,
+        "source_custody": {
+          "bytes": 10476580,
+          "files": 6,
+          "persistent_write": false
+        },
+        "train_rows_verified": 30509,
+        "training_performed": false,
+        "validation_rows_verified": 2069
+      }
+    },
+    {
+      "run": 282529321754040,
+      "provider_state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "source": "a518fadb8050619aaad08960a07a2f5a29cbce8c",
+      "status": "ROUND45_ACTUAL_CACHE_PARITY_COMPLETE",
+      "quality_claim_allowed": false,
+      "metrics": {
+        "cache_enabled": true,
+        "cache_exact": true,
+        "cache_exact_cases": 9,
+        "cache_setup_seconds": 5.522191685999985,
+        "cached_bytes": 536207872,
+        "cached_seconds": 73.06708300600002,
+        "cases": 9,
+        "cpu_threads": 4,
+        "elapsed_seconds": 201.49021382700005,
+        "fallback_count": 0,
+        "incremental_exact": true,
+        "incremental_exact_cases": 9,
+        "incremental_seconds": 15.838073370000075,
+        "incremental_used": true,
+        "logits_exact": true,
+        "model_unchanged": true,
+        "optimizer_steps": 0,
+        "parent_files_verified": 16,
+        "parent_unchanged": true,
+        "peak_rss_bytes": 2390994944,
+        "promotable": false,
+        "reference_seconds": 75.63770822200001,
+        "retention_candidate_verified": false,
+        "retention_parts_found": 0
+      }
+    }
+  ]
+}
