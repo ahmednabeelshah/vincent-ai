@@ -11,6 +11,10 @@ import resource
 import sys
 import time
 
+if __name__ == "__main__":
+    from experiments.v9b_engine.resources import enter
+    ADMISSION = enter(threads=2)
+
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -262,10 +266,9 @@ def trial(seed,arm,train,panels,pairs):
                 gated_extra_write_attention=arm=="gated",scores=results,counterfactual=counter)
 
 def main():
-    from experiments.v9b_engine.resources import enter
     seed=int(sys.argv[1]); arm=sys.argv[2]
     assert seed in SEEDS and arm in ARMS
-    print("U_DYNAMIC_ADMISSION",json.dumps(enter(threads=2)),flush=True)
+    print("U_DYNAMIC_ADMISSION",json.dumps(ADMISSION),flush=True)
     torch.set_num_threads(2)
     adapter_contract()
     train,panels,pairs=dataset()
