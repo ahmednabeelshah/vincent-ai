@@ -1,4 +1,4 @@
-"""Hybrid transfer, low replay, frozen donor residual and input-dependent neural gating."""
+"""Factorial adaptive hybrid replay and length curriculum; five-digit extrapolation."""
 import json, random, time, os
 import torch
 from torch.nn import functional as F
@@ -35,7 +35,7 @@ class OperationColumns(torch.nn.Module):
         m=self.second if self.isolated and sub else self.shared
         h=m.input_proj(m.embed(x).flatten(-2))
         h=h+self.operation.weight[int(sub)]
-        if sub and self.mode in ("hybrid_cross_residual","hybrid_adaptive_cross"):
+        if sub and self.mode in ("hybrid_adaptive_cross","adaptive_replay","adaptive_long","adaptive_long_replay"):
             with torch.no_grad():
                 donor=self.shared.input_proj(self.shared.embed(x).flatten(-2))
                 state=self.shared.initial.expand(h.shape[0],-1)
@@ -45,7 +45,7 @@ class OperationColumns(torch.nn.Module):
                     states.append(state)
                 donor=torch.stack(states,dim=1)
             gate=torch.tanh(self.cross)
-            if self.mode=="hybrid_adaptive_cross": gate=gate*torch.sigmoid(self.router(h))
+            if self.mode in ("hybrid_adaptive_cross","adaptive_replay","adaptive_long","adaptive_long_replay"): gate=gate*torch.sigmoid(self.router(h))
             h=h+gate*donor
         state=m.initial.expand(h.shape[0],-1)
         timeline=[]
@@ -67,32 +67,34 @@ def run():
     start=time.monotonic()
     train={}
     fresh={}
-    for width in (2,3,4):
-        rows=panel(width,873921+width,1280)
-        random.Random(873913+width).shuffle(rows)
+    for width in (2,3,4,5):
+        rows=panel(width,973921+width,1280)
+        random.Random(973913+width).shuffle(rows)
         train[width]=rows[:1024]
         fresh[width]=rows[1024:]
         require(not set(train[width]) & set(fresh[width]),"overlap")
     results=[]
     for seed in SEEDS:
-        for mode in ("hybrid_transfer","hybrid_low_replay","hybrid_cross_residual","hybrid_adaptive_cross"):
+        for mode in ("hybrid_adaptive_cross","adaptive_replay","adaptive_long","adaptive_long_replay"):
             m=OperationColumns(seed,True)
             m.mode=mode
             opt=torch.optim.AdamW(m.parameters(),lr=.003,foreach=False)
             gen=torch.Generator().manual_seed(seed+81)
-            pools={(w,s):tensors(train[w],w,s) for w in (2,3) for s in (False,True)}
+            pools={(w,s):tensors(train[w],w,s) for w in (2,3,4) for s in (False,True)}
             positions=0
             for step in range(768):
                 sub=step>=512
                 width=2+step%2
-                if mode=="hybrid_low_replay" and sub and step%16 in (0,1): sub=False
+                if mode in ("adaptive_long","adaptive_long_replay"):
+                    width=2+(step%3)
+                if mode in ("adaptive_replay","adaptive_long_replay") and sub and step%16 in (0,1): sub=False
                 if step==512 and mode!="isolated_fresh":
                     m.second.load_state_dict(m.shared.state_dict())
                     with torch.no_grad():
                         m.operation.weight[1].copy_(m.operation.weight[0])
                 x,y=pools[width,sub]
                 # Match supervised positions: 12 examples x 3 or 9 x 4.
-                idx=torch.randint(len(x),(36//(width+1),),generator=gen)
+                idx=torch.randint(len(x),(60//(width+1),),generator=gen)
                 opt.zero_grad(set_to_none=True)
                 loss=F.cross_entropy(m(x[idx],sub).flatten(0,1),y[idx].flatten())
                 require(bool(torch.isfinite(loss)),"nonfinite")
@@ -101,11 +103,11 @@ def run():
                 opt.step()
                 positions+=y[idx].numel()
                 if step==511:
-                    before={str(w):score(m,tensors(fresh[w],w,False)) for w in (2,3,4)}
+                    before={str(w):score(m,tensors(fresh[w],w,False)) for w in (2,3,4,5)}
                 if step%32==0:
                     require(time.monotonic()-start<240 and process_memory_stats()["peak_rss_bytes"]<2**31,"resource cap")
-            require(positions==768*36,"position match")
-            after={str(w):score(m,tensors(fresh[w],w,False)) for w in (2,3,4)}
-            subtraction={str(w):score(m,tensors(fresh[w],w,True),True) for w in (2,3,4)}
+            require(positions==768*60,"position match")
+            after={str(w):score(m,tensors(fresh[w],w,False)) for w in (2,3,4,5)}
+            subtraction={str(w):score(m,tensors(fresh[w],w,True),True) for w in (2,3,4,5)}
             results.append(dict(seed=seed,arm=mode,addition_before=before,addition_after=after,subtraction=subtraction,positions=positions,parameters=sum(p.numel() for p in m.parameters())))
-    print("TRANSFER_RESULT",json.dumps(dict(results=results,updates=4*4*768,positions=4*3*768*36,wall_seconds=time.monotonic()-start,peak_rss_bytes=process_memory_stats()["peak_rss_bytes"],panel_digest=stable_digest(fresh),actual_617m_training=False,private_acceptance=False,auto_promoted=False),sort_keys=True),flush=True)
+    print("TRANSFER_RESULT",json.dumps(dict(results=results,updates=4*4*768,positions=4*3*768*60,wall_seconds=time.monotonic()-start,peak_rss_bytes=process_memory_stats()["peak_rss_bytes"],panel_digest=stable_digest(fresh),actual_617m_training=False,private_acceptance=False,auto_promoted=False),sort_keys=True),flush=True)
