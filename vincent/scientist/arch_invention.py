@@ -234,6 +234,23 @@ class DynamicPrimitiveRegistry:
     ) -> nn.Module:
         if op in ARCH_PRIMITIVE_OPS:
             base_node = BaseNodeSpec(node_id="tmp", op=op, width=width, inputs=("INPUT",), params=params)
+            # VRI propagation cells bind h (hidden) and c (projected context).
+            # Phase 3 routing programs instead name those inputs q and k.
+            # Translate the typed AST at this interface, preserving the original discovery.
+            if op == "discovered_propagation" and math_prop is not None:
+                raw = math_prop.to_dict()
+                aliases = {"q": "h", "k": "c"}
+                def bind_expr(node):
+                    if node is None:
+                        return
+                    if node["op"] == "var":
+                        node["value"] = aliases.get(node["value"], node["value"])
+                        require(node["value"] in ("h", "c"), "Unsupported propagation input")
+                    bind_expr(node.get("left"))
+                    bind_expr(node.get("right"))
+                bind_expr(raw["expression"])
+                raw["variables"] = [aliases.get(v, v) for v in raw["variables"]]
+                math_prop = SymbolicProgram.from_dict(raw)
             return _GraphOpCell(base_node, in_dim, math_act=math_act, math_mem=math_mem, math_prop=math_prop)
         if op == "cross_bank_mixer":
             return _CrossBankMixerCell(in_dim, width, banks=int(params.get("banks", 4)))
