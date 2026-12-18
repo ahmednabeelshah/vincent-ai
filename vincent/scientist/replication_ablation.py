@@ -189,6 +189,8 @@ def train_scheduled_two_phase_arm(
 class ReplicationArmVerdict:
     arm: str
     arm_role: str
+    domain_counts: Dict[str, Dict[str, int]]
+    trading_predictions: List[Dict[str, int]]
     seeds: Tuple[int, ...]
     steps_per_seed: int
     tokens_processed: int
@@ -281,7 +283,7 @@ class ReplicationAndAblationLab:
         raw_runs: Dict[str, Dict[str, Any]] = {}
         for arm in arms:
             mod_arm = matched_ctrl_mod if arm == "matched_residual_two_phase" else extension_module
-            exp_accs, conf_reps = [], {}
+            exp_accs, conf_reps, diagnostics = [], {}, []
             toks_tot, wall_tot, peak_rss = 0, 0.0, 0
             n_tr, n_fr = 0, 0
             repro_ok = False
@@ -291,27 +293,44 @@ class ReplicationAndAblationLab:
                     extension_module=mod_arm, extension_name=f"r5_{arm[:10]}", steps=steps, lr=lr, seed=int(s),
                 )
                 if idx == 0:
-                    _, ra = train_retention_frontier_arm(
-                        parent_model, arm=arm, train_tasks=train_tasks, replay_tasks=replay_tasks,
-                        extension_module=mod_arm, extension_name=f"r5_{arm[:10]}", steps=steps, lr=lr, seed=int(s),
-                    )
                     _, rb = train_retention_frontier_arm(
                         parent_model, arm=arm, train_tasks=train_tasks, replay_tasks=replay_tasks,
                         extension_module=mod_arm, extension_name=f"r5_{arm[:10]}", steps=steps, lr=lr, seed=int(s),
                     )
-                    repro_ok = ra["final_state_digest"] == rb["final_state_digest"]
+                    repro_ok = info["final_state_digest"] == rb["final_state_digest"]
 
                 exp_rep = self.authority.evaluator.evaluate(
                     f"r5_exp_{arm}_s{s}", self.codec.make_predict_fn(trained), exploratory_panel,
                     evaluate_counterfactuals=False, evaluate_robustness=False, evaluate_self_correction=False,
                 )
+                # Count failure classes on the trained arms, using the same free
+                # generations that the fixed evaluator scores. No second decode.
+                from .trading_output_audit import audit_generated_trading
+                from collections import Counter
+                from vincent.factory import normalize_answer
+                trade = [t for t in confirmation_panel.tasks if t.domain == "trading"]
+                watched = {t.prompt for t in trade}
+                received = {}
+                predict = self.codec.make_predict_fn(trained)
+
+                def observed(prompt):
+                    result = predict(prompt)
+                    if prompt in watched:
+                        received.setdefault(prompt, result)
+                    return result
+
                 conf_rep = self.authority.evaluator.evaluate(
-                    f"r5_conf_{arm}_s{s}", self.codec.make_predict_fn(trained), confirmation_panel,
+                    f"r5_conf_{arm}_s{s}", observed, confirmation_panel,
                     retention_panel=retention_panel, parent_retention_accuracy=base_ret,
                     evaluate_counterfactuals=True, evaluate_robustness=False, evaluate_self_correction=False,
                 )
                 exp_accs.append(float(exp_rep.dimensions["generated_answer_accuracy"]["accuracy"]))
                 conf_reps[int(s)] = conf_rep
+                if trade:
+                    diag = audit_generated_trading(trade, received.__getitem__)
+                    hist = Counter(normalize_answer(v[0]) for v in received.values())
+                    diag.pop("scope")
+                    diagnostics.append(dict(diag, seed=int(s), distinct=len(hist), modal_count=max(hist.values())))
                 toks_tot += int(info["tokens_processed"])
                 wall_tot += float(info["wall_seconds"])
                 peak_rss = max(peak_rss, int(info["peak_rss_bytes"]))
@@ -321,7 +340,7 @@ class ReplicationAndAblationLab:
             raw_runs[arm] = {
                 "arm_role": "control" if arm in self.CONTROL_ARMS else "qualified_candidate",
                 "exp_mean": sum(exp_accs) / max(len(exp_accs), 1), "conf_mean": mean_conf,
-                "conf_reps": conf_reps, "tokens": toks_tot, "wall": wall_tot,
+                "conf_reps": conf_reps, "diagnostics": diagnostics, "tokens": toks_tot, "wall": wall_tot,
                 "rss": peak_rss, "n_tr": n_tr, "n_fr": n_fr, "repro_ok": repro_ok,
             }
 
@@ -387,6 +406,11 @@ class ReplicationAndAblationLab:
             prelim.append({
                 "reasons_pre_holm": reasons, "ret_delta": ret_delta, "excess_ctrl": excess_ctrl,
                 "kw": {
+                    "domain_counts": {
+                        d: {k: sum(int(rep.per_domain[d][k]) for rep in conf_reps.values())
+                            for k in ("hits", "total")} for d in base_conf.per_domain
+                    },
+                    "trading_predictions": r["diagnostics"],
                     "arm": arm, "arm_role": r["arm_role"], "seeds": tuple(int(s) for s in seeds),
                     "steps_per_seed": steps, "tokens_processed": r["tokens"],
                     "trainable_parameters": r["n_tr"], "frozen_parameters": r["n_fr"],

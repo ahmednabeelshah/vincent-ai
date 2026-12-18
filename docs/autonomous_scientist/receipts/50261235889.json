@@ -1,0 +1,308 @@
+{
+  "workflow": 50261235889,
+  "source": "6729d4d53e99d0752fdcdd68b6b8597d28249663",
+  "status": "failure",
+  "scope": "phase3_public_synthetic_cpu_trading_generalization_research",
+  "jobs": [
+    {
+      "id": 155022030777,
+      "name": "scientist (phase3-validate)",
+      "started_at": "2026-12-18T08:59:32Z",
+      "completed_at": "2026-12-18T09:06:34Z",
+      "conclusion": "success"
+    },
+    {
+      "id": 155022031194,
+      "name": "scientist (unit-tests)",
+      "started_at": "2026-12-18T08:59:32Z",
+      "completed_at": "2026-12-18T09:06:02Z",
+      "conclusion": "success"
+    },
+    {
+      "id": 155022031491,
+      "name": "scientist (independent-five-seed)",
+      "started_at": "2026-12-18T09:06:03Z",
+      "completed_at": "2026-12-18T09:06:42Z",
+      "conclusion": "failure"
+    }
+  ],
+  "resource": {
+    "cpu_count": 2,
+    "address_limit": 13442196480,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "github-public",
+    "available_bytes": 15814348800,
+    "budget_ceiling": 13442196480
+  },
+  "validation_receipt_sha256": "27d18a3360c829caf8e2cdaa62d98055024a49ad2ed866739f98f4aa709a7445",
+  "validation_trading": {
+    "antithetic_step0_verification": {
+      "exact_step0_preserved": true,
+      "frozen_ref_has_zero_grads": true,
+      "inner_grad_flow_active_at_step0": true,
+      "nonzero_grad_tensors_at_step0": 18,
+      "step0_max_abs_diff": 0,
+      "total_active_tensors": 18
+    },
+    "arms_beating_strongest_control": [],
+    "arms_preserving_retention_strict": [
+      "first_divergence_credit",
+      "dual_rate_anchor_baseline",
+      "matched_residual_two_phase",
+      "antithetic_two_phase_consolidate"
+    ],
+    "arms_qualified_under_immutable_policy": [],
+    "baseline_confirmation_accuracy": 0,
+    "baseline_per_domain_accuracy": {
+      "causal": 0,
+      "trading": 0
+    },
+    "baseline_retention_accuracy": 0.16667,
+    "confirmation_panel_digest": "8b62e07a1d394ec7ddd356205e092271c869aa3c0adf621d1e2682356d87089a",
+    "exploratory_panel_digest": "e06a15b57d8da94c0bae640dd8d46d85d94bf709d1088638b2d5615a2986261b",
+    "matched_seeds": [
+      261218,
+      261235,
+      261257
+    ],
+    "matched_steps_per_seed": 32,
+    "matched_tokens_exact": true,
+    "policy_digest": "2377b0fadb9a8f2d3bc6c82905edbb00ee3535b1cbac9133b3a4087d95cc15fa",
+    "retention_panel_digest": "0f19ceb70629e92e757d74d4585812918762cb2a66689d48cd8b9586d52921fd",
+    "strongest_control_accuracy": 0.25,
+    "strongest_control_name": "matched_residual_two_phase",
+    "verdicts": [
+      {
+        "arm": "first_divergence_credit",
+        "arm_role": "control",
+        "baseline_confirmation_accuracy": 0,
+        "baseline_retention_accuracy": 0.16667,
+        "beats_strongest_control": false,
+        "bootstrap_delta_vs_baseline_ci": [
+          0.05556,
+          0.20833
+        ],
+        "bootstrap_delta_vs_strong_control_ci": [
+          -0.22222,
+          -0.02778
+        ],
+        "confirmation_mean_accuracy": 0.125,
+        "confirmation_std_accuracy": 0,
+        "confirmation_worst_seed_accuracy": 0.125,
+        "counterfactual_consistency": 0,
+        "excess_over_strong_control": -0.125,
+        "exploratory_mean_accuracy": 0.22222,
+        "frozen_parameters": 0,
+        "gain_vs_baseline": 0.125,
+        "holm_p_vs_baseline": 0.003906,
+        "holm_p_vs_strong_control": 0.140625,
+        "mcnemar_p_vs_baseline": 0.003906,
+        "mcnemar_p_vs_strong_control": 0.035156,
+        "ood_accuracy": 0,
+        "parent_immutable_verified": true,
+        "peak_rss_bytes": 456237056,
+        "per_domain_confirmation_accuracy": {
+          "causal": 0.25,
+          "trading": 0
+        },
+        "preserves_retention_strict": true,
+        "qualified_under_immutable_policy": false,
+        "rejection_reasons": [
+          "did_not_beat_strong_control(matched_residual_two_phase):-0.1250<0.0200"
+        ],
+        "reproducibility_verified": true,
+        "retention_delta": 0.19444,
+        "retention_mean_accuracy": 0.36111,
+        "seeds": [
+          261218,
+          261235,
+          261257
+        ],
+        "steps_per_seed": 32,
+        "strongest_control_accuracy": 0.25,
+        "strongest_control_name": "matched_residual_two_phase",
+        "tokens_processed": 171348,
+        "trainable_parameters": 74401,
+        "wall_seconds": 12.52052,
+        "wilson_ci_high": 0.22081,
+        "wilson_ci_low": 0.06718
+      },
+      {
+        "arm": "dual_rate_anchor_baseline",
+        "arm_role": "control",
+        "baseline_confirmation_accuracy": 0,
+        "baseline_retention_accuracy": 0.16667,
+        "beats_strongest_control": false,
+        "bootstrap_delta_vs_baseline_ci": [
+          0.13889,
+          0.34722
+        ],
+        "bootstrap_delta_vs_strong_control_ci": [
+          -0.06944,
+          0.04167
+        ],
+        "confirmation_mean_accuracy": 0.23611,
+        "confirmation_std_accuracy": 0.01964,
+        "confirmation_worst_seed_accuracy": 0.20833,
+        "counterfactual_consistency": 0,
+        "excess_over_strong_control": -0.01389,
+        "exploratory_mean_accuracy": 0.22222,
+        "frozen_parameters": 0,
+        "gain_vs_baseline": 0.23611,
+        "holm_p_vs_baseline": 0.000046,
+        "holm_p_vs_strong_control": 1,
+        "mcnemar_p_vs_baseline": 0.000015,
+        "mcnemar_p_vs_strong_control": 1,
+        "ood_accuracy": 0.125,
+        "parent_immutable_verified": true,
+        "peak_rss_bytes": 457228288,
+        "per_domain_confirmation_accuracy": {
+          "causal": 0.47222,
+          "trading": 0
+        },
+        "preserves_retention_strict": true,
+        "qualified_under_immutable_policy": false,
+        "rejection_reasons": [
+          "did_not_beat_strong_control(matched_residual_two_phase):-0.0139<0.0200"
+        ],
+        "reproducibility_verified": true,
+        "retention_delta": 0.19444,
+        "retention_mean_accuracy": 0.36111,
+        "seeds": [
+          261218,
+          261235,
+          261257
+        ],
+        "steps_per_seed": 32,
+        "strongest_control_accuracy": 0.25,
+        "strongest_control_name": "matched_residual_two_phase",
+        "tokens_processed": 171348,
+        "trainable_parameters": 74401,
+        "wall_seconds": 12.78669,
+        "wilson_ci_high": 0.34599,
+        "wilson_ci_low": 0.15297
+      },
+      {
+        "arm": "matched_residual_two_phase",
+        "arm_role": "control",
+        "baseline_confirmation_accuracy": 0,
+        "baseline_retention_accuracy": 0.16667,
+        "beats_strongest_control": false,
+        "bootstrap_delta_vs_baseline_ci": [
+          0.15278,
+          0.36111
+        ],
+        "bootstrap_delta_vs_strong_control_ci": [
+          0,
+          0
+        ],
+        "confirmation_mean_accuracy": 0.25,
+        "confirmation_std_accuracy": 0.05893,
+        "confirmation_worst_seed_accuracy": 0.16667,
+        "counterfactual_consistency": 0,
+        "excess_over_strong_control": 0,
+        "exploratory_mean_accuracy": 0.24074,
+        "frozen_parameters": 11232,
+        "gain_vs_baseline": 0.25,
+        "holm_p_vs_baseline": 0.000031,
+        "holm_p_vs_strong_control": 1,
+        "mcnemar_p_vs_baseline": 0.000008,
+        "mcnemar_p_vs_strong_control": 1,
+        "ood_accuracy": 0.08333,
+        "parent_immutable_verified": true,
+        "peak_rss_bytes": 457228288,
+        "per_domain_confirmation_accuracy": {
+          "causal": 0.5,
+          "trading": 0
+        },
+        "preserves_retention_strict": true,
+        "qualified_under_immutable_policy": false,
+        "rejection_reasons": [
+          "did_not_beat_strong_control(matched_residual_two_phase):0.0000<0.0200"
+        ],
+        "reproducibility_verified": true,
+        "retention_delta": 0.22222,
+        "retention_mean_accuracy": 0.38889,
+        "seeds": [
+          261218,
+          261235,
+          261257
+        ],
+        "steps_per_seed": 32,
+        "strongest_control_accuracy": 0.25,
+        "strongest_control_name": "matched_residual_two_phase",
+        "tokens_processed": 171348,
+        "trainable_parameters": 74448,
+        "wall_seconds": 4.40654,
+        "wilson_ci_high": 0.36094,
+        "wilson_ci_low": 0.16439
+      },
+      {
+        "arm": "antithetic_two_phase_consolidate",
+        "arm_role": "qualified_candidate",
+        "baseline_confirmation_accuracy": 0,
+        "baseline_retention_accuracy": 0.16667,
+        "beats_strongest_control": false,
+        "bootstrap_delta_vs_baseline_ci": [
+          0.15278,
+          0.33333
+        ],
+        "bootstrap_delta_vs_strong_control_ci": [
+          -0.05556,
+          0.02778
+        ],
+        "confirmation_mean_accuracy": 0.23611,
+        "confirmation_std_accuracy": 0.01964,
+        "confirmation_worst_seed_accuracy": 0.20833,
+        "counterfactual_consistency": 0,
+        "excess_over_strong_control": -0.01389,
+        "exploratory_mean_accuracy": 0.22222,
+        "frozen_parameters": 11185,
+        "gain_vs_baseline": 0.23611,
+        "holm_p_vs_baseline": 0.000046,
+        "holm_p_vs_strong_control": 1,
+        "mcnemar_p_vs_baseline": 0.000015,
+        "mcnemar_p_vs_strong_control": 1,
+        "ood_accuracy": 0.04167,
+        "parent_immutable_verified": true,
+        "peak_rss_bytes": 462417920,
+        "per_domain_confirmation_accuracy": {
+          "causal": 0.47222,
+          "trading": 0
+        },
+        "preserves_retention_strict": true,
+        "qualified_under_immutable_policy": false,
+        "rejection_reasons": [
+          "did_not_beat_strong_control(matched_residual_two_phase):-0.0139<0.0200"
+        ],
+        "reproducibility_verified": true,
+        "retention_delta": 0.22222,
+        "retention_mean_accuracy": 0.38889,
+        "seeds": [
+          261218,
+          261235,
+          261257
+        ],
+        "steps_per_seed": 32,
+        "strongest_control_accuracy": 0.25,
+        "strongest_control_name": "matched_residual_two_phase",
+        "tokens_processed": 171348,
+        "trainable_parameters": 74401,
+        "wall_seconds": 15.66761,
+        "wilson_ci_high": 0.34599,
+        "wilson_ci_low": 0.15297
+      }
+    ]
+  },
+  "validation_peak_rss": 509038592,
+  "tests_passed": 12,
+  "preliminary_audits": 5,
+  "replication": {
+    "started": false,
+    "scientific_result": null,
+    "error": "ValueError: run in a new process before importing numerical packages",
+    "cause": "The package imported torch before the resource guard. No five-seed outcome was produced."
+  },
+  "private_model": false
+}

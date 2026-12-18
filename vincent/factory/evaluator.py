@@ -128,6 +128,7 @@ class UniversalEvaluator:
         complexities: Sequence[int] = (1, 2),
         include_ood: bool = True,
         seed: int = 261218,
+        independent_ood: bool = False,
     ) -> SealedEvaluationPanel:
         require(split in ("heldout", "retention"), f"Sealed panel split must be heldout/retention, got {split}")
         eng = CurriculumEngine(master_seed=seed)
@@ -135,7 +136,9 @@ class UniversalEvaluator:
         for comp in complexities:
             tasks.extend(eng.build_split_panel(domains, split=split, per_domain=per_domain, complexity=comp, ood_structure=False))
         if include_ood:
-            tasks.extend(eng.build_split_panel(domains, split=split, per_domain=max(1, per_domain // 2), complexity=max(complexities), ood_structure=True))
+            # Otherwise ID and OOD rows at index i reuse their underlying random draw.
+            ood = CurriculumEngine(master_seed=seed + 15485863) if independent_ood else eng
+            tasks.extend(ood.build_split_panel(domains, split=split, per_domain=max(1, per_domain // 2), complexity=max(complexities), ood_structure=True))
         for t in tasks:
             self.curriculum.firewall.register(t)
         digest = stable_digest([panel_name, split, seed, [t.problem_id for t in tasks]])

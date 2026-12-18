@@ -4,6 +4,8 @@ on:
     branches: [research/vincent-autonomous-scientist]
     paths:
       - 'vincent/scientist/**'
+      - '!vincent/scientist/trading_intervention.py'
+      - 'tests/test_scientist_audit.py'
       - 'tests/test_autonomous_scientist.py'
       - 'configs/phase3_scientist_budget.json'
       - 'configs/phase3_scientist_config.json'
@@ -21,7 +23,8 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        suite: [unit-tests, phase3-validate, independent-five-seed]
+        # Never repeat a completed study on ordinary commits.
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, '[rep5-only]') && '["independent-five-seed"]' || '["unit-tests","phase3-validate"]') }}
     env:
       VINCENT_CPU_PROFILE: github-public
       CUDA_VISIBLE_DEVICES: ''
@@ -75,4 +78,10 @@ jobs:
         if: matrix.suite == 'independent-five-seed'
         run: |
           python -m unittest -v tests.test_scientist_audit
-          python -m vincent.scientist.five_seed_campaign
+          python - <<'PY'
+          import json
+          from experiments.v9b_engine.resources import enter
+          print("REPLICATION_RESOURCE", json.dumps(enter(threads=2)), flush=True)
+          from vincent.scientist.five_seed_campaign import run
+          print("FIVE_SEED_REPLICATION_RECEIPT", json.dumps(run(), sort_keys=True, allow_nan=False), flush=True)
+          PY

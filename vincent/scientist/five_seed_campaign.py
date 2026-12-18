@@ -53,7 +53,7 @@ def run() -> dict:
     # New held-out panel, 12 each domain + 6 OOD each = 36 distinct
     # questions, assessed on 5 independently trained model seeds: 180 pairs.
     conf = authority.mint_fresh_confirmation_panel(
-        domains=["trading", "causal"], per_domain=12, base_seed=261607
+        domains=["trading", "causal"], per_domain=12, base_seed=261607, independent_ood=True
     )
     calibration = authority.create_exploratory_panel(
         name="rep5_consol_exploratory", domains=["trading", "causal"],
@@ -63,6 +63,9 @@ def run() -> dict:
         domains=["logic", "arithmetic"], per_domain=8, seed=261811
     )
     authority.assert_train_tasks_uncontaminated(pre + train + replay)
+    assert len(conf.tasks) == len(set(t.prompt for t in conf.tasks)) == len(conf.semantic_ids())
+    assert len(conf.tasks) == len(set(t.seed for t in conf.tasks))
+    assert not conf.semantic_ids().intersection(exp.semantic_ids() | calibration.semantic_ids())
     parent, pretrain = UnifiedTrainingOrchestrator().train_candidate(
         raw, pre, TrainingConfig(
             mode="full", lr=5e-3, steps=48, batch_size=12,
@@ -123,10 +126,3 @@ def run() -> dict:
         "baseline_generated_trading_diagnostic": generated,
         "elapsed_seconds": round(time.perf_counter() - started, 3),
     }
-
-
-if __name__ == "__main__":
-    from experiments.v9b_engine.resources import enter
-    print("REPLICATION_RESOURCE", json.dumps(enter(threads=2)), flush=True)
-    report = run()
-    print("FIVE_SEED_REPLICATION_RECEIPT", json.dumps(report, sort_keys=True), flush=True)

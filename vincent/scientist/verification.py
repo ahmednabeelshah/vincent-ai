@@ -145,6 +145,7 @@ class SealedVerificationAuthority:
         domains: Sequence[str],
         per_domain: int = 8,
         base_seed: int = 261218,
+        independent_ood: bool = False,
     ) -> SealedEvaluationPanel:
         self._confirmation_counter += 1
         fresh_seed = int(base_seed) + self._confirmation_counter * 104_729
@@ -155,7 +156,7 @@ class SealedVerificationAuthority:
             per_domain=per_domain,
             complexities=(1,),
             include_ood=True,
-            seed=fresh_seed,
+            seed=fresh_seed, independent_ood=independent_ood,
         )
         require(
             panel.sealed_digest not in self._exploratory_panel_digests,
