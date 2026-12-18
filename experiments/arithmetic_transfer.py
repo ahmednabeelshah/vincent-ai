@@ -1,4 +1,4 @@
-"""Operation-conditioned continual learning diagnostic; isolated arm has additional capacity."""
+"""Matched-capacity hybrid transfer: fresh expert versus inherited expert with optional balanced replay."""
 import json, random, time, os
 import torch
 from torch.nn import functional as F
@@ -53,23 +53,27 @@ def run():
     train={}
     fresh={}
     for width in (2,3,4):
-        rows=panel(width,983721+width,1280)
-        random.Random(982913+width).shuffle(rows)
+        rows=panel(width,771921+width,1280)
+        random.Random(771913+width).shuffle(rows)
         train[width]=rows[:1024]
         fresh[width]=rows[1024:]
         require(not set(train[width]) & set(fresh[width]),"overlap")
     results=[]
     for seed in SEEDS:
-        for mode in ("conditioned_sequential","conditioned_replay","isolated_replay"):
-            m=OperationColumns(seed,mode=="isolated_replay")
+        for mode in ("isolated_fresh","hybrid_transfer","hybrid_transfer_replay"):
+            m=OperationColumns(seed,True)
             opt=torch.optim.AdamW(m.parameters(),lr=.003,foreach=False)
             gen=torch.Generator().manual_seed(seed+81)
             pools={(w,s):tensors(train[w],w,s) for w in (2,3) for s in (False,True)}
             positions=0
             for step in range(768):
                 sub=step>=512
-                width=2+(step//2)%2
-                if mode!="conditioned_sequential" and sub and step%4==0: sub=False
+                width=2+step%2
+                if mode=="hybrid_transfer_replay" and sub and step%8 in (0,1): sub=False
+                if step==512 and mode!="isolated_fresh":
+                    m.second.load_state_dict(m.shared.state_dict())
+                    with torch.no_grad():
+                        m.operation.weight[1].copy_(m.operation.weight[0])
                 x,y=pools[width,sub]
                 # Match supervised positions: 12 examples x 3 or 9 x 4.
                 idx=torch.randint(len(x),(36//(width+1),),generator=gen)
