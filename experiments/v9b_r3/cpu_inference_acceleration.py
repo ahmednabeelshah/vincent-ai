@@ -220,7 +220,7 @@ class _Runner:
             return _mla_finish(mod, attn)
         raise NotImplementedError(kind)
 
-    def forward(self, ids, st, rows, pos, last, prefill):
+    def forward(self, ids, st, rows, pos, last, prefill, *, hidden_all=False):
         """prefill: ids [C,W] padded, rows = state rows, last = last valid index per row.
         decode: ids [R,1], pos = write position per row (all state rows)."""
         model = self.model
@@ -276,6 +276,9 @@ class _Runner:
                     y = self._branch(kind, peer, (li, pi, -1), m, st, rows, pos, mask, last, prefill)
                 mixed = mixed + w * y
             h = x + mixed
+        if hidden_all:
+            # Explicit research readout path. Existing accelerated behavior remains default.
+            return model.final_norm(h)
         if prefill:
             h = h[torch.arange(h.shape[0]), last]
         else:

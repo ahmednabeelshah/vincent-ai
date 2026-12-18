@@ -1,0 +1,47 @@
+name: Vincent Unified causal content native decode
+on:
+  push:
+    branches: [research/unified-native-latent-20261218]
+    paths: ['experiments/vincent_unified/content_history.py','experiments/vincent_unified/content_decode.py','experiments/vincent_unified/test_content_history.py','experiments/v9b_r3/cpu_inference_acceleration.py','.github/workflows/vincent-native-content.yml']
+permissions:
+  contents: read
+concurrency:
+  group: vincent-native-content-public
+  cancel-in-progress: false
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        suite: [contracts]
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      NUMBA_THREADING_LAYER: workqueue
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify isolation and install pinned CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Native content reference and token-exact cache contract
+        if: matrix.suite == 'contracts'
+        run: |
+          python - <<'PY'
+          from experiments.v9b_engine.resources import enter
+          print("N_RESOURCE", enter(threads=2))
+          import unittest
+          unittest.main(module="experiments.vincent_unified.test_content_history", verbosity=2)
+          PY
