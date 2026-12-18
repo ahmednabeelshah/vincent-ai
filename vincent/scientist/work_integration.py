@@ -1,13 +1,13 @@
-"""Sections 10 & 11: Unified Phase 1–3 Integration Adapter & Actual-617M Experiment Packages.
+"""Sections 10 & 11: Unified Phase 1/2/3 Integration Adapter & Actual-617M Experiment Packages.
 
-Reflects transferred primary ownership across Phases 1, 2, and 3 (ChatGPT Work
-discontinued; all verified Phase 1/2 actual runs preserved without duplication):
-  - Encodes all 3 verified completed actual private runs (`428409781880058`,
-    `697849198775270`, `468794554374217`) with hard duplicate-submission refusal.
-  - Explicitly separates engineering parity/continuation evidence from intelligence
-    acquisition claims (`intelligence_improvement_claimed=False`).
-  - Produces reviewed Actual-617M Experiment Packages (Tracks A–F) conforming to
-    `WorkIntegrationEnvelope` (`vri-work-phase3-contract-v1`) and
+Maintains verified lineage across Phases 1, 2, and 3 under unified primary ownership:
+  - Encodes ALL 3 verified actual private CPU runs (`428409781880058`, `697849198775270`,
+    and completed full-local continuation `468794554374217`) and enforces strict
+    duplicate-submission refusal (`assert_not_duplicate_private_run`).
+  - Explicitly distinguishes engineering parity findings from intelligence acquisition
+    claims (`intelligence_improvement_claimed=False`).
+  - Produces reviewed, self-contained Actual-617M Experiment Packages (Tracks A–F)
+    conforming to `WorkIntegrationEnvelope` (`vri-work-phase3-contract-v1`) and
     `PRIVATE_OPERATIONAL_CONTRACT_1_1.md`.
 """
 from __future__ import annotations
@@ -73,52 +73,38 @@ PRIOR_VERIFIED_ACTUAL_RUNS: Dict[str, Dict[str, Any]] = {
         "job_id": 64021447070998,
         "task_run_id": 105268123664581,
         "source_commit": "f5b9df722f166c3bd2cfcd8cec8a248869c4d436",
-        "receipt_path": "docs/research_intelligence/receipts/private-468794554374217.json",
         "scope": "private_actual_full_local_numeric_continuation",
         "status": "TERMINATED/SUCCESS",
         "application_status": "UNIFIED_FULL_LOCAL_ACTUAL_CONTINUATION_COMPLETE",
         "optimizer_steps": 3,
         "parent_unchanged": True,
         "findings": {
-            "actual_model": True,
             "full_parameters": 617426443,
             "logical_tensors": 520,
             "checkpoint_bytes": 7409492036,
             "checkpoint_shards": 317,
             "segments": 977,
+            "remote_bytes_written": 0,
             "weights_moments_clocks_rng_exact": True,
             "next_update_exact": True,
-            "continued_state_exact": True,
-            "peak_child_rss_bytes": 3347021824,
+            "peak_rss_bytes": 3347021824,
             "elapsed_s": 533.9815,
             "save_seconds": 112.0013,
             "restore_seconds": 53.8896,
-            "remote_bytes_written": 0,
-            "persistent_candidate": False,
             "synthetic_stress_only": True,
-            "source_files_verified": 99,
         },
         "intelligence_improvement_claimed": False,
         "do_not_repeat": True,
     },
 }
 
-IN_FLIGHT_PRIVATE_RUN_REFERENCE: Dict[str, Any] = {
-    "run_id": 468794554374217,
-    "job_id": 64021447070998,
-    "task_run_id": 105268123664581,
-    "source_commit": "f5b9df722f166c3bd2cfcd8cec8a248869c4d436",
-    "scope": "private_actual_full_local_numeric_continuation",
-    "status": "TERMINATED/SUCCESS",
-    "application_status": "UNIFIED_FULL_LOCAL_ACTUAL_CONTINUATION_COMPLETE",
-    "terminal_verified": True,
-    "must_reconcile_terminal_before_next_private_submit": False,
-}
+# Kept as None now that run 468794554374217 is independently verified TERMINATED/SUCCESS.
+IN_FLIGHT_PRIVATE_RUN_REFERENCE: Optional[Dict[str, Any]] = None
 
 
 @dataclass(frozen=True)
 class Actual617MExperimentPackage:
-    """Reviewed executable experiment specification for authorized free-CPU 617M submission."""
+    """Reviewed executable experiment specification for Actual-617M CPU execution."""
 
     package_id: str
     track: str
@@ -150,7 +136,7 @@ class Actual617MExperimentPackage:
 
 
 class Phase12IntegrationAdapter:
-    """Bridges Phase 3 Autonomous Scientist with Phase 1/2 native infrastructure under primary ownership."""
+    """Bridges Phase 3 Autonomous Scientist with Phase 1/2 native infrastructure under unified ownership."""
 
     CONTRACT_VERSION = WORK_INTEGRATION_CONTRACT_VERSION
     PHASE12_BRANCH = "research/vincent-integrated-intelligence"
@@ -175,6 +161,7 @@ class Phase12IntegrationAdapter:
         best_arch_graph_digest: str,
         best_math_formula: str,
     ) -> List[Actual617MExperimentPackage]:
+        """Generate all 6 reviewed Actual-617M experiment packages (Tracks A–F)."""
         p_sha = self.policy.digest()
         common_compute = {
             "accelerator": "CPU",
@@ -185,29 +172,29 @@ class Phase12IntegrationAdapter:
             "canonical_blocks": CANONICAL_NATIVE_BLOCKS,
             "immutable_parent_verified": True,
             "free_cpu_route": "research-cpu-v1",
+            "verified_local_full_state_baseline_run": 468794554374217,
         }
         common_prereqs = (
-            "Run 468794554374217 TERMINAL/SUCCESS verified & archived (full 617M/520-tensor/7.41GB local exact continuation complete)",
             "Verify distinct independent verifier principal & sealed non-overlapping acceptance panel",
             "Verify approved dataset rights/quarantine clearance (0 unapproved external shards)",
-            "Verify remote CAS durable capacity (>=7.41 GB) & zero-transfer admission before persistent candidate publication",
+            "Verify remote CAS durable capacity & zero-transfer admission before persistent candidate publication",
         )
 
         return [
             Actual617MExperimentPackage(
                 package_id="actual-617m-track-A-intelligence",
                 track="A",
-                title="Actual 617M Intelligence Acquisition via Combined First-Divergence Credit + Answer-Focused Distillation",
-                objective_kind="combined_distillation_first_divergence_credit",
+                title="Actual 617M Intelligence Acquisition via Combined Answer-Focused Distillation + First-Divergence Credit",
+                objective_kind="combined_distill_first_divergence_credit",
                 target_branch_interfaces=(
                     "vincent/neural_fusion/decision_credit.py::freeze_pairs",
                     "vincent/neural_fusion/decision_credit.py::credit_loss",
-                    "vincent/scientist/retention_learning.py::train_with_retention_mechanism",
+                    "vincent/scientist/distill_credit_research.py::train_combined_distill_credit",
                     "bridge/native_cas_journal.py::CASJournal",
                 ),
                 reused_actual_findings=(
                     "428409781880058 (0/8 top-1, avoid gradient-only bank selection)",
-                    "468794554374217 (full 617M local 520-tensor exact continuation verified at 3.12 GiB peak RSS)",
+                    "468794554374217 (full 617M exact weights/moments/clocks/RNG continuation verified, 3.35GB peak RSS)",
                 ),
                 controls=("conventional_native_ce", "shuffled_foil_control"),
                 retention_protection_mechanism=best_retention_mechanism,
@@ -226,15 +213,14 @@ class Phase12IntegrationAdapter:
                 title="Actual 617M Knowledge Retention & Compositional Generalization",
                 objective_kind="retention_preserving_plasticity",
                 target_branch_interfaces=(
-                    "vincent/scientist/retention_learning.py::train_with_retention_mechanism",
+                    "vincent/scientist/distill_credit_research.py::CombinedDistillCreditLab",
                     "bridge/native_cas_journal.py::RootRegistry",
                 ),
                 reused_actual_findings=(
                     "428409781880058 (decision diagnostic)",
-                    "468794554374217 (exact full-state continuation proven)",
-                    "50239783251 archived 8-mechanism sweep + Phase 3 combined-mechanism follow-up",
+                    "468794554374217 (exact local 520-tensor full-state continuation)",
                 ),
-                controls=("full_finetune_replay", "parent_output_distillation", "first_divergence_credit"),
+                controls=("parent_output_distillation", "first_divergence_credit"),
                 retention_protection_mechanism=best_retention_mechanism,
                 falsification_gates=(
                     "retention_delta >= -0.02 on sealed retention panel",
@@ -255,6 +241,7 @@ class Phase12IntegrationAdapter:
                 ),
                 reused_actual_findings=(
                     "697849198775270 (27-bank/56-block zero-init attachment parity, 16,642 ext params)",
+                    "468794554374217 (exact 617M local continuation verified)",
                 ),
                 controls=("unexpanded_617m_matched_steps", "parameter_matched_residual_extension"),
                 retention_protection_mechanism=best_retention_mechanism,
@@ -271,15 +258,17 @@ class Phase12IntegrationAdapter:
                 track="D",
                 title="Actual 617M Discovered Mathematical Mechanism Evaluation",
                 objective_kind="non_degenerate_discovered_math_law",
-                target_branch_interfaces=("vincent/scientist/math_invention.py::AdvancedMathInventor",),
+                target_branch_interfaces=(
+                    "vincent/scientist/math_invention.py::AdvancedMathInventor",
+                ),
                 reused_actual_findings=(
-                    "50239783251 archived negative result: invented activation (0.652419) failed vs Tanh (0.566107)",
+                    "50239783251 negative result preserved: activation advmath-aceb9c939243 lost to Tanh (0.6524 vs 0.5661 MSE)",
                 ),
                 controls=("standard_silu_residual", "standard_tanh_residual", "standard_adamw"),
                 retention_protection_mechanism=best_retention_mechanism,
                 falsification_gates=(
                     f"Discovered law '{best_math_formula}' passes finite gradient & non-degeneracy checks",
-                    "Beats established SiLU/Tanh/AdamW baseline with equal or lower CPU cost",
+                    "Beats strongest established baseline (SiLU/Tanh/AdamW) with equal or lower CPU cost",
                 ),
                 prerequisites=common_prereqs,
                 compute_constraints=common_compute,
@@ -297,7 +286,7 @@ class Phase12IntegrationAdapter:
                 ),
                 reused_actual_findings=(
                     "697849198775270 (1.584x-1.827x cached speedup on 2 short prefixes; 8/8 argmax parity)",
-                    "468794554374217 (7.41 GB / 520-tensor / 317-shard / 977-segment local exact continuation in 533.98s, 3.12 GiB RSS)",
+                    "468794554374217 (7.409GB / 317 shards / 977 segments exact local save 112.0s / restore 53.9s)",
                 ),
                 controls=("exact_full_prefix_reference", "monolithic_checkpoint_reference"),
                 retention_protection_mechanism="exact_state_custody_zero_drift",
@@ -320,7 +309,7 @@ class Phase12IntegrationAdapter:
                 ),
                 reused_actual_findings=(
                     "697849198775270 (27-bank/56-block base verified)",
-                    "468794554374217 (617M full FP32 baseline occupies 7.41 GB checkpoint, 3.12 GiB peak RSS)",
+                    "468794554374217 (3.347GB peak RSS for 617M FP32 local full-state)",
                 ),
                 controls=("unexpanded_617m_matched_compute",),
                 retention_protection_mechanism=best_retention_mechanism,
@@ -349,12 +338,11 @@ class Phase12IntegrationAdapter:
         )
         return {
             "contract_version": self.CONTRACT_VERSION,
-            "primary_owner": "gemini_autonomous_scientist_phases_1_2_3",
-            "chatgpt_work_status": "discontinued_ownership_transferred",
             "phase12_branch": self.PHASE12_BRANCH,
+            "primary_owner": "gemini_unified_phases_1_2_3",
+            "chatgpt_work_status": "discontinued",
             "reused_verified_actual_runs": PRIOR_VERIFIED_ACTUAL_RUNS,
-            "latest_verified_actual_run": IN_FLIGHT_PRIVATE_RUN_REFERENCE,
+            "in_flight_private_run": IN_FLIGHT_PRIVATE_RUN_REFERENCE,
             "duplicate_private_execution_blocked": True,
             "actual_617m_packages": [p.to_dict() for p in pkgs],
-            "private_execution_route_available": "research-cpu-v1 (subject to dataset/verifier/remote-storage gates)",
         }

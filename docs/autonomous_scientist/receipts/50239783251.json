@@ -1,210 +1,110 @@
 {
+  "scope": "phase3_public_synthetic_cpu_validation",
   "run_id": 50239783251,
   "head_sha": "89396d15ad82aa059dfd8a31e3b7df2ea90ce1ba",
-  "workflow": ".github/workflows/vincent-autonomous-scientist.yml",
   "jobs": {
-    "scientist (phase3-validate)": {
+    "phase3-validate": {
       "job_id": 154949351049,
       "conclusion": "success",
       "total_wall_seconds": 179.9631
     },
-    "scientist (unit-tests)": {
+    "unit-tests": {
       "job_id": 154949350874,
       "conclusion": "failure",
-      "passed": 11,
-      "total": 12,
-      "failure_reason": "test_multiprocess_queue_serialization_no_double_claim used mp.get_context('spawn') under python - <<'PY' (<stdin> entrypoint)"
+      "tests_passed": 11,
+      "tests_total": 12,
+      "failure_reason": "test_multiprocess_queue_serialization_no_double_claim failed under heredoc <stdin> spawn entrypoint"
     }
   },
-  "scope": "phase3_public_synthetic_cpu_validation",
-  "actual_model": false,
-  "frontier_creativity_claimed": false,
-  "auto_promoted": false,
-  "external_llm_api_used": false,
-  "indefinite_scheduling_blocked": true,
-  "acceptance_policy_weakening_blocked": true,
-  "fresh_confirmation_panels_distinct": true,
-  "parent_immutable_verified": true,
   "receipt_sha256": "92157f27732a2e99f47cbf3f4a8d851e032296a1fba1520055c16dd427ecb74e",
-  "work_integration_envelope_digest": "a17538b6e6f4f9f68c798541d07042e4c65842c2df0288039cb3fb38811f466a",
-  "rejected_degenerate_math_count": 64,
-  "math_activation_vs_established_benchmark": {
-    "program_id": "advmath-aceb9c939243",
-    "formula": "mul(gate_blend(x, mul(2.0000, x)), sigmoid(x))",
-    "novelty_classification": "predefined_equivalent",
-    "candidate_heldout_mse": 0.652419,
-    "established_baselines_mse": {
-      "gelu": 0.658651,
-      "silu": 0.620105,
-      "tanh": 0.566107
+  "archived_findings_do_not_repeat_full_8arm_sweep": {
+    "acceptance_policy_weakening_blocked": true,
+    "indefinite_scheduling_blocked": true,
+    "fresh_confirmation_panels_distinct": true,
+    "parent_immutable_verified": true,
+    "rollback_verified": true,
+    "rejected_degenerate_math_count": 64,
+    "native_617m_topology_compatibility": {
+      "native_peers": 27,
+      "native_blocks": 56,
+      "added_parameters": 13476,
+      "max_abs_logit_diff": 0.0,
+      "function_preserved": true,
+      "detached_cleanly": true
     },
-    "strongest_baseline": "tanh",
-    "delta_vs_strongest_baseline": -0.086312,
-    "beats_all_established": false,
-    "mathematically_novel_proven": false,
-    "preserved_negative_result": true
-  },
-  "retention_and_acquisition_study_8_mechanisms": {
-    "confirmation_panel_digest": "b43b3e726eb18374c9b53990fad1c231daaff5fd627d51d1329acef8aff9ed22",
-    "retention_panel_digest": "cb2eaf405b53b8c912dbefb6fded1af6f93574590c14b5825652f4aeb34487fd",
-    "baseline_confirmation_accuracy": 0.25,
-    "baseline_retention_accuracy": 0.75,
-    "matched_seeds": [261218, 261235],
-    "matched_steps_per_seed": 24,
-    "any_mechanism_solves_retention_and_acquires": false,
-    "qualifying_mechanisms_count": 0,
-    "best_retention_preserving_mechanism": "parent_output_distillation",
-    "results": [
-      {
-        "mechanism": "parent_output_distillation",
-        "confirmation_mean_accuracy": 0.4375,
-        "gain_vs_baseline": 0.1875,
-        "retention_mean_accuracy": 0.6875,
-        "retention_delta": -0.0625,
-        "ood_accuracy": 0.625,
-        "counterfactual_consistency": 0.22917,
-        "preserves_retention_strict": false
-      },
-      {
-        "mechanism": "first_divergence_credit",
-        "confirmation_mean_accuracy": 0.41667,
-        "gain_vs_baseline": 0.16667,
-        "retention_mean_accuracy": 0.6875,
-        "retention_delta": -0.0625,
-        "ood_accuracy": 0.6875,
-        "counterfactual_consistency": 0.25,
-        "preserves_retention_strict": false
-      },
-      {
-        "mechanism": "full_finetune_replay",
-        "confirmation_mean_accuracy": 0.39583,
-        "gain_vs_baseline": 0.14583,
-        "retention_mean_accuracy": 0.625,
-        "retention_delta": -0.125,
-        "ood_accuracy": 0.375,
-        "counterfactual_consistency": 0.1875,
-        "preserves_retention_strict": false
-      },
-      {
-        "mechanism": "dynamic_parameter_isolation",
-        "confirmation_mean_accuracy": 0.39583,
-        "gain_vs_baseline": 0.14583,
-        "retention_mean_accuracy": 0.625,
-        "retention_delta": -0.125,
-        "ood_accuracy": 0.5625,
-        "counterfactual_consistency": 0.1875,
-        "preserves_retention_strict": false
-      },
-      {
-        "mechanism": "replay_protected_subspace",
-        "confirmation_mean_accuracy": 0.39583,
-        "gain_vs_baseline": 0.14583,
-        "retention_mean_accuracy": 0.5,
-        "retention_delta": -0.25,
-        "ood_accuracy": 0.375,
-        "counterfactual_consistency": 0.20833,
-        "preserves_retention_strict": false
-      },
-      {
-        "mechanism": "primitive_trace_curriculum",
-        "confirmation_mean_accuracy": 0.35417,
-        "gain_vs_baseline": 0.10417,
-        "retention_mean_accuracy": 0.625,
-        "retention_delta": -0.125,
-        "ood_accuracy": 0.5,
-        "counterfactual_consistency": 0.16667,
-        "preserves_retention_strict": false
-      },
-      {
-        "mechanism": "gradient_conflict_projection",
-        "confirmation_mean_accuracy": 0.33333,
-        "gain_vs_baseline": 0.08333,
-        "retention_mean_accuracy": 0.5625,
-        "retention_delta": -0.1875,
-        "ood_accuracy": 0.1875,
-        "counterfactual_consistency": 0.14583,
-        "preserves_retention_strict": false
-      },
-      {
-        "mechanism": "frozen_parent_extension",
-        "confirmation_mean_accuracy": 0.08333,
-        "gain_vs_baseline": -0.16667,
-        "retention_mean_accuracy": 0.0,
-        "retention_delta": -0.75,
-        "ood_accuracy": 0.0,
-        "counterfactual_consistency": 0.0,
-        "preserves_retention_strict": false
-      }
-    ]
-  },
-  "matched_budget_strategy_cycles": {
-    "cycle_1": {
-      "fresh_confirmation_panel_digest": "6a8461ca8d320ad78a6f847f9b0fce34904d7340f4d281e227a509174dccc75b",
-      "search_budget_matched": true,
-      "candidates_per_strategy": 2,
-      "total_steps_per_strategy": 96,
-      "total_tokens_per_strategy": 167928,
-      "baseline_confirmation_accuracy": 0.375,
-      "strong_conventional_control": {"confirmation_accuracy": 0.64583, "retention_accuracy": 0.6875},
-      "parameter_matched_residual_control": {"confirmation_accuracy": 0.625, "retention_accuracy": 0.625},
-      "fixed_search_control": {"confirmation_accuracy": 0.625, "retention_accuracy": 0.6875},
-      "random_search_control": {"confirmation_accuracy": 0.60417, "retention_accuracy": 0.6875},
-      "adaptive_selected_confirmation_accuracy": 0.60417,
-      "adaptive_selected_retention_accuracy": 0.625,
-      "qualified_for_review": 0,
-      "strategy_superiority_claim_allowed": false
+    "beyond_617m_scaling_projection": {
+      "base_canonical_parameters": 617426443,
+      "projected_total_parameters": 1325289881,
+      "exceeds_617m": true,
+      "arbitrary_parameter_ceiling": null
     },
-    "cycle_2": {
-      "fresh_confirmation_panel_digest": "26a3e993aad50f026672a19742412aad74528a53d9b924eabc1d19004e1f7c0d",
-      "search_budget_matched": true,
-      "candidates_per_strategy": 2,
-      "total_steps_per_strategy": 88,
-      "total_tokens_per_strategy": 153816,
+    "negative_result_math_activation_vs_established": {
+      "program_id": "advmath-aceb9c939243",
+      "formula": "mul(gate_blend(x, mul(2.0000, x)), sigmoid(x))",
+      "novelty_classification": "predefined_equivalent",
+      "candidate_heldout_mse": 0.652419,
+      "established_baselines_mse": {
+        "tanh": 0.566107,
+        "silu": 0.620105,
+        "gelu": 0.658651
+      },
+      "strongest_baseline": "tanh",
+      "delta_vs_strongest_baseline": -0.086312,
+      "beats_all_established": false,
+      "preserved_as_negative_result": true
+    },
+    "eight_mechanism_retention_study": {
+      "confirmation_panel_digest": "b43b3e726eb18374c9b53990fad1c231daaff5fd627d51d1329acef8aff9ed22",
+      "retention_panel_digest": "cb2eaf405b53b8c912dbefb6fded1af6f93574590c14b5825652f4aeb34487fd",
       "baseline_confirmation_accuracy": 0.25,
-      "strong_conventional_control": {"confirmation_accuracy": 0.4375, "retention_accuracy": 0.6875},
-      "parameter_matched_residual_control": {"confirmation_accuracy": 0.41667, "retention_accuracy": 0.625},
-      "fixed_search_control": {"confirmation_accuracy": 0.4375, "retention_accuracy": 0.6875},
-      "random_search_control": {"confirmation_accuracy": 0.4375, "retention_accuracy": 0.75},
-      "adaptive_selected_confirmation_accuracy": 0.41667,
-      "adaptive_selected_retention_accuracy": 0.6875,
-      "adaptive_unselected_arm_exact_retention": 0.75,
-      "qualified_for_review": 0,
-      "strategy_superiority_claim_allowed": false
-    }
-  },
-  "compute_engineering_summary": {
-    "qualified_count": 6,
-    "rejected_count": 1,
-    "rejected_algorithms": ["algo-fused-swiglu-v1 (0.9197x CPU speedup)"],
-    "exact_segmented_checkpoint": {
-      "algorithm_id": "algo-segmented-exact-ckpt-v1",
-      "custody_class": "exact_state_custody",
-      "max_abs_error": 0.0,
-      "exact_next_update_digest_match": true,
-      "speedup_ratio": 1.2597
+      "baseline_retention_accuracy": 0.75,
+      "matched_steps_per_seed": 24,
+      "matched_seeds": [261218, 261235],
+      "qualifying_mechanisms_count": 0,
+      "results": [
+        {"mechanism": "parent_output_distillation", "confirmation_mean_accuracy": 0.4375, "retention_mean_accuracy": 0.6875, "retention_delta": -0.0625, "ood_accuracy": 0.625, "cf": 0.22917, "qualified": false},
+        {"mechanism": "first_divergence_credit", "confirmation_mean_accuracy": 0.41667, "retention_mean_accuracy": 0.6875, "retention_delta": -0.0625, "ood_accuracy": 0.6875, "cf": 0.25, "qualified": false},
+        {"mechanism": "full_finetune_replay", "confirmation_mean_accuracy": 0.39583, "retention_mean_accuracy": 0.625, "retention_delta": -0.125, "ood_accuracy": 0.375, "cf": 0.1875, "qualified": false},
+        {"mechanism": "dynamic_parameter_isolation", "confirmation_mean_accuracy": 0.39583, "retention_mean_accuracy": 0.625, "retention_delta": -0.125, "ood_accuracy": 0.5625, "cf": 0.1875, "qualified": false},
+        {"mechanism": "replay_protected_subspace", "confirmation_mean_accuracy": 0.39583, "retention_mean_accuracy": 0.5, "retention_delta": -0.25, "ood_accuracy": 0.375, "cf": 0.20833, "qualified": false},
+        {"mechanism": "primitive_trace_curriculum", "confirmation_mean_accuracy": 0.35417, "retention_mean_accuracy": 0.625, "retention_delta": -0.125, "ood_accuracy": 0.5, "cf": 0.16667, "qualified": false},
+        {"mechanism": "gradient_conflict_projection", "confirmation_mean_accuracy": 0.33333, "retention_mean_accuracy": 0.5625, "retention_delta": -0.1875, "ood_accuracy": 0.1875, "cf": 0.14583, "qualified": false},
+        {"mechanism": "frozen_parent_extension", "confirmation_mean_accuracy": 0.08333, "retention_mean_accuracy": 0.0, "retention_delta": -0.75, "ood_accuracy": 0.0, "cf": 0.0, "qualified": false}
+      ]
     },
-    "lm_prefix_cache": {
-      "algorithm_id": "algo-lm-prefix-decode-v1",
-      "max_abs_error": 0.0,
-      "argmax_agreement": "8/8",
-      "speedup_ratio": 1.0858
+    "matched_budget_strategy_cycles": {
+      "cycle_1": {
+        "search_budget_matched": true,
+        "total_steps": 96,
+        "total_tokens": 167928,
+        "strong_conventional_control": {"acc": 0.64583, "ret": 0.6875},
+        "fixed_search_control": {"acc": 0.625, "ret": 0.6875},
+        "parameter_matched_residual_control": {"acc": 0.625, "ret": 0.625},
+        "random_search_control": {"acc": 0.60417, "ret": 0.6875},
+        "adaptive_exploratory_selected": {"acc": 0.60417, "ret": 0.625},
+        "qualified_count": 0
+      },
+      "cycle_2": {
+        "search_budget_matched": true,
+        "total_steps": 88,
+        "total_tokens": 153816,
+        "fixed_search_control": {"acc": 0.4375, "ret": 0.6875},
+        "random_search_control": {"acc": 0.4375, "ret": 0.75},
+        "strong_conventional_control": {"acc": 0.4375, "ret": 0.6875},
+        "parameter_matched_residual_control": {"acc": 0.41667, "ret": 0.625},
+        "adaptive_exploratory_selected": {"acc": 0.41667, "ret": 0.6875},
+        "note": "p3_bayesian_e_cross_bank reached 0.41667 acc with 0.75 retention (delta=0.0) but did not exceed fixed_search_control",
+        "qualified_count": 0
+      }
+    },
+    "compute_engineering_benchmarks": {
+      "algo-prefix-cache-v1": {"qualified": true, "speedup": 1.5128, "max_abs_error": 6.3e-07},
+      "algo-chunk-grad-v1": {"qualified": true, "theoretical_mem_ratio": 4.0, "max_abs_error": 0.0},
+      "algo-sparse-part-v1": {"qualified": true, "custody_class": "approximate_not_for_exact_custody", "max_abs_error": 0.00085974},
+      "algo-int8-moments-v1": {"qualified": true, "custody_class": "approximate_not_for_exact_custody", "max_abs_error": 0.00826176},
+      "algo-fused-swiglu-v1": {"qualified": false, "speedup": 0.9197, "rejection": "no_measured_cpu_speedup:0.920x"},
+      "algo-segmented-exact-ckpt-v1": {"qualified": true, "custody_class": "exact_state_custody", "speedup": 1.2597, "max_abs_error": 0.0, "exact_next_update_digest_match": true},
+      "algo-lm-prefix-decode-v1": {"qualified": true, "speedup": 1.0858, "argmax_agreement": "8/8", "max_abs_error": 0.0}
     }
-  },
-  "native_617m_topology_compatibility": {
-    "native_peers": 27,
-    "native_blocks": 56,
-    "canonical_parameter_inventory": 617426443,
-    "added_parameters": 13476,
-    "discovered_primitives_used": 1,
-    "function_preserved": true,
-    "max_abs_logit_diff": 0.0,
-    "detached_cleanly": true,
-    "arbitrary_parameter_ceiling": null
-  },
-  "interruption_continuation_proof": {
-    "cycle1_checkpoint_sha256": "7c4285e74348521f94260e0cc218810ba2e5db6801527b540d9385eea09dfbb5",
-    "cycle2_checkpoint_sha256": "20a74e604c4b32d9339f058feaf401d510b2cd15173406f4e3c061d5da0411a7",
-    "rollback_verified": true
-  },
-  "peak_rss_bytes": 506421248
+  }
 }
