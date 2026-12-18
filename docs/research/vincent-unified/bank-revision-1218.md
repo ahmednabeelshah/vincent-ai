@@ -30,3 +30,26 @@ The evidence-use criterion passed in every seed. Reject the candidate. The stabl
 Test a common change point across relations. Assign equal prior mass to no change, independent Markov tracking, and one switch uniformly distributed over internal boundaries. Calculate likelihoods using the training noise law and combine the three relations in log space. The hybrid uses the GRU for the Markov conditional. A fully analytic control uses its exact posterior. Also remove cross-relation sharing, replace other relations' evidence with another episode, and guard revisions by requiring at least .95 model probability per relation. This score is not calibrated confidence. Compare the same early draft, recurrent, Markov and pooled controls. Confirm by brute-force enumeration on a small independent case.
 
 Use fresh initialization and training seeds 2437, 2539, 2647 with identical update budgets. Keep IID dimensions. Long cases now use 26 records, alphabet 23 and eight steps. An additional stress case assigns stable, three-record and one-record regimes randomly to different relations in every episode. No input identifies the regime. Predeclare a cross-relation signal if hybrid beats both local and mismatched in all three seeds on three-record and one-record changes. Test transport separately on asynchronous changes. Keep the same strict no-loss requirement for any candidate and require at least as many complete paths per panel and seed as the strongest analytic or simpler control. Record paired wins and losses, not just averages. No tuning on these fresh development outcomes.
+
+## Cross-relation result
+
+[Run 50249539189](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50249539189) and review 50249538950 passed at f49f8c8841b2209edc9c4b9b48f353c51ced3b21. [Receipt](bank-public-50249539189.json). Brute-force checks passed in all jobs. Exact paths out of 1,152 per row.
+
+| Context | GRU | Local | Mismatched | Hybrid | Analytic | Guarded | Hybrid spoiled |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| IID | 714 | 713 | 700 | 711 | 711 | 433 | 46 |
+| Stable | 909 | 1065 | 1108 | 1133 | 1134 | 1120 | 17 |
+| Three new records | 521 | 450 | 768 | 798 | 798 | 201 | 2 |
+| One new record | 15 | 0 | 241 | 369 | 369 | 0 | 0 |
+| Mixed timing | 216 | 111 | 155 | 17 | 17 | 10 | 3 |
+
+The cross-relation signal passed on the synchronized cases in each seed. It failed to transfer to mixed timing, and the analytic comparator matched or exceeded every aggregate hybrid result. No advantage attributable to neural tracking was demonstrated. Guarding cut stable losses from 17 to zero but still spoiled one IID example and recovered no one-record changes. Neither candidate qualifies.
+## Why fixed-time shuffling is an incomplete control
+
+In each synchronized panel above, every episode changed at the same step. Rolling peers across episodes keeps the change time intact. It removes instance-specific evidence but still gives the router information about a shared schedule. This makes it a demanding comparator and a poor null for the absence of timing information. A separate test must randomize timing within a panel and preserve the timing marginal while breaking episode alignment. The asynchronous panel also couples fixed, early and late changes by construction. It should not be interpreted as general independent switching.
+
+### Paired timing test before evaluation
+
+Use fresh GRU training seeds 2731, 2843 and 2953. For each seed generate 512 paired episodes with 20 calibration records, 17 symbols and seven transitions. Change exactly once per relation, one to four records before the end. Draw each time independently or copy relation zero's time to all relations. Keep old and new sources, noise draws, proposals, query program, start and transition tables identical across each pair. The common draft and final answers must therefore be identical. Use the unchanged hybrid, recurrent, analytic, local and mismatched policies. Add controls given the correct uniform timing support but no regime flag. They assume a common event, independent events, or average the two posterior predictions under equal prior odds. This last policy compares timing evidence across relations before sharing. Reuse no test episodes.
+
+Require the hybrid to beat mismatched and local controls for every seed on the random common condition to support the sharing hypothesis. Require the mixture to beat the wrong structural assumption in each condition and finish within five percentage points of the correctly specified assumption in both conditions per seed to support adaptive sharing. The benchmark is deliberately favorable to the known-support controls. These are mechanistic screens, with no qualification, native transfer or superiority inferred.

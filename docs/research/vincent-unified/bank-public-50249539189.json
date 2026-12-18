@@ -1,0 +1,3054 @@
+{
+ "source": "f49f8c8841b2209edc9c4b9b48f353c51ced3b21",
+ "run": 50249539189,
+ "review": 50249538950,
+ "review_job": 154981280812,
+ "conclusion": "success",
+ "experiments": [
+  {
+   "job": 154981281364,
+   "seed": 2647,
+   "parameters": 589,
+   "admission": {
+    "cpu_count": 2,
+    "address_limit": 13434122649,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "github-public",
+    "available_bytes": 15804850176,
+    "budget_ceiling": 13434122649
+   },
+   "train_s": 1.2110869830000013,
+   "total_s": 1.4339466009999953,
+   "cpu_s": 2.862570443,
+   "memory": {
+    "virtual": 819367936,
+    "rss": 428072960,
+    "peak_virtual": 857686016,
+    "peak_rss": 428072960
+   },
+   "model": "0c45cd740daaf5e3c28a7f7eebd6fc59a35fdf9fb8fc7ce9d071dc9d1016c764",
+   "panel_digest": "d8ce738c9703ab65c300fb497bc9d1c48563217d55667dda2aec992723bcbed1",
+   "updates": 192,
+   "batch": 48,
+   "enumeration_exact": true,
+   "panels": [
+    {
+     "seed": 90264700,
+     "regime": "iid",
+     "length": 12,
+     "depth": 3,
+     "width": 11,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 236,
+       "final": 249,
+       "fixed": 154,
+       "lost": 18,
+       "changed": 246,
+       "first_error": [
+        92,
+        37,
+        19
+       ],
+       "source_hits": 905
+      },
+      "local": {
+       "paths": 225,
+       "final": 239,
+       "fixed": 141,
+       "lost": 16,
+       "changed": 246,
+       "first_error": [
+        94,
+        44,
+        21
+       ],
+       "source_hits": 898
+      },
+      "mismatched": {
+       "paths": 228,
+       "final": 239,
+       "fixed": 149,
+       "lost": 21,
+       "changed": 252,
+       "first_error": [
+        93,
+        43,
+        20
+       ],
+       "source_hits": 893
+      },
+      "analytic": {
+       "paths": 232,
+       "final": 245,
+       "fixed": 150,
+       "lost": 18,
+       "changed": 245,
+       "first_error": [
+        92,
+        39,
+        21
+       ],
+       "source_hits": 897
+      },
+      "draft": {
+       "paths": 100,
+       "final": 127,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        186,
+        70,
+        28
+       ],
+       "source_hits": 588
+      },
+      "recurrent": {
+       "paths": 233,
+       "final": 244,
+       "fixed": 154,
+       "lost": 21,
+       "changed": 265,
+       "first_error": [
+        90,
+        44,
+        17
+       ],
+       "source_hits": 912
+      },
+      "filter": {
+       "paths": 238,
+       "final": 251,
+       "fixed": 159,
+       "lost": 21,
+       "changed": 270,
+       "first_error": [
+        86,
+        43,
+        17
+       ],
+       "source_hits": 914
+      },
+      "pooled": {
+       "paths": 138,
+       "final": 162,
+       "fixed": 50,
+       "lost": 12,
+       "changed": 144,
+       "first_error": [
+        167,
+        51,
+        28
+       ],
+       "source_hits": 689
+      },
+      "guarded": {
+       "paths": 141,
+       "final": 166,
+       "fixed": 41,
+       "lost": 0,
+       "changed": 63,
+       "first_error": [
+        159,
+        59,
+        25
+       ],
+       "source_hits": 689
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 27,
+       "lost": 16
+      },
+      "mismatched": {
+       "won": 27,
+       "lost": 19
+      },
+      "analytic": {
+       "won": 7,
+       "lost": 3
+      },
+      "draft": {
+       "won": 154,
+       "lost": 18
+      },
+      "recurrent": {
+       "won": 21,
+       "lost": 18
+      },
+      "filter": {
+       "won": 21,
+       "lost": 23
+      },
+      "pooled": {
+       "won": 118,
+       "lost": 20
+      },
+      "guarded": {
+       "won": 115,
+       "lost": 20
+      }
+     }
+    },
+    {
+     "seed": 90264710,
+     "regime": "fixed",
+     "length": 26,
+     "depth": 8,
+     "width": 23,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 376,
+       "final": 376,
+       "fixed": 48,
+       "lost": 7,
+       "changed": 56,
+       "first_error": [
+        7,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1135
+      },
+      "local": {
+       "paths": 354,
+       "final": 357,
+       "fixed": 43,
+       "lost": 24,
+       "changed": 71,
+       "first_error": [
+        10,
+        6,
+        4,
+        4,
+        5,
+        0,
+        0,
+        1
+       ],
+       "source_hits": 1117
+      },
+      "mismatched": {
+       "paths": 373,
+       "final": 373,
+       "fixed": 45,
+       "lost": 7,
+       "changed": 55,
+       "first_error": [
+        4,
+        2,
+        3,
+        0,
+        1,
+        1,
+        0,
+        0
+       ],
+       "source_hits": 1137
+      },
+      "analytic": {
+       "paths": 377,
+       "final": 377,
+       "fixed": 49,
+       "lost": 7,
+       "changed": 56,
+       "first_error": [
+        6,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1136
+      },
+      "draft": {
+       "paths": 335,
+       "final": 340,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        19,
+        10,
+        6,
+        4,
+        8,
+        1,
+        1,
+        0
+       ],
+       "source_hits": 1094
+      },
+      "recurrent": {
+       "paths": 330,
+       "final": 336,
+       "fixed": 38,
+       "lost": 43,
+       "changed": 88,
+       "first_error": [
+        16,
+        11,
+        12,
+        5,
+        5,
+        3,
+        0,
+        2
+       ],
+       "source_hits": 1087
+      },
+      "filter": {
+       "paths": 316,
+       "final": 321,
+       "fixed": 38,
+       "lost": 57,
+       "changed": 104,
+       "first_error": [
+        21,
+        13,
+        14,
+        5,
+        5,
+        6,
+        1,
+        3
+       ],
+       "source_hits": 1070
+      },
+      "pooled": {
+       "paths": 384,
+       "final": 384,
+       "fixed": 49,
+       "lost": 0,
+       "changed": 49,
+       "first_error": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1152
+      },
+      "guarded": {
+       "paths": 375,
+       "final": 376,
+       "fixed": 40,
+       "lost": 0,
+       "changed": 40,
+       "first_error": [
+        4,
+        2,
+        0,
+        2,
+        1,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1142
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 25,
+       "lost": 3
+      },
+      "mismatched": {
+       "won": 11,
+       "lost": 8
+      },
+      "analytic": {
+       "won": 0,
+       "lost": 1
+      },
+      "draft": {
+       "won": 48,
+       "lost": 7
+      },
+      "recurrent": {
+       "won": 49,
+       "lost": 3
+      },
+      "filter": {
+       "won": 62,
+       "lost": 2
+      },
+      "pooled": {
+       "won": 0,
+       "lost": 8
+      },
+      "guarded": {
+       "won": 8,
+       "lost": 7
+      }
+     }
+    },
+    {
+     "seed": 90264720,
+     "regime": "shift",
+     "length": 26,
+     "depth": 8,
+     "width": 23,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 259,
+       "final": 270,
+       "fixed": 259,
+       "lost": 0,
+       "changed": 377,
+       "first_error": [
+        59,
+        29,
+        15,
+        11,
+        3,
+        1,
+        5,
+        2
+       ],
+       "source_hits": 992
+      },
+      "local": {
+       "paths": 144,
+       "final": 162,
+       "fixed": 144,
+       "lost": 0,
+       "changed": 372,
+       "first_error": [
+        99,
+        67,
+        25,
+        17,
+        12,
+        7,
+        9,
+        4
+       ],
+       "source_hits": 817
+      },
+      "mismatched": {
+       "paths": 255,
+       "final": 268,
+       "fixed": 255,
+       "lost": 0,
+       "changed": 383,
+       "first_error": [
+        56,
+        33,
+        13,
+        11,
+        6,
+        2,
+        6,
+        2
+       ],
+       "source_hits": 992
+      },
+      "analytic": {
+       "paths": 258,
+       "final": 269,
+       "fixed": 258,
+       "lost": 0,
+       "changed": 377,
+       "first_error": [
+        59,
+        29,
+        15,
+        12,
+        3,
+        1,
+        5,
+        2
+       ],
+       "source_hits": 991
+      },
+      "draft": {
+       "paths": 0,
+       "final": 15,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        358,
+        23,
+        2,
+        0,
+        1,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 17
+      },
+      "recurrent": {
+       "paths": 163,
+       "final": 178,
+       "fixed": 163,
+       "lost": 0,
+       "changed": 379,
+       "first_error": [
+        94,
+        54,
+        27,
+        15,
+        11,
+        8,
+        8,
+        4
+       ],
+       "source_hits": 853
+      },
+      "filter": {
+       "paths": 172,
+       "final": 189,
+       "fixed": 172,
+       "lost": 0,
+       "changed": 380,
+       "first_error": [
+        91,
+        52,
+        25,
+        15,
+        9,
+        8,
+        8,
+        4
+       ],
+       "source_hits": 875
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 15,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 51,
+       "first_error": [
+        364,
+        20,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 0
+      },
+      "guarded": {
+       "paths": 60,
+       "final": 83,
+       "fixed": 60,
+       "lost": 0,
+       "changed": 311,
+       "first_error": [
+        176,
+        80,
+        30,
+        17,
+        10,
+        7,
+        2,
+        2
+       ],
+       "source_hits": 579
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 116,
+       "lost": 1
+      },
+      "mismatched": {
+       "won": 15,
+       "lost": 11
+      },
+      "analytic": {
+       "won": 1,
+       "lost": 0
+      },
+      "draft": {
+       "won": 259,
+       "lost": 0
+      },
+      "recurrent": {
+       "won": 98,
+       "lost": 2
+      },
+      "filter": {
+       "won": 89,
+       "lost": 2
+      },
+      "pooled": {
+       "won": 259,
+       "lost": 0
+      },
+      "guarded": {
+       "won": 199,
+       "lost": 0
+      }
+     }
+    },
+    {
+     "seed": 90264730,
+     "regime": "late",
+     "length": 26,
+     "depth": 8,
+     "width": 23,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 118,
+       "final": 131,
+       "fixed": 118,
+       "lost": 0,
+       "changed": 266,
+       "first_error": [
+        191,
+        36,
+        16,
+        6,
+        4,
+        7,
+        2,
+        4
+       ],
+       "source_hits": 570
+      },
+      "local": {
+       "paths": 0,
+       "final": 18,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 135,
+       "first_error": [
+        346,
+        29,
+        7,
+        2,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 86
+      },
+      "mismatched": {
+       "paths": 76,
+       "final": 88,
+       "fixed": 76,
+       "lost": 0,
+       "changed": 356,
+       "first_error": [
+        174,
+        75,
+        28,
+        14,
+        6,
+        7,
+        3,
+        1
+       ],
+       "source_hits": 577
+      },
+      "analytic": {
+       "paths": 121,
+       "final": 135,
+       "fixed": 121,
+       "lost": 0,
+       "changed": 266,
+       "first_error": [
+        191,
+        36,
+        16,
+        6,
+        3,
+        7,
+        1,
+        3
+       ],
+       "source_hits": 568
+      },
+      "draft": {
+       "paths": 0,
+       "final": 16,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        367,
+        13,
+        3,
+        0,
+        1,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 15
+      },
+      "recurrent": {
+       "paths": 3,
+       "final": 19,
+       "fixed": 3,
+       "lost": 0,
+       "changed": 192,
+       "first_error": [
+        313,
+        46,
+        15,
+        6,
+        0,
+        1,
+        0,
+        0
+       ],
+       "source_hits": 168
+      },
+      "filter": {
+       "paths": 4,
+       "final": 22,
+       "fixed": 4,
+       "lost": 0,
+       "changed": 226,
+       "first_error": [
+        298,
+        52,
+        17,
+        8,
+        3,
+        1,
+        1,
+        0
+       ],
+       "source_hits": 221
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 14,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 47,
+       "first_error": [
+        370,
+        10,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 0
+      },
+      "guarded": {
+       "paths": 0,
+       "final": 16,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 6,
+       "first_error": [
+        367,
+        13,
+        3,
+        0,
+        0,
+        1,
+        0,
+        0
+       ],
+       "source_hits": 16
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 118,
+       "lost": 0
+      },
+      "mismatched": {
+       "won": 47,
+       "lost": 5
+      },
+      "analytic": {
+       "won": 1,
+       "lost": 4
+      },
+      "draft": {
+       "won": 118,
+       "lost": 0
+      },
+      "recurrent": {
+       "won": 115,
+       "lost": 0
+      },
+      "filter": {
+       "won": 114,
+       "lost": 0
+      },
+      "pooled": {
+       "won": 118,
+       "lost": 0
+      },
+      "guarded": {
+       "won": 118,
+       "lost": 0
+      }
+     }
+    },
+    {
+     "seed": 90264740,
+     "regime": "async",
+     "length": 26,
+     "depth": 8,
+     "width": 23,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 7,
+       "final": 41,
+       "fixed": 6,
+       "lost": 1,
+       "changed": 143,
+       "first_error": [
+        222,
+        86,
+        39,
+        15,
+        5,
+        4,
+        4,
+        2
+       ],
+       "source_hits": 460
+      },
+      "local": {
+       "paths": 38,
+       "final": 62,
+       "fixed": 36,
+       "lost": 0,
+       "changed": 296,
+       "first_error": [
+        139,
+        86,
+        46,
+        22,
+        24,
+        18,
+        6,
+        5
+       ],
+       "source_hits": 677
+      },
+      "mismatched": {
+       "paths": 54,
+       "final": 88,
+       "fixed": 53,
+       "lost": 1,
+       "changed": 300,
+       "first_error": [
+        158,
+        72,
+        44,
+        23,
+        15,
+        10,
+        6,
+        2
+       ],
+       "source_hits": 650
+      },
+      "analytic": {
+       "paths": 7,
+       "final": 41,
+       "fixed": 6,
+       "lost": 1,
+       "changed": 143,
+       "first_error": [
+        221,
+        86,
+        39,
+        15,
+        5,
+        4,
+        5,
+        2
+       ],
+       "source_hits": 461
+      },
+      "draft": {
+       "paths": 2,
+       "final": 44,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        234,
+        97,
+        35,
+        11,
+        3,
+        2,
+        0,
+        0
+       ],
+       "source_hits": 377
+      },
+      "recurrent": {
+       "paths": 50,
+       "final": 74,
+       "fixed": 48,
+       "lost": 0,
+       "changed": 320,
+       "first_error": [
+        138,
+        78,
+        44,
+        22,
+        22,
+        18,
+        7,
+        5
+       ],
+       "source_hits": 700
+      },
+      "filter": {
+       "paths": 63,
+       "final": 86,
+       "fixed": 61,
+       "lost": 0,
+       "changed": 329,
+       "first_error": [
+        130,
+        76,
+        43,
+        24,
+        21,
+        16,
+        7,
+        4
+       ],
+       "source_hits": 718
+      },
+      "pooled": {
+       "paths": 1,
+       "final": 43,
+       "fixed": 0,
+       "lost": 1,
+       "changed": 58,
+       "first_error": [
+        234,
+        96,
+        37,
+        12,
+        3,
+        1,
+        0,
+        0
+       ],
+       "source_hits": 384
+      },
+      "guarded": {
+       "paths": 4,
+       "final": 46,
+       "fixed": 2,
+       "lost": 0,
+       "changed": 18,
+       "first_error": [
+        230,
+        98,
+        34,
+        12,
+        4,
+        2,
+        0,
+        0
+       ],
+       "source_hits": 388
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 1,
+       "lost": 32
+      },
+      "mismatched": {
+       "won": 5,
+       "lost": 52
+      },
+      "analytic": {
+       "won": 0,
+       "lost": 0
+      },
+      "draft": {
+       "won": 6,
+       "lost": 1
+      },
+      "recurrent": {
+       "won": 1,
+       "lost": 44
+      },
+      "filter": {
+       "won": 1,
+       "lost": 57
+      },
+      "pooled": {
+       "won": 6,
+       "lost": 0
+      },
+      "guarded": {
+       "won": 6,
+       "lost": 3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "job": 154981281880,
+   "seed": 2539,
+   "parameters": 589,
+   "admission": {
+    "cpu_count": 2,
+    "address_limit": 13412341760,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "github-public",
+    "available_bytes": 15779225600,
+    "budget_ceiling": 13412341760
+   },
+   "train_s": 1.277776265,
+   "total_s": 1.5120681009999544,
+   "cpu_s": 3.009611819,
+   "memory": {
+    "virtual": 827523072,
+    "rss": 433127424,
+    "peak_virtual": 857702400,
+    "peak_rss": 433127424
+   },
+   "model": "075f8525b64c500861c78622f508b062ad3a45aa9044e1d6e7307d68a84d27e5",
+   "panel_digest": "d268e24ef9016526a9c68c64170f0ff3856d7b8eaae13eb5e1d6950c913d88b5",
+   "updates": 192,
+   "batch": 48,
+   "enumeration_exact": true,
+   "panels": [
+    {
+     "seed": 90253900,
+     "regime": "iid",
+     "length": 12,
+     "depth": 3,
+     "width": 11,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 233,
+       "final": 249,
+       "fixed": 140,
+       "lost": 19,
+       "changed": 251,
+       "first_error": [
+        77,
+        53,
+        21
+       ],
+       "source_hits": 894
+      },
+      "local": {
+       "paths": 242,
+       "final": 255,
+       "fixed": 141,
+       "lost": 11,
+       "changed": 232,
+       "first_error": [
+        71,
+        52,
+        19
+       ],
+       "source_hits": 921
+      },
+      "mismatched": {
+       "paths": 236,
+       "final": 253,
+       "fixed": 143,
+       "lost": 19,
+       "changed": 247,
+       "first_error": [
+        76,
+        51,
+        21
+       ],
+       "source_hits": 904
+      },
+      "analytic": {
+       "paths": 237,
+       "final": 251,
+       "fixed": 140,
+       "lost": 15,
+       "changed": 240,
+       "first_error": [
+        72,
+        57,
+        18
+       ],
+       "source_hits": 904
+      },
+      "draft": {
+       "paths": 112,
+       "final": 139,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        176,
+        56,
+        40
+       ],
+       "source_hits": 607
+      },
+      "recurrent": {
+       "paths": 236,
+       "final": 251,
+       "fixed": 148,
+       "lost": 24,
+       "changed": 265,
+       "first_error": [
+        78,
+        50,
+        20
+       ],
+       "source_hits": 903
+      },
+      "filter": {
+       "paths": 249,
+       "final": 263,
+       "fixed": 154,
+       "lost": 17,
+       "changed": 253,
+       "first_error": [
+        66,
+        53,
+        16
+       ],
+       "source_hits": 927
+      },
+      "pooled": {
+       "paths": 143,
+       "final": 168,
+       "fixed": 51,
+       "lost": 20,
+       "changed": 168,
+       "first_error": [
+        142,
+        65,
+        34
+       ],
+       "source_hits": 697
+      },
+      "guarded": {
+       "paths": 138,
+       "final": 157,
+       "fixed": 26,
+       "lost": 0,
+       "changed": 52,
+       "first_error": [
+        146,
+        59,
+        41
+       ],
+       "source_hits": 690
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 18,
+       "lost": 27
+      },
+      "mismatched": {
+       "won": 23,
+       "lost": 26
+      },
+      "analytic": {
+       "won": 6,
+       "lost": 10
+      },
+      "draft": {
+       "won": 140,
+       "lost": 19
+      },
+      "recurrent": {
+       "won": 15,
+       "lost": 18
+      },
+      "filter": {
+       "won": 13,
+       "lost": 29
+      },
+      "pooled": {
+       "won": 107,
+       "lost": 17
+      },
+      "guarded": {
+       "won": 116,
+       "lost": 21
+      }
+     }
+    },
+    {
+     "seed": 90253910,
+     "regime": "fixed",
+     "length": 26,
+     "depth": 8,
+     "width": 23,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 378,
+       "final": 378,
+       "fixed": 72,
+       "lost": 6,
+       "changed": 78,
+       "first_error": [
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1134
+      },
+      "local": {
+       "paths": 351,
+       "final": 356,
+       "fixed": 63,
+       "lost": 24,
+       "changed": 93,
+       "first_error": [
+        14,
+        7,
+        6,
+        1,
+        3,
+        0,
+        2,
+        0
+       ],
+       "source_hits": 1118
+      },
+      "mismatched": {
+       "paths": 362,
+       "final": 366,
+       "fixed": 70,
+       "lost": 20,
+       "changed": 92,
+       "first_error": [
+        11,
+        5,
+        2,
+        1,
+        1,
+        2,
+        0,
+        0
+       ],
+       "source_hits": 1127
+      },
+      "analytic": {
+       "paths": 378,
+       "final": 378,
+       "fixed": 72,
+       "lost": 6,
+       "changed": 78,
+       "first_error": [
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1134
+      },
+      "draft": {
+       "paths": 312,
+       "final": 323,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        25,
+        19,
+        8,
+        9,
+        3,
+        4,
+        2,
+        2
+       ],
+       "source_hits": 1074
+      },
+      "recurrent": {
+       "paths": 276,
+       "final": 289,
+       "fixed": 41,
+       "lost": 77,
+       "changed": 141,
+       "first_error": [
+        44,
+        20,
+        17,
+        12,
+        8,
+        2,
+        4,
+        1
+       ],
+       "source_hits": 1032
+      },
+      "filter": {
+       "paths": 309,
+       "final": 320,
+       "fixed": 51,
+       "lost": 54,
+       "changed": 123,
+       "first_error": [
+        30,
+        14,
+        13,
+        7,
+        8,
+        1,
+        2,
+        0
+       ],
+       "source_hits": 1069
+      },
+      "pooled": {
+       "paths": 384,
+       "final": 384,
+       "fixed": 72,
+       "lost": 0,
+       "changed": 72,
+       "first_error": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1152
+      },
+      "guarded": {
+       "paths": 371,
+       "final": 372,
+       "fixed": 59,
+       "lost": 0,
+       "changed": 60,
+       "first_error": [
+        5,
+        2,
+        2,
+        1,
+        1,
+        0,
+        1,
+        1
+       ],
+       "source_hits": 1139
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 31,
+       "lost": 4
+      },
+      "mismatched": {
+       "won": 22,
+       "lost": 6
+      },
+      "analytic": {
+       "won": 0,
+       "lost": 0
+      },
+      "draft": {
+       "won": 72,
+       "lost": 6
+      },
+      "recurrent": {
+       "won": 104,
+       "lost": 2
+      },
+      "filter": {
+       "won": 72,
+       "lost": 3
+      },
+      "pooled": {
+       "won": 0,
+       "lost": 6
+      },
+      "guarded": {
+       "won": 13,
+       "lost": 6
+      }
+     }
+    },
+    {
+     "seed": 90253920,
+     "regime": "shift",
+     "length": 26,
+     "depth": 8,
+     "width": 23,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 253,
+       "final": 263,
+       "fixed": 253,
+       "lost": 1,
+       "changed": 375,
+       "first_error": [
+        65,
+        28,
+        15,
+        10,
+        5,
+        5,
+        2,
+        1
+       ],
+       "source_hits": 975
+      },
+      "local": {
+       "paths": 146,
+       "final": 168,
+       "fixed": 146,
+       "lost": 1,
+       "changed": 378,
+       "first_error": [
+        119,
+        53,
+        25,
+        15,
+        9,
+        7,
+        4,
+        6
+       ],
+       "source_hits": 822
+      },
+      "mismatched": {
+       "paths": 239,
+       "final": 249,
+       "fixed": 239,
+       "lost": 1,
+       "changed": 384,
+       "first_error": [
+        62,
+        35,
+        17,
+        14,
+        6,
+        7,
+        2,
+        2
+       ],
+       "source_hits": 978
+      },
+      "analytic": {
+       "paths": 253,
+       "final": 263,
+       "fixed": 253,
+       "lost": 1,
+       "changed": 375,
+       "first_error": [
+        65,
+        28,
+        15,
+        10,
+        5,
+        5,
+        2,
+        1
+       ],
+       "source_hits": 975
+      },
+      "draft": {
+       "paths": 1,
+       "final": 20,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        363,
+        15,
+        3,
+        0,
+        1,
+        1,
+        0,
+        0
+       ],
+       "source_hits": 41
+      },
+      "recurrent": {
+       "paths": 163,
+       "final": 181,
+       "fixed": 163,
+       "lost": 1,
+       "changed": 381,
+       "first_error": [
+        110,
+        42,
+        30,
+        16,
+        10,
+        8,
+        2,
+        3
+       ],
+       "source_hits": 842
+      },
+      "filter": {
+       "paths": 179,
+       "final": 194,
+       "fixed": 179,
+       "lost": 1,
+       "changed": 380,
+       "first_error": [
+        102,
+        44,
+        22,
+        15,
+        9,
+        7,
+        3,
+        3
+       ],
+       "source_hits": 867
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 15,
+       "fixed": 0,
+       "lost": 1,
+       "changed": 103,
+       "first_error": [
+        373,
+        11,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 0
+      },
+      "guarded": {
+       "paths": 82,
+       "final": 99,
+       "fixed": 81,
+       "lost": 0,
+       "changed": 294,
+       "first_error": [
+        183,
+        55,
+        29,
+        18,
+        9,
+        3,
+        2,
+        3
+       ],
+       "source_hits": 592
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 108,
+       "lost": 1
+      },
+      "mismatched": {
+       "won": 24,
+       "lost": 10
+      },
+      "analytic": {
+       "won": 0,
+       "lost": 0
+      },
+      "draft": {
+       "won": 253,
+       "lost": 1
+      },
+      "recurrent": {
+       "won": 100,
+       "lost": 10
+      },
+      "filter": {
+       "won": 75,
+       "lost": 1
+      },
+      "pooled": {
+       "won": 253,
+       "lost": 0
+      },
+      "guarded": {
+       "won": 172,
+       "lost": 1
+      }
+     }
+    },
+    {
+     "seed": 90253930,
+     "regime": "late",
+     "length": 26,
+     "depth": 8,
+     "width": 23,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 120,
+       "final": 132,
+       "fixed": 120,
+       "lost": 0,
+       "changed": 290,
+       "first_error": [
+        193,
+        37,
+        15,
+        7,
+        6,
+        4,
+        1,
+        1
+       ],
+       "source_hits": 598
+      },
+      "local": {
+       "paths": 0,
+       "final": 15,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 180,
+       "first_error": [
+        339,
+        33,
+        6,
+        3,
+        1,
+        1,
+        1,
+        0
+       ],
+       "source_hits": 95
+      },
+      "mismatched": {
+       "paths": 74,
+       "final": 93,
+       "fixed": 74,
+       "lost": 0,
+       "changed": 351,
+       "first_error": [
+        179,
+        75,
+        30,
+        13,
+        7,
+        3,
+        3,
+        0
+       ],
+       "source_hits": 585
+      },
+      "analytic": {
+       "paths": 118,
+       "final": 131,
+       "fixed": 118,
+       "lost": 0,
+       "changed": 290,
+       "first_error": [
+        194,
+        37,
+        16,
+        7,
+        6,
+        4,
+        1,
+        1
+       ],
+       "source_hits": 595
+      },
+      "draft": {
+       "paths": 0,
+       "final": 16,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        358,
+        22,
+        2,
+        1,
+        1,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 32
+      },
+      "recurrent": {
+       "paths": 10,
+       "final": 30,
+       "fixed": 10,
+       "lost": 0,
+       "changed": 298,
+       "first_error": [
+        273,
+        62,
+        15,
+        11,
+        6,
+        4,
+        3,
+        0
+       ],
+       "source_hits": 331
+      },
+      "filter": {
+       "paths": 2,
+       "final": 21,
+       "fixed": 2,
+       "lost": 0,
+       "changed": 272,
+       "first_error": [
+        299,
+        50,
+        12,
+        7,
+        8,
+        3,
+        2,
+        1
+       ],
+       "source_hits": 241
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 14,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 94,
+       "first_error": [
+        369,
+        15,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 0
+      },
+      "guarded": {
+       "paths": 0,
+       "final": 16,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 6,
+       "first_error": [
+        358,
+        22,
+        2,
+        1,
+        1,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 33
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 120,
+       "lost": 0
+      },
+      "mismatched": {
+       "won": 50,
+       "lost": 4
+      },
+      "analytic": {
+       "won": 2,
+       "lost": 0
+      },
+      "draft": {
+       "won": 120,
+       "lost": 0
+      },
+      "recurrent": {
+       "won": 110,
+       "lost": 0
+      },
+      "filter": {
+       "won": 118,
+       "lost": 0
+      },
+      "pooled": {
+       "won": 120,
+       "lost": 0
+      },
+      "guarded": {
+       "won": 120,
+       "lost": 0
+      }
+     }
+    },
+    {
+     "seed": 90253940,
+     "regime": "async",
+     "length": 26,
+     "depth": 8,
+     "width": 23,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 8,
+       "final": 38,
+       "fixed": 8,
+       "lost": 1,
+       "changed": 171,
+       "first_error": [
+        209,
+        98,
+        35,
+        22,
+        5,
+        5,
+        0,
+        2
+       ],
+       "source_hits": 466
+      },
+      "local": {
+       "paths": 45,
+       "final": 82,
+       "fixed": 45,
+       "lost": 1,
+       "changed": 309,
+       "first_error": [
+        145,
+        68,
+        44,
+        35,
+        13,
+        19,
+        7,
+        8
+       ],
+       "source_hits": 682
+      },
+      "mismatched": {
+       "paths": 62,
+       "final": 88,
+       "fixed": 62,
+       "lost": 1,
+       "changed": 309,
+       "first_error": [
+        161,
+        77,
+        29,
+        22,
+        10,
+        11,
+        7,
+        5
+       ],
+       "source_hits": 644
+      },
+      "analytic": {
+       "paths": 8,
+       "final": 39,
+       "fixed": 8,
+       "lost": 1,
+       "changed": 170,
+       "first_error": [
+        210,
+        97,
+        35,
+        22,
+        5,
+        5,
+        0,
+        2
+       ],
+       "source_hits": 467
+      },
+      "draft": {
+       "paths": 1,
+       "final": 28,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        251,
+        86,
+        22,
+        15,
+        5,
+        2,
+        1,
+        1
+       ],
+       "source_hits": 367
+      },
+      "recurrent": {
+       "paths": 104,
+       "final": 130,
+       "fixed": 104,
+       "lost": 1,
+       "changed": 354,
+       "first_error": [
+        122,
+        51,
+        36,
+        31,
+        12,
+        17,
+        5,
+        6
+       ],
+       "source_hits": 764
+      },
+      "filter": {
+       "paths": 72,
+       "final": 103,
+       "fixed": 72,
+       "lost": 1,
+       "changed": 343,
+       "first_error": [
+        135,
+        58,
+        42,
+        32,
+        14,
+        18,
+        6,
+        7
+       ],
+       "source_hits": 737
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 30,
+       "fixed": 0,
+       "lost": 1,
+       "changed": 102,
+       "first_error": [
+        240,
+        101,
+        23,
+        14,
+        4,
+        1,
+        0,
+        1
+       ],
+       "source_hits": 384
+      },
+      "guarded": {
+       "paths": 4,
+       "final": 31,
+       "fixed": 3,
+       "lost": 0,
+       "changed": 23,
+       "first_error": [
+        250,
+        84,
+        23,
+        15,
+        4,
+        2,
+        1,
+        1
+       ],
+       "source_hits": 377
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 3,
+       "lost": 40
+      },
+      "mismatched": {
+       "won": 3,
+       "lost": 57
+      },
+      "analytic": {
+       "won": 1,
+       "lost": 1
+      },
+      "draft": {
+       "won": 8,
+       "lost": 1
+      },
+      "recurrent": {
+       "won": 0,
+       "lost": 96
+      },
+      "filter": {
+       "won": 0,
+       "lost": 64
+      },
+      "pooled": {
+       "won": 8,
+       "lost": 0
+      },
+      "guarded": {
+       "won": 8,
+       "lost": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "job": 154981281899,
+   "seed": 2437,
+   "parameters": 589,
+   "admission": {
+    "cpu_count": 2,
+    "address_limit": 13177333760,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "github-public",
+    "available_bytes": 15502745600,
+    "budget_ceiling": 13177333760
+   },
+   "train_s": 0.8264456640000617,
+   "total_s": 0.9523012759999574,
+   "cpu_s": 1.894723651,
+   "memory": {
+    "virtual": 827899904,
+    "rss": 433557504,
+    "peak_virtual": 857702400,
+    "peak_rss": 433557504
+   },
+   "model": "6e8d7d2b24ba2e2ad28429753cc46497aee67005af4cc44ae558f3566f64a40e",
+   "panel_digest": "0891ec35b021158a77f05c4306777d2fb5c04043a77830cb8f12cb73c9e90abd",
+   "updates": 192,
+   "batch": 48,
+   "enumeration_exact": true,
+   "panels": [
+    {
+     "seed": 90243700,
+     "regime": "iid",
+     "length": 12,
+     "depth": 3,
+     "width": 11,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 242,
+       "final": 252,
+       "fixed": 132,
+       "lost": 9,
+       "changed": 227,
+       "first_error": [
+        80,
+        36,
+        26
+       ],
+       "source_hits": 905
+      },
+      "local": {
+       "paths": 246,
+       "final": 255,
+       "fixed": 137,
+       "lost": 10,
+       "changed": 229,
+       "first_error": [
+        72,
+        40,
+        26
+       ],
+       "source_hits": 926
+      },
+      "mismatched": {
+       "paths": 236,
+       "final": 247,
+       "fixed": 133,
+       "lost": 16,
+       "changed": 230,
+       "first_error": [
+        74,
+        48,
+        26
+       ],
+       "source_hits": 899
+      },
+      "analytic": {
+       "paths": 242,
+       "final": 251,
+       "fixed": 133,
+       "lost": 10,
+       "changed": 225,
+       "first_error": [
+        78,
+        38,
+        26
+       ],
+       "source_hits": 905
+      },
+      "draft": {
+       "paths": 119,
+       "final": 145,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        159,
+        74,
+        32
+       ],
+       "source_hits": 622
+      },
+      "recurrent": {
+       "paths": 245,
+       "final": 256,
+       "fixed": 141,
+       "lost": 15,
+       "changed": 240,
+       "first_error": [
+        78,
+        37,
+        24
+       ],
+       "source_hits": 913
+      },
+      "filter": {
+       "paths": 249,
+       "final": 258,
+       "fixed": 143,
+       "lost": 13,
+       "changed": 237,
+       "first_error": [
+        73,
+        37,
+        25
+       ],
+       "source_hits": 920
+      },
+      "pooled": {
+       "paths": 154,
+       "final": 176,
+       "fixed": 52,
+       "lost": 17,
+       "changed": 141,
+       "first_error": [
+        137,
+        62,
+        31
+       ],
+       "source_hits": 710
+      },
+      "guarded": {
+       "paths": 154,
+       "final": 172,
+       "fixed": 36,
+       "lost": 1,
+       "changed": 73,
+       "first_error": [
+        127,
+        70,
+        33
+       ],
+       "source_hits": 738
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 17,
+       "lost": 21
+      },
+      "mismatched": {
+       "won": 23,
+       "lost": 17
+      },
+      "analytic": {
+       "won": 3,
+       "lost": 3
+      },
+      "draft": {
+       "won": 132,
+       "lost": 9
+      },
+      "recurrent": {
+       "won": 14,
+       "lost": 17
+      },
+      "filter": {
+       "won": 12,
+       "lost": 19
+      },
+      "pooled": {
+       "won": 102,
+       "lost": 14
+      },
+      "guarded": {
+       "won": 99,
+       "lost": 11
+      }
+     }
+    },
+    {
+     "seed": 90243710,
+     "regime": "fixed",
+     "length": 26,
+     "depth": 8,
+     "width": 23,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 379,
+       "final": 379,
+       "fixed": 80,
+       "lost": 4,
+       "changed": 85,
+       "first_error": [
+        4,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1136
+      },
+      "local": {
+       "paths": 360,
+       "final": 361,
+       "fixed": 72,
+       "lost": 15,
+       "changed": 93,
+       "first_error": [
+        11,
+        5,
+        1,
+        1,
+        4,
+        2,
+        0,
+        0
+       ],
+       "source_hits": 1124
+      },
+      "mismatched": {
+       "paths": 373,
+       "final": 373,
+       "fixed": 80,
+       "lost": 10,
+       "changed": 91,
+       "first_error": [
+        4,
+        3,
+        1,
+        3,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1139
+      },
+      "analytic": {
+       "paths": 379,
+       "final": 379,
+       "fixed": 80,
+       "lost": 4,
+       "changed": 85,
+       "first_error": [
+        4,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1136
+      },
+      "draft": {
+       "paths": 303,
+       "final": 311,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        33,
+        16,
+        12,
+        9,
+        2,
+        5,
+        1,
+        3
+       ],
+       "source_hits": 1055
+      },
+      "recurrent": {
+       "paths": 303,
+       "final": 307,
+       "fixed": 61,
+       "lost": 61,
+       "changed": 136,
+       "first_error": [
+        30,
+        19,
+        11,
+        8,
+        6,
+        3,
+        2,
+        2
+       ],
+       "source_hits": 1062
+      },
+      "filter": {
+       "paths": 314,
+       "final": 316,
+       "fixed": 64,
+       "lost": 53,
+       "changed": 128,
+       "first_error": [
+        27,
+        16,
+        8,
+        7,
+        6,
+        3,
+        1,
+        2
+       ],
+       "source_hits": 1073
+      },
+      "pooled": {
+       "paths": 384,
+       "final": 384,
+       "fixed": 81,
+       "lost": 0,
+       "changed": 81,
+       "first_error": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1152
+      },
+      "guarded": {
+       "paths": 374,
+       "final": 375,
+       "fixed": 71,
+       "lost": 0,
+       "changed": 72,
+       "first_error": [
+        3,
+        4,
+        0,
+        0,
+        1,
+        2,
+        0,
+        0
+       ],
+       "source_hits": 1140
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 22,
+       "lost": 3
+      },
+      "mismatched": {
+       "won": 10,
+       "lost": 4
+      },
+      "analytic": {
+       "won": 0,
+       "lost": 0
+      },
+      "draft": {
+       "won": 80,
+       "lost": 4
+      },
+      "recurrent": {
+       "won": 76,
+       "lost": 0
+      },
+      "filter": {
+       "won": 65,
+       "lost": 0
+      },
+      "pooled": {
+       "won": 0,
+       "lost": 5
+      },
+      "guarded": {
+       "won": 9,
+       "lost": 4
+      }
+     }
+    },
+    {
+     "seed": 90243720,
+     "regime": "shift",
+     "length": 26,
+     "depth": 8,
+     "width": 23,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 286,
+       "final": 297,
+       "fixed": 286,
+       "lost": 1,
+       "changed": 379,
+       "first_error": [
+        44,
+        25,
+        7,
+        3,
+        10,
+        4,
+        5,
+        0
+       ],
+       "source_hits": 1029
+      },
+      "local": {
+       "paths": 160,
+       "final": 175,
+       "fixed": 160,
+       "lost": 1,
+       "changed": 382,
+       "first_error": [
+        97,
+        54,
+        27,
+        13,
+        14,
+        7,
+        8,
+        4
+       ],
+       "source_hits": 853
+      },
+      "mismatched": {
+       "paths": 274,
+       "final": 282,
+       "fixed": 274,
+       "lost": 1,
+       "changed": 384,
+       "first_error": [
+        45,
+        27,
+        15,
+        5,
+        9,
+        5,
+        4,
+        0
+       ],
+       "source_hits": 1028
+      },
+      "analytic": {
+       "paths": 287,
+       "final": 297,
+       "fixed": 287,
+       "lost": 1,
+       "changed": 379,
+       "first_error": [
+        44,
+        25,
+        6,
+        3,
+        10,
+        4,
+        5,
+        0
+       ],
+       "source_hits": 1031
+      },
+      "draft": {
+       "paths": 1,
+       "final": 16,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        360,
+        18,
+        4,
+        1,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 30
+      },
+      "recurrent": {
+       "paths": 195,
+       "final": 210,
+       "fixed": 195,
+       "lost": 1,
+       "changed": 383,
+       "first_error": [
+        76,
+        44,
+        26,
+        10,
+        13,
+        8,
+        9,
+        3
+       ],
+       "source_hits": 919
+      },
+      "filter": {
+       "paths": 191,
+       "final": 206,
+       "fixed": 190,
+       "lost": 0,
+       "changed": 381,
+       "first_error": [
+        78,
+        46,
+        27,
+        10,
+        15,
+        7,
+        7,
+        3
+       ],
+       "source_hits": 915
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 16,
+       "fixed": 0,
+       "lost": 1,
+       "changed": 74,
+       "first_error": [
+        367,
+        15,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 0
+      },
+      "guarded": {
+       "paths": 59,
+       "final": 82,
+       "fixed": 58,
+       "lost": 0,
+       "changed": 304,
+       "first_error": [
+        183,
+        60,
+        28,
+        15,
+        21,
+        9,
+        4,
+        5
+       ],
+       "source_hits": 567
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 127,
+       "lost": 1
+      },
+      "mismatched": {
+       "won": 22,
+       "lost": 10
+      },
+      "analytic": {
+       "won": 0,
+       "lost": 1
+      },
+      "draft": {
+       "won": 286,
+       "lost": 1
+      },
+      "recurrent": {
+       "won": 97,
+       "lost": 6
+      },
+      "filter": {
+       "won": 99,
+       "lost": 4
+      },
+      "pooled": {
+       "won": 286,
+       "lost": 0
+      },
+      "guarded": {
+       "won": 228,
+       "lost": 1
+      }
+     }
+    },
+    {
+     "seed": 90243730,
+     "regime": "late",
+     "length": 26,
+     "depth": 8,
+     "width": 23,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 131,
+       "final": 143,
+       "fixed": 131,
+       "lost": 0,
+       "changed": 295,
+       "first_error": [
+        182,
+        37,
+        11,
+        8,
+        8,
+        3,
+        2,
+        2
+       ],
+       "source_hits": 620
+      },
+      "local": {
+       "paths": 0,
+       "final": 15,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 159,
+       "first_error": [
+        348,
+        27,
+        6,
+        2,
+        1,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 91
+      },
+      "mismatched": {
+       "paths": 91,
+       "final": 108,
+       "fixed": 91,
+       "lost": 0,
+       "changed": 362,
+       "first_error": [
+        175,
+        57,
+        21,
+        16,
+        11,
+        7,
+        2,
+        4
+       ],
+       "source_hits": 634
+      },
+      "analytic": {
+       "paths": 130,
+       "final": 142,
+       "fixed": 130,
+       "lost": 0,
+       "changed": 295,
+       "first_error": [
+        181,
+        37,
+        11,
+        8,
+        10,
+        3,
+        2,
+        2
+       ],
+       "source_hits": 622
+      },
+      "draft": {
+       "paths": 0,
+       "final": 14,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        355,
+        22,
+        2,
+        5,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 30
+      },
+      "recurrent": {
+       "paths": 2,
+       "final": 23,
+       "fixed": 2,
+       "lost": 0,
+       "changed": 232,
+       "first_error": [
+        308,
+        39,
+        18,
+        8,
+        6,
+        2,
+        1,
+        0
+       ],
+       "source_hits": 218
+      },
+      "filter": {
+       "paths": 3,
+       "final": 29,
+       "fixed": 3,
+       "lost": 0,
+       "changed": 221,
+       "first_error": [
+        315,
+        40,
+        14,
+        3,
+        5,
+        2,
+        1,
+        1
+       ],
+       "source_hits": 203
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 14,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 73,
+       "first_error": [
+        365,
+        19,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 0
+      },
+      "guarded": {
+       "paths": 0,
+       "final": 14,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 4,
+       "first_error": [
+        355,
+        22,
+        2,
+        5,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 28
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 131,
+       "lost": 0
+      },
+      "mismatched": {
+       "won": 44,
+       "lost": 4
+      },
+      "analytic": {
+       "won": 3,
+       "lost": 2
+      },
+      "draft": {
+       "won": 131,
+       "lost": 0
+      },
+      "recurrent": {
+       "won": 129,
+       "lost": 0
+      },
+      "filter": {
+       "won": 128,
+       "lost": 0
+      },
+      "pooled": {
+       "won": 131,
+       "lost": 0
+      },
+      "guarded": {
+       "won": 131,
+       "lost": 0
+      }
+     }
+    },
+    {
+     "seed": 90243740,
+     "regime": "async",
+     "length": 26,
+     "depth": 8,
+     "width": 23,
+     "episodes": 384,
+     "arms": {
+      "hybrid": {
+       "paths": 2,
+       "final": 27,
+       "fixed": 2,
+       "lost": 1,
+       "changed": 154,
+       "first_error": [
+        229,
+        79,
+        35,
+        19,
+        7,
+        6,
+        5,
+        2
+       ],
+       "source_hits": 450
+      },
+      "local": {
+       "paths": 28,
+       "final": 58,
+       "fixed": 28,
+       "lost": 1,
+       "changed": 301,
+       "first_error": [
+        151,
+        80,
+        38,
+        37,
+        23,
+        15,
+        9,
+        3
+       ],
+       "source_hits": 676
+      },
+      "mismatched": {
+       "paths": 39,
+       "final": 68,
+       "fixed": 38,
+       "lost": 0,
+       "changed": 299,
+       "first_error": [
+        179,
+        67,
+        43,
+        26,
+        14,
+        9,
+        5,
+        2
+       ],
+       "source_hits": 616
+      },
+      "analytic": {
+       "paths": 2,
+       "final": 27,
+       "fixed": 2,
+       "lost": 1,
+       "changed": 154,
+       "first_error": [
+        229,
+        79,
+        35,
+        19,
+        7,
+        6,
+        5,
+        2
+       ],
+       "source_hits": 450
+      },
+      "draft": {
+       "paths": 1,
+       "final": 21,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        265,
+        69,
+        27,
+        14,
+        5,
+        2,
+        1,
+        0
+       ],
+       "source_hits": 368
+      },
+      "recurrent": {
+       "paths": 62,
+       "final": 93,
+       "fixed": 61,
+       "lost": 0,
+       "changed": 337,
+       "first_error": [
+        135,
+        67,
+        35,
+        36,
+        23,
+        15,
+        8,
+        3
+       ],
+       "source_hits": 736
+      },
+      "filter": {
+       "paths": 57,
+       "final": 86,
+       "fixed": 57,
+       "lost": 1,
+       "changed": 334,
+       "first_error": [
+        136,
+        74,
+        34,
+        34,
+        25,
+        13,
+        8,
+        3
+       ],
+       "source_hits": 731
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 20,
+       "fixed": 0,
+       "lost": 1,
+       "changed": 80,
+       "first_error": [
+        255,
+        79,
+        31,
+        11,
+        5,
+        2,
+        1,
+        0
+       ],
+       "source_hits": 384
+      },
+      "guarded": {
+       "paths": 2,
+       "final": 22,
+       "fixed": 1,
+       "lost": 0,
+       "changed": 15,
+       "first_error": [
+        261,
+        71,
+        28,
+        14,
+        5,
+        2,
+        1,
+        0
+       ],
+       "source_hits": 379
+      }
+     },
+     "hybrid_pairs": {
+      "local": {
+       "won": 1,
+       "lost": 27
+      },
+      "mismatched": {
+       "won": 2,
+       "lost": 39
+      },
+      "analytic": {
+       "won": 0,
+       "lost": 0
+      },
+      "draft": {
+       "won": 2,
+       "lost": 1
+      },
+      "recurrent": {
+       "won": 0,
+       "lost": 60
+      },
+      "filter": {
+       "won": 0,
+       "lost": 55
+      },
+      "pooled": {
+       "won": 2,
+       "lost": 0
+      },
+      "guarded": {
+       "won": 2,
+       "lost": 2
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
