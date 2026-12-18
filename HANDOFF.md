@@ -15,7 +15,7 @@
 - `5a9a07410257f6ea1b0d8c6a2368446d59b2dadb`: stricter five-seed replication qualification (clustered Holm, positive CI, full-seed deterministic replay, strict retention).
 - `4dfc5c62fdf56d2fdddfb3dab4676d6d51ac2e98`: bounded new public five-seed campaign (180 correlated seed-question evaluations, 36 distinct questions, matched 4-arm controls), exploratory consolidation ablation, independent trading arithmetic/codec diagnostics, tests and Actions matrix. No production/canonical mutation.
 - Follow-up source integrity assertion: require full canonical arithmetic oracle match and untruncated supervised trading answers before reporting a campaign.
-- `50260981409` initially **PENDING**, queued behind older `50260706678`. No generated-quality improvement verified yet. Do not record outcomes until job logs and exact HEAD are checked.
+- `50260981409` **CANCELLED (superseded by newer commit, not a scientific rejection)**. Latest exact-code HEAD `6729d4d53e99d0752fdcdd68b6b8597d28249663` triggered `50261235889` (PENDING/queued behind `50260706678` as last checked). The reviewed-research workflow `50261235815`, job `155020126845`, completed SUCCESS on that HEAD. Do not record any replication outcomes until the latest job has completed and logs/receipts are checked.
 - GitHub review run `50260981398` failed because the preceding commit used a descriptive rather than exact `Vincent-Review: notebook.py <sha256>` format. This is not a science outcome. This follow-up deliberately carries **no notebook review trailer**, since it changes only public Python source, not an authorized Databricks notebook. Verify the next review job rather than weakening that workflow.
 
 ## Qualification remains HOLD
