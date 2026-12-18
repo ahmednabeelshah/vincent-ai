@@ -1,0 +1,1368 @@
+{
+ "source": "9cd82b6bf7356632faf9d7943bb8b1a7e9f1c7e5",
+ "run": 50249209195,
+ "review": 50249209079,
+ "review_job": 154980191865,
+ "conclusion": "success",
+ "experiments": [
+  {
+   "job": 154980192728,
+   "seed": 2237,
+   "parameters": 589,
+   "admission": {
+    "cpu_count": 2,
+    "address_limit": 13346929459,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "github-public",
+    "available_bytes": 15702269952,
+    "budget_ceiling": 13346929459
+   },
+   "train_s": 1.089293514000019,
+   "total_s": 1.3013895600000183,
+   "cpu_s": 2.594202966,
+   "memory": {
+    "virtual": 830648320,
+    "rss": 430903296,
+    "peak_virtual": 857690112,
+    "peak_rss": 432861184
+   },
+   "model": "c26885a460549bd7c3b4ec5c6f866bdcce64cc904810d26a86fa5de430e9fbdc",
+   "panel_digest": "4bf817d4dda319ced64b27103fcc1f5de63bd6e7baffa584d8c2da337c1b828c",
+   "updates": 192,
+   "batch": 48,
+   "panels": [
+    {
+     "seed": 80022370,
+     "length": 12,
+     "width": 11,
+     "depth": 3,
+     "regime": "iid",
+     "episodes": 384,
+     "arms": {
+      "draft": {
+       "paths": 124,
+       "final": 151,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        161,
+        70,
+        29
+       ],
+       "source_hits": 597
+      },
+      "recurrent": {
+       "paths": 232,
+       "final": 254,
+       "fixed": 135,
+       "lost": 27,
+       "changed": 236,
+       "first_error": [
+        80,
+        50,
+        22
+       ],
+       "source_hits": 904
+      },
+      "shuffled": {
+       "paths": 40,
+       "final": 64,
+       "fixed": 21,
+       "lost": 105,
+       "changed": 341,
+       "first_error": [
+        240,
+        75,
+        29
+       ],
+       "source_hits": 319
+      },
+      "pooled": {
+       "paths": 155,
+       "final": 181,
+       "fixed": 48,
+       "lost": 17,
+       "changed": 142,
+       "first_error": [
+        132,
+        69,
+        28
+       ],
+       "source_hits": 701
+      },
+      "recency": {
+       "paths": 229,
+       "final": 252,
+       "fixed": 135,
+       "lost": 30,
+       "changed": 245,
+       "first_error": [
+        80,
+        52,
+        23
+       ],
+       "source_hits": 896
+      },
+      "filter": {
+       "paths": 237,
+       "final": 254,
+       "fixed": 133,
+       "lost": 20,
+       "changed": 229,
+       "first_error": [
+        76,
+        49,
+        22
+       ],
+       "source_hits": 902
+      }
+     }
+    },
+    {
+     "seed": 80022371,
+     "length": 24,
+     "width": 19,
+     "depth": 7,
+     "regime": "fixed",
+     "episodes": 384,
+     "arms": {
+      "draft": {
+       "paths": 287,
+       "final": 299,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        37,
+        27,
+        15,
+        6,
+        6,
+        3,
+        3
+       ],
+       "source_hits": 1044
+      },
+      "recurrent": {
+       "paths": 281,
+       "final": 292,
+       "fixed": 60,
+       "lost": 66,
+       "changed": 161,
+       "first_error": [
+        42,
+        31,
+        14,
+        7,
+        4,
+        3,
+        2
+       ],
+       "source_hits": 1032
+      },
+      "shuffled": {
+       "paths": 16,
+       "final": 45,
+       "fixed": 4,
+       "lost": 275,
+       "changed": 371,
+       "first_error": [
+        256,
+        74,
+        17,
+        9,
+        7,
+        2,
+        3
+       ],
+       "source_hits": 307
+      },
+      "pooled": {
+       "paths": 383,
+       "final": 383,
+       "fixed": 96,
+       "lost": 0,
+       "changed": 97,
+       "first_error": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1151
+      },
+      "recency": {
+       "paths": 262,
+       "final": 275,
+       "fixed": 59,
+       "lost": 84,
+       "changed": 180,
+       "first_error": [
+        48,
+        35,
+        15,
+        10,
+        7,
+        4,
+        3
+       ],
+       "source_hits": 1007
+      },
+      "filter": {
+       "paths": 299,
+       "final": 303,
+       "fixed": 68,
+       "lost": 56,
+       "changed": 152,
+       "first_error": [
+        34,
+        26,
+        11,
+        5,
+        4,
+        2,
+        3
+       ],
+       "source_hits": 1054
+      }
+     }
+    },
+    {
+     "seed": 80022372,
+     "length": 24,
+     "width": 19,
+     "depth": 7,
+     "regime": "shift",
+     "episodes": 384,
+     "arms": {
+      "draft": {
+       "paths": 0,
+       "final": 17,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        357,
+        22,
+        3,
+        2,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 36
+      },
+      "recurrent": {
+       "paths": 178,
+       "final": 204,
+       "fixed": 178,
+       "lost": 0,
+       "changed": 381,
+       "first_error": [
+        84,
+        42,
+        36,
+        18,
+        10,
+        5,
+        11
+       ],
+       "source_hits": 876
+      },
+      "shuffled": {
+       "paths": 11,
+       "final": 31,
+       "fixed": 11,
+       "lost": 0,
+       "changed": 368,
+       "first_error": [
+        280,
+        48,
+        20,
+        17,
+        4,
+        2,
+        2
+       ],
+       "source_hits": 282
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 13,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 91,
+       "first_error": [
+        368,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 0
+      },
+      "recency": {
+       "paths": 184,
+       "final": 210,
+       "fixed": 184,
+       "lost": 0,
+       "changed": 382,
+       "first_error": [
+        81,
+        39,
+        39,
+        16,
+        10,
+        5,
+        10
+       ],
+       "source_hits": 886
+      },
+      "filter": {
+       "paths": 192,
+       "final": 216,
+       "fixed": 192,
+       "lost": 0,
+       "changed": 380,
+       "first_error": [
+        73,
+        42,
+        34,
+        21,
+        9,
+        5,
+        8
+       ],
+       "source_hits": 901
+      }
+     }
+    },
+    {
+     "seed": 80022373,
+     "length": 24,
+     "width": 19,
+     "depth": 7,
+     "regime": "late",
+     "episodes": 384,
+     "arms": {
+      "draft": {
+       "paths": 0,
+       "final": 27,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        356,
+        24,
+        4,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 28
+      },
+      "recurrent": {
+       "paths": 8,
+       "final": 39,
+       "fixed": 8,
+       "lost": 0,
+       "changed": 279,
+       "first_error": [
+        269,
+        61,
+        22,
+        15,
+        5,
+        3,
+        1
+       ],
+       "source_hits": 270
+      },
+      "shuffled": {
+       "paths": 11,
+       "final": 32,
+       "fixed": 11,
+       "lost": 0,
+       "changed": 358,
+       "first_error": [
+        287,
+        49,
+        19,
+        7,
+        6,
+        3,
+        2
+       ],
+       "source_hits": 257
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 24,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 77,
+       "first_error": [
+        364,
+        19,
+        1,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 0
+      },
+      "recency": {
+       "paths": 17,
+       "final": 45,
+       "fixed": 17,
+       "lost": 0,
+       "changed": 305,
+       "first_error": [
+        247,
+        67,
+        23,
+        17,
+        5,
+        6,
+        2
+       ],
+       "source_hits": 341
+      },
+      "filter": {
+       "paths": 3,
+       "final": 37,
+       "fixed": 3,
+       "lost": 0,
+       "changed": 244,
+       "first_error": [
+        292,
+        53,
+        19,
+        11,
+        3,
+        3,
+        0
+       ],
+       "source_hits": 207
+      }
+     }
+    }
+   ]
+  },
+  {
+   "job": 154980193083,
+   "seed": 2131,
+   "parameters": 589,
+   "admission": {
+    "cpu_count": 2,
+    "address_limit": 13387994931,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "github-public",
+    "available_bytes": 15750582272,
+    "budget_ceiling": 13387994931
+   },
+   "train_s": 1.7497875999999906,
+   "total_s": 2.075977432000002,
+   "cpu_s": 4.136154291,
+   "memory": {
+    "virtual": 822603776,
+    "rss": 426844160,
+    "peak_virtual": 858189824,
+    "peak_rss": 427036672
+   },
+   "model": "4ed6a1e21897dfe6c681baef8e95058b079835fe41881ee8d698ac90e2aae1b2",
+   "panel_digest": "24805ea97f74cdf1aa38a42ae6dd38da568f32ce1fcf5d75500c9b78e5680621",
+   "updates": 192,
+   "batch": 48,
+   "panels": [
+    {
+     "seed": 80021310,
+     "length": 12,
+     "width": 11,
+     "depth": 3,
+     "regime": "iid",
+     "episodes": 384,
+     "arms": {
+      "draft": {
+       "paths": 127,
+       "final": 151,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        164,
+        59,
+        34
+       ],
+       "source_hits": 626
+      },
+      "recurrent": {
+       "paths": 250,
+       "final": 265,
+       "fixed": 143,
+       "lost": 20,
+       "changed": 237,
+       "first_error": [
+        75,
+        38,
+        21
+       ],
+       "source_hits": 908
+      },
+      "shuffled": {
+       "paths": 36,
+       "final": 58,
+       "fixed": 18,
+       "lost": 109,
+       "changed": 342,
+       "first_error": [
+        262,
+        53,
+        33
+       ],
+       "source_hits": 302
+      },
+      "pooled": {
+       "paths": 166,
+       "final": 187,
+       "fixed": 62,
+       "lost": 23,
+       "changed": 150,
+       "first_error": [
+        143,
+        49,
+        26
+       ],
+       "source_hits": 707
+      },
+      "recency": {
+       "paths": 253,
+       "final": 267,
+       "fixed": 146,
+       "lost": 20,
+       "changed": 240,
+       "first_error": [
+        73,
+        36,
+        22
+       ],
+       "source_hits": 908
+      },
+      "filter": {
+       "paths": 248,
+       "final": 263,
+       "fixed": 139,
+       "lost": 18,
+       "changed": 229,
+       "first_error": [
+        76,
+        37,
+        23
+       ],
+       "source_hits": 903
+      }
+     }
+    },
+    {
+     "seed": 80021311,
+     "length": 24,
+     "width": 19,
+     "depth": 7,
+     "regime": "fixed",
+     "episodes": 384,
+     "arms": {
+      "draft": {
+       "paths": 284,
+       "final": 299,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        30,
+        32,
+        17,
+        4,
+        4,
+        8,
+        5
+       ],
+       "source_hits": 1035
+      },
+      "recurrent": {
+       "paths": 293,
+       "final": 302,
+       "fixed": 77,
+       "lost": 68,
+       "changed": 165,
+       "first_error": [
+        35,
+        24,
+        12,
+        7,
+        2,
+        7,
+        4
+       ],
+       "source_hits": 1046
+      },
+      "shuffled": {
+       "paths": 15,
+       "final": 32,
+       "fixed": 2,
+       "lost": 271,
+       "changed": 369,
+       "first_error": [
+        259,
+        61,
+        27,
+        13,
+        3,
+        2,
+        4
+       ],
+       "source_hits": 316
+      },
+      "pooled": {
+       "paths": 384,
+       "final": 384,
+       "fixed": 100,
+       "lost": 0,
+       "changed": 100,
+       "first_error": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1152
+      },
+      "recency": {
+       "paths": 281,
+       "final": 291,
+       "fixed": 70,
+       "lost": 73,
+       "changed": 168,
+       "first_error": [
+        40,
+        27,
+        14,
+        7,
+        2,
+        9,
+        4
+       ],
+       "source_hits": 1032
+      },
+      "filter": {
+       "paths": 313,
+       "final": 321,
+       "fixed": 83,
+       "lost": 54,
+       "changed": 151,
+       "first_error": [
+        27,
+        20,
+        7,
+        7,
+        1,
+        5,
+        4
+       ],
+       "source_hits": 1072
+      }
+     }
+    },
+    {
+     "seed": 80021312,
+     "length": 24,
+     "width": 19,
+     "depth": 7,
+     "regime": "shift",
+     "episodes": 384,
+     "arms": {
+      "draft": {
+       "paths": 0,
+       "final": 16,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        350,
+        27,
+        5,
+        1,
+        1,
+        0,
+        0
+       ],
+       "source_hits": 27
+      },
+      "recurrent": {
+       "paths": 182,
+       "final": 198,
+       "fixed": 182,
+       "lost": 0,
+       "changed": 384,
+       "first_error": [
+        80,
+        48,
+        31,
+        26,
+        7,
+        6,
+        4
+       ],
+       "source_hits": 902
+      },
+      "shuffled": {
+       "paths": 8,
+       "final": 43,
+       "fixed": 8,
+       "lost": 0,
+       "changed": 372,
+       "first_error": [
+        278,
+        57,
+        21,
+        9,
+        7,
+        0,
+        4
+       ],
+       "source_hits": 284
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 17,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 99,
+       "first_error": [
+        358,
+        24,
+        2,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 0
+      },
+      "recency": {
+       "paths": 168,
+       "final": 189,
+       "fixed": 168,
+       "lost": 0,
+       "changed": 384,
+       "first_error": [
+        92,
+        48,
+        35,
+        23,
+        7,
+        7,
+        4
+       ],
+       "source_hits": 867
+      },
+      "filter": {
+       "paths": 172,
+       "final": 189,
+       "fixed": 172,
+       "lost": 0,
+       "changed": 383,
+       "first_error": [
+        80,
+        53,
+        36,
+        28,
+        7,
+        6,
+        2
+       ],
+       "source_hits": 885
+      }
+     }
+    },
+    {
+     "seed": 80021313,
+     "length": 24,
+     "width": 19,
+     "depth": 7,
+     "regime": "late",
+     "episodes": 384,
+     "arms": {
+      "draft": {
+       "paths": 0,
+       "final": 21,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        346,
+        28,
+        6,
+        2,
+        0,
+        2,
+        0
+       ],
+       "source_hits": 37
+      },
+      "recurrent": {
+       "paths": 15,
+       "final": 37,
+       "fixed": 15,
+       "lost": 0,
+       "changed": 285,
+       "first_error": [
+        264,
+        55,
+        21,
+        14,
+        8,
+        6,
+        1
+       ],
+       "source_hits": 299
+      },
+      "shuffled": {
+       "paths": 9,
+       "final": 37,
+       "fixed": 9,
+       "lost": 0,
+       "changed": 369,
+       "first_error": [
+        281,
+        61,
+        15,
+        8,
+        4,
+        3,
+        3
+       ],
+       "source_hits": 271
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 19,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 104,
+       "first_error": [
+        358,
+        25,
+        0,
+        1,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 0
+      },
+      "recency": {
+       "paths": 22,
+       "final": 46,
+       "fixed": 22,
+       "lost": 0,
+       "changed": 313,
+       "first_error": [
+        251,
+        58,
+        23,
+        14,
+        10,
+        5,
+        1
+       ],
+       "source_hits": 360
+      },
+      "filter": {
+       "paths": 7,
+       "final": 31,
+       "fixed": 7,
+       "lost": 0,
+       "changed": 252,
+       "first_error": [
+        281,
+        53,
+        20,
+        13,
+        4,
+        5,
+        1
+       ],
+       "source_hits": 242
+      }
+     }
+    }
+   ]
+  },
+  {
+   "job": 154980193187,
+   "seed": 2341,
+   "parameters": 589,
+   "admission": {
+    "cpu_count": 2,
+    "address_limit": 13426243788,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "github-public",
+    "available_bytes": 15795580928,
+    "budget_ceiling": 13426243788
+   },
+   "train_s": 1.7232051469999305,
+   "total_s": 2.0515794670000105,
+   "cpu_s": 4.094009604,
+   "memory": {
+    "virtual": 822321152,
+    "rss": 426500096,
+    "peak_virtual": 858210304,
+    "peak_rss": 426500096
+   },
+   "model": "92b836cda87654dfbe4266703d7061e983615dc527148443ce75fc50268bc1ea",
+   "panel_digest": "b31810e3fe6cb5f046f5a8f0fc7499ff39b4330df18c557ab94a6762db7560e2",
+   "updates": 192,
+   "batch": 48,
+   "panels": [
+    {
+     "seed": 80023410,
+     "length": 12,
+     "width": 11,
+     "depth": 3,
+     "regime": "iid",
+     "episodes": 384,
+     "arms": {
+      "draft": {
+       "paths": 129,
+       "final": 159,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        138,
+        76,
+        41
+       ],
+       "source_hits": 616
+      },
+      "recurrent": {
+       "paths": 255,
+       "final": 269,
+       "fixed": 149,
+       "lost": 23,
+       "changed": 253,
+       "first_error": [
+        67,
+        36,
+        26
+       ],
+       "source_hits": 914
+      },
+      "shuffled": {
+       "paths": 47,
+       "final": 77,
+       "fixed": 18,
+       "lost": 100,
+       "changed": 326,
+       "first_error": [
+        243,
+        67,
+        27
+       ],
+       "source_hits": 315
+      },
+      "pooled": {
+       "paths": 162,
+       "final": 189,
+       "fixed": 56,
+       "lost": 23,
+       "changed": 159,
+       "first_error": [
+        122,
+        68,
+        32
+       ],
+       "source_hits": 699
+      },
+      "recency": {
+       "paths": 250,
+       "final": 266,
+       "fixed": 145,
+       "lost": 24,
+       "changed": 257,
+       "first_error": [
+        72,
+        40,
+        22
+       ],
+       "source_hits": 907
+      },
+      "filter": {
+       "paths": 258,
+       "final": 272,
+       "fixed": 150,
+       "lost": 21,
+       "changed": 248,
+       "first_error": [
+        65,
+        33,
+        28
+       ],
+       "source_hits": 922
+      }
+     }
+    },
+    {
+     "seed": 80023411,
+     "length": 24,
+     "width": 19,
+     "depth": 7,
+     "regime": "fixed",
+     "episodes": 384,
+     "arms": {
+      "draft": {
+       "paths": 280,
+       "final": 289,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        32,
+        27,
+        20,
+        14,
+        7,
+        1,
+        3
+       ],
+       "source_hits": 1038
+      },
+      "recurrent": {
+       "paths": 294,
+       "final": 300,
+       "fixed": 74,
+       "lost": 60,
+       "changed": 160,
+       "first_error": [
+        31,
+        18,
+        12,
+        13,
+        8,
+        4,
+        4
+       ],
+       "source_hits": 1046
+      },
+      "shuffled": {
+       "paths": 13,
+       "final": 37,
+       "fixed": 2,
+       "lost": 269,
+       "changed": 371,
+       "first_error": [
+        259,
+        61,
+        27,
+        13,
+        3,
+        3,
+        5
+       ],
+       "source_hits": 320
+      },
+      "pooled": {
+       "paths": 384,
+       "final": 384,
+       "fixed": 104,
+       "lost": 0,
+       "changed": 104,
+       "first_error": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1152
+      },
+      "recency": {
+       "paths": 280,
+       "final": 287,
+       "fixed": 69,
+       "lost": 69,
+       "changed": 168,
+       "first_error": [
+        34,
+        22,
+        14,
+        17,
+        9,
+        4,
+        4
+       ],
+       "source_hits": 1030
+      },
+      "filter": {
+       "paths": 318,
+       "final": 323,
+       "fixed": 82,
+       "lost": 44,
+       "changed": 144,
+       "first_error": [
+        20,
+        11,
+        10,
+        12,
+        7,
+        3,
+        3
+       ],
+       "source_hits": 1075
+      }
+     }
+    },
+    {
+     "seed": 80023412,
+     "length": 24,
+     "width": 19,
+     "depth": 7,
+     "regime": "shift",
+     "episodes": 384,
+     "arms": {
+      "draft": {
+       "paths": 0,
+       "final": 20,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        350,
+        29,
+        3,
+        2,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 35
+      },
+      "recurrent": {
+       "paths": 201,
+       "final": 220,
+       "fixed": 201,
+       "lost": 0,
+       "changed": 383,
+       "first_error": [
+        81,
+        34,
+        28,
+        15,
+        12,
+        6,
+        7
+       ],
+       "source_hits": 904
+      },
+      "shuffled": {
+       "paths": 10,
+       "final": 44,
+       "fixed": 10,
+       "lost": 0,
+       "changed": 370,
+       "first_error": [
+        275,
+        51,
+        21,
+        17,
+        6,
+        1,
+        3
+       ],
+       "source_hits": 287
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 23,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 93,
+       "first_error": [
+        361,
+        21,
+        1,
+        1,
+        0,
+        0,
+        0
+       ],
+       "source_hits": 1
+      },
+      "recency": {
+       "paths": 171,
+       "final": 190,
+       "fixed": 171,
+       "lost": 0,
+       "changed": 383,
+       "first_error": [
+        92,
+        36,
+        37,
+        18,
+        13,
+        8,
+        9
+       ],
+       "source_hits": 859
+      },
+      "filter": {
+       "paths": 187,
+       "final": 213,
+       "fixed": 187,
+       "lost": 0,
+       "changed": 382,
+       "first_error": [
+        92,
+        40,
+        26,
+        17,
+        11,
+        5,
+        6
+       ],
+       "source_hits": 884
+      }
+     }
+    },
+    {
+     "seed": 80023413,
+     "length": 24,
+     "width": 19,
+     "depth": 7,
+     "regime": "late",
+     "episodes": 384,
+     "arms": {
+      "draft": {
+       "paths": 0,
+       "final": 24,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 0,
+       "first_error": [
+        352,
+        27,
+        3,
+        1,
+        1,
+        0,
+        0
+       ],
+       "source_hits": 31
+      },
+      "recurrent": {
+       "paths": 14,
+       "final": 36,
+       "fixed": 14,
+       "lost": 0,
+       "changed": 281,
+       "first_error": [
+        278,
+        56,
+        21,
+        6,
+        4,
+        4,
+        1
+       ],
+       "source_hits": 292
+      },
+      "shuffled": {
+       "paths": 12,
+       "final": 38,
+       "fixed": 12,
+       "lost": 0,
+       "changed": 377,
+       "first_error": [
+        291,
+        43,
+        17,
+        9,
+        7,
+        4,
+        1
+       ],
+       "source_hits": 289
+      },
+      "pooled": {
+       "paths": 0,
+       "final": 21,
+       "fixed": 0,
+       "lost": 0,
+       "changed": 91,
+       "first_error": [
+        360,
+        22,
+        0,
+        1,
+        1,
+        0,
+        0
+       ],
+       "source_hits": 0
+      },
+      "recency": {
+       "paths": 19,
+       "final": 43,
+       "fixed": 19,
+       "lost": 0,
+       "changed": 295,
+       "first_error": [
+        261,
+        62,
+        20,
+        7,
+        8,
+        4,
+        3
+       ],
+       "source_hits": 340
+      },
+      "filter": {
+       "paths": 8,
+       "final": 34,
+       "fixed": 8,
+       "lost": 0,
+       "changed": 248,
+       "first_error": [
+        294,
+        56,
+        16,
+        6,
+        0,
+        3,
+        1
+       ],
+       "source_hits": 225
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

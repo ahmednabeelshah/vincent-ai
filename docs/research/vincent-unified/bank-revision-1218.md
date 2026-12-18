@@ -11,3 +11,22 @@ Use 192 updates of 48 episodes per seed (2131, 2237, 2341). A common recurrent d
 Per seed, use four new 384-episode panels. IID uses training dimensions (length 12, alphabet 11, depth 3). Longer panels (length 24, alphabet 19, depth 7) use no change, a change with three records remaining or a change on the final record. Each forced change affects every relation. Compare the updated GRU with the draft, shuffled new records across episodes, equal-weight count, fixed .6 recency decay and the exact training-law Bayesian filter without regime labels. Check split versus uninterrupted GRU and source permutation equivariance. Controls use the same generated episodes. Training costs differ, so make no compute or timing superiority claim.
 
 Primary score is entire path exactness. Report final-only hits, first errors, gains, spoiled previously correct paths and source accuracy. Require more exact paths than draft and shuffled evidence on IID and three-record change for each seed for an evidence-use signal. For a candidate, additionally require no spoiled draft paths in any panel and no panel below the best count, decay or filter control in each seed. A failed gate requires diagnosis and independent fresh validation of any revision. All comparisons exploratory, no scientific acceptance or promotion.
+
+## First result and failure diagnosis
+
+[Run 50249209195](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50249209195) and review 50249209079 succeeded at 9cd82b6bf7356632faf9d7943bb8b1a7e9f1c7e5. [Receipt](bank-public-50249209195.json). Each cell counts complete paths out of 1,152, summed over three seeds.
+
+| Environment | Draft | GRU | Shuffled | Count | Decay | Filter | GRU fixed / lost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| IID | 380 | 737 | 123 | 483 | 732 | 743 | 427 / 70 |
+| Stable | 851 | 868 | 44 | 1151 | 823 | 930 | 211 / 194 |
+| Three new observations | 0 | 561 | 29 | 0 | 523 | 551 | 561 / 0 |
+| One new observation | 0 | 37 | 32 | 0 | 58 | 18 | 37 / 0 |
+
+The evidence-use criterion passed in every seed. Reject the candidate. The stable case hid 194 losses behind a net gain of 17. Pooling was much stronger there but failed on forced switches. The last-record regime used too little new context to separate noise and change reliably with the learned rule. Zero losses on switch cases are vacuous because the shared early draft never solved them. Changes in context length, alphabet and depth are bundled, so do not attribute differences to depth alone.
+
+## Follow-up protocol before fresh evaluation
+
+Test a common change point across relations. Assign equal prior mass to no change, independent Markov tracking, and one switch uniformly distributed over internal boundaries. Calculate likelihoods using the training noise law and combine the three relations in log space. The hybrid uses the GRU for the Markov conditional. A fully analytic control uses its exact posterior. Also remove cross-relation sharing, replace other relations' evidence with another episode, and guard revisions by requiring at least .95 model probability per relation. This score is not calibrated confidence. Compare the same early draft, recurrent, Markov and pooled controls. Confirm by brute-force enumeration on a small independent case.
+
+Use fresh initialization and training seeds 2437, 2539, 2647 with identical update budgets. Keep IID dimensions. Long cases now use 26 records, alphabet 23 and eight steps. An additional stress case assigns stable, three-record and one-record regimes randomly to different relations in every episode. No input identifies the regime. Predeclare a cross-relation signal if hybrid beats both local and mismatched in all three seeds on three-record and one-record changes. Test transport separately on asynchronous changes. Keep the same strict no-loss requirement for any candidate and require at least as many complete paths per panel and seed as the strongest analytic or simpler control. Record paired wins and losses, not just averages. No tuning on these fresh development outcomes.

@@ -1,0 +1,83 @@
+{
+  "source": "b1470d94eb2f0af56d4488d6bbc07ac273661f6d",
+  "run": 50244771731,
+  "jobs": [
+    154965654947,
+    154965655319
+  ],
+  "conclusion": "success",
+  "log_receipt_id": "0af709dd49be830da40e8c6ce45ae38e8d31e87cd31727809a496caadeaf8e6a",
+  "unit_tests": 12,
+  "scope": "phase3_public_synthetic_cpu_dual_rate_anchor_research",
+  "arm_study": [
+    {
+      "arm": "first_divergence_credit",
+      "retention_delta": -0.125,
+      "confirmation_mean_accuracy": 0.375,
+      "qualified_under_immutable_policy": false
+    },
+    {
+      "arm": "dual_rate_anchor_baseline",
+      "retention_delta": 0,
+      "confirmation_mean_accuracy": 0.29167,
+      "qualified_under_immutable_policy": false
+    },
+    {
+      "arm": "dual_rate_matched_residual",
+      "retention_delta": -0.125,
+      "confirmation_mean_accuracy": 0.35417,
+      "qualified_under_immutable_policy": false
+    },
+    {
+      "arm": "dual_rate_rebalanced_credit",
+      "retention_delta": -0.125,
+      "confirmation_mean_accuracy": 0.41667,
+      "qualified_under_immutable_policy": false
+    },
+    {
+      "arm": "dual_rate_antithetic_extension",
+      "retention_delta": -0.125,
+      "confirmation_mean_accuracy": 0.4375,
+      "qualified_under_immutable_policy": false
+    },
+    {
+      "arm": "dual_rate_projected_backbone",
+      "retention_delta": -0.125,
+      "confirmation_mean_accuracy": 0.375,
+      "qualified_under_immutable_policy": false
+    },
+    {
+      "arm": "dual_rate_fisher_anchor_credit",
+      "retention_delta": -0.125,
+      "confirmation_mean_accuracy": 0.4375,
+      "qualified_under_immutable_policy": false
+    }
+  ],
+  "cycles": [
+    {
+      "index": 1,
+      "mechanism": "dual_rate_fisher_anchor_credit",
+      "retention_delta": [
+        -0.125,
+        -0.125,
+        -0.75
+      ]
+    },
+    {
+      "index": 2,
+      "mechanism": "dual_rate_fisher_anchor_credit",
+      "retention_delta": [
+        -0.125,
+        -0.125
+      ]
+    }
+  ],
+  "auto_promoted": false,
+  "wall_seconds": 279.3193,
+  "process_memory": {
+    "peak_rss_bytes": 506671104,
+    "peak_virtual_bytes": 911474688,
+    "rss_bytes": 498421760,
+    "virtual_bytes": 906153984
+  }
+}
