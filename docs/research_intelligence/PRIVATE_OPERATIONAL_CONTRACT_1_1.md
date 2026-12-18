@@ -217,7 +217,7 @@ route and are not a reason to modify this working CPU route. No new provider
 permissions, auth changes or manual actions were needed to run both actual
 engineering workloads.
 
-## Separate full-state actual numerical qualification (review staged)
+## Separate full-state actual numerical qualification (private run registered)
 The remote storage/zero-transfer gate remains closed; this distinct notebook
 uses only admitted private provider temporary scratch. It restores the
 immutable original, promotes all 520 FP32 trainable tensors / 617426443
@@ -239,4 +239,4 @@ checkpoint publication or transfer. This enables actual local numerical
 continuation evidence independent of remote capacity and independent
 scientific learning gates. Entry notebooks/research/cpu_unified_full_local_continuation.py,
 99 pinned source files, new runtime verification/full_state_local.py.
-Exact source review and free CPU preparation required before single submit.
+Exact source f5b9df722f166c3bd2cfcd8cec8a248869c4d436, pinned review CI50235924397/job154936793893 SUCCESS; review digest 8aea30d51c092f7b6ddcac96bfaac02f37f249a6c111c04c164110cff9ba9f75, entry hash 944f86ab767bf340998f64915548b259629c48af41119de703f73b1ae4b4d876. Fresh prepare READY and single submit registered job64021447070998/run468794554374217/task105268123664581 RUNNING, CPU, paid_compute=false, settings verified. Read terminal application result before further private execution. No remote durable write or current actual full-state numeric result claimed. Receipt private-468794554374217-admission.json.
