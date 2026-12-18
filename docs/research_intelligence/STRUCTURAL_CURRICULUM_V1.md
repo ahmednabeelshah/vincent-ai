@@ -9,3 +9,8 @@ Independent runner restores exact old and new public weights and frozen speciali
 90 prespecified question-cluster contrasts: five arms against shared role-supervised parent, four non-replay arms against replay, and protected against compute_matched, across 8 phase/group/metric slices; additionally each arm vs global and latent-factorized for primary novel-stress heldout exact plan. One Holm family. Exploratory follow-up requires primary +2pp, positive 95% lower bound, adjusted p<.05 against all applicable controls and no observed >2pp drop on any reported slice against those controls. Nonregression is descriptive, not a proven equivalence test. No automatic promotion. Prior familiar dev scores are diagnostic only, not used to select a winner. All negative outcomes must be retained.
 
 Bounded GitHub standard CPU: 2 threads, 2 GiB peak RSS, 360s application guard, 10 min each of two jobs, no deployment. New code and tests statically compiled only before push. Exact CI and numerical evidence pending. The compute_matched arm is diagnostic only and can never be selected for follow-up. Future work: variable-length learned programs and weak multiply/divide specialists need separate prespecified campaigns, not claims based on two-step outcomes. Actual 617M training remains gated by private verified custody, independent verifier, dataset clearance and private free execution.
+
+
+## CI runtime maintenance
+
+The structural workflow pins checkout v5, setup-python v6, download-artifact v7, and upload-artifact v6 by immutable commits. These releases use Node.js 24-compatible runtimes.
