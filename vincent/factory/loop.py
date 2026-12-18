@@ -1,336 +1,332 @@
-"""Autonomous Scientific Improvement Loop — 12-step evidence-driven research cycle.
+"""12-Step Autonomous Scientific Improvement Loop & Independent Review Registry.
 
-Executes end-to-end without external LLM APIs and NEVER automatically promotes
-any candidate into the canonical model:
-  1. Evaluate current model on sealed heldout & retention panels
-  2. Identify measurable capability weakness via FailureAnalysisEngine
-  3. Generate testable ResearchHypothesis
-  4. Select appropriate neural/learning intervention
-  5. Generate eligible train-only curriculum tasks (with replay)
-  6. Construct isolated candidate (immutable parent verified)
-  7. Train within authorized ResourceBudget (with checkpoint journal)
-  8. Evaluate against competitive controls on identical sealed panel
-  9. Measure retention & computational efficiency
- 10. Reject failed candidates
- 11. Register successful candidates as `review_ready` for independent review
- 12. Select the next research objective deterministically
+Connects all Vincent Intelligence Factory subsystems into a deterministic,
+evidence-driven research loop with ZERO external LLM API dependency and
+strict prohibition on automatic canonical promotion:
+
+  1. Evaluate current model on sealed held-out & retention panels
+  2. Identify measurable capability weakness via diagnostic probes
+  3. Generate testable, falsifiable research hypothesis
+  4. Select appropriate neural or learning intervention
+  5. Generate eligible train-only procedural tasks (sealed firewall checked)
+  6. Construct isolated candidate (immutable parent preserved)
+  7. Train within authorized free-CPU budget
+  8. Evaluate against competitive matched-budget controls
+  9. Measure retention and computational efficiency
+ 10. Reject failed candidates with structured receipts
+ 11. Register qualifying candidates for independent human/primary review
+ 12. Select next research objective based on updated capability profile
 """
 from __future__ import annotations
 
-import copy
+from dataclasses import asdict, dataclass, field
+import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-import torch
-from torch import nn
-
-from .cognitive import MatchedResidualControl
 from .compiler import ArchitectureCompiler, VincentFactoryLM
-from .contracts import CandidateStatus, ResourceBudget, model_state_digest, require, stable_digest
-from .curriculum import CurriculumEngine, CurriculumTask
-from .diagnostics import FailureAnalysisEngine
-from .evaluator import SealedEvaluationPanel, UniversalEvaluator
-from .expansion import ProgressiveExpansionEngine, capacity_utilization_diagnostics, expansion_decision
-from .orchestrator import (
-    FactoryCharTokenizer,
-    FactoryCheckpointJournal,
-    FactoryTrainer,
-    TrainingConfig,
-    make_task_predictor,
-)
-from .search import BoundedSearchEngine, ExperimentCandidateSpec, ExperimentRegistry
+from .contracts import CandidateStatus, ResearchHypothesis, ResourceBudget, model_state_digest, require, stable_digest
+from .curriculum import CurriculumEngine
+from .diagnostics import CapabilityProfile, FailureAnalysisEngine
+from .evaluator import EvaluationReport, SealedEvaluationPanel, UniversalEvaluator
+from .expansion import ProgressiveExpansionEngine
+from .orchestrator import AsciiCodec, TrainingConfig, UnifiedTrainingOrchestrator
+from .search import BoundedArchitectureSearch, ExperimentLedger, SearchCandidateSpec, SearchOutcome
 
 
-class AutonomousImprovementLoop:
-    """Deterministic, evidence-based 12-step research orchestrator."""
+@dataclass
+class ReviewCandidateEntry:
+    """Registered candidate awaiting independent review — NEVER auto-promoted."""
+
+    candidate_id: str
+    candidate_name: str
+    parent_state_digest: str
+    candidate_state_digest: str
+    hypothesis_id: str
+    status: str
+    auto_promoted: bool
+    requires_independent_review: bool
+    heldout_accuracy: float
+    baseline_accuracy: float
+    accuracy_gain: float
+    retention_accuracy: float
+    retention_delta: float
+    mcnemar_p: float
+    holm_adjusted_p: float
+    training_wall_seconds: float
+    tokens_processed: int
+    peak_rss_bytes: int
+
+    def __post_init__(self) -> None:
+        require(self.auto_promoted is False, "Automatic canonical promotion is strictly forbidden")
+        require(self.requires_independent_review is True, "Independent review is mandatory")
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+class CandidateRegistry:
+    """Durable registry of rejected and review-ready candidates (never auto-promotes)."""
+
+    def __init__(self, path: Optional[Path] = None) -> None:
+        self.path = Path(path) if path else None
+        self.entries: List[ReviewCandidateEntry] = []
+
+    def register(self, entry: ReviewCandidateEntry) -> None:
+        require(entry.auto_promoted is False, "Refusing automatic promotion")
+        self.entries.append(entry)
+        if self.path is not None:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text(
+                json.dumps([e.to_dict() for e in self.entries], indent=2, sort_keys=True),
+                encoding="utf-8",
+            )
+
+    def review_ready(self) -> List[ReviewCandidateEntry]:
+        return [e for e in self.entries if e.status == CandidateStatus.REVIEW_READY.value]
+
+    def rejected(self) -> List[ReviewCandidateEntry]:
+        return [e for e in self.entries if e.status == CandidateStatus.REJECTED.value]
+
+
+@dataclass
+class ResearchCycleReport:
+    """Complete structured evidence report for one 12-step autonomous research cycle."""
+
+    cycle_id: str
+    baseline_state_digest: str
+    parent_immutable_verified: bool
+    baseline_evaluation: Dict[str, Any]
+    diagnostic_profile: Dict[str, Any]
+    selected_hypothesis: Dict[str, Any]
+    search_outcomes: List[Dict[str, Any]]
+    rejected_candidates: List[str]
+    registered_for_review: Optional[Dict[str, Any]]
+    next_research_objective: Dict[str, Any]
+    external_llm_api_used: bool = False
+    auto_promoted: bool = False
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+class AutonomousResearchLoop:
+    """Deterministic 12-step scientific improvement engine."""
 
     def __init__(
         self,
         *,
-        budget: ResourceBudget,
-        curriculum: CurriculumEngine,
-        evaluator: Optional[UniversalEvaluator] = None,
-        diagnostics: Optional[FailureAnalysisEngine] = None,
+        budget: Optional[ResourceBudget] = None,
+        curriculum: Optional[CurriculumEngine] = None,
         compiler: Optional[ArchitectureCompiler] = None,
-        expansion: Optional[ProgressiveExpansionEngine] = None,
-        registry: Optional[ExperimentRegistry] = None,
+        registry_path: Optional[Path] = None,
+        ledger_path: Optional[Path] = None,
     ) -> None:
-        self.budget = budget
-        self.curriculum = curriculum
-        self.evaluator = evaluator or UniversalEvaluator()
-        self.diagnostics = diagnostics or FailureAnalysisEngine(curriculum)
+        self.budget = budget or ResourceBudget()
+        self.curriculum = curriculum or CurriculumEngine()
         self.compiler = compiler or ArchitectureCompiler()
-        self.expansion = expansion or ProgressiveExpansionEngine(self.compiler)
-        self.registry = registry or ExperimentRegistry()
-        self.search = BoundedSearchEngine(budget, self.registry)
+        self.diagnostics = FailureAnalysisEngine(self.curriculum)
+        self.evaluator = UniversalEvaluator(self.curriculum)
+        self.expansion = ProgressiveExpansionEngine(self.compiler)
+        self.orchestrator = UnifiedTrainingOrchestrator(self.budget)
+        self.ledger = ExperimentLedger(ledger_path)
+        self.search = BoundedArchitectureSearch(
+            budget=self.budget,
+            compiler=self.compiler,
+            expansion_engine=self.expansion,
+            orchestrator=self.orchestrator,
+            evaluator=self.evaluator,
+            ledger=self.ledger,
+        )
+        self.candidate_registry = CandidateRegistry(registry_path)
 
     def run_cycle(
         self,
+        current_model: VincentFactoryLM,
         *,
-        parent_model: nn.Module,
-        tokenizer: FactoryCharTokenizer,
+        domains: Sequence[str],
+        retention_domains: Sequence[str],
         heldout_panel: SealedEvaluationPanel,
         retention_panel: SealedEvaluationPanel,
-        retention_train_tasks: Sequence[CurriculumTask],
-        work_dir: Path,
-        extra_candidates: Sequence[ExperimentCandidateSpec] = (),
-        train_steps: int = 100,
-        interrupt_at_step: Optional[int] = None,
+        train_per_domain: int = 48,
+        steps_per_candidate: int = 45,
         seed: int = 261218,
-    ) -> Dict[str, Any]:
-        """Execute one complete 12-step autonomous scientific improvement cycle."""
-        require(self.budget.allow_auto_promotion is False, "Auto-promotion must remain disabled")
-        work_dir = Path(work_dir)
-        work_dir.mkdir(parents=True, exist_ok=True)
-        parent_digest = model_state_digest(parent_model)
+        include_unsuccessful_control: bool = True,
+    ) -> Tuple[ResearchCycleReport, Optional[VincentFactoryLM]]:
+        """Execute all 12 steps end-to-end and return structured evidence + best candidate."""
+        parent_digest_before = model_state_digest(current_model)
+        codec = self.orchestrator.codec
 
-        # Step 1: Evaluate current parent model on sealed panels
-        parent_predict = make_task_predictor(parent_model, tokenizer)
-        baseline_eval = self.evaluator.evaluate_panel(
-            "parent-baseline",
+        # Step 1: Baseline evaluation on sealed held-out & retention panels
+        baseline_eval = self.evaluator.evaluate(
+            "baseline_parent",
+            codec.make_predict_fn(current_model),
             heldout_panel,
-            parent_predict,
             retention_panel=retention_panel,
-            training_tokens_used=0,
+            evaluate_counterfactuals=True,
+            evaluate_robustness=True,
+            evaluate_self_correction=True,
         )
-        parent_ret_acc = float(baseline_eval["axes"]["catastrophic_forgetting"]["retention_accuracy"] or 0.0)
-        parent_util = capacity_utilization_diagnostics(parent_model)
 
-        # Step 2 & 3: Identify measurable capability weakness & generate hypothesis
-        profile = self.diagnostics.analyze(
-            "parent-baseline",
-            baseline_eval["records"],
-            predict_fn=parent_predict,
-            ood_records=baseline_eval["ood_records"],
-            counterfactual_records=baseline_eval["counterfactual_pairs"],
+        # Step 2: Diagnostic failure-mode probing on calibration split (never tunes on sealed panel)
+        cal_tasks = self.curriculum.build_split_panel(domains, split="calibration", per_domain=6, complexity=1)
+        obs = self.diagnostics.run_diagnostic_probes(
+            codec.make_predict_fn(current_model),
+            cal_tasks,
+            run_interventions=True,
         )
-        require(len(profile.hypotheses) >= 1, "Diagnostics must produce at least one testable hypothesis")
-        primary_hyp = profile.hypotheses[0]
-        target_domain = profile.weakest_domain
+        profile: CapabilityProfile = self.diagnostics.analyze(obs)
 
-        # Step 4: Select neural/learning intervention candidates
-        module_kind = primary_hyp.intervention_spec.get("module_kind", "working_memory")
-        module_kwargs = {k: v for k, v in primary_hyp.intervention_spec.items() if k != "module_kind"}
-        base_candidates = self.search.generate_candidates(
-            primary_module=module_kind,
-            module_kwargs=module_kwargs,
-            steps=train_steps,
-            seed=seed,
-        )
-        all_candidates = list(base_candidates) + list(extra_candidates)
+        # Step 3 & 4: Select top falsifiable hypothesis & corresponding intervention
+        hypothesis: ResearchHypothesis = profile.recommendations[0]
+        target_domain = hypothesis.target_domain
+        target_component = str(hypothesis.intervention_spec.get("component", "working_memory"))
+        if target_component not in self.compiler.registry.list_components():
+            target_component = "working_memory"
 
-        # Step 5: Generate eligible train-only tasks for the detected weakness (firewall enforced)
-        target_train_tasks = list(
-            self.curriculum.iter_tasks(
-                [target_domain],
-                split="train",
-                count=64,
-                complexity=1,
-                deduplicate=True,
-                enforce_firewall=True,
-            )
-        )
-        # Double-check zero overlap with sealed panels
-        sealed_sids = heldout_panel.semantic_ids() | retention_panel.semantic_ids()
-        require(all(t.semantic_id not in sealed_sids for t in target_train_tasks), "Train/eval leakage detected")
+        # Step 5: Generate eligible train-only tasks & enforce sealed panel firewall
+        train_tasks = self.curriculum.build_split_panel([target_domain], split="train", per_domain=train_per_domain, complexity=1)
+        replay_tasks = self.curriculum.build_split_panel(retention_domains, split="train", per_domain=train_per_domain, complexity=1)
+        self.evaluator.assert_not_in_sealed_panels(train_tasks + replay_tasks)
 
-        trained_models: Dict[str, nn.Module] = {}
-        interrupt_resume_proof: Optional[Dict[str, Any]] = None
-
-        def _evaluate_candidate(cand: ExperimentCandidateSpec) -> Dict[str, Any]:
-            nonlocal interrupt_resume_proof
-            # Step 6: Construct isolated candidate from immutable parent
-            self.expansion.verify_parent_immutable(parent_model, parent_digest)
-            expansion_receipt: Optional[Dict[str, Any]] = None
-            if cand.intervention_kind == "cognitive_module" and cand.module_kind:
-                cand_model, expansion_receipt, _ = self.expansion.expand_cognitive(
-                    parent_model,
-                    name=f"cog_{cand.candidate_id.replace('-', '_')}",
-                    module_kind=cand.module_kind,
-                    module_kwargs=cand.module_kwargs,
+        # Step 6–10: Build candidate slate, train within budget, compare vs matched controls, reject failures
+        candidates = [
+            SearchCandidateSpec(
+                candidate_name="control_matched_unexpanded",
+                expansion_kind=None,
+                expansion_spec={},
+                training_config=TrainingConfig(
+                    mode="full", lr=5e-3, steps=steps_per_candidate, batch_size=12, replay_ratio=0.45, seed=seed
+                ),
+                description="Matched-budget unexpanded control with continual replay",
+            ),
+            SearchCandidateSpec(
+                candidate_name=f"intervention_{target_component}",
+                expansion_kind="cognitive_module",
+                expansion_spec={"component": target_component},
+                training_config=TrainingConfig(
+                    mode="full", lr=5e-3, steps=steps_per_candidate, batch_size=12, replay_ratio=0.45, seed=seed
+                ),
+                description=f"Zero-init {target_component} extension targeting {target_domain}",
+            ),
+        ]
+        if include_unsuccessful_control:
+            candidates.append(
+                SearchCandidateSpec(
+                    candidate_name="intentional_unsuccessful_destabilized",
+                    expansion_kind=None,
+                    expansion_spec={},
+                    training_config=TrainingConfig(
+                        mode="fast",
+                        optimizer_name="sgd",
+                        lr=0.8,
+                        steps=steps_per_candidate,
+                        batch_size=12,
+                        replay_ratio=0.0,
+                        seed=seed,
+                    ),
+                    description="Intentionally unsuccessful destabilized control (high-LR SGD, zero replay)",
                 )
-            elif cand.intervention_kind == "control" and isinstance(parent_model, VincentFactoryLM):
-                cand_model, _ = self.expansion.clone_immutable_parent(parent_model)
-                ctrl = MatchedResidualControl(cand_model.d_model, rank=int(cand.module_kwargs.get("rank", 16)))
-                cand_model.attach_extension(f"ctrl_{cand.candidate_id.replace('-', '_')}", ctrl)
-            elif cand.intervention_kind == "residual_expansion":
-                cand_model, expansion_receipt, _ = self.expansion.expand_residual(
-                    parent_model,
-                    name=f"res_{cand.candidate_id.replace('-', '_')}",
-                    rank=int(cand.module_kwargs.get("rank", 16)),
-                )
-            else:
-                cand_model, _ = self.expansion.clone_immutable_parent(parent_model)
-
-            # Determine active selection for adaptive mode
-            ext_params = tuple(n for n, _ in cand_model.named_parameters() if n.startswith(("extensions.", "lm_head.")))
-            tcfg = TrainingConfig(
-                mode=cand.training_mode,
-                selected_params=ext_params if cand.training_mode == "adaptive" else (),
-                lr=cand.lr,
-                steps=cand.steps,
-                batch_size=cand.batch_size,
-                max_seq_len=int(getattr(cand_model, "max_seq_len", 96)),
-                replay_ratio=cand.replay_ratio,
-                retention_l2_coef=cand.retention_l2_coef,
-                include_trace=cand.include_trace,
-                seed=cand.seed,
-                checkpoint_interval=max(1, cand.steps // 2),
-            )
-            run_id = stable_digest([parent_digest, cand.config_fingerprint(), tcfg.digest()])
-            cand_dir = work_dir / cand.candidate_id
-            journal = FactoryCheckpointJournal(cand_dir / "journal", run_id)
-
-            # Step 7: Train within authorized budget (with optional interrupt/resume parity proof on primary)
-            if interrupt_at_step is not None and cand.candidate_id == "cand-cognitive-primary" and interrupt_resume_proof is None:
-                # Reference uninterrupted run on a cloned twin
-                ref_twin = copy.deepcopy(cand_model)
-                ref_trainer = FactoryTrainer(ref_twin, tokenizer, tcfg, budget=self.budget)
-                ref_train = ref_trainer.train(target_train_tasks, replay_tasks=retention_train_tasks)
-
-                # Interrupted run: stop at cut, then resume fresh trainer from journal
-                part1_trainer = FactoryTrainer(cand_model, tokenizer, tcfg, budget=self.budget)
-                part1 = part1_trainer.train(
-                    target_train_tasks,
-                    replay_tasks=retention_train_tasks,
-                    journal=journal,
-                    stop_after_step=interrupt_at_step,
-                )
-                # Fresh model shell restored strictly from disk journal
-                resumed_model = copy.deepcopy(cand_model)
-                with torch.no_grad():
-                    for p in resumed_model.parameters():
-                        p.zero_()
-                resumed_trainer = FactoryTrainer(resumed_model, tokenizer, tcfg, budget=self.budget)
-                train_report = resumed_trainer.train(
-                    target_train_tasks,
-                    replay_tasks=retention_train_tasks,
-                    journal=journal,
-                )
-                cand_model = resumed_model
-                exact_weights = train_report["final_model_digest"] == ref_train["final_model_digest"]
-                exact_moments = train_report["final_moment_digest"] == ref_train["final_moment_digest"]
-                exact_losses = train_report["losses"] == ref_train["losses"]
-                require(exact_weights and exact_moments and exact_losses, "Interrupt/resume parity failed")
-                interrupt_resume_proof = {
-                    "candidate_id": cand.candidate_id,
-                    "cut_step": interrupt_at_step,
-                    "total_steps": tcfg.steps,
-                    "part1_completed": part1["completed_steps"],
-                    "resumed_from_step": train_report["resumed_from_step"],
-                    "exact_weight_parity": exact_weights,
-                    "exact_moment_parity": exact_moments,
-                    "exact_loss_trajectory_parity": exact_losses,
-                    "final_model_digest": train_report["final_model_digest"],
-                }
-            else:
-                trainer = FactoryTrainer(cand_model, tokenizer, tcfg, budget=self.budget)
-                train_report = trainer.train(
-                    target_train_tasks,
-                    replay_tasks=retention_train_tasks,
-                    journal=journal,
-                )
-
-            # Step 8 & 9: Evaluate on sealed heldout & retention panels + measure efficiency
-            cand_eval = self.evaluator.evaluate_panel(
-                cand.candidate_id,
-                heldout_panel,
-                make_task_predictor(cand_model, tokenizer),
-                retention_panel=retention_panel,
-                parent_retention_accuracy=parent_ret_acc,
-                training_tokens_used=train_report["tokens_seen"],
-            )
-            paired = self.evaluator.compare_paired(baseline_eval, cand_eval)
-            ret_drop = float(cand_eval["axes"]["catastrophic_forgetting"]["forgetting_drop"] or 0.0)
-            exp_ev = expansion_decision(
-                utilization=parent_util,
-                parent_accuracy=paired["baseline_accuracy"],
-                candidate_accuracy=paired["candidate_accuracy"],
-                retention_drop=ret_drop,
-                matched_budget=True,
-                resource_admitted=True,
-                max_retention_drop=primary_hyp.max_retention_drop,
-            )
-            eff = self.search.compute_efficiency_score(
-                accuracy_gain=paired["accuracy_delta"],
-                wall_seconds=train_report["wall_seconds"],
-                peak_rss_mib=train_report["peak_rss_mib"],
-                tokens_seen=train_report["tokens_seen"],
             )
 
-            # Step 10 & 11: Reject failed candidates; register qualifying candidates for review (NO auto-promotion)
-            rejected_reasons: List[str] = []
-            if train_report["early_rejected"]:
-                rejected_reasons.append(f"early_rejected:{train_report['early_reject_reason']}")
-            if paired["accuracy_delta"] < primary_hyp.minimum_gain:
-                rejected_reasons.append(f"insufficient_gain:{paired['accuracy_delta']}<{primary_hyp.minimum_gain}")
-            if ret_drop > primary_hyp.max_retention_drop:
-                rejected_reasons.append(f"retention_forgetting:{ret_drop}>{primary_hyp.max_retention_drop}")
-
-            status = CandidateStatus.REJECTED.value if rejected_reasons else CandidateStatus.REVIEW_READY.value
-            if status == CandidateStatus.REVIEW_READY.value:
-                trained_models[cand.candidate_id] = cand_model
-
-            self.expansion.verify_parent_immutable(parent_model, parent_digest)
-            return {
-                "candidate_id": cand.candidate_id,
-                "label": cand.label,
-                "status": status,
-                "promoted_to_canonical": False,
-                "rejection_reasons": rejected_reasons,
-                "parent_digest": parent_digest,
-                "candidate_digest": train_report["final_model_digest"],
-                "expansion_receipt": expansion_receipt,
-                "expansion_evidence": exp_ev.to_dict(),
-                "training": {k: v for k, v in train_report.items() if k != "losses"},
-                "evaluation": {
-                    "axes": cand_eval["axes"],
-                    "per_domain": cand_eval["per_domain"],
-                },
-                "paired_comparison": paired,
-                "efficiency": eff,
-            }
-
-        search_summary = self.search.run_search(all_candidates, _evaluate_candidate)
-
-        # Step 12: Select next research objective from best review-ready candidate (or parent if none)
-        best_id = search_summary["best_review_ready"]
-        next_model = trained_models.get(best_id, parent_model) if best_id else parent_model
-        next_eval = self.evaluator.evaluate_panel(
-            best_id or "parent-baseline",
-            heldout_panel,
-            make_task_predictor(next_model, tokenizer),
+        outcomes, best_bundle = self.search.run_search(
+            current_model,
+            candidates,
+            train_tasks=train_tasks,
+            replay_tasks=replay_tasks,
+            calibration_tasks=cal_tasks,
+            heldout_panel=heldout_panel,
             retention_panel=retention_panel,
-            parent_retention_accuracy=parent_ret_acc,
+            baseline_report=baseline_eval,
+            max_retention_drop=0.10,
+            min_accuracy_gain=0.05,
         )
-        next_profile = self.diagnostics.analyze(
-            best_id or "parent-baseline",
-            next_eval["records"],
-            ood_records=next_eval["ood_records"],
-            counterfactual_records=next_eval["counterfactual_pairs"],
+
+        # Step 10 & 11: Record rejected candidates & register qualifying candidate for independent review
+        rejected_names = [o.candidate_name for o in outcomes if o.status == CandidateStatus.REJECTED.value]
+        for o in outcomes:
+            if o.status == CandidateStatus.REJECTED.value:
+                self.candidate_registry.register(
+                    ReviewCandidateEntry(
+                        candidate_id=f"cand-{o.candidate_digest[:12]}",
+                        candidate_name=o.candidate_name,
+                        parent_state_digest=parent_digest_before,
+                        candidate_state_digest=o.receipt_digest,
+                        hypothesis_id=hypothesis.hypothesis_id,
+                        status=CandidateStatus.REJECTED.value,
+                        auto_promoted=False,
+                        requires_independent_review=True,
+                        heldout_accuracy=o.heldout_accuracy,
+                        baseline_accuracy=o.baseline_accuracy,
+                        accuracy_gain=o.accuracy_gain,
+                        retention_accuracy=o.retention_accuracy,
+                        retention_delta=o.retention_delta,
+                        mcnemar_p=o.raw_p_value,
+                        holm_adjusted_p=o.holm_adjusted_p,
+                        training_wall_seconds=o.training_wall_seconds,
+                        tokens_processed=o.tokens_processed,
+                        peak_rss_bytes=o.peak_rss_bytes,
+                    )
+                )
+
+        registered_entry: Optional[ReviewCandidateEntry] = None
+        best_model: Optional[VincentFactoryLM] = None
+        if best_bundle is not None:
+            best_spec, best_model, best_eval, best_train = best_bundle
+            best_outcome = next(o for o in outcomes if o.candidate_name == best_spec.candidate_name)
+            registered_entry = ReviewCandidateEntry(
+                candidate_id=f"cand-{best_spec.digest()[:12]}",
+                candidate_name=best_spec.candidate_name,
+                parent_state_digest=parent_digest_before,
+                candidate_state_digest=best_train.final_state_digest,
+                hypothesis_id=hypothesis.hypothesis_id,
+                status=CandidateStatus.REVIEW_READY.value,
+                auto_promoted=False,
+                requires_independent_review=True,
+                heldout_accuracy=best_outcome.heldout_accuracy,
+                baseline_accuracy=best_outcome.baseline_accuracy,
+                accuracy_gain=best_outcome.accuracy_gain,
+                retention_accuracy=best_outcome.retention_accuracy,
+                retention_delta=best_outcome.retention_delta,
+                mcnemar_p=best_outcome.raw_p_value,
+                holm_adjusted_p=best_outcome.holm_adjusted_p,
+                training_wall_seconds=best_outcome.training_wall_seconds,
+                tokens_processed=best_outcome.tokens_processed,
+                peak_rss_bytes=best_outcome.peak_rss_bytes,
+            )
+            self.candidate_registry.register(registered_entry)
+
+        # Step 12: Select next research objective from updated capability state
+        post_model = best_model if best_model is not None else current_model
+        post_obs = self.diagnostics.run_diagnostic_probes(
+            codec.make_predict_fn(post_model),
+            cal_tasks,
+            run_interventions=False,
         )
-        next_objective = {
-            "selected_from_model": best_id or "parent-baseline",
-            "next_weakest_domain": next_profile.weakest_domain,
-            "next_failure_mode": next_profile.primary_failure_mode,
-            "next_hypothesis": next_profile.hypotheses[0].to_dict() if next_profile.hypotheses else None,
-            "requires_independent_review_before_promotion": True,
+        post_profile = self.diagnostics.analyze(post_obs)
+        next_obj = {
+            "next_target_domain": post_profile.weakest_domain,
+            "current_calibration_accuracy": post_profile.weakest_accuracy,
+            "recommended_hypothesis": post_profile.recommendations[0].to_dict(),
+            "suggested_next_complexity": 2 if post_profile.weakest_accuracy >= 0.85 else 1,
         }
 
-        self.expansion.verify_parent_immutable(parent_model, parent_digest)
-        return {
-            "parent_digest": parent_digest,
-            "parent_immutable_verified": True,
-            "auto_promoted": False,
-            "baseline_evaluation": {
-                "axes": baseline_eval["axes"],
-                "per_domain": baseline_eval["per_domain"],
-                "panel_digest": baseline_eval["panel_digest"],
-            },
-            "baseline_diagnostics": profile.to_dict(),
-            "primary_hypothesis": primary_hyp.to_dict(),
-            "target_training_tasks_count": len(target_train_tasks),
-            "interrupt_resume_proof": interrupt_resume_proof,
-            "search_summary": search_summary,
-            "next_research_objective": next_objective,
-        }
+        parent_immutable = model_state_digest(current_model) == parent_digest_before
+        require(parent_immutable, "Immutable baseline parent mutated during research loop")
+
+        cycle_id = f"cycle-{stable_digest([parent_digest_before, hypothesis.hypothesis_id, [o.receipt_digest for o in outcomes]])[:12]}"
+        report = ResearchCycleReport(
+            cycle_id=cycle_id,
+            baseline_state_digest=parent_digest_before,
+            parent_immutable_verified=parent_immutable,
+            baseline_evaluation=baseline_eval.to_dict(),
+            diagnostic_profile=profile.to_dict(),
+            selected_hypothesis=hypothesis.to_dict(),
+            search_outcomes=[o.to_dict() for o in outcomes],
+            rejected_candidates=rejected_names,
+            registered_for_review=registered_entry.to_dict() if registered_entry else None,
+            next_research_objective=next_obj,
+            external_llm_api_used=False,
+            auto_promoted=False,
+        )
+        return report, best_model

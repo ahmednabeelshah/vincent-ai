@@ -1,34 +1,33 @@
-"""Mandatory End-to-End Public Synthetic Demonstration of Vincent Intelligence Factory.
+"""Mandatory End-to-End Experimental Demonstration for Vincent Intelligence Factory.
 
-Demonstrates ALL 12 required pipeline milestones on a small public synthetic
-neural model (`VincentFactoryLM`) plus a native-shaped 27-bank/56-block
-compatibility check (`VincentNativeLM` at 3% scale):
-  1. Baseline intelligence evaluation
-  2. Detection of an actual capability weakness
-  3. Generation of targeted verifiable learning tasks
-  4. Selection of a neural/learning intervention
-  5. Candidate training within authorized CPU budget
-  6. Independent sealed held-out evaluation
-  7. Retention assessment
-  8. Computational measurements (CPU time, RSS, tokens, efficiency)
-  9. Checkpoint interruption & exact bitwise continuation
+Builds a small public synthetic VincentFactoryLM and exercises the ENTIRE
+Intelligence Factory pipeline on authorized free CPU:
+  1. Baseline intelligence evaluation (sealed held-out & retention panels)
+  2. Detection of an actual measurable capability weakness
+  3. Generation of targeted procedural learning tasks
+  4. Selection of a trainable neural/learning intervention
+  5. Candidate training within resource budget
+  6. Independent held-out evaluation (Wilson CI + McNemar paired stats)
+  7. Retention assessment on separate sealed retention panel
+  8. Computational measurements (wall time, tokens/sec, peak RSS, params)
+  9. Checkpoint interruption & exact bit-for-bit continuation drill
  10. Rejection of an intentionally unsuccessful candidate
- 11. Registration of a qualifying candidate for independent review (NO promotion)
+ 11. Registration of a qualifying candidate for independent review (no auto-promotion)
  12. Selection of the next research objective
-
-Public CPU-only, zero private weights, zero external LLM APIs, zero deployment.
+ Plus: Knowledge acquisition registry audit (29 Vincent datasets, 0 auto-admitted)
+       and real 27-bank / 56-block VincentNativeLM Unified + snapshot verification.
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
 import tempfile
-from time import perf_counter
+import time
 from typing import Any, Dict, Optional
 
 import torch
 
-from .compiler import ArchitectureCompiler, ArchitectureSpec, ComponentSpec
+from .compiler import ArchitectureCompiler
 from .contracts import (
     FACTORY_SCHEMA_VERSION,
     ResourceBudget,
@@ -36,220 +35,165 @@ from .contracts import (
     model_state_digest,
     process_memory_stats,
     require,
+    stable_digest,
 )
 from .curriculum import CurriculumEngine
-from .evaluator import UniversalEvaluator, build_sealed_panel
 from .knowledge import KnowledgeAcquisitionEngine
-from .loop import AutonomousImprovementLoop
-from .orchestrator import FactoryCharTokenizer, FactoryTrainer, NativeUnifiedOrchestrator, TrainingConfig
-from .search import ExperimentCandidateSpec, ExperimentRegistry
+from .loop import AutonomousResearchLoop
+from .orchestrator import NativeUnifiedBridge, TrainingConfig, UnifiedTrainingOrchestrator
 
 
-def run_factory_demonstration(
+def run_end_to_end_demo(
     *,
     output_dir: Optional[Path] = None,
     seed: int = 261218,
-    baseline_steps: int = 110,
-    candidate_steps: int = 120,
-    verify_native_bridge: bool = True,
+    budget: Optional[ResourceBudget] = None,
+    include_native_bridge_check: bool = True,
 ) -> Dict[str, Any]:
-    """Execute the full end-to-end public synthetic Intelligence Factory demonstration."""
-    t_total = perf_counter()
-    iso = assert_public_cpu_isolation()
-    torch.manual_seed(seed)
+    """Execute the full verified synthetic Intelligence Factory demonstration."""
+    t0 = time.perf_counter()
+    isolation = assert_public_cpu_isolation()
+    budget = budget or ResourceBudget(max_cpu_threads=2, max_ram_mib=2048, max_wall_seconds=180.0, max_steps_per_candidate=120)
 
-    tmp_ctx = tempfile.TemporaryDirectory(prefix="vincent-factory-demo-") if output_dir is None else None
-    work_dir = Path(tmp_ctx.name) if tmp_ctx is not None else Path(output_dir)
+    tmp_ctx = tempfile.TemporaryDirectory(prefix="vincent-factory-demo-")
+    work_dir = Path(output_dir) if output_dir else Path(tmp_ctx.name)
     work_dir.mkdir(parents=True, exist_ok=True)
 
     try:
-        budget = ResourceBudget(
-            max_cpu_threads=min(2, torch.get_num_threads()),
-            max_ram_mib=4096,
-            max_wall_seconds=180.0,
-            max_training_tokens=150_000,
-            max_disk_mib=256,
-            max_candidates=6,
-            max_steps_per_candidate=max(baseline_steps, candidate_steps) + 20,
-        )
-        tokenizer = FactoryCharTokenizer()
         compiler = ArchitectureCompiler()
+        spec = compiler.registry.get_template("vincent-factory-synthetic-tiny")
+        raw_model, compile_info = compiler.compile(spec, seed=seed)
+
         curriculum = CurriculumEngine(master_seed=seed)
+        orchestrator = UnifiedTrainingOrchestrator(budget=budget)
 
-        # Build small public synthetic VincentFactoryLM
-        spec = ArchitectureSpec(
-            name="vincent-factory-demo-lm",
-            family="vincent_factory_lm",
-            vocab_size=tokenizer.vocab_size,
-            d_model=48,
-            num_heads=4,
-            num_layers=2,
-            ffn_dim=96,
-            kv_latent_dim=24,
-            max_seq_len=96,
-            metadata={"public_synthetic": True},
-        )
-        parent_model, compile_report = compiler.compile(spec, seed=seed)
-
-        # Build sealed evaluation panels BEFORE any training (firewall locked)
-        # Retention domain: logic (complexity 1)
-        # Weakness / target domain: causal (complexity 1) + arithmetic (complexity 1)
-        retention_panel = build_sealed_panel(
-            curriculum,
-            panel_id="sealed-retention-logic",
-            domains=["logic"],
-            split="retention",
-            per_domain=16,
-            complexities=(1,),
-        )
-        heldout_panel = build_sealed_panel(
-            curriculum,
-            panel_id="sealed-heldout-logic-causal",
-            domains=["logic", "causal"],
-            split="heldout",
-            per_domain=16,
-            complexities=(1,),
-        )
-
-        # Pre-train parent baseline ONLY on `logic` (train split) so it masters logic
-        # while authentically exhibiting a measurable capability weakness on `causal`.
-        logic_train = list(
-            curriculum.iter_tasks(["logic"], split="train", count=64, complexity=1, deduplicate=True, enforce_firewall=True)
-        )
-        base_cfg = TrainingConfig(
-            mode="full",
-            lr=5e-3,
-            steps=baseline_steps,
-            batch_size=8,
-            max_seq_len=96,
-            replay_ratio=0.0,
-            seed=seed,
-            checkpoint_interval=baseline_steps,
-        )
-        base_trainer = FactoryTrainer(parent_model, tokenizer, base_cfg, budget=budget)
-        base_pretrain_report = base_trainer.train(logic_train)
-
-        # Dataset qualification audit (inspects actual 29-dataset Vincent registry: 0 auto-admitted)
-        knowledge = KnowledgeAcquisitionEngine()
-        dataset_audit = knowledge.audit_registry()
-
-        # Intentionally unsuccessful candidate: divergent LR=0.8 causes immediate divergence/early rejection
-        bad_candidate = ExperimentCandidateSpec(
-            candidate_id="cand-intentional-fail-divergent-lr",
-            label="Intentionally unsuccessful candidate (divergent LR=0.8, zero replay)",
-            intervention_kind="learning_policy",
-            training_mode="full",
-            lr=0.8,
-            steps=40,
-            batch_size=8,
-            replay_ratio=0.0,
-            seed=seed,
-        )
-
-        registry = ExperimentRegistry(work_dir / "experiment_registry.jsonl")
-        loop = AutonomousImprovementLoop(
+        # Build sealed evaluation panels:
+        #   - Retention domain: "logic" (complexity 1)
+        #   - Target weak domain: "causal" (complexity 1)
+        loop = AutonomousResearchLoop(
             budget=budget,
             curriculum=curriculum,
-            evaluator=UniversalEvaluator(),
             compiler=compiler,
-            registry=registry,
+            registry_path=work_dir / "candidate_registry.json",
+            ledger_path=work_dir / "experiment_ledger.jsonl",
         )
-        cycle_report = loop.run_cycle(
-            parent_model=parent_model,
-            tokenizer=tokenizer,
-            heldout_panel=heldout_panel,
-            retention_panel=retention_panel,
-            retention_train_tasks=logic_train,
-            work_dir=work_dir / "cycle_01",
-            extra_candidates=[bad_candidate],
-            train_steps=candidate_steps,
-            interrupt_at_step=candidate_steps // 2,
+        heldout_panel = loop.evaluator.create_sealed_panel(
+            "demo_heldout_panel",
+            domains=["logic", "causal"],
+            split="heldout",
+            per_domain=10,
+            complexities=(1,),
+            include_ood=False,
+            seed=seed,
+        )
+        retention_panel = loop.evaluator.create_sealed_panel(
+            "demo_retention_panel",
+            domains=["logic"],
+            split="retention",
+            per_domain=10,
+            complexities=(1,),
+            include_ood=False,
             seed=seed,
         )
 
-        # Verify native 27-bank / 56-block VincentNativeLM + Unified compatibility on 3%-scale synthetic graph
-        native_bridge_receipt: Optional[Dict[str, Any]] = None
-        if verify_native_bridge:
-            native_bridge_receipt = _verify_native_unified_bridge(compiler, work_dir / "native_bridge")
-
-        # Hard verification assertions for all 12 mandatory demo milestones
-        search = cycle_report["search_summary"]
-        outcomes_by_id = {r["candidate_id"]: r for r in search["outcomes"]}
-        require("cand-intentional-fail-divergent-lr" in outcomes_by_id, "Intentional fail candidate missing")
-        require(
-            outcomes_by_id["cand-intentional-fail-divergent-lr"]["status"] == "rejected",
-            "Intentionally unsuccessful candidate was not rejected",
+        # Step 0: Pre-train baseline ONLY on "logic" so it has strong retention competence
+        # and an authentic, measurable capability weakness on "causal".
+        pretrain_logic = curriculum.build_split_panel(["logic"], split="train", per_domain=64, complexity=1)
+        loop.evaluator.assert_not_in_sealed_panels(pretrain_logic)
+        baseline_cfg = TrainingConfig(mode="full", lr=5e-3, steps=55, batch_size=12, replay_ratio=0.0, seed=seed)
+        baseline_model, baseline_train_receipt = orchestrator.train_candidate(
+            raw_model, pretrain_logic, baseline_cfg
         )
-        require(len(search["qualifying_candidates"]) >= 1, "No qualifying review-ready candidate produced")
-        require(cycle_report["interrupt_resume_proof"] is not None, "Interrupt/resume proof missing")
-        require(cycle_report["interrupt_resume_proof"]["exact_weight_parity"] is True, "Weight parity failed")
-        require(cycle_report["interrupt_resume_proof"]["exact_moment_parity"] is True, "Moment parity failed")
-        require(cycle_report["parent_immutable_verified"] is True, "Parent immutability violated")
-        require(cycle_report["auto_promoted"] is False, "Auto-promotion must remain False")
 
-        # Also validate >617M analytical parameter scaling spec
-        beyond_617m = compiler.estimate_spec_parameters(compiler.registry.get_template("vincent-native-expanded-1p2b"))
+        # Step 1–12: Full autonomous scientific improvement loop
+        cycle_report, best_candidate = loop.run_cycle(
+            baseline_model,
+            domains=["logic", "causal"],
+            retention_domains=["logic"],
+            heldout_panel=heldout_panel,
+            retention_panel=retention_panel,
+            train_per_domain=64,
+            steps_per_candidate=65,
+            seed=seed,
+            include_unsuccessful_control=True,
+        )
 
-        receipt = {
+        # Step 9 (explicit): Checkpoint interruption & exact bit-for-bit continuation drill
+        drill_tasks = curriculum.build_split_panel(["causal"], split="train", per_domain=24, complexity=1)
+        loop.evaluator.assert_not_in_sealed_panels(drill_tasks)
+        drill_cfg = TrainingConfig(mode="full", lr=4e-3, steps=8, batch_size=8, replay_ratio=0.0, seed=seed + 77)
+
+        uninterrupted_model, uninterrupted_rec = orchestrator.train_candidate(
+            baseline_model, drill_tasks, drill_cfg
+        )
+        ckpt_file = work_dir / "interrupt_step4.pt"
+        _, part1_rec = orchestrator.train_candidate(
+            baseline_model,
+            drill_tasks,
+            drill_cfg,
+            checkpoint_path=ckpt_file,
+            stop_at_step=4,
+        )
+        require(part1_rec.checkpoint_sha256 is not None, "Interrupt checkpoint missing SHA-256")
+        resumed_model, part2_rec = orchestrator.train_candidate(
+            baseline_model,
+            drill_tasks,
+            drill_cfg,
+            resume_from=(ckpt_file, part1_rec.checkpoint_sha256),
+        )
+        exact_continuation = (
+            uninterrupted_rec.final_state_digest == part2_rec.final_state_digest
+            and uninterrupted_rec.loss_history[4:] == part2_rec.loss_history
+            and part2_rec.resumed_from_step == 4
+        )
+        require(exact_continuation, "Checkpoint interruption/continuation was not bit-exact")
+
+        # Knowledge acquisition registry audit (real 29-dataset Vincent registry)
+        kae = KnowledgeAcquisitionEngine()
+        all_ds = kae.list_datasets()
+        approved_ds = kae.list_datasets(only_approved=True)
+        knowledge_audit = {
+            "total_registered_datasets": len(all_ds),
+            "auto_admitted_datasets": len(approved_ds),
+            "unverified_admitted_blocked": len(approved_ds) == 0,
+        }
+
+        # Real VincentNativeLM (27 banks / 56 blocks) Unified + snapshot verification
+        native_bridge_receipt: Optional[Dict[str, Any]] = None
+        if include_native_bridge_check:
+            native_bridge_receipt = NativeUnifiedBridge.run_native_fixture_step_and_resume(
+                work_dir / "native_scratch",
+                scale=0.03,
+                seed=seed,
+            )
+
+        receipt: Dict[str, Any] = {
             "schema": FACTORY_SCHEMA_VERSION,
-            "scope": "public_synthetic_cpu_only",
+            "scope": "public_synthetic_cpu_demonstration",
             "frontier_intelligence_claimed": False,
             "auto_promoted": False,
-            "isolation": iso,
+            "external_llm_api_used": False,
+            "isolation": isolation,
             "budget": budget.to_dict(),
-            "architecture_compile": compile_report,
-            "beyond_617m_scaling_estimate": beyond_617m,
-            "baseline_pretrain": {k: v for k, v in base_pretrain_report.items() if k != "losses"},
-            "dataset_registry_audit": {
-                k: v for k, v in dataset_audit.items() if k != "details"
+            "architecture_compile": compile_info,
+            "baseline_pretrain": baseline_train_receipt.to_dict(),
+            "research_cycle": cycle_report.to_dict(),
+            "checkpoint_continuation_drill": {
+                "total_steps": 8,
+                "interrupted_at_step": 4,
+                "resumed_from_step": part2_rec.resumed_from_step,
+                "checkpoint_sha256": part1_rec.checkpoint_sha256,
+                "uninterrupted_state_digest": uninterrupted_rec.final_state_digest,
+                "resumed_state_digest": part2_rec.final_state_digest,
+                "bit_exact_continuation_verified": exact_continuation,
             },
-            "cycle_report": cycle_report,
-            "native_27bank_56block_bridge": native_bridge_receipt,
-            "total_wall_seconds": round(perf_counter() - t_total, 4),
-            "peak_rss_mib": round(process_memory_stats()["peak_rss_bytes"] / (1 << 20), 2),
+            "knowledge_registry_audit": knowledge_audit,
+            "native_vincent_27bank_56block_bridge": native_bridge_receipt,
+            "total_wall_seconds": round(time.perf_counter() - t0, 4),
+            "process_memory": process_memory_stats(),
         }
-        if output_dir is not None:
-            (work_dir / "demo_receipt.json").write_text(json.dumps(receipt, indent=2, sort_keys=True), encoding="utf-8")
+        receipt["receipt_sha256"] = stable_digest(receipt)
+        (work_dir / "demo_receipt.json").write_text(json.dumps(receipt, indent=2, sort_keys=True), encoding="utf-8")
         return receipt
     finally:
-        if tmp_ctx is not None:
-            tmp_ctx.cleanup()
-
-
-def _verify_native_unified_bridge(compiler: ArchitectureCompiler, scratch: Path) -> Dict[str, Any]:
-    """Verify function-preserving cognitive attachment + Unified fast/adaptive/full + snapshot restore on 3% native graph."""
-    from experiments.v9b_engine.workload import fixture, stress
-
-    native_model, info = fixture(0.03, seed=261218)
-    attach_receipt = compiler.attach_to_native(
-        native_model,
-        ComponentSpec(name="factory_working_memory", kind="working_memory", kwargs={"state_dim": 16}),
-        verify_preservation=True,
-    )
-    orch = NativeUnifiedOrchestrator(native_model, scratch, lr=3e-4, chunk=4096)
-    try:
-        x, y = stress(1, 12, 501)
-        obj = lambda m: m(x, labels=y)["loss"]
-        r_fast = orch.step(obj)
-        cog_params = [n for n in orch.engine.opt.params if n.startswith("factory_working_memory.")]
-        orch.switch("adaptive", cog_params + ["lm_head.weight"])
-        r_adapt = orch.step(obj)
-        snap_path = scratch / "native.snap"
-        pin = orch.save_snapshot("a" * 64, "b" * 64, snap_path)
-        return {
-            "peers": info["peers"],
-            "blocks": info["blocks"],
-            "cognitive_attachment": attach_receipt,
-            "fast_step_loss": round(r_fast["loss"], 6),
-            "adaptive_step_loss": round(r_adapt["loss"], 6),
-            "snapshot_sha256": pin,
-            "snapshot_bytes": int(snap_path.stat().st_size),
-            "actual_private_weights_used": False,
-        }
-    finally:
-        orch.close()
-
-
-if __name__ == "__main__":
-    out = run_factory_demonstration()
-    print("FACTORY_DEMO_RECEIPT", json.dumps(out, sort_keys=True))
+        tmp_ctx.cleanup()

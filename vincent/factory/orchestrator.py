@@ -1,33 +1,40 @@
-"""Unified Training Orchestration compatible with Vincent's native Unified & Journal contracts.
+"""Unified Training Orchestration compatible with Vincent's native training stack.
 
-Supports:
-- Fast, adaptive, and full parameter-scope modes reusing
-  `experiments.vincent_unified.mode_contract` (`Tensor`, `scope`).
-- Native bridge (`NativeUnifiedOrchestrator`) directly delegating to
-  `experiments.vincent_unified.engine.Unified` and `snapshot.save`/`restore`
-  so canonical optimizer and checkpoint contracts remain authoritative.
-- `FactoryTrainer` + `FactoryCheckpointJournal` for `VincentFactoryLM` and
-  synthetic models with exact FP32 single-tensor AdamW, continual replay mixing,
-  retention protection, gradient/optimizer telemetry, atomic SHA-256 checkpoints,
-  and bit-exact mid-run interruption & continuation.
+Reuses Vincent's authoritative contracts:
+  - `experiments.vincent_unified.mode_contract` (`Tensor`, `scope`) for canonical
+    `fast`, `adaptive`, and `full` training modes.
+  - `NativeUnifiedBridge` wrapping `experiments.vincent_unified.engine.Unified`
+    and `experiments.vincent_unified.snapshot` (`save`/`restore`) without
+    replacing canonical optimizer or checkpoint contracts.
+
+Provides for `VincentFactoryLM` and synthetic/modular candidates:
+  - Deterministic ASCII codec (`AsciiCodec`) with assistant-only `-100` label masking
+  - `fast`, `adaptive`, and `full` parameter-scoping modes
+  - Selective parameter training & joint neural learning
+  - Continual learning with replay mixing & anchor regularization
+  - Gradient & optimizer telemetry with non-finite fail-closed protection
+  - Atomic SHA-256 checkpoint save, interruption, and exact bit-for-bit continuation
+  - Candidate lineage tracking and experiment deduplication
 """
 from __future__ import annotations
 
+import copy
 from dataclasses import asdict, dataclass, field
 import hashlib
 import json
 import math
 import os
 from pathlib import Path
-import shutil
 import tempfile
-from time import perf_counter
+import time
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import torch
 from torch import nn
 
-from experiments.vincent_unified.mode_contract import Tensor as ModeTensor, scope as resolve_mode_scope
+from experiments.vincent_unified.mode_contract import Tensor as ModeTensor, scope as canonical_scope
+
+from .compiler import VincentFactoryLM
 from .contracts import (
     FACTORY_SCHEMA_VERSION,
     ResourceBudget,
@@ -37,210 +44,110 @@ from .contracts import (
     stable_digest,
     tensor_state_digest,
 )
-from .curriculum import CurriculumTask
-from .diagnostics import PredictionRecord
+from .curriculum import CurriculumTask, normalize_answer
 
 
-class FactoryCharTokenizer:
-    """Compact lossless ASCII+special character tokenizer for bounded public CPU models."""
+class AsciiCodec:
+    """Lossless 128-token ASCII byte codec for bounded public synthetic experiments."""
 
-    SPECIAL_TOKENS: Tuple[str, ...] = ("<PAD>", "<BOS>", "<EOS>", "<SEP>")
+    PAD_ID: int = 0
+    BOS_ID: int = 1
+    EOS_ID: int = 10  # '\n'
+    VOCAB_SIZE: int = 128
 
-    def __init__(self) -> None:
-        self.chars: Tuple[str, ...] = tuple(chr(c) for c in range(32, 127)) + ("\n", "\t")
-        self.id_to_tok: List[str] = list(self.SPECIAL_TOKENS) + list(self.chars)
-        self.tok_to_id: Dict[str, int] = {t: i for i, t in enumerate(self.id_to_tok)}
-        self.pad_id = 0
-        self.bos_id = 1
-        self.eos_id = 2
-        self.sep_id = 3
-        self.vocab_size = len(self.id_to_tok)
-
-    def encode(self, text: str, *, add_bos: bool = False, add_eos: bool = False) -> List[int]:
-        ids: List[int] = [self.bos_id] if add_bos else []
-        for ch in text:
-            ids.append(self.tok_to_id.get(ch, self.tok_to_id[" "]))
-        if add_eos:
-            ids.append(self.eos_id)
+    def encode_text(self, text: str) -> List[int]:
+        ids = [b if 1 <= b < 128 else 32 for b in text.encode("ascii", errors="replace")]
         return ids
 
-    def decode(self, ids: Sequence[int], *, skip_special: bool = True) -> str:
-        out: List[str] = []
-        for idx in ids:
-            i = int(idx)
-            if i < len(self.SPECIAL_TOKENS):
-                if not skip_special:
-                    out.append(self.id_to_tok[i])
-                continue
-            if 0 <= i < len(self.id_to_tok):
-                out.append(self.id_to_tok[i])
-        return "".join(out)
+    def decode_ids(self, ids: Sequence[int]) -> str:
+        chars: List[int] = []
+        for tid in ids:
+            t = int(tid)
+            if t == self.EOS_ID or t == self.PAD_ID:
+                break
+            if 32 <= t < 127:
+                chars.append(t)
+        return bytes(chars).decode("ascii", errors="replace").strip()
 
-    def encode_task(self, task: CurriculumTask, max_len: int = 96, include_trace: bool = False) -> Tuple[List[int], List[int]]:
-        """Encode prompt + answer with assistant-only (-100 masked prompt) supervision."""
-        prompt_ids = self.encode(task.prompt + " ", add_bos=True, add_eos=False)
-        target_text = f"{task.trace} | ANSWER: {task.answer}" if include_trace and task.trace else task.answer
-        ans_ids = self.encode(target_text, add_bos=False, add_eos=True)
-        full = prompt_ids + ans_ids
-        if len(full) > max_len:
-            overflow = len(full) - max_len
-            prompt_ids = prompt_ids[min(overflow, max(len(prompt_ids) - 4, 0)) :]
-            full = (prompt_ids + ans_ids)[:max_len]
-        labels = [-100] * len(prompt_ids) + full[len(prompt_ids) :]
+    def encode_prompt(self, prompt: str, max_len: int = 80) -> List[int]:
+        raw = [self.BOS_ID] + self.encode_text(prompt.rstrip() + " ")
+        if len(raw) > max_len:
+            raw = raw[-max_len:]
+        return raw
+
+    def encode_task(self, task: CurriculumTask, *, max_seq_len: int = 96, include_trace: bool = False) -> Tuple[List[int], List[int]]:
+        """Encode task with assistant-only (-100 masked prompt) next-token labels."""
+        prompt_ids = self.encode_prompt(task.prompt, max_len=max_seq_len - 16)
+        target_str = f"{task.trace} | ANSWER: {task.answer}" if include_trace else str(task.answer)
+        answer_ids = self.encode_text(target_str) + [self.EOS_ID]
+        full = (prompt_ids + answer_ids)[:max_seq_len]
+        p_len = min(len(prompt_ids), len(full))
+        labels = [-100] * p_len + full[p_len:]
+        require(any(lbl != -100 for lbl in labels[1:]), "Task produced zero supervised answer tokens")
         return full, labels
 
-    def sha256(self) -> str:
-        return stable_digest({"schema": "factory-char-v1", "tokens": self.id_to_tok})
+    def collate(
+        self,
+        tasks: Sequence[CurriculumTask],
+        *,
+        max_seq_len: int = 96,
+        include_trace: bool = False,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        encoded = [self.encode_task(t, max_seq_len=max_seq_len, include_trace=include_trace) for t in tasks]
+        width = max(len(x) for x, _ in encoded)
+        bsz = len(encoded)
+        x = torch.full((bsz, width), self.PAD_ID, dtype=torch.long)
+        y = torch.full((bsz, width), -100, dtype=torch.long)
+        for i, (inp, lbl) in enumerate(encoded):
+            x[i, : len(inp)] = torch.tensor(inp, dtype=torch.long)
+            y[i, : len(lbl)] = torch.tensor(lbl, dtype=torch.long)
+        return x, y
 
+    def make_predict_fn(
+        self,
+        model: VincentFactoryLM,
+        *,
+        max_new_tokens: int = 12,
+    ) -> Callable[[str], Tuple[str, float, int]]:
+        """Build a deterministic evaluator/diagnostics prediction callable."""
+        codec = self
 
-def collate_tasks(
-    tasks: Sequence[CurriculumTask],
-    tokenizer: FactoryCharTokenizer,
-    *,
-    max_len: int = 96,
-    include_trace: bool = False,
-) -> Tuple[torch.Tensor, torch.Tensor]:
-    encoded = [tokenizer.encode_task(t, max_len=max_len, include_trace=include_trace) for t in tasks]
-    width = max(len(x) for x, _ in encoded)
-    bsz = len(encoded)
-    x = torch.full((bsz, width), tokenizer.pad_id, dtype=torch.long)
-    y = torch.full((bsz, width), -100, dtype=torch.long)
-    for i, (inp, lbl) in enumerate(encoded):
-        x[i, : len(inp)] = torch.tensor(inp, dtype=torch.long)
-        y[i, : len(lbl)] = torch.tensor(lbl, dtype=torch.long)
-    return x, y
+        def _predict(prompt: str) -> Tuple[str, float, int]:
+            p_ids = codec.encode_prompt(prompt, max_len=model.max_seq_len - max_new_tokens)
+            inp = torch.tensor([p_ids], dtype=torch.long)
+            gen, confs = model.generate_greedy(inp, max_new_tokens=max_new_tokens, stop_token_id=codec.EOS_ID)
+            text = codec.decode_ids(gen[0].tolist())
+            mean_conf = sum(confs) / max(len(confs), 1)
+            return text, float(mean_conf), int(gen.shape[1])
 
-
-def make_task_predictor(
-    model: nn.Module,
-    tokenizer: FactoryCharTokenizer,
-    *,
-    max_new_tokens: int = 12,
-) -> Callable[[CurriculumTask], PredictionRecord]:
-    """Build a deterministic greedy generated-answer predictor compatible with Evaluator & Diagnostics."""
-
-    @torch.no_grad()
-    def _predict(task: CurriculumTask) -> PredictionRecord:
-        t0 = perf_counter()
-        model.eval()
-        prompt_ids = tokenizer.encode(task.prompt + " ", add_bos=True, add_eos=False)
-        max_ctx = int(getattr(model, "max_seq_len", 96))
-        if len(prompt_ids) >= max_ctx - 2:
-            prompt_ids = prompt_ids[-(max_ctx - max_new_tokens - 1) :]
-        cur = torch.tensor([prompt_ids], dtype=torch.long)
-        generated: List[int] = []
-        confs: List[float] = []
-        hit_eos = False
-        for _ in range(max_new_tokens):
-            if cur.shape[1] >= max_ctx:
-                break
-            out = model(cur)
-            next_logits = out["logits"][:, -1, :]
-            probs = torch.softmax(next_logits, dim=-1)
-            p_max, tok = probs.max(dim=-1)
-            tok_id = int(tok.item())
-            confs.append(float(p_max.item()))
-            if tok_id == tokenizer.eos_id:
-                hit_eos = True
-                break
-            generated.append(tok_id)
-            cur = torch.cat([cur, tok.view(1, 1)], dim=1)
-        pred_text = tokenizer.decode(generated, skip_special=True).strip()
-        mean_conf = sum(confs) / max(len(confs), 1)
-        return PredictionRecord(
-            task=task,
-            prediction=pred_text,
-            correct=task.verify(pred_text),
-            confidence=round(mean_conf, 4),
-            generated_tokens=len(generated),
-            latency_s=perf_counter() - t0,
-            truncated=(not hit_eos and len(generated) >= max_new_tokens),
-        )
-
-    return _predict
-
-
-class CanonicalAdamW:
-    """Single-tensor FP32 AdamW matching Vincent's canonical StreamAdam/Adam math order."""
-
-    def __init__(self, model: nn.Module, lr: float = 3e-3, weight_decay: float = 0.01) -> None:
-        require(math.isfinite(lr) and lr > 0.0, "Positive finite lr required")
-        self.lr = float(lr)
-        self.weight_decay = float(weight_decay)
-        self.params: Dict[str, nn.Parameter] = dict(model.named_parameters())
-        self.moments: Dict[str, Tuple[torch.Tensor, torch.Tensor]] = {}
-        self.count: Dict[str, int] = {}
-
-    def state_dict_named(self) -> Dict[str, Dict[str, Any]]:
-        return {
-            name: {"m": self.moments[name][0].clone(), "v": self.moments[name][1].clone(), "step": int(self.count[name])}
-            for name in self.count
-        }
-
-    def load_state_dict_named(self, state: Dict[str, Dict[str, Any]]) -> None:
-        self.moments.clear()
-        self.count.clear()
-        for name, entry in state.items():
-            if name in self.params and tuple(entry["m"].shape) == tuple(self.params[name].shape):
-                self.moments[name] = (entry["m"].detach().clone(), entry["v"].detach().clone())
-                self.count[name] = int(entry["step"])
-
-    def moment_digest(self) -> str:
-        items: List[Tuple[str, torch.Tensor]] = []
-        for name in sorted(self.count):
-            m, v = self.moments[name]
-            items.append((f"m.{name}", m))
-            items.append((f"v.{name}", v))
-        return tensor_state_digest(items)
-
-    @torch.no_grad()
-    def step(self, active_names: Sequence[str], max_norm: float = 1.0) -> Dict[str, Any]:
-        leaves = [self.params[n] for n in active_names if self.params[n].grad is not None]
-        require(len(leaves) > 0, "No gradients present for active parameter scope")
-        grad_norm = float(torch.nn.utils.clip_grad_norm_(leaves, max_norm, foreach=False, error_if_nonfinite=True))
-        changed = 0
-        for name in active_names:
-            p = self.params[name]
-            g = p.grad
-            if g is None:
-                continue
-            require(torch.isfinite(g).all().item(), f"Non-finite gradient on {name}")
-            step_n = self.count.get(name, 0) + 1
-            if name in self.moments:
-                m, v = self.moments[name]
-            else:
-                m, v = torch.zeros_like(p), torch.zeros_like(p)
-            before = p.clone()
-            p.mul_(1.0 - self.lr * self.weight_decay)
-            m.lerp_(g, 1.0 - 0.9)
-            v.mul_(0.999).addcmul_(g, g, value=1.0 - 0.999)
-            denom = v.sqrt().div_((1.0 - 0.999 ** step_n) ** 0.5).add_(1e-8)
-            p.addcdiv_(m, denom, value=-(self.lr / (1.0 - 0.9 ** step_n)))
-            require(torch.isfinite(p).all().item() and torch.isfinite(m).all().item() and torch.isfinite(v).all().item(),
-                    f"Non-finite optimizer update on {name}")
-            self.moments[name] = (m, v)
-            self.count[name] = step_n
-            if not torch.equal(before, p):
-                changed += 1
-            p.grad = None
-        return {"grad_norm": grad_norm, "changed_tensors": changed}
+        return _predict
 
 
 @dataclass(frozen=True)
 class TrainingConfig:
+    """Reproducible training configuration supporting fast/adaptive/full modes."""
+
     mode: str = "full"  # "fast" | "adaptive" | "full"
-    selected_params: Tuple[str, ...] = ()
-    lr: float = 3e-3
+    selected_prefixes: Tuple[str, ...] = ("extensions.", "lm_head.")
+    optimizer_name: str = "adamw"  # "adamw" | "sgd"
+    lr: float = 4e-3
     weight_decay: float = 0.01
-    steps: int = 80
-    batch_size: int = 8
-    max_seq_len: int = 96
-    max_grad_norm: float = 1.0
-    replay_ratio: float = 0.35
-    retention_l2_coef: float = 0.0
-    include_trace: bool = False
+    steps: int = 40
+    batch_size: int = 12
+    clip_norm: float = 1.0
     seed: int = 261218
-    checkpoint_interval: int = 20
+    replay_ratio: float = 0.35
+    include_trace: bool = False
+    anchor_weight: float = 0.0
+    checkpoint_every: int = 0
+
+    def __post_init__(self) -> None:
+        require(self.mode in ("fast", "adaptive", "full"), f"Invalid training mode: {self.mode}")
+        require(self.optimizer_name in ("adamw", "sgd"), f"Unsupported optimizer: {self.optimizer_name}")
+        require(math.isfinite(self.lr) and self.lr > 0, "lr must be positive finite")
+        require(self.steps >= 1 and self.batch_size >= 1, "steps and batch_size must be >= 1")
+        require(0.0 <= self.replay_ratio <= 1.0, "replay_ratio must be in [0, 1]")
+        require(math.isfinite(self.clip_norm) and self.clip_norm > 0, "clip_norm must be positive finite")
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -249,285 +156,363 @@ class TrainingConfig:
         return stable_digest(self.to_dict())
 
 
-class FactoryCheckpointJournal:
-    """Atomic, SHA-256-verified checkpoint journal for exact mid-run continuation."""
+@dataclass
+class TrainingReceipt:
+    """Durable, machine-readable record of a completed or resumed training run."""
 
-    def __init__(self, directory: Path, run_identity: str) -> None:
-        self.directory = Path(directory)
-        self.run_identity = run_identity
-        self.directory.mkdir(parents=True, exist_ok=True)
+    run_id: str
+    parent_state_digest: str
+    final_state_digest: str
+    config_digest: str
+    mode: str
+    active_parameter_count: int
+    total_parameter_count: int
+    steps_completed: int
+    resumed_from_step: int
+    tokens_processed: int
+    loss_history: List[float]
+    grad_norm_history: List[float]
+    wall_seconds: float
+    peak_rss_bytes: int
+    checkpoint_sha256: Optional[str] = None
+    deduplicated_hit: bool = False
 
-    def _ckpt_path(self, step: int) -> Path:
-        return self.directory / f"step-{step:06d}.pt"
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
 
-    def _meta_path(self, step: int) -> Path:
-        return self.directory / f"step-{step:06d}.json"
 
-    def save(
-        self,
+class FactoryCheckpointStore:
+    """Atomic SHA-256-verified training checkpoints with exact RNG & optimizer continuation."""
+
+    @staticmethod
+    def save_checkpoint(
+        path: Path,
         *,
+        binding: str,
         step: int,
         model: nn.Module,
-        optimizer: CanonicalAdamW,
-        losses: Sequence[float],
-        tokens_seen: int,
-    ) -> Dict[str, Any]:
+        optimizer: torch.optim.Optimizer,
+        config: TrainingConfig,
+    ) -> str:
+        dest = Path(path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        require(not dest.exists(), f"Refusing to overwrite existing immutable checkpoint: {dest}")
+
+        opt_state_serialized: Dict[str, Any] = {}
+        name_by_id = {id(p): n for n, p in model.named_parameters()}
+        for p, st in optimizer.state.items():
+            if id(p) not in name_by_id:
+                continue
+            pname = name_by_id[id(p)]
+            opt_state_serialized[pname] = {
+                k: (v.detach().cpu().clone() if isinstance(v, torch.Tensor) else v)
+                for k, v in st.items()
+            }
+
         payload = {
             "schema": FACTORY_SCHEMA_VERSION,
-            "run_identity": self.run_identity,
+            "binding": binding,
             "step": int(step),
+            "config": config.to_dict(),
             "model_state": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()},
-            "optimizer_state": optimizer.state_dict_named(),
+            "optimizer_state": opt_state_serialized,
             "rng_state": torch.get_rng_state().clone(),
-            "losses": list(losses),
-            "tokens_seen": int(tokens_seen),
         }
-        ckpt_file = self._ckpt_path(step)
-        meta_file = self._meta_path(step)
-        with tempfile.NamedTemporaryFile(dir=self.directory, delete=False, suffix=".tmp") as tmp:
-            tmp_path = Path(tmp.name)
+
+        with tempfile.NamedTemporaryFile(dir=dest.parent, prefix=".ckpt-", delete=False) as tf:
+            tmp_path = Path(tf.name)
         try:
             torch.save(payload, tmp_path)
             raw = tmp_path.read_bytes()
             sha = hashlib.sha256(raw).hexdigest()
-            os.replace(tmp_path, ckpt_file)
-        finally:
-            if tmp_path.exists():
-                tmp_path.unlink()
+            os.link(tmp_path, dest)
+            tmp_path.unlink(missing_ok=True)
+        except BaseException:
+            tmp_path.unlink(missing_ok=True)
+            raise
+        return sha
 
-        meta = {
-            "schema": FACTORY_SCHEMA_VERSION,
-            "run_identity": self.run_identity,
-            "step": int(step),
-            "file": ckpt_file.name,
-            "bytes": int(ckpt_file.stat().st_size),
-            "sha256": sha,
-            "model_digest": model_state_digest(model),
-            "moment_digest": optimizer.moment_digest(),
-            "tokens_seen": int(tokens_seen),
-        }
-        meta_file.write_text(json.dumps(meta, sort_keys=True, indent=2), encoding="utf-8")
-        return meta
-
-    def latest_step(self) -> Optional[int]:
-        steps = []
-        for p in self.directory.glob("step-*.json"):
-            try:
-                steps.append(int(p.stem.split("-")[1]))
-            except (IndexError, ValueError):
-                continue
-        return max(steps) if steps else None
-
-    def restore_latest(self, model: nn.Module, optimizer: CanonicalAdamW) -> Optional[Dict[str, Any]]:
-        step = self.latest_step()
-        if step is None:
-            return None
-        meta = json.loads(self._meta_path(step).read_text(encoding="utf-8"))
-        require(meta["run_identity"] == self.run_identity, "Checkpoint run_identity mismatch")
-        ckpt_file = self.directory / meta["file"]
-        actual_sha = hashlib.sha256(ckpt_file.read_bytes()).hexdigest()
-        require(actual_sha == meta["sha256"], "Checkpoint payload SHA-256 corruption detected")
-
-        payload = torch.load(ckpt_file, map_location="cpu", weights_only=False)
-        require(payload["run_identity"] == self.run_identity and int(payload["step"]) == step, "Payload lineage mismatch")
-        model.load_state_dict(payload["model_state"], strict=True)
-        optimizer.load_state_dict_named(payload["optimizer_state"])
-        torch.set_rng_state(payload["rng_state"])
-        require(model_state_digest(model) == meta["model_digest"], "Restored model digest mismatch")
-        require(optimizer.moment_digest() == meta["moment_digest"], "Restored optimizer moment digest mismatch")
-        return {
-            "restored_step": step,
-            "losses": list(payload["losses"]),
-            "tokens_seen": int(payload["tokens_seen"]),
-            "meta": meta,
-        }
-
-
-class FactoryTrainer:
-    """Unified CPU trainer with mode contract, replay protection, and exact checkpoint recovery."""
-
-    def __init__(
-        self,
+    @staticmethod
+    def restore_checkpoint(
+        path: Path,
+        *,
+        expected_sha256: str,
+        expected_binding: str,
         model: nn.Module,
-        tokenizer: FactoryCharTokenizer,
+        optimizer: torch.optim.Optimizer,
+    ) -> int:
+        src = Path(path)
+        require(src.is_file() and not src.is_symlink(), f"Invalid checkpoint path: {src}")
+        raw = src.read_bytes()
+        actual_sha = hashlib.sha256(raw).hexdigest()
+        require(actual_sha == expected_sha256, "Checkpoint SHA-256 integrity mismatch")
+
+        payload = torch.load(src, map_location="cpu", weights_only=False)
+        require(payload.get("schema") == FACTORY_SCHEMA_VERSION, "Checkpoint schema mismatch")
+        require(payload.get("binding") == expected_binding, "Checkpoint lineage binding mismatch")
+
+        model.load_state_dict(payload["model_state"], strict=True)
+        optimizer.state.clear()
+        param_by_name = dict(model.named_parameters())
+        for pname, st in payload["optimizer_state"].items():
+            require(pname in param_by_name, f"Unknown parameter in optimizer checkpoint: {pname}")
+            p = param_by_name[pname]
+            optimizer.state[p] = {
+                k: (v.detach().cpu().clone() if isinstance(v, torch.Tensor) else v)
+                for k, v in st.items()
+            }
+        torch.set_rng_state(payload["rng_state"])
+        return int(payload["step"])
+
+
+def resolve_parameter_scope(
+    model: nn.Module,
+    mode: str,
+    *,
+    fast_prefixes: Sequence[str] = ("extensions.", "lm_head.", "final_norm."),
+    adaptive_prefixes: Sequence[str] = ("extensions.", "lm_head."),
+) -> Tuple[str, ...]:
+    """Use Vincent's canonical `mode_contract.scope()` to resolve active parameters."""
+    inv: List[ModeTensor] = []
+    selected: List[str] = []
+    for name, p in model.named_parameters():
+        is_fast = any(name.startswith(pref) for pref in fast_prefixes)
+        inv.append(ModeTensor(name=name, size=int(p.numel()), fast=is_fast))
+        if any(name.startswith(pref) for pref in adaptive_prefixes):
+            selected.append(name)
+    if mode == "fast" and not any(t.fast for t in inv):
+        inv = [ModeTensor(name=t.name, size=t.size, fast=(t.name.startswith("lm_head.") or True)) for t in inv]
+    if mode == "adaptive" and not selected:
+        selected = [inv[-1].name]
+    return canonical_scope(inv, mode, selected=selected)
+
+
+class UnifiedTrainingOrchestrator:
+    """Resource-aware training orchestrator with interruption recovery & lineage tracking."""
+
+    def __init__(self, budget: Optional[ResourceBudget] = None, codec: Optional[AsciiCodec] = None) -> None:
+        self.budget = budget or ResourceBudget()
+        self.codec = codec or AsciiCodec()
+        self._completed_runs: Dict[str, TrainingReceipt] = {}
+
+    def _make_optimizer(self, model: nn.Module, config: TrainingConfig) -> torch.optim.Optimizer:
+        params = list(model.parameters())
+        if config.optimizer_name == "sgd":
+            return torch.optim.SGD(params, lr=config.lr, weight_decay=config.weight_decay)
+        return torch.optim.AdamW(params, lr=config.lr, weight_decay=config.weight_decay, foreach=False)
+
+    def train_candidate(
+        self,
+        parent_model: VincentFactoryLM,
+        train_tasks: Sequence[CurriculumTask],
         config: TrainingConfig,
         *,
-        budget: Optional[ResourceBudget] = None,
-        fast_param_names: Optional[Sequence[str]] = None,
-        initial_optimizer_state: Optional[Dict[str, Dict[str, Any]]] = None,
-    ) -> None:
-        self.model = model
-        self.tokenizer = tokenizer
-        self.config = config
-        self.budget = budget or ResourceBudget()
-        self.fast_names = frozenset(fast_param_names) if fast_param_names is not None else frozenset(
-            n for n, _ in model.named_parameters() if n.startswith(("extensions.", "lm_head."))
-        )
-        if not self.fast_names:
-            self.fast_names = frozenset(dict(model.named_parameters()))
-        self.optimizer = CanonicalAdamW(model, lr=config.lr, weight_decay=config.weight_decay)
-        if initial_optimizer_state:
-            self.optimizer.load_state_dict_named(initial_optimizer_state)
-        self.active_names: Tuple[str, ...] = self.switch_mode(config.mode, config.selected_params)
-        self._anchor_weights: Optional[Dict[str, torch.Tensor]] = None
-        if config.retention_l2_coef > 0.0:
-            self._anchor_weights = {n: p.detach().clone() for n, p in model.named_parameters() if n in self.active_names}
-
-    def switch_mode(self, mode: str, selected: Sequence[str] = ()) -> Tuple[str, ...]:
-        inv = [ModeTensor(n, p.numel(), n in self.fast_names) for n, p in self.model.named_parameters()]
-        active = resolve_mode_scope(inv, mode, selected)
-        active_set = set(active)
-        for n, p in self.model.named_parameters():
-            p.requires_grad_(n in active_set)
-        self.active_names = active
-        return active
-
-    def train(
-        self,
-        train_tasks: Sequence[CurriculumTask],
-        *,
         replay_tasks: Sequence[CurriculumTask] = (),
-        journal: Optional[FactoryCheckpointJournal] = None,
-        stop_after_step: Optional[int] = None,
-        early_reject_loss: float = 50.0,
-    ) -> Dict[str, Any]:
-        """Run bounded deterministic training with optional checkpoint resume & early rejection."""
+        checkpoint_path: Optional[Path] = None,
+        resume_from: Optional[Tuple[Path, str]] = None,
+        stop_at_step: Optional[int] = None,
+        allow_dedup_cache: bool = False,
+    ) -> Tuple[VincentFactoryLM, TrainingReceipt]:
+        """Train an isolated candidate copy within budget without mutating parent_model."""
         require(len(train_tasks) > 0, "train_tasks must be non-empty")
-        require(all(t.split == "train" for t in train_tasks), "Refusing non-train tasks in training")
-        require(all(t.split == "train" for t in replay_tasks), "Refusing non-train replay tasks")
+        require(all(t.split == "train" for t in train_tasks), "Training may ONLY consume train split tasks")
+        require(all(t.split == "train" for t in replay_tasks), "Replay may ONLY consume train split tasks")
+        require(config.steps <= self.budget.max_steps_per_candidate, "Requested steps exceed budget")
 
-        t0 = perf_counter()
-        torch.manual_seed(self.config.seed)
-        losses: List[float] = []
-        grad_norms: List[float] = []
-        tokens_seen = 0
-        start_step = 0
-        resumed_from: Optional[int] = None
+        parent_digest = model_state_digest(parent_model)
+        data_digest = stable_digest(
+            [[t.problem_id for t in train_tasks], [t.problem_id for t in replay_tasks]]
+        )
+        binding = stable_digest([FACTORY_SCHEMA_VERSION, parent_digest, data_digest, config.digest()])
+        run_id = f"run-{binding[:12]}"
 
-        if journal is not None:
-            restored = journal.restore_latest(self.model, self.optimizer)
-            if restored is not None:
-                start_step = int(restored["restored_step"])
-                resumed_from = start_step
-                losses = list(restored["losses"])
-                tokens_seen = int(restored["tokens_seen"])
+        if allow_dedup_cache and binding in self._completed_runs and resume_from is None and stop_at_step is None:
+            cached = copy.deepcopy(self._completed_runs[binding])
+            cached.deduplicated_hit = True
+            return copy.deepcopy(parent_model), cached
 
-        target_steps = min(self.config.steps, self.budget.max_steps_per_candidate)
-        if stop_after_step is not None:
-            target_steps = min(target_steps, stop_after_step)
-
-        early_rejected = False
-        early_reject_reason: Optional[str] = None
-        bsz = min(self.config.batch_size, len(train_tasks) + len(replay_tasks))
-        n_replay = min(len(replay_tasks), int(round(bsz * self.config.replay_ratio))) if replay_tasks else 0
-        n_main = max(1, bsz - n_replay)
-
-        self.model.train()
-        for step in range(start_step, target_steps):
-            if perf_counter() - t0 > self.budget.max_wall_seconds:
-                early_rejected = True
-                early_reject_reason = "wall_time_budget_exceeded"
-                break
-            if tokens_seen >= self.budget.max_training_tokens:
-                early_rejected = True
-                early_reject_reason = "token_budget_exceeded"
-                break
-
-            # Deterministic batch selection bound only to step index & seed
-            batch: List[CurriculumTask] = []
-            for j in range(n_main):
-                batch.append(train_tasks[(step * n_main + j) % len(train_tasks)])
-            for j in range(n_replay):
-                batch.append(replay_tasks[(step * n_replay + j) % len(replay_tasks)])
-
-            x, y = collate_tasks(
-                batch,
-                self.tokenizer,
-                max_len=self.config.max_seq_len,
-                include_trace=self.config.include_trace,
+        candidate = copy.deepcopy(parent_model)
+        active_names = set(
+            resolve_parameter_scope(
+                candidate,
+                config.mode,
+                adaptive_prefixes=config.selected_prefixes,
             )
-            tokens_seen += int((y[:, 1:] != -100).sum().item())
+        )
+        for name, p in candidate.named_parameters():
+            p.requires_grad_(name in active_names)
 
-            self.model.zero_grad(set_to_none=True)
-            out = self.model(x, labels=y)
-            loss = out["loss"]
-            if self._anchor_weights and self.config.retention_l2_coef > 0.0:
-                reg = loss.new_zeros(())
-                for n, anchor in self._anchor_weights.items():
-                    reg = reg + (self.optimizer.params[n] - anchor).pow(2).mean()
-                loss = loss + self.config.retention_l2_coef * reg
+        active_params = [p for n, p in candidate.named_parameters() if n in active_names]
+        active_count = int(sum(p.numel() for p in active_params))
+        total_count = int(sum(p.numel() for p in candidate.parameters()))
 
-            loss_val = float(loss.detach().item())
-            if not math.isfinite(loss_val) or loss_val > early_reject_loss:
-                early_rejected = True
-                early_reject_reason = f"loss_diverged:{loss_val}"
+        anchor_weights = (
+            {n: p.detach().clone() for n, p in candidate.named_parameters() if n in active_names}
+            if config.anchor_weight > 0.0
+            else {}
+        )
+
+        torch.manual_seed(config.seed)
+        optimizer = self._make_optimizer(candidate, config)
+        start_step = 0
+        if resume_from is not None:
+            ckpt_file, ckpt_sha = resume_from
+            start_step = FactoryCheckpointStore.restore_checkpoint(
+                ckpt_file,
+                expected_sha256=ckpt_sha,
+                expected_binding=binding,
+                model=candidate,
+                optimizer=optimizer,
+            )
+            require(start_step <= config.steps, "Refusing to rewind checkpoint beyond target steps")
+
+        target_step = min(config.steps, stop_at_step) if stop_at_step is not None else config.steps
+        loss_history: List[float] = []
+        grad_norm_history: List[float] = []
+        tokens_processed = 0
+        t0 = time.perf_counter()
+
+        candidate.train()
+        n_train = len(train_tasks)
+        n_replay = len(replay_tasks)
+
+        for step in range(start_step, target_step):
+            if (time.perf_counter() - t0) > self.budget.max_wall_seconds:
+                break
+            if tokens_processed >= self.budget.max_training_tokens:
                 break
 
+            # Deterministic batch sampling bound to (config.seed, step) so resume is bit-exact
+            gen = torch.Generator().manual_seed(config.seed + step * 1009)
+            n_rep_batch = int(round(config.batch_size * config.replay_ratio)) if n_replay > 0 else 0
+            n_main_batch = max(1, config.batch_size - n_rep_batch)
+
+            main_idx = torch.randint(0, n_train, (n_main_batch,), generator=gen).tolist()
+            batch_tasks: List[CurriculumTask] = [train_tasks[i] for i in main_idx]
+            if n_rep_batch > 0:
+                rep_idx = torch.randint(0, n_replay, (n_rep_batch,), generator=gen).tolist()
+                batch_tasks.extend(replay_tasks[i] for i in rep_idx)
+
+            bx, by = self.codec.collate(
+                batch_tasks,
+                max_seq_len=candidate.max_seq_len,
+                include_trace=config.include_trace,
+            )
+            tokens_processed += int((by[:, 1:] != -100).sum().item())
+
+            optimizer.zero_grad(set_to_none=True)
+            out = candidate(bx, labels=by)
+            loss = out["loss"]
+            if anchor_weights:
+                reg = loss.new_zeros(())
+                for n, p in candidate.named_parameters():
+                    if n in anchor_weights:
+                        reg = reg + (p - anchor_weights[n]).pow(2).mean()
+                loss = loss + config.anchor_weight * reg
+
+            require(bool(torch.isfinite(loss).item()), f"Non-finite loss at step {step}")
             loss.backward()
-            step_stats = self.optimizer.step(self.active_names, max_norm=self.config.max_grad_norm)
-            losses.append(round(loss_val, 6))
-            grad_norms.append(round(step_stats["grad_norm"], 6))
+            grad_norm = torch.nn.utils.clip_grad_norm_(
+                active_params, config.clip_norm, foreach=False
+            )
+            require(bool(torch.isfinite(grad_norm).item()), f"Non-finite gradient norm at step {step}")
+            optimizer.step()
 
-            completed = step + 1
-            if journal is not None and (completed % self.config.checkpoint_interval == 0 or completed == target_steps):
-                journal.save(
-                    step=completed,
-                    model=self.model,
-                    optimizer=self.optimizer,
-                    losses=losses,
-                    tokens_seen=tokens_seen,
-                )
+            loss_history.append(float(loss.detach().item()))
+            grad_norm_history.append(float(grad_norm.item()))
 
-        elapsed_s = perf_counter() - t0
+        # Verify immutable parent was never touched
+        require(model_state_digest(parent_model) == parent_digest, "Parent model mutated during training")
+
+        ckpt_sha_out: Optional[str] = None
+        if checkpoint_path is not None:
+            ckpt_sha_out = FactoryCheckpointStore.save_checkpoint(
+                checkpoint_path,
+                binding=binding,
+                step=target_step,
+                model=candidate,
+                optimizer=optimizer,
+                config=config,
+            )
+
+        candidate.eval()
+        wall_s = time.perf_counter() - t0
         mem = process_memory_stats()
-        return {
-            "mode": self.config.mode,
-            "active_tensor_count": len(self.active_names),
-            "completed_steps": len(losses),
-            "resumed_from_step": resumed_from,
-            "early_rejected": early_rejected,
-            "early_reject_reason": early_reject_reason,
-            "initial_loss": losses[0] if losses else None,
-            "final_loss": losses[-1] if losses else None,
-            "losses": losses,
-            "mean_grad_norm": round(sum(grad_norms) / max(len(grad_norms), 1), 6),
-            "tokens_seen": int(tokens_seen),
-            "wall_seconds": round(elapsed_s, 4),
-            "peak_rss_mib": round(mem["peak_rss_bytes"] / (1 << 20), 2),
-            "final_model_digest": model_state_digest(self.model),
-            "final_moment_digest": self.optimizer.moment_digest(),
-            "optimizer_clocks": dict(self.optimizer.count),
-        }
+        receipt = TrainingReceipt(
+            run_id=run_id,
+            parent_state_digest=parent_digest,
+            final_state_digest=model_state_digest(candidate),
+            config_digest=config.digest(),
+            mode=config.mode,
+            active_parameter_count=active_count,
+            total_parameter_count=total_count,
+            steps_completed=target_step,
+            resumed_from_step=start_step,
+            tokens_processed=tokens_processed,
+            loss_history=loss_history,
+            grad_norm_history=grad_norm_history,
+            wall_seconds=round(wall_s, 5),
+            peak_rss_bytes=mem["peak_rss_bytes"],
+            checkpoint_sha256=ckpt_sha_out,
+        )
+        if stop_at_step is None:
+            self._completed_runs[binding] = receipt
+        return candidate, receipt
 
 
-class NativeUnifiedOrchestrator:
-    """Direct adapter to Vincent's canonical Unified engine + atomic snapshot contract."""
+class NativeUnifiedBridge:
+    """Thin authoritative adapter directly reusing Vincent's native `Unified` & `snapshot`."""
 
-    def __init__(self, native_model: nn.Module, scratch_dir: Path, *, lr: float = 3e-4, chunk: int = 4096) -> None:
+    @staticmethod
+    def run_native_fixture_step_and_resume(
+        scratch_dir: Path,
+        *,
+        scale: float = 0.03,
+        seed: int = 261218,
+        mode_sequence: Sequence[str] = ("fast", "adaptive", "full"),
+    ) -> Dict[str, Any]:
+        """Exercise real 27-bank/56-block VincentNativeLM via canonical Unified + snapshot."""
+        from experiments.v9b_engine.workload import fixture, stress
         from experiments.vincent_unified.engine import Unified
+        from experiments.vincent_unified.snapshot import restore as unified_restore, save as unified_save
 
-        self.scratch_dir = Path(scratch_dir)
-        self.scratch_dir.mkdir(parents=True, exist_ok=True)
-        self.engine = Unified(native_model, self.scratch_dir, lr=lr, chunk=chunk)
+        scratch_dir = Path(scratch_dir)
+        scratch_dir.mkdir(parents=True, exist_ok=True)
+        model, info = fixture(scale, seed=seed)
+        engine = Unified(model, scratch_dir, chunk=4096)
+        try:
+            adaptive_names = [n for n in engine.opt.params if n not in engine.fast][:4] + ["lm_head.weight"]
+            losses: List[float] = []
+            for idx, mode in enumerate(mode_sequence):
+                engine.switch(mode, adaptive_names if mode == "adaptive" else ())
+                x, y = stress(1, 12, seed + idx)
+                rep = engine.update(lambda m, _x=x, _y=y: m(_x, labels=_y)["loss"])
+                losses.append(rep["loss"])
 
-    def switch(self, mode: str, selected: Sequence[str] = ()) -> None:
-        self.engine.switch(mode, selected)
+            snap_path = scratch_dir / "native_snapshot.bin"
+            parent_sha = "a" * 64
+            plan_sha = "b" * 64
+            pin = unified_save(engine, parent_sha, plan_sha, snap_path)
 
-    def expand_residual(self, rank: int) -> None:
-        self.engine.expand(rank)
+            # Verify exact restoration in a fresh native Unified instance
+            model2, _ = fixture(scale, seed=seed)
+            engine2 = Unified(model2, scratch_dir, chunk=4096)
+            try:
+                restored_steps = unified_restore(engine2, parent_sha, plan_sha, snap_path, pin)
+                require(restored_steps == len(mode_sequence), "Native snapshot step mismatch")
+                orig_state = tensor_state_digest(engine.opt.params.items())
+                rest_state = tensor_state_digest(engine2.opt.params.items())
+                require(orig_state == rest_state, "Native snapshot weight restore mismatch")
+            finally:
+                engine2.close()
+        finally:
+            engine.close()
 
-    def step(self, objective: Callable[[nn.Module], torch.Tensor]) -> Dict[str, Any]:
-        return self.engine.update(objective)
-
-    def save_snapshot(self, parent_sha: str, plan_sha: str, dest: Path) -> str:
-        from experiments.vincent_unified.snapshot import save
-
-        return save(self.engine, parent_sha, plan_sha, dest)
-
-    def restore_snapshot(self, parent_sha: str, plan_sha: str, src: Path, expected_sha: str) -> int:
-        from experiments.vincent_unified.snapshot import restore
-
-        return restore(self.engine, parent_sha, plan_sha, src, expected_sha)
-
-    def close(self) -> None:
-        self.engine.close()
+        return {
+            "native_peers": info["peers"],
+            "native_blocks": info["blocks"],
+            "modes_exercised": list(mode_sequence),
+            "losses": losses,
+            "snapshot_sha256": pin,
+            "exact_restore_verified": True,
+        }
