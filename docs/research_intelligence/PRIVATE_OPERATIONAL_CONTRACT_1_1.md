@@ -1,6 +1,6 @@
 # Integrated private execution and verifier — contract v1.1 (2026-12-18)
 
-## Recovered admission (actual diagnostic terminal, content-history running)
+## Recovered admission (both private actual engineering runs terminal)
 
 The earlier DENIED came from a malformed request identifier (33 rather than 32
 hex characters). The current CPU route uses the first 32 characters of the
@@ -13,7 +13,7 @@ Correct request identifier aeb0daedca6516aaa1cd3779c5881f9a.
 Prepare READY and submit once returned registered=true, settings_verified=true,
 accelerator CPU, paid_compute=false, zero job/task timeout (application guard
 2100 seconds). Provider job 968102127439152, run 428409781880058, task
-805499130943815. Independently verified provider TERMINATED/SUCCESS and actual application UNIFIED_DECISION_PROBE_COMPLETE; no quota signal. 58 source files verified, 4 threads, 545.750s app / 585.595s provider, 4,125,618,176B peak RSS; immutable parent unchanged, zero optimizer steps and acceptance unopened. 4 valid train-only pairs (8 decisions): 0/8 top-1, mean rank 39.375, 2/4 positive mean contrast, 0/4 both signed decisions correct; centered margin 0.0139478. These are train-only first-divergence measurements, not heldout generated learning. Receipt private-428409781880058.json. No repeat. After terminal reconciliation, subsequent distinct content-history source e49f452d9d43d9bfbf189ab36a81258101d4fd03, review 50213594273, fresh exact review + prepare READY, submitted once: job 10967164923369/run 697849198775270/task 621810098206578, registered RUNNING, settings verified free CPU only. Eight audited actual tokens planned and zero optimizer steps; qualification not yet verified. Receipt private-697849198775270-admission.json. Existing private route remains exclusive; do not repeat or use legacy/GPU routes.
+805499130943815. Independently verified provider TERMINATED/SUCCESS and actual application UNIFIED_DECISION_PROBE_COMPLETE; no quota signal. 58 source files verified, 4 threads, 545.750s app / 585.595s provider, 4,125,618,176B peak RSS; immutable parent unchanged, zero optimizer steps and acceptance unopened. 4 valid train-only pairs (8 decisions): 0/8 top-1, mean rank 39.375, 2/4 positive mean contrast, 0/4 both signed decisions correct; centered margin 0.0139478. These are train-only first-divergence measurements, not heldout generated learning. Receipt private-428409781880058.json. No repeat. After terminal reconciliation, subsequent distinct content-history source e49f452d9d43d9bfbf189ab36a81258101d4fd03, review 50213594273, fresh exact review + prepare READY, submitted once: job 10967164923369/run 697849198775270/task 621810098206578, registered and independently verified TERMINATED/SUCCESS, application UNIFIED_CONTENT_ACTUAL_ENGINEERING_COMPLETE, zero optimizer steps. 70 pinned source files, 4 CPU threads, 27 banks / 56 blocks, 16,642 new mechanism parameters, disabled and zero-initial enabled logits/loss/hidden/routing bitwise parent-identical, parent unchanged. 8/8 argmax-equal cached tokens against complete prefix reference; max logit absolute drift 6.67572e-6 and 5.72205e-6, peak model-job RSS 2,402,709,504 B, restore 3.527s, app 46.018s/provider 80.460s. Cached prefill+incremental decode vs reference: prefix8 1.775826s vs2.812238s = 1.584x, prefix12 1.784923s vs3.260381s = 1.827x. Two single-stream four-token audits only; full reference audit overhead is excluded from cached-path timings, not a universal speed or quality claim. Receipt private-697849198775270.json; retain distinct admission receipt. Existing private route remains exclusive; do not repeat or use legacy/GPU routes.
 
 ## Independently protected verifier implementation
 
@@ -163,7 +163,7 @@ Require verified native content contract and authorized training/custody
 admission; do not run from an unreviewed or moving branch. No scientific
 qualification from selected train cohorts.
 
-## Native Journal integration (new, test pending at commit)
+## Native Journal integration (verified public fixture)
 `bridge/native_cas_journal.py` implements opt-in CASJournal and protected
 append-only SQLite RootRegistry. A native checkpoint is registered only
 after capacity admission, local native Journal verification, immutable
@@ -184,6 +184,36 @@ through this adapter yet.
 
 Public 54/54 pass on 3a7274e20f660c8955e9bc53f45da11e5838fc68, workflow
 50233622296, 11+9+34 tests; eight new custody/verifier tests. Exact logs and
-resource admission inspected. Scope public fixtures only. Separate targeted
-native pin workflow exercises registry restore and interruption without
-repeating the completed 54-test suite.
+resource admission inspected. Scope public fixtures only. Separate targeted native pin workflow 50234634317/job154932559872 (source 87c0b3eb3202d82caa21d488f4d44bd0c57bf537) PASS 1/1, actual native graph fixture, registered root restore, exact weights/moments/clocks/torch RNG and next update, interrupted trainer poisoned, root conflict rejected. No repeat of the completed 54-test suite. Actual-model full-state persistent publication/restore remains HOLD.
+
+## New matched decision-credit implementation
+`vincent/neural_fusion/decision_credit.py` is an executable objective compatible
+with native forward and Unified's scalar loss callback. It freezes the actual
+unshifted input/label batch digest, identifies first differing assistant
+content positions (uses prior causal logit), rejects EOS/padding, rejects
+duplicate prompts and noncontiguous labels, and constructs a matched shuffled
+foil control by permuting the same foil multiset across whole pairs without
+changing answers. All three arms share complete native CE supervision, the
+same number of contrasts, and identical accounted tokens; the additive weight
+is preregistered .5 only for paired/shuffled arms. No claims about measured
+training budget matching until actual execution. Call only on verified
+train-only batches with reviewed tokenizer special IDs and separately admitted
+fresh development/retention structure. Use
+`engine.update(lambda m: credit_loss(m, ids, labels, plan, arm)[0])`
+with admitted precision/scope/gradient budget and immutable parent. The actual
+learning pilot is not submitted yet: requires full-state actual numeric
+qualification, private storage and rights/independent cohort approval. Do
+not open acceptance or interpret exploratory ranks as success. Targeted
+public objective-contract CI pending at code commit.
+
+Current private checkpoint repository independently refreshed: private true,
+10 immutable published releases / 124 assets / 5396907223 bytes, no active
+Actions artifacts, pinned original release 484448688 unchanged. Current
+connector capability checkpoint caller scope verified/in token true but
+checkpoint_permission_in_token false (separate direct checkpoint permission,
+not required for the demonstrated CPU notebook path). General execute scope
+verified and CPU policy admitted; the old standing_policy_configured and
+zero_timeout_policy_configured flags remain false on the separate legacy
+route and are not a reason to modify this working CPU route. No new provider
+permissions, auth changes or manual actions were needed to run both actual
+engineering workloads.

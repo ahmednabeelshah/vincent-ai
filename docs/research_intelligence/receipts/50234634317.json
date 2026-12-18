@@ -1,0 +1,19 @@
+{
+  "scope": "public_synthetic_only",
+  "head_sha": "87c0b3eb3202d82caa21d488f4d44bd0c57bf537",
+  "run_id": 50234634317,
+  "job_id": 154932559872,
+  "conclusion": "success",
+  "tests": 1,
+  "failures": 0,
+  "errors": 0,
+  "logs_inspected": true,
+  "actual_model": false,
+  "native_registered_root_restore": true,
+  "interruption_poisoning": true,
+  "exact_next_update": true,
+  "weights_moments_clocks_rng_exact": true,
+  "root_conflict_rejected": true,
+  "runner_address_limit": 13163194982,
+  "runner_cpu_count": 2
+}
