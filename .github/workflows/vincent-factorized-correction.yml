@@ -1,0 +1,54 @@
+name: Vincent Unified factorized correction
+on:
+  push:
+    branches: [research/unified-native-latent-20261218]
+    paths: ['experiments/vincent_unified/factorized_screen.py', 'experiments/vincent_unified/custody_capacity.py', 'experiments/vincent_unified/test_custody_capacity.py', 'experiments/vincent_unified/curriculum_schedule.py', 'experiments/vincent_unified/test_curriculum_schedule.py', '.github/workflows/vincent-factorized-correction.yml']
+permissions:
+  contents: read
+concurrency:
+  group: vincent-factorized-correction-public
+  cancel-in-progress: false
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        suite: [contracts, seed-4523, seed-6047, seed-8231]
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      NUMBA_THREADING_LAYER: workqueue
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify isolation and install pinned CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Custody hard-cap and deterministic replay schedule
+        if: matrix.suite == 'contracts'
+        run: |
+          python - <<'PY'
+          from experiments.v9b_engine.resources import enter
+          print("N_RESOURCE", enter(threads=2))
+          import unittest
+          suite=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name) for name in ("experiments.vincent_unified.test_custody_capacity","experiments.vincent_unified.test_curriculum_schedule"))
+          result=unittest.TextTestRunner(verbosity=2).run(suite)
+          raise SystemExit(not result.wasSuccessful())
+          PY
+      - name: Factorized key/value fresh-panel correction
+        if: matrix.suite != 'contracts'
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: python -m experiments.vincent_unified.factorized_screen "${SUITE#seed-}"
