@@ -1,16 +1,17 @@
-"""Section 13: Complete Phase 3 Public CPU Experimental Validation (`run_phase3_validation_demo`).
+"""Section 13: Phase 3 Public CPU Experimental Validation (`run_phase3_validation_demo`).
 
-Executes a real, deterministic, CPU-only Phase 3 validation proving:
-  1. Comparative 8-mechanism Intelligence Acquisition & Retention study (`RetentionAndAcquisitionLab`)
-     directly addressing the 75% -> 50% retention degradation
-  2. Non-degenerate Mathematical Invention across 6 families + activation benchmark vs SiLU/GELU/Tanh
-  3. Matched-budget Adaptive vs Fixed vs Random vs Strong Conventional/Matched-Residual comparisons
-     (`search_budget_matched == True`, exploratory-only selection, fresh one-time confirmation panels)
-  4. 7 Computational Engineering benchmarks distinguishing theoretical bytes vs measured RAM/tracemalloc
-     and keeping approximate codecs strictly separate from exact-state segmented checkpoint custody
-  5. Exact interruption, SHA-256 restore, continuation, rollback, and tamper-resistant acceptance policy
-  6. Real 27-bank / 56-block `VincentNativeLM` compatibility & >617M scaling projection
-  7. Phase 1/2 integration adapter (`WorkIntegrationEnvelope`) + reviewed Actual-617M packages (Tracks A–F)
+Preserves already-archived negative results from run 50239783251 (0/8 single retention
+mechanisms passed strict gate; invented activation 0.652419 failed vs Tanh 0.566107)
+without unnecessarily repeating the full 8-mechanism sweep. Executes:
+  1. Focused Combined Distillation + First-Divergence Credit Retention Study
+     (`run_combined_retention_credit_study`) under matched controls & unchanged
+     strict retention gate (`retention_delta >= -0.02`) on a fresh confirmation panel
+  2. Matched-budget 2-cycle Adaptive vs Fixed vs Random vs Strong Controls loop
+     (`search_budget_matched == True`, exploratory-only selection, fresh one-time panels)
+  3. Non-degenerate math invention & 7 compute engineering benchmarks (measured RAM vs theoretical)
+  4. Exact interruption, SHA-256 restore, continuation, rollback & tamper-resistant policy proof
+  5. Real 27-bank / 56-block `VincentNativeLM` compatibility & >617M scaling projection
+  6. Primary-ownership integration envelope & Actual-617M packages (Tracks A–F)
 """
 from __future__ import annotations
 
@@ -39,6 +40,24 @@ from .retention_learning import RetentionAndAcquisitionLab
 from .verification import SealedVerificationAuthority
 from .work_integration import Phase12IntegrationAdapter
 
+ARCHIVED_PRIOR_NEGATIVE_RESULTS: Dict[str, Any] = {
+    "archived_run_id": 50239783251,
+    "archived_receipt_path": "docs/autonomous_scientist/receipts/50239783251.json",
+    "eight_mechanism_retention_sweep": {
+        "qualifying_mechanisms": 0,
+        "parent_output_distillation": {"accuracy": 0.4375, "retention": 0.6875, "retention_delta": -0.0625},
+        "first_divergence_credit": {"accuracy": 0.41667, "retention": 0.6875, "retention_delta": -0.0625, "ood": 0.6875, "cf": 0.25},
+    },
+    "invented_activation_vs_tanh": {
+        "program_id": "advmath-aceb9c939243",
+        "formula": "mul(gate_blend(x, mul(2.0000, x)), sigmoid(x))",
+        "candidate_heldout_mse": 0.652419,
+        "tanh_mse": 0.566107,
+        "delta_vs_tanh": -0.086312,
+        "beats_all_established": False,
+    },
+}
+
 
 def run_phase3_validation_demo(
     *,
@@ -46,10 +65,10 @@ def run_phase3_validation_demo(
     seed: int = 261218,
     budget: Optional[Phase3Budget] = None,
     include_native_617m_check: bool = True,
-    steps_per_arm: int = 20,
+    steps_per_arm: int = 24,
     run_retention_lab: bool = True,
 ) -> Dict[str, Any]:
-    """Execute the complete Phase 3 Autonomous Scientist public CPU validation."""
+    """Execute Phase 3 combined-retention follow-up + matched-budget autonomous validation."""
     t0 = time.perf_counter()
     isolation = assert_public_cpu_isolation()
     budget = budget or Phase3Budget()
@@ -59,7 +78,7 @@ def run_phase3_validation_demo(
     work_dir.mkdir(parents=True, exist_ok=True)
 
     try:
-        # 1. Independent SealedVerificationAuthority with tamper-resistant ImmutableAcceptancePolicy
+        # 1. Independent SealedVerificationAuthority with unchanged strict ImmutableAcceptancePolicy
         strict_policy = ImmutableAcceptancePolicy()
         authority = SealedVerificationAuthority(policy=strict_policy)
 
@@ -77,7 +96,7 @@ def run_phase3_validation_demo(
             budget=budget,
             verification_authority=authority,
             mode=OperatingMode.ADAPTIVE,
-            retention_mechanism="parent_output_distillation",
+            retention_mechanism="answer_focused_distill_credit",
             seed=seed,
         )
         scheduler = ContinuousResearchScheduler(
@@ -115,12 +134,12 @@ def run_phase3_validation_demo(
         baseline_model, base_pretrain_rec = orch.trainer.train_candidate(raw_model, pretrain_logic, base_cfg)
         baseline_digest = model_state_digest(baseline_model)
 
-        # 4. Run 8-mechanism Intelligence Acquisition & Retention Comparative Study (Section 4)
-        retention_study: Optional[Dict[str, Any]] = None
-        selected_retention_mechanism = "parent_output_distillation"
+        # 4. Run NEW Combined Distillation + First-Divergence Credit Study under matched controls
+        combined_retention_study: Optional[Dict[str, Any]] = None
+        selected_retention_mechanism = "answer_focused_distill_credit"
         if run_retention_lab:
             ret_panel_confirm = authority.mint_fresh_confirmation_panel(
-                domains=["logic", "causal"], per_domain=8, base_seed=seed + 55_555
+                domains=["logic", "causal"], per_domain=8, base_seed=seed + 77_777
             )
             ret_train_causal = orch.curriculum.build_split_panel(["causal"], split="train", per_domain=44, complexity=1)
             ret_replay_logic = orch.curriculum.build_split_panel(["logic"], split="train", per_domain=44, complexity=1)
@@ -128,7 +147,7 @@ def run_phase3_validation_demo(
 
             probe_arch = orch.arch_inventor.invent_architecture(
                 d_model=int(baseline_model.d_model),
-                name="retention_lab_ext",
+                name="combined_retention_ext",
                 preferred_ops=("gated_recurrence", "stability_residual_gate", "discovered_activation"),
                 discover_new_primitive=True,
                 num_nodes=2,
@@ -136,7 +155,7 @@ def run_phase3_validation_demo(
             )
             probe_mod = orch.arch_inventor.compile(probe_arch)
             ret_lab = RetentionAndAcquisitionLab(curriculum=orch.curriculum, evaluator=authority.evaluator)
-            retention_study = ret_lab.run_comparative_study(
+            combined_retention_study = ret_lab.run_combined_retention_credit_study(
                 parent_model=baseline_model,
                 train_tasks=ret_train_causal,
                 replay_tasks=ret_replay_logic,
@@ -144,22 +163,14 @@ def run_phase3_validation_demo(
                 retention_panel=retention_panel,
                 extension_module=probe_mod,
                 seeds=(seed, seed + 17),
-                steps=max(16, steps_per_arm),
-                lr=4.5e-3,
+                steps=steps_per_arm,
+                lr=4.0e-3,
             )
-            # Pick the best retention-preserving mechanism that works with or without extensions
-            for r in retention_study["results"]:
-                if r["mechanism"] == retention_study["best_retention_preserving_mechanism"]:
-                    if r["mechanism"] != "frozen_parent_extension":
-                        selected_retention_mechanism = r["mechanism"]
-                    break
+            selected_retention_mechanism = str(combined_retention_study["best_general_mechanism_for_cycles"])
             orch.retention_mechanism = selected_retention_mechanism
 
-        # 5. Benchmark non-degenerate discovered activation against SiLU / GELU / Tanh (Section 5)
-        act_rec = orch.math_inventor.invent_activation(seed=seed, use_differentiable=False)
-        math_baseline_bench = orch.math_inventor.benchmark_activation_against_established(act_rec, seed=seed, steps=40)
-
-        # 6. Cycle 1 via lease-protected ContinuousResearchScheduler (matched K=2 search budgets!)
+        # 5. Cycle 1 via lease-protected ContinuousResearchScheduler (matched K=2 search budgets!)
+        cycle_steps = min(steps_per_arm, 20)
         c1_receipt = scheduler.run_bounded_tick(
             worker_id="public-cpu-worker-1",
             fn=lambda: orch.run_15_step_cycle(
@@ -170,7 +181,7 @@ def run_phase3_validation_demo(
                 retention_panel=retention_panel,
                 cycle_index=1,
                 seeds=(seed, seed + 17),
-                base_steps=steps_per_arm,
+                base_steps=cycle_steps,
                 train_per_domain=44,
                 run_compute_track=True,
                 include_destabilized_negative_control=True,
@@ -179,7 +190,7 @@ def run_phase3_validation_demo(
         ckpt1_path, ckpt1_sha = orch.save_checkpoint(parent_state_digest=baseline_digest)
         kb_digest_after_c1 = orch.knowledge.digest()
 
-        # 7. Graceful interruption & exact continuation in a BRAND-NEW Orchestrator instance for Cycle 2
+        # 6. Graceful interruption & exact continuation in a BRAND-NEW Orchestrator instance for Cycle 2
         resumed_orch = AutonomousResearchOrchestrator(
             work_dir=work_dir / "orch_resumed",
             budget=budget,
@@ -202,7 +213,7 @@ def run_phase3_validation_demo(
                 retention_panel=retention_panel,
                 cycle_index=2,
                 seeds=(seed, seed + 17),
-                base_steps=max(16, steps_per_arm - 2),
+                base_steps=max(14, cycle_steps - 2),
                 train_per_domain=44,
                 run_compute_track=False,
                 include_destabilized_negative_control=False,
@@ -217,7 +228,7 @@ def run_phase3_validation_demo(
         resumed_orch.restore_checkpoint(ckpt2_path, ckpt2_sha)
         require(resumed_orch.knowledge.digest() == kb_digest_after_c2, "Re-restore to Cycle 2 failed")
 
-        # 8. Verify 27-bank / 56-block VincentNativeLM compatibility + >617M scaling projection
+        # 7. Verify 27-bank / 56-block VincentNativeLM compatibility + >617M scaling projection
         top_prop_raw = c1_receipt["invented_proposals"][0]
         g_raw = top_prop_raw["arch_spec"]
         top_spec = ExpandableArchSpec(
@@ -239,7 +250,7 @@ def run_phase3_validation_demo(
             else None
         )
 
-        # 9. Export Phase 1/2 WorkIntegrationEnvelope & Actual-617M Experiment Packages (Tracks A–F)
+        # 8. Export primary-ownership integration envelope & Actual-617M Experiment Packages (Tracks A–F)
         envelope = resumed_orch.export_work_integration_envelope(
             scheduler_state=scheduler.state,
             checkpoint_refs=[
@@ -248,10 +259,13 @@ def run_phase3_validation_demo(
             ],
         )
         work_adapter = Phase12IntegrationAdapter(policy=strict_policy)
+        best_math_str = str(
+            (g_raw.get("math_stability_rule") or g_raw.get("math_activation") or {}).get("formula_str", "none")
+        )
         phase12_integration = work_adapter.export_integration_summary(
             best_retention_mechanism=selected_retention_mechanism,
             best_arch_graph_digest=top_spec.digest(),
-            best_math_formula=act_rec.program.formula_str,
+            best_math_formula=best_math_str,
         )
 
         fresh_panels_distinct = (
@@ -264,7 +278,7 @@ def run_phase3_validation_demo(
 
         receipt: Dict[str, Any] = {
             "schema": SCIENTIST_SCHEMA_VERSION,
-            "scope": "phase3_public_synthetic_cpu_validation",
+            "scope": "phase3_public_synthetic_cpu_combined_retention_validation",
             "frontier_creativity_claimed": False,
             "auto_promoted": False,
             "external_llm_api_used": False,
@@ -282,8 +296,9 @@ def run_phase3_validation_demo(
                 "final_state_digest": base_pretrain_rec.final_state_digest,
                 "wall_seconds": base_pretrain_rec.wall_seconds,
             },
-            "retention_and_acquisition_study": retention_study,
-            "math_activation_vs_established_benchmark": math_baseline_bench,
+            "prior_archived_negative_results": ARCHIVED_PRIOR_NEGATIVE_RESULTS,
+            "combined_retention_credit_study": combined_retention_study,
+            "selected_cycle_retention_mechanism": selected_retention_mechanism,
             "rejected_degenerate_math_count": len(orch.math_inventor.rejected_equations),
             "interruption_continuation_proof": {
                 "cycle1_checkpoint_sha256": ckpt1_sha,

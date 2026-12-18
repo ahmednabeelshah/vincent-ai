@@ -27,7 +27,7 @@ from .contracts import (
     Phase3Budget,
     WorkIntegrationEnvelope,
 )
-from .demo import run_phase3_validation_demo
+from .demo import ARCHIVED_PRIOR_NEGATIVE_RESULTS, run_phase3_validation_demo
 from .knowledge import KnowledgeEdge, ReplicationJustification, ScientificKnowledgeBase
 from .math_invention import (
     AdvancedMathInventor,
@@ -44,6 +44,7 @@ from .orchestrator import (
     ExperimentQueueItem,
 )
 from .programmes import ResearchProgrammeSpec, build_four_research_programmes, export_programmes_manifest
+from .queue_worker import run_worker_drain
 from .reasoning import (
     AutonomousScientificReasoner,
     DiscriminatingExperimentPlan,
@@ -52,7 +53,9 @@ from .reasoning import (
     compute_expected_information_gain,
 )
 from .retention_learning import (
+    COMBINED_RETENTION_MECHANISMS,
     RETENTION_MECHANISMS,
+    SINGLE_RETENTION_MECHANISMS,
     RetentionAndAcquisitionLab,
     RetentionMechanismReceipt,
     train_with_retention_mechanism,
@@ -106,6 +109,8 @@ __all__ = [
     "ComputeAlgorithmIR",
     "ComputeBenchmarkReceipt",
     "ComputeEngineeringLab",
+    "SINGLE_RETENTION_MECHANISMS",
+    "COMBINED_RETENTION_MECHANISMS",
     "RETENTION_MECHANISMS",
     "RetentionMechanismReceipt",
     "train_with_retention_mechanism",
@@ -121,11 +126,13 @@ __all__ = [
     "export_programmes_manifest",
     "ExperimentQueueItem",
     "DurableExperimentQueue",
+    "run_worker_drain",
     "AutonomousResearchOrchestrator",
     "ContinuousResearchScheduler",
     "PRIOR_VERIFIED_ACTUAL_RUNS",
     "IN_FLIGHT_PRIVATE_RUN_REFERENCE",
     "Actual617MExperimentPackage",
     "Phase12IntegrationAdapter",
+    "ARCHIVED_PRIOR_NEGATIVE_RESULTS",
     "run_phase3_validation_demo",
 ]

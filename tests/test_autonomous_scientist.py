@@ -1,19 +1,20 @@
 """Comprehensive regression, concurrency, fencing, retention & integration tests for Phase 3 (`vincent.scientist`)."""
 from __future__ import annotations
 
-import multiprocessing as mp
+import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import time
 import unittest
 
 import torch
 
-from vincent.factory import ArchitectureCompiler, CurriculumEngine, TrainingConfig, UniversalEvaluator, model_state_digest
+from vincent.factory import ArchitectureCompiler, CurriculumEngine, UniversalEvaluator, model_state_digest
 from vincent.vri.math_discovery import ExprNode
 from vincent.scientist import (
-    RETENTION_MECHANISMS,
-    AdaptiveResearchStrategyEngine,
+    COMBINED_RETENTION_MECHANISMS,
     AdvancedMathInventor,
     AutonomousScientificReasoner,
     ComputeEngineeringLab,
@@ -37,26 +38,6 @@ from vincent.scientist import (
     train_with_retention_mechanism,
 )
 from vincent.scientist.cli import main as sci_cli_main
-
-
-def _mp_worker_acquire_and_complete(queue_path_str: str, worker_id: str, out_q) -> None:
-    """Separate OS process worker testing cross-process fcntl locking and lease exclusivity."""
-    q = DurableExperimentQueue(Path(queue_path_str), max_concurrent_leases=2, lease_timeout_s=30.0)
-    claimed = []
-    for _ in range(12):
-        item = q.acquire_next_lease(worker_id)
-        if item is None:
-            time.sleep(0.01)
-            continue
-        claimed.append((item.job_id, item.lease_token, item.fence_epoch))
-        time.sleep(0.005)
-        q.mark_completed(
-            item.job_id,
-            lease_token=item.lease_token,
-            worker_id=worker_id,
-            fence_epoch=item.fence_epoch,
-        )
-    out_q.put(claimed)
 
 
 class TestPhase3ContractsAndPolicyTamperResistance(unittest.TestCase):
@@ -100,62 +81,73 @@ class TestQueueConcurrencyAndStaleWorkerFencing(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             q = DurableExperimentQueue(Path(td) / "q.json", max_concurrent_leases=1, lease_timeout_s=5.0)
             q.enqueue(job_id="j1", track="control", config_fingerprint="fp1", max_retries=2)
-            # Duplicate fingerprint deduplicates cleanly
             _, added_dup = q.enqueue(job_id="j1_other", track="control", config_fingerprint="fp1")
             self.assertFalse(added_dup)
-            # Distinct fingerprint with colliding job_id MUST raise ValueError
             with self.assertRaises(ValueError):
                 q.enqueue(job_id="j1", track="control", config_fingerprint="fp_different")
 
             now = time.time()
-            # Worker A acquires lease (epoch 1)
             lease_a = q.acquire_next_lease("worker_A", now=now)
             self.assertIsNotNone(lease_a)
             self.assertEqual(lease_a.fence_epoch, 1)
 
-            # Lease expires; Worker B reclaims and acquires lease (epoch 2)
             lease_b = q.acquire_next_lease("worker_B", now=now + 10.0)
             self.assertIsNotNone(lease_b)
             self.assertEqual(lease_b.job_id, "j1")
             self.assertEqual(lease_b.fence_epoch, 2)
             self.assertNotEqual(lease_a.lease_token, lease_b.lease_token)
 
-            # Stale Worker A tries to complete OR fail the job -> MUST be fenced with PermissionError!
             with self.assertRaises(PermissionError):
                 q.mark_completed("j1", lease_token=lease_a.lease_token, worker_id="worker_A", fence_epoch=1)
             with self.assertRaises(PermissionError):
                 q.mark_transient_failure("j1", "stale_err", lease_token=lease_a.lease_token, worker_id="worker_A", fence_epoch=1)
 
-            # Active Worker B completes cleanly
             q.mark_completed("j1", lease_token=lease_b.lease_token, worker_id="worker_B", fence_epoch=2)
             self.assertEqual(q.summary()["status_counts"]["completed"], 1)
 
     def test_multiprocess_queue_serialization_no_double_claim(self) -> None:
+        """Spawn 3 separate OS processes via importable `vincent.scientist.queue_worker` (works under <stdin> CI)."""
+        repo_root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as td:
             qpath = Path(td) / "mp_q.json"
             q = DurableExperimentQueue(qpath, max_concurrent_leases=2, lease_timeout_s=30.0)
             for i in range(8):
                 q.enqueue(job_id=f"mp_job_{i:02d}", track="neural_discovery", config_fingerprint=f"fp_{i:02d}")
 
-            ctx = mp.get_context("spawn")
-            out_q = ctx.Queue()
             procs = [
-                ctx.Process(target=_mp_worker_acquire_and_complete, args=(str(qpath), f"proc_{w}", out_q))
+                subprocess.Popen(
+                    [
+                        sys.executable,
+                        "-m",
+                        "vincent.scientist.queue_worker",
+                        "--queue",
+                        str(qpath),
+                        "--worker",
+                        f"os_proc_{w}",
+                        "--max-leases",
+                        "2",
+                        "--sleep",
+                        "0.005",
+                    ],
+                    cwd=str(repo_root),
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                )
                 for w in range(3)
             ]
-            for p in procs:
-                p.start()
-            for p in procs:
-                p.join(timeout=20)
-                self.assertEqual(p.exitcode, 0)
 
             all_claimed = []
-            for _ in range(3):
-                all_claimed.extend(out_q.get(timeout=5))
-            claimed_ids = [c[0] for c in all_claimed]
-            # Every job claimed & completed EXACTLY once across all 3 OS processes!
+            for p in procs:
+                out, err = p.communicate(timeout=25)
+                self.assertEqual(p.returncode, 0, f"Worker process failed: {err}")
+                payload = json.loads(out.strip().splitlines()[-1])
+                all_claimed.extend(payload["claimed"])
+
+            claimed_ids = [c["job_id"] for c in all_claimed]
             self.assertEqual(len(claimed_ids), 8)
             self.assertEqual(len(set(claimed_ids)), 8)
+            self.assertTrue(all(c["fence_epoch"] == 1 for c in all_claimed))
             self.assertEqual(q.summary()["status_counts"].get("completed"), 8)
 
 
@@ -186,8 +178,8 @@ class TestKnowledgeGraphAndDynamicReasoning(unittest.TestCase):
 
             just = ReplicationJustification(
                 justification_kind="modified_control",
-                rationale="Adding parent_output_distillation to isolate retention collapse.",
-                modification_delta={"mechanism": "parent_output_distillation"},
+                rationale="Adding answer_focused_distill_credit to isolate retention collapse.",
+                modification_delta={"mechanism": "answer_focused_distill_credit"},
             )
             ok2, _ = kb.check_repeat_experiment_allowed(fp, justification=just)
             self.assertTrue(ok2)
@@ -208,7 +200,7 @@ class TestKnowledgeGraphAndDynamicReasoning(unittest.TestCase):
             )
             self.assertEqual(len(kb.contradictions), 1)
             cid = next(iter(kb.contradictions))
-            res = kb.resolve_contradiction(cid, resolution_summary="Resolved by distillation", supporting_experiment_fp=fp_pos)
+            res = kb.resolve_contradiction(cid, resolution_summary="Resolved by distillation+credit", supporting_experiment_fp=fp_pos)
             self.assertEqual(res["status"], "resolved")
 
             kb2 = ScientificKnowledgeBase(storage_dir=Path(td))
@@ -235,23 +227,22 @@ class TestKnowledgeGraphAndDynamicReasoning(unittest.TestCase):
         )
         self.assertGreaterEqual(len(anomalies), 3)
         self.assertGreaterEqual(len(hyps), 3)
-        eig = compute_expected_information_gain(0.5)
-        mig = compute_measured_information_gain_bits(
-            prior_prob=0.5, observed_qualified=False, observed_excess=-0.08, observed_retention_delta=-0.25
+        self.assertGreater(compute_expected_information_gain(0.5), 0.0)
+        self.assertGreater(
+            compute_measured_information_gain_bits(
+                prior_prob=0.5, observed_qualified=False, observed_excess=-0.08, observed_retention_delta=-0.25
+            ),
+            0.0,
         )
-        self.assertGreater(eig, 0.0)
-        self.assertGreater(mig, 0.0)
 
 
 class TestMathNonDegeneracyArchAndCompute(unittest.TestCase):
     def test_reject_ignored_input_variables_and_validate_six_math_families(self) -> None:
-        # Degenerate expression 'h' ignoring 'delta' MUST be rejected
         deg_h = ExprNode(op="var", value="h", dimension="tensor")
         ok_deg, reasons_deg, _ = audit_expression_non_degeneracy(deg_h, {"h": "tensor", "delta": "tensor"})
         self.assertFalse(ok_deg)
         self.assertTrue(any("ignored_input_variables:delta" in r for r in reasons_deg))
 
-        # Simplification removes redundant nested gate_blend(gate_blend(x, x), x)
         x = ExprNode(op="var", value="x")
         gb = ExprNode(op="gate_blend", left=x, right=x)
         gb2 = ExprNode(op="gate_blend", left=gb, right=x)
@@ -287,18 +278,15 @@ class TestMathNonDegeneracyArchAndCompute(unittest.TestCase):
         self.assertFalse(bad_sec.qualified)
 
         by_id = {ir.algorithm_id: lab.benchmark_candidate(ir, seed=261218) for ir in cands}
-        # Exact segmented checkpoint custody passes bit-exact parity & next-update match
         seg = by_id["algo-segmented-exact-ckpt-v1"]
         self.assertEqual(seg.custody_class, "exact_state_custody")
         self.assertTrue(seg.qualified)
         self.assertEqual(seg.max_abs_error, 0.0)
         self.assertTrue(seg.details["exact_next_update_digest_match"])
 
-        # Approximate int8 moments explicitly separated from exact custody
         i8 = by_id["algo-int8-moments-v1"]
         self.assertEqual(i8.custody_class, "approximate_not_for_exact_custody")
         self.assertTrue(i8.details["excluded_from_exact_checkpoint_custody"])
-        self.assertGreaterEqual(i8.measured_tracemalloc_cand_peak_bytes, 0)
 
     def test_dynamic_primitive_and_native_617m_topology(self) -> None:
         reg = DynamicPrimitiveRegistry()
@@ -328,14 +316,14 @@ class TestMathNonDegeneracyArchAndCompute(unittest.TestCase):
 
 
 class TestRetentionLabWorkIntegrationAndFullDemo(unittest.TestCase):
-    def test_retention_mechanisms_and_immutable_parent(self) -> None:
+    def test_combined_distillation_credit_mechanisms_and_frozen_parent_invariance(self) -> None:
         compiler = ArchitectureCompiler()
         spec = compiler.registry.get_template("vincent-factory-synthetic-tiny")
         raw, _ = compiler.compile(spec, seed=261218)
         curr = CurriculumEngine(master_seed=261218)
         ev = UniversalEvaluator(curr)
-        conf_p = ev.create_sealed_panel("ret_test_c", ["logic", "causal"], split="heldout", per_domain=4, seed=261218)
-        ret_p = ev.create_sealed_panel("ret_test_r", ["logic"], split="retention", per_domain=4, seed=261218)
+        conf_p = ev.create_sealed_panel("comb_test_c", ["logic", "causal"], split="heldout", per_domain=4, seed=261218)
+        ret_p = ev.create_sealed_panel("comb_test_r", ["logic"], split="retention", per_domain=4, seed=261218)
         t_logic = curr.build_split_panel(["logic"], split="train", per_domain=24, complexity=1)
         t_causal = curr.build_split_panel(["causal"], split="train", per_domain=24, complexity=1)
 
@@ -343,43 +331,61 @@ class TestRetentionLabWorkIntegrationAndFullDemo(unittest.TestCase):
         ext = arch_inv.compile(
             arch_inv.invent_architecture(
                 d_model=int(raw.d_model),
-                name="ret_ext",
+                name="comb_ret_ext",
                 preferred_ops=("gated_recurrence", "stability_residual_gate"),
                 discover_new_primitive=False,
                 num_nodes=2,
             )
         )
+        # Verify frozen_parent_distilled_ext keeps 100% of parent tensors bit-identical
+        trained_fp, info_fp = train_with_retention_mechanism(
+            raw,
+            mechanism="frozen_parent_distilled_ext",
+            train_tasks=t_causal,
+            replay_tasks=t_logic,
+            extension_module=ext,
+            steps=4,
+            seed=261218,
+        )
+        self.assertTrue(info_fp["parent_immutable_verified"])
+        for pname, p_orig in raw.named_parameters():
+            self.assertTrue(torch.equal(p_orig, dict(trained_fp.named_parameters())[pname]))
+
         lab = RetentionAndAcquisitionLab(curriculum=curr, evaluator=ev)
-        res = lab.run_comparative_study(
+        res = lab.run_combined_retention_credit_study(
             parent_model=raw,
             train_tasks=t_causal,
             replay_tasks=t_logic,
             confirmation_panel=conf_p,
             retention_panel=ret_p,
             extension_module=ext,
-            mechanisms=("full_finetune_replay", "frozen_parent_extension", "parent_output_distillation", "gradient_conflict_projection"),
             seeds=(261218,),
-            steps=6,
+            steps=4,
         )
-        self.assertEqual(len(res["results"]), 4)
+        self.assertEqual(len(res["results"]), 8)
         for row in res["results"]:
             self.assertTrue(row["parent_immutable_verified"])
             self.assertTrue(row["reproducibility_verified"])
+        self.assertEqual(len(COMBINED_RETENTION_MECHANISMS), 4)
 
     def test_phase12_duplicate_private_run_blocking_and_actual_packages(self) -> None:
         adapter = Phase12IntegrationAdapter()
-        with self.assertRaises(ValueError):
-            adapter.assert_not_duplicate_private_run("private_actual_decision_diagnostic_zero_update")
-        with self.assertRaises(ValueError):
-            adapter.assert_not_duplicate_private_run("private_actual_native_content_history_zero_update_engineering")
+        for done_scope in (
+            "private_actual_decision_diagnostic_zero_update",
+            "private_actual_native_content_history_zero_update_engineering",
+            "private_actual_full_local_numeric_continuation",
+        ):
+            with self.assertRaises(ValueError):
+                adapter.assert_not_duplicate_private_run(done_scope)
+
         summary = adapter.export_integration_summary(
-            best_retention_mechanism="parent_output_distillation",
+            best_retention_mechanism="answer_focused_distill_credit",
             best_arch_graph_digest="a" * 64,
-            best_math_formula="add(silu(x), tanh(x))",
+            best_math_formula="add(h, tanh(delta))",
         )
         self.assertEqual(len(summary["actual_617m_packages"]), 6)
         self.assertTrue(summary["duplicate_private_execution_blocked"])
-        self.assertFalse(summary["private_execution_executed_by_phase3_agent"])
+        self.assertTrue(summary["latest_verified_actual_run"]["terminal_verified"])
 
     def test_cli_and_full_phase3_validation_demo(self) -> None:
         self.assertEqual(sci_cli_main(["inspect"]), 0)

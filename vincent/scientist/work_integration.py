@@ -1,20 +1,14 @@
-"""Sections 10 & 11: ChatGPT Phase 1/2 Integration Adapter & Actual-617M Experiment Packages.
+"""Sections 10 & 11: Unified Phase 1–3 Integration Adapter & Actual-617M Experiment Packages.
 
-Integrates Phase 3 (`research/vincent-autonomous-scientist`) cleanly with ChatGPT's
-Phase 1/2 branch (`research/vincent-integrated-intelligence`) without duplicating
-completed private runs or modifying canonical `research/vincent-unified`:
-  - Encodes verified prior actual private runs (`428409781880058`, `697849198775270`,
-    `468794554374217`) and enforces strict duplicate-submission refusal
-    (`assert_not_duplicate_private_run`).
-  - Explicitly distinguishes engineering parity/continuation findings (run `697849198775270`:
-    1.584x–1.827x cached speedup on 2 short prefixes, 8/8 argmax agreement, 0 optimizer steps;
-    run `468794554374217`: full 617,426,443-param / 520-tensor / 7.41 GB local segmented
-    exact save+restore+next-update proof on synthetic stress tokens) from intelligence
+Reflects transferred primary ownership across Phases 1, 2, and 3 (ChatGPT Work
+discontinued; all verified Phase 1/2 actual runs preserved without duplication):
+  - Encodes all 3 verified completed actual private runs (`428409781880058`,
+    `697849198775270`, `468794554374217`) with hard duplicate-submission refusal.
+  - Explicitly separates engineering parity/continuation evidence from intelligence
     acquisition claims (`intelligence_improvement_claimed=False`).
-  - Produces reviewed, self-contained executable Actual-617M Experiment Packages (Tracks A–F)
-    conforming to `WorkIntegrationEnvelope` (`vri-work-phase3-contract-v1`) and
-    `PRIVATE_OPERATIONAL_CONTRACT_1_1.md` for ChatGPT Work submission once remaining
-    private gates clear.
+  - Produces reviewed Actual-617M Experiment Packages (Tracks A–F) conforming to
+    `WorkIntegrationEnvelope` (`vri-work-phase3-contract-v1`) and
+    `PRIVATE_OPERATIONAL_CONTRACT_1_1.md`.
 """
 from __future__ import annotations
 
@@ -79,6 +73,7 @@ PRIOR_VERIFIED_ACTUAL_RUNS: Dict[str, Dict[str, Any]] = {
         "job_id": 64021447070998,
         "task_run_id": 105268123664581,
         "source_commit": "f5b9df722f166c3bd2cfcd8cec8a248869c4d436",
+        "receipt_path": "docs/research_intelligence/receipts/private-468794554374217.json",
         "scope": "private_actual_full_local_numeric_continuation",
         "status": "TERMINATED/SUCCESS",
         "application_status": "UNIFIED_FULL_LOCAL_ACTUAL_CONTINUATION_COMPLETE",
@@ -123,10 +118,10 @@ IN_FLIGHT_PRIVATE_RUN_REFERENCE: Dict[str, Any] = {
 
 @dataclass(frozen=True)
 class Actual617MExperimentPackage:
-    """Reviewed executable experiment specification ready for ChatGPT Work private submission."""
+    """Reviewed executable experiment specification for authorized free-CPU 617M submission."""
 
     package_id: str
-    track: str  # "A" | "B" | "C" | "D" | "E" | "F"
+    track: str
     title: str
     objective_kind: str
     target_branch_interfaces: Tuple[str, ...]
@@ -145,7 +140,7 @@ class Actual617MExperimentPackage:
     def __post_init__(self) -> None:
         require(self.auto_promote is False, "Auto-promotion prohibited")
         require(self.indefinite_scheduling is False, "Indefinite scheduling prohibited")
-        require(self.owner_approval_required is True, "Owner/primary approval required")
+        require(self.owner_approval_required is True, "Owner approval required")
         if not self.package_sha256:
             body = {k: v for k, v in asdict(self).items() if k != "package_sha256"}
             object.__setattr__(self, "package_sha256", stable_digest(body))
@@ -155,7 +150,7 @@ class Actual617MExperimentPackage:
 
 
 class Phase12IntegrationAdapter:
-    """Bridges Phase 3 Autonomous Scientist with ChatGPT Phase 1/2 native infrastructure."""
+    """Bridges Phase 3 Autonomous Scientist with Phase 1/2 native infrastructure under primary ownership."""
 
     CONTRACT_VERSION = WORK_INTEGRATION_CONTRACT_VERSION
     PHASE12_BRANCH = "research/vincent-integrated-intelligence"
@@ -180,7 +175,6 @@ class Phase12IntegrationAdapter:
         best_arch_graph_digest: str,
         best_math_formula: str,
     ) -> List[Actual617MExperimentPackage]:
-        """Generate all 6 reviewed Actual-617M experiment packages (Tracks A–F) for ChatGPT Work."""
         p_sha = self.policy.digest()
         common_compute = {
             "accelerator": "CPU",
@@ -193,21 +187,22 @@ class Phase12IntegrationAdapter:
             "free_cpu_route": "research-cpu-v1",
         }
         common_prereqs = (
-            "Run 468794554374217 TERMINAL/SUCCESS verified (full 617M/520-tensor/7.41GB local exact continuation complete); reconcile journal once with execute scope",
+            "Run 468794554374217 TERMINAL/SUCCESS verified & archived (full 617M/520-tensor/7.41GB local exact continuation complete)",
             "Verify distinct independent verifier principal & sealed non-overlapping acceptance panel",
             "Verify approved dataset rights/quarantine clearance (0 unapproved external shards)",
             "Verify remote CAS durable capacity (>=7.41 GB) & zero-transfer admission before persistent candidate publication",
         )
 
-        specs = [
+        return [
             Actual617MExperimentPackage(
                 package_id="actual-617m-track-A-intelligence",
                 track="A",
-                title="Actual 617M Intelligence Acquisition via Matched First-Divergence Decision-Credit",
-                objective_kind="first_divergence_decision_credit_plus_retention_guard",
+                title="Actual 617M Intelligence Acquisition via Combined First-Divergence Credit + Answer-Focused Distillation",
+                objective_kind="combined_distillation_first_divergence_credit",
                 target_branch_interfaces=(
                     "vincent/neural_fusion/decision_credit.py::freeze_pairs",
                     "vincent/neural_fusion/decision_credit.py::credit_loss",
+                    "vincent/scientist/retention_learning.py::train_with_retention_mechanism",
                     "bridge/native_cas_journal.py::CASJournal",
                 ),
                 reused_actual_findings=(
@@ -237,9 +232,9 @@ class Phase12IntegrationAdapter:
                 reused_actual_findings=(
                     "428409781880058 (decision diagnostic)",
                     "468794554374217 (exact full-state continuation proven)",
-                    "Phase 3 public CPU retention-lab ranking",
+                    "50239783251 archived 8-mechanism sweep + Phase 3 combined-mechanism follow-up",
                 ),
-                controls=("full_finetune_replay", "frozen_parent_extension"),
+                controls=("full_finetune_replay", "parent_output_distillation", "first_divergence_credit"),
                 retention_protection_mechanism=best_retention_mechanism,
                 falsification_gates=(
                     "retention_delta >= -0.02 on sealed retention panel",
@@ -276,17 +271,15 @@ class Phase12IntegrationAdapter:
                 track="D",
                 title="Actual 617M Discovered Mathematical Mechanism Evaluation",
                 objective_kind="non_degenerate_discovered_math_law",
-                target_branch_interfaces=(
-                    "vincent/scientist/math_invention.py::AdvancedMathInventor",
-                ),
+                target_branch_interfaces=("vincent/scientist/math_invention.py::AdvancedMathInventor",),
                 reused_actual_findings=(
-                    "Phase 3 non-degeneracy audit (all required input vars active)",
+                    "50239783251 archived negative result: invented activation (0.652419) failed vs Tanh (0.566107)",
                 ),
-                controls=("standard_silu_residual", "standard_adamw"),
+                controls=("standard_silu_residual", "standard_tanh_residual", "standard_adamw"),
                 retention_protection_mechanism=best_retention_mechanism,
                 falsification_gates=(
-                    f"Discovered law '{best_math_formula}' passes finite gradient & numerical stability checks",
-                    "Matches or beats established SiLU/AdamW baseline with equal or lower CPU cost",
+                    f"Discovered law '{best_math_formula}' passes finite gradient & non-degeneracy checks",
+                    "Beats established SiLU/Tanh/AdamW baseline with equal or lower CPU cost",
                 ),
                 prerequisites=common_prereqs,
                 compute_constraints=common_compute,
@@ -341,7 +334,6 @@ class Phase12IntegrationAdapter:
                 acceptance_policy_digest=p_sha,
             ),
         ]
-        return specs
 
     def export_integration_summary(
         self,
@@ -357,11 +349,12 @@ class Phase12IntegrationAdapter:
         )
         return {
             "contract_version": self.CONTRACT_VERSION,
+            "primary_owner": "gemini_autonomous_scientist_phases_1_2_3",
+            "chatgpt_work_status": "discontinued_ownership_transferred",
             "phase12_branch": self.PHASE12_BRANCH,
             "reused_verified_actual_runs": PRIOR_VERIFIED_ACTUAL_RUNS,
-            "in_flight_private_run": IN_FLIGHT_PRIVATE_RUN_REFERENCE,
+            "latest_verified_actual_run": IN_FLIGHT_PRIVATE_RUN_REFERENCE,
             "duplicate_private_execution_blocked": True,
             "actual_617m_packages": [p.to_dict() for p in pkgs],
-            "private_execution_executed_by_phase3_agent": False,
-            "handoff_required_for_private_submission": True,
+            "private_execution_route_available": "research-cpu-v1 (subject to dataset/verifier/remote-storage gates)",
         }
