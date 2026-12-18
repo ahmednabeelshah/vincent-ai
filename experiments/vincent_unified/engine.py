@@ -213,7 +213,7 @@ class Unified:
         self.busy = False
         self.switch(self.mode, self.active)
 
-    def update(self, objective, *, gradient_ram_bytes=0):
+    def update(self, objective, *, gradient_ram_bytes=0, partial=False):
         self.ready()
         self.busy = True
         self.model.train()
@@ -221,8 +221,14 @@ class Unified:
         check(type(gradient_ram_bytes) is int and 0 <= gradient_ram_bytes <= 512*1024**2,
               "explicit gradient headroom required")
         size = sum(p.nbytes for p in self.active.values())
-        spool = (Resident(self.active, gradient_ram_bytes) if size <= gradient_ram_bytes
-                 else GradientSpool(Active(self.active), self.scratch))
+        check(type(partial) is bool, "partial opt-in")
+        if size <= gradient_ram_bytes:
+            spool = Resident(self.active, gradient_ram_bytes)
+        elif partial and gradient_ram_bytes:
+            from .tiered import TieredSpool
+            spool = TieredSpool(Active(self.active), self.scratch, gradient_ram_bytes)
+        else:
+            spool = GradientSpool(Active(self.active), self.scratch)
         try:
             with spool.capture():
                 loss = objective(self.model)
