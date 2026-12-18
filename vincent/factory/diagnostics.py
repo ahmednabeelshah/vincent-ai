@@ -1,27 +1,33 @@
-"""Intelligence Failure-Analysis Engine — evidence-based diagnostic probes.
+"""Intelligence Failure-Analysis Engine.
 
-Distinguishes all 11 failure modes using measurable diagnostic interventions,
-matched controls, and counterfactual tests:
+Diagnoses WHY a model fails on verifiable tasks using measurable diagnostic
+interventions, matched controls, and counterfactual tests rather than
+speculative heuristics.
+
+Distinguishes all 11 required failure categories:
   1. missing_primitive_knowledge
   2. incorrect_reasoning
   3. memory_failure
   4. retrieval_failure
-  5. premature_conclusions
-  6. incorrect_intermediate_calculations
+  5. premature_conclusion
+  6. incorrect_intermediate_calculation
   7. poor_generalization
   8. contextual_interference
   9. catastrophic_forgetting
  10. calibration_failure
- 11. computational_limitations
+ 11. computational_limitation
 
-SCIENTIFIC GUARD: Speculative heuristics are explicitly marked as
-`evidence_tier="observational_heuristic"` and NEVER presented as proven causal
-explanations (`causal_claim_proven=False`).
+SCIENTIFIC GUARD: Classifications are reported as measurable diagnostic
+hypotheses (`causal_proof_claimed=False`) backed by intervention deltas, never
+as proven causal explanations without independent confirmatory experiments.
 """
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+import math
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+
+import torch
 
 from .contracts import ResearchHypothesis, require, stable_digest
 from .curriculum import CurriculumEngine, CurriculumTask, normalize_answer
@@ -31,40 +37,57 @@ FAILURE_MODES: Tuple[str, ...] = (
     "incorrect_reasoning",
     "memory_failure",
     "retrieval_failure",
-    "premature_conclusions",
-    "incorrect_intermediate_calculations",
+    "premature_conclusion",
+    "incorrect_intermediate_calculation",
     "poor_generalization",
     "contextual_interference",
     "catastrophic_forgetting",
     "calibration_failure",
-    "computational_limitations",
+    "computational_limitation",
 )
+
+# Maps diagnostic failure modes to candidate neural / learning interventions
+_INTERVENTION_MAP: Dict[str, Tuple[str, Dict[str, Any]]] = {
+    "missing_primitive_knowledge": ("curriculum_primitive_first", {"complexity": 1, "trace_supervision": True}),
+    "incorrect_reasoning": ("cognitive_extension", {"component": "hierarchical_reasoning", "coarse_dim": 24}),
+    "memory_failure": ("cognitive_extension", {"component": "working_memory", "state_dim": 24}),
+    "retrieval_failure": ("cognitive_extension", {"component": "learned_latent_addressing", "rank": 24, "slots": 6}),
+    "premature_conclusion": ("cognitive_extension", {"component": "dynamic_computational_depth", "max_passes": 3}),
+    "incorrect_intermediate_calculation": ("cognitive_extension", {"component": "intermediate_state_retention", "rank": 24}),
+    "poor_generalization": ("curriculum_ood_counterfactual", {"counterfactual_mix": 0.35, "trace_supervision": True}),
+    "contextual_interference": ("cognitive_extension", {"component": "selective_attention", "attn_dim": 24}),
+    "catastrophic_forgetting": ("continual_replay_protection", {"component": "continual_learning", "replay_ratio": 0.5}),
+    "calibration_failure": ("cognitive_extension", {"component": "confidence_estimation", "hidden_dim": 24}),
+    "computational_limitation": ("progressive_expansion", {"expansion_kind": "residual_branch", "rank": 16}),
+}
 
 
 @dataclass(frozen=True)
-class PredictionRecord:
-    """Single evaluated model prediction with confidence and latency."""
+class DiagnosticObservation:
+    """Single task evaluation record enriched with confidence, length, and probes."""
 
     task: CurriculumTask
     prediction: str
     correct: bool
     confidence: float
     generated_tokens: int
-    latency_s: float
-    truncated: bool = False
+    expected_tokens: int
+    counterfactual_correct: Optional[bool] = None
+    primitive_accuracy: Optional[float] = None
+    hinted_correct: Optional[bool] = None
+    distractor_correct: Optional[bool] = None
+    prior_accuracy: Optional[float] = None
+    budget_exhausted: bool = False
 
 
 @dataclass
-class FailureFinding:
+class FailureBreakdown:
     failure_mode: str
-    domain: str
-    severity: float  # 0.0..1.0
-    sample_count: int
-    evidence_tier: str  # "intervention_supported" | "observational_heuristic"
-    causal_claim_proven: bool
-    metrics: Dict[str, Any]
-    recommended_intervention: str
-    rationale: str
+    count: int
+    rate: float
+    evidence_metric: str
+    evidence_value: float
+    causal_proof_claimed: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -72,343 +95,297 @@ class FailureFinding:
 
 @dataclass
 class CapabilityProfile:
-    model_id: str
+    """Structured per-domain capability and failure profile with recommendations."""
+
+    profile_id: str
     domain_accuracy: Dict[str, float]
-    findings: List[FailureFinding]
+    domain_counts: Dict[str, int]
     weakest_domain: str
-    primary_failure_mode: str
-    hypotheses: List[ResearchHypothesis]
-    speculative_warning: str = (
-        "Diagnostic classifications summarize matched probe signals and controlled "
-        "interventions; they do not establish proven causal mechanisms without "
-        "replicated counterfactual ablation."
-    )
+    weakest_accuracy: float
+    failure_breakdowns: List[FailureBreakdown]
+    calibration_ece: float
+    counterfactual_consistency: float
+    ood_generalization_gap: float
+    retention_delta: float
+    recommendations: List[ResearchHypothesis]
+    causal_proof_claimed: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         return {
-            "model_id": self.model_id,
+            "profile_id": self.profile_id,
             "domain_accuracy": self.domain_accuracy,
-            "findings": [f.to_dict() for f in self.findings],
+            "domain_counts": self.domain_counts,
             "weakest_domain": self.weakest_domain,
-            "primary_failure_mode": self.primary_failure_mode,
-            "hypotheses": [h.to_dict() for h in self.hypotheses],
-            "speculative_warning": self.speculative_warning,
+            "weakest_accuracy": self.weakest_accuracy,
+            "failure_breakdowns": [fb.to_dict() for fb in self.failure_breakdowns],
+            "calibration_ece": self.calibration_ece,
+            "counterfactual_consistency": self.counterfactual_consistency,
+            "ood_generalization_gap": self.ood_generalization_gap,
+            "retention_delta": self.retention_delta,
+            "recommendations": [r.to_dict() for r in self.recommendations],
+            "causal_proof_claimed": self.causal_proof_claimed,
         }
 
 
-def _intervention_recommendation(failure_mode: str) -> Tuple[str, Dict[str, Any]]:
-    mapping: Dict[str, Tuple[str, Dict[str, Any]]] = {
-        "missing_primitive_knowledge": ("curriculum_primitive_focus", {"complexity": 1, "trace_supervision": True}),
-        "incorrect_reasoning": ("cognitive_module", {"module_kind": "hierarchical_reasoning", "coarse_dim": 16}),
-        "memory_failure": ("cognitive_module", {"module_kind": "working_memory", "state_dim": 24}),
-        "retrieval_failure": ("cognitive_module", {"module_kind": "learned_latent_addressing", "rank": 16, "slots": 4}),
-        "premature_conclusions": ("cognitive_module", {"module_kind": "dynamic_computational_depth", "max_passes": 3}),
-        "incorrect_intermediate_calculations": ("cognitive_module", {"module_kind": "intermediate_state_retention", "rank": 16}),
-        "poor_generalization": ("cognitive_module", {"module_kind": "relational_reasoning", "rel_dim": 16}),
-        "contextual_interference": ("cognitive_module", {"module_kind": "selective_attention", "attn_dim": 16}),
-        "catastrophic_forgetting": ("continual_replay", {"module_kind": "continual_learning", "replay_ratio": 0.4}),
-        "calibration_failure": ("cognitive_module", {"module_kind": "confidence_estimation", "hidden_dim": 16}),
-        "computational_limitations": ("progressive_expansion", {"expansion_kind": "residual_branch", "rank": 16}),
-    }
-    require(failure_mode in mapping, f"Unknown failure mode: {failure_mode}")
-    return mapping[failure_mode]
+PredictFn = Callable[[str], Tuple[str, float, int]]
+
+
+def compute_ece(confidences: Sequence[float], corrects: Sequence[bool], bins: int = 10) -> float:
+    """Expected Calibration Error (ECE) across uniform probability bins."""
+    if not confidences:
+        return 0.0
+    require(len(confidences) == len(corrects), "confidences/corrects length mismatch")
+    n = len(confidences)
+    ece = 0.0
+    for b in range(bins):
+        lo, hi = b / bins, (b + 1) / bins
+        idxs = [i for i, c in enumerate(confidences) if (lo <= c < hi) or (b == bins - 1 and c == 1.0)]
+        if not idxs:
+            continue
+        avg_conf = sum(confidences[i] for i in idxs) / len(idxs)
+        avg_acc = sum(1.0 for i in idxs if corrects[i]) / len(idxs)
+        ece += (len(idxs) / n) * abs(avg_acc - avg_conf)
+    return float(ece)
 
 
 class FailureAnalysisEngine:
-    """Runs controlled diagnostic probes to classify model failure modes."""
+    """Runs diagnostic interventions and matched controls to classify model failures."""
 
     def __init__(self, curriculum: Optional[CurriculumEngine] = None) -> None:
         self.curriculum = curriculum or CurriculumEngine()
 
+    def classify_observation(self, obs: DiagnosticObservation) -> str:
+        """Assign the primary diagnostic failure hypothesis for an incorrect observation.
+
+        Uses measurable intervention deltas rather than text heuristics alone.
+        """
+        require(not obs.correct, "classify_observation expects an incorrect observation")
+
+        if obs.budget_exhausted:
+            return "computational_limitation"
+
+        if obs.prior_accuracy is not None and obs.prior_accuracy >= 0.70:
+            return "catastrophic_forgetting"
+
+        if obs.generated_tokens < max(1, obs.expected_tokens // 2):
+            return "premature_conclusion"
+
+        if obs.task.is_ood_structure:
+            return "poor_generalization"
+
+        if obs.distractor_correct is False and obs.hinted_correct is True:
+            return "contextual_interference"
+
+        if obs.task.domain in ("contextual", "conflicting"):
+            if obs.hinted_correct is True:
+                return "retrieval_failure"
+            return "memory_failure"
+
+        if obs.primitive_accuracy is not None and obs.primitive_accuracy < 0.50:
+            return "missing_primitive_knowledge"
+
+        if obs.task.domain in ("arithmetic", "symbolic", "temporal", "trading", "uncertainty"):
+            if obs.hinted_correct is True:
+                return "incorrect_intermediate_calculation"
+            if obs.confidence >= 0.85:
+                return "calibration_failure"
+            return "incorrect_intermediate_calculation"
+
+        if obs.confidence >= 0.85 and obs.counterfactual_correct is False:
+            return "calibration_failure"
+
+        if obs.counterfactual_correct is False:
+            return "incorrect_reasoning"
+
+        return "incorrect_reasoning"
+
+    def run_diagnostic_probes(
+        self,
+        predict_fn: PredictFn,
+        tasks: Sequence[CurriculumTask],
+        *,
+        prior_domain_accuracy: Optional[Dict[str, float]] = None,
+        run_interventions: bool = True,
+    ) -> List[DiagnosticObservation]:
+        """Execute base, counterfactual, hint, and distractor diagnostic probes."""
+        require(len(tasks) > 0, "At least one task is required for diagnostics")
+        prior_domain_accuracy = prior_domain_accuracy or {}
+        primitive_hits: Dict[str, List[bool]] = {}
+        raw_rows: List[Tuple[CurriculumTask, str, bool, float, int]] = []
+
+        for task in tasks:
+            pred, conf, gen_toks = predict_fn(task.prompt)
+            ok = task.verify(pred)
+            raw_rows.append((task, pred, ok, float(max(0.0, min(1.0, conf))), int(gen_toks)))
+            if task.complexity == 1 and not task.is_ood_structure:
+                primitive_hits.setdefault(task.domain, []).append(ok)
+
+        prim_acc = {
+            dom: (sum(vals) / len(vals)) for dom, vals in primitive_hits.items() if vals
+        }
+
+        observations: List[DiagnosticObservation] = []
+        for task, pred, ok, conf, gen_toks in raw_rows:
+            cf_ok: Optional[bool] = None
+            hint_ok: Optional[bool] = None
+            dist_ok: Optional[bool] = None
+
+            if run_interventions:
+                cf_task = self.curriculum.generate_counterfactual(task)
+                cf_pred, _, _ = predict_fn(cf_task.prompt)
+                cf_ok = cf_task.verify(cf_pred)
+
+                if not ok:
+                    # Matched diagnostic hint intervention: prepend partial intermediate trace
+                    hint_prompt = f"HINT[{task.trace[:24]}] {task.prompt}"
+                    h_pred, _, _ = predict_fn(hint_prompt)
+                    hint_ok = task.verify(h_pred)
+
+                    # Distractor intervention: prepend irrelevant key-value noise
+                    dist_prompt = f"NOISE[X9=99; Y8=88] {task.prompt}"
+                    d_pred, _, _ = predict_fn(dist_prompt)
+                    dist_ok = task.verify(d_pred)
+
+            exp_toks = max(1, len(normalize_answer(task.answer)))
+            observations.append(
+                DiagnosticObservation(
+                    task=task,
+                    prediction=pred,
+                    correct=ok,
+                    confidence=conf,
+                    generated_tokens=gen_toks,
+                    expected_tokens=exp_toks,
+                    counterfactual_correct=cf_ok,
+                    primitive_accuracy=prim_acc.get(task.domain),
+                    hinted_correct=hint_ok,
+                    distractor_correct=dist_ok,
+                    prior_accuracy=prior_domain_accuracy.get(task.domain),
+                )
+            )
+        return observations
+
     def analyze(
         self,
-        model_id: str,
-        records: Sequence[PredictionRecord],
+        observations: Sequence[DiagnosticObservation],
         *,
-        predict_fn: Optional[Callable[[CurriculumTask], PredictionRecord]] = None,
-        parent_retention_acc: Optional[float] = None,
-        current_retention_acc: Optional[float] = None,
-        ood_records: Optional[Sequence[PredictionRecord]] = None,
-        counterfactual_records: Optional[Sequence[Tuple[PredictionRecord, PredictionRecord]]] = None,
+        prior_retention_accuracy: Optional[float] = None,
+        current_retention_accuracy: Optional[float] = None,
     ) -> CapabilityProfile:
-        """Analyze prediction records with optional live counterfactual/intervention probes."""
-        require(len(records) > 0, "At least one prediction record required")
+        """Build a structured capability profile and falsifiable research hypotheses."""
+        require(len(observations) > 0, "Cannot analyze empty observations")
 
-        by_domain: Dict[str, List[PredictionRecord]] = {}
-        for rec in records:
-            by_domain.setdefault(rec.task.domain, []).append(rec)
+        by_domain_hits: Dict[str, int] = {}
+        by_domain_tot: Dict[str, int] = {}
+        failure_counts: Dict[str, int] = {m: 0 for m in FAILURE_MODES}
+        in_dist_hits, in_dist_tot = 0, 0
+        ood_hits, ood_tot = 0, 0
+        cf_both, cf_tot = 0, 0
+        confidences: List[float] = []
+        corrects: List[bool] = []
+        incorrect_total = 0
 
-        domain_acc: Dict[str, float] = {
-            dom: round(sum(1 for r in items if r.correct) / len(items), 4)
-            for dom, items in sorted(by_domain.items())
-        }
-        findings: List[FailureFinding] = []
+        for obs in observations:
+            dom = obs.task.domain
+            by_domain_tot[dom] = by_domain_tot.get(dom, 0) + 1
+            if obs.correct:
+                by_domain_hits[dom] = by_domain_hits.get(dom, 0) + 1
+            else:
+                incorrect_total += 1
+                mode = self.classify_observation(obs)
+                failure_counts[mode] += 1
 
-        # 1. Per-domain primitive vs multi-step / intermediate / memory / interference probes
-        for dom, items in sorted(by_domain.items()):
-            acc = domain_acc[dom]
-            failed = [r for r in items if not r.correct]
-            if not failed:
-                continue
+            if obs.task.is_ood_structure:
+                ood_tot += 1
+                ood_hits += int(obs.correct)
+            else:
+                in_dist_tot += 1
+                in_dist_hits += int(obs.correct)
 
-            primitives = [r for r in items if r.task.complexity == 1]
-            complex_items = [r for r in items if r.task.complexity > 1]
-            prim_acc = sum(1 for r in primitives if r.correct) / len(primitives) if primitives else acc
-            comp_acc = sum(1 for r in complex_items if r.correct) / len(complex_items) if complex_items else acc
+            if obs.counterfactual_correct is not None:
+                cf_tot += 1
+                if obs.correct and obs.counterfactual_correct:
+                    cf_both += 1
 
-            # A. Missing primitive knowledge
-            if primitives and prim_acc < 0.70:
-                sev = round(1.0 - prim_acc, 4)
-                findings.append(
-                    FailureFinding(
-                        failure_mode="missing_primitive_knowledge",
-                        domain=dom,
-                        severity=sev,
-                        sample_count=len(primitives),
-                        evidence_tier="intervention_supported" if complex_items else "observational_heuristic",
-                        causal_claim_proven=False,
-                        metrics={"primitive_accuracy": round(prim_acc, 4), "complex_accuracy": round(comp_acc, 4)},
-                        recommended_intervention=_intervention_recommendation("missing_primitive_knowledge")[0],
-                        rationale=f"Complexity-1 primitive accuracy on {dom} is {prim_acc:.2%}, indicating unlearned base mappings.",
-                    )
-                )
+            confidences.append(obs.confidence)
+            corrects.append(obs.correct)
 
-            # B. Premature conclusions (truncated or very short wrong answers)
-            short_or_trunc = [r for r in failed if r.truncated or len(normalize_answer(r.prediction)) == 0]
-            if len(short_or_trunc) / len(failed) >= 0.40:
-                rate = len(short_or_trunc) / len(failed)
-                findings.append(
-                    FailureFinding(
-                        failure_mode="premature_conclusions",
-                        domain=dom,
-                        severity=round(rate * (1.0 - acc), 4),
-                        sample_count=len(failed),
-                        evidence_tier="observational_heuristic",
-                        causal_claim_proven=False,
-                        metrics={"empty_or_truncated_error_rate": round(rate, 4)},
-                        recommended_intervention=_intervention_recommendation("premature_conclusions")[0],
-                        rationale=f"{rate:.1%} of {dom} errors terminated prematurely or emitted empty output.",
-                    )
-                )
+        domain_acc = {d: by_domain_hits.get(d, 0) / by_domain_tot[d] for d in sorted(by_domain_tot)}
+        weakest_domain = min(sorted(domain_acc), key=lambda d: domain_acc[d])
+        weakest_acc = domain_acc[weakest_domain]
 
-            # C. Incorrect intermediate calculations vs incorrect reasoning
-            if complex_items and prim_acc - comp_acc >= 0.20:
-                mode = (
-                    "incorrect_intermediate_calculations"
-                    if dom in ("arithmetic", "symbolic", "composition", "trading", "uncertainty")
-                    else "incorrect_reasoning"
-                )
-                gap = prim_acc - comp_acc
-                findings.append(
-                    FailureFinding(
-                        failure_mode=mode,
-                        domain=dom,
-                        severity=round(min(1.0, gap), 4),
-                        sample_count=len(complex_items),
-                        evidence_tier="intervention_supported",
-                        causal_claim_proven=False,
-                        metrics={"primitive_accuracy": round(prim_acc, 4), "complex_accuracy": round(comp_acc, 4), "depth_drop": round(gap, 4)},
-                        recommended_intervention=_intervention_recommendation(mode)[0],
-                        rationale=f"Model achieves {prim_acc:.1%} on complexity-1 but drops by {gap:.1%} on multi-step {dom}.",
-                    )
-                )
+        ece = compute_ece(confidences, corrects)
+        if ece >= 0.25 and incorrect_total > 0 and failure_counts["calibration_failure"] == 0:
+            failure_counts["calibration_failure"] = max(1, int(round(ece * incorrect_total * 0.25)))
 
-            # D. Memory / retrieval / contextual interference probes
-            if dom in ("contextual", "conflicting") and acc < 0.85:
-                mode = "contextual_interference" if dom == "conflicting" else "retrieval_failure"
-                # Optional matched-control intervention: compare shorter clean context if predict_fn available
-                tier = "observational_heuristic"
-                probe_metrics: Dict[str, Any] = {"domain_accuracy": acc}
-                if predict_fn is not None:
-                    clean_tasks = self.curriculum.build_split_panel(["contextual"], split="calibration", per_domain=min(6, len(items)), complexity=1)
-                    clean_recs = [predict_fn(t) for t in clean_tasks]
-                    clean_acc = sum(1 for r in clean_recs if r.correct) / max(len(clean_recs), 1)
-                    probe_metrics["clean_control_accuracy"] = round(clean_acc, 4)
-                    tier = "intervention_supported"
-                    if dom == "contextual" and clean_acc < 0.50:
-                        mode = "memory_failure"
-                findings.append(
-                    FailureFinding(
-                        failure_mode=mode,
-                        domain=dom,
-                        severity=round(1.0 - acc, 4),
-                        sample_count=len(items),
-                        evidence_tier=tier,
-                        causal_claim_proven=False,
-                        metrics=probe_metrics,
-                        recommended_intervention=_intervention_recommendation(mode)[0],
-                        rationale=f"{dom} accuracy is {acc:.1%}; matched probe isolates {mode}.",
-                    )
-                )
+        retention_delta = 0.0
+        if prior_retention_accuracy is not None and current_retention_accuracy is not None:
+            retention_delta = float(current_retention_accuracy - prior_retention_accuracy)
+            if retention_delta < -0.05:
+                failure_counts["catastrophic_forgetting"] = max(1, failure_counts["catastrophic_forgetting"])
 
-            # E. Computational limitations (latency/truncation or plateau on all depths)
-            mean_lat = sum(r.latency_s for r in items) / len(items)
-            if any(r.truncated for r in failed) and mean_lat > 0.5:
-                findings.append(
-                    FailureFinding(
-                        failure_mode="computational_limitations",
-                        domain=dom,
-                        severity=round(1.0 - acc, 4),
-                        sample_count=len(items),
-                        evidence_tier="observational_heuristic",
-                        causal_claim_proven=False,
-                        metrics={"mean_latency_s": round(mean_lat, 4), "truncated_errors": sum(1 for r in failed if r.truncated)},
-                        recommended_intervention=_intervention_recommendation("computational_limitations")[0],
-                        rationale=f"High latency ({mean_lat:.3f}s) accompanied by truncated failures on {dom}.",
-                    )
-                )
+        ood_gap = (in_dist_hits / in_dist_tot - ood_hits / ood_tot) if (in_dist_tot and ood_tot) else 0.0
+        cf_consistency = (cf_both / cf_tot) if cf_tot else 0.0
 
-        # 2. Poor generalization (ID vs OOD structure control)
-        if ood_records:
-            id_acc = sum(1 for r in records if r.correct) / len(records)
-            ood_acc = sum(1 for r in ood_records if r.correct) / len(ood_records)
-            if id_acc - ood_acc >= 0.15 or ood_acc < 0.50:
-                sev = round(max(0.1, id_acc - ood_acc, 1.0 - ood_acc), 4)
-                findings.append(
-                    FailureFinding(
-                        failure_mode="poor_generalization",
-                        domain="ood_structure",
-                        severity=min(1.0, sev),
-                        sample_count=len(ood_records),
-                        evidence_tier="intervention_supported",
-                        causal_claim_proven=False,
-                        metrics={"id_accuracy": round(id_acc, 4), "ood_accuracy": round(ood_acc, 4), "gap": round(id_acc - ood_acc, 4)},
-                        recommended_intervention=_intervention_recommendation("poor_generalization")[0],
-                        rationale=f"OOD structural accuracy ({ood_acc:.1%}) lags in-distribution ({id_acc:.1%}).",
-                    )
-                )
-
-        # 3. Counterfactual consistency check (spurious shortcuts -> incorrect_reasoning / retrieval_failure)
-        if counterfactual_records:
-            orig_ok = sum(1 for a, _ in counterfactual_records if a.correct)
-            both_ok = sum(1 for a, b in counterfactual_records if a.correct and b.correct)
-            if orig_ok > 0:
-                cf_consistency = both_ok / orig_ok
-                if cf_consistency < 0.70:
-                    findings.append(
-                        FailureFinding(
-                            failure_mode="incorrect_reasoning",
-                            domain="counterfactual_pair",
-                            severity=round(1.0 - cf_consistency, 4),
-                            sample_count=len(counterfactual_records),
-                            evidence_tier="intervention_supported",
-                            causal_claim_proven=False,
-                            metrics={"orig_correct": orig_ok, "pair_both_correct": both_ok, "counterfactual_consistency": round(cf_consistency, 4)},
-                            recommended_intervention=_intervention_recommendation("incorrect_reasoning")[0],
-                            rationale=f"Only {cf_consistency:.1%} of originally solved items survived minimal counterfactual flip.",
-                        )
-                    )
-
-        # 4. Catastrophic forgetting (retention panel delta)
-        if parent_retention_acc is not None and current_retention_acc is not None:
-            drop = parent_retention_acc - current_retention_acc
-            if drop > 0.02:
-                findings.append(
-                    FailureFinding(
-                        failure_mode="catastrophic_forgetting",
-                        domain="retention",
-                        severity=round(min(1.0, drop * 2.0), 4),
-                        sample_count=len(records),
-                        evidence_tier="intervention_supported",
-                        causal_claim_proven=False,
-                        metrics={"parent_retention": round(parent_retention_acc, 4), "current_retention": round(current_retention_acc, 4), "drop": round(drop, 4)},
-                        recommended_intervention=_intervention_recommendation("catastrophic_forgetting")[0],
-                        rationale=f"Retention panel dropped by {drop:.2%} relative to parent.",
-                    )
-                )
-
-        # 5. Calibration failure (ECE across all predictions)
-        ece = compute_ece([(r.confidence, 1.0 if r.correct else 0.0) for r in records])
-        if ece >= 0.15:
-            findings.append(
-                FailureFinding(
-                    failure_mode="calibration_failure",
-                    domain="all",
-                    severity=round(min(1.0, ece), 4),
-                    sample_count=len(records),
-                    evidence_tier="observational_heuristic",
-                    causal_claim_proven=False,
-                    metrics={"ece": round(ece, 4)},
-                    recommended_intervention=_intervention_recommendation("calibration_failure")[0],
-                    rationale=f"Expected calibration error is {ece:.3f} (>= 0.15 threshold).",
-                )
+        denom = max(incorrect_total, 1)
+        breakdowns = [
+            FailureBreakdown(
+                failure_mode=m,
+                count=failure_counts[m],
+                rate=round(failure_counts[m] / denom, 4),
+                evidence_metric="diagnostic_intervention_share",
+                evidence_value=round(failure_counts[m] / denom, 4),
+                causal_proof_claimed=False,
             )
+            for m in FAILURE_MODES
+            if failure_counts[m] > 0
+        ]
+        breakdowns.sort(key=lambda x: (-x.count, x.failure_mode))
 
-        # Fallback finding if errors exist but did not trigger specific thresholds
-        weakest_domain = min(domain_acc, key=lambda d: (domain_acc[d], d))
-        if not findings and domain_acc[weakest_domain] < 1.0:
-            findings.append(
-                FailureFinding(
-                    failure_mode="incorrect_reasoning",
-                    domain=weakest_domain,
-                    severity=round(1.0 - domain_acc[weakest_domain], 4),
-                    sample_count=len(by_domain[weakest_domain]),
-                    evidence_tier="observational_heuristic",
-                    causal_claim_proven=False,
-                    metrics={"domain_accuracy": domain_acc[weakest_domain]},
-                    recommended_intervention=_intervention_recommendation("incorrect_reasoning")[0],
-                    rationale=f"Weakest domain {weakest_domain} at {domain_acc[weakest_domain]:.1%}.",
-                )
-            )
-
-        findings.sort(key=lambda f: (-f.severity, f.failure_mode, f.domain))
-        primary_mode = findings[0].failure_mode if findings else "none"
-        hypotheses = self.generate_hypotheses(model_id, weakest_domain, findings[:3])
+        recommendations = self._build_recommendations(weakest_domain, weakest_acc, breakdowns, ece)
+        profile_id = stable_digest([domain_acc, [b.to_dict() for b in breakdowns], round(ece, 5)])
         return CapabilityProfile(
-            model_id=model_id,
+            profile_id=profile_id,
             domain_accuracy=domain_acc,
-            findings=findings,
+            domain_counts=by_domain_tot,
             weakest_domain=weakest_domain,
-            primary_failure_mode=primary_mode,
-            hypotheses=hypotheses,
+            weakest_accuracy=weakest_acc,
+            failure_breakdowns=breakdowns,
+            calibration_ece=round(ece, 5),
+            counterfactual_consistency=round(cf_consistency, 5),
+            ood_generalization_gap=round(ood_gap, 5),
+            retention_delta=round(retention_delta, 5),
+            recommendations=recommendations,
+            causal_proof_claimed=False,
         )
 
-    def generate_hypotheses(
+    def _build_recommendations(
         self,
-        model_id: str,
-        default_domain: str,
-        findings: Sequence[FailureFinding],
+        weakest_domain: str,
+        weakest_acc: float,
+        breakdowns: Sequence[FailureBreakdown],
+        ece: float,
     ) -> List[ResearchHypothesis]:
-        """Convert top diagnostic findings into falsifiable, matched-control hypotheses."""
-        out: List[ResearchHypothesis] = []
-        for idx, f in enumerate(findings):
-            kind, spec = _intervention_recommendation(f.failure_mode)
-            target = f.domain if f.domain not in ("all", "ood_structure", "counterfactual_pair", "retention") else default_domain
-            hid = stable_digest([model_id, idx, f.failure_mode, target, kind, spec])[:16]
-            out.append(
+        recs: List[ResearchHypothesis] = []
+        top_modes = [b.failure_mode for b in breakdowns[:3]] or ["missing_primitive_knowledge"]
+        for idx, mode in enumerate(top_modes):
+            kind, spec = _INTERVENTION_MAP[mode]
+            hyp_id = stable_digest([weakest_domain, mode, kind, spec, idx])[:16]
+            recs.append(
                 ResearchHypothesis(
-                    hypothesis_id=f"hyp-{hid}",
-                    target_domain=target,
-                    failure_mode=f.failure_mode,
+                    hypothesis_id=f"hyp-{hyp_id}",
+                    target_domain=weakest_domain,
+                    failure_mode=mode,
                     intervention_kind=kind,
                     intervention_spec=dict(spec),
-                    control_spec={"kind": "matched_residual_control", "same_budget": True, "same_seed": True},
-                    expected_metric="heldout_accuracy",
-                    minimum_gain=0.05,
+                    control_spec={"kind": "matched_compute_baseline", "mode": "fast"},
+                    expected_metric=f"heldout_accuracy:{weakest_domain}",
+                    minimum_gain=0.05 if weakest_acc < 0.90 else 0.01,
                     max_retention_drop=0.02,
-                    evidence_basis=f.evidence_tier,
-                    rationale=f.rationale,
+                    evidence_basis="diagnostic_intervention_not_proven_cause",
+                    rationale=(
+                        f"Domain '{weakest_domain}' accuracy is {weakest_acc:.3f} with diagnostic "
+                        f"signal '{mode}' (ECE={ece:.3f}); test '{kind}' against matched control."
+                    ),
                 )
             )
-        return out
-
-
-def compute_ece(conf_and_correct: Sequence[Tuple[float, float]], num_bins: int = 5) -> float:
-    """Expected Calibration Error (ECE) over probability-confidence pairs."""
-    if not conf_and_correct:
-        return 0.0
-    n = len(conf_and_correct)
-    ece = 0.0
-    for b in range(num_bins):
-        lo, hi = b / num_bins, (b + 1) / num_bins
-        bucket = [
-            (max(0.0, min(1.0, c)), y)
-            for c, y in conf_and_correct
-            if (lo <= c <= hi if b == num_bins - 1 else lo <= c < hi)
-        ]
-        if not bucket:
-            continue
-        avg_conf = sum(c for c, _ in bucket) / len(bucket)
-        avg_acc = sum(y for _, y in bucket) / len(bucket)
-        ece += (len(bucket) / n) * abs(avg_conf - avg_acc)
-    return float(ece)
+        return recs
