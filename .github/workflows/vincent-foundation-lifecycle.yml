@@ -1,0 +1,141 @@
+name: Vincent foundational neural learning and cross-runner VRI recovery
+on:
+  push:
+    branches: [research/vincent-integrated-intelligence]
+    paths:
+      - 'experiments/foundation_learning.py'
+      - 'experiments/foundation_lifecycle.py'
+      - 'vincent/vri/neural_outcome.py'
+      - 'tests/test_foundation_lifecycle.py'
+      - '.github/workflows/vincent-foundation-lifecycle.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-foundation-autonomy-public
+  cancel-in-progress: false
+jobs:
+  foundation:
+    outputs:
+      snapshot: ${{ steps.tick.outputs.snapshot }}
+      digest: ${{ steps.tick.outputs.digest }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install reviewed CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Public regression and foundational learning
+        id: tick
+        run: |
+          python - <<'PY'
+          import json, unittest
+          from experiments.v9b_engine.resources import enter
+          print("FOUNDATION_RESOURCE",json.dumps(enter(threads=2)),flush=True)
+          import torch
+          torch.set_num_threads(2)
+          suite=unittest.defaultTestLoader.loadTestsFromName("tests.test_foundation_lifecycle")
+          result=unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful(): raise SystemExit(1)
+          from experiments.foundation_lifecycle import execute
+          execute(1)
+          PY
+  learned_correction:
+    needs: foundation
+    outputs:
+      snapshot: ${{ steps.tick.outputs.snapshot }}
+      digest: ${{ steps.tick.outputs.digest }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install reviewed CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Restore public evidence and train neural proposer; execute bounded correction
+        id: tick
+        env:
+          PRIOR_SNAPSHOT: ${{ needs.foundation.outputs.snapshot }}
+          PRIOR_DIGEST: ${{ needs.foundation.outputs.digest }}
+        run: |
+          python - <<'PY'
+          import json, unittest
+          from experiments.v9b_engine.resources import enter
+          print("FOUNDATION_RESOURCE",json.dumps(enter(threads=2)),flush=True)
+          import torch
+          torch.set_num_threads(2)
+          from experiments.foundation_lifecycle import execute
+          execute(2)
+          PY
+  recovery:
+    needs: learned_correction
+    outputs:
+      snapshot: ${{ steps.tick.outputs.snapshot }}
+      digest: ${{ steps.tick.outputs.digest }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install reviewed CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Recover terminal result and neural state without retraining
+        id: tick
+        env:
+          PRIOR_SNAPSHOT: ${{ needs.learned_correction.outputs.snapshot }}
+          PRIOR_DIGEST: ${{ needs.learned_correction.outputs.digest }}
+        run: |
+          python - <<'PY'
+          import json, unittest
+          from experiments.v9b_engine.resources import enter
+          print("FOUNDATION_RESOURCE",json.dumps(enter(threads=2)),flush=True)
+          import torch
+          torch.set_num_threads(2)
+          from experiments.foundation_lifecycle import execute
+          execute(3)
+          PY
