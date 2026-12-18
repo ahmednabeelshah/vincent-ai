@@ -315,13 +315,15 @@ class SchedulerEntryPoint:
             indefinite=indefinite,
         )
         next_target = controller.completed_cycles + 1
+        require(next_target <= controller.pipeline.budget.max_cycles_per_session, "Bounded session exhausted")
         res = controller.run_session(
             parent_model=parent_model,
             domains=domains,
             retention_domains=retention_domains,
             heldout_panel=heldout_panel,
             retention_panel=retention_panel,
-            total_cycles=next_target,
+            total_cycles=controller.pipeline.budget.max_cycles_per_session,
+            stop_after_cycle=next_target,
             seeds=seeds,
             steps_per_arm=steps_per_arm,
             train_per_domain=train_per_domain,

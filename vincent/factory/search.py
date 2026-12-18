@@ -260,7 +260,7 @@ class BoundedArchitectureSearch:
                 working_parent = parent_model
 
             # 2. Early-rejection probe (first 25% of steps) on calibration tasks only
-            probe_steps = max(4, spec.training_config.steps // 4)
+            probe_steps = min(spec.training_config.steps, max(1, spec.training_config.steps // 4))
             early_rejected = False
             early_reason: Optional[str] = None
             probe_cfg = TrainingConfig(
@@ -361,9 +361,9 @@ class BoundedArchitectureSearch:
                 early_rejected=False,
                 early_rejection_reason=None,
                 added_parameters=added_params,
-                training_wall_seconds=train_receipt.wall_seconds,
-                tokens_processed=train_receipt.tokens_processed,
-                peak_rss_bytes=train_receipt.peak_rss_bytes,
+                training_wall_seconds=train_receipt.wall_seconds + (probe_receipt.wall_seconds if probe_receipt else 0),
+                tokens_processed=train_receipt.tokens_processed + (probe_receipt.tokens_processed if probe_receipt else 0),
+                peak_rss_bytes=max(train_receipt.peak_rss_bytes, probe_receipt.peak_rss_bytes if probe_receipt else 0),
                 heldout_accuracy=cand_acc,
                 baseline_accuracy=base_acc,
                 accuracy_gain=round(acc_gain, 5),

@@ -234,11 +234,15 @@ class AlgorithmSynthesisEngine:
         """Synthesize IR, audit safety, run restricted sandbox tests, and build scientific control."""
         budget = budget or VRIBudget()
         ir = self.lower_to_ir(graph_spec)
-        source = custom_source_override if custom_source_override is not None else self.emit_python_source(ir)
+        canonical_source = self.emit_python_source(ir)
+        source = custom_source_override if custom_source_override is not None else canonical_source
         src_sha = stable_digest(source)
 
         static_ok, static_reasons = self.static_safety_audit(source)
         rejection_reasons: List[str] = list(static_reasons)
+        if source != canonical_source:
+            static_ok = False
+            rejection_reasons.append("source_not_compiler_output")
 
         # Validate any embedded symbolic math formulas
         for key, var_dims in (
@@ -264,12 +268,16 @@ class AlgorithmSynthesisEngine:
             "latency_within_bound": False,
         }
 
-        if not static_ok:
+        est = self.arch_engine.estimate_graph_resources(graph_spec)
+        preflight_ok = est["ram_peak_bytes"] <= budget.max_ram_mib * (1 << 20) and est["parameters"] <= max_candidate_params
+        if not preflight_ok:
+            rejection_reasons.append("preallocation_resource_budget_exceeded")
+        if not static_ok or not preflight_ok:
             receipt = SynthesisValidationReceipt(
                 ir_id=ir.ir_id,
                 passed=False,
                 rejection_reasons=rejection_reasons,
-                static_audit_passed=False,
+                static_audit_passed=static_ok,
                 sandbox_tests_passed=sandbox_results,
                 max_abs_step0_diff=-1.0,
                 nonzero_grad_tensors=0,
@@ -295,7 +303,7 @@ class AlgorithmSynthesisEngine:
                 mod.out_proj.weight.fill_(float("nan"))
 
         params = mod.parameter_count()
-        est = self.arch_engine.estimate_graph_resources(graph_spec)
+        require(params == est["parameters"], "analytic parameter count disagrees with allocation")
         ram_ok = est["ram_peak_bytes"] <= budget.max_ram_mib * (1 << 20)
         param_ok = params <= max_candidate_params
         sandbox_results["resource_bounds"] = bool(ram_ok and param_ok)

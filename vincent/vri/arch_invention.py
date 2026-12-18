@@ -501,9 +501,28 @@ class ArchitectureInventionEngine:
         batch_size: int = 2,
         seq_len: int = 64,
     ) -> Dict[str, Any]:
-        """Exact parameter, FLOP, RAM, and storage estimation (no arbitrary parameter cap)."""
-        mod = self.compile_module(spec)
-        params = mod.parameter_count()
+        """Analytic parameter count, estimated FLOPs/RAM. No allocation or fixed model ceiling."""
+        dims = {"INPUT": spec.d_model}
+        params = 0
+        for node in spec.nodes:
+            w = node.width
+            params += sum(dims[i] for i in node.inputs) * w + w  # in_proj + RMS scale
+            if node.op == "discovered_activation" and spec.math_activation:
+                params += 2
+            elif node.op == "gated_recurrence":
+                params += 4*w*w + 2*w
+            elif node.op == "content_slot_memory":
+                params += max(2, int(node.params.get("slots", 4)))*w + w+1 + w*w
+            elif node.op == "causal_salience_attn":
+                params += 3*w*w + w+1
+            elif node.op == "adaptive_ponder_cell":
+                params += w*w + w+1
+            elif node.op == "routed_dual_expert":
+                params += 2*w*w + 2*w+2
+            elif node.op == "discovered_propagation":
+                params += w*w
+            dims[node.node_id] = w
+        params += dims[spec.output_node] * spec.d_model
         fp32_bytes = params * 4
         adamw_bytes = params * 16  # weights + grads + m + v
         act_bytes = batch_size * seq_len * sum(n.width for n in spec.nodes) * 8 * 4

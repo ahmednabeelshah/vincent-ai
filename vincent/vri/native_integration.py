@@ -20,7 +20,7 @@ from experiments.vincent_unified.segmented_journal import SegmentedTrainer
 from experiments.vincent_unified.trace_objective import trace_loss
 from vincent.factory.compiler import ArchitectureCompiler, ComponentSpec
 from vincent.factory.contracts import model_state_digest, stable_digest, require, process_memory_stats
-from .arch_invention import ArchGraphSpec, InventedNeuralModule
+from .arch_invention import ArchGraphSpec, ArchitectureInventionEngine, InventedNeuralModule
 
 ACTUAL_COEFFICIENTS=617_426_443
 
@@ -82,14 +82,16 @@ class NativeInventionTrial:
         # Compile graph before mutating the disposable parent. Require explicit
         # scratch for FP32 moments + worst-case spooled gradients and reserve.
         torch.manual_seed(seed)
-        module=InventedNeuralModule(model.d_model,graph)
-        added=sum(p.numel() for p in module.parameters())
+        estimate=ArchitectureInventionEngine().estimate_graph_resources(graph)
+        added=estimate["parameters"]
         total=logical+added
         require(4*total+64*(1<<20)<=budget.ram_bytes,"insufficient resident weight budget")
         scratch=Path(scratch)
         scratch.mkdir(parents=True,exist_ok=True)
         require(12*total+64*(1<<20)<=min(budget.scratch_bytes,shutil.disk_usage(scratch).free),
                 "insufficient optimizer/gradient scratch")
+        module=InventedNeuralModule(model.d_model,graph)
+        require(sum(p.numel() for p in module.parameters())==added,"candidate allocation differs from estimate")
         compiler=ArchitectureCompiler()
         kind="integrated_graph_"+graph.digest()[:12]
         name="integrated_vri_graph"

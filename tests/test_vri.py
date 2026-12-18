@@ -350,6 +350,10 @@ class TestVRIEndToEndAndCLI(unittest.TestCase):
             self.assertIn("unsuccessful_destabilized_candidate", c1["rejected_candidates"])
             self.assertGreaterEqual(len(c1["meta_strategy_updates"]), 1)
             self.assertTrue(bool(c1["subsequent_hypothesis"]["hypothesis_id"]))
+            self.assertEqual(c1["evaluation_role"], "development_only")
+            self.assertNotEqual(c1["development_panel_digest"], receipt["cycle_2_receipt"]["development_panel_digest"])
+            self.assertFalse(c1["registered_for_review"])
+            self.assertFalse(receipt["cycle_2_receipt"]["registered_for_review"])
 
 
 if __name__ == "__main__":

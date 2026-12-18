@@ -1,0 +1,41 @@
+{
+  "schema": "integrated-evidence-v1",
+  "source": "5d99d50b7063f0622cbdb6e6974335e8584f5980",
+  "run": 50230461859,
+  "scope": "public_synthetic_only",
+  "tests": 42,
+  "failures": 0,
+  "jobs": [
+    {
+      "id": 154918995225,
+      "suite": "factory",
+      "tests": 11,
+      "seconds": 7.783
+    },
+    {
+      "id": 154918995715,
+      "suite": "acceptance-native",
+      "tests": 22,
+      "seconds": 4.151
+    },
+    {
+      "id": 154918995752,
+      "suite": "vri",
+      "tests": 9,
+      "seconds": 23.534
+    }
+  ],
+  "native_fixture": {
+    "logical_parameters": 3433107,
+    "added": 2056,
+    "peers": 27,
+    "blocks": 56,
+    "exact_resume": true,
+    "step1_loss": 7.023168087005615,
+    "step2_loss": 6.855827331542969,
+    "actual_weights": false,
+    "scientific_qualification": false
+  },
+  "review_run": 50230461868,
+  "private_submission": false
+}

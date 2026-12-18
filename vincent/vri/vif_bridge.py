@@ -241,7 +241,7 @@ class VIFLaboratoryBridge:
         models_by_seed: Dict[int, VincentFactoryLM] = {}
         total_tokens = 0
         max_rss = 0
-        repro_ok = True
+        repro_ok = False
 
         if contam_free and preserved:
             base_cfg_dict = dict(request.training_config)
@@ -430,6 +430,7 @@ class IntegratedVRIPipeline:
         t0 = time.perf_counter()
         parent_digest = model_state_digest(parent_model)
         active_seeds = tuple(int(s) for s in seeds[: self.budget.max_seeds_per_verification])
+        require(bool(active_seeds) and len(active_seeds)==len(set(active_seeds)), "distinct nonempty training seeds required")
         steps = min(int(steps_per_arm), self.budget.max_steps_per_candidate)
 
         # Step 1: Evaluate Vincent's baseline capabilities on sealed held-out & retention panels
@@ -461,7 +462,8 @@ class IntegratedVRIPipeline:
         target_domain = selected_hyp.target_domain
 
         # Step 4: Invent candidate mechanisms (NOT pre-enumerated in initial config)
-        n_invented = min(2, max(1, self.budget.max_candidates_per_cycle - 4))
+        n_invented = min(2, self.budget.max_candidates_per_cycle - 4 - int(include_unsafe_and_destabilized_tests))
+        require(n_invented >= 1, "Candidate budget cannot fund four controls and one invention")
         proposals: List[ResearchProposal] = self.meta_research.generate_adaptive_proposals(
             hypothesis=selected_hyp,
             d_model=int(parent_model.d_model),
@@ -643,6 +645,9 @@ class IntegratedVRIPipeline:
             "random_search": round(_mean_acc(random_resp), 5),
         }
 
+        controls_complete = all(set(r.eval_reports_by_seed)==set(active_seeds) and not r.pre_rejection_reasons
+                                for r in (conv_resp, matched_resp, fixed_resp, random_resp))
+
         # Execute invented candidates + optional genuinely unsuccessful destabilized candidate
         candidate_runs: List[Dict[str, Any]] = []
         resp_by_inv_id: Dict[str, VIFExperimentResponse] = {}
@@ -771,7 +776,7 @@ class IntegratedVRIPipeline:
                     "accuracy_gain": verdict.accuracy_gain_vs_baseline,
                 },
             )
-            if verdict.invention_id in proposal_by_inv_id and operating_mode in ("adaptive", "autonomous"):
+            if controls_complete and verdict.invention_id in proposal_by_inv_id and operating_mode in ("adaptive", "autonomous"):
                 upd = self.meta_research.update_from_outcome(
                     proposal=proposal_by_inv_id[verdict.invention_id],
                     accuracy_gain=min(verdict.accuracy_gain_vs_baseline, verdict.mean_heldout_accuracy - max(control_means.values())),
@@ -833,16 +838,19 @@ class IntegratedVRIPipeline:
                 "mean_heldout_accuracy": control_means["parameter_matched_residual"],
                 "added_parameters": matched_resp.added_parameters,
                 "wall_seconds": matched_resp.wall_seconds,
+                "tokens_processed": matched_resp.tokens_processed,
             },
             "fixed_search": {
                 "mean_heldout_accuracy": control_means["fixed_search"],
                 "added_parameters": fixed_resp.added_parameters,
                 "wall_seconds": fixed_resp.wall_seconds,
+                "tokens_processed": fixed_resp.tokens_processed,
             },
             "random_search": {
                 "mean_heldout_accuracy": control_means["random_search"],
                 "added_parameters": random_resp.added_parameters,
                 "wall_seconds": random_resp.wall_seconds,
+                "tokens_processed": random_resp.tokens_processed,
             },
         }
 
