@@ -1,9 +1,9 @@
 """Comprehensive regression and integration tests for Vincent Research Intelligence (VRI).
 
-Tests all 7 interconnected scientific discovery subsystems (A-G), the versioned
-VRI <-> VIF integration bridge, progressive autonomy & scheduler fail-closed guards,
-27-bank / 56-block VincentNativeLM compatibility, CLI subcommands, and the full
-public synthetic end-to-end demonstration strictly on free CPU.
+Tests all 7 interconnected scientific discovery subsystems (A-G), Phase 2 antithetic
+zero-init & non-degenerate math audit upgrades, the versioned VRI <-> VIF integration
+bridge, progressive autonomy & scheduler fail-closed guards, 27-bank / 56-block
+VincentNativeLM compatibility, CLI subcommands, and the full public synthetic demo.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from vincent.vri import (
     ARCH_PRIMITIVE_OPS,
     STRATEGY_ARMS,
     AlgorithmSynthesisEngine,
+    AntitheticVRIModule,
     ArchGraphSpec,
     ArchitectureInventionEngine,
     DiscoveredActivation,
@@ -35,8 +36,10 @@ from vincent.vri import (
     ScientificReasoningEngine,
     SynthesizedOptimizerRule,
     VRIBudget,
+    audit_non_degenerate_expression,
     check_dimensional_and_numerical_consistency,
     run_vri_end_to_end_demo,
+    verify_antithetic_vri_native_27bank_56block,
 )
 from vincent.vri.cli import main as vri_cli_main
 
@@ -113,7 +116,6 @@ class TestScientificReasoningEngine(unittest.TestCase):
             EpistemicStatus.FALSIFIED.value,
         )
 
-        # Contradiction detection across conflicting prior records
         records = [
             {"experiment_id": "e1", "mechanism_family": "gated_recurrent_memory", "target_domain": "causal", "accuracy_gain": 0.25, "qualified_for_review": True},
             {"experiment_id": "e2", "mechanism_family": "gated_recurrent_memory", "target_domain": "causal", "accuracy_gain": -0.05, "qualified_for_review": False},
@@ -153,7 +155,7 @@ class TestScientificReasoningEngine(unittest.TestCase):
 
 
 class TestMathDiscoveryEngine(unittest.TestCase):
-    def test_gp_and_differentiable_synthesis_and_dimensional_checks(self) -> None:
+    def test_gp_and_differentiable_synthesis_and_non_degeneracy_checks(self) -> None:
         eng = MathDiscoveryEngine(seed=123)
         act_gp = eng.synthesize_activation(seed=123, use_differentiable=False)
         act_diff = eng.synthesize_activation(seed=123, use_differentiable=True)
@@ -166,7 +168,6 @@ class TestMathDiscoveryEngine(unittest.TestCase):
         for prog in (act_gp, act_diff, opt_prog, mem_prog, prop_prog):
             self.assertTrue(bool(prog.formula_str))
 
-        # Executable activation gradient flow
         mod = DiscoveredActivation(act_diff)
         x = torch.randn(2, 4, 16, requires_grad=True)
         y = mod(x)
@@ -175,7 +176,6 @@ class TestMathDiscoveryEngine(unittest.TestCase):
         self.assertIsNotNone(x.grad)
         self.assertTrue(bool(torch.isfinite(x.grad).all().item()))
 
-        # Executable synthesized optimizer rule
         lin = torch.nn.Linear(8, 4)
         opt = SynthesizedOptimizerRule(opt_prog, list(lin.parameters()), lr=1e-2)
         inp = torch.randn(3, 8)
@@ -183,15 +183,30 @@ class TestMathDiscoveryEngine(unittest.TestCase):
         info = opt.step()
         self.assertGreater(info["updated_tensors"], 0)
 
-        # Reject malformed/non-finite AST
         bad_const = ExprNode(op="const", value=float("nan"), dimension="scalar")
         ok, reasons, _ = check_dimensional_and_numerical_consistency(bad_const, {"x": "tensor"})
         self.assertFalse(ok)
         self.assertGreater(len(reasons), 0)
 
+        # Non-degeneracy audit rejects ignored required inputs and accepts active binary law
+        deg = ExprNode(op="tanh", left=ExprNode(op="var", value="h", dimension="tensor"), dimension="tensor")
+        ok_d, r_d, _ = audit_non_degenerate_expression(deg, {"h": "tensor", "delta": "tensor"})
+        self.assertFalse(ok_d)
+        self.assertTrue(any("ignored_input_variables:delta" in r for r in r_d))
+
+        good = ExprNode(
+            op="add",
+            left=ExprNode(op="var", value="h", dimension="tensor"),
+            right=ExprNode(op="tanh", left=ExprNode(op="var", value="delta", dimension="tensor"), dimension="tensor"),
+            dimension="tensor",
+        )
+        ok_g, r_g, m_g = audit_non_degenerate_expression(good, {"h": "tensor", "delta": "tensor"})
+        self.assertTrue(ok_g, f"Expected valid expression, got {r_g}")
+        self.assertEqual(m_g["missing_variables"], [])
+
 
 class TestArchitectureInventionAndSynthesis(unittest.TestCase):
-    def test_graph_invention_sandbox_rejection_and_native_27bank_56block(self) -> None:
+    def test_graph_invention_antithetic_sandbox_rejection_and_native_27bank_56block(self) -> None:
         math_eng = MathDiscoveryEngine(seed=261218)
         arch_eng = ArchitectureInventionEngine(seed=261218)
         synth = AlgorithmSynthesisEngine(arch_eng)
@@ -216,7 +231,6 @@ class TestArchitectureInventionAndSynthesis(unittest.TestCase):
         self.assertGreater(res["parameters"], 0)
         self.assertIsNone(res["arbitrary_parameter_ceiling"])
 
-        # Valid candidate passes synthesis & sandbox validation
         valid_bundle = synth.synthesize_and_validate(top_spec)
         self.assertTrue(valid_bundle.validation.passed)
         self.assertIsNotNone(valid_bundle.module)
@@ -224,7 +238,21 @@ class TestArchitectureInventionAndSynthesis(unittest.TestCase):
         self.assertLessEqual(valid_bundle.validation.max_abs_step0_diff, 1e-5)
         self.assertGreater(valid_bundle.validation.nonzero_grad_tensors, 0)
 
-        # Unsafe AST candidate is rejected fail-closed with JSON-safe diff sentinel
+        # AntitheticVRIModule achieves 0.0 step-0 diff AND immediate nonzero inner gradients
+        anti = AntitheticVRIModule(valid_bundle.module, d_model=32, seed=261218)
+        chk = anti.verify_step0_and_grad_flow()
+        self.assertTrue(chk["exact_step0_preserved"])
+        self.assertTrue(chk["inner_grad_flow_active_at_step0"])
+        self.assertTrue(chk["frozen_ref_has_zero_grads"])
+
+        anti_nat = verify_antithetic_vri_native_27bank_56block(top_spec, native_scale=0.03, seed=261218)
+        self.assertEqual(anti_nat["native_peers"], 27)
+        self.assertEqual(anti_nat["native_blocks"], 56)
+        self.assertTrue(anti_nat["function_preserved"])
+        self.assertEqual(anti_nat["max_abs_logit_diff"], 0.0)
+        self.assertGreater(anti_nat["step0_inner_grad_tensors"], 1)
+        self.assertTrue(anti_nat["detached_cleanly"])
+
         unsafe_bundle = synth.synthesize_and_validate(
             top_spec,
             custom_source_override="import subprocess\ndef pwn(): return subprocess.Popen(['ls'])\n",
@@ -233,12 +261,10 @@ class TestArchitectureInventionAndSynthesis(unittest.TestCase):
         self.assertFalse(unsafe_bundle.validation.static_audit_passed)
         self.assertEqual(unsafe_bundle.validation.max_abs_step0_diff, -1.0)
 
-        # Numerically unstable NaN candidate is rejected in sandbox
         nan_bundle = synth.synthesize_and_validate(top_spec, inject_instability=True)
         self.assertFalse(nan_bundle.validation.passed)
         self.assertFalse(nan_bundle.validation.sandbox_tests_passed["finite_outputs_normal_and_extreme"])
 
-        # Real 27-bank / 56-block VincentNativeLM attach/detach compatibility
         native_rep = arch_eng.verify_native_27bank_56block_compatibility(top_spec, native_scale=0.03, seed=261218)
         self.assertEqual(native_rep["native_peers"], 27)
         self.assertEqual(native_rep["native_blocks"], 56)
@@ -280,12 +306,10 @@ class TestResearchMemoryAndMetaResearch(unittest.TestCase):
             self.assertTrue(mem.has_experiment(fp))
             self.assertEqual(len(mem.negative_results()), 1)
 
-            # Reload from disk confirms durability
             mem2 = ResearchMemory(storage_dir=Path(td))
             self.assertTrue(mem2.has_experiment(fp))
             self.assertEqual(mem2.digest(), mem.digest())
 
-            # Rollback restores exact pre-experiment digest
             restored_sha = mem.rollback_to_snapshot("before")
             self.assertEqual(restored_sha, snap0)
             self.assertFalse(mem.has_experiment(fp))

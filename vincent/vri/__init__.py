@@ -1,23 +1,12 @@
-"""Vincent Research Intelligence (VRI) — Autonomous Scientific Invention Engine.
-
-Interconnected autonomous scientific discovery architecture using Vincent
-Intelligence Factory (VIF) as its experimental laboratory:
-  A. ScientificReasoningEngine (`reasoning.py`)
-  B. MathDiscoveryEngine (`math_discovery.py`)
-  C. ArchitectureInventionEngine (`arch_invention.py`)
-  D. AlgorithmSynthesisEngine (`synthesis.py`)
-  E. ResearchMemory (`memory.py`)
-  F. MetaResearchEngine (`meta_research.py`)
-  G. IndependentVerificationEngine (`verification.py`)
-  + Versioned VIFLaboratoryBridge & IntegratedVRIPipeline (`vif_bridge.py`)
-  + Progressive VRIAutonomyController & SchedulerEntryPoint (`autonomy.py`)
-  + Mandatory public synthetic demonstration (`demo.py`) & CLI (`cli.py`)
-
-Zero external LLM API dependency, authorized free CPU only, zero automatic
-canonical promotion, immutable parent checkpoints.
-"""
+"""Vincent Research Intelligence (VRI) — Autonomous Scientific Invention Engine."""
 from __future__ import annotations
 
+from .antithetic_guard import (
+    AntitheticVRIModule,
+    audit_non_degenerate_expression,
+    collect_expr_variables,
+    verify_antithetic_vri_native_27bank_56block,
+)
 from .arch_invention import (
     ARCH_PRIMITIVE_OPS,
     ArchGraphSpec,
@@ -106,6 +95,10 @@ __all__ = [
     "MathDiscoveryEngine",
     "evaluate_expr",
     "check_dimensional_and_numerical_consistency",
+    "collect_expr_variables",
+    "audit_non_degenerate_expression",
+    "AntitheticVRIModule",
+    "verify_antithetic_vri_native_27bank_56block",
     "ARCH_PRIMITIVE_OPS",
     "ArchNodeSpec",
     "ArchGraphSpec",
