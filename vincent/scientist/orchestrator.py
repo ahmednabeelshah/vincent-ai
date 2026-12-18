@@ -11,8 +11,7 @@ Preserves all Phase 3 corrections from commits 39bbf3e5..6fb80d24 and completes:
        - Exploratory-only winner selection per strategy (zero confirmation leakage)
        - Mandatory reproducibility probe on EVERY candidate (`check_repro=True`)
        - Fail-closed validation of ALL controls
-       - Retention-preserving training (`parent_output_distillation` / `frozen_parent_extension` /
-         `gradient_conflict_projection`) applied fairly to both inventions and strong controls
+       - Support for both original retention mechanisms and combined distillation+credit mechanisms
        - Measured information gain vs hypothetical EIG separation
   3. `ContinuousResearchScheduler` — Persistent, lease-protected, budget-enforcing
      controller refusing indefinite scheduling prior to qualification & owner approval.
@@ -64,6 +63,7 @@ from .contracts import (
     require,
     stable_digest,
 )
+from .distill_credit_research import COMBINED_MECHANISMS, train_combined_distill_credit
 from .knowledge import ScientificKnowledgeBase
 from .math_invention import AdvancedMathInventor
 from .programmes import build_four_research_programmes
@@ -190,7 +190,6 @@ class DurableExperimentQueue:
         max_retries: int = 2,
         payload: Optional[Dict[str, Any]] = None,
     ) -> Tuple[ExperimentQueueItem, bool]:
-        """Enqueue a job unless its config_fingerprint is already active/completed; reject ID collisions."""
         for existing in self.items.values():
             if existing.config_fingerprint == config_fingerprint and existing.status in ("queued", "leased", "completed"):
                 return existing, False
@@ -230,7 +229,6 @@ class DurableExperimentQueue:
 
     @_queue_transaction
     def acquire_next_lease(self, worker_id: str, *, now: Optional[float] = None) -> Optional[ExperimentQueueItem]:
-        """Acquire a concurrency-bounded, fenced lease for the next dependency-ready queued item."""
         ts = time.time() if now is None else now
         self.reclaim_expired_leases(ts)
         if self.active_lease_count(ts) >= self.max_concurrent_leases:
@@ -280,7 +278,6 @@ class DurableExperimentQueue:
         worker_id: Optional[str] = None,
         fence_epoch: Optional[int] = None,
     ) -> str:
-        """Re-queue job on transient error if retries remain; strictly fence stale workers."""
         require(job_id in self.items, f"Unknown queue job: {job_id}")
         it = self.items[job_id]
         self._assert_active_fence(it, lease_token=lease_token, worker_id=worker_id, fence_epoch=fence_epoch)
@@ -315,7 +312,7 @@ class AutonomousResearchOrchestrator:
         budget: Optional[Phase3Budget] = None,
         verification_authority: Optional[SealedVerificationAuthority] = None,
         mode: OperatingMode = OperatingMode.ADAPTIVE,
-        retention_mechanism: str = "parent_output_distillation",
+        retention_mechanism: str = "focused_answer_kl_plus_credit",
         seed: int = 261218,
     ) -> None:
         self.work_dir = Path(work_dir)
@@ -381,7 +378,9 @@ class AutonomousResearchOrchestrator:
         )
 
     @staticmethod
-    def _verify_step0_preservation(parent_model: VincentFactoryLM, module: Optional[torch.nn.Module], ext_name: str) -> Tuple[bool, float, int]:
+    def _verify_step0_preservation(
+        parent_model: VincentFactoryLM, module: Optional[torch.nn.Module], ext_name: str
+    ) -> Tuple[bool, float, int]:
         if module is None:
             return True, 0.0, 0
         child = copy.deepcopy(parent_model)
@@ -401,6 +400,46 @@ class AutonomousResearchOrchestrator:
             after = child(probe)["logits"].detach()
         diff = float((after - before).abs().max().item())
         return diff <= 1e-5, diff, int(sum(p.numel() for p in mod_copy.parameters()))
+
+    @staticmethod
+    def _run_retention_trainer(
+        parent_model: VincentFactoryLM,
+        *,
+        mechanism: str,
+        train_tasks: Sequence[Any],
+        replay_tasks: Sequence[Any],
+        extension_module: Optional[torch.nn.Module],
+        extension_name: str,
+        steps: int,
+        batch_size: int,
+        lr: float,
+        seed: int,
+    ) -> Tuple[VincentFactoryLM, Dict[str, Any]]:
+        if mechanism in COMBINED_MECHANISMS:
+            return train_combined_distill_credit(
+                parent_model,
+                mechanism=mechanism,
+                train_tasks=train_tasks,
+                replay_tasks=replay_tasks,
+                extension_module=extension_module,
+                extension_name=extension_name,
+                steps=steps,
+                batch_size=batch_size,
+                lr=lr,
+                seed=seed,
+            )
+        return train_with_retention_mechanism(
+            parent_model,
+            mechanism=mechanism,
+            train_tasks=train_tasks,
+            replay_tasks=replay_tasks,
+            extension_module=extension_module,
+            extension_name=extension_name,
+            steps=steps,
+            batch_size=batch_size,
+            lr=lr,
+            seed=seed,
+        )
 
     def _train_and_eval_arm(
         self,
@@ -422,7 +461,6 @@ class AutonomousResearchOrchestrator:
         use_legacy_destabilized: bool = False,
         check_repro: bool = True,
     ) -> Dict[str, Any]:
-        """Train on isolated clone with matched step/token accounting, verify reproducibility, and evaluate."""
         parent_sha = model_state_digest(parent_model)
         contam_free = True
         pre_reasons: List[str] = []
@@ -440,7 +478,6 @@ class AutonomousResearchOrchestrator:
         conf_reports: Dict[int, EvaluationReport] = {}
         models: Dict[int, VincentFactoryLM] = {}
         digests_by_seed: Dict[int, str] = {}
-        # Preserve ChatGPT b065df5b guard: repro_ok stays False until proven!
         repro_ok = False
         wall_tot, toks_tot, peak_rss = 0.0, 0, 0
         bounded_steps = min(steps, self.budget.max_steps_per_candidate)
@@ -465,12 +502,14 @@ class AutonomousResearchOrchestrator:
                         peak_rss = max(peak_rss, int(rec.peak_rss_bytes))
                         digests_by_seed[int(s)] = rec.final_state_digest
                         if check_repro and idx == 0:
-                            mini = TrainingConfig(mode="fast", optimizer_name="sgd", lr=0.85, steps=min(2, bounded_steps), batch_size=12, replay_ratio=0.0, seed=int(s))
+                            mini = TrainingConfig(
+                                mode="fast", optimizer_name="sgd", lr=0.85, steps=min(2, bounded_steps), batch_size=12, replay_ratio=0.0, seed=int(s)
+                            )
                             _, ra = self.trainer.train_candidate(parent_model, train_tasks, mini, replay_tasks=replay_tasks)
                             _, rb = self.trainer.train_candidate(parent_model, train_tasks, mini, replay_tasks=replay_tasks)
                             repro_ok = ra.final_state_digest == rb.final_state_digest
                     else:
-                        trained, info = train_with_retention_mechanism(
+                        trained, info = self._run_retention_trainer(
                             parent_model,
                             mechanism=retention_mechanism,
                             train_tasks=train_tasks,
@@ -487,7 +526,7 @@ class AutonomousResearchOrchestrator:
                         peak_rss = max(peak_rss, int(info["peak_rss_bytes"]))
                         digests_by_seed[int(s)] = str(info["final_state_digest"])
                         if check_repro and idx == 0:
-                            _, ra = train_with_retention_mechanism(
+                            _, ra = self._run_retention_trainer(
                                 parent_model,
                                 mechanism=retention_mechanism,
                                 train_tasks=train_tasks,
@@ -499,7 +538,7 @@ class AutonomousResearchOrchestrator:
                                 lr=lr,
                                 seed=int(s),
                             )
-                            _, rb = train_with_retention_mechanism(
+                            _, rb = self._run_retention_trainer(
                                 parent_model,
                                 mechanism=retention_mechanism,
                                 train_tasks=train_tasks,
@@ -568,13 +607,11 @@ class AutonomousResearchOrchestrator:
         run_compute_track: bool = True,
         include_destabilized_negative_control: bool = True,
     ) -> Dict[str, Any]:
-        """Execute all 15 Phase 3 steps with matched search budgets, fencing & fresh confirmation."""
         t0 = time.perf_counter()
         parent_digest = model_state_digest(parent_model)
         active_seeds = tuple(int(s) for s in seeds[: self.budget.max_seeds_per_confirmation])
-        search_k = 2  # Strictly matched candidate count across Adaptive, Fixed, and Random strategies!
+        search_k = 2
 
-        # Step 1: Mint a FRESH one-time confirmation panel for this cycle
         confirmation_panel = self.verification.mint_fresh_confirmation_panel(
             domains=domains,
             per_domain=8,
@@ -589,9 +626,10 @@ class AutonomousResearchOrchestrator:
         )
         base_ret_acc = float(base_conf_rep.dimensions["catastrophic_forgetting"]["retention_accuracy"])
 
-        # Step 2 & 3: Detect anomalies & dynamically synthesize competing hypotheses
         cal_tasks = self.curriculum.build_split_panel(domains, split="calibration", per_domain=6, complexity=1)
-        obs = self.diagnostics.run_diagnostic_probes(self.trainer.codec.make_predict_fn(parent_model), cal_tasks, run_interventions=True)
+        obs = self.diagnostics.run_diagnostic_probes(
+            self.trainer.codec.make_predict_fn(parent_model), cal_tasks, run_interventions=True
+        )
         diag_profile = self.diagnostics.analyze(obs).to_dict()
         anomalies, hypotheses = self.reasoner.synthesize_hypotheses(
             eval_report=base_exp_rep.to_dict(),
@@ -603,12 +641,10 @@ class AutonomousResearchOrchestrator:
         for h in hypotheses:
             self.knowledge.record_hypothesis(h.to_dict())
 
-        # Step 4: Prioritize opportunities & plan long-term research agenda
         selected_hyp: DynamicScientificHypothesis = hypotheses[0]
         agenda = self.strategy.plan_long_term_agenda(hypotheses=hypotheses, knowledge=self.knowledge, horizon_cycles=3)
         target_domain = selected_hyp.target_domain
 
-        # Parallel Track 2: Computational Engineering Research with fenced leases
         compute_receipts: List[Dict[str, Any]] = []
         if run_compute_track:
             for ir in self.compute_lab.synthesize_default_candidates():
@@ -629,7 +665,6 @@ class AutonomousResearchOrchestrator:
                         fence_epoch=leased.fence_epoch,
                     )
 
-        # Step 5 & 6: Invent K=2 adaptive proposals with strictly matched steps
         proposals = self.strategy.propose_adaptive_candidates(
             hypothesis=selected_hyp,
             d_model=int(parent_model.d_model),
@@ -649,7 +684,6 @@ class AutonomousResearchOrchestrator:
         replay_tasks = self.curriculum.build_split_panel(retention_domains, split="train", per_domain=train_per_domain, complexity=1)
         self.verification.assert_train_tasks_uncontaminated(train_tasks + replay_tasks)
 
-        # Step 7 & 8: Run STRONG controls under STRICTLY MATCHED budgets (same retention mechanism, steps, tokens, seeds, and K=2 for Fixed/Random!)
         conv_bundle = self._train_and_eval_arm(
             parent_model=parent_model,
             module=None,
@@ -688,7 +722,6 @@ class AutonomousResearchOrchestrator:
             check_repro=True,
         )
 
-        # Matched-budget Fixed Search (K=2 candidates, same base_steps, exploratory-only winner selection!)
         base_arch_eng = ArchitectureInventionEngine(seed=active_seeds[0])
         fixed_candidates: List[Dict[str, Any]] = []
         for k_idx in range(search_k):
@@ -715,7 +748,6 @@ class AutonomousResearchOrchestrator:
             )
         fixed_winner = max(fixed_candidates, key=lambda b: (b["exploratory_mean_accuracy"], b["candidate_id"]))
 
-        # Matched-budget Random Search (K=2 candidates, same base_steps, exploratory-only winner selection!)
         random_candidates: List[Dict[str, Any]] = []
         for k_idx in range(search_k):
             rp = RandomSearchControl(base_arch_eng).propose(
@@ -754,7 +786,6 @@ class AutonomousResearchOrchestrator:
                 sum(r.dimensions["catastrophic_forgetting"]["retention_accuracy"] for r in reps.values()) / len(reps), 5
             ) if reps else 0.0
 
-        # Preserve ChatGPT d8e69054 guard: fail closed on incomplete or invalid control evidence!
         for control in [conv_bundle, matched_bundle] + fixed_candidates + random_candidates:
             require(
                 set(control["confirmation_reports_by_seed"]) == set(active_seeds),
@@ -776,7 +807,6 @@ class AutonomousResearchOrchestrator:
             "random_search_control": random_winner["confirmation_reports_by_seed"],
         }
 
-        # Execute Adaptive K=2 proposals through durable fenced queue
         candidate_bundles: List[Dict[str, Any]] = []
         prop_by_id: Dict[str, Phase3Proposal] = {}
         cfg_by_id: Dict[str, Dict[str, Any]] = {}
@@ -855,7 +885,6 @@ class AutonomousResearchOrchestrator:
             candidate_bundles.append(neg_bundle)
             cfg_by_id[neg_bundle["candidate_id"]] = neg_cfg
 
-        # Step 9, 10, 11: Independent SealedVerificationAuthority on FRESH one-time confirmation panel
         verdicts: List[ConfirmationVerdict] = self.verification.qualify_on_fresh_confirmation_panel(
             exploratory_panel=exploratory_panel,
             confirmation_panel=confirmation_panel,
@@ -865,7 +894,6 @@ class AutonomousResearchOrchestrator:
             strong_control_reports_by_name=strong_control_reports,
         )
 
-        # Step 12 & 13: Update ScientificKnowledgeBase, adapt StrategyEngine with MEASURED IG, register review entries
         strategy_updates: List[Dict[str, Any]] = []
         registered_entries: List[Dict[str, Any]] = []
         rejected_candidates: List[str] = []
@@ -925,7 +953,6 @@ class AutonomousResearchOrchestrator:
             else:
                 rejected_candidates.append(v.candidate_name)
 
-        # Step 14: Theory revision if all invented candidates falsified; else synthesize next objective
         invented_verdicts = [v for v in verdicts if v.candidate_id in prop_by_id]
         if invented_verdicts and not any(v.qualified_for_review for v in invented_verdicts):
             all_reasons = [r for v in invented_verdicts for r in v.rejection_reasons]
@@ -949,7 +976,6 @@ class AutonomousResearchOrchestrator:
             priority=next_hyp.expected_information_gain_bits,
         )
 
-        # Preserve ChatGPT 7d995098 guard: select Adaptive winner using EXPLORATORY accuracy ONLY!
         eligible = [v for v in invented_verdicts if not bundle_map[v.candidate_id]["pre_rejection_reasons"]]
         selected = max(
             eligible,
@@ -972,7 +998,6 @@ class AutonomousResearchOrchestrator:
             and adaptive_total_steps == fixed_total_steps == random_total_steps
             and adaptive_total_tokens == fixed_total_tokens == random_total_tokens
         )
-        # Strict superiority gate: matched budget + beats ALL controls + statistically significant vs strong control + preserves retention!
         superiority_allowed = bool(
             budget_matched
             and selected is not None
@@ -1131,7 +1156,7 @@ class AutonomousResearchOrchestrator:
             human_approval_requirements={
                 "canonical_model_promotion": "explicit_owner_approval_required",
                 "indefinite_scheduling": "blocked_pending_actual_617m_qualification_and_owner_approval",
-                "private_checkpoint_execution": "chatgpt_work_primary_coordinator_and_durable_journal_required",
+                "private_checkpoint_execution": "primary_owner_and_durable_journal_required",
             },
         )
 

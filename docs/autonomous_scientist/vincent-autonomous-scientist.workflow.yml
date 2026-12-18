@@ -43,30 +43,8 @@ jobs:
           python -m pip check
       - name: Phase 3 Autonomous Scientist regression and integration suite
         if: matrix.suite == 'unit-tests'
-        run: |
-          python - <<'PY'
-          import json, unittest
-          from experiments.v9b_engine.resources import enter
-          print("SCIENTIST_RESOURCE", json.dumps(enter(threads=2)), flush=True)
-          suite = unittest.defaultTestLoader.loadTestsFromName("tests.test_autonomous_scientist")
-          res = unittest.TextTestRunner(verbosity=2).run(suite)
-          if not res.wasSuccessful():
-              raise SystemExit(1)
-          PY
+        run: python -m vincent.scientist.test_runner
       - name: Phase 3 mandatory public synthetic CPU validation
         if: matrix.suite == 'phase3-validate'
         run: |
-          python - <<'PY'
-          import json
-          from experiments.v9b_engine.resources import enter
-          print("SCIENTIST_RESOURCE", json.dumps(enter(threads=2)), flush=True)
-          from vincent.scientist import Phase3Budget, run_phase3_validation_demo
-          budget = Phase3Budget.from_json("configs/phase3_scientist_budget.json")
-          receipt = run_phase3_validation_demo(
-              seed=261218,
-              budget=budget,
-              include_native_617m_check=True,
-              steps_per_arm=24,
-          )
-          print("PHASE3_VALIDATION_RECEIPT", json.dumps(receipt, sort_keys=True), flush=True)
-          PY
+          python -m vincent.scientist.cli validate --budget configs/phase3_scientist_budget.json --steps 24

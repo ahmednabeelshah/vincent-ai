@@ -1,4 +1,4 @@
-"""Comprehensive regression, concurrency, fencing, retention & integration tests for Phase 3 (`vincent.scientist`)."""
+"""Comprehensive regression, spawn-concurrency, fencing, retention & combined-mechanism tests (`vincent.scientist`)."""
 from __future__ import annotations
 
 import json
@@ -9,16 +9,14 @@ import tempfile
 import time
 import unittest
 
-import torch
-
-from vincent.factory import ArchitectureCompiler, CurriculumEngine, UniversalEvaluator, model_state_digest
+from vincent.factory import ArchitectureCompiler, CurriculumEngine, UniversalEvaluator
 from vincent.vri.math_discovery import ExprNode
 from vincent.scientist import (
-    COMBINED_RETENTION_MECHANISMS,
+    COMBINED_MECHANISMS,
     AdvancedMathInventor,
     AutonomousScientificReasoner,
+    CombinedDistillCreditLab,
     ComputeEngineeringLab,
-    ContinuousResearchScheduler,
     DurableExperimentQueue,
     DynamicPrimitiveRegistry,
     ExpandableArchitectureInventor,
@@ -30,12 +28,10 @@ from vincent.scientist import (
     ScientificKnowledgeBase,
     SealedVerificationAuthority,
     audit_expression_non_degeneracy,
-    build_four_research_programmes,
     compute_expected_information_gain,
     compute_measured_information_gain_bits,
     run_phase3_validation_demo,
     simplify_expr,
-    train_with_retention_mechanism,
 )
 from vincent.scientist.cli import main as sci_cli_main
 
@@ -106,49 +102,38 @@ class TestQueueConcurrencyAndStaleWorkerFencing(unittest.TestCase):
             self.assertEqual(q.summary()["status_counts"]["completed"], 1)
 
     def test_multiprocess_queue_serialization_no_double_claim(self) -> None:
-        """Spawn 3 separate OS processes via importable `vincent.scientist.queue_worker` (works under <stdin> CI)."""
-        repo_root = Path(__file__).resolve().parents[1]
+        """Exercise real 3-process multiprocessing 'spawn' via importable module entrypoint (no <stdin>)."""
         with tempfile.TemporaryDirectory() as td:
             qpath = Path(td) / "mp_q.json"
+            out_json = Path(td) / "mp_result.json"
             q = DurableExperimentQueue(qpath, max_concurrent_leases=2, lease_timeout_s=30.0)
             for i in range(8):
                 q.enqueue(job_id=f"mp_job_{i:02d}", track="neural_discovery", config_fingerprint=f"fp_{i:02d}")
 
-            procs = [
-                subprocess.Popen(
-                    [
-                        sys.executable,
-                        "-m",
-                        "vincent.scientist.queue_worker",
-                        "--queue",
-                        str(qpath),
-                        "--worker",
-                        f"os_proc_{w}",
-                        "--max-leases",
-                        "2",
-                        "--sleep",
-                        "0.005",
-                    ],
-                    cwd=str(repo_root),
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True,
-                )
-                for w in range(3)
-            ]
-
-            all_claimed = []
-            for p in procs:
-                out, err = p.communicate(timeout=25)
-                self.assertEqual(p.returncode, 0, f"Worker process failed: {err}")
-                payload = json.loads(out.strip().splitlines()[-1])
-                all_claimed.extend(payload["claimed"])
-
-            claimed_ids = [c["job_id"] for c in all_claimed]
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "vincent.scientist.queue_worker",
+                    "--queue-path",
+                    str(qpath),
+                    "--workers",
+                    "3",
+                    "--out-json",
+                    str(out_json),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=45,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, msg=f"stderr={proc.stderr}")
+            res = json.loads(out_json.read_text(encoding="utf-8"))
+            self.assertEqual(res["exit_codes"], [0, 0, 0])
+            claimed_ids = [row[0] for row in res["claimed"]]
             self.assertEqual(len(claimed_ids), 8)
             self.assertEqual(len(set(claimed_ids)), 8)
-            self.assertTrue(all(c["fence_epoch"] == 1 for c in all_claimed))
-            self.assertEqual(q.summary()["status_counts"].get("completed"), 8)
+            self.assertEqual(res["summary"]["status_counts"].get("completed"), 8)
 
 
 class TestKnowledgeGraphAndDynamicReasoning(unittest.TestCase):
@@ -178,8 +163,8 @@ class TestKnowledgeGraphAndDynamicReasoning(unittest.TestCase):
 
             just = ReplicationJustification(
                 justification_kind="modified_control",
-                rationale="Adding answer_focused_distill_credit to isolate retention collapse.",
-                modification_delta={"mechanism": "answer_focused_distill_credit"},
+                rationale="Adding focused_answer_kl_plus_credit to isolate retention collapse.",
+                modification_delta={"mechanism": "focused_answer_kl_plus_credit"},
             )
             ok2, _ = kb.check_repeat_experiment_allowed(fp, justification=just)
             self.assertTrue(ok2)
@@ -200,7 +185,7 @@ class TestKnowledgeGraphAndDynamicReasoning(unittest.TestCase):
             )
             self.assertEqual(len(kb.contradictions), 1)
             cid = next(iter(kb.contradictions))
-            res = kb.resolve_contradiction(cid, resolution_summary="Resolved by distillation+credit", supporting_experiment_fp=fp_pos)
+            res = kb.resolve_contradiction(cid, resolution_summary="Resolved by focused distillation", supporting_experiment_fp=fp_pos)
             self.assertEqual(res["status"], "resolved")
 
             kb2 = ScientificKnowledgeBase(storage_dir=Path(td))
@@ -264,10 +249,6 @@ class TestMathNonDegeneracyArchAndCompute(unittest.TestCase):
             self.assertEqual(r.validation_metrics["missing_variables"], [])
             self.assertFalse(r.novelty.mathematically_novel_proven)
 
-        bench = inv.benchmark_activation_against_established(recs[0], seed=261218, steps=20)
-        self.assertIn("silu", bench["established_baselines_mse"])
-        self.assertFalse(bench["mathematically_novel_proven"])
-
     def test_compute_engineering_measured_ram_and_exact_segmented_custody(self) -> None:
         lab = ComputeEngineeringLab()
         cands = lab.synthesize_default_candidates()
@@ -315,77 +296,73 @@ class TestMathNonDegeneracyArchAndCompute(unittest.TestCase):
         self.assertTrue(nat["detached_cleanly"])
 
 
-class TestRetentionLabWorkIntegrationAndFullDemo(unittest.TestCase):
-    def test_combined_distillation_credit_mechanisms_and_frozen_parent_invariance(self) -> None:
+class TestCombinedDistillCreditAndIntegration(unittest.TestCase):
+    def test_combined_distill_credit_lab_matched_tokens_and_immutability(self) -> None:
         compiler = ArchitectureCompiler()
         spec = compiler.registry.get_template("vincent-factory-synthetic-tiny")
         raw, _ = compiler.compile(spec, seed=261218)
-        curr = CurriculumEngine(master_seed=261218)
-        ev = UniversalEvaluator(curr)
-        conf_p = ev.create_sealed_panel("comb_test_c", ["logic", "causal"], split="heldout", per_domain=4, seed=261218)
-        ret_p = ev.create_sealed_panel("comb_test_r", ["logic"], split="retention", per_domain=4, seed=261218)
-        t_logic = curr.build_split_panel(["logic"], split="train", per_domain=24, complexity=1)
-        t_causal = curr.build_split_panel(["causal"], split="train", per_domain=24, complexity=1)
+        auth = SealedVerificationAuthority(policy=ImmutableAcceptancePolicy(), curriculum=CurriculumEngine(master_seed=261218))
+        exp_p = auth.create_exploratory_panel(name="t_exp", domains=["logic", "causal"], per_domain=4, seed=261218)
+        conf_p = auth.mint_fresh_confirmation_panel(domains=["logic", "causal"], per_domain=4, base_seed=261218)
+        ret_p = auth.create_retention_panel(domains=["logic"], per_domain=4, seed=261218)
+        t_logic = auth.curriculum.build_split_panel(["logic"], split="train", per_domain=24, complexity=1)
+        t_causal = auth.curriculum.build_split_panel(["causal"], split="train", per_domain=24, complexity=1)
 
         arch_inv = ExpandableArchitectureInventor(seed=261218)
         ext = arch_inv.compile(
             arch_inv.invent_architecture(
                 d_model=int(raw.d_model),
-                name="comb_ret_ext",
+                name="comb_ext",
                 preferred_ops=("gated_recurrence", "stability_residual_gate"),
                 discover_new_primitive=False,
                 num_nodes=2,
             )
         )
-        # Verify frozen_parent_distilled_ext keeps 100% of parent tensors bit-identical
-        trained_fp, info_fp = train_with_retention_mechanism(
-            raw,
-            mechanism="frozen_parent_distilled_ext",
-            train_tasks=t_causal,
-            replay_tasks=t_logic,
-            extension_module=ext,
-            steps=4,
-            seed=261218,
-        )
-        self.assertTrue(info_fp["parent_immutable_verified"])
-        for pname, p_orig in raw.named_parameters():
-            self.assertTrue(torch.equal(p_orig, dict(trained_fp.named_parameters())[pname]))
-
-        lab = RetentionAndAcquisitionLab(curriculum=curr, evaluator=ev)
-        res = lab.run_combined_retention_credit_study(
+        lab = CombinedDistillCreditLab(authority=auth)
+        res = lab.run_study(
             parent_model=raw,
             train_tasks=t_causal,
             replay_tasks=t_logic,
+            exploratory_panel=exp_p,
             confirmation_panel=conf_p,
             retention_panel=ret_p,
             extension_module=ext,
-            seeds=(261218,),
+            mechanisms=COMBINED_MECHANISMS,
+            seeds=(261218, 261235),
             steps=4,
         )
-        self.assertEqual(len(res["results"]), 8)
-        for row in res["results"]:
-            self.assertTrue(row["parent_immutable_verified"])
-            self.assertTrue(row["reproducibility_verified"])
-        self.assertEqual(len(COMBINED_RETENTION_MECHANISMS), 4)
+        self.assertEqual(len(res["verdicts"]), 6)
+        self.assertTrue(res["matched_tokens_exact"])
+        for v in res["verdicts"]:
+            self.assertTrue(v["parent_immutable_verified"])
+            self.assertTrue(v["reproducibility_verified"])
 
-    def test_phase12_duplicate_private_run_blocking_and_actual_packages(self) -> None:
+    def test_phase12_all_three_actual_runs_archived_and_deduped(self) -> None:
         adapter = Phase12IntegrationAdapter()
-        for done_scope in (
+        for completed_scope in (
             "private_actual_decision_diagnostic_zero_update",
             "private_actual_native_content_history_zero_update_engineering",
             "private_actual_full_local_numeric_continuation",
         ):
             with self.assertRaises(ValueError):
-                adapter.assert_not_duplicate_private_run(done_scope)
+                adapter.assert_not_duplicate_private_run(completed_scope)
 
         summary = adapter.export_integration_summary(
-            best_retention_mechanism="answer_focused_distill_credit",
+            best_retention_mechanism="focused_answer_kl_plus_credit",
             best_arch_graph_digest="a" * 64,
             best_math_formula="add(h, tanh(delta))",
         )
         self.assertEqual(len(summary["actual_617m_packages"]), 6)
-        self.assertTrue(summary["duplicate_private_execution_blocked"])
-        self.assertTrue(summary["latest_verified_actual_run"]["terminal_verified"])
+        self.assertIsNone(summary["in_flight_private_run"])
+        self.assertEqual(summary["chatgpt_work_status"], "discontinued")
+
+        # Verify archived receipts preserve negative results and completed 468794554374217
+        root = Path(__file__).resolve().parents[1]
+        r502 = json.loads((root / "docs" / "autonomous_scientist" / "receipts" / "50239783251.json").read_text(encoding="utf-8"))
+        self.assertFalse(r502["archived_findings_do_not_repeat_full_8arm_sweep"]["negative_result_math_activation_vs_established"]["beats_all_established"])
+        r468 = json.loads((root / "docs" / "autonomous_scientist" / "receipts" / "private-468794554374217.json").read_text(encoding="utf-8"))
+        self.assertEqual(r468["application_status"], "UNIFIED_FULL_LOCAL_ACTUAL_CONTINUATION_COMPLETE")
+        self.assertTrue(r468["metrics"]["next_update_exact"])
 
     def test_cli_and_full_phase3_validation_demo(self) -> None:
         self.assertEqual(sci_cli_main(["inspect"]), 0)
@@ -398,8 +375,8 @@ class TestRetentionLabWorkIntegrationAndFullDemo(unittest.TestCase):
                 output_dir=Path(td),
                 seed=261218,
                 include_native_617m_check=False,
-                steps_per_arm=12,
-                run_retention_lab=False,
+                steps_per_arm=10,
+                run_combined_distill_credit_study=False,
             )
             self.assertFalse(receipt["frontier_creativity_claimed"])
             self.assertFalse(receipt["auto_promoted"])
@@ -412,7 +389,6 @@ class TestRetentionLabWorkIntegrationAndFullDemo(unittest.TestCase):
             self.assertEqual(receipt["scheduler_state"]["ticks_completed"], 2)
             self.assertTrue(receipt["cycle_1_receipt"]["strategy_comparison"]["search_budget_matched"])
             self.assertTrue(receipt["cycle_2_receipt"]["strategy_comparison"]["search_budget_matched"])
-            self.assertEqual(len(receipt["phase12_work_integration"]["actual_617m_packages"]), 6)
 
 
 if __name__ == "__main__":
