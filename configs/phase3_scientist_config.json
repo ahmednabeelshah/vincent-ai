@@ -1,0 +1,22 @@
+{
+  "schema": "vincent-autonomous-scientist-v3",
+  "work_integration_contract": "vri-work-phase3-contract-v1",
+  "default_operating_mode": "adaptive",
+  "supported_operating_modes": ["assisted", "autonomous", "adaptive"],
+  "trading_first_specialization": true,
+  "canonical_native_parameters": 617426443,
+  "canonical_native_banks": 27,
+  "canonical_native_blocks": 56,
+  "arbitrary_parameter_ceiling": null,
+  "indefinite_scheduling_enabled": false,
+  "auto_promotion_enabled": false,
+  "external_llm_api_enabled": false,
+  "budget_file": "configs/phase3_scientist_budget.json",
+  "branches": {
+    "canonical": "research/vincent-unified",
+    "vif": "research/vincent-intelligence-factory",
+    "vri": "research/vincent-research-intelligence",
+    "chatgpt_work_integration": "research/vincent-integrated-intelligence",
+    "phase3_autonomous_scientist": "research/vincent-autonomous-scientist"
+  }
+}
