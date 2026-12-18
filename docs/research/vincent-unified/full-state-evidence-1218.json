@@ -1,0 +1,264 @@
+{
+  "date": "2026-12-18",
+  "canonical_head": "bab6139dfe0d347875712c50a7cd6af371dcb041",
+  "base": "dbdc229665e15da160b71d81b0b25906d8410e27",
+  "new_private_runs": [],
+  "public_workflows": [
+    {
+      "source": "715f23fe6cd0998e8c82601a59e07fcdfde1d8e0",
+      "run": 50216198835,
+      "jobs": [
+        154872404549,
+        154872404893
+      ],
+      "conclusion": "success",
+      "tests_passed": 6,
+      "public_synthetic_only": true,
+      "receipt_lines": [
+        "2026-12-18T03:19:41.3855408Z test_transport_and_resumed_training (experiments.vincent_unified.test_cas_native.NativeCAS.test_transport_and_resumed_training) ... ok",
+        "2026-12-18T03:19:41.3856794Z Ran 1 test in 2.277s",
+        "2026-12-18T03:19:41.3857071Z OK",
+        "2026-12-18T03:19:41.3859983Z N_RESOURCE {'cpu_count': 2, 'address_limit': 13121203404, 'torch': '2.11.0+cpu', 'python': '3.12.16', 'profile': 'github-public', 'available_bytes': 15436709888, 'budget_ceiling': 13121203404}",
+        "2026-12-18T03:19:41.3861556Z NATIVE_CAS {\"actual_weights\": false, \"first\": {\"logical_bytes\": 14028153, \"manifest_bytes\": 898, \"new_objects\": 5, \"new_payload_bytes\": 14028153, \"reused_chunks\": 0, \"unique_bytes\": 14028153}, \"logical_tensors\": 532, \"next_update_exact\": true, \"restore_s\": 0.31616951699999873, \"save_s\": 0.1377023110000053, \"second\": {\"logical_bytes\": 36690684, \"manifest_bytes\": 1359, \"new_objects\": 9, \"new_payload_bytes\": 36690684, \"reused_chunks\": 0, \"unique_bytes\": 36690684}, \"segments\": 1930, \"weights_moments_clocks_rng_exact\": true}",
+        "2026-12-18T03:19:08.6310667Z test_capacity_before_mutation (bridge.test_checkpoint_cas_v2.CAS.test_capacity_before_mutation) ... ok",
+        "2026-12-18T03:19:08.7907924Z test_dedup_interruption_resume_and_rollback (bridge.test_checkpoint_cas_v2.CAS.test_dedup_interruption_resume_and_rollback) ... ok",
+        "2026-12-18T03:19:08.8445199Z test_immutable_manifest_and_parent_and_bad_source (bridge.test_checkpoint_cas_v2.CAS.test_immutable_manifest_and_parent_and_bad_source) ... ok",
+        "2026-12-18T03:19:08.8448516Z test_no_global_two_gib_schema_limit (bridge.test_checkpoint_cas_v2.CAS.test_no_global_two_gib_schema_limit) ... ok",
+        "2026-12-18T03:19:08.8450804Z test_no_silent_restart (bridge.test_checkpoint_cas_v2.CAS.test_no_silent_restart) ... ok",
+        "2026-12-18T03:19:08.8452119Z Ran 5 tests in 0.305s",
+        "2026-12-18T03:19:08.8452484Z OK",
+        "2026-12-18T03:19:08.8458717Z CAS_PROTOCOL {\"actual_weights\": false, \"first\": {\"logical_bytes\": 8388972, \"manifest_bytes\": 897, \"new_objects\": 5, \"new_payload_bytes\": 8388972, \"reused_chunks\": 0, \"unique_bytes\": 8388972}, \"resume\": {\"logical_bytes\": 8388972, \"manifest_bytes\": 959, \"new_objects\": 1, \"new_payload_bytes\": 0, \"reused_chunks\": 4, \"unique_bytes\": 8388972}, \"rollback_step\": 1}"
+      ]
+    },
+    {
+      "source": "2dd8e82bbb619e55591b30041b970de6407c3f99",
+      "run": 50216816647,
+      "jobs": [
+        154874478778,
+        154874479118
+      ],
+      "conclusion": "success",
+      "tests_passed": 11,
+      "public_synthetic_only": true,
+      "receipt_lines": [
+        "2026-12-18T03:24:25.5008557Z test_transport_and_resumed_training (experiments.vincent_unified.test_cas_native.NativeCAS.test_transport_and_resumed_training) ... ok",
+        "2026-12-18T03:24:25.5028049Z test_final_parity_and_trace_credit (experiments.vincent_unified.test_trace_objective.TraceObjective.test_final_parity_and_trace_credit) ... ok",
+        "2026-12-18T03:24:25.5029483Z Ran 2 tests in 5.120s",
+        "2026-12-18T03:24:25.5029844Z OK",
+        "2026-12-18T03:24:25.5030578Z N_RESOURCE {'cpu_count': 2, 'address_limit': 13131206041, 'torch': '2.11.0+cpu', 'python': '3.12.16', 'profile': 'github-public', 'available_bytes': 15448477696, 'budget_ceiling': 13131206041}",
+        "2026-12-18T03:24:25.5032693Z NATIVE_TENSOR_CAS {\"actual_weights\": false, \"first\": {\"logical_bytes\": 14028153, \"manifest_bytes\": 169836, \"new_objects\": 1762, \"new_payload_bytes\": 13959077, \"reused_chunks\": 0, \"unique_bytes\": 13959077}, \"logical_tensors\": 532, \"next_update_exact\": true, \"restore_s\": 0.4582625890000145, \"save_s\": 1.9168270839999195, \"second\": {\"logical_bytes\": 36690684, \"manifest_bytes\": 440358, \"new_objects\": 4544, \"new_payload_bytes\": 33313764, \"reused_chunks\": 364, \"unique_bytes\": 35956708}, \"segments\": 1930, \"weights_moments_clocks_rng_exact\": true}",
+        "2026-12-18T03:23:51.4498165Z test_capacity_before_mutation (bridge.test_checkpoint_cas_v2.CAS.test_capacity_before_mutation) ... ok",
+        "2026-12-18T03:23:51.6848992Z test_dedup_interruption_resume_and_rollback (bridge.test_checkpoint_cas_v2.CAS.test_dedup_interruption_resume_and_rollback) ... ok",
+        "2026-12-18T03:23:51.7712017Z test_immutable_manifest_and_parent_and_bad_source (bridge.test_checkpoint_cas_v2.CAS.test_immutable_manifest_and_parent_and_bad_source) ... ok",
+        "2026-12-18T03:23:51.7718546Z test_no_global_two_gib_schema_limit (bridge.test_checkpoint_cas_v2.CAS.test_no_global_two_gib_schema_limit) ... ok",
+        "2026-12-18T03:23:51.7722344Z test_no_silent_restart (bridge.test_checkpoint_cas_v2.CAS.test_no_silent_restart) ... ok",
+        "2026-12-18T03:23:51.7724653Z test_above_v1_cap_only_with_receipt (bridge.test_checkpoint_cas_admission.Admission.test_above_v1_cap_only_with_receipt) ... ok",
+        "2026-12-18T03:23:51.7727473Z test_missing_evidence_and_expiry (bridge.test_checkpoint_cas_admission.Admission.test_missing_evidence_and_expiry) ... ok",
+        "2026-12-18T03:23:51.7736134Z test_retention_and_budget (experiments.vincent_unified.test_qualification_gate.Gate.test_retention_and_budget) ... ok",
+        "2026-12-18T03:23:51.7744423Z test_synthetic_never_admitted (experiments.vincent_unified.test_qualification_gate.Gate.test_synthetic_never_admitted) ... ok",
+        "2026-12-18T03:23:51.7745938Z Ran 9 tests in 0.437s",
+        "2026-12-18T03:23:51.7746407Z OK",
+        "2026-12-18T03:23:51.7747735Z CAS_PROTOCOL {\"actual_weights\": false, \"first\": {\"logical_bytes\": 8388972, \"manifest_bytes\": 897, \"new_objects\": 5, \"new_payload_bytes\": 8388972, \"reused_chunks\": 0, \"unique_bytes\": 8388972}, \"resume\": {\"logical_bytes\": 8388972, \"manifest_bytes\": 959, \"new_objects\": 1, \"new_payload_bytes\": 0, \"reused_chunks\": 4, \"unique_bytes\": 8388972}, \"rollback_step\": 1}"
+      ]
+    },
+    {
+      "source": "704d45c153910074375b0b63742881b290dbe940",
+      "run": 50217197703,
+      "jobs": [
+        154875740307
+      ],
+      "conclusion": "success",
+      "tests_passed": 1,
+      "public_synthetic_only": true,
+      "receipt_lines": [
+        "2026-12-18T03:27:17.4945498Z test_json_roundtrip_exact_streams (experiments.vincent_unified.test_rng_custody.RNG.test_json_roundtrip_exact_streams) ... ok",
+        "2026-12-18T03:27:17.4946832Z Ran 1 test in 0.006s",
+        "2026-12-18T03:27:17.4947104Z OK",
+        "2026-12-18T03:27:17.4947771Z N_RESOURCE {'cpu_count': 2, 'address_limit': 13186079539, 'torch': '2.11.0+cpu', 'python': '3.12.16', 'profile': 'github-public', 'available_bytes': 15513034752, 'budget_ceiling': 13186079539}"
+      ]
+    }
+  ],
+  "additional_review_workflows": [
+    {
+      "run": 50216816677,
+      "job": 154874478886,
+      "conclusion": "success"
+    },
+    {
+      "run": 50217197764,
+      "job": 154875740268,
+      "conclusion": "success"
+    }
+  ],
+  "actual_verified_history": {
+    "original_recovery": {
+      "run": 683967774685216,
+      "task": 861573405538744,
+      "bytes": 883193490,
+      "transfer_bytes": 3532801065,
+      "tensors": 395,
+      "updates": 3,
+      "restored_step": 1,
+      "all_exact": true,
+      "parent_unchanged": true
+    },
+    "fast": {
+      "run": 210780067783686,
+      "steps": 16,
+      "generated_fit": [
+        0,
+        2
+      ],
+      "generated_calibration": [
+        0,
+        0
+      ],
+      "n": 4,
+      "provider_s": 293.419,
+      "peak_rss": 2906222592
+    },
+    "full": {
+      "run": 378105143250751,
+      "steps": 16,
+      "generated_fit": [
+        0,
+        2
+      ],
+      "generated_calibration": [
+        0,
+        0
+      ],
+      "n": 4,
+      "provider_s": 973.271,
+      "peak_rss": 3462017024
+    },
+    "full_step": {
+      "run": 483505606876988,
+      "changed_tensors": 520,
+      "moment_readbacks": 1040,
+      "initial_logits_exact": true,
+      "peak_rss": 3529678848,
+      "initial_local_scratch": 67192238080
+    },
+    "cache": {
+      "run": 282529321754040,
+      "cases": 9,
+      "exact": 9,
+      "reference_s": 75.637708222,
+      "incremental_s": 15.83807337
+    }
+  },
+  "storage": {
+    "repo_id": 1498863129,
+    "visibility": "private",
+    "observed_releases": [
+      {
+        "id": 485707276,
+        "immutable": true,
+        "draft": false,
+        "assets": 11,
+        "asset_bytes": 580803950
+      },
+      {
+        "id": 485710277,
+        "immutable": true,
+        "draft": false,
+        "assets": 12,
+        "asset_bytes": 839103133
+      },
+      {
+        "id": 485708436,
+        "immutable": true,
+        "draft": false,
+        "assets": 8,
+        "asset_bytes": 242686581
+      },
+      {
+        "id": 485707836,
+        "immutable": true,
+        "draft": false,
+        "assets": 8,
+        "asset_bytes": 242684635
+      },
+      {
+        "id": 485708739,
+        "immutable": true,
+        "draft": false,
+        "assets": 11,
+        "asset_bytes": 654237457
+      },
+      {
+        "id": 485709437,
+        "immutable": true,
+        "draft": false,
+        "assets": 13,
+        "asset_bytes": 839269149
+      },
+      {
+        "id": 485708139,
+        "immutable": true,
+        "draft": false,
+        "assets": 8,
+        "asset_bytes": 242672501
+      },
+      {
+        "id": 485724243,
+        "immutable": true,
+        "draft": false,
+        "assets": 4,
+        "asset_bytes": 1190
+      },
+      {
+        "id": 485753315,
+        "immutable": true,
+        "draft": false,
+        "assets": 43,
+        "asset_bytes": 883198911
+      },
+      {
+        "id": 484448688,
+        "immutable": true,
+        "draft": false,
+        "assets": 6,
+        "asset_bytes": 872249716
+      }
+    ],
+    "total_observed_release_asset_bytes": 5396907223,
+    "v1_limit": 2147483648,
+    "weights": 2469705772,
+    "moments": 4939411544,
+    "full_state_min": 7409117316,
+    "free_durable_headroom_verified": false,
+    "zero_cost_transfer_verified": false,
+    "live_atomicity_verified": false
+  },
+  "admission": {
+    "registry_count": 44,
+    "both_registries_identical": true,
+    "decision_registered": false,
+    "content_registered": false,
+    "reconcile_error": "INVALID_ARGUMENT",
+    "approved_plans": 0,
+    "cpu_workload": "research-cpu-v1",
+    "standing_policy_configured": false,
+    "zero_timeout_policy_configured": false,
+    "decision": {
+      "source": "d9ddbdbde27a571f886b5372fad12aba58c9d388",
+      "review_digest": "aeb0daedca6516aaa1cd3779c5881f9ac3c220ea5f9fa6e21b59b0f0c9a66f3b",
+      "ci": [
+        50082228384,
+        50082228416,
+        50082228455
+      ]
+    },
+    "content": {
+      "source": "e49f452d9d43d9bfbf189ab36a81258101d4fd03",
+      "review_digest": "33719bd5ca80d8163e0886fe95ea9449aaa086cad369dd8b4665abb2f11aef7d",
+      "ci": 50213594273,
+      "job": 154863823845
+    }
+  },
+  "actual_new_learning": false,
+  "expansion_ready": false,
+  "promotion_allowed": false
+}

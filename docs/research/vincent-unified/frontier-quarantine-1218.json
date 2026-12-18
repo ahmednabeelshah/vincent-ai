@@ -1,0 +1,738 @@
+{
+  "date": "2026-12-18",
+  "scope": "registry and prior metadata only; no download, no provenance/license-content verification",
+  "source_commit": "bab6139dfe0d347875712c50a7cd6af371dcb041",
+  "metadata_receipt": {
+    "run": 49049738398,
+    "job": 150875649911
+  },
+  "registered": 29,
+  "admitted": 0,
+  "records": [
+    {
+      "repo": "Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "domains": [
+        "reasoning",
+        "math",
+        "code"
+      ],
+      "origin_label": "prior_registry",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "mit",
+      "observed_revision": "4f38f097779ab4c94f0ccf547c2cd88deed89f4b",
+      "metadata_file_count": 2752,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "domains": [
+        "reasoning"
+      ],
+      "origin_label": "prior_registry",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_UNAVAILABLE",
+      "declared_license": null,
+      "observed_revision": null,
+      "metadata_file_count": null,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "domains": [
+        "code"
+      ],
+      "origin_label": "prior_registry",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": null,
+      "observed_revision": "31cafe83c6d9e54576d15c137b84a61e538a9ccb",
+      "metadata_file_count": 2,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "open-thoughts/OpenThoughts3-1.2M",
+      "domains": [
+        "math",
+        "code",
+        "science"
+      ],
+      "origin_label": "prior_registry",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "apache-2.0",
+      "observed_revision": "61bcf9d4eb38b30295efc2021227a63cc5bb34c8",
+      "metadata_file_count": 123,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "nvidia/OpenMathReasoning",
+      "domains": [
+        "math"
+      ],
+      "origin_label": "prior_registry",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "cc-by-4.0",
+      "observed_revision": "d3d08664755704f422af97d43a7ff0ded4bd95df",
+      "metadata_file_count": 234,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "nvidia/OpenCodeReasoning",
+      "domains": [
+        "code"
+      ],
+      "origin_label": "prior_registry",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "cc-by-4.0",
+      "observed_revision": "20a1ca19c0d050fe9057fc08339d6b370ec1c67a",
+      "metadata_file_count": 42,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "domains": [
+        "reasoning",
+        "math",
+        "code",
+        "instruction"
+      ],
+      "origin_label": "prior_registry",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "cc-by-4.0",
+      "observed_revision": "ab2a40d258a6a4d9d4c277d702aeea445081766c",
+      "metadata_file_count": 12,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-220k",
+      "domains": [
+        "math"
+      ],
+      "origin_label": "publisher",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "apache-2.0",
+      "observed_revision": "e4e141ec9dea9f8326f4d347be56105859b2bd68",
+      "metadata_file_count": 63,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "open-r1/Mixture-of-Thoughts",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "origin_label": "publisher",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": null,
+      "observed_revision": "e55fa28006c0d0ec60fb3547520f775dd42d02cd",
+      "metadata_file_count": 37,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "nvidia/Nemotron-Post-Training-Dataset-v1",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "origin_label": "publisher",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "cc-by-4.0",
+      "observed_revision": "74e23eb6f830fef4a9e96a92f6f6262214cbb9a8",
+      "metadata_file_count": 1025,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-Raw",
+      "domains": [
+        "math"
+      ],
+      "origin_label": "publisher",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "apache-2.0",
+      "observed_revision": "8d393c2b3e26e522ba5a9f57ded43211a55e65c7",
+      "metadata_file_count": 41,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "r0b0tlab/qwen3.8-max-glm5.2-kimi-k3-distillation",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "other",
+      "observed_revision": "7a3473446840bcc397928cd8183d4b3ba3ca13a7",
+      "metadata_file_count": 250,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "Manusagents/Omni-Frontier-Distillation-SFT-Cyber-security-Coding-dataset-collection-v2",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "other",
+      "observed_revision": "cfd0417da6774f889682e7d5a24469e69edbb121",
+      "metadata_file_count": 2462,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "SHSLabs/Omni-Frontier-Distillation-SFT-Cyber-Coding-Med-dataset-collection",
+      "domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "other",
+      "observed_revision": "367a7b9a60daf6d8c367f0c681b8c3569e8db44c",
+      "metadata_file_count": 2462,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "Jackrong/DeepSeek-V4.1-Flash-Nemotron-Competitive-Coding-Distill",
+      "domains": [
+        "code"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": [
+        "cc-by-sa-4.0",
+        "apache-2.0"
+      ],
+      "observed_revision": "3b7e0189bd96ec1d89d5a21f0b6ebe5fc5141cb6",
+      "metadata_file_count": 3,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "Jackrong/Agent-SWE-Traces-Qwen3.8-Flash",
+      "domains": [
+        "code"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "cc-by-4.0",
+      "observed_revision": "becaa5fcf93f4ad5c506283d72d25150aa4007e9",
+      "metadata_file_count": 12,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "Jackrong/Qwen3.8-Flash-Next-Distill",
+      "domains": [
+        "reasoning",
+        "code"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": [
+        "apache-2.0",
+        "cc-by-4.0",
+        "odc-by",
+        "mit",
+        "bsd-2-clause",
+        "bsd-3-clause"
+      ],
+      "observed_revision": "6e4c0286104b9f49e31be1f8dc4e981e424685f2",
+      "metadata_file_count": 4,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+      "domains": [
+        "finance"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "other",
+      "observed_revision": "6388a8eb92214f38a3741d484e53878b49dfa39a",
+      "metadata_file_count": 4,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "MoreThought/Fable-5.1-Max-Reasoning-Filtered-10000x",
+      "domains": [
+        "reasoning"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "apache-2.0",
+      "observed_revision": "4904ca0c09044f447aff16e4f66b6f2f53c9f702",
+      "metadata_file_count": 4,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "GenueAI/Matrix2-FineTune",
+      "domains": [
+        "reasoning"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "apache-2.0",
+      "observed_revision": "b935df3f7973ae64e488598aa0215834e51d9e65",
+      "metadata_file_count": 3,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "GenueAI/Matrix2-Pretrain-25k",
+      "domains": [
+        "reasoning"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "apache-2.0",
+      "observed_revision": "7ba18459547d0defa74517adc41d44527d3bf083",
+      "metadata_file_count": 3,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k2.6-glm-5.1",
+      "domains": [
+        "reasoning"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "other",
+      "observed_revision": "96d2bc5aced3c70431f72f06e1754b2f929f79bc",
+      "metadata_file_count": 37,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "TheFinAI/Fino1_Reasoning_Path_FinQA_v2",
+      "domains": [
+        "finance",
+        "math"
+      ],
+      "origin_label": "research",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "cc-by-4.0",
+      "observed_revision": "fb40542f8c97fb275ba8761c0440a54aaafef81e",
+      "metadata_file_count": 3,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "TheFinAI/FinCoT",
+      "domains": [
+        "finance"
+      ],
+      "origin_label": "research",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "cc-by-nc-sa-4.0",
+      "observed_revision": "7c149d91cb5aa5b571642ace2e205fb44dcaac0a",
+      "metadata_file_count": 4,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "greghavens/glm-5.2-coding-and-debugging-traces",
+      "domains": [
+        "code"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "cc-by-4.0",
+      "observed_revision": "f115b6689332e3bb2d22c6a42bd22a3ebb95625b",
+      "metadata_file_count": 27,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "greghavens/kimi-k3-coding-and-debugging-traces",
+      "domains": [
+        "code"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "cc-by-4.0",
+      "observed_revision": "33a874c3affbdb97e142752a9144e6624ef5bd07",
+      "metadata_file_count": 54,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "greghavens/fable-5-coding-and-debugging-traces",
+      "domains": [
+        "code"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "cc-by-4.0",
+      "observed_revision": "021079066945c79b34b3ecd6d47d9f40753e9a2b",
+      "metadata_file_count": 4,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "TeichAI/deepseek-v3.2-speciale-openr1-math-3k",
+      "domains": [
+        "math"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": null,
+      "observed_revision": "b04032df79781b172651b1b13615e6f6bd8ce7ad",
+      "metadata_file_count": 3,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    },
+    {
+      "repo": "PrimeIntellect/NuminaMath-QwQ-CoT-5M",
+      "domains": [
+        "math"
+      ],
+      "origin_label": "community",
+      "registry_status": "pending_review",
+      "metadata_status": "METADATA_ONLY",
+      "declared_license": "mit",
+      "observed_revision": "ba3b9e4083982f67a2140bddb098d9e6678cbf77",
+      "metadata_file_count": 90,
+      "license_rights_verified": false,
+      "teacher_provenance_verified": false,
+      "quality_sampled": false,
+      "contamination_screened": false,
+      "admission": "HOLD",
+      "required": [
+        "pin exact revision and inspect source card/upstream license and usage rights",
+        "verify teacher/source provenance and redistribution/training rights",
+        "sample bounded source records and independently validate labels and traces",
+        "deduplicate semantically against entire train/calibration/heldout/retention firewall",
+        "document domain, split and content fingerprint before explicit approval"
+      ]
+    }
+  ]
+}

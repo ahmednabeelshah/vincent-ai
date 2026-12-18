@@ -356,6 +356,7 @@ class VincentNativeLM(nn.Module):
         labels: Optional[torch.Tensor] = None,
         omit_peer: Optional[str] = None,
         aux_loss_coef: float = 0.01,
+        memory_enabled: bool = False,
     ) -> Dict[str, Any]:
         if omit_peer is not None and omit_peer not in self.peer_ids:
             raise ValueError(f"Unknown peer for ablation: {omit_peer}")
@@ -373,6 +374,11 @@ class VincentNativeLM(nn.Module):
             routing_weights.update(layer_rw)
 
         h = self.final_norm(h)
+        if memory_enabled:
+            memory = getattr(self, "unified_memory", None)
+            if memory is None:
+                raise ValueError("native memory extension not attached")
+            h = memory(h)
         logits = self.lm_head(h)
 
         out: Dict[str, Any] = {
@@ -401,6 +407,7 @@ class VincentNativeLM(nn.Module):
         *,
         max_new_tokens: int = 32,
         temperature: float = 0.0,
+        memory_enabled: bool = False,
     ) -> Dict[str, Any]:
         """Standalone autoregressive generation using Vincent-native weights & tokenizer."""
         self.eval()
@@ -418,7 +425,7 @@ class VincentNativeLM(nn.Module):
         for _ in range(max_new_tokens):
             if cur.shape[1] >= self.max_seq_len:
                 break
-            logits = self.forward(cur)["logits"][:, -1, :]
+            logits = (self.forward(cur, memory_enabled=True) if memory_enabled else self.forward(cur))["logits"][:, -1, :]
             if temperature <= 0.0:
                 next_tok = int(logits.argmax(dim=-1).item())
             else:

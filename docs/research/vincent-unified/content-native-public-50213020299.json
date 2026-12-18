@@ -1,0 +1,55 @@
+{
+  "source": "0d6a3de2884322093d05fa1db4216e63054a447f",
+  "run": 50213020299,
+  "review_run": 50213020187,
+  "job": 154861908753,
+  "result": {
+    "peers": 27,
+    "blocks": 56,
+    "actual_weights": false,
+    "initial_identity": true,
+    "nonzero_readout": true,
+    "causal": true,
+    "generated_audits": 24,
+    "proof": [
+      {
+        "prefix": 8,
+        "steps": 8,
+        "prefill_s": 0.010968992999998761,
+        "decode_s": 0.05789068699998978,
+        "reference_s": 0.07960456600000754,
+        "peak_cache_bytes": 50752,
+        "memory_cache_bytes": 1600,
+        "max_abs_logit_error": 9.5367431640625e-7,
+        "audited_every_token": true,
+        "single_stream": true
+      },
+      {
+        "prefix": 16,
+        "steps": 8,
+        "prefill_s": 0.012340296999994393,
+        "decode_s": 0.059209211000002426,
+        "reference_s": 0.08390878799999513,
+        "peak_cache_bytes": 76128,
+        "memory_cache_bytes": 2400,
+        "max_abs_logit_error": 0.0000013113021850585938,
+        "audited_every_token": true,
+        "single_stream": true
+      },
+      {
+        "prefix": 24,
+        "steps": 8,
+        "prefill_s": 0.013969346000003213,
+        "decode_s": 0.05934318200000632,
+        "reference_s": 0.09087980200000345,
+        "peak_cache_bytes": 101504,
+        "memory_cache_bytes": 3200,
+        "max_abs_logit_error": 7.152557373046875e-7,
+        "audited_every_token": true,
+        "single_stream": true
+      }
+    ]
+  },
+  "status": "synthetic_token_audit_pass",
+  "actual_model": false
+}

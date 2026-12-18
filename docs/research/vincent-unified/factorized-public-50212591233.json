@@ -1,0 +1,415 @@
+{
+  "source": "f7f3dfa9117210e7a8207bfed48078b10d329118",
+  "run": 50212591233,
+  "review_run": 50212591082,
+  "results": [
+    {
+      "job": 154860496653,
+      "kind": "FACT_ADMISSION",
+      "data": {
+        "cpu_count": 2,
+        "address_limit": 13166669619,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "available_bytes": 15490199552,
+        "budget_ceiling": 13166669619
+      }
+    },
+    {
+      "job": 154860496653,
+      "kind": "FACT",
+      "data": {
+        "seed": 8231,
+        "arm": "factorized",
+        "parameters": 1343,
+        "updates": 360,
+        "train_rows": 8640,
+        "train_events": 77760,
+        "panel_digest": "05cef53809e1cf93f84fe5c9bc5bcc5958b629e5468acbea7b122b9ce706c076",
+        "n": 256,
+        "exact": {
+          "iid": 96,
+          "long": 71,
+          "novel": 0
+        },
+        "counterfactual_both": 12,
+        "train_s": 0.5876923000000147,
+        "eval_s": 0.007538963000001786,
+        "loss": 1.6657118797302246,
+        "actual_weights": false
+      }
+    },
+    {
+      "job": 154860496653,
+      "kind": "FACT",
+      "data": {
+        "seed": 8231,
+        "arm": "uniform",
+        "parameters": 1343,
+        "updates": 360,
+        "train_rows": 8640,
+        "train_events": 77760,
+        "panel_digest": "05cef53809e1cf93f84fe5c9bc5bcc5958b629e5468acbea7b122b9ce706c076",
+        "n": 256,
+        "exact": {
+          "iid": 116,
+          "long": 82,
+          "novel": 110
+        },
+        "counterfactual_both": 23,
+        "train_s": 0.5915427300000147,
+        "eval_s": 0.007514345999993566,
+        "loss": 1.513802170753479,
+        "actual_weights": false
+      }
+    },
+    {
+      "job": 154860496653,
+      "kind": "FACT",
+      "data": {
+        "seed": 8231,
+        "arm": "content_history",
+        "parameters": 1279,
+        "updates": 360,
+        "train_rows": 8640,
+        "train_events": 77760,
+        "panel_digest": "05cef53809e1cf93f84fe5c9bc5bcc5958b629e5468acbea7b122b9ce706c076",
+        "n": 256,
+        "exact": {
+          "iid": 256,
+          "long": 255,
+          "novel": 216
+        },
+        "counterfactual_both": 255,
+        "train_s": 0.2871078109999985,
+        "eval_s": 0.0037656179999885353,
+        "loss": 0.030082447454333305,
+        "actual_weights": false
+      }
+    },
+    {
+      "job": 154860496653,
+      "kind": "FACT",
+      "data": {
+        "seed": 8231,
+        "arm": "original",
+        "parameters": 5048,
+        "updates": 360,
+        "train_rows": 8640,
+        "train_events": 77760,
+        "panel_digest": "05cef53809e1cf93f84fe5c9bc5bcc5958b629e5468acbea7b122b9ce706c076",
+        "n": 256,
+        "exact": {
+          "iid": 96,
+          "long": 59,
+          "novel": 47
+        },
+        "counterfactual_both": 4,
+        "train_s": 3.183716134000008,
+        "eval_s": 0.0345957880000185,
+        "loss": 1.4609746932983398,
+        "actual_weights": false
+      }
+    },
+    {
+      "job": 154860496996,
+      "kind": "FACT_ADMISSION",
+      "data": {
+        "cpu_count": 2,
+        "address_limit": 13117586022,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "available_bytes": 15432454144,
+        "budget_ceiling": 13117586022
+      }
+    },
+    {
+      "job": 154860496996,
+      "kind": "FACT",
+      "data": {
+        "seed": 6047,
+        "arm": "factorized",
+        "parameters": 1343,
+        "updates": 360,
+        "train_rows": 8640,
+        "train_events": 77760,
+        "panel_digest": "05cef53809e1cf93f84fe5c9bc5bcc5958b629e5468acbea7b122b9ce706c076",
+        "n": 256,
+        "exact": {
+          "iid": 142,
+          "long": 105,
+          "novel": 79
+        },
+        "counterfactual_both": 77,
+        "train_s": 0.5974403890000133,
+        "eval_s": 0.007588209000005008,
+        "loss": 1.535876750946045,
+        "actual_weights": false
+      }
+    },
+    {
+      "job": 154860496996,
+      "kind": "FACT",
+      "data": {
+        "seed": 6047,
+        "arm": "uniform",
+        "parameters": 1343,
+        "updates": 360,
+        "train_rows": 8640,
+        "train_events": 77760,
+        "panel_digest": "05cef53809e1cf93f84fe5c9bc5bcc5958b629e5468acbea7b122b9ce706c076",
+        "n": 256,
+        "exact": {
+          "iid": 116,
+          "long": 83,
+          "novel": 112
+        },
+        "counterfactual_both": 24,
+        "train_s": 0.6035454849999837,
+        "eval_s": 0.007587005000004865,
+        "loss": 1.5148357152938843,
+        "actual_weights": false
+      }
+    },
+    {
+      "job": 154860496996,
+      "kind": "FACT",
+      "data": {
+        "seed": 6047,
+        "arm": "content_history",
+        "parameters": 1279,
+        "updates": 360,
+        "train_rows": 8640,
+        "train_events": 77760,
+        "panel_digest": "05cef53809e1cf93f84fe5c9bc5bcc5958b629e5468acbea7b122b9ce706c076",
+        "n": 256,
+        "exact": {
+          "iid": 256,
+          "long": 256,
+          "novel": 214
+        },
+        "counterfactual_both": 255,
+        "train_s": 0.2941258840000103,
+        "eval_s": 0.0037950500000079046,
+        "loss": 0.05438697338104248,
+        "actual_weights": false
+      }
+    },
+    {
+      "job": 154860496996,
+      "kind": "FACT",
+      "data": {
+        "seed": 6047,
+        "arm": "original",
+        "parameters": 5048,
+        "updates": 360,
+        "train_rows": 8640,
+        "train_events": 77760,
+        "panel_digest": "05cef53809e1cf93f84fe5c9bc5bcc5958b629e5468acbea7b122b9ce706c076",
+        "n": 256,
+        "exact": {
+          "iid": 99,
+          "long": 86,
+          "novel": 23
+        },
+        "counterfactual_both": 16,
+        "train_s": 3.2233558490000007,
+        "eval_s": 0.036054345999986026,
+        "loss": 1.463509440422058,
+        "actual_weights": false
+      }
+    },
+    {
+      "job": 154860496997,
+      "kind": "FACT_ADMISSION",
+      "data": {
+        "cpu_count": 2,
+        "address_limit": 13402990182,
+        "torch": "2.11.0+cpu",
+        "python": "3.12.16",
+        "profile": "github-public",
+        "available_bytes": 15768223744,
+        "budget_ceiling": 13402990182
+      }
+    },
+    {
+      "job": 154860496997,
+      "kind": "FACT",
+      "data": {
+        "seed": 4523,
+        "arm": "factorized",
+        "parameters": 1343,
+        "updates": 360,
+        "train_rows": 8640,
+        "train_events": 77760,
+        "panel_digest": "05cef53809e1cf93f84fe5c9bc5bcc5958b629e5468acbea7b122b9ce706c076",
+        "n": 256,
+        "exact": {
+          "iid": 175,
+          "long": 136,
+          "novel": 89
+        },
+        "counterfactual_both": 120,
+        "train_s": 0.7579551649999985,
+        "eval_s": 0.010034668000002966,
+        "loss": 1.5467066764831543,
+        "actual_weights": false
+      }
+    },
+    {
+      "job": 154860496997,
+      "kind": "FACT",
+      "data": {
+        "seed": 4523,
+        "arm": "uniform",
+        "parameters": 1343,
+        "updates": 360,
+        "train_rows": 8640,
+        "train_events": 77760,
+        "panel_digest": "05cef53809e1cf93f84fe5c9bc5bcc5958b629e5468acbea7b122b9ce706c076",
+        "n": 256,
+        "exact": {
+          "iid": 122,
+          "long": 78,
+          "novel": 113
+        },
+        "counterfactual_both": 19,
+        "train_s": 0.7607575380000071,
+        "eval_s": 0.010002626000016335,
+        "loss": 1.5125298500061035,
+        "actual_weights": false
+      }
+    },
+    {
+      "job": 154860496997,
+      "kind": "FACT",
+      "data": {
+        "seed": 4523,
+        "arm": "content_history",
+        "parameters": 1279,
+        "updates": 360,
+        "train_rows": 8640,
+        "train_events": 77760,
+        "panel_digest": "05cef53809e1cf93f84fe5c9bc5bcc5958b629e5468acbea7b122b9ce706c076",
+        "n": 256,
+        "exact": {
+          "iid": 256,
+          "long": 253,
+          "novel": 225
+        },
+        "counterfactual_both": 253,
+        "train_s": 0.3641217169999891,
+        "eval_s": 0.005426603999978852,
+        "loss": 0.018878312781453133,
+        "actual_weights": false
+      }
+    },
+    {
+      "job": 154860496997,
+      "kind": "FACT",
+      "data": {
+        "seed": 4523,
+        "arm": "original",
+        "parameters": 5048,
+        "updates": 360,
+        "train_rows": 8640,
+        "train_events": 77760,
+        "panel_digest": "05cef53809e1cf93f84fe5c9bc5bcc5958b629e5468acbea7b122b9ce706c076",
+        "n": 256,
+        "exact": {
+          "iid": 100,
+          "long": 57,
+          "novel": 67
+        },
+        "counterfactual_both": 7,
+        "train_s": 4.1288418489999685,
+        "eval_s": 0.04584244500000523,
+        "loss": 1.5425955057144165,
+        "actual_weights": false
+      }
+    }
+  ],
+  "summary": {
+    "factorized": {
+      "parameters": 1343,
+      "semantics": {
+        "iid": 413,
+        "long": 312,
+        "novel": 168
+      },
+      "cf": 209,
+      "train_s": [
+        0.5876923000000147,
+        0.5974403890000133,
+        0.7579551649999985
+      ],
+      "eval_s": [
+        0.007538963000001786,
+        0.007588209000005008,
+        0.010034668000002966
+      ]
+    },
+    "uniform": {
+      "parameters": 1343,
+      "semantics": {
+        "iid": 354,
+        "long": 243,
+        "novel": 335
+      },
+      "cf": 66,
+      "train_s": [
+        0.5915427300000147,
+        0.6035454849999837,
+        0.7607575380000071
+      ],
+      "eval_s": [
+        0.007514345999993566,
+        0.007587005000004865,
+        0.010002626000016335
+      ]
+    },
+    "content_history": {
+      "parameters": 1279,
+      "semantics": {
+        "iid": 768,
+        "long": 764,
+        "novel": 655
+      },
+      "cf": 763,
+      "train_s": [
+        0.2871078109999985,
+        0.2941258840000103,
+        0.3641217169999891
+      ],
+      "eval_s": [
+        0.0037656179999885353,
+        0.0037950500000079046,
+        0.005426603999978852
+      ]
+    },
+    "original": {
+      "parameters": 5048,
+      "semantics": {
+        "iid": 295,
+        "long": 202,
+        "novel": 137
+      },
+      "cf": 27,
+      "train_s": [
+        3.183716134000008,
+        3.2233558490000007,
+        4.1288418489999685
+      ],
+      "eval_s": [
+        0.0345957880000185,
+        0.036054345999986026,
+        0.04584244500000523
+      ]
+    }
+  },
+  "contracts": "six tests success",
+  "verdict": "RETAIN_CONTENT_HISTORY_CANDIDATE_REJECT_COMPRESSED_SUPERIORITY",
+  "actual_model": false
+}

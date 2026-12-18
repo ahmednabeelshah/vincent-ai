@@ -71,9 +71,14 @@ class CandidateRegistry:
     def __init__(self, path: Optional[Path] = None) -> None:
         self.path = Path(path) if path else None
         self.entries: List[ReviewCandidateEntry] = []
+        if self.path is not None and self.path.exists():
+            self.entries = [ReviewCandidateEntry(**row) for row in json.loads(self.path.read_text(encoding="utf-8"))]
 
     def register(self, entry: ReviewCandidateEntry) -> None:
         require(entry.auto_promoted is False, "Refusing automatic promotion")
+        require(entry.status not in (CandidateStatus.REVIEW_READY.value, CandidateStatus.SCIENTIFICALLY_QUALIFIED.value), "Legacy registry cannot grant independent scientific acceptance")
+        if any(e.to_dict() == entry.to_dict() for e in self.entries):
+            return
         self.entries.append(entry)
         if self.path is not None:
             self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -83,7 +88,7 @@ class CandidateRegistry:
             )
 
     def review_ready(self) -> List[ReviewCandidateEntry]:
-        return [e for e in self.entries if e.status == CandidateStatus.REVIEW_READY.value]
+        return []  # historic legacy review status is not an acceptance credential
 
     def rejected(self) -> List[ReviewCandidateEntry]:
         return [e for e in self.entries if e.status == CandidateStatus.REJECTED.value]
@@ -280,7 +285,7 @@ class AutonomousResearchLoop:
                 parent_state_digest=parent_digest_before,
                 candidate_state_digest=best_train.final_state_digest,
                 hypothesis_id=hypothesis.hypothesis_id,
-                status=CandidateStatus.REVIEW_READY.value,
+                status=CandidateStatus.EXPLORATORY.value,
                 auto_promoted=False,
                 requires_independent_review=True,
                 heldout_accuracy=best_outcome.heldout_accuracy,
@@ -324,7 +329,7 @@ class AutonomousResearchLoop:
             selected_hypothesis=hypothesis.to_dict(),
             search_outcomes=[o.to_dict() for o in outcomes],
             rejected_candidates=rejected_names,
-            registered_for_review=registered_entry.to_dict() if registered_entry else None,
+            registered_for_review=None,  # independent sealed acceptance is separate
             next_research_objective=next_obj,
             external_llm_api_used=False,
             auto_promoted=False,

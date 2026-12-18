@@ -1,0 +1,22 @@
+{
+  "source": "4ce1ef6abc5331f43bc292f147b3738b084e7ba5",
+  "run": 50213285533,
+  "review_run": 50213285452,
+  "job": 154862783797,
+  "actual_model": false,
+  "result": {
+    "actual_weights": false,
+    "logical_tensors": 532,
+    "segments": 1930,
+    "segment_elements": 2048,
+    "cut": 2,
+    "fallback_cut": 1,
+    "weights_moments_clocks_rng_exact": true,
+    "raw_clipped_exact": true,
+    "corruption_fallback": true,
+    "save_s": 0.8195778829999938,
+    "restore_s": 0.36310665500000994,
+    "total_local_bytes": 50718902
+  },
+  "status": "LOCAL_NATIVE_JOURNAL_SEGMENTED_EXACT"
+}

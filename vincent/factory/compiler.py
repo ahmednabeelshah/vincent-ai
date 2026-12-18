@@ -465,6 +465,16 @@ class ArchitectureRegistry:
         return list(reversed(chain))
 
 
+class _NativeExtensionHook:
+    """Callable object is deepcopy-safe; a closure would retain the parent's module."""
+    def __init__(self, module):
+        self.module = module
+
+    def __call__(self, _mod, args):
+        out = self.module(args[0])
+        return (out[0] if isinstance(out, tuple) else out, *args[1:])
+
+
 class ArchitectureCompiler:
     """Compiles specs into validated models, handles expansion, and estimates cost."""
 
@@ -545,13 +555,7 @@ class ArchitectureCompiler:
         module = self.registry.build_component(comp, d_model=int(model.d_model))
         model.add_module(comp.name, module)
 
-        def _hook(_mod: nn.Module, args: Tuple[torch.Tensor, ...]) -> Tuple[torch.Tensor, ...]:
-            out = module(args[0])
-            if isinstance(out, tuple):
-                return (out[0],)
-            return (out,)
-
-        handle = model.lm_head.register_forward_pre_hook(_hook)
+        handle = model.lm_head.register_forward_pre_hook(_NativeExtensionHook(module))
         if not hasattr(model, "_factory_extension_handles"):
             model._factory_extension_handles = {}
         model._factory_extension_handles[comp.name] = handle
@@ -565,8 +569,9 @@ class ArchitectureCompiler:
                 after_logits = model(probe)["logits"].detach()
             model.train(was_training)
             max_diff = float((after_logits - before_logits).abs().max().item())
-            preserved = max_diff <= 1e-6
-            if comp.zero_init_output:
+            preserved = bool(torch.equal(after_logits, before_logits))
+            if comp.zero_init_output and not preserved:
+                self.detach_from_native(model, comp.name)
                 require(preserved, f"Function preservation violated by {comp.name}: max_diff={max_diff}")
 
         return {

@@ -227,8 +227,9 @@ class FactoryCheckpointStore:
                 torch.save(payload, stream)
                 stream.flush()
                 os.fsync(stream.fileno())
-            raw = tmp_path.read_bytes()
-            sha = hashlib.sha256(raw).hexdigest()
+            with tmp_path.open("rb") as stream:
+                sha = hashlib.file_digest(stream, "sha256").hexdigest()
+            require(tmp_path.stat().st_size > 0, "Empty checkpoint")
             os.link(tmp_path, dest)
             tmp_path.unlink(missing_ok=True)
         except BaseException:
@@ -247,11 +248,11 @@ class FactoryCheckpointStore:
     ) -> int:
         src = Path(path)
         require(src.is_file() and not src.is_symlink(), f"Invalid checkpoint path: {src}")
-        raw = src.read_bytes()
-        actual_sha = hashlib.sha256(raw).hexdigest()
+        with src.open("rb") as stream:
+            actual_sha = hashlib.file_digest(stream, "sha256").hexdigest()
         require(actual_sha == expected_sha256, "Checkpoint SHA-256 integrity mismatch")
 
-        payload = torch.load(src, map_location="cpu", weights_only=False)
+        payload = torch.load(src, map_location="cpu", weights_only=True)
         require(payload.get("schema") == FACTORY_SCHEMA_VERSION, "Checkpoint schema mismatch")
         require(payload.get("binding") == expected_binding, "Checkpoint lineage binding mismatch")
 
@@ -285,9 +286,9 @@ def resolve_parameter_scope(
         if any(name.startswith(pref) for pref in adaptive_prefixes):
             selected.append(name)
     if mode == "fast" and not any(t.fast for t in inv):
-        inv = [ModeTensor(name=t.name, size=t.size, fast=(t.name.startswith("lm_head.") or True)) for t in inv]
+        raise ValueError("No authorized fast parameter scope")
     if mode == "adaptive" and not selected:
-        selected = [inv[-1].name]
+        raise ValueError("No authorized adaptive parameter scope")
     return canonical_scope(inv, mode, selected=selected)
 
 
@@ -331,10 +332,9 @@ class UnifiedTrainingOrchestrator:
         run_id = f"run-{binding[:12]}"
 
         if allow_dedup_cache and binding in self._completed_runs and resume_from is None and stop_at_step is None:
-            cached = copy.deepcopy(self._completed_runs[binding])
-            cached.deduplicated_hit = True
-            return copy.deepcopy(parent_model), cached
+            raise ValueError("Duplicate completed experiment: recover verified candidate checkpoint instead")
 
+        require(torch.get_num_threads() <= self.budget.max_cpu_threads, "CPU thread budget exceeded")
         candidate = copy.deepcopy(parent_model)
         active_names = set(
             resolve_parameter_scope(
@@ -402,7 +402,12 @@ class UnifiedTrainingOrchestrator:
                 max_seq_len=candidate.max_seq_len,
                 include_trace=config.include_trace,
             )
-            tokens_processed += int((by[:, 1:] != -100).sum().item())
+            batch_tokens = int(bx.numel())  # count processed input positions, including padding
+            if tokens_processed + batch_tokens > self.budget.max_training_tokens:
+                break
+            if process_memory_stats()["peak_rss_bytes"] > self.budget.max_ram_mib * (1 << 20):
+                raise ValueError("RAM budget exceeded")
+            tokens_processed += batch_tokens
 
             optimizer.zero_grad(set_to_none=True)
             out = candidate(bx, labels=by)
@@ -425,6 +430,8 @@ class UnifiedTrainingOrchestrator:
             loss_history.append(float(loss.detach().item()))
             grad_norm_history.append(float(grad_norm.item()))
 
+        completed_step = start_step + len(loss_history)
+        require(process_memory_stats()["peak_rss_bytes"] <= self.budget.max_ram_mib * (1 << 20), "RAM budget exceeded")
         # Verify immutable parent was never touched
         require(model_state_digest(parent_model) == parent_digest, "Parent model mutated during training")
 
@@ -433,7 +440,7 @@ class UnifiedTrainingOrchestrator:
             ckpt_sha_out = FactoryCheckpointStore.save_checkpoint(
                 checkpoint_path,
                 binding=binding,
-                step=target_step,
+                step=completed_step,
                 model=candidate,
                 optimizer=optimizer,
                 config=config,
@@ -450,7 +457,7 @@ class UnifiedTrainingOrchestrator:
             mode=config.mode,
             active_parameter_count=active_count,
             total_parameter_count=total_count,
-            steps_completed=target_step,
+            steps_completed=completed_step,
             resumed_from_step=start_step,
             tokens_processed=tokens_processed,
             loss_history=loss_history,
@@ -459,7 +466,7 @@ class UnifiedTrainingOrchestrator:
             peak_rss_bytes=mem["peak_rss_bytes"],
             checkpoint_sha256=ckpt_sha_out,
         )
-        if stop_at_step is None:
+        if stop_at_step is None and completed_step == config.steps:
             self._completed_runs[binding] = receipt
         return candidate, receipt
 

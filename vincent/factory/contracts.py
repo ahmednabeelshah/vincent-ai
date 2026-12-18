@@ -25,7 +25,9 @@ class CandidateStatus(str, Enum):
     TRAINING = "training"
     EVALUATING = "evaluating"
     REJECTED = "rejected"
+    EXPLORATORY = "exploratory"
     REVIEW_READY = "review_ready"
+    SCIENTIFICALLY_QUALIFIED = "scientifically_qualified"
 
 
 def require(condition: bool, message: str) -> None:

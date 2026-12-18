@@ -484,7 +484,7 @@ class MetaResearchEngine:
         if proposal.strategy_arm in self.bandit.counts:
             self.bandit.update(proposal.strategy_arm, reward)
         self.bo.observe(proposal.design_vector, reward)
-        elite_updated = self.qd_archive.add(proposal.graph_spec, quality=reward)
+        elite_updated = self.qd_archive.add(proposal.graph_spec, quality=reward) if retention_delta >= 0 and reward > 0 else False
 
         after_weights = self.bandit.strategy_weights()
         snapshot = {

@@ -349,14 +349,15 @@ class BoundedArchitectureSearch:
             p_raw = cmp["mcnemar"]["exact_two_sided_p"]
 
             qualifies = (acc_gain >= min_accuracy_gain) and (ret_delta >= -max_retention_drop)
-            wall_s = max(train_receipt.wall_seconds, 1e-6)
+            qualifies = qualifies and train_receipt.steps_completed == spec.training_config.steps
+            wall_s = max(train_receipt.wall_seconds + probe_receipt.wall_seconds, 1e-6) if probe_receipt else max(train_receipt.wall_seconds, 1e-6)
             toks_k = max(train_receipt.tokens_processed / 1000.0, 1e-6)
             ram_mib = max(train_receipt.peak_rss_bytes / (1 << 20), 1.0)
 
             outcome = SearchOutcome(
                 candidate_name=spec.candidate_name,
                 candidate_digest=spec.digest(),
-                status=CandidateStatus.REVIEW_READY.value if qualifies else CandidateStatus.REJECTED.value,
+                status=CandidateStatus.EXPLORATORY.value if qualifies else CandidateStatus.REJECTED.value,
                 early_rejected=False,
                 early_rejection_reason=None,
                 added_parameters=added_params,
@@ -386,7 +387,7 @@ class BoundedArchitectureSearch:
             out.holm_adjusted_p = round(adj, 6)
 
         # Rank qualifying candidates by accuracy gain & compute efficiency (never auto-promote)
-        qualifying = [o for o in outcomes if o.status == CandidateStatus.REVIEW_READY.value]
+        qualifying = [o for o in outcomes if o.status == CandidateStatus.EXPLORATORY.value]
         best_bundle = None
         if qualifying:
             qualifying.sort(key=lambda o: (o.accuracy_gain, o.gain_per_cpu_second), reverse=True)

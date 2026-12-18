@@ -19,7 +19,7 @@ from pathlib import Path
 import tempfile
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from vincent.factory import SealedEvaluationPanel, VincentFactoryLM
+from vincent.factory import CurriculumEngine, SealedEvaluationPanel, VincentFactoryLM
 
 from .contracts import OperatingMode, VRI_SCHEMA_VERSION, VRIBudget, model_state_digest, require, stable_digest
 from .memory import ResearchMemory
@@ -40,6 +40,8 @@ class VRISessionCheckpoint:
     meta_research_state: Dict[str, Any]
     cycle_receipts: List[Dict[str, Any]]
     checkpoint_sha256: str = ""
+    used_development_semantics: List[str] = field(default_factory=list)
+    session_binding: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -62,6 +64,8 @@ class VRIAutonomyController:
         self.mode = mode
         self.session_id = session_id or f"vri-sess-{stable_digest([mode.value, str(self.session_dir)])[:10]}"
         self.completed_cycles: int = 0
+        self.used_development_semantics: set[str] = set()
+        self.session_binding = ""
         self.cycle_receipts: List[Dict[str, Any]] = []
         self._rollback_checkpoints: Dict[str, Tuple[Path, str]] = {}
 
@@ -85,6 +89,8 @@ class VRIAutonomyController:
             "memory_state": self.pipeline.memory.to_dict(),
             "meta_research_state": self.pipeline.meta_research.snapshot_state(),
             "cycle_receipts": list(self.cycle_receipts),
+            "used_development_semantics": sorted(self.used_development_semantics),
+            "session_binding": self.session_binding,
         }
         sha = stable_digest(payload)
         payload["checkpoint_sha256"] = sha
@@ -98,7 +104,10 @@ class VRIAutonomyController:
             tf.flush()
             os.fsync(tf.fileno())
             tmp = Path(tf.name)
-        os.replace(tmp, dest)
+        try:
+            os.link(tmp, dest)  # immutable cycle checkpoint
+        finally:
+            tmp.unlink(missing_ok=True)
         self._rollback_checkpoints[f"cycle_{self.completed_cycles}"] = (dest, sha)
         return dest, sha
 
@@ -117,6 +126,8 @@ class VRIAutonomyController:
         self.mode = OperatingMode(str(data["operating_mode"]))
         self.completed_cycles = int(data["completed_cycles"])
         self.cycle_receipts = list(data["cycle_receipts"])
+        self.used_development_semantics = set(data.get("used_development_semantics", []))
+        self.session_binding = str(data.get("session_binding", ""))
         self.pipeline.memory.load_from_dict(data["memory_state"])
         self.pipeline.meta_research.restore_state(data["meta_research_state"])
         return VRISessionCheckpoint(**data)
@@ -132,6 +143,33 @@ class VRIAutonomyController:
             "checkpoint_sha256": sha,
             "memory_digest": self.pipeline.memory.digest(),
         }
+
+    def _fresh_development_panel(self, template: SealedEvaluationPanel, cycle: int) -> SealedEvaluationPanel:
+        """Legacy heldout-shaped data are DEVELOPMENT only; no acceptance panel enters VRI."""
+        evaluator = self.pipeline.bridge.evaluator
+        seed = int(stable_digest([self.session_id, template.sealed_digest, cycle])[:12], 16)
+        gen = CurriculumEngine(master_seed=seed)
+        tasks = []
+        for i, original in enumerate(template.tasks):
+            for attempt in range(128):
+                task = gen.generate_one(original.domain, split=template.split, index=i*128+attempt,
+                    complexity=original.complexity, ood_structure=original.is_ood_structure)
+                if task.semantic_id in self.used_development_semantics:
+                    continue
+                try:
+                    evaluator.curriculum.firewall.register(task)
+                except ValueError:
+                    continue
+                self.used_development_semantics.add(task.semantic_id)
+                tasks.append(task)
+                break
+            else:
+                raise ValueError("Fresh development panel exhausted; no panel reuse permitted")
+        name = f"{template.panel_name}-development-{cycle}"
+        panel = SealedEvaluationPanel(panel_name=name, split=template.split, seed=seed,
+            tasks=tuple(tasks), sealed_digest=stable_digest([name, template.split, seed, [t.problem_id for t in tasks]]))
+        evaluator._sealed_panels[name] = panel
+        return panel
 
     def run_session(
         self,
@@ -153,6 +191,9 @@ class VRIAutonomyController:
         """Run bounded multi-cycle session with exact interruption and continuation support."""
         require(1 <= total_cycles <= self.pipeline.budget.max_cycles_per_session, "total_cycles exceeds budget")
         parent_digest = model_state_digest(parent_model)
+        binding = stable_digest([parent_digest, list(domains), list(retention_domains), heldout_panel.sealed_digest,
+            retention_panel.sealed_digest, total_cycles, list(seeds), steps_per_arm, train_per_domain,
+            human_objective, self.pipeline.budget.digest()])
 
         resumed_from_cycle = 0
         if resume_from is not None:
@@ -160,18 +201,24 @@ class VRIAutonomyController:
             ckpt = self.restore_session_checkpoint(ckpt_path, ckpt_sha)
             require(ckpt.parent_state_digest == parent_digest, "Parent checkpoint digest mismatch on resume")
             resumed_from_cycle = ckpt.completed_cycles
+            require(ckpt.session_binding == binding, "Session settings changed: exact continuation refused")
+        require(not self.session_binding or self.session_binding == binding, "Session settings changed")
+        self.session_binding = binding
+        self.used_development_semantics.update(heldout_panel.semantic_ids() | retention_panel.semantic_ids())
 
         target_end = min(total_cycles, stop_after_cycle) if stop_after_cycle is not None else total_cycles
         last_ckpt_path: Optional[Path] = None
         last_ckpt_sha: Optional[str] = None
 
         for cycle_idx in range(self.completed_cycles + 1, target_end + 1):
+            development = self._fresh_development_panel(heldout_panel, cycle_idx)
+            retention = self._fresh_development_panel(retention_panel, cycle_idx)
             receipt, _best_model = self.pipeline.run_15_step_cycle(
                 parent_model=parent_model,
                 domains=domains,
                 retention_domains=retention_domains,
-                heldout_panel=heldout_panel,
-                retention_panel=retention_panel,
+                heldout_panel=development,
+                retention_panel=retention,
                 cycle_index=cycle_idx,
                 operating_mode=self.mode.value,
                 human_objective=human_objective,
@@ -181,7 +228,8 @@ class VRIAutonomyController:
                 include_unsafe_and_destabilized_tests=include_unsafe_and_destabilized_tests and cycle_idx == 1,
             )
             self.completed_cycles = cycle_idx
-            self.cycle_receipts.append(receipt.to_dict())
+            self.cycle_receipts.append({**receipt.to_dict(), "evaluation_role": "development_only",
+                "development_panel_digest": development.sealed_digest, "development_retention_digest": retention.sealed_digest})
             last_ckpt_path, last_ckpt_sha = self.save_session_checkpoint(
                 parent_state_digest=parent_digest,
                 target_cycles=total_cycles,

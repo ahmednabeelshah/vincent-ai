@@ -199,7 +199,7 @@ def run_vri_end_to_end_demo(
             total_cycles=2,
             resume_from=(ckpt_path, ckpt_sha),
             seeds=(seed, seed + 17),
-            steps_per_arm=max(16, steps_per_arm // 2),
+            steps_per_arm=steps_per_arm,
             train_per_domain=48,
             include_unsafe_and_destabilized_tests=False,
         )

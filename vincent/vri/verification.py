@@ -114,8 +114,8 @@ class IndependentVerificationEngine:
             seed_receipts: Dict[int, TrainingReceipt] = run["train_receipts_by_seed"]
             seed_models: Dict[int, nn.Module] = run.get("models_by_seed", {})
             added_params = int(run.get("added_parameters", 0))
-            repro_ok = bool(run.get("reproducibility_verified", True))
-            contam_free = bool(run.get("contamination_free", True))
+            repro_ok = bool(run.get("reproducibility_verified", False))
+            contam_free = bool(run.get("contamination_free", False))
             pre_reject = list(run.get("pre_rejection_reasons", []))
 
             run_seeds = sorted(seed_reports)
@@ -230,8 +230,20 @@ class IndependentVerificationEngine:
                 reasons.append(f"insufficient_gain:{gain_base:.4f}<{min_gain_vs_baseline:.4f}")
             if ret_delta < -max_retention_drop:
                 reasons.append(f"retention_drop_exceeded:{ret_delta:.4f}<-{max_retention_drop:.4f}")
-            if require_beat_fixed_or_random and mean_acc < min(fixed_control_mean_acc, random_control_mean_acc):
-                reasons.append("below_nonadaptive_controls")
+            if mean_acc < max(fixed_control_mean_acc, random_control_mean_acc, matched_control_mean_acc):
+                reasons.append("below_trained_controls")
+            if set(run_seeds) != set(seeds_sorted) or set(seed_receipts) != set(seeds_sorted):
+                reasons.append("missing_paired_seed_or_training_receipts")
+            if len(run_seeds) < 8:
+                reasons.append("insufficient_independent_seeds")
+            if any(seed_reports[k].panel_digest != baseline_reports_by_seed[k].panel_digest for k in set(run_seeds) & set(seeds_sorted)):
+                reasons.append("panel_mismatch")
+            if b_lo <= 0:
+                reasons.append("nonpositive_paired_lower_bound")
+            if any(rets[i] < base_rets[seeds_sorted.index(k)] for i, k in enumerate(run_seeds) if k in seeds_sorted):
+                reasons.append("seed_retention_regression")
+            # These panels are exposed to development; even a strong result is exploratory only.
+            reasons.append("independent_sealed_confirmation_required")
 
             qualifies = len(reasons) == 0
             eff_wall = max(total_wall, 1e-6)
@@ -284,5 +296,8 @@ class IndependentVerificationEngine:
         for item, adj_p in zip(prelim, adj_ps):
             kw = item["verdict_kwargs"]
             kw["holm_adjusted_p"] = round(float(adj_p), 6)
+            if adj_p > 0.05:
+                kw["rejection_reasons"].append("holm_significance_failed")
+                kw["qualified_for_review"] = False
             verdicts.append(VerificationVerdict(**kw))
         return verdicts

@@ -280,6 +280,10 @@ class VIFLaboratoryBridge:
                     receipts_by_seed[seed] = rec
                     models_by_seed[seed] = trained
                     total_tokens += int(rec.tokens_processed)
+                    if rec.steps_completed != cfg.steps:
+                        pre_reject.append(f"incomplete_budget_seed_{seed}")
+                    if check_reproducibility and idx == 0:
+                        total_tokens += int(r_a.tokens_processed) + int(r_b.tokens_processed)
                     max_rss = max(max_rss, int(rec.peak_rss_bytes))
                 except ValueError as exc:
                     pre_reject.append(f"train_failed_seed_{seed}:{exc}")
@@ -320,7 +324,7 @@ class VIFLaboratoryBridge:
         candidate_state_digest: str,
     ) -> ReviewCandidateEntry:
         """Register a qualified candidate in VIF CandidateRegistry (NEVER auto-promotes)."""
-        status = CandidateStatus.REVIEW_READY.value if verdict.qualified_for_review else CandidateStatus.REJECTED.value
+        status = CandidateStatus.EXPLORATORY.value if verdict.qualified_for_review else CandidateStatus.REJECTED.value
         entry = ReviewCandidateEntry(
             candidate_id=verdict.invention_id,
             candidate_name=verdict.invention_name,
@@ -749,8 +753,8 @@ class IntegratedVRIPipeline:
         for verdict in verdicts:
             resp = resp_by_inv_id[verdict.invention_id]
             ep_status = self.reasoning.classify_evidence_tier(
-                has_matched_control=True,
-                has_counterfactual_intervention=True,
+                has_matched_control=False,  # exploratory proxy, not an isolated matched causal intervention
+                has_counterfactual_intervention=False,
                 seeds_replicated=len(verdict.seeds_evaluated),
                 retention_checked=True,
                 holm_adjusted_p=verdict.holm_adjusted_p,
@@ -770,9 +774,9 @@ class IntegratedVRIPipeline:
             if verdict.invention_id in proposal_by_inv_id and operating_mode in ("adaptive", "autonomous"):
                 upd = self.meta_research.update_from_outcome(
                     proposal=proposal_by_inv_id[verdict.invention_id],
-                    accuracy_gain=verdict.accuracy_gain_vs_baseline,
+                    accuracy_gain=min(verdict.accuracy_gain_vs_baseline, verdict.mean_heldout_accuracy - max(control_means.values())),
                     retention_delta=verdict.retention_delta,
-                    qualified=verdict.qualified_for_review,
+                    qualified=False,  # never reward acceptance as feedback
                 )
                 self.memory.record_strategy_update(upd)
                 strategy_updates.append(upd)
