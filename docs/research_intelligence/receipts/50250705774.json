@@ -1,0 +1,38 @@
+{
+  "scope": "public_synthetic_cpu_demonstration",
+  "head_sha": "912f562b14f3be2f5b6dbe0b055a442e4f0068c1",
+  "run_id": 50250705774,
+  "review_ci_run_id": 50250705776,
+  "workflow": ".github/workflows/vincent-research-intelligence.yml",
+  "conclusion": "success",
+  "jobs": {
+    "unit_tests": {
+      "job_id": 154985106509,
+      "conclusion": "success"
+    },
+    "e2e_demo": {
+      "job_id": 154985106901,
+      "conclusion": "success",
+      "total_wall_seconds": 43.8019,
+      "receipt_sha256": "695d8eb21912f809c50c8b83b3af480c1d7de831819dd3b2de5e1b10ab0e2496"
+    }
+  },
+  "verified_upgrades": [
+    "AntitheticVRIModule (exact 0.0 step-0 diff + immediate nonzero inner gradients + 27-bank/56-block VincentNativeLM compatibility)",
+    "Non-degenerate math variable-usage audit ported to Phase 2 VRI"
+  ],
+  "key_metrics": {
+    "native_27bank_56block_max_abs_logit_diff": 0.0,
+    "native_27bank_56block_detached_cleanly": true,
+    "cycle_1_best_heldout_accuracy": 0.5,
+    "cycle_1_retention_accuracy": 0.6875,
+    "cycle_2_best_heldout_accuracy": 0.45833,
+    "cycle_2_retention_accuracy": 0.5,
+    "rollback_verified": true,
+    "parent_immutable_verified": true,
+    "auto_promoted": false,
+    "external_llm_api_used": false,
+    "frontier_creativity_claimed": false
+  },
+  "limitations": "Public synthetic CPU regression & demonstration only; Phase 2 VRI loop does not yet run Phase 3's two-phase consolidation schedule (retention still drops in Cycle 2 without two-phase consolidation)."
+}
