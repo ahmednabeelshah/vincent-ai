@@ -37,9 +37,9 @@ from vincent.factory import (
     VincentFactoryLM,
     model_state_digest,
 )
-from vincent.factory.orchestrator import ByteTaskCodec
+from vincent.factory.orchestrator import AsciiCodec
 
-from .contracts import process_memory_stats, require, stable_digest
+from .contracts import process_memory_stats, require
 
 RETENTION_MECHANISMS: Tuple[str, ...] = (
     "full_finetune_replay",
@@ -85,19 +85,20 @@ class RetentionMechanismReceipt:
         return asdict(self)
 
 
+def _sanitize_ext_name(name: str) -> str:
+    safe = "".join(c if (c.isalnum() or c == "_") else "_" for c in name)
+    if not safe or not safe[0].isalpha():
+        safe = f"ext_{safe}"
+    return safe
+
+
 def _compute_first_divergence_contrast_loss(
     logits: torch.Tensor,
     labels: torch.Tensor,
 ) -> torch.Tensor:
-    """First-divergence answer-token contrast loss aligned with native decision_credit.
-
-    Focuses additional margin credit on the exact first supervised answer token
-    (where generated answer diverges from competing candidate classes) against
-    the hardest non-target token in the batch's answer vocabulary.
-    """
-    bsz, seqlen, vocab = logits.shape
+    """First-divergence answer-token contrast loss aligned with native decision_credit."""
+    bsz, seqlen, _vocab = logits.shape
     margins: List[torch.Tensor] = []
-    # Collect answer targets at first supervised position per row
     first_pos: List[int] = []
     first_tok: List[int] = []
     for i in range(bsz):
@@ -110,7 +111,6 @@ def _compute_first_divergence_contrast_loss(
             first_tok.append(int(labels[i, p].item()))
     if len(first_tok) < 2:
         return logits.new_zeros(())
-    # Pair each row against a distinct answer target in the batch (matched non-self foil)
     for idx, (pos, tgt) in enumerate(zip(first_pos, first_tok)):
         foils = [t for t in first_tok if t != tgt]
         if not foils:
@@ -125,7 +125,7 @@ def _compute_first_divergence_contrast_loss(
 
 def _estimate_fisher_freeze_masks(
     model: VincentFactoryLM,
-    codec: ByteTaskCodec,
+    codec: AsciiCodec,
     replay_tasks: Sequence[Any],
     *,
     freeze_fraction: float = 0.55,
@@ -154,7 +154,6 @@ def _estimate_fisher_freeze_masks(
         q = max(0.0, min(0.95, 1.0 - float(freeze_fraction)))
         thresh = float(torch.quantile(all_s, q).item())
         for name, sq in fisher.items():
-            # 1.0 = trainable (low retention importance), 0.0 = frozen (high retention importance)
             masks[name] = (sq <= thresh).to(dtype=sq.dtype)
     model.zero_grad(set_to_none=True)
     return masks
@@ -176,44 +175,41 @@ def train_with_retention_mechanism(
     distill_temp: float = 2.0,
     credit_weight: float = 0.5,
 ) -> Tuple[VincentFactoryLM, Dict[str, Any]]:
-    """Train an isolated clone of parent_model using a specified acquisition/retention mechanism.
-
-    Guarantees immutable parent checkpoint and returns full step/token/param accounting.
-    """
+    """Train an isolated clone of parent_model using a specified acquisition/retention mechanism."""
     require(mechanism in RETENTION_MECHANISMS, f"Unknown retention mechanism: {mechanism}")
     parent_sha = model_state_digest(parent_model)
-    codec = ByteTaskCodec()
+    codec = AsciiCodec()
     torch.manual_seed(seed)
 
-    # Frozen teacher copy for distillation / anchor reference (never modified)
     teacher = copy.deepcopy(parent_model)
     teacher.eval()
     for p in teacher.parameters():
         p.requires_grad_(False)
 
     child = copy.deepcopy(parent_model)
+    safe_ext_name = _sanitize_ext_name(extension_name)
     if extension_module is not None:
-        child.attach_extension(extension_name, copy.deepcopy(extension_module))
+        child.attach_extension(safe_ext_name, copy.deepcopy(extension_module))
 
-    # Configure parameter trainability per mechanism
-    ext_prefix = f"extensions.{extension_name}."
+    ext_prefix = f"extensions.{safe_ext_name}."
     if mechanism == "frozen_parent_extension":
         require(extension_module is not None, "frozen_parent_extension requires an attached extension_module")
         for name, p in child.named_parameters():
             p.requires_grad_(name.startswith(ext_prefix))
     elif mechanism == "replay_protected_subspace":
-        # Freeze embeddings & first transformer block; allow upper block, norm, head, and extension
+        # Freeze embeddings & first transformer layer (VincentFactoryLM: embed, pos_embed, layers.0)
         for name, p in child.named_parameters():
-            is_lower = name.startswith("token_emb.") or name.startswith("pos_emb.") or name.startswith("blocks.0.")
+            is_lower = name.startswith("embed.") or name.startswith("pos_embed.") or name.startswith("layers.0.")
             p.requires_grad_(not is_lower)
     else:
         for p in child.parameters():
             p.requires_grad_(True)
 
-    # Dynamic parameter isolation computes diagonal Fisher masks on replay tasks
     fisher_masks: Dict[str, torch.Tensor] = {}
     if mechanism == "dynamic_parameter_isolation" and replay_tasks:
-        fisher_masks = _estimate_fisher_freeze_masks(child, codec, replay_tasks, freeze_fraction=0.55, extension_prefix="extensions.")
+        fisher_masks = _estimate_fisher_freeze_masks(
+            child, codec, replay_tasks, freeze_fraction=0.55, extension_prefix="extensions."
+        )
 
     trainable_params = [p for p in child.parameters() if p.requires_grad]
     n_trainable = int(sum(p.numel() for p in trainable_params))
@@ -225,10 +221,11 @@ def train_with_retention_mechanism(
 
     opt = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=0.01)
 
-    # Primitive-trace curriculum sorts shorter/simpler primitive tasks first, then compositional
     ordered_train = list(train_tasks)
     if mechanism == "primitive_trace_curriculum":
-        ordered_train.sort(key=lambda t: (int(getattr(t, "complexity", 1)), len(getattr(t, "prompt", "")), getattr(t, "task_id", "")))
+        ordered_train.sort(
+            key=lambda t: (int(getattr(t, "complexity", 1)), len(getattr(t, "prompt", "")), getattr(t, "problem_id", ""))
+        )
     ordered_replay = list(replay_tasks) if replay_tasks else list(train_tasks)
 
     t0 = time.perf_counter()
@@ -238,7 +235,6 @@ def train_with_retention_mechanism(
 
     child.train()
     for step in range(steps):
-        # Deterministic minibatch sampling (curriculum stages early steps onto simpler half)
         if mechanism == "primitive_trace_curriculum" and step < steps // 2:
             pool_t = ordered_train[: max(batch_size, len(ordered_train) // 2)]
         else:
@@ -256,7 +252,6 @@ def train_with_retention_mechanism(
         opt.zero_grad(set_to_none=True)
 
         if mechanism in ("gradient_conflict_projection", "replay_protected_subspace"):
-            # True PCGrad: compute target gradient and replay gradient separately, project conflicts
             out_r = child(rx, labels=ry)
             loss_r = out_r["loss"]
             loss_r.backward()
@@ -268,14 +263,12 @@ def train_with_retention_mechanism(
             loss_t.backward()
             g_tgt = [p.grad.detach().clone() if p.grad is not None else torch.zeros_like(p) for p in trainable_params]
 
-            # Global dot product across trainable parameter space
             dot = sum(float((gt * gr).sum().item()) for gt, gr in zip(g_tgt, g_ret))
             norm_r_sq = sum(float((gr * gr).sum().item()) for gr in g_ret) + 1e-8
             proj_scale = (dot / norm_r_sq) if dot < 0.0 else 0.0
 
             for p, gt, gr in zip(trainable_params, g_tgt, g_ret):
-                projected_gt = gt - proj_scale * gr
-                p.grad = projected_gt + gr
+                p.grad = (gt - proj_scale * gr) + gr
             step_loss = float((loss_t.detach() + loss_r.detach()).item())
 
         elif mechanism in ("parent_output_distillation", "first_divergence_credit", "primitive_trace_curriculum"):
@@ -283,7 +276,6 @@ def train_with_retention_mechanism(
             out_r = child(rx, labels=ry)
             with torch.no_grad():
                 t_logits = teacher(rx)["logits"]
-            # KL divergence preserving parent output distribution on retained inputs
             s_logp = F.log_softmax(out_r["logits"] / distill_temp, dim=-1)
             t_prob = F.softmax(t_logits / distill_temp, dim=-1)
             kl = F.kl_div(s_logp, t_prob, reduction="batchmean") * (distill_temp ** 2)
@@ -299,7 +291,6 @@ def train_with_retention_mechanism(
             out_r = child(rx, labels=ry)
             loss = out_t["loss"] + 0.6 * out_r["loss"]
             loss.backward()
-            # Zero out gradients on Fisher-protected retention parameters
             for name, p in child.named_parameters():
                 if name in fisher_masks and p.grad is not None:
                     p.grad.mul_(fisher_masks[name])
@@ -339,7 +330,7 @@ class RetentionAndAcquisitionLab:
     def __init__(self, *, curriculum: CurriculumEngine, evaluator: UniversalEvaluator) -> None:
         self.curriculum = curriculum
         self.evaluator = evaluator
-        self.codec = ByteTaskCodec()
+        self.codec = AsciiCodec()
 
     def run_comparative_study(
         self,
@@ -392,7 +383,6 @@ class RetentionAndAcquisitionLab:
                     seed=int(s),
                 )
                 if idx == 0:
-                    # 2-step bit-exact reproducibility verification
                     _, ra = train_with_retention_mechanism(
                         parent_model,
                         mechanism=mech,
@@ -471,7 +461,6 @@ class RetentionAndAcquisitionLab:
                 )
             )
 
-        # Rank by strict retention preservation first, then confirmation accuracy
         ranked = sorted(
             receipts,
             key=lambda r: (1 if r.preserves_retention_strict else 0, r.confirmation_mean_accuracy, r.retention_delta),

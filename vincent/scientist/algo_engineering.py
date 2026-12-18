@@ -19,7 +19,6 @@ from __future__ import annotations
 import ast
 from dataclasses import asdict, dataclass, field
 import hashlib
-import json
 from pathlib import Path
 import tempfile
 import time
@@ -59,7 +58,7 @@ class ComputeAlgorithmIR:
     hyperparams: Dict[str, Any]
     max_allowed_numeric_error: float
     expected_benefit: str
-    custody_class: str = "exact_inference_runtime"  # "exact_state_custody" | "exact_inference_runtime" | "approximate_not_for_exact_custody"
+    custody_class: str = "exact_inference_runtime"
 
     def __post_init__(self) -> None:
         require(self.primitive in ALLOWED_COMPUTE_PRIMITIVES, f"Unapproved compute primitive: {self.primitive}")
@@ -94,9 +93,9 @@ class ComputeBenchmarkReceipt:
     reference_wall_ms: float
     candidate_wall_ms: float
     speedup_ratio: float
-    reference_bytes: int  # theoretical reference buffer bytes
-    candidate_bytes: int  # theoretical candidate buffer bytes
-    memory_reduction_ratio: float  # theoretical buffer ratio (explicitly distinguished from OS RSS)
+    reference_bytes: int
+    candidate_bytes: int
+    memory_reduction_ratio: float
     measured_tracemalloc_ref_peak_bytes: int
     measured_tracemalloc_cand_peak_bytes: int
     measured_rss_bytes_before: int
@@ -224,7 +223,7 @@ class ComputeEngineeringLab:
                 primitive="lm_incremental_prefix_cache",
                 hyperparams={"prefix_len": 16, "suffix_queries": 8},
                 max_allowed_numeric_error=1e-5,
-                expected_benefit="End-to-end VincentFactoryLM cached prefix embedding/block reuse with exact parity",
+                expected_benefit="End-to-end VincentFactoryLM cached prefix embedding reuse with exact parity",
                 custody_class="exact_inference_runtime",
             ),
         ]
@@ -548,7 +547,6 @@ class ComputeEngineeringLab:
         x1 = torch.randint(1, 64, (2, 12), dtype=torch.long)
         x2 = torch.randint(1, 64, (2, 12), dtype=torch.long)
 
-        # Step 1 identical on both
         opt_ref.zero_grad(set_to_none=True)
         m_ref(x1, labels=x1)["loss"].backward()
         opt_ref.step()
@@ -569,9 +567,8 @@ class ComputeEngineeringLab:
         def _cand_segmented():
             with tempfile.TemporaryDirectory() as td:
                 seg_dir = Path(td)
-                manifest = {"tensors": [], "opt_steps": {}, "rng_sha": ""}
+                manifest: Dict[str, Any] = {"tensors": [], "rng_sha": ""}
                 total_sz = 0
-                # Content-addressed tensor-boundary segments for model weights + AdamW moments
                 for name, tensor in m_cand.state_dict().items():
                     raw = tensor.detach().cpu().contiguous().numpy().tobytes()
                     segs = []
@@ -583,7 +580,7 @@ class ComputeEngineeringLab:
                             sp.write_bytes(chunk)
                             total_sz += len(chunk)
                         segs.append(h)
-                    manifest["tensors"].append({"name": name, "shape": list(tensor.shape), "dtype": str(tensor.dtype), "segs": segs})
+                    manifest["tensors"].append({"name": name, "shape": list(tensor.shape), "segs": segs})
                 rng_raw = rng_state.numpy().tobytes()
                 rng_h = hashlib.sha256(rng_raw).hexdigest()
                 (seg_dir / f"{rng_h}.bin").write_bytes(rng_raw)
@@ -593,7 +590,6 @@ class ComputeEngineeringLab:
                 torch.save(opt_cand.state_dict(), opt_p)
                 total_sz += opt_p.stat().st_size
 
-                # Reassemble & verify every SHA-256 segment into fresh model
                 rebuilt_sd = {}
                 for entry in manifest["tensors"]:
                     buf = bytearray()
@@ -602,14 +598,15 @@ class ComputeEngineeringLab:
                         require(hashlib.sha256(chunk).hexdigest() == h, "Segment SHA-256 mismatch")
                         buf.extend(chunk)
                     rebuilt_sd[entry["name"]] = torch.frombuffer(buf, dtype=torch.float32).clone().reshape(entry["shape"])
-                restored_rng = torch.frombuffer(bytearray((seg_dir / f"{manifest['rng_sha']}.bin").read_bytes()), dtype=torch.uint8).clone()
+                restored_rng = torch.frombuffer(
+                    bytearray((seg_dir / f"{manifest['rng_sha']}.bin").read_bytes()), dtype=torch.uint8
+                ).clone()
                 restored_opt = torch.load(opt_p, weights_only=False)
                 return rebuilt_sd, restored_opt, restored_rng, total_sz, len(manifest["tensors"])
 
         (_, ref_sz), ref_ms, tm_ref = _measure_python_peak(_ref_roundtrip)
         (rebuilt_sd, restored_opt, restored_rng, cand_sz, n_tensors), cand_ms, tm_cand = _measure_python_peak(_cand_segmented)
 
-        # Apply restored state and run Step 2 identically on both to prove exact next-update parity
         m_restored, _ = compiler.compile(spec, seed=999)
         m_restored.load_state_dict(rebuilt_sd)
         opt_restored = torch.optim.AdamW(m_restored.parameters(), lr=1e-3)
@@ -663,15 +660,14 @@ class ComputeEngineeringLab:
 
         def _cand():
             with torch.no_grad():
-                # Cache prefix token+positional embedding once; only embed suffix tokens per query
                 pos_p = torch.arange(p_len, dtype=torch.long).unsqueeze(0)
-                emb_p = lm.token_emb(prefix) + lm.pos_emb(pos_p)
+                emb_p = lm.embed(prefix) + lm.pos_embed(pos_p)
                 outs = []
                 for s in suffixes:
                     pos_s = torch.arange(p_len, p_len + s.shape[1], dtype=torch.long).unsqueeze(0)
-                    h = torch.cat([emb_p, lm.token_emb(s) + lm.pos_emb(pos_s)], dim=1)
-                    for blk in lm.blocks:
-                        h = blk(h)
+                    h = torch.cat([emb_p, lm.embed(s) + lm.pos_embed(pos_s)], dim=1)
+                    for layer in lm.layers:
+                        h = layer(h)
                     h = lm.final_norm(h)
                     outs.append(lm.lm_head(h)[:, -1, :])
                 return outs
