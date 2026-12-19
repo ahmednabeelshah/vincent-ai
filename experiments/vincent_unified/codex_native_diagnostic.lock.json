@@ -1,0 +1,20 @@
+{
+ "schema": "vincent.unified.vendored_source.v1",
+ "file": "experiments/vincent_unified/codex_native_diagnostic.py",
+ "byte_identical_copy": true,
+ "source": {
+  "repository": "ahmednabeelshah/vincent-ai",
+  "branch": "research/codex-adaptive-neural-intelligence",
+  "commit": "e15b41879a89d73a1938bf409f67b4f3b696b835",
+  "path": "vincent/research/codex_adaptive/native_diagnostic.py"
+ },
+ "git_blob_sha1": "24320c937d2036135833818b4858c5fa057a1bff",
+ "sha256": "c643dec237fcd060c2dc520bcfe52d32c67727db580d1c31eb375604e7b0a4af",
+ "owner": "Codex. This copy is never edited. A change belongs on the Codex branch and needs a new pin here.",
+ "loaded_by": "path (importlib), so no other Codex module is imported",
+ "parameter_semantics": {
+  "restored": {"tensors": 395, "parameters": 73586059},
+  "promoted": {"added_tensors": 125, "added": 543840384, "tensors": 520, "total": 617426443},
+  "evidence": "Databricks run 483505606876988, task 239662314830581, actual-step-terminal.json, VINCENT_B_ACTUAL_STEP_COMPLETE"
+ }
+}
