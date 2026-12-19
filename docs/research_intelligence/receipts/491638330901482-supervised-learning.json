@@ -1,0 +1,396 @@
+{
+  "date": "2026-12-19",
+  "source_commit": "f8b34df75cf91c12ef67b4c2663ed5f3939b9f45",
+  "notebook_sha256": "650ea39f8404d64c41b967410bc601d1e8613160de7dbd131a7de6d1472cb29a",
+  "review_digest": "d6304bfa990ac805b859771497b7768e312344cd97b432ad712391848b479ddc",
+  "review_ci_run": 50437640383,
+  "contract_ci_run": 50437640440,
+  "prepare": {
+    "status": "READY",
+    "commit": "f8b34df75cf91c12ef67b4c2663ed5f3939b9f45",
+    "digest": "d6304bfa990ac805b859771497b7768e312344cd97b432ad712391848b479ddc",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "existing_job_id": null,
+    "compute_submitted": false
+  },
+  "submission": {
+    "status": "SUBMITTED",
+    "commit": "f8b34df75cf91c12ef67b4c2663ed5f3939b9f45",
+    "digest": "d6304bfa990ac805b859771497b7768e312344cd97b432ad712391848b479ddc",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "job_id": 103810660426117,
+    "run_id": 491638330901482,
+    "task_run_id": 320447148627199,
+    "registered": true,
+    "settings_verified": true,
+    "state": "RUNNING"
+  },
+  "terminal": {
+    "run_id": 491638330901482,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS"
+    },
+    "tasks": [
+      {
+        "run_id": 320447148627199,
+        "state": {
+          "life_cycle_state": "TERMINATED",
+          "result_state": "SUCCESS"
+        },
+        "task_key": "vincent"
+      }
+    ],
+    "tasks_truncated": false,
+    "start_time": 1797650893614,
+    "end_time": 1797651400897,
+    "run_duration": 507283,
+    "reports": [
+      {
+        "run_id": 320447148627199,
+        "task_key": "vincent",
+        "status": "RETRIEVED",
+        "report": {
+          "diagnostic_metrics": {},
+          "verdict": null,
+          "report_status": "SUPERVISED_NATIVE_CAMPAIGN_COMPLETE",
+          "stopped_reason": null,
+          "elapsed_minutes": null,
+          "config_hash": null,
+          "profile": null,
+          "platform": null,
+          "quality_claim_allowed": false,
+          "promotion_allowed": false,
+          "completed_candidates": [],
+          "selection": {
+            "lr": null,
+            "step": null,
+            "validation_loss": null,
+            "validation_loss_step0": null,
+            "manifest_sha256": null,
+            "training_helped_on_validation": null
+          },
+          "quality_gate": {
+            "status": "SUPERVISED_NATIVE_CAMPAIGN_COMPLETE",
+            "promotable": null,
+            "failed": [],
+            "metrics": {
+              "acceptance_opened": false,
+              "actual_model": true,
+              "candidate_eligible": false,
+              "challenge_after": 16,
+              "challenge_before": 0,
+              "checkpoint_bytes": 1270893,
+              "elapsed_s": 470.36539101700004,
+              "full_parameters": 617426443,
+              "generated_training_pool": 2048,
+              "optimizer_steps": 128,
+              "parent_unchanged": true,
+              "persistent_candidate": false,
+              "phases": [
+                {
+                  "acceptance_opened": false,
+                  "actual_model": true,
+                  "best_dev_correct": 15,
+                  "best_dev_loss": 0.22668105363845825,
+                  "best_step": 128,
+                  "candidate_dev_eligible": false,
+                  "checkpoint_bytes": 1270893,
+                  "dev_before": {
+                    "answer_correct": 0,
+                    "correct": 0,
+                    "loss": 4.902196884155273,
+                    "skills": {
+                      "arithmetic": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "tested": null
+                      },
+                      "instruction": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "tested": null
+                      },
+                      "logic": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "tested": null
+                      },
+                      "trading": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "tested": null
+                      }
+                    },
+                    "tested": 24
+                  },
+                  "dev_rows": 24,
+                  "elapsed_s": 207.48487192300001,
+                  "feature_cache_s": 174.77930467200002,
+                  "full_parameters": 617426443,
+                  "generated_training_pool": 2048,
+                  "gradient_parity": true,
+                  "optimizer_steps": 128,
+                  "parent_unchanged": true,
+                  "peak_rss_bytes": 3211997184,
+                  "persistent_candidate": false,
+                  "phases": [
+                    {
+                      "dev": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "loss": null,
+                        "skills": null,
+                        "tested": null
+                      },
+                      "policy": {
+                        "answer_weight": null,
+                        "end_weight": null,
+                        "skill_weights": null
+                      },
+                      "step": 24
+                    },
+                    {
+                      "dev": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "loss": null,
+                        "skills": null,
+                        "tested": null
+                      },
+                      "policy": {
+                        "answer_weight": null,
+                        "end_weight": null,
+                        "skill_weights": null
+                      },
+                      "step": 64
+                    },
+                    {
+                      "dev": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "loss": null,
+                        "skills": null,
+                        "tested": null
+                      },
+                      "policy": {
+                        "answer_weight": null,
+                        "end_weight": null,
+                        "skill_weights": null
+                      },
+                      "step": 128
+                    }
+                  ],
+                  "promotion_allowed": false,
+                  "remote_bytes_written": 0,
+                  "replay_rows": 8,
+                  "threads": 4,
+                  "train_rows": 192,
+                  "trainable_coefficients": 99456
+                },
+                {
+                  "acceptance_opened": false,
+                  "actual_model": true,
+                  "challenge_after": {
+                    "answer_correct": 16,
+                    "correct": 16,
+                    "skills": {
+                      "arithmetic": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "tested": null
+                      },
+                      "instruction": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "tested": null
+                      },
+                      "logic": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "tested": null
+                      },
+                      "trading": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "tested": null
+                      }
+                    },
+                    "tested": 32
+                  },
+                  "challenge_before": {
+                    "answer_correct": 0,
+                    "correct": 0,
+                    "skills": {
+                      "arithmetic": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "tested": null
+                      },
+                      "instruction": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "tested": null
+                      },
+                      "logic": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "tested": null
+                      },
+                      "trading": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "tested": null
+                      }
+                    },
+                    "tested": 32
+                  },
+                  "challenge_regressions": 0,
+                  "challenge_wins": 16,
+                  "elapsed_s": 236.39785934499997,
+                  "exploratory_eligible": false,
+                  "full_parameters": 617426443,
+                  "generated_training_pool": 2048,
+                  "optimizer_steps": 0,
+                  "parent_unchanged": true,
+                  "peak_rss_bytes": 3366178816,
+                  "persistent_candidate": false,
+                  "promotion_allowed": false,
+                  "remote_bytes_written": 0,
+                  "retention": {
+                    "baseline": {
+                      "overall": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "terminated": null,
+                        "tested": null
+                      },
+                      "skills": {
+                        "arithmetic": null,
+                        "instruction": null,
+                        "logic": null,
+                        "trading": null
+                      },
+                      "splits": {
+                        "development": null,
+                        "retention": null
+                      }
+                    },
+                    "baseline_ce": {
+                      "ce": 4.864592671394348
+                    },
+                    "candidate": {
+                      "overall": {
+                        "answer_correct": null,
+                        "correct": null,
+                        "terminated": null,
+                        "tested": null
+                      },
+                      "skills": {
+                        "arithmetic": null,
+                        "instruction": null,
+                        "logic": null,
+                        "trading": null
+                      },
+                      "splits": {
+                        "development": null,
+                        "retention": null
+                      }
+                    },
+                    "candidate_ce": {
+                      "ce": 3.906252048909664
+                    },
+                    "decode": {
+                      "batch_size": 2,
+                      "temperature": 0
+                    },
+                    "exploratory_improvement": false,
+                    "paired": {
+                      "arithmetic": {
+                        "regressions": null,
+                        "wins": null
+                      },
+                      "development": {
+                        "regressions": null,
+                        "wins": null
+                      },
+                      "instruction": {
+                        "regressions": null,
+                        "wins": null
+                      },
+                      "logic": {
+                        "regressions": null,
+                        "wins": null
+                      },
+                      "overall": {
+                        "regressions": null,
+                        "wins": null
+                      },
+                      "retention": {
+                        "regressions": null,
+                        "wins": null
+                      },
+                      "trading": {
+                        "regressions": null,
+                        "wins": null
+                      }
+                    },
+                    "promotion_allowed": false,
+                    "statistical_acceptance": false
+                  },
+                  "threads": 4,
+                  "trainable_coefficients": 99456,
+                  "weights_moments_clocks_rng_exact": true
+                }
+              ],
+              "promotion_allowed": false,
+              "remote_bytes_written": 0,
+              "source_files_verified": 114,
+              "test_rows": 32,
+              "train_rows": 192,
+              "trainable_coefficients": 99456,
+              "weights_moments_clocks_rng_exact": true
+            },
+            "recorded_candidate_replies": null,
+            "recorded_base_replies": null
+          },
+          "data": {
+            "train_rows": null,
+            "test_rows": null,
+            "supervised_tokens": null,
+            "trainable_params": null
+          },
+          "sequence_length": null,
+          "generation_limit": null,
+          "source_integrity": null,
+          "dependency_lock_ok": null
+        }
+      }
+    ],
+    "automatic_monitor": null,
+    "settings": {
+      "job_id": 103810660426117,
+      "commit": "f8b34df75cf91c12ef67b4c2663ed5f3939b9f45",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 494000,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    },
+    "registration": "research-journal"
+  },
+  "reconciliation": {
+    "status": "TERMINAL",
+    "run_id": 491638330901482,
+    "executable": false
+  },
+  "interpretation": "Actual-native CPU training completed, but candidate rejected. Balanced binary challenge 16/32 is chance-level, development 15/24 falls below 65%. Retention CE decreased but detailed paired retention counts were omitted in returned bounded report. No proof of generalizable knowledge or historic retention; no persistent candidate. Hypothesis to test next: answer bias/collapse vs genuine discrimination using per-label and counterfactual pair checks, before scaling or additional compute."
+}
