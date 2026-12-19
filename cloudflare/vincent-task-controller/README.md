@@ -45,7 +45,7 @@ Owner action required: register the new API and the missing agent applications/c
 ## GitHub Issues fallback
 
 For agents unable to connect to custom MCP servers, use the separate GitHub Issues fallback:
-- Create tasks with the `Vincent Task (GitHub fallback)` issue template.
+- Create tasks as GitHub issues titled `[Vincent Task] ...`; copy the headings from `.github/ISSUE_TEMPLATE/vincent-task.md`. That template is on this isolated branch only and will not appear in GitHub's New Issue picker until merged to the default branch (no merge has been made).
 - Retrieve open work with `repo:ahmednabeelshah/vincent-ai is:issue is:open "[Vincent Task]"`.
 - The coordinator assigns each issue to one authorized GitHub collaborator.
 - Agents report `CLAIMED`, progress and `COMPLETED` through issue comments.
