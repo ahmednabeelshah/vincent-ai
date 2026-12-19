@@ -41,7 +41,7 @@ async function event(db, taskId, actor, type, detail = {}) {
 async function visibleTask(db, agent, taskId) {
  const task = await db.prepare("SELECT * FROM tasks WHERE id=?").bind(taskId).first();
  if (!task) return null;
- if (agent.role !== "coordinator" && task.assigned_to !== agent.agent_id && task.created_by !== agent.agent_id && !(task.assigned_to === null && ["queued","blocked","rejected"].includes(task.status))) return null;
+ if (agent.role !== "coordinator" && task.assigned_to !== agent.agent_id && task.claimed_by !== agent.agent_id && task.created_by !== agent.agent_id && !(task.assigned_to === null && ["queued","blocked","rejected"].includes(task.status))) return null;
  return task;
 }
 async function callTool(name, args, agent, db) {
@@ -84,7 +84,7 @@ async function callTool(name, args, agent, db) {
   const status=args.status;
   let sql="SELECT id,title,assigned_to,status,priority,created_by,updated_at FROM tasks";
   const params=[];
-  if (agent.role!=="coordinator") { sql+=" WHERE (assigned_to=? OR (assigned_to IS NULL AND status IN ('queued','blocked')) OR created_by=?)";params.push(agent.agent_id,agent.agent_id); }
+  if (agent.role!=="coordinator") { sql+=" WHERE (assigned_to=? OR claimed_by=? OR (assigned_to IS NULL AND status IN ('queued','blocked')) OR created_by=?)";params.push(agent.agent_id,agent.agent_id,agent.agent_id); }
   if (status) {sql+=(params.length?" AND ":" WHERE ")+"status=?";params.push(status);}
   sql+=" ORDER BY priority ASC,created_at ASC LIMIT ?";
   params.push(limit);
