@@ -47,3 +47,34 @@ jobs:
           assert payload.get("mcp_endpoint") == "/mcp", payload
           print("External HTTPS health check passed:", payload)
           PY
+      - name: Verify external MCP initialize handshake and unauthenticated tool denial
+        env:
+          MCP_URL: https://vincent-task-controller.shahnabeel9210.workers.dev/mcp
+        run: |
+          set -euo pipefail
+          headers=(-H "User-Agent: Mozilla/5.0 (compatible; VincentTaskControllerSmoke/1.0)" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream")
+          curl --silent --show-error --max-time 20 "${headers[@]}" -X POST "$MCP_URL" \
+            --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"github-actions-smoke","version":"1.0.0"}}}' \
+            --output /tmp/mcp-init.json --write-out '%{http_code}' > /tmp/mcp-init.status
+          test "$(cat /tmp/mcp-init.status)" = "200"
+          python3 - <<'PY'
+          import json
+          with open("/tmp/mcp-init.json", encoding="utf-8") as f:
+              response = json.load(f)
+          result = response.get("result", {})
+          assert response.get("jsonrpc") == "2.0" and response.get("id") == 1
+          assert result.get("protocolVersion") == "2025-11-25"
+          assert result.get("serverInfo", {}).get("name") == "vincent-task-controller"
+          print("External MCP initialize handshake passed.")
+          PY
+          code="$(curl --silent --show-error --max-time 20 "${headers[@]}" -X POST "$MCP_URL" \
+            --data '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+            --output /tmp/mcp-denied.json --write-out '%{http_code}')"
+          test "$code" = "401"
+          python3 - <<'PY'
+          import json
+          with open("/tmp/mcp-denied.json", encoding="utf-8") as f:
+              response = json.load(f)
+          assert response.get("error") == "unauthorized", response
+          print("Unauthenticated MCP tool access correctly denied.")
+          PY
