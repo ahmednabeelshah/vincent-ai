@@ -1,3 +1,7 @@
+## Owner-directed bounded actual exploratory research — 2026-12-19 IST
+
+Follow docs/research_intelligence/OWNER_FREE_EXPLORATORY_POLICY.md and EXPLORATORY_ACTUAL.md. Owner requests zero incremental cost, no separate verifier for exploratory research, existing authorized data or freshly generated disjoint synthetic tasks. Internal exploratory evaluation and real native optimizer updates are authorized within reviewed free CPU and existing custody guards. Protected independent acceptance remains untouched. Never promote on exploratory scores or claim continuous operation without live evidence. See HANDOFF.md for exact receipts.
+
 # Vincent Unified is the only active neural research track
 Read main AGENTS.md and docs/research/vincent-unified/README.md. A/B/C historical scope below is superseded. Preserve original checkpoints; use unified fast/adaptive/full modes, progressive expansion, frontier reasoning datasets and trading-first specialization. No independent A/B/C runs or repeated completed diagnostics.
 
