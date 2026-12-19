@@ -1,0 +1,158 @@
+{
+  "schema": "independent-source-blob-comparison-v1",
+  "native_unified_head": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+  "entries": [
+    {
+      "path": "vincent/unified/provenance.py",
+      "branch": "research/vincent-unified-intelligence-20261219",
+      "pinned": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "pinned_blob": "ddb66f07d7dc24a2a2d39430b4840874729ab79f",
+      "latest_blob": "ddb66f07d7dc24a2a2d39430b4840874729ab79f",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/unified/verification.py",
+      "branch": "research/vincent-unified-intelligence-20261219",
+      "pinned": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "pinned_blob": "f51b2baf7dfa390ed64259c990f919fc4b694b3c",
+      "latest_blob": "f51b2baf7dfa390ed64259c990f919fc4b694b3c",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/unified/correction.py",
+      "branch": "research/vincent-unified-intelligence-20261219",
+      "pinned": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "pinned_blob": "675f7d1c70bce72712882642a1c20ba0599fb2fc",
+      "latest_blob": "675f7d1c70bce72712882642a1c20ba0599fb2fc",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/unified/curate.py",
+      "branch": "research/vincent-unified-intelligence-20261219",
+      "pinned": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "pinned_blob": "0c2482d19bb565f0374e8f1185b0530052df2307",
+      "latest_blob": "0c2482d19bb565f0374e8f1185b0530052df2307",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/unified/promotion.py",
+      "branch": "research/vincent-unified-intelligence-20261219",
+      "pinned": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "pinned_blob": "f84cedcb8094a8c22f79326194efec427f8ee34e",
+      "latest_blob": "f84cedcb8094a8c22f79326194efec427f8ee34e",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/unified/selfmod.py",
+      "branch": "research/vincent-unified-intelligence-20261219",
+      "pinned": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "pinned_blob": "1b36d7d3cc87a7f018561724d670a0abee6c38bd",
+      "latest_blob": "1b36d7d3cc87a7f018561724d670a0abee6c38bd",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/learning_core/tasks.py",
+      "branch": "research/vincent-unified-intelligence-20261219",
+      "pinned": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "pinned_blob": "75a561d649f91ec466fdf19c74440ae84319bba9",
+      "latest_blob": "75a561d649f91ec466fdf19c74440ae84319bba9",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/learning_core/cycle.py",
+      "branch": "research/vincent-unified-intelligence-20261219",
+      "pinned": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "pinned_blob": "1843c731a4079dcfeb9bd71448de83e16e82897a",
+      "latest_blob": "1843c731a4079dcfeb9bd71448de83e16e82897a",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/agents/adaptive_repair.py",
+      "branch": "research/vincent-unified-intelligence-20261219",
+      "pinned": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "pinned_blob": "3fece7845a1ef134e8f3d2c6e90666548ebbbea0",
+      "latest_blob": "3fece7845a1ef134e8f3d2c6e90666548ebbbea0",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/research/codex_adaptive/fusion.py",
+      "branch": "research/codex-adaptive-neural-intelligence",
+      "pinned": "e15b41879a89d73a1938bf409f67b4f3b696b835",
+      "pinned_blob": "b3f5656f04916a2c28d28592992b4ce6db9e79e7",
+      "latest_blob": "b3f5656f04916a2c28d28592992b4ce6db9e79e7",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/research/codex_adaptive/learning.py",
+      "branch": "research/codex-adaptive-neural-intelligence",
+      "pinned": "e15b41879a89d73a1938bf409f67b4f3b696b835",
+      "pinned_blob": "9af2e439ff97c631859ebecba0c53c3d2dc7f846",
+      "latest_blob": "9af2e439ff97c631859ebecba0c53c3d2dc7f846",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/research/codex_adaptive/utilization.py",
+      "branch": "research/codex-adaptive-neural-intelligence",
+      "pinned": "e15b41879a89d73a1938bf409f67b4f3b696b835",
+      "pinned_blob": "e93cb7aca5720b1c95d606f885549c2bc5bdcf94",
+      "latest_blob": "e93cb7aca5720b1c95d606f885549c2bc5bdcf94",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/recursive_adaptive/config.py",
+      "branch": "research/gemini-recursive-adaptive-intelligence",
+      "pinned": "cb52f2e95b755e460a62f68dc552e224d80c8e72",
+      "pinned_blob": "a9a09e0fe1e8bf0b2dc3c266ffb50b18ca711132",
+      "latest_blob": "a9a09e0fe1e8bf0b2dc3c266ffb50b18ca711132",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/recursive_adaptive/adaptive_compute.py",
+      "branch": "research/gemini-recursive-adaptive-intelligence",
+      "pinned": "cb52f2e95b755e460a62f68dc552e224d80c8e72",
+      "pinned_blob": "8541acc49375995e762803c98cdcf412958ad091",
+      "latest_blob": "8541acc49375995e762803c98cdcf412958ad091",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/recursive_adaptive/recursive_core.py",
+      "branch": "research/gemini-recursive-adaptive-intelligence",
+      "pinned": "cb52f2e95b755e460a62f68dc552e224d80c8e72",
+      "pinned_blob": "556fb2785262c06036f6df8f84c346c1512eb23e",
+      "latest_blob": "556fb2785262c06036f6df8f84c346c1512eb23e",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/recursive_adaptive/claude_bridge.py",
+      "branch": "research/gemini-recursive-adaptive-intelligence",
+      "pinned": "cb52f2e95b755e460a62f68dc552e224d80c8e72",
+      "pinned_blob": "b787048852f6b24a616e9b3de77ef151284979ae",
+      "latest_blob": "b787048852f6b24a616e9b3de77ef151284979ae",
+      "status": "unchanged"
+    },
+    {
+      "path": "vincent/neural_fusion/vincent_native/architecture.py",
+      "branch": "research/vincent-unified-native-20261219",
+      "status": "unchanged",
+      "pinned": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+      "pinned_blob": "9ce43296bc5aed2079195f5cfa48e44a90f42937",
+      "latest_blob": "9ce43296bc5aed2079195f5cfa48e44a90f42937"
+    },
+    {
+      "path": "vincent/neural_fusion/vincent_native/tokenizer.py",
+      "branch": "research/vincent-unified-native-20261219",
+      "status": "unchanged",
+      "pinned": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+      "pinned_blob": "5ec874f16d40e32a61a50b8f7fbd28362657ff77",
+      "latest_blob": "5ec874f16d40e32a61a50b8f7fbd28362657ff77"
+    },
+    {
+      "path": "vincent/neural_fusion/vincent_native/alignment_and_compression.py",
+      "branch": "research/vincent-unified-native-20261219",
+      "status": "unchanged",
+      "pinned": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+      "pinned_blob": "7478ad55010a0709c64d992b6e810fbd67ca297f",
+      "latest_blob": "7478ad55010a0709c64d992b6e810fbd67ca297f"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+name: Independent integration audit regressions
+on:
+  push:
+    branches: [research/independent-integration-audit-20261219]
+    paths:
+      - 'vincent/cross_system/**'
+      - 'tests/test_independent_integration_audit.py'
+      - 'tests/test_cross_system_*.py'
+      - 'experiments/independent_integration_*'
+      - '.github/workflows/independent-integration-audit.yml'
+permissions:
+  contents: read
+concurrency:
+  group: independent-integration-audit-public
+  cancel-in-progress: false
+jobs:
+  public-regressions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      VINCENT_CPU_PROFILE: github-public
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Verify deployment disabled and CPU admission evidence
+        run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          free -b
+          nproc
+          cat /sys/fs/cgroup/memory.max || true
+      - name: Install CPU-only research dependency
+        run: |
+          python3 -m venv /tmp/independent-integration
+          /tmp/independent-integration/bin/pip install --disable-pip-version-check --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.5.1+cpu
+          /tmp/independent-integration/bin/pip install --disable-pip-version-check --only-binary=:all: -r experiments/independent_integration_requirements.lock
+          /tmp/independent-integration/bin/pip check
+          /tmp/independent-integration/bin/pip freeze
+      - name: Verify pinned vendor reconstruction and mandatory CPU regressions
+        run: /tmp/independent-integration/bin/python -m experiments.independent_integration_admission
+      - name: Upload sanitized regression receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: independent-integration-tests
+          path: artifacts/independent-integration-tests.xml
+          if-no-files-found: error
+          retention-days: 14

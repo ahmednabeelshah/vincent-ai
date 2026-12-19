@@ -1,0 +1,17 @@
+{
+  "schema": "vincent-independent-audit-pins-v1",
+  "base": "62899b5b629181a3691fa24fdc5ab6c85cc6f1b1",
+  "source_heads": {
+    "research/vincent-unified-intelligence-20261219": "a592a43509e45e59328d7ca5bc8c3235354b4ccb",
+    "research/vincent-learning-core-20261219": "a379b2e082c2e36018a102839096c38435df6ec8",
+    "research/codex-adaptive-neural-intelligence": "e15b41879a89d73a1938bf409f67b4f3b696b835",
+    "research/gemini-recursive-adaptive-intelligence": "cb52f2e95b755e460a62f68dc552e224d80c8e72",
+    "research/muse-cross-system-integration": "62899b5b629181a3691fa24fdc5ab6c85cc6f1b1",
+    "research/native-representation-diagnostic-20261219": "0460e050b5f350febf229dbc0a5f0ed69af3a503",
+    "research/native-autonomous-bridge-20261219": "16942aaddf14896dca6aeb4dda0f936730d0e01c",
+    "bridge/local-execution-20261216": "6c5ae641b7407c78d977dc7c8576402de9e6bced",
+    "research/unified-full-state-custody-20261218": "18c5a7ba0ef19161211c4759e8157fc4f866bcf1"
+  },
+  "native_execution": "NOT_AUTHORIZED_BY_AUDIT",
+  "date": "2026-12-19"
+}
