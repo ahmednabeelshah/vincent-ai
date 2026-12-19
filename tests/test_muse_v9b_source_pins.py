@@ -39,7 +39,7 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
     def test_reviewed_notebook_sha256_is_exact(self):
         raw = NOTEBOOK.read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
-                         "b91123617746eb52af982f384f8967e643ccdfdf958144d0b25c86544d352f00")
+                         "bdf7862d13cd56ed48869de6958e86c9be1aee6a1ca02d62517faeebaa277456")
 
     def test_diagnostic_uses_expanded_loader_and_no_training(self):
         source = NOTEBOOK.read_text(encoding="utf-8")
@@ -55,6 +55,7 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
         self.assertIn("dbutils.notebook.exit(encoded)", source)
         self.assertIn('"quality_gate": {', source)
         self.assertIn('"result": {', source)
+        self.assertIn('"failed": [', source)
         self.assertIn('"profile": (', source)
 
 
