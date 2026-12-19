@@ -36,6 +36,11 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
                 self.assertFalse(path.is_symlink(), relative)
                 self.assertEqual(git_blob_sha1(path), expected, relative)
 
+    def test_reviewed_notebook_sha256_is_exact(self):
+        raw = NOTEBOOK.read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "e79112837f72ae04e032b4cb3db358c176472d5901578a32f5124bab652a17cb")
+
     def test_diagnostic_uses_expanded_loader_and_no_training(self):
         source = NOTEBOOK.read_text(encoding="utf-8")
         self.assertIn("restore_expanded_checkpoint", source)
