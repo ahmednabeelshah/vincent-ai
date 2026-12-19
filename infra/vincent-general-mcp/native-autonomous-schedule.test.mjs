@@ -76,7 +76,7 @@ test('protected hold, missing policy and free-only guards remain',async()=>{
  assert.equal(f.counts().submits,0);
 });
 test('public evidence uses authenticated fixed GitHub path and verified blob digest',async()=>{
- const raw=JSON.stringify(publicState),bytes=new TextEncoder().encode(raw),head=new TextEncoder().encode('blob '+bytes.length+'\\0');
+ const raw=JSON.stringify(publicState),bytes=new TextEncoder().encode(raw),head=new TextEncoder().encode('blob '+bytes.length+String.fromCharCode(0));
  const combined=new Uint8Array(head.length+bytes.length);combined.set(head);combined.set(bytes,head.length);
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',combined)),b=>b.toString(16).padStart(2,'0')).join('');
  const state=await readPublic(async (url,opt)=>{assert.equal(new URL(url).host,'api.github.com');assert.equal(new URL(url).searchParams.get('ref'),'research/vincent-public-evolution-state');assert.equal(opt.redirect,'error');assert.equal(opt.headers.Authorization,'Bearer github_pat_fixture');return Response.json({content:btoa(raw),size:bytes.length,sha:digest});},'github_pat_fixture');
