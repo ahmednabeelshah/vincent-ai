@@ -39,7 +39,7 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
     def test_reviewed_notebook_sha256_is_exact(self):
         raw = NOTEBOOK.read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
-                         "e79112837f72ae04e032b4cb3db358c176472d5901578a32f5124bab652a17cb")
+                         "PENDING_NOTEBOOK_SHA256")
 
     def test_diagnostic_uses_expanded_loader_and_no_training(self):
         source = NOTEBOOK.read_text(encoding="utf-8")
@@ -49,6 +49,9 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
         self.assertNotIn("load_vincent_checkpoint", source)
         self.assertIn('"training_performed": False', source)
         self.assertIn('"checkpoint_written": False', source)
+        self.assertIn("emit_durable_diagnostic_report", source)
+        self.assertIn("VINCENT_DIAGNOSTIC_RESULT_JSON=", source)
+        self.assertIn("failed_stage", source)
 
 
 if __name__ == "__main__":

@@ -12,10 +12,12 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import platform
 import random
 import resource
 import sys
 import time
+import traceback
 from pathlib import Path
 
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
@@ -27,6 +29,8 @@ CONFIG_SHA256 = "8a7e8d8f1d15b7cc0e3fb1e9eee4d3b0be1281adeed678ef42d95d6d487a461
 CHECKPOINT = Path("/Volumes/workspace/default/vincent_checkpoints/native_sampled_recovery_v9b")
 CHECKPOINT_MANIFEST = "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
 EXPECTED = {"parameters": 617426443, "neural_banks": 27, "expansion_blocks": 56, "dataset_registrations": 29}
+CURRENT_STAGE = "bootstrap"
+REPORT_MARKER = "VINCENT_DIAGNOSTIC_RESULT_JSON="
 
 def locate_root() -> Path:
     try:
@@ -74,6 +78,8 @@ def max_abs(a, b) -> float:
     return float((a - b).abs().max().item())
 
 def main() -> dict:
+    global CURRENT_STAGE
+    CURRENT_STAGE = "locate_repository_root"
     root = locate_root()
     cfg_path = root / CONFIG_PATH
     if hashlib.sha256(cfg_path.read_bytes()).hexdigest() != CONFIG_SHA256:
@@ -85,6 +91,7 @@ def main() -> dict:
     if source["failures"]:
         raise RuntimeError("source pin failures: " + "; ".join(source["failures"]))
 
+    CURRENT_STAGE = "import_runtime_and_native_modules"
     sys.path.insert(0, str(root))
     import torch
     torch.set_num_threads(2)
@@ -100,8 +107,10 @@ def main() -> dict:
     from vincent.cross_system.validation import ValidationFramework
     from vincent.cross_system.vendor.learning_core import tasks as learning_tasks
 
+    CURRENT_STAGE = "checkpoint_mount_preflight"
     if not CHECKPOINT.is_dir():
-        raise RuntimeError("authorized expanded V9B checkpoint is not mounted")
+        raise RuntimeError("authorized expanded V9B checkpoint is not mounted at configured path")
+    CURRENT_STAGE = "checkpoint_hash_and_restore"
     started_cpu, started_wall = time.process_time(), time.perf_counter()
     checkpoint_before = hash_tree(CHECKPOINT)
     manifest = verified_checkpoint(CHECKPOINT, CHECKPOINT_MANIFEST)
@@ -112,6 +121,7 @@ def main() -> dict:
     py_rng_before = random.getstate()
     torch_rng_before = torch.get_rng_state().clone()
 
+    CURRENT_STAGE = "native_topology_inventory"
     peer_banks = [peer for _, peer in model.iter_peers() if isinstance(peer, PeerBlockBank)]
     semantic_parameters = sum(p.numel() for p in model.parameters())
     semantic_buffers = sum(b.numel() for name, b in model.named_buffers() if not name.endswith("_scale"))
@@ -137,6 +147,7 @@ def main() -> dict:
     if dataset_status["registered"] != EXPECTED["dataset_registrations"]:
         raise RuntimeError("dataset registry count mismatch")
 
+    CURRENT_STAGE = "adapter_binding_and_parity"
     statuses = adapter_status()
     claude = ClaudeAdapter.bind()
     codex_cfg = IntegrationConfig(hidden_dim=model.d_model, num_banks=27, native_mode=True)
@@ -200,6 +211,7 @@ def main() -> dict:
     if muse_report.output != hidden:
         raise RuntimeError("Muse disabled baseline identity failed")
 
+    CURRENT_STAGE = "checkpoint_rng_and_optimizer_custody_verification"
     checkpoint_after = hash_tree(CHECKPOINT)
     verified_checkpoint(CHECKPOINT, CHECKPOINT_MANIFEST)
     torch_rng_after = torch.get_rng_state()
@@ -223,6 +235,8 @@ def main() -> dict:
 
     return {
         "status": "PASS" if not problems else "HOLD",
+        "report_schema": "vincent-native-diagnostic-report-v2",
+        "completed_stage": CURRENT_STAGE,
         "mode": "expanded_v9b_read_only_native_compatibility",
         "commit": cfg["source_commit"],
         "checkpoint_manifest_sha256": CHECKPOINT_MANIFEST,
@@ -251,5 +265,45 @@ def main() -> dict:
         "problems": problems,
     }
 
+def emit_durable_diagnostic_report(payload: dict) -> None:
+    """Emit a machine-readable report even when native startup or execution fails."""
+    encoded = json.dumps(payload, sort_keys=True, indent=2, allow_nan=False)
+    print(REPORT_MARKER + encoded, flush=True)
+    # Best-effort task-local persistence; never write into the model/checkpoint tree.
+    try:
+        report_path = Path("/tmp/vincent-native-617m-diagnostic-report.json")
+        report_path.write_text(encoded + "\n", encoding="utf-8")
+    except Exception as report_error:
+        print(REPORT_MARKER + json.dumps({
+            "report_schema": "vincent-native-diagnostic-report-v2",
+            "status": "REPORT_WRITE_FAILED",
+            "error_type": type(report_error).__name__,
+            "error": str(report_error)[:2000],
+        }, sort_keys=True), flush=True)
+
+
 if __name__ == "__main__":
-    print(json.dumps(main(), sort_keys=True, indent=2, allow_nan=False))
+    try:
+        result = main()
+        emit_durable_diagnostic_report(result)
+    except BaseException as exc:
+        failure = {
+            "report_schema": "vincent-native-diagnostic-report-v2",
+            "status": "FAILED",
+            "failed_stage": CURRENT_STAGE,
+            "error_type": type(exc).__name__,
+            "error": str(exc)[:4000],
+            "traceback": traceback.format_exc()[-12000:],
+            "runtime": {
+                "python": sys.version.split()[0],
+                "platform": platform.platform(),
+                "cwd": str(Path.cwd()),
+                "checkpoint_path_configured": str(CHECKPOINT),
+                "checkpoint_path_exists": CHECKPOINT.is_dir(),
+                "config_path_exists_from_cwd": (Path.cwd() / CONFIG_PATH).is_file(),
+            },
+            "training_performed": False,
+            "checkpoint_written": False,
+        }
+        emit_durable_diagnostic_report(failure)
+        raise
