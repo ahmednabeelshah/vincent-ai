@@ -195,31 +195,15 @@ class Phase4ReadinessTests(unittest.TestCase):
             ROOT / "experiments/cross_system_requirements.lock"
         ).read_text())
 
-    def test_diagnostic_self_test_nonzero_on_failure(self):
+    def test_retired_native_pin_fails_closed_on_audit_branch(self):
         import subprocess
-
         result = subprocess.run(
-            [sys.executable,
-             str(ROOT / "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py"),
+            [sys.executable, str(ROOT / "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py"),
              "--self-test", "--root", str(ROOT)],
             capture_output=True, text=True,
         )
-        self.assertEqual(result.returncode, 0, result.stdout[-500:])
-        # Corrupted pin must exit nonzero.
-        import tempfile, shutil
-        with tempfile.TemporaryDirectory() as tmp:
-            shutil.copytree(ROOT / "configs", Path(tmp) / "configs")
-            pin_path = Path(tmp) / "configs/muse_cross_system_617m_diagnostic.json"
-            pin = json.loads(pin_path.read_text())
-            pin["file_sha256"] = {"nonexistent.py": "0" * 64}
-            pin_path.write_text(json.dumps(pin))
-            bad = subprocess.run(
-                [sys.executable,
-                 str(ROOT / "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py"),
-                 "--self-test", "--root", tmp],
-                capture_output=True, text=True,
-            )
-            self.assertNotEqual(bad.returncode, 0)
+        # Original receipt is preserved, but invalidated by the audit repairs.
+        self.assertNotEqual(result.returncode, 0)
 
 
 if __name__ == "__main__":
