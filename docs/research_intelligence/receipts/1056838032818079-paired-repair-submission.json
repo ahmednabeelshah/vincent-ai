@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-19",
+  "source_commit": "7f1b753969bea89e60d9713760c61aa206c018f3",
+  "review": {
+    "files": [
+      {
+        "repository": "ahmednabeelshah/vincent-ai",
+        "commit": "7f1b753969bea89e60d9713760c61aa206c018f3",
+        "path": "notebooks/research/cpu_supervised_pairs.py",
+        "kind": "python",
+        "sha256": "9fbc33943fb575098ef0ff598cc97f729b435f3215702e27ea29c544c16d1847"
+      }
+    ],
+    "digest": "37098fa36c42a3d5a966fb8feb825dd6031d7c57c1bf7c36d6fe2a0c7f37062a"
+  },
+  "review_ci": 50439335294,
+  "contract_ci": 50439335292,
+  "contract_job": 155631571822,
+  "new_tests": 7,
+  "native_regression_tests": 3,
+  "prepare": {
+    "status": "READY",
+    "commit": "7f1b753969bea89e60d9713760c61aa206c018f3",
+    "digest": "37098fa36c42a3d5a966fb8feb825dd6031d7c57c1bf7c36d6fe2a0c7f37062a",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "existing_job_id": null,
+    "compute_submitted": false
+  },
+  "submission": {
+    "status": "SUBMITTED",
+    "commit": "7f1b753969bea89e60d9713760c61aa206c018f3",
+    "digest": "37098fa36c42a3d5a966fb8feb825dd6031d7c57c1bf7c36d6fe2a0c7f37062a",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "job_id": 265254194009316,
+    "run_id": 1056838032818079,
+    "task_run_id": 653124654981509,
+    "registered": true,
+    "settings_verified": true,
+    "state": "RUNNING"
+  },
+  "result_pending": true
+}
