@@ -209,7 +209,7 @@ class TensorStore:
             h = parse_header(self.client, shard)
             if path:
                 os.makedirs(self.header_dir, exist_ok=True)
-                tmp = path + ".tmp"
+                tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
                 json.dump(h, open(tmp, "w"))
                 os.replace(tmp, path)
         with self.lock:
