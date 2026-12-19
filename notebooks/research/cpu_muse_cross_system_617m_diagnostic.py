@@ -10,14 +10,19 @@
 # COMMAND ----------
 from __future__ import annotations
 import hashlib
+import importlib.util
 import json
 import os
 import platform
 import random
 import resource
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 import traceback
+from importlib import metadata
 from pathlib import Path
 
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
@@ -26,6 +31,8 @@ os.environ.setdefault("MKL_NUM_THREADS", "2")
 
 CONFIG_PATH = "configs/muse_cross_system_617m_diagnostic.json"
 CONFIG_SHA256 = "8a7e8d8f1d15b7cc0e3fb1e9eee4d3b0be1281adeed678ef42d95d6d487a4610"
+REQUIREMENTS_LOCK = "experiments/v9b_next/requirements.lock"
+REQUIREMENTS_LOCK_GIT_BLOB_SHA1 = "2473160852fc3d304c1e2b9b8d0e30a44a9c4c93"
 CHECKPOINT = Path("/Volumes/workspace/default/vincent_checkpoints/native_sampled_recovery_v9b")
 CHECKPOINT_MANIFEST = "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
 EXPECTED = {"parameters": 617426443, "neural_banks": 27, "expansion_blocks": 56, "dataset_registrations": 29}
@@ -42,6 +49,7 @@ STAGE_CODES = {
     "import_cross_system_adapters": 12, "import_cross_system_config": 13,
     "import_cross_system_integration": 14, "import_cross_system_validation": 15,
     "import_vendor_learning_core_tasks": 16,
+    "install_pinned_cpu_dependencies": 17,
 }
 ERROR_CODES = {
     "FileNotFoundError": 1, "RuntimeError": 2, "ValueError": 3,
@@ -50,6 +58,7 @@ ERROR_CODES = {
     "SystemExit": 10, "NameError": 11, "ModuleNotFoundError": 12,
     "UnboundLocalError": 13, "SyntaxError": 14,
     "NotImplementedError": 15, "PermissionError": 16,
+    "TimeoutExpired": 17, "CalledProcessError": 18,
 }
 
 def locate_root() -> Path:
@@ -80,6 +89,53 @@ def verify_source_pins(root: Path, cfg: dict) -> dict:
         if actual != expected:
             failures.append("git_blob_mismatch:" + rel)
     return {"count": len(observed), "failures": failures, "observed": observed}
+
+def ensure_pinned_cpu_runtime(root: Path) -> None:
+    """Install only the repository-pinned CPU stack into task-local scratch."""
+    lock = root / REQUIREMENTS_LOCK
+    if not lock.is_file() or git_blob_sha1(lock) != REQUIREMENTS_LOCK_GIT_BLOB_SHA1:
+        raise RuntimeError("pinned CPU requirements lock missing or changed")
+    try:
+        if metadata.version("torch") == "2.11.0+cpu":
+            return
+    except metadata.PackageNotFoundError:
+        pass
+    if shutil.disk_usage("/tmp").free < 6 * 1024**3:
+        raise RuntimeError("insufficient task-local disk for pinned CPU dependencies")
+    target = Path(tempfile.mkdtemp(prefix="vincent-native-cpu-deps-"))
+    env = os.environ.copy()
+    env.update({
+        "CUDA_VISIBLE_DEVICES": "",
+        "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+        "PIP_NO_CACHE_DIR": "1",
+    })
+    command = [
+        sys.executable, "-m", "pip", "install",
+        "--disable-pip-version-check", "--no-cache-dir",
+        "--target", str(target), "--requirement", str(lock),
+        "--extra-index-url", "https://download.pytorch.org/whl/cpu",
+    ]
+    try:
+        result = subprocess.run(
+            command, check=False, capture_output=True, text=True,
+            timeout=900, env=env,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("pinned CPU dependency installation exceeded 900 seconds") from exc
+    if result.returncode:
+        raise RuntimeError(
+            "pinned CPU dependency installation failed: "
+            + (result.stderr or result.stdout)[-3000:]
+        )
+    sys.path.insert(0, str(target))
+    expected = {
+        "torch": "2.11.0+cpu", "numpy": "2.2.6", "numba": "0.61.2",
+        "llvmlite": "0.44.0", "safetensors": "0.7.0",
+    }
+    observed = {name: metadata.version(name) for name in expected}
+    if observed != expected:
+        raise RuntimeError("pinned CPU dependency version mismatch: " + repr(observed))
+
 
 def hash_tree(root: Path) -> dict:
     result = {}
@@ -112,6 +168,8 @@ def main() -> dict:
         raise RuntimeError("source pin failures: " + "; ".join(source["failures"]))
 
     sys.path.insert(0, str(root))
+    CURRENT_STAGE = "install_pinned_cpu_dependencies"
+    ensure_pinned_cpu_runtime(root)
     CURRENT_STAGE = "import_torch"
     import torch
     torch.set_num_threads(2)
