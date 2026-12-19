@@ -1,0 +1,46 @@
+name: Muse cross-system integration (free CPU)
+on:
+  push:
+    branches: [research/muse-cross-system-integration]
+    paths:
+      - 'vincent/cross_system/**'
+      - 'tests/test_cross_system_integration.py'
+      - 'experiments/cross_system_screen.py'
+      - '.github/workflows/muse-cross-system-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muse-cross-system-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Cross-system contract tests (stdlib only, no installs)
+        run: python3 -m unittest tests.test_cross_system_integration -v
+      - name: Synthetic ablation screen (compute-matched, receipt)
+        run: |
+          python3 experiments/cross_system_screen.py --out /tmp/muse_cross_system_receipt.json > /tmp/screen.json
+          python3 - <<'PY'
+          import json
+          receipt = json.load(open('/tmp/muse_cross_system_receipt.json'))
+          for arm in receipt['arms_aggregated']:
+              print(
+                  f"{arm['name']:32s} acc={arm['accuracy_mean']:.4f} "
+                  f"ret={arm['retention_mean']:.4f} "
+                  f"compute={arm['compute_units_mean']:.3f} "
+                  f"verdicts={arm['verdicts']}"
+              )
+          assert receipt['claims']['actual_617m_intelligence_improvement'] is False
+          assert receipt['claims']['automatic_promotion'] is False
+          PY
+      - name: Upload machine-readable receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: muse-cross-system-receipt
+          path: /tmp/muse_cross_system_receipt.json

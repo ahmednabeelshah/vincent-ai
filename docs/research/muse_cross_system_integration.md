@@ -100,9 +100,15 @@ evidence.
 5. **Recursive/adaptive evidence remains negative.** They stay
    disabled-by-default behind explicit acknowledgement until a distinct,
    converged-base hypothesis (per the Gemini handoff) is tested.
-6. **Workflow activation.** If the pushing token lacks `workflow` scope,
-   `.github/workflows/muse-cross-system-integration.yml` must be copied in
-   by a token that has it (same blocker the Gemini branch recorded).
+6. **Workflow activation (confirmed blocker).** The Muse GitHub App token
+   cannot create workflow files: pushing
+   `.github/workflows/muse-cross-system-integration.yml` returned
+   `403 Resource not accessible by integration` (same blocker the Gemini
+   branch recorded). The workflow is parked at
+   `configs/workflows/muse-cross-system-integration.yml`; copying it into
+   `.github/workflows/` with a token that has `workflow` scope activates
+   CI. Until then, tests/screen were run locally (24/24 pass) and no
+   GitHub Actions result is claimed for this branch.
 
 ## How to run (free CPU only)
 
