@@ -1,3 +1,4 @@
+import { CLAIM_SQL, canVerify, scopeFor } from "./contracts.js";
 const VERSION = "1.0.0";
 const MAX_ACTIVE = 5;
 const DEFAULT_PROTOCOL = "2025-11-25";
@@ -16,10 +17,6 @@ const tools = [
  {name:"task_complete",description:"Complete a claimed task and create an automatic handoff record for independent verification.",inputSchema:{type:"object",properties:{task_id:{type:"string"},claim_token:{type:"string"},summary:{type:"string",minLength:1,maxLength:8000}},required:["task_id","claim_token","summary"],additionalProperties:false}},
  {name:"task_verify",description:"Independently verify or reject a completed task. The verifier cannot be the agent that completed it. Successful verification unlocks dependent tasks.",inputSchema:{type:"object",properties:{task_id:{type:"string"},decision:{type:"string",enum:["verified","rejected"]},summary:{type:"string",minLength:1,maxLength:8000}},required:["task_id","decision","summary"],additionalProperties:false}}
 ];
-export const scopeFor = Object.freeze({vincent_instructions:"instructions:read",task_assign:"tasks:assign",task_list:"tasks:read",task_get:"tasks:read",task_claim:"tasks:claim",task_progress:"tasks:progress",task_complete:"tasks:complete",task_verify:"tasks:verify"});
-export const canVerify = (completedBy, verifierId) => completedBy !== verifierId;
-export const CLAIM_SQL = `UPDATE tasks SET status='claimed',claimed_by=?,claim_token=?,updated_at=? WHERE id=? AND status IN ('queued','rejected') AND (assigned_to IS NULL OR assigned_to=?) AND (SELECT COUNT(*) FROM tasks WHERE status='claimed') < 5 AND NOT EXISTS(SELECT 1 FROM task_dependencies d JOIN tasks p ON p.id=d.depends_on_task_id WHERE d.task_id=tasks.id AND p.status<>'verified') RETURNING *`;
-
 const has = (agent, scope) => JSON.parse(agent.scopes_json).includes(scope);
 const hashToken = async (token) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,"0")).join("");
 const parseBody = async (request) => {
