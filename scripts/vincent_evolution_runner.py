@@ -246,6 +246,7 @@ def main():
         record(s,row,candidate,elapsed)
         store.save(s)
         print(json.dumps(row,sort_keys=True),flush=True)
+        publish(api,s)
     s["finished"]=True
     store.save(s)
     publish(api,s)
