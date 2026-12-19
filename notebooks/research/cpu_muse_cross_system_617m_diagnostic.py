@@ -314,7 +314,10 @@ if __name__ == "__main__":
             "diagnostic_metrics": {"optimizer_steps": 0},
             # Match the established Vincent report contract: quality_gate.result.
             "quality_gate": {
-                "status": "NATIVE_DIAGNOSTIC_FAILED",
+                "status": (
+                    "NATIVE_DIAGNOSTIC_FAILED|" + CURRENT_STAGE + "|"
+                    + type(exc).__name__ + "|" + str(exc)[:1000]
+                ),
                 "result": {
                     **failure_detail,
                     "optimizer_steps": 0,
