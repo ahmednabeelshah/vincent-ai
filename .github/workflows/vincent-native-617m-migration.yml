@@ -53,4 +53,5 @@ jobs:
             tests/test_native_contextual_research.py \
             tests/test_native_expanded_fusion.py \
             tests/test_frontier_datasets.py \
-            tests/test_all_peer_expansion.py
+            tests/test_all_peer_expansion.py \\
+            tests/test_muse_v9b_source_pins.py

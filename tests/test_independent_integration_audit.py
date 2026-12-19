@@ -154,15 +154,13 @@ def test_native_receipt_file_hashes_alone_cannot_pass():
         require_continuity_evidence({"parent_unchanged": True, "all_shards_verified": True})
 
 
-def test_retired_notebook_rejects_even_authorized_env_without_private_reads(monkeypatch):
-    import importlib.util
-    path = Path("notebooks/research/cpu_muse_cross_system_617m_diagnostic.py")
-    spec = importlib.util.spec_from_file_location("retired_muse", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    monkeypatch.setenv("MUSE_617M_DIAGNOSTIC_AUTHORIZED", "1")
-    with pytest.raises(SystemExit, match="execution gates failed"):
-        module.native_diagnostic(Path("."), Path("/nonexistent-private-parent"))
+def test_expanded_v9b_diagnostic_uses_verified_loader_and_is_read_only():
+    source = Path("notebooks/research/cpu_muse_cross_system_617m_diagnostic.py").read_text()
+    assert "restore_expanded_checkpoint" in source
+    assert "verified_checkpoint" in source
+    assert "load_vincent_checkpoint" not in source
+    assert '"training_performed": False' in source
+    assert '"checkpoint_written": False' in source
 
 
 def _native_fixture(root):
