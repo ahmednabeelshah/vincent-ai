@@ -51,7 +51,7 @@ export class VincentGpuJournal extends DurableObject {
     const put=await fetch(u,{method:'PATCH',headers,body:JSON.stringify({body}),redirect:'error',signal:AbortSignal.timeout(8000)});
     if(put.ok)await ctx.storage.put('native-autonomous-feedback-v1',raw);
   };
-  this.autonomous=nativeAutonomous(ctx.storage,{processCPU:a=>executeCPUResearch(env,a,{api:api(),journal:coordination(),inspect:inspectReadiness}),lookup:nativeLookup,publicRead:()=>readPublic(undefined,env.VINCENT_GITHUB_READ_TOKEN),publish});
+  this.autonomous=nativeAutonomous(ctx.storage,{processCPU:a=>executeCPUResearch(env,a,{api:api(),journal:coordination(),inspect:inspectReadiness}),lookup:nativeLookup,arm:id=>this.monitor.arm(id),publicRead:()=>readPublic(undefined,env.VINCENT_GITHUB_READ_TOKEN),publish});
   this.nativePolicy=env.VINCENT_AUTONOMOUS_CPU_POLICY;
   this.monitor=researchMonitor(ctx.storage,this.journal,id=>api().getRun(id),id=>
     reconcileResearch(api(),makeCoordinatedJournal(this.journal,env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary')),[id]));

@@ -37,6 +37,25 @@ export function ownerPolicy(raw,now){
   for(const [op,a] of Object.entries(p.translations)){
    if(!OPS.includes(op)||!hex(a.commit,40)||!hex(a.digest,64)||!realId(a.ci_run)||!/^notebooks\/research\/cpu_[A-Za-z0-9_-]+\.py$/.test(a.path)||a.storage_admission_verified!==true)return null;
   }
+  // The owner may explicitly queue reviewed read-only diagnostics independently
+  // of proxy qualification. Never derive these entries from public evidence.
+  if(p.explorations!==undefined){
+   if(!Array.isArray(p.explorations))return null;
+   const seen=new Set(Object.values(p.translations).map(a=>a.digest));
+   for(const a of p.explorations){
+    if(!a||a.kind!=='read_only_diagnostic'||a.owner_reviewed!==true||a.promotion_allowed!==false||
+       !hex(a.commit,40)||!hex(a.digest,64)||!realId(a.ci_run)||!/^notebooks\/research\/cpu_[A-Za-z0-9_-]+\.py$/.test(a.path)||
+       a.storage_admission_verified!==true||seen.has(a.digest))return null;
+    seen.add(a.digest);
+   }
+  }
+  // Adopt only the exact already-submitted, owner-attested translation. This
+  // records its existing run; it never calls submit again.
+  if(p.adopted!==undefined){
+   const a=p.adopted,t=p.translations[a?.mechanism];
+   if(!a||!t||!realId(a.run_id)||!realId(a.started_ms)||a.started_ms<p.not_before||a.started_ms>now||
+      a.commit!==t.commit||a.digest!==t.digest||a.owner_reviewed!==true)return null;
+  }
   return p;
  }catch{return null;}
 }
@@ -71,8 +90,9 @@ export function sanitizeTerminal(r,runId){
  if(r.result==='SUCCESS'&&out.actual_model&&out.full_parameters===617426443&&out.checkpoint_committed&&out.parent_unchanged&&q.candidate_eligible===true&&out.optimizer_steps>0&&out.tested>0&&out.correct<=out.tested&&out.pairs>0&&out.pair_both<=out.pairs)out.eligible_research=true;
  return out;
 }
-export function nativeAutonomous(storage,{processCPU,lookup,publicRead=readPublic,clock=Date.now,publish=async()=>{}}){
+export function nativeAutonomous(storage,{processCPU,lookup,publicRead=readPublic,clock=Date.now,publish=async()=>{},arm=async()=>false}){
  const read=async()=>(await storage.get(KEY))??initial();
+ const armSafe=async id=>{try{await arm(id);}catch{/* Never release a lease on monitor error. */}};
  async function report(result){
    // Only bounded internal state and numerical evidence are made readable.
    // Raw job output, private weights, policy, credentials and source are excluded.
@@ -107,25 +127,50 @@ export function nativeAutonomous(storage,{processCPU,lookup,publicRead=readPubli
     // Reconcile previous submissions even if the permission expires. An unknown
     // or lost receipt is a permanent hold until the protected journal resolves it.
     if(!s.pending.run_id)return report({state:'SUBMISSION_UNCERTAIN',mechanism:s.pending.mechanism});
+    await armSafe(s.pending.run_id);
     const result=sanitizeTerminal(await lookup(s.pending.run_id,s.pending),s.pending.run_id);
     if(!result)return report({state:'RUNNING_OR_UNKNOWN',run_id:s.pending.run_id,mechanism:s.pending.mechanism});
+    if(s.pending.mechanism==='exploratory_diagnostic')result.eligible_research=false;
     const receipt={state:'TERMINAL',mechanism:s.pending.mechanism,...result};
     await storage.transaction(async tx=>{const q=await tx.get(KEY);if(q?.pending?.id!==s.pending.id)return;q.done[s.pending.id]=receipt;q.pending=null;q.last=receipt;await tx.put(KEY,q);});
     return report(receipt);
    }
    if(!p)return report({state:'AUTONOMOUS_POLICY_HOLD'});
    if(s.holdUntil>now)return report({state:'QUOTA_HOLD'});
-   let candidates;
-   try{candidates=qualifying(await publicRead());}catch(e){
-    // Non-sensitive diagnostics only; no raw provider body, credential or state.
-    console.warn('Native public evidence unavailable',/^public evidence HTTP [0-9]{3}$/.test(e?.message)?e.message:'state/transport validation');
-    return report({state:'SCHEDULER_ERROR'});
+   // Reconcile the exact manually started predecessor before any new job.
+   if(p.adopted){
+    const a=p.adopted,i=await sha(a.mechanism+':'+a.digest);
+    if(!s.done[i]){
+     const claimed=await storage.transaction(async tx=>{
+      const q=(await tx.get(KEY))??initial();
+      if(q.pending||q.done[i])return false;
+      q.attempts=q.attempts.filter(t=>t>now-DAY);
+      if(a.started_ms>now-DAY)q.attempts.push(a.started_ms);
+      q.pending={id:i,mechanism:a.mechanism,commit:a.commit,digest:a.digest,run_id:a.run_id};
+      await tx.put(KEY,q);return true;
+     });
+     if(!claimed)return report({state:'ALREADY_CLAIMED'});
+     await armSafe(a.run_id);
+     return report({state:'RUNNING_OR_UNKNOWN',run_id:a.run_id,mechanism:a.mechanism});
+    }
    }
    let choice,id;
-   for(const q of candidates){const a=p.translations[q.mechanism];if(!a)continue;
-    // Same reviewed source version is a single request even across schedule ticks.
-    const i=await sha(q.mechanism+':'+a.digest);
-    if(!s.done[i]){choice={q,a};id=i;break;}}
+   // A protected, explicitly reviewed read-only diagnostic is a scientific
+   // investigation, not a qualifying learning mechanism or promotion.
+   for(const a of p.explorations??[]){
+    const i=await sha('exploratory_diagnostic:'+a.digest);
+    if(!s.done[i]){choice={q:{mechanism:'exploratory_diagnostic'},a};id=i;break;}
+   }
+   if(!choice){
+    let candidates;
+    try{candidates=qualifying(await publicRead());}catch(e){
+     console.warn('Native public evidence unavailable',/^public evidence HTTP [0-9]{3}$/.test(e?.message)?e.message:'state/transport validation');
+     return report({state:'SCHEDULER_ERROR'});
+    }
+    for(const q of candidates){const a=p.translations[q.mechanism];if(!a)continue;
+     const i=await sha(q.mechanism+':'+a.digest);
+     if(!s.done[i]){choice={q,a};id=i;break;}}
+   }
    if(!choice)return report({state:'NO_QUALIFIED_REVIEWED_TRANSLATION'});
    const prepared=await processCPU(envelope(choice.a,'prepare'));
    if(prepared?.status!=='READY'||prepared.accelerator!=='CPU'||prepared.paid_compute!==false||prepared.commit!==choice.a.commit||prepared.digest!==choice.a.digest)return report({state:'PROVIDER_ADMISSION_HOLD'});
@@ -141,6 +186,7 @@ export function nativeAutonomous(storage,{processCPU,lookup,publicRead=readPubli
    if(submitted?.status==='SUBMITTED'&&realId(submitted.run_id)&&submitted.registered===true&&submitted.settings_verified===true&&submitted.accelerator==='CPU'&&submitted.paid_compute===false){
     const receipt={state:'SUBMITTED',run_id:submitted.run_id,mechanism:choice.q.mechanism};
     await storage.transaction(async tx=>{const q=await tx.get(KEY);if(q?.pending?.id!==id)return;q.pending.run_id=submitted.run_id;q.last=receipt;await tx.put(KEY,q);});
+    await armSafe(submitted.run_id);
     return report(receipt);
    }
    // Any uncertain failure stays reserved; never infer an idle provider from

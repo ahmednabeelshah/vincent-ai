@@ -8,14 +8,14 @@ const policy=JSON.stringify({schema:'vincent-native-autonomous-v1',enabled:true,
  not_before:now-100,expires:now+100000,translations:{curriculum:spec}});
 const publicState={schema:3,scope:'PUBLIC_SYNTHETIC_ONLY',total:6,stats:{curriculum:{n:6,mechanism_wins:3,mechanism_dev_sum:.3,mechanism_test_sum:.3}}};
 function fixture(opts={}){
- const state=new Map();let submits=0,prepares=0,result=null;
+ const state=new Map();let submits=0,prepares=0,result=null,arms=[];
  const storage={async get(k){return structuredClone(state.get(k))},async put(k,v){state.set(k,structuredClone(v))},async transaction(fn){return fn(this);}};
  const runtime=nativeAutonomous(storage,{clock:()=>now,publicRead:async()=>opts.state??publicState,
-  lookup:async()=>result,processCPU:async a=>{
-   if(a.parameters.action==='prepare'){prepares++;return {status:'READY',paid_compute:false,accelerator:'CPU',commit:a.parameters.commit,digest:a.parameters.digest};}
+  lookup:async()=>result,arm:async id=>{arms.push(id);return true;},processCPU:async a=>{
+   if(a.parameters.action==='prepare'){prepares++;if(opts.prepareHold)return {status:'HOLD_READINESS',active:1};return {status:'READY',paid_compute:false,accelerator:'CPU',commit:a.parameters.commit,digest:a.parameters.digest};}
    submits++;return opts.uncertain?{status:'HOLD_SUBMISSION'}:{status:'SUBMITTED',run_id:122+submits,registered:true,settings_verified:true,paid_compute:false,accelerator:'CPU'};
   }});
- return {runtime,counts:()=>({submits,prepares}),terminal:r=>result=r,storage};
+ return {runtime,counts:()=>({submits,prepares}),terminal:r=>result=r,storage,arms};
 }
 test('missing or expired protected policy never submits',async()=>{
  let f=fixture();assert.equal(ownerPolicy('{}',now),null);assert.equal(ownerPolicy(policy,now+200000),null);
@@ -81,4 +81,46 @@ test('public evidence uses authenticated fixed GitHub path and verified blob dig
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',combined)),b=>b.toString(16).padStart(2,'0')).join('');
  const state=await readPublic(async (url,opt)=>{assert.equal(new URL(url).host,'api.github.com');assert.equal(new URL(url).searchParams.get('ref'),'research/vincent-public-evolution-state');assert.equal(opt.redirect,'error');assert.equal(opt.headers.Authorization,'Bearer github_pat_fixture');return Response.json({content:btoa(raw),size:bytes.length,sha:digest});},'github_pat_fixture');
  assert.deepEqual(state,publicState);
+});
+
+const diag={...spec,kind:'read_only_diagnostic',owner_reviewed:true,promotion_allowed:false,
+ commit:'e'.repeat(40),digest:'f'.repeat(64),path:'notebooks/research/cpu_diagnostic.py'};
+const weak={...publicState,stats:{curriculum:{...publicState.stats.curriculum,mechanism_wins:0}}};
+const adopted={mechanism:'curriculum',commit:spec.commit,digest:spec.digest,owner_reviewed:true,run_id:456,started_ms:now-10};
+const exploratoryPolicy=JSON.stringify({...JSON.parse(policy),explorations:[diag],adopted});
+test('explicit native diagnosis can proceed after adopted direct predecessor, without proxy qualification',async()=>{
+ const f=fixture({state:weak});
+ assert.equal((await f.runtime.tick(exploratoryPolicy)).state,'RUNNING_OR_UNKNOWN');
+ assert.equal(f.counts().submits,0);assert.deepEqual(f.arms,[456]);
+ assert.equal((await f.runtime.tick(exploratoryPolicy)).state,'RUNNING_OR_UNKNOWN');
+ assert.equal(f.counts().prepares,0);
+ f.terminal({run_id:456,terminal:true,result:'SUCCESS',metrics:{actual_model:true}});
+ assert.equal((await f.runtime.tick(exploratoryPolicy)).state,'TERMINAL');
+ assert.equal((await f.runtime.tick(exploratoryPolicy)).state,'SUBMITTED');
+ assert.equal(f.counts().submits,1);assert(f.arms.includes(123));
+ assert.equal((await f.runtime.publicFeedback()).attempts_24h,2);
+ // Diagnostic must never become a promotion candidate, even with a malformed metric claim.
+ f.terminal({run_id:123,terminal:true,result:'SUCCESS',metrics:{actual_model:true,full_parameters:617426443,
+  optimizer_steps:1,correct:4,tested:4,pair_both:2,pairs:2,checkpoint_committed:true,parent_unchanged:true,candidate_eligible:true}});
+ assert.equal((await f.runtime.tick(exploratoryPolicy)).eligible_research,false);
+ assert.equal((await f.runtime.tick(exploratoryPolicy)).state,'NO_QUALIFIED_REVIEWED_TRANSLATION');
+ assert.equal(f.counts().submits,1);
+});
+test('protected diagnostic retains existing active-run admission',async()=>{
+ const f=fixture({state:weak,prepareHold:true});
+ const p=JSON.stringify({...JSON.parse(policy),explorations:[diag]});
+ assert.equal((await f.runtime.tick(p)).state,'PROVIDER_ADMISSION_HOLD');
+ assert.equal(f.counts().submits,0);
+});
+test('invalid or duplicate exploration/adoption rejected',()=>{
+ for(const explorations of [[{...diag,owner_reviewed:false}],[{...diag,promotion_allowed:true}],
+  [{...diag,digest:spec.digest}],[diag,diag],[{...diag,path:'notebooks/research/gpu_job.py'}]])
+  assert.equal(ownerPolicy(JSON.stringify({...JSON.parse(policy),explorations}),now),null);
+ assert.equal(ownerPolicy(JSON.stringify({...JSON.parse(policy),adopted:{...adopted,commit:diag.commit}}),now),null);
+});
+test('diagnostic queue does not require public evidence network availability',async()=>{
+ const f=fixture({state:{invalid:true}});
+ const p=JSON.stringify({...JSON.parse(policy),explorations:[diag]});
+ assert.equal((await f.runtime.tick(p)).state,'SUBMITTED');
+ assert.equal(f.counts().submits,1);
 });
