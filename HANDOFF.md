@@ -179,3 +179,6 @@ Read docs/research/independent_integration_audit.md and configs/independent_inte
 - Databricks OAuth/read-only status probe now succeeds. Native standing policy is still invalid and six attestations are missing; no workload was registered or submitted. Free CPU route `research-cpu-v1` is distinct from generic `research-v1`. Do not infer execution authorization from read capability.
 - Cloudflare connector authenticated; no deployed Worker inspected or modified. No authorization, scheduler, live service, deployment, or production change.
 - Keep Claude/Codex/Gemini/Muse source branches read-only. Do not merge, deploy, submit Databricks, access private checkpoint bytes from public CI, repeat the completed native diagnostic, or promote a model.
+
+
+- Parameter-count qualification: immutable inventory receipt records `trainable_params=null`; 73,586,059 is verified registered FP32 elements, not an explicit trainable count in that receipt. The 543,840,384 INT8 semantic elements are frozen buffers in the parent loader; 177,957 scales are metadata. The separate eight-step expanded-graph receipt reports all 520 tensors changed, but does not establish an inventory-time trainable count or an intelligence gain.
