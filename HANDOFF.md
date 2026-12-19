@@ -1,7 +1,8 @@
 # Current native 617M migration handoff — 2026-12-19
 
 **Controlling branch:** `research/native-617m-migration-20261219`.
-**Current verified commit:** `c6ee1c72960620b2d82db5d0e2e5edcfcb2127fb`.
+**Latest branch head:** `356ce3e0272342a9fb40ee7903ca7e35a45becf1`.
+**Exact diagnostic source commit:** `c6ee1c72960620b2d82db5d0e2e5edcfcb2127fb`.
 **Base:** `main` at `09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f`; isolated, not merged.
 
 ## Verified current state
@@ -26,3 +27,11 @@ Free CPU only. No GPU, paid compute, local laptop, Vercel, production mutation, 
 ---
 
 
+
+
+## Final CI and branch-head reconciliation — 2026-12-19
+
+- Latest branch head at this update: `356ce3e0272342a9fb40ee7903ca7e35a45becf1`. The exact diagnostic source commit remains `c6ee1c72960620b2d82db5d0e2e5edcfcb2127fb`; notebook bytes and config were unchanged by the later documentation-only commit.
+- Native migration contract workflow run `50523483253`, job `155893788662`, on branch head `356ce3e...`: **SUCCESS**. It reran the native/cross-system contract suite and source-pin regression after the documentation/handoff update.
+- Exact diagnostic-source CI remains: reviewed research `50523249860` SUCCESS and native contracts `50523249788` SUCCESS on `c6ee1c7...`.
+- The only actual Databricks diagnostic remains run `771770153961364` FAILED with `NO_NOTEBOOK_RESULT`; no native measurements were returned. The source reservation is consumed and a retry was blocked. The green GitHub CI is not native checkpoint validation.
