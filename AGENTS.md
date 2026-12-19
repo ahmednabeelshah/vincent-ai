@@ -49,3 +49,8 @@ Actual Claude/Codex/Gemini/native implementations are vendored source-pinned und
 ## Muse cross-system Phase 4 execution readiness — 2026-12-19 IST
 
 Diagnostic implements actual read-only parent loading via custody loader, measured invariants, actual-parent disabled parity, before/after checkpoint+optimizer/RNG hashing, CPU-only enforcement and nonzero failure exits. CI installs complete pinned dependency closure without --no-deps. Vendored sources verify by reconstruction to original commit hashes. Distinguish implemented from executed: actual-parent and CI torch evidence remain pending owner authorization/activation. No synthetic experiments in Phase 4; nothing submitted, merged, deployed or promoted.
+
+
+## Independent audit branch override — 2026-12-19
+
+This branch only is based on Muse integration. See docs/research/independent_integration_audit.md and configs/independent_integration_audit_pins.json. Originating agent branches, main, scheduler and authorization are read-only. Old Muse native artifact is **retired on this branch**; no execution or review trailer. Use deterministic vendored bindings. Public CPU regression workflow is fixture-only with mandatory zero skips; no new science screens or private input. Treat public regression as engineering evidence only. Do not execute Databricks or promote.
