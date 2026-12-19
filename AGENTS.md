@@ -54,3 +54,17 @@ Diagnostic implements actual read-only parent loading via custody loader, measur
 ## Independent audit branch override — 2026-12-19
 
 This branch only is based on Muse integration. See docs/research/independent_integration_audit.md and configs/independent_integration_audit_pins.json. Originating agent branches, main, scheduler and authorization are read-only. Old Muse native artifact is **retired on this branch**; no execution or review trailer. Use deterministic vendored bindings. Public CPU regression workflow is fixture-only with mandatory zero skips; no new science screens or private input. Treat public regression as engineering evidence only. Do not execute Databricks or promote.
+
+
+## Vincent Central Task Controller — isolated coordination service (2026-12-19)
+
+The isolated task controller is maintained only on `research/vincent-central-task-controller-20261219` under `cloudflare/vincent-task-controller/`. Its dedicated Cloudflare Worker is `vincent-task-controller`; its only data binding is the dedicated D1 database `vincent-task-controller`. MCP endpoint: `https://vincent-task-controller.shahnabeel9210.workers.dev/mcp`.
+
+- This controller is separate from `vincent-general-mcp`, `vincent-research-controller`, the Databricks scheduler, the native execution routes and all Rupaiyya services. Do not add service bindings, scheduler triggers, Databricks credentials, Vercel deployment hooks, model/checkpoint access or production application dependencies.
+- Agent identities are `coordinator`, `claude`, `gemini`, `chatgpt_free`, and `muse`. Authentication uses unique bearer tokens; only SHA-256 token hashes are persisted in D1. Never commit or log plaintext tokens. Never share one agent's token with another.
+- Coordinator-only assignment; workers may read, claim, progress, complete and independently verify. A completing agent cannot verify its own task. Keep task assignment deduplicated by unique `dedupe_key`; dependencies unlock only after every parent is verified.
+- Atomic claims enforce a maximum of five active claimed tasks globally. Assignment, claim, progress, completion and verification write task events/handoff records. Do not weaken the transaction or authorization checks.
+- Every agent must begin with `vincent_instructions` to retrieve its full scoped instructions. Then read the latest `main` and current branch `AGENTS.md`/`HANDOFF.md` before project work.
+- Public GitHub Actions may run bounded source-contract tests only. No private checkpoints/data, paid compute, GPU, Databricks submission, model promotion, main merge or production deployment. Do not modify or redeploy the existing General MCP or scheduler as part of task-controller changes.
+- The endpoint implements MCP Streamable HTTP with bearer authentication. Claude remote connectors and Gemini CLI can configure custom Authorization headers. Current ChatGPT custom MCP connector availability is documented for Business and Enterprise/Edu workspaces, not ChatGPT Free; do not claim direct Free ChatGPT connector support. Muse setup is conditional on its runtime supporting Streamable HTTP and custom headers.
+- This service is a coordination plane only; it does not itself transfer files or execute tasks inside the external agents. Agents poll/list and claim work using the MCP tools.
