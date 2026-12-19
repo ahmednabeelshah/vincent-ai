@@ -308,16 +308,17 @@ if __name__ == "__main__":
             "report_schema": "vincent-native-diagnostic-report-v2",
             "status": "FAILED",
             "report_status": "NATIVE_DIAGNOSTIC_FAILED",
+            "profile": (
+                CURRENT_STAGE + "|" + type(exc).__name__ + "|"
+                + str(exc)[:1500] + "|traceback=" + traceback.format_exc()[-1500:]
+            ),
             "verdict": "HOLD",
             "quality_claim_allowed": False,
             "promotion_allowed": False,
             "diagnostic_metrics": {"optimizer_steps": 0},
             # Match the established Vincent report contract: quality_gate.result.
             "quality_gate": {
-                "status": (
-                    "NATIVE_DIAGNOSTIC_FAILED|" + CURRENT_STAGE + "|"
-                    + type(exc).__name__ + "|" + str(exc)[:1000]
-                ),
+                "status": "NATIVE_DIAGNOSTIC_FAILED",
                 "result": {
                     **failure_detail,
                     "optimizer_steps": 0,
