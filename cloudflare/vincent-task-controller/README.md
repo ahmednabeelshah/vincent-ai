@@ -8,7 +8,7 @@ Standalone MCP endpoint for coordinator and agent task coordination. It does not
 - Health: `https://vincent-task-controller.shahnabeel9210.workers.dev/health`
 - Transport: MCP Streamable HTTP JSON-RPC POST.
 - Database: dedicated D1 database `vincent-task-controller`.
-- Source branch behavior: MCP `initialize` is intentionally unauthenticated for protocol negotiation; every tool call remains authenticated. This change is not yet deployed, so the live Worker still runs its previous authentication-before-initialize behavior.
+- Live Worker behavior: MCP `initialize` is unauthenticated for protocol negotiation; every tool call remains authenticated. The deployed Worker version now contains this handshake behavior and the Auth0-ready verifier.
 
 ## Tools and invariants
 
@@ -25,7 +25,7 @@ Standalone MCP endpoint for coordinator and agent task coordination. It does not
 
 All five previously exposed bearer tokens have been rotated in D1. The old credentials are invalid. New bearer values are not published or included in prompts, issues, commits or this document.
 
-The branch source now includes Auth0 RS256/JWKS validation, exact issuer/subject/audience/client checks, per-agent client-ID mapping, token-scope intersection with D1 scopes, protected-resource metadata and OAuth challenge headers. The live Worker has not been deployed with this code and has no `AUTH0_TASK_AUDIENCE` or `AUTH0_TASK_CLIENTS` bindings. The Auth0 API/client grants are not yet registered. Direct authenticated MCP use must be treated as unavailable until the owner completes Auth0 registration, Worker configuration and a live authenticated handshake. Do not attempt to use the previously shared tokens.
+The branch source now includes Auth0 RS256/JWKS validation, exact issuer/subject/audience/client checks, per-agent client-ID mapping, token-scope intersection with D1 scopes, protected-resource metadata and OAuth challenge headers. The live Worker was deployed with this code on 2026-12-19, but has no `AUTH0_TASK_AUDIENCE` or `AUTH0_TASK_CLIENTS` bindings. The Auth0 API/client grants are not yet registered. It therefore remains in legacy bearer mode, and the previously shared tokens are invalid. Direct authenticated MCP tool use remains unavailable until the owner completes Auth0 registration, Worker configuration and a live authenticated handshake.
 
 ## Auth0 cutover requirements
 
