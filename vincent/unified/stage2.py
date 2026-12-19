@@ -27,6 +27,7 @@ from .selfplay import mine_pool, pass_at_k, process_verified
 BASE_CFG = {"enc": "digit", "resp": "scratch2", "max_len": 140, "max_seq_len": 160, "bs": 32, "lr": 2e-3,
             "steps": 3000, "n_train": 6000, "curriculum": "mixed"}
 STAGE_STEPS, STAGE_LR, FRAC, POOL_N, K_SAMPLES, TEMP, CELL_POOL = 600, 1e-3, 0.5, 1600, 2, 0.8, 2500
+DEV_N, TEST_N = 400, 600  # sizes are module level so stage2_smoke can shrink them for plumbing checks
 
 
 def _setup(seed):
@@ -38,8 +39,8 @@ def _setup(seed):
 
 
 def _sets(seed):
-    test = T.generate(600, split="test", seed=seed + 300, strict=False)
-    dev = T.generate(400, split="dev", seed=seed + 200, strict=False)
+    test = T.generate(TEST_N, split="test", seed=seed + 300, strict=False)
+    dev = T.generate(DEV_N, split="dev", seed=seed + 200, strict=False)
     return dev, test
 
 

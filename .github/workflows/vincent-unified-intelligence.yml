@@ -11,6 +11,10 @@ on:
       - 'tests/test_unified.py'
       - 'tests/test_adaptive_repair.py'
       - 'tests/test_aggregate_stage2.py'
+      - 'tests/test_fetch_native_source.py'
+      - 'tests/test_learning_core.py'
+      - 'scripts/fetch_native_source.py'
+      - 'scripts/native_source.lock.json'
       - '.github/workflows/vincent-unified-intelligence.yml'
   workflow_dispatch:
 permissions:
@@ -31,9 +35,47 @@ jobs:
       - name: Unified loop, adaptive repair and learning-core task contracts
         run: |
           python3 -m unittest tests.test_unified tests.test_adaptive_repair tests.test_aggregate_stage2 -v
-      - name: Receipt
+  reproduce:
+    # Independent reproduction of the native-dependent research: a clean checkout of this branch, the native model source fetched
+    # by pinned commit and verified by git object hash, stand-in testbed only. Never touches private weights, data or Databricks.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      NUMBA_THREADING_LAYER: workqueue
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Pinned CPU dependencies
         run: |
-          python3 - <<'PY'
-          import json, os
-          print(json.dumps({"run_id": os.environ["GITHUB_RUN_ID"], "sha": os.environ["GITHUB_SHA"], "scope": "offline contracts only", "actual_model": False}))
-          PY
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: 'numpy==2.2.6' 'numba==0.61.2' 'llvmlite==0.44.0' 'safetensors==0.7.0' 'packaging==25.0' 'pytest==9.2.0'
+      - name: Fetch pinned native source and verify every file by git object hash
+        run: python scripts/fetch_native_source.py
+      - name: Learning-core and fetch contracts
+        run: python -m pytest tests/test_fetch_native_source.py tests/test_learning_core.py -q
+      - name: Stage-2 plumbing smoke (toy sizes, not evidence)
+        run: python -m vincent.unified.stage2_smoke "$RUNNER_TEMP/stage2_smoke" 0
+  receipt:
+    needs: [contracts, reproduce]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    steps:
+      - name: Post receipt to the receipt issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONTRACTS: ${{ needs.contracts.result }}
+          REPRODUCE: ${{ needs.reproduce.result }}
+        run: |
+          body="$(printf 'workflow: %s\nrun_id: %s\nattempt: %s\nsha: %s\nref: %s\ncontracts: %s\nreproduce: %s\nscope: offline contracts and stand-in reproduction; actual_model: false\n' "$GITHUB_WORKFLOW" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" "$CONTRACTS" "$REPRODUCE")"
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body "$body"
