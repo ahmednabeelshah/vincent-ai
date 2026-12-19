@@ -19,6 +19,9 @@ import hashlib
 import json
 import math
 import struct
+import os
+import tempfile
+import hmac
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence
@@ -34,8 +37,8 @@ def _tensor_bytes(name: str, shape: Sequence[int], dtype: str, values: Sequence[
         raise ValueError(f"unsupported dtype {dtype!r}")
     expected = 1
     for dim in shape:
-        if dim < 0:
-            raise ValueError("negative tensor dimension")
+        if type(dim) is not int or dim < 0:
+            raise ValueError("invalid tensor dimension")
         expected *= dim
     if expected != len(values):
         raise ValueError(
@@ -87,7 +90,23 @@ class OptimizerState:
     rng_state: bytes = b""
     groups: List[str] = field(default_factory=list)
 
+    def validate(self) -> None:
+        if type(self.step) is not int or self.step < 0:
+            raise ValueError("invalid optimizer step")
+        if type(self.learning_rate) not in (int, float) or not (
+            math.isfinite(self.learning_rate) and self.learning_rate >= 0
+        ):
+            raise ValueError("invalid optimizer learning rate")
+        if set(self.exp_avg) != set(self.exp_avg_sq):
+            raise ValueError("optimizer moment pair coverage differs")
+        if any(not math.isfinite(v) or v < 0
+               for values in self.exp_avg_sq.values() for v in values):
+            raise ValueError("invalid optimizer second moment")
+        if not isinstance(self.rng_state, bytes):
+            raise ValueError("invalid optimizer RNG encoding")
+
     def digest(self) -> str:
+        self.validate()
         payload = {
             "step": self.step,
             "learning_rate": self.learning_rate,
@@ -119,15 +138,15 @@ class OptimizerState:
     @classmethod
     def from_dict(cls, data: Mapping) -> "OptimizerState":
         state = cls(
-            step=int(data["step"]),
-            learning_rate=float(data["learning_rate"]),
+            step=data["step"],
+            learning_rate=data["learning_rate"],
             exp_avg={k: list(v) for k, v in data.get("exp_avg", {}).items()},
             exp_avg_sq={k: list(v) for k, v in data.get("exp_avg_sq", {}).items()},
             rng_state=bytes.fromhex(data.get("rng_state_hex", "")),
             groups=list(data.get("groups", [])),
         )
         recorded = data.get("digest")
-        if recorded is not None and recorded != state.digest():
+        if not isinstance(recorded, str) or not hmac.compare_digest(recorded, state.digest()):
             raise ValueError(
                 "optimizer state integrity failure: recorded digest does not "
                 "match recomputed digest (moments, clocks or RNG tampered)"
@@ -181,8 +200,12 @@ class CheckpointState:
     ) -> List[str]:
         """Recompute every digest from the actual values; return problems."""
         problems: List[str] = []
-        if manifest.get("schema") != STATE_SCHEMA:
+        if self.schema != STATE_SCHEMA or manifest.get("schema") != STATE_SCHEMA:
             problems.append(f"unsupported state schema {manifest.get('schema')!r}")
+        if manifest.get("native") != self.native:
+            problems.append("native metadata differs from manifest")
+        if any(name != record.name for name, record in self.tensors.items()):
+            problems.append("tensor identity differs from mapping key")
         recorded = manifest.get("tensors", {})
         if set(recorded) != set(self.tensors):
             problems.append(
@@ -278,7 +301,10 @@ def save_state(state: CheckpointState, directory: str | Path) -> dict:
     are never a target here: callers pass a candidate directory."""
     root = Path(directory)
     root.mkdir(parents=True, exist_ok=True)
+    if root.is_symlink():
+        raise ValueError("candidate directory must not be a symlink")
     manifest = state.manifest()
+    state.require_valid(manifest)
     payload = {
         "manifest": manifest,
         "tensors": {
@@ -292,16 +318,47 @@ def save_state(state: CheckpointState, directory: str | Path) -> dict:
         "optimizer": state.optimizer.to_dict(),
         "native": state.native,
     }
-    (root / "cross_system_state.json").write_text(
-        json.dumps(payload, sort_keys=True), encoding="utf-8"
-    )
+    # Stage in the candidate directory and publish exclusively. Hardlink
+    # creation does not overwrite a pre-existing file or symbolic link.
+    fd, temporary = tempfile.mkstemp(prefix=".cross-system-", dir=root)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(payload, stream, sort_keys=True, allow_nan=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.link(temporary, root / "cross_system_state.json")
+        dir_fd = os.open(root, os.O_RDONLY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    finally:
+        os.unlink(temporary)
     return manifest
 
 
-def load_state(directory: str | Path) -> CheckpointState:
-    """Load and fully verify; any tampering raises before use."""
+def manifest_digest(manifest: Mapping) -> str:
+    """External trust binding for the interchange manifest, including metadata."""
+    canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def load_state(directory: str | Path, *, expected_manifest_sha256=None) -> CheckpointState:
+    """Verify fixture interchange; not a native checkpoint or custody receipt.
+
+    Pass an independently trusted manifest digest to detect coordinated
+    replacement of both state and its embedded manifest.
+    """
     root = Path(directory)
-    payload = json.loads((root / "cross_system_state.json").read_text(encoding="utf-8"))
+    path = root / "cross_system_state.json"
+    if root.is_symlink() or path.is_symlink() or not path.is_file():
+        raise ValueError("interchange path must be a regular file")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if expected_manifest_sha256 is not None:
+        if not isinstance(expected_manifest_sha256, str) or not hmac.compare_digest(
+            manifest_digest(payload["manifest"]), expected_manifest_sha256
+        ):
+            raise ValueError("external manifest digest mismatch")
     tensors = {
         name: TensorRecord(
             name=name,
