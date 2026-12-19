@@ -7,24 +7,102 @@
   "research/agentic-self-correction-20261219": "1ad97d629187fc2b07507252e907b3357d4c5ca6",
   "research/claude-code-architecture": "bf501d43309c116c5dc5aa5b7c750284caecdfd3",
   "research/vincent-unified-autonomous-lab": "ee2067b9687fd3fc034e4854cb8910a8ad02e650",
-  "research/vincent-unified-intelligence-20261219": "this branch, based on main 09b4dd1"
+  "research/vincent-unified-intelligence-20261219": "this branch, based on main 09b4dd1",
+  "research/vincent-unified-native-20261219": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b (frozen, lab lineage, actual-model notebooks)",
+  "research/codex-adaptive-neural-intelligence": "e15b41879a89d73a1938bf409f67b4f3b696b835 (owned by Codex, not edited)",
+  "research/gemini-recursive-adaptive-intelligence": "cb52f2e95b755e460a62f68dc552e224d80c8e72 (owned by Gemini, not edited)"
  },
- "reference_ci": {"system_C_adaptive_repair": {"run_id": "50460734285", "tests": "13/13", "source": "reported by the owner brief, not re-read in this session"}},
- "this_branch_ci": {"run_id": null, "conclusion": "unverified", "reason": "Actions results are not readable from the authoring session"},
+ "reference_ci": {
+  "system_C_adaptive_repair": {
+   "run_id": "50460734285",
+   "tests": "13/13",
+   "source": "reported by the owner brief, not re-read in this session"
+  }
+ },
+ "this_branch_ci": {
+  "receipt_issue": 19,
+  "rule": "only github-actions[bot] comments count",
+  "recorded": [
+   {
+    "sha": "0324c5f1ec60dd39c59ed30a3c25dffcefcf8422",
+    "run_id": "50480875254",
+    "contracts": "success",
+    "reproduce": "failure",
+    "cause": "torch dependencies missing, fixed in 820adaab"
+   },
+   {
+    "sha": "820adaabe93798563f5e481a81022fdde2ee2dae",
+    "run_id": "50481253535",
+    "contracts": "success",
+    "reproduce": "success",
+    "includes": "real codeload download, fetch and tree verification, 11 fetch tests, 16 learning-core tests, stage-2 smoke"
+   }
+  ],
+  "latest": "read the newest comment on issue 19; not asserted here"
+ },
  "topology": {
   "main_ahead_of_C_branches_commits": 15,
   "merging_C_would_delete_scheduler_scripts": true,
   "native_source_on_main": false,
   "main_vs_lab_line_shared_history": false
  },
- "evidence": {"actual_model_runs": 0, "stand_in_runs": "see stage2_results.json", "public_proxy_runs": 0},
- "preserved": {"neural_banks": 27, "expansion_blocks": 56, "datasets": 29, "original_checkpoints_modified": false},
- "release": {"merged_to_main": false, "production_release": false, "vercel_deployment_enabled": false, "production_retained": true,
-              "rollback_reference": {"deployment": "dpl_3281KyUDnkicytipT4PB7muZJsRk", "commit": "9c49dbec5aa509264c4ae5f7374f6761a444c37f", "source": "root HANDOFF.md on main"}},
+ "evidence": {
+  "actual_model_runs": 0,
+  "stand_in_runs": "see stage2_results.json",
+  "public_proxy_runs": 0
+ },
+ "preserved": {
+  "neural_banks": 27,
+  "expansion_blocks": 56,
+  "datasets": 29,
+  "original_checkpoints_modified": false
+ },
+ "release": {
+  "merged_to_main": false,
+  "production_release": false,
+  "vercel_deployment_enabled": false,
+  "production_retained": true,
+  "rollback_reference": {
+   "deployment": "dpl_3281KyUDnkicytipT4PB7muZJsRk",
+   "commit": "9c49dbec5aa509264c4ae5f7374f6761a444c37f",
+   "source": "root HANDOFF.md on main"
+  }
+ },
  "blockers": [
   "no Databricks or Vincent broker tool in the authoring session: actual 617M validation not run",
+  "the two new native experiments need separate owner admission and a standing approval for each reviewed digest",
   "branch histories unrelated: no server-side merge; integration by copying modules",
-  "scheduler scripts are protected paths: queue wiring needs owner approval",
-  "release requires guard output, current CI, exact main HEAD and explicit owner authorization"
- ]
+  "queue activation on main, merge to main and any release need independent review and explicit owner authorization"
+ ],
+ "native_branch_ci": [
+  {
+   "sha": "2a6119969318d99ab5153192bffdca878188ae3d",
+   "run_id": "50479916688",
+   "contracts": "failure",
+   "note": "predates notebooks and tests"
+  },
+  {
+   "sha": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+   "run_id": "50480112627",
+   "contracts": "success",
+   "scope": "stand-in testbed, actual_model false"
+  }
+ ],
+ "queue": {
+  "script": "scripts/vincent_experiment_queue.py",
+  "registry": "docs/research_intelligence/unified/queue_registry.json",
+  "registry_sha256": "c6f039548f37cad6d26c6974fcde08202bf1922d2af7aa53331dd8517cffc5bb",
+  "entries": 3,
+  "claimable_entries": 0,
+  "new_scheduler": false,
+  "activation_on_main": "not done, owner step"
+ },
+ "actual_model_artifacts": {
+  "commit": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+  "submitted": false,
+  "bundle_digests_local_precheck": {
+   "baseline": "a8cefccbc121b53999fd7a496523eb64a7c2b05388d61329f9d2cc9c9c5a2db6",
+   "scoped": "e3ef24d03915d530cf84a3b5ff16dc844c5a33b17b777c573b867003e1d5bb86"
+  }
+ }
 }
