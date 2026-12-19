@@ -1,0 +1,29 @@
+name: Vincent Task Controller Contracts
+on:
+  push:
+    branches: [research/vincent-central-task-controller-20261219]
+    paths:
+      - 'cloudflare/vincent-task-controller/**'
+      - 'AGENTS.md'
+      - 'HANDOFF.md'
+      - '.github/workflows/vincent-task-controller.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-task-controller-contracts
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-node@1e60f620b9541d7b4b4a0b3dcd7f2c5b2c8e6f7a
+        with:
+          node-version: '22.14.0'
+      - name: Run isolated MCP and D1 contract tests
+        run: node --test cloudflare/vincent-task-controller/test/*.test.js
