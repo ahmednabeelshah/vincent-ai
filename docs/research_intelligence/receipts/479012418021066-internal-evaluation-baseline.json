@@ -1,0 +1,167 @@
+{
+  "submission": {
+    "status": "SUBMITTED",
+    "commit": "f7a7a77869ef3173631ae142cc1dfab722d5e25c",
+    "digest": "bd1fe1991117642d96925c771953d6de0766efa6d3d046a07802a288683d86c9",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "job_id": 508256427231816,
+    "run_id": 479012418021066,
+    "task_run_id": 416080723556550,
+    "registered": true,
+    "settings_verified": true,
+    "state": "RUNNING"
+  },
+  "run": {
+    "run_id": 479012418021066,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS"
+    },
+    "tasks": [
+      {
+        "run_id": 416080723556550,
+        "state": {
+          "life_cycle_state": "TERMINATED",
+          "result_state": "SUCCESS"
+        },
+        "task_key": "vincent"
+      }
+    ],
+    "tasks_truncated": false,
+    "start_time": 1797649793808,
+    "end_time": 1797650043830,
+    "run_duration": 250022,
+    "reports": [
+      {
+        "run_id": 416080723556550,
+        "task_key": "vincent",
+        "status": "RETRIEVED",
+        "report": {
+          "diagnostic_metrics": {},
+          "verdict": null,
+          "report_status": "INTERNAL_EVALUATION_BASELINE_COMPLETE",
+          "stopped_reason": null,
+          "elapsed_minutes": null,
+          "config_hash": null,
+          "profile": null,
+          "platform": null,
+          "quality_claim_allowed": false,
+          "promotion_allowed": false,
+          "completed_candidates": [],
+          "selection": {
+            "lr": null,
+            "step": null,
+            "validation_loss": null,
+            "validation_loss_step0": null,
+            "manifest_sha256": null,
+            "training_helped_on_validation": null
+          },
+          "quality_gate": {
+            "status": "INTERNAL_EVALUATION_BASELINE_COMPLETE",
+            "promotable": null,
+            "failed": [],
+            "metrics": {
+              "acceptance_opened": false,
+              "actual_model": true,
+              "baseline": {
+                "overall": {
+                  "answer_correct": 0,
+                  "correct": 0,
+                  "terminated": 20,
+                  "tested": 24
+                },
+                "skills": {
+                  "arithmetic": {
+                    "answer_correct": 0,
+                    "correct": 0,
+                    "terminated": 5,
+                    "tested": 6
+                  },
+                  "instruction": {
+                    "answer_correct": 0,
+                    "correct": 0,
+                    "terminated": 6,
+                    "tested": 6
+                  },
+                  "logic": {
+                    "answer_correct": 0,
+                    "correct": 0,
+                    "terminated": 5,
+                    "tested": 6
+                  },
+                  "trading": {
+                    "answer_correct": 0,
+                    "correct": 0,
+                    "terminated": 4,
+                    "tested": 6
+                  }
+                },
+                "splits": {
+                  "development": {
+                    "answer_correct": 0,
+                    "correct": 0,
+                    "terminated": 14,
+                    "tested": 16
+                  },
+                  "retention": {
+                    "answer_correct": 0,
+                    "correct": 0,
+                    "terminated": 6,
+                    "tested": 8
+                  }
+                }
+              },
+              "baseline_ce": {
+                "ce": 5.714815844189037
+              },
+              "decode": {
+                "batch_size": 2,
+                "temperature": 0
+              },
+              "elapsed_s": 215.30728080900002,
+              "full_parameters": 617426443,
+              "optimizer_steps": 0,
+              "parent_unchanged": true,
+              "promotion_allowed": false,
+              "remote_bytes_written": 0,
+              "source_files_verified": 112
+            },
+            "recorded_candidate_replies": null,
+            "recorded_base_replies": null
+          },
+          "data": {
+            "train_rows": null,
+            "test_rows": null,
+            "supervised_tokens": null,
+            "trainable_params": null
+          },
+          "sequence_length": null,
+          "generation_limit": null,
+          "source_integrity": null,
+          "dependency_lock_ok": null
+        }
+      }
+    ],
+    "automatic_monitor": null,
+    "settings": {
+      "job_id": 508256427231816,
+      "commit": "f7a7a77869ef3173631ae142cc1dfab722d5e25c",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 237000,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    },
+    "registration": "research-journal"
+  },
+  "reconciliation": {
+    "status": "TERMINAL",
+    "run_id": 479012418021066,
+    "executable": false
+  }
+}

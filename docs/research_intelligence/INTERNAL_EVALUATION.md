@@ -32,4 +32,19 @@ Commands are examples for a legitimately admitted candidate, not authority to la
 
 ## Evidence
 
-CI and private reference baseline pending at initial commit. Claude's candidate has not yet been supplied or compared.
+## Verified actual baseline — 2026-12-19 IST
+
+Source commit f7a7a77869ef3173631ae142cc1dfab722d5e25c; pinned review CI 50435784052, evaluation contract CI 50435784121, 9/9 tests passed (six new evaluator tests and three tokenizer/kernel/hash contracts). Registered CPU run 479012418021066, provider TERMINATED/SUCCESS, notebook INTERNAL_EVALUATION_BASELINE_COMPLETE, reconciled TERMINAL. Paid compute disabled and no quota signal. 112 pinned source files verified, 617,426,443 logical parameters, zero optimizer updates, original parent unchanged, zero remote bytes written.
+
+| Skill | Correct | Valid termination | Tested |
+|---|---:|---:|---:|
+| Arithmetic | 0 | 5 | 6 |
+| Logic | 0 | 5 | 6 |
+| Instruction following | 0 | 6 | 6 |
+| Synthetic trading | 0 | 4 | 6 |
+| Total | 0 | 20 | 24 |
+
+Development 0/16, new retention probes 0/8. All answer-only hits also zero. Token-weighted CE 5.714815844189037, elapsed 215.3 seconds (provider task duration 237s). This is a small, publicly seeded development diagnostic, not a complete evaluation of general capability. Use fresh post-freeze paired panels to assess Claude's candidate. Candidate comparison remains pending until Claude provides a compatible, authorized checkpoint or inference adapter. Paired retention on this zero-correct reference cannot establish preservation of earlier acquired knowledge; a wider authorized set with nonzero reference performance is needed for that claim.
+
+No training, production changes, paid fallback or independent-verifier infrastructure. See [receipt](receipts/479012418021066-internal-evaluation-baseline.json).
+
