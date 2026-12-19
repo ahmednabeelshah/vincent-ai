@@ -22,7 +22,8 @@ jobs:
           persist-credentials: false
           lfs: false
           submodules: false
-      - name: Check Node.js runtime
-        run: node --version
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.14.0'
       - name: Run isolated MCP and D1 contract tests
-        run: node --test cloudflare/vincent-task-controller/test/*.test.js
+        run: node --experimental-sqlite --test cloudflare/vincent-task-controller/test/*.test.js
