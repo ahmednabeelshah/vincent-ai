@@ -25,7 +25,7 @@ Standalone MCP endpoint for coordinator and agent task coordination. It does not
 
 All five previously exposed bearer tokens have been rotated in D1. The old credentials are invalid. New bearer values are not published or included in prompts, issues, commits or this document.
 
-The production Worker still contains the legacy bearer verifier, but no replacement token values have been distributed. Do not attempt to use the previously shared tokens. The intended cutover is to the existing Auth0 tenant with a dedicated Task Controller API audience and per-agent client identities/scopes. That Auth0 API/client configuration is not yet complete; direct authenticated MCP use must be treated as unavailable until the owner completes the Auth0 registration and the OAuth verifier deployment.
+The branch source now includes Auth0 RS256/JWKS validation, exact issuer/subject/audience/client checks, per-agent client-ID mapping, token-scope intersection with D1 scopes, protected-resource metadata and OAuth challenge headers. The live Worker has not been deployed with this code and has no `AUTH0_TASK_AUDIENCE` or `AUTH0_TASK_CLIENTS` bindings. The Auth0 API/client grants are not yet registered. Direct authenticated MCP use must be treated as unavailable until the owner completes Auth0 registration, Worker configuration and a live authenticated handshake. Do not attempt to use the previously shared tokens.
 
 ## Auth0 cutover requirements
 
