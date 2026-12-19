@@ -1,3 +1,14 @@
+## Latest Task Controller state — 2026-12-19 IST
+
+- D1 rotation independently rechecked: zero of the five old token hashes match any agent row; five enabled agents still have five unique 64-character SHA-256 hashes. Replacement bearer plaintext was not retained or shared. Do not re-enable the previous hashes.
+- Branch source includes Auth0 JWT/JWKS validation, per-client agent mapping, exact resource audience, token scope ∩ D1 scope enforcement, protected-resource metadata and 401 OAuth challenge. Syntax-only parse checks passed for `index.js` and the test file. No real Auth0 token test or Node test suite run has occurred.
+- Added `docs/VINCENT_TASK_CONTROLLER_AUTH0_SETUP.md` with the new API identifier, scope matrix, client-ID mapping, callback URIs and owner checklist. README includes Claude and Antigravity connection steps.
+- Free Gemini CLI service was retired for individual/free users on 2026-06-18; use Antigravity CLI/App for the Google free-tier path. Antigravity supports remote Streamable HTTP and OAuth 2.0 PKCE; its configuration uses `serverUrl`.
+- GitHub fallback issue template and manual reporting protocol are available. It remains separate from D1 and is not an atomic or fully synchronized queue.
+- Live Task Controller Worker is still deployed at version `c3e178c7-eaba-4d45-b968-5837678b4e4a`; no Worker deployment was made. It does not yet have the branch's unauthenticated initialize or Auth0 verifier code. No Auth0 environment bindings have been added.
+- The external health/MCP smoke workflow now has a manual `workflow_dispatch`, uses curl with a browser-like User-Agent, and checks health, initialize and unauthorized tool access. No new Actions run is visible through the available GitHub interface, so external HTTP health and MCP handshake remain unverified. Do not mark them passed.
+- Owner must complete Auth0 API registration and distinct client grants, then the reviewed branch can be deployed to the Task Controller only and the workflow dispatched. Do not change Vincent General MCP or merge main.
+
 ## Task Controller OAuth and verification source update — 2026-12-19 IST
 
 - Added branch-only Auth0 authentication in `cloudflare/vincent-task-controller/src/index.js`: RS256/JWKS signature validation; exact issuer, subject, separate audience and `azp/client_id` mapping; expiry/not-before checks; per-agent token scope intersection with D1 scopes; protected-resource metadata; OAuth `WWW-Authenticate` challenge. When Auth0 env is configured, the Worker rejects the legacy bearer mode. Required non-secret Worker vars: `AUTH0_TASK_AUDIENCE`, `AUTH0_TASK_CLIENTS` (JSON client-ID → agent-ID map), reusing existing `AUTH0_ISSUER` and `AUTH0_ALLOWED_SUB`.
