@@ -134,7 +134,7 @@ async function callTool(name, args, agent, db) {
   const batch=[
    db.prepare("UPDATE tasks SET status='completed',progress=?,updated_at=? WHERE id=? AND status='claimed' AND claimed_by=? AND claim_token=? RETURNING id,status,claimed_by,updated_at").bind(args.summary,stamp,args.task_id,agent.agent_id,args.claim_token),
    db.prepare("INSERT INTO task_events(event_id,task_id,actor_id,event_type,detail_json,created_at) SELECT ?,?,?,?, ?,? WHERE EXISTS(SELECT 1 FROM tasks WHERE id=? AND status='completed' AND claimed_by=? AND updated_at=?)").bind(uuid(),args.task_id,agent.agent_id,"completed",JSON.stringify({summary:args.summary}),stamp,args.task_id,agent.agent_id,stamp),
-   db.prepare("INSERT INTO handoffs(handoff_id,task_id,from_agent,to_agent,handoff_type,summary,created_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM tasks WHERE id=? AND status='completed' AND claimed_by=? AND updated_at=?)").bind(uuid(),args.task_id,agent.agent_id,null,"verification_requested",args.summary.slice(0,1000),stamp,args.task_id,agent.agent_id,stamp)
+   db.prepare("INSERT INTO handoffs(handoff_id,task_id,from_agent,to_agent,handoff_type,summary,created_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM tasks WHERE id=? AND status='completed' AND claimed_by=? AND updated_at=?)").bind(uuid(),args.task_id,agent.agent_id,"coordinator","verification_requested",args.summary.slice(0,1000),stamp,args.task_id,agent.agent_id,stamp)
   ];
   const results=await db.batch(batch);
   const completed=results?.[0]?.results?.[0];
