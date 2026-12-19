@@ -21,13 +21,13 @@ export function isolatedProfile(env,reviewed){
  if(raw===undefined||raw===null||raw==='')return null;
  if(typeof raw!=='string'||raw.length>32768)throw Error('parallel registry');
  const x=JSON.parse(raw);
- if(!exact(x,['schema','cap','entries'])||x.schema!==1||![2,3].includes(x.cap)||
+ if(!exact(x,['schema','cap','entries'])||x.schema!==1||![2,3,4,5].includes(x.cap)||
   !Array.isArray(x.entries)||x.entries.length>48)throw Error('parallel registry');
  const keys=['lineage','commit','source_sha256','notebook_path','scratch_bytes','memory_bytes',
   'read_only_parent','job_local_scratch','persistent_writes','threads','tasks'];
  const identities=new Set();
  for(const e of x.entries){
-  if(!exact(e,keys)||!['A','B','C'].includes(e.lineage)||!hex(e.commit,40)||!hex(e.source_sha256,64)||
+  if(!exact(e,keys)||!['A','B','C','D','E'].includes(e.lineage)||!hex(e.commit,40)||!hex(e.source_sha256,64)||
     !/^notebooks\/research\/cpu_[A-Za-z0-9_-]+$/.test(e.notebook_path)||
     e.read_only_parent!==true||e.job_local_scratch!==true||e.persistent_writes!==false||
     e.threads!==4||e.tasks!==1||!Number.isSafeInteger(e.scratch_bytes)||e.scratch_bytes<=0||

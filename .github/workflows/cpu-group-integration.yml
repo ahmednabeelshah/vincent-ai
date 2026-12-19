@@ -1,7 +1,7 @@
 name: Vincent integrated CPU lane executor contracts
 on:
   push:
-    branches: [research/cpu-concurrency-20261217]
+    branches: [research/vincent-five-free-cpu-lanes-20261219]
     paths:
       - 'infra/vincent-general-mcp/cpu-group-*.mjs'
       - 'infra/vincent-general-mcp/cpu-research-runtime.mjs'

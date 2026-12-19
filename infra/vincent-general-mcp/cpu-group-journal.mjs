@@ -6,7 +6,7 @@ const ACTIVE=new Set(['QUEUED','PENDING','RUNNING','TERMINATING','BLOCKED','WAIT
 const TERMINAL=new Set(['TERMINATED','SKIPPED','INTERNAL_ERROR']);
 const hex=(x,n)=>typeof x==='string'&&x.length===n&&/^[a-f0-9]+$/.test(x);
 const id=x=>Number.isSafeInteger(x)&&x>0;
-const lane=x=>['A','B','C'].includes(x);
+const lane=x=>['A','B','C','D','E'].includes(x);
 const own=(x,k)=>Object.hasOwn(x,k);
 const out=(status,details={})=>({status,...details,executable:false});
 const safe=(s)=>s?.schema===1&&s.records&&s.runs&&
@@ -31,7 +31,7 @@ const matches=(g,r)=>g?.status==='TRACKING'&&g.approval_id===r?.approval_id&&
 function groupOK(s){
  const g=s.cpu_group;
  if(!g||g.schema!==1||g.anchor!==s.lease||!['OPEN','DRAINING'].includes(g.phase)||
- ![2,3].includes(g.cap)||!g.lanes||!g.anchor_terminal&&s.records[g.anchor]?.state==='TERMINAL')return false;
+ ![2,3,4,5].includes(g.cap)||!g.lanes||!g.anchor_terminal&&s.records[g.anchor]?.state==='TERMINAL')return false;
  if(!hex(g.anchor,32)||!own(s.records,g.anchor)||Object.keys(g.lanes).length>g.cap||new Set(Object.values(g.lanes)).size!==Object.keys(g.lanes).length)return false;
  if(g.phase==='DRAINING'&&Object.keys(g.lanes).length!==0||g.phase==='OPEN'&&Object.keys(g.lanes).length===0)return false;
  if(!g.anchor_terminal&&!Object.values(g.lanes).includes(g.anchor))return false;
@@ -71,7 +71,7 @@ export function makeCpuGroupJournal(storage){
  });
  const change=(status,details={})=>({changed:true,result:out(status,details)});
  function plan(s,{approval:a,profile:p,inventory:i,now,shared,cap=2}={}){
-  if(!fresh(i,now)||!grantOK(a,now)||!profileOK(p)||![2,3].includes(cap))return out('DENIED');
+  if(!fresh(i,now)||!grantOK(a,now)||!profileOK(p)||![2,3,4,5].includes(cap))return out('DENIED');
   if(own(s.records,a.approval_id))return out('ALREADY_CONSUMED');
   if(Object.keys(s.records).length>=4096)return out('HOLD_CAPACITY');
   if(!s.cpu_group){

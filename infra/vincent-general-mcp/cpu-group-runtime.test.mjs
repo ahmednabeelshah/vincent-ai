@@ -14,7 +14,7 @@ function storage(){
 const meta=(lineage,n)=>({lineage,commit:n.repeat(40),source_sha256:n.repeat(64),
  notebook_path:'notebooks/research/cpu_'+lineage,read_only_parent:true,job_local_scratch:true,
  persistent_writes:false,threads:4,tasks:1,scratch_bytes:3*1024**3,memory_bytes:6*1024**3});
-const entries=[meta('A','a'),meta('B','b'),meta('C','c')];
+const entries=[meta('A','a'),meta('B','b'),meta('C','c'),meta('D','d'),meta('E','e')];
 const reviewed=e=>({commit:e.commit,source_sha256:e.source_sha256,notebook_path:e.notebook_path,
  accelerator:'GPU_1xA10',timeout_seconds:0,review_digest:'d'.repeat(64)});
 const request=(e,action='submit')=>({workload_id:'research-cpu-v1',request_id:'d'.repeat(32),timeout_seconds:0,
@@ -123,4 +123,40 @@ test('preexisting active v1 journal is preserved and cannot be adopted implicitl
  assert.equal((await f.launch(entries[0],'prepare')).status,'HOLD_EXCLUSIVE');
  assert.equal((await f.old.current()).approval_id,a.approval_id);
  assert.equal((await f.group.view()).status,'NO_CPU_GROUP');
+});
+
+test('five reviewed independent CPU lanes can coexist and terminal ordering keeps shared lease',async()=>{
+ const f=fixture(5); const submitted=[];
+ for(const e of entries){
+  const p=await f.launch(e,'prepare');assert.equal(p.status,'READY');
+  assert.equal(p.paid_compute,false);assert.equal(p.accelerator,'CPU');
+  const r=await f.launch(e);assert.equal(r.status,'SUBMITTED');submitted.push(r);
+ }
+ assert.equal(f.starts(),5);
+ assert.equal((await f.group.view()).lanes.length,5);
+ assert.equal((await f.old.current()).run_id,submitted[0].run_id);
+ assert.equal((await f.launch(entries[4])).status,'ALREADY_CONSUMED');
+ f.extra.push({run_id:888,state:'RUNNING'});
+ assert.notEqual((await f.launch(entries[0],'prepare')).status,'READY');
+ f.extra.pop();
+ f.end(submitted[0].run_id);
+ assert.equal((await f.poll()).status,'CPU_GROUP_TRACKING');
+ assert.equal((await f.old.current()).status,'TRACKING');
+ for(let i=4;i>=1;i--){
+  f.end(submitted[i].run_id); const p=await f.poll();
+  assert.equal(p.status,i===1?'CPU_GROUP_TERMINAL':'CPU_GROUP_TRACKING');
+ }
+ assert.equal((await f.old.current()).status,'IDLE');
+ assert.equal((await f.shared.generalCoordinationStatus()).status,'NONE');
+ assert.deepEqual((await f.old.researchIds()).sort((a,b)=>a-b),submitted.map(x=>x.run_id));
+});
+test('rejects sixth lane, capacity six and unsafe unregistered source',async()=>{
+ const f=fixture(5);
+ for(const e of entries)assert.equal((await f.launch(e)).status,'SUBMITTED');
+ const e={...meta('F','f')};
+ const env6={VINCENT_GENERAL_PARALLEL_CPU_REGISTRY:JSON.stringify({schema:1,cap:6,entries})};
+ assert.throws(()=>isolatedProfile(env6,reviewed(entries[0])));
+ const envBad={VINCENT_GENERAL_PARALLEL_CPU_REGISTRY:JSON.stringify({schema:1,cap:5,entries:[...entries,e]})};
+ assert.throws(()=>isolatedProfile(envBad,reviewed(entries[0])));
+ assert.equal(f.starts(),5);
 });
