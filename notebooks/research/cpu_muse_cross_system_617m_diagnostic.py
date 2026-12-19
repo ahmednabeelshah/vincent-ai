@@ -31,6 +31,18 @@ CHECKPOINT_MANIFEST = "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4
 EXPECTED = {"parameters": 617426443, "neural_banks": 27, "expansion_blocks": 56, "dataset_registrations": 29}
 CURRENT_STAGE = "bootstrap"
 REPORT_MARKER = "VINCENT_DIAGNOSTIC_RESULT_JSON="
+STAGE_CODES = {
+    "bootstrap": 0, "locate_repository_root": 1,
+    "import_runtime_and_native_modules": 2, "checkpoint_mount_preflight": 3,
+    "checkpoint_hash_and_restore": 4, "native_topology_inventory": 5,
+    "adapter_binding_and_parity": 6,
+    "checkpoint_rng_and_optimizer_custody_verification": 7,
+}
+ERROR_CODES = {
+    "FileNotFoundError": 1, "RuntimeError": 2, "ValueError": 3,
+    "ImportError": 4, "AttributeError": 5, "KeyError": 6,
+    "AssertionError": 7, "OSError": 8, "TypeError": 9,
+}
 
 def locate_root() -> Path:
     try:
@@ -322,7 +334,8 @@ if __name__ == "__main__":
                 "result": {
                     **failure_detail,
                     "failed": [
-                        CURRENT_STAGE + ": " + type(exc).__name__ + ": " + str(exc)[:1500]
+                        STAGE_CODES.get(CURRENT_STAGE, 99),
+                        ERROR_CODES.get(type(exc).__name__, 99),
                     ],
                     "optimizer_steps": 0,
                     "training_performed": False,
