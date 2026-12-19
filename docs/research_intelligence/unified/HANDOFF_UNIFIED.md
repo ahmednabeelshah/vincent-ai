@@ -7,12 +7,16 @@ branch-scoped additions (reason in the addendum header).
 ## State
 
 * Added: `vincent/unified/` (provenance store, strict verification, correction, self-modification guard, promotion gate,
-  curation, queue bridge, loop, self-play and stage-2 experiment, aggregation), `vincent/learning_core/` and
-  `vincent/agents/adaptive_repair.py` (copied unchanged from branches `a379b2e` and `1ad97d6`, except
+  curation, queue bridge, loop, self-play and stage-2 experiment, aggregation), `vincent/learning_core/{__init__,tasks,cycle}.py`
+  (the stdlib parts) and `vincent/agents/adaptive_repair.py` (copied unchanged from branches `a379b2e` and `1ad97d6`, except
   `learning_core/tasks.py` which gained `task_from_operands`), tests (`test_unified`, `test_aggregate_stage2`,
   `test_adaptive_repair`, `test_learning_core`), one offline workflow, docs and receipts.
-* Verified: every pushed file was fetched anonymously and compared byte for byte. 42 unit tests (unified plus adaptive
-  repair) pass on a clean extract of the pushed tree; learning-core tests give 14 pass and 2 skip (the two native-model
+* Torch parts: `selfplay.py` and `stage2.py` import `vincent.learning_core.{arch,encoding,train,run_arm}` and the native
+  tokenizer and architecture source. Those modules are deliberately not on this branch (they sit on `a379b2e` and
+  `ee2067b`, and the native tree cannot be merged here). To reproduce section 3 of `UNIFIED_RESULTS.md`, check out
+  `a379b2e`, copy `vincent/unified/` onto it, and run `python -m vincent.unified.stage2` with torch installed.
+* Verified: every pushed file was fetched anonymously and compared byte for byte. 43 unit tests (unified, adaptive
+  repair, aggregation) pass on a clean extract of the pushed tree; learning-core tests give 14 pass and 2 skip (the two native-model
   tests skip without the lab-line source).
 * Not verified: the GitHub workflow result (not readable from the authoring session). Do not cite a run id for this branch until one is read.
 * Not done: actual 617M validation, merge to `main`, scheduler wiring, production release. Exact blockers are in
