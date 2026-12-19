@@ -22,8 +22,7 @@ jobs:
           persist-credentials: false
           lfs: false
           submodules: false
-      - uses: actions/setup-node@1e60f620b9541d7b4b4a0b3dcd7f2c5b2c8e6f7a
-        with:
-          node-version: '22.14.0'
+      - name: Check Node.js runtime
+        run: node --version
       - name: Run isolated MCP and D1 contract tests
         run: node --test cloudflare/vincent-task-controller/test/*.test.js
