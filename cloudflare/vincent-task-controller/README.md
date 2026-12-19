@@ -48,7 +48,7 @@ Claude remote MCP custom connectors support Free plans; Free users are limited t
 ### Gemini CLI
 Run:
 ```sh
-gemini mcp add --transport http vincent-tasks https://vincent-task-controller.shahnabeel9210.workers.dev/mcp --header "Authorization: Bearer <GEMINI_TOKEN>"
+gemini mcp add --transport http --header "Authorization: Bearer <GEMINI_TOKEN>" vincent-tasks https://vincent-task-controller.shahnabeel9210.workers.dev/mcp
 ```
 Then start Gemini CLI and invoke `vincent_instructions`.
 
