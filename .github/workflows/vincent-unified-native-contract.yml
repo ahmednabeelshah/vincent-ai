@@ -1,0 +1,59 @@
+name: Vincent unified native artifact contracts
+# Offline contracts for the actual-model learning-core notebooks. Stand-in testbed only: no private weights, volume, secrets,
+# Databricks, deployment or schedule. A green run never means actual-model validation.
+on:
+  push:
+    branches: [research/vincent-unified-native-20261219]
+    paths:
+      - 'experiments/vincent_unified/unified_native*.py'
+      - 'experiments/vincent_unified/make_unified_notebooks.py'
+      - 'notebooks/research/cpu_unified_actual_*.py'
+      - 'tests/test_unified_native.py'
+      - '.github/workflows/vincent-unified-native-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-unified-native-contract-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      NUMBA_THREADING_LAYER: workqueue
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Deployment isolation and pinned CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip install --only-binary=:all: 'pytest==9.2.0'
+          python -m pip check
+      - name: Notebook pins, fail-closed child, exact cached head training, matched arms
+        run: python -m pytest tests/test_unified_native.py tests/test_learning_core.py -q
+  receipt:
+    needs: contracts
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    steps:
+      - name: Post receipt to the receipt issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.contracts.result }}
+        run: |
+          body="$(printf 'workflow: %s\nrun_id: %s\nattempt: %s\nsha: %s\nref: %s\ncontracts: %s\nscope: offline contracts on the stand-in testbed; actual_model: false\n' "$GITHUB_WORKFLOW" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" "$RESULT")"
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body "$body"
