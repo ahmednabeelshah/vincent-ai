@@ -17,19 +17,79 @@ const tools = [
  {name:"task_complete",description:"Complete a claimed task and create an automatic handoff record for independent verification.",inputSchema:{type:"object",properties:{task_id:{type:"string"},claim_token:{type:"string"},summary:{type:"string",minLength:1,maxLength:8000}},required:["task_id","claim_token","summary"],additionalProperties:false}},
  {name:"task_verify",description:"Independently verify or reject a completed task. The verifier cannot be the agent that completed it. Successful verification unlocks dependent tasks.",inputSchema:{type:"object",properties:{task_id:{type:"string"},decision:{type:"string",enum:["verified","rejected"]},summary:{type:"string",minLength:1,maxLength:8000}},required:["task_id","decision","summary"],additionalProperties:false}}
 ];
-const has = (agent, scope) => JSON.parse(agent.scopes_json).includes(scope);
+const has = (agent, scope) => JSON.parse(agent.scopes_json).includes(scope) && (!Array.isArray(agent.token_scopes) || agent.token_scopes.includes(scope));
 const hashToken = async (token) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,"0")).join("");
+const b64url = (value) => {
+ if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value) || value.length % 4 === 1) throw new Error("invalid base64url");
+ const raw = atob(value.replace(/-/g,"+").replace(/_/g,"/"));
+ return Uint8Array.from(raw,c=>c.charCodeAt(0));
+};
+const jwtPart = (value) => {
+ const parsed = JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(b64url(value)));
+ if (!validObject(parsed)) throw new Error("invalid JWT part");
+ return parsed;
+};
+let jwksCache = null;
+async function authenticateAuth0(header, db, env) {
+ try {
+  const issuer=env.AUTH0_ISSUER, subject=env.AUTH0_ALLOWED_SUB, audience=env.AUTH0_TASK_AUDIENCE;
+  if (typeof issuer!=="string" || !issuer.endsWith("/") || typeof subject!=="string" || !subject || typeof audience!=="string" || !audience) return null;
+  let clients;
+  try { clients=JSON.parse(env.AUTH0_TASK_CLIENTS || "null"); } catch { return null; }
+  if (!validObject(clients) || Object.keys(clients).length<1 || Object.keys(clients).length>20) return null;
+  const match=/^Bearer ([A-Za-z0-9_.-]{1,16000})$/.exec(header || "");
+  if (!match) return null;
+  const parts=match[1].split(".");
+  if (parts.length!==3) return null;
+  const [encodedHeader,encodedPayload,encodedSignature]=parts;
+  const h=jwtPart(encodedHeader), p=jwtPart(encodedPayload), nowSeconds=Math.floor(Date.now()/1000);
+  if (h.alg!=="RS256" || typeof h.kid!=="string" || !h.kid || h.kid.length>256 ||
+      h.crit!==undefined || h.b64!==undefined || h.jku!==undefined || h.jwk!==undefined || h.x5u!==undefined) return null;
+  if (p.iss!==issuer || p.sub!==subject) return null;
+  const clientId=p.azp ?? p.client_id;
+  if (typeof clientId!=="string" || typeof clients[clientId]!=="string" ||
+      (p.azp!==undefined && p.client_id!==undefined && p.azp!==p.client_id)) return null;
+  if (!(p.aud===audience || Array.isArray(p.aud) && p.aud.every(x=>typeof x==="string") && p.aud.includes(audience))) return null;
+  if (!Number.isSafeInteger(p.exp) || p.exp<=nowSeconds || !Number.isSafeInteger(p.iat) ||
+      p.iat>nowSeconds || p.iat>=p.exp || (p.nbf!==undefined && (!Number.isSafeInteger(p.nbf) || p.nbf>nowSeconds))) return null;
+  if (typeof p.scope!=="string" || p.scope.length>4096) return null;
+  const tokenScopes=[...new Set(p.scope.split(/\\s+/).filter(Boolean))];
+  if (tokenScopes.length>64) return null;
+  const select=keys=>keys.filter(k=>k.kid===h.kid && k.kty==="RSA" && (k.alg===undefined || k.alg==="RS256") && (k.use===undefined || k.use==="sig"));
+  if (!jwksCache || jwksCache.issuer!==issuer || jwksCache.until<=Date.now() || select(jwksCache.keys).length!==1) {
+   const response=await fetch(issuer+".well-known/jwks.json",{redirect:"error",signal:AbortSignal.timeout(5000)});
+   if (!response.ok) { await response.body?.cancel(); return null; }
+   const raw=await response.text();
+   if (raw.length>65536) return null;
+   const jwks=JSON.parse(raw);
+   if (!Array.isArray(jwks.keys) || jwks.keys.length>64) return null;
+   jwksCache={issuer,until:Date.now()+300000,keys:jwks.keys};
+  }
+  const keys=select(jwksCache.keys);
+  if (keys.length!==1 || b64url(keys[0].n).length<256) return null;
+  const key=await crypto.subtle.importKey("jwk",{kty:"RSA",n:keys[0].n,e:keys[0].e,alg:"RS256",ext:true},{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+  const verified=await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,b64url(encodedSignature),new TextEncoder().encode(encodedHeader+"."+encodedPayload));
+  if (!verified) return null;
+  const agentId=clients[clientId];
+  const agent=await db.prepare("SELECT agent_id,display_name,role,scopes_json,instructions FROM agents WHERE agent_id=? AND enabled=1").bind(agentId).first();
+  if (!agent) return null;
+  agent.token_scopes=tokenScopes;
+  return agent;
+ } catch { return null; }
+}
 const parseBody = async (request) => {
  const raw = await request.text();
  if (raw.length > 65536) throw new Error("Request too large");
  return JSON.parse(raw);
 };
 const validObject = (v) => v && typeof v === "object" && !Array.isArray(v);
-async function authenticate(request, db) {
- const header = request.headers.get("authorization") || "";
- const match = /^Bearer (vct_[a-f0-9]{64})$/.exec(header);
+async function authenticate(request, db, env) {
+ const header=request.headers.get("authorization") || "";
+ // Once Auth0 is configured, it is the only accepted authentication mode.
+ if (env.AUTH0_TASK_AUDIENCE || env.AUTH0_TASK_CLIENTS) return authenticateAuth0(header,db,env);
+ const match=/^Bearer (vct_[a-f0-9]{64})$/.exec(header);
  if (!match) return null;
- const digest = await hashToken(match[1]);
+ const digest=await hashToken(match[1]);
  return db.prepare("SELECT agent_id,display_name,role,scopes_json,instructions FROM agents WHERE token_sha256=? AND enabled=1").bind(digest).first();
 }
 async function event(db, taskId, actor, type, detail = {}) {
@@ -161,6 +221,10 @@ export default {
  async fetch(request, env) {
   const url=new URL(request.url);
   if (url.pathname==="/health" && request.method==="GET") return json({service:"vincent-task-controller",version:VERSION,status:env.DB?"ready":"database_binding_missing",mcp_endpoint:"/mcp"});
+  if (url.pathname==="/.well-known/oauth-protected-resource" && request.method==="GET") {
+   if (!env.AUTH0_TASK_AUDIENCE || !env.AUTH0_ISSUER) return json({error:"oauth_not_configured"},404);
+   return json({resource:env.AUTH0_TASK_AUDIENCE,authorization_servers:[env.AUTH0_ISSUER],scopes_supported:["instructions:read","tasks:read","tasks:claim","tasks:progress","tasks:complete","tasks:verify","tasks:assign","agents:read"],bearer_methods_supported:["header"]});
+  }
   if (url.pathname!=="/mcp") return json({error:"not_found"},404);
   if (request.method!=="POST") return json({error:"method_not_allowed",allow:"POST"},405,{allow:"POST"});
   if (!env.DB) return json({error:"database_unavailable"},503);
@@ -172,7 +236,7 @@ export default {
   // complete protocol negotiation; every tool/resource operation remains authenticated.
   if (message.method==="initialize" && Object.hasOwn(message,"id")) return json({jsonrpc:"2.0",id,result:{protocolVersion:DEFAULT_PROTOCOL,capabilities:{tools:{listChanged:false}},serverInfo:{name:"vincent-task-controller",version:VERSION}}});
   let agent;
-  try { agent=await authenticate(request,env.DB); } catch { return json({error:"authentication_unavailable"},503); }
+  try { agent=await authenticate(request,env.DB,env); } catch { return json({error:"authentication_unavailable"},503); }
   if (!agent) return json({error:"unauthorized"},401,{"www-authenticate":"Bearer"});
   if (!Object.hasOwn(message,"id")) return new Response(null,{status:202,headers:{"cache-control":"no-store"}});
   if (message.method==="ping") return json({jsonrpc:"2.0",id,result:{}});
