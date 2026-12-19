@@ -18,7 +18,7 @@ Branch: `research/vincent-central-task-controller-20261219`. Compared with `main
 - Each run: **13/13** Node/SQLite contract tests passed.
 - External HTTPS `GET /health`: **200**, JSON reports service `vincent-task-controller`, status `ready`.
 - External MCP `POST /mcp` `initialize`: **200**, JSON-RPC ID and protocol version `2025-11-25` validated.
-- External unauthenticated `tools/list`: **401 unauthorized`, confirming tool calls remain protected.
+- External unauthenticated `tools/list`: **401 unauthorized**, confirming tool calls remain protected.
 - The earlier Python urllib probe received HTTP 403. The updated curl probe with a browser-like User-Agent passes from GitHub-hosted runners; the precise reason for the earlier 403 is not conclusively known.
 - These checks verify public health, protocol initialization and the unauthenticated boundary. They do **not** verify authenticated OAuth or a real agent connector.
 
