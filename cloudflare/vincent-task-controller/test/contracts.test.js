@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { CLAIM_SQL, canVerify, scopeFor } from "../src/index.js";
+import { CLAIM_SQL, canVerify, scopeFor } from "../src/contracts.js";
 
 const schema = fs.readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
 function fixture() {
