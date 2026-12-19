@@ -64,7 +64,7 @@ def repeat_kv(x, n):
     return x[:, :, None].expand(b, h, n, s, d).reshape(b, h * n, s, d)
 
 
-def attention(cfg, h, w, kv, cos, sin):
+def attention(cfg, h, w, kv, cos, sin, impl="eager"):
     b, t, _ = h.shape
     hd = cfg.head_dim
     q = F.linear(h, w["q_proj"]).view(b, t, -1, hd)
@@ -80,6 +80,22 @@ def attention(cfg, h, w, kv, cos, sin):
             k = torch.cat([kv["k"], k], dim=2)
             v = torch.cat([kv["v"], v], dim=2)
         kv["k"], kv["v"] = k, v
+    if impl == "sdpa":
+        # mirrors transformers sdpa_attention_forward on CPU: no mask when prefilling from empty or decoding one
+        # token (is_causal / enable_gqa path), boolean mask with repeated KV heads when prefilling with a past
+        past = k.shape[-2] - t
+        mask = None
+        if t > 1 and past > 0:
+            mask = torch.arange(k.shape[-2])[None, :] <= (torch.arange(t)[:, None] + past)
+            mask = mask[None, None]
+        if mask is None:
+            o = F.scaled_dot_product_attention(q, k, v, attn_mask=None, dropout_p=0.0, scale=hd ** -0.5,
+                                               is_causal=t > 1, enable_gqa=True)
+        else:
+            o = F.scaled_dot_product_attention(q, repeat_kv(k, cfg.heads // cfg.kv_heads),
+                                               repeat_kv(v, cfg.heads // cfg.kv_heads), attn_mask=mask,
+                                               dropout_p=0.0, scale=hd ** -0.5, is_causal=False)
+        return F.linear(o.transpose(1, 2).contiguous().reshape(b, t, -1), w["o_proj"])
     kk = repeat_kv(k, cfg.heads // cfg.kv_heads)
     vv = repeat_kv(v, cfg.heads // cfg.kv_heads)
     scores = torch.matmul(q, kk.transpose(2, 3)) * (hd ** -0.5)
@@ -109,7 +125,8 @@ def expert_forward(x, wg, wu, wd):
 
 
 class StreamingModel:
-    def __init__(self, cfg, store, window=4, log=None):
+    def __init__(self, cfg, store, window=4, log=None, attn="eager"):
+        self.attn = attn
         self.cfg = cfg
         self.store = store
         self.window = window
@@ -136,10 +153,14 @@ class StreamingModel:
         cfg = self.cfg
         t0 = time.time()
         w = self.load_attn(layer)
+        if layer + 1 < cfg.layers:
+            self.store.prefetch(self.attn_names(layer + 1))
+        else:
+            self.store.prefetch(["model.norm.weight", "lm_head.weight"])
         layer_in = hidden
         residual = hidden
         x = rmsnorm(hidden, w["in_norm"], cfg.eps)
-        x = attention(cfg, x, w, kv, cos, sin)
+        x = attention(cfg, x, w, kv, cos, sin, self.attn)
         hidden = residual + x
         attn_out = hidden
         residual = hidden

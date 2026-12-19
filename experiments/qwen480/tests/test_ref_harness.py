@@ -69,3 +69,21 @@ def test_layer_comparator_all_layers_prefill_and_decode(fx):
             assert e["bit_identical"] and e["router_logits_identical"] and e["expert_order_identical"], info
             assert info["compare"]["sdpa"]["max_abs"] < 0.05
         cur = [int(logits[0, -1].float().argmax())]
+
+
+def test_sdpa_mode_bit_identical_to_official_sdpa(fx):
+    cfgd, store = fx
+    cfg = Cfg(cfgd)
+    sm = StreamingModel(cfg, store, window=2, attn="sdpa")
+    cmpr = LayerComparator(cfgd, sm, impls=("sdpa",))
+    kvs = [{} for _ in range(cfg.layers)]
+    pos = 0
+    cur = [4, 9, 30, 2]
+    for step in range(4):
+        cmpr.set_step(pos, len(cur))
+        logits, _ = sm.forward(cur, kvs, pos, hook=cmpr)
+        pos += len(cur)
+        for info in sm.stats["layers"][-cfg.layers:]:
+            e = info["compare"]["sdpa"]
+            assert e["bit_identical"] and e["router_logits_identical"] and e["expert_order_identical"], info
+        cur = [int(logits[0, -1].float().argmax())] if step != 1 else [5, 6, 7]
