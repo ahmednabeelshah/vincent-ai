@@ -8,8 +8,8 @@ const policy=JSON.stringify({schema:'vincent-native-autonomous-v1',enabled:true,
  not_before:now-100,expires:now+100000,translations:{curriculum:spec}});
 const publicState={schema:3,scope:'PUBLIC_SYNTHETIC_ONLY',total:6,stats:{curriculum:{n:6,mechanism_wins:3,mechanism_dev_sum:.3,mechanism_test_sum:.3}}};
 function fixture(opts={}){
- let state,submits=0,prepares=0,result=null;
- const storage={async get(){return structuredClone(state)},async put(_k,v){state=structuredClone(v)},async transaction(fn){return fn(this);}};
+ const state=new Map();let submits=0,prepares=0,result=null;
+ const storage={async get(k){return structuredClone(state.get(k))},async put(k,v){state.set(k,structuredClone(v))},async transaction(fn){return fn(this);}};
  const runtime=nativeAutonomous(storage,{clock:()=>now,publicRead:async()=>opts.state??publicState,
   lookup:async()=>result,processCPU:async a=>{
    if(a.parameters.action==='prepare'){prepares++;return {status:'READY',paid_compute:false,accelerator:'CPU',commit:spec.commit,digest:spec.digest};}
@@ -42,4 +42,17 @@ test('rolling cap and terminal checkpoint evidence',async()=>{
  const f=fixture();await f.storage.put('native-autonomous-v1',{version:1,attempts:[now-1000,now-900,now-800],pending:null,done:{},holdUntil:0,last:null});
  assert.equal((await f.runtime.tick(policy)).state,'QUOTA_HOLD');assert.equal(f.counts().submits,0);
  assert.equal(sanitizeTerminal({run_id:1,terminal:true,result:'SUCCESS',metrics:{actual_model:true,full_parameters:617426443,optimizer_steps:32,correct:48,tested:64,pair_both:20,pairs:32,checkpoint_committed:true,parent_unchanged:true,candidate_eligible:true}},1).eligible_research,true);
+});
+
+test('public heartbeat exposes only safe numeric receipt and state',async()=>{
+ const f=fixture();
+ assert.equal((await f.runtime.publicFeedback()).state,'AWAITING_FIRST_TICK');
+ await f.runtime.tick(policy);
+ const q=await f.runtime.publicFeedback();
+ assert.equal(q.state,'SUBMITTED');assert.equal(q.attempts_24h,1);
+ assert.equal(q.native_parameters,617426443);assert.equal(q.paid_compute,false);
+ assert(!('pending' in q));assert(!('policy' in q));assert(!('digest' in q));
+ f.terminal({run_id:123,terminal:true,result:'SUCCESS',metrics:{actual_model:true,full_parameters:617426443,optimizer_steps:32,correct:48,tested:64,pair_both:20,pairs:32,checkpoint_committed:true,parent_unchanged:true,candidate_eligible:true,secret:'DO_NOT_PUBLISH'}});
+ await f.runtime.tick(policy);await f.runtime.tick(policy);
+ const t=await f.runtime.publicFeedback();assert.equal(t.last_terminal.eligible_research,true);assert.equal(t.last_terminal.optimizer_steps,32);assert(!JSON.stringify(t).includes('DO_NOT_PUBLISH'));
 });

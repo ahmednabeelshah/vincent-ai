@@ -1,6 +1,8 @@
 // Internal-only scheduled extension. Uses the preexisting authenticated
 // CPU executor and shared lifecycle journal. No HTTP route or new token scope.
 const KEY='native-autonomous-v1';
+const FEEDBACK='native-autonomous-public-receipt-v1';
+const PUBLIC_STATES=new Set(['AUTONOMOUS_POLICY_HOLD','QUOTA_HOLD','NO_QUALIFIED_REVIEWED_TRANSLATION','PROVIDER_ADMISSION_HOLD','ALREADY_CLAIMED','SUBMISSION_UNCERTAIN','SUBMITTED','RUNNING_OR_UNKNOWN','TERMINAL','AWAITING_FIRST_TICK','SCHEDULER_ERROR']);
 const DAY=86400000;
 const REPO='ahmednabeelshah/vincent-ai';
 const STATE='research_state/public_evolution.json';
@@ -70,8 +72,33 @@ export function sanitizeTerminal(r,runId){
 }
 export function nativeAutonomous(storage,{processCPU,lookup,publicRead=readPublic,clock=Date.now,publish=async()=>{}}){
  const read=async()=>(await storage.get(KEY))??initial();
- async function report(result){try{await publish(result);}catch{}return result;}
+ async function report(result){
+   // Only bounded internal state and numerical evidence are made readable.
+   // Raw job output, private weights, policy, credentials and source are excluded.
+   const record={schema:1,observed_at_ms:clock(),state:PUBLIC_STATES.has(result.state)?result.state:'SCHEDULER_ERROR'};
+   if(OPS.includes(result.mechanism))record.mechanism=result.mechanism;
+   await storage.put(FEEDBACK,record);
+   try{await publish(result);}catch{}return result;
+ }
+ async function publicFeedback(){
+   const last=(await storage.get(FEEDBACK))??{schema:1,observed_at_ms:null,state:'AWAITING_FIRST_TICK'};
+   const s=await read(),r=Object.values(s.done).at(-1);
+   const out={schema:1,observed_at_ms:realId(last.observed_at_ms)?last.observed_at_ms:null,state:PUBLIC_STATES.has(last.state)?last.state:'SCHEDULER_ERROR',
+    attempts_24h:s.attempts.filter(t=>t>clock()-DAY).length,native_parameters:617426443,paid_compute:false};
+   if(OPS.includes(last.mechanism))out.mechanism=last.mechanism;
+   if(r&&r.state==='TERMINAL'&&realId(r.run_id)){
+     const terminal={};
+     for(const k of ['run_id','optimizer_steps','correct','tested','pair_both','pairs','full_parameters'])if(Number.isSafeInteger(r[k])&&r[k]>=0)terminal[k]=r[k];
+     for(const k of ['actual_model','checkpoint_committed','parent_unchanged','eligible_research'])terminal[k]=r[k]===true;
+     if(['SUCCESS','FAILED','CANCELED','TIMEDOUT','SKIPPED','INTERNAL_ERROR'].includes(r.result))terminal.result=r.result;
+     if(OPS.includes(r.mechanism))terminal.mechanism=r.mechanism;
+     out.last_terminal=terminal;
+   }
+   return out;
+ }
  return {
+  publicFeedback,
+  reportError:()=>report({state:'SCHEDULER_ERROR'}),
   async status(){const s=await read();return {attempts_24h:s.attempts.filter(t=>t>clock()-DAY).length,pending:s.pending?{mechanism:s.pending.mechanism,run_id:s.pending.run_id}:null,last:s.last,hold_until:s.holdUntil};},
   async tick(rawPolicy){
    const now=clock(),s=await read(),p=ownerPolicy(rawPolicy,now);
