@@ -196,134 +196,30 @@ class FakeTensor:
 
 
 class AdapterTests(unittest.TestCase):
-    def install(self, name, module):
-        previous = sys.modules.get(name)
-        sys.modules[name] = module
-        self.addCleanup(
-            lambda: sys.modules.pop(name, None)
-            if previous is None
-            else sys.modules.__setitem__(name, previous)
-        )
+    """Phase 3: adapters bind actual vendored implementations (see
+    test_cross_system_real_modules.py for execution tests)."""
 
-    def test_unavailable_adapter_reports_provenance_no_standin(self):
-        # Real modules are not in this tree; binding must fail loudly.
-        if "vincent.unified.provenance" in sys.modules:
-            self.skipTest("claude modules present in this tree")
-        with self.assertRaises(AdapterUnavailable) as ctx:
-            ClaudeAdapter.bind()
-        self.assertIn("research/vincent-unified-intelligence-20261219", str(ctx.exception))
-
-    def test_claude_adapter_delegates_to_actual_signatures(self):
-        calls = []
-
-        class Experience:
-            def __init__(self, **kwargs):
-                calls.append(("Experience", kwargs))
-                self.kwargs = kwargs
-
-            def validate(self):
-                calls.append(("validate", None))
-
-        provenance = types.SimpleNamespace(
-            Experience=Experience,
-            ExperienceStore=lambda root: ("store", root),
-        )
-        correction = types.SimpleNamespace(
-            AnswerCorrector=lambda store, generate, **kw: ("corrector", store, kw)
-        )
-        curate_mod = types.SimpleNamespace(
-            curate=lambda store, *, mode, **kw: ("curate", mode, kw)
-        )
-        verification = types.SimpleNamespace(
-            verify_answer=lambda task, text, mode, *, proposer: (
-                "verify", proposer,
-            )
-        )
-        promotion = types.SimpleNamespace(PromotionGate=lambda: "gate")
-        for name, module in [
-            ("vincent.unified.provenance", provenance),
-            ("vincent.unified.correction", correction),
-            ("vincent.unified.curate", curate_mod),
-            ("vincent.unified.verification", verification),
-            ("vincent.unified.promotion", promotion),
-        ]:
-            self.install(name, module)
+    def test_claude_adapter_binds_actual_vendored_module(self):
         adapter = ClaudeAdapter.bind()
+        self.assertIn("claude_unified.provenance", adapter.provenance.__name__)
         exp = adapter.to_claude_experience(
             kind="answer", task={"sid": "t1"}, candidate="2", origin="greedy",
-            verdict="verified", verifiers=["audit"], strict=True,
+            verdict="verified", verifiers=["process", "audit"], strict=True,
             model_lineage="parent",
         )
-        self.assertEqual(exp.kwargs["origin"], "model_greedy")
-        self.assertEqual(adapter.corrector("store", lambda t: "x")[0], "corrector")
-        self.assertEqual(adapter.curate("store", mode="scratch2")[1], "scratch2")
-        self.assertEqual(
-            adapter.verify_answer(object(), "2", "scratch2", proposer="model"),
-            ("verify", "model"),
-        )
-
-    def test_codex_adapter_delegates_and_checks_shapes(self):
-        calls = []
-        fusion = types.SimpleNamespace(
-            route_banks=lambda logits, **kw: calls.append(("route", kw)) or "decision",
-            dispatch_banks=lambda hidden, banks, decision, **kw: "dispatched",
-            fit_ridge_alignment=lambda s, t, ridge: "bridge",
-            apply_alignment=lambda h, b: "aligned",
-        )
-        learning = types.SimpleNamespace(
-            project_retention_gradients=lambda p, r, **kw: "projected"
-        )
-        utilization = types.SimpleNamespace(
-            parameter_utilization=lambda *a, **kw: "util"
-        )
-        for name, module in [
-            ("vincent.research.codex_adaptive.fusion", fusion),
-            ("vincent.research.codex_adaptive.learning", learning),
-            ("vincent.research.codex_adaptive.utilization", utilization),
-        ]:
-            self.install(name, module)
-        cfg = IntegrationConfig().enable(Mechanism.ADAPTIVE_ROUTING)
-        cfg.num_banks = 27
-        cfg.native_mode = True
-        cfg.hidden_dim = 8
-        cfg.routing_top_k = 2
-        adapter = CodexAdapter.bind(cfg)
-        self.assertEqual(adapter.route_banks(FakeTensor((4, 27))), "decision")
-        self.assertEqual(calls[0][1]["top_k"], 2)
-        with self.assertRaises(ValueError):
-            adapter.route_banks(FakeTensor((4, 26)))  # strict native banks
-        with self.assertRaises(ValueError):
-            adapter.dispatch_banks(FakeTensor((4, 8)), [object()] * 26, "d")
+        self.assertEqual(exp.origin, "model_greedy")
 
     def test_gemini_adapter_disabled_by_default_and_ack_gate(self):
-        class RecursiveAdaptiveConfig:
-            def __init__(self, **kwargs):
-                self.kwargs = kwargs
-
-        config_mod = types.SimpleNamespace(
-            RecursiveAdaptiveConfig=RecursiveAdaptiveConfig
-        )
-        bridge = types.SimpleNamespace(
-            wrap_vincent_model=lambda base, config: ("wrapped", config.kwargs),
-            verify_baseline_fallback_and_init_parity=(
-                lambda base, config, *, probe_ids=None: "parity"
-            ),
-        )
-        self.install("vincent.recursive_adaptive.config", config_mod)
-        self.install("vincent.recursive_adaptive.claude_bridge", bridge)
-
         cfg = IntegrationConfig()
         cfg.hidden_dim = 8
         adapter = GeminiAdapter.bind(cfg)
-        self.assertFalse(adapter.recursive_config().kwargs["enabled"])
-
+        self.assertFalse(adapter.recursive_config().enabled)
         cfg2 = IntegrationConfig().enable(Mechanism.RECURSIVE_REASONING)
         cfg2.hidden_dim = 8
-        adapter2 = GeminiAdapter.bind(cfg2)
         with self.assertRaises(ValueError):
-            adapter2.recursive_config()  # rejected: needs acknowledgement
+            GeminiAdapter.bind(cfg2).recursive_config()
         cfg2.experimental_acknowledged = True
-        self.assertTrue(adapter2.recursive_config().kwargs["enabled"])
+        self.assertTrue(GeminiAdapter.bind(cfg2).recursive_config().enabled)
 
 
 class SuperiorityTests(unittest.TestCase):

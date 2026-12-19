@@ -21,6 +21,7 @@ infrastructure by interface.
 from __future__ import annotations
 
 import json
+import resource
 import statistics
 import time
 from dataclasses import asdict, dataclass, field
@@ -51,6 +52,7 @@ class ArmResult:
     compute_units: float  # operation total, kept for receipt compatibility
     cpu_seconds: float = 0.0
     wall_seconds: float = 0.0
+    peak_rss_kb: int = 0
     operation_counts: Dict[str, int] = field(default_factory=dict)
     seed: Optional[int] = None
     verdict: str = "pending"
@@ -197,6 +199,7 @@ class ValidationFramework:
         outcome = evaluate(config, budget, seed)
         wall = time.perf_counter() - wall_start
         cpu = time.process_time() - cpu_start
+        peak_rss_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         if outcome.total_operations <= 0:
             raise ValueError(
                 f"arm {name}: evaluator reported no operation counts; "
@@ -210,6 +213,7 @@ class ValidationFramework:
             compute_units=float(outcome.total_operations),
             cpu_seconds=cpu,
             wall_seconds=wall,
+            peak_rss_kb=int(peak_rss_kb),
             operation_counts=dict(outcome.operation_counts),
             seed=seed,
             extra=dict(outcome.extra),
@@ -313,6 +317,41 @@ class ValidationFramework:
                 self.judge(candidate, baseline_arm, matched_arm)
         return ValidationReceipt(baseline_digest=self.baseline_digest, arms=arms)
 
+    def evaluate_candidate(
+        self,
+        name: str,
+        config: IntegrationConfig,
+        evaluate: EvaluateFn,
+        *,
+        seed: int,
+        baseline_arm: Optional[ArmResult] = None,
+    ) -> ArmResult:
+        """Judge one hypothesis candidate against original + matched
+        baselines for one seed, with early rejection before compute."""
+        reasons = early_rejection_reasons(config)
+        if reasons:
+            arm = ArmResult(
+                name=name, config_digest=config.digest(), accuracy=0.0,
+                retention=0.0, compute_units=0.0, seed=seed,
+                verdict="rejected", reasons=reasons,
+            )
+            return arm
+        if baseline_arm is None:
+            baseline_arm = self._run_arm(
+                "baseline", self.baseline, evaluate, budget=None, seed=seed
+            )
+            baseline_arm.verdict = "baseline"
+        candidate = self._run_arm(name, config, evaluate, budget=None, seed=seed)
+        matched = self._run_arm(
+            f"compute_matched_for_{name}", self.baseline, evaluate,
+            budget=candidate.total_operations, seed=seed,
+        )
+        matched.verdict = "baseline"
+        candidate.extra["matched_accuracy"] = matched.accuracy
+        candidate.extra["matched_operations"] = float(matched.total_operations)
+        candidate.extra["baseline_accuracy"] = baseline_arm.accuracy
+        return self.judge(candidate, baseline_arm, matched)
+
     def run_multi_seed(
         self,
         evaluate: EvaluateFn,
@@ -363,3 +402,26 @@ class ValidationFramework:
                 "tolerance, compute matching verified by operation counts"
             ),
         }
+
+
+def early_rejection_reasons(
+    config: IntegrationConfig,
+    *,
+    train_ids: Optional[Set[str]] = None,
+    eval_ids: Optional[Set[str]] = None,
+) -> List[str]:
+    """Scientifically-invalid candidates are rejected before any compute:
+    config conflicts, rejected mechanisms without acknowledgement, and
+    train/eval leakage."""
+    reasons = [
+        f"{c.code}: {c.message}"
+        for c in config.conflicts()
+        if c.severity == "error"
+    ]
+    if train_ids is not None and eval_ids is not None:
+        overlap = train_ids & eval_ids
+        if overlap:
+            reasons.append(
+                f"train_eval_leakage: {len(overlap)} overlapping sample ids"
+            )
+    return reasons

@@ -181,3 +181,46 @@ proven by signature-faithful contract tests, not by executing their code
 here. GitHub Actions remains blocked by workflow scope (403); the
 workflow copy in `configs/workflows/` now also runs Phase 2 tests and
 the diagnostic self-test once activated.
+
+## Phase 3 — real integration and independent validation (2026-12-19)
+
+From `8f6e1a8`. Actual implementations are now integrated through
+source-pinned vendored modules under `vincent/cross_system/vendor/`
+(19 files: Claude unified + learning_core + adaptive_repair, Codex
+codex_adaptive, Gemini recursive_adaptive, native VincentNativeLM
+architecture/tokenizer/alignment). Originals are unchanged except
+documented import rewrites; provenance and SHA-256 locks are in
+`configs/cross_system_source_lock.json`. Originating branches were not
+modified. Adapters bind upstream modules when present, otherwise the
+vendored pinned copies — mock adapters and signature-only tests were
+removed. Claude verified-learning/correction/curation and Gemini config
+execute for real in `tests/test_cross_system_real_modules.py`; Codex
+PyTorch routing/alignment and disabled-wrap bitwise parity on a tiny
+VincentNativeLM run in CI with pinned `torch==2.5.1+cpu` (skipped locally
+only because torch is not installed here; no heavy local execution).
+
+GitHub Actions: existing workflows were investigated and none can be
+reused compatibly (reviewed-research is absent from main/this branch and
+runs frozen-archive tests; unified queue/controller are the existing
+scheduler). No bypass attempted. The exact minimal owner change — one
+file copy — is documented in
+`docs/research/muse_cross_system_owner_activation.md`.
+
+Bottleneck hypotheses (measured, 3 seeds, compute-matched, held-out and
+retention gates unchanged): H1 calibrated routing (confidence fallback)
+0.844 mean accuracy, accepted 2/3 seeds (Phase 2 routing: 1/3) — still
+rejected overall on seed 261219 retention. H2 verified-only alignment
+anchors: no improvement, rejected all seeds. H3 combined+calibrated:
+accepted 2/3, rejected overall. Gradient projection sweep confirms
+retention conflict removal costs acquisition alignment (cosine 0.27).
+Memory (peak RSS), CPU/wall time and operation counts are recorded per
+arm; early rejection rejects invalid configs/leakage before compute.
+No arm accepted on all seeds; no improvement claimed from synthetic
+evidence.
+
+617M preparation: diagnostic now binds the actual vendored
+VincentNativeLM architecture, verifies source pins and checkpoint
+schema/invariants read-only, and an MCP V2 artifact manifest
+(`configs/muse_cross_system_mcp_v2_artifact.json`) packages the review
+entry, source lock and receipt for independent review and subsequent
+authorized Databricks execution. Not submitted.

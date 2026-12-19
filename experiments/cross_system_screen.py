@@ -186,6 +186,13 @@ class Fixture:
             check_disjoint(train_ids, {s[0] for s in split})
         self.router = learn_router(self.train)
         self.bridge, self.n_anchors = build_bridge(self.train)
+        # H2: verified-only anchors (independent sign check on train only)
+        verified_train = [
+            s for s in self.train if (math.fsum(s[3]) > 0) == (s[2] > 0)
+        ]
+        self.bridge_verified, self.n_verified_anchors = build_bridge(
+            verified_train
+        )
         self.bias = verified_bias(self.train)
 
     def gate_logits(self, mixed_row: List[float]) -> List[float]:
@@ -195,7 +202,7 @@ class Fixture:
             for d in range(DOMAINS)
         ]
 
-    def run_once(self, config: IntegrationConfig, samples: List[Sample]):
+    def run_once(self, config: IntegrationConfig, samples: List[Sample], bridge=None):
         """One pass; returns (accuracy, operation_counts)."""
         cfg = IntegrationConfig.from_dict(config.to_dict())
         cfg.num_banks = DOMAINS
@@ -204,7 +211,7 @@ class Fixture:
         cfg.routing_sparse = True
         cfg.alignment_anchors = self.n_anchors
         integrator = CrossSystemIntegrator(
-            cfg, alignment_bridge=self.bridge, refine_fn=refine
+            cfg, alignment_bridge=bridge or self.bridge, refine_fn=refine
         )
         ops = {
             "mix_ops": 0,
@@ -246,13 +253,13 @@ class Fixture:
             correct += int((1 if score > 0 else -1) == label)
         return correct / len(samples), ops
 
-    def evaluate(self, config: IntegrationConfig, budget, seed: int) -> EvalOutcome:
+    def evaluate(self, config: IntegrationConfig, budget, seed: int, bridge=None) -> EvalOutcome:
         """Framework evaluator.  With an operation budget (compute-matched
         baseline), passes repeat/truncate until the budget is consumed;
         accuracy is measured over the row-passes actually executed."""
         if budget is None:
-            accuracy, ops = self.run_once(config, self.test)
-            retention, retention_ops = self.run_once(config, self.retention)
+            accuracy, ops = self.run_once(config, self.test, bridge=bridge)
+            retention, retention_ops = self.run_once(config, self.retention, bridge=bridge)
             total = dict(ops)
             for key, value in retention_ops.items():
                 total[key] = total.get(key, 0) + value
@@ -270,7 +277,7 @@ class Fixture:
 
         def budgeted(samples, passes):
             indices = [samples[i % len(samples)] for i in range(passes)]
-            return self.run_once(config, indices)
+            return self.run_once(config, indices, bridge=bridge)
 
         accuracy, ops = budgeted(self.test, test_passes)
         retention, retention_ops = budgeted(self.retention, retention_passes)
@@ -291,6 +298,24 @@ def combined_config() -> IntegrationConfig:
     cfg.routing_top_k = 1
     cfg.routing_sparse = True
     cfg.alignment_anchors = 320
+    return cfg
+
+
+def _routing_cfg(confidence: float) -> IntegrationConfig:
+    cfg = IntegrationConfig()
+    cfg.enable(Mechanism.ADAPTIVE_ROUTING)
+    cfg.num_banks = DOMAINS
+    cfg.hidden_dim = DIM
+    cfg.routing_top_k = 1
+    cfg.routing_sparse = True
+    cfg.routing_confidence = confidence
+    cfg.alignment_anchors = 320
+    return cfg
+
+
+def _combined_cfg(confidence: float) -> IntegrationConfig:
+    cfg = combined_config()
+    cfg.routing_confidence = confidence
     return cfg
 
 
@@ -351,9 +376,59 @@ def main() -> int:
             }
         )
 
+    # Phase 3 bottleneck hypotheses (distinct from rejected Phase 2 arms):
+    # H1 router calibration: confidence fallback to dense routing should
+    #    protect retention on uncertain rows.
+    # H2 verified-only alignment anchors: bridge fitted only on anchors
+    #    passing an independent check, training split only.
+    # H3 combined + calibration.
+    hypotheses = {}
+    for name, make_cfg, use_verified_bridge in [
+        ("H1_calibrated_routing", lambda: _routing_cfg(0.5), False),
+        ("H2_verified_anchor_combined", combined_config, True),
+        ("H3_combined_calibrated", lambda: _combined_cfg(0.5), True),
+    ]:
+        per_seed_rows = []
+        for seed in SEEDS:
+            fixture = fixtures[seed]
+            bridge = fixture.bridge_verified if use_verified_bridge else None
+            arm = framework.evaluate_candidate(
+                name, make_cfg(),
+                lambda c, b, s, fx=fixture, br=bridge: fx.evaluate(c, b, s, bridge=br),
+                seed=seed,
+            )
+            per_seed_rows.append({
+                "seed": seed, "accuracy": arm.accuracy,
+                "retention": arm.retention, "operations": arm.total_operations,
+                "cpu_seconds": arm.cpu_seconds, "wall_seconds": arm.wall_seconds,
+                "peak_rss_kb": arm.peak_rss_kb, "verdict": arm.verdict,
+                "reasons": arm.reasons, "extra": arm.extra,
+            })
+        hypotheses[name] = {
+            "per_seed": per_seed_rows,
+            "accepted_all_seeds": all(
+                r["verdict"] == "accepted" for r in per_seed_rows
+            ),
+        }
+
+    # Gradient interference / retention-acquisition balance sweep.
+    from vincent.cross_system import project_retention_gradient
+    from vincent.cross_system.tensors import cosine as _cosine
+    acquisition = [1.0, -0.5, 0.25, 0.75]
+    retention_grad = [-0.8, 0.4, 0.1, -0.6]
+    gradient_sweep = {}
+    for min_cosine in (-0.5, -0.2, 0.0, 0.2):
+        projected = project_retention_gradient(
+            acquisition, retention_grad, enabled=True, min_cosine=min_cosine
+        )
+        gradient_sweep[str(min_cosine)] = {
+            "cosine_with_retention": _cosine(projected, retention_grad),
+            "cosine_with_acquisition": _cosine(projected, acquisition),
+        }
+
     receipt = {
         "scope": "PUBLIC_SYNTHETIC_ONLY",
-        "phase": 2,
+        "phase": 3,
         "seeds": list(SEEDS),
         "baseline_digest": manifest.digest(),
         "native_invariants_preserved": {
@@ -379,6 +454,8 @@ def main() -> int:
             ),
         },
         "adapter_status": adapter_status(),
+        "hypotheses": hypotheses,
+        "gradient_balance_sweep": gradient_sweep,
         "diagnostics": {
             "gradient_interference": gradient_diagnostics(
                 {

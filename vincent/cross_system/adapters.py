@@ -30,17 +30,35 @@ class AdapterUnavailable(RuntimeError):
     """The real implementation is not in this tree; carries provenance."""
 
 
+VENDORED = {
+    "vincent.unified.provenance": "vincent.cross_system.vendor.claude_unified.provenance",
+    "vincent.unified.correction": "vincent.cross_system.vendor.claude_unified.correction",
+    "vincent.unified.curate": "vincent.cross_system.vendor.claude_unified.curate",
+    "vincent.unified.verification": "vincent.cross_system.vendor.claude_unified.verification",
+    "vincent.unified.promotion": "vincent.cross_system.vendor.claude_unified.promotion",
+    "vincent.research.codex_adaptive.fusion": "vincent.cross_system.vendor.codex_adaptive.fusion",
+    "vincent.research.codex_adaptive.learning": "vincent.cross_system.vendor.codex_adaptive.learning",
+    "vincent.research.codex_adaptive.utilization": "vincent.cross_system.vendor.codex_adaptive.utilization",
+    "vincent.recursive_adaptive.config": "vincent.cross_system.vendor.gemini_recursive.config",
+    "vincent.recursive_adaptive.claude_bridge": "vincent.cross_system.vendor.gemini_recursive.claude_bridge",
+}
+
+
 def _import(module_name: str, source_key: str):
+    """Bind the actual implementation: upstream module if present in the
+    tree, otherwise the source-pinned vendored copy (see
+    configs/cross_system_source_lock.json).  Never a stand-in."""
     try:
         return importlib.import_module(module_name)
-    except ImportError as exc:
+    except ImportError:
+        vendored = VENDORED.get(module_name)
+        if vendored is not None:
+            return importlib.import_module(vendored)
         source = SOURCE_BRANCHES[source_key]
         raise AdapterUnavailable(
-            f"{module_name} is not present in this tree; it lives on "
-            f"{source['branch']} @ {source['head']}. Reconcile that branch "
-            f"or inject the module; no stand-in will be substituted. "
-            f"(import error: {exc})"
-        ) from exc
+            f"{module_name} is not present in this tree and has no vendored "
+            f"pin; it lives on {source['branch']} @ {source['head']}."
+        ) from None
 
 
 def adapter_status() -> Dict[str, dict]:
@@ -53,15 +71,25 @@ def adapter_status() -> Dict[str, dict]:
     status: Dict[str, dict] = {}
     for name, (module_name, source_key) in probes.items():
         present = module_name in sys.modules
+        bound_via = "upstream" if present else None
         if not present:
             try:
                 importlib.import_module(module_name)
                 present = True
+                bound_via = "upstream"
             except Exception:
-                present = False
+                vendored = VENDORED.get(module_name)
+                if vendored is not None:
+                    try:
+                        importlib.import_module(vendored)
+                        present = True
+                        bound_via = "vendored_source_pinned"
+                    except Exception as exc:
+                        bound_via = f"unavailable: {exc}"
         status[name] = {
             "module": module_name,
             "present": present,
+            "bound_via": bound_via,
             "source_branch": SOURCE_BRANCHES[source_key]["branch"],
             "source_head": SOURCE_BRANCHES[source_key]["head"],
         }
@@ -249,20 +277,27 @@ class GeminiAdapter:
     """
 
     config_module: Any
-    bridge_module: Any
     config: IntegrationConfig
+    _bridge_module: Any = None
 
     @classmethod
     def bind(cls, config: IntegrationConfig) -> "GeminiAdapter":
+        # Config binds without torch; the bridge (torch) loads lazily on
+        # wrap/parity so disabled-by-default checks run anywhere.
         return cls(
             config_module=_import(
                 "vincent.recursive_adaptive.config", "gemini_recursive"
             ),
-            bridge_module=_import(
-                "vincent.recursive_adaptive.claude_bridge", "gemini_recursive"
-            ),
             config=config,
         )
+
+    @property
+    def bridge_module(self):
+        if self._bridge_module is None:
+            self._bridge_module = _import(
+                "vincent.recursive_adaptive.claude_bridge", "gemini_recursive"
+            )
+        return self._bridge_module
 
     def recursive_config(self):
         cfg = self.config

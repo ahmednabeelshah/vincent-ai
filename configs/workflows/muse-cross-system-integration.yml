@@ -15,18 +15,22 @@ concurrency:
   cancel-in-progress: true
 jobs:
   contracts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Cross-system contract tests (stdlib only, no installs)
-        run: python3 -m unittest tests.test_cross_system_integration tests.test_cross_system_phase2 -v
+      - name: Install pinned CPU-only torch (same pin as Codex branch CI)
+        run: |
+          python3 -m venv /tmp/muse-cross-system
+          /tmp/muse-cross-system/bin/pip install --disable-pip-version-check --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.5.1+cpu
+      - name: Cross-system tests incl. actual vendored modules
+        run: /tmp/muse-cross-system/bin/python -m unittest tests.test_cross_system_integration tests.test_cross_system_phase2 tests.test_cross_system_real_modules -v
       - name: Synthetic ablation screen (compute-matched, receipt)
         run: |
-          python3 experiments/cross_system_screen.py --out /tmp/muse_cross_system_receipt.json > /tmp/screen.json
-          python3 - <<'PY'
+          /tmp/muse-cross-system/bin/python experiments/cross_system_screen.py --out /tmp/muse_cross_system_receipt.json > /tmp/screen.json
+          /tmp/muse-cross-system/bin/python - <<'PY'
           import json
           receipt = json.load(open('/tmp/muse_cross_system_receipt.json'))
           for name, arm in receipt['multi_seed']['summary'].items():
@@ -40,7 +44,7 @@ jobs:
           assert receipt['claims']['automatic_promotion'] is False
           PY
       - name: Source-pinned 617M diagnostic self-test (no native weights)
-        run: python3 notebooks/research/cpu_muse_cross_system_617m_diagnostic.py --self-test
+        run: /tmp/muse-cross-system/bin/python notebooks/research/cpu_muse_cross_system_617m_diagnostic.py --self-test
       - name: Upload machine-readable receipt
         uses: actions/upload-artifact@v4
         with:

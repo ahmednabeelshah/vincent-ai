@@ -1,0 +1,32 @@
+{
+  "artifact": "muse-cross-system-integration-phase3",
+  "base_commit": "8f6e1a81a9e480d9539d89c46d52f6073505d6f0",
+  "branch": "research/muse-cross-system-integration",
+  "claims": {
+    "actual_617m_intelligence_improvement": false,
+    "synthetic_only_until_authorized_native_run": true
+  },
+  "diagnostic_pin": "configs/muse_cross_system_617m_diagnostic.json",
+  "execution": {
+    "checkpoint_write": false,
+    "deployment": false,
+    "free_cpu_only": true,
+    "merge": false,
+    "promotion": false,
+    "requires_owner_authorization": true,
+    "submitted": false,
+    "training": false
+  },
+  "native_invariants": {
+    "dataset_registrations": 29,
+    "expansion_blocks": 56,
+    "neural_banks": 27,
+    "parameters": 617426443
+  },
+  "receipt": "docs/research/muse_cross_system_receipt.json",
+  "review_entry": "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py",
+  "review_entry_sha256": "15d43b3b625ae9880b9b12651ee4ae8a19cde0b7f8cc27969ef5793cb311fc90",
+  "schema": "vincent-general-mcp-v2-artifact-manifest",
+  "source_lock": "configs/cross_system_source_lock.json",
+  "source_lock_sha256": "c2d9401dad781d664a0672bc945268dc5958dabb21eaa8f642d3a5052d14e051"
+}

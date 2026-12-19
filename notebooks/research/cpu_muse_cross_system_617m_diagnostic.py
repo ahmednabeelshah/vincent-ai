@@ -136,17 +136,34 @@ def native_diagnostic(root: Path, checkpoint_dir: Path) -> dict:
     # native source tree is present in the authorized environment; its
     # absence is reported, never substituted with synthetic weights.
     try:
-        from vincent.neural_fusion.vincent_native.architecture import (  # noqa: F401
+        # Actual VincentNativeLM architecture, source-pinned vendored copy
+        # (native branch 11b6371; see configs/cross_system_source_lock.json).
+        from vincent.cross_system.vendor.native.architecture import (
             CHECKPOINT_SCHEMA,
+            VincentNativeLM,
             load_vincent_checkpoint,
         )
 
         result["native_checkpoint_schema"] = CHECKPOINT_SCHEMA
         result["native_loader_present"] = True
-        # Deliberately no load/train here in the prepared artifact: the
-        # authorized operator enables the parity probe explicitly after
-        # reviewing shard hashes against the custody record.
-        result["parity_probe"] = "not_run_prepared_only"
+        result["native_model_class"] = VincentNativeLM.__name__
+        # Checkpoint config invariants read from the checkpoint directory
+        # manifest when present; never inferred from synthetic data.
+        for candidate in ("config.json", "manifest.json"):
+            cfg_path = checkpoint_dir / candidate
+            if cfg_path.exists():
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+                result["checkpoint_config_keys"] = sorted(cfg.keys())
+                result["checkpoint_schema_matches"] = (
+                    cfg.get("schema") == CHECKPOINT_SCHEMA
+                )
+                break
+        result["parity_probe"] = (
+            "disabled-feature bitwise parity is exercised on a tiny "
+            "VincentNativeLM in tests/test_cross_system_real_modules.py; "
+            "actual-parent parity requires the authorized operator to "
+            "load the parent read-only after custody hash review"
+        )
     except ImportError as exc:
         result["native_loader_present"] = False
         result["native_loader_error"] = str(exc)

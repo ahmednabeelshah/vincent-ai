@@ -1,0 +1,186 @@
+{
+  "files": [
+    {
+      "import_rewrites": [],
+      "original_sha256": "3a2ed1867585eac5d71152c1b00cba4d5cf40f2955c5af2875135766c3988671",
+      "source_branch": "research/vincent-unified-intelligence-20261219",
+      "source_head": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "source_path": "vincent/unified/provenance.py",
+      "vendored_path": "vincent/cross_system/vendor/claude_unified/provenance.py",
+      "vendored_sha256": "87534088b328ba4726441ab4197a046b7a320f229e38321182fdb97cff2b760b"
+    },
+    {
+      "import_rewrites": [
+        "from vincent.learning_core import tasks as T -> from vincent.cross_system.vendor.learning_core import tasks as T"
+      ],
+      "original_sha256": "bfa6242de2fc3ab9e4e9341b127993568eb1fff937e42a50654939e73cfa0da5",
+      "source_branch": "research/vincent-unified-intelligence-20261219",
+      "source_head": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "source_path": "vincent/unified/verification.py",
+      "vendored_path": "vincent/cross_system/vendor/claude_unified/verification.py",
+      "vendored_sha256": "5d6f91740ea16cb9b5e10215b5556d587f4a36a9f5d5805afb8d01eecefd96a6"
+    },
+    {
+      "import_rewrites": [
+        "from vincent.learning_core import tasks as T -> from vincent.cross_system.vendor.learning_core import tasks as T",
+        "from vincent.agents.adaptive_repair import -> from vincent.cross_system.vendor.agents.adaptive_repair import"
+      ],
+      "original_sha256": "ac9bac7896652457b729a9780af609549c8498061af1efea0739158b2ebe16fd",
+      "source_branch": "research/vincent-unified-intelligence-20261219",
+      "source_head": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "source_path": "vincent/unified/correction.py",
+      "vendored_path": "vincent/cross_system/vendor/claude_unified/correction.py",
+      "vendored_sha256": "a5494e412cace1a098dc3513cf674c6ca9df5e510a61d694a531ab38385dee15"
+    },
+    {
+      "import_rewrites": [
+        "from vincent.learning_core import tasks as T -> from vincent.cross_system.vendor.learning_core import tasks as T"
+      ],
+      "original_sha256": "8b498be9a47acc35890e2a8de7ac04e26f3da9a5daddc3d50fa39cae92b49576",
+      "source_branch": "research/vincent-unified-intelligence-20261219",
+      "source_head": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "source_path": "vincent/unified/curate.py",
+      "vendored_path": "vincent/cross_system/vendor/claude_unified/curate.py",
+      "vendored_sha256": "38ff3dc604815ad1f69d1a960a90eb3f8dae8b7b40035af2ff7bdf91d88e79e7"
+    },
+    {
+      "import_rewrites": [
+        "from vincent.learning_core.cycle import -> from vincent.cross_system.vendor.learning_core.cycle import"
+      ],
+      "original_sha256": "21b5181dfdc51557ca05922fab512b608c3dd6737fc0d649cd8e889a98de5f0e",
+      "source_branch": "research/vincent-unified-intelligence-20261219",
+      "source_head": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "source_path": "vincent/unified/promotion.py",
+      "vendored_path": "vincent/cross_system/vendor/claude_unified/promotion.py",
+      "vendored_sha256": "728000f904660e81b9ed042d556d9cd773c5cad96bff34d252e1edba43a903af"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "8023542783db161d0ca7d94f0b9bfe9063ea3e395dfae09355c5f4bb3478c402",
+      "source_branch": "research/vincent-unified-intelligence-20261219",
+      "source_head": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "source_path": "vincent/unified/selfmod.py",
+      "vendored_path": "vincent/cross_system/vendor/claude_unified/selfmod.py",
+      "vendored_sha256": "e8638a71022e9a166ce743fc35125f6d0bd1d4b93a905f744cdaf0b0ddd1f153"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "ba9e6f0dd19cdc7ae03ff8455942607e0dd8de364c1333a45139a0dfb08c0305",
+      "source_branch": "research/vincent-unified-intelligence-20261219",
+      "source_head": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "source_path": "vincent/learning_core/tasks.py",
+      "vendored_path": "vincent/cross_system/vendor/learning_core/tasks.py",
+      "vendored_sha256": "48b88d49ca9121e53fc1cc94d686caa88dc3296e15a751d80623e2dd64572419"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "91fdd3cc021c6fe09aba500da868f15b16428deb30461d683a8bb5cf10a5dac5",
+      "source_branch": "research/vincent-unified-intelligence-20261219",
+      "source_head": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "source_path": "vincent/learning_core/cycle.py",
+      "vendored_path": "vincent/cross_system/vendor/learning_core/cycle.py",
+      "vendored_sha256": "850ee19f54bf04bf39a70d06006ac81318a471574dc9a906d556c9d961f3d0ab"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "8d4af7da8e3c1dc2a80b7ff1172b7874c1ff9cd63d2f8f2815fec3c8a591495f",
+      "source_branch": "research/vincent-unified-intelligence-20261219",
+      "source_head": "a9b35c24dec679c173beb16079258aed43ee855c",
+      "source_path": "vincent/agents/adaptive_repair.py",
+      "vendored_path": "vincent/cross_system/vendor/agents/adaptive_repair.py",
+      "vendored_sha256": "c6451c7bdb4e9e24e3215f5880cc70b0d452b037514fa50b1283cffafffd31c2"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "a4d82b356858332aea13e4cad50f1744f660396497ef7abf2bb5c5edbe3c9b1c",
+      "source_branch": "research/codex-adaptive-neural-intelligence",
+      "source_head": "e15b41879a89d73a1938bf409f67b4f3b696b835",
+      "source_path": "vincent/research/codex_adaptive/fusion.py",
+      "vendored_path": "vincent/cross_system/vendor/codex_adaptive/fusion.py",
+      "vendored_sha256": "a8ed6fa83cf7c19afdc9bbe75b5d2d1134005a30ace2a0dd606547a03568fc8e"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "415355db5a93be8d50f2b2c0b2664aa7a5644bc170d693729c02983a549787a8",
+      "source_branch": "research/codex-adaptive-neural-intelligence",
+      "source_head": "e15b41879a89d73a1938bf409f67b4f3b696b835",
+      "source_path": "vincent/research/codex_adaptive/learning.py",
+      "vendored_path": "vincent/cross_system/vendor/codex_adaptive/learning.py",
+      "vendored_sha256": "1fed1ad8cfeb3607f988ba8a361043bb526f80f3112ff5a7c433feef33a412ae"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "bea1e1357dd5dbb69ef0cd09cab8009900fc660d2fbc5da25100c31ec7f2cae6",
+      "source_branch": "research/codex-adaptive-neural-intelligence",
+      "source_head": "e15b41879a89d73a1938bf409f67b4f3b696b835",
+      "source_path": "vincent/research/codex_adaptive/utilization.py",
+      "vendored_path": "vincent/cross_system/vendor/codex_adaptive/utilization.py",
+      "vendored_sha256": "c8780488809c116d0cc7c018e7ac2f4822ae311c08d287500400ee766b3a1b56"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "00c16a25774f36145922784f91d45f1caa5444a1f94abdb0c481843d2026a385",
+      "source_branch": "research/gemini-recursive-adaptive-intelligence",
+      "source_head": "cb52f2e95b755e460a62f68dc552e224d80c8e72",
+      "source_path": "vincent/recursive_adaptive/config.py",
+      "vendored_path": "vincent/cross_system/vendor/gemini_recursive/config.py",
+      "vendored_sha256": "5474d45d4b4576dbe46e98d12a28db0b0b752e325c2cc8bde7084db2d2ec8d1b"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "30b6f8c6a91b333700bbb27d96bdbae36e84778ce8e93c0a63209000acc6d7d2",
+      "source_branch": "research/gemini-recursive-adaptive-intelligence",
+      "source_head": "cb52f2e95b755e460a62f68dc552e224d80c8e72",
+      "source_path": "vincent/recursive_adaptive/adaptive_compute.py",
+      "vendored_path": "vincent/cross_system/vendor/gemini_recursive/adaptive_compute.py",
+      "vendored_sha256": "92d994347a9ea7e5f7a71a112aaf044ae8bdb13265677e1963ccfc8f28ef094d"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "653a58d07b14d22588f4c89a4eb0768269ccb0e2c2d8d2f49ad66075ae2c87fa",
+      "source_branch": "research/gemini-recursive-adaptive-intelligence",
+      "source_head": "cb52f2e95b755e460a62f68dc552e224d80c8e72",
+      "source_path": "vincent/recursive_adaptive/recursive_core.py",
+      "vendored_path": "vincent/cross_system/vendor/gemini_recursive/recursive_core.py",
+      "vendored_sha256": "5e2bad14952d9e395eaf0c564a9781d6ac1f2630bf2d241bfeb7ef8db5d7610b"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "6a5505ac315142a9007afc3eee40788dd83aa1565fa3689aaac744dbdad08df0",
+      "source_branch": "research/gemini-recursive-adaptive-intelligence",
+      "source_head": "cb52f2e95b755e460a62f68dc552e224d80c8e72",
+      "source_path": "vincent/recursive_adaptive/claude_bridge.py",
+      "vendored_path": "vincent/cross_system/vendor/gemini_recursive/claude_bridge.py",
+      "vendored_sha256": "aaca4d57135e24fc9adf84ec65fdbbe4b27c1e0f8c841cd56d40cc2cbe53b2b4"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "7e5bed579602b51b68e504fedd0591188ed9f6556efc293cb29af034ecdd3999",
+      "source_branch": "research/vincent-unified-native-20261219",
+      "source_head": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+      "source_path": "vincent/neural_fusion/vincent_native/architecture.py",
+      "vendored_path": "vincent/cross_system/vendor/native/architecture.py",
+      "vendored_sha256": "d25b8e8aa92091d19231ad6fb933ea3e609ffac99a0157a4ad6073456c5df3c8"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "3c908d33a4abd3adfe7e1b08f590d01748d7ab042c1dc2f5e9b54252beb943de",
+      "source_branch": "research/vincent-unified-native-20261219",
+      "source_head": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+      "source_path": "vincent/neural_fusion/vincent_native/tokenizer.py",
+      "vendored_path": "vincent/cross_system/vendor/native/tokenizer.py",
+      "vendored_sha256": "61f58709a90432690de5952e74186fdd2753602db43399766b76c37e3cd1c37b"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "93243ada5661f8f48276e5dde7b982d067617cd8899c9608ad6d8ab701591af1",
+      "source_branch": "research/vincent-unified-native-20261219",
+      "source_head": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+      "source_path": "vincent/neural_fusion/vincent_native/alignment_and_compression.py",
+      "vendored_path": "vincent/cross_system/vendor/native/alignment_and_compression.py",
+      "vendored_sha256": "31a9030c6c59a72f8dc1f76f5461d4e40eb494eacd0857e304f7e5a6440b8091"
+    }
+  ],
+  "note": "Actual upstream implementations vendored unchanged except documented import rewrites; originating branches unmodified. Same-repository provenance preserved.",
+  "schema": "muse-cross-system-source-lock-v1"
+}
