@@ -19,8 +19,6 @@ TITLE="Vincent public neural evolution — cumulative research evidence"
 MARKER="<!-- vincent-evolution:v3 -->"
 MAX_TRIALS=12
 CYCLE_SECONDS=360
-DAILY_SECONDS=2700
-DAILY_TRIALS=64
 MAX_STATE=950000
 NATIVE_PARAMS=617426443
 NATIVE_RUN=1056838032818079
@@ -219,10 +217,7 @@ def main():
     number=int(os.environ["GITHUB_RUN_NUMBER"]);run=os.environ["GITHUB_RUN_ID"]
     if not begin(s,number,run,dt.datetime.now(dt.timezone.utc).date().isoformat()):
         print("DUPLICATE_OR_OLD_RUN");return
-    budget=min(CYCLE_SECONDS,DAILY_SECONDS-s["day_seconds"])
-    if budget<30 or s["day_trials"]>=DAILY_TRIALS:
-        print("DAILY_PUBLIC_RESEARCH_LIMIT");return
-    deadline=time.monotonic()+budget
+    deadline=time.monotonic()+CYCLE_SECONDS
     if s["champion"] is None:
         model=ev.Model(ev.Spec(),ev.stable_seed("baseline"))
         t=time.monotonic()
@@ -233,8 +228,7 @@ def main():
         s["champion"]=model.pack()
         store.save(s)
         print("BASELINE_PERSISTED",s["champion"]["sha256"],flush=True)
-    while (s["run_trials"]<MAX_TRIALS and s["day_trials"]<DAILY_TRIALS
-           and s["day_seconds"]<DAILY_SECONDS and time.monotonic()+12<deadline):
+    while s["run_trials"]<MAX_TRIALS and time.monotonic()+12<deadline:
         if not verify_issue(api):break
         serial=s["total"]+1
         op=ev.select(s["stats"],serial)
