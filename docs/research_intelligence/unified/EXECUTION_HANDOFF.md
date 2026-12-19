@@ -14,9 +14,33 @@ existing safeguard: one native lease, free-only CPU, no GPU, no paid compute, no
 | c29387db6f629d810557 | actual_617m_baseline_readonly | databricks_private_cpu | none |
 | add43f481d2ff7173e78 | actual_617m_scratch2_vs_direct_lm_head | databricks_private_cpu | c29387db6f629d810557 |
 | 2ea1fd08c6607fb5754b | stage2_replication_seeds_4_7 | local_exception | none |
+| 3ad8588218668f0d461a | codex_native_dispatch_diagnostic | databricks_private_cpu | c29387db6f629d810557 |
+| 8f3804d8a056a68fa3a3 | gemini_recursive_adaptive_parity_diagnostic | databricks_private_cpu | 3ad8588218668f0d461a |
 
 The queue lists these as handoffs and never claims them. A receipt in receipts.jsonl with decision accepted or rejected is what
 marks one decided; pending and blocked receipts do not.
+
+## Codex and Gemini diagnostic entries (prepared, not admitted, not submitted)
+
+Registry preparation was authorized by the owner on 2026-12-19 strictly on this isolated research branch. It does not authorize Databricks
+submission. ChatGPT verifies, admits and runs these independently. Both entries are non claimable handoffs, ordered after the Claude
+baseline under the single native lease (Codex, then Gemini). The registry pin in `scripts/vincent_experiment_queue.py` moved from
+`c6f03954...` to `02454969e3907903f41da91630f01efab28c4db5fac280ba1c4b56f71c510aa8`; nothing else in the scheduler changed.
+
+| entry | branch | commit | entry sha256 | local bundle digest (pre-check only) |
+| --- | --- | --- | --- | --- |
+| codex_native_dispatch_diagnostic | research/vincent-unified-native-codex-20261219 | 2b5aa37d8e77655fb60a5bbd876c8190bd736efe | ef327f79c26503fe330b51ba9ac0770449909b8e19815b2c2c64dbb6ab022341 | e89ccf59dcaf318af2a52b1602990d8d13d1abee425806eabcdde8f8972f00b9 |
+| gemini_recursive_adaptive_parity_diagnostic | research/gemini-recursive-adaptive-intelligence | c72ebdc2e147b6a887465b5a464b7194a972543c | 50391fafdd751a5c857ebf427ca68cc3da3d722517d4cb9c3b2738a480238ef6 | 0f96354fda2762627cff3edb357e43d825ca026c3c16f1ac610397add0fcbb3f |
+
+- Codex: bundle is the notebook plus `experiments/vincent_unified/codex_native_child.py`; the notebook pins 63 repository files by git blob sha1
+  (including the byte identical vendored Codex diagnostic, blob `24320c937d2036135833818b4858c5fa057a1bff`). Offline CI at that commit: run
+  50493682479, contracts success, stand-in testbed, actual_model false. The branch must not move; any later commit changes every digest.
+- Gemini: the entry only bundle does not pin the imported `vincent.recursive_adaptive` modules and file admission roots cannot cover them. The
+  notebook runs six adapter-only optimizer updates in memory (not zero steps; the parent inventory is compared before and after) and asserts
+  617426443 as a constant instead of measuring it. The reported Gemini review digest 50391faf... is the file sha256, not the bundle digest.
+  Treat the Gemini notebook as needing its own review and approval of its exact digest before any use.
+- Muse: no registry entry. Its native notebook uses the generic loader that cannot open the expanded parent and duplicates Gemini parity and
+  the Claude custody inventory; see `ADMISSION_AND_COORDINATION.md`.
 
 ## Immutable source
 
@@ -60,8 +84,10 @@ These are a pre-check only. The authoritative digest is what vincent_general_rev
 6. Run order. Baseline first (zero optimizer steps). Read its forward latency. Only then submit the scoped run, whose steps and
    batch size were chosen without any latency number, so check that 2 arms x 2 seeds x 600 steps fits inside max_seconds 13500.
    If latency says it cannot fit, do not submit; return the numbers so the config can be reduced and re-reviewed (new digest).
-7. Before step 3, compare the parent parameter count the loader returns with the assertion in the child (73,586,059 via model.parameters())
-   and with Codex's 617,426,443 and 520 tensors (`ADMISSION_AND_COORDINATION.md` section 5). Then return the notebook exit JSON verbatim. Its status is UNIFIED_ACTUAL_BASELINE_COMPLETE, UNIFIED_ACTUAL_SCOPED_COMPLETE, or a
+7. Parameter counts are resolved, not open. `restore_expanded_checkpoint` returns 395 parameter tensors and 73,586,059 parameters (the int8 body
+   is buffers); `promote_disposable` then adds 125 tensors and 543,840,384 coefficients for 520 tensors and 617,426,443 in total (actual run
+   483505606876988). The Claude child asserts the restored count; the Codex caller promotes in memory before its diagnostic. Neither is wrong.
+   Details are in `ADMISSION_AND_COORDINATION.md`. Return the notebook exit JSON verbatim. Its status is UNIFIED_ACTUAL_BASELINE_COMPLETE, UNIFIED_ACTUAL_SCOPED_COMPLETE, or a
    _HOLD_<stage>_<ErrorType> value. A HOLD is a result, not a failure to hide.
 
 ## What the runs do and do not do

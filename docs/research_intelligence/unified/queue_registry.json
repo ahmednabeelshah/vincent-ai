@@ -98,6 +98,87 @@
       "parent_checkpoint": "stand_in_from_scratch",
       "rationale": "Replication with four new seeds so that frontier weighting, failure-cell weighting and backtracking are judged by stronger evidence. Their prior rejections stand until then.",
       "system": "U_unified"
+    },
+    {
+      "after": "c29387db6f629d810557",
+      "artifact": {
+        "branch": "research/vincent-unified-native-codex-20261219",
+        "commit": "2b5aa37d8e77655fb60a5bbd876c8190bd736efe",
+        "dependency": "experiments/vincent_unified/codex_native_child.py",
+        "entry": "notebooks/research/cpu_codex_native_dispatch_diagnostic.py",
+        "entry_sha256": "ef327f79c26503fe330b51ba9ac0770449909b8e19815b2c2c64dbb6ab022341",
+        "local_bundle_digest": "e89ccf59dcaf318af2a52b1602990d8d13d1abee425806eabcdde8f8972f00b9"
+      },
+      "claimable": false,
+      "config": {
+        "hypothesis": "codex_native_dispatch_diagnostic",
+        "native_commit": "2b5aa37d8e77655fb60a5bbd876c8190bd736efe",
+        "notebook": "notebooks/research/cpu_codex_native_dispatch_diagnostic.py",
+        "notebook_config": {
+          "atol": 0.0001,
+          "counterfactual_layers": 4,
+          "k": 2,
+          "max_len": 140,
+          "max_seconds": 10800,
+          "per_family": 3,
+          "positions": 2,
+          "rtol": 0.0001
+        },
+        "optimizer_steps": 0,
+        "parameter_basis": {
+          "promoted": {
+            "parameters": 617426443,
+            "tensors": 520
+          },
+          "restored": {
+            "parameters": 73586059,
+            "tensors": 395
+          }
+        },
+        "source": "vincent/research/codex_adaptive/native_diagnostic.py@e15b41879a89d73a1938bf409f67b4f3b696b835"
+      },
+      "config_hash": "7f421588da2e4434",
+      "execution": "databricks_private_cpu",
+      "id": "3ad8588218668f0d461a",
+      "name": "codex_native_dispatch_diagnostic",
+      "parent_checkpoint": "private_617m_parent",
+      "rationale": "Read-only bank dispatch diagnostic (Codex) on the actual parent: restored, promoted in memory to the full FP32 form, token level dispatch parity and counterfactual bank slots. Zero optimizer steps, nothing written, inputs shared with the Claude panel. Counts and rates only; says nothing about answer quality.",
+      "system": "U_unified"
+    },
+    {
+      "after": "3ad8588218668f0d461a",
+      "artifact": {
+        "branch": "research/gemini-recursive-adaptive-intelligence",
+        "commit": "c72ebdc2e147b6a887465b5a464b7194a972543c",
+        "dependency": null,
+        "entry": "notebooks/research/cpu_recursive_adaptive_617m_diagnostic.py",
+        "entry_sha256": "50391fafdd751a5c857ebf427ca68cc3da3d722517d4cb9c3b2738a480238ef6",
+        "local_bundle_digest": "0f96354fda2762627cff3edb357e43d825ca026c3c16f1ac610397add0fcbb3f"
+      },
+      "claimable": false,
+      "config": {
+        "dependencies_pinned_by_bundle": false,
+        "hypothesis": "gemini_recursive_adaptive_parity_diagnostic",
+        "native_commit": "c72ebdc2e147b6a887465b5a464b7194a972543c",
+        "notebook": "notebooks/research/cpu_recursive_adaptive_617m_diagnostic.py",
+        "notebook_config": {
+          "adapter_updates": 6,
+          "bottleneck_rank": 24,
+          "lr": 0.001,
+          "max_steps": 3,
+          "min_steps": 1
+        },
+        "optimizer_scope": "adapter parameters only, in memory, parent frozen and verified unchanged by inventory",
+        "optimizer_steps": 6,
+        "source": "vincent/recursive_adaptive/*@c72ebdc2e147b6a887465b5a464b7194a972543c"
+      },
+      "config_hash": "0feaa4166c4b7249",
+      "execution": "databricks_private_cpu",
+      "id": "8f3804d8a056a68fa3a3",
+      "name": "gemini_recursive_adaptive_parity_diagnostic",
+      "parent_checkpoint": "private_617m_parent",
+      "rationale": "Stage D (Gemini): disabled adapter bitwise parity, enabled step zero parity, adapter only updates and exact overlay reload on the actual parent. Six adapter updates run in memory, so optimizer_steps is six, not zero; the parent inventory is compared before and after. Its imports are not pinned by the entry only bundle and the hard coded 617426443 is asserted, not measured.",
+      "system": "U_unified"
     }
   ],
   "note": "Reviewed data, never executed. Entries that are not github_public_cpu are handoff only: the queue lists them but never claims them.",
