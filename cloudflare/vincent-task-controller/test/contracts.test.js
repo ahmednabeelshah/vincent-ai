@@ -87,8 +87,8 @@ test("plaintext bearer tokens are not part of the D1 agent schema",()=> {
 test("MCP initialize is public but protected tool discovery remains authenticated",()=> {
   const source=fs.readFileSync(new URL("../src/index.js",import.meta.url),"utf8");
   const init=source.indexOf('message.method==="initialize" && Object.hasOwn(message,"id")');
-  const auth=source.indexOf("authenticate(request,env.DB)",init);
-  const denial=source.indexOf('if (!agent) return json({error:"unauthorized"}',auth);
+  const auth=source.indexOf("authenticate(request,env.DB,env)",init);
+  const denial=source.indexOf('if (!agent) { const metadata=',auth);
   assert.ok(init>=0 && auth>init && denial>auth);
 });
 test("external smoke workflow uses a browser-like user agent and checks MCP initialize",()=> {
