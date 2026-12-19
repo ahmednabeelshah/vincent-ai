@@ -56,6 +56,7 @@ test("dependency cannot be claimed until parent is verified",()=> {
   const claim=db.prepare(CLAIM_SQL);
   assert.equal(claim.all("claude","child-claim-1","now",child,"claude").length,0);
   db.prepare("UPDATE tasks SET status='verified' WHERE id=?").run(parent);
+  db.prepare("UPDATE tasks SET status='queued' WHERE status='blocked' AND NOT EXISTS(SELECT 1 FROM task_dependencies d JOIN tasks p ON p.id=d.depends_on_task_id WHERE d.task_id=tasks.id AND p.status<>'verified')").run();
   assert.equal(claim.all("claude","child-claim-2","now",child,"claude").length,1);
   db.close();
 });
