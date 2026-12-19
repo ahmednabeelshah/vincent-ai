@@ -60,7 +60,7 @@ class Evolution(unittest.TestCase):
         api=MagicMock()
         revision="a"*40
         raw=json.dumps(s,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
-        sha=hashlib.sha1(("blob "+str(len(raw))+"\\0").encode()+raw).hexdigest()
+        sha=hashlib.sha1(("blob "+str(len(raw))+chr(0)).encode()+raw).hexdigest()
         api.token="fixture"
         response=api.opener.open.return_value.__enter__.return_value
         response.read.return_value=json.dumps({"content":{"sha":sha},"commit":{"sha":revision}}).encode()
