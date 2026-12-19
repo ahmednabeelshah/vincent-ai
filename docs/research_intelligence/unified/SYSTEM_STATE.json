@@ -10,7 +10,9 @@
   "research/vincent-unified-intelligence-20261219": "this branch, based on main 09b4dd1",
   "research/vincent-unified-native-20261219": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b (frozen, lab lineage, actual-model notebooks)",
   "research/codex-adaptive-neural-intelligence": "e15b41879a89d73a1938bf409f67b4f3b696b835 (owned by Codex, not edited)",
-  "research/gemini-recursive-adaptive-intelligence": "cb52f2e95b755e460a62f68dc552e224d80c8e72 (owned by Gemini, not edited)"
+  "research/gemini-recursive-adaptive-intelligence": "cb52f2e95b755e460a62f68dc552e224d80c8e72 (owned by Gemini, not edited)",
+  "research/vincent-unified-native-codex-20261219": "2b5aa37d8e77655fb60a5bbd876c8190bd736efe (frozen, lab lineage, Codex caller notebook, built from native tip 11b63713)",
+  "research/muse-cross-system-integration": "62899b5b (owned by Muse, read only, not edited, no registry entry)"
  },
  "reference_ci": {
   "system_C_adaptive_repair": {
@@ -50,9 +52,23 @@
     "contracts": "success",
     "reproduce": "success",
     "includes": "owner admission and coordination documentation; EXECUTION_HANDOFF.md is on the workflow path filter, registry, pin and queue script unchanged"
+   },
+   {
+    "sha": "477874475ebe4c539bed16738399c36c86184dca",
+    "run_id": "50494018661",
+    "contracts": "failure",
+    "reproduce": "cancelled",
+    "cause": "intermediate commit: the registry pin moved one commit before the registry file; fixed by the next commit, kept in the record on purpose"
+   },
+   {
+    "sha": "7640b779b201cb6e3bf12730081f6a7b101f27da",
+    "run_id": "50494142177",
+    "contracts": "success",
+    "reproduce": "success",
+    "includes": "registry with 5 entries, new pin 02454969..., queue script (pin line only), receipts, EXECUTION_HANDOFF.md, the unittest modules named in the workflow (64 tests when run locally)"
    }
   ],
-  "latest": "a9b35c24 is the newest CI-covered commit (run 50486966018); commits 37f62f05 and 38eef726 changed documentation only"
+  "latest": "7640b779 is the newest CI-covered commit (run 50494142177); later commits change documentation only"
  },
  "topology": {
   "main_ahead_of_C_branches_commits": 15,
@@ -105,11 +121,14 @@
  "queue": {
   "script": "scripts/vincent_experiment_queue.py",
   "registry": "docs/research_intelligence/unified/queue_registry.json",
-  "registry_sha256": "c6f039548f37cad6d26c6974fcde08202bf1922d2af7aa53331dd8517cffc5bb",
-  "entries": 3,
+  "registry_sha256": "02454969e3907903f41da91630f01efab28c4db5fac280ba1c4b56f71c510aa8",
+  "entries": 5,
   "claimable_entries": 0,
   "new_scheduler": false,
-  "activation_on_main": "not done, owner step"
+  "activation_on_main": "not done, owner step",
+  "previous_registry_sha256": "c6f039548f37cad6d26c6974fcde08202bf1922d2af7aa53331dd8517cffc5bb",
+  "pin_update_authorization": "owner, 2026-12-19, strictly on this isolated research branch; registry preparation does not authorize Databricks submission",
+  "legacy_scheduler_behavior_changed": false
  },
  "actual_model_artifacts": {
   "commit": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
@@ -142,12 +161,71 @@
   "order": [
    "curriculum run (running, preserved)",
    "claude baseline zero step",
-   "codex dispatch diagnostic (needs caller notebook and admission)",
-   "gemini stage D parity (needs admission)",
+   "codex dispatch diagnostic (registered, needs admission)",
+   "gemini stage D parity (registered, needs admission and review of section 9 points)",
    "claude scoped training"
   ],
   "new_scheduler": false,
-  "registry_changed": false,
-  "open_item": "parameter count basis: child asserts 73586059, Codex diagnostic asserts 617426443 and 520 tensors"
+  "registry_changed": true,
+  "open_item": "resolved: 73586059 after restore, 617426443 after promotion; see ADMISSION_AND_COORDINATION.md section 10"
+ },
+ "native_codex_branch_ci": [
+  {
+   "sha": "2b5aa37d8e77655fb60a5bbd876c8190bd736efe",
+   "run_id": "50493682479",
+   "contracts": "success",
+   "scope": "21 Codex caller tests plus existing native and learning core tests, real native classes with stand-in weights, actual_model false"
+  }
+ ],
+ "registered_diagnostics": {
+  "codex_native_dispatch_diagnostic": {
+   "id": "3ad8588218668f0d461a",
+   "after": "c29387db6f629d810557",
+   "branch": "research/vincent-unified-native-codex-20261219",
+   "commit": "2b5aa37d8e77655fb60a5bbd876c8190bd736efe",
+   "entry_sha256": "ef327f79c26503fe330b51ba9ac0770449909b8e19815b2c2c64dbb6ab022341",
+   "bundle_digest_local_precheck": "e89ccf59dcaf318af2a52b1602990d8d13d1abee425806eabcdde8f8972f00b9",
+   "optimizer_steps": 0,
+   "submitted": false,
+   "admitted": false,
+   "vendored_diagnostic_blob_sha1": "24320c937d2036135833818b4858c5fa057a1bff"
+  },
+  "gemini_recursive_adaptive_parity_diagnostic": {
+   "id": "8f3804d8a056a68fa3a3",
+   "after": "3ad8588218668f0d461a",
+   "branch": "research/gemini-recursive-adaptive-intelligence",
+   "commit": "c72ebdc2e147b6a887465b5a464b7194a972543c",
+   "entry_sha256": "50391fafdd751a5c857ebf427ca68cc3da3d722517d4cb9c3b2738a480238ef6",
+   "bundle_digest_local_precheck": "0f96354fda2762627cff3edb357e43d825ca026c3c16f1ac610397add0fcbb3f",
+   "optimizer_steps": 6,
+   "submitted": false,
+   "admitted": false,
+   "review_points": [
+    "six in-memory adapter updates, not zero steps",
+    "617426443 asserted as a constant, not measured",
+    "imports not pinned by the entry only bundle",
+    "reported review digest equals the file sha256, not the bundle digest"
+   ]
+  }
+ },
+ "parameter_counts": {
+  "after_restore_expanded_checkpoint": {
+   "tensors": 395,
+   "parameters": 73586059
+  },
+  "after_promote_disposable": {
+   "tensors": 520,
+   "parameters": 617426443,
+   "added_tensors": 125,
+   "added_parameters": 543840384
+  },
+  "evidence": "actual-step-terminal.json, Databricks run 483505606876988",
+  "resolved": true
+ },
+ "muse": {
+  "branch": "research/muse-cross-system-integration",
+  "tip": "62899b5b",
+  "registered": false,
+  "reason": "native notebook uses the generic loader that cannot open the expanded parent and duplicates Gemini parity and Claude custody checks; public synthetic layer kept as compatibility evidence only"
  }
 }
