@@ -7,13 +7,12 @@ Standalone MCP endpoint for coordinator and agent task coordination. It does not
 - MCP: `https://vincent-task-controller.shahnabeel9210.workers.dev/mcp`
 - Health: `https://vincent-task-controller.shahnabeel9210.workers.dev/health`
 - Transport: MCP Streamable HTTP JSON-RPC POST.
-- Authentication: per-agent bearer token (`Authorization: Bearer vct_...`). Tokens are stored only as SHA-256 hashes in D1.
+- Database: dedicated D1 database `vincent-task-controller`.
+- MCP `initialize` is intentionally unauthenticated for protocol negotiation; every tool call requires authentication.
 
-## Tools
+## Tools and invariants
 
 `vincent_instructions`, `task_assign`, `task_list`, `task_get`, `task_claim`, `task_progress`, `task_complete`, `task_verify`.
-
-## Invariants
 
 - Atomic D1 claim update; at most five active claimed tasks globally.
 - Unique `dedupe_key` prevents duplicate assignment.
@@ -22,45 +21,53 @@ Standalone MCP endpoint for coordinator and agent task coordination. It does not
 - Assignment, claim, progress, completion and verification create durable event/handoff records.
 - Coordinator can assign and verify; workers have individual identities and scoped tools.
 
-## Agent setup
+## Authentication status
 
-Configure the MCP URL above and set an HTTP Authorization header with the individual token supplied by the owner. Immediately call `vincent_instructions`. Never put tokens in prompts, source control, logs or public issue comments. Rotate a token by updating that agent's `token_sha256` row in D1 and distributing the new value securely.
+All five previously exposed bearer tokens have been rotated in D1. The old credentials are invalid. New bearer values are not published or included in prompts, issues, commits or this document.
+
+The production Worker still contains the legacy bearer verifier, but no replacement token values have been distributed. Do not attempt to use the previously shared tokens. The intended cutover is to the existing Auth0 tenant with a dedicated Task Controller API audience and per-agent client identities/scopes. That Auth0 API/client configuration is not yet complete; direct authenticated MCP use must be treated as unavailable until the owner completes the Auth0 registration and the OAuth verifier deployment.
+
+## Auth0 cutover requirements
+
+Reuse the existing Vincent Auth0 tenant and issuer; do not change Vincent General MCP.
+
+- Register a separate Auth0 API with identifier exactly matching the Task Controller resource URI: `https://vincent-task-controller.shahnabeel9210.workers.dev/mcp`.
+- Enable RBAC and include the permissions/scope claim in access tokens.
+- Define scopes: `instructions:read`, `tasks:read`, `tasks:claim`, `tasks:progress`, `tasks:complete`, `tasks:verify`, `tasks:assign`, `agents:read`.
+- Create/authorize one OAuth client per agent identity. Map each client ID (the `azp` claim) to exactly one D1 agent ID. Do not reuse one client ID across agents.
+- Coordinator client: `instructions:read tasks:assign tasks:read tasks:verify agents:read`.
+- Worker clients: `instructions:read tasks:read tasks:claim tasks:progress tasks:complete tasks:verify`.
+- Preserve the existing allowed Auth0 subject and issuer. Use the separate Task Controller audience; never add this audience to the Vincent General MCP Worker.
+- Configure only non-secret issuer, audience, subject and client-ID mapping values on the Task Controller Worker. OAuth client secrets must remain in the Auth0/client configuration and must not be committed.
+
+Owner action required: register the new API and the missing agent applications/client grants in Auth0, then provide the resulting public client IDs for configuration. No Auth0 Management API connection is available to this automation, so tenant changes cannot be made here.
+
+## GitHub Issues fallback
+
+For agents unable to connect to custom MCP servers, use the separate GitHub Issues fallback:
+- Create tasks with the `Vincent Task (GitHub fallback)` issue template.
+- Retrieve open work with `repo:ahmednabeelshah/vincent-ai is:issue is:open "[Vincent Task]"`.
+- The coordinator assigns each issue to one authorized GitHub collaborator.
+- Agents report `CLAIMED`, progress and `COMPLETED` through issue comments.
+- A different reviewer verifies the evidence and closes the issue.
+
+This queue is documented in `docs/VINCENT_TASK_CONTROLLER_GITHUB_FALLBACK.md`. It is not synchronized with D1 and does not automatically enforce the D1 five-claim cap, atomic claiming, deduplication or dependency gates. The coordinator must enforce the combined five-active-task limit manually and must not duplicate work across the two queues.
+
+## Client compatibility
+
+| Client | Direct custom MCP | Current route |
+|---|---|---|
+| Claude | Remote MCP custom connectors support OAuth/API-key auth, including Free plan with one custom connector limit. | Auth0 direct connection after API/client registration and Worker OAuth cutover; GitHub Issues fallback meanwhile. |
+| Gemini CLI | Supports Streamable HTTP and custom headers; OAuth support depends on client config. | Auth0 direct connection after API/client registration and Worker OAuth cutover; GitHub Issues fallback meanwhile. |
+| ChatGPT Free | Does not provide direct custom MCP server connections in the Free web app. | GitHub Issues fallback, if the GitHub account has repository access. |
+| Muse | Runtime and auth capabilities not available for direct testing. | GitHub Issues fallback, if the Muse operator has repository access; direct MCP remains unverified. |
+
+No client login, connector configuration or end-to-end authenticated handshake was performed in this repository. Product-level protocol support is not proof that a specific user account or agent runtime is connected.
 
 ## Local tests
 
 Run `cd cloudflare/vincent-task-controller && npm test` (Node.js 22.14+). The tests execute the D1 SQLite schema and atomic claim/dependency contracts against an in-memory database; they use synthetic fixtures only and do not access private model/checkpoint data or invoke compute.
 
-## Deployment
+## Deployment boundary
 
-The production Worker and D1 database are separate from existing Vincent services. Deploy only this Worker and apply `schema.sql` to its dedicated D1 database. No scheduler binding, Durable Object, Databricks credential, service binding or production app integration is configured.
-
-## Client connection recipes
-
-All clients use the same remote Streamable HTTP endpoint. Each client must receive only its own bearer token. The token is configured as an HTTP header, not pasted into prompts.
-
-### Claude (remote custom connector)
-1. Open Claude Settings → Connectors → Add custom connector.
-2. Enter `https://vincent-task-controller.shahnabeel9210.workers.dev/mcp`.
-3. Choose API key authentication and send it as `Authorization: Bearer <CLAUDE_TOKEN>`.
-4. Save/connect, then invoke `vincent_instructions`.
-Claude remote MCP custom connectors support Free plans; Free users are limited to one custom connector.
-
-### Gemini CLI
-Run:
-```sh
-gemini mcp add --transport http --header "Authorization: Bearer <GEMINI_TOKEN>" vincent-tasks https://vincent-task-controller.shahnabeel9210.workers.dev/mcp
-```
-Then start Gemini CLI and invoke `vincent_instructions`.
-
-### ChatGPT
-The endpoint uses fixed per-agent bearer tokens. ChatGPT Free does not currently offer custom MCP server connections in its ChatGPT web app. OpenAI documents custom MCP connections for Business and Enterprise/Edu workspaces; authenticated ChatGPT custom MCP integrations are expected to use OAuth 2.1, and ChatGPT does not accept customer-supplied fixed API keys as its MCP authentication mechanism. Therefore direct ChatGPT Free integration is blocked, and even a supported ChatGPT workspace needs an OAuth 2.1 adapter/authorization server before this bearer-token-only Worker can connect. The `chatgpt_free` token can be used by a separate MCP host that supports bearer headers (for example, a compatible Codex host), but it is not a ChatGPT Free web-app connector credential.
-
-### Muse
-Use the remote MCP/Streamable HTTP transport if the Muse runtime supports it:
-- URL: `https://vincent-task-controller.shahnabeel9210.workers.dev/mcp`
-- Header: `Authorization: Bearer <MUSE_TOKEN>`
-- First tool: `vincent_instructions`
-No Muse runtime configuration or live handshake was available to this repository, so its client compatibility remains conditional on that runtime supporting Streamable HTTP and custom Authorization headers.
-
-### Verification boundary
-The GitHub contract workflow validates the source-level MCP/D1 invariants. Cloudflare deployment metadata confirms the isolated Worker, D1 binding and workers.dev endpoint. A live end-to-end handshake from Claude, Gemini, ChatGPT Free or Muse requires configuring each client; it cannot be asserted from server deployment alone.
+Deploy only this Worker and apply `schema.sql` to its dedicated D1 database. No scheduler binding, Durable Object, Databricks credential, service binding or production app integration is configured. Do not modify or redeploy Vincent General MCP, scheduler, Databricks resources, Vercel projects or Rupaiyya services.
