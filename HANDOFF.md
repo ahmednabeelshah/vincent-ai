@@ -1,3 +1,10 @@
+## Task Controller Worker deployment — 2026-12-19 IST
+
+- Deployed the reviewed branch source to `vincent-task-controller` only. Cloudflare upload succeeded at 2026-12-19T15:16:33.869582Z; deployed version `83cf9e7a-d96e-44b8-a709-0e53a39e7f6b` is serving 100% under deployment `2ab3c6b6-1cdd-49bf-8162-03f520315c7e`.
+- Preserved the dedicated D1 binding, standard usage model, compatibility date, logs enabled and traces disabled. No Auth0 task audience/client mapping was configured, so the deployed Worker remains in legacy bearer mode for tool calls; all five previously exposed bearer tokens are revoked. Unauthenticated `initialize` now works for protocol negotiation; authenticated tool access remains unavailable until Auth0 setup.
+- This is an isolated Task Controller deployment. Vincent General MCP, Databricks, scheduler, Vercel, Rupaiyya, production routes and paid compute were not changed.
+- A push-triggered contract + external smoke workflow should now run against the deployed version. Confirm Cloudflare request logs and a workflow result before marking external health/MCP initialize verification complete.
+
 ## Latest Task Controller state — 2026-12-19 IST
 
 - D1 rotation independently rechecked: zero of the five old token hashes match any agent row; five enabled agents still have five unique 64-character SHA-256 hashes. Replacement bearer plaintext was not retained or shared. Do not re-enable the previous hashes.
