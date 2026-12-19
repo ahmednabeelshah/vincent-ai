@@ -1,3 +1,11 @@
+## Owner directive — initial phase bounded cycles (2026-12-19 IST)
+
+Supersedes only the prior removal of the public research-cycle time boundary: external cron owner-set to 15 minutes; public research target 10–12 minutes (11-minute cooperative research deadline), 15-minute GitHub cycle job timeout including setup and finalization. Save each completed trial, preserve optimizer/checkpoint continuity, serialize runs, defer longer research. No daily experiment or native attempt cap reinstated. Native Databricks execution unchanged. Runtime verification pending.
+
+## Owner directive — remove artificial research throughput caps (2026-12-19 IST)
+
+No artificial daily public experiment or training-time cap, fixed experiments-per-run count, custom research-cycle time boundary, or native CPU daily attempt cap. Preserve actual provider quotas/terms, free-only cost admission, scientifically justified individual experiment definitions, exact source reviews and time-limited owner authorization, one active native CPU execution lease, duplicate prevention, unknown-submission holds, private checkpoint/optimizer custody, and production/promotion isolation. A completed eligible native job may be followed on the next controller tick by a distinct eligible reviewed translation; never force a failed or unqualified result into native training. Public Actions remain repository-related non-sensitive research and not unrestricted paid or private training; stop on provider quota or owner pause. No artificial limit additions without owner approval. Provider limits, safety gates and authorization expiry are not throughput caps.
+
 # Vincent AI operating rules
 
 ## Permanent GitHub CPU memory profile — 2026-12-16
@@ -26,3 +34,6 @@ Only a materially changed, explicitly owner-approved application release from ex
 
 For every normal ChatGPT Vincent research/training task, automatically read the current owner-authorized private checkpoint repository's [README](https://github.com/ahmednabeelshah/vincent-checkpoints/blob/main/README.md) through the GitHub connector before requesting any files. It is the controlling version/custody and runtime-recovery handoff, superseding old pending-transfer instructions. The current trained checkpoint is already published privately and its ZIP copies are already in the owner's ChatGPT Library. Discover the existing native Library files by name, materialize them with actual returned file IDs into the local runtime, and verify against the pinned immutable release before reconstruction. Never ask the owner to upload the same files again, use Termux again, return to Drive or repeat OAuth consent. No private data, account-specific file identifiers, signed URLs or credentials belong in this public repo. If Library access is unavailable, report the exact limitation rather than pretending direct binary retrieval works. Preserve existing source pins, native architecture, resource/cost gates, deployment isolation and test requirements. Do not start GitHub Actions or Databricks jobs merely to retrieve the existing checkpoint. Library recovery was demonstrated at expected file sizes; recheck checksums in each fresh runtime. This is an automatic agent procedure, not a guarantee of persistent filesystem or provider tool availability.
 
+
+## Agentic repair isolated branch
+Proposal-only. No autonomous patch application, real shell execution, deployment, private checkpoint access in public CI, or modifications to existing neural research branches. Trusted verification required. Public synthetic results are not model accuracy.

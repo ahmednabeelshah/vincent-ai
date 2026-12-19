@@ -132,3 +132,6 @@ Lessons for the no-clone variant:
 | 2026-12-07 | scratch reconstruction of cdacf94 sources (torch 2.15 CPU, scipy, sympy) | `tests/test_ws_mathaudit.py`: 32 passed, 1 warning (float() on a requires_grad tensor in `dml_loss`). Only the audited modules were present; `vincent.verifiers` and `vincent.evalab.tasks` were stubbed. |
 | 2026-12-07 | scratch trees with the real training dependencies (torch CPU) | `test_ws_improve.py` + `test_ws_improve_engine.py`: 21 passed. `test_ws_algolab.py`: 33 passed. `test_ws_merge.py`: 15 passed. `test_ws_memory.py`: 16 passed. |
 | 2026-12-07 | claude/admiring-hypatia-iloc4j (full suite) | NOT yet run on a complete checkout of the integration branch. |
+
+## 2026-12-19 — Isolated agentic self-correction pilot
+New opt-in proposal-only repair engine, public synthetic test fixture and CPU workflow. See docs/research/agentic_self_correction.md. No weights/checkpoints modified; no promotion. Await actual reviewed CPU test receipts.
