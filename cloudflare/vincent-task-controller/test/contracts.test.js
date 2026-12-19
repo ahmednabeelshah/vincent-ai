@@ -83,3 +83,22 @@ test("plaintext bearer tokens are not part of the D1 agent schema",()=> {
   assert.match(schema,/token_sha256 TEXT NOT NULL UNIQUE/);
   assert.doesNotMatch(schema,/api_key TEXT|bearer_token TEXT|plaintext_token/i);
 });
+
+test("MCP initialize is public but protected tool discovery remains authenticated",()=> {
+  const source=fs.readFileSync(new URL("../src/index.js",import.meta.url),"utf8");
+  const init=source.indexOf('message.method==="initialize" && Object.hasOwn(message,"id")');
+  const auth=source.indexOf("authenticate(request,env.DB)",init);
+  const denial=source.indexOf('if (!agent) return json({error:"unauthorized"}',auth);
+  assert.ok(init>=0 && auth>init && denial>auth);
+});
+test("external smoke workflow uses a browser-like user agent and checks MCP initialize",()=> {
+  const workflow=fs.readFileSync(new URL("../../../../.github/workflows/vincent-task-controller.yml",import.meta.url),"utf8");
+  assert.match(workflow,/VincentTaskControllerHealth/);
+  assert.match(workflow,/method":"initialize/);
+  assert.match(workflow,/unauthenticated tool denial/);
+});
+test("GitHub fallback documents its separation from the D1 ledger",()=> {
+  const fallback=fs.readFileSync(new URL("../../../../docs/VINCENT_TASK_CONTROLLER_GITHUB_FALLBACK.md",import.meta.url),"utf8");
+  assert.match(fallback,/does not silently sync with the D1 task ledger/);
+  assert.match(fallback,/five-active-task limit manually/);
+});
