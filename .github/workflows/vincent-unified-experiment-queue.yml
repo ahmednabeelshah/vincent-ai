@@ -1,10 +1,11 @@
 name: Vincent Unified continuous research
 on:
   push:
-    branches: [research/continuous-controller-20261219, main]
+    branches: [research/continuous-evolution-20261219, main]
     paths:
-      - 'scripts/vincent_continuous.py'
-      - 'tests/test_vincent_continuous.py'
+      - 'scripts/vincent_evolution.py'
+      - 'scripts/vincent_evolution_runner.py'
+      - 'tests/test_vincent_evolution.py'
       - '.github/workflows/vincent-unified-experiment-queue.yml'
   workflow_dispatch:
 permissions:
@@ -12,11 +13,15 @@ permissions:
 concurrency:
   group: vincent-unified-continuous-${{ github.ref }}
   cancel-in-progress: false
+env:
+  OPENBLAS_NUM_THREADS: "2"
+  OMP_NUM_THREADS: "2"
+  VINCENT_CPU_PROFILE: github-public
 jobs:
   contracts:
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -25,14 +30,16 @@ jobs:
           submodules: false
       - run: |
           python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
-          python3 -m unittest discover -s tests -p test_vincent_continuous.py -v
+          python3 -m venv /tmp/vincent-public
+          /tmp/vincent-public/bin/pip install --disable-pip-version-check numpy==2.2.6
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_evolution.py' -v
   cycle:
-    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || needs.contracts.result == 'success')
+    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || needs.contracts.result == 'success')
     needs: contracts
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 12
     permissions:
-      contents: read
+      contents: write
       issues: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -40,8 +47,11 @@ jobs:
           persist-credentials: false
           lfs: false
           submodules: false
-      - run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
-      - name: Select, train, evaluate and record one bounded public experiment
+      - run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python3 -m venv /tmp/vincent-public
+          /tmp/vincent-public/bin/pip install --disable-pip-version-check numpy==2.2.6
+      - name: Run bounded adaptive neural campaign, save every completed trial
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -m scripts.vincent_continuous
+        run: /tmp/vincent-public/bin/python -m scripts.vincent_evolution_runner
