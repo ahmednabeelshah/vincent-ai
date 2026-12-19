@@ -1,0 +1,2 @@
+{"id": "001-retrieval", "stage": "retrieval", "timeout_minutes": 90,
+ "args": ["--workers", "4", "--fetch-big", "--hash-shard", "model-00001-of-00241.safetensors", "--probe-expert", "7"]}

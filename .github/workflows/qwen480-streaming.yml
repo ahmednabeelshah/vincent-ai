@@ -18,6 +18,9 @@ jobs:
   unit:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -34,7 +37,16 @@ jobs:
         run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
       - name: Tiny-model parity tests against official transformers
         working-directory: experiments/qwen480
-        run: ../../.venv/bin/python -m pytest -q tests
+        shell: bash
+        run: ../../.venv/bin/python -m pytest -q tests 2>&1 | tee ../../pytest.log
+      - name: Post unit receipt
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          { echo "Q480 unit tests run ${GITHUB_RUN_ID} sha ${GITHUB_SHA:0:12} status ${JOB_STATUS}"; echo; echo '```'; tail -n 25 pytest.log 2>/dev/null; echo '```'; } > body.md
+          gh issue comment 19 --body-file body.md || true
   plan:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
