@@ -167,3 +167,15 @@ Continued from `da923cb`. Resolved review defects: actual read-only 617M parent 
 ## Independent audit — 2026-12-19
 
 Read docs/research/independent_integration_audit.md and configs/independent_integration_source_comparison.json. Native inventory run 923476147549780 shows exact 617,426,443 semantic coefficients (73,586,059 registered FP32 + 543,840,384 frozen INT8), not 73M total. Full-graph train-only run 815314181418037 eight steps, two-step parity, no acceptance/candidate. Repaired adapter, checkpoint interchange and native hold; CI first failure 50493521420 corrected at f5559eb8465f38572e7e5e73d6035a47b7b6a959. Reconnect MCP read scope if available; no native submission, merge, production or authorization changes. Preserve agent branches. Follow final receipt in audit report; CI success is not native validation.
+
+
+## Independent integration audit — final verified handoff (2026-12-19 19:50 IST)
+
+- Isolated branch: `research/independent-integration-audit-20261219`; base `main@09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f`; no merge.
+- Latest tested code head: `8bf4cdfb33165c62b1d76083c3c7a349bc3e12ab`.
+- Public CPU CI run **50494047752**: SUCCESS; **69 passed, 0 failed, 0 skipped**; artifact `independent-integration-tests`, SHA-256 `ef2f593125561e046b12ee0538f10c964e705a7af4b4a433d09f274e01bfb896`.
+- Audit report updated in commit `418812b75f4b6cd216f6652de07d782b67f20bfc`; it records current Claude/Gemini source-head comparisons and read-only Databricks capability status.
+- Parameter inventory: 617,426,443 semantic coefficients = 73,586,059 registered FP32 + 543,840,384 frozen INT8; quantization scales excluded. This is inventory, not trainable count or evidence all coefficients were optimized. Existing eight-step native train-only receipt updated 5/13 fit, 2/9 calibration, 0/2 generated exact answers before/after; no acceptance, candidate or promotion.
+- Databricks OAuth/read-only status probe now succeeds. Native standing policy is still invalid and six attestations are missing; no workload was registered or submitted. Free CPU route `research-cpu-v1` is distinct from generic `research-v1`. Do not infer execution authorization from read capability.
+- Cloudflare connector authenticated; no deployed Worker inspected or modified. No authorization, scheduler, live service, deployment, or production change.
+- Keep Claude/Codex/Gemini/Muse source branches read-only. Do not merge, deploy, submit Databricks, access private checkpoint bytes from public CI, repeat the completed native diagnostic, or promote a model.
