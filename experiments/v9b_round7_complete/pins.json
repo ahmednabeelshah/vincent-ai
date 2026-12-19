@@ -1,0 +1,15 @@
+{
+  "source_commit": "453ea2fa12756f00f5e40b0d58a2216a8e20d9a2",
+  "additional_original_blobs": {
+    "risk": "fed66ab8e04cb896d073889739d25b4967c6e03b",
+    "research": "04ee2a0dd62ece30b7e3d2bbd6158d8c2b033943",
+    "micro": "1c64c1a13f449e5d078fa05244cfd3eda154844d",
+    "scanner": "dceb4636042a04e84fb7fd49686e1122aecb2e03",
+    "rupaiyya_ref": "3f1a25aed4242f9a401ccfa40f70923f24f5b8d2",
+    "real_audit": "ec1330d0ef37e297145bb18bef74722151e3a931",
+    "real_items_v2": "0bfb53d7a45d8c83d148113dcb0e4c6cdf535e83"
+  },
+  "adaptations": {
+    "real_items_v2.py": "Only imports redirected to pinned local core/real_audit; no call to build or supervision_rows."
+  }
+}

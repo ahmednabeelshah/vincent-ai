@@ -1,0 +1,83 @@
+{
+  "V9B_same_correct_set_as_V7": true,
+  "initial_exact_repeats": 0,
+  "initial_payload_hashes": 68,
+  "kinds": {
+    "kimi_situ_expert": 6,
+    "linear_projection_slice": 40,
+    "swiglu_expert": 10
+  },
+  "other_V7_V8_V9": {
+    "000": 152,
+    "001": 0,
+    "010": 0,
+    "011": 0,
+    "100": 4,
+    "101": 0,
+    "110": 0,
+    "111": 0
+  },
+  "overall": [
+    {
+      "regressions_vs_v7": 10,
+      "tested": 176,
+      "v3_correct": 9,
+      "v3_regressions_remaining": 7,
+      "v3_to_v7_regressions_recovered": 2,
+      "v7_correct": 12,
+      "v8_correct": 9,
+      "v8_parsed": 163,
+      "wins_vs_v7": 7
+    },
+    {
+      "regressions_vs_v7": 8,
+      "regressions_vs_v8": 1,
+      "tested": 176,
+      "v7_correct": 12,
+      "v8_correct": 9,
+      "v9_correct": 10,
+      "wins_vs_v7": 6,
+      "wins_vs_v8": 2
+    },
+    {
+      "regressions_vs_v7": 0,
+      "regressions_vs_v8": 7,
+      "regressions_vs_v9": 6,
+      "tested": 176,
+      "v7_correct": 12,
+      "v8_correct": 9,
+      "v9_correct": 10,
+      "v9b_correct": 12,
+      "wins_vs_v7": 0,
+      "wins_vs_v8": 10,
+      "wins_vs_v9": 8
+    }
+  ],
+  "run_ids": [
+    326076677643233,
+    1053047541403595,
+    751481939634951
+  ],
+  "scanner_V7_V8_V9": {
+    "000": 5,
+    "001": 0,
+    "010": 1,
+    "011": 6,
+    "100": 4,
+    "101": 2,
+    "110": 0,
+    "111": 2
+  },
+  "sha256": {
+    "ALL_PEER_CPU_LIVE_RECEIPT.json": "d5746fc90f0b4bf40759884835784050bf0a7096622a9d7995e005e041cef737",
+    "V8_PROGRESSIVE_LIVE_RECEIPT.json": "251ebb44fec158f97e9525bfca36d65926fc4c42ff0b9890a79b741a77c6c9fd",
+    "V9B_RECOVERY_LIVE_RECEIPT.json": "afe20569cb55d7ed5ba48d86dd1392fc6ac0b6a4ee0efdbd5376b71f1596fc43",
+    "V9_RETENTION_LIVE_RECEIPT.json": "12ecd7b278fd7e2d1b62dd879753225b66eed5b3a93e68e0c83f7720a4969481"
+  },
+  "source_commit": "9cebba0f01625e2cf1c9b27747298506d160af6e",
+  "waves": {
+    "V8": 18,
+    "V9": 9,
+    "initial": 29
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "run_id": 1087439373494087,
+  "state": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS"
+  },
+  "source": "c32e941bfec26bae657caca576ee339adf5e7a37",
+  "report": "AUTONOMOUS_SCOPED_ACTUAL_CONTINUATION_COMPLETE",
+  "metrics": {
+    "acceptance_opened": false,
+    "actual_model": true,
+    "checkpoint_bytes": 104158,
+    "elapsed_s": 67.084741872,
+    "full_parameters": 617426443,
+    "next_update_exact": true,
+    "optimizer_steps": 3,
+    "parent_unchanged": true,
+    "peak_child_rss_bytes": 3339055104,
+    "peak_rss_bytes": 3339055104,
+    "persistent_candidate": false,
+    "phases": [
+      {
+        "acceptance_opened": false,
+        "actual_model": true,
+        "checkpoint_bytes": 104158,
+        "elapsed_s": 25.99637610100001,
+        "full_parameters": 617426443,
+        "logical_tensors": 520,
+        "optimizer_steps": 2,
+        "parent_unchanged": true,
+        "peak_rss_bytes": 3204784128,
+        "persistent_candidate": false,
+        "referenced_tensors": 520,
+        "remote_bytes_written": 0,
+        "scientific_admission": false,
+        "stored_tensors": 2,
+        "synthetic_stress_only": true,
+        "threads": 4,
+        "trainable_coefficients": 1024
+      },
+      {
+        "acceptance_opened": false,
+        "actual_model": true,
+        "checkpoint_bytes": 104158,
+        "clocks_exact": true,
+        "continued_state_exact": true,
+        "elapsed_s": 14.746726061000004,
+        "full_parameters": 617426443,
+        "logical_tensors": 520,
+        "moments_exact": true,
+        "next_update_exact": true,
+        "optimizer_steps": 1,
+        "parent_unchanged": true,
+        "peak_rss_bytes": 3339055104,
+        "persistent_candidate": false,
+        "remote_bytes_written": 0,
+        "rng_exact": true,
+        "scientific_admission": false,
+        "synthetic_stress_only": true,
+        "threads": 4,
+        "trainable_coefficients": 1024,
+        "weights_exact": true
+      }
+    ],
+    "promotion_allowed": false,
+    "referenced_tensors": 520,
+    "remote_bytes_written": 0,
+    "scientific_admission": false,
+    "source_files_verified": 102,
+    "stored_tensors": 2,
+    "synthetic_stress_only": true,
+    "trainable_coefficients": 1024,
+    "weights_moments_clocks_rng_exact": true
+  },
+  "settings": {
+    "cpu_only": true,
+    "quota_signal": false,
+    "task_execution_ms": 91000
+  }
+}

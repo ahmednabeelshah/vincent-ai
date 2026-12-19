@@ -1,0 +1,36 @@
+{
+  "run_id": 122543813282208,
+  "state": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS"
+  },
+  "source": "4dab3751a9110d6deabc3468ff606ec879449e8b",
+  "report": "AUTONOMOUS_STORAGE_INVENTORY_COMPLETE",
+  "metrics": {
+    "actual_model_read": false,
+    "backup_repo_push_metadata": true,
+    "backup_repo_read_verified": true,
+    "cas_namespace_exists": false,
+    "elapsed_s": 6.860350041000004,
+    "hard_no_paid_transfer_proven": false,
+    "independent_verifier_proven": false,
+    "optimizer_steps": 0,
+    "parent_all_files_visible": true,
+    "parent_file_count": 11,
+    "parent_manifest_matches": true,
+    "parent_total_file_bytes": 839101658,
+    "pinned_release_asset_bytes": 872249716,
+    "pinned_release_immutable": true,
+    "promotion_allowed": false,
+    "remote_bytes_written": 0,
+    "remote_quota_verified": false,
+    "scratch_free_bytes": 69321707520,
+    "volume_metadata_read": true,
+    "volume_visible": true
+  },
+  "settings": {
+    "cpu_only": true,
+    "quota_signal": false,
+    "task_execution_ms": 12000
+  }
+}

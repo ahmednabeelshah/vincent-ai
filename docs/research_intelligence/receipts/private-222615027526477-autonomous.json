@@ -1,0 +1,38 @@
+{
+  "run_id": 222615027526477,
+  "state": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS"
+  },
+  "source": "3a378b1c027e8d6e5974e7591653514899a9191b",
+  "review_run": 50424199879,
+  "contract_run": 50424199834,
+  "review_digest": "896413e505f561c236d700ff2b058b6a1ac9becc6b6bd9a45b21695b78fe3b0d",
+  "report": "AUTONOMOUS_COLD_RECOVERY_METADATA_COMPLETE",
+  "metrics": {
+    "acceptance_opened": false,
+    "actual_checkpoint_transferred": false,
+    "actual_model": false,
+    "backup_scope_acl_visible": false,
+    "bytes_readback": 65536,
+    "cold_read_exact": true,
+    "elapsed_s": 3.482937660999994,
+    "immutable_fixture_verified": true,
+    "independent_verifier_proven": false,
+    "optimizer_steps": 0,
+    "original_release_metadata_unchanged": true,
+    "paid_transfer_guarantee": false,
+    "previous_fixture_release_id": 488580294,
+    "promotion_allowed": false,
+    "remote_bytes_written": 0,
+    "scientific_admission": false,
+    "synthetic_only": true
+  },
+  "settings": {
+    "cpu_only": true,
+    "paid_compute": false,
+    "quota_signal": false,
+    "task_execution_ms": 9000
+  },
+  "notes": "Grant-key inventory fields were omitted by the bounded connector report. No conclusion on grant presence; backup scope ACL visibility false. No private-model or acceptance access, paid compute, remote writes or full transfer budget proof."
+}

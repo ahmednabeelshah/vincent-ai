@@ -1,0 +1,22 @@
+{
+  "recovery_source": "6db5c58ba9934ed15349f58e2bb8966a5efaa049",
+  "files": {
+    "bridge/github_journal.py": "3c93608add19cef673034122fddd62fd5567abca",
+    "bridge/checkpoint_custody.py": "1818bf7bcb0f61ede809cb3e9e21a7aaf92338c6",
+    "bridge/private_v9b_bundle.py": "2a8632fdd55208c8a86c74d3fdd5b7c4f7a4c4d4",
+    "experiments/v9b_engine/checkpoint.py": "85638d969674011daa047a3fe00fbfefe9402279",
+    "experiments/v9b_engine/durable_fit.py": "db8b0cb224c7777a2c71520bcc5f5f3b422fc5c2",
+    "experiments/v9b_engine/optimizer.py": "ef3adcac0f3c616e14200828917ca9bc99cf1830",
+    "experiments/v9b_round5/learning.py": "a62fcc3789f523866bf31880419fe5d4291417f5",
+    "experiments/v9b_engine/workload.py": "d6045094f6151f490a06c36fee6eec6ca3073067",
+    "experiments/v9b_engine/resources.py": "e7d6cb7f1cc3de06b197536e09b62715bf686f8b",
+    "experiments/v9b_engine/objective.py": "f88663b72e49f1ea7a2fe22b16da19fd934f81da",
+    "experiments/v9b_engine/remat.py": "eaf267c2ab273434e893786e324772934251bf70",
+    "experiments/v9b_next/requirements.lock": "2473160852fc3d304c1e2b9b8d0e30a44a9c4c93",
+    "vincent/neural_fusion/expanded_fusion.py": "4a9e863115766f34bdee95b14a821bebe194781d",
+    "vincent/neural_fusion/vincent_native/alignment_and_compression.py": "7478ad55010a0709c64d992b6e810fbd67ca297f",
+    "vincent/neural_fusion/vincent_native/tokenizer.py": "5ec874f16d40e32a61a50b8f7fbd28362657ff77",
+    "vincent/neural_fusion/vincent_native/architecture.py": "99de2137443076c93b834db8984ec4db686faebd",
+    "vincent/neural_fusion/paired_checkpoint_eval.py": "495cc45ef80216930edcd811817883169e6f072f"
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "actual_model": true,
+  "scope": "private_actual_native_content_history_zero_update_engineering",
+  "run_id": 697849198775270,
+  "job_id": 10967164923369,
+  "task_run_id": 621810098206578,
+  "head_sha": "e49f452d9d43d9bfbf189ab36a81258101d4fd03",
+  "review_ci": 50213594273,
+  "review_digest": "33719bd5ca80d8163e0886fe95ea9449aaa086cad369dd8b4665abb2f11aef7d",
+  "provider_state": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS"
+  },
+  "application_status": "UNIFIED_CONTENT_ACTUAL_ENGINEERING_COMPLETE",
+  "provider_elapsed_seconds": 80.46,
+  "task_execution_ms": 68000,
+  "free_cpu_admission": true,
+  "paid_compute": false,
+  "quota_signal": false,
+  "quality_claim_allowed": false,
+  "promotion_allowed": false,
+  "metrics": {
+    "acceptance_opened": false,
+    "actual_model": true,
+    "cpu_threads": 4,
+    "disabled_bitwise": true,
+    "elapsed_s": 46.018328451,
+    "extension_parameters": 16642,
+    "initial_enabled_bitwise": true,
+    "native_cache_contract": [
+      {
+        "decode_s": 1.0557066599999985,
+        "max_abs_logit_error": 0.00000667572021484375,
+        "memory_cache_bytes": 3120,
+        "peak_cache_bytes": 39984,
+        "prefill_s": 0.7201197829999728,
+        "prefix": 8,
+        "reference_s": 2.812238242000035,
+        "single_stream": true,
+        "steps": 4
+      },
+      {
+        "decode_s": 1.143567376999954,
+        "max_abs_logit_error": 0.0000057220458984375,
+        "memory_cache_bytes": 4160,
+        "peak_cache_bytes": 53312,
+        "prefill_s": 0.6413558250000051,
+        "prefix": 12,
+        "reference_s": 3.260381493000125,
+        "single_stream": true,
+        "steps": 4
+      }
+    ],
+    "optimizer_steps": 0,
+    "parent_banks": 27,
+    "parent_blocks": 56,
+    "parent_unchanged": true,
+    "peak_rss_bytes": 2402709504,
+    "persistent_candidate": false,
+    "promotion_allowed": false,
+    "quality_claim_allowed": false,
+    "restore_s": 3.5270081070000288,
+    "source_files_verified": 70
+  },
+  "cache_path_derived_timings": [
+    {
+      "prefix": 8,
+      "steps": 4,
+      "reference_s": 2.812238242000035,
+      "cached_prefill_plus_decode_s": 1.7758264429999713,
+      "speedup": 1.5836222357682734,
+      "max_abs_logit_error": 0.00000667572021484375
+    },
+    {
+      "prefix": 12,
+      "steps": 4,
+      "reference_s": 3.260381493000125,
+      "cached_prefill_plus_decode_s": 1.784923201999959,
+      "speedup": 1.826622842566534,
+      "max_abs_logit_error": 0.0000057220458984375
+    }
+  ],
+  "limitations": "Two single-stream prefixes, four argmax-equal reference-audited tokens per prefix, timings exclude mandatory reference audit overhead; no training or accuracy claim."
+}
