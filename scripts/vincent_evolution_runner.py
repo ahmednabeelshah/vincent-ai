@@ -12,6 +12,7 @@ from urllib.request import Request
 from scripts.vincent_controller import GitHub, Missing, require, REPO
 from scripts import vincent_evolution as ev
 from scripts import vincent_native_feedback as native_feedback
+from scripts import vincent_qwen_adviser as qwen_adviser
 
 BRANCH="research/vincent-public-evolution-state"
 FILE="research_state/public_evolution.json"
@@ -243,6 +244,17 @@ def main():
         if not verify_issue(api) or time.monotonic()+12>=deadline:break
         serial=s["total"]+1
         op=ev.select(s["stats"],serial)
+        advisory_enabled=os.environ.get("VINCENT_QWEN_ADVISER")=="1"
+        # Persist the recommendation with a completed trial, then consume it only on
+        # the next sequence. Interrupted trials retain their deterministic selection.
+        if advisory_enabled and s["batch"]:
+            previous=s["batch"][-1]
+            if previous["sequence"]==serial-1:
+                op=qwen_adviser.reviewed_choice(s["stats"],op,previous.get("qwen_advice"))
+        advice=None
+        if advisory_enabled and s["run_trials"]==0 and time.monotonic()+60<deadline:
+            advice=qwen_adviser.advise(s["stats"],deadline=min(deadline-25,time.monotonic()+35))
+            print("QWEN_ADVISER",json.dumps(advice,sort_keys=True),flush=True)
         champion=ev.Model.unpack(s["champion"])
         t=time.monotonic()
         try:
@@ -256,6 +268,7 @@ def main():
             s["day_seconds"]+=elapsed
             print("TIME_BOUND_REACHED_BEFORE_COMPLETE_TRIAL",flush=True)
             break
+        if advice is not None: row["qwen_advice"]=advice
         record(s,row,candidate,elapsed)
         store.save(s)
         print(json.dumps(row,sort_keys=True),flush=True)

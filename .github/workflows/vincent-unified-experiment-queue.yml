@@ -1,9 +1,11 @@
 name: Vincent Unified continuous research
 on:
   push:
-    branches: [research/continuous-evolution-20261219, main]
+    branches: [research/continuous-evolution-20261219, research/qwen4-max-free-20261219, main]
     paths:
       - 'scripts/vincent_evolution.py'
+      - 'scripts/vincent_qwen_adviser.py'
+      - 'tests/test_vincent_qwen_adviser.py'
       - 'scripts/vincent_evolution_runner.py'
       - 'scripts/vincent_native_feedback.py'
       - 'tests/test_vincent_native_feedback.py'
@@ -36,6 +38,24 @@ jobs:
           /tmp/vincent-public/bin/pip install --disable-pip-version-check numpy==2.2.6
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_evolution.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_feedback.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_qwen_adviser.py' -v
+  qwen-live-probe:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/research/qwen4-max-free-20261219'
+    needs: contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Verify exact free Qwen4-Max with public synthetic input only
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python3 -m scripts.vincent_qwen_adviser
   cycle:
     if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || needs.contracts.result == 'success')
     needs: contracts
@@ -57,6 +77,8 @@ jobs:
       - name: Run bounded adaptive neural campaign, save every completed trial
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          VINCENT_QWEN_ADVISER: '1'
         run: /tmp/vincent-public/bin/python -m scripts.vincent_evolution_runner
       - name: Sync public native numerical feedback
         if: always()
