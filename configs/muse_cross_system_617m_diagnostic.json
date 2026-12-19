@@ -1,0 +1,41 @@
+{
+  "branch": "research/native-617m-migration-20261219",
+  "checkpoint_manifest_sha256": "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661",
+  "native_invariants": {
+    "dataset_registrations": 29,
+    "expansion_blocks": 56,
+    "neural_banks": 27,
+    "parameters": 617426443
+  },
+  "schema": "vincent-muse-expanded-v9b-source-pins-v1",
+  "source_commit": "78e2a8737100381c79cdedae734e91402885389b",
+  "source_git_blob_sha1": {
+    "vincent/cross_system/adapters.py": "a4c9eb752b38bb199b6344e8f9a42bb08b4f4f0b",
+    "vincent/cross_system/config.py": "6c8398691be302ab8c3bcff96e23c4ad014410a1",
+    "vincent/cross_system/integration.py": "1695c739a43166c880613009d6fef9e744149f31",
+    "vincent/cross_system/validation.py": "5deff15810fa68b8ed6f0e72c30c38e4f701c710",
+    "vincent/cross_system/vendor/agents/adaptive_repair.py": "887adebb40dccc30ff9050c1998281019ccffb2d",
+    "vincent/cross_system/vendor/claude_unified/correction.py": "7b74257360248f7441b887e4adfbcbe6454ebe4e",
+    "vincent/cross_system/vendor/claude_unified/curate.py": "9b5d050809a0e0ae0566f88875cb53671914cc50",
+    "vincent/cross_system/vendor/claude_unified/promotion.py": "1abb6748885fa6f26dbab25b8a3baaa362415f2b",
+    "vincent/cross_system/vendor/claude_unified/provenance.py": "fe6b9b818d7e425a0be1ca2e2dd183d11344e661",
+    "vincent/cross_system/vendor/claude_unified/selfmod.py": "559db3958f5675cd5c35b3cbce67a09d76544729",
+    "vincent/cross_system/vendor/claude_unified/verification.py": "878096a0ea9a9ee1de52a4e30c83a3c989b46a15",
+    "vincent/cross_system/vendor/codex_adaptive/fusion.py": "84bb1f1c9fb4fad7d6a255d57f5c2475facceaee",
+    "vincent/cross_system/vendor/codex_adaptive/learning.py": "318ec680262e92172a67463766fff5e64233f137",
+    "vincent/cross_system/vendor/codex_adaptive/utilization.py": "c2f030b0f262624533fd4d99604a9fcb4243fdcd",
+    "vincent/cross_system/vendor/gemini_recursive/adaptive_compute.py": "5fb41dfe3668d2cc5369800aa33d0f7ee6fe5b67",
+    "vincent/cross_system/vendor/gemini_recursive/claude_bridge.py": "46a584502a5e31e3d50687e85fb715b9d3036265",
+    "vincent/cross_system/vendor/gemini_recursive/config.py": "fe9a2fa415b5f20fba4382118dd1d8e058ee7a7c",
+    "vincent/cross_system/vendor/gemini_recursive/recursive_core.py": "79e89d395c6970835836cd394f73229ef3312e79",
+    "vincent/cross_system/vendor/learning_core/cycle.py": "a84be01e2672feb605d455e0023adac76e866ab1",
+    "vincent/cross_system/vendor/learning_core/tasks.py": "8f4a75142191b13e73483c265be08999fa5d8ae4",
+    "vincent/neural_fusion/expanded_fusion.py": "4a9e863115766f34bdee95b14a821bebe194781d",
+    "vincent/neural_fusion/frontier_dataset_registry.json": "e1c3dcbcacc81023a90befb925d38d71aced6a67",
+    "vincent/neural_fusion/frontier_datasets.py": "060d6e26f737cb10ac558b4f243c8fc3b62caec4",
+    "vincent/neural_fusion/kimi_situ_expansion.py": "039f12bd30107ce2cf9cc460a9b199f0603abeda",
+    "vincent/neural_fusion/paired_checkpoint_eval.py": "495cc45ef80216930edcd811817883169e6f072f",
+    "vincent/neural_fusion/vincent_native/architecture.py": "9ce43296bc5aed2079195f5cfa48e44a90f42937",
+    "vincent/neural_fusion/vincent_native/tokenizer.py": "5ec874f16d40e32a61a50b8f7fbd28362657ff77"
+  }
+}
