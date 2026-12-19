@@ -1,10 +1,10 @@
-name: Vincent Unified bounded experiment execution
+name: Vincent Unified continuous research
 on:
   push:
-    branches: [research/unified-experiment-queue-20261217, main]
+    branches: [research/continuous-controller-20261219, main]
     paths:
-      - 'scripts/vincent_experiment_queue.py'
-      - 'tests/test_vincent_experiment_queue.py'
+      - 'scripts/vincent_continuous.py'
+      - 'tests/test_vincent_continuous.py'
       - '.github/workflows/vincent-unified-experiment-queue.yml'
   schedule:
     - cron: '2-59/5 * * * *'
@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: vincent-unified-experiment-queue
+  group: vincent-unified-continuous-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   contracts:
@@ -23,44 +23,27 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          lfs: false
+          submodules: false
       - run: |
           python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
-          python3 -m unittest discover -s tests -p test_vincent_experiment_queue.py -v
-  claim:
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+          python3 -m unittest discover -s tests -p test_vincent_continuous.py -v
+  cycle:
+    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || needs.contracts.result == 'success')
+    needs: contracts
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions:
       contents: read
       issues: write
-    outputs:
-      task: ${{ steps.claim.outputs.task }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          persist-credentials: false
-      - id: claim
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -m scripts.vincent_experiment_queue
-  execute:
-    needs: claim
-    if: needs.claim.outputs.task != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: 9f4d4cb5ab5efbe199f4c21e0766705df0b57420
           persist-credentials: false
           lfs: false
           submodules: false
-      - name: Execute one distinct reviewed public experiment
+      - run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Select, train, evaluate and record one bounded public experiment
         env:
-          TASK: ${{ needs.claim.outputs.task }}
-        run: |
-          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
-          case "$TASK" in clock-isolation|restart-parity|expansion-parity|capacity-envelope) ;; *) exit 1;; esac
-          python3 -m experiments.vincent_unified.queued_experiments "$TASK"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m scripts.vincent_continuous
