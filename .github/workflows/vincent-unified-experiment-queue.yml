@@ -6,8 +6,6 @@ on:
       - 'scripts/vincent_continuous.py'
       - 'tests/test_vincent_continuous.py'
       - '.github/workflows/vincent-unified-experiment-queue.yml'
-  schedule:
-    - cron: '2-59/5 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
