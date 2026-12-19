@@ -1,0 +1,50 @@
+name: Vincent supervised learning contracts
+on:
+  push:
+    branches: [research/vincent-supervised-learning]
+    paths:
+      - 'experiments/vincent_unified/supervised*.py'
+      - 'tests/test_supervised_learning.py'
+      - 'notebooks/research/cpu_supervised_learning.py'
+      - '.github/workflows/vincent-supervised-learning.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-supervised-learning
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      VINCENT_CPU_KERNEL_TESTS: '1'
+      CUDA_VISIBLE_DEVICES: ''
+      NUMBA_THREADING_LAYER: workqueue
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify isolation and locked CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Native tokenizer, rank kernels and bounded hashes
+        run: python -m unittest -v experiments.v9b_programs.test_cpu_tokenizer_contract
+      - name: Adaptive campaign and evaluator contracts
+        run: |
+          python - <<'PY'
+          import unittest
+          from experiments.v9b_engine.resources import enter
+          enter(threads=2)
+          s=unittest.TestSuite([unittest.defaultTestLoader.discover('tests',pattern=p) for p in ('test_vincent_internal_evaluation.py','test_supervised_learning.py')])
+          assert s.countTestCases()==10
+          if not unittest.TextTestRunner(verbosity=2).run(s).wasSuccessful():raise SystemExit(1)
+          PY
