@@ -237,7 +237,7 @@ export default {
   if (message.method==="initialize" && Object.hasOwn(message,"id")) return json({jsonrpc:"2.0",id,result:{protocolVersion:DEFAULT_PROTOCOL,capabilities:{tools:{listChanged:false}},serverInfo:{name:"vincent-task-controller",version:VERSION}}});
   let agent;
   try { agent=await authenticate(request,env.DB,env); } catch { return json({error:"authentication_unavailable"},503); }
-  if (!agent) return json({error:"unauthorized"},401,{"www-authenticate":"Bearer"});
+  if (!agent) { const metadata=new URL("/.well-known/oauth-protected-resource",url.origin).toString(); const challenge=env.AUTH0_TASK_AUDIENCE?`Bearer resource_metadata="${metadata}"`:"Bearer"; return json({error:"unauthorized"},401,{"www-authenticate":challenge}); }
   if (!Object.hasOwn(message,"id")) return new Response(null,{status:202,headers:{"cache-control":"no-store"}});
   if (message.method==="ping") return json({jsonrpc:"2.0",id,result:{}});
   if (message.method==="tools/list") return json({jsonrpc:"2.0",id,result:{tools:tools.filter(t=>has(agent,scopeFor[t.name]))}});
