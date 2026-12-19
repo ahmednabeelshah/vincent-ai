@@ -1,0 +1,12 @@
+{
+  "repository": "ahmednabeelshah/vincent-ai",
+  "commit": "ee2067b9687fd3fc034e4854cb8910a8ad02e650",
+  "note": "The native Vincent model source lives only on the lab lineage, which has no common history with main. The learning-core and unified stage-2 code import it. This lock pins it by commit and verifies every file by git object hash, so a checkout of this branch can be reproduced without trusting the download.",
+  "trees": {
+    "vincent/neural_fusion": "68767ad028d488ef67b302560ea4a0c393db7d17"
+  },
+  "blobs": {
+    "experiments/v9b_r3/cpu_inference_bench.py": "ca4d04082613ed326cb56d5b3185dde6e0f7f263",
+    "experiments/v9b_r3/frozen_parent_diagnostic.py": "8db5828af4674512842d912d93e17773333c4a7e"
+  }
+}
