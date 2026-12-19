@@ -82,3 +82,30 @@ All 19 files in Muse's vendored source lock matched source Git *blob identities*
 ## Remaining scientific bottlenecks
 
 Measured: output exact-match still 0/2 in tiny full-graph learning diagnostic; former-frozen gradients possible; full training has high CPU/memory cost; recursion and combined arms lose matched controls; representation similarity can improve independently of answers. Hypotheses, not yet established: ineffective credit assignment, token/latent incompatibility, weak verified-answer supervision, bank redundancy, limited effective trainable scope and optimization interference. Disentangle with independent unseen exact-match, retention, OOD, matched CPU and checkpoint continuity. Avoid new parameters and new experiments until original native queue and review gates allow specifically authorized work.
+
+
+## Final independent audit verification — 2026-12-19 19:50 IST
+
+### Public CI evidence
+
+- Current audit branch head before this documentation update: `8bf4cdfb33165c62b1d76083c3c7a349bc3e12ab`.
+- GitHub Actions run **50494047752**, workflow `Independent integration audit regressions`, completed **SUCCESS** against that exact head.
+- Job `public-regressions`: all steps passed, including CPU admission, source reconstruction, mandatory regressions and artifact upload.
+- JUnit result: **69 passed, 0 failed, 0 skipped**. Sanitized artifact `independent-integration-tests`, SHA-256 `ef2f593125561e046b12ee0538f10c964e705a7af4b4a433d09f274e01bfb896`.
+- This is public CPU compatibility evidence only. No native weights were read, no Databricks workload submitted, and no actual-model quality claim is authorized.
+
+### Source pin refresh check
+
+The Claude unified branch advanced from `a9b35c24` to `f486f915492f96f3f8f202c423d3051dec8cd084` (five commits); changed files are documentation, queue registry, queue script and tests. No vendored executable source file changed. Gemini advanced from `cb52f2e9` to `28dbbfd3786f0d641d020ce5e19bbb6aeeccf88c` (one HANDOFF-only commit). Codex remains at `e15b41879a89d73a1938bf409f67b4f3b696b835`; native source remains at `11b6371320d340593e0b06bd3ea1bd15edc9ce4b`; learning-core remains at `a379b2e082c2e36018a102839096c38435df6ec8`. Existing source-lock pins remain valid for the executable files compared.
+
+### MCP / execution gate read-only probe
+
+- Databricks OAuth and read-only run-status access verified; visible probe run was terminal and no workload was registered.
+- Capabilities expose a distinct free-CPU route `research-cpu-v1` and a separate generic `research-v1` route. Do not confuse the generic GPU-labelled route with the CPU route.
+- Current connection probe reports `standing_policy_valid=false` and missing attestations: reviewed, CPU tests passed, runner ACL verified, free compute verified, legacy launches retired, inventory scope attested. No submission was attempted. The CPU route's capability description says generic standing-policy and checkpoint-claim flags do not gate that route, but exact reviewed source/CI and owner authorization still apply.
+- Cloudflare connector identity is authenticated. No deployed Worker was inspected or modified in this audit; no live authorization, scheduler, Worker or deployment settings were changed.
+- The historical MCP V2 read failure (`oauth_refresh_token_missing`) should be treated as superseded for Databricks read-only access by the successful current OAuth probe, not as proof that native execution is authorized.
+
+### Final disposition
+
+Public source reconstruction and compatibility regressions pass. The independent branch is not merged. Actual expanded V9B restore, optimizer/RNG/cursor continuity, native acceptance, and quality improvement remain **awaiting separately authorized native validation**. Preserve the private checkpoint and all source branches; do not repeat the already completed 8-step native train-only diagnostic.
