@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "controller_commit": "e50f19dbd117ed4f6a28d87b0ce74866a1440c1b",
+  "controller_ci": 50460950548,
+  "version": "0bb391ae-1880-47e2-a955-516cc9e6925e",
+  "deployment": "f89f9d02-a6e9-42a7-af3f-af6e8a902049",
+  "deployed_percent": 100,
+  "live_feedback": {
+    "schema": 1,
+    "observed_at_ms": 1797666326573,
+    "state": "RUNNING_OR_UNKNOWN",
+    "attempts_24h": 1,
+    "native_parameters": 617426443,
+    "paid_compute": false,
+    "mechanism": "curriculum"
+  },
+  "scheduled_event": {
+    "timestamp_ms": 1797666326679,
+    "outcome": "ok"
+  },
+  "alarm_event": {
+    "timestamp_ms": 1797666355172,
+    "outcome": "ok"
+  },
+  "active_native_run": {
+    "run_id": 1073412075936530,
+    "state": "RUNNING",
+    "run_duration_ms": 972723,
+    "task_execution_ms": 0,
+    "automatic_monitor": null,
+    "cpu_only": true,
+    "provider_quota_denied": false
+  },
+  "next_diagnostic": {
+    "commit": "9768cf1990231fb3e457f5b06d56845fcaaebc45",
+    "review_ci": 50460472664,
+    "fixture_ci": 50460472707,
+    "prepare_status": "HOLD_READINESS",
+    "active_count": 1,
+    "submitted": false
+  },
+  "native_accuracy_gain_verified": false,
+  "production_promotion": false
+}
