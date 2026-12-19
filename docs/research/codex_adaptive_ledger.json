@@ -86,9 +86,22 @@
   "public_ci": {
     "run_id": 50477733318,
     "run_url": "https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50477733318",
-    "status": "in_progress",
-    "conclusion": null,
-    "verified_head_sha": "aa8c494937c66e6c3e17bfae74066afe6c5da044"
+    "status": "completed",
+    "conclusion": "failure",
+    "verified_head_sha": "aa8c494937c66e6c3e17bfae74066afe6c5da044",
+    "tests": {
+      "passed": 26,
+      "failed": 2,
+      "reason": "Missing NumPy for native diagnostic tensor byte hashing; both failed before diagnostic execution",
+      "screen": "skipped"
+    },
+    "resource_admission": {
+      "cpu_count": 1,
+      "address_limit": 13354317414,
+      "available_bytes": 15710961664,
+      "torch": "2.5.1+cpu",
+      "python": "3.12.3"
+    }
   },
   "native_source_review": {
     "commit": "aa8c494937c66e6c3e17bfae74066afe6c5da044",
@@ -96,5 +109,9 @@
     "sha256": "c643dec237fcd060c2dc520bcfe52d32c67727db580d1c31eb375604e7b0a4af",
     "review_digest": "617d4a05302e90a3dffdf3bbea417f94ddf92591efc0c33bc83cad448fab1281",
     "scope": "module source hash only, not approved executable notebook or execution authorization"
+  },
+  "corrective_attempt": {
+    "status": "pending_push",
+    "changes": "Pin NumPy 1.26.4 and other resolved dependencies; exact verification in public admission process. No screening experiment executed in first run."
   }
 }

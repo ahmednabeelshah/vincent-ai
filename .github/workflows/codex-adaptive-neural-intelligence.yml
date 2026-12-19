@@ -7,6 +7,7 @@ on:
       - 'tests/test_codex_adaptive_*.py'
       - 'experiments/codex_adaptive_screen.py'
       - 'experiments/codex_adaptive_admission.py'
+      - 'experiments/codex_adaptive_requirements.lock'
       - '.github/workflows/codex-adaptive-neural-intelligence.yml'
 permissions:
   contents: read
@@ -38,8 +39,9 @@ jobs:
       - name: Install CPU-only research dependency
         run: |
           python3 -m venv /tmp/codex-adaptive
-          /tmp/codex-adaptive/bin/pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.5.1+cpu
-          /tmp/codex-adaptive/bin/pip install --disable-pip-version-check pytest==8.3.4
+          /tmp/codex-adaptive/bin/pip install --disable-pip-version-check --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.5.1+cpu
+          /tmp/codex-adaptive/bin/pip install --disable-pip-version-check --only-binary=:all: -r experiments/codex_adaptive_requirements.lock
+          /tmp/codex-adaptive/bin/pip check
           /tmp/codex-adaptive/bin/pip freeze
       - name: Independent deterministic engineering contracts
         run: /tmp/codex-adaptive/bin/python -m experiments.codex_adaptive_admission tests

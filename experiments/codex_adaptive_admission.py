@@ -93,8 +93,10 @@ def enter(threads=4, limit=None):
                       OMP_MAX_ACTIVE_LEVELS='1', OMP_DYNAMIC='FALSE', MKL_DYNAMIC='FALSE',
                       HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1')
     from importlib.metadata import version
-    for name, pin in (('torch','2.5.1+cpu'), ('pytest','8.3.4')):
+    for row in Path(__file__).with_name('codex_adaptive_requirements.lock').read_text().splitlines():
+        name,pin=row.split('==')
         require(version(name)==pin, f'wrong CPU package: {name}')
+    require(version('torch')=='2.5.1+cpu', 'wrong CPU torch package')
     import torch
     require(torch.version.cuda is None and torch.version.hip is None, 'CPU build required')
     torch.set_num_threads(threads)
