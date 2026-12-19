@@ -1,0 +1,275 @@
+{
+ "actual_model": false,
+ "aggregate": {
+  "arms": {
+   "fail_cell_fresh": {
+    "final_only_em": {
+     "deltas": [
+      -0.01,
+      0.05
+     ],
+     "mean": 0.02,
+     "retained": false
+    },
+    "max_cell_repeat": [
+     3.7,
+     2.88
+    ],
+    "process_em": {
+     "deltas": [
+      -0.0033,
+      0.0467
+     ],
+     "mean": 0.0217,
+     "retained": false
+    },
+    "seeds": [
+     0,
+     1
+    ],
+    "verified_pass_at_4": {
+     "deltas": [
+      -0.0133,
+      0.0233
+     ],
+     "mean": 0.005,
+     "retained": false
+    }
+   },
+   "frontier": {
+    "final_only_em": {
+     "deltas": [
+      0.005,
+      0.055,
+      -0.01,
+      0.0133
+     ],
+     "mean": 0.0158,
+     "retained": false
+    },
+    "max_cell_repeat": [
+     6.22,
+     7.1,
+     6.97,
+     4.82
+    ],
+    "process_em": {
+     "deltas": [
+      0.005,
+      0.0517,
+      -0.0133,
+      0.015
+     ],
+     "mean": 0.0146,
+     "retained": false
+    },
+    "seeds": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "verified_pass_at_4": {
+     "deltas": [
+      -0.01,
+      0.025,
+      -0.01,
+      0.015
+     ],
+     "mean": 0.005,
+     "retained": false
+    }
+   }
+  },
+  "backtrack": {
+   "0": {
+    "backtrack_pass": 0.465,
+    "backtrack_recovered": 49,
+    "greedy_failures": 370,
+    "restart_pass": 0.44666666666666666,
+    "restart_recovered": 38
+   },
+   "1": {
+    "backtrack_pass": 0.47333333333333333,
+    "backtrack_recovered": 46,
+    "greedy_failures": 362,
+    "restart_pass": 0.47,
+    "restart_recovered": 44
+   },
+   "2": {
+    "backtrack_pass": 0.39166666666666666,
+    "backtrack_recovered": 33,
+    "greedy_failures": 398,
+    "restart_pass": 0.4083333333333333,
+    "restart_recovered": 43
+   },
+   "3": {
+    "backtrack_pass": 0.4716666666666667,
+    "backtrack_recovered": 44,
+    "greedy_failures": 361,
+    "restart_pass": 0.465,
+    "restart_recovered": 40
+   }
+  },
+  "backtrack_minus_restart_recovered": {
+   "all_positive": false,
+   "mean": 1.75,
+   "per_seed": [
+    11,
+    2,
+    -10,
+    4
+   ]
+  },
+  "control_over_base_process_em": {
+   "0": 0.0867,
+   "1": 0.0717,
+   "2": 0.115,
+   "3": 0.0983
+  }
+ },
+ "arms_raw": {
+  "control": {
+   "0": {
+    "greedy_final_only_em": 0.4917,
+    "greedy_process_em": 0.47,
+    "max_cell_repeat": 0.0,
+    "verified_pass_at_4": 0.5517
+   },
+   "1": {
+    "greedy_final_only_em": 0.4833,
+    "greedy_process_em": 0.4683,
+    "max_cell_repeat": 0.0,
+    "verified_pass_at_4": 0.55
+   },
+   "2": {
+    "greedy_final_only_em": 0.4717,
+    "greedy_process_em": 0.4517,
+    "max_cell_repeat": 0.0,
+    "verified_pass_at_4": 0.5233
+   },
+   "3": {
+    "greedy_final_only_em": 0.5167,
+    "greedy_process_em": 0.4967,
+    "max_cell_repeat": 0.0,
+    "verified_pass_at_4": 0.5717
+   }
+  },
+  "fail_cell_fresh": {
+   "0": {
+    "greedy_final_only_em": 0.4817,
+    "greedy_process_em": 0.4667,
+    "max_cell_repeat": 3.7,
+    "verified_pass_at_4": 0.5383
+   },
+   "1": {
+    "greedy_final_only_em": 0.5333,
+    "greedy_process_em": 0.515,
+    "max_cell_repeat": 2.8833,
+    "verified_pass_at_4": 0.5733
+   }
+  },
+  "frontier": {
+   "0": {
+    "greedy_final_only_em": 0.4967,
+    "greedy_process_em": 0.475,
+    "max_cell_repeat": 6.2222,
+    "verified_pass_at_4": 0.5417
+   },
+   "1": {
+    "greedy_final_only_em": 0.5383,
+    "greedy_process_em": 0.52,
+    "max_cell_repeat": 7.1,
+    "verified_pass_at_4": 0.575
+   },
+   "2": {
+    "greedy_final_only_em": 0.4617,
+    "greedy_process_em": 0.4383,
+    "max_cell_repeat": 6.9667,
+    "verified_pass_at_4": 0.5133
+   },
+   "3": {
+    "greedy_final_only_em": 0.53,
+    "greedy_process_em": 0.5117,
+    "max_cell_repeat": 4.8205,
+    "verified_pass_at_4": 0.5867
+   }
+  }
+ },
+ "base": {
+  "0": {
+   "greedy_final_only_em": 0.4017,
+   "greedy_process_em": 0.3833,
+   "n": 600,
+   "test_em_final_only": 0.4017,
+   "verified_pass_at_4": 0.45
+  },
+  "1": {
+   "greedy_final_only_em": 0.4183,
+   "greedy_process_em": 0.3967,
+   "n": 600,
+   "test_em_final_only": 0.4183,
+   "verified_pass_at_4": 0.475
+  },
+  "2": {
+   "greedy_final_only_em": 0.36,
+   "greedy_process_em": 0.3367,
+   "n": 600,
+   "test_em_final_only": 0.36,
+   "verified_pass_at_4": 0.4
+  },
+  "3": {
+   "greedy_final_only_em": 0.4183,
+   "greedy_process_em": 0.3983,
+   "n": 600,
+   "test_em_final_only": 0.4183,
+   "verified_pass_at_4": 0.4833
+  }
+ },
+ "evidence_class": "stand_in",
+ "mined_sizes": {
+  "0": {
+   "failed": 879,
+   "frontier": 263,
+   "mastered": 536,
+   "never": 801
+  },
+  "1": {
+   "failed": 858,
+   "frontier": 271,
+   "mastered": 546,
+   "never": 783
+  },
+  "2": {
+   "failed": 918,
+   "frontier": 277,
+   "mastered": 487,
+   "never": 836
+  },
+  "3": {
+   "failed": 821,
+   "frontier": 298,
+   "mastered": 562,
+   "never": 740
+  }
+ },
+ "note": "fail_cell_fresh was run on seeds 0 and 1 only; it already failed the every-seed rule there, so it was not extended.",
+ "run_id": null,
+ "schema": "vincent.unified.stage2.v1",
+ "setup": {
+  "base": "learning-core digit encoding + scratch2, 3000 steps, n_train 6000, lr 2e-3, bs 32",
+  "k_samples": 2,
+  "min_gain": 0.02,
+  "pool_n": 1600,
+  "se_per_seed_points": 2,
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "stage2": "600 steps lr 1e-3 from the shared per-seed base",
+  "temp": 0.8,
+  "test_n": 600
+ }
+}

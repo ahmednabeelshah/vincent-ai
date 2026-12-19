@@ -10,6 +10,7 @@ on:
       - 'experiments/agentic_repair_fixture.py'
       - 'tests/test_unified.py'
       - 'tests/test_adaptive_repair.py'
+      - 'tests/test_aggregate_stage2.py'
       - '.github/workflows/vincent-unified-intelligence.yml'
   workflow_dispatch:
 permissions:
@@ -29,7 +30,7 @@ jobs:
         run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
       - name: Unified loop, adaptive repair and learning-core task contracts
         run: |
-          python3 -m unittest tests.test_unified tests.test_adaptive_repair -v
+          python3 -m unittest tests.test_unified tests.test_adaptive_repair tests.test_aggregate_stage2 -v
       - name: Receipt
         run: |
           python3 - <<'PY'
