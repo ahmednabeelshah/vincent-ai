@@ -1,3 +1,35 @@
+## 2026-12-19 — Native 617M migration integration (isolated)
+
+Branch: `research/native-617m-migration-20261219`
+Base: `main` at `09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f`
+Native source lineage: `research/vincent-unified-native-20261219` at `11b6371320d340593e0b06bd3ea1bd15edc9ce4b`
+Independent audit lineage: `research/independent-integration-audit-20261219`
+Initial source import: `9b83a8de41858698b94fa972f80a239752264ff4`
+Audit compatibility import: `dc12c492537fe98cb83efc7f5fa858acdaa75887`
+Migration document: `docs/research_intelligence/NATIVE_617M_MIGRATION.md`
+
+### Verified native inventory and execution
+
+- Native semantic parameter count **617,426,443**; **27** neural banks; **56** expansion blocks; **29** dataset registrations. All 29 external dataset entries remain unapproved/quarantined.
+- Databricks run **923476147549780**: actual CPU inventory complete; 395 FP32 tensors / 73,586,059 coefficients plus 125 INT8 tensors / 543,840,384 coefficients; parent unchanged; zero optimizer steps.
+- Databricks run **815314181418037**: actual CPU training, eight optimizer steps across all 520 tensors; exact two-step reference/spool parity; parent unchanged. Fit 0/13 → 5/13 and calibration 0/9 → 2/9, but generated answers 0/2 before and after. No persistent candidate, independent acceptance or promotion.
+- Databricks run **1069911621680495**: actual 617M model, 12 optimizer steps across rank-8 and answer-only rank-4 scoped arms; 6 train / 4 dev / 4 retention rows. Both arms produced 0 exact generated answers; neither eligible. Parent unchanged; weights, optimizer moments, clocks and RNG restored exactly. No persistent candidate or promotion.
+- Existing receipts were retrieved from Databricks in this session. These are prior runs, not new execution launched from this branch. The latest run is not evidence of intelligence improvement.
+
+### Imported implementation
+
+366 native research files and 50 independent-audit compatibility files were imported by immutable Git blob identity. This includes the expanded native V9B architecture/loader, tokenizer, CPU training and evaluation, checkpoint/RNG custody, autonomous supervisor/capsule/data/host modules, tests, ledgers, receipts and the cross-system adapter layer. The 56,369-byte public ZIP contains 36 source/JSON entries and no model-weight file. Private weights remain outside the repository.
+
+Claude verified-learning/self-correction/curation, Codex routing/alignment/retention, Gemini recursive/adaptive interfaces, Muse compatibility and independent-audit corrections are represented in the disabled-by-default `vincent.cross_system` layer. The layer is contract compatibility, not proof of native quality. Gemini recursion/adaptive computation remains opt-in only after negative matched-compute results. Muse combined mechanism is not promoted.
+
+### Validation and activation state
+
+- Added `tests/test_native_617m_migration.py` and `.github/workflows/vincent-native-617m-migration.yml`.
+- Workflow is CPU-only, pinned, contract/fixture-only and asserts Vercel deployment remains disabled. Its result is pending/recorded separately; no actual weights or private data are available to GitHub Actions.
+- Native autonomous controller is imported but not activated as a continuous scheduler. Durable operation still requires admitted private persistent POSIX storage, protected CAS root registry/lease and data rights/provenance clearance. The owner-directed free exploratory policy does not authorize sealed acceptance or candidate promotion.
+- Next candidate: tokenizer fragmentation and output-head bottleneck study, starting from `experiments/v9b_r3/cpu_head_research.py`; it requires fresh data-rights and CPU resource admission. Do not repeat the completed 8-step or 12-step runs.
+- No main merge, model promotion, production service change, GPU, paid compute, local laptop execution, Vercel deployment or MCP authentication change.
+
 ## Owner directive — initial phase bounded cycles (2026-12-19 IST)
 
 Supersedes only the prior removal of the public research-cycle time boundary: external cron owner-set to 15 minutes; public research target 10–12 minutes (11-minute cooperative research deadline), 15-minute GitHub cycle job timeout including setup and finalization. Save each completed trial, preserve optimizer/checkpoint continuity, serialize runs, defer longer research. No daily experiment or native attempt cap reinstated. Native Databricks execution unchanged. Runtime verification pending.
