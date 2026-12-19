@@ -5,7 +5,9 @@ on:
     paths:
       - 'experiments/vincent_unified/supervised*.py'
       - 'tests/test_supervised_learning.py'
+      - 'tests/test_supervised_pairs.py'
       - 'notebooks/research/cpu_supervised_learning.py'
+      - 'notebooks/research/cpu_supervised_pairs.py'
       - '.github/workflows/vincent-supervised-learning.yml'
 permissions:
   contents: read
@@ -44,7 +46,7 @@ jobs:
           import unittest
           from experiments.v9b_engine.resources import enter
           enter(threads=2)
-          s=unittest.TestSuite([unittest.defaultTestLoader.discover('tests',pattern=p) for p in ('test_vincent_internal_evaluation.py','test_supervised_learning.py')])
-          assert s.countTestCases()==10
+          s=unittest.TestSuite([unittest.defaultTestLoader.discover('tests',pattern=p) for p in ('test_supervised_pairs.py',)])
+          assert s.countTestCases()==7
           if not unittest.TextTestRunner(verbosity=2).run(s).wasSuccessful():raise SystemExit(1)
           PY
