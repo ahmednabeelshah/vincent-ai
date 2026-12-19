@@ -192,7 +192,9 @@ class IntegrationConfig:
         for key, value in (cfg.enabled or {}).items():
             if key not in merged:
                 raise ValueError(f"unknown mechanism switch {key!r}")
-            merged[key] = bool(value)
+            if type(value) is not bool:
+                raise ValueError(f"mechanism switch {key!r} must be boolean")
+            merged[key] = value
         cfg.enabled = merged
         return cfg
 
@@ -256,10 +258,9 @@ class IntegrationConfig:
             Mechanism.RECURSIVE_REASONING
         ):
             add(
-                "warning",
+                "error",
                 "adaptive_compute_without_recursion",
-                "adaptive computation has no recursive steps to halt; it will "
-                "only report telemetry",
+                "adaptive computation requires recursive reasoning",
             )
         if self.is_enabled(Mechanism.REPRESENTATION_ALIGNMENT) and self.alignment_anchors <= 0:
             add(

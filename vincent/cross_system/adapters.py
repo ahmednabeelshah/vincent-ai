@@ -19,7 +19,6 @@ only, then delegation.
 from __future__ import annotations
 
 import importlib
-import sys
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional, Sequence
 
@@ -45,51 +44,43 @@ VENDORED = {
 
 
 def _import(module_name: str, source_key: str):
-    """Bind the actual implementation: upstream module if present in the
-    tree, otherwise the source-pinned vendored copy (see
-    configs/cross_system_source_lock.json).  Never a stand-in."""
+    """Use exactly the source-locked vendored implementation in this tree.
+
+    An unrelated upstream import or dependency failure must never silently
+    change the implementation while preserving the old provenance claim.
+    """
+    vendored = VENDORED.get(module_name)
+    if vendored is None:
+        raise AdapterUnavailable(f"no locked module for {source_key}: {module_name}")
     try:
-        return importlib.import_module(module_name)
-    except ImportError:
-        vendored = VENDORED.get(module_name)
-        if vendored is not None:
-            return importlib.import_module(vendored)
-        source = SOURCE_BRANCHES[source_key]
+        return importlib.import_module(vendored)
+    except ImportError as exc:
         raise AdapterUnavailable(
-            f"{module_name} is not present in this tree and has no vendored "
-            f"pin; it lives on {source['branch']} @ {source['head']}."
-        ) from None
+            f"locked {source_key} implementation unavailable: {vendored}"
+        ) from exc
 
 
 def adapter_status() -> Dict[str, dict]:
-    """Which real implementations are bindable in this tree, with provenance."""
-    probes = {
-        "claude_unified": ("vincent.unified.provenance", "claude_unified"),
-        "codex_adaptive": ("vincent.research.codex_adaptive.fusion", "codex_adaptive"),
-        "gemini_recursive": ("vincent.recursive_adaptive.config", "gemini_recursive"),
-    }
-    status: Dict[str, dict] = {}
-    for name, (module_name, source_key) in probes.items():
-        present = module_name in sys.modules
-        bound_via = "upstream" if present else None
-        if not present:
+    """Probe the complete adapter dependency surface, not just one config."""
+    status = {}
+    for source_key, prefix in (
+        ("claude_unified", "vincent.unified."),
+        ("codex_adaptive", "vincent.research.codex_adaptive."),
+        ("gemini_recursive", "vincent.recursive_adaptive."),
+    ):
+        modules = [name for name in VENDORED if name.startswith(prefix)]
+        missing = []
+        for name in modules:
             try:
-                importlib.import_module(module_name)
-                present = True
-                bound_via = "upstream"
+                _import(name, source_key)
             except Exception:
-                vendored = VENDORED.get(module_name)
-                if vendored is not None:
-                    try:
-                        importlib.import_module(vendored)
-                        present = True
-                        bound_via = "vendored_source_pinned"
-                    except Exception as exc:
-                        bound_via = f"unavailable: {exc}"
-        status[name] = {
-            "module": module_name,
-            "present": present,
-            "bound_via": bound_via,
+                missing.append(name)
+        status[source_key] = {
+            "module": modules[0],
+            "modules": modules,
+            "missing_modules": missing,
+            "present": not missing,
+            "bound_via": "vendored_source_pinned" if not missing else "unavailable",
             "source_branch": SOURCE_BRANCHES[source_key]["branch"],
             "source_head": SOURCE_BRANCHES[source_key]["head"],
         }
@@ -212,55 +203,106 @@ class CodexAdapter:
             config=config,
         )
 
-    def _check_matrix(self, tensor, name: str, *, columns: Optional[int] = None):
+    def _check_tensor(self, tensor, name: str, *, columns: Optional[int] = None):
         shape = tuple(tensor.shape)
-        if len(shape) != 2:
-            raise ValueError(f"{name} must be 2D [rows, features], got {shape}")
-        if columns is not None and shape[1] != columns:
-            raise ValueError(
-                f"{name} has {shape[1]} columns, strict contract requires {columns}"
-            )
+        if len(shape) < 2 or any(d <= 0 for d in shape):
+            raise ValueError(f"{name} must be nonempty [..., features], got {shape}")
+        if columns is not None and shape[-1] != columns:
+            raise ValueError(f"{name} feature dimension differs from {columns}")
         return shape
 
-    def route_banks(self, logits, *, token_mask=None):
+    def _bank_count(self, layer_bank_count):
+        count = self.config.num_banks if layer_bank_count is None else layer_bank_count
+        if type(count) is not int or not 1 <= count <= self.config.num_banks:
+            raise ValueError("invalid layer-local bank count")
+        return count
+
+    def _top_k(self, count):
+        k = self.config.routing_top_k
+        if k is not None and (type(k) is not int or not 1 <= k <= count):
+            raise ValueError("routing_top_k exceeds declared layer-local count")
+        return k
+
+    def route_banks(self, logits, *, token_mask=None, layer_bank_count=None):
+        """Standalone router; native disabled parity uses forward_native_layer."""
         cfg = self.config
-        self._check_matrix(logits, "gate logits", columns=cfg.num_banks)
+        cfg.require_valid()
+        count = self._bank_count(layer_bank_count)
+        self._check_tensor(logits, "gate logits", columns=count)
+        enabled = cfg.is_enabled(Mechanism.ADAPTIVE_ROUTING)
         return self.fusion.route_banks(
-            logits,
-            enabled=cfg.is_enabled(Mechanism.ADAPTIVE_ROUTING),
-            top_k=cfg.routing_top_k,
-            confidence=cfg.routing_confidence,
+            logits, enabled=enabled,
+            top_k=self._top_k(count) if enabled else None,
+            confidence=cfg.routing_confidence, token_mask=token_mask,
+        )
+
+    def dispatch_banks(self, hidden, banks, decision, *, layer_bank_count=None,
+                       rowwise=False):
+        cfg = self.config
+        cfg.require_valid()
+        count = self._bank_count(layer_bank_count)
+        self._check_tensor(hidden, "hidden", columns=cfg.hidden_dim or None)
+        if len(banks) != count:
+            raise ValueError("bank count mismatch")
+        if decision.enabled != cfg.is_enabled(Mechanism.ADAPTIVE_ROUTING):
+            raise ValueError("routing decision mismatches current feature switch")
+        return self.fusion.dispatch_banks(
+            hidden, banks, decision, sparse=cfg.routing_sparse, rowwise=rowwise,
+        )
+
+    def forward_native_layer(self, layer, hidden, *, token_mask=None,
+                             rowwise=False, omit_peer=None):
+        cfg = self.config
+        cfg.require_valid()
+        enabled = cfg.is_enabled(Mechanism.ADAPTIVE_ROUTING)
+        if not enabled:
+            # Exact omission/top-k/RNG semantics of the original layer.
+            return layer(hidden, omit_peer=omit_peer)
+        self._check_tensor(hidden, "native hidden", columns=cfg.hidden_dim or None)
+        count = self._bank_count(len(layer.peers))
+        return self.fusion.forward_native_layer(
+            layer, hidden, enabled=True, top_k=self._top_k(count),
+            confidence=cfg.routing_confidence, token_mask=token_mask,
+            sparse=cfg.routing_sparse, rowwise=rowwise, omit_peer=omit_peer,
+        )
+
+    def fit_alignment(self, source, target, *, ridge=None, token_mask=None):
+        cfg = self.config
+        cfg.require_valid()
+        if not cfg.is_enabled(Mechanism.REPRESENTATION_ALIGNMENT):
+            raise ValueError("representation alignment is disabled in config")
+        self._check_tensor(source, "alignment source")
+        self._check_tensor(target, "alignment target", columns=cfg.hidden_dim or None)
+        return self.fusion.fit_ridge_alignment(
+            source, target, ridge=cfg.alignment_ridge if ridge is None else ridge,
             token_mask=token_mask,
         )
 
-    def dispatch_banks(self, hidden, banks, decision):
+    def apply_alignment(self, hidden, bridge):
         cfg = self.config
-        self._check_matrix(hidden, "hidden", columns=cfg.hidden_dim or None)
-        if len(banks) != cfg.num_banks:
-            raise ValueError(
-                f"bank count mismatch: config declares {cfg.num_banks}, "
-                f"{len(banks)} supplied"
-            )
-        return self.fusion.dispatch_banks(
-            hidden, banks, decision, sparse=cfg.routing_sparse
+        if not cfg.is_enabled(Mechanism.REPRESENTATION_ALIGNMENT):
+            return hidden
+        cfg.require_valid()
+        self._check_tensor(hidden, "hidden", columns=cfg.hidden_dim or None)
+        return self.fusion.apply_alignment(
+            hidden, bridge, enabled=True, strength=cfg.alignment_strength,
         )
 
-    def fit_alignment(self, source, target, *, ridge: float = 1e-4):
-        if not self.config.is_enabled(Mechanism.REPRESENTATION_ALIGNMENT):
-            raise ValueError("representation alignment is disabled in config")
-        self._check_matrix(source, "alignment source")
-        self._check_matrix(target, "alignment target", columns=self.config.hidden_dim or None)
-        return self.fusion.fit_ridge_alignment(source, target, ridge=ridge)
-
-    def apply_alignment(self, hidden, bridge):
-        self._check_matrix(hidden, "hidden")
-        return self.fusion.apply_alignment(hidden, bridge)
-
-    def project_retention_gradients(self, primary, retention, **kwargs):
-        return self.learning.project_retention_gradients(primary, retention, **kwargs)
+    def project_retention_gradients(self, primary, retention, *, groups,
+                                    chunk_elements=65_536):
+        self.config.require_valid()
+        return self.learning.project_retention_gradients(
+            primary, retention, groups=groups,
+            enabled=self.config.retention_projection,
+            min_cosine=self.config.retention_min_cosine,
+            chunk_elements=chunk_elements,
+        )
 
     def parameter_utilization(self, *args, **kwargs):
-        return self.utilization.parameter_utilization(*args, **kwargs)
+        return self.learning.parameter_utilization(*args, **kwargs)
+
+    def parameter_inventory(self, model):
+        return self.utilization.parameter_inventory(model)
 
 
 # --------------------------------------------------------------------------
@@ -301,6 +343,7 @@ class GeminiAdapter:
 
     def recursive_config(self):
         cfg = self.config
+        cfg.require_valid()
         enabled = cfg.is_enabled(Mechanism.RECURSIVE_REASONING)
         if enabled and not cfg.experimental_acknowledged:
             raise ValueError(
@@ -308,10 +351,18 @@ class GeminiAdapter:
                 "explicit experimental acknowledgement is required"
             )
         adaptive = cfg.is_enabled(Mechanism.ADAPTIVE_COMPUTATION)
+        if adaptive and not enabled:
+            raise ValueError("adaptive computation requires recursive reasoning")
         return self.config_module.RecursiveAdaptiveConfig(
             enabled=enabled,
             mode="adaptive_halting" if adaptive else "uniform_loop",
             max_steps=cfg.recursive_max_steps,
+            min_steps=cfg.recursive_min_steps,
+            halt_prob_threshold=cfg.halt_prob_threshold,
+            confidence_margin_threshold=cfg.confidence_margin_threshold,
+            convergence_delta_threshold=cfg.convergence_delta_threshold,
+            retention_replay_ratio=cfg.replay_share,
+            seed=cfg.seed,
             halt_policy="hybrid_error_aware" if adaptive else "none",
             entropy_threshold=cfg.entropy_threshold,
         )
