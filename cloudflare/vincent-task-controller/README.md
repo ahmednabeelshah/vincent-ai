@@ -58,11 +58,11 @@ This queue is documented in `docs/VINCENT_TASK_CONTROLLER_GITHUB_FALLBACK.md`. I
 | Client | Direct custom MCP | Current route |
 |---|---|---|
 | Claude | Remote MCP custom connectors support OAuth/API-key auth, including Free plan with one custom connector limit. | Auth0 direct connection after API/client registration and Worker OAuth cutover; GitHub Issues fallback meanwhile. |
-| Gemini CLI | Supports Streamable HTTP and custom headers; OAuth support depends on client config. | Auth0 direct connection after API/client registration and Worker OAuth cutover; GitHub Issues fallback meanwhile. |
+| Gemini free tier | Google transitioned free Gemini CLI users to Antigravity CLI on 2026-06-18. Antigravity supports remote Streamable HTTP MCP and OAuth 2.0 PKCE/DCR/CIMD or custom headers. | Use Antigravity CLI/App with Auth0 OAuth after API/client registration and Worker OAuth cutover; GitHub Issues fallback meanwhile. |
 | ChatGPT Free | Does not provide direct custom MCP server connections in the Free web app. | GitHub Issues fallback, if the GitHub account has repository access. |
 | Muse | Runtime and auth capabilities not available for direct testing. | GitHub Issues fallback, if the Muse operator has repository access; direct MCP remains unverified. |
 
-No client login, connector configuration or end-to-end authenticated handshake was performed in this repository. Product-level protocol support is not proof that a specific user account or agent runtime is connected.
+No client login, connector configuration or end-to-end authenticated handshake was performed in this repository. Product-level protocol support is not proof that a specific user account or agent runtime is connected. For Antigravity CLI, the remote server config uses `serverUrl` and the OAuth flow is initiated through `/mcp` after the protected-resource metadata is available; do not configure the retired free Gemini CLI path.
 
 ## Local tests
 
