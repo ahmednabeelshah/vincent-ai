@@ -17,7 +17,6 @@ FILE="research_state/public_evolution.json"
 ISSUE=17
 TITLE="Vincent public neural evolution — cumulative research evidence"
 MARKER="<!-- vincent-evolution:v3 -->"
-CYCLE_SECONDS=360
 MAX_STATE=950000
 NATIVE_PARAMS=617426443
 NATIVE_RUN=1056838032818079
@@ -216,7 +215,7 @@ def main():
     number=int(os.environ["GITHUB_RUN_NUMBER"]);run=os.environ["GITHUB_RUN_ID"]
     if not begin(s,number,run,dt.datetime.now(dt.timezone.utc).date().isoformat()):
         print("DUPLICATE_OR_OLD_RUN");return
-    deadline=time.monotonic()+CYCLE_SECONDS
+    deadline=float('inf')
     if s["champion"] is None:
         model=ev.Model(ev.Spec(),ev.stable_seed("baseline"))
         t=time.monotonic()
