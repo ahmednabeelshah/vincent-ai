@@ -35,6 +35,10 @@ class Evolution(unittest.TestCase):
         self.assertEqual(row["control_steps"],10)
         self.assertEqual(row["accepted"],new is not None)
         self.assertTrue(row["inherited"])
+    def test_cycle_budget(self):
+        self.assertEqual(c.CYCLE_SECONDS,660)
+        self.assertLess(c.CYCLE_SECONDS,15*60)
+
     def test_mutation_and_deadline(self):
         model=m.Model(m.Spec(),6)
         for op in m.MUTATIONS: m.mutate(model.spec,op,4).validate()

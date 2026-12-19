@@ -18,6 +18,7 @@ FILE="research_state/public_evolution.json"
 ISSUE=17
 TITLE="Vincent public neural evolution — cumulative research evidence"
 MARKER="<!-- vincent-evolution:v3 -->"
+CYCLE_SECONDS=660  # 11 minutes of research; reserve job time for setup and durable finalization
 MAX_STATE=950000
 NATIVE_PARAMS=617426443
 NATIVE_RUN=1056838032818079
@@ -219,7 +220,7 @@ def main():
     number=int(os.environ["GITHUB_RUN_NUMBER"]);run=os.environ["GITHUB_RUN_ID"]
     if not begin(s,number,run,dt.datetime.now(dt.timezone.utc).date().isoformat()):
         print("DUPLICATE_OR_OLD_RUN");return
-    deadline=float('inf')
+    deadline=time.monotonic()+CYCLE_SECONDS
     next_feedback=0.
     def sync_feedback():
         nonlocal next_feedback
@@ -239,7 +240,7 @@ def main():
         store.save(s)
         print("BASELINE_PERSISTED",s["champion"]["sha256"],flush=True)
     while time.monotonic()+12<deadline:
-        if not verify_issue(api):break
+        if not verify_issue(api) or time.monotonic()+12>=deadline:break
         serial=s["total"]+1
         op=ev.select(s["stats"],serial)
         champion=ev.Model.unpack(s["champion"])
@@ -259,7 +260,7 @@ def main():
         store.save(s)
         print(json.dumps(row,sort_keys=True),flush=True)
         publish(api,s)
-        sync_feedback()
+        if time.monotonic()+60<deadline: sync_feedback()
     s["finished"]=True
     store.save(s)
     publish(api,s)
