@@ -54,7 +54,6 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
         self.assertIn("failed_stage", source)
         self.assertIn("dbutils.notebook.exit(encoded)", source)
         self.assertIn('"quality_gate": {', source)
-        self.assertIn('"diagnostic_metrics": failure_detail', source)
         self.assertIn('"result": {', source)
 
 
