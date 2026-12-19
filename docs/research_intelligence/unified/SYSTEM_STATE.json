@@ -1,0 +1,30 @@
+{
+ "schema": "vincent.unified.system_state.v1",
+ "date": "2026-12-19",
+ "branches": {
+  "main": "09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f",
+  "research/vincent-learning-core-20261219": "a379b2e082c2e36018a102839096c38435df6ec8",
+  "research/agentic-self-correction-20261219": "1ad97d629187fc2b07507252e907b3357d4c5ca6",
+  "research/claude-code-architecture": "bf501d43309c116c5dc5aa5b7c750284caecdfd3",
+  "research/vincent-unified-autonomous-lab": "ee2067b9687fd3fc034e4854cb8910a8ad02e650",
+  "research/vincent-unified-intelligence-20261219": "this branch, based on main 09b4dd1"
+ },
+ "reference_ci": {"system_C_adaptive_repair": {"run_id": "50460734285", "tests": "13/13", "source": "reported by the owner brief, not re-read in this session"}},
+ "this_branch_ci": {"run_id": null, "conclusion": "unverified", "reason": "Actions results are not readable from the authoring session"},
+ "topology": {
+  "main_ahead_of_C_branches_commits": 15,
+  "merging_C_would_delete_scheduler_scripts": true,
+  "native_source_on_main": false,
+  "main_vs_lab_line_shared_history": false
+ },
+ "evidence": {"actual_model_runs": 0, "stand_in_runs": "see stage2_results.json", "public_proxy_runs": 0},
+ "preserved": {"neural_banks": 27, "expansion_blocks": 56, "datasets": 29, "original_checkpoints_modified": false},
+ "release": {"merged_to_main": false, "production_release": false, "vercel_deployment_enabled": false, "production_retained": true,
+              "rollback_reference": {"deployment": "dpl_3281KyUDnkicytipT4PB7muZJsRk", "commit": "9c49dbec5aa509264c4ae5f7374f6761a444c37f", "source": "root HANDOFF.md on main"}},
+ "blockers": [
+  "no Databricks or Vincent broker tool in the authoring session: actual 617M validation not run",
+  "branch histories unrelated: no server-side merge; integration by copying modules",
+  "scheduler scripts are protected paths: queue wiring needs owner approval",
+  "release requires guard output, current CI, exact main HEAD and explicit owner authorization"
+ ]
+}
