@@ -1,0 +1,112 @@
+name: Qwen480 streaming inference research
+on:
+  push:
+    branches: [research/qwen3-coder-480b-streaming-20261219]
+    paths:
+      - 'experiments/qwen480/**'
+      - '.github/workflows/qwen480-streaming.yml'
+permissions:
+  contents: read
+concurrency:
+  group: qwen480-streaming
+  cancel-in-progress: false
+env:
+  VINCENT_CPU_PROFILE: github-public
+  OMP_NUM_THREADS: '4'
+  HF_HUB_DISABLE_TELEMETRY: '1'
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Install CPU dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q --upgrade pip
+          .venv/bin/pip install -q --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          .venv/bin/pip install -q 'transformers==4.57.1' safetensors tokenizers numpy pytest
+      - name: Verify deployment isolation
+        run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Tiny-model parity tests against official transformers
+        working-directory: experiments/qwen480
+        run: ../../.venv/bin/python -m pytest -q tests
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      request: ${{ steps.p.outputs.request }}
+      resume: ${{ steps.p.outputs.resume }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: p
+        run: |
+          f=$(git diff --name-only HEAD^ HEAD -- 'experiments/qwen480/requests/*.json' | tail -n 1 || true)
+          echo "request=$f" >> "$GITHUB_OUTPUT"
+          r=""
+          if [ -n "$f" ]; then r=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('resume_from_run',''))" "$f"); fi
+          echo "resume=$r" >> "$GITHUB_OUTPUT"
+  real:
+    needs: [unit, plan]
+    if: needs.plan.outputs.request != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    permissions:
+      contents: write
+      issues: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          lfs: false
+          submodules: false
+      - name: Install CPU dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q --upgrade pip
+          .venv/bin/pip install -q --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          .venv/bin/pip install -q 'transformers==4.57.1' safetensors tokenizers numpy
+      - name: Restore checkpoint from earlier run
+        if: needs.plan.outputs.resume != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: q480-ckpt-${{ needs.plan.outputs.resume }}
+          path: experiments/qwen480/work_q480/ckpt
+          run-id: ${{ needs.plan.outputs.resume }}
+          github-token: ${{ github.token }}
+      - name: Run stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECEIPT_ISSUE: '19'
+        run: .venv/bin/python experiments/qwen480/ci_run.py "${{ needs.plan.outputs.request }}"
+      - name: Upload checkpoint for resume
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: q480-ckpt-${{ github.run_id }}
+          path: experiments/qwen480/work_q480/ckpt
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Commit receipt to research branch
+        if: always()
+        run: |
+          set +e
+          ls experiments/qwen480/receipts/*.json >/dev/null 2>&1 || exit 0
+          mkdir -p docs/qwen480/receipts
+          cp experiments/qwen480/receipts/*.json docs/qwen480/receipts/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/qwen480/receipts
+          git commit -m "Qwen480 receipt from run ${GITHUB_RUN_ID}" || exit 0
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break
+            sleep 5
+          done
+          exit 0
