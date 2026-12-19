@@ -1,3 +1,25 @@
+# Current native 617M migration handoff — 2026-12-19
+
+**Controlling branch:** `research/native-617m-migration-20261219`.
+**Latest source commit before this handoff update:** `97ae8e77130f0fe92de0c9c5b5d539b039d96982`.
+**Base:** `main` at `09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f`; 17 commits ahead, 0 behind; no merge.
+
+## Verified state
+- Native migration CI run `50517686203` and reviewed-research CI run `50517686125` were previously reported as successful; verify the run head/conclusion against the latest reviewed source commit before using them as admission evidence.
+- The old `HANDOFF.md` body below is historical and not a current Vincent migration handoff. This section controls current native migration state.
+- The earlier Muse diagnostic used the wrong generic loader and referenced a missing pin config. Both are corrected in the new read-only expanded V9B diagnostic and separate source-pin manifest.
+- Native target remains 617,426,443 semantic coefficients, 27 neural banks, 56 expansion blocks and 29 registered datasets. All 29 dataset registrations remain unapproved/quarantined.
+- Historical Databricks runs 923476147549780, 815314181418037 and 1069911621680495 remain the only established native receipts at this point. Do not repeat them.
+- No actual-model combined training, candidate creation, autonomous scheduler activation, promotion or main merge is authorized by the available data-admission state.
+
+## Next execution gate
+Run the exact owner-reviewed read-only diagnostic on Databricks Free CPU only after the notebook has its exact `Vincent-Review` SHA-256 trailer and successful pinned reviewed-research CI. Use `research-cpu-v1` with CPU prepare/submit only. The reviewed CPU route does not require the generic checkpoint permission claim; checkpoint custody must still be enforced by the expanded loader and private volume. Do not train until a dataset split is independently admitted.
+
+## Permanent constraints
+No GPU, paid compute, local laptop, Vercel, production mutation, main merge, checkpoint promotion, credential change or scheduler activation. Keep Gemini recursive/adaptive mechanisms experimental and disabled by default. Preserve all synthetic and negative research history.
+
+---
+
 ## 2026-12-19 — Native 617M migration integration (isolated)
 
 Branch: `research/native-617m-migration-20261219`

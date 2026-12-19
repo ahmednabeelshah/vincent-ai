@@ -83,3 +83,14 @@ The controller is **not activated as a continuous scheduler**. `NativeResearch` 
 - `docs/research_intelligence/receipts/815314181418037-actual-training.json` — curated receipt for the verified eight-step full-graph CPU run.
 - `docs/research_intelligence/receipts/1069911621680495-exploratory-followup.json` — latest scoped exploratory run with exact optimizer/RNG recovery and no eligible candidate.
 
+
+
+## Phase 5 — expanded V9B source repair and read-only admission (2026-12-19)
+
+The previous `cpu_muse_cross_system_617m_diagnostic.py` was defective: it restored through the generic vendored `load_vincent_checkpoint` path rather than the expanded V9B restore path, and its referenced `configs/muse_cross_system_617m_diagnostic.json` did not exist. The correction adds:
+
+- `configs/muse_cross_system_617m_diagnostic.json`: separate source-pin manifest with immutable Git blob SHA-1s for the expanded V9B loader, native architecture/tokenizer, cross-system adapters, Claude/Codex/Gemini/Muse implementations and their transitive vendored imports. The notebook independently verifies the config SHA-256 and every Git blob identity before importing PyTorch or native code.
+- `notebooks/research/cpu_muse_cross_system_617m_diagnostic.py`: read-only CPU diagnostic using `verified_checkpoint` and `restore_expanded_checkpoint` from `vincent.neural_fusion.expanded_fusion`. It hashes the parent before/after, measures semantic coefficients without counting quantization scales, checks peer/block/dataset counts, binds all four systems, checks disabled parity, and reports optimizer/RNG custody without assuming optimizer files exist in an inference checkpoint.
+- No training, optimizer steps, dataset reads for training, checkpoint writes, candidate creation or promotion. Dataset rights remain unresolved; 29 registrations remain quarantined.
+
+The diagnostic is a compatibility/admission test, not evidence of an intelligence improvement. The actual five-arm learning experiment and autonomous scheduler remain blocked on admitted training data and persistent custody/lease infrastructure.

@@ -1,0 +1,50 @@
+from __future__ import annotations
+import hashlib
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / "configs/muse_cross_system_617m_diagnostic.json"
+NOTEBOOK = ROOT / "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py"
+EXPECTED_CONFIG_SHA256 = "8a7e8d8f1d15b7cc0e3fb1e9eee4d3b0be1281adeed678ef42d95d6d487a4610"
+
+
+def git_blob_sha1(path: Path) -> str:
+    raw = path.read_bytes()
+    return hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + bytes([0]) + raw).hexdigest()
+
+
+class ExpandedV9BSourcePinTests(unittest.TestCase):
+    def test_pin_manifest_and_native_invariants(self):
+        raw = CONFIG.read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), EXPECTED_CONFIG_SHA256)
+        cfg = json.loads(raw)
+        self.assertEqual(cfg["schema"], "vincent-muse-expanded-v9b-source-pins-v1")
+        self.assertEqual(cfg["native_invariants"], {
+            "parameters": 617426443, "neural_banks": 27,
+            "expansion_blocks": 56, "dataset_registrations": 29,
+        })
+        self.assertGreaterEqual(len(cfg["source_git_blob_sha1"]), 25)
+
+    def test_every_pinned_source_blob_matches(self):
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        for relative, expected in cfg["source_git_blob_sha1"].items():
+            with self.subTest(path=relative):
+                path = ROOT / relative
+                self.assertTrue(path.is_file(), relative)
+                self.assertFalse(path.is_symlink(), relative)
+                self.assertEqual(git_blob_sha1(path), expected, relative)
+
+    def test_diagnostic_uses_expanded_loader_and_no_training(self):
+        source = NOTEBOOK.read_text(encoding="utf-8")
+        self.assertIn("restore_expanded_checkpoint", source)
+        self.assertIn("verified_checkpoint", source)
+        self.assertIn("CONFIG_SHA256", source)
+        self.assertNotIn("load_vincent_checkpoint", source)
+        self.assertIn('"training_performed": False', source)
+        self.assertIn('"checkpoint_written": False', source)
+
+
+if __name__ == "__main__":
+    unittest.main()
