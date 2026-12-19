@@ -1,5 +1,8 @@
 import json
 import time
+import base64
+import hashlib
+from unittest.mock import MagicMock
 import unittest
 import numpy as np
 from scripts import vincent_evolution as m
@@ -42,15 +45,31 @@ class Evolution(unittest.TestCase):
         c.begin(s,1,"123","2026-12-19")
         self.assertEqual(c.begin(s,1,"123","2026-12-19"),True)
         for i in range(50):
-            if s["run_trials"]==c.MAX_TRIALS:c.begin(s,s["run_number"]+1,str(124+i),"2026-12-19")
             row=dict(sequence=i+1,mutation="continue",status="COMPLETE",accepted=False,steps=2,examples_seen=32)
             c.record(s,row,None,0.1)
         c.validate(s);self.assertEqual(s["last_batch"]["end"],50)
         self.assertEqual(s["total"],50)
+        self.assertEqual(s["run_trials"],50)
+        self.assertNotIn("max_private_cpu_runs_per_24h",c.route(s))
         with self.assertRaises(Exception):c.record(s,row,None,.1)
         s["finished"]=True
         self.assertFalse(c.begin(s,s["run_number"],s["run_id"],"2026-12-19"))
         self.assertFalse(c.route(s)["private_submitted"])
+    def test_checkpoints_read_back_at_immutable_commit(self):
+        s=c.initial()
+        api=MagicMock()
+        revision="a"*40
+        raw=json.dumps(s,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+        sha=hashlib.sha1(("blob "+str(len(raw))+"\\0").encode()+raw).hexdigest()
+        api.token="fixture"
+        response=api.opener.open.return_value.__enter__.return_value
+        response.read.return_value=json.dumps({"content":{"sha":sha},"commit":{"sha":revision}}).encode()
+        api.get.return_value={"sha":sha,"content":base64.b64encode(raw).decode()}
+        store=c.Store(api)
+        store.save(s)
+        api.get.assert_called_once_with("/contents/"+c.FILE+"?ref="+revision)
+        self.assertEqual(store.sha,sha)
+
     def test_paired_statistic(self):
         self.assertEqual(m.paired_p(np.ones(10,dtype=bool),np.ones(10,dtype=bool)),1.)
         self.assertLess(m.paired_p(np.zeros(64,dtype=bool),np.ones(64,dtype=bool)),.001)

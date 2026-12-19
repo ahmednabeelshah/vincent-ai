@@ -11,6 +11,7 @@ from urllib.request import Request
 
 from scripts.vincent_controller import GitHub, Missing, require, REPO
 from scripts import vincent_evolution as ev
+from scripts import vincent_native_feedback as native_feedback
 
 BRANCH="research/vincent-public-evolution-state"
 FILE="research_state/public_evolution.json"
@@ -70,7 +71,7 @@ def route(s):
         state="STAGNATION_DIAGNOSE" if s["total"]>=50 and s["accepted"]==0 else "PUBLIC_RESEARCH"
         reason="insufficient repeated improvement"
     return {"state":state,"hypothesis":op,"reason":reason,
-            "private_submitted":False,"max_private_cpu_runs_per_24h":3,
+            "private_submitted":False,
             "requires":"protected exact-source review, free execution lease, private durable checkpoint custody and authenticated broker"}
 
 
@@ -160,7 +161,10 @@ class Store:
         expected=hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest()
         require(result["content"]["sha"]==expected,"commit mismatch")
         self.sha=expected
-        obj=self.api.get(self.path)
+        commit=result.get("commit",{}).get("sha")
+        require(isinstance(commit,str) and len(commit)==40 and all(c in "0123456789abcdef" for c in commit),"checkpoint commit missing")
+        # Read the immutable commit, not a potentially stale moving-branch cache.
+        obj=self.api.get("/contents/"+FILE+"?ref="+commit)
         require(obj["sha"]==expected and base64.b64decode("".join(obj["content"].split()))==raw,
                 "checkpoint readback mismatch")
 
@@ -216,6 +220,14 @@ def main():
     if not begin(s,number,run,dt.datetime.now(dt.timezone.utc).date().isoformat()):
         print("DUPLICATE_OR_OLD_RUN");return
     deadline=float('inf')
+    next_feedback=0.
+    def sync_feedback():
+        nonlocal next_feedback
+        if time.monotonic()<next_feedback:return
+        next_feedback=time.monotonic()+300. # heartbeat cadence, not a research limit
+        try: native_feedback.sync(api)
+        except Exception as e: print("NATIVE_FEEDBACK_RETRY",type(e).__name__,flush=True)
+    sync_feedback()
     if s["champion"] is None:
         model=ev.Model(ev.Spec(),ev.stable_seed("baseline"))
         t=time.monotonic()
@@ -247,6 +259,7 @@ def main():
         store.save(s)
         print(json.dumps(row,sort_keys=True),flush=True)
         publish(api,s)
+        sync_feedback()
     s["finished"]=True
     store.save(s)
     publish(api,s)

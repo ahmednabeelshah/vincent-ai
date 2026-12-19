@@ -30,7 +30,7 @@ def validate(x, now=None):
     require(isinstance(x, dict) and set(x) <= {"schema","observed_at_ms","state","attempts_24h",
             "native_parameters","paid_compute","mechanism","last_terminal"})
     require(x.get("schema") == 1 and x.get("state") in STATES and x.get("native_parameters") == 617426443
-            and x.get("paid_compute") is False and integer(x.get("attempts_24h"), 0, 3))
+            and x.get("paid_compute") is False and integer(x.get("attempts_24h")))
     timestamp = x.get("observed_at_ms")
     require((timestamp is None and x["state"] == "AWAITING_FIRST_TICK") or integer(timestamp, 1, now+300000))
     require("mechanism" not in x or x["mechanism"] in OPS)
@@ -53,7 +53,10 @@ def validate(x, now=None):
 
 def main():
     require(os.getenv("GITHUB_REPOSITORY")==REPO and os.getenv("GITHUB_REF")=="refs/heads/main")
-    api=GitHub(os.environ["GITHUB_TOKEN"])
+    sync(GitHub(os.environ["GITHUB_TOKEN"]))
+
+
+def sync(api):
     issue=api.get("/issues/18")
     require(issue["title"]==TITLE and issue["body"].startswith(MARKER))
     if issue["state"]!="open": return
