@@ -10,6 +10,7 @@ on:
       - '.github/workflows/vincent-task-controller.yml'
       - '.github/ISSUE_TEMPLATE/vincent-task.md'
       - 'docs/VINCENT_TASK_CONTROLLER_GITHUB_FALLBACK.md'
+      - 'docs/VINCENT_TASK_CONTROLLER_AUTH0_SETUP.md'
 permissions:
   contents: read
   issues: read
