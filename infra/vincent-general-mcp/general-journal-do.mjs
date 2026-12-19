@@ -1,5 +1,8 @@
 import {standaloneStore} from './standalone.mjs';
 import {researchMonitor} from './research-monitor.mjs';
+import {executeCPUResearch} from './cpu-research-runtime.mjs';
+import {inspectReadiness} from './general-readiness-evidence.mjs';
+import {nativeAutonomous} from './native-autonomous-schedule.mjs';
 import {makeGeneralDatabricksTransport} from './general-databricks-transport.mjs';
 import {makeCoordinatedJournal} from './general-coordination.mjs';
 import {reconcileResearch} from './research-runtime.mjs';
@@ -13,12 +16,51 @@ import {makeJournal} from './general-lifecycle-journal.mjs';
 export class VincentGpuJournal extends DurableObject {
  constructor(ctx,env){super(ctx,env);this.journal=makeJournal(ctx.storage);this.notebookStorage=ctx.storage;
   const api=()=>makeGeneralDatabricksTransport(env);
+  const coordination=()=>makeCoordinatedJournal({...this.journal,registerObservedRun:x=>this.registerObservedRun(x)},env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary'));
+  const nativeLookup=async(id,pending)=>{
+    const r=await api().getRun(id),t=r?.tasks?.[0];
+    if(r?.run_id!==id||r.git_source?.git_commit!==pending.commit||r.tasks?.length!==1||t?.task_key!=='vincent'||!Number.isSafeInteger(t.run_id))return null;
+    if(!['TERMINATED','SKIPPED','INTERNAL_ERROR'].includes(r.state?.life_cycle_state))return null;
+    const registered=await this.journal.lookupRun({run_id:id});
+    if(registered?.status!=='TERMINAL')return null; // existing monitor owns reconciliation
+    const result=r.state?.result_state??(r.state?.life_cycle_state==='SKIPPED'?'SKIPPED':'INTERNAL_ERROR');
+    let metrics={};
+    if(result==='SUCCESS'){
+      const output=await api().getOutput(t.run_id),raw=output?.notebook_output?.result;
+      if(output?.metadata?.run_id!==t.run_id||output?.notebook_output?.truncated!==false||typeof raw!=='string'||raw.length>32768)return null;
+      const doc=JSON.parse(raw),q=doc?.quality_gate?.result;
+      if(q&&typeof q==='object')metrics={actual_model:q.actual_model,full_parameters:q.full_parameters,optimizer_steps:q.optimizer_steps,
+       correct:q.challenge_after,tested:q.test_rows,pair_both:q.challenge_pair_after,pairs:q.challenge_pairs,
+       candidate_eligible:q.candidate_eligible,checkpoint_committed:q.checkpoint_committed,parent_unchanged:q.parent_unchanged};
+    }
+    return {run_id:id,terminal:true,result,metrics};
+  };
+  // Optional narrowly scoped GitHub issue writer in the protected Worker only.
+  // Preserve the existing read token and never expose or copy it to a public job.
+  const publish=async receipt=>{
+    if(typeof env.VINCENT_AUTONOMOUS_FEEDBACK_TOKEN!=='string'||!env.VINCENT_AUTONOMOUS_FEEDBACK_TOKEN)return;
+    const raw=JSON.stringify(receipt),last=await ctx.storage.get('native-autonomous-feedback-v1');
+    if(last===raw)return;
+    const u='https://api.github.com/repos/ahmednabeelshah/vincent-ai/issues/18';
+    const headers={Authorization:'Bearer '+env.VINCENT_AUTONOMOUS_FEEDBACK_TOKEN,Accept:'application/vnd.github+json','User-Agent':'vincent-native-autonomous/1','Content-Type':'application/json'};
+    const get=await fetch(u,{headers,redirect:'error',signal:AbortSignal.timeout(8000)});
+    if(!get.ok)return;
+    const issue=await get.json();
+    if(issue.title!=='Vincent native 617M — protected Databricks feedback'||!issue.body?.startsWith('<!-- vincent-native-feedback:v1 -->')||issue.state!=='open')return;
+    const body='<!-- vincent-native-feedback:v1 -->\nPublic proxy evidence: #17. Protected broker numerical receipt only.\n\n'+String.fromCharCode(96).repeat(3)+'json\n'+JSON.stringify(receipt,null,2)+'\n'+String.fromCharCode(96).repeat(3);
+    const put=await fetch(u,{method:'PATCH',headers,body:JSON.stringify({body}),redirect:'error',signal:AbortSignal.timeout(8000)});
+    if(put.ok)await ctx.storage.put('native-autonomous-feedback-v1',raw);
+  };
+  this.autonomous=nativeAutonomous(ctx.storage,{processCPU:a=>executeCPUResearch(env,a,{api:api(),journal:coordination(),inspect:inspectReadiness}),lookup:nativeLookup,publish});
+  this.nativePolicy=env.VINCENT_AUTONOMOUS_CPU_POLICY;
   this.monitor=researchMonitor(ctx.storage,this.journal,id=>api().getRun(id),id=>
     reconcileResearch(api(),makeCoordinatedJournal(this.journal,env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary')),[id]));
  }
  readStandalone(){return standaloneStore(this.notebookStorage).read();}
  stepStandalone(message){return standaloneStore(this.notebookStorage).step(message);}
  async alarm(){await this.monitor.tick();}
+ tickAutonomous(){return this.autonomous.tick(this.nativePolicy);}
+ nativeAutonomousStatus(){return this.autonomous.status();}
  armResearch(id){return this.monitor.arm(id);}
  researchStatus(id){return this.monitor.status(id);}
  async readNotebookReport(){return (await this.notebookStorage.get('interactive-notebook-status-v1'))??null;}
@@ -46,3 +88,4 @@ export function sharedJournal(env){
  if(!env.VINCENT_GPU_JOURNAL||typeof env.VINCENT_GPU_JOURNAL.getByName!=='function')throw Error('Shared coordinator missing');
  return env.VINCENT_GPU_JOURNAL.getByName('vincent-secondary-gpu');
 }
+

@@ -1,0 +1,34 @@
+name: Vincent native autonomous bridge contracts
+on:
+  push:
+    branches: [research/native-autonomous-bridge-20261219]
+    paths:
+      - 'infra/vincent-general-mcp/**'
+      - 'scripts/vincent_native_bridge.py'
+      - 'scripts/vincent_private_custody.py'
+      - 'tests/test_vincent_private_custody.py'
+      - 'experiments/vincent_unified/durable_pair*.py'
+      - 'notebooks/research/cpu_durable_paired_curriculum.py'
+      - '.github/workflows/vincent-native-autonomous-contracts.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-native-autonomous-contracts
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python3 -m unittest discover -s tests -p 'test_vincent_private_custody.py' -v
+          node --test infra/vincent-general-mcp/native-autonomous-schedule.test.mjs
+          python3 -m py_compile experiments/vincent_unified/durable_pair*.py notebooks/research/cpu_durable_paired_curriculum.py
+          node --check infra/vincent-general-mcp/general-journal-do.mjs
+          node --check infra/vincent-general-mcp/general-production-entry.mjs

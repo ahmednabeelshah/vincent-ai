@@ -26,6 +26,11 @@ const existingWorker=createWorker({standaloneFactory:standalone,researchFactory,
 
 export {VincentGeneralReadinessEvidence} from './general-readiness-evidence.mjs';
 
-export default {async fetch(req,env,ctx){if(new URL(req.url).pathname==='/v1/standalone'){
+export default {async scheduled(_event,env,ctx){
+ // Only a protected administrator-installed policy can enable native submissions.
+ // Existing owner monitor alarm and HTTP endpoints remain unchanged.
+ ctx.waitUntil(sharedJournal(env).tickAutonomous().catch(()=>{}));
+},async fetch(req,env,ctx){if(new URL(req.url).pathname==='/v1/standalone'){
  try{return await standalone(env).receive(req);}catch{return new Response(null,{status:400});}
 }if(new URL(req.url).pathname==='/v1/notebook-bridge')return handleBridge(req,env);if(new URL(req.url).pathname==='/v1/notebook-telemetry')return handleNotebookTelemetry(req,env);return existingWorker.fetch(req,env,ctx);}};
+
