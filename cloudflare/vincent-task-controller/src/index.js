@@ -53,7 +53,7 @@ async function authenticateAuth0(header, db, env) {
   if (!Number.isSafeInteger(p.exp) || p.exp<=nowSeconds || !Number.isSafeInteger(p.iat) ||
       p.iat>nowSeconds || p.iat>=p.exp || (p.nbf!==undefined && (!Number.isSafeInteger(p.nbf) || p.nbf>nowSeconds))) return null;
   if (typeof p.scope!=="string" || p.scope.length>4096) return null;
-  const tokenScopes=[...new Set(p.scope.split(/\\s+/).filter(Boolean))];
+  const tokenScopes=[...new Set(p.scope.split(/\s+/).filter(Boolean))];
   if (tokenScopes.length>64) return null;
   const select=keys=>keys.filter(k=>k.kid===h.kid && k.kty==="RSA" && (k.alg===undefined || k.alg==="RS256") && (k.use===undefined || k.use==="sig"));
   if (!jwksCache || jwksCache.issuer!==issuer || jwksCache.until<=Date.now() || select(jwksCache.keys).length!==1) {
