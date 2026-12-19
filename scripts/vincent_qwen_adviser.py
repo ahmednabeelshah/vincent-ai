@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import re
 import time
 from decimal import Decimal, InvalidOperation
 from urllib.error import HTTPError
@@ -9,7 +10,10 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 PRIMARY = "qwen/qwen4-max:free"
 FALLBACK = "qwen/qwen3.8-27b:free"
-MODELS = (PRIMARY, FALLBACK)
+ROUTER = "openrouter/free"
+# Provider documents this route as free-only, even if omitted from /models.
+# https://openrouter.ai/openrouter/free/
+MODELS = (PRIMARY, FALLBACK, ROUTER)
 BASE = "https://openrouter.ai/api/v1"
 OPS = ("continue", "rank", "rate", "widen", "deepen", "activation", "features", "curriculum")
 MAX_RESPONSE = 8_000_000
@@ -55,9 +59,13 @@ def catalog_status(catalog, model):
     return "FREE"
 
 def admitted(catalog, model):
-    if model not in MODELS or not model.endswith(":free"):
+    if model not in MODELS:
         return False
-    return catalog_status(catalog, model) == "FREE"
+    status = catalog_status(catalog, model)
+    if model == ROUTER:
+        # Special documented free-only route; reject contradictory catalog pricing.
+        return status in ("ABSENT", "FREE")
+    return model.endswith(":free") and status == "FREE"
 
 def public_metrics(stats):
     # Numeric development-only aggregate evidence; never test/retention, code, or weights.
@@ -111,12 +119,16 @@ def advise(stats, *, key=None, deadline=None, transport=request, primary_only=Fa
             usage = data["usage"]
             if not zero(usage["cost"]) or usage.get("is_byok") is True:
                 return {"status": "COST_UNVERIFIED"}
-            if data["model"] not in (model, model.removesuffix(":free")):
+            served = data["model"]
+            if model == ROUTER:
+                if not isinstance(served, str) or not re.fullmatch(r"[a-zA-Z0-9._-]+/[a-zA-Z0-9._:-]+", served) or len(served) > 180:
+                    return {"status": "MODEL_MISMATCH"}
+            elif served not in (model, model.removesuffix(":free")):
                 return {"status": "MODEL_MISMATCH"}
             op = data["choices"][0]["message"]["content"].strip()
             if op not in OPS:
                 return {"status": "INVALID_ADVICE", "model": model, "cost_usd": 0}
-            return {"status": "OK", "model": model, "cost_usd": 0, "mutation": op}
+            return {"status": "OK", "model": model, "served_model": served, "cost_usd": 0, "mutation": op}
         except (KeyError, TypeError, IndexError, AttributeError):
             return {"status": "RESPONSE_UNVERIFIED"}
     return {"status": "FREE_ENDPOINT_UNAVAILABLE"}
@@ -133,9 +145,6 @@ def reviewed_choice(stats, baseline, prior):
     return baseline
 
 if __name__ == "__main__":
-    receipt = advise({}, primary_only=True)
+    receipt = advise({})
     print(json.dumps(receipt, sort_keys=True))
-    if receipt["status"] in ("NO_VERIFIED_FREE_MODEL", "FREE_ENDPOINT_UNAVAILABLE"):
-        fallback = advise({})
-        print(json.dumps({"fallback_probe": fallback}, sort_keys=True))
     raise SystemExit(0 if receipt["status"] == "OK" else 1)

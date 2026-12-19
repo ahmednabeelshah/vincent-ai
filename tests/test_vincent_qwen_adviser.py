@@ -35,7 +35,7 @@ class TestQwen(unittest.TestCase):
                 raise HTTPError("", 503, "", {}, None)
             return reply(q.FALLBACK)
         self.assertEqual(q.advise({}, key="secret", transport=mock)["model"], q.FALLBACK)
-        self.assertEqual(calls, list(q.MODELS))
+        self.assertEqual(calls, [q.PRIMARY, q.FALLBACK])
     def test_rate_limit_stops(self):
         calls = []
         def mock(path, key, payload, timeout):
@@ -48,7 +48,36 @@ class TestQwen(unittest.TestCase):
         def mock(path, key, payload, timeout):
             self.assertEqual(path, "/models")
             return catalog(q.PRIMARY.removesuffix(":free"))
+        self.assertEqual(q.advise({}, key="secret", transport=mock, primary_only=True)["status"], "NO_VERIFIED_FREE_MODEL")
+    def test_router_when_named_models_absent(self):
+        calls = []
+        def mock(path, key, payload, timeout):
+            if path == "/models": return catalog(q.PRIMARY.removesuffix(":free"))
+            calls.append(payload["model"])
+            self.assertEqual(payload["provider"]["max_price"], {"prompt": 0, "completion": 0})
+            self.assertEqual(payload["plugins"], [])
+            return reply("example/free-model:free")
+        result = q.advise({}, key="secret", transport=mock)
+        self.assertEqual(calls, [q.ROUTER])
+        self.assertEqual(result["model"], q.ROUTER)
+        self.assertEqual(result["served_model"], "example/free-model:free")
+        self.assertEqual(result["cost_usd"], 0)
+    def test_router_reject_nonzero_or_unknown_usage(self):
+        for amount in (0.01, None):
+            def mock(path, key, payload, timeout):
+                return catalog() if path == "/models" else reply("example/model", amount)
+            self.assertEqual(q.advise({}, key="secret", transport=mock)["status"], "COST_UNVERIFIED")
+    def test_router_reject_contradictory_catalog(self):
+        data = catalog(q.ROUTER)
+        data["data"][0]["pricing"]["request"] = "0.01"
+        def mock(path, key, payload, timeout):
+            self.assertEqual(path, "/models")
+            return data
         self.assertEqual(q.advise({}, key="secret", transport=mock)["status"], "NO_VERIFIED_FREE_MODEL")
+    def test_router_reject_bad_model_id(self):
+        def mock(path, key, payload, timeout):
+            return catalog() if path == "/models" else reply("bad response\n")
+        self.assertEqual(q.advise({}, key="secret", transport=mock)["status"], "MODEL_MISMATCH")
     def test_untrusted_output(self):
         for cost, content, status in [(1, "rank", "COST_UNVERIFIED"), (0, "run shell", "INVALID_ADVICE")]:
             def mock(path, key, payload, timeout):

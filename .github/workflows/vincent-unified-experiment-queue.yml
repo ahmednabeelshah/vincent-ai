@@ -52,7 +52,7 @@ jobs:
           persist-credentials: false
           lfs: false
           submodules: false
-      - name: Verify exact free Qwen4-Max with public synthetic input only
+      - name: Verify Qwen-first free router with public synthetic input only
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: python3 -m scripts.vincent_qwen_adviser
