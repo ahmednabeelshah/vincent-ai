@@ -1,0 +1,112 @@
+{
+  "run_id": 923476147549780,
+  "state": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS"
+  },
+  "tasks": [
+    {
+      "run_id": 850008320566216,
+      "state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "task_key": "vincent"
+    }
+  ],
+  "tasks_truncated": false,
+  "start_time": 1797492218256,
+  "end_time": 1797492251461,
+  "run_duration": 33205,
+  "reports": [
+    {
+      "run_id": 850008320566216,
+      "task_key": "vincent",
+      "status": "RETRIEVED",
+      "report": {
+        "diagnostic_metrics": {},
+        "verdict": null,
+        "report_status": "VINCENT_B_FULL_PARAMETER_INVENTORY_COMPLETE",
+        "stopped_reason": null,
+        "elapsed_minutes": null,
+        "config_hash": null,
+        "profile": null,
+        "platform": null,
+        "quality_claim_allowed": false,
+        "promotion_allowed": false,
+        "completed_candidates": [],
+        "selection": {
+          "lr": null,
+          "step": null,
+          "validation_loss": null,
+          "validation_loss_step0": null,
+          "manifest_sha256": null,
+          "training_helped_on_validation": null
+        },
+        "quality_gate": {
+          "status": "VINCENT_B_FULL_PARAMETER_INVENTORY_COMPLETE",
+          "promotable": null,
+          "failed": [],
+          "metrics": {
+            "acceptance_opened": false,
+            "actual_model": true,
+            "bf16_weight_gradient_bytes": 2469705772,
+            "elapsed_s": 14.738387560000035,
+            "existing_float_elements": 73586059,
+            "existing_float_tensors": 395,
+            "fp32_adam_weight_gradient_moments_bytes": 9878823088,
+            "fp32_sgd_weight_gradient_momentum_bytes": 7409117316,
+            "fp32_weight_bytes": 2469705772,
+            "fp32_weight_gradient_bytes": 4939411544,
+            "frozen_float_coefficients": 0,
+            "frozen_float_tensors": 0,
+            "full_network_elements": 617426443,
+            "int8_neural_elements": 543840384,
+            "int8_neural_tensors": 125,
+            "native_banks": 27,
+            "native_expansion_blocks": 56,
+            "optimizer_steps": 0,
+            "parent_unchanged": true,
+            "persistent_candidate": false,
+            "quantization_scale_elements": 177957,
+            "serialized_payload_bytes": 838896448
+          },
+          "recorded_candidate_replies": null,
+          "recorded_base_replies": null
+        },
+        "data": {
+          "train_rows": null,
+          "test_rows": null,
+          "supervised_tokens": null,
+          "trainable_params": null
+        },
+        "sequence_length": null,
+        "generation_limit": null,
+        "source_integrity": null,
+        "dependency_lock_ok": null
+      }
+    }
+  ],
+  "automatic_monitor": {
+    "run_id": 923476147549780,
+    "checks": 2,
+    "failures": 0,
+    "checked_ms": 1797492533243,
+    "state": "TERMINATED",
+    "task_state": "TERMINATED",
+    "reconciled": true,
+    "next_check_ms": null
+  },
+  "settings": {
+    "job_id": 1008247165412890,
+    "commit": "86e25656f1289f8504816cd88037b92f47147af0",
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "a10": false,
+    "cpu_only": true,
+    "task_execution_ms": 21000,
+    "quota_signal": false,
+    "provider_quota_denied": false
+  },
+  "registration": "research-journal"
+}
