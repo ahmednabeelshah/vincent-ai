@@ -178,3 +178,11 @@ Lessons for the no-clone variant:
 | 2026-12-07 | scratch reconstruction of cdacf94 sources (torch 2.15 CPU, scipy, sympy) | `tests/test_ws_mathaudit.py`: 32 passed, 1 warning (float() on a requires_grad tensor in `dml_loss`). Only the audited modules were present; `vincent.verifiers` and `vincent.evalab.tasks` were stubbed. |
 | 2026-12-07 | scratch trees with the real training dependencies (torch CPU) | `test_ws_improve.py` + `test_ws_improve_engine.py`: 21 passed. `test_ws_algolab.py`: 33 passed. `test_ws_merge.py`: 15 passed. `test_ws_memory.py`: 16 passed. |
 | 2026-12-07 | claude/admiring-hypatia-iloc4j (full suite) | NOT yet run on a complete checkout of the integration branch. |
+
+### Import-closure and CI correction record
+
+- Restored the exact native-branch `vincent/learning_core` source pins (including `tasks.py` blob `e41349543b19e155174cb9a99f40a5780ae7c892`) rather than the newer unpinned Claude branch copy. This preserves the pinned native notebook import closure.
+- Added the two pinned native notebook fixtures and the retired Muse diagnostic fixture required by existing audit tests.
+- Updated the retired Muse audit test to expect the notebook's intentional fail-closed `SystemExit` gate rather than a different exception class.
+- Earlier contract runs exposed incomplete source closure and stale/missing notebook fixtures; those failures were used to correct the import set. Latest migration contract run **50517686203** is pending at branch head `d421917dc1adbeb7858c73f6d937db9b1bcb1deb`. Do not claim a final green result until it terminates.
+- The independent `Vincent reviewed research` workflow run **50517362161** completed successfully (archive/frozen-feature/authorization regression). This is not a native-model training receipt.
