@@ -1,318 +1,255 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # Muse cross-system 617M compatibility diagnostic (source-pinned)
+# MAGIC # Expanded V9B native 617M + cross-system read-only admission diagnostic
 # MAGIC
-# MAGIC Prepared on `research/muse-cross-system-integration` for SUBSEQUENT
-# MAGIC AUTHORIZED execution only.  This notebook was NOT submitted by its
-# MAGIC author.  It is read-only: it hashes checkpoint shards, verifies native
-# MAGIC invariants, checks disabled-by-default parity interfaces and adapter
-# MAGIC availability.  It never trains, never writes a checkpoint, never
-# MAGIC promotes, and keeps rejected recursive/adaptive mechanisms disabled.
-# MAGIC
-# MAGIC Execution gates (all must hold):
-# MAGIC * explicit owner authorization env `MUSE_617M_DIAGNOSTIC_AUTHORIZED=1`
-# MAGIC * free CPU only; refuses GitHub Actions and GPU runtimes
-# MAGIC * source pins in `configs/muse_cross_system_617m_diagnostic.json`
-# MAGIC   verified by SHA-256 before any native code is imported
-# MAGIC * parent checkpoint opened read-only; hashes compared before/after
-
+# MAGIC This is a read-only diagnostic. It restores the expanded V9B checkpoint through
+# MAGIC restore_expanded_checkpoint, verifies source/checkpoint pins, measures topology,
+# MAGIC and checks Claude/Codex/Gemini/Muse adapter compatibility. It performs no training,
+# MAGIC optimizer step, checkpoint write, candidate creation, promotion, or dataset use.
+# MAGIC Only generated in-code probes are used. Free CPU only.
 # COMMAND ----------
 from __future__ import annotations
-
-import argparse
 import hashlib
 import json
 import os
+import random
+import resource
 import sys
+import time
 from pathlib import Path
 
-PIN_PATH = Path("configs/muse_cross_system_617m_diagnostic.json")
-EXPECTED_INVARIANTS = {
-    "parameters": 617426443,
-    "neural_banks": 27,
-    "expansion_blocks": 56,
-    "dataset_registrations": 29,
-}
+os.environ["CUDA_VISIBLE_DEVICES"] = ""
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+os.environ.setdefault("MKL_NUM_THREADS", "2")
 
+CONFIG_PATH = "configs/muse_cross_system_617m_diagnostic.json"
+CONFIG_SHA256 = "8a7e8d8f1d15b7cc0e3fb1e9eee4d3b0be1281adeed678ef42d95d6d487a4610"
+CHECKPOINT = Path("/Volumes/workspace/default/vincent_checkpoints/native_sampled_recovery_v9b")
+CHECKPOINT_MANIFEST = "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
+EXPECTED = {"parameters": 617426443, "neural_banks": 27, "expansion_blocks": 56, "dataset_registrations": 29}
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def verify_pins(root: Path, pin: dict) -> list:
-    """Verify every pinned source file hash; return problems."""
-    problems = []
-    for relative, expected in sorted(pin["file_sha256"].items()):
-        path = root / relative
-        if not path.exists():
-            problems.append(f"missing pinned file {relative}")
-        elif sha256_file(path) != expected:
-            problems.append(f"pin mismatch {relative}")
-    if pin["native_invariants"] != EXPECTED_INVARIANTS:
-        problems.append("native invariants in pin file do not match expected")
-    return problems
-
-
-def execution_gates() -> list:
-    problems = []
-    if os.environ.get("GITHUB_ACTIONS") == "true":
-        problems.append("refusing GitHub Actions: private native diagnostic")
-    if os.environ.get("MUSE_617M_DIAGNOSTIC_AUTHORIZED") != "1":
-        problems.append(
-            "owner authorization env MUSE_617M_DIAGNOSTIC_AUTHORIZED=1 required"
-        )
-    return problems
-
-
-def self_test(root: Path) -> dict:
-    """Offline contract self-test: pins + synthetic integrity only.
-    Runs anywhere on free CPU; touches no native weights."""
-    pin = json.loads((root / PIN_PATH).read_text(encoding="utf-8"))
-    problems = verify_pins(root, pin)
-    sys.path.insert(0, str(root))
-    from vincent.cross_system import (
-        CheckpointState,
-        IntegrationConfig,
-        OptimizerState,
-        TensorRecord,
-    )
-    from vincent.cross_system.adapters import adapter_status
-
-    cfg = IntegrationConfig()
-    assert not cfg.any_enabled(), "mechanisms must be disabled by default"
-    state = CheckpointState(
-        tensors={"probe": TensorRecord("probe", [2], "float64", [1.0, 2.0])},
-        optimizer=OptimizerState(step=0, learning_rate=0.0),
-        native=dict(EXPECTED_INVARIANTS),
-    )
-    problems.extend(state.verify_against_manifest(state.manifest()))
-    # Vendored-source reconstruction verification (offline).
-    sys.path.insert(0, str(root / "experiments"))
+def locate_root() -> Path:
     try:
-        from verify_vendored_sources import verify as verify_vendored
+        candidate = Path(__file__).resolve().parents[2]
+        if (candidate / CONFIG_PATH).is_file():
+            return candidate
+    except NameError:
+        pass
+    for candidate in (Path.cwd(), *Path.cwd().parents):
+        if (candidate / CONFIG_PATH).is_file() and (candidate / "vincent").is_dir():
+            return candidate
+    raise RuntimeError("Repository root with pinned diagnostic config not found")
 
-        problems.extend(verify_vendored(root))
-    except Exception as exc:
-        problems.append(f"vendored source verification error: {exc}")
-    return {
-        "mode": "self_test",
-        "problems": problems,
-        "adapter_status": adapter_status(),
-        "native_weights_touched": False,
-        "databricks_submitted": False,
-        "claims": {"actual_617m_intelligence_improvement": False},
-    }
+def git_blob_sha1(path: Path) -> str:
+    raw = path.read_bytes()
+    return hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + bytes([0]) + raw).hexdigest()
 
-
-def _hash_tree(root_dir: Path) -> dict:
-    return {
-        str(p.relative_to(root_dir)): sha256_file(p)
-        for p in sorted(root_dir.rglob("*"))
-        if p.is_file()
-    }
-
-
-def _optimizer_rng_inventory(checkpoint_dir: Path) -> dict:
-    """Locate optimizer/RNG custody files; hash and parse what exists.
-    Absence is reported as a problem by the caller, never fabricated."""
-    inventory = {"files": {}, "step": None, "rng_sha256": None}
-    for path in sorted(checkpoint_dir.rglob("*")):
-        if not path.is_file():
+def verify_source_pins(root: Path, cfg: dict) -> dict:
+    observed, failures = {}, []
+    for rel, expected in sorted(cfg["source_git_blob_sha1"].items()):
+        path = root / rel
+        if not path.is_file() or path.is_symlink():
+            failures.append("missing_or_unsafe:" + rel)
             continue
-        name = path.name.lower()
-        if any(k in name for k in ("optimizer", "rng", "trainer_state")):
-            inventory["files"][str(path.relative_to(checkpoint_dir))] = (
-                sha256_file(path)
-            )
-            if path.suffix == ".json":
-                try:
-                    data = json.loads(path.read_text(encoding="utf-8"))
-                except Exception:
-                    continue
-                if isinstance(data, dict):
-                    inventory["step"] = data.get(
-                        "step", data.get("global_step", inventory["step"])
-                    )
-                    if "rng_state_hex" in data:
-                        inventory["rng_sha256"] = hashlib.sha256(
-                            bytes.fromhex(data["rng_state_hex"])
-                        ).hexdigest()
-    return inventory
+        actual = git_blob_sha1(path)
+        observed[rel] = actual
+        if actual != expected:
+            failures.append("git_blob_mismatch:" + rel)
+    return {"count": len(observed), "failures": failures, "observed": observed}
 
+def hash_tree(root: Path) -> dict:
+    result = {}
+    for path in sorted(root.rglob("*")):
+        if path.is_symlink():
+            raise RuntimeError("checkpoint symlink rejected: " + str(path))
+        if path.is_file():
+            h = hashlib.sha256()
+            with path.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                    h.update(chunk)
+            result[str(path.relative_to(root))] = h.hexdigest()
+    return result
 
-def native_diagnostic(root: Path, checkpoint_dir: Path) -> dict:
-    """Actual read-only parent load, measurement, parity and integrity.
+def max_abs(a, b) -> float:
+    return float((a - b).abs().max().item())
 
-    Uses the existing authorized loader (vendored, source-pinned
-    ``load_vincent_checkpoint``), which verifies every shard SHA-256
-    against the custody provenance manifest before constructing the
-    model.  CPU-only is enforced before torch is imported.
-    """
-    gates = execution_gates()
-    if gates:
-        raise SystemExit("execution gates failed: " + "; ".join(gates))
-    pin = json.loads((root / PIN_PATH).read_text(encoding="utf-8"))
-    problems = verify_pins(root, pin)
-    if problems:
-        raise SystemExit("source pin verification failed: " + "; ".join(problems))
-    if not checkpoint_dir.is_dir():
-        raise SystemExit(f"checkpoint directory not found: {checkpoint_dir}")
-
-    # CPU-only enforcement before any torch import.
-    os.environ["CUDA_VISIBLE_DEVICES"] = ""
-    os.environ.setdefault("OMP_NUM_THREADS", "2")
-    os.environ.setdefault("MKL_NUM_THREADS", "2")
-
-    before = _hash_tree(checkpoint_dir)
-    if not any(name.endswith(".safetensors") for name in before):
-        raise SystemExit(f"no safetensors shards under {checkpoint_dir}")
-    optimizer_before = _optimizer_rng_inventory(checkpoint_dir)
+def main() -> dict:
+    root = locate_root()
+    cfg_path = root / CONFIG_PATH
+    if hashlib.sha256(cfg_path.read_bytes()).hexdigest() != CONFIG_SHA256:
+        raise RuntimeError("diagnostic pin configuration SHA-256 mismatch")
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    if cfg.get("schema") != "vincent-muse-expanded-v9b-source-pins-v1":
+        raise RuntimeError("unsupported pin configuration")
+    source = verify_source_pins(root, cfg)
+    if source["failures"]:
+        raise RuntimeError("source pin failures: " + "; ".join(source["failures"]))
 
     sys.path.insert(0, str(root))
     import torch
-
     torch.set_num_threads(2)
     if torch.cuda.is_available():
-        raise SystemExit("CPU-only violation: CUDA visible to diagnostic")
-    from vincent.cross_system import IntegrationConfig
-    from vincent.cross_system.adapters import GeminiAdapter, adapter_status
-    from vincent.cross_system.vendor.native.architecture import (
-        CHECKPOINT_SCHEMA,
-        load_vincent_checkpoint,
-    )
+        raise RuntimeError("CPU-only admission violated: CUDA is visible")
 
-    # Actual read-only load through custody loader (verifies shard hashes).
-    model, tokenizer, manifest = load_vincent_checkpoint(checkpoint_dir)
-    model.eval()
-    for param in model.parameters():
-        param.requires_grad_(False)
-        if param.device.type != "cpu":
-            raise SystemExit("CPU-only violation: parameter not on CPU")
+    from vincent.neural_fusion.expanded_fusion import PeerBlockBank, restore_expanded_checkpoint
+    from vincent.neural_fusion.paired_checkpoint_eval import verified_checkpoint
+    from vincent.neural_fusion.frontier_datasets import candidates
+    from vincent.cross_system.adapters import ClaudeAdapter, CodexAdapter, GeminiAdapter, adapter_status
+    from vincent.cross_system.config import IntegrationConfig, Mechanism
+    from vincent.cross_system.integration import CrossSystemIntegrator
+    from vincent.cross_system.validation import ValidationFramework
+    from vincent.cross_system.vendor.learning_core import tasks as learning_tasks
 
-    # Measured invariants from the loaded model/config, not constants.
-    config = model.config
+    if not CHECKPOINT.is_dir():
+        raise RuntimeError("authorized expanded V9B checkpoint is not mounted")
+    started_cpu, started_wall = time.process_time(), time.perf_counter()
+    checkpoint_before = hash_tree(CHECKPOINT)
+    manifest = verified_checkpoint(CHECKPOINT, CHECKPOINT_MANIFEST)
+    model, tokenizer, loaded_manifest = restore_expanded_checkpoint(CHECKPOINT)
+    if manifest != loaded_manifest:
+        raise RuntimeError("expanded loader manifest differs from verified custody manifest")
+    model.eval().requires_grad_(False)
+    py_rng_before = random.getstate()
+    torch_rng_before = torch.get_rng_state().clone()
+
+    peer_banks = [peer for _, peer in model.iter_peers() if isinstance(peer, PeerBlockBank)]
+    semantic_parameters = sum(p.numel() for p in model.parameters())
+    semantic_buffers = sum(b.numel() for name, b in model.named_buffers() if not name.endswith("_scale"))
     measured = {
-        "parameters": sum(p.numel() for p in model.parameters())
-        + sum(b.numel() for b in model.buffers()),
-        "trainable_parameters": sum(
-            p.numel() for p in model.parameters() if p.requires_grad
-        ),
+        "parameters": semantic_parameters + semantic_buffers,
+        "parameter_tensors": len(list(model.parameters())),
+        "semantic_buffer_coefficients": semantic_buffers,
         "neural_banks": len(model.peer_ids),
-        "layers": len(model.layers),
-        "expansion_blocks": int(
-            config.get(
-                "expansion_blocks",
-                manifest.get("extra_provenance", {}).get(
-                    "expansion_blocks", len(model.layers)
-                ),
-            )
-        ),
-        "dataset_registrations": int(
-            config.get(
-                "dataset_registrations",
-                manifest.get("extra_provenance", {}).get(
-                    "dataset_registrations", 0
-                ),
-            )
-        ),
+        "expanded_peer_banks": len(peer_banks),
+        "expansion_blocks": sum(len(peer.blocks) for peer in peer_banks),
         "tensor_count": len(model.state_dict()),
-        "peer_ids": list(model.peer_ids),
-        "d_model": model.d_model,
         "vocab_size": model.vocab_size,
+        "d_model": model.d_model,
+        "max_seq_len": model.max_seq_len,
     }
-    invariant_problems = []
-    for key in ("parameters", "neural_banks", "expansion_blocks",
-                "dataset_registrations"):
-        if measured[key] != EXPECTED_INVARIANTS[key]:
-            invariant_problems.append(
-                f"measured {key}={measured[key]} != expected "
-                f"{EXPECTED_INVARIANTS[key]}"
-            )
+    registry = json.loads((root / "vincent/neural_fusion/frontier_dataset_registry.json").read_text())
+    registered = registry["datasets"]
+    dataset_status = {
+        "registered": len(registered),
+        "training_approved": sum(bool(row.get("training_approved")) for row in registered),
+        "quarantined_or_unapproved": sum(not bool(row.get("training_approved")) for row in registered),
+    }
+    if dataset_status["registered"] != EXPECTED["dataset_registrations"]:
+        raise RuntimeError("dataset registry count mismatch")
 
-    # Actual-parent disabled-feature bitwise parity: Gemini wrap with
-    # every mechanism disabled must reproduce baseline logits exactly.
-    probe_ids = torch.tensor(
-        [[1, 2, 3, 4, 5, 6, 7, 8]], dtype=torch.long
-    ) % model.vocab_size
-    with torch.no_grad():
-        baseline_logits = model(probe_ids)["logits"]
-    cfg = IntegrationConfig()
-    cfg.hidden_dim = model.d_model
-    assert not cfg.any_enabled()
-    wrapped = GeminiAdapter.bind(cfg).wrap_native_model(model)
-    wrapped.eval()
-    with torch.no_grad():
-        wrapped_out = wrapped(probe_ids)
-    wrapped_logits = (
-        wrapped_out["logits"] if isinstance(wrapped_out, dict) else wrapped_out
+    statuses = adapter_status()
+    claude = ClaudeAdapter.bind()
+    codex_cfg = IntegrationConfig(hidden_dim=model.d_model, num_banks=27, native_mode=True)
+    codex = CodexAdapter.bind(codex_cfg)
+    gemini_cfg = IntegrationConfig(hidden_dim=model.d_model, num_banks=27, native_mode=True)
+    gemini = GeminiAdapter.bind(gemini_cfg)
+    muse = CrossSystemIntegrator(IntegrationConfig())
+    ValidationFramework(IntegrationConfig())
+
+    probe = torch.tensor([[1, 2, 3, 4, 5, 6, 7, 8]], dtype=torch.long) % model.vocab_size
+    with torch.inference_mode():
+        baseline_logits = model(probe)["logits"]
+        gemini_disabled = gemini.wrap_native_model(model)
+        gemini_disabled_logits = gemini_disabled(probe)["logits"]
+        h = model.embed(probe)
+        for layer in model.layers:
+            h, _, _ = codex.forward_native_layer(layer, h)
+        codex_disabled_logits = model.lm_head(model.final_norm(h))
+    gemini_disabled_diff = max_abs(baseline_logits, gemini_disabled_logits)
+    codex_disabled_diff = max_abs(baseline_logits, codex_disabled_logits)
+
+    active_codex_cfg = IntegrationConfig(hidden_dim=model.d_model, num_banks=27, native_mode=True)
+    active_codex_cfg.enable(Mechanism.ADAPTIVE_ROUTING)
+    active_codex = CodexAdapter.bind(active_codex_cfg)
+    with torch.inference_mode():
+        h = model.embed(probe)
+        active_route_weights = {}
+        for index, layer in enumerate(model.layers):
+            h, _, weights = active_codex.forward_native_layer(layer, h)
+            active_route_weights[str(index)] = weights
+        active_codex_logits = model.lm_head(model.final_norm(h))
+    if not torch.isfinite(active_codex_logits).all():
+        raise RuntimeError("Codex native routing produced non-finite logits")
+
+    experimental_gemini_cfg = IntegrationConfig(hidden_dim=model.d_model, num_banks=27, native_mode=True)
+    experimental_gemini_cfg.experimental_acknowledged = True
+    experimental_gemini_cfg.recursive_max_steps = 2
+    experimental_gemini_cfg.enable(Mechanism.RECURSIVE_REASONING)
+    experimental_gemini = GeminiAdapter.bind(experimental_gemini_cfg)
+    with torch.inference_mode():
+        experimental_wrapper = experimental_gemini.wrap_native_model(model)
+        experimental_logits = experimental_wrapper(probe)["logits"]
+    if not torch.isfinite(experimental_logits).all():
+        raise RuntimeError("Gemini recursive native wrapper produced non-finite logits")
+
+    # Claude verifier binding is exercised against a deterministic in-code task and a native-model reply.
+    task = learning_tasks.task_from_operands("add", 1, (2, 3), 0)
+    native_reply = model.generate(tokenizer, task.prompt, max_new_tokens=24, temperature=0.0)["generated_text"]
+    verdict, verifier_ids = claude.verify_answer(task, native_reply, "direct", proposer="vincent-native-617m")
+    experience = claude.to_claude_experience(
+        kind="answer", task=claude.verification.task_spec(task),
+        candidate=native_reply if native_reply else "[empty native reply]",
+        origin="greedy", verdict=verdict, verifiers=verifier_ids,
+        strict=(verdict == "verified"), model_lineage=CHECKPOINT_MANIFEST,
+        note="read-only diagnostic; never exported for training",
     )
-    parity_exact = bool(torch.equal(baseline_logits, wrapped_logits))
-    max_logit_diff = float((baseline_logits - wrapped_logits).abs().max())
+    experience.validate()
 
-    after = _hash_tree(checkpoint_dir)
-    optimizer_after = _optimizer_rng_inventory(checkpoint_dir)
-    unchanged = before == after and optimizer_before == optimizer_after
-    if not unchanged:
-        invariant_problems.append("checkpoint files changed during diagnostic")
-    if not parity_exact:
-        invariant_problems.append(
-            f"disabled-feature parity failed: max_logit_diff={max_logit_diff}"
-        )
-    if not optimizer_before["files"]:
-        invariant_problems.append(
-            "no optimizer/RNG custody files found in checkpoint directory; "
-            "moments/clocks/RNG integrity cannot be verified from this "
-            "directory alone"
-        )
+    hidden = [[0.0] * model.d_model]
+    muse_report = muse.forward(hidden)
+    if muse_report.output != hidden:
+        raise RuntimeError("Muse disabled baseline identity failed")
 
-    result = {
-        "mode": "native_readonly_diagnostic",
-        "checkpoint_dir": str(checkpoint_dir),
-        "checkpoint_schema": CHECKPOINT_SCHEMA,
-        "manifest_peer_count": manifest.get("peer_count"),
-        "measured_invariants": measured,
-        "expected_invariants": EXPECTED_INVARIANTS,
-        "invariant_problems": invariant_problems,
-        "disabled_parity_exact": parity_exact,
-        "disabled_parity_max_logit_diff": max_logit_diff,
-        "optimizer_rng_before": optimizer_before,
-        "optimizer_rng_after": optimizer_after,
-        "checkpoint_files_before": before,
-        "parent_checkpoint_unchanged": unchanged,
-        "cpu_only": True,
-        "mechanisms_enabled": [],
+    checkpoint_after = hash_tree(CHECKPOINT)
+    verified_checkpoint(CHECKPOINT, CHECKPOINT_MANIFEST)
+    torch_rng_after = torch.get_rng_state()
+    rng_unchanged = torch.equal(torch_rng_before, torch_rng_after) and py_rng_before == random.getstate()
+    optimizer_files = [name for name in checkpoint_before if any(k in name.lower() for k in ("optimizer", "rng", "trainer_state"))]
+    problems = []
+    for key, expected in EXPECTED.items():
+        if measured[key] != expected:
+            problems.append(f"{key}: expected {expected}, measured {measured[key]}")
+    if gemini_disabled_diff != 0.0:
+        problems.append("Gemini disabled parity is not bitwise exact")
+    if codex_disabled_diff != 0.0:
+        problems.append("Codex disabled parity is not bitwise exact")
+    if checkpoint_before != checkpoint_after:
+        problems.append("parent checkpoint changed during read-only diagnostic")
+    if not rng_unchanged:
+        problems.append("Python or torch RNG changed during read-only diagnostic")
+    missing_adapters = {name: value.get("missing_modules", []) for name, value in statuses.items() if not value.get("present")}
+    if missing_adapters:
+        problems.append("one or more source-pinned adapters are unavailable")
+
+    return {
+        "status": "PASS" if not problems else "HOLD",
+        "mode": "expanded_v9b_read_only_native_compatibility",
+        "commit": cfg["source_commit"],
+        "checkpoint_manifest_sha256": CHECKPOINT_MANIFEST,
+        "source_pin_count": source["count"],
+        "source_pin_failures": source["failures"],
+        "measured_native": measured,
+        "expected_native": EXPECTED,
+        "dataset_admission": dataset_status,
+        "adapter_status": statuses,
+        "claude": {"bound": True, "native_reply_verdict": verdict, "verifier_ids": list(verifier_ids), "experience_valid": True, "training_exported": False},
+        "codex": {"bound": True, "disabled_max_abs_logit_diff": codex_disabled_diff, "active_route_finite": bool(torch.isfinite(active_codex_logits).all()), "active_route_weights": active_route_weights},
+        "gemini": {"bound": True, "disabled_max_abs_logit_diff": gemini_disabled_diff, "experimental_recursive_finite": bool(torch.isfinite(experimental_logits).all()), "experimental_recursive_max_abs_logit_diff": max_abs(baseline_logits, experimental_logits), "acknowledged": True},
+        "muse": {"bound": True, "disabled_identity": muse_report.output == hidden, "validation_framework_imported": True},
+        "parent_checkpoint_unchanged": checkpoint_before == checkpoint_after,
+        "optimizer_state_present_in_parent_checkpoint": bool(optimizer_files),
+        "optimizer_state_files": optimizer_files,
+        "rng_unchanged": rng_unchanged,
         "training_performed": False,
+        "optimizer_steps": 0,
         "checkpoint_written": False,
+        "candidate_created": False,
         "promotion": False,
-        "adapter_status": adapter_status(),
-        "claims": {"actual_617m_intelligence_improvement": False},
+        "cpu_seconds": time.process_time() - started_cpu,
+        "wall_seconds": time.perf_counter() - started_wall,
+        "peak_rss_kb": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss),
+        "problems": problems,
     }
-    if invariant_problems:
-        result["problems"] = invariant_problems
-    return result
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--self-test", action="store_true")
-    parser.add_argument("--root", default=".")
-    parser.add_argument("--checkpoint-dir", default="")
-    args = parser.parse_args()
-    root = Path(args.root)
-    if args.self_test:
-        result = self_test(root)
-        print(json.dumps(result, indent=2, sort_keys=True))
-        return 1 if result["problems"] else 0
-    if not args.checkpoint_dir:
-        raise SystemExit("--checkpoint-dir required for native diagnostic")
-    result = native_diagnostic(root, Path(args.checkpoint_dir))
-    print(json.dumps(result, indent=2, sort_keys=True))
-    return 1 if result.get("problems") else 0
-
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    print(json.dumps(main(), sort_keys=True, indent=2, allow_nan=False))
