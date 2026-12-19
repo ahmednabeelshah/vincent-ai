@@ -53,7 +53,7 @@ gemini mcp add --transport http vincent-tasks https://vincent-task-controller.sh
 Then start Gemini CLI and invoke `vincent_instructions`.
 
 ### ChatGPT
-The remote endpoint is compatible with MCP Streamable HTTP and bearer authentication. However, the current ChatGPT custom MCP connector feature is documented for Business and Enterprise/Edu workspaces, not ChatGPT Free. On a supported workspace, add a custom MCP server at the URL above and configure bearer authentication using the Free ChatGPT agent's token. For a Free ChatGPT account, direct in-product custom-MCP connection is unavailable; use an MCP-capable Codex/host client or a supported ChatGPT workspace instead. Do not share the coordinator token with the ChatGPT worker identity.
+The endpoint uses fixed per-agent bearer tokens. ChatGPT Free does not currently offer custom MCP server connections in its ChatGPT web app. OpenAI documents custom MCP connections for Business and Enterprise/Edu workspaces; authenticated ChatGPT custom MCP integrations are expected to use OAuth 2.1, and ChatGPT does not accept customer-supplied fixed API keys as its MCP authentication mechanism. Therefore direct ChatGPT Free integration is blocked, and even a supported ChatGPT workspace needs an OAuth 2.1 adapter/authorization server before this bearer-token-only Worker can connect. The `chatgpt_free` token can be used by a separate MCP host that supports bearer headers (for example, a compatible Codex host), but it is not a ChatGPT Free web-app connector credential.
 
 ### Muse
 Use the remote MCP/Streamable HTTP transport if the Muse runtime supports it:
