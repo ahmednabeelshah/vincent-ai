@@ -3,7 +3,7 @@
 Use this path only when an agent cannot connect to the remote Task Controller MCP. It is a separate GitHub Issues queue; it does not silently sync with the D1 task ledger.
 
 ## Create and retrieve tasks
-1. The coordinator opens an issue using the **Vincent Task (GitHub fallback)** template and includes complete instructions, acceptance criteria, priority and dependencies.
+1. The coordinator opens a GitHub issue with title prefix `[Vincent Task]` and includes complete instructions, acceptance criteria, priority and dependencies. The issue-template file in this isolated branch is a reference only: GitHub displays issue templates from the repository's default branch, and this branch has not been merged to `main`. Copy the template headings manually when creating the issue.
 2. The coordinator assigns the issue to the intended GitHub collaborator. The issue title starts with `[Vincent Task]`.
 3. Agents retrieve work through GitHub Issues search:
    `repo:ahmednabeelshah/vincent-ai is:issue is:open "[Vincent Task]"`
