@@ -1,0 +1,11 @@
+PRAGMA foreign_keys = ON;
+CREATE TABLE IF NOT EXISTS agents (agent_id TEXT PRIMARY KEY,display_name TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('coordinator','worker')),token_sha256 TEXT NOT NULL UNIQUE,scopes_json TEXT NOT NULL,instructions TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)),created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY,title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 240),description TEXT NOT NULL DEFAULT '',created_by TEXT NOT NULL REFERENCES agents(agent_id),assigned_to TEXT REFERENCES agents(agent_id),status TEXT NOT NULL CHECK(status IN ('blocked','queued','claimed','completed','verified','rejected')),priority INTEGER NOT NULL DEFAULT 3 CHECK(priority BETWEEN 1 AND 5),dedupe_key TEXT NOT NULL UNIQUE,claim_token TEXT,claimed_by TEXT REFERENCES agents(agent_id),progress TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS tasks_status_priority_idx ON tasks(status,priority,created_at);
+CREATE INDEX IF NOT EXISTS tasks_assigned_idx ON tasks(assigned_to,status);
+CREATE TABLE IF NOT EXISTS task_dependencies (task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,depends_on_task_id TEXT NOT NULL REFERENCES tasks(id),PRIMARY KEY(task_id,depends_on_task_id),CHECK(task_id<>depends_on_task_id));
+CREATE INDEX IF NOT EXISTS task_dependencies_parent_idx ON task_dependencies(depends_on_task_id);
+CREATE TABLE IF NOT EXISTS task_events (event_id TEXT PRIMARY KEY,task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,actor_id TEXT NOT NULL REFERENCES agents(agent_id),event_type TEXT NOT NULL,detail_json TEXT NOT NULL DEFAULT '{}',created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS task_events_task_idx ON task_events(task_id,created_at);
+CREATE TABLE IF NOT EXISTS handoffs (handoff_id TEXT PRIMARY KEY,task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,from_agent TEXT REFERENCES agents(agent_id),to_agent TEXT REFERENCES agents(agent_id),handoff_type TEXT NOT NULL,summary TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS handoffs_task_idx ON handoffs(task_id,created_at);
