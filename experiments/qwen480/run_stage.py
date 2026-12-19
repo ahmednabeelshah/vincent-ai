@@ -276,7 +276,7 @@ def stage_layer(args):
     acct, client, store, cfgd, idx, files, _ = setup(args)
     m = Meter(acct, args.work)
     cfg = Cfg(cfgd)
-    sm = StreamingModel(cfg, store, window=args.window)
+    sm = StreamingModel(cfg, store, window=args.window, attn=args.attn)
     cmpr = LayerComparator(cfgd, sm, impls=("eager", "sdpa"))
     ids = gen_ids(cfg, args.tokens, 3)
     rows = []
@@ -292,8 +292,8 @@ def stage_layer(args):
         info["total_seconds"] = round(time.time() - t0, 2)
         rows.append(info)
         log("layer", L, info)
-    ok = all(r["compare"]["eager"]["bit_identical"] for r in rows)
-    return write_receipt(args, "layer", {"eager_bit_identical": ok, "token_ids": ids, "rows": rows, "small_files": files,
+    ok = all(r["compare"][args.attn]["bit_identical"] for r in rows)
+    return write_receipt(args, "layer", {"attn": args.attn, "primary_bit_identical": ok, "eager_bit_identical": ok, "token_ids": ids, "rows": rows, "small_files": files,
                                          "meter": m.report()})
 
 
@@ -309,7 +309,7 @@ def stage_full(args):
     else:
         text = args.prompt
     ids = tok(text, add_special_tokens=False)["input_ids"]
-    sm = StreamingModel(cfg, store, window=args.window, log=log)
+    sm = StreamingModel(cfg, store, window=args.window, log=log, attn=args.attn)
     ck = Checkpoint(os.path.join(args.work, "ckpt")) if args.checkpoint else None
     state_path = os.path.join(args.work, "ckpt", "gen.json")
     gen, pos, cur = [], 0, list(ids)
@@ -320,7 +320,7 @@ def stage_full(args):
             gen, pos, cur, resumed = st["generated"], st["pos"], st["cur"], True
             log("resuming", st)
     kvs = [{} for _ in range(cfg.layers)]
-    cmpr = LayerComparator(cfgd, sm, impls=("eager",)) if (args.compare and not resumed) else None
+    cmpr = LayerComparator(cfgd, sm, impls=(args.attn,)) if (args.compare and not resumed) else None
     deadline = time.time() + args.deadline_minutes * 60 if args.deadline_minutes else None
     token_rows = []
     finished = False
@@ -351,13 +351,13 @@ def stage_full(args):
         if cfg.eos is not None and nxt in (cfg.eos if isinstance(cfg.eos, list) else [cfg.eos]):
             finished = True
             break
-    layer_cmp = [l["compare"]["eager"] for l in sm.stats["layers"] if "compare" in l]
+    layer_cmp = [l["compare"][args.attn] for l in sm.stats["layers"] if "compare" in l]
     summary = {"layers_compared": len(layer_cmp),
                "layers_bit_identical": sum(1 for c in layer_cmp if c["bit_identical"]),
                "layers_router_logits_identical": sum(1 for c in layer_cmp if c["router_logits_identical"]),
                "layers_expert_order_identical": sum(1 for c in layer_cmp if c["expert_order_identical"]),
                "max_abs_over_layers": max([c["max_abs"] for c in layer_cmp], default=None)}
-    body = {"prompt": args.prompt, "chat_template": args.chat, "prompt_token_ids": ids, "generated_token_ids": gen,
+    body = {"attn": args.attn, "prompt": args.prompt, "chat_template": args.chat, "prompt_token_ids": ids, "generated_token_ids": gen,
             "generated_text": tok.decode(gen), "resumed": resumed, "finished_eos": finished,
             "complete": len(gen) >= args.new_tokens or finished, "per_token": token_rows,
             "official_module_comparison": summary, "experts_loaded": sm.stats["experts_loaded"],
@@ -393,6 +393,7 @@ def main():
     p.add_argument("--checkpoint", action="store_true")
     p.add_argument("--deadline-minutes", type=float, default=0)
     p.add_argument("--keep-layer-rows", action="store_true")
+    p.add_argument("--attn", default="eager", choices=["eager", "sdpa"])
     a = p.parse_args()
     torch.set_grad_enabled(False)
     log("stage", a.stage, "repo", a.repo, "rev", a.revision)
