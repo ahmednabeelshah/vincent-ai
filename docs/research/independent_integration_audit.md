@@ -109,3 +109,8 @@ The Claude unified branch advanced from `a9b35c24` to `f486f915492f96f3f8f202c42
 ### Final disposition
 
 Public source reconstruction and compatibility regressions pass. The independent branch is not merged. Actual expanded V9B restore, optimizer/RNG/cursor continuity, native acceptance, and quality improvement remain **awaiting separately authorized native validation**. Preserve the private checkpoint and all source branches; do not repeat the already completed 8-step native train-only diagnostic.
+
+
+### Parameter-count qualification
+
+The immutable inventory JSON explicitly reports `data.trainable_params=null`. Therefore **73,586,059 is verified as registered FP32 parameter elements, not independently attested as the trainable count by that inventory receipt**. The 543,840,384 INT8 elements are registered as frozen buffers in the parent loader and are not PyTorch Parameters at that stage; 177,957 quantization-scale elements are encoding metadata and excluded from the semantic total. The total is the sum of semantic coefficients, not a count of optimizer-visible parameters in the parent state. The separate eight-step training receipt reports updates to all 520 tensors after its reviewed expanded/promoted graph path, but that does not retroactively prove the inventory receipt's trainable field or establish quality improvement.
