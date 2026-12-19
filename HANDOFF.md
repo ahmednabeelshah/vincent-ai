@@ -1,3 +1,13 @@
+## External smoke verification — 2026-12-19 IST
+
+- GitHub Actions run **#58 / 50503874511** passed: **13/13** contract tests.
+- External HTTPS `GET /health`: **200**, valid JSON, service `vincent-task-controller`, status `ready`.
+- External MCP `POST /mcp` `initialize`: **200**; JSON-RPC response ID, protocol version `2025-11-25`, and server name all validated.
+- External unauthenticated `tools/list`: **401 unauthorized**, confirming tool calls remain protected after public initialization.
+- The prior external 403 was avoided by using curl with a browser-like User-Agent; the health check now passes from GitHub-hosted runners. The precise reason the earlier Python urllib request was blocked is not conclusively established.
+- This is a protocol/auth-boundary smoke test, **not** an authenticated agent login. Auth0 API registration/client grants and per-agent authenticated tool calls remain pending.
+- A subsequent run **#60 / 50503916971** was queued after the GitHub fallback docs update; inspect its result before finalizing the branch state.
+
 ## Task Controller Worker deployment — 2026-12-19 IST
 
 - Deployed the reviewed branch source to `vincent-task-controller` only. Cloudflare upload succeeded at 2026-12-19T15:16:33.869582Z; deployed version `83cf9e7a-d96e-44b8-a709-0e53a39e7f6b` is serving 100% under deployment `2ab3c6b6-1cdd-49bf-8162-03f520315c7e`.
