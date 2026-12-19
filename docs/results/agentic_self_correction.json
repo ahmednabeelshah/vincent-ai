@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-19",
+  "tested_commit": "9b69dd1eb53f3fa17f99a5b50718e97f3002a071",
+  "workflow_run_id": 50460734285,
+  "job_id": 155699478010,
+  "conclusion": "success",
+  "unit_tests": {
+    "passed": 13,
+    "total": 13
+  },
+  "metrics": {
+    "actual_model": false,
+    "elapsed_s": 0.15884457899983317,
+    "results": {
+      "adaptive_feedback": {
+        "accepted": 136,
+        "cases": 150,
+        "model_calls": 281,
+        "regressions_rejected": 58
+      },
+      "matched_open_loop": {
+        "accepted": 106,
+        "cases": 150,
+        "model_calls": 311,
+        "regressions_rejected": 58
+      },
+      "one_shot": {
+        "accepted": 55,
+        "cases": 150,
+        "model_calls": 150,
+        "regressions_rejected": 42
+      }
+    },
+    "scope": "synthetic_scripted_policy_mechanics_only",
+    "seeds": [
+      11,
+      23,
+      37,
+      51,
+      73
+    ],
+    "training": false
+  },
+  "databricks": {
+    "submitted": false,
+    "reason": "File review rejected: Source outside authorized immutable repository scope"
+  },
+  "private_checkpoint_access": false,
+  "weights_changed": false,
+  "production_changed": false,
+  "limitations": "Scripted policy receives explicit public diagnostic; no held-out actual model or real repo correction measurement."
+}

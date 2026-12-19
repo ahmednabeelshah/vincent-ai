@@ -135,3 +135,5 @@ Lessons for the no-clone variant:
 
 ## 2026-12-19 — Isolated agentic self-correction pilot
 New opt-in proposal-only repair engine, public synthetic test fixture and CPU workflow. See docs/research/agentic_self_correction.md. No weights/checkpoints modified; no promotion. Await actual reviewed CPU test receipts.
+
+Verified public GitHub CPU receipt: run 50460734285, job 155699478010, tested 9b69dd1eb53f3fa17f99a5b50718e97f3002a071, 13/13 tests; one-shot 55/150, matched open-loop 106/150, adaptive feedback 136/150. Scripted-policy fixture only. Databricks review refused source outside authorized immutable scope; no job submitted. No actual-model accuracy claim. See docs/results/agentic_self_correction.json.
