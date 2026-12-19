@@ -43,3 +43,21 @@ def test_public_source_archive_contains_no_model_weights():
 def test_vercel_deployments_remain_disabled():
     config = json.loads(Path("vercel.json").read_text())
     assert config["git"]["deploymentEnabled"] is False
+
+def test_actual_full_graph_inventory_and_training_receipts():
+    inventory = json.loads(Path("docs/research_intelligence/receipts/actual-inventory.json").read_text())
+    inv = inventory["reports"][0]["report"]["quality_gate"]["metrics"]
+    assert inv["actual_model"] is True
+    assert inv["full_network_elements"] == 617426443
+    assert inv["native_banks"] == 27
+    assert inv["native_expansion_blocks"] == 56
+    assert inv["parent_unchanged"] is True
+    assert inv["optimizer_steps"] == 0
+
+    trained = json.loads(Path("docs/research_intelligence/receipts/815314181418037-actual-training.json").read_text())
+    assert trained["actual_model"] is True
+    assert trained["optimizer_steps"] == 8
+    assert trained["all_520_tensors_changed"] is True
+    assert trained["parent_unchanged"] is True
+    assert trained["generated_after"] == {"correct": 0, "total": 2}
+    assert trained["promotion_allowed"] is False
