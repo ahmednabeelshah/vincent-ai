@@ -1,3 +1,12 @@
+## Task Controller OAuth and verification source update — 2026-12-19 IST
+
+- Added branch-only Auth0 authentication in `cloudflare/vincent-task-controller/src/index.js`: RS256/JWKS signature validation; exact issuer, subject, separate audience and `azp/client_id` mapping; expiry/not-before checks; per-agent token scope intersection with D1 scopes; protected-resource metadata; OAuth `WWW-Authenticate` challenge. When Auth0 env is configured, the Worker rejects the legacy bearer mode. Required non-secret Worker vars: `AUTH0_TASK_AUDIENCE`, `AUTH0_TASK_CLIENTS` (JSON client-ID → agent-ID map), reusing existing `AUTH0_ISSUER` and `AUTH0_ALLOWED_SUB`.
+- Auth0 code is source-only and untested against a real Auth0 token. The live Task Controller Worker has not been deployed with this source and has no Task Controller Auth0 bindings. The Auth0 API resource, scopes and distinct per-agent client grants remain owner-side configuration; no Auth0 Management API connector is available.
+- Source branch now permits unauthenticated MCP `initialize` only; tool calls remain authenticated. Live deployment still has the previous authentication-before-initialize code.
+- Workflow includes a browser-like User-Agent HTTPS health test, external MCP initialize test, unauthenticated tool-denial test and `workflow_dispatch`. No new workflow run was observed through the available GitHub interface; do not claim external health or handshake success. The prior Python urllib request received HTTP 403; cause remains unknown.
+- Added Auth0 contract assertions to the test file, but the latest test suite has not been executed after these changes. Use the manual Actions dispatch on this branch to run it after the Worker deployment is updated.
+- Google ended free Gemini CLI request service on 2026-06-18; the supported free-tier successor is Antigravity CLI, which supports remote Streamable HTTP MCP and OAuth 2.0 PKCE/DCR/CIMD. Update free Gemini instructions to Antigravity rather than the retired Gemini CLI flow.
+
 ## Vincent Task Controller integration follow-up — 2026-12-19 IST
 
 Branch: `research/vincent-central-task-controller-20261219`. No merge to main.
