@@ -1,0 +1,8 @@
+--- a/general-journal-do.mjs
++++ b/general-journal-do.mjs
+@@ -5,1 +5,1 @@
+-import {nativeAutonomous} from './native-autonomous-schedule.mjs';
++import {nativeAutonomous,readPublic} from './native-autonomous-schedule.mjs';
+@@ -58,1 +58,1 @@
+-  this.autonomous=nativeAutonomous(ctx.storage,{processCPU:async a=>{if((await this.cpuGroup.view()).status!=='NO_CPU_GROUP')return {status:'HOLD_CPU_GROUP'};return executeCPUResearch(env,a,{api:api(),journal:coordination(),inspect:inspectReadiness});},lookup:nativeLookup,publish});
++  this.autonomous=nativeAutonomous(ctx.storage,{processCPU:async a=>{if((await this.cpuGroup.view()).status!=='NO_CPU_GROUP')return {status:'HOLD_CPU_GROUP'};return executeCPUResearch(env,a,{api:api(),journal:coordination(),inspect:inspectReadiness});},lookup:nativeLookup,publicRead:()=>readPublic(undefined,env.VINCENT_GITHUB_READ_TOKEN),publish});

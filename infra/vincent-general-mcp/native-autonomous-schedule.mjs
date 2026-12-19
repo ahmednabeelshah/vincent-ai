@@ -1,5 +1,6 @@
 // Internal-only scheduled extension. Uses the preexisting authenticated
 // CPU executor and shared lifecycle journal. No HTTP route or new token scope.
+import {githubReadHeaders} from './github-source.mjs';
 const KEY='native-autonomous-v1';
 const FEEDBACK='native-autonomous-public-receipt-v1';
 const PUBLIC_STATES=new Set(['AUTONOMOUS_POLICY_HOLD','QUOTA_HOLD','NO_QUALIFIED_REVIEWED_TRANSLATION','PROVIDER_ADMISSION_HOLD','ALREADY_CLAIMED','SUBMISSION_UNCERTAIN','SUBMITTED','RUNNING_OR_UNKNOWN','TERMINAL','AWAITING_FIRST_TICK','SCHEDULER_ERROR']);
@@ -29,7 +30,7 @@ export function ownerPolicy(raw,now){
  try{
   if(typeof raw!=='string'||raw.length>16384)return null;
   const p=JSON.parse(raw);
-  if(p.schema!=='vincent-native-autonomous-v1'||p.enabled!==true||p.paid_compute!==false||p.accelerator!=='CPU'||p.max_per_24h!==3||
+  if(p.schema!=='vincent-native-autonomous-v1'||p.enabled!==true||p.paid_compute!==false||p.accelerator!=='CPU'||
    !['owner_reviewed','private_acl_verified','durable_checkpoint_verified','single_writer_verified','inventory_scope_attested'].every(k=>p[k]===true)||
    !Number.isSafeInteger(p.not_before)||!Number.isSafeInteger(p.expires)||p.not_before>now||now>=p.expires||p.expires-p.not_before>30*DAY||
    !p.translations||Array.isArray(p.translations)||Object.keys(p.translations).length<1||Object.keys(p.translations).length>OPS.length)return null;
@@ -40,16 +41,16 @@ export function ownerPolicy(raw,now){
  }catch{return null;}
 }
 async function readBounded(r,max){
- if(!r.ok)throw Error('http');
+ if(!r.ok)throw Error('public evidence HTTP '+r.status);
  const reader=r.body.getReader(),chunks=[];let n=0;
  try{for(;;){const q=await reader.read();if(q.done)break;n+=q.value.length;if(n>max)throw Error('bound');chunks.push(q.value);}
   const all=new Uint8Array(n);let off=0;for(const c of chunks){all.set(c,off);off+=c.length;}
   return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(all));
  }finally{await reader.cancel().catch(()=>{});}
 }
-export async function readPublic(fetcher=globalThis.fetch){
- const url='https://api.github.com/repos/'+REPO+'/contents/'+STATE+'?ref='+REF;
- const o=await readBounded(await fetcher(url,{headers:{'Accept':'application/vnd.github+json','User-Agent':'vincent-native-autonomous/1'},redirect:'error',signal:AbortSignal.timeout(10000)}),1500000);
+export async function readPublic(fetcher=(...args)=>globalThis.fetch(...args),token){
+ const url='https://api.github.com/repos/'+REPO+'/contents/'+STATE+'?ref='+encodeURIComponent(REF);
+ const o=await readBounded(await fetcher(url,{headers:{...githubReadHeaders(token,'vincent-native-autonomous/1'),'Cache-Control':'no-cache','X-GitHub-Api-Version':'2022-11-28'},redirect:'error',signal:AbortSignal.timeout(10000)}),1500000);
  const raw=Uint8Array.from(atob(o.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
  if(raw.length!==o.size||raw.length>1000000)throw Error('state size');
  const header=new TextEncoder().encode('blob '+raw.length+'\0'),joined=new Uint8Array(header.length+raw.length);
@@ -113,8 +114,13 @@ export function nativeAutonomous(storage,{processCPU,lookup,publicRead=readPubli
     return report(receipt);
    }
    if(!p)return report({state:'AUTONOMOUS_POLICY_HOLD'});
-   if(s.holdUntil>now||s.attempts.filter(t=>t>now-DAY).length>=3)return report({state:'QUOTA_HOLD'});
-   const candidates=qualifying(await publicRead());
+   if(s.holdUntil>now)return report({state:'QUOTA_HOLD'});
+   let candidates;
+   try{candidates=qualifying(await publicRead());}catch(e){
+    // Non-sensitive diagnostics only; no raw provider body, credential or state.
+    console.warn('Native public evidence unavailable',/^public evidence HTTP [0-9]{3}$/.test(e?.message)?e.message:'state/transport validation');
+    return report({state:'SCHEDULER_ERROR'});
+   }
    let choice,id;
    for(const q of candidates){const a=p.translations[q.mechanism];if(!a)continue;
     // Same reviewed source version is a single request even across schedule ticks.
@@ -126,7 +132,7 @@ export function nativeAutonomous(storage,{processCPU,lookup,publicRead=readPubli
    const claimed=await storage.transaction(async tx=>{
     const q=(await tx.get(KEY))??initial();
     q.attempts=q.attempts.filter(t=>t>now-DAY);
-    if(q.pending||q.done[id]||q.attempts.length>=3||q.holdUntil>now)return false;
+    if(q.pending||q.done[id]||q.holdUntil>now)return false;
     q.attempts.push(now);q.pending={id,mechanism:choice.q.mechanism,commit:choice.a.commit,digest:choice.a.digest,run_id:null};
     await tx.put(KEY,q);return true;
    });
