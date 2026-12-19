@@ -90,6 +90,14 @@ def self_test(root: Path) -> dict:
         native=dict(EXPECTED_INVARIANTS),
     )
     problems.extend(state.verify_against_manifest(state.manifest()))
+    # Vendored-source reconstruction verification (offline).
+    sys.path.insert(0, str(root / "experiments"))
+    try:
+        from verify_vendored_sources import verify as verify_vendored
+
+        problems.extend(verify_vendored(root))
+    except Exception as exc:
+        problems.append(f"vendored source verification error: {exc}")
     return {
         "mode": "self_test",
         "problems": problems,
@@ -100,8 +108,50 @@ def self_test(root: Path) -> dict:
     }
 
 
+def _hash_tree(root_dir: Path) -> dict:
+    return {
+        str(p.relative_to(root_dir)): sha256_file(p)
+        for p in sorted(root_dir.rglob("*"))
+        if p.is_file()
+    }
+
+
+def _optimizer_rng_inventory(checkpoint_dir: Path) -> dict:
+    """Locate optimizer/RNG custody files; hash and parse what exists.
+    Absence is reported as a problem by the caller, never fabricated."""
+    inventory = {"files": {}, "step": None, "rng_sha256": None}
+    for path in sorted(checkpoint_dir.rglob("*")):
+        if not path.is_file():
+            continue
+        name = path.name.lower()
+        if any(k in name for k in ("optimizer", "rng", "trainer_state")):
+            inventory["files"][str(path.relative_to(checkpoint_dir))] = (
+                sha256_file(path)
+            )
+            if path.suffix == ".json":
+                try:
+                    data = json.loads(path.read_text(encoding="utf-8"))
+                except Exception:
+                    continue
+                if isinstance(data, dict):
+                    inventory["step"] = data.get(
+                        "step", data.get("global_step", inventory["step"])
+                    )
+                    if "rng_state_hex" in data:
+                        inventory["rng_sha256"] = hashlib.sha256(
+                            bytes.fromhex(data["rng_state_hex"])
+                        ).hexdigest()
+    return inventory
+
+
 def native_diagnostic(root: Path, checkpoint_dir: Path) -> dict:
-    """Read-only native compatibility diagnostic.  Authorized runs only."""
+    """Actual read-only parent load, measurement, parity and integrity.
+
+    Uses the existing authorized loader (vendored, source-pinned
+    ``load_vincent_checkpoint``), which verifies every shard SHA-256
+    against the custody provenance manifest before constructing the
+    model.  CPU-only is enforced before torch is imported.
+    """
     gates = execution_gates()
     if gates:
         raise SystemExit("execution gates failed: " + "; ".join(gates))
@@ -109,69 +159,140 @@ def native_diagnostic(root: Path, checkpoint_dir: Path) -> dict:
     problems = verify_pins(root, pin)
     if problems:
         raise SystemExit("source pin verification failed: " + "; ".join(problems))
+    if not checkpoint_dir.is_dir():
+        raise SystemExit(f"checkpoint directory not found: {checkpoint_dir}")
 
-    # Hash every checkpoint shard read-only, before and after.
-    shards = sorted(checkpoint_dir.rglob("*.safetensors"))
-    if not shards:
+    # CPU-only enforcement before any torch import.
+    os.environ["CUDA_VISIBLE_DEVICES"] = ""
+    os.environ.setdefault("OMP_NUM_THREADS", "2")
+    os.environ.setdefault("MKL_NUM_THREADS", "2")
+
+    before = _hash_tree(checkpoint_dir)
+    if not any(name.endswith(".safetensors") for name in before):
         raise SystemExit(f"no safetensors shards under {checkpoint_dir}")
-    before = {str(p): sha256_file(p) for p in shards}
+    optimizer_before = _optimizer_rng_inventory(checkpoint_dir)
 
     sys.path.insert(0, str(root))
-    from vincent.cross_system.adapters import adapter_status
+    import torch
+
+    torch.set_num_threads(2)
+    if torch.cuda.is_available():
+        raise SystemExit("CPU-only violation: CUDA visible to diagnostic")
+    from vincent.cross_system import IntegrationConfig
+    from vincent.cross_system.adapters import GeminiAdapter, adapter_status
+    from vincent.cross_system.vendor.native.architecture import (
+        CHECKPOINT_SCHEMA,
+        load_vincent_checkpoint,
+    )
+
+    # Actual read-only load through custody loader (verifies shard hashes).
+    model, tokenizer, manifest = load_vincent_checkpoint(checkpoint_dir)
+    model.eval()
+    for param in model.parameters():
+        param.requires_grad_(False)
+        if param.device.type != "cpu":
+            raise SystemExit("CPU-only violation: parameter not on CPU")
+
+    # Measured invariants from the loaded model/config, not constants.
+    config = model.config
+    measured = {
+        "parameters": sum(p.numel() for p in model.parameters())
+        + sum(b.numel() for b in model.buffers()),
+        "trainable_parameters": sum(
+            p.numel() for p in model.parameters() if p.requires_grad
+        ),
+        "neural_banks": len(model.peer_ids),
+        "layers": len(model.layers),
+        "expansion_blocks": int(
+            config.get(
+                "expansion_blocks",
+                manifest.get("extra_provenance", {}).get(
+                    "expansion_blocks", len(model.layers)
+                ),
+            )
+        ),
+        "dataset_registrations": int(
+            config.get(
+                "dataset_registrations",
+                manifest.get("extra_provenance", {}).get(
+                    "dataset_registrations", 0
+                ),
+            )
+        ),
+        "tensor_count": len(model.state_dict()),
+        "peer_ids": list(model.peer_ids),
+        "d_model": model.d_model,
+        "vocab_size": model.vocab_size,
+    }
+    invariant_problems = []
+    for key in ("parameters", "neural_banks", "expansion_blocks",
+                "dataset_registrations"):
+        if measured[key] != EXPECTED_INVARIANTS[key]:
+            invariant_problems.append(
+                f"measured {key}={measured[key]} != expected "
+                f"{EXPECTED_INVARIANTS[key]}"
+            )
+
+    # Actual-parent disabled-feature bitwise parity: Gemini wrap with
+    # every mechanism disabled must reproduce baseline logits exactly.
+    probe_ids = torch.tensor(
+        [[1, 2, 3, 4, 5, 6, 7, 8]], dtype=torch.long
+    ) % model.vocab_size
+    with torch.no_grad():
+        baseline_logits = model(probe_ids)["logits"]
+    cfg = IntegrationConfig()
+    cfg.hidden_dim = model.d_model
+    assert not cfg.any_enabled()
+    wrapped = GeminiAdapter.bind(cfg).wrap_native_model(model)
+    wrapped.eval()
+    with torch.no_grad():
+        wrapped_out = wrapped(probe_ids)
+    wrapped_logits = (
+        wrapped_out["logits"] if isinstance(wrapped_out, dict) else wrapped_out
+    )
+    parity_exact = bool(torch.equal(baseline_logits, wrapped_logits))
+    max_logit_diff = float((baseline_logits - wrapped_logits).abs().max())
+
+    after = _hash_tree(checkpoint_dir)
+    optimizer_after = _optimizer_rng_inventory(checkpoint_dir)
+    unchanged = before == after and optimizer_before == optimizer_after
+    if not unchanged:
+        invariant_problems.append("checkpoint files changed during diagnostic")
+    if not parity_exact:
+        invariant_problems.append(
+            f"disabled-feature parity failed: max_logit_diff={max_logit_diff}"
+        )
+    if not optimizer_before["files"]:
+        invariant_problems.append(
+            "no optimizer/RNG custody files found in checkpoint directory; "
+            "moments/clocks/RNG integrity cannot be verified from this "
+            "directory alone"
+        )
 
     result = {
         "mode": "native_readonly_diagnostic",
         "checkpoint_dir": str(checkpoint_dir),
-        "shard_count": len(shards),
-        "shard_sha256": before,
-        "native_invariants_expected": EXPECTED_INVARIANTS,
-        "adapter_status": adapter_status(),
+        "checkpoint_schema": CHECKPOINT_SCHEMA,
+        "manifest_peer_count": manifest.get("peer_count"),
+        "measured_invariants": measured,
+        "expected_invariants": EXPECTED_INVARIANTS,
+        "invariant_problems": invariant_problems,
+        "disabled_parity_exact": parity_exact,
+        "disabled_parity_max_logit_diff": max_logit_diff,
+        "optimizer_rng_before": optimizer_before,
+        "optimizer_rng_after": optimizer_after,
+        "checkpoint_files_before": before,
+        "parent_checkpoint_unchanged": unchanged,
+        "cpu_only": True,
         "mechanisms_enabled": [],
         "training_performed": False,
         "checkpoint_written": False,
         "promotion": False,
+        "adapter_status": adapter_status(),
         "claims": {"actual_617m_intelligence_improvement": False},
     }
-    # Native model construction / parity probe happens only when the
-    # native source tree is present in the authorized environment; its
-    # absence is reported, never substituted with synthetic weights.
-    try:
-        # Actual VincentNativeLM architecture, source-pinned vendored copy
-        # (native branch 11b6371; see configs/cross_system_source_lock.json).
-        from vincent.cross_system.vendor.native.architecture import (
-            CHECKPOINT_SCHEMA,
-            VincentNativeLM,
-            load_vincent_checkpoint,
-        )
-
-        result["native_checkpoint_schema"] = CHECKPOINT_SCHEMA
-        result["native_loader_present"] = True
-        result["native_model_class"] = VincentNativeLM.__name__
-        # Checkpoint config invariants read from the checkpoint directory
-        # manifest when present; never inferred from synthetic data.
-        for candidate in ("config.json", "manifest.json"):
-            cfg_path = checkpoint_dir / candidate
-            if cfg_path.exists():
-                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-                result["checkpoint_config_keys"] = sorted(cfg.keys())
-                result["checkpoint_schema_matches"] = (
-                    cfg.get("schema") == CHECKPOINT_SCHEMA
-                )
-                break
-        result["parity_probe"] = (
-            "disabled-feature bitwise parity is exercised on a tiny "
-            "VincentNativeLM in tests/test_cross_system_real_modules.py; "
-            "actual-parent parity requires the authorized operator to "
-            "load the parent read-only after custody hash review"
-        )
-    except ImportError as exc:
-        result["native_loader_present"] = False
-        result["native_loader_error"] = str(exc)
-
-    after = {str(p): sha256_file(p) for p in shards}
-    result["parent_checkpoint_unchanged"] = before == after
-    if before != after:
-        raise SystemExit("parent checkpoint changed during read-only diagnostic")
+    if invariant_problems:
+        result["problems"] = invariant_problems
     return result
 
 
@@ -183,18 +304,14 @@ def main() -> int:
     args = parser.parse_args()
     root = Path(args.root)
     if args.self_test:
-        print(json.dumps(self_test(root), indent=2, sort_keys=True))
-        return 0
+        result = self_test(root)
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return 1 if result["problems"] else 0
     if not args.checkpoint_dir:
         raise SystemExit("--checkpoint-dir required for native diagnostic")
-    print(
-        json.dumps(
-            native_diagnostic(root, Path(args.checkpoint_dir)),
-            indent=2,
-            sort_keys=True,
-        )
-    )
-    return 0
+    result = native_diagnostic(root, Path(args.checkpoint_dir))
+    print(json.dumps(result, indent=2, sort_keys=True))
+    return 1 if result.get("problems") else 0
 
 
 if __name__ == "__main__":

@@ -4,7 +4,9 @@ on:
     branches: [research/muse-cross-system-integration]
     paths:
       - 'vincent/cross_system/**'
-      - 'tests/test_cross_system_integration.py'
+      - 'tests/test_cross_system_*.py'
+      - 'configs/cross_system_source_lock.json'
+      - 'notebooks/research/cpu_muse_cross_system_617m_diagnostic.py'
       - 'experiments/cross_system_screen.py'
       - '.github/workflows/muse-cross-system-integration.yml'
   workflow_dispatch:
@@ -16,15 +18,17 @@ concurrency:
 jobs:
   contracts:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Install pinned CPU-only torch (same pin as Codex branch CI)
+      - name: Install pinned CPU-only torch with complete dependency closure
         run: |
           python3 -m venv /tmp/muse-cross-system
-          /tmp/muse-cross-system/bin/pip install --disable-pip-version-check --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.5.1+cpu
+          /tmp/muse-cross-system/bin/pip install --disable-pip-version-check --only-binary=:all: -r experiments/cross_system_requirements.lock
+          /tmp/muse-cross-system/bin/pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple torch==2.5.1+cpu
+          /tmp/muse-cross-system/bin/pip check
       - name: Cross-system tests incl. actual vendored modules
         run: /tmp/muse-cross-system/bin/python -m unittest tests.test_cross_system_integration tests.test_cross_system_phase2 tests.test_cross_system_real_modules -v
       - name: Synthetic ablation screen (compute-matched, receipt)

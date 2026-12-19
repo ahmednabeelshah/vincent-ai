@@ -1,6 +1,6 @@
 {
   "artifact": "muse-cross-system-integration-phase3",
-  "base_commit": "8f6e1a81a9e480d9539d89c46d52f6073505d6f0",
+  "base_commit": "da923cb2b4165475e7fa5079a1ff4c1ce216b234",
   "branch": "research/muse-cross-system-integration",
   "claims": {
     "actual_617m_intelligence_improvement": false,
@@ -24,9 +24,13 @@
     "parameters": 617426443
   },
   "receipt": "docs/research/muse_cross_system_receipt.json",
+  "requirements_lock": "experiments/cross_system_requirements.lock",
+  "requirements_lock_sha256": "3ce05e030e5192c9d710ed5c409e435774b1df3484e7815634a68ed0f9def556",
   "review_entry": "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py",
-  "review_entry_sha256": "15d43b3b625ae9880b9b12651ee4ae8a19cde0b7f8cc27969ef5793cb311fc90",
+  "review_entry_sha256": "c5f5181f7d3c660281f6cd81a9ff0a26e3eb301a4817e1ba6e611a766c56c678",
   "schema": "vincent-general-mcp-v2-artifact-manifest",
   "source_lock": "configs/cross_system_source_lock.json",
-  "source_lock_sha256": "c2d9401dad781d664a0672bc945268dc5958dabb21eaa8f642d3a5052d14e051"
+  "source_lock_sha256": "c2d9401dad781d664a0672bc945268dc5958dabb21eaa8f642d3a5052d14e051",
+  "workflow": "configs/workflows/muse-cross-system-integration.yml",
+  "workflow_sha256": "f9592a872640456619648edcd8a182f4cd7219891712aa0472fe5614277e3168"
 }

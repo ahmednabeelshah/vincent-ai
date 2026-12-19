@@ -1,5 +1,5 @@
 {
-  "base_commit": "8f6e1a81a9e480d9539d89c46d52f6073505d6f0",
+  "base_commit": "da923cb2b4165475e7fa5079a1ff4c1ce216b234",
   "execution": {
     "checkpoint_write": false,
     "free_cpu_only": true,
@@ -13,7 +13,7 @@
   },
   "file_sha256": {
     "experiments/cross_system_screen.py": "bdd4720fb115c45ba458a355b0815a9a8cdcca0035ed987209d3acbbe83996f6",
-    "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py": "15d43b3b625ae9880b9b12651ee4ae8a19cde0b7f8cc27969ef5793cb311fc90",
+    "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py": "c5f5181f7d3c660281f6cd81a9ff0a26e3eb301a4817e1ba6e611a766c56c678",
     "vincent/cross_system/__init__.py": "23ccefec3f6406cf8c0715f0b9b27999f85ebca73eecac1269217346899e9c16",
     "vincent/cross_system/adapters.py": "4802ba23bb6f5b8562f6c78b6d2ec77870a6925e7c4291ee25cec22287655b51",
     "vincent/cross_system/checkpoint.py": "1c42afac1bf5d193e1e63fc6efd24d62fc6a979103a2697ae2a1309d0187070c",

@@ -154,15 +154,15 @@ class GeminiNativeRealModuleTests(unittest.TestCase):
             "use_int8_peer_weights": False,
             "top_k": None,
             "layer_peer_specs": [[
-                {"repo": "peer-a", "d_model": 32},
-                {"repo": "peer-b", "d_model": 32},
+                {"repo": "peer-a", "revision": "pin-a", "kind": "matrix_proj",
+                 "in_dim": 32, "out_dim": 32},
+                {"repo": "peer-b", "revision": "pin-b", "kind": "matrix_proj",
+                 "in_dim": 32, "out_dim": 32},
             ]],
         }
         torch.manual_seed(0)
-        try:
-            model = VincentNativeLM(config)
-        except Exception as exc:  # peer spec schema may require more fields
-            self.skipTest(f"native tiny config not constructible here: {exc}")
+        # No silent skipping: construction failure is a test failure.
+        model = VincentNativeLM(config)
         model.eval()
         ids = torch.randint(0, 64, (2, 8))
         with torch.no_grad():
@@ -176,6 +176,50 @@ class GeminiNativeRealModuleTests(unittest.TestCase):
             out = wrapped(ids)
         logits = out["logits"] if isinstance(out, dict) else out
         self.assertTrue(torch.equal(baseline, logits))
+
+
+class Phase4ReadinessTests(unittest.TestCase):
+    def test_vendored_sources_reconstruct_originals(self):
+        sys.path.insert(0, str(ROOT / "experiments"))
+        from verify_vendored_sources import verify
+
+        self.assertEqual(verify(ROOT), [])
+
+    def test_workflow_dependency_closure_no_no_deps(self):
+        workflow = (
+            ROOT / "configs/workflows/muse-cross-system-integration.yml"
+        ).read_text()
+        self.assertNotIn("--no-deps", workflow)
+        self.assertIn("cross_system_requirements.lock", workflow)
+        self.assertIn("safetensors", (
+            ROOT / "experiments/cross_system_requirements.lock"
+        ).read_text())
+
+    def test_diagnostic_self_test_nonzero_on_failure(self):
+        import subprocess
+
+        result = subprocess.run(
+            [sys.executable,
+             str(ROOT / "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py"),
+             "--self-test", "--root", str(ROOT)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout[-500:])
+        # Corrupted pin must exit nonzero.
+        import tempfile, shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(ROOT / "configs", Path(tmp) / "configs")
+            pin_path = Path(tmp) / "configs/muse_cross_system_617m_diagnostic.json"
+            pin = json.loads(pin_path.read_text())
+            pin["file_sha256"] = {"nonexistent.py": "0" * 64}
+            pin_path.write_text(json.dumps(pin))
+            bad = subprocess.run(
+                [sys.executable,
+                 str(ROOT / "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py"),
+                 "--self-test", "--root", tmp],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(bad.returncode, 0)
 
 
 if __name__ == "__main__":

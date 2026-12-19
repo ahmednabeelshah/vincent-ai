@@ -224,3 +224,35 @@ schema/invariants read-only, and an MCP V2 artifact manifest
 (`configs/muse_cross_system_mcp_v2_artifact.json`) packages the review
 entry, source lock and receipt for independent review and subsequent
 authorized Databricks execution. Not submitted.
+
+## Phase 4 — final execution readiness (2026-12-19)
+
+Implemented (not yet executed against the actual parent):
+- Diagnostic performs actual read-only parent loading through the custody
+  loader (`load_vincent_checkpoint`, shard SHA-256 verified against the
+  provenance manifest), measures parameters/banks/expansion
+  blocks/dataset registrations from the loaded model and config instead
+  of reporting constants, runs actual-parent disabled-feature bitwise
+  parity (Gemini wrap, all mechanisms disabled), hashes every checkpoint
+  file plus optimizer/RNG custody files before and after, and enforces
+  CPU-only (CUDA hidden before torch import, thread caps, parameter
+  device checks) with existing admission gates (owner authorization env,
+  GitHub Actions refusal).
+- CI dependency installation fixed: complete pinned closure in
+  `experiments/cross_system_requirements.lock` (including safetensors for
+  the native loader), torch installed without `--no-deps`, `pip check`.
+- Silent skipping eliminated: native tiny-model construction failure is a
+  test failure; diagnostic self-test and native mode exit nonzero on any
+  verification problem (tested with corrupted pins).
+- Vendored sources independently verified by reconstruction:
+  `experiments/verify_vendored_sources.py` reverses documented import
+  rewrites and reproduces each original immutable-commit SHA-256.
+- Corrected workflow (widened trigger paths) and MCP V2 bundle refreshed
+  with exact hashes for independent authorization.
+
+Executed and verified locally: 52 tests (50 passed, 2 torch tests
+awaiting CI), vendored-source reconstruction, diagnostic self-test
+including nonzero-on-failure. NOT executed: actual 617M parent load,
+parity and integrity (requires authorized Databricks environment with
+custody checkpoint), CI torch tests (requires owner workflow
+activation). No synthetic strategy experiments were run in Phase 4.
