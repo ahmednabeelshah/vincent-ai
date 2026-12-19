@@ -22,8 +22,8 @@ VINCENT TASKS — agent=<claude|gemini|chatgpt-free|muse>
 
 When given this command, the agent must:
 1. Use its already-authorized GitHub access to open the master registry and search this repository's Issues for open tasks assigned to its exact identity. Search query:
-   `repo:ahmednabeelshah/vincent-ai is:issue is:open "[Vincent Task][AGENT]"`
-   Replace AGENT with CLAUDE, GEMINI, CHATGPT-FREE or MUSE. Also inspect the body field `Assigned-Agent` to confirm the identity. Do not assume the inbox issue itself is a task.
+   `repo:ahmednabeelshah/vincent-ai is:issue is:open "Assigned-Agent: <agent name>"`
+   Replace `<agent name>` with the exact value `Claude`, `Gemini`, `Free ChatGPT` or `Muse`. GitHub search may also return registry/inbox issues because it indexes comments and body text. Filter results by exact title prefix `[Vincent Task][AGENT]`, then inspect `Assigned-Agent` and `Task-ID` in the issue body. Exclude `[Vincent Registry]` and `[Vincent Queue]` issues.
 2. Read the full task body and all comments. Report the issue number, Task-ID, priority, status and dependencies to the coordinator before acting if assignment or dependencies are ambiguous.
 3. Confirm every `Depends-On` issue is closed by the coordinator with `state_reason=completed`. A merely closed issue with `not_planned` or `duplicate` does not satisfy a dependency. If any prerequisite is open or unverified, do not start; report BLOCKED.
 4. Claim exactly one task at a time by posting an issue comment: `CLAIMED — agent=<id> — <UTC timestamp>`. Read comments first; if another agent has an active claim, do not take over without coordinator approval.
@@ -94,9 +94,18 @@ GitHub issue state is not the entire workflow state. The body and comments carry
 - Rejected work remains open; coordinator posts corrections and the agent submits a new evidence report.
 - The coordinator records the final verified state and canonical issue URL in the master registry.
 
+## Initial active assignments
+
+- Claude — VCT-20261219-001 — #25 — verify existing GitHub read/comment access.
+- Gemini — VCT-20261219-002 — #26 — verify existing GitHub read/comment access.
+- Free ChatGPT — VCT-20261219-003 — #27 — verify existing GitHub read/comment access.
+- Muse — VCT-20261219-004 — #28 — verify existing GitHub read/comment access.
+
+These four tasks have no dependencies and use four of the five available active-task slots. The coordinator must not create another active task until one is verified/closed or otherwise removed from the active count.
+
 ## Permission and compatibility boundary
 
-The repository's existing ChatGPT GitHub connector was tested in this session: it successfully searched issues, created the registry and inbox issues, fetched issue details, and posted a registry comment. This proves the current ChatGPT coordinator's connector can manage GitHub Issues.
+The repository's existing ChatGPT GitHub connector was tested in this session: it successfully searched issues, created the registry, inbox and four agent-validation task issues, fetched issue details, and posted registry comments. This proves the current ChatGPT coordinator's connector can manage GitHub Issues. Four open validation tasks are assigned by identity to Claude (#25), Gemini (#26), Free ChatGPT (#27) and Muse (#28); each agent must independently report its own access result.
 
 It does **not** prove Claude, Gemini or Muse currently have repository access or issue-comment permissions. Each agent must use its already-authorized GitHub account/connector. If it cannot read or comment, report that fact; do not ask for a new token, connector, OAuth setup or paid plan. Free ChatGPT uses this existing GitHub integration where available; otherwise the primary ChatGPT coordinator can retrieve tasks and provide the task text in-chat, with progress/evidence recorded by the coordinator on GitHub. This is coordinator-mediated fallback, not direct Free ChatGPT connector access.
 
