@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "scope": "OWNER_APPROVED_EXPLORATORY_PRIVATE_CPU",
+  "commit": "d0764275c5db06eeeedd6ddbcf9e3b32a1648f2a",
+  "path": "notebooks/research/cpu_durable_paired_curriculum_owner.py",
+  "review_ci": 50449204357,
+  "review_digest": "131ab4652d429dd02d3b24031a90335d7811985f3ba42cbf61d0775c79b0c7ce",
+  "run_id": 1073412075936530,
+  "job_id": 707937176906469,
+  "task_run_id": 351594357345130,
+  "registered": true,
+  "settings_verified": true,
+  "paid_compute": false,
+  "accelerator": "CPU",
+  "state": "RUNNING",
+  "native_result_verified": false,
+  "production_promotion": false
+}
