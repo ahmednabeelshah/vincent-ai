@@ -28,7 +28,7 @@ Configure the MCP URL above and set an HTTP Authorization header with the indivi
 
 ## Local tests
 
-Run `node --test cloudflare/vincent-task-controller/test/*.test.js`. The tests use synthetic fixtures only; they do not access private model/checkpoint data or invoke compute.
+Run `cd cloudflare/vincent-task-controller && npm test` (Node.js 22.14+). The tests execute the D1 SQLite schema and atomic claim/dependency contracts against an in-memory database; they use synthetic fixtures only and do not access private model/checkpoint data or invoke compute.
 
 ## Deployment
 
