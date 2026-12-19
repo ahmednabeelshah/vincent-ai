@@ -1,0 +1,89 @@
+{
+ "note": "Summary of provenance.json. The vendored trees (1234 files) stay on that branch and are NOT merged here; only the adaptive repair module that was informed by them is. The leaked Claude Code source was never acquired (0 files).",
+ "projects": [
+  {
+   "files": 95,
+   "license": "MIT",
+   "license_path": "LICENSE.txt",
+   "repo": "SWE-agent/SWE-ReX",
+   "tree_identical": true,
+   "upstream_commit": "5c995c365dfb1fd5bc56fda688be5d8538f9931f",
+   "upstream_tree_sha": "c81ed793f80bb9108b71969c78bb19d42deaa1a9"
+  },
+  {
+   "files": 223,
+   "license": "MIT",
+   "license_path": "LICENSE.md",
+   "repo": "SWE-agent/mini-swe-agent",
+   "tree_identical": true,
+   "upstream_commit": "42ca5f0b0fa4ea3d5efb1842e7a5f74b9f7917da",
+   "upstream_tree_sha": "a4d92a62b79e0d96fcff9315fe87aebbe4540a6f"
+  },
+  {
+   "files": 74,
+   "license": "MIT",
+   "license_path": "LICENSE",
+   "repo": "microsoft/LLMLingua",
+   "tree_identical": true,
+   "upstream_commit": "2c6af3f84b9a8f85d6b0903ec13dbed26b7dccf8",
+   "upstream_tree_sha": "ad069466ba44834fb260414d91d7e188bbe25448"
+  },
+  {
+   "files": 136,
+   "license": "Apache-2.0",
+   "license_path": "LICENSE",
+   "repo": "huggingface/smolagents",
+   "tree_identical": true,
+   "upstream_commit": "cc3bff97d2454bfaa40dd0f3fc1a9c47aac890e7",
+   "upstream_tree_sha": "b4c8967a212ed21522c0d14ec67bf8594a813725"
+  },
+  {
+   "files": 112,
+   "license": "MIT",
+   "license_path": "LICENSE",
+   "repo": "riponcm/projectmem",
+   "tree_identical": true,
+   "upstream_commit": "d0d6f29d26e580d39640ed6c82a88f61d99eb739",
+   "upstream_tree_sha": "59d671ee602fc6dabdca8be185ae99dfce5c980b"
+  },
+  {
+   "files": 67,
+   "license": "MIT",
+   "license_path": "LICENSE",
+   "repo": "modelcontextprotocol/python-sdk",
+   "tree_identical": true,
+   "upstream_commit": "91b255f83f9790e924becc5854dc33265cf4bead",
+   "upstream_tree_sha": "29de1a93566f14fd2464040b0e679e36b82a6bd6"
+  },
+  {
+   "files": 33,
+   "license": "MIT",
+   "license_path": "LICENSE",
+   "repo": "modelcontextprotocol/typescript-sdk",
+   "tree_identical": true,
+   "upstream_commit": "cab95e53a054dfa5a0743d26ec33f6baa4765e25",
+   "upstream_tree_sha": "aeffdc131a55b82eb89a113eed4e10f89c005bf1"
+  },
+  {
+   "files": 288,
+   "license": "MIT",
+   "license_path": "LICENSE",
+   "repo": "openai/swarm",
+   "tree_identical": true,
+   "upstream_commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+   "upstream_tree_sha": "68c59b2a6cb5e754f45b96a8345b5a73bce77003"
+  },
+  {
+   "files": 178,
+   "license": "MIT",
+   "license_path": "LICENSE",
+   "repo": "MohitGoyal09/AgentForge",
+   "tree_identical": true,
+   "upstream_commit": "19ac59ab0fc8b2fb0a25a2849ea72add2e21f76f",
+   "upstream_tree_sha": "00e090331ec62934bc69d3d0f2351343a740c18d"
+  }
+ ],
+ "schema": "vincent.source_provenance.v1",
+ "source_branch": "research/claude-code-architecture",
+ "source_branch_tip": "bf501d43309c116c5dc5aa5b7c750284caecdfd3"
+}

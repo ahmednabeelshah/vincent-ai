@@ -1,0 +1,38 @@
+name: Vincent unified intelligence contracts
+# Offline, stdlib-only engineering tests for the unified loop. No private weights, data, deployment or schedule.
+on:
+  push:
+    branches: [research/vincent-unified-intelligence-20261219]
+    paths:
+      - 'vincent/unified/**'
+      - 'vincent/learning_core/**'
+      - 'vincent/agents/adaptive_repair.py'
+      - 'experiments/agentic_repair_fixture.py'
+      - 'tests/test_unified.py'
+      - 'tests/test_adaptive_repair.py'
+      - '.github/workflows/vincent-unified-intelligence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-unified-intelligence-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Deployment isolation
+        run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Unified loop, adaptive repair and learning-core task contracts
+        run: |
+          python3 -m unittest tests.test_unified tests.test_adaptive_repair -v
+      - name: Receipt
+        run: |
+          python3 - <<'PY'
+          import json, os
+          print(json.dumps({"run_id": os.environ["GITHUB_RUN_ID"], "sha": os.environ["GITHUB_SHA"], "scope": "offline contracts only", "actual_model": False}))
+          PY
