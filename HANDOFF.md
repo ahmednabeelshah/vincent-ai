@@ -1,52 +1,45 @@
-## External smoke verification — 2026-12-19 IST
+## Vincent Central Task Controller — final integration status (2026-12-19 IST)
 
-- GitHub Actions run **#58 / 50503874511** passed: **13/13** contract tests.
-- External HTTPS `GET /health`: **200**, valid JSON, service `vincent-task-controller`, status `ready`.
-- External MCP `POST /mcp` `initialize`: **200**; JSON-RPC response ID, protocol version `2025-11-25`, and server name all validated.
-- External unauthenticated `tools/list`: **401 unauthorized**, confirming tool calls remain protected after public initialization.
-- The prior external 403 was avoided by using curl with a browser-like User-Agent; the health check now passes from GitHub-hosted runners. The precise reason the earlier Python urllib request was blocked is not conclusively established.
-- This is a protocol/auth-boundary smoke test, **not** an authenticated agent login. Auth0 API registration/client grants and per-agent authenticated tool calls remain pending.
-- A subsequent run **#60 / 50503916971** was queued after the GitHub fallback docs update; inspect its result before finalizing the branch state.
+Branch: `research/vincent-central-task-controller-20261219`. Compared with `main`: 80 commits ahead, 0 behind. No merge or changes to `main`.
 
-## Task Controller Worker deployment — 2026-12-19 IST
+### Credential rotation
+- Rotated all five enabled D1 agent identities: `coordinator`, `claude`, `gemini`, `chatgpt_free`, `muse`.
+- Verified five enabled rows, five distinct SHA-256 hashes, all 64 characters. Independently hashed the five previously exposed bearer tokens and confirmed **zero matches** in D1.
+- Replacement bearer plaintext values were not retained or disclosed. The old credentials are revoked; do not restore their hashes. Direct tool authentication remains unavailable until Auth0 cutover.
 
-- Deployed the reviewed branch source to `vincent-task-controller` only. Cloudflare upload succeeded at 2026-12-19T15:16:33.869582Z; deployed version `83cf9e7a-d96e-44b8-a709-0e53a39e7f6b` is serving 100% under deployment `2ab3c6b6-1cdd-49bf-8162-03f520315c7e`.
-- Preserved the dedicated D1 binding, standard usage model, compatibility date, logs enabled and traces disabled. No Auth0 task audience/client mapping was configured, so the deployed Worker remains in legacy bearer mode for tool calls; all five previously exposed bearer tokens are revoked. Unauthenticated `initialize` now works for protocol negotiation; authenticated tool access remains unavailable until Auth0 setup.
-- This is an isolated Task Controller deployment. Vincent General MCP, Databricks, scheduler, Vercel, Rupaiyya, production routes and paid compute were not changed.
-- A push-triggered contract + external smoke workflow should now run against the deployed version. Confirm Cloudflare request logs and a workflow result before marking external health/MCP initialize verification complete.
+### Deployed Task Controller Worker
+- Deployed reviewed branch source to `vincent-task-controller` only.
+- Deployed version: `83cf9e7a-d96e-44b8-a709-0e53a39e7f6b`, 100% serving. Deployment: `2ab3c6b6-1cdd-49bf-8162-03f520315c7e`.
+- MCP `initialize` is now unauthenticated for protocol negotiation only. All tool calls remain authenticated. OAuth-ready verifier and protected-resource metadata are deployed, but Auth0 env bindings are not set, so the Worker still uses legacy bearer mode for tool calls.
+- No changes to Vincent General MCP, Databricks, scheduler, Vercel, Rupaiyya, their routes or paid resources.
 
-## Latest Task Controller state — 2026-12-19 IST
+### CI and external verification
+- GitHub Actions run **#58 / 50503874511**, **#60 / 50503916971**, and **#61 / 50503951994** all passed.
+- Each run: **13/13** Node/SQLite contract tests passed.
+- External HTTPS `GET /health`: **200**, JSON reports service `vincent-task-controller`, status `ready`.
+- External MCP `POST /mcp` `initialize`: **200**, JSON-RPC ID and protocol version `2025-11-25` validated.
+- External unauthenticated `tools/list`: **401 unauthorized`, confirming tool calls remain protected.
+- The earlier Python urllib probe received HTTP 403. The updated curl probe with a browser-like User-Agent passes from GitHub-hosted runners; the precise reason for the earlier 403 is not conclusively known.
+- These checks verify public health, protocol initialization and the unauthenticated boundary. They do **not** verify authenticated OAuth or a real agent connector.
 
-- D1 rotation independently rechecked: zero of the five old token hashes match any agent row; five enabled agents still have five unique 64-character SHA-256 hashes. Replacement bearer plaintext was not retained or shared. Do not re-enable the previous hashes.
-- Branch source includes Auth0 JWT/JWKS validation, per-client agent mapping, exact resource audience, token scope ∩ D1 scope enforcement, protected-resource metadata and 401 OAuth challenge. Syntax-only parse checks passed for `index.js` and the test file. No real Auth0 token test or Node test suite run has occurred.
-- Added `docs/VINCENT_TASK_CONTROLLER_AUTH0_SETUP.md` with the new API identifier, scope matrix, client-ID mapping, callback URIs and owner checklist. README includes Claude and Antigravity connection steps.
-- Free Gemini CLI service was retired for individual/free users on 2026-06-18; use Antigravity CLI/App for the Google free-tier path. Antigravity supports remote Streamable HTTP and OAuth 2.0 PKCE; its configuration uses `serverUrl`.
-- GitHub fallback issue template and manual reporting protocol are available. It remains separate from D1 and is not an atomic or fully synchronized queue.
-- Live Task Controller Worker is still deployed at version `c3e178c7-eaba-4d45-b968-5837678b4e4a`; no Worker deployment was made. It does not yet have the branch's unauthenticated initialize or Auth0 verifier code. No Auth0 environment bindings have been added.
-- The external health/MCP smoke workflow uses curl with a browser-like User-Agent and checks health, initialize and unauthorized tool access. No new Actions run is visible through the available GitHub interface. The workflow file is absent from `main`, so manual dispatch is not available from the default branch; external HTTP health and MCP handshake remain unverified. Do not mark them passed.
-- Owner must complete Auth0 API registration and distinct client grants, then the reviewed branch can be deployed to the Task Controller only. A user-authenticated push to this branch is needed to trigger its push workflow; do not change Vincent General MCP or merge main.
+### Auth0 integration
+- Inspected the existing deployed `vincent-general-mcp` Auth0 configuration and verifier. The Task Controller source now supports RS256/JWKS verification, exact issuer/subject/audience/client-ID checks, expiry/not-before, per-agent `azp/client_id` mapping, token-scope intersection with D1 scopes, protected-resource metadata and OAuth challenge headers.
+- Auth0 configuration is isolated to Task Controller. Required non-secret Worker variables: `AUTH0_TASK_AUDIENCE` (exact resource URI `https://vincent-task-controller.shahnabeel9210.workers.dev/mcp`) and `AUTH0_TASK_CLIENTS` (JSON public-client-ID → D1-agent-ID map), reusing existing `AUTH0_ISSUER` and `AUTH0_ALLOWED_SUB` values without changing Vincent General MCP.
+- **Owner blocker:** no Auth0 Management API connection is available. The new Auth0 API resource, permissions and distinct per-agent OAuth clients/client grants have not been created. The code has contract assertions but no real Auth0 token has been validated. Do not claim OAuth is live.
+- Exact API scopes, agent permission matrix, callback URIs and deployment checks are in `docs/VINCENT_TASK_CONTROLLER_AUTH0_SETUP.md`.
 
-## Task Controller OAuth and verification source update — 2026-12-19 IST
+### GitHub fallback
+- Added `.github/ISSUE_TEMPLATE/vincent-task.md` and `docs/VINCENT_TASK_CONTROLLER_GITHUB_FALLBACK.md`.
+- Since the branch is not merged to the default branch, GitHub will not show the issue template in the New Issue picker. Create issues manually with title prefix `[Vincent Task]` and copy the template headings.
+- Agents retrieve open issues with `repo:ahmednabeelshah/vincent-ai is:issue is:open "[Vincent Task]"`, report claims/progress/completion in comments, and a different coordinator verifies and closes.
+- This is a separate manual queue, not synchronized with D1. It does not enforce atomic claims, deduplication, dependency gates or the five-active-task cap. Coordinator must enforce the combined cap manually and avoid duplicate tasks across queues.
 
-- Added branch-only Auth0 authentication in `cloudflare/vincent-task-controller/src/index.js`: RS256/JWKS signature validation; exact issuer, subject, separate audience and `azp/client_id` mapping; expiry/not-before checks; per-agent token scope intersection with D1 scopes; protected-resource metadata; OAuth `WWW-Authenticate` challenge. When Auth0 env is configured, the Worker rejects the legacy bearer mode. Required non-secret Worker vars: `AUTH0_TASK_AUDIENCE`, `AUTH0_TASK_CLIENTS` (JSON client-ID → agent-ID map), reusing existing `AUTH0_ISSUER` and `AUTH0_ALLOWED_SUB`.
-- Auth0 code is source-only and untested against a real Auth0 token. The live Task Controller Worker has not been deployed with this source and has no Task Controller Auth0 bindings. The Auth0 API resource, scopes and distinct per-agent client grants remain owner-side configuration; no Auth0 Management API connector is available.
-- Source branch now permits unauthenticated MCP `initialize` only; tool calls remain authenticated. Live deployment still has the previous authentication-before-initialize code.
-- Workflow includes a browser-like User-Agent HTTPS health test, external MCP initialize test and unauthenticated tool-denial test. No new workflow run was observed through the available GitHub interface; do not claim external health or handshake success. The prior Python urllib request received HTTP 403; cause remains unknown.
-- Added Auth0 contract assertions to the test file, but the latest test suite has not been executed after these changes. A user-authenticated push to this branch is required to trigger the push workflow after the Worker deployment is updated; the GitHub connector commits have not produced a visible run.
-- Google ended free Gemini CLI request service on 2026-06-18; the supported free-tier successor is Antigravity CLI, which supports remote Streamable HTTP MCP and OAuth 2.0 PKCE/DCR/CIMD. Update free Gemini instructions to Antigravity rather than the retired Gemini CLI flow.
-
-## Vincent Task Controller integration follow-up — 2026-12-19 IST
-
-Branch: `research/vincent-central-task-controller-20261219`. No merge to main.
-
-- **Credential rotation:** all five enabled D1 agent rows (`coordinator`, `claude`, `gemini`, `chatgpt_free`, `muse`) received new independently generated 256-bit bearer secrets; only SHA-256 hashes were written to D1. Readback verified five enabled agents, five unique 64-character hashes. Previously exposed tokens are invalid. Replacement plaintext values were not retained or disclosed; the bearer path is therefore not available to clients pending Auth0 cutover. Do not attempt to restore old hashes.
-- **Auth0 reuse:** inspected deployed `vincent-general-mcp` settings and source. Its existing tenant issuer, allowed owner subject, OAuth client IDs, RS256/JWKS verification and exact audience/scope checks provide the pattern. Task Controller has no Auth0 bindings/secrets yet. Auth0 API audience/client grants cannot be created because no Auth0 Management API connection is available. Owner must register separate API identifier `https://vincent-task-controller.shahnabeel9210.workers.dev/mcp`, define scopes, create/authorize distinct per-agent OAuth clients, and provide public client IDs. Do not modify Vincent General MCP.
-- **GitHub fallback:** added `.github/ISSUE_TEMPLATE/vincent-task.md` and `docs/VINCENT_TASK_CONTROLLER_GITHUB_FALLBACK.md`. Issues are a separate manual queue; not synchronized with D1 and do not enforce atomic claims, dedupe, dependency gates or the global five-active cap.
-- **MCP handshake:** source now permits unauthenticated `initialize` only; all tool operations remain behind bearer authentication. The isolated workflow now tests external HTTPS health with a browser-like User-Agent, MCP initialize and unauthenticated `tools/list` denial. The previous probe used Python urllib's default User-Agent and received HTTP 403; the cause is not confirmed. Whether the browser-like User-Agent resolves it remains pending a new Actions run. No live external handshake result is claimed yet.
-- **Client status:** Claude remote MCP and Gemini CLI support remote Streamable HTTP; actual authenticated connectors are not configured/tested. ChatGPT Free has no direct custom MCP server connection; use GitHub fallback if repository access exists. Muse runtime remains unavailable for verification; use GitHub fallback if repository access exists.
-- **Isolation:** no Cloudflare deployment made in this follow-up; Task Controller deployed version remains the prior version. No changes to General MCP, Databricks, scheduler, Vercel, Rupaiyya, production routes or paid resources.
-
-Latest follow-up commits: `f36d34f` (health test revision), `c413eff` (initialize boundary), `01673ff` (external MCP smoke), `e941353` (README), `0191bf1` / `2bef233` (tests), `1e3fd3b` (AGENTS policy). Verify the actual branch HEAD and latest workflow result before further action.
+### Client compatibility
+- **Claude Free:** remote custom MCP connectors are supported; Free is limited to one custom connector. OAuth callback for a registered client: `https://claude.ai/api/mcp/auth_callback`. Actual authenticated connection not tested.
+- **Google free-tier Gemini replacement:** Google retired free Gemini CLI requests on 2026-06-18; use Antigravity CLI/App. Antigravity supports remote Streamable HTTP and OAuth 2.0 PKCE. Registered-client callback: `https://antigravity.google/oauth-callback`. Actual authenticated connection not tested.
+- **ChatGPT Free:** custom remote MCP servers are not available on Free; use GitHub Issues fallback if that account has repository access.
+- **Muse:** runtime/auth capability not available for testing; use GitHub Issues fallback if repository access exists.
+- Product support is not evidence of a configured connector. No client-specific OAuth login or authenticated tool call has been completed.
 
 ## Owner directive — initial phase bounded cycles (2026-12-19 IST)
 
