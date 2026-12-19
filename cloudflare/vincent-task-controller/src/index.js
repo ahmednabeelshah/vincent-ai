@@ -167,12 +167,14 @@ export default {
   let message;
   try { message=await parseBody(request); } catch { return json({jsonrpc:"2.0",id:null,error:{code:-32700,message:"Parse error"}},400); }
   if (!validObject(message) || message.jsonrpc!=="2.0" || typeof message.method!=="string") return json({jsonrpc:"2.0",id:message?.id??null,error:{code:-32600,message:"Invalid Request"}},400);
+  const id=message.id;
+  // MCP initialization is intentionally unauthenticated so remote clients can
+  // complete protocol negotiation; every tool/resource operation remains authenticated.
+  if (message.method==="initialize" && Object.hasOwn(message,"id")) return json({jsonrpc:"2.0",id,result:{protocolVersion:DEFAULT_PROTOCOL,capabilities:{tools:{listChanged:false}},serverInfo:{name:"vincent-task-controller",version:VERSION}}});
   let agent;
   try { agent=await authenticate(request,env.DB); } catch { return json({error:"authentication_unavailable"},503); }
   if (!agent) return json({error:"unauthorized"},401,{"www-authenticate":"Bearer"});
   if (!Object.hasOwn(message,"id")) return new Response(null,{status:202,headers:{"cache-control":"no-store"}});
-  const id=message.id;
-  if (message.method==="initialize") return json({jsonrpc:"2.0",id,result:{protocolVersion:DEFAULT_PROTOCOL,capabilities:{tools:{listChanged:false}},serverInfo:{name:"vincent-task-controller",version:VERSION}}});
   if (message.method==="ping") return json({jsonrpc:"2.0",id,result:{}});
   if (message.method==="tools/list") return json({jsonrpc:"2.0",id,result:{tools:tools.filter(t=>has(agent,scopeFor[t.name]))}});
   if (message.method==="tools/call") {
