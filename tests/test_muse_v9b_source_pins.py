@@ -39,7 +39,7 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
     def test_reviewed_notebook_sha256_is_exact(self):
         raw = NOTEBOOK.read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
-                         "47ad859adb85bd2ab021c9cfaa14ef8908df66cf238d331b10f7429fb5c75d03")
+                         "f7894d31679436d77098a21fe1461768bcd43994aef1efc9872699177623f020")
 
     def test_diagnostic_uses_expanded_loader_and_no_training(self):
         source = NOTEBOOK.read_text(encoding="utf-8")
@@ -60,6 +60,9 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
         self.assertIn("ERROR_CODES", source)
         self.assertIn("import_cross_system_adapters", source)
         self.assertIn("import_vendor_learning_core_tasks", source)
+        self.assertIn("REQUIREMENTS_LOCK_GIT_BLOB_SHA1", source)
+        self.assertIn("https://download.pytorch.org/whl/cpu", source)
+        self.assertIn("torch==2.11.0+cpu", source)
         self.assertIn('"profile": (', source)
 
 
