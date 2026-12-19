@@ -27,4 +27,9 @@
 
 ## Exact Remaining Blockers
 1. **GitHub Actions workflow activation (`.github/workflows/vincent-recursive-adaptive.yml`) & Stage E 27-Bank CI:** Active GitHub MCP token lacks `workflow` OAuth scope (`403 Forbidden` on `.github/workflows/`); copy `configs/workflows/vincent-recursive-adaptive.yml` into `.github/workflows/` using a token with `workflow` scope to execute Stage E (`27-bank / 56-block VincentNativeLM`) on GitHub Actions CPU (`torch==2.11.0+cpu`).
-2. **Stage D Actual 617M Execution (Databricks CPU):** Private Databricks MCP (`research-cpu-v1`) is not mounted in this session. Submit reviewed artifact `notebooks/research/cpu_recursive_adaptive_617m_diagnostic.py` at commit `c72ebdc2` (CI `50478726688` PASS) via authenticated coordinator `review_file` -> `prepare` -> `submit`.
+2. **Stage D Actual 617M Execution (Databricks CPU) — SUBMITTED & RUNNING (2026-12-19):**
+   - Verified via Cloudflare Worker v129 (`vincent_general_capabilities`, `vincent_general_review_file`, `vincent_general_cpu_prepare` -> **`READY`**).
+   - Submitted via `vincent_general_execute_job` (`workload_id: research-cpu-v1`, `timeout_seconds: 0`, `request_id: 0f96354fda2762627cff3edb357e43d8`, `accelerator: CPU`, `paid_compute: false`).
+   - Artifact: `notebooks/research/cpu_recursive_adaptive_617m_diagnostic.py` @ commit `c72ebdc2e147b6a887465b5a464b7194a972543c` (CI `50478726688` PASS, file SHA-256 `50391fafdd751a5c857ebf427ca68cc3da3d722517d4cb9c3b2738a480238ef6`, review digest `0f96354fda2762627cff3edb357e43d825ca026c3c16f1ac610397add0fcbb3f`).
+   - Live receipt: `job_id: 1125608245183262`, `run_id: 798036458415943`, `task_run_id: 1094445811202869`, `registration: research-journal`, `cpu_only: true`, `a10: false`, `state: RUNNING` (`run_duration: 66770 ms`, `task_execution_ms: 0`, `quota_signal: false`, `provider_quota_denied: false`).
+   - Next step: Poll `vincent_general_run_status(798036458415943)` until terminal state, inspect final `quality_gate` metrics, archive receipt, and do NOT resubmit a duplicate run.
