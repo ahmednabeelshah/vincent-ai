@@ -16,7 +16,10 @@ const tools = [
  {name:"task_complete",description:"Complete a claimed task and create an automatic handoff record for independent verification.",inputSchema:{type:"object",properties:{task_id:{type:"string"},claim_token:{type:"string"},summary:{type:"string",minLength:1,maxLength:8000}},required:["task_id","claim_token","summary"],additionalProperties:false}},
  {name:"task_verify",description:"Independently verify or reject a completed task. The verifier cannot be the agent that completed it. Successful verification unlocks dependent tasks.",inputSchema:{type:"object",properties:{task_id:{type:"string"},decision:{type:"string",enum:["verified","rejected"]},summary:{type:"string",minLength:1,maxLength:8000}},required:["task_id","decision","summary"],additionalProperties:false}}
 ];
-const scopeFor = Object.freeze({vincent_instructions:"instructions:read",task_assign:"tasks:assign",task_list:"tasks:read",task_get:"tasks:read",task_claim:"tasks:claim",task_progress:"tasks:progress",task_complete:"tasks:complete",task_verify:"tasks:verify"});
+export const scopeFor = Object.freeze({vincent_instructions:"instructions:read",task_assign:"tasks:assign",task_list:"tasks:read",task_get:"tasks:read",task_claim:"tasks:claim",task_progress:"tasks:progress",task_complete:"tasks:complete",task_verify:"tasks:verify"});
+export const canVerify = (completedBy, verifierId) => completedBy !== verifierId;
+export const CLAIM_SQL = `UPDATE tasks SET status='claimed',claimed_by=?,claim_token=?,updated_at=? WHERE id=? AND status IN ('queued','rejected') AND (assigned_to IS NULL OR assigned_to=?) AND (SELECT COUNT(*) FROM tasks WHERE status='claimed') < 5 AND NOT EXISTS(SELECT 1 FROM task_dependencies d JOIN tasks p ON p.id=d.depends_on_task_id WHERE d.task_id=tasks.id AND p.status<>'verified') RETURNING *`;
+
 const has = (agent, scope) => JSON.parse(agent.scopes_json).includes(scope);
 const hashToken = async (token) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,"0")).join("");
 const parseBody = async (request) => {
@@ -104,7 +107,7 @@ async function callTool(name, args, agent, db) {
   const taskId=args.task_id;
   const token=uuid(),stamp=now();
   const batch=[
-   db.prepare("UPDATE tasks SET status='claimed',claimed_by=?,claim_token=?,updated_at=? WHERE id=? AND status IN ('queued','rejected') AND (assigned_to IS NULL OR assigned_to=?) AND (SELECT COUNT(*) FROM tasks WHERE status='claimed') < 5 AND NOT EXISTS(SELECT 1 FROM task_dependencies d JOIN tasks p ON p.id=d.depends_on_task_id WHERE d.task_id=tasks.id AND p.status<>'verified') RETURNING *").bind(agent.agent_id,token,stamp,taskId,agent.agent_id),
+   db.prepare(CLAIM_SQL),
    db.prepare("INSERT INTO task_events(event_id,task_id,actor_id,event_type,detail_json,created_at) SELECT ?,?,?,?, ?,? WHERE EXISTS(SELECT 1 FROM tasks WHERE id=? AND claimed_by=? AND claim_token=?)").bind(uuid(),taskId,agent.agent_id,"claimed",JSON.stringify({claim_limit:MAX_ACTIVE}),stamp,taskId,agent.agent_id,token),
    db.prepare("INSERT INTO handoffs(handoff_id,task_id,from_agent,to_agent,handoff_type,summary,created_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM tasks WHERE id=? AND claimed_by=? AND claim_token=?)").bind(uuid(),taskId,agent.agent_id,agent.agent_id,"claim","Task atomically claimed",stamp,taskId,agent.agent_id,token)
   ];
@@ -143,7 +146,7 @@ async function callTool(name, args, agent, db) {
   const stamp=now();
   const completed=await db.prepare("SELECT id,claimed_by,created_by FROM tasks WHERE id=? AND status='completed'").bind(args.task_id).first();
   if (!completed) return fail("Only completed tasks can be verified.");
-  if (completed.claimed_by===agent.agent_id) return fail("Independent verification required: the completing agent cannot verify this task.");
+  if (!canVerify(completed.claimed_by,agent.agent_id)) return fail("Independent verification required: the completing agent cannot verify this task.");
   const batch=[
    db.prepare("UPDATE tasks SET status=?,progress=?,updated_at=? WHERE id=? AND status='completed' AND claimed_by<>? RETURNING id,status,claimed_by,updated_at").bind(args.decision,args.summary,stamp,args.task_id,agent.agent_id),
    db.prepare("INSERT INTO task_events(event_id,task_id,actor_id,event_type,detail_json,created_at) SELECT ?,?,?,?, ?,? WHERE EXISTS(SELECT 1 FROM tasks WHERE id=? AND status=? AND updated_at=?)").bind(uuid(),args.task_id,agent.agent_id,"verification",JSON.stringify({decision:args.decision,summary:args.summary}),stamp,args.task_id,args.decision,stamp),
