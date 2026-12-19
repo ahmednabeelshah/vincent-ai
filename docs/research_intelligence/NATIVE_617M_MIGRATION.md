@@ -75,3 +75,11 @@ The controller is **not activated as a continuous scheduler**. `NativeResearch` 
 4. Keep recursive/adaptive computation disabled unless a new preregistered matched-compute study overturns the prior negative evidence.
 5. Preserve every failure and negative result; schedule one bounded experiment at a time under the existing five-task coordination cap.
 6. Require independent acceptance, statistically supported gains and retention checks before any candidate promotion. No model promotion or main merge is authorized.
+
+## Durable execution receipt paths
+
+- `docs/research_intelligence/receipts/actual-inventory.json` — native 617M inventory receipt (run 923476147549780).
+- `docs/research_intelligence/receipts/actual-learning-terminal.json` — prior actual-model parity hold (run 82693068350132); retained as negative evidence.
+- `docs/research_intelligence/receipts/815314181418037-actual-training.json` — curated receipt for the verified eight-step full-graph CPU run.
+- `docs/research_intelligence/receipts/1069911621680495-exploratory-followup.json` — latest scoped exploratory run with exact optimizer/RNG recovery and no eligible candidate.
+
