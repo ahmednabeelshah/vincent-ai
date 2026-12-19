@@ -8,7 +8,7 @@ Standalone MCP endpoint for coordinator and agent task coordination. It does not
 - Health: `https://vincent-task-controller.shahnabeel9210.workers.dev/health`
 - Transport: MCP Streamable HTTP JSON-RPC POST.
 - Database: dedicated D1 database `vincent-task-controller`.
-- MCP `initialize` is intentionally unauthenticated for protocol negotiation; every tool call requires authentication.
+- Source branch behavior: MCP `initialize` is intentionally unauthenticated for protocol negotiation; every tool call remains authenticated. This change is not yet deployed, so the live Worker still runs its previous authentication-before-initialize behavior.
 
 ## Tools and invariants
 
