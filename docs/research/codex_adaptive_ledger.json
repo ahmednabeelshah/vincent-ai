@@ -10,19 +10,91 @@
   "source_review": "codex_adaptive_sources.md",
   "integration_contract": "codex_adaptive_integration.md",
   "experiments": [
-    {"id": "codex-a-recovery-v1", "status": "complete", "scope": "prior_evidence", "promotion_allowed": false},
-    {"id": "codex-b-contracts-v1", "status": "awaiting_exact_ci", "scope": "public_synthetic_only", "promotion_allowed": false},
-    {"id": "codex-cd-routing-v1", "status": "awaiting_exact_ci", "scope": "public_synthetic_only", "seeds": [31415, 92653, 58979], "control": "irrelevant_context", "candidate": "task_context", "promotion_allowed": false},
-    {"id": "codex-cd-alignment-v1", "status": "awaiting_exact_ci", "scope": "public_synthetic_only", "control": "shuffled_pair_bridge", "candidate": "paired_bridge", "promotion_allowed": false},
-    {"id": "codex-cd-transfer-v1", "status": "awaiting_exact_ci", "scope": "public_synthetic_only", "control": "answers_only", "candidates": ["logit", "representation"], "promotion_allowed": false},
-    {"id": "codex-cd-gradient-v1", "status": "awaiting_exact_ci", "scope": "public_synthetic_only", "control": "replay_control", "candidate": "directional_conflict_projection", "promotion_allowed": false},
-    {"id": "codex-e-native-dispatch-attribution-v1", "status": "hold_native_admission", "scope": "actual_model_read_only_proposed", "reason": "protected controller RUNNING_OR_UNKNOWN; source-pinned private loader and exact CPU notebook review not admitted; upstream representation diagnostic already reviewed separately", "promotion_allowed": false},
-    {"id": "codex-f-native-combination-v1", "status": "deferred_pending_controlled_native_evidence", "scope": "actual_model_proposed", "promotion_allowed": false}
+    {
+      "id": "codex-a-recovery-v1",
+      "status": "complete",
+      "scope": "prior_evidence",
+      "promotion_allowed": false
+    },
+    {
+      "id": "codex-b-contracts-v1",
+      "status": "ci_in_progress",
+      "scope": "public_synthetic_only",
+      "promotion_allowed": false
+    },
+    {
+      "id": "codex-cd-routing-v1",
+      "status": "ci_in_progress",
+      "scope": "public_synthetic_only",
+      "seeds": [
+        31415,
+        92653,
+        58979
+      ],
+      "control": "irrelevant_context",
+      "candidate": "task_context",
+      "promotion_allowed": false
+    },
+    {
+      "id": "codex-cd-alignment-v1",
+      "status": "ci_in_progress",
+      "scope": "public_synthetic_only",
+      "control": "shuffled_pair_bridge",
+      "candidate": "paired_bridge",
+      "promotion_allowed": false
+    },
+    {
+      "id": "codex-cd-transfer-v1",
+      "status": "ci_in_progress",
+      "scope": "public_synthetic_only",
+      "control": "answers_only",
+      "candidates": [
+        "logit",
+        "representation"
+      ],
+      "promotion_allowed": false
+    },
+    {
+      "id": "codex-cd-gradient-v1",
+      "status": "ci_in_progress",
+      "scope": "public_synthetic_only",
+      "control": "replay_control",
+      "candidate": "directional_conflict_projection",
+      "promotion_allowed": false
+    },
+    {
+      "id": "codex-e-native-dispatch-attribution-v1",
+      "status": "hold_native_admission",
+      "scope": "actual_model_read_only_proposed",
+      "reason": "protected controller RUNNING_OR_UNKNOWN; source-pinned private loader and exact CPU notebook review not admitted; upstream representation diagnostic already reviewed separately",
+      "promotion_allowed": false
+    },
+    {
+      "id": "codex-f-native-combination-v1",
+      "status": "deferred_pending_controlled_native_evidence",
+      "scope": "actual_model_proposed",
+      "promotion_allowed": false
+    }
   ],
   "accepted_native_candidates": [],
   "rejected_or_inconclusive_native_candidates": "See recovered ledger; no new native results.",
   "new_parameter_expansion": false,
   "main_merge": false,
   "production_deployment": false,
-  "native_run_submitted": false
+  "native_run_submitted": false,
+  "implementation_commit": "aa8c494937c66e6c3e17bfae74066afe6c5da044",
+  "public_ci": {
+    "run_id": 50477733318,
+    "run_url": "https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50477733318",
+    "status": "in_progress",
+    "conclusion": null,
+    "verified_head_sha": "aa8c494937c66e6c3e17bfae74066afe6c5da044"
+  },
+  "native_source_review": {
+    "commit": "aa8c494937c66e6c3e17bfae74066afe6c5da044",
+    "path": "vincent/research/codex_adaptive/native_diagnostic.py",
+    "sha256": "c643dec237fcd060c2dc520bcfe52d32c67727db580d1c31eb375604e7b0a4af",
+    "review_digest": "617d4a05302e90a3dffdf3bbea417f94ddf92591efc0c33bc83cad448fab1281",
+    "scope": "module source hash only, not approved executable notebook or execution authorization"
+  }
 }
