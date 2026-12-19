@@ -26,3 +26,16 @@ jobs:
         run: node --version
       - name: Run isolated MCP and D1 contract tests
         run: node --test cloudflare/vincent-task-controller/test/*.test.js
+      - name: Smoke-test deployed isolated Worker health endpoint
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          url = "https://vincent-task-controller.shahnabeel9210.workers.dev/health"
+          with urllib.request.urlopen(url, timeout=15) as response:
+              assert response.status == 200
+              payload = json.load(response)
+          assert payload["service"] == "vincent-task-controller"
+          assert payload["status"] == "ready"
+          assert payload["mcp_endpoint"] == "/mcp"
+          print(json.dumps(payload, sort_keys=True))
+          PY
