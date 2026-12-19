@@ -21,7 +21,7 @@ Facts that change the integration plan, found by checking branch locations inste
    learning-core/lab line returns nothing ("unrelated histories"). A server-side GitHub merge is therefore impossible, and
    the 182-file `neural_fusion` tree cannot be moved through the available tools. Consequence: everything in
    `vincent/unified/` that needs no model runs on `main` with the standard library only; the torch parts
-   (`selfplay.py`, `stage2.py`, learning-core `arch/train/run_arm`) need the lab line's native source and skip cleanly without it.
+   (`selfplay.py`, `stage2.py`, learning-core `arch/train/run_arm`) need the lab line's native source and skip cleanly without it. Phase 2 closed this gap for reproduction: `scripts/fetch_native_source.py` pins the native source by commit and git object hashes and fetches it into a clean checkout (CI-proven).
 3. **The nine vendored upstream trees stay on `research/claude-code-architecture`** (1,234 files, 178k lines). They are
    not copied here. `docs/research_intelligence/unified/SOURCE_PROVENANCE.json` records, for each of the nine projects,
    the pinned upstream commit, tree SHA, `tree_identical: true` and licence (MIT x8, Apache-2.0 x1; verified from the
@@ -73,7 +73,9 @@ only when system and config agree. `SharedResearchState` is an append-only recei
 (`admit` refuses any experiment that already has an accepted or rejected receipt). `propose_next` consumes the
 learning-core hypothesis registry unchanged. This is a data contract: it does not schedule anything, and the existing
 15-minute GitHub cycle, 5-minute Cloudflare scheduler, single native lease and free-only admission are untouched.
-Wiring `propose_next` into `scripts/vincent_experiment_queue.py` is a change to a protected scheduler path and needs owner approval.
+Phase 2 (owner authorized) added a fail-closed registry to `scripts/vincent_experiment_queue.py`: reviewed data pinned by hash, ids equal to the bridge ids,
+finite, one in flight, negative memory honoured, and non-public venues listed as handoffs but never claimed. See `unified/PHASE2_INTEGRATION.md` section 4.
+It adds no scheduler.
 
 ## 4. Weakness register
 
@@ -94,13 +96,12 @@ Wiring `propose_next` into `scripts/vincent_experiment_queue.py` is a change to 
 | Step requested | State | Blocker |
 |---|---|---|
 | Actual-model validation on the 617M model through Databricks | Not done | No Databricks or Vincent broker tool is available in the session that produced this branch, and the private checkpoint is not reachable from public code or workflows. No synthetic result is substituted for it |
-| Merge of the validated integration to `main` | Not done | Validation gates cannot pass without actual-model evidence; `main` and the lab line have unrelated histories, so the native source cannot be merged server-side; wiring into the scheduler touches protected paths and needs owner approval |
+| Merge of the validated integration to `main` | Not done | Validation gates cannot pass without actual-model evidence; `main` and the lab line have unrelated histories, so the native source cannot be merged server-side; the scheduler registry is wired (Phase 2) but activation on `main` and any release need review and owner approval |
 | One controlled production release | Not done | Requires exact reviewed `main` HEAD, a fresh passing `scripts/vercel_release_guard.py`, current CI and explicit owner authorization. None is satisfied. The currently deployed production version is retained and nothing was submitted to Vercel |
-| CI result for this branch | Unverified | The workflow is pushed; its result could not be read from this session, so no pass is claimed. Local run of the same command on a clean extract: 43 tests OK (unified, adaptive repair, aggregation) |
+| CI result for this branch | See `unified/PHASE2_INTEGRATION.md` section 6 | Results are read only from github-actions[bot] receipt comments on issue 19; a failing reproduce run is recorded there, not hidden |
 | Rollback reference | Unchanged | Production is untouched. Last known production deployment and original commit are recorded in the root `HANDOFF.md` on `main` (`dpl_3281KyUDnkicytipT4PB7muZJsRk`, commit `9c49dbec5aa509264c4ae5f7374f6761a444c37f`). This branch changes no runtime input |
 | `vercel.json` | `git.deploymentEnabled` is `false` on this branch (asserted by the workflow's first step) | n/a |
 
 Next owner decisions, in order: (1) run the actual-model stages behind the authorized private broker using
-`vincent/unified/loop.py` with injected `train_fn` and `eval_fn`; (2) approve wiring `queue_bridge.propose_next` into the
-existing queue script; (3) if and only if the gate accepts with an `actual_model` receipt and a numeric run id, review
+`vincent/unified/loop.py` with injected `train_fn` and `eval_fn`; (2) admit the two new native experiments described in `unified/EXECUTION_HANDOFF.md`; (3) if and only if the gate accepts with an `actual_model` receipt and a numeric run id, review
 the diff and reconcile with `main` by copying modules (never by merging this branch's history).
