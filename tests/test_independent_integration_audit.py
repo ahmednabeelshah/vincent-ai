@@ -161,7 +161,7 @@ def test_retired_notebook_rejects_even_authorized_env_without_private_reads(monk
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     monkeypatch.setenv("MUSE_617M_DIAGNOSTIC_AUTHORIZED", "1")
-    with pytest.raises(RuntimeError, match="AUDIT_HOLD"):
+    with pytest.raises(SystemExit, match="execution gates failed"):
         module.native_diagnostic(Path("."), Path("/nonexistent-private-parent"))
 
 
