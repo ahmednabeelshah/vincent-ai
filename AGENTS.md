@@ -1,3 +1,7 @@
+## Owner directive — remove artificial research throughput caps (2026-12-19 IST)
+
+No artificial daily public experiment or training-time cap, fixed experiments-per-run count, custom research-cycle time boundary, or native CPU daily attempt cap. Preserve actual provider quotas/terms, free-only cost admission, scientifically justified individual experiment definitions, exact source reviews and time-limited owner authorization, one active native CPU execution lease, duplicate prevention, unknown-submission holds, private checkpoint/optimizer custody, and production/promotion isolation. A completed eligible native job may be followed on the next controller tick by a distinct eligible reviewed translation; never force a failed or unqualified result into native training. Public Actions remain repository-related non-sensitive research and not unrestricted paid or private training; stop on provider quota or owner pause. No artificial limit additions without owner approval. Provider limits, safety gates and authorization expiry are not throughput caps.
+
 # Vincent AI operating rules
 
 ## Permanent GitHub CPU memory profile — 2026-12-16
