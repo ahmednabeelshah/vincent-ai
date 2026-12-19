@@ -1,3 +1,17 @@
+## Native 617M research migration — 2026-12-19
+
+This section governs native-model research on `research/native-617m-migration-20261219` and supersedes any instruction that treats the 41K synthetic model as the research target. Preserve all completed 41K synthetic ledgers and results; use that model only for lightweight contract/preliminary validation. Do not repeat completed synthetic or native experiments merely to create activity.
+
+- Research target: the immutable expanded V9B native model, **617,426,443** semantic coefficients, **27** neural banks, **56** expansion blocks. The separate dataset registry has **29** entries; all remain quarantined/unapproved until an explicit rights/provenance admission.
+- Always restore through the reviewed expanded V9B loader and verify manifest, topology, parent immutability, checkpoint readback, optimizer moments/clocks and RNG continuity. Never use the plain native loader as a substitute for expanded V9B validation.
+- Keep private weights/checkpoints, private corpora and sealed acceptance data out of GitHub and public Actions. GitHub Actions may run pinned CPU contract tests and stand-in fixtures only; a green CI run is not actual-model validation.
+- Actual-model research is Databricks Free Edition CPU only. No GPU, paid compute, local laptop execution, Vercel deployment, production mutation or MCP authentication changes. Serialize native jobs; preserve the five-task coordination cap and do not interfere with another agent's lease.
+- Preserve every experiment and negative result. The actual CPU receipts already show an inventory, an eight-step full-graph engineering run and a 12-step scoped exploratory run. The latter had zero exact generated answers in both arms and no eligible candidate. Do not repeat these runs.
+- Autonomous research must use the bounded native supervisor, explicit plan/source/data pins, matched controls, development-only selection, retention evaluation, durable receipts and recoverable scoped snapshots. Do not enable an unbounded scheduler until private persistent storage, authoritative CAS root registry, independent lease/custody and data rights are admitted.
+- All cross-system mechanisms are disabled by default. Codex routing/alignment/retention require native parity evidence before activation. Gemini recursive/adaptive computation remains disabled because its matched-compute evidence was negative. Muse is a compatibility reference only; no combined mechanism is promoted.
+- No candidate promotion or main merge without independent acceptance, retention checks and statistically supported improvement. Keep the production parent immutable and require owner approval for any promotion or release.
+- Current integration status and exact receipts are in `docs/research_intelligence/NATIVE_617M_MIGRATION.md`.
+
 ## Owner directive — initial phase bounded cycles (2026-12-19 IST)
 
 Supersedes only the prior removal of the public research-cycle time boundary: external cron owner-set to 15 minutes; public research target 10–12 minutes (11-minute cooperative research deadline), 15-minute GitHub cycle job timeout including setup and finalization. Save each completed trial, preserve optimizer/checkpoint continuity, serialize runs, defer longer research. No daily experiment or native attempt cap reinstated. Native Databricks execution unchanged. Runtime verification pending.
