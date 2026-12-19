@@ -41,15 +41,23 @@ def zero(value):
     except (InvalidOperation, ValueError):
         return False
 
+def catalog_status(catalog, model):
+    rows = [x for x in catalog["data"] if x.get("id") == model]
+    if not rows:
+        return "ABSENT"
+    if len(rows) != 1:
+        return "AMBIGUOUS"
+    p = rows[0].get("pricing")
+    if not isinstance(p, dict) or not {"prompt", "completion"} <= p.keys():
+        return "PRICING_MISSING"
+    if not all(zero(v) for v in p.values()):
+        return "NONZERO_OR_UNKNOWN_PRICING"
+    return "FREE"
+
 def admitted(catalog, model):
     if model not in MODELS or not model.endswith(":free"):
         return False
-    rows = [x for x in catalog["data"] if x.get("id") == model]
-    if len(rows) != 1:
-        return False
-    p = rows[0].get("pricing")
-    return (isinstance(p, dict) and {"prompt", "completion"} <= p.keys()
-            and all(zero(v) for v in p.values()))
+    return catalog_status(catalog, model) == "FREE"
 
 def public_metrics(stats):
     # Numeric development-only aggregate evidence; never test/retention, code, or weights.
@@ -79,7 +87,7 @@ def advise(stats, *, key=None, deadline=None, transport=request, primary_only=Fa
     except Exception:
         return {"status": "CATALOG_UNVERIFIED"}
     if not candidates:
-        return {"status": "NO_VERIFIED_FREE_MODEL"}
+        return {"status": "NO_VERIFIED_FREE_MODEL", "catalog": {m: catalog_status(catalog, m) for m in MODELS}}
     for model in candidates:
         payload = {
             "model": model,
@@ -127,4 +135,7 @@ def reviewed_choice(stats, baseline, prior):
 if __name__ == "__main__":
     receipt = advise({}, primary_only=True)
     print(json.dumps(receipt, sort_keys=True))
+    if receipt["status"] in ("NO_VERIFIED_FREE_MODEL", "FREE_ENDPOINT_UNAVAILABLE"):
+        fallback = advise({})
+        print(json.dumps({"fallback_probe": fallback}, sort_keys=True))
     raise SystemExit(0 if receipt["status"] == "OK" else 1)
