@@ -20,8 +20,11 @@ class RegistryMatchesBridge(unittest.TestCase):
         import hashlib
         self.assertEqual(hashlib.sha256(q.REGISTRY.read_bytes()).hexdigest(),q.REGISTRY_SHA256)
         self.assertEqual([e["name"] for e in self.entries],
-                         ["actual_617m_baseline_readonly","actual_617m_scratch2_vs_direct_lm_head","stage2_replication_seeds_4_7"])
+                         ["actual_617m_baseline_readonly","actual_617m_scratch2_vs_direct_lm_head","stage2_replication_seeds_4_7",
+                          "codex_native_dispatch_diagnostic","gemini_recursive_adaptive_parity_diagnostic"])
         self.assertEqual(self.entries[1]["after"],self.entries[0]["id"])
+        self.assertEqual(self.entries[3]["after"],self.entries[0]["id"])
+        self.assertEqual(self.entries[4]["after"],self.entries[3]["id"])    # one native lease: baseline, then Codex, then Gemini
     def test_rejected_hypotheses_are_not_requeued_and_receipts_stay_negative(self):
         receipts=[json.loads(l) for l in q.RECEIPTS.read_text().splitlines()]
         rejected={r["experiment_id"]:r["hypothesis"] for r in receipts if r["decision"]=="rejected"}
@@ -36,6 +39,20 @@ class RegistryMatchesBridge(unittest.TestCase):
             self.assertEqual(e["config"]["native_commit"],a["commit"])
             self.assertEqual(e["execution"],"databricks_private_cpu")
         self.assertIsNone(self.entries[2]["artifact"])
+    def test_new_diagnostic_entries_are_handoff_only_and_never_claimable(self):
+        codex,gemini=self.entries[3],self.entries[4]
+        for e in (codex,gemini):
+            self.assertEqual(e["execution"],"databricks_private_cpu");self.assertFalse(e["claimable"])
+            a=e["artifact"]
+            self.assertEqual(len(a["commit"]),40);self.assertEqual(len(a["local_bundle_digest"]),64);self.assertEqual(len(a["entry_sha256"]),64)
+            self.assertEqual(e["config"]["native_commit"],a["commit"])
+        self.assertEqual(codex["config"]["optimizer_steps"],0)
+        self.assertEqual(codex["config"]["parameter_basis"]["restored"]["parameters"],73586059)
+        self.assertEqual(codex["config"]["parameter_basis"]["promoted"]["parameters"],617426443)
+        self.assertEqual(gemini["config"]["optimizer_steps"],6)             # adapter only, in memory; never claimed as zero
+        self.assertFalse(gemini["config"]["dependencies_pinned_by_bundle"])
+        self.assertEqual(q.handoffs(self.entries,set()),[e["name"] for e in self.entries])
+        self.assertEqual(q.next_unified({},self.entries,set()),"")           # nothing here can ever be claimed by the public queue
     def test_every_handoff_entry_is_described_in_the_execution_handoff(self):
         text=HANDOFF.read_text()
         for e in self.entries:

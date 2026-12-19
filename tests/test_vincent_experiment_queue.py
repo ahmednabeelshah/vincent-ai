@@ -35,9 +35,9 @@ def full_legacy(f,start=100):
 class UnifiedRegistry(unittest.TestCase):
     def test_real_registry_is_pinned_valid_and_handoff_only(self):
         entries=q.registry()
-        self.assertEqual(len(entries),3)
+        self.assertEqual(len(entries),5)
         self.assertTrue(all(e["execution"]!="github_public_cpu" for e in entries))
-        self.assertEqual(len(q.handoffs(entries,set())),3)
+        self.assertEqual(len(q.handoffs(entries,set())),5)
     def test_real_registry_never_claims_a_handoff_and_leaves_the_ledger_alone(self):
         f=Fake();full_legacy(f)
         before=dict(f.issue)
