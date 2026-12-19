@@ -43,7 +43,9 @@ jobs:
           cd "$RUNNER_TEMP/Vincent_V9B_R1"
           sha256sum -c SHA256SUMS
           python -m unittest discover -s experiments/v9b_programs -v
-      - name: Expanded V9B diagnostic source-pin regression\n        run: python -m unittest discover -s tests -p 'test_muse_v9b_source_pins.py' -v\n      - name: Authorization and executor regression
+      - name: Expanded V9B diagnostic source-pin regression
+        run: python -m unittest discover -s tests -p 'test_muse_v9b_source_pins.py' -v
+      - name: Authorization and executor regression
         run: |
           node --test vincent/neural_fusion/executor/*.test.mjs
           if compgen -G 'infra/vincent-general-mcp/*.test.mjs' > /dev/null; then
