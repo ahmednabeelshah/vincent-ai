@@ -1,0 +1,338 @@
+"""HTTP byte-range tensor retrieval for safetensors shards with integrity accounting."""
+import hashlib
+import json
+import os
+import struct
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+
+import torch
+
+DTYPES = {"BF16": torch.bfloat16, "F32": torch.float32, "F16": torch.float16}
+DTYPE_BYTES = {"BF16": 2, "F32": 4, "F16": 2, "I64": 8, "I32": 4, "U8": 1, "I8": 1, "BOOL": 1}
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class Accounting:
+    """Thread-safe network accounting."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.bytes = 0
+        self.requests = 0
+        self.retries = 0
+        self.net_seconds = 0.0
+        self.resolves = 0
+
+    def add(self, nbytes, secs):
+        with self.lock:
+            self.bytes += nbytes
+            self.requests += 1
+            self.net_seconds += secs
+
+    def snapshot(self):
+        with self.lock:
+            return {
+                "bytes": self.bytes,
+                "requests": self.requests,
+                "retries": self.retries,
+                "resolves": self.resolves,
+                "net_seconds_summed_over_threads": round(self.net_seconds, 3),
+            }
+
+
+class RangeClient:
+    """Resolves <base>/resolve/<revision>/<file>, caches the signed CDN URL, issues Range GETs."""
+
+    def __init__(self, base_url, repo, revision, acct=None, timeout=180, max_retries=6, ua="vincent-research-range-client/1"):
+        self.base = base_url.rstrip("/")
+        self.repo = repo
+        self.revision = revision
+        self.acct = acct or Accounting()
+        self.timeout = timeout
+        self.max_retries = max_retries
+        self.ua = ua
+        self._resolved = {}
+        self._lock = threading.Lock()
+        self._plain = urllib.request.build_opener(_NoRedirect)
+
+    def url(self, fname):
+        return f"{self.base}/{self.repo}/resolve/{self.revision}/{fname}"
+
+    def resolve(self, fname, force=False):
+        with self._lock:
+            hit = self._resolved.get(fname)
+            if hit and not force and time.time() < hit["expires"]:
+                return hit
+        url = self.url(fname)
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": self.ua})
+        meta = {}
+        try:
+            resp = self._plain.open(req, timeout=self.timeout)
+            hdr = resp.headers
+            direct = url
+        except urllib.error.HTTPError as e:
+            if e.code not in (301, 302, 303, 307, 308):
+                raise
+            hdr = e.headers
+            direct = urllib.parse.urljoin(url, e.headers["Location"])
+        meta["x_linked_size"] = hdr.get("x-linked-size")
+        meta["x_linked_etag"] = (hdr.get("x-linked-etag") or "").strip('"')
+        meta["x_repo_commit"] = hdr.get("x-repo-commit")
+        meta["content_length"] = hdr.get("content-length")
+        if direct != url:
+            # follow once to the CDN to learn the size when headers did not carry it
+            pass
+        size = meta["x_linked_size"] or meta["content_length"]
+        rec = {"direct": direct, "size": int(size) if size else None, "meta": meta, "expires": time.time() + 15 * 60}
+        with self._lock:
+            self._resolved[fname] = rec
+            self.acct.resolves += 1
+        return rec
+
+    def get_range(self, fname, start, length):
+        end = start + length - 1
+        last = None
+        for attempt in range(self.max_retries):
+            rec = self.resolve(fname, force=attempt > 0 and isinstance(last, urllib.error.HTTPError))
+            req = urllib.request.Request(
+                rec["direct"], headers={"Range": f"bytes={start}-{end}", "User-Agent": self.ua}
+            )
+            t0 = time.time()
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    if r.status == 200 and (rec["size"] or 0) <= (64 << 20):
+                        # small non-LFS files may ignore Range: accept the whole body and slice
+                        body = r.read()
+                        if len(body) < start + length:
+                            raise IOError(f"short body {len(body)}")
+                        self.acct.add(len(body), time.time() - t0)
+                        return bytearray(body[start:start + length])
+                    if r.status != 206:
+                        raise IOError(f"expected 206 got {r.status}")
+                    cr = r.headers.get("Content-Range", "")
+                    if not cr.startswith(f"bytes {start}-{end}/"):
+                        raise IOError(f"bad Content-Range {cr!r}")
+                    buf = bytearray(length)
+                    mv = memoryview(buf)
+                    got = 0
+                    while got < length:
+                        n = r.readinto(mv[got:])
+                        if not n:
+                            break
+                        got += n
+                    if got != length:
+                        raise IOError(f"short read {got}/{length}")
+                self.acct.add(length, time.time() - t0)
+                return buf
+            except Exception as e:  # noqa: BLE001
+                last = e
+                with self.acct.lock:
+                    self.acct.retries += 1
+                time.sleep(min(30, 1.5 ** attempt))
+        raise IOError(f"range read failed {fname} {start}+{length}: {last}")
+
+
+def parse_header(client, fname):
+    """Returns (header_len, header_dict, file_size). Validates structure and coverage."""
+    rec = client.resolve(fname)
+    first = bytes(client.get_range(fname, 0, 8))
+    (n,) = struct.unpack("<Q", first)
+    if n <= 0 or n > 200_000_000:
+        raise ValueError(f"{fname}: implausible header length {n}")
+    raw = bytes(client.get_range(fname, 8, n))
+    try:
+        hdr = json.loads(raw)
+    except (UnicodeDecodeError, ValueError) as e:
+        raise ValueError(f"{fname}: unparsable safetensors header: {e}")
+    meta = hdr.pop("__metadata__", None)
+    base = 8 + n
+    size = rec["size"]
+    spans = []
+    for name, t in hdr.items():
+        s, e = t["data_offsets"]
+        numel = 1
+        for d in t["shape"]:
+            numel *= d
+        if e - s != numel * DTYPE_BYTES[t["dtype"]]:
+            raise ValueError(f"{fname}:{name} size mismatch")
+        spans.append((s, e, name))
+    spans.sort()
+    pos = 0
+    for s, e, name in spans:
+        if s != pos:
+            raise ValueError(f"{fname}: gap or overlap before {name}")
+        pos = e
+    if size is not None and base + pos != size:
+        raise ValueError(f"{fname}: header coverage {base + pos} != file size {size}")
+    return {"header_len": n, "tensors": hdr, "file_size": size, "base": base, "metadata": meta,
+            "header_sha256": hashlib.sha256(raw).hexdigest()}
+
+
+class TensorStore:
+    """Byte-range tensor retrieval with LRU RAM cache, coalesced ranges and a prefetch pool."""
+
+    def __init__(self, client, weight_map, cache_bytes=3 << 30, workers=4, header_dir=None, verify_double=False):
+        self.client = client
+        self.weight_map = weight_map
+        self.cache_bytes = cache_bytes
+        self.cache = OrderedDict()
+        self.cache_used = 0
+        self.lock = threading.RLock()
+        self.pool = ThreadPoolExecutor(max_workers=workers)
+        self.header_dir = header_dir
+        self.headers = {}
+        self.verify_double = verify_double
+        self.ledger = {}  # name -> {"sha256":..., "bytes":...}
+        self.pending = {}
+        self.hits = 0
+        self.misses = 0
+
+    def header(self, shard):
+        with self.lock:
+            h = self.headers.get(shard)
+        if h:
+            return h
+        path = os.path.join(self.header_dir, shard + ".json") if self.header_dir else None
+        if path and os.path.exists(path):
+            h = json.load(open(path))
+        else:
+            h = parse_header(self.client, shard)
+            if path:
+                os.makedirs(self.header_dir, exist_ok=True)
+                tmp = path + ".tmp"
+                json.dump(h, open(tmp, "w"))
+                os.replace(tmp, path)
+        with self.lock:
+            self.headers[shard] = h
+        return h
+
+    def tensor_span(self, name):
+        shard = self.weight_map[name]
+        h = self.header(shard)
+        t = h["tensors"][name]
+        s, e = t["data_offsets"]
+        return shard, h["base"] + s, e - s, t
+
+    def _fetch_group(self, shard, items):
+        """items: list of (name, abs_start, length, meta) sorted; coalesce gaps < 1 MiB."""
+        out = {}
+        i = 0
+        while i < len(items):
+            j = i
+            while j + 1 < len(items) and items[j + 1][1] - (items[j][1] + items[j][2]) < (1 << 20):
+                j += 1
+            lo = items[i][1]
+            hi = items[j][1] + items[j][2]
+            buf = self.client.get_range(shard, lo, hi - lo)
+            mv = memoryview(buf)
+            for name, s, ln, meta in items[i:j + 1]:
+                if lo == s and hi == s + ln:
+                    out[name] = (buf, meta)
+                else:
+                    out[name] = (bytearray(mv[s - lo:s - lo + ln]), meta)
+            i = j + 1
+        return out
+
+    def _to_tensor(self, name, buf, meta):
+        dt = DTYPES[meta["dtype"]]
+        t = torch.frombuffer(buf, dtype=dt).reshape(meta["shape"]) if len(buf) else torch.empty(meta["shape"], dtype=dt)
+        return t
+
+    def _load(self, names):
+        by_shard = {}
+        for n in names:
+            shard, s, ln, meta = self.tensor_span(n)
+            by_shard.setdefault(shard, []).append((n, s, ln, meta))
+        res = {}
+        for shard, items in by_shard.items():
+            items.sort(key=lambda x: x[1])
+            got = self._fetch_group(shard, items)
+            for name, (buf, meta) in got.items():
+                sha = hashlib.sha256(buf).hexdigest()
+                if self.verify_double:
+                    _, s, ln, _ = self.tensor_span(name)
+                    self.client.resolve(shard, force=True)
+                    buf2 = self.client.get_range(shard, s, ln)
+                    if hashlib.sha256(buf2).hexdigest() != sha:
+                        raise IOError(f"double-fetch mismatch for {name}")
+                with self.lock:
+                    self.ledger[name] = {"sha256": sha, "bytes": len(buf)}
+                res[name] = self._to_tensor(name, buf, meta)
+        return res
+
+    def _insert(self, name, t):
+        nb = t.numel() * t.element_size()
+        with self.lock:
+            if name in self.cache:
+                return
+            self.cache[name] = t
+            self.cache_used += nb
+            while self.cache_used > self.cache_bytes and len(self.cache) > 1:
+                k, v = next(iter(self.cache.items()))
+                if k == name:
+                    break
+                self.cache.pop(k)
+                self.cache_used -= v.numel() * v.element_size()
+
+    def prefetch(self, names):
+        """Schedule background loads, grouping by shard so ranges coalesce."""
+        names = [n for n in names if n not in self.cache and n not in self.pending]
+        by_shard = {}
+        for n in names:
+            by_shard.setdefault(self.weight_map[n], []).append(n)
+        for shard, ns in by_shard.items():
+            fut = self.pool.submit(self._load, ns)
+            for n in ns:
+                self.pending[n] = fut
+
+    def get(self, name):
+        with self.lock:
+            if name in self.cache:
+                self.cache.move_to_end(name)
+                self.hits += 1
+                return self.cache[name]
+        fut = self.pending.get(name)
+        self.misses += 1
+        if fut is None:
+            res = self._load([name])
+        else:
+            res = fut.result()
+            for n in [k for k, v in self.pending.items() if v is fut]:
+                self.pending.pop(n, None)
+            for k, v in res.items():
+                self._insert(k, v)
+        t = res[name] if name in res else self.cache[name]
+        self._insert(name, t)
+        return t
+
+    def get_many(self, names):
+        self.prefetch(names)
+        return [self.get(n) for n in names]
+
+    def drop(self, names):
+        with self.lock:
+            for n in names:
+                v = self.cache.pop(n, None)
+                if v is not None:
+                    self.cache_used -= v.numel() * v.element_size()
+
+    def get_rows(self, name, rows):
+        """Byte-range fetch of selected rows of a 2D tensor (e.g. embedding rows)."""
+        shard, s, ln, meta = self.tensor_span(name)
+        nrow, ncol = meta["shape"]
+        eb = DTYPE_BYTES[meta["dtype"]]
+        out = []
+        for r in rows:
+            buf = self.client.get_range(shard, s + r * ncol * eb, ncol * eb)
+            out.append(torch.frombuffer(buf, dtype=DTYPES[meta["dtype"]]).reshape(1, ncol))
+        return torch.cat(out, 0)
