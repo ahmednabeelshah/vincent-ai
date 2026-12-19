@@ -1,0 +1,196 @@
+{
+ "all_bit_identical": true,
+ "env": {
+  "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+  "github_run_id": "50531877235",
+  "github_sha": "34cec32651d8b405fd019261a0101b4cf5591e18",
+  "mem_total_bytes": 16760320000,
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "runner": "GitHub Actions 1000042470",
+  "runner_os": "Linux",
+  "torch": "2.11.0+cpu",
+  "torch_threads": 2,
+  "transformers": "4.57.1"
+ },
+ "meter": {
+  "avg_cpu_cores_used": 0.599,
+  "cost_usd": 0.0,
+  "logical_cpus": 4,
+  "network": {
+   "bytes": 586370038,
+   "net_seconds_summed_over_threads": 4.56,
+   "requests": 17,
+   "resolves": 14,
+   "retries": 0
+  },
+  "network_mb_per_s_effective": 94.55,
+  "peak_rss_mb": 982.9,
+  "process_cpu_seconds": 3.72,
+  "wall_seconds": 6.2,
+  "work_dir_bytes": 15280084
+ },
+ "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+ "revision": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+ "rows": [
+  {
+   "bf16_vs_fp32_max_abs": 0.0017827153205871582,
+   "bf16_vs_fp64_max_abs": 0.001782493310205302,
+   "bf16_vs_fp64_rel_rmse": 0.0031103982511527543,
+   "bit_identical": true,
+   "compute_seconds": 0.0042,
+   "expert": 7,
+   "fetch_seconds": 0.96,
+   "layer": 0,
+   "max_abs": 0.0,
+   "n_diff": 0,
+   "numel": 36864,
+   "weights_sha256": [
+    "914a70cd0129d5cd8d65acc34cd413ff56881489ebe3805aafac7924f6573090",
+    "96acf1980165404e1b0ebfe0e6eea1faf2e2e6b003716a8cc16cc0a7fcab2c94",
+    "438eb648485a42fcf852e7d2c3ac059010974388ec5ec8da6d2d8217f91209d3"
+   ]
+  },
+  {
+   "bf16_vs_fp32_max_abs": 0.013286828994750977,
+   "bf16_vs_fp64_max_abs": 0.013285951832203935,
+   "bf16_vs_fp64_rel_rmse": 0.003945354650317867,
+   "bit_identical": true,
+   "compute_seconds": 0.0056,
+   "expert": 10,
+   "fetch_seconds": 0.86,
+   "layer": 0,
+   "max_abs": 0.0,
+   "n_diff": 0,
+   "numel": 36864,
+   "weights_sha256": [
+    "b75c798fc1c36bd1eb5f76f0d44ebe1e414563c94b1d7d87575d694a03356733",
+    "97f0b313dde51a42309c9f02234a366a81bc94cb1143c8474ef2c5a79a9e1d30",
+    "5bff19f07b52bab7d25b4b1a3246c4a76b538c5a11782da7f1cefa7dae620343"
+   ]
+  },
+  {
+   "bf16_vs_fp32_max_abs": 0.031242847442626953,
+   "bf16_vs_fp64_max_abs": 0.031242825248106065,
+   "bf16_vs_fp64_rel_rmse": 0.0035815466489159484,
+   "bit_identical": true,
+   "compute_seconds": 0.0034,
+   "expert": 0,
+   "fetch_seconds": 0.92,
+   "layer": 31,
+   "max_abs": 0.0,
+   "n_diff": 0,
+   "numel": 36864,
+   "weights_sha256": [
+    "d48c33f9eaac19b989da59af40fe3cc9548fb4090a539944898bcebd3a8470a0",
+    "bbaf12ad5395be8abb827690683f599d3b6ccb1df65950bb5bd93fb72ad67b86",
+    "42fa1bcaeb5d6be67ffa2d1db817a92bba6f31c52cf498733c75d7062e0d9754"
+   ]
+  },
+  {
+   "bf16_vs_fp32_max_abs": 0.021442174911499023,
+   "bf16_vs_fp64_max_abs": 0.021441572689595567,
+   "bf16_vs_fp64_rel_rmse": 0.0038113399464731403,
+   "bit_identical": true,
+   "compute_seconds": 0.0055,
+   "expert": 5,
+   "fetch_seconds": 0.52,
+   "layer": 31,
+   "max_abs": 0.0,
+   "n_diff": 0,
+   "numel": 36864,
+   "weights_sha256": [
+    "d37f99b6be804854912fe0e9be1317597aa18d4ba5089f8a763ec95d39f47f97",
+    "e73e202326ce5d8d241b8959ae8e2087d1cf229c1251e6e3e66d0578341e8524",
+    "9139ef98ec0ed3c3b762381a01bf474a9e90b43e78d6e38e03353cc784e3cbff"
+   ]
+  },
+  {
+   "bf16_vs_fp32_max_abs": 0.010419368743896484,
+   "bf16_vs_fp64_max_abs": 0.01041843327911085,
+   "bf16_vs_fp64_rel_rmse": 0.002889811724891976,
+   "bit_identical": true,
+   "compute_seconds": 0.0034,
+   "expert": 1,
+   "fetch_seconds": 0.57,
+   "layer": 61,
+   "max_abs": 0.0,
+   "n_diff": 0,
+   "numel": 36864,
+   "weights_sha256": [
+    "3c9fca460e310b65956e12ef2e4ad78f262b6947cc5991cf22fb750f0689e74c",
+    "9423659cf46f3e1f396ad83ab9ea1c079f282e7d7af9f9c0b0203cecd38ff7c6",
+    "614b5612a59df2e504d56354961c797af4a341c5ab5ee20c306a1ce96512b815"
+   ]
+  },
+  {
+   "bf16_vs_fp32_max_abs": 0.028510749340057373,
+   "bf16_vs_fp64_max_abs": 0.028507858419279053,
+   "bf16_vs_fp64_rel_rmse": 0.0036793704952980486,
+   "bit_identical": true,
+   "compute_seconds": 0.0034,
+   "expert": 6,
+   "fetch_seconds": 0.56,
+   "layer": 61,
+   "max_abs": 0.0,
+   "n_diff": 0,
+   "numel": 36864,
+   "weights_sha256": [
+    "c31ce3da994c8ecd69c6a722d165d6d613d0cc83855e8b1bffa7a9d12ca27f7f",
+    "36d32b246850a221094886ab76ad880f8197fe44b3806fb2feead1fcdcbda1f0",
+    "cc27ec77da23d9abb883a0465e5497e46a2c2a04a5c414126edd1650e98254d6"
+   ]
+  }
+ ],
+ "small_files": [
+  {
+   "bytes": 994,
+   "file": "config.json",
+   "lfs_sha256": "6b5ff7b7ef7c909f2bb9568b7db3ada56bfad60d",
+   "sha256": "653230e2dd1c41bd1125d046f00259ed98d6294c75c63969f8890c6e139af7de"
+  },
+  {
+   "bytes": 180,
+   "file": "generation_config.json",
+   "lfs_sha256": "ba3e8d9206508daab666e1aaa9dcc9c435bfa541",
+   "sha256": "c99723ab3ba28630d26ae23def77603b540a46924895af5cf234740d3b27b51d"
+  },
+  {
+   "bytes": 13055,
+   "file": "tokenizer_config.json",
+   "lfs_sha256": "cc8cf0649efea42a8c099d852b1525fcfc42c222",
+   "sha256": "60f6e8cb15c98dd07300a3cc465ea662de245d2095e4245616af21b2324db3fc"
+  },
+  {
+   "bytes": 7032399,
+   "file": "tokenizer.json",
+   "lfs_sha256": "90c73275ae7b61cd2b6c4f263018057d516f0c95",
+   "sha256": "19564a48c4f71a2a1b937cce34c737a1e662b171c5f5d7edf641a15cd896f07d"
+  },
+  {
+   "bytes": 2776833,
+   "file": "vocab.json",
+   "lfs_sha256": "4783fe10ac3adce15ac8f358ef5462739852c569",
+   "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  },
+  {
+   "bytes": 1671839,
+   "file": "merges.txt",
+   "lfs_sha256": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0",
+   "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+  },
+  {
+   "bytes": 6211,
+   "file": "chat_template.jinja",
+   "lfs_sha256": "49b0e8d0ee7e655434942233b4b0ab2104d5247e",
+   "sha256": "5a38bfa05833266240066aedc497decc9b00cc0d3e3b8cceea98cf530196ab06"
+  },
+  {
+   "bytes": 2739247,
+   "file": "model.safetensors.index.json",
+   "lfs_sha256": "55d2e15d050464aac2da98c041ce125015101e66",
+   "sha256": "13a255a76fee790512c2bad6ae84eefc0fa637cd7518358cb6f6fca69f4b39f0"
+  }
+ ],
+ "stage": "expert"
+}

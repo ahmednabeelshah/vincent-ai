@@ -1,0 +1,72 @@
+{
+ "env": {
+  "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+  "github_run_id": "50531877235",
+  "github_sha": "34cec32651d8b405fd019261a0101b4cf5591e18",
+  "mem_total_bytes": 16760320000,
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "runner": "GitHub Actions 1000042470",
+  "runner_os": "Linux",
+  "torch": "2.11.0+cpu",
+  "torch_threads": 2,
+  "transformers": "4.57.1"
+ },
+ "meter": {
+  "avg_cpu_cores_used": 1.202,
+  "cost_usd": 0.0,
+  "logical_cpus": 4,
+  "network": {
+   "bytes": 4533016761,
+   "net_seconds_summed_over_threads": 83.318,
+   "requests": 104,
+   "resolves": 38,
+   "retries": 0
+  },
+  "network_mb_per_s_effective": 343.27,
+  "peak_rss_mb": 2281.2,
+  "process_cpu_seconds": 15.87,
+  "wall_seconds": 13.21,
+  "work_dir_bytes": 15845982
+ },
+ "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+ "revision": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+ "rows": [
+  {
+   "bytes": 1510075872,
+   "groups": 16,
+   "mb_per_s": 249.2,
+   "seconds": 6.06,
+   "streams": 4
+  },
+  {
+   "bytes": 1510076472,
+   "groups": 16,
+   "mb_per_s": 417.4,
+   "seconds": 3.62,
+   "streams": 8
+  },
+  {
+   "bytes": 1510124176,
+   "groups": 16,
+   "mb_per_s": 452.9,
+   "seconds": 3.33,
+   "streams": 16
+  }
+ ],
+ "small_files": [
+  {
+   "bytes": 994,
+   "file": "config.json",
+   "lfs_sha256": "6b5ff7b7ef7c909f2bb9568b7db3ada56bfad60d",
+   "sha256": "653230e2dd1c41bd1125d046f00259ed98d6294c75c63969f8890c6e139af7de"
+  },
+  {
+   "bytes": 2739247,
+   "file": "model.safetensors.index.json",
+   "lfs_sha256": "55d2e15d050464aac2da98c041ce125015101e66",
+   "sha256": "13a255a76fee790512c2bad6ae84eefc0fa637cd7518358cb6f6fca69f4b39f0"
+  }
+ ],
+ "stage": "throughput"
+}
