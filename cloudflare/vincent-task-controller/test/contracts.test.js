@@ -16,7 +16,7 @@ function fixture() {
     ["chatgpt_free","Free ChatGPT","worker",["tasks:read","tasks:claim","tasks:progress","tasks:complete","tasks:verify","instructions:read"]],
     ["muse","Muse","worker",["tasks:read","tasks:claim","tasks:progress","tasks:complete","tasks:verify","instructions:read"]]
   ];
-  for (const a of agents) db.prepare("INSERT INTO agents(agent_id,display_name,role,token_sha256,scopes_json,instructions,enabled,created_at) VALUES(?,?,?,?,?,?,1,?)").run(a[0],a[1],a[2],"0".repeat(64),JSON.stringify(a[3]),"test instructions",stamp);
+  for (const a of agents) db.prepare("INSERT INTO agents(agent_id,display_name,role,token_sha256,scopes_json,instructions,enabled,created_at) VALUES(?,?,?,?,?,?,1,?)").run(a[0],a[1],a[2],a[0].padEnd(64,"0"),JSON.stringify(a[3]),"test instructions",stamp);
   return db;
 }
 function addTask(db,id,dedupe,status="queued") {
