@@ -280,6 +280,12 @@ def emit_durable_diagnostic_report(payload: dict) -> None:
             "error_type": type(report_error).__name__,
             "error": str(report_error)[:2000],
         }, sort_keys=True), flush=True)
+    # Databricks Jobs captures notebook exit values; stdout alone is not a
+    # notebook result and previously produced NO_NOTEBOOK_RESULT.
+    try:
+        dbutils.notebook.exit(encoded)
+    except NameError:
+        pass
 
 
 if __name__ == "__main__":
