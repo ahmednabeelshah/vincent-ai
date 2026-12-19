@@ -125,21 +125,6 @@ def room():
     return ensure()-memory()['virtual']
 
 
-if __name__ == '__main__':
-    import json
-    import runpy
-    import glob
-    require(cpu_profile() == 'github-public', 'fixture runner is GitHub-only')
-    mode = sys.argv[1] if len(sys.argv)==2 else None
-    require(mode in ('tests', 'screen'), 'expected tests or screen')
-    print('CPU_ADMISSION=' + json.dumps(enter(1)), flush=True)
-    assert ensure() > 0
-    if mode == 'tests':
-        sys.argv = ['pytest', '-q'] + sorted(glob.glob('tests/test_codex_adaptive_*.py'))
-        runpy.run_module('pytest', run_name='__main__')
-    else:
-        sys.argv = ['codex_adaptive_screen', '--out', 'artifacts/codex-adaptive-screen.json']
-        runpy.run_module('experiments.codex_adaptive_screen', run_name='__main__')
 if __name__ == "__main__":
     import json
     require(cpu_profile() == 'github-public', 'regression runner is GitHub-only')
