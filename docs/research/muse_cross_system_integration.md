@@ -116,3 +116,68 @@ evidence.
 python3 -m unittest tests.test_cross_system_integration -v
 python3 experiments/cross_system_screen.py --out /tmp/receipt.json
 ```
+
+## Phase 2 — integration correction and hardening (2026-12-19)
+
+Independent-review deficiencies corrected in code, from `952083b`:
+
+1. **Genuine compute matching.** `validation.py` measures CPU time
+   (`process_time`), wall-clock (`perf_counter`) and deterministic
+   operation counts per arm. Compute-matched baselines receive the
+   candidate's exact operation budget and must consume it within 5%;
+   matching failure rejects the candidate. Efficiency is reported only
+   from measured seconds/operations.
+2. **Bank-count and dimension strictness.** The Phase 1 bypass
+   (`num_banks == 27` skipped the count check) is removed; supplied banks
+   and gate logits must match the configured count exactly, `native_mode`
+   pins 27 banks, `hidden_dim` must be declared when any mechanism is
+   enabled, and NaN/inf/ragged tensors are rejected.
+3. **Superiority gate.** Acceptance requires beating BOTH the original
+   and compute-matched baselines on every independent seed, retention
+   within tolerance. Winning the mean while losing a seed rejects.
+4. **Actual checkpoint/optimizer integrity.** `checkpoint.py` hashes
+   canonical tensor bytes (name/shape/dtype/values), chains a root
+   digest, hashes optimizer moments/clocks/RNG, detects tampering,
+   missing/extra tensors and moment-length mismatch, and proves restored
+   Adam state reproduces the next update bitwise.
+5. **Claude adapters.** `adapters.ClaudeAdapter` binds the actual
+   `vincent.unified` provenance/correction/curate/verification/promotion
+   modules with their real signatures; absent modules raise
+   `AdapterUnavailable` with branch/head provenance — no silent stand-in.
+6. **Codex binding.** `adapters.CodexAdapter` delegates to the actual
+   PyTorch `vincent.research.codex_adaptive` routing/alignment/retention
+   modules with strict shape checks (27 banks in native mode).
+7. **Gemini native interface.** `adapters.GeminiAdapter` builds the real
+   `RecursiveAdaptiveConfig` and wraps via `claude_bridge`; rejected
+   mechanisms stay disabled and require explicit acknowledgement.
+8. **No privileged routing input.** The screen's gate logits come from a
+   second-moment router learned on the training split only; domain labels
+   never enter inference.
+9. **Adversarial/regression/held-out tests.**
+   `tests/test_cross_system_phase2.py` (21 tests): tampering, shape/dtype
+   attacks, adapter delegation with signature-faithful fakes, superiority
+   and matching-failure rejection, leakage detection. The screen adds an
+   independent held-out split (disjoint ids, shifted noise).
+10. **Source-pinned 617M diagnostic.**
+    `notebooks/research/cpu_muse_cross_system_617m_diagnostic.py` +
+    `configs/muse_cross_system_617m_diagnostic.json` (SHA-256 pins,
+    source heads, invariants). Prepared only: NOT submitted, read-only,
+    refuses GitHub Actions, requires explicit owner authorization env,
+    free CPU only, no training/write/promotion.
+
+### Phase 2 measured results (synthetic, 3 seeds)
+
+Removing privileged domain information changed the conclusion, as it
+should: learned-router routing alone 0.8442 accuracy (baseline 0.8350,
+compute-matched 0.8311) but **rejected on 2/3 seeds for retention
+regression**; combined 0.8408 at 118,440 operations vs matched baseline
+0.8335, **rejected on all seeds for retention regression** and failing
+the held-out gate (combined beats baseline on only 1/3 held-out seeds).
+No arm is accepted on all seeds. Measured CPU seconds per arm are in the
+receipt; no efficiency improvement is claimed. Adapter status in the
+receipt confirms Claude/Codex/Gemini modules are not present in this
+tree (they live on their isolated branches), so adapter delegation is
+proven by signature-faithful contract tests, not by executing their code
+here. GitHub Actions remains blocked by workflow scope (403); the
+workflow copy in `configs/workflows/` now also runs Phase 2 tests and
+the diagnostic self-test once activated.

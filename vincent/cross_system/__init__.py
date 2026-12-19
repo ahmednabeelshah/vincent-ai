@@ -35,8 +35,25 @@ from .learning import (
 from .reasoning import ComputeTelemetry, PrefixStateCache, RecursiveReasoner
 from .routing import RoutingDecision, dispatch_banks, route_banks, routing_utilization
 from .tensors import AlignmentBridge, fit_ridge_alignment
+from .adapters import (
+    AdapterUnavailable,
+    ClaudeAdapter,
+    CodexAdapter,
+    GeminiAdapter,
+    adapter_status,
+)
+from .checkpoint import (
+    CheckpointState,
+    OptimizerState,
+    TensorRecord,
+    adam_next_update,
+    hash_files,
+    load_state,
+    save_state,
+)
 from .validation import (
     ArmResult,
+    EvalOutcome,
     ValidationFramework,
     ValidationReceipt,
     gradient_diagnostics,
@@ -47,7 +64,20 @@ from .validation import (
 __all__ = [
     "SCHEMA_VERSION",
     "SOURCE_BRANCHES",
+    "AdapterUnavailable",
     "AlignmentBridge",
+    "CheckpointState",
+    "ClaudeAdapter",
+    "CodexAdapter",
+    "EvalOutcome",
+    "GeminiAdapter",
+    "OptimizerState",
+    "TensorRecord",
+    "adapter_status",
+    "adam_next_update",
+    "hash_files",
+    "load_state",
+    "save_state",
     "ArmResult",
     "CheckpointManifest",
     "ComputeTelemetry",

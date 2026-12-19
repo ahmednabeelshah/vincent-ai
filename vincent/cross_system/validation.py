@@ -1,252 +1,365 @@
-"""Consolidated validation framework for cross-system mechanisms.
+"""Consolidated validation framework (Phase 2 hardened).
 
-One framework, reused by every arm, instead of per-branch screens:
+Corrections over Phase 1:
+* Compute matching is genuinely enforced with measured CPU time
+  (``time.process_time``), wall-clock time (``time.perf_counter``) and
+  deterministic operation counts reported by the evaluator.  A
+  compute-matched baseline is given the candidate's operation budget and
+  must actually consume it (within tolerance); if it does not, matching
+  has failed and the candidate cannot be accepted.
+* A candidate is accepted only if it beats BOTH the original baseline and
+  the compute-matched baseline on every independent seed (strict
+  superiority), with no retention regression on any seed.  Winning on the
+  mean while losing a seed is a rejection.
+* Train/eval leakage is checked by sample-id disjointness.
+* Efficiency is claimed only from measured execution time: receipts carry
+  raw cpu/wall seconds and operation counts for every arm.
 
-* shared baseline identity (every arm records the same baseline digest);
-* individual mechanism ablations and the combined configuration;
-* a compute-matched baseline arm given the combined arm's compute budget,
-  so extra compute is never mistaken for a mechanism gain;
-* gradient-interference and parameter-utilisation diagnostics;
-* intelligence-per-CPU-second (accuracy gain over baseline per CPU second,
-  reported with its raw inputs, never as a bare score);
-* automatic regression rejection: an arm that regresses beyond tolerance
-  on accuracy or retention is rejected in the receipt, not promoted.
-
-This framework measures synthetic/public fixtures.  It does not establish
-actual 617M intelligence improvements.
+No new scheduler is created; this reuses the existing experiment
+infrastructure by interface.
 """
 from __future__ import annotations
 
+import json
+import statistics
 import time
 from dataclasses import asdict, dataclass, field
-from typing import Callable, Dict, List, Mapping, Optional, Sequence
+from typing import Callable, Dict, List, Mapping, Optional, Sequence, Set
 
 from .config import IntegrationConfig, Mechanism
 from .learning import gradient_interference
-from .tensors import Vector, norm
 
-# evaluate(config, compute_budget) -> (accuracy, retention, compute_units_used)
-EvaluateFn = Callable[[IntegrationConfig, float], tuple]
+
+@dataclass
+class EvalOutcome:
+    accuracy: float
+    retention: float
+    operation_counts: Dict[str, int] = field(default_factory=dict)
+    extra: Dict[str, float] = field(default_factory=dict)
+
+    @property
+    def total_operations(self) -> int:
+        return sum(self.operation_counts.values())
 
 
 @dataclass
 class ArmResult:
     name: str
-    mechanisms: List[str]
+    config_digest: str
     accuracy: float
     retention: float
-    compute_units: float
-    cpu_seconds: float
-    baseline_digest: str
-    config_digest: str
-    verdict: str = "pending"       # "accepted" | "rejected" | "baseline"
-    rejection_reasons: List[str] = field(default_factory=list)
+    compute_units: float  # operation total, kept for receipt compatibility
+    cpu_seconds: float = 0.0
+    wall_seconds: float = 0.0
+    operation_counts: Dict[str, int] = field(default_factory=dict)
+    seed: Optional[int] = None
+    verdict: str = "pending"
+    reasons: List[str] = field(default_factory=list)
+    mechanisms: List[str] = field(default_factory=list)
 
-    def to_dict(self) -> dict:
-        return asdict(self)
+    @property
+    def rejection_reasons(self) -> List[str]:
+        return self.reasons
+    extra: Dict[str, float] = field(default_factory=dict)
 
-
-@dataclass
-class ValidationReceipt:
-    scope: str
-    baseline_digest: str
-    arms: List[ArmResult]
-    diagnostics: Dict[str, object] = field(default_factory=dict)
-
-    def to_dict(self) -> dict:
-        return {
-            "scope": self.scope,
-            "baseline_digest": self.baseline_digest,
-            "arms": [arm.to_dict() for arm in self.arms],
-            "diagnostics": self.diagnostics,
-            "claims": {
-                "actual_617m_intelligence_improvement": False,
-                "synthetic_or_public_fixture_only": True,
-                "automatic_promotion": False,
-            },
-        }
+    @property
+    def total_operations(self) -> int:
+        return sum(self.operation_counts.values()) or int(self.compute_units)
 
 
-def parameter_utilization(
-    parameters: Mapping[str, Sequence[float]],
-    gradients: Optional[Mapping[str, Sequence[float]]] = None,
-) -> dict:
-    """Observed utilisation: nonzero parameters and gradient mass per group.
+# evaluate(config, operation_budget, seed) -> EvalOutcome
+# operation_budget=None means the arm's natural budget; the compute-matched
+# baseline receives the candidate's measured operation total as its budget
+# and must consume it.
+EvaluateFn = Callable[[IntegrationConfig, Optional[int], int], EvalOutcome]
 
-    Nonzero weights do not imply use; this is an inventory diagnostic in the
-    spirit of Codex ``parameter_inventory``, labelled as such.
-    """
-    groups: Dict[str, dict] = {}
-    total = 0
-    nonzero = 0
-    for name, values in parameters.items():
-        count = len(values)
-        nz = sum(1 for v in values if v != 0.0)
-        entry = {
-            "parameters": count,
-            "nonzero": nz,
-            "nonzero_fraction": (nz / count) if count else 0.0,
-        }
-        if gradients is not None and name in gradients:
-            entry["gradient_norm"] = norm(list(gradients[name]))
-        groups[name] = entry
-        total += count
-        nonzero += nz
-    return {
-        "groups": groups,
+
+def parameter_utilization(named_parameters, executed_parameters=None) -> dict:
+    """Parameter inventory/utilisation from named parameter vectors.
+
+    ``executed_parameters`` (same names) marks which parameters actually
+    executed; utilisation is the nonzero executed fraction.  Counts are
+    exact, not estimated."""
+    total = sum(len(v) for v in named_parameters.values())
+    if total <= 0:
+        raise ValueError("no parameters supplied")
+    nonzero = sum(1 for v in named_parameters.values() for x in v if x != 0.0)
+    result = {
         "total_parameters": total,
         "nonzero_parameters": nonzero,
-        "nonzero_fraction": (nonzero / total) if total else 0.0,
+        "nonzero_fraction": nonzero / total,
     }
+    if executed_parameters is not None:
+        executed = sum(
+            1 for v in executed_parameters.values() for x in v if x != 0.0
+        )
+        result["executed_parameters"] = executed
+        result["executed_fraction"] = executed / total
+    return result
 
 
 def intelligence_per_cpu_second(
-    *, accuracy: float, baseline_accuracy: float, cpu_seconds: float
+    accuracy: float, baseline_accuracy: float, cpu_seconds: float
 ) -> dict:
-    """Accuracy gain per CPU second, with raw inputs always attached."""
+    """Accuracy gain per measured CPU second, raw inputs preserved.  No
+    efficiency claim unless cpu_seconds was actually measured."""
+    if cpu_seconds <= 0:
+        raise ValueError("cpu_seconds must be measured and positive")
     gain = accuracy - baseline_accuracy
     return {
         "accuracy": accuracy,
         "baseline_accuracy": baseline_accuracy,
-        "accuracy_gain": gain,
+        "gain": gain,
         "cpu_seconds": cpu_seconds,
-        "gain_per_cpu_second": (gain / cpu_seconds) if cpu_seconds > 0 else 0.0,
+        "gain_per_cpu_second": gain / cpu_seconds,
     }
+
+
+def gradient_diagnostics(named_gradients: Mapping[str, Sequence[float]]) -> dict:
+    names = sorted(named_gradients)
+    pairs: Dict[str, dict] = {}
+    for i, a in enumerate(names):
+        for b in names[i + 1 :]:
+            pairs[f"{a}__vs__{b}"] = gradient_interference(
+                named_gradients[a], named_gradients[b]
+            )
+    return pairs
+
+
+def check_disjoint(train_ids: Set[str], eval_ids: Set[str]) -> None:
+    overlap = train_ids & eval_ids
+    if overlap:
+        raise ValueError(
+            f"train/eval leakage: {len(overlap)} sample ids overlap "
+            f"(e.g. {sorted(overlap)[:3]})"
+        )
+
+
+@dataclass
+class ValidationReceipt:
+    baseline_digest: str
+    arms: List[ArmResult]
+    diagnostics: Dict[str, dict] = field(default_factory=dict)
+    claims: Dict[str, object] = field(
+        default_factory=lambda: {
+            "actual_617m_intelligence_improvement": False,
+            "synthetic_or_public_fixture_only": True,
+            "automatic_promotion": False,
+            "efficiency_claim_basis": (
+                "measured cpu/wall seconds and operation counts only"
+            ),
+        }
+    )
+
+    def to_dict(self) -> dict:
+        data = asdict(self)
+        for arm in data["arms"]:
+            arm["rejection_reasons"] = arm["reasons"]
+        return data
+
+    def to_json(self) -> str:
+        return json.dumps(self.to_dict(), indent=2, sort_keys=True)
 
 
 class ValidationFramework:
     def __init__(
         self,
+        baseline: Optional[IntegrationConfig] = None,
         *,
-        baseline_digest: str,
-        accuracy_tolerance: float = 0.01,
-        retention_tolerance: float = 0.01,
-    ) -> None:
-        self.baseline_digest = baseline_digest
+        baseline_digest: Optional[str] = None,
+        accuracy_tolerance: float = 0.0,
+        retention_tolerance: float = 0.005,
+        compute_match_tolerance: float = 0.05,
+    ):
+        if baseline is None:
+            baseline = IntegrationConfig()
+        baseline.require_valid()
+        if baseline.any_enabled():
+            raise ValueError("shared baseline must have every mechanism disabled")
+        self.baseline = baseline
+        self.baseline_digest = baseline_digest or baseline.digest()
         self.accuracy_tolerance = accuracy_tolerance
         self.retention_tolerance = retention_tolerance
+        self.compute_match_tolerance = compute_match_tolerance
 
     def _run_arm(
         self,
         name: str,
         config: IntegrationConfig,
         evaluate: EvaluateFn,
-        compute_budget: float,
+        *,
+        budget: Optional[int],
+        seed: int,
     ) -> ArmResult:
-        start = time.perf_counter()
-        accuracy, retention, compute_units = evaluate(config, compute_budget)
-        cpu_seconds = time.perf_counter() - start
+        config.require_valid()
+        cpu_start = time.process_time()
+        wall_start = time.perf_counter()
+        outcome = evaluate(config, budget, seed)
+        wall = time.perf_counter() - wall_start
+        cpu = time.process_time() - cpu_start
+        if outcome.total_operations <= 0:
+            raise ValueError(
+                f"arm {name}: evaluator reported no operation counts; "
+                "compute matching cannot be verified"
+            )
         return ArmResult(
             name=name,
-            mechanisms=[
-                m.value for m in Mechanism if config.is_enabled(m)
-            ],
-            accuracy=float(accuracy),
-            retention=float(retention),
-            compute_units=float(compute_units),
-            cpu_seconds=cpu_seconds,
-            baseline_digest=self.baseline_digest,
             config_digest=config.digest(),
+            accuracy=outcome.accuracy,
+            retention=outcome.retention,
+            compute_units=float(outcome.total_operations),
+            cpu_seconds=cpu,
+            wall_seconds=wall,
+            operation_counts=dict(outcome.operation_counts),
+            seed=seed,
+            extra=dict(outcome.extra),
+            mechanisms=[m.value for m in Mechanism if config.is_enabled(m)],
         )
 
-    def _judge(self, arm: ArmResult, baseline: ArmResult) -> ArmResult:
+    def judge(
+        self,
+        candidate: ArmResult,
+        baseline: ArmResult,
+        matched: ArmResult,
+    ) -> ArmResult:
+        """Strict superiority over BOTH baselines; regression => rejection."""
         reasons: List[str] = []
-        if arm.accuracy < baseline.accuracy - self.accuracy_tolerance:
+        if candidate.total_operations > 0:
+            ratio = matched.total_operations / candidate.total_operations
+            if abs(ratio - 1.0) > self.compute_match_tolerance:
+                reasons.append(
+                    f"compute matching failed: matched baseline consumed "
+                    f"{matched.total_operations} ops vs candidate "
+                    f"{candidate.total_operations} (ratio {ratio:.3f}, "
+                    f"tolerance {self.compute_match_tolerance})"
+                )
+        if candidate.accuracy <= baseline.accuracy + self.accuracy_tolerance:
             reasons.append(
-                f"accuracy {arm.accuracy:.4f} regresses vs baseline "
-                f"{baseline.accuracy:.4f} beyond tolerance {self.accuracy_tolerance}"
+                f"does not beat original baseline: {candidate.accuracy:.4f} "
+                f"<= {baseline.accuracy:.4f}"
             )
-        if arm.retention < baseline.retention - self.retention_tolerance:
+        if candidate.accuracy <= matched.accuracy + self.accuracy_tolerance:
             reasons.append(
-                f"retention {arm.retention:.4f} regresses vs baseline "
-                f"{baseline.retention:.4f} beyond tolerance {self.retention_tolerance}"
+                f"does not beat compute-matched baseline: "
+                f"{candidate.accuracy:.4f} <= {matched.accuracy:.4f}"
             )
-        arm.rejection_reasons = reasons
-        arm.verdict = "rejected" if reasons else "accepted"
-        return arm
+        if candidate.retention < baseline.retention - self.retention_tolerance:
+            reasons.append(
+                f"retention regression: {candidate.retention:.4f} < "
+                f"{baseline.retention:.4f} - {self.retention_tolerance}"
+            )
+        candidate.reasons = reasons
+        candidate.verdict = "rejected" if reasons else "accepted"
+        return candidate
 
     def run_ablation(
         self,
         evaluate: EvaluateFn,
         *,
-        base_config: Optional[IntegrationConfig] = None,
         mechanisms: Optional[Sequence[Mechanism]] = None,
-        combined_config: Optional[IntegrationConfig] = None,
-        compute_budget: float = 1.0,
+        combined: Optional[IntegrationConfig] = None,
+        seed: int = 0,
     ) -> ValidationReceipt:
-        """Baseline, each mechanism alone, combined, compute-matched baseline.
-
-        The compute-matched arm reruns the baseline with the combined arm's
-        measured compute budget; combined must beat that arm, not merely
-        the cheap baseline, before anyone talks about a mechanism gain.
-        """
-        base = base_config or IntegrationConfig()
         mechanisms = list(mechanisms or Mechanism)
         arms: List[ArmResult] = []
-
-        baseline = self._run_arm("baseline", base, evaluate, compute_budget)
-        baseline.verdict = "baseline"
-        arms.append(baseline)
-
+        baseline_arm = self._run_arm(
+            "baseline", self.baseline, evaluate, budget=None, seed=seed
+        )
+        baseline_arm.verdict = "baseline"
+        arms.append(baseline_arm)
+        candidates: List[ArmResult] = []
         for mechanism in mechanisms:
-            cfg = IntegrationConfig.from_dict(base.to_dict())
-            cfg.enable(mechanism)
-            if mechanism.value in ("recursive_reasoning", "adaptive_computation"):
-                cfg.experimental_acknowledged = True
-            arm = self._run_arm(f"only_{mechanism.value}", cfg, evaluate, compute_budget)
-            arms.append(self._judge(arm, baseline))
-
-        combined = combined_config or IntegrationConfig.from_dict(base.to_dict())
-        if combined_config is None:
-            combined.enable(*mechanisms)
-            combined.experimental_acknowledged = True
-        combined_arm = self._run_arm("combined", combined, evaluate, compute_budget)
-        arms.append(self._judge(combined_arm, baseline))
-
-        matched = self._run_arm(
-            "compute_matched_baseline",
-            base,
-            evaluate,
-            max(compute_budget, combined_arm.compute_units),
-        )
-        matched.verdict = "baseline"
-        arms.append(matched)
-
-        diagnostics: Dict[str, object] = {
-            "combined_vs_compute_matched": {
-                "combined_accuracy": combined_arm.accuracy,
-                "compute_matched_accuracy": matched.accuracy,
-                "combined_compute_units": combined_arm.compute_units,
-                "compute_matched_compute_units": matched.compute_units,
-                "beats_compute_matched": combined_arm.accuracy > matched.accuracy,
-            },
-            "intelligence_per_cpu_second": {
-                arm.name: intelligence_per_cpu_second(
-                    accuracy=arm.accuracy,
-                    baseline_accuracy=baseline.accuracy,
-                    cpu_seconds=arm.cpu_seconds,
-                )
-                for arm in arms
-            },
-        }
-        return ValidationReceipt(
-            scope="PUBLIC_SYNTHETIC_ONLY",
-            baseline_digest=self.baseline_digest,
-            arms=arms,
-            diagnostics=diagnostics,
-        )
-
-
-def gradient_diagnostics(
-    gradients_by_mechanism: Mapping[str, Vector]
-) -> Dict[str, dict]:
-    """Pairwise gradient interference between mechanisms."""
-    names = sorted(gradients_by_mechanism)
-    out: Dict[str, dict] = {}
-    for i, left in enumerate(names):
-        for right in names[i + 1 :]:
-            out[f"{left}__vs__{right}"] = gradient_interference(
-                list(gradients_by_mechanism[left]),
-                list(gradients_by_mechanism[right]),
+            config = IntegrationConfig.from_dict(self.baseline.to_dict())
+            config.enable(mechanism)
+            if mechanism in (
+                Mechanism.RECURSIVE_REASONING,
+                Mechanism.ADAPTIVE_COMPUTATION,
+            ):
+                config.experimental_acknowledged = True
+            arm = self._run_arm(
+                f"only_{mechanism.value}", config, evaluate, budget=None, seed=seed
             )
-    return out
+            candidates.append(arm)
+            arms.append(arm)
+        if combined is not None:
+            combined_arm = self._run_arm(
+                "combined", combined, evaluate, budget=None, seed=seed
+            )
+            candidates.append(combined_arm)
+            arms.append(combined_arm)
+        target = max(c.total_operations for c in candidates) if candidates else 0
+        matched_arm = self._run_arm(
+            "compute_matched_baseline",
+            self.baseline,
+            evaluate,
+            budget=target,
+            seed=seed,
+        )
+        matched_arm.verdict = "baseline"
+        arms.append(matched_arm)
+        for candidate in candidates:
+            if matched_arm.total_operations != candidate.total_operations:
+                dedicated = self._run_arm(
+                    f"compute_matched_for_{candidate.name}",
+                    self.baseline,
+                    evaluate,
+                    budget=candidate.total_operations,
+                    seed=seed,
+                )
+                dedicated.verdict = "baseline"
+                arms.append(dedicated)
+                self.judge(candidate, baseline_arm, dedicated)
+            else:
+                self.judge(candidate, baseline_arm, matched_arm)
+        return ValidationReceipt(baseline_digest=self.baseline_digest, arms=arms)
+
+    def run_multi_seed(
+        self,
+        evaluate: EvaluateFn,
+        *,
+        combined: IntegrationConfig,
+        seeds: Sequence[int],
+        mechanisms: Optional[Sequence[Mechanism]] = None,
+    ) -> dict:
+        """Independent-seed evaluation.  Acceptance requires strict
+        superiority over both baselines on EVERY seed."""
+        if len(seeds) < 2:
+            raise ValueError("multi-seed superiority requires at least 2 seeds")
+        per_seed: Dict[int, ValidationReceipt] = {}
+        for seed in seeds:
+            per_seed[seed] = self.run_ablation(
+                evaluate, mechanisms=mechanisms, combined=combined, seed=seed
+            )
+        summary: Dict[str, dict] = {}
+        arm_names = [a.name for a in per_seed[seeds[0]].arms]
+        for name in arm_names:
+            rows = [
+                next(a for a in per_seed[s].arms if a.name == name) for s in seeds
+            ]
+            verdicts = [r.verdict for r in rows]
+            summary[name] = {
+                "accuracy_mean": statistics.fmean(r.accuracy for r in rows),
+                "accuracy_per_seed": [r.accuracy for r in rows],
+                "retention_mean": statistics.fmean(r.retention for r in rows),
+                "operations_mean": statistics.fmean(
+                    r.total_operations for r in rows
+                ),
+                "cpu_seconds_mean": statistics.fmean(r.cpu_seconds for r in rows),
+                "wall_seconds_mean": statistics.fmean(
+                    r.wall_seconds for r in rows
+                ),
+                "verdicts_per_seed": verdicts,
+                "accepted_all_seeds": all(v == "accepted" for v in verdicts),
+            }
+        return {
+            "seeds": list(seeds),
+            "per_seed": {
+                str(s): json.loads(r.to_json()) for s, r in per_seed.items()
+            },
+            "summary": summary,
+            "acceptance_rule": (
+                "strict superiority over original and compute-matched "
+                "baselines on every independent seed, retention within "
+                "tolerance, compute matching verified by operation counts"
+            ),
+        }

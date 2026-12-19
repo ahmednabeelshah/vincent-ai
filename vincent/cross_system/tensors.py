@@ -23,6 +23,9 @@ def shape(matrix: Sequence[Sequence[float]]) -> Tuple[int, int]:
     for row in matrix:
         if len(row) != cols:
             raise ValueError("ragged tensor: rows have inconsistent lengths")
+        for value in row:
+            if not math.isfinite(value):
+                raise ValueError("non-finite tensor value rejected (NaN/inf)")
     return rows, cols
 
 

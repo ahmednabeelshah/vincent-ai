@@ -147,8 +147,12 @@ class IntegrationConfig:
     retention_projection: bool = False
     retention_min_cosine: float = 0.0
     locked_groups: Tuple[str, ...] = ()
-    # Shape contract shared by every mechanism
-    hidden_dim: int = 0  # 0 = infer from first tensor, then enforce
+    # Shape contract shared by every mechanism.  Strict: when any mechanism
+    # is enabled hidden_dim must be declared explicitly; dimensions are
+    # never inferred or broadcast.  native_mode additionally pins the bank
+    # count to the native topology (27) with no bypass.
+    hidden_dim: int = 0
+    native_mode: bool = False
     seed: int = 261219
 
     # -- helpers ---------------------------------------------------------
@@ -301,6 +305,23 @@ class IntegrationConfig:
                 "acquisition (Codex screen: retention 93.42% but acquisition "
                 "31.71%); measure both, do not assume a combined gain",
             )
+        if self.any_enabled() and self.hidden_dim <= 0:
+            add(
+                "error",
+                "hidden_dim_not_declared",
+                "hidden_dim must be declared explicitly when any mechanism "
+                "is enabled; strict native tensor dimensions are enforced, "
+                "never inferred",
+            )
+        if self.native_mode and self.num_banks != NativeInvariants().neural_banks:
+            add(
+                "error",
+                "native_bank_count",
+                f"native_mode requires exactly {NativeInvariants().neural_banks} "
+                f"neural banks, got {self.num_banks}",
+            )
+        if self.num_banks <= 0:
+            add("error", "bank_count_positive", "num_banks must be positive")
         if self.is_enabled(Mechanism.ADAPTIVE_ROUTING) and self.routing_sparse and (
             self.routing_top_k is None
         ):

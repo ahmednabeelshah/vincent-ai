@@ -80,6 +80,7 @@ class ConfigTests(unittest.TestCase):
         codes = [c.code for c in cfg.conflicts() if c.severity == "error"]
         self.assertIn("rejected_strategy_not_acknowledged", codes)
         cfg.experimental_acknowledged = True
+        cfg.hidden_dim = 8
         self.assertEqual(
             [c for c in cfg.conflicts() if c.severity == "error"], []
         )
@@ -154,6 +155,7 @@ class AlignmentTests(unittest.TestCase):
     def test_alignment_requires_bridge_and_anchors(self):
         cfg = IntegrationConfig().enable(Mechanism.REPRESENTATION_ALIGNMENT)
         cfg.alignment_anchors = 10
+        cfg.hidden_dim = 3
         with self.assertRaises(ValueError):
             CrossSystemIntegrator(cfg)
 
@@ -275,15 +277,25 @@ class CheckpointTests(unittest.TestCase):
 
 class ValidationTests(unittest.TestCase):
     def test_ablation_compute_matched_and_regression_rejection(self):
-        def evaluate(config, budget):
-            if config.is_enabled(Mechanism.RECURSIVE_REASONING):
-                return 0.40, 0.40, 2.0  # regresses: must be rejected
-            if config.any_enabled():
-                return 0.80, 0.80, 1.2
-            return (0.75 if budget > 1.0 else 0.70), 0.75, budget
+        from vincent.cross_system.validation import EvalOutcome
 
-        framework = ValidationFramework(baseline_digest="digest")
-        receipt = framework.run_ablation(evaluate)
+        def evaluate(config, budget, seed):
+            if config.is_enabled(Mechanism.RECURSIVE_REASONING):
+                return EvalOutcome(0.40, 0.40, {"ops": 2000})
+            if config.any_enabled():
+                return EvalOutcome(0.80, 0.80, {"ops": 1200})
+            if budget is not None:
+                # Compute-matched baseline consumes its exact budget.
+                return EvalOutcome(0.75, 0.75, {"ops": int(budget)})
+            return EvalOutcome(0.70, 0.75, {"ops": 1000})
+
+        baseline = IntegrationConfig()
+        baseline.hidden_dim = 8
+        baseline.alignment_anchors = 10
+        combined = IntegrationConfig.from_dict(baseline.to_dict())
+        combined.enable(Mechanism.ADAPTIVE_ROUTING)
+        framework = ValidationFramework(baseline, baseline_digest="digest")
+        receipt = framework.run_ablation(evaluate, combined=combined)
         arms = {arm.name: arm for arm in receipt.arms}
         self.assertEqual(arms["baseline"].verdict, "baseline")
         self.assertEqual(arms["only_recursive_reasoning"].verdict, "rejected")
@@ -325,6 +337,7 @@ class CombinedPipelineTests(unittest.TestCase):
         cfg.routing_top_k = 1
         cfg.routing_sparse = True
         cfg.alignment_anchors = 60
+        cfg.hidden_dim = len(HIDDEN[0])
         integrator = CrossSystemIntegrator(
             cfg,
             alignment_bridge=bridge,

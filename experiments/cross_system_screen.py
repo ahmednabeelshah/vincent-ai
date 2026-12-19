@@ -1,9 +1,25 @@
-"""Deterministic public-synthetic screen for cross-system integration.
+"""Deterministic public-synthetic screen, Phase 2 hardened.
 
-Exercises baseline, each mechanism alone, the combined configuration and a
-compute-matched baseline through ``ValidationFramework``.  This is a
-compatibility and accounting screen on synthetic data.  It is NOT evidence
-of actual 617M intelligence improvement, and no arm is promoted from it.
+Corrections over Phase 1:
+* No privileged task-domain information at routing time: gate logits come
+  from a router learned on the training split only (centroid router over
+  the mixed representation).  Domain labels are used to generate data and
+  to score, never as an inference input.
+* Genuine compute matching: every arm reports deterministic operation
+  counts; the framework measures CPU and wall-clock time; compute-matched
+  baselines receive the candidate's exact operation budget and must
+  consume it (partial/repeated passes), verified by the framework.
+* Acceptance requires strict superiority over BOTH the original and the
+  compute-matched baseline on every independent seed.
+* Independent held-out evaluation (disjoint ids, shifted noise) is
+  reported separately and gated.
+* Adapter availability for the real Claude/Codex/Gemini modules is
+  recorded with provenance; no stand-in is silently substituted.
+
+Synthetic compatibility evidence only.  NOT evidence of actual 617M
+intelligence improvement; nothing is promoted from this screen.  No
+efficiency claim is made beyond measured cpu/wall seconds and operation
+counts in the receipt.
 
 Run:  python3 experiments/cross_system_screen.py [--out receipt.json]
 """
@@ -34,14 +50,14 @@ from vincent.cross_system import (  # noqa: E402
     load_shared_baseline,
     parameter_utilization,
 )
+from vincent.cross_system.adapters import adapter_status  # noqa: E402
 from vincent.cross_system.tensors import Matrix, matmul  # noqa: E402
+from vincent.cross_system.validation import EvalOutcome, check_disjoint  # noqa: E402
 
 DIM = 8
 DOMAINS = 4
 SEEDS = (261219, 31415, 92653)
 
-# Fixed mixing matrix: the "other system's" representation basis.  The
-# alignment bridge must learn its inverse from anchor pairs.
 MIX: Matrix = [
     [1.0, 0.6, 0.0, 0.0, 0.3, 0.0, 0.0, 0.0],
     [0.6, 1.0, 0.5, 0.0, 0.0, 0.2, 0.0, 0.0],
@@ -53,31 +69,31 @@ MIX: Matrix = [
     [0.0, 0.0, 0.0, 0.2, 0.0, 0.0, 0.6, 1.0],
 ]
 
+Sample = Tuple[str, int, int, List[float]]  # id, domain, label, row
 
-def make_samples(rng: random.Random, n: int):
-    samples = []
-    for _ in range(n):
+
+def make_samples(rng: random.Random, n: int, prefix: str, noise: float = 0.55):
+    samples: List[Sample] = []
+    for i in range(n):
         domain = rng.randrange(DOMAINS)
         label = 1 if rng.random() < 0.5 else -1
         coeff = label * rng.uniform(0.7, 1.3)
-        row = [rng.gauss(0.0, 0.55) for _ in range(DIM)]
+        row = [rng.gauss(0.0, noise) for _ in range(DIM)]
         row[domain] += coeff
         row[domain + DOMAINS] += 0.6 * coeff
-        samples.append((domain, label, row))
+        samples.append((f"{prefix}-{i}", domain, label, row))
     return samples
 
 
 def bank(domain: int):
     def run(hidden: Matrix) -> Matrix:
-        out = []
-        for row in hidden:
-            out.append(
-                [
-                    value * (3.0 if c in (domain, domain + DOMAINS) else 0.4)
-                    for c, value in enumerate(row)
-                ]
-            )
-        return out
+        return [
+            [
+                value * (3.0 if c in (domain, domain + DOMAINS) else 0.4)
+                for c, value in enumerate(row)
+            ]
+            for row in hidden
+        ]
 
     return run
 
@@ -86,7 +102,6 @@ BANKS = [bank(d) for d in range(DOMAINS)]
 
 
 def refine(state: Matrix, anchor: Matrix, step: int) -> Matrix:
-    """Soft-threshold denoising refinement (shared-weight stand-in)."""
     threshold = 0.18 / (step + 1)
     return [
         [
@@ -97,24 +112,47 @@ def refine(state: Matrix, anchor: Matrix, step: int) -> Matrix:
     ]
 
 
-def build_bridge(rng: random.Random):
-    anchors = make_samples(rng, 240)
-    source = matmul([row for _, _, row in anchors], MIX)
-    target = [row for _, _, row in anchors]
-    return fit_ridge_alignment(source, target, ridge=0.001), len(anchors)
+def learn_router(train: List[Sample]) -> Matrix:
+    """Centroid router learned from training representations only.
+
+    Returns [DOMAINS, DIM] weights; gate logits at inference are
+    ``mixed_row @ router.T`` with no domain input."""
+    # Second-moment router: domain signal sign carries the label, so the
+    # router learns per-domain mean-square energy per coordinate from the
+    # training split only.  No domain information is used at inference.
+    sums = [[0.0] * DIM for _ in range(DOMAINS)]
+    counts = [0] * DOMAINS
+    mixed = matmul([row for _, _, _, row in train], MIX)
+    for (_, domain, _label, _), mixed_row in zip(train, mixed):
+        counts[domain] += 1
+        for c in range(DIM):
+            sums[domain][c] += mixed_row[c] * mixed_row[c]
+    means = [
+        [sums[d][c] / max(1, counts[d]) for c in range(DIM)] for d in range(DOMAINS)
+    ]
+    # Contrast against the cross-domain mean so common energy cancels.
+    common = [
+        sum(means[d][c] for d in range(DOMAINS)) / DOMAINS for c in range(DIM)
+    ]
+    return [[means[d][c] - common[c] for c in range(DIM)] for d in range(DOMAINS)]
 
 
-def verified_bias(rng: random.Random) -> float:
-    """Verified-learning arm: curate verified examples, estimate score bias."""
+def build_bridge(train: List[Sample]):
+    source = matmul([row for _, _, _, row in train], MIX)
+    target = [row for _, _, _, row in train]
+    return fit_ridge_alignment(source, target, ridge=0.001), len(train)
+
+
+def verified_bias(train: List[Sample]) -> float:
     store = ExperienceStore()
-    for i, (domain, label, row) in enumerate(make_samples(rng, 160)):
+    for sid, domain, label, row in train:
         score = math.fsum(row)
         store.record(
             Experience(
-                task_id=f"train-{i}",
+                task_id=sid,
                 family=f"domain-{domain}",
                 level=1,
-                prompt=f"domain {domain}",
+                prompt="synthetic",
                 response=str(label),
                 origin="model",
                 proposer="model",
@@ -123,65 +161,137 @@ def verified_bias(rng: random.Random) -> float:
             )
         )
     examples = curate(store, cap_per_cell=400)
-    # Bias estimated only from curated (verified, deduped) examples.
-    return 0.02 * (len(examples) / 160.0)
+    return 0.02 * (len(examples) / max(1, len(train)))
 
 
-def evaluate_factory(seed: int):
-    rng = random.Random(seed)
-    bridge, n_anchors = build_bridge(random.Random(seed + 1))
-    bias = verified_bias(random.Random(seed + 2))
-    test = make_samples(random.Random(seed + 3), 400)
-    retention = make_samples(random.Random(seed + 4), 200)
+class Fixture:
+    """Per-seed fixture with disjoint train/test/retention/held-out ids."""
 
-    def run(config: IntegrationConfig, samples, repeats: int):
+    def __init__(self, seed: int):
+        self.train = make_samples(random.Random(seed + 1), 320, f"train{seed}")
+        self.test = make_samples(random.Random(seed + 3), 400, f"test{seed}")
+        self.retention = make_samples(
+            random.Random(seed + 4), 200, f"ret{seed}"
+        )
+        # Independent held-out: different stream, shifted noise level.
+        self.heldout = make_samples(
+            random.Random(seed + 7919), 400, f"held{seed}", noise=0.75
+        )
+        train_ids = {s[0] for s in self.train}
+        for name, split in (
+            ("test", self.test),
+            ("retention", self.retention),
+            ("heldout", self.heldout),
+        ):
+            check_disjoint(train_ids, {s[0] for s in split})
+        self.router = learn_router(self.train)
+        self.bridge, self.n_anchors = build_bridge(self.train)
+        self.bias = verified_bias(self.train)
+
+    def gate_logits(self, mixed_row: List[float]) -> List[float]:
+        squares = [value * value for value in mixed_row]
+        return [
+            math.fsum(squares[c] * self.router[d][c] for c in range(DIM))
+            for d in range(DOMAINS)
+        ]
+
+    def run_once(self, config: IntegrationConfig, samples: List[Sample]):
+        """One pass; returns (accuracy, operation_counts)."""
         cfg = IntegrationConfig.from_dict(config.to_dict())
         cfg.num_banks = DOMAINS
+        cfg.hidden_dim = DIM
         cfg.routing_top_k = 1
         cfg.routing_sparse = True
-        cfg.alignment_anchors = n_anchors
+        cfg.alignment_anchors = self.n_anchors
         integrator = CrossSystemIntegrator(
-            cfg, alignment_bridge=bridge, refine_fn=refine
+            cfg, alignment_bridge=self.bridge, refine_fn=refine
         )
+        ops = {
+            "mix_ops": 0,
+            "router_ops": 0,
+            "bank_ops": 0,
+            "alignment_ops": 0,
+            "refine_ops": 0,
+            "correction_ops": 0,
+            "score_ops": 0,
+        }
         correct = 0
-        compute = 0.0
-        for domain, label, row in samples:
+        for _sid, _domain, label, row in samples:
             mixed = matmul([row], MIX)
-            logits = [[0.0] * DOMAINS]
-            logits[0][domain] = 4.0  # task context, as in the Codex screen
-            total_score = 0.0
-            for _ in range(repeats):
-                report = integrator.forward(
-                    mixed, gate_logits=logits, banks=BANKS
-                )
-                score = math.fsum(report.output[0])
-                if cfg.is_enabled(Mechanism.VERIFIED_LEARNING):
-                    score -= bias
-                if cfg.is_enabled(Mechanism.SELF_CORRECTION) and abs(score) < 0.8:
-                    # Independent second look on low-margin rows only.
-                    score = 0.5 * score + 0.5 * math.fsum(row)
-                    compute += 0.25
-                total_score += score
-                if report.utilization:
-                    compute += float(report.utilization["executed_fraction"])
-                else:
-                    compute += 1.0
-                if report.telemetry is not None:
-                    compute += 0.25 * report.telemetry.steps_executed
-            predicted = 1 if total_score > 0 else -1
-            correct += int(predicted == label)
-        accuracy = correct / len(samples)
-        return accuracy, compute / len(samples)
+            ops["mix_ops"] += DIM * DIM
+            if cfg.is_enabled(Mechanism.ADAPTIVE_ROUTING):
+                logits = [self.gate_logits(mixed[0])]
+                ops["router_ops"] += DOMAINS * DIM + DIM
+            else:
+                logits = [[0.0] * DOMAINS]
+            report = integrator.forward(mixed, gate_logits=logits, banks=BANKS)
+            if cfg.is_enabled(Mechanism.REPRESENTATION_ALIGNMENT):
+                ops["alignment_ops"] += DIM * DIM
+            if report.utilization:
+                executed = float(report.utilization["executed_bank_rows"])
+                ops["bank_ops"] += int(executed) * DIM
+            elif cfg.is_enabled(Mechanism.ADAPTIVE_ROUTING):
+                ops["bank_ops"] += DOMAINS * DIM
+            if report.telemetry is not None:
+                ops["refine_ops"] += report.telemetry.steps_executed * DIM
+            score = math.fsum(report.output[0])
+            ops["score_ops"] += DIM
+            if cfg.is_enabled(Mechanism.VERIFIED_LEARNING):
+                score -= self.bias
+            if cfg.is_enabled(Mechanism.SELF_CORRECTION) and abs(score) < 0.8:
+                # Independent second look on low-margin rows only.  Uses the
+                # unmixed row as the independent view; counted as compute.
+                score = 0.5 * score + 0.5 * math.fsum(row)
+                ops["correction_ops"] += DIM
+            correct += int((1 if score > 0 else -1) == label)
+        return correct / len(samples), ops
 
-    def evaluate(config: IntegrationConfig, compute_budget: float):
-        # A larger budget buys the baseline repeated evaluation (ensembling);
-        # mechanism arms spend their budget inside the pipeline instead.
-        repeats = max(1, round(compute_budget)) if not config.any_enabled() else 1
-        accuracy, compute = run(config, test, repeats)
-        retention_accuracy, _ = run(config, retention, repeats)
-        return accuracy, retention_accuracy, compute
+    def evaluate(self, config: IntegrationConfig, budget, seed: int) -> EvalOutcome:
+        """Framework evaluator.  With an operation budget (compute-matched
+        baseline), passes repeat/truncate until the budget is consumed;
+        accuracy is measured over the row-passes actually executed."""
+        if budget is None:
+            accuracy, ops = self.run_once(config, self.test)
+            retention, retention_ops = self.run_once(config, self.retention)
+            total = dict(ops)
+            for key, value in retention_ops.items():
+                total[key] = total.get(key, 0) + value
+            return EvalOutcome(
+                accuracy=accuracy, retention=retention, operation_counts=total
+            )
+        # Budgeted execution over test+retention row-passes.
+        _, probe_ops = self.run_once(config, self.test[:1])
+        per_row = sum(probe_ops.values())
+        # Retention is evaluated in the same proportion as the natural arm.
+        total_rows = len(self.test) + len(self.retention)
+        row_passes = max(1, round(budget / per_row))
+        test_passes = max(1, round(row_passes * len(self.test) / total_rows))
+        retention_passes = max(1, row_passes - test_passes)
 
-    return evaluate
+        def budgeted(samples, passes):
+            indices = [samples[i % len(samples)] for i in range(passes)]
+            return self.run_once(config, indices)
+
+        accuracy, ops = budgeted(self.test, test_passes)
+        retention, retention_ops = budgeted(self.retention, retention_passes)
+        total = dict(ops)
+        for key, value in retention_ops.items():
+            total[key] = total.get(key, 0) + value
+        return EvalOutcome(
+            accuracy=accuracy, retention=retention, operation_counts=total
+        )
+
+
+def combined_config() -> IntegrationConfig:
+    cfg = IntegrationConfig()
+    cfg.enable(*Mechanism)
+    cfg.experimental_acknowledged = True
+    cfg.num_banks = DOMAINS
+    cfg.hidden_dim = DIM
+    cfg.routing_top_k = 1
+    cfg.routing_sparse = True
+    cfg.alignment_anchors = 320
+    return cfg
 
 
 def main() -> int:
@@ -203,37 +313,47 @@ def main() -> int:
         ).to_dict()
     )
 
-    per_seed = []
-    for seed in SEEDS:
-        framework = ValidationFramework(baseline_digest=manifest.digest())
-        receipt = framework.run_ablation(evaluate_factory(seed))
-        per_seed.append(receipt.to_dict())
+    baseline = IntegrationConfig()
+    baseline.num_banks = DOMAINS
+    baseline.hidden_dim = DIM
+    baseline.routing_top_k = 1
+    baseline.routing_sparse = True
+    baseline.alignment_anchors = 320
 
-    # Aggregate accuracy/retention across seeds; keep every arm visible.
-    arm_names = [arm["name"] for arm in per_seed[0]["arms"]]
-    aggregated = []
-    for name in arm_names:
-        rows = [
-            arm for receipt in per_seed for arm in receipt["arms"] if arm["name"] == name
-        ]
-        aggregated.append(
+    fixtures = {seed: Fixture(seed) for seed in SEEDS}
+
+    def evaluate(config, budget, seed):
+        return fixtures[seed].evaluate(config, budget, seed)
+
+    framework = ValidationFramework(
+        baseline, baseline_digest=manifest.digest()
+    )
+    multi = framework.run_multi_seed(
+        evaluate, combined=combined_config(), seeds=SEEDS
+    )
+
+    # Independent held-out gate: combined vs baseline vs matched, per seed.
+    heldout_rows = []
+    for seed in SEEDS:
+        fixture = fixtures[seed]
+        base_acc, base_ops = fixture.run_once(baseline, fixture.heldout)
+        comb_acc, comb_ops = fixture.run_once(
+            combined_config(), fixture.heldout
+        )
+        heldout_rows.append(
             {
-                "name": name,
-                "mechanisms": rows[0]["mechanisms"],
-                "accuracy_mean": math.fsum(r["accuracy"] for r in rows) / len(rows),
-                "retention_mean": math.fsum(r["retention"] for r in rows) / len(rows),
-                "compute_units_mean": math.fsum(r["compute_units"] for r in rows)
-                / len(rows),
-                "cpu_seconds_total": math.fsum(r["cpu_seconds"] for r in rows),
-                "verdicts": [r["verdict"] for r in rows],
-                "rejection_reasons": [
-                    reason for r in rows for reason in r["rejection_reasons"]
-                ],
+                "seed": seed,
+                "baseline_accuracy": base_acc,
+                "combined_accuracy": comb_acc,
+                "baseline_operations": sum(base_ops.values()),
+                "combined_operations": sum(comb_ops.values()),
+                "combined_beats_baseline": comb_acc > base_acc,
             }
         )
 
     receipt = {
         "scope": "PUBLIC_SYNTHETIC_ONLY",
+        "phase": 2,
         "seeds": list(SEEDS),
         "baseline_digest": manifest.digest(),
         "native_invariants_preserved": {
@@ -242,8 +362,23 @@ def main() -> int:
             "expansion_blocks": invariants.expansion_blocks,
             "dataset_registrations": invariants.dataset_registrations,
         },
-        "arms_aggregated": aggregated,
-        "per_seed": per_seed,
+        "routing_input": (
+            "learned centroid router over mixed representation, trained on "
+            "train split only; no task-domain input at inference"
+        ),
+        "compute_matching": (
+            "operation-count budgets consumed by matched baselines; cpu and "
+            "wall seconds measured per arm by the framework"
+        ),
+        "multi_seed": multi,
+        "heldout": {
+            "description": "disjoint ids, shifted noise (0.75 vs 0.55)",
+            "per_seed": heldout_rows,
+            "combined_beats_baseline_all_seeds": all(
+                r["combined_beats_baseline"] for r in heldout_rows
+            ),
+        },
+        "adapter_status": adapter_status(),
         "diagnostics": {
             "gradient_interference": gradient_diagnostics(
                 {
@@ -263,12 +398,24 @@ def main() -> int:
             "automatic_promotion": False,
             "databricks_submitted": False,
             "gpu_or_paid_compute": False,
+            "efficiency_claim_basis": (
+                "measured cpu/wall seconds and operation counts only"
+            ),
         },
     }
     text = json.dumps(receipt, indent=2, sort_keys=True)
     if args.out:
         Path(args.out).write_text(text + "\n", encoding="utf-8")
-    print(text)
+    summary = multi["summary"]
+    for name, row in summary.items():
+        print(
+            f"{name:36s} acc={row['accuracy_mean']:.4f} "
+            f"ops={row['operations_mean']:.0f} "
+            f"cpu={row['cpu_seconds_mean']:.3f}s "
+            f"verdicts={row['verdicts_per_seed']}"
+        )
+    print("heldout combined beats baseline all seeds:",
+          receipt["heldout"]["combined_beats_baseline_all_seeds"])
     return 0
 
 

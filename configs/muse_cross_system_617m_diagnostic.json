@@ -1,0 +1,58 @@
+{
+  "base_commit": "952083bdf71d5a42de38b0b319fb7038b85da0c4",
+  "execution": {
+    "checkpoint_write": false,
+    "free_cpu_only": true,
+    "gpu": false,
+    "mechanisms_enabled_by_default": [],
+    "paid_compute": false,
+    "promotion": false,
+    "requires_owner_authorization_env": "MUSE_617M_DIAGNOSTIC_AUTHORIZED=1",
+    "submitted": false,
+    "training": false
+  },
+  "file_sha256": {
+    "experiments/cross_system_screen.py": "d70e1c3244917d4292919057305d3f4f12c0dfc66d01ce124395221da2c3b105",
+    "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py": "142048b282bda0b505b37e9d350dbf8fba7d33d065845bc445d5fa5fa3c570be",
+    "vincent/cross_system/__init__.py": "23ccefec3f6406cf8c0715f0b9b27999f85ebca73eecac1269217346899e9c16",
+    "vincent/cross_system/adapters.py": "e8607020f10188259ce1dbd814f7027b2d3e6cf3db064fd09d519b36c5500040",
+    "vincent/cross_system/checkpoint.py": "1c42afac1bf5d193e1e63fc6efd24d62fc6a979103a2697ae2a1309d0187070c",
+    "vincent/cross_system/config.py": "d41f36b0025d887b645cba3d599a7282a861f9cf895424c04e7e479eabd2b71a",
+    "vincent/cross_system/integration.py": "142fdaa88e89c1459fd0647fa59ee7a2ae412f005efd79a2da6bb5d5044cdc4b",
+    "vincent/cross_system/learning.py": "264feca474a79a1692a5be1237f2b4ebf5f931712e72719940fdc5e10cbc1581",
+    "vincent/cross_system/reasoning.py": "a1a332bbe24cdd3e844c136bbe778ebde31e0ac4f9d6d9b6769a7893e31ce7d7",
+    "vincent/cross_system/routing.py": "914b4c5c93ac7164ead0023e5c336ce433c1a90631bfc0c348700b67c41c57df",
+    "vincent/cross_system/tensors.py": "38957160ba250032204d4f94fefbdb7c7b29b8c6832f66f06aba782b6432c549",
+    "vincent/cross_system/validation.py": "aeaf778a6344323b56293072743aa3f442411239f08aff4822438f3ea2949702"
+  },
+  "native_invariants": {
+    "dataset_registrations": 29,
+    "expansion_blocks": 56,
+    "neural_banks": 27,
+    "parameters": 617426443
+  },
+  "prepared_on_branch": "research/muse-cross-system-integration",
+  "schema": "muse-cross-system-617m-diagnostic-v1",
+  "source_branches": {
+    "claude_unified": {
+      "branch": "research/vincent-unified-intelligence-20261219",
+      "head": "a9b35c24dec679c173beb16079258aed43ee855c"
+    },
+    "codex_adaptive": {
+      "branch": "research/codex-adaptive-neural-intelligence",
+      "head": "e15b41879a89d73a1938bf409f67b4f3b696b835"
+    },
+    "gemini_recursive": {
+      "branch": "research/gemini-recursive-adaptive-intelligence",
+      "head": "cb52f2e95b755e460a62f68dc552e224d80c8e72"
+    },
+    "main": {
+      "branch": "main",
+      "head": "09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f"
+    },
+    "native": {
+      "branch": "research/vincent-unified-native-20261219",
+      "head": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b"
+    }
+  }
+}

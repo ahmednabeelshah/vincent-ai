@@ -178,6 +178,11 @@ class CrossSystemIntegrator:
     ) -> ForwardReport:
         cfg = self.config
         rows, dim = shape(hidden)
+        if cfg.any_enabled() and dim != cfg.hidden_dim:
+            raise ValueError(
+                f"strict tensor dimension mismatch: config declares "
+                f"hidden_dim={cfg.hidden_dim}, input has {dim}"
+            )
         if self._hidden_dim is None:
             self._hidden_dim = dim
         elif dim != self._hidden_dim:
@@ -204,8 +209,20 @@ class CrossSystemIntegrator:
         if cfg.is_enabled(Mechanism.ADAPTIVE_ROUTING):
             if gate_logits is None or banks is None:
                 raise ValueError("adaptive routing requires gate_logits and banks")
-            if len(banks) != cfg.num_banks and cfg.num_banks != 27:
-                raise ValueError("bank count does not match configured num_banks")
+            # Strict bank-count validation with no native-default bypass:
+            # the supplied banks and gate logits must match the configured
+            # count exactly (27 in native_mode).
+            if len(banks) != cfg.num_banks:
+                raise ValueError(
+                    f"bank count mismatch: config declares {cfg.num_banks} "
+                    f"banks, {len(banks)} supplied"
+                )
+            gate_rows, gate_cols = shape(gate_logits)
+            if gate_rows != rows or gate_cols != cfg.num_banks:
+                raise ValueError(
+                    f"gate logits shape {(gate_rows, gate_cols)} does not "
+                    f"match (rows={rows}, banks={cfg.num_banks})"
+                )
             routing = route_banks(
                 gate_logits,
                 enabled=True,
