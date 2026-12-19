@@ -62,7 +62,8 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
         self.assertIn("import_vendor_learning_core_tasks", source)
         self.assertIn("REQUIREMENTS_LOCK_GIT_BLOB_SHA1", source)
         self.assertIn("https://download.pytorch.org/whl/cpu", source)
-        self.assertIn("torch==2.11.0+cpu", source)
+        lock = (ROOT / "experiments/v9b_next/requirements.lock").read_text(encoding="utf-8")
+        self.assertIn("torch==2.11.0+cpu", lock)
         self.assertIn('"profile": (', source)
 
 
