@@ -1,6 +1,6 @@
 ## Gemini CPU MCP compatibility — 2026-12-19 IST
 
-See docs/research_intelligence/GEMINI_CPU_MCP_COMPAT.md for verified baseline, precise source split and repair scope. CI and deployment verification pending; do not claim Gemini end-to-end submission yet.
+See docs/research_intelligence/GEMINI_CPU_MCP_COMPAT.md for verified baseline, precise source split and repair scope. CI 50496078105 passed (92 Node contracts including 8 new compatibility checks). Cloudflare v129, deployment 40c98963-bef2-4043-b03e-23a6710e14ff, 100%. Both authenticated MCP connectors advertise CPU guidance; existing exact CPU PREPARE returned READY after deployment. Gemini tool refresh and direct client PREPARE remain required; no compute submission or checkpoint change.
 
 ## Owner-directed separate native diagnostic queue — 2026-12-19 IST
 
