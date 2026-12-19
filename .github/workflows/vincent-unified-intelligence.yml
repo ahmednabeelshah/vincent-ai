@@ -16,6 +16,11 @@ on:
       - 'scripts/fetch_native_source.py'
       - 'scripts/native_source.lock.json'
       - 'scripts/native_cpu_requirements.lock'
+      - 'scripts/vincent_experiment_queue.py'
+      - 'tests/test_vincent_experiment_queue.py'
+      - 'tests/test_unified_queue_registry.py'
+      - 'docs/research_intelligence/unified/queue_registry.json'
+      - 'docs/research_intelligence/unified/EXECUTION_HANDOFF.md'
       - '.github/workflows/vincent-unified-intelligence.yml'
   workflow_dispatch:
 permissions:
@@ -33,9 +38,9 @@ jobs:
           persist-credentials: false
       - name: Deployment isolation
         run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
-      - name: Unified loop, adaptive repair and learning-core task contracts
+      - name: Unified loop, adaptive repair, learning-core task and queue registry contracts
         run: |
-          python3 -m unittest tests.test_unified tests.test_adaptive_repair tests.test_aggregate_stage2 -v
+          python3 -m unittest tests.test_unified tests.test_adaptive_repair tests.test_aggregate_stage2 tests.test_vincent_experiment_queue tests.test_unified_queue_registry -v
   reproduce:
     # Independent reproduction of the native-dependent research: a clean checkout of this branch, the native model source fetched
     # by pinned commit and verified by git object hash, stand-in testbed only. Never touches private weights, data or Databricks.
