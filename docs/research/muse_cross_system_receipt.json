@@ -1,0 +1,858 @@
+{
+  "arms_aggregated": [
+    {
+      "accuracy_mean": 0.835,
+      "compute_units_mean": 1.0,
+      "cpu_seconds_total": 0.038360670999963986,
+      "mechanisms": [],
+      "name": "baseline",
+      "rejection_reasons": [],
+      "retention_mean": 0.85,
+      "verdicts": [
+        "baseline",
+        "baseline",
+        "baseline"
+      ]
+    },
+    {
+      "accuracy_mean": 0.9466666666666667,
+      "compute_units_mean": 0.25,
+      "cpu_seconds_total": 0.060547300999928666,
+      "mechanisms": [
+        "adaptive_routing"
+      ],
+      "name": "only_adaptive_routing",
+      "rejection_reasons": [],
+      "retention_mean": 0.9566666666666667,
+      "verdicts": [
+        "accepted",
+        "accepted",
+        "accepted"
+      ]
+    },
+    {
+      "accuracy_mean": 0.8358333333333333,
+      "compute_units_mean": 1.0,
+      "cpu_seconds_total": 0.05849374099989291,
+      "mechanisms": [
+        "representation_alignment"
+      ],
+      "name": "only_representation_alignment",
+      "rejection_reasons": [
+        "retention 0.8500 regresses vs baseline 0.8650 beyond tolerance 0.01",
+        "accuracy 0.8300 regresses vs baseline 0.8425 beyond tolerance 0.01"
+      ],
+      "retention_mean": 0.8466666666666667,
+      "verdicts": [
+        "rejected",
+        "accepted",
+        "rejected"
+      ]
+    },
+    {
+      "accuracy_mean": 0.8358333333333333,
+      "compute_units_mean": 1.0,
+      "cpu_seconds_total": 0.03943067600005179,
+      "mechanisms": [
+        "verified_learning"
+      ],
+      "name": "only_verified_learning",
+      "rejection_reasons": [],
+      "retention_mean": 0.85,
+      "verdicts": [
+        "accepted",
+        "accepted",
+        "accepted"
+      ]
+    },
+    {
+      "accuracy_mean": 0.8366666666666666,
+      "compute_units_mean": 1.0279166666666668,
+      "cpu_seconds_total": 0.039766077999956906,
+      "mechanisms": [
+        "self_correction"
+      ],
+      "name": "only_self_correction",
+      "rejection_reasons": [],
+      "retention_mean": 0.8483333333333333,
+      "verdicts": [
+        "accepted",
+        "accepted",
+        "accepted"
+      ]
+    },
+    {
+      "accuracy_mean": 0.8391666666666667,
+      "compute_units_mean": 2.0,
+      "cpu_seconds_total": 0.08065240700000231,
+      "mechanisms": [
+        "recursive_reasoning"
+      ],
+      "name": "only_recursive_reasoning",
+      "rejection_reasons": [],
+      "retention_mean": 0.8533333333333334,
+      "verdicts": [
+        "accepted",
+        "accepted",
+        "accepted"
+      ]
+    },
+    {
+      "accuracy_mean": 0.835,
+      "compute_units_mean": 1.0,
+      "cpu_seconds_total": 0.04959017499993479,
+      "mechanisms": [
+        "adaptive_computation"
+      ],
+      "name": "only_adaptive_computation",
+      "rejection_reasons": [],
+      "retention_mean": 0.85,
+      "verdicts": [
+        "accepted",
+        "accepted",
+        "accepted"
+      ]
+    },
+    {
+      "accuracy_mean": 0.9708333333333333,
+      "compute_units_mean": 0.6610416666666666,
+      "cpu_seconds_total": 0.12894790000018475,
+      "mechanisms": [
+        "adaptive_routing",
+        "representation_alignment",
+        "verified_learning",
+        "self_correction",
+        "recursive_reasoning",
+        "adaptive_computation"
+      ],
+      "name": "combined",
+      "rejection_reasons": [],
+      "retention_mean": 0.9716666666666667,
+      "verdicts": [
+        "accepted",
+        "accepted",
+        "accepted"
+      ]
+    },
+    {
+      "accuracy_mean": 0.835,
+      "compute_units_mean": 1.0,
+      "cpu_seconds_total": 0.038082532999965224,
+      "mechanisms": [],
+      "name": "compute_matched_baseline",
+      "rejection_reasons": [],
+      "retention_mean": 0.85,
+      "verdicts": [
+        "baseline",
+        "baseline",
+        "baseline"
+      ]
+    }
+  ],
+  "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+  "claims": {
+    "actual_617m_intelligence_improvement": false,
+    "automatic_promotion": false,
+    "databricks_submitted": false,
+    "gpu_or_paid_compute": false,
+    "synthetic_or_public_fixture_only": true
+  },
+  "diagnostics": {
+    "gradient_interference": {
+      "acquisition__vs__retention": {
+        "conflicting_component": 1.0833333333333333,
+        "conflicts": true,
+        "cosine": -0.9456108576893004,
+        "primary_norm": 1.14564392373896,
+        "retention_norm": 0.9000000000000001
+      },
+      "acquisition__vs__routing": {
+        "conflicting_component": 0.0,
+        "conflicts": false,
+        "cosine": 0.18609684207969415,
+        "primary_norm": 1.14564392373896,
+        "retention_norm": 0.469041575982343
+      },
+      "retention__vs__routing": {
+        "conflicting_component": 0.2984810028978546,
+        "conflicts": true,
+        "cosine": -0.331645558775394,
+        "primary_norm": 0.9000000000000001,
+        "retention_norm": 0.469041575982343
+      }
+    },
+    "parameter_utilization": {
+      "groups": {
+        "banks": {
+          "gradient_norm": 0.5590169943749475,
+          "nonzero": 2,
+          "nonzero_fraction": 0.5,
+          "parameters": 4
+        },
+        "router": {
+          "gradient_norm": 0.07071067811865477,
+          "nonzero": 2,
+          "nonzero_fraction": 1.0,
+          "parameters": 2
+        }
+      },
+      "nonzero_fraction": 0.6666666666666666,
+      "nonzero_parameters": 4,
+      "total_parameters": 6
+    }
+  },
+  "native_invariants_preserved": {
+    "dataset_registrations": 29,
+    "expansion_blocks": 56,
+    "neural_banks": 27,
+    "parameters": 617426443
+  },
+  "per_seed": [
+    {
+      "arms": [
+        {
+          "accuracy": 0.83,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "26be50cdda17b367f2a787b62541a377dceb99f5f913a5ff2c84b5d8096390a5",
+          "cpu_seconds": 0.01285285999995267,
+          "mechanisms": [],
+          "name": "baseline",
+          "rejection_reasons": [],
+          "retention": 0.865,
+          "verdict": "baseline"
+        },
+        {
+          "accuracy": 0.945,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 0.25,
+          "config_digest": "c8dbf054689d0ef4b337e6409dd3288e3919df6d0676d3782dcbb1c84a8e3f2c",
+          "cpu_seconds": 0.020195623999939016,
+          "mechanisms": [
+            "adaptive_routing"
+          ],
+          "name": "only_adaptive_routing",
+          "rejection_reasons": [],
+          "retention": 0.96,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.845,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "80ac7eacc9246c7f7fbbf0d46060eb2e042487def0f58e05f40948638872033c",
+          "cpu_seconds": 0.019363024999961453,
+          "mechanisms": [
+            "representation_alignment"
+          ],
+          "name": "only_representation_alignment",
+          "rejection_reasons": [
+            "retention 0.8500 regresses vs baseline 0.8650 beyond tolerance 0.01"
+          ],
+          "retention": 0.85,
+          "verdict": "rejected"
+        },
+        {
+          "accuracy": 0.83,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "3b5d2ecdee8b7fffa2e99154699f4ec946b0979b0faf8ee83144e7fd831ca73b",
+          "cpu_seconds": 0.012925158000030024,
+          "mechanisms": [
+            "verified_learning"
+          ],
+          "name": "only_verified_learning",
+          "rejection_reasons": [],
+          "retention": 0.865,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.8425,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.028125,
+          "config_digest": "d105ce25904d3c1e1ed4fd3655d6be819141eac03d54b7c74531069068ede7ef",
+          "cpu_seconds": 0.013111175999938496,
+          "mechanisms": [
+            "self_correction"
+          ],
+          "name": "only_self_correction",
+          "rejection_reasons": [],
+          "retention": 0.86,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.84,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 2.0,
+          "config_digest": "6b67204fafaadd90076bc79b4d527ce40590678325515d466edde63f50794284",
+          "cpu_seconds": 0.026764486000047327,
+          "mechanisms": [
+            "recursive_reasoning"
+          ],
+          "name": "only_recursive_reasoning",
+          "rejection_reasons": [],
+          "retention": 0.875,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.83,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "1f3563ade53fb514855974707c8763ceacbd43175ca44fda42b0cb3c7b41df5f",
+          "cpu_seconds": 0.01653722599996854,
+          "mechanisms": [
+            "adaptive_computation"
+          ],
+          "name": "only_adaptive_computation",
+          "rejection_reasons": [],
+          "retention": 0.865,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.97,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 0.6725,
+          "config_digest": "be8c952f2f6a5518fce2b8f784195a3b8a7271e481cc6abd46102df13ef2f41d",
+          "cpu_seconds": 0.04233334900004593,
+          "mechanisms": [
+            "adaptive_routing",
+            "representation_alignment",
+            "verified_learning",
+            "self_correction",
+            "recursive_reasoning",
+            "adaptive_computation"
+          ],
+          "name": "combined",
+          "rejection_reasons": [],
+          "retention": 0.975,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.83,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "26be50cdda17b367f2a787b62541a377dceb99f5f913a5ff2c84b5d8096390a5",
+          "cpu_seconds": 0.012660190000019611,
+          "mechanisms": [],
+          "name": "compute_matched_baseline",
+          "rejection_reasons": [],
+          "retention": 0.865,
+          "verdict": "baseline"
+        }
+      ],
+      "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+      "claims": {
+        "actual_617m_intelligence_improvement": false,
+        "automatic_promotion": false,
+        "synthetic_or_public_fixture_only": true
+      },
+      "diagnostics": {
+        "combined_vs_compute_matched": {
+          "beats_compute_matched": true,
+          "combined_accuracy": 0.97,
+          "combined_compute_units": 0.6725,
+          "compute_matched_accuracy": 0.83,
+          "compute_matched_compute_units": 1.0
+        },
+        "intelligence_per_cpu_second": {
+          "baseline": {
+            "accuracy": 0.83,
+            "accuracy_gain": 0.0,
+            "baseline_accuracy": 0.83,
+            "cpu_seconds": 0.01285285999995267,
+            "gain_per_cpu_second": 0.0
+          },
+          "combined": {
+            "accuracy": 0.97,
+            "accuracy_gain": 0.14,
+            "baseline_accuracy": 0.83,
+            "cpu_seconds": 0.04233334900004593,
+            "gain_per_cpu_second": 3.307085390287646
+          },
+          "compute_matched_baseline": {
+            "accuracy": 0.83,
+            "accuracy_gain": 0.0,
+            "baseline_accuracy": 0.83,
+            "cpu_seconds": 0.012660190000019611,
+            "gain_per_cpu_second": 0.0
+          },
+          "only_adaptive_computation": {
+            "accuracy": 0.83,
+            "accuracy_gain": 0.0,
+            "baseline_accuracy": 0.83,
+            "cpu_seconds": 0.01653722599996854,
+            "gain_per_cpu_second": 0.0
+          },
+          "only_adaptive_routing": {
+            "accuracy": 0.945,
+            "accuracy_gain": 0.11499999999999999,
+            "baseline_accuracy": 0.83,
+            "cpu_seconds": 0.020195623999939016,
+            "gain_per_cpu_second": 5.694302884642101
+          },
+          "only_recursive_reasoning": {
+            "accuracy": 0.84,
+            "accuracy_gain": 0.010000000000000009,
+            "baseline_accuracy": 0.83,
+            "cpu_seconds": 0.026764486000047327,
+            "gain_per_cpu_second": 0.3736294431352923
+          },
+          "only_representation_alignment": {
+            "accuracy": 0.845,
+            "accuracy_gain": 0.015000000000000013,
+            "baseline_accuracy": 0.83,
+            "cpu_seconds": 0.019363024999961453,
+            "gain_per_cpu_second": 0.7746723458772519
+          },
+          "only_self_correction": {
+            "accuracy": 0.8425,
+            "accuracy_gain": 0.012500000000000067,
+            "baseline_accuracy": 0.83,
+            "cpu_seconds": 0.013111175999938496,
+            "gain_per_cpu_second": 0.9533851120646007
+          },
+          "only_verified_learning": {
+            "accuracy": 0.83,
+            "accuracy_gain": 0.0,
+            "baseline_accuracy": 0.83,
+            "cpu_seconds": 0.012925158000030024,
+            "gain_per_cpu_second": 0.0
+          }
+        }
+      },
+      "scope": "PUBLIC_SYNTHETIC_ONLY"
+    },
+    {
+      "arms": [
+        {
+          "accuracy": 0.8325,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "26be50cdda17b367f2a787b62541a377dceb99f5f913a5ff2c84b5d8096390a5",
+          "cpu_seconds": 0.01292689000001701,
+          "mechanisms": [],
+          "name": "baseline",
+          "rejection_reasons": [],
+          "retention": 0.865,
+          "verdict": "baseline"
+        },
+        {
+          "accuracy": 0.94,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 0.25,
+          "config_digest": "c8dbf054689d0ef4b337e6409dd3288e3919df6d0676d3782dcbb1c84a8e3f2c",
+          "cpu_seconds": 0.01997348999998394,
+          "mechanisms": [
+            "adaptive_routing"
+          ],
+          "name": "only_adaptive_routing",
+          "rejection_reasons": [],
+          "retention": 0.96,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.8325,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "80ac7eacc9246c7f7fbbf0d46060eb2e042487def0f58e05f40948638872033c",
+          "cpu_seconds": 0.019482503999938672,
+          "mechanisms": [
+            "representation_alignment"
+          ],
+          "name": "only_representation_alignment",
+          "rejection_reasons": [],
+          "retention": 0.865,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.835,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "3b5d2ecdee8b7fffa2e99154699f4ec946b0979b0faf8ee83144e7fd831ca73b",
+          "cpu_seconds": 0.013278797999987546,
+          "mechanisms": [
+            "verified_learning"
+          ],
+          "name": "only_verified_learning",
+          "rejection_reasons": [],
+          "retention": 0.865,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.835,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.026875,
+          "config_digest": "d105ce25904d3c1e1ed4fd3655d6be819141eac03d54b7c74531069068ede7ef",
+          "cpu_seconds": 0.013269413999978497,
+          "mechanisms": [
+            "self_correction"
+          ],
+          "name": "only_self_correction",
+          "rejection_reasons": [],
+          "retention": 0.865,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.83,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 2.0,
+          "config_digest": "6b67204fafaadd90076bc79b4d527ce40590678325515d466edde63f50794284",
+          "cpu_seconds": 0.0268809809999766,
+          "mechanisms": [
+            "recursive_reasoning"
+          ],
+          "name": "only_recursive_reasoning",
+          "rejection_reasons": [],
+          "retention": 0.865,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.8325,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "1f3563ade53fb514855974707c8763ceacbd43175ca44fda42b0cb3c7b41df5f",
+          "cpu_seconds": 0.01649564299998474,
+          "mechanisms": [
+            "adaptive_computation"
+          ],
+          "name": "only_adaptive_computation",
+          "rejection_reasons": [],
+          "retention": 0.865,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.965,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 0.663125,
+          "config_digest": "be8c952f2f6a5518fce2b8f784195a3b8a7271e481cc6abd46102df13ef2f41d",
+          "cpu_seconds": 0.04198578800003361,
+          "mechanisms": [
+            "adaptive_routing",
+            "representation_alignment",
+            "verified_learning",
+            "self_correction",
+            "recursive_reasoning",
+            "adaptive_computation"
+          ],
+          "name": "combined",
+          "rejection_reasons": [],
+          "retention": 0.965,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.8325,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "26be50cdda17b367f2a787b62541a377dceb99f5f913a5ff2c84b5d8096390a5",
+          "cpu_seconds": 0.012546869999937371,
+          "mechanisms": [],
+          "name": "compute_matched_baseline",
+          "rejection_reasons": [],
+          "retention": 0.865,
+          "verdict": "baseline"
+        }
+      ],
+      "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+      "claims": {
+        "actual_617m_intelligence_improvement": false,
+        "automatic_promotion": false,
+        "synthetic_or_public_fixture_only": true
+      },
+      "diagnostics": {
+        "combined_vs_compute_matched": {
+          "beats_compute_matched": true,
+          "combined_accuracy": 0.965,
+          "combined_compute_units": 0.663125,
+          "compute_matched_accuracy": 0.8325,
+          "compute_matched_compute_units": 1.0
+        },
+        "intelligence_per_cpu_second": {
+          "baseline": {
+            "accuracy": 0.8325,
+            "accuracy_gain": 0.0,
+            "baseline_accuracy": 0.8325,
+            "cpu_seconds": 0.01292689000001701,
+            "gain_per_cpu_second": 0.0
+          },
+          "combined": {
+            "accuracy": 0.965,
+            "accuracy_gain": 0.13249999999999995,
+            "baseline_accuracy": 0.8325,
+            "cpu_seconds": 0.04198578800003361,
+            "gain_per_cpu_second": 3.1558297774450224
+          },
+          "compute_matched_baseline": {
+            "accuracy": 0.8325,
+            "accuracy_gain": 0.0,
+            "baseline_accuracy": 0.8325,
+            "cpu_seconds": 0.012546869999937371,
+            "gain_per_cpu_second": 0.0
+          },
+          "only_adaptive_computation": {
+            "accuracy": 0.8325,
+            "accuracy_gain": 0.0,
+            "baseline_accuracy": 0.8325,
+            "cpu_seconds": 0.01649564299998474,
+            "gain_per_cpu_second": 0.0
+          },
+          "only_adaptive_routing": {
+            "accuracy": 0.94,
+            "accuracy_gain": 0.10749999999999993,
+            "baseline_accuracy": 0.8325,
+            "cpu_seconds": 0.01997348999998394,
+            "gain_per_cpu_second": 5.382134018646034
+          },
+          "only_recursive_reasoning": {
+            "accuracy": 0.83,
+            "accuracy_gain": -0.0025000000000000577,
+            "baseline_accuracy": 0.8325,
+            "cpu_seconds": 0.0268809809999766,
+            "gain_per_cpu_second": -0.09300255820285108
+          },
+          "only_representation_alignment": {
+            "accuracy": 0.8325,
+            "accuracy_gain": 0.0,
+            "baseline_accuracy": 0.8325,
+            "cpu_seconds": 0.019482503999938672,
+            "gain_per_cpu_second": 0.0
+          },
+          "only_self_correction": {
+            "accuracy": 0.835,
+            "accuracy_gain": 0.0024999999999999467,
+            "baseline_accuracy": 0.8325,
+            "cpu_seconds": 0.013269413999978497,
+            "gain_per_cpu_second": 0.18840319549936402
+          },
+          "only_verified_learning": {
+            "accuracy": 0.835,
+            "accuracy_gain": 0.0024999999999999467,
+            "baseline_accuracy": 0.8325,
+            "cpu_seconds": 0.013278797999987546,
+            "gain_per_cpu_second": 0.18827005275645367
+          }
+        }
+      },
+      "scope": "PUBLIC_SYNTHETIC_ONLY"
+    },
+    {
+      "arms": [
+        {
+          "accuracy": 0.8425,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "26be50cdda17b367f2a787b62541a377dceb99f5f913a5ff2c84b5d8096390a5",
+          "cpu_seconds": 0.012580920999994305,
+          "mechanisms": [],
+          "name": "baseline",
+          "rejection_reasons": [],
+          "retention": 0.82,
+          "verdict": "baseline"
+        },
+        {
+          "accuracy": 0.955,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 0.25,
+          "config_digest": "c8dbf054689d0ef4b337e6409dd3288e3919df6d0676d3782dcbb1c84a8e3f2c",
+          "cpu_seconds": 0.02037818700000571,
+          "mechanisms": [
+            "adaptive_routing"
+          ],
+          "name": "only_adaptive_routing",
+          "rejection_reasons": [],
+          "retention": 0.95,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.83,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "80ac7eacc9246c7f7fbbf0d46060eb2e042487def0f58e05f40948638872033c",
+          "cpu_seconds": 0.019648211999992782,
+          "mechanisms": [
+            "representation_alignment"
+          ],
+          "name": "only_representation_alignment",
+          "rejection_reasons": [
+            "accuracy 0.8300 regresses vs baseline 0.8425 beyond tolerance 0.01"
+          ],
+          "retention": 0.825,
+          "verdict": "rejected"
+        },
+        {
+          "accuracy": 0.8425,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "3b5d2ecdee8b7fffa2e99154699f4ec946b0979b0faf8ee83144e7fd831ca73b",
+          "cpu_seconds": 0.01322672000003422,
+          "mechanisms": [
+            "verified_learning"
+          ],
+          "name": "only_verified_learning",
+          "rejection_reasons": [],
+          "retention": 0.82,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.8325,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.02875,
+          "config_digest": "d105ce25904d3c1e1ed4fd3655d6be819141eac03d54b7c74531069068ede7ef",
+          "cpu_seconds": 0.013385488000039913,
+          "mechanisms": [
+            "self_correction"
+          ],
+          "name": "only_self_correction",
+          "rejection_reasons": [],
+          "retention": 0.82,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.8475,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 2.0,
+          "config_digest": "6b67204fafaadd90076bc79b4d527ce40590678325515d466edde63f50794284",
+          "cpu_seconds": 0.027006939999978385,
+          "mechanisms": [
+            "recursive_reasoning"
+          ],
+          "name": "only_recursive_reasoning",
+          "rejection_reasons": [],
+          "retention": 0.82,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.8425,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "1f3563ade53fb514855974707c8763ceacbd43175ca44fda42b0cb3c7b41df5f",
+          "cpu_seconds": 0.01655730599998151,
+          "mechanisms": [
+            "adaptive_computation"
+          ],
+          "name": "only_adaptive_computation",
+          "rejection_reasons": [],
+          "retention": 0.82,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.9775,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 0.6475,
+          "config_digest": "be8c952f2f6a5518fce2b8f784195a3b8a7271e481cc6abd46102df13ef2f41d",
+          "cpu_seconds": 0.04462876300010521,
+          "mechanisms": [
+            "adaptive_routing",
+            "representation_alignment",
+            "verified_learning",
+            "self_correction",
+            "recursive_reasoning",
+            "adaptive_computation"
+          ],
+          "name": "combined",
+          "rejection_reasons": [],
+          "retention": 0.975,
+          "verdict": "accepted"
+        },
+        {
+          "accuracy": 0.8425,
+          "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+          "compute_units": 1.0,
+          "config_digest": "26be50cdda17b367f2a787b62541a377dceb99f5f913a5ff2c84b5d8096390a5",
+          "cpu_seconds": 0.012875473000008242,
+          "mechanisms": [],
+          "name": "compute_matched_baseline",
+          "rejection_reasons": [],
+          "retention": 0.82,
+          "verdict": "baseline"
+        }
+      ],
+      "baseline_digest": "306dafcfabaa6f05ada2ce6bfe2ded7a6b760696a2f7856d881d0ce2774ab2b4",
+      "claims": {
+        "actual_617m_intelligence_improvement": false,
+        "automatic_promotion": false,
+        "synthetic_or_public_fixture_only": true
+      },
+      "diagnostics": {
+        "combined_vs_compute_matched": {
+          "beats_compute_matched": true,
+          "combined_accuracy": 0.9775,
+          "combined_compute_units": 0.6475,
+          "compute_matched_accuracy": 0.8425,
+          "compute_matched_compute_units": 1.0
+        },
+        "intelligence_per_cpu_second": {
+          "baseline": {
+            "accuracy": 0.8425,
+            "accuracy_gain": 0.0,
+            "baseline_accuracy": 0.8425,
+            "cpu_seconds": 0.012580920999994305,
+            "gain_per_cpu_second": 0.0
+          },
+          "combined": {
+            "accuracy": 0.9775,
+            "accuracy_gain": 0.135,
+            "baseline_accuracy": 0.8425,
+            "cpu_seconds": 0.04462876300010521,
+            "gain_per_cpu_second": 3.0249550049075244
+          },
+          "compute_matched_baseline": {
+            "accuracy": 0.8425,
+            "accuracy_gain": 0.0,
+            "baseline_accuracy": 0.8425,
+            "cpu_seconds": 0.012875473000008242,
+            "gain_per_cpu_second": 0.0
+          },
+          "only_adaptive_computation": {
+            "accuracy": 0.8425,
+            "accuracy_gain": 0.0,
+            "baseline_accuracy": 0.8425,
+            "cpu_seconds": 0.01655730599998151,
+            "gain_per_cpu_second": 0.0
+          },
+          "only_adaptive_routing": {
+            "accuracy": 0.955,
+            "accuracy_gain": 0.11249999999999993,
+            "baseline_accuracy": 0.8425,
+            "cpu_seconds": 0.02037818700000571,
+            "gain_per_cpu_second": 5.520608874575958
+          },
+          "only_recursive_reasoning": {
+            "accuracy": 0.8475,
+            "accuracy_gain": 0.0050000000000000044,
+            "baseline_accuracy": 0.8425,
+            "cpu_seconds": 0.027006939999978385,
+            "gain_per_cpu_second": 0.1851375979657083
+          },
+          "only_representation_alignment": {
+            "accuracy": 0.83,
+            "accuracy_gain": -0.012500000000000067,
+            "baseline_accuracy": 0.8425,
+            "cpu_seconds": 0.019648211999992782,
+            "gain_per_cpu_second": -0.6361902039740135
+          },
+          "only_self_correction": {
+            "accuracy": 0.8325,
+            "accuracy_gain": -0.010000000000000009,
+            "baseline_accuracy": 0.8425,
+            "cpu_seconds": 0.013385488000039913,
+            "gain_per_cpu_second": -0.7470777307461776
+          },
+          "only_verified_learning": {
+            "accuracy": 0.8425,
+            "accuracy_gain": 0.0,
+            "baseline_accuracy": 0.8425,
+            "cpu_seconds": 0.01322672000003422,
+            "gain_per_cpu_second": 0.0
+          }
+        }
+      },
+      "scope": "PUBLIC_SYNTHETIC_ONLY"
+    }
+  ],
+  "scope": "PUBLIC_SYNTHETIC_ONLY",
+  "seeds": [
+    261219,
+    31415,
+    92653
+  ]
+}
