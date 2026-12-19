@@ -38,3 +38,13 @@ class Exploratory(unittest.TestCase):
         self.assertFalse(eligible(b,dict(b,loss=3),ret,ret))
         self.assertFalse(eligible(b,gain,ret,dict(ret,answer_exact=1)))
         self.assertFalse(eligible(b,gain,ret,dict(ret,loss=2.03)))
+
+    def test_followup_objective_differs_only_on_delimiters(self):
+        import torch
+        from experiments.vincent_unified.autonomous_exploratory_followup import candidate_spec,loss_labels
+        self.assertEqual(candidate_spec("capacity"),(8,False))
+        self.assertEqual(candidate_spec("answer"),(4,True))
+        y=torch.tensor([[-100,-100,25,6,2]])
+        self.assertTrue(torch.equal(loss_labels(y,False),y))
+        self.assertEqual(loss_labels(y,True).tolist(),[[-100,-100,25,-100,-100]])
+        self.assertEqual(y.tolist(),[[-100,-100,25,6,2]])

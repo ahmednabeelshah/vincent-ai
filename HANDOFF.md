@@ -1,3 +1,7 @@
+## Actual exploratory control receipt and bounded continuation — 2026-12-19 IST
+
+See [EXPLORATORY_ACTUAL_RESULT.md](docs/research_intelligence/EXPLORATORY_ACTUAL_RESULT.md). Control run 936059276166914: provider SUCCESS / application HOLD_ARM_1_ValueError; six actual rank-4 updates, loss 5.31585→5.25770, accuracy 0/4→0/4. No candidate accepted or persisted, second arm stopped before training. Reconciled. Fresh-process rank-8 and rank-4 answer-only hypotheses pending exact CI/free CPU admission; no rerun of control.
+
 ## Owner-directed actual learning pilot — 2026-12-19 IST
 
 See [EXPLORATORY_ACTUAL.md](docs/research_intelligence/EXPLORATORY_ACTUAL.md). Implementation: fresh synthetic disjoint train/dev/retention tasks, matched native residual architecture arms, six actual optimizer updates per arm, exact greedy answer and full turn evaluation, retention gate and scoped local restoration. Pending exact CI and reviewed free CPU execution. No independent verifier needed for exploratory work; no scientific admission, actual candidate publication or production change. No training success claim before actual receipt.
