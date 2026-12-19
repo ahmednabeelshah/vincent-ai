@@ -102,3 +102,20 @@ test("GitHub fallback documents its separation from the D1 ledger",()=> {
   assert.match(fallback,/does not silently sync with the D1 task ledger/);
   assert.match(fallback,/five-active-task limit manually/);
 });
+
+test("Auth0 validation binds issuer, subject, audience, client identity and token scopes",()=> {
+  const source=fs.readFileSync(new URL("../src/index.js",import.meta.url),"utf8");
+  assert.match(source,/p\.iss!==issuer \|\| p\.sub!==subject/);
+  assert.match(source,/p\.aud===audience/);
+  assert.match(source,/clients\[clientId\]/);
+  assert.match(source,/agent\.token_scopes=tokenScopes/);
+  assert.match(source,/env\.AUTH0_TASK_AUDIENCE \|\| env\.AUTH0_TASK_CLIENTS/);
+  assert.match(source,/agent\.token_scopes\.includes\(scope\)/);
+});
+test("Auth0 protected-resource metadata advertises the separate Task Controller audience",()=> {
+  const source=fs.readFileSync(new URL("../src/index.js",import.meta.url),"utf8");
+  assert.match(source,/oauth-protected-resource/);
+  assert.match(source,/resource:env\.AUTH0_TASK_AUDIENCE/);
+  assert.match(source,/authorization_servers:\[env\.AUTH0_ISSUER\]/);
+  assert.match(source,/Bearer resource_metadata=/);
+});
