@@ -321,6 +321,9 @@ if __name__ == "__main__":
                 "status": "NATIVE_DIAGNOSTIC_FAILED",
                 "result": {
                     **failure_detail,
+                    "failed": [
+                        CURRENT_STAGE + ": " + type(exc).__name__ + ": " + str(exc)[:1500]
+                    ],
                     "optimizer_steps": 0,
                     "training_performed": False,
                     "checkpoint_written": False,
