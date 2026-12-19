@@ -1,3 +1,7 @@
+## Gemini CPU MCP compatibility — 2026-12-19 IST
+
+See docs/research_intelligence/GEMINI_CPU_MCP_COMPAT.md for verified baseline, precise source split and repair scope. CI and deployment verification pending; do not claim Gemini end-to-end submission yet.
+
 ## Owner-directed separate native diagnostic queue — 2026-12-19 IST
 
 # Separate exact-reviewed native diagnostics from proxy transfer

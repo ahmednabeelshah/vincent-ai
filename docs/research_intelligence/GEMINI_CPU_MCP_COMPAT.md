@@ -1,0 +1,11 @@
+# Gemini and model-independent CPU MCP compatibility
+
+Live baseline version 0bb391ae-1880-47e2-a955-516cc9e6925e, deployment f89f9d02-a6e9-42a7-af3f-af6e8a902049. Existing GitHub connectivity test run 50494757827 succeeded. Existing native curriculum 1073412075936530 completed successfully; no new compute submitted by this repair. Live CPU PREPARE for reviewed diagnostic 9768cf1990231fb3e457f5b06d56845fcaaebc45, CI 50460472664, digest 2313d6e4e4823254b4a9f08a2c4bda50e7ec9ad6c8b675c88fc26907ea5feab1 returned READY, CPU, paid_compute=false, compute_submitted=false. This is a readiness check, not a training claim.
+
+Root cause of client confusion: general execute_job discovery only described research-v1 (GPU), and generic standing policy / optional permissions claim diagnostics were not distinguished from the dedicated CPU route. The verified signed OAuth scope, not the optional permissions array, is what the CPU route uses. No change to OAuth, allowlisted client IDs, access scope, exact source/CI verification, provider quota, lease, direct checkpoint access, journal, or submit semantics.
+
+New read-only tool vincent_general_cpu_prepare accepts commit,path,ci_run,digest only, creates a fixed CPU prepare envelope, requires the same execute scope and existing CPU policy, delegates to executeCPUResearch. The old execute_job tool remains supported. CPU submission remains a write operation with owner authorization and all existing checks. No client-side confirmation policy is changed or bypassed.
+
+Source note: general-worker.mjs retains the branch's dormant checkpoint-export code. The deployed baseline does NOT contain that feature. general-worker.deployed.mjs is the exact live baseline with the same narrow CPU discovery/preparation patch; it is the only variant eligible for this deployment, renamed to general-worker.mjs in the existing Worker module bundle. Both variants are contract-tested. Do not deploy the dormant checkpoint-export code. All other modules and bindings must be inherited unchanged.
+
+No paid resources, new GPU jobs, Vercel deployments, native job submissions, checkpoint writes, authorization expansion or main merge. Gemini-specific client refresh and actual eligible submit remain distinct verification steps.

@@ -1,4 +1,4 @@
-import {cpuResearchContract,cpuResearchPolicy,executeCPUResearch} from './cpu-research-runtime.mjs';
+import {cpuResearchContract,cpuResearchPolicy,executeCPUResearch,validCPURequest} from './cpu-research-runtime.mjs';
 import {definition as standaloneDefinition} from './standalone.mjs';
 import {researchContract,researchPolicy,executeResearch,reconcileResearch,normalizeResearchEnvelope} from './research-runtime.mjs';
 import {bridgeStatus,dispatchDefinition,dispatchNotebook} from './interactive-notebook-bridge.mjs';
@@ -152,8 +152,28 @@ export async function checkpointConsent(header,cfg,authenticate,args={}){
  return {content:[{type:'text',text:JSON.stringify({scope_verified:true,execute_scope_preserved:true,file_access_attempted:false})}]};
 }
 
+// Explicit, read-only PREPARE for clients that otherwise see the generic GPU-oriented tool.
+const CPU_PREPARE_TOOL='vincent_general_cpu_prepare';
+const cpuPrepareDefinition=Object.freeze({
+ name:CPU_PREPARE_TOOL,
+ description:'Read-only admission for free Databricks CPU research (research-cpu-v1). No job creation, submission or compute. First review the immutable CPU notebook with vincent_general_review_file, dependencies=[], and obtain the successful exact owner-push Vincent reviewed research CI run. Pass its commit, notebook path, CI run ID and review digest. READY permits a later separately authorized submit via vincent_general_execute_job; HOLD or DENIED must not be bypassed.',
+ inputSchema:{type:'object',properties:{commit:{type:'string',pattern:'^[a-f0-9]{40}$'},path:{type:'string',pattern:'^notebooks/research/cpu_[A-Za-z0-9_-]+[.]py$',maxLength:240},ci_run:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER},digest:{type:'string',pattern:'^[a-f0-9]{64}$'}},required:['commit','path','ci_run','digest'],additionalProperties:false},
+ annotations:{readOnlyHint:true,idempotentHint:true,openWorldHint:true}
+});
+function cpuPrepareEnvelope(a){
+ if(!exact(a,['commit','path','ci_run','digest'])||typeof a.digest!=='string')return null;
+ const request={request_id:a.digest.slice(0,32),workload_id:'research-cpu-v1',timeout_seconds:0,parameters:{...a,action:'prepare'}};
+ return validCPURequest(request)?request:null;
+}
+const cpuClientGuidance=Object.freeze({
+ prepare_tool:CPU_PREPARE_TOOL,submit_tool:'vincent_general_execute_job',workload_id:'research-cpu-v1',timeout_seconds:0,
+ checkpoint_permission_claim_required_for_cpu_route:false,
+ generic_standing_policy_required_for_cpu_route:false,
+ review_dependencies:[],review_workflow:'.github/workflows/vincent-reviewed-research.yml',
+ instructions:'Use exact owner-reviewed CPU source, successful pinned push CI and review digest. PREPARE is read-only. Only submit with owner authorization after READY; use request_id=first 32 digest characters and action=submit with the same fields. Poll registered run status. Checkpoint custody stays in Databricks; checkpoint scope diagnostics do not establish file access. Provider quotas, lease and duplicate prevention remain enforced.'
+});
 const defs=[
- {name:'vincent_general_capabilities',description:'Read model-independent connector capabilities and monitoring configuration. No credentials or compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
+ {name:'vincent_general_capabilities',description:'Read separate CPU, GPU and generic standing workload capabilities. For free CPU use cpu_research_jobs and cpu_research_client; generic standing-policy and checkpoint permission-claim flags do not gate this reviewed CPU route. No credentials or compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
  {name:'vincent_general_registered_runs',description:'List administrator-registered run IDs. No compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
  {name:'vincent_general_run_status',description:'Read status, elapsed time and bounded final quality reports of an administrator-registered secondary workspace run. No compute.',inputSchema:{type:'object',properties:{run_id:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER}},required:['run_id'],additionalProperties:false},annotations:{readOnlyHint:true}}
 ];
@@ -195,7 +215,7 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   const rid=m.id;if(!(typeof rid==='string'||Number.isSafeInteger(rid)))return error(null,-32600,'Invalid Request');
   if(m.method==='initialize'){
    if(typeof m.params?.protocolVersion!=='string')return error(rid,-32602,'Invalid params');
-   return result(rid,{protocolVersion:PROTOCOLS.includes(m.params.protocolVersion)?m.params.protocolVersion:PROTOCOLS[0],capabilities:{tools:{}},serverInfo:{name:'vincent-general-mcp',version:'0.2.0'}});
+   return result(rid,{protocolVersion:PROTOCOLS.includes(m.params.protocolVersion)?m.params.protocolVersion:PROTOCOLS[0],capabilities:{tools:{}},serverInfo:{name:'vincent-general-mcp',version:'0.2.1'}});
   }
   if(m.method==='ping')return result(rid,{});
   const opts={verifyExecuteScope:async header=>authenticate(header,cfg,EXEC)};
@@ -221,12 +241,12 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   const probeDefs=connectionProbe?[{name:'vincent_general_connection_probe',description:'Verify scoped Databricks OAuth and read access to the previously authorized Qwen run; no compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}}]:[];
   const reviewDefs=env.VINCENT_GENERAL_SOURCE_REVIEW_POLICY?[fileReviewDefinition]:[];
   const standingDefs=standingFactory?[
-   {name:'vincent_general_workloads',description:'List standing-authorized reviewed workloads and allowed chat-supplied parameters.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
-   {name:'vincent_general_execute_job',description:'Use research-v1 with zero timeout and parameters action (prepare or submit), commit, path, ci_run, digest from review_file and optional prior_run_id. Use first 32 digest characters as request_id. Also supports standing workloads.',inputSchema:{type:'object',properties:{request_id:{type:'string',pattern:'^[a-f0-9]{32}$'},workload_id:{type:'string',maxLength:64},timeout_seconds:{type:'integer',anyOf:[{const:0},{minimum:600,maximum:43200}]},parameters:{type:'object',additionalProperties:{anyOf:[{type:'string'},{type:'number'}]},maxProperties:24}},required:['request_id','workload_id','timeout_seconds','parameters'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true,openWorldHint:true}}
+   {name:'vincent_general_workloads',description:'List reviewed free CPU research-cpu-v1, GPU research-v1 and any generic standing workloads separately. CPU research does not require the generic standing policy.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
+   {name:'vincent_general_execute_job',description:'For free CPU use workload_id=research-cpu-v1, timeout_seconds=0, parameters action=prepare or submit, commit, path, ci_run, digest from review_file (dependencies=[]), request_id=first 32 digest characters. Prefer the read-only vincent_general_cpu_prepare tool before submit. Only submit owner-reviewed exact source after READY. GPU research-v1 is separate and must not be selected for CPU work. Generic standing workloads remain supported.',inputSchema:{type:'object',properties:{request_id:{type:'string',pattern:'^[a-f0-9]{32}$'},workload_id:{type:'string',maxLength:64},timeout_seconds:{type:'integer',anyOf:[{const:0},{minimum:600,maximum:43200}]},parameters:{type:'object',additionalProperties:{anyOf:[{type:'string'},{type:'number'}]},maxProperties:24}},required:['request_id','workload_id','timeout_seconds','parameters'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true,openWorldHint:true}}
   ]:[];
   const checkpointAuthorized=env.VINCENT_CHECKPOINT_EXPORT_ENABLED==='true'&&await authenticate(req.headers.get('Authorization'),cfg,CHECKPOINT_SCOPE);
   const checkpointDefs=checkpointAuthorized?[{name:'vincent_general_checkpoint_probe',description:'Check the independently scoped private V9B export configuration and optionally verify manifest metadata. No compute, file content or credentials returned.',inputSchema:{type:'object',properties:{probe:{type:'boolean'}},additionalProperties:false},annotations:{readOnlyHint:true}}]:[];
-  if(m.method==='tools/list')return result(rid,{tools:[...defs,checkpointConsentDefinition,...checkpointDefs,...executionDefs,...probeDefs,...standingDefs,...reviewDefs,...(reviewedFactory?reviewedDefinitions:[]),preflightDefinition,submitPreflightDefinition,statusDefinition,dispatchDefinition,...(standaloneFactory?[standaloneDefinition]:[])]});
+  if(m.method==='tools/list')return result(rid,{tools:[...defs,checkpointConsentDefinition,...checkpointDefs,...executionDefs,...probeDefs,...standingDefs,...(cpuResearchEnabled?[cpuPrepareDefinition]:[]),...reviewDefs,...(reviewedFactory?reviewedDefinitions:[]),preflightDefinition,submitPreflightDefinition,statusDefinition,dispatchDefinition,...(standaloneFactory?[standaloneDefinition]:[])]});
   if(m.method!=='tools/call')return error(rid,-32601,'Method not found');
   const n=m.params?.name,a=m.params?.arguments??{};
   if(n===CHECKPOINT_CONSENT_TOOL)return result(rid,await checkpointConsent(req.headers.get('Authorization'),cfg,authenticate,a));
@@ -238,6 +258,13 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
     info.live_oauth_verified=h.status===200;info.live_file_read_verified=h.status===200;info.metadata_status=h.status;
    }
    return result(rid,content(info));
+  }
+  if(n===CPU_PREPARE_TOOL){
+   if(!cpuResearchEnabled||!await authenticate(req.headers.get('Authorization'),cfg,EXEC))return result(rid,content({status:'DENIED'}));
+   const request=cpuPrepareEnvelope(a);
+   if(!request)return error(rid,-32602,'Invalid CPU prepare arguments');
+   try{return result(rid,content(await executeCPUResearch(env,request,researchFactory(env))));}
+   catch{return result(rid,content({status:'HOLD_RECONCILE'}));}
   }
   // Clients with cached tool discovery can use the previous generic envelope.
   // Dispatch here before any Jobs runtime is invoked.
@@ -288,7 +315,7 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   if(n==='vincent_general_connection_probe'){
    try{return result(rid,content(await connectionProbe(env)));}catch{return result(rid,{isError:true,content:[{type:'text',text:'Databricks connection probe failed; verify OAuth and job visibility'}]});}
   }
-  if(n==='vincent_general_capabilities')return result(rid,content({model_independent:true,checkpoint_caller:await checkpointCallerStatus(req.headers.get('Authorization'),cfg,authenticate),standalone:await standaloneView(),research_jobs:researchEnabled?researchContract:null,cpu_research_jobs:cpuResearchEnabled?cpuResearchContract:null,workspace:'secondary',interactive_notebook:await readNotebookTelemetry(env),notebook_bridge:await bridgeStatus(env),owner_zero_timeout_supported:true,zero_timeout_policy_configured:!!env.VINCENT_GENERAL_ZERO_TIMEOUT_POLICY,execute_scope_verified:await authenticate(req.headers.get('Authorization'),cfg,EXEC),monitoring_configured:(monitorReady?monitorReady(env):credentialsConfigured(env)&&registeredRuns(env).length>0),execution_enabled:!!lifecycle||!!nativeFactory&&env.VINCENT_GENERAL_EXECUTION_ENABLED==='true',native_preflight_enabled:!!nativeFactory&&env.VINCENT_GENERAL_EXECUTION_ENABLED==='true',...(standingFactory?{authorization_mode:standingMode?'owner-standing-v1':'signed-plan',standing_policy_configured:!!standing}:{})}));
+  if(n==='vincent_general_capabilities')return result(rid,content({model_independent:true,checkpoint_caller:await checkpointCallerStatus(req.headers.get('Authorization'),cfg,authenticate),standalone:await standaloneView(),research_jobs:researchEnabled?researchContract:null,cpu_research_jobs:cpuResearchEnabled?cpuResearchContract:null,cpu_research_client:cpuResearchEnabled?cpuClientGuidance:null,workspace:'secondary',interactive_notebook:await readNotebookTelemetry(env),notebook_bridge:await bridgeStatus(env),owner_zero_timeout_supported:true,zero_timeout_policy_configured:!!env.VINCENT_GENERAL_ZERO_TIMEOUT_POLICY,execute_scope_verified:await authenticate(req.headers.get('Authorization'),cfg,EXEC),monitoring_configured:(monitorReady?monitorReady(env):credentialsConfigured(env)&&registeredRuns(env).length>0),execution_enabled:!!lifecycle||!!nativeFactory&&env.VINCENT_GENERAL_EXECUTION_ENABLED==='true',native_preflight_enabled:!!nativeFactory&&env.VINCENT_GENERAL_EXECUTION_ENABLED==='true',...(standingFactory?{authorization_mode:standingMode?'owner-standing-v1':'signed-plan',standing_policy_configured:!!standing}:{})}));
   if(n==='vincent_general_workloads')return result(rid,content({workloads:[...(standing?standing.listWorkloads():[]),...(researchEnabled?[researchContract]:[]),...(cpuResearchEnabled?[cpuResearchContract]:[])]}));
   if(n==='vincent_general_execute_job'){
    if(a.workload_id==='research-cpu-v1'){

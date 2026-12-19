@@ -1,3 +1,7 @@
+## Model-independent CPU client discovery repair — 2026-12-19 IST
+
+This isolated branch may update only the reviewed MCP discovery and read-only CPU PREPARE alias. All existing owner, exact source/CI, quotas, checkpoint, free-only and lease requirements are unchanged. See docs/research_intelligence/GEMINI_CPU_MCP_COMPAT.md. Do not deploy dormant checkpoint-export code or submit CPU workloads for connectivity testing.
+
 ## Owner-directed native diagnostic lane — 2026-12-19 IST
 
 Use separately reviewed native read-only diagnostics beside the existing proxy transfer path, never weaken qualification, free-only admission, checkpoint custody, single-job lease or immutable parent. Exact native curriculum run 1073412075936530 is already submitted; adopt/reconcile, never duplicate. Next actual 617M diagnostic must be the exact reviewed source in HANDOFF.md. No paid compute, GPU, production application deployment or promotion. Worker control-plane patch limited to the exact owner-approved native queue and monitor. Read main policy first.
