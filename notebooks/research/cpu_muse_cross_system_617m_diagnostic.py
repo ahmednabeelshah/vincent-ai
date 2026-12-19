@@ -37,11 +37,19 @@ STAGE_CODES = {
     "checkpoint_hash_and_restore": 4, "native_topology_inventory": 5,
     "adapter_binding_and_parity": 6,
     "checkpoint_rng_and_optimizer_custody_verification": 7,
+    "import_torch": 8, "import_expanded_fusion": 9,
+    "import_paired_checkpoint_eval": 10, "import_frontier_datasets": 11,
+    "import_cross_system_adapters": 12, "import_cross_system_config": 13,
+    "import_cross_system_integration": 14, "import_cross_system_validation": 15,
+    "import_vendor_learning_core_tasks": 16,
 }
 ERROR_CODES = {
     "FileNotFoundError": 1, "RuntimeError": 2, "ValueError": 3,
     "ImportError": 4, "AttributeError": 5, "KeyError": 6,
     "AssertionError": 7, "OSError": 8, "TypeError": 9,
+    "SystemExit": 10, "NameError": 11, "ModuleNotFoundError": 12,
+    "UnboundLocalError": 13, "SyntaxError": 14,
+    "NotImplementedError": 15, "PermissionError": 16,
 }
 
 def locate_root() -> Path:
@@ -103,20 +111,28 @@ def main() -> dict:
     if source["failures"]:
         raise RuntimeError("source pin failures: " + "; ".join(source["failures"]))
 
-    CURRENT_STAGE = "import_runtime_and_native_modules"
     sys.path.insert(0, str(root))
+    CURRENT_STAGE = "import_torch"
     import torch
     torch.set_num_threads(2)
     if torch.cuda.is_available():
         raise RuntimeError("CPU-only admission violated: CUDA is visible")
 
+    CURRENT_STAGE = "import_expanded_fusion"
     from vincent.neural_fusion.expanded_fusion import PeerBlockBank, restore_expanded_checkpoint
+    CURRENT_STAGE = "import_paired_checkpoint_eval"
     from vincent.neural_fusion.paired_checkpoint_eval import verified_checkpoint
+    CURRENT_STAGE = "import_frontier_datasets"
     from vincent.neural_fusion.frontier_datasets import candidates
+    CURRENT_STAGE = "import_cross_system_adapters"
     from vincent.cross_system.adapters import ClaudeAdapter, CodexAdapter, GeminiAdapter, adapter_status
+    CURRENT_STAGE = "import_cross_system_config"
     from vincent.cross_system.config import IntegrationConfig, Mechanism
+    CURRENT_STAGE = "import_cross_system_integration"
     from vincent.cross_system.integration import CrossSystemIntegrator
+    CURRENT_STAGE = "import_cross_system_validation"
     from vincent.cross_system.validation import ValidationFramework
+    CURRENT_STAGE = "import_vendor_learning_core_tasks"
     from vincent.cross_system.vendor.learning_core import tasks as learning_tasks
 
     CURRENT_STAGE = "checkpoint_mount_preflight"
