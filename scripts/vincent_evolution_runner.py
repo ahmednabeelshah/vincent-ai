@@ -17,7 +17,6 @@ FILE="research_state/public_evolution.json"
 ISSUE=17
 TITLE="Vincent public neural evolution — cumulative research evidence"
 MARKER="<!-- vincent-evolution:v3 -->"
-MAX_TRIALS=12
 CYCLE_SECONDS=360
 MAX_STATE=950000
 NATIVE_PARAMS=617426443
@@ -38,7 +37,7 @@ def validate(s):
     for k in ("total","accepted","run_number","run_trials","day_trials","work_steps","examples_seen","failures"):
         require(type(s[k]) is int and s[k]>=0,"state counters")
     require(s["accepted"]<=s["total"] and s["failures"]<=s["total"]
-            and s["run_trials"]<=MAX_TRIALS and len(s["batch"])<=50,"state bounds")
+            and len(s["batch"])<=50,"state bounds")
     require(sum(a["n"] for a in s["stats"].values())==s["total"]
             and set(s["stats"])<=set(ev.MUTATIONS),"state outcomes")
     require([r["sequence"] for r in s["batch"]]==list(range(s["total"]-len(s["batch"])+1,s["total"]+1)),
@@ -228,7 +227,7 @@ def main():
         s["champion"]=model.pack()
         store.save(s)
         print("BASELINE_PERSISTED",s["champion"]["sha256"],flush=True)
-    while s["run_trials"]<MAX_TRIALS and time.monotonic()+12<deadline:
+    while time.monotonic()+12<deadline:
         if not verify_issue(api):break
         serial=s["total"]+1
         op=ev.select(s["stats"],serial)
