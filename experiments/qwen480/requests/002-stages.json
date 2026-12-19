@@ -1,0 +1,8 @@
+{"id": "002-stages", "timeout_minutes": 150,
+ "steps": [
+  {"id": "002a-router", "stage": "router", "timeout_minutes": 30, "args": ["--workers", "4"]},
+  {"id": "002b-expert", "stage": "expert", "timeout_minutes": 30, "args": ["--workers", "4", "--layers", "0,31,61", "--experts-per-layer", "2"]},
+  {"id": "002c-layer", "stage": "layer", "timeout_minutes": 40, "args": ["--workers", "8", "--window", "8", "--cache-gb", "8", "--layers", "0,61", "--tokens", "4"]},
+  {"id": "002d-throughput", "stage": "throughput", "timeout_minutes": 20, "args": ["--stream-list", "4,8,16", "--groups", "16", "--cache-gb", "4"]},
+  {"id": "002e-full-first-token", "stage": "full", "timeout_minutes": 120, "args": ["--workers", "8", "--window", "8", "--cache-gb", "6", "--prompt", "def", "--new-tokens", "1", "--compare", "--checkpoint", "--keep-layer-rows"]}
+ ]}

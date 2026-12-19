@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CI driver: validates a committed request file, runs one stage, writes + posts a compact receipt."""
+"""CI driver: validates a committed request file, runs its steps, writes + posts compact receipts."""
 import hashlib
 import json
 import os
@@ -10,10 +10,11 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 NL = chr(10)
 FENCE = chr(96) * 3
-STAGES = {"retrieval", "router", "expert", "layer", "full"}
+STAGES = {"retrieval", "router", "expert", "layer", "full", "throughput"}
 FLAGS = {"--workers": 1, "--cache-gb": 1, "--window": 1, "--verify-double": 0, "--probe-expert": 1, "--fetch-big": 0,
          "--hash-shard": 1, "--layers": 1, "--experts-per-layer": 1, "--tokens": 1, "--prompt": 1, "--chat": 0,
-         "--new-tokens": 1, "--compare": 0, "--checkpoint": 0, "--deadline-minutes": 1, "--keep-layer-rows": 0}
+         "--new-tokens": 1, "--compare": 0, "--checkpoint": 0, "--deadline-minutes": 1, "--keep-layer-rows": 0,
+         "--stream-list": 1, "--groups": 1}
 
 
 def validate(req):
@@ -58,25 +59,24 @@ def post(issue, body):
     print("gh comment rc", r.returncode, r.stderr[-300:])
 
 
-def main():
-    req_path = sys.argv[1]
-    req = json.load(open(req_path))
-    extra = validate(req)
-    rid = req["id"]
+def run_step(step, parent):
+    extra = validate(step)
+    rid = step["id"]
     out = os.path.join(HERE, "receipts", f"{rid}.json")
     work = os.path.join(HERE, "work_q480")
-    cmd = [sys.executable, os.path.join(HERE, "run_stage.py"), "--stage", req["stage"], "--out", out, "--work", work] + extra
+    script = "stage_throughput.py" if step["stage"] == "throughput" else "run_stage.py"
+    cmd = [sys.executable, os.path.join(HERE, script), "--stage", step["stage"], "--out", out, "--work", work] + extra
     log_path = os.path.join(HERE, f"{rid}.log")
     t0 = time.time()
     with open(log_path, "w") as lf:
         try:
-            rc = subprocess.run(cmd, stdout=lf, stderr=subprocess.STDOUT, timeout=int(req.get("timeout_minutes", 60)) * 60).returncode
+            rc = subprocess.run(cmd, stdout=lf, stderr=subprocess.STDOUT, timeout=int(step.get("timeout_minutes", 60)) * 60).returncode
         except subprocess.TimeoutExpired:
             rc = 124
     tail = open(log_path).read()[-2500:]
     run_id = os.environ.get("GITHUB_RUN_ID", "local")
     sha = os.environ.get("GITHUB_SHA", "")
-    head = f"Q480 request `{rid}` stage `{req['stage']}` run {run_id} sha `{sha[:12]}` exit {rc} wall {round(time.time() - t0)}s"
+    head = f"Q480 request `{rid}` stage `{step['stage']}` run {run_id} sha `{sha[:12]}` exit {rc} wall {round(time.time() - t0)}s"
     if rc == 0 and os.path.exists(out):
         rec = json.load(open(out))
         body = head + NL + NL + FENCE + "json" + NL + json.dumps(compact(rec), indent=1, sort_keys=True) + NL + FENCE + NL
@@ -86,7 +86,23 @@ def main():
         open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(body[:900000])
     post(int(os.environ.get("RECEIPT_ISSUE", "19")), body)
     print(head)
-    sys.exit(0 if rc == 0 else 1)
+    return rc
+
+
+def main():
+    req = json.load(open(sys.argv[1]))
+    steps = req.get("steps") or [req]
+    for s in steps:
+        s.setdefault("timeout_minutes", req.get("timeout_minutes", 60))
+        validate(s)
+    worst = 0
+    for s in steps:
+        rc = run_step(s, req["id"])
+        if rc != 0:
+            worst = rc
+            if not req.get("continue_on_failure"):
+                break
+    sys.exit(0 if worst == 0 else 1)
 
 
 if __name__ == "__main__":
