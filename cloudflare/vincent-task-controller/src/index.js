@@ -38,7 +38,7 @@ async function event(db, taskId, actor, type, detail = {}) {
 async function visibleTask(db, agent, taskId) {
  const task = await db.prepare("SELECT * FROM tasks WHERE id=?").bind(taskId).first();
  if (!task) return null;
- if (agent.role !== "coordinator" && task.assigned_to !== agent.agent_id && task.created_by !== agent.agent_id && task.assigned_to !== null) return null;
+ if (agent.role !== "coordinator" && task.assigned_to !== agent.agent_id && task.created_by !== agent.agent_id && !(task.assigned_to === null && ["queued","blocked","rejected"].includes(task.status))) return null;
  return task;
 }
 async function callTool(name, args, agent, db) {
