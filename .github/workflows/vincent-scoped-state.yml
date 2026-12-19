@@ -2,7 +2,7 @@ name: Vincent scoped native continuation
 on:
   push:
     branches: [research/vincent-unified-autonomous-lab]
-    paths: ['experiments/vincent_unified/scoped_snapshot.py','experiments/vincent_unified/autonomous_*.py','tests/test_vans_scoped_snapshot.py','tests/test_vans_native_*.py','.github/workflows/vincent-scoped-state.yml']
+    paths: ['experiments/vincent_unified/scoped_snapshot.py','experiments/vincent_unified/autonomous_*.py','tests/test_vans_scoped_snapshot.py','tests/test_vans_native_*.py','tests/vans_native_acl_probe.py','.github/workflows/vincent-scoped-state.yml']
 permissions:
   contents: read
 concurrency:
@@ -44,3 +44,24 @@ jobs:
           if not unittest.TextTestRunner(verbosity=2).run(suites).wasSuccessful():
               raise SystemExit(1)
           PY
+      - name: Verify real Linux role access on disposable synthetic directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=$(sudo mktemp -d /var/lib/vincent-ci-acl.XXXXXX)
+          trap 'sudo rm -rf -- "$root"' EXIT
+          sudo chmod 755 "$root"
+          for item in worker:23001 verifier:23002 data_authority:23003 execution_authority:23004; do
+            role=${item%:*}
+            uid=${item#*:}
+            sudo install -d -m 700 -o "$uid" -g "$uid" "$root/$role"
+            if [ "$role" != worker ]; then
+              printf 'public synthetic\n' | sudo tee "$root/$role/synthetic.txt" >/dev/null
+              sudo chown "$uid:$uid" "$root/$role/synthetic.txt"
+              sudo chmod 600 "$root/$role/synthetic.txt"
+            fi
+          done
+          sudo install -m 644 experiments/vincent_unified/autonomous_host.py "$root/autonomous_host.py"
+          sudo install -m 644 tests/vans_native_acl_probe.py "$root/probe.py"
+          sudo setpriv --reuid=23001 --regid=23001 --clear-groups --no-new-privs /usr/bin/python3 -B "$root/probe.py" "$root"
+          sudo test -f "$root/worker/permitted.txt"

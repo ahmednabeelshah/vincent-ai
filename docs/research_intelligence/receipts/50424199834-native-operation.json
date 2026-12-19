@@ -1,0 +1,17 @@
+{
+  "source": "3a378b1c027e8d6e5974e7591653514899a9191b",
+  "run_id": 50424199834,
+  "job_id": 155581614946,
+  "conclusion": "success",
+  "tests": 19,
+  "scope": "public synthetic only",
+  "capsule": {
+    "bytes": 77912,
+    "snapshots": 2,
+    "exact_next_snapshot": true,
+    "complete": "COMPLETE",
+    "ticks": 6
+  },
+  "promotion_allowed": false,
+  "scientific_admission": false
+}
