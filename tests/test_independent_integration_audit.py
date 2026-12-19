@@ -163,3 +163,71 @@ def test_retired_notebook_rejects_even_authorized_env_without_private_reads(monk
     monkeypatch.setenv("MUSE_617M_DIAGNOSTIC_AUTHORIZED", "1")
     with pytest.raises(RuntimeError, match="AUDIT_HOLD"):
         module.native_diagnostic(Path("."), Path("/nonexistent-private-parent"))
+
+
+def _native_fixture(root):
+    import hashlib
+    from vincent.cross_system.native_parent_preflight import SCHEMA
+    data = {"model-00001.safetensors": b"fixture-only", "config.json": b"{}",
+            "model.safetensors.index.json": b"{}", "tokenizer.json": b"{}"}
+    digests = {}
+    for key, val in data.items():
+        (root / key).write_bytes(val)
+        digests[key] = hashlib.sha256(val).hexdigest()
+    manifest = {"schema": SCHEMA, "source_backbone": None,
+                "shard_sha256": {"model-00001.safetensors": digests["model-00001.safetensors"]},
+                "config_sha256": digests["config.json"],
+                "index_sha256": digests["model.safetensors.index.json"],
+                "tokenizer_file_sha256": digests["tokenizer.json"]}
+    raw = json.dumps(manifest).encode()
+    (root / "provenance_manifest.json").write_bytes(raw)
+    return hashlib.sha256(raw).hexdigest()
+
+
+def test_parent_preflight_requires_external_pin_and_rejects_symlinks(tmp_path):
+    from vincent.cross_system.native_parent_preflight import verify_native_parent
+    pin = _native_fixture(tmp_path)
+    proof = verify_native_parent(tmp_path, expected_manifest_sha256=pin)
+    assert proof["declared_members_verified"] == 4
+    assert proof["native_execution_receipt"] is False
+    assert proof["optimizer_rng_restored"] is False
+    with pytest.raises(ValueError, match="external parent"):
+        verify_native_parent(tmp_path, expected_manifest_sha256="0" * 64)
+    target = tmp_path / "config.json"
+    target.unlink()
+    other = tmp_path / "other"
+    other.write_bytes(b"{}")
+    target.symlink_to(other)
+    with pytest.raises((OSError, ValueError)):
+        verify_native_parent(tmp_path, expected_manifest_sha256=pin)
+
+
+def test_semantic_inventory_excludes_nonpersistent_cache_and_scales():
+    from vincent.cross_system.native_audit import audit_inventory
+    class Peer(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.repo = "fixture"
+            self.weight = torch.nn.Parameter(torch.ones(2))
+            self.register_buffer("w_q", torch.ones((2, 3), dtype=torch.int8))
+            self.register_buffer("w_scale", torch.ones(2))
+            self.register_buffer("rope_cos", torch.ones(10), persistent=False)
+            self.blocks = torch.nn.ModuleList([torch.nn.Identity()])
+    model = torch.nn.Module()
+    layer = torch.nn.Module()
+    layer.peers = torch.nn.ModuleList([Peer()])
+    model.layers = torch.nn.ModuleList([layer])
+    model.peer_ids = ["fixture"]
+    def reviewed_classifier_fixture(items):
+        assert items == {"layers.0.peers.0.weight": ("F32", (2,)),
+                         "layers.0.peers.0.w_q": ("I8", (2, 3)),
+                         "layers.0.peers.0.w_scale": ("F32", (2,))}
+        return dict(existing_float_elements=2, int8_neural_elements=6,
+                    frozen_float_coefficients=0, full_network_elements=8,
+                    quantization_scale_elements=2)
+    observed = audit_inventory(model, classifier=reviewed_classifier_fixture, strict=False)
+    assert observed["semantic_total"] == 8
+    assert observed["trainable"] == 2 and observed["expansion_blocks"] == 1
+    assert not observed["native_execution_receipt"]
+    with pytest.raises(ValueError, match="invariant"):
+        audit_inventory(model, classifier=reviewed_classifier_fixture)
