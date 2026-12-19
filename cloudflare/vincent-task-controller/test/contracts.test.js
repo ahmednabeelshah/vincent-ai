@@ -100,7 +100,7 @@ test("external smoke workflow uses a browser-like user agent and checks MCP init
 test("GitHub fallback documents its separation from the D1 ledger",()=> {
   const fallback=fs.readFileSync(new URL("../../../docs/VINCENT_TASK_CONTROLLER_GITHUB_FALLBACK.md",import.meta.url),"utf8");
   assert.match(fallback,/does not silently sync with the D1 task ledger/);
-  assert.match(fallback,/five-active-task limit manually/);
+  assert.match(fallback,/avoid assigning more than five active tasks across both queues combined/);
 });
 
 test("Auth0 validation binds issuer, subject, audience, client identity and token scopes",()=> {
