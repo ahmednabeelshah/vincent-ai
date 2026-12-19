@@ -1,0 +1,18 @@
+{
+  "source": "b771e07d6cec6e5f95c49cc7e1e999b49c315c96",
+  "run_id": 50424547832,
+  "job_id": 155582772500,
+  "review_run": 50424547810,
+  "conclusion": "success",
+  "tests_passed": 19,
+  "actual_os_acl_fixture": {
+    "worker_nonroot": true,
+    "no_new_privileges": true,
+    "distinct_uids": 4,
+    "authority_read_denials": 3,
+    "authority_write_denials": 3,
+    "public_synthetic": true,
+    "actual_private_identity_verified": false,
+    "scientific_admission": false
+  }
+}
