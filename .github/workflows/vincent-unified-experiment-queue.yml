@@ -1,7 +1,7 @@
 name: Vincent Unified continuous research
 on:
   push:
-    branches: [research/continuous-evolution-20261219, main]
+    branches: [research/continuous-evolution-20261219, research/uncapped-feedback-contracts-20261219, main]
     paths:
       - 'scripts/vincent_evolution.py'
       - 'scripts/vincent_evolution_runner.py'
