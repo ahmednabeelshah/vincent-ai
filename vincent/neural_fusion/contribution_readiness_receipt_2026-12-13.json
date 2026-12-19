@@ -1,0 +1,596 @@
+{
+  "status": "CONTRIBUTION_READINESS_LEDGER",
+  "models": [
+    {
+      "repo": "zai-org/GLM-5",
+      "revision": "c183ef8c61faee82855eca1ed9bb3a9a7ce3b0b2",
+      "license_declared": "mit",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V3.2",
+      "revision": "a7e62ac04ecb2c0a54d736dc46601c5606cf10a6",
+      "license_declared": "mit",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "moonshotai/Kimi-K2-Thinking",
+      "revision": "a51ccc050d73dab088bf7b0e2dd9b30ae85a4e55",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "openai/gpt-oss-120b",
+      "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
+      "license_declared": "apache-2.0",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "zai-org/GLM-4.7",
+      "revision": "602d01efcdd332c5238ca4bcede555defbe83eb7",
+      "license_declared": "mit",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V3.1",
+      "revision": "c0781d039fb7a1ba2abc4add0bdc293e92d2b8db",
+      "license_declared": "mit",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "revision": "ac9c66cc9b46af7306746a9250f23d47083d689e",
+      "license_declared": "apache-2.0",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+      "revision": "2dc98e2afe4face0e4ce40972a915c45368bd34a",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "zai-org/GLM-4.6",
+      "revision": "be72194883d968d7923a07e2f61681ea9a2826d1",
+      "license_declared": "mit",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+      "revision": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+      "license_declared": "apache-2.0",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "mistralai/Devstral-2-123B-Instruct-2512",
+      "revision": "9e1ea36ef022e0eeee598f0edbd27a54b8e09334",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.5",
+      "revision": "36f171c15db66576b4b40a4011eb77fe9ac770c2",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.1",
+      "revision": "369ab97103ad5fa93f79081d1733529520d408fa",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2",
+      "revision": "2a6104622dd83ee7e424e7d218736021a56745bd",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "moonshotai/Kimi-K2.5",
+      "revision": "94b44e57fb4797fde1c1872bed70aef3c93a07f6",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "mistralai/Mistral-Large-3-675B-Instruct-2512",
+      "revision": "51330c9da67945183568346369a07be224e5e1b0",
+      "license_declared": "apache-2.0",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "Qwen/Qwen3-VL-235B-A22B-Instruct",
+      "revision": "710c13861be6c466e66de3f484069440b8f31389",
+      "license_declared": "apache-2.0",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "moonshotai/Kimi-K3.1-Pro",
+      "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "moonshotai/Kimi-K3",
+      "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "zai-org/GLM-5.3",
+      "revision": "ba32f8c19c8738e2c57c71798c601d477a7bf844",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "revision": "08c8657f02291e11b6f6b63e0e16014f8e748518",
+      "license_declared": "mit",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "Amazon-FMR/Ergo-bf16",
+      "revision": "173c7520f36aca27fd694aeb5835c42b1a182827",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "mistralai/Mistral-Large-4-1T-A52B",
+      "revision": "6c0166e17ab8a3d504ff1553804abec9fb0993dc",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "reflection/Beam-1.0-501B-A23B",
+      "revision": "26ffcbfd40e0167180348f80658bc36f33fe9b10",
+      "license_declared": "apache-2.0",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+      "revision": "77df655d5e9f8362164ed14dd8b48f8bce657498",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M3.1-Flash",
+      "revision": "ce7f4df87d2e05262f5775f373dac4772f134041",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M3",
+      "revision": "8f11016727d9e05be3ca12d45ce8ad88ccb2bafe",
+      "license_declared": "other",
+      "source_documents_inspected": true,
+      "contribution_verified": false,
+      "outstanding": [
+        "pinned_terms_and_lineage_review",
+        "native_numeric_and_graph_alignment_or_verified_distillation",
+        "independent_acceptance"
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "repo": "Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "NO_PINNED_ACCESS",
+      "training_approved": false
+    },
+    {
+      "repo": "attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "CARD_UNAVAILABLE",
+      "training_approved": false
+    },
+    {
+      "repo": "open-thoughts/OpenThoughts3-1.2M",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/OpenMathReasoning",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/OpenCodeReasoning",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-220k",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "open-r1/Mixture-of-Thoughts",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/Nemotron-Post-Training-Dataset-v1",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-Raw",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "r0b0tlab/qwen3.8-max-glm5.2-kimi-k3-distillation",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "Manusagents/Omni-Frontier-Distillation-SFT-Cyber-security-Coding-dataset-collection-v2",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "SHSLabs/Omni-Frontier-Distillation-SFT-Cyber-Coding-Med-dataset-collection",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "Jackrong/DeepSeek-V4.1-Flash-Nemotron-Competitive-Coding-Distill",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "Jackrong/Agent-SWE-Traces-Qwen3.8-Flash",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "Jackrong/Qwen3.8-Flash-Next-Distill",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "MoreThought/Fable-5.1-Max-Reasoning-Filtered-10000x",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "GenueAI/Matrix2-FineTune",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "GenueAI/Matrix2-Pretrain-25k",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k2.6-glm-5.1",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "TheFinAI/Fino1_Reasoning_Path_FinQA_v2",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "TheFinAI/FinCoT",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "greghavens/glm-5.2-coding-and-debugging-traces",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "greghavens/kimi-k3-coding-and-debugging-traces",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "greghavens/fable-5-coding-and-debugging-traces",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "TeichAI/deepseek-v3.2-speciale-openr1-math-3k",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    },
+    {
+      "repo": "PrimeIntellect/NuminaMath-QwQ-CoT-5M",
+      "phases": [
+        1,
+        2
+      ],
+      "evidence_status": "PINNED_CARD_EVIDENCE",
+      "training_approved": false
+    }
+  ],
+  "pair_routes": 351,
+  "checkpoint_ready": false,
+  "training_performed": false,
+  "run_id": 49064870388
+}

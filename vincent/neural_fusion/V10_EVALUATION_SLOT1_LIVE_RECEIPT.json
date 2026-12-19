@@ -1,0 +1,123 @@
+{
+  "schema": "vincent-v10-evaluation-slot1-live-receipt-v1",
+  "source_commit": "b7006799d2ff00c1ef1abcc68debd0bcb98eca97",
+  "executor_commit": "2cf2b096a865e0b163f5e8b161875415d5353171",
+  "executor_ci_run": 49241050753,
+  "executor_tests_passed": 20,
+  "prior_run_id": 486702915634907,
+  "verified_training_steps": 1024,
+  "candidate_manifest": "482adcf4a2c7d661bea4b181df4b62d0df9288f9cffd938bd182b5c6335e3566",
+  "deployment": {
+    "id": "d9fbfa14-35ef-4fed-8846-99969f6f85bc",
+    "version": "a2500b7f-ce05-4a77-96c9-6ceec2bffaef",
+    "rollback_version": "84471f21-d8e5-4912-b982-6e2ac50a95d3",
+    "preserved_modules": 26,
+    "preserved_bindings": 54
+  },
+  "launch": {
+    "id": "v10-evaluation-slot1-b700679-01",
+    "end": "2026-12-14T08:08:03.123Z",
+    "output": {
+      "status": "SUBMITTED",
+      "job_id": 1124694869619994,
+      "run_id": 24405354338342,
+      "accelerator": "GPU_1xA10",
+      "settings_digest": "9a463b1bfa7dafb84c4494f328d77a2b7fbde8922c2b577f24fb5363b1cee784",
+      "registration": {
+        "status": "REGISTERED_V10_EVAL1",
+        "job_id": 1124694869619994,
+        "canonical_digest": "9a463b1bfa7dafb84c4494f328d77a2b7fbde8922c2b577f24fb5363b1cee784",
+        "created": true,
+        "source_commit": "b7006799d2ff00c1ef1abcc68debd0bcb98eca97",
+        "bundle_digest": "01d2e50d29324487ed9d4be1bc490607cf1496cb5bf44ebbd61446adde6535f8",
+        "accelerator": "GPU_1xA10",
+        "timeout_seconds": 1800,
+        "paid_compute": false
+      }
+    }
+  },
+  "latest_observation": {
+    "id": "v10-evaluation-slot1-24405354338342-status-02",
+    "end": "2026-12-14T08:44:13.963Z",
+    "output": {
+      "status": "REGISTERED_V10_EVAL1_RUN",
+      "run_id": 24405354338342,
+      "job_id": 1124694869619994,
+      "state": "TERMINATED",
+      "result": "SUCCESS",
+      "setup_duration_ms": 6000,
+      "execution_duration_ms": 1478000,
+      "run_duration_ms": 1484940,
+      "task_state": "TERMINATED",
+      "task_result": "SUCCESS",
+      "provider_message": "",
+      "journal_status": "TERMINAL",
+      "report": {
+        "status": "V10_STAGE_PAUSED",
+        "interrupted_stage": "ablate-blocks-0004",
+        "quality_acceptance": false,
+        "promotion_allowed": false,
+        "stage": "evaluate",
+        "slot": 1,
+        "source_identity": "86294418075cf781ce35993d480c4a94c2c99ed5bcc00d24ec89c9f7a759a562",
+        "progress_before": {
+          "records": 0,
+          "steps": 0
+        },
+        "progress_after": {
+          "records": 267,
+          "steps": 0
+        },
+        "candidate_manifest": "482adcf4a2c7d661bea4b181df4b62d0df9288f9cffd938bd182b5c6335e3566",
+        "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773"
+      },
+      "evaluation_verified": true,
+      "full_evaluation_complete": false,
+      "quality_accepted": false
+    }
+  },
+  "full_training_complete": true,
+  "full_evaluation_complete": false,
+  "quality_acceptance": null,
+  "promotion_allowed": false,
+  "terminal_observation": {
+    "id": "v10-evaluation-slot1-24405354338342-status-02",
+    "end": "2026-12-14T08:44:13.963Z",
+    "output": {
+      "status": "REGISTERED_V10_EVAL1_RUN",
+      "run_id": 24405354338342,
+      "job_id": 1124694869619994,
+      "state": "TERMINATED",
+      "result": "SUCCESS",
+      "setup_duration_ms": 6000,
+      "execution_duration_ms": 1478000,
+      "run_duration_ms": 1484940,
+      "task_state": "TERMINATED",
+      "task_result": "SUCCESS",
+      "provider_message": "",
+      "journal_status": "TERMINAL",
+      "report": {
+        "status": "V10_STAGE_PAUSED",
+        "interrupted_stage": "ablate-blocks-0004",
+        "quality_acceptance": false,
+        "promotion_allowed": false,
+        "stage": "evaluate",
+        "slot": 1,
+        "source_identity": "86294418075cf781ce35993d480c4a94c2c99ed5bcc00d24ec89c9f7a759a562",
+        "progress_before": {
+          "records": 0,
+          "steps": 0
+        },
+        "progress_after": {
+          "records": 267,
+          "steps": 0
+        },
+        "candidate_manifest": "482adcf4a2c7d661bea4b181df4b62d0df9288f9cffd938bd182b5c6335e3566",
+        "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773"
+      },
+      "evaluation_verified": true,
+      "full_evaluation_complete": false,
+      "quality_accepted": false
+    }
+  }
+}

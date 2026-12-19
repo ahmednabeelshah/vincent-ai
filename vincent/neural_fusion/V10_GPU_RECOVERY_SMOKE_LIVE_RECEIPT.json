@@ -1,0 +1,115 @@
+{
+  "schema": "vincent-v10-gpu-recovery-smoke-live-receipt-v1",
+  "source_commit": "fd1346c35bc36c0bfc93502bff7703b57c33e4d3",
+  "executor_commit": "7a7a3b45bc79bb595ccf93f111a22f3ac6e6e302",
+  "source_ci": {
+    "run_id": 49232893964,
+    "job_id": 151460784436,
+    "passed": 40,
+    "warnings": 1,
+    "conclusion": "success"
+  },
+  "executor_ci": {
+    "run_id": 49233208195,
+    "job_id": 151461783303,
+    "passed": 17,
+    "failed": 0,
+    "conclusion": "success"
+  },
+  "review_digest": "ba71e3bee7164e18ff2e3f54a48880971179570531cb001e57cf145b3f362656",
+  "deployment": {
+    "id": "9164ab8d-5947-4dea-aea8-3cf37ea5ac58",
+    "version": "4444dc19-3514-44da-be9f-c2f51ea1cd17",
+    "version_number": 62,
+    "rollback_version": "0f3a507a-48b0-4c95-a0fa-9d61f9c7fff2",
+    "preserved_modules": 26,
+    "preserved_bindings": 47,
+    "added_bindings": 2,
+    "runtime_and_handlers_preserved": true,
+    "not_deployed_version": "443b29df-0408-497b-96f4-2ffa1dbb3839"
+  },
+  "launch": {
+    "instance": "v10-gpu-recovery-smoke-fd1346c-01",
+    "completed_at": "2026-12-14T07:15:59.771Z",
+    "output": {
+      "status": "SUBMITTED",
+      "job_id": 671374001062646,
+      "run_id": 6389979356549,
+      "accelerator": "GPU_1xA10",
+      "settings_digest": "8763f39a91a047589121e4a5039c208e01d4d2d2aac0057fe34e9f14f70982ec",
+      "registration": {
+        "status": "REGISTERED_V10_SMOKE",
+        "job_id": 671374001062646,
+        "canonical_digest": "8763f39a91a047589121e4a5039c208e01d4d2d2aac0057fe34e9f14f70982ec",
+        "created": true,
+        "source_commit": "fd1346c35bc36c0bfc93502bff7703b57c33e4d3",
+        "bundle_digest": "ba71e3bee7164e18ff2e3f54a48880971179570531cb001e57cf145b3f362656",
+        "accelerator": "GPU_1xA10",
+        "timeout_seconds": 900,
+        "paid_compute": false
+      }
+    }
+  },
+  "status_observation": {
+    "instance": "v10-gpu-recovery-smoke-6389979356549-status-01",
+    "completed_at": "2026-12-14T07:16:16.183Z",
+    "output": {
+      "status": "REGISTERED_V10_SMOKE_RUN",
+      "run_id": 6389979356549,
+      "job_id": 671374001062646,
+      "state": "RUNNING",
+      "result": null,
+      "setup_duration_ms": 12000,
+      "execution_duration_ms": 0,
+      "run_duration_ms": 16533,
+      "task_state": "RUNNING",
+      "task_result": null,
+      "provider_message": "In run"
+    }
+  },
+  "smoke_passed": true,
+  "remote_quota_verified": false,
+  "full_staged_training_admitted": false,
+  "persistent_writes_planned": false,
+  "quality_acceptance": false,
+  "promotion_allowed": false,
+  "terminal_observation": {
+    "instance": "v10-gpu-recovery-smoke-6389979356549-status-02",
+    "completed_at": "2026-12-14T07:17:38.996Z",
+    "output": {
+      "status": "REGISTERED_V10_SMOKE_RUN",
+      "run_id": 6389979356549,
+      "job_id": 671374001062646,
+      "state": "TERMINATED",
+      "result": "SUCCESS",
+      "setup_duration_ms": 12000,
+      "execution_duration_ms": 80000,
+      "run_duration_ms": 93453,
+      "task_state": "TERMINATED",
+      "task_result": "SUCCESS",
+      "provider_message": "",
+      "journal_status": "TERMINAL",
+      "report": {
+        "status": "V10_GPU_RECOVERY_SMOKE_COMPLETED",
+        "gpu": "NVIDIA A10G",
+        "parent_manifest": "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661",
+        "peers": 27,
+        "resumed_steps": 2,
+        "total_optimizer_steps": 4,
+        "exact_resume_parity": true,
+        "snapshot_bytes": [
+          883527303,
+          883527431
+        ],
+        "peak_reserved_bytes": 5316280320,
+        "persistent_writes": false,
+        "remote_quota_verified": false,
+        "quality_acceptance": false,
+        "promotion_allowed": false,
+        "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773"
+      },
+      "smoke_report_verified": true,
+      "gpu_recovery_smoke_passed": true
+    }
+  }
+}

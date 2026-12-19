@@ -1,0 +1,122 @@
+{
+  "schema": "vincent-v10-readonly-recovery-receipt-v1",
+  "original_run_id": 590629722249448,
+  "diagnostic": {
+    "workflow": "vincent-native-all-peer-executor",
+    "instance": "v10-functional-590629722249448-diagnostic-01",
+    "completed_at": "2026-12-14T06:18:02.127Z",
+    "deployment": "3ea1da0a-e9f1-4b5d-8063-407d31d919cf",
+    "version": "81190ab5-f756-4bb6-bbd5-eccfe3d18414",
+    "source_commit": "99f29233dfe1adfe611b58730a08ec669319cc00",
+    "provider": {
+      "status": "REGISTERED_V10_FUNCTIONAL_RUN",
+      "run_id": 590629722249448,
+      "job_id": 274932945249274,
+      "state": "INTERNAL_ERROR",
+      "result": "TIMEDOUT",
+      "setup_duration_ms": 10000,
+      "execution_duration_ms": 1812000,
+      "run_duration_ms": 1823527,
+      "task_state": "TERMINATED",
+      "task_result": "TIMEDOUT",
+      "provider_message": "Run timed out",
+      "failure": {
+        "output_available": true,
+        "error_present": false,
+        "trace_present": false,
+        "logs_available": false,
+        "logs_truncated": false,
+        "notebook_result_present": false,
+        "notebook_result_truncated": false,
+        "error_code": null,
+        "stage_markers": [],
+        "trace_stage_hints": [],
+        "timeout_stage_verified": false,
+        "checkpoint_inspected": false
+      }
+    }
+  },
+  "readiness": {
+    "instance": "v10-resume-readiness-20261214-01",
+    "completed_at": "2026-12-14T06:19:04.236Z",
+    "status": "READY_FOR_PROVIDER_ADMISSION",
+    "billing_basis": "owner-enrolled provider Free Edition label; native quota enforcement",
+    "inventory_scope": "Vincent managed launch paths and runner-visible active inventory",
+    "remote_quota_verified": false,
+    "gpu_availability_verified": false,
+    "paid_compute": false
+  },
+  "inventory": {
+    "source_commit": "bc9109cdb91f201fa06323abdfefc88468cc5637",
+    "executor_commit": "b8ecbc9cb7ed304b8f25799821c5a59cb2d62971",
+    "review_commit": "035b72dcb370d7af51130205421b7dcdfe3af914",
+    "bundle_digest": "fb5d188b9a1b9c0a65934dece612cbceeeef674e9c1e69172782b1040ceca7e0",
+    "deployment": "40acb634-ca6a-41ca-b625-5600b8cb730c",
+    "version": "0f3a507a-48b0-4c95-a0fa-9d61f9c7fff2",
+    "rollback_version": "81190ab5-f756-4bb6-bbd5-eccfe3d18414",
+    "launch_instance": "v10-readonly-inventory-bc9109c-01",
+    "status_instance": "v10-readonly-inventory-568483349496871-status-02",
+    "completed_at": "2026-12-14T06:24:14.263Z",
+    "settings_digest": "5b7364f2dec38a9d73e1c12183ca58d6dee4c91cfe1b62371bbe506a9c1e20a0",
+    "provider": {
+      "status": "REGISTERED_V10_INVENTORY_RUN",
+      "run_id": 568483349496871,
+      "job_id": 554760236223563,
+      "state": "TERMINATED",
+      "result": "SUCCESS",
+      "setup_duration_ms": 9000,
+      "execution_duration_ms": 20000,
+      "run_duration_ms": 29967,
+      "task_state": "TERMINATED",
+      "task_result": "SUCCESS",
+      "provider_message": "",
+      "journal_status": "TERMINAL",
+      "report": {
+        "status": "V10_READONLY_INVENTORY_COMPLETED",
+        "read_only": true,
+        "training_performed": false,
+        "gpu_requested": false,
+        "original": {
+          "checkpoint_status": "ABSENT",
+          "report_present": false,
+          "report_matches_manifest": false,
+          "provider_run_bound": false
+        },
+        "continuation": {
+          "status": "ABSENT"
+        },
+        "mount_observation": {
+          "available_bytes": 1125899906842624,
+          "authoritative_remote_quota": false
+        },
+        "remote_storage_capacity_verified": false,
+        "capacity_note": "Mount stats are not a provider quota or backing object-store capacity guarantee.",
+        "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773"
+      },
+      "inventory_verified": true
+    }
+  },
+  "ci": {
+    "neural": {
+      "run": 49226178472,
+      "job": 151439026958,
+      "passed": 32,
+      "warnings": 1
+    },
+    "executor": {
+      "run": 49226318718,
+      "job": 151439472970,
+      "passed": 13,
+      "failed": 0
+    }
+  },
+  "decision": {
+    "new_gpu_submitted": false,
+    "remote_storage_capacity_verified": false,
+    "gpu_admission": "HOLD_STORAGE_CAPACITY",
+    "original_timeout_stage": "UNKNOWN",
+    "quality_acceptance": false,
+    "promotion_allowed": false,
+    "production_modified": false
+  }
+}

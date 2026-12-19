@@ -1,0 +1,67 @@
+{
+  "status": "REAL_GLM_NATIVE_EXPERT_FORWARD_BACKWARD_VERIFIED",
+  "layer": 3,
+  "expert": 1,
+  "sources": [
+    {
+      "repo": "zai-org/GLM-4.6",
+      "revision": "be72194883d968d7923a07e2f61681ea9a2826d1",
+      "config_sha256": "f713924a536ac1965d8af2a3144d3a0ce0acae94f0fbfd7407240cbafcb08c53",
+      "hidden_size": 5120,
+      "intermediate_size": 1536,
+      "weight_sha256": {
+        "gate_proj.weight": "098116738a0ad3f1bcd5628cdb1bad65aa473862a53229151cef5d3ffd70ad93",
+        "up_proj.weight": "076a41677fddca1fa00675350de37905ae81e7de0f05e809128cb5122194e840",
+        "down_proj.weight": "0d7ad35493ce2df7f32c0c5b3f905f11537e019eb8bdf25fec251a070ec49cb6"
+      },
+      "bytes_read": 47185920,
+      "native_class": "Glm4MoeMLP",
+      "torch": "2.8.0+cpu",
+      "transformers": "4.57.3",
+      "probe_rows": 22,
+      "forward_max_abs_error": 0,
+      "input_gradient_max_abs_error": 0,
+      "native_expert_mlp_parity": true
+    },
+    {
+      "repo": "zai-org/GLM-4.7",
+      "revision": "602d01efcdd332c5238ca4bcede555defbe83eb7",
+      "config_sha256": "f713924a536ac1965d8af2a3144d3a0ce0acae94f0fbfd7407240cbafcb08c53",
+      "hidden_size": 5120,
+      "intermediate_size": 1536,
+      "weight_sha256": {
+        "gate_proj.weight": "5df66bb0314c0b1191f6d1faacbe7ecfde2e14be0e9362e880f516dc899b428d",
+        "up_proj.weight": "17f3facaaf20904c27a39fba6dcab7d738c34bad2b5f472db93590e362cea90d",
+        "down_proj.weight": "0d2458459aae641a4cb1966386b844e1f5e1fbfa71c9de50c33955576340d818"
+      },
+      "bytes_read": 47185920,
+      "native_class": "Glm4MoeMLP",
+      "torch": "2.8.0+cpu",
+      "transformers": "4.57.3",
+      "probe_rows": 22,
+      "forward_max_abs_error": 0,
+      "input_gradient_max_abs_error": 0,
+      "native_expert_mlp_parity": true
+    }
+  ],
+  "forward_comparison": {
+    "cosine": 0.9955595713852591,
+    "relative_l2_vs_first": 0.09413554371673398,
+    "exact_equal": false
+  },
+  "gradient_comparison": {
+    "cosine": 0.9949618687607482,
+    "relative_l2_vs_first": 0.10026547879709666,
+    "exact_equal": false
+  },
+  "input_sha256": "bcd3a3e6403781961c1c6114f3c5a9aac5819349b480d3ca7a6f8f38cd6aa25b",
+  "prior_artifact_sha256": "c93c282cbfc62ca9efea2b2173c45c8b1fb5b6b8336a516e5b99208edf94f646",
+  "full_router_graph_verified": false,
+  "common_ancestry_verified": false,
+  "merge_approved": false,
+  "full_checkpoint_constructed": false,
+  "training_performed": false,
+  "run_id": 49084514813,
+  "job_id": 150986783063,
+  "source_commit": "b28918a7d2630e8966205b36f6fccfb8109c20ce"
+}

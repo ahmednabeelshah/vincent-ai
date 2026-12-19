@@ -1,0 +1,21 @@
+{
+  "status": "STRUCTURED_REFERENCE_SPLIT_REPAIRED",
+  "prior_sha256": "de12fa2bb561a5d7d753b5167fe18cbaac0ce2ebd53b90fd96dbf40376245a3c",
+  "output_sha256": "de12fa2bb561a5d7d753b5167fe18cbaac0ce2ebd53b90fd96dbf40376245a3c",
+  "counts": {
+    "retained": 30509
+  },
+  "coverage": {
+    "parameter_signature": 29990,
+    "trade_id": 510,
+    "timed_trade": 510,
+    "unstructured": 9
+  },
+  "heldout_parameter_signatures": 4718,
+  "heldout_trade_ids": 57,
+  "earliest_heldout_trade_created_ms": 1796533374783,
+  "heldout_unstructured_rows": 14,
+  "arbitrary_semantic_equivalence_verified": false,
+  "training_performed": false,
+  "run_id": 49066176392
+}

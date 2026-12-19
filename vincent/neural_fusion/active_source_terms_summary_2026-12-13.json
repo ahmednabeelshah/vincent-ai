@@ -1,0 +1,400 @@
+{
+  "status": "ALL_ACTIVE_PINNED_SOURCE_TERMS",
+  "sources": [
+    {
+      "repo": "zai-org/GLM-5",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "mit"
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V3.2",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "declared_license": "mit"
+    },
+    {
+      "repo": "moonshotai/Kimi-K2-Thinking",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "openai/gpt-oss-120b",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja",
+        "special_tokens_map.json"
+      ],
+      "declared_license": "apache-2.0"
+    },
+    {
+      "repo": "zai-org/GLM-4.7",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "mit"
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V3.1",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "declared_license": "mit"
+    },
+    {
+      "repo": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "declared_license": "apache-2.0"
+    },
+    {
+      "repo": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja",
+        "special_tokens_map.json"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "zai-org/GLM-4.6",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "mit"
+    },
+    {
+      "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "apache-2.0"
+    },
+    {
+      "repo": "mistralai/Devstral-2-123B-Instruct-2512",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "params.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.5",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.1",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "moonshotai/Kimi-K2.5",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "mistralai/Mistral-Large-3-675B-Instruct-2512",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "params.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja",
+        "special_tokens_map.json"
+      ],
+      "declared_license": "apache-2.0"
+    },
+    {
+      "repo": "Qwen/Qwen3-VL-235B-A22B-Instruct",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "declared_license": "apache-2.0"
+    },
+    {
+      "repo": "moonshotai/Kimi-K3.1-Pro",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer_config.json"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "moonshotai/Kimi-K3",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer_config.json"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "zai-org/GLM-5.3",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "mit"
+    },
+    {
+      "repo": "Amazon-FMR/Ergo-bf16",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer.model",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "mistralai/Mistral-Large-4-1T-A52B",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "params.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "reflection/Beam-1.0-501B-A23B",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja"
+      ],
+      "declared_license": "apache-2.0"
+    },
+    {
+      "repo": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja",
+        "special_tokens_map.json"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M3.1-Flash",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja",
+        "special_tokens_map.json"
+      ],
+      "declared_license": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M3",
+      "status": "PINNED_SOURCE_DOCUMENT_EVIDENCE",
+      "documents": [
+        "config.json",
+        "README.md",
+        "LICENSE"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "chat_template.jinja",
+        "special_tokens_map.json"
+      ],
+      "declared_license": "other"
+    }
+  ],
+  "run_id": 49064435577
+}

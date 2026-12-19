@@ -1,0 +1,757 @@
+{
+  "schema": "vincent-all-peer-cpu-receipt-v1",
+  "source_commit": "fbfd8319b74b0b55dc0d32f6df84817bd97fcdb3",
+  "run_id": 49184897485,
+  "job_id": 151306136155,
+  "conclusion": "success",
+  "regression_tests_passed": 11,
+  "report": {
+    "blocks_verified": 29,
+    "checkpoint_manifest_sha256": "52a8f26b4100340e054994256bfe2e6239ced4b0d02180d0c923f35ea3d9cdac",
+    "checkpoint_payload_bytes": 399560840,
+    "complete_sampled_expert_blocks": 9,
+    "decoded_elements": 237772800,
+    "details": [
+      {
+        "block": 0,
+        "gradient_norm": 0.003477654419839382,
+        "logit_delta": 0.067210353910923,
+        "repo": "MiniMaxAI/MiniMax-M3"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.004923961125314236,
+        "logit_delta": 0.08976636826992035,
+        "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.005020289681851864,
+        "logit_delta": 0.0815858393907547,
+        "repo": "deepseek-ai/DeepSeek-V3.2"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.0195884071290493,
+        "logit_delta": 0.11596180498600006,
+        "repo": "moonshotai/Kimi-K3"
+      },
+      {
+        "block": 1,
+        "gradient_norm": 0.006970576476305723,
+        "logit_delta": 0.11677412688732147,
+        "repo": "moonshotai/Kimi-K3"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.005682445131242275,
+        "logit_delta": 0.1446785032749176,
+        "repo": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.0031180218793451786,
+        "logit_delta": 0.07425128668546677,
+        "repo": "zai-org/GLM-5"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.0039237732999026775,
+        "logit_delta": 0.11061067134141922,
+        "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.00474789971485734,
+        "logit_delta": 0.11128434538841248,
+        "repo": "mistralai/Mistral-Large-4-1T-A52B"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.011621817946434021,
+        "logit_delta": 0.11363033950328827,
+        "repo": "MiniMaxAI/MiniMax-M2.5"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.006238600704818964,
+        "logit_delta": 0.1189829483628273,
+        "repo": "MiniMaxAI/MiniMax-M3.1-Flash"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.002925304463133216,
+        "logit_delta": 0.06748422235250473,
+        "repo": "Qwen/Qwen3-VL-235B-A22B-Instruct"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.004860973916947842,
+        "logit_delta": 0.0897379145026207,
+        "repo": "moonshotai/Kimi-K2-Thinking"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.014560236595571041,
+        "logit_delta": 0.09826844185590744,
+        "repo": "moonshotai/Kimi-K3.1-Pro"
+      },
+      {
+        "block": 1,
+        "gradient_norm": 0.006103175692260265,
+        "logit_delta": 0.08692542463541031,
+        "repo": "moonshotai/Kimi-K3.1-Pro"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.0029242713935673237,
+        "logit_delta": 0.08496550470590591,
+        "repo": "openai/gpt-oss-120b"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.004742697812616825,
+        "logit_delta": 0.10460271686315536,
+        "repo": "zai-org/GLM-5.3"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.0027307907585054636,
+        "logit_delta": 0.05689181014895439,
+        "repo": "mistralai/Devstral-2-123B-Instruct-2512"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.005461751017719507,
+        "logit_delta": 0.07889784127473831,
+        "repo": "MiniMaxAI/MiniMax-M2"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.017792608588933945,
+        "logit_delta": 0.14123587310314178,
+        "repo": "zai-org/GLM-4.6"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.002861343789845705,
+        "logit_delta": 0.07425478100776672,
+        "repo": "Qwen/Qwen3-235B-A22B-Instruct-2507"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.004915940575301647,
+        "logit_delta": 0.09332320094108582,
+        "repo": "deepseek-ai/DeepSeek-V3.1"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.003043346107006073,
+        "logit_delta": 0.07658318430185318,
+        "repo": "moonshotai/Kimi-K2.5"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.002201790688559413,
+        "logit_delta": 0.06979666650295258,
+        "repo": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.002751194639131427,
+        "logit_delta": 0.0791621208190918,
+        "repo": "reflection/Beam-1.0-501B-A23B"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.0031148833222687244,
+        "logit_delta": 0.05304310470819473,
+        "repo": "Amazon-FMR/Ergo-bf16"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.0028792251832783222,
+        "logit_delta": 0.0743231251835823,
+        "repo": "mistralai/Mistral-Large-3-675B-Instruct-2512"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.004636249504983425,
+        "logit_delta": 0.07817396521568298,
+        "repo": "MiniMaxAI/MiniMax-M2.1"
+      },
+      {
+        "block": 0,
+        "gradient_norm": 0.01224686298519373,
+        "logit_delta": 0.10413623601198196,
+        "repo": "zai-org/GLM-4.7"
+      }
+    ],
+    "full_fusion": false,
+    "generated_tokens": 4,
+    "new_blocks": 29,
+    "parent_parity": true,
+    "peers": 27,
+    "peers_expanded": 27,
+    "projection_slices": 20,
+    "promoted": false,
+    "quality_acceptance": false,
+    "reload_exact": true,
+    "scope": "real all-27 source sampled graph; not trained private V3 parent",
+    "source_evidence": [
+      {
+        "block_id": "layer-1-expert-0",
+        "decoded_elements": 33030144,
+        "kind": "kimi_situ_expert",
+        "prior_hashes_verified": true,
+        "repo": "moonshotai/Kimi-K3",
+        "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+        "scope": "latent expert core",
+        "source_hashes": {
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_packed": "7ce56d721eea1dbc61d9bfa03b882cd3f79495b3d12e738fa6289505e88b97cf",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_scale": "2711ff31127e735bc382aa4993242eaef2f49301d3f8461c9fa9844f1701d394",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_packed": "f4dbcdbb0f7d2d024ef7214b7b2d2a40d71de1a68072338e8488a455341180ad",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_scale": "525101a1b9d83ade0916b324d83b8aa3623061af7d2f6a88f661f048d7fcb5e6",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_packed": "405f4a03860b03a379f7a75c2c0caacbc6139437f288aa76c171393ee49e4ab8",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_scale": "7fdf3a03ac6cd1a289f898191beb4d9c5334f168c95507a1f569cf2c8a3f0bdb"
+        }
+      },
+      {
+        "block_id": "layer-92-expert-0",
+        "decoded_elements": 33030144,
+        "kind": "kimi_situ_expert",
+        "prior_hashes_verified": true,
+        "repo": "moonshotai/Kimi-K3",
+        "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+        "scope": "latent expert core",
+        "source_hashes": {
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_packed": "1c1bfa90a5bd92ea2192a6ab76f02f617c25d478e7d5f00047edfcdf0334f7f5",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_scale": "0a502a0930107ec60778c5d2a5081158e15bd33b970f4baecd2c283a4bd099ae",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_packed": "bda3d5631981d25f30409dda4dfcc68b2b58e4b3de086a9056195823997438da",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_scale": "5d4784b749ac4db797b4f721ffa15eceb957b57acd31c85ef82e1abe24ca57c3",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_packed": "992f3f0c6663bd1c7962c4613201049f9c05e62d9adf9bebf344c39304ea96b6",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_scale": "de39a9f45d6384df7ce2c03fb0ffe74c0e0bc8064d6e23a70cea3148ad2b36c8"
+        }
+      },
+      {
+        "block_id": "layer-1-expert-0",
+        "decoded_elements": 33030144,
+        "kind": "kimi_situ_expert",
+        "prior_hashes_verified": true,
+        "repo": "moonshotai/Kimi-K3.1-Pro",
+        "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+        "scope": "latent expert core",
+        "source_hashes": {
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_packed": "18868b221a89c81e795e9c44474cd11700f12fd3e2236c635652a482e8ea1782",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_scale": "b3c8cdbcba0f537334efda479cdc15479f0f8c2e089ab3b9c6c499721ace2a57",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_packed": "3f334073724f0978b5136a2edbe7176480164b1a1f919ff01854bce4bfc02307",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_scale": "29c9401dda0fb369043b157f5043600ea268ea3c7565165b9640bd1c053490e1",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_packed": "06b878d184b9c8f73575db7edf8c9b09eee5cab79dbc7ccd1cb6f25d4eb609d7",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_scale": "6e618753c13f1fe862eabdcbe40884a130f7ccb1db8e84c2302eca5c1849e270"
+        }
+      },
+      {
+        "block_id": "layer-92-expert-0",
+        "decoded_elements": 33030144,
+        "kind": "kimi_situ_expert",
+        "prior_hashes_verified": true,
+        "repo": "moonshotai/Kimi-K3.1-Pro",
+        "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+        "scope": "latent expert core",
+        "source_hashes": {
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_packed": "68236f03e248f8b101867f88e07932623761ccb2b9abdd1aeb4ddedde45fe86f",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_scale": "85dbeb934b3cd4fee2105ff65a6b214a19adbfe4ee961ab51a48dd40ce2f4f5d",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_packed": "bcebe4af5f84acc2e61f7023a671f45602e6fb9df7201bea1b5c5b94df7315e2",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_scale": "975d30cfa070f00ba5f9931f0490a582f9f7ddb7be15de9f90bd65713181d1b2",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_packed": "152f59eb878ae530b1267680d8b9e53087b270824493a97987b4a6853ead6702",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_scale": "98769d57b5af45a6981252756a88dd0ce48220233278cbdbac6ba30c46ff2843"
+        }
+      },
+      {
+        "decoded_elements": 1048576,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "a0372a5161ae1f697781d7ce2ec626e52434bb43b443dd0f9a11e89852f17a0e",
+        "index_sha256": "ce43e8f166b41ed4f1041370f9ba438e78a3b460d2ba9928587f181ad758436e",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "Amazon-FMR/Ergo-bf16",
+        "revision": "173c7520f36aca27fd694aeb5835c42b1a182827",
+        "row_count": 128,
+        "row_start": 1668,
+        "sha256": "ad3b463f05e1082ded9b26197e8a6c01c803f53d17b3bb1b0e21bdad7386fe1f",
+        "shard": "model-00026-of-00065.safetensors",
+        "slot": "layers.24.attention.wo.weight",
+        "source_bytes": 2097152,
+        "source_shape": [
+          8192,
+          8192
+        ]
+      },
+      {
+        "decoded_elements": 14155776,
+        "kind": "swiglu_expert",
+        "prior_hashes_verified": true,
+        "repo": "MiniMaxAI/MiniMax-M2",
+        "revision": "2a6104622dd83ee7e424e7d218736021a56745bd",
+        "source_bytes": 14159232,
+        "source_hashes": {
+          "model.layers.61.block_sparse_moe.experts.1.w1.weight": "6337a87f79f33b1af564e534701abbbe2ac8112a1083f2d8fa9bdc13105b1047",
+          "model.layers.61.block_sparse_moe.experts.1.w1.weight_scale_inv": "e8c9d38117ef7d1ebcb11f3aab5d302ec483a5c4c1f6fa79043135852cbdd4e5",
+          "model.layers.61.block_sparse_moe.experts.1.w2.weight": "8b7887e5aa9221f9fc03ead045d3ca36284d97d74b264560c354ce9e91455afe",
+          "model.layers.61.block_sparse_moe.experts.1.w2.weight_scale_inv": "2f7dd34ba48b3921c8cb4559e84fc2b255fa9afabd0b145eaf00efa40164cf91",
+          "model.layers.61.block_sparse_moe.experts.1.w3.weight": "831013342d382aab458dcc242678c744480f203a89825ce2edf1cff79e9624a6",
+          "model.layers.61.block_sparse_moe.experts.1.w3.weight_scale_inv": "c188bd36ca5c2ef61a3991095c7cf4675a594336975e3db4f5955837307395c4"
+        }
+      },
+      {
+        "decoded_elements": 14155776,
+        "kind": "swiglu_expert",
+        "prior_hashes_verified": true,
+        "repo": "MiniMaxAI/MiniMax-M2.1",
+        "revision": "369ab97103ad5fa93f79081d1733529520d408fa",
+        "source_bytes": 14159232,
+        "source_hashes": {
+          "model.layers.61.block_sparse_moe.experts.1.w1.weight": "8dd62462939e813cf2709c3411ef33b4723e0042c75c8fcd2a27230665256d12",
+          "model.layers.61.block_sparse_moe.experts.1.w1.weight_scale_inv": "554788ef4faccc41fe4936904f9438538f2f11776d9f611de588e612786072aa",
+          "model.layers.61.block_sparse_moe.experts.1.w2.weight": "55cba67fd7f6e4edaead436ed32d133ba4d99f01de45aa7c2ed9386583d83341",
+          "model.layers.61.block_sparse_moe.experts.1.w2.weight_scale_inv": "19cb0ec0555251ad3fc6e310bb1e012c3dcbe2c5f2c8fc77ccd8647ad34e8f19",
+          "model.layers.61.block_sparse_moe.experts.1.w3.weight": "043b0a4ff4a335a1950fdecb3110a1b97f02be41cc1f271bdfb577f7f4071b3e",
+          "model.layers.61.block_sparse_moe.experts.1.w3.weight_scale_inv": "d6a828ddd2af17021a26f7ba0cc668a473cbff4ced1414b30186532696b3cd02"
+        }
+      },
+      {
+        "decoded_elements": 14155776,
+        "kind": "swiglu_expert",
+        "prior_hashes_verified": true,
+        "repo": "MiniMaxAI/MiniMax-M2.5",
+        "revision": "36f171c15db66576b4b40a4011eb77fe9ac770c2",
+        "source_bytes": 14159232,
+        "source_hashes": {
+          "model.layers.61.block_sparse_moe.experts.1.w1.weight": "76a91d252e1dfbae6b20e625a39a3aa6ea8e5cf1e60d199c65cea123b0a121ec",
+          "model.layers.61.block_sparse_moe.experts.1.w1.weight_scale_inv": "4962b78be505e63d3942d0be24a242bc5352ad621f9ba1a954a72a2de3ca5e2e",
+          "model.layers.61.block_sparse_moe.experts.1.w2.weight": "0a236688c26ab7ab9efc2066b5d94cb9da35834f964d30206e07c60983a06c5d",
+          "model.layers.61.block_sparse_moe.experts.1.w2.weight_scale_inv": "e2f27399b9c75428382c0d0291defe71a921a7fca215cfd403d4f58db1e1a455",
+          "model.layers.61.block_sparse_moe.experts.1.w3.weight": "759c7e8d8d2dff0b832cd36a9db462d12692d1de6bb386b4e403d250f8652ba0",
+          "model.layers.61.block_sparse_moe.experts.1.w3.weight_scale_inv": "def6076b6f80a8af320fefc1f15b600f50500efd3c4276ab180b4a54910f9c0b"
+        }
+      },
+      {
+        "decoded_elements": 786432,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "05b253d4de751a0380374c1ef95360d95eac95af53a6ca200ee7cbde01ecbe72",
+        "index_sha256": "54dbde502126d07f6999077437a06b5df1f71e317518956d0aad1c8197df524e",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "MiniMaxAI/MiniMax-M3",
+        "revision": "8f11016727d9e05be3ca12d45ce8ad88ccb2bafe",
+        "row_count": 128,
+        "row_start": 13,
+        "sha256": "444eb3e24552cfa42af72ef68dd481141ef77704d26a96daf0703deea4035046",
+        "shard": "model-00024-of-00059.safetensors",
+        "slot": "language_model.model.layers.24.self_attn.k_proj.weight",
+        "source_bytes": 1572864,
+        "source_shape": [
+          512,
+          6144
+        ]
+      },
+      {
+        "decoded_elements": 786432,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "210187d1a95e66319ed97ee9c1b9b01f89bf4a438803048157bfb76d0fc7077f",
+        "index_sha256": "55adcfd75b3433b98a9a045c26386776c179bddeed7eb86c40b73187d218abf1",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "MiniMaxAI/MiniMax-M3.1-Flash",
+        "revision": "ce7f4df87d2e05262f5775f373dac4772f134041",
+        "row_count": 128,
+        "row_start": 15075,
+        "sha256": "f3c1d64d3897c8f96935b40cb02e3596986eef882e45c74d416fd408dc8acf37",
+        "shard": "model-00001-of-00048.safetensors",
+        "slot": "language_model.lm_head.weight",
+        "source_bytes": 1572864,
+        "source_shape": [
+          200064,
+          6144
+        ]
+      },
+      {
+        "decoded_elements": 524288,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "f1e1e6dae18462f3b00a5ac9472d78bdf4162e548f2f5c25042f2111004b6847",
+        "index_sha256": "821d06bca7fdd15b787dfd5ac169815ecaf0fa0b6952e143fff472df26072f03",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+        "revision": "ac9c66cc9b46af7306746a9250f23d47083d689e",
+        "row_count": 128,
+        "row_start": 196,
+        "sha256": "32c123e47bcf7174a2a22054bdb6a9a135a7b7b3414ebe0b5e9967271b635c04",
+        "shard": "model-00031-of-00118.safetensors",
+        "slot": "model.layers.24.self_attn.k_proj.weight",
+        "source_bytes": 1048576,
+        "source_shape": [
+          512,
+          4096
+        ]
+      },
+      {
+        "decoded_elements": 786432,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "545a537576a45b360af86b321c3202484f00187bd7f6524a824239717373b02c",
+        "index_sha256": "13a255a76fee790512c2bad6ae84eefc0fa637cd7518358cb6f6fca69f4b39f0",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+        "revision": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+        "row_count": 128,
+        "row_start": 792,
+        "sha256": "60cc47475e6cbf6bde554e02583775415796d210afa152f7b5fe28a6e03e057a",
+        "shard": "model-00094-of-00241.safetensors",
+        "slot": "model.layers.24.self_attn.k_proj.weight",
+        "source_bytes": 1572864,
+        "source_shape": [
+          1024,
+          6144
+        ]
+      },
+      {
+        "decoded_elements": 524288,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "d46f41100cd92c1117e4b6d4f96d81dc0a8db7a10239818a47abd3d54b4e40ea",
+        "index_sha256": "7e704f7956f5ab8c9f195b96814e6de08ba8061f0cc0223589239dec453d4a97",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "Qwen/Qwen3-VL-235B-A22B-Instruct",
+        "revision": "710c13861be6c466e66de3f484069440b8f31389",
+        "row_count": 128,
+        "row_start": 98,
+        "sha256": "83faedc13a9f813d16e186eb2f94632b8171b017095de1419610d1fa3bf4ee6d",
+        "shard": "model-00025-of-00096.safetensors",
+        "slot": "model.language_model.layers.24.self_attn.k_proj.weight",
+        "source_bytes": 1048576,
+        "source_shape": [
+          512,
+          4096
+        ]
+      },
+      {
+        "decoded_elements": 917504,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "d665601f3cf688d5e7f03566be83f2e4d6747f0d4764d6487fa53ef136b69045",
+        "index_sha256": "a2c5d238ab1e8301a117336e9797e0d3551cb8f6dc9dc787318b23d8f54c9248",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "deepseek-ai/DeepSeek-V3.1",
+        "revision": "c0781d039fb7a1ba2abc4add0bdc293e92d2b8db",
+        "row_count": 128,
+        "row_start": 44870,
+        "sha256": "ae135869ce5ec7a10ba4e59b4724c681cc6a9a5a8e48ae66c098c3e3eea0f1d5",
+        "shard": "model-00160-of-000163.safetensors",
+        "slot": "lm_head.weight",
+        "source_bytes": 1835008,
+        "source_shape": [
+          129280,
+          7168
+        ]
+      },
+      {
+        "decoded_elements": 917504,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "8b96e98dbb9537e357a8413e1d5b9a264194e45b1cbf012cc30b682f834544a7",
+        "index_sha256": "2a150b2af4aba7b037edc9fdba70f3b41abf758ee926279e7701d954298f9884",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "deepseek-ai/DeepSeek-V3.2",
+        "revision": "a7e62ac04ecb2c0a54d736dc46601c5606cf10a6",
+        "row_count": 128,
+        "row_start": 44870,
+        "sha256": "68b33714b9b3573e044c66e97696e79d399389640cfa0d1f3b80ddd199b20f20",
+        "shard": "model-00160-of-000163.safetensors",
+        "slot": "lm_head.weight",
+        "source_bytes": 1835008,
+        "source_shape": [
+          129280,
+          7168
+        ]
+      },
+      {
+        "decoded_elements": 163840,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "babf9e26761c97df06490e96368e40e3cc916770abe2afffa9b3a45a5734742b",
+        "index_sha256": "74b0686a3d2891980d5e303251b075a3bccae2c2ff650747db2620a649b98fa8",
+        "kind": "linear_projection_slice",
+        "quant_format": "FP8_E4M3_UE8M0_BLOCK32_REFERENCE_DECODED",
+        "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        "revision": "08c8657f02291e11b6f6b63e0e16014f8e748518",
+        "row_count": 128,
+        "row_start": 2112,
+        "scale_header_sha256": "babf9e26761c97df06490e96368e40e3cc916770abe2afffa9b3a45a5734742b",
+        "scale_row_count": 4,
+        "scale_row_start": 66,
+        "scale_sha256": "3788cdd9eb6661cb02fd2b58505ef8e400f7cbf5943ce2c862de6b346d2ddce5",
+        "scale_shard": "model-00027-of-00048.safetensors",
+        "scale_slot": "layers.24.attn.indexer.wq_b.scale",
+        "sha256": "d3c9d97d438908ba27e0d28f77e9faa8713fdc14428cc52e76ec2ae6c3c00708",
+        "shard": "model-00027-of-00048.safetensors",
+        "slot": "layers.24.attn.indexer.wq_b.weight",
+        "source_bytes": 164000,
+        "source_shape": [
+          4096,
+          1280
+        ]
+      },
+      {
+        "decoded_elements": 1572864,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "637d66953bd00feb7dfdc7c273e585a1aaec1da52781252241d72fd87b598cab",
+        "index_sha256": "abcf51bfb443ade1dd1e99191241f2b97b9fa07d92790bff2772432d51aa17f9",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "mistralai/Devstral-2-123B-Instruct-2512",
+        "revision": "9e1ea36ef022e0eeee598f0edbd27a54b8e09334",
+        "row_count": 128,
+        "row_start": 40220,
+        "sha256": "e8b604e23c4953505b42b02243442c4c715f6c11c475f49eef87a58fa2e8f6d2",
+        "shard": "model-00027-of-00027.safetensors",
+        "slot": "lm_head.weight",
+        "source_bytes": 3145728,
+        "source_shape": [
+          131072,
+          12288
+        ]
+      },
+      {
+        "decoded_elements": 917504,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "4e5dbdb0f3dfeeaa42338c415417e38fb10e97a211aae42750a7573b34d9cb3f",
+        "index_sha256": "8b16310a0bee88728775f94929fa441a552bdb8dc667a5dfe7f46b4004f9aae9",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "mistralai/Mistral-Large-3-675B-Instruct-2512",
+        "revision": "51330c9da67945183568346369a07be224e5e1b0",
+        "row_count": 128,
+        "row_start": 29872,
+        "sha256": "bfd6e64335e7c89ff62ff56ec434fba97b8ab9bc2077d4e5bc9d294ec14446e0",
+        "shard": "consolidated-00272-of-00272.safetensors",
+        "slot": "output.weight",
+        "source_bytes": 1835008,
+        "source_shape": [
+          131072,
+          7168
+        ]
+      },
+      {
+        "decoded_elements": 786432,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "55a01cad409aa3047e170402d3c023acd4a3057b114f97ee6ce9cf270ae67704",
+        "index_sha256": "dda188a5487ea7eaf23d71c8eee21d83cf1c88b3558a8198e00a5a1507d62b70",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "mistralai/Mistral-Large-4-1T-A52B",
+        "revision": "6c0166e17ab8a3d504ff1553804abec9fb0993dc",
+        "row_count": 128,
+        "row_start": 0,
+        "sha256": "a5f8c256ce78d1674b0ce063cc4d8bcab08953f823effd07601a3348803f203b",
+        "shard": "consolidated-00053-of-00054.safetensors",
+        "slot": "layers.24.attention.indexer.wk.weight",
+        "source_bytes": 1572864,
+        "source_shape": [
+          128,
+          6144
+        ]
+      },
+      {
+        "decoded_elements": 917504,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "64e5b4cd52887769727aba4af3e97d954b8931ad7e1bda79fda21c982454ad97",
+        "index_sha256": "499d8a33d52eac30f368b9dce6dea929fa140e48d66227a0f52d20035f99122a",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "moonshotai/Kimi-K2-Thinking",
+        "revision": "a51ccc050d73dab088bf7b0e2dd9b30ae85a4e55",
+        "row_count": 128,
+        "row_start": 198,
+        "sha256": "d6bb019b1fff413d37e1c1c5544d658a2be801a27132924a38c79b248c6b1d74",
+        "shard": "model-00025-of-000062.safetensors",
+        "slot": "model.layers.24.self_attn.kv_a_proj_with_mqa.weight",
+        "source_bytes": 1835008,
+        "source_shape": [
+          576,
+          7168
+        ]
+      },
+      {
+        "decoded_elements": 917504,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "3b0856ee3eade0de0b3ec1783ed739356e70a488bd6bd568045d125911a3dcb5",
+        "index_sha256": "bdba19b127c4d1dc57dc3b6f3366c10739c7e7f13baf3f5424b556469a4dbc1b",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "moonshotai/Kimi-K2.5",
+        "revision": "94b44e57fb4797fde1c1872bed70aef3c93a07f6",
+        "row_count": 128,
+        "row_start": 375,
+        "sha256": "404697d2eca3d445717e0a028a679cb27c6f1f05ff0e422b92799ef9d5ccaadf",
+        "shard": "model-00025-of-000064.safetensors",
+        "slot": "language_model.model.layers.24.self_attn.kv_a_proj_with_mqa.weight",
+        "source_bytes": 1835008,
+        "source_shape": [
+          576,
+          7168
+        ]
+      },
+      {
+        "decoded_elements": 524288,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "596444692a48bc770f64ad206fae319d9fc9978700a5c43332d2c0078fe07399",
+        "index_sha256": "42ddaa271a5e40d3614760750f8bcd4d982b34361d6f3c519d3e840e17d038b0",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+        "revision": "2dc98e2afe4face0e4ce40972a915c45368bd34a",
+        "row_count": 128,
+        "row_start": 2033,
+        "sha256": "6c5c06c52b61eeb0e1a5590e97bfbc9eb6eb278eead953327b2f441d48f60ba9",
+        "shard": "model-00014-of-00050.safetensors",
+        "slot": "backbone.layers.24.mixer.in_proj.weight",
+        "source_bytes": 1048576,
+        "source_shape": [
+          18560,
+          4096
+        ]
+      },
+      {
+        "decoded_elements": 1310720,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "710616581240b9b196d30f3bcc7e0a5891e0ce3cd0165df442ca7e7125f93f24",
+        "index_sha256": "8edd9a7e2b78e51612d41d3e4851fb9159d8d466a6f2207e1236b0a78ab76eb0",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+        "revision": "77df655d5e9f8362164ed14dd8b48f8bce657498",
+        "row_count": 128,
+        "row_start": 5155,
+        "sha256": "daa1a386bdea1596d4a6ed1a6ebede4762fd936f32ce52b97789fd945c7569f7",
+        "shard": "model-00051-of-00225.safetensors",
+        "slot": "backbone.layers.24.mixer.shared_experts.down_proj.weight",
+        "source_bytes": 2621440,
+        "source_shape": [
+          8192,
+          10240
+        ]
+      },
+      {
+        "decoded_elements": 368640,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "b3f7fcfd33951877da50ae4f6db41f37422ca8dadd3de188b8dc0aac3a69a996",
+        "index_sha256": "ede2655fdc05008561983b6e0829c600727c28d591e071077377059f03a6c00e",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "openai/gpt-oss-120b",
+        "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
+        "row_count": 128,
+        "row_start": 196,
+        "sha256": "b05e332f4ee24c5cb3a0adcb16d31612b1cfd5f4417e643af921e22655d88f49",
+        "shard": "model-00004-of-00014.safetensors",
+        "slot": "model.layers.24.self_attn.k_proj.weight",
+        "source_bytes": 737280,
+        "source_shape": [
+          512,
+          2880
+        ]
+      },
+      {
+        "decoded_elements": 655360,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "b1c0175c9e7e0b181dcb14d9dffb81ca4e4ddd54b3dd0f2f2d6a3fde3efd39eb",
+        "index_sha256": "b93dcaad5b69f74d3b448bd4150d63f6fad1361da57fd3a021b9eadd63366a6b",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "reflection/Beam-1.0-501B-A23B",
+        "revision": "26ffcbfd40e0167180348f80658bc36f33fe9b10",
+        "row_count": 128,
+        "row_start": 3039,
+        "sha256": "32461dbaa95b3b418a167d73ddb360aee05ccd18cd56bc09cbbb5f3f6753cb67",
+        "shard": "model-00002-of-00188.safetensors",
+        "slot": "model.layers.24.self_attn.gate_proj.weight",
+        "source_bytes": 1310720,
+        "source_shape": [
+          6144,
+          5120
+        ]
+      },
+      {
+        "decoded_elements": 23592960,
+        "first_read_tensor_hashes": true,
+        "kind": "swiglu_expert",
+        "prior_hashes_verified": true,
+        "publisher_card_sha256": "d96ae299bba652f051a0c2c3ac037abbeb06ad7804b17844d62662c70a0d276f",
+        "repo": "zai-org/GLM-4.6",
+        "revision": "be72194883d968d7923a07e2f61681ea9a2826d1",
+        "source_bytes": 47185920,
+        "source_hashes": {
+          "model.layers.3.mlp.experts.2.down_proj.weight": "af09010cd3d3c645e6cc6bbea2f23d56abf9e7ed43279d643112e162968c40c5",
+          "model.layers.3.mlp.experts.2.gate_proj.weight": "dc002f28a1630f4fd6766422b7e9d6b4a932d6dc8dd3e7e35511c8287eb4acbf",
+          "model.layers.3.mlp.experts.2.up_proj.weight": "198db56620de05b592ff5c771b227be5c2b21054752652bfc94a986167455365"
+        }
+      },
+      {
+        "decoded_elements": 23592960,
+        "first_read_tensor_hashes": true,
+        "kind": "swiglu_expert",
+        "prior_hashes_verified": true,
+        "publisher_card_sha256": "ad072cbe81374f18149a107f2e1cbed93f27a6b220409a6bb34ba97a4d36757e",
+        "repo": "zai-org/GLM-4.7",
+        "revision": "602d01efcdd332c5238ca4bcede555defbe83eb7",
+        "source_bytes": 47185920,
+        "source_hashes": {
+          "model.layers.3.mlp.experts.2.down_proj.weight": "0fbcd3fc7fad8d730d842d09d54de3f07d2e1d4e29962dffd960f462785d85ad",
+          "model.layers.3.mlp.experts.2.gate_proj.weight": "d7a4b3d1260eb20c4ecc801f82f464aa044d7864a10f38caed0460a129ddde39",
+          "model.layers.3.mlp.experts.2.up_proj.weight": "7ef92a51fa52b1985115e7e9a772b287cc9f94a976a76d15a8b28765640dd870"
+        }
+      },
+      {
+        "decoded_elements": 786432,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "b1618a9fdd2e35be7c49d12280a042f8b26d31b8221484e2ad3296b41a57b23e",
+        "index_sha256": "8c05186d79110d64c68ec6045ef93c4807aad09c8bc8b78b2d741316bff03bb0",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "zai-org/GLM-5",
+        "revision": "c183ef8c61faee82855eca1ed9bb3a9a7ce3b0b2",
+        "row_count": 128,
+        "row_start": 0,
+        "sha256": "6d24eb8b7653bfc8beb3dce7e91ebfd8ef205ea3a5dc627fbfdd31d77a0a552e",
+        "shard": "model-00057-of-00282.safetensors",
+        "slot": "model.layers.24.self_attn.indexer.wk.weight",
+        "source_bytes": 1572864,
+        "source_shape": [
+          128,
+          6144
+        ]
+      },
+      {
+        "decoded_elements": 786432,
+        "first_read_tensor_hashes": true,
+        "header_sha256": "b438c86e0ba40b96525672d31da75756307c723a3a73efc5ea40bd5893411613",
+        "index_sha256": "e0fe7f28c1f853d4824e4d796374e3dacf1fe470988773952c79b063768134bf",
+        "kind": "linear_projection_slice",
+        "quant_format": "BF16",
+        "repo": "zai-org/GLM-5.3",
+        "revision": "ba32f8c19c8738e2c57c71798c601d477a7bf844",
+        "row_count": 128,
+        "row_start": 6881,
+        "sha256": "3d906652ddd8176b1b4481815f777640a4c2ca27ba41e45f28a0da89037184bc",
+        "shard": "model-00001-of-00141.safetensors",
+        "slot": "lm_head.weight",
+        "source_bytes": 1572864,
+        "source_shape": [
+          154880,
+          6144
+        ]
+      }
+    ],
+    "trained": false
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "objective": "One independently executable Vincent neural model; no external inference routing",
+  "status": "candidate_inventory_only",
+  "original_manifest": "manifest.json",
+  "models": [
+    {
+      "repo": "moonshotai/Kimi-K3.1-Pro",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3.1-Pro",
+      "approved_revision": null,
+      "license_review": null,
+      "bytes": null,
+      "downloaded": false
+    },
+    {
+      "repo": "moonshotai/Kimi-K3",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3",
+      "approved_revision": null,
+      "license_review": null,
+      "bytes": null,
+      "downloaded": false
+    },
+    {
+      "repo": "zai-org/GLM-5.3",
+      "url": "https://huggingface.co/zai-org/GLM-5.3",
+      "approved_revision": null,
+      "license_review": null,
+      "bytes": null,
+      "downloaded": false
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "approved_revision": null,
+      "license_review": null,
+      "bytes": null,
+      "downloaded": false
+    }
+  ],
+  "datasets": [
+    {
+      "repo": "Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "url": "https://huggingface.co/datasets/Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "review": "community aggregate; teacher identity, collection rights and source-level licenses unverified",
+      "approved_revision": null,
+      "license_review": null,
+      "downloaded": false
+    },
+    {
+      "repo": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "url": "https://huggingface.co/datasets/RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "review": "community aggregate; source-level provenance and private-session data screening required",
+      "approved_revision": null,
+      "license_review": null,
+      "downloaded": false
+    },
+    {
+      "repo": "attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "url": "https://huggingface.co/datasets/attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "review": "community coding dataset; teacher claims and license unverified",
+      "approved_revision": null,
+      "license_review": null,
+      "downloaded": false
+    },
+    {
+      "repo": "open-thoughts/OpenThoughts3-1.2M",
+      "url": "https://huggingface.co/datasets/open-thoughts/OpenThoughts3-1.2M",
+      "review": "documented open reasoning pipeline; review terms and decontaminate",
+      "approved_revision": null,
+      "license_review": null,
+      "downloaded": false
+    },
+    {
+      "repo": "nvidia/OpenMathReasoning",
+      "url": "https://huggingface.co/datasets/nvidia/OpenMathReasoning",
+      "review": "math reasoning; review dataset terms",
+      "approved_revision": null,
+      "license_review": null,
+      "downloaded": false
+    },
+    {
+      "repo": "nvidia/OpenCodeReasoning",
+      "url": "https://huggingface.co/datasets/nvidia/OpenCodeReasoning",
+      "review": "coding reasoning; review dataset terms",
+      "approved_revision": null,
+      "license_review": null,
+      "downloaded": false
+    },
+    {
+      "repo": "nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "url": "https://huggingface.co/datasets/nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "review": "post-training; review dataset terms",
+      "approved_revision": null,
+      "license_review": null,
+      "downloaded": false
+    }
+  ],
+  "constraints": [
+    "Keep original 34 model candidates",
+    "Pin revisions and calculate total bytes before acquisition",
+    "Do not execute unreviewed remote code",
+    "Verify licenses, provenance, privacy, and contamination before training",
+    "No claim that third-party teacher traces are original frontier weights",
+    "No claim that heterogeneous checkpoints can be directly averaged",
+    "Require verified acquisition receipts and benchmark evidence"
+  ]
+}

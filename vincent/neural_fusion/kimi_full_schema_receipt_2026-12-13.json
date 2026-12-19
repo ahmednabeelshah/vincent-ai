@@ -1,0 +1,46 @@
+{
+  "status": "KIMI_FULL_SCHEMA_BATCH",
+  "sources": [
+    {
+      "repo": "moonshotai/Kimi-K3",
+      "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+      "complete": true,
+      "schema_sha256": "e0fd46053d14126ea5ea88e0eac597496c00fa3dc9e90a0de6ade6fe10059d53",
+      "manifest_sha256": "d33902297f88bb92d1a1bb6cfa735df26e92a6ca15b1fae11aad2300e0507fa3",
+      "manifest_file": "Kimi-K3-schema.json.gz",
+      "shards_read": 96,
+      "tensor_count": 497220,
+      "range_bytes": 75766584,
+      "errors": []
+    },
+    {
+      "repo": "moonshotai/Kimi-K3.1-Pro",
+      "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+      "complete": true,
+      "schema_sha256": "31eafeedec7634369e35ddbb4ea0746d2ae91cc2348f096afe323c98653c7d09",
+      "manifest_sha256": "0fe19927534976d33a84ebb026f4858c05c269c73b261ec41fb8ad0c4ff7e936",
+      "manifest_file": "Kimi-K3.1-Pro-schema.json.gz",
+      "shards_read": 96,
+      "tensor_count": 497340,
+      "range_bytes": 75783288,
+      "errors": []
+    }
+  ],
+  "comparison": {
+    "sources": [
+      "moonshotai/Kimi-K3",
+      "moonshotai/Kimi-K3.1-Pro"
+    ],
+    "common_keys": 497220,
+    "matching_schema": 497220,
+    "mismatching_schema": 0,
+    "only_first": 0,
+    "only_second": 120,
+    "complete": true,
+    "weight_identity_verified": false,
+    "merge_approved": false
+  },
+  "payloads_downloaded": false,
+  "merge_approved": false,
+  "run_id": 49064435577
+}

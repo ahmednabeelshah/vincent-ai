@@ -1,0 +1,30 @@
+{
+  "status": "SAVED_GPU_PREFLIGHT_REGISTERED",
+  "job_id": 721781345840708,
+  "workspace": "https://dbc-4f65fcb3-c7e8.cloud.databricks.com",
+  "job_name": "Vincent-Native-GPU-Preflight-168fc27",
+  "source_commit": "168fc27e8adf4ac7f3e3f72c9a499ea1bb1a88b9",
+  "notebook": "notebooks/36_vincent_native_gpu_preflight",
+  "accelerator": "GPU_1xRTX6000",
+  "timeout_seconds": 600,
+  "scheduled": false,
+  "settings_verified": true,
+  "settings_digest": "527c7fb79478645271485ccddff1430caceffb6bb295cb933329e95d9c566c88",
+  "workflow_instance": "vincent-native-gpu-preflight-register-20261213-v1",
+  "temporary_worker_version": "fbdd514c-97c6-4898-9d44-93dc45f3aa03",
+  "restored_worker_version": "686a9200-44cd-467b-bb76-1be3033f4a07",
+  "restored_deployment": "08340f69-4200-4ab3-8c7c-f68a1c1d50d9",
+  "registration_route_removed": true,
+  "general_execution_enabled": false,
+  "compute_submitted": false,
+  "hardware_availability_verified": false,
+  "compute_cost_verified": false,
+  "remote_storage_quota_verified": false,
+  "full_training_ready": false,
+  "remaining": [
+    "Launch through registered authorized execution path after bounded billing and current capacity verified",
+    "Stage exact corpus and expert artifact on dedicated Vincent volume",
+    "Verify full source rights and independent evaluation",
+    "Scale sampled peer prototype and implement full-layer source contributions before full training"
+  ]
+}

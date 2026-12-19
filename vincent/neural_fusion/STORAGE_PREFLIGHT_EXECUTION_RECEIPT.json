@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-13",
+  "job_id": 907556278719335,
+  "run_id": 861318360200954,
+  "submit_workflow": "vincent-storage-preflight-run-20261213-v2",
+  "status_workflow": "vincent-storage-preflight-status-20261213-v4",
+  "deployment": "6e6d9950-b78b-4ab3-b366-35fbc4211f63",
+  "version": "2cd545f7-d697-469f-bf9a-4dd4741ca5fd",
+  "report": {
+    "run_id": 861318360200954,
+    "state": "TERMINATED",
+    "result": "SUCCESS",
+    "finished": true,
+    "report": {
+      "status": "VINCENT_VOLUME_RW_VERIFIED",
+      "bytes_written": 151552,
+      "sha256": "0a9c3a25b8a686b4ce2b834c989d7903bcb255c39cd277e36466e4fefa09a72c",
+      "mount_reported_total_bytes": 1125899906842624,
+      "mount_reported_free_bytes": 1125899906842624,
+      "remote_quota_verified": false,
+      "cross_worker_mount_verified": false,
+      "training_performed": false,
+      "runner_hash_matches": true,
+      "checksum_matches": true
+    },
+    "report_verified": true
+  },
+  "provider_quota_verified": false,
+  "general_execution_enabled": false
+}

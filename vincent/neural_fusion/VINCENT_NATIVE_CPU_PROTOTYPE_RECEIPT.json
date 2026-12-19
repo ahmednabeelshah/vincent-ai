@@ -1,0 +1,310 @@
+{
+  "schema": "vincent-native-unification-receipt-v1",
+  "status": "VINCENT_NATIVE_27_SAMPLED_PEER_PROTOTYPE_VERIFIED",
+  "elapsed_seconds": 175.81,
+  "architecture": {
+    "name": "VincentNativeLM",
+    "source_backbone": null,
+    "external_model_routing": false,
+    "individual_source_training": false,
+    "d_model": 128,
+    "num_heads": 4,
+    "kv_latent_dim": 64,
+    "num_layers": 3,
+    "execution_device": "cpu",
+    "max_seq_len": 512,
+    "use_int8_peer_weights": true
+  },
+  "tokenizer": {
+    "schema": "vincent-neutral-bpe-v1",
+    "source_tokenizer_backbone": null,
+    "vocab_size": 777,
+    "lossless_utf8_roundtrip_verified_rows": 200,
+    "tokenizer_sha256": "8fdb9e43cffb7a62d605a185ce2bc1c6ae0ce551a55f63e76ed93f7730e72e21",
+    "tokenizer_file_sha256": "15e31dcafc3b6069495c7ec70ec75d5ad94b87fc2c258cac435d08e1bb36597e"
+  },
+  "rights_summary": {
+    "total_peers": 27,
+    "excluded_peers": 0,
+    "local_unification_eligible_count": 27,
+    "public_redistribution_cleared_count": 12,
+    "category_counts": {
+      "PERMISSIVE_CLEARED": 12,
+      "MODIFIED_MIT_COMMERCIAL_THRESHOLD": 3,
+      "NVIDIA_OPEN_MODEL_LICENSE": 2,
+      "MINIMAX_CUSTOM_OPEN_WEIGHT": 3,
+      "CUSTOM_LICENSE_INDIVIDUALLY_LOGGED": 3,
+      "AMAZON_FMR_CUSTOM_LICENSE": 1,
+      "CUSTOM_NON_COMMERCIAL_RESTRICTED": 3
+    }
+  },
+  "corpus": {
+    "source": "repaired-reference-corpus",
+    "corpus_sha256": "de12fa2bb561a5d7d753b5167fe18cbaac0ce2ebd53b90fd96dbf40376245a3c",
+    "row_count": 30509
+  },
+  "dataset_readiness_summary": {
+    "total_datasets": 29,
+    "phase1_trading_finance_candidates": 4,
+    "phase2_general_candidates": 25,
+    "admitted_external_datasets": 0,
+    "general_phase_locked": true
+  },
+  "exact_deduplication": {
+    "total_tensors_audited": 37,
+    "total_fp32_bytes": 542401024,
+    "exact_duplicate_count": 0,
+    "exact_duplicate_bytes_identified": 0,
+    "physical_storage_savings_realized": 0,
+    "exact_dedup_bytes_saved": 0,
+    "exact_matches": [],
+    "approximate_auto_pruning_performed": false
+  },
+  "grassmann_subspace_audit": {
+    "pairs_checked": 38,
+    "mean_overlap": 0.2040577397534722,
+    "max_overlap": 0.9572056531906128,
+    "min_overlap": 0.01754077896475792,
+    "max_overlap_pair": [
+      "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "Qwen/Qwen3-VL-235B-A22B-Instruct"
+    ],
+    "geometric_only": true
+  },
+  "gpu_dependent_next_stages": [
+    "Scale VincentNativeLM hidden width (d_model >= 2048) and layer depth on Databricks GPU",
+    "Stream multi-layer peer experts/attention projections beyond CPU-bounded 1-slot-per-peer RAM cap",
+    "Execute full Trading Phase 1 SFT + RLVR/DPO fine-tuning across cleared trading corpus and verify fresh held-out trading acceptance",
+    "Validate native FP8/MXFP4 GPU kernel parity vs reference decoders for MiniMax and Kimi peers",
+    "Unlock General-Purpose Phase 2 training only after Trading Phase 1 acceptance gate passes"
+  ],
+  "frontier_intelligence_claimed": false,
+  "full_whole_model_all_layers_fused": false,
+  "full_27_peer_summary": {
+    "peer_count": 27,
+    "source_bytes_read": 202168960,
+    "post_pilot_verified_peers": 27,
+    "min_kl": 0.0000010924081935289192,
+    "max_kl": 0.0031413338360810708,
+    "peers_causing_top1_flips": 26,
+    "collapsed_behaviors": 0,
+    "pilot_train_ce": [
+      6.846463680267334,
+      3.619553804397583
+    ],
+    "pilot_eval_ce": [
+      6.9252824783325195,
+      4.023166656494141
+    ],
+    "ckpt_reload_exact": true,
+    "ckpt_payload_bytes": 242596224,
+    "ckpt_index_sha256": "73018b9b13c097649f35b70336c1997891f9db98346acc519f05bc84c06004b5"
+  },
+  "permissive_checkpoint_summary": {
+    "peer_count": 12,
+    "peer_repos": [
+      "zai-org/GLM-5",
+      "deepseek-ai/DeepSeek-V3.2",
+      "openai/gpt-oss-120b",
+      "zai-org/GLM-4.7",
+      "deepseek-ai/DeepSeek-V3.1",
+      "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "zai-org/GLM-4.6",
+      "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+      "mistralai/Mistral-Large-3-675B-Instruct-2512",
+      "Qwen/Qwen3-VL-235B-A22B-Instruct",
+      "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "reflection/Beam-1.0-501B-A23B"
+    ],
+    "post_pilot_verified_peers": 12,
+    "pilot_train_ce": [
+      6.83419132232666,
+      3.6707303524017334
+    ],
+    "pilot_eval_ce": [
+      6.811130523681641,
+      3.9613256454467773
+    ],
+    "ckpt_reload_exact": true,
+    "ckpt_payload_bytes": 103518392,
+    "ckpt_index_sha256": "b0a13703f0f514175147b3392e95b36a9138c168adce234027552890596c50f7"
+  },
+  "rights_per_peer": [
+    {
+      "repo": "zai-org/GLM-5",
+      "declared": "mit",
+      "category": "PERMISSIVE_CLEARED",
+      "redistributable": true
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V3.2",
+      "declared": "mit",
+      "category": "PERMISSIVE_CLEARED",
+      "redistributable": true
+    },
+    {
+      "repo": "moonshotai/Kimi-K2-Thinking",
+      "declared": "other",
+      "category": "MODIFIED_MIT_COMMERCIAL_THRESHOLD",
+      "redistributable": false
+    },
+    {
+      "repo": "openai/gpt-oss-120b",
+      "declared": "apache-2.0",
+      "category": "PERMISSIVE_CLEARED",
+      "redistributable": true
+    },
+    {
+      "repo": "zai-org/GLM-4.7",
+      "declared": "mit",
+      "category": "PERMISSIVE_CLEARED",
+      "redistributable": true
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V3.1",
+      "declared": "mit",
+      "category": "PERMISSIVE_CLEARED",
+      "redistributable": true
+    },
+    {
+      "repo": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "declared": "apache-2.0",
+      "category": "PERMISSIVE_CLEARED",
+      "redistributable": true
+    },
+    {
+      "repo": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+      "declared": "other",
+      "category": "NVIDIA_OPEN_MODEL_LICENSE",
+      "redistributable": false
+    },
+    {
+      "repo": "zai-org/GLM-4.6",
+      "declared": "mit",
+      "category": "PERMISSIVE_CLEARED",
+      "redistributable": true
+    },
+    {
+      "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+      "declared": "apache-2.0",
+      "category": "PERMISSIVE_CLEARED",
+      "redistributable": true
+    },
+    {
+      "repo": "mistralai/Devstral-2-123B-Instruct-2512",
+      "declared": "other",
+      "category": "MODIFIED_MIT_COMMERCIAL_THRESHOLD",
+      "redistributable": false
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.5",
+      "declared": "other",
+      "category": "MINIMAX_CUSTOM_OPEN_WEIGHT",
+      "redistributable": false
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.1",
+      "declared": "other",
+      "category": "MINIMAX_CUSTOM_OPEN_WEIGHT",
+      "redistributable": false
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2",
+      "declared": "other",
+      "category": "MINIMAX_CUSTOM_OPEN_WEIGHT",
+      "redistributable": false
+    },
+    {
+      "repo": "moonshotai/Kimi-K2.5",
+      "declared": "other",
+      "category": "MODIFIED_MIT_COMMERCIAL_THRESHOLD",
+      "redistributable": false
+    },
+    {
+      "repo": "mistralai/Mistral-Large-3-675B-Instruct-2512",
+      "declared": "apache-2.0",
+      "category": "PERMISSIVE_CLEARED",
+      "redistributable": true
+    },
+    {
+      "repo": "Qwen/Qwen3-VL-235B-A22B-Instruct",
+      "declared": "apache-2.0",
+      "category": "PERMISSIVE_CLEARED",
+      "redistributable": true
+    },
+    {
+      "repo": "moonshotai/Kimi-K3.1-Pro",
+      "declared": "other",
+      "category": "CUSTOM_LICENSE_INDIVIDUALLY_LOGGED",
+      "redistributable": false
+    },
+    {
+      "repo": "moonshotai/Kimi-K3",
+      "declared": "other",
+      "category": "CUSTOM_LICENSE_INDIVIDUALLY_LOGGED",
+      "redistributable": false
+    },
+    {
+      "repo": "zai-org/GLM-5.3",
+      "declared": "other",
+      "category": "CUSTOM_LICENSE_INDIVIDUALLY_LOGGED",
+      "redistributable": false
+    },
+    {
+      "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "declared": "mit",
+      "category": "PERMISSIVE_CLEARED",
+      "redistributable": true
+    },
+    {
+      "repo": "Amazon-FMR/Ergo-bf16",
+      "declared": "other",
+      "category": "AMAZON_FMR_CUSTOM_LICENSE",
+      "redistributable": false
+    },
+    {
+      "repo": "mistralai/Mistral-Large-4-1T-A52B",
+      "declared": "other",
+      "category": "CUSTOM_NON_COMMERCIAL_RESTRICTED",
+      "redistributable": false
+    },
+    {
+      "repo": "reflection/Beam-1.0-501B-A23B",
+      "declared": "apache-2.0",
+      "category": "PERMISSIVE_CLEARED",
+      "redistributable": true
+    },
+    {
+      "repo": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+      "declared": "other",
+      "category": "NVIDIA_OPEN_MODEL_LICENSE",
+      "redistributable": false
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M3.1-Flash",
+      "declared": "other",
+      "category": "CUSTOM_NON_COMMERCIAL_RESTRICTED",
+      "redistributable": false
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M3",
+      "declared": "other",
+      "category": "CUSTOM_NON_COMMERCIAL_RESTRICTED",
+      "redistributable": false
+    }
+  ],
+  "execution": {
+    "run_id": 49088709749,
+    "job_id": 151000082636,
+    "commit": "af192f10c35960d44336e8d1ab587408c9d342b2",
+    "artifact_id": 16665522110,
+    "tests_passed": 7,
+    "checkpoint_weight_artifact_published": false
+  },
+  "limitations": [
+    "Sampled source tensors, not all layers of 27 full models",
+    "Eight-step joint pilot; pilot evaluation examples are from the training corpus, not independent acceptance",
+    "License classifier categories are not independent rights clearance",
+    "Temporary full checkpoint was removed after reload verification; only evidence retained"
+  ]
+}

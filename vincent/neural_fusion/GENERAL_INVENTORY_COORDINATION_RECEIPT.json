@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-13",
+  "workflow": "vincent-general-readiness-20261213-v3",
+  "report": {
+    "general_executor_oauth_verified": true,
+    "run_read_verified": true,
+    "runner_verified": true,
+    "volume_read_write_verified": true,
+    "remote_quota_verified": false,
+    "compute_budget_verified": false,
+    "global_coordination_verified": false,
+    "visible_active_count": 0,
+    "general_journal_status": "IDLE",
+    "legacy_registry_status": "IDLE",
+    "both_registries_idle": true,
+    "status": "SCOPED_EVIDENCE_VERIFIED",
+    "run_id": 861318360200954,
+    "job_id": 907556278719335,
+    "bytes_written": 151552,
+    "sha256": "0a9c3a25b8a686b4ce2b834c989d7903bcb255c39cd277e36466e4fefa09a72c",
+    "execution_enabled": false
+  },
+  "root_cause": "Jobs API 2.2 runs/list limit 100 exceeded maximum 25; omitted has_more on empty terminal page",
+  "deployments": {
+    "vincent-general-mcp": {
+      "deployment": "28b56db8-d378-4dd3-9e2c-b0a999fa5a03",
+      "version": "e658c407-c8c0-4b3d-863b-760e84abe57e"
+    },
+    "vincent-gpu-mcp": {
+      "deployment": "8297247e-bed4-4680-ad35-1bb3dac4b08c",
+      "version": "951b6535-8a2b-492d-b977-23bff2b9f51b"
+    }
+  },
+  "coordination": "Read-only legacy status binding deployed; both registries observed idle. Atomic shared launch claim not installed, do not enable General execution."
+}

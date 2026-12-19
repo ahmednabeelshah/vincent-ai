@@ -1,0 +1,221 @@
+{
+  "run_id": 49051628787,
+  "job_id": 150881814550,
+  "recovery": [
+    {
+      "repo": "mistralai/Mistral-Large-3-675B-Instruct-2512",
+      "access_bypass": false,
+      "training_approved": false,
+      "revision": "51330c9da67945183568346369a07be224e5e1b0",
+      "gated": false,
+      "private": false,
+      "license_declared": "apache-2.0",
+      "config_candidates": [
+        "params.json"
+      ],
+      "index_candidates": [
+        "consolidated.safetensors.index.json"
+      ],
+      "config_file": "params.json",
+      "config_sha256": "c142d4eb0664efe71df035bfa8cc1342438adef2352096c847790ec5cafd644c",
+      "config_keys": [
+        "dim",
+        "head_dim",
+        "hidden_dim",
+        "kv_lora_rank",
+        "llama_4_scaling",
+        "max_position_embeddings",
+        "moe",
+        "n_heads",
+        "n_kv_heads",
+        "n_layers",
+        "norm_eps",
+        "q_lora_rank",
+        "qk_nope_head_dim",
+        "qk_rope_head_dim",
+        "quantization_config",
+        "rope_theta",
+        "tied_embeddings",
+        "v_head_dim",
+        "vision_encoder",
+        "vocab_size",
+        "yarn"
+      ],
+      "index": "consolidated.safetensors.index.json",
+      "weight_files": 272,
+      "weight_bytes": 681504807752,
+      "status": "INDEX_VERIFIED"
+    },
+    {
+      "repo": "mistralai/Mistral-Large-4-1T-A52B",
+      "access_bypass": false,
+      "training_approved": false,
+      "revision": "6c0166e17ab8a3d504ff1553804abec9fb0993dc",
+      "gated": false,
+      "private": false,
+      "license_declared": "other",
+      "config_candidates": [
+        "config.json",
+        "params.json"
+      ],
+      "index_candidates": [
+        "consolidated.safetensors.index.json"
+      ],
+      "config_file": "config.json",
+      "config_sha256": "3081fb94f5001f34a21e08437df710bb0b6423beada9184b566a8f5b1ee46277",
+      "config_keys": [
+        "architectures",
+        "dtype",
+        "image_token_index",
+        "model_type",
+        "multimodal_projector_bias",
+        "projector_hidden_act",
+        "quantization_config",
+        "spatial_merge_size",
+        "text_config",
+        "tie_word_embeddings",
+        "transformers_version",
+        "transformers_weights",
+        "vision_config",
+        "vision_feature_layer"
+      ],
+      "index": "consolidated.safetensors.index.json",
+      "weight_files": 54,
+      "weight_bytes": 1060554587912,
+      "status": "INDEX_VERIFIED"
+    },
+    {
+      "repo": "moonshotai/Kimi-K3",
+      "access_bypass": false,
+      "training_approved": false,
+      "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+      "gated": false,
+      "private": false,
+      "license_declared": "other",
+      "config_candidates": [
+        "config.json"
+      ],
+      "index_candidates": [
+        "model.safetensors.index.json"
+      ],
+      "config_file": "config.json",
+      "config_sha256": "9710e121a58d03ac92c8d6da287a19541994319afbbe6d6202af001ffd379213",
+      "config_keys": [
+        "architectures",
+        "auto_map",
+        "bos_token_id",
+        "dtype",
+        "eos_token_id",
+        "ignore_index",
+        "image_placeholder",
+        "media_placeholder_token_id",
+        "model_type",
+        "pad_token_id",
+        "text_config",
+        "tie_word_embeddings",
+        "vision_config"
+      ],
+      "status": "PARTIAL_METADATA"
+    },
+    {
+      "repo": "moonshotai/Kimi-K3.1-Pro",
+      "access_bypass": false,
+      "training_approved": false,
+      "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+      "gated": false,
+      "private": false,
+      "license_declared": "other",
+      "config_candidates": [
+        "config.json"
+      ],
+      "index_candidates": [
+        "model.safetensors.index.json"
+      ],
+      "config_file": "config.json",
+      "config_sha256": "d95037631e3f23bf527a9f476f25209b231b46853a84877b9c56d5672b8d1202",
+      "config_keys": [
+        "architectures",
+        "auto_map",
+        "bos_token_id",
+        "dtype",
+        "eos_token_id",
+        "ignore_index",
+        "image_placeholder",
+        "media_placeholder_token_id",
+        "model_type",
+        "pad_token_id",
+        "text_config",
+        "tie_word_embeddings",
+        "vision_config"
+      ],
+      "status": "PARTIAL_METADATA"
+    },
+    {
+      "repo": "meta-models/Muse-Spark-Open-816B-A42B",
+      "access_bypass": false,
+      "training_approved": false,
+      "revision": "a604fa753b672b5dca3304d8648cf756120e29db",
+      "gated": "manual",
+      "private": false,
+      "license_declared": "other",
+      "status": "GATED_METADATA_ONLY"
+    },
+    {
+      "repo": "meta-models/Muse-Spark-Open-816B-A42B-NVFP4",
+      "access_bypass": false,
+      "training_approved": false,
+      "revision": "75271573ed1e94a216d2e69a988c3354a4b69208",
+      "gated": "manual",
+      "private": false,
+      "license_declared": "other",
+      "status": "GATED_METADATA_ONLY"
+    }
+  ],
+  "dataset_recovery": {
+    "repo": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+    "status": "STILL_UNAVAILABLE",
+    "http_status": 401,
+    "training_approved": false
+  },
+  "frontier_sample": {
+    "repo": "open-r1/OpenR1-Math-220k",
+    "revision": "e4e141ec9dea9f8326f4d347be56105859b2bd68",
+    "training_approved": false,
+    "external_rows_admitted": 0,
+    "status": "SAMPLE_ONLY",
+    "file": "data/train-00000-of-00010.parquet",
+    "file_bytes": 213636225,
+    "transferred_bytes": 15382574,
+    "rows_inspected": 24,
+    "generations_checked": 23,
+    "rows_answer_match": 10,
+    "source_counts": {
+      "olympiads": 18,
+      "aops_forum": 2,
+      "cn_contest": 3,
+      "inequalities": 1
+    },
+    "prompt_sha256s": [
+      "3f1d050e88ccb089eb06eaef9914889129b6b52454d8ac709005b57c95b6824f",
+      "93786f915d52f11421f0defde0238d76ebcfcb022d647d08e0a780c66f8d4444",
+      "82cee4a16393c2699d759fc2a8217307bae1780106712afaada5cfb704fe9471",
+      "7d2d54496006a4e2aa2cd106c448f79ad2755f1afaf9c3b893dfc8e27c3ce481",
+      "3101be8cbb9d91739846b1d606a2dced2ca25214e86eb1924fe868fb7e4f5cd5",
+      "5d4a7fb81f26d7ff22f57a89163d18774bf9ce573cabe1ba566a5af486a9be60",
+      "7a261ba07122eae9915511957141224c9e7f0992abf18ede4fbe41adb530372c",
+      "9716c5f3f7a2de37da3f00e5c32662b22485680d480cfdb9b96e16cf34a9909b",
+      "b46f8d0c2587112a8b784f8627a7d4a78248a90944688084f3d672354b795ecf",
+      "fae8b8dd3b4df7fd5548c07ad930b9e5dea85f2d70624d771a15753f2eec1ab7"
+    ],
+    "limitation": "Answer agreement only, not full reasoning correctness, trading relevance or rights clearance."
+  },
+  "student_cpu": {
+    "repo": "openai/gpt-oss-120b",
+    "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
+    "model_execution_performed": false,
+    "training_performed": false,
+    "status": "TOKENIZER_BLOCKED",
+    "error": "ImportError",
+    "detail": "apply_chat_template requires jinja2 to be installed. Please install it using `pip install jinja2`."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-13",
+  "registration_workflow": "vincent-storage-saved-job-20261213-v3",
+  "status": "CREATED_UNSUBMITTED",
+  "job_id": 907556278719335,
+  "run_as_matches": true,
+  "source_matches": true,
+  "probe_commit": "293b19c4d75b42e476bb3f0010487dc65e4a0087",
+  "compute_requested": false,
+  "temporary_deployment": "d29b2800-d4ed-49e7-9155-07cf46ffbd34",
+  "restored_deployment": "c5a926a8-4e4f-4d60-a9b3-2d8d8f263e78",
+  "restored_version": "4ef859e6-22e6-45b3-89a3-b30f29675708",
+  "storage_capacity_verified": false,
+  "production_general_execution_enabled": false
+}

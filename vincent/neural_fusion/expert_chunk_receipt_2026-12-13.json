@@ -1,0 +1,427 @@
+{
+  "status": "BOUNDED_EXPERT_CHUNK_EVIDENCE",
+  "families": [
+    {
+      "layer": 3,
+      "expert": 1,
+      "sources": [
+        {
+          "repo": "zai-org/GLM-4.6",
+          "revision": "be72194883d968d7923a07e2f61681ea9a2826d1",
+          "payload_bytes": 47185920,
+          "tensor_count": 3
+        },
+        {
+          "repo": "zai-org/GLM-4.7",
+          "revision": "602d01efcdd332c5238ca4bcede555defbe83eb7",
+          "payload_bytes": 47185920,
+          "tensor_count": 3
+        }
+      ],
+      "comparisons": [
+        {
+          "sources": [
+            "zai-org/GLM-4.6",
+            "zai-org/GLM-4.7"
+          ],
+          "groups": [
+            {
+              "projection": "model.layers.3.mlp.experts.1.down_proj.weight",
+              "tensors": [
+                {
+                  "slot": "model.layers.3.mlp.experts.1.down_proj.weight",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 15728640
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            },
+            {
+              "projection": "model.layers.3.mlp.experts.1.gate_proj.weight",
+              "tensors": [
+                {
+                  "slot": "model.layers.3.mlp.experts.1.gate_proj.weight",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 15728640
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            },
+            {
+              "projection": "model.layers.3.mlp.experts.1.up_proj.weight",
+              "tensors": [
+                {
+                  "slot": "model.layers.3.mlp.experts.1.up_proj.weight",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 15728640
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            }
+          ],
+          "aligned_matching_bytes": 0,
+          "compared_bytes": 47185920,
+          "physical_storage_savings_realized": 0,
+          "merge_approved": false
+        }
+      ]
+    },
+    {
+      "layer": 61,
+      "expert": 1,
+      "sources": [
+        {
+          "repo": "MiniMaxAI/MiniMax-M2",
+          "revision": "2a6104622dd83ee7e424e7d218736021a56745bd",
+          "payload_bytes": 14159232,
+          "tensor_count": 6
+        },
+        {
+          "repo": "MiniMaxAI/MiniMax-M2.1",
+          "revision": "369ab97103ad5fa93f79081d1733529520d408fa",
+          "payload_bytes": 14159232,
+          "tensor_count": 6
+        },
+        {
+          "repo": "MiniMaxAI/MiniMax-M2.5",
+          "revision": "36f171c15db66576b4b40a4011eb77fe9ac770c2",
+          "payload_bytes": 14159232,
+          "tensor_count": 6
+        }
+      ],
+      "comparisons": [
+        {
+          "sources": [
+            "MiniMaxAI/MiniMax-M2",
+            "MiniMaxAI/MiniMax-M2.1"
+          ],
+          "groups": [
+            {
+              "projection": "model.layers.61.block_sparse_moe.experts.1.w1.weight",
+              "tensors": [
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w1.weight",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 4718592
+                },
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w1.weight_scale_inv",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 1152
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            },
+            {
+              "projection": "model.layers.61.block_sparse_moe.experts.1.w2.weight",
+              "tensors": [
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w2.weight",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 4718592
+                },
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w2.weight_scale_inv",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 1152
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            },
+            {
+              "projection": "model.layers.61.block_sparse_moe.experts.1.w3.weight",
+              "tensors": [
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w3.weight",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 4718592
+                },
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w3.weight_scale_inv",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 1152
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            }
+          ],
+          "aligned_matching_bytes": 0,
+          "compared_bytes": 14159232,
+          "physical_storage_savings_realized": 0,
+          "merge_approved": false
+        },
+        {
+          "sources": [
+            "MiniMaxAI/MiniMax-M2",
+            "MiniMaxAI/MiniMax-M2.5"
+          ],
+          "groups": [
+            {
+              "projection": "model.layers.61.block_sparse_moe.experts.1.w1.weight",
+              "tensors": [
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w1.weight",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 4718592
+                },
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w1.weight_scale_inv",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 1152
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            },
+            {
+              "projection": "model.layers.61.block_sparse_moe.experts.1.w2.weight",
+              "tensors": [
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w2.weight",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 4718592
+                },
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w2.weight_scale_inv",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 1152
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            },
+            {
+              "projection": "model.layers.61.block_sparse_moe.experts.1.w3.weight",
+              "tensors": [
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w3.weight",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 4718592
+                },
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w3.weight_scale_inv",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 1152
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            }
+          ],
+          "aligned_matching_bytes": 0,
+          "compared_bytes": 14159232,
+          "physical_storage_savings_realized": 0,
+          "merge_approved": false
+        },
+        {
+          "sources": [
+            "MiniMaxAI/MiniMax-M2.1",
+            "MiniMaxAI/MiniMax-M2.5"
+          ],
+          "groups": [
+            {
+              "projection": "model.layers.61.block_sparse_moe.experts.1.w1.weight",
+              "tensors": [
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w1.weight",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 4718592
+                },
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w1.weight_scale_inv",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 1152
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            },
+            {
+              "projection": "model.layers.61.block_sparse_moe.experts.1.w2.weight",
+              "tensors": [
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w2.weight",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 4718592
+                },
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w2.weight_scale_inv",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 1152
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            },
+            {
+              "projection": "model.layers.61.block_sparse_moe.experts.1.w3.weight",
+              "tensors": [
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w3.weight",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 4718592
+                },
+                {
+                  "slot": "model.layers.61.block_sparse_moe.experts.1.w3.weight_scale_inv",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 1152
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            }
+          ],
+          "aligned_matching_bytes": 0,
+          "compared_bytes": 14159232,
+          "physical_storage_savings_realized": 0,
+          "merge_approved": false
+        }
+      ]
+    },
+    {
+      "layer": 51,
+      "expert": 1,
+      "sources": [
+        {
+          "repo": "moonshotai/Kimi-K3",
+          "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+          "payload_bytes": 17547264,
+          "tensor_count": 6
+        },
+        {
+          "repo": "moonshotai/Kimi-K3.1-Pro",
+          "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+          "payload_bytes": 17547264,
+          "tensor_count": 6
+        }
+      ],
+      "comparisons": [
+        {
+          "sources": [
+            "moonshotai/Kimi-K3",
+            "moonshotai/Kimi-K3.1-Pro"
+          ],
+          "groups": [
+            {
+              "projection": "language_model.model.layers.51.block_sparse_moe.experts.1.w1.weight_packed",
+              "tensors": [
+                {
+                  "slot": "language_model.model.layers.51.block_sparse_moe.experts.1.w1.weight_packed",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 5505024
+                },
+                {
+                  "slot": "language_model.model.layers.51.block_sparse_moe.experts.1.w1.weight_scale",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 344064
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            },
+            {
+              "projection": "language_model.model.layers.51.block_sparse_moe.experts.1.w2.weight_packed",
+              "tensors": [
+                {
+                  "slot": "language_model.model.layers.51.block_sparse_moe.experts.1.w2.weight_packed",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 5505024
+                },
+                {
+                  "slot": "language_model.model.layers.51.block_sparse_moe.experts.1.w2.weight_scale",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 344064
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            },
+            {
+              "projection": "language_model.model.layers.51.block_sparse_moe.experts.1.w3.weight_packed",
+              "tensors": [
+                {
+                  "slot": "language_model.model.layers.51.block_sparse_moe.experts.1.w3.weight_packed",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 5505024
+                },
+                {
+                  "slot": "language_model.model.layers.51.block_sparse_moe.experts.1.w3.weight_scale",
+                  "schema_equal": true,
+                  "full_digest_equal": false,
+                  "aligned_matching_bytes": 0,
+                  "compared_bytes": 344064
+                }
+              ],
+              "complete_group_digest_equal": false,
+              "semantic_redundancy_verified": false
+            }
+          ],
+          "aligned_matching_bytes": 0,
+          "compared_bytes": 17547264,
+          "physical_storage_savings_realized": 0,
+          "merge_approved": false
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "run_id": 49064637811
+}

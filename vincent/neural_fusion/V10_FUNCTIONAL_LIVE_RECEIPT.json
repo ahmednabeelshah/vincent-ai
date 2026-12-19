@@ -1,0 +1,55 @@
+{
+  "schema": "vincent-v10-functional-live-receipt-v1",
+  "source_commit": "08b39a34d1a69f8da8f558e38248fe534dc0a99a",
+  "executor_commit": "0bf7eedc3635269cb27082409438627e981bfdf5",
+  "review_digest": "3586f7517ecbd006ec3ccf6ca9c78750b05f6a4077b39150402c8ace2a757020",
+  "workflow_name": "vincent-native-all-peer-executor",
+  "workflow_instance": "v10-functional-590629722249448-status-02",
+  "workflow_status": "complete",
+  "provider": {
+    "status": "REGISTERED_V10_FUNCTIONAL_RUN",
+    "run_id": 590629722249448,
+    "job_id": 274932945249274,
+    "state": "INTERNAL_ERROR",
+    "result": "TIMEDOUT",
+    "setup_duration_ms": 10000,
+    "execution_duration_ms": 1812000,
+    "run_duration_ms": 1823527,
+    "task_state": "TERMINATED",
+    "task_result": "TIMEDOUT",
+    "provider_message": "Run timed out",
+    "journal_status": "TERMINAL"
+  },
+  "configured": {
+    "accelerator": "GPU_1xA10",
+    "timeout_seconds": 1800,
+    "paid_compute": false,
+    "settings_digest": "94c67825248eb915c6f6bc796b070a4b30815b8d915aa39a47c2f68139dc56a0"
+  },
+  "verification": {
+    "terminal_provider_result_verified": true,
+    "completion_accepted": false,
+    "quality_accepted": false,
+    "acceptance_checks": {
+      "panel_over_12": null,
+      "no_regressions": null,
+      "scanner_over_majority": null,
+      "fresh_over_family_majority": null,
+      "fresh_significant_all": null,
+      "transfer_over_0": null,
+      "peers_contribute": null
+    },
+    "acceptance_checks_status": "NOT_EVALUATED_NO_TERMINAL_REPORT",
+    "training_steps_completed": null,
+    "checkpoint_integrity": null,
+    "causal_transfer": null,
+    "retention": null,
+    "peak_reserved_bytes": null,
+    "report_available": false,
+    "reason": "Provider timeout; General executor returned no notebook completion report. No inference about stage reached, actual scores, or presence/absence of partial checkpoint. Existing status runtime exposes notebook success report only on SUCCESS.",
+    "promotion_allowed": false,
+    "production_modified": false,
+    "gpu_resubmitted": false
+  },
+  "limitations": "Provider terminal result and timings verified, not independent private-volume inspection. A terminal timeout is an execution failure, not measured evidence of failed individual quality gates."
+}

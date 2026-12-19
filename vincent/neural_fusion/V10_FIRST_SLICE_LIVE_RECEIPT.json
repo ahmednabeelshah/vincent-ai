@@ -1,0 +1,89 @@
+{
+  "schema": "vincent-v10-first-slice-live-receipt-v1",
+  "source_commit": "b7006799d2ff00c1ef1abcc68debd0bcb98eca97",
+  "executor_commit": "bd97d9f341ff465b04338864ea9d639052a39a32",
+  "source_ci_run": 49235944456,
+  "executor_ci_run": 49236248461,
+  "source_tests_passed": 42,
+  "executor_tests_passed": 18,
+  "deployment": {
+    "id": "00b234ed-6b5e-48eb-a603-b5e0161e8e20",
+    "version": "43921a10-9373-43ae-9685-bf9b552afc14",
+    "rollback_version": "4444dc19-3514-44da-be9f-c2f51ea1cd17",
+    "preserved_modules": 26,
+    "preserved_bindings": 49
+  },
+  "launch": {
+    "id": "v10-first-slice-b700679-01",
+    "end": "2026-12-14T07:35:12.897Z",
+    "output": {
+      "status": "SUBMITTED",
+      "job_id": 53953734576865,
+      "run_id": 454164461444715,
+      "accelerator": "GPU_1xA10",
+      "settings_digest": "dec61e29d5fe8399fbdf56f3f7207f53536bde7d5e4c9f8efbb6622bfa88b447",
+      "registration": {
+        "status": "REGISTERED_V10_FIRST",
+        "job_id": 53953734576865,
+        "canonical_digest": "dec61e29d5fe8399fbdf56f3f7207f53536bde7d5e4c9f8efbb6622bfa88b447",
+        "created": true,
+        "source_commit": "b7006799d2ff00c1ef1abcc68debd0bcb98eca97",
+        "bundle_digest": "01d2e50d29324487ed9d4be1bc490607cf1496cb5bf44ebbd61446adde6535f8",
+        "accelerator": "GPU_1xA10",
+        "timeout_seconds": 1800,
+        "paid_compute": false
+      }
+    }
+  },
+  "terminal": {
+    "id": "v10-first-slice-454164461444715-status-02",
+    "end": "2026-12-14T07:42:12.565Z",
+    "output": {
+      "status": "REGISTERED_V10_FIRST_RUN",
+      "run_id": 454164461444715,
+      "job_id": 53953734576865,
+      "state": "TERMINATED",
+      "result": "SUCCESS",
+      "setup_duration_ms": 12000,
+      "execution_duration_ms": 278000,
+      "run_duration_ms": 291164,
+      "task_state": "TERMINATED",
+      "task_result": "SUCCESS",
+      "provider_message": "",
+      "journal_status": "TERMINAL",
+      "report": {
+        "status": "V10_TRAINING_PAUSED",
+        "steps": 128,
+        "target_steps": 1024,
+        "quality_acceptance": false,
+        "promotion_allowed": false,
+        "first_slice": true,
+        "checkpoint_readback_verified": true,
+        "storage_bytes": 892574250,
+        "storage_limit_bytes": 1342177280,
+        "remote_quota_verified": false,
+        "peak_reserved_bytes": 12213813248,
+        "gpu": "NVIDIA A10G",
+        "stage": "train",
+        "slot": 1,
+        "source_identity": "86294418075cf781ce35993d480c4a94c2c99ed5bcc00d24ec89c9f7a759a562",
+        "progress_before": {
+          "records": 0,
+          "steps": 0
+        },
+        "progress_after": {
+          "records": 68,
+          "steps": 128
+        },
+        "candidate_manifest": null,
+        "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773"
+      },
+      "first_slice_verified": true,
+      "full_training_complete": false
+    }
+  },
+  "full_training_complete": false,
+  "evaluation_complete": false,
+  "quality_acceptance": false,
+  "promotion_allowed": false
+}

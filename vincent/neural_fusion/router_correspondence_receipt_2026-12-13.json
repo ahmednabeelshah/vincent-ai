@@ -1,0 +1,144 @@
+{
+  "status": "ROUTER_CORRESPONDENCE_PROBE",
+  "sources": [
+    {
+      "repo": "zai-org/GLM-4.6",
+      "revision": "be72194883d968d7923a07e2f61681ea9a2826d1",
+      "slot": "model.layers.52.mlp.gate.weight",
+      "shape": [
+        160,
+        5120
+      ],
+      "dtype": "BF16",
+      "payload_bytes": 1638400,
+      "payload_sha256": "c3cb99d73ff9f03b903ccc10520ec32af96cefadc8765ba7a0c094d1b77e9c71",
+      "shard": "model-00053-of-00092.safetensors",
+      "router_experts": 160,
+      "license_declared": "mit"
+    },
+    {
+      "repo": "zai-org/GLM-4.7",
+      "revision": "602d01efcdd332c5238ca4bcede555defbe83eb7",
+      "slot": "model.layers.52.mlp.gate.weight",
+      "shape": [
+        160,
+        5120
+      ],
+      "dtype": "BF16",
+      "payload_bytes": 1638400,
+      "payload_sha256": "9a43a4c9178e23293221f9c6c70e6edb41588e5975078ec214d79dbb9f268e7a",
+      "shard": "model-00053-of-00092.safetensors",
+      "router_experts": 160,
+      "license_declared": "mit"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2",
+      "revision": "2a6104622dd83ee7e424e7d218736021a56745bd",
+      "slot": "model.layers.37.block_sparse_moe.gate.weight",
+      "shape": [
+        256,
+        3072
+      ],
+      "dtype": "F32",
+      "payload_bytes": 3145728,
+      "payload_sha256": "37c88268fb99704eccba1ac1b8580006c02dbe4f2cf71f089fc449d2c53f054f",
+      "shard": "model-00074-of-00130.safetensors",
+      "router_experts": 256,
+      "license_declared": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.1",
+      "revision": "369ab97103ad5fa93f79081d1733529520d408fa",
+      "slot": "model.layers.37.block_sparse_moe.gate.weight",
+      "shape": [
+        256,
+        3072
+      ],
+      "dtype": "F32",
+      "payload_bytes": 3145728,
+      "payload_sha256": "2360b9f89875e715ab2347cf829ec28fc94ede2a0330326077f025ac9ea4681c",
+      "shard": "model-00074-of-00130.safetensors",
+      "router_experts": 256,
+      "license_declared": "other"
+    },
+    {
+      "repo": "MiniMaxAI/MiniMax-M2.5",
+      "revision": "36f171c15db66576b4b40a4011eb77fe9ac770c2",
+      "slot": "model.layers.37.block_sparse_moe.gate.weight",
+      "shape": [
+        256,
+        3072
+      ],
+      "dtype": "F32",
+      "payload_bytes": 3145728,
+      "payload_sha256": "89e84fe815a562aeef12d8dbed0eefe24f97fe3988e25474eb2758bc049bb258",
+      "shard": "model-00074-of-00126.safetensors",
+      "router_experts": 256,
+      "license_declared": "other"
+    }
+  ],
+  "pairs": [
+    {
+      "sources": [
+        "zai-org/GLM-4.6",
+        "zai-org/GLM-4.7"
+      ],
+      "experts": 160,
+      "identity_assignment_count": 160,
+      "identity_cosine_mean": 0.9991610674835915,
+      "assigned_cosine_mean": 0.9991610674835915,
+      "assigned_cosine_min": 0.9951664190449522,
+      "mutual_best_count": 160,
+      "expert_weight_alignment_verified": false,
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2",
+        "MiniMaxAI/MiniMax-M2.1"
+      ],
+      "experts": 256,
+      "identity_assignment_count": 256,
+      "identity_cosine_mean": 0.9997339960119667,
+      "assigned_cosine_mean": 0.9997339960119667,
+      "assigned_cosine_min": 0.9990892340016011,
+      "mutual_best_count": 256,
+      "expert_weight_alignment_verified": false,
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2",
+        "MiniMaxAI/MiniMax-M2.5"
+      ],
+      "experts": 256,
+      "identity_assignment_count": 256,
+      "identity_cosine_mean": 0.9997013609304426,
+      "assigned_cosine_mean": 0.9997013609304426,
+      "assigned_cosine_min": 0.9991588762011829,
+      "mutual_best_count": 256,
+      "expert_weight_alignment_verified": false,
+      "merge_approved": false
+    },
+    {
+      "sources": [
+        "MiniMaxAI/MiniMax-M2.1",
+        "MiniMaxAI/MiniMax-M2.5"
+      ],
+      "experts": 256,
+      "identity_assignment_count": 256,
+      "identity_cosine_mean": 0.9997330380416236,
+      "assigned_cosine_mean": 0.9997330380416236,
+      "assigned_cosine_min": 0.9992629504196584,
+      "mutual_best_count": 256,
+      "expert_weight_alignment_verified": false,
+      "merge_approved": false
+    }
+  ],
+  "errors": [],
+  "models_retained": 28,
+  "datasets_retained": 29,
+  "native_graph_verified": false,
+  "training_performed": false,
+  "run_id": 49060532017
+}

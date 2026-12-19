@@ -1,0 +1,251 @@
+{
+  "schema": "vincent-v7-paired-live-receipt-v1",
+  "source_commit": "f65b04cd1b7ea8984ff87dbcd3e2528790a1c819",
+  "review_digest": "ed04679eb36f12d0c14b45a8f6d8c0d6f01508c8c6a193e588da9de3b0a9ca51",
+  "workflow_instance": "v7-quality-523821585112837-status-03",
+  "provider": {
+    "status": "REGISTERED_V7_QUALITY_RUN",
+    "run_id": 523821585112837,
+    "job_id": 210415687390957,
+    "state": "TERMINATED",
+    "result": "SUCCESS",
+    "setup_duration_ms": 9000,
+    "execution_duration_ms": 69000,
+    "run_duration_ms": 78768,
+    "task_state": "TERMINATED",
+    "task_result": "SUCCESS",
+    "provider_message": "",
+    "journal_status": "TERMINAL",
+    "report": {
+      "overall": {
+        "tested": 176,
+        "baseline_correct": 9,
+        "candidate_correct": 12,
+        "baseline_parsed": 161,
+        "candidate_parsed": 172,
+        "wins": 5,
+        "regressions": 2,
+        "mcnemar_exact_p": 0.453125
+      },
+      "panels": {
+        "legacy_32": {
+          "tested": 32,
+          "baseline_correct": 2,
+          "candidate_correct": 0,
+          "baseline_parsed": 27,
+          "candidate_parsed": 28,
+          "wins": 0,
+          "regressions": 2,
+          "mcnemar_exact_p": 0.5
+        },
+        "post_checkpoint_paraphrases": {
+          "tested": 72,
+          "baseline_correct": 2,
+          "candidate_correct": 5,
+          "baseline_parsed": 62,
+          "candidate_parsed": 72,
+          "wins": 3,
+          "regressions": 0,
+          "mcnemar_exact_p": 0.25
+        },
+        "structured_72": {
+          "tested": 72,
+          "baseline_correct": 5,
+          "candidate_correct": 7,
+          "baseline_parsed": 72,
+          "candidate_parsed": 72,
+          "wins": 2,
+          "regressions": 0,
+          "mcnemar_exact_p": 0.5
+        }
+      },
+      "families": {
+        "add": {
+          "tested": 16,
+          "baseline_correct": 0,
+          "candidate_correct": 0,
+          "baseline_parsed": 12,
+          "candidate_parsed": 16,
+          "wins": 0,
+          "regressions": 0,
+          "mcnemar_exact_p": 1
+        },
+        "divide": {
+          "tested": 16,
+          "baseline_correct": 1,
+          "candidate_correct": 1,
+          "baseline_parsed": 16,
+          "candidate_parsed": 16,
+          "wins": 0,
+          "regressions": 0,
+          "mcnemar_exact_p": 1
+        },
+        "funding": {
+          "tested": 20,
+          "baseline_correct": 0,
+          "candidate_correct": 0,
+          "baseline_parsed": 18,
+          "candidate_parsed": 20,
+          "wins": 0,
+          "regressions": 0,
+          "mcnemar_exact_p": 1
+        },
+        "margin": {
+          "tested": 20,
+          "baseline_correct": 0,
+          "candidate_correct": 0,
+          "baseline_parsed": 18,
+          "candidate_parsed": 20,
+          "wins": 0,
+          "regressions": 0,
+          "mcnemar_exact_p": 1
+        },
+        "microstructure": {
+          "tested": 4,
+          "baseline_correct": 0,
+          "candidate_correct": 0,
+          "baseline_parsed": 4,
+          "candidate_parsed": 4,
+          "wins": 0,
+          "regressions": 0,
+          "mcnemar_exact_p": 1
+        },
+        "multiply": {
+          "tested": 16,
+          "baseline_correct": 0,
+          "candidate_correct": 0,
+          "baseline_parsed": 16,
+          "candidate_parsed": 16,
+          "wins": 0,
+          "regressions": 0,
+          "mcnemar_exact_p": 1
+        },
+        "pnl": {
+          "tested": 20,
+          "baseline_correct": 1,
+          "candidate_correct": 1,
+          "baseline_parsed": 20,
+          "candidate_parsed": 20,
+          "wins": 0,
+          "regressions": 0,
+          "mcnemar_exact_p": 1
+        },
+        "research": {
+          "tested": 4,
+          "baseline_correct": 0,
+          "candidate_correct": 0,
+          "baseline_parsed": 4,
+          "candidate_parsed": 4,
+          "wins": 0,
+          "regressions": 0,
+          "mcnemar_exact_p": 1
+        },
+        "risk": {
+          "tested": 20,
+          "baseline_correct": 0,
+          "candidate_correct": 1,
+          "baseline_parsed": 20,
+          "candidate_parsed": 20,
+          "wins": 1,
+          "regressions": 0,
+          "mcnemar_exact_p": 1
+        },
+        "scanner": {
+          "tested": 20,
+          "baseline_correct": 7,
+          "candidate_correct": 8,
+          "baseline_parsed": 13,
+          "candidate_parsed": 16,
+          "wins": 3,
+          "regressions": 2,
+          "mcnemar_exact_p": 1
+        },
+        "sizing": {
+          "tested": 4,
+          "baseline_correct": 0,
+          "candidate_correct": 0,
+          "baseline_parsed": 4,
+          "candidate_parsed": 4,
+          "wins": 0,
+          "regressions": 0,
+          "mcnemar_exact_p": 1
+        },
+        "subtract": {
+          "tested": 16,
+          "baseline_correct": 0,
+          "candidate_correct": 1,
+          "baseline_parsed": 16,
+          "candidate_parsed": 16,
+          "wins": 1,
+          "regressions": 0,
+          "mcnemar_exact_p": 1
+        }
+      },
+      "non_regression": false,
+      "quality_acceptance": false,
+      "fresh_external_acceptance": false,
+      "promotion_allowed": false,
+      "general_phase_locked": true,
+      "schema": "vincent-v3-v7-paired-quality-v1",
+      "status": "A10G_V7_PAIRED_EVALUATION_COMPLETED",
+      "v3_manifest_sha256": "94beaddce5053f7e83e2eac15255feecff796135817fe82173aa205bf754310a",
+      "v7_manifest_sha256": "d9c0a85919330e0f1034579e5b22bfc9c6c89c0fc5f551d6fb022965e617b8fd",
+      "source_v7_run": 906575135843923,
+      "provenance": {
+        "exact_prompt_overlap": 0,
+        "task_sha256": "99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec",
+        "training_prompt_keys_checked": 34285,
+        "fresh_external_acceptance": false
+      },
+      "registered_validation_coverage": {
+        "synthetic_reference": {
+          "available": 1968,
+          "scanned": 35,
+          "selected": 32,
+          "too_long_in_scanned": 3,
+          "selected_families": {
+            "registered": 32
+          }
+        },
+        "verified_real_reference": {
+          "available": 37,
+          "scanned": 37,
+          "selected": 25,
+          "too_long_in_scanned": 12,
+          "selected_families": {
+            "registered": 25
+          }
+        }
+      },
+      "models": {
+        "v3": {
+          "registered_validation": {
+            "ce": 1.700654082122592,
+            "supervised_tokens": 7491,
+            "rows": 57
+          },
+          "unbatched_generation_parity_checks": 6
+        },
+        "v7": {
+          "registered_validation": {
+            "ce": 1.607397797922158,
+            "supervised_tokens": 7491,
+            "rows": 57
+          },
+          "unbatched_generation_parity_checks": 6
+        }
+      },
+      "peers": 27,
+      "new_blocks": 29,
+      "trained": false,
+      "full_fusion": false,
+      "gpu": "NVIDIA A10G",
+      "peak_reserved_bytes": 1136656384,
+      "elapsed_seconds": 37.025,
+      "effective_runner_sha256": "a529f50e173315f5ece8d858c924a54b5e320aadfb131a75c5011a05629af773",
+      "private_report_path": "/Volumes/workspace/default/vincent_checkpoints/native_sampled_v7_paired_quality_v1/paired-report.json",
+      "report_sha256": "83860a38b8a820accb777e1d13224545e2631854f062c4e60b88109afa0c73fa"
+    },
+    "paired_quality_verified": true
+  }
+}

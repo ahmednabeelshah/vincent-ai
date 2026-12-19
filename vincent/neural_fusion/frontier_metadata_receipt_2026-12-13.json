@@ -1,0 +1,304 @@
+{
+  "source": "GitHub Actions",
+  "run_id": 49049738398,
+  "job_id": 150875649911,
+  "scope": "metadata_only_not_training_approval",
+  "results": [
+    {
+      "repo": "Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "revision": "4f38f097779ab4c94f0ccf547c2cd88deed89f4b",
+      "gated": false,
+      "private": false,
+      "license_declared": "mit",
+      "file_count": 2752,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "status": "METADATA_UNAVAILABLE",
+      "error": "HTTPError",
+      "training_approved": false
+    },
+    {
+      "repo": "attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "revision": "31cafe83c6d9e54576d15c137b84a61e538a9ccb",
+      "gated": false,
+      "private": false,
+      "license_declared": null,
+      "file_count": 2,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "open-thoughts/OpenThoughts3-1.2M",
+      "revision": "61bcf9d4eb38b30295efc2021227a63cc5bb34c8",
+      "gated": false,
+      "private": false,
+      "license_declared": "apache-2.0",
+      "file_count": 123,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/OpenMathReasoning",
+      "revision": "d3d08664755704f422af97d43a7ff0ded4bd95df",
+      "gated": false,
+      "private": false,
+      "license_declared": "cc-by-4.0",
+      "file_count": 234,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/OpenCodeReasoning",
+      "revision": "20a1ca19c0d050fe9057fc08339d6b370ec1c67a",
+      "gated": false,
+      "private": false,
+      "license_declared": "cc-by-4.0",
+      "file_count": 42,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "revision": "ab2a40d258a6a4d9d4c277d702aeea445081766c",
+      "gated": false,
+      "private": false,
+      "license_declared": "cc-by-4.0",
+      "file_count": 12,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-220k",
+      "revision": "e4e141ec9dea9f8326f4d347be56105859b2bd68",
+      "gated": false,
+      "private": false,
+      "license_declared": "apache-2.0",
+      "file_count": 63,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "open-r1/Mixture-of-Thoughts",
+      "revision": "e55fa28006c0d0ec60fb3547520f775dd42d02cd",
+      "gated": false,
+      "private": false,
+      "license_declared": null,
+      "file_count": 37,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "nvidia/Nemotron-Post-Training-Dataset-v1",
+      "revision": "74e23eb6f830fef4a9e96a92f6f6262214cbb9a8",
+      "gated": false,
+      "private": false,
+      "license_declared": "cc-by-4.0",
+      "file_count": 1025,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "open-r1/OpenR1-Math-Raw",
+      "revision": "8d393c2b3e26e522ba5a9f57ded43211a55e65c7",
+      "gated": false,
+      "private": false,
+      "license_declared": "apache-2.0",
+      "file_count": 41,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "r0b0tlab/qwen3.8-max-glm5.2-kimi-k3-distillation",
+      "revision": "7a3473446840bcc397928cd8183d4b3ba3ca13a7",
+      "gated": false,
+      "private": false,
+      "license_declared": "other",
+      "file_count": 250,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "Manusagents/Omni-Frontier-Distillation-SFT-Cyber-security-Coding-dataset-collection-v2",
+      "revision": "cfd0417da6774f889682e7d5a24469e69edbb121",
+      "gated": false,
+      "private": false,
+      "license_declared": "other",
+      "file_count": 2462,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "SHSLabs/Omni-Frontier-Distillation-SFT-Cyber-Coding-Med-dataset-collection",
+      "revision": "367a7b9a60daf6d8c367f0c681b8c3569e8db44c",
+      "gated": false,
+      "private": false,
+      "license_declared": "other",
+      "file_count": 2462,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "Jackrong/DeepSeek-V4.1-Flash-Nemotron-Competitive-Coding-Distill",
+      "revision": "3b7e0189bd96ec1d89d5a21f0b6ebe5fc5141cb6",
+      "gated": false,
+      "private": false,
+      "license_declared": [
+        "cc-by-sa-4.0",
+        "apache-2.0"
+      ],
+      "file_count": 3,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "Jackrong/Agent-SWE-Traces-Qwen3.8-Flash",
+      "revision": "becaa5fcf93f4ad5c506283d72d25150aa4007e9",
+      "gated": false,
+      "private": false,
+      "license_declared": "cc-by-4.0",
+      "file_count": 12,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "Jackrong/Qwen3.8-Flash-Next-Distill",
+      "revision": "6e4c0286104b9f49e31be1f8dc4e981e424685f2",
+      "gated": false,
+      "private": false,
+      "license_declared": [
+        "apache-2.0",
+        "cc-by-4.0",
+        "odc-by",
+        "mit",
+        "bsd-2-clause",
+        "bsd-3-clause"
+      ],
+      "file_count": 4,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+      "revision": "6388a8eb92214f38a3741d484e53878b49dfa39a",
+      "gated": false,
+      "private": false,
+      "license_declared": "other",
+      "file_count": 4,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "MoreThought/Fable-5.1-Max-Reasoning-Filtered-10000x",
+      "revision": "4904ca0c09044f447aff16e4f66b6f2f53c9f702",
+      "gated": false,
+      "private": false,
+      "license_declared": "apache-2.0",
+      "file_count": 4,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "GenueAI/Matrix2-FineTune",
+      "revision": "b935df3f7973ae64e488598aa0215834e51d9e65",
+      "gated": false,
+      "private": false,
+      "license_declared": "apache-2.0",
+      "file_count": 3,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "GenueAI/Matrix2-Pretrain-25k",
+      "revision": "7ba18459547d0defa74517adc41d44527d3bf083",
+      "gated": false,
+      "private": false,
+      "license_declared": "apache-2.0",
+      "file_count": 3,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k2.6-glm-5.1",
+      "revision": "96d2bc5aced3c70431f72f06e1754b2f929f79bc",
+      "gated": false,
+      "private": false,
+      "license_declared": "other",
+      "file_count": 37,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "TheFinAI/Fino1_Reasoning_Path_FinQA_v2",
+      "revision": "fb40542f8c97fb275ba8761c0440a54aaafef81e",
+      "gated": "auto",
+      "private": false,
+      "license_declared": "cc-by-4.0",
+      "file_count": 3,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "TheFinAI/FinCoT",
+      "revision": "7c149d91cb5aa5b571642ace2e205fb44dcaac0a",
+      "gated": "auto",
+      "private": false,
+      "license_declared": "cc-by-nc-sa-4.0",
+      "file_count": 4,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "greghavens/glm-5.2-coding-and-debugging-traces",
+      "revision": "f115b6689332e3bb2d22c6a42bd22a3ebb95625b",
+      "gated": false,
+      "private": false,
+      "license_declared": "cc-by-4.0",
+      "file_count": 27,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "greghavens/kimi-k3-coding-and-debugging-traces",
+      "revision": "33a874c3affbdb97e142752a9144e6624ef5bd07",
+      "gated": false,
+      "private": false,
+      "license_declared": "cc-by-4.0",
+      "file_count": 54,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "greghavens/fable-5-coding-and-debugging-traces",
+      "revision": "021079066945c79b34b3ecd6d47d9f40753e9a2b",
+      "gated": false,
+      "private": false,
+      "license_declared": "cc-by-4.0",
+      "file_count": 4,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "TeichAI/deepseek-v3.2-speciale-openr1-math-3k",
+      "revision": "b04032df79781b172651b1b13615e6f6bd8ce7ad",
+      "gated": false,
+      "private": false,
+      "license_declared": null,
+      "file_count": 3,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    },
+    {
+      "repo": "PrimeIntellect/NuminaMath-QwQ-CoT-5M",
+      "revision": "ba3b9e4083982f67a2140bddb098d9e6678cbf77",
+      "gated": false,
+      "private": false,
+      "license_declared": "mit",
+      "file_count": 90,
+      "status": "METADATA_ONLY",
+      "training_approved": false
+    }
+  ]
+}

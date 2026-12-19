@@ -1,0 +1,398 @@
+{
+  "status": "KIMI_BOUNDED_EXPERT_EVIDENCE",
+  "router_run_reused": 49062181410,
+  "layers": [
+    1,
+    92
+  ],
+  "sources": [
+    {
+      "repo": "moonshotai/Kimi-K3",
+      "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+      "quantization_config": null,
+      "tensor_evidence": {
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_packed": {
+          "shape": [
+            3072,
+            1792
+          ],
+          "dtype": "U8",
+          "bytes": 5505024,
+          "shard": "model-00002-of-000096.safetensors",
+          "complete": true,
+          "sha256": "7ce56d721eea1dbc61d9bfa03b882cd3f79495b3d12e738fa6289505e88b97cf"
+        },
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_scale": {
+          "shape": [
+            3072,
+            112
+          ],
+          "dtype": "U8",
+          "bytes": 344064,
+          "shard": "model-00002-of-000096.safetensors",
+          "complete": true,
+          "sha256": "2711ff31127e735bc382aa4993242eaef2f49301d3f8461c9fa9844f1701d394"
+        },
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_packed": {
+          "shape": [
+            3584,
+            1536
+          ],
+          "dtype": "U8",
+          "bytes": 5505024,
+          "shard": "model-00002-of-000096.safetensors",
+          "complete": true,
+          "sha256": "f4dbcdbb0f7d2d024ef7214b7b2d2a40d71de1a68072338e8488a455341180ad"
+        },
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_scale": {
+          "shape": [
+            3584,
+            96
+          ],
+          "dtype": "U8",
+          "bytes": 344064,
+          "shard": "model-00002-of-000096.safetensors",
+          "complete": true,
+          "sha256": "525101a1b9d83ade0916b324d83b8aa3623061af7d2f6a88f661f048d7fcb5e6"
+        },
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_packed": {
+          "shape": [
+            3072,
+            1792
+          ],
+          "dtype": "U8",
+          "bytes": 5505024,
+          "shard": "model-00002-of-000096.safetensors",
+          "complete": true,
+          "sha256": "405f4a03860b03a379f7a75c2c0caacbc6139437f288aa76c171393ee49e4ab8"
+        },
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_scale": {
+          "shape": [
+            3072,
+            112
+          ],
+          "dtype": "U8",
+          "bytes": 344064,
+          "shard": "model-00002-of-000096.safetensors",
+          "complete": true,
+          "sha256": "7fdf3a03ac6cd1a289f898191beb4d9c5334f168c95507a1f569cf2c8a3f0bdb"
+        },
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_packed": {
+          "shape": [
+            3072,
+            1792
+          ],
+          "dtype": "U8",
+          "bytes": 5505024,
+          "shard": "model-00093-of-000096.safetensors",
+          "complete": true,
+          "sha256": "1c1bfa90a5bd92ea2192a6ab76f02f617c25d478e7d5f00047edfcdf0334f7f5"
+        },
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_scale": {
+          "shape": [
+            3072,
+            112
+          ],
+          "dtype": "U8",
+          "bytes": 344064,
+          "shard": "model-00093-of-000096.safetensors",
+          "complete": true,
+          "sha256": "0a502a0930107ec60778c5d2a5081158e15bd33b970f4baecd2c283a4bd099ae"
+        },
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_packed": {
+          "shape": [
+            3584,
+            1536
+          ],
+          "dtype": "U8",
+          "bytes": 5505024,
+          "shard": "model-00093-of-000096.safetensors",
+          "complete": true,
+          "sha256": "bda3d5631981d25f30409dda4dfcc68b2b58e4b3de086a9056195823997438da"
+        },
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_scale": {
+          "shape": [
+            3584,
+            96
+          ],
+          "dtype": "U8",
+          "bytes": 344064,
+          "shard": "model-00093-of-000096.safetensors",
+          "complete": true,
+          "sha256": "5d4784b749ac4db797b4f721ffa15eceb957b57acd31c85ef82e1abe24ca57c3"
+        },
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_packed": {
+          "shape": [
+            3072,
+            1792
+          ],
+          "dtype": "U8",
+          "bytes": 5505024,
+          "shard": "model-00093-of-000096.safetensors",
+          "complete": true,
+          "sha256": "992f3f0c6663bd1c7962c4613201049f9c05e62d9adf9bebf344c39304ea96b6"
+        },
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_scale": {
+          "shape": [
+            3072,
+            112
+          ],
+          "dtype": "U8",
+          "bytes": 344064,
+          "shard": "model-00093-of-000096.safetensors",
+          "complete": true,
+          "sha256": "de39a9f45d6384df7ce2c03fb0ffe74c0e0bc8064d6e23a70cea3148ad2b36c8"
+        }
+      },
+      "weight_groups": {
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_packed": [
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_packed",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_scale"
+        ],
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_packed": [
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_packed",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_scale"
+        ],
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_packed": [
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_packed",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_scale"
+        ],
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_packed": [
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_packed",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_scale"
+        ],
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_packed": [
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_packed",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_scale"
+        ],
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_packed": [
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_packed",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_scale"
+        ]
+      },
+      "payload_bytes": 35094528,
+      "range_bytes": 36736248
+    },
+    {
+      "repo": "moonshotai/Kimi-K3.1-Pro",
+      "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+      "quantization_config": null,
+      "tensor_evidence": {
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_packed": {
+          "shape": [
+            3072,
+            1792
+          ],
+          "dtype": "U8",
+          "bytes": 5505024,
+          "shard": "model-00002-of-000096.safetensors",
+          "complete": true,
+          "sha256": "18868b221a89c81e795e9c44474cd11700f12fd3e2236c635652a482e8ea1782"
+        },
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_scale": {
+          "shape": [
+            3072,
+            112
+          ],
+          "dtype": "U8",
+          "bytes": 344064,
+          "shard": "model-00002-of-000096.safetensors",
+          "complete": true,
+          "sha256": "b3c8cdbcba0f537334efda479cdc15479f0f8c2e089ab3b9c6c499721ace2a57"
+        },
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_packed": {
+          "shape": [
+            3584,
+            1536
+          ],
+          "dtype": "U8",
+          "bytes": 5505024,
+          "shard": "model-00002-of-000096.safetensors",
+          "complete": true,
+          "sha256": "3f334073724f0978b5136a2edbe7176480164b1a1f919ff01854bce4bfc02307"
+        },
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_scale": {
+          "shape": [
+            3584,
+            96
+          ],
+          "dtype": "U8",
+          "bytes": 344064,
+          "shard": "model-00002-of-000096.safetensors",
+          "complete": true,
+          "sha256": "29c9401dda0fb369043b157f5043600ea268ea3c7565165b9640bd1c053490e1"
+        },
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_packed": {
+          "shape": [
+            3072,
+            1792
+          ],
+          "dtype": "U8",
+          "bytes": 5505024,
+          "shard": "model-00002-of-000096.safetensors",
+          "complete": true,
+          "sha256": "06b878d184b9c8f73575db7edf8c9b09eee5cab79dbc7ccd1cb6f25d4eb609d7"
+        },
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_scale": {
+          "shape": [
+            3072,
+            112
+          ],
+          "dtype": "U8",
+          "bytes": 344064,
+          "shard": "model-00002-of-000096.safetensors",
+          "complete": true,
+          "sha256": "6e618753c13f1fe862eabdcbe40884a130f7ccb1db8e84c2302eca5c1849e270"
+        },
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_packed": {
+          "shape": [
+            3072,
+            1792
+          ],
+          "dtype": "U8",
+          "bytes": 5505024,
+          "shard": "model-00093-of-000096.safetensors",
+          "complete": true,
+          "sha256": "68236f03e248f8b101867f88e07932623761ccb2b9abdd1aeb4ddedde45fe86f"
+        },
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_scale": {
+          "shape": [
+            3072,
+            112
+          ],
+          "dtype": "U8",
+          "bytes": 344064,
+          "shard": "model-00093-of-000096.safetensors",
+          "complete": true,
+          "sha256": "85dbeb934b3cd4fee2105ff65a6b214a19adbfe4ee961ab51a48dd40ce2f4f5d"
+        },
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_packed": {
+          "shape": [
+            3584,
+            1536
+          ],
+          "dtype": "U8",
+          "bytes": 5505024,
+          "shard": "model-00093-of-000096.safetensors",
+          "complete": true,
+          "sha256": "bcebe4af5f84acc2e61f7023a671f45602e6fb9df7201bea1b5c5b94df7315e2"
+        },
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_scale": {
+          "shape": [
+            3584,
+            96
+          ],
+          "dtype": "U8",
+          "bytes": 344064,
+          "shard": "model-00093-of-000096.safetensors",
+          "complete": true,
+          "sha256": "975d30cfa070f00ba5f9931f0490a582f9f7ddb7be15de9f90bd65713181d1b2"
+        },
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_packed": {
+          "shape": [
+            3072,
+            1792
+          ],
+          "dtype": "U8",
+          "bytes": 5505024,
+          "shard": "model-00093-of-000096.safetensors",
+          "complete": true,
+          "sha256": "152f59eb878ae530b1267680d8b9e53087b270824493a97987b4a6853ead6702"
+        },
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_scale": {
+          "shape": [
+            3072,
+            112
+          ],
+          "dtype": "U8",
+          "bytes": 344064,
+          "shard": "model-00093-of-000096.safetensors",
+          "complete": true,
+          "sha256": "98769d57b5af45a6981252756a88dd0ce48220233278cbdbac6ba30c46ff2843"
+        }
+      },
+      "weight_groups": {
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_packed": [
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_packed",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_scale"
+        ],
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_packed": [
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_packed",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_scale"
+        ],
+        "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_packed": [
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_packed",
+          "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_scale"
+        ],
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_packed": [
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_packed",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_scale"
+        ],
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_packed": [
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_packed",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_scale"
+        ],
+        "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_packed": [
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_packed",
+          "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_scale"
+        ]
+      },
+      "payload_bytes": 35094528,
+      "range_bytes": 36736944
+    }
+  ],
+  "pairs": [
+    {
+      "weight": "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_packed",
+      "companion_groups_equal": true,
+      "complete_group_read": true,
+      "stored_group_exact_equal": false,
+      "unquantized_reference_cosine": null,
+      "semantic_equivalence_verified": false
+    },
+    {
+      "weight": "language_model.model.layers.1.block_sparse_moe.experts.0.w2.weight_packed",
+      "companion_groups_equal": true,
+      "complete_group_read": true,
+      "stored_group_exact_equal": false,
+      "unquantized_reference_cosine": null,
+      "semantic_equivalence_verified": false
+    },
+    {
+      "weight": "language_model.model.layers.1.block_sparse_moe.experts.0.w3.weight_packed",
+      "companion_groups_equal": true,
+      "complete_group_read": true,
+      "stored_group_exact_equal": false,
+      "unquantized_reference_cosine": null,
+      "semantic_equivalence_verified": false
+    },
+    {
+      "weight": "language_model.model.layers.92.block_sparse_moe.experts.0.w1.weight_packed",
+      "companion_groups_equal": true,
+      "complete_group_read": true,
+      "stored_group_exact_equal": false,
+      "unquantized_reference_cosine": null,
+      "semantic_equivalence_verified": false
+    },
+    {
+      "weight": "language_model.model.layers.92.block_sparse_moe.experts.0.w2.weight_packed",
+      "companion_groups_equal": true,
+      "complete_group_read": true,
+      "stored_group_exact_equal": false,
+      "unquantized_reference_cosine": null,
+      "semantic_equivalence_verified": false
+    },
+    {
+      "weight": "language_model.model.layers.92.block_sparse_moe.experts.0.w3.weight_packed",
+      "companion_groups_equal": true,
+      "complete_group_read": true,
+      "stored_group_exact_equal": false,
+      "unquantized_reference_cosine": null,
+      "semantic_equivalence_verified": false
+    }
+  ],
+  "full_native_alignment_verified": false,
+  "merge_approved": false,
+  "training_performed": false,
+  "run_id": 49064303671
+}
