@@ -36,9 +36,8 @@ The command is a single natural-language trigger, not a shell executable. It wor
 ## Creating an assignment (ChatGPT coordinator only)
 
 Before creating any task:
-1. Search all issues, including closed issues, by immutable Task-ID:
-   `repo:ahmednabeelshah/vincent-ai is:issue "Task-ID: VCT-YYYYMMDD-NNN"`
-2. Search by normalized objective and relevant keywords to detect semantic duplicates. If an equivalent issue exists, update/reopen that canonical issue; do not create a parallel task.
+1. Search all issues, including closed issues, by immutable Task-ID and by normalized objective. GitHub search may return the master registry because Task-IDs are recorded in its comments. Treat a result as the canonical task only when its title begins exactly `[Vincent Task][...]` and its own issue body contains that Task-ID. The registry issue is an index, not a duplicate task.
+2. Search by normalized objective and relevant keywords to detect semantic duplicates. If an equivalent task issue exists, update/reopen that canonical issue; do not create a parallel task.
 3. Check active task count across all four queues. Maximum five active tasks globally. Inbox issues do not count. Active means open task issues in CLAIMED, IN_PROGRESS, NEEDS_INPUT or COMPLETED_PENDING_VERIFICATION; QUEUED and BLOCKED also reserve a slot once assigned.
 4. Create one issue titled `[Vincent Task][AGENT] concise objective` with the required fields below. Record its URL and ID in the master registry issue comment.
 5. Do not create a task without one owner agent, acceptance criteria and explicit dependencies (use `None` when none).
