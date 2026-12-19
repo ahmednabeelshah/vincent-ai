@@ -21,7 +21,7 @@ MAX_TRIALS=12
 CYCLE_SECONDS=360
 DAILY_SECONDS=2700
 DAILY_TRIALS=64
-MAX_STATE=800000
+MAX_STATE=950000
 NATIVE_PARAMS=617426443
 NATIVE_RUN=1056838032818079
 
@@ -63,8 +63,8 @@ def summary(s):
 
 def route(s):
     # Never treat synthetic evidence or a GitHub token as private-execution permission.
-    options=[(op,a) for op,a in s["stats"].items() if a["accepted"]>=3 and a["n"]>=5
-             and a["dev_sum"]/a["n"]>=.025 and a["test_sum"]/a["n"]>=.025]
+    options=[(op,a) for op,a in s["stats"].items() if a.get("mechanism_wins",0)>=3 and a["n"]>=5
+             and a.get("mechanism_dev_sum",0.)/a["n"]>=.025 and a.get("mechanism_test_sum",0.)/a["n"]>=.025]
     if options:
         op,a=max(options,key=lambda x:x[1]["dev_sum"]/x[1]["n"])
         state="PRIVATE_REVIEW_REQUIRED"
@@ -112,6 +112,12 @@ def record(s,row,candidate,seconds):
     a=s["stats"].setdefault(row["mutation"],dict(n=0,accepted=0,failures=0,dev_sum=0.,test_sum=0.))
     a["n"]+=1; a["accepted"]+=int(candidate is not None); a["failures"]+=int(failed)
     a["dev_sum"]+=row.get("dev_gain",0.);a["test_sum"]+=row.get("test_gain",0.)
+    a["mechanism_wins"]=a.get("mechanism_wins",0)+int(row.get("mechanism_win",False))
+    a["mechanism_dev_sum"]=a.get("mechanism_dev_sum",0.)+row.get("mechanism_dev",0.)
+    a["mechanism_test_sum"]=a.get("mechanism_test_sum",0.)+row.get("mechanism_test",0.)
+    # Never attribute a continued control's improvement to the proposed mutation.
+    if row.get("selected")=="control":
+        a["control_promotions"]=a.get("control_promotions",0)+int(row.get("accepted",False))
     if len(s["batch"])==50:
         # Previous full batch remains immutable in state-branch Git history.
         s["batch"]=[]

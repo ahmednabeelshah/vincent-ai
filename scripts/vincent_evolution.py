@@ -11,15 +11,16 @@ from dataclasses import asdict, dataclass, replace
 import numpy as np
 
 DOMAINS = ("addition", "comparison", "toy-pnl", "multi-step", "retrieval", "logic")
-WIDTHS = (32, 64, 96, 128)
+WIDTHS = (64, 96, 128, 192)
+LEGACY_WIDTHS = (32,)+WIDTHS
 DIM = len(DOMAINS) + 3 * 5
 SPLITS = {"train": (30, 1499), "dev": (1600, 2199),
           "test": (2300, 2899), "retention": (3000, 3599)}
-MUTATIONS = ("continue", "rank", "rate", "widen", "deepen", "activation", "features")
-BASE_STEPS = 1200
-TRIAL_STEPS = 1800
-TRAIN_PAIRS = 16384
-EVAL_PAIRS = 1536
+MUTATIONS = ("continue", "rank", "rate", "widen", "deepen", "activation", "features", "curriculum")
+BASE_STEPS = 6000
+TRIAL_STEPS = 12000
+TRAIN_PAIRS = 65536
+EVAL_PAIRS = 4096
 BATCH = 512
 
 
@@ -33,7 +34,7 @@ class Spec:
     rank: float = .35
 
     def validate(self):
-        if (self.width not in WIDTHS or self.depth not in (1, 2)
+        if (self.width not in LEGACY_WIDTHS or self.depth not in (1, 2)
                 or self.activation not in ("tanh", "relu", "silu")
                 or self.features not in ("both", "raw", "digits")
                 or self.lr not in (.0003, .001, .002)
@@ -173,7 +174,7 @@ class Model:
     def unpack(blob):
         model=Model(Spec(**blob["spec"]),0)
         raw=base64.b64decode(blob["weights"],validate=True)
-        if len(raw)>400000 or hashlib.sha256(raw).hexdigest()!=blob["sha256"]:
+        if len(raw)>650000 or hashlib.sha256(raw).hexdigest()!=blob["sha256"]:
             raise ValueError("checkpoint integrity")
         with np.load(io.BytesIO(raw),allow_pickle=False) as data:
             expected={"step"}|{f"{key}{i}" for key in ("p","m","v") for i in range(len(model.params))}
@@ -190,15 +191,18 @@ class Model:
         return model
 
 
-def train(model,seed,steps,n=TRAIN_PAIRS,batch=BATCH,deadline=float("inf")):
+def train(model,seed,steps,n=TRAIN_PAIRS,batch=BATCH,deadline=float("inf"),focus=None):
     r=np.random.default_rng(stable_seed(seed,"minibatch"))
     d,p,q=datasets(seed,"train",n)
     xp,xq=encode(d,p,model.spec),encode(d,q,model.spec)
     y=np.r_[np.ones(batch,np.float32),np.zeros(batch,np.float32)]
     done=0
+    focused=np.flatnonzero(d==DOMAINS.index(focus)) if focus in DOMAINS else None
     for _ in range(steps):
         if time.monotonic()>=deadline: break
         ix=r.integers(0,n,batch)
+        if focused is not None:
+            ix[:batch//3]=focused[r.integers(0,len(focused),batch//3)]
         model.update(np.concatenate((xp[ix],xq[ix])),y,batch)
         done+=1
     if any(not np.all(np.isfinite(x)) for x in model.params): raise FloatingPointError("training")
@@ -232,7 +236,7 @@ def select(stats,serial):
         if stats.get(op,{}).get("n",0)<2: return op
     def value(op):
         a=stats[op]
-        return a["dev_sum"]/a["n"]+.12*math.sqrt(math.log(serial+1)/a["n"])
+        return (a["dev_sum"] if op=="continue" else a.get("mechanism_dev_sum",0.))/a["n"]+.12*math.sqrt(math.log(serial+1)/a["n"])
     return max(MUTATIONS,key=value)
 
 
@@ -248,18 +252,42 @@ def experiment(champion,op,serial,deadline,steps=TRIAL_STEPS,n=TRAIN_PAIRS,ev=EV
     seed=stable_seed("evolution-v3",serial)
     spec=mutate(champion.spec,op,serial)
     candidate,inherited=champion.clone(spec,seed)
-    done=train(candidate,seed,steps,n,batch,deadline)
+    weak=None
+    if op=="curriculum":
+        previous,_=evaluate(champion,datasets(seed,"dev",ev))
+        weak=min(previous["domains"],key=previous["domains"].get)
+    done=train(candidate,seed,steps,n,batch,deadline,focus=weak)
     if done<steps:
         return None,None
+    # A mutation must beat same-budget continuation, not merely benefit from more training.
+    control=None
+    control_steps=0
+    if op!="continue":
+        control,_=champion.clone(champion.spec,seed)
+        control_steps=train(control,seed,steps,n,batch,deadline)
+        if control_steps<steps:return None,None
     row={"sequence":serial,"seed":seed,"mutation":op,"spec":asdict(spec),
-         "inherited":inherited,"steps":done,"examples_seen":2*done*batch,
+         "inherited":inherited,"steps":done+control_steps,"examples_seen":2*(done+control_steps)*batch,
+         "candidate_steps":done,"control_steps":control_steps,"curriculum_focus":weak,
          "parameters":sum(x.size for x in candidate.params)}
     panels={s:datasets(seed,s,ev) for s in ("dev","test","retention")}
-    base,cb={},{}
-    p=1.
+    base,cb,ctrl={},{},{}
+    raw_candidate={}
+    # Select exclusively on development performance; held-out test is only for admission.
+    if control is not None:
+        cd,_=evaluate(control,panels["dev"])
+        md,_=evaluate(candidate,panels["dev"])
+        selected="mutation" if md["pair"]>=cd["pair"]+.01 else "control"
+    else:selected="continuation"
+    winner=control if selected=="control" else candidate
+    p=1.;mechanism_p=1.
     for s,rows in panels.items():
         base[s],a=evaluate(champion,rows)
-        cb[s],b=evaluate(candidate,rows)
+        cb[s],b=evaluate(winner,rows)
+        if control is not None:
+            ctrl[s],c=evaluate(control,rows)
+            raw_candidate[s],m=evaluate(candidate,rows)
+            if s=="test":mechanism_p=paired_p(c,m)
         if s=="test":p=paired_p(a,b)
     dev=cb["dev"]["pair"]-base["dev"]["pair"]
     test=cb["test"]["pair"]-base["test"]["pair"]
@@ -267,7 +295,15 @@ def experiment(champion,op,serial,deadline,steps=TRIAL_STEPS,n=TRAIN_PAIRS,ev=EV
     retention=all(cb["retention"]["domains"][d]>=base["retention"]["domains"][d]-.025 for d in DOMAINS)
     safe=all(cb[s]["accuracy"]>=base[s]["accuracy"]-.01 for s in panels)
     accepted=(dev>=.025 and test>=.025 and p<=alpha and retention and safe)
-    row.update(status="COMPLETE",base=base,candidate=cb,dev_gain=dev,test_gain=test,
-               test_p=p,alpha=alpha,retention_pass=retention,accepted=accepted,
-               seconds=round(time.monotonic()-start,3))
-    return row,candidate if accepted else None
+    mechanism_dev=raw_candidate["dev"]["pair"]-ctrl["dev"]["pair"] if control is not None else 0.
+    mechanism_test=raw_candidate["test"]["pair"]-ctrl["test"]["pair"] if control is not None else 0.
+    mechanism_win=(selected=="mutation" and accepted and mechanism_dev>=.025 and mechanism_test>=.025
+                   and mechanism_p<=alpha)
+    if selected=="mutation" and not mechanism_win:accepted=False
+    weakness=min(cb["dev"]["domains"],key=cb["dev"]["domains"].get)
+    row.update(status="COMPLETE",base=base,candidate=cb,control=ctrl,selected=selected,
+               mechanism_dev=mechanism_dev,mechanism_test=mechanism_test,mechanism_p=mechanism_p,
+               mechanism_win=mechanism_win,weakest_domain=weakness,
+               dev_gain=dev,test_gain=test,test_p=p,alpha=alpha,retention_pass=retention,
+               accepted=accepted,seconds=round(time.monotonic()-start,3))
+    return row,winner if accepted else None

@@ -28,7 +28,8 @@ class Evolution(unittest.TestCase):
         m.train(model,5,10,192,32)
         row,new=m.experiment(model,"rank",1,time.monotonic()+30,steps=10,n=192,ev=120,batch=32)
         self.assertEqual(row["status"],"COMPLETE")
-        self.assertEqual(row["examples_seen"],640)
+        self.assertEqual(row["examples_seen"],1280)
+        self.assertEqual(row["control_steps"],10)
         self.assertEqual(row["accepted"],new is not None)
         self.assertTrue(row["inherited"])
     def test_mutation_and_deadline(self):
