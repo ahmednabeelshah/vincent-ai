@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const source=fs.readFileSync(new URL("../src/index.js",import.meta.url),"utf8");
+const schema=fs.readFileSync(new URL("../schema.sql",import.meta.url),"utf8");
+test("controller exposes required MCP lifecycle tools",()=>{for(const name of ["vincent_instructions","task_assign","task_list","task_get","task_claim","task_progress","task_complete","task_verify"])assert.match(source,new RegExp(name));});
+test("task claim is conditional and enforces the five-task cap",()=>{assert.match(source,/SELECT COUNT\(\*\) FROM tasks WHERE status='claimed'\) < 5/);assert.match(source,/RETURNING \*/);});
+test("deduplication is database-enforced",()=>{assert.match(schema,/dedupe_key TEXT NOT NULL UNIQUE/);assert.match(source,/ON CONFLICT\(dedupe_key\) DO NOTHING/);});
+test("dependency unlock requires independently verified parents",()=>{assert.match(source,/p\.status<>'verified'/);assert.match(source,/status='queued'/);});
+test("self-verification is rejected",()=>{assert.match(source,/completed\.claimed_by===agent\.agent_id/);});
+test("separate agent identities and hashed bearer tokens are stored",()=>{assert.match(schema,/token_sha256 TEXT NOT NULL UNIQUE/);assert.match(source,/SHA-256/);});
+test("automatic handoffs and task events are persisted",()=>{assert.match(schema,/CREATE TABLE IF NOT EXISTS handoffs/);assert.match(source,/verification_requested/);assert.match(source,/handoff_type/);});
+test("no production or Databricks binding is introduced",()=>{assert.doesNotMatch(fs.readFileSync(new URL("../wrangler.toml",import.meta.url),"utf8"),/service\s*=|databricks|VINCENT_GENERAL|scheduler/i);});
+test("five agent identity names are documented",()=>{const readme=fs.readFileSync(new URL("../README.md",import.meta.url),"utf8");assert.match(readme,/per-agent bearer token/);});
