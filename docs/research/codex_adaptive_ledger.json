@@ -18,13 +18,16 @@
     },
     {
       "id": "codex-b-contracts-v1",
-      "status": "ci_in_progress",
+      "status": "passed_engineering_contracts",
       "scope": "public_synthetic_only",
-      "promotion_allowed": false
+      "promotion_allowed": false,
+      "decision_reason": "28/28 public tests; not native parity",
+      "run_id": 50477861944,
+      "source_commit": "6f6d5d4cdef96fcb15b77729d668804dda99145e"
     },
     {
       "id": "codex-cd-routing-v1",
-      "status": "ci_in_progress",
+      "status": "fixture_supported_not_native_accepted",
       "scope": "public_synthetic_only",
       "seeds": [
         31415,
@@ -33,34 +36,46 @@
       ],
       "control": "irrelevant_context",
       "candidate": "task_context",
-      "promotion_allowed": false
+      "promotion_allowed": false,
+      "decision_reason": "97.66% vs 63.83%, same 2 banks/row, constructed context, all 3 seeds positive; not native evidence",
+      "run_id": 50477861944,
+      "source_commit": "6f6d5d4cdef96fcb15b77729d668804dda99145e"
     },
     {
       "id": "codex-cd-alignment-v1",
-      "status": "ci_in_progress",
+      "status": "fixture_supported_not_native_accepted",
       "scope": "public_synthetic_only",
       "control": "shuffled_pair_bridge",
       "candidate": "paired_bridge",
-      "promotion_allowed": false
+      "promotion_allowed": false,
+      "decision_reason": "Paired bridge 100% vs shuffled 57.42%, intentionally exactly linearly alignable fixture; no native claim",
+      "run_id": 50477861944,
+      "source_commit": "6f6d5d4cdef96fcb15b77729d668804dda99145e"
     },
     {
       "id": "codex-cd-transfer-v1",
-      "status": "ci_in_progress",
+      "status": "mixed_logit_reject_representation_as_candidate",
       "scope": "public_synthetic_only",
       "control": "answers_only",
       "candidates": [
         "logit",
         "representation"
       ],
-      "promotion_allowed": false
+      "promotion_allowed": false,
+      "decision_reason": "Answer-only 96.94% heldout/98.44% shifted; logit 97.46%/98.24% mixed seed signs; representation 95.70%/94.79%; no native promotion",
+      "run_id": 50477861944,
+      "source_commit": "6f6d5d4cdef96fcb15b77729d668804dda99145e"
     },
     {
       "id": "codex-cd-gradient-v1",
-      "status": "ci_in_progress",
+      "status": "reject_as_combined_learning_candidate",
       "scope": "public_synthetic_only",
       "control": "replay_control",
       "candidate": "directional_conflict_projection",
-      "promotion_allowed": false
+      "promotion_allowed": false,
+      "decision_reason": "Retention 93.42% vs 48.50%; acquisition 31.71% vs 76.63%; unacceptable acquisition loss",
+      "run_id": 50477861944,
+      "source_commit": "6f6d5d4cdef96fcb15b77729d668804dda99145e"
     },
     {
       "id": "codex-e-native-dispatch-attribution-v1",
@@ -111,7 +126,97 @@
     "scope": "module source hash only, not approved executable notebook or execution authorization"
   },
   "corrective_attempt": {
-    "status": "pending_push",
-    "changes": "Pin NumPy 1.26.4 and other resolved dependencies; exact verification in public admission process. No screening experiment executed in first run."
+    "status": "success",
+    "commit": "6f6d5d4cdef96fcb15b77729d668804dda99145e",
+    "run_id": 50477861944,
+    "conclusion": "success",
+    "tests_passed": 28,
+    "tests_failed": 0,
+    "tests_seconds": 0.79,
+    "screen_complete": true,
+    "artifact_id": 17305367864,
+    "artifact_zip_sha256": "5cb502db4f21703bc27225ba1d7e8d2fcd367c872473589a9b42633b1267d40f",
+    "result_path": "codex_adaptive_public_receipt.json",
+    "resource_admission": {
+      "cpu_count": 1,
+      "address_limit": 13284166656,
+      "available_bytes": 15628431360,
+      "torch": "2.5.1+cpu",
+      "python": "3.12.3",
+      "peak_rss_kib": 284364
+    }
+  },
+  "public_screen_summary": {
+    "task_context": {
+      "test": 0.9765625,
+      "ood": 0.9762369791666666,
+      "cpu": 0.23117878366666664,
+      "inference": 0.0014235920000000106
+    },
+    "irrelevant_context": {
+      "test": 0.6383463541666666,
+      "ood": 0.6321614583333334,
+      "cpu": 0.23682398766666676,
+      "inference": 0.0013911243333334748
+    },
+    "unaligned": {
+      "exact": 0.431640625,
+      "mse": 2.2363339265187583
+    },
+    "paired_bridge": {
+      "exact": 1,
+      "mse": 1.65857579522329e-9
+    },
+    "shuffled_bridge": {
+      "exact": 0.57421875,
+      "mse": 1.0087208151817322
+    },
+    "answers": {
+      "heldout": 0.9694010416666666,
+      "ood": 0.984375,
+      "seconds": 0.13811517533333317
+    },
+    "logit": {
+      "heldout": 0.974609375,
+      "ood": 0.982421875,
+      "seconds": 0.13801475466666657
+    },
+    "representation": {
+      "heldout": 0.95703125,
+      "ood": 0.9479166666666666,
+      "seconds": 0.13787906800000016
+    },
+    "replay_control": {
+      "retention_before": 0.9381510416666666,
+      "retention_after": 0.4850260416666667,
+      "acquisition": 0.7662760416666666,
+      "seconds": 0.029495181000000148
+    },
+    "protected": {
+      "retention_before": 0.9381510416666666,
+      "retention_after": 0.9342447916666666,
+      "acquisition": 0.3170572916666667,
+      "seconds": 0.036315259333333426
+    },
+    "routing_seed_stats": {
+      "test_delta_mean": 0.3382161458333333,
+      "test_delta_seed_sd": 0.003697205954297053,
+      "ood_delta_mean": 0.3440755208333333,
+      "ood_delta_seed_sd": 0.01652479185741804,
+      "all_seeds_positive": true,
+      "approx_t95_test_delta": [
+        0.32903103581703397,
+        0.34740125584963266
+      ],
+      "approx_t95_ood_delta": [
+        0.3030223490373655,
+        0.3851286926293011
+      ]
+    }
+  },
+  "latest_native_controller": {
+    "observed_at_ms": 1797676828720,
+    "state": "RUNNING_OR_UNKNOWN",
+    "paid_compute": false
   }
 }
