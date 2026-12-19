@@ -2,7 +2,6 @@
 name: Vincent Task (GitHub fallback)
 about: Create a task for an agent that cannot connect to the remote Task Controller MCP
 title: "[Vincent Task] "
-assignees: ""
 ---
 
 ## Assigned agent
