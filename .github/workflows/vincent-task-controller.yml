@@ -1,6 +1,5 @@
 name: Vincent Task Controller Contracts and External Smoke
 on:
-  workflow_dispatch:
   push:
     branches: [research/vincent-central-task-controller-20261219]
     paths:
