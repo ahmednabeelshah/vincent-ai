@@ -3,6 +3,7 @@
 Branch `research/vincent-unified-intelligence-20261219`, based on `main` 09b4dd1. Isolated research integration.
 The root `HANDOFF.md` and `AGENTS.md` on `main` are unchanged; this file and `AGENTS_ADDENDUM.md` carry the
 branch-scoped additions (reason in the addendum header). Phase 2 details: `PHASE2_INTEGRATION.md`. Submission steps: `EXECUTION_HANDOFF.md`.
+Owner admission and the Claude, Codex and Gemini diagnostic plan: `ADMISSION_AND_COORDINATION.md`.
 
 ## State
 
@@ -19,6 +20,8 @@ branch-scoped additions (reason in the addendum header). Phase 2 details: `PHASE
   The first reproduce job failed (missing torch dependencies, run 50480875254) and is kept in the record on purpose; the fix at 820adaab passed contracts and
   reproduce (run 50481253535), including the real codeload download. The queue integration, registry, receipts and workflow change passed contracts and
   reproduce at ef0ebc91 (run 50482050101). Later commits 37f62f05 and 38eef726 change documentation only and trigger no workflow.
+* Owner admission (2026-12-19): ChatGPT may verify, review and submit the two native notebooks through Vincent General MCP V2 under the existing
+  free-CPU admission and single job concurrency. Curriculum run preserved. Documentation of the admission and run order was added after ef0ebc91.
 * Not done: any run on the 617M parent, merge to `main`, activation of the queue on `main`, production release.
 
 ## Evidence (stand-in only, no actual-model run id)
@@ -33,7 +36,8 @@ branch-scoped additions (reason in the addendum header). Phase 2 details: `PHASE
 
 1. Do not merge this branch. Copy the modules onto a fresh branch from the then-current `main`, after independent integration review.
 2. Do not change `scripts/vincent_experiment_queue.py` again without a new owner authorization. It is protected and the self-modification loop must not edit it.
-3. Actual-model work: follow `EXECUTION_HANDOFF.md` through the authorized private broker, after separate owner admission and a live precheck.
+3. Actual-model work: ChatGPT follows `EXECUTION_HANDOFF.md` and `ADMISSION_AND_COORDINATION.md` through the broker after a live precheck. Claude does not submit.
+   Codex and Gemini notebooks still need their own owner admission and standing approvals.
    Record `actual_model` receipts only with a real numeric run id. Preserve the single native lease and the running curriculum job.
 4. Do not repeat the rejected hypotheses in `receipts.jsonl` without a new matched control.
 5. Coordinate through the interfaces in `PHASE2_INTEGRATION.md` section 7; do not edit the Codex or Gemini branches.

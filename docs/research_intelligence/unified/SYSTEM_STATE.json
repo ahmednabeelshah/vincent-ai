@@ -77,7 +77,7 @@
  },
  "blockers": [
   "no Databricks or Vincent broker tool in the authoring session: actual 617M validation not run",
-  "the two new native experiments need separate owner admission and a standing approval for each reviewed digest",
+  "the Codex and Gemini native notebooks need their own owner admission and standing approvals; the two Claude notebooks are admitted for ChatGPT submission (2026-12-19) but the broker policy and standing approvals were not confirmed by the author",
   "branch histories unrelated: no server-side merge; integration by copying modules",
   "queue activation on main, merge to main and any release need independent review and explicit owner authorization"
  ],
@@ -111,5 +111,36 @@
    "baseline": "a8cefccbc121b53999fd7a496523eb64a7c2b05388d61329f9d2cc9c9c5a2db6",
    "scoped": "e3ef24d03915d530cf84a3b5ff16dc844c5a33b17b777c573b867003e1d5bb86"
   }
+ },
+ "owner_admission": {
+  "date": "2026-12-19",
+  "who": "ChatGPT, through Vincent General MCP V2",
+  "scope": "verify, review and submit the two native notebooks at 11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+  "limits": [
+   "existing free-CPU admission",
+   "single native job",
+   "curriculum run preserved",
+   "original checkpoints immutable",
+   "no merge to main, no deploy, no promotion before actual-model validation and independent review"
+  ],
+  "not_admitted": [
+   "Codex native diagnostic notebook",
+   "Gemini Stage D notebook",
+   "any later commit of the native branch"
+  ],
+  "broker_policy_confirmed_by_author": false,
+  "document": "docs/research_intelligence/unified/ADMISSION_AND_COORDINATION.md"
+ },
+ "coordination": {
+  "order": [
+   "curriculum run (running, preserved)",
+   "claude baseline zero step",
+   "codex dispatch diagnostic (needs caller notebook and admission)",
+   "gemini stage D parity (needs admission)",
+   "claude scoped training"
+  ],
+  "new_scheduler": false,
+  "registry_changed": false,
+  "open_item": "parameter count basis: child asserts 73586059, Codex diagnostic asserts 617426443 and 520 tensors"
  }
 }

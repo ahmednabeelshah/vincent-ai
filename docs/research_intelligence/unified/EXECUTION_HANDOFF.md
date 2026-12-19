@@ -1,6 +1,7 @@
 # Execution handoff for the actual 617M experiments
 
-Status: prepared, reviewed offline, NOT submitted. Nothing here has run on the real parent. There is no Databricks or Vincent MCP
+Status: prepared, reviewed offline, NOT submitted by this line. On 2026-12-19 the owner authorized ChatGPT to verify, review and submit both
+notebooks; the wording, limits and run order are in `ADMISSION_AND_COORDINATION.md`, which takes precedence over step 1 and 2 below where they differ. Nothing here has run on the real parent. There is no Databricks or Vincent MCP
 tool in the session that prepared this, so every quality or timing number for the 617M parent is unmeasured. Do not infer any.
 
 This is written so ChatGPT (or any operator) with the authorized Vincent General MCP V2 broker can submit it. It changes no
@@ -46,9 +47,10 @@ These are a pre-check only. The authoritative digest is what vincent_general_rev
 ## Steps for the operator
 
 1. Live precheck. Read issue 18 and the lease state. Proceed only if no native job is active. The curriculum job from source
-   d0764275c5db06eeeedd6ddbcf9e3b32a1648f2a is the only authorized native run until the owner admits more. Do not overlap it.
-2. Policy. The owner must have set VINCENT_GENERAL_SOURCE_REVIEW_POLICY roots that include notebooks/research and
-   experiments/vincent_unified for this repository, and added a standing approval for each exact reviewed digest with
+   d0764275c5db06eeeedd6ddbcf9e3b32a1648f2a is preserved and must not be overlapped. The owner has since admitted these two notebooks at the
+   commit below (see `ADMISSION_AND_COORDINATION.md`); Codex and Gemini notebooks are not admitted by that statement.
+2. Policy. The owner statement is not a broker policy change. Confirm the broker already has VINCENT_GENERAL_SOURCE_REVIEW_POLICY roots that include notebooks/research and
+   experiments/vincent_unified for this repository, and a standing approval for each exact reviewed digest with
    operation validate for the baseline and train for the scoped run, platform cpu, maxSeconds at most 14400. An earlier attempt was
    rejected with "Source outside authorized immutable repository scope", which means the roots were missing.
 3. Review. Call vincent_general_review_file with the commit above, the entry path, and dependencies
@@ -58,7 +60,8 @@ These are a pre-check only. The authoritative digest is what vincent_general_rev
 6. Run order. Baseline first (zero optimizer steps). Read its forward latency. Only then submit the scoped run, whose steps and
    batch size were chosen without any latency number, so check that 2 arms x 2 seeds x 600 steps fits inside max_seconds 13500.
    If latency says it cannot fit, do not submit; return the numbers so the config can be reduced and re-reviewed (new digest).
-7. Return the notebook exit JSON verbatim. Its status is UNIFIED_ACTUAL_BASELINE_COMPLETE, UNIFIED_ACTUAL_SCOPED_COMPLETE, or a
+7. Before step 3, compare the parent parameter count the loader returns with the assertion in the child (73,586,059 via model.parameters())
+   and with Codex's 617,426,443 and 520 tensors (`ADMISSION_AND_COORDINATION.md` section 5). Then return the notebook exit JSON verbatim. Its status is UNIFIED_ACTUAL_BASELINE_COMPLETE, UNIFIED_ACTUAL_SCOPED_COMPLETE, or a
    _HOLD_<stage>_<ErrorType> value. A HOLD is a result, not a failure to hide.
 
 ## What the runs do and do not do
