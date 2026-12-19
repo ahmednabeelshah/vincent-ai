@@ -182,3 +182,21 @@ Read docs/research/independent_integration_audit.md and configs/independent_inte
 
 
 - Parameter-count qualification: immutable inventory receipt records `trainable_params=null`; 73,586,059 is verified registered FP32 elements, not an explicit trainable count in that receipt. The 543,840,384 INT8 semantic elements are frozen buffers in the parent loader; 177,957 scales are metadata. The separate eight-step expanded-graph receipt reports all 520 tensors changed, but does not establish an inventory-time trainable count or an intelligence gain.
+
+
+## Vincent Central Task Controller — isolated implementation handoff (2026-12-19)
+
+- Branch: `research/vincent-central-task-controller-20261219` (based on the independent integration audit branch; no merge to main).
+- Source: `cloudflare/vincent-task-controller/`; dedicated D1 schema, Worker source, Wrangler config, client setup guide and Node contract tests.
+- Dedicated D1 database: `vincent-task-controller`; UUID `65518836-e49f-4269-b0ec-de940f379fba`; provisioned in APAC; initial schema created; database size reported 90,112 bytes after five agent identity rows.
+- Dedicated Worker: `vincent-task-controller`; workers.dev enabled with previews disabled; MCP URL `https://vincent-task-controller.shahnabeel9210.workers.dev/mcp`; health URL `https://vincent-task-controller.shahnabeel9210.workers.dev/health`.
+- Latest deployed Worker upload: deployment `4466f689dba4471e8178ed48ca55f011`; compatibility date 2026-12-19; usage model `standard`; only binding is D1 `DB`. Cloudflare architecture inspection confirmed the dedicated D1 binding and workers.dev endpoint, with no service binding, cron schedule or Databricks connection.
+- D1 identities seeded: `coordinator`, `claude`, `gemini`, `chatgpt_free`, `muse`. D1 stores only SHA-256 token hashes, scopes and complete per-agent instructions. Plaintext bearer credentials were not committed to GitHub.
+- MCP tools: `vincent_instructions`, `task_assign`, `task_list`, `task_get`, `task_claim`, `task_progress`, `task_complete`, `task_verify`.
+- Implemented invariants: coordinator-only assignment; unique dedupe key; atomic conditional claim; maximum five active claimed tasks; verified-only dependency unlock; self-verification rejection; task event and automatic handoff records for assignment, claim, progress, completion and verification.
+- GitHub CI run **50501415721** (commit `b69d4545bbab2f42890fa9abd16c2caf85efbfd5`): SUCCESS; contract-test step completed. Earlier run **50501250277** also succeeded. The workflow has now been extended with a public health-endpoint smoke test; verify the new run before claiming live HTTP health success.
+- Existing Vincent General MCP, research controller, Databricks scheduler/routes, Vercel settings, checkpoints and Rupaiyya infrastructure were not modified.
+- Free ChatGPT limitation: current OpenAI documentation limits ChatGPT custom MCP connectors to Business and Enterprise/Edu workspaces. Claude remote custom connectors support Free with one custom connector; Gemini CLI supports HTTP transport and custom headers. Muse runtime handshake remains unverified and requires Streamable HTTP plus Authorization-header support.
+- Deployment was performed through Cloudflare API using the existing authenticated connection. No paid plan change, GPU, Databricks job, Vercel deployment or main merge was initiated. Cloudflare account-level plan/usage billing state was not independently visible; Worker uses the standard usage model and D1 is a free-available service subject to provider quotas.
+- Security/setup: give each client only its own token; configure as `Authorization: Bearer <token>`; first call `vincent_instructions`. Client recipes and limitations are in `cloudflare/vincent-task-controller/README.md`. Tokens must not be copied into prompts, GitHub, issue comments or logs.
+- Remaining verification: successful deployed Worker health smoke test; end-to-end MCP handshake and tool call from each external client; ChatGPT Free requires a supported host/plan; Muse must provide its actual MCP client configuration. No external client credentials or accounts were available to configure on their behalf.
