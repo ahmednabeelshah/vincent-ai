@@ -1,0 +1,19 @@
+{
+  "status": "exploratory, small-scale testbed only; not validated on the private 617M checkpoint",
+  "retained": {
+    "enc": "digit",
+    "resp": "scratch2",
+    "max_len": 140,
+    "max_seq_len": 160,
+    "curriculum": "mixed",
+    "replay": 0.3,
+    "steps": 3000,
+    "bs": 32,
+    "lr": 0.002,
+    "pv": false,
+    "loops": 1
+  },
+  "not_retained": ["bpe_only_direct", "reversed_answer", "place_value_embedding", "looped_depth_2", "place_value_plus_loop2",
+                   "staged_curriculum", "fisher_anchor_on_top_of_replay", "failure_mining_self_correction", "failure_mining_mild"],
+  "evidence": "docs/research_intelligence/learning_core/ledger.jsonl"
+}
