@@ -280,8 +280,14 @@ class ValidationFramework:
                 Mechanism.ADAPTIVE_COMPUTATION,
             ):
                 config.experimental_acknowledged = True
+            # Adaptive halting has no standalone semantic arm. Evaluate
+            # the actual dependency combination and name it accordingly.
+            name = f"only_{mechanism.value}"
+            if mechanism is Mechanism.ADAPTIVE_COMPUTATION:
+                config.enable(Mechanism.RECURSIVE_REASONING)
+                name = "recursive_plus_adaptive_computation"
             arm = self._run_arm(
-                f"only_{mechanism.value}", config, evaluate, budget=None, seed=seed
+                name, config, evaluate, budget=None, seed=seed
             )
             candidates.append(arm)
             arms.append(arm)

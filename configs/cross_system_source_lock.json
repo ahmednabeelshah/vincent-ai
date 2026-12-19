@@ -179,6 +179,15 @@
       "source_path": "vincent/neural_fusion/vincent_native/alignment_and_compression.py",
       "vendored_path": "vincent/cross_system/vendor/native/alignment_and_compression.py",
       "vendored_sha256": "31a9030c6c59a72f8dc1f76f5461d4e40eb494eacd0857e304f7e5a6440b8091"
+    },
+    {
+      "import_rewrites": [],
+      "original_sha256": "30366c2ad3bdbc2a05086176f135a4a73bf9e290888fee32852528701ce731e8",
+      "source_branch": "research/vincent-unified-native-20261219",
+      "source_head": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+      "source_path": "vincent/neural_fusion/fusion_optimization.py",
+      "vendored_path": "vincent/cross_system/vendor/fusion_optimization.py",
+      "vendored_sha256": "d9ec9486811bbef24d8a07c58ebcf3ac36d6a39751dacd17215236f04d054b55"
     }
   ],
   "note": "Actual upstream implementations vendored unchanged except documented import rewrites; originating branches unmodified. Same-repository provenance preserved.",

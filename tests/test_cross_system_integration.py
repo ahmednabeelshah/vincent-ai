@@ -299,6 +299,8 @@ class ValidationTests(unittest.TestCase):
         arms = {arm.name: arm for arm in receipt.arms}
         self.assertEqual(arms["baseline"].verdict, "baseline")
         self.assertEqual(arms["only_recursive_reasoning"].verdict, "rejected")
+        self.assertNotIn("only_adaptive_computation", arms)
+        self.assertEqual(arms["recursive_plus_adaptive_computation"].verdict, "rejected")
         self.assertTrue(arms["only_recursive_reasoning"].rejection_reasons)
         self.assertIn("compute_matched_baseline", arms)
         self.assertGreaterEqual(
