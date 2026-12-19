@@ -186,17 +186,18 @@ Read docs/research/independent_integration_audit.md and configs/independent_inte
 
 
 
+
 ## Vincent Central Task Controller — final implementation handoff (2026-12-19)
 
-- Isolated branch: `research/vincent-central-task-controller-20261219`; no merge to main.
-- Source: `cloudflare/vincent-task-controller/` (Worker, D1 schema, Wrangler config, README, executable SQLite tests).
+- Isolated branch: `research/vincent-central-task-controller-20261219`; last comparison: **50 ahead, 0 behind main**. No main merge.
+- Source: `cloudflare/vincent-task-controller/` (Worker, shared task contracts module, D1 schema, Wrangler config, README, executable SQLite tests).
 - Dedicated D1: `vincent-task-controller`, UUID `65518836-e49f-4269-b0ec-de940f379fba`, APAC primary, read replication disabled, five agent rows, five application tables, 90,112 bytes. D1 stores only SHA-256 token hashes, scopes and complete per-agent instructions.
-- Dedicated Worker: `vincent-task-controller`; MCP endpoint `https://vincent-task-controller.shahnabeel9210.workers.dev/mcp`; health route `/health`; workers.dev enabled; previews disabled. Latest deployed version `679aaff9-5b5c-4bdc-86ff-6b5dbfed288b` is serving at 100%; usage model `standard`; only binding is D1 `DB`.
+- Dedicated Worker: `vincent-task-controller`; MCP endpoint `https://vincent-task-controller.shahnabeel9210.workers.dev/mcp`; health route `/health`; workers.dev enabled; previews disabled. Latest deployed version `c3e178c7-eaba-4d45-b968-5837678b4e4a` serves at 100%; usage model `standard`; only binding is D1 `DB`.
 - Cloudflare architecture inspection confirms no service binding, cron schedule, Databricks connection, or integration with General MCP, scheduler, or Rupaiyya.
 - Agent identities: `coordinator`, `claude`, `gemini`, `chatgpt_free`, `muse`. Unique 256-bit bearer tokens; only SHA-256 hashes stored in D1. Plaintext tokens were delivered only to the owner in the current chat, never committed.
 - MCP tools: `vincent_instructions`, `task_assign`, `task_list`, `task_get`, `task_claim`, `task_progress`, `task_complete`, `task_verify`.
 - Invariants: coordinator-only assignment; unique dedupe key; atomic conditional D1 claim; five active claims maximum; dependency unlock only after verified parents; self-verification blocked; durable task events/handoffs for assignment, claim, progress, completion and verification. Completion handoff routes to coordinator.
-- GitHub Actions run **50502021027** succeeded on Node 22 CPU runner after the final Worker source change. It executed **8 SQLite-backed regression tests** covering schema, dedupe, five-task claim cap, dependency gating/unlock, independent verification, scopes and handoff persistence. URL: https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50502021027
+- GitHub Actions run **50502152923** succeeded on Node 22 CPU runner after the shared-contract module refactor. It executed **8 SQLite-backed regression tests** covering schema, dedupe, five-task claim cap, dependency gating/unlock, independent verification, scopes and handoff persistence. URL: https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50502152923
 - Earlier live health smoke run **50501485671** failed in the network step; GitHub's available run interface did not expose the failure detail. Cloudflare configuration inspection verifies the deployed version and workers.dev route, but a successful HTTP health response and authenticated MCP initialize/tools/call handshake remain unverified. The non-deterministic external smoke step was removed from canonical CI. Do not claim end-to-end endpoint health or agent handshakes.
 - Client support: Claude remote custom connectors are available on Free and accept fixed bearer/API-key headers (Free limit: one custom connector); Gemini CLI supports Streamable HTTP and custom headers. Muse support is conditional on its actual runtime supporting Streamable HTTP and custom Authorization headers. ChatGPT Free has no direct custom MCP connection in the ChatGPT web app; authenticated ChatGPT custom MCP requires OAuth 2.1 and does not accept fixed customer bearer/API keys. The `chatgpt_free` token is usable only from another bearer-capable MCP host (e.g. Codex), not the ChatGPT Free web app.
 - Owner intervention needed only for direct ChatGPT integration (eligible Business/Enterprise/Edu workspace plus OAuth 2.1 provider/adapter) and Muse runtime configuration or confirmation of Streamable HTTP/custom-header support.
