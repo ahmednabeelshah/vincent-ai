@@ -1,110 +1,74 @@
-"""Cross-system integration layer for Vincent's isolated research lines.
+"""Lazy public API for the cross-system integration package.
 
-Connects adaptive routing and representation alignment (Codex), verified
-learning and self-correction (Claude), and recursive reasoning with
-adaptive computation (Gemini, rejected under matched compute and therefore
-disabled by default) behind one config, one checkpoint-manifest contract
-and one validation framework.  Native invariants (617,426,443 parameters,
-27 banks, 56 expansion blocks, 29 dataset registrations) are preserved;
-the parent checkpoint is never mutated and nothing is promoted
-automatically.
+Importing a single submodule must not eagerly import every adapter, checkpoint,
+validation and reasoning module. Public symbols remain available through
+module-level lazy resolution, while native diagnostics can import only the
+specific compatibility surface they need.
 """
-from .config import (
-    SCHEMA_VERSION,
-    SOURCE_BRANCHES,
-    Conflict,
-    IntegrationConfig,
-    Mechanism,
-    NativeInvariants,
-)
-from .integration import (
-    CheckpointManifest,
-    CrossSystemIntegrator,
-    ForwardReport,
-    load_shared_baseline,
-)
-from .learning import (
-    Experience,
-    ExperienceStore,
-    SelfCorrector,
-    curate,
-    gradient_interference,
-    mix_with_replay,
-    project_retention_gradient,
-)
-from .reasoning import ComputeTelemetry, PrefixStateCache, RecursiveReasoner
-from .routing import RoutingDecision, dispatch_banks, route_banks, routing_utilization
-from .tensors import AlignmentBridge, fit_ridge_alignment
-from .adapters import (
-    AdapterUnavailable,
-    ClaudeAdapter,
-    CodexAdapter,
-    GeminiAdapter,
-    adapter_status,
-)
-from .checkpoint import (
-    CheckpointState,
-    OptimizerState,
-    TensorRecord,
-    adam_next_update,
-    hash_files,
-    load_state,
-    save_state,
-)
-from .validation import (
-    ArmResult,
-    EvalOutcome,
-    ValidationFramework,
-    ValidationReceipt,
-    gradient_diagnostics,
-    intelligence_per_cpu_second,
-    parameter_utilization,
-)
+from __future__ import annotations
 
-__all__ = [
-    "SCHEMA_VERSION",
-    "SOURCE_BRANCHES",
-    "AdapterUnavailable",
-    "AlignmentBridge",
-    "CheckpointState",
-    "ClaudeAdapter",
-    "CodexAdapter",
-    "EvalOutcome",
-    "GeminiAdapter",
-    "OptimizerState",
-    "TensorRecord",
-    "adapter_status",
-    "adam_next_update",
-    "hash_files",
-    "load_state",
-    "save_state",
-    "ArmResult",
-    "CheckpointManifest",
-    "ComputeTelemetry",
-    "Conflict",
-    "CrossSystemIntegrator",
-    "Experience",
-    "ExperienceStore",
-    "ForwardReport",
-    "IntegrationConfig",
-    "Mechanism",
-    "NativeInvariants",
-    "PrefixStateCache",
-    "RecursiveReasoner",
-    "RoutingDecision",
-    "SelfCorrector",
-    "ValidationFramework",
-    "ValidationReceipt",
-    "curate",
-    "dispatch_banks",
-    "fit_ridge_alignment",
-    "gradient_diagnostics",
-    "gradient_interference",
-    "intelligence_per_cpu_second",
-    "load_shared_baseline",
-    "mix_with_replay",
-    "parameter_utilization",
-    "project_retention_gradient",
-    "route_banks",
-    "routing_utilization",
-]
+from importlib import import_module
+
+_EXPORTS = {
+    "SCHEMA_VERSION": "config",
+    "SOURCE_BRANCHES": "config",
+    "Conflict": "config",
+    "IntegrationConfig": "config",
+    "Mechanism": "config",
+    "NativeInvariants": "config",
+    "CheckpointManifest": "integration",
+    "CrossSystemIntegrator": "integration",
+    "ForwardReport": "integration",
+    "load_shared_baseline": "integration",
+    "Experience": "learning",
+    "ExperienceStore": "learning",
+    "SelfCorrector": "learning",
+    "curate": "learning",
+    "gradient_interference": "learning",
+    "mix_with_replay": "learning",
+    "project_retention_gradient": "learning",
+    "ComputeTelemetry": "reasoning",
+    "PrefixStateCache": "reasoning",
+    "RecursiveReasoner": "reasoning",
+    "RoutingDecision": "routing",
+    "dispatch_banks": "routing",
+    "route_banks": "routing",
+    "routing_utilization": "routing",
+    "AlignmentBridge": "tensors",
+    "fit_ridge_alignment": "tensors",
+    "AdapterUnavailable": "adapters",
+    "ClaudeAdapter": "adapters",
+    "CodexAdapter": "adapters",
+    "GeminiAdapter": "adapters",
+    "adapter_status": "adapters",
+    "CheckpointState": "checkpoint",
+    "OptimizerState": "checkpoint",
+    "TensorRecord": "checkpoint",
+    "adam_next_update": "checkpoint",
+    "hash_files": "checkpoint",
+    "load_state": "checkpoint",
+    "save_state": "checkpoint",
+    "ArmResult": "validation",
+    "EvalOutcome": "validation",
+    "ValidationFramework": "validation",
+    "ValidationReceipt": "validation",
+    "gradient_diagnostics": "validation",
+    "intelligence_per_cpu_second": "validation",
+    "parameter_utilization": "validation",
+}
+
+__all__ = tuple(_EXPORTS)
+
+
+def __getattr__(name: str):
+    module_name = _EXPORTS.get(name)
+    if module_name is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    module = import_module(f".{module_name}", __name__)
+    value = getattr(module, name)
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    return sorted(set(globals()) | set(__all__))

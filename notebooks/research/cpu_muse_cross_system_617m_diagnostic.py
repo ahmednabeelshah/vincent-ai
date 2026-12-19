@@ -50,6 +50,7 @@ STAGE_CODES = {
     "import_cross_system_integration": 14, "import_cross_system_validation": 15,
     "import_vendor_learning_core_tasks": 16,
     "install_pinned_cpu_dependencies": 17,
+    "verify_lazy_cross_system_package_init": 18,
 }
 ERROR_CODES = {
     "FileNotFoundError": 1, "RuntimeError": 2, "ValueError": 3,
@@ -168,6 +169,10 @@ def main() -> dict:
         raise RuntimeError("source pin failures: " + "; ".join(source["failures"]))
 
     sys.path.insert(0, str(root))
+    CURRENT_STAGE = "verify_lazy_cross_system_package_init"
+    package_init = root / "vincent/cross_system/__init__.py"
+    if git_blob_sha1(package_init) != "1d03f465c7f150d4c9cb67fcda7278db00d886ff":
+        raise RuntimeError("cross-system lazy package initializer pin mismatch")
     CURRENT_STAGE = "install_pinned_cpu_dependencies"
     ensure_pinned_cpu_runtime(root)
     CURRENT_STAGE = "import_torch"

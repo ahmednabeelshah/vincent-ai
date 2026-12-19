@@ -61,9 +61,12 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
         self.assertIn("import_cross_system_adapters", source)
         self.assertIn("import_vendor_learning_core_tasks", source)
         self.assertIn("REQUIREMENTS_LOCK_GIT_BLOB_SHA1", source)
+        self.assertIn("verify_lazy_cross_system_package_init", source)
         self.assertIn("https://download.pytorch.org/whl/cpu", source)
         lock = (ROOT / "experiments/v9b_next/requirements.lock").read_text(encoding="utf-8")
         self.assertIn("torch==2.11.0+cpu", lock)
+        self.assertEqual(git_blob_sha1(ROOT / "vincent/cross_system/__init__.py"),
+                         "1d03f465c7f150d4c9cb67fcda7278db00d886ff")
         self.assertIn('"profile": (', source)
 
 
