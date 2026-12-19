@@ -1,0 +1,55 @@
+name: Codex adaptive neural fusion research
+on:
+  push:
+    branches: [research/codex-adaptive-neural-intelligence]
+    paths:
+      - 'vincent/research/codex_adaptive/**'
+      - 'tests/test_codex_adaptive_*.py'
+      - 'experiments/codex_adaptive_screen.py'
+      - 'experiments/codex_adaptive_admission.py'
+      - '.github/workflows/codex-adaptive-neural-intelligence.yml'
+permissions:
+  contents: read
+concurrency:
+  group: codex-adaptive-fusion-public
+  cancel-in-progress: false
+jobs:
+  public-contracts-screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      VINCENT_CPU_PROFILE: github-public
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Verify deployment disabled and CPU admission evidence
+        run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          free -b
+          nproc
+          cat /sys/fs/cgroup/memory.max || true
+      - name: Install CPU-only research dependency
+        run: |
+          python3 -m venv /tmp/codex-adaptive
+          /tmp/codex-adaptive/bin/pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.5.1+cpu
+          /tmp/codex-adaptive/bin/pip install --disable-pip-version-check pytest==8.3.4
+          /tmp/codex-adaptive/bin/pip freeze
+      - name: Independent deterministic engineering contracts
+        run: /tmp/codex-adaptive/bin/python -m experiments.codex_adaptive_admission tests
+      - name: Matched-bank-activation screening, three seeds
+        run: /tmp/codex-adaptive/bin/python -m experiments.codex_adaptive_admission screen
+      - name: Upload sanitized machine-readable receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: codex-adaptive-public-screen
+          path: artifacts/codex-adaptive-screen.json
+          if-no-files-found: warn
+          retention-days: 14

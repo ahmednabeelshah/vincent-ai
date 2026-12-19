@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "workstream": "codex-adaptive-neural-intelligence",
+  "baseline_main_commit": "09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f",
+  "native_parent_parameters": 617426443,
+  "native_banks": 27,
+  "native_expansion_blocks": 56,
+  "retained_dataset_registrations": 29,
+  "prior_experiments": "codex_adaptive_recovery.md",
+  "source_review": "codex_adaptive_sources.md",
+  "integration_contract": "codex_adaptive_integration.md",
+  "experiments": [
+    {"id": "codex-a-recovery-v1", "status": "complete", "scope": "prior_evidence", "promotion_allowed": false},
+    {"id": "codex-b-contracts-v1", "status": "awaiting_exact_ci", "scope": "public_synthetic_only", "promotion_allowed": false},
+    {"id": "codex-cd-routing-v1", "status": "awaiting_exact_ci", "scope": "public_synthetic_only", "seeds": [31415, 92653, 58979], "control": "irrelevant_context", "candidate": "task_context", "promotion_allowed": false},
+    {"id": "codex-cd-alignment-v1", "status": "awaiting_exact_ci", "scope": "public_synthetic_only", "control": "shuffled_pair_bridge", "candidate": "paired_bridge", "promotion_allowed": false},
+    {"id": "codex-cd-transfer-v1", "status": "awaiting_exact_ci", "scope": "public_synthetic_only", "control": "answers_only", "candidates": ["logit", "representation"], "promotion_allowed": false},
+    {"id": "codex-cd-gradient-v1", "status": "awaiting_exact_ci", "scope": "public_synthetic_only", "control": "replay_control", "candidate": "directional_conflict_projection", "promotion_allowed": false},
+    {"id": "codex-e-native-dispatch-attribution-v1", "status": "hold_native_admission", "scope": "actual_model_read_only_proposed", "reason": "protected controller RUNNING_OR_UNKNOWN; source-pinned private loader and exact CPU notebook review not admitted; upstream representation diagnostic already reviewed separately", "promotion_allowed": false},
+    {"id": "codex-f-native-combination-v1", "status": "deferred_pending_controlled_native_evidence", "scope": "actual_model_proposed", "promotion_allowed": false}
+  ],
+  "accepted_native_candidates": [],
+  "rejected_or_inconclusive_native_candidates": "See recovered ledger; no new native results.",
+  "new_parameter_expansion": false,
+  "main_merge": false,
+  "production_deployment": false,
+  "native_run_submitted": false
+}
