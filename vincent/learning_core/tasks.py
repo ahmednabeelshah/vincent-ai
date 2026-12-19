@@ -246,13 +246,6 @@ def make_task(family: str, level: int, rng: random.Random, template: int | None 
     sampler, solve, templates = FAMILY_DEFS[family]
     ops = tuple(int(v) for v in sampler(level, rng))
     t = rng.randrange(len(templates)) if template is None else template
-    return task_from_operands(family, level, ops, t)
-
-
-def task_from_operands(family: str, level: int, ops: Sequence[int], t: int) -> Task:
-    """Deterministic task constructor: everything (prompt, answer, scratchpads) is re-derived from the operands."""
-    _, solve, templates = FAMILY_DEFS[family]
-    ops = tuple(int(v) for v in ops)
     prompt = templates[t].format(*ops)
     answer = solve(ops)
     steps: Tuple[str, ...] = ()
