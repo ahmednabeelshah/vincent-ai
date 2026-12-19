@@ -1,0 +1,105 @@
+{
+  "entries": [
+    {
+      "after": null,
+      "artifact": {
+        "branch": "research/vincent-unified-native-20261219",
+        "commit": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+        "dependency": "experiments/vincent_unified/unified_native_child.py",
+        "entry": "notebooks/research/cpu_unified_actual_baseline.py",
+        "entry_sha256": "eb2e3569cd5ed2c2c039ace39a70a577596bee63f512e795b50f71998985070d",
+        "local_bundle_digest": "a8cefccbc121b53999fd7a496523eb64a7c2b05388d61329f9d2cc9c9c5a2db6"
+      },
+      "claimable": false,
+      "config": {
+        "hypothesis": "actual_617m_baseline_readonly",
+        "native_commit": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+        "notebook": "notebooks/research/cpu_unified_actual_baseline.py",
+        "notebook_config": {
+          "max_len": 140,
+          "max_seconds": 7200,
+          "per_family": 6
+        },
+        "optimizer_steps": 0
+      },
+      "config_hash": "3122918332c26fcb",
+      "execution": "databricks_private_cpu",
+      "id": "c29387db6f629d810557",
+      "name": "actual_617m_baseline_readonly",
+      "parent_checkpoint": "private_617m_parent",
+      "rationale": "Read-only panel on the actual parent: native-format exact match, response cross-entropy and forward latency. Zero optimizer steps. Needed to budget the scoped run.",
+      "system": "B_learning_core"
+    },
+    {
+      "after": "c29387db6f629d810557",
+      "artifact": {
+        "branch": "research/vincent-unified-native-20261219",
+        "commit": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+        "dependency": "experiments/vincent_unified/unified_native_child.py",
+        "entry": "notebooks/research/cpu_unified_actual_scoped.py",
+        "entry_sha256": "b85bf02d7429ea35919cb3c93e8be9d25b79896fec3e8531475fe3bf9b8905f0",
+        "local_bundle_digest": "e3ef24d03915d530cf84a3b5ff16dc844c5a33b17b777c573b867003e1d5bb86"
+      },
+      "claimable": false,
+      "config": {
+        "hypothesis": "actual_617m_scratch2_vs_direct_lm_head",
+        "native_commit": "11b6371320d340593e0b06bd3ea1bd15edc9ce4b",
+        "notebook": "notebooks/research/cpu_unified_actual_scoped.py",
+        "notebook_config": {
+          "bs": 256,
+          "kl": 1.0,
+          "lr": 0.0003,
+          "max_len": 140,
+          "max_seconds": 13500,
+          "n_replay": 200,
+          "n_train": 1200,
+          "per_family": 6,
+          "seeds": [
+            0,
+            1
+          ],
+          "steps": 600
+        }
+      },
+      "config_hash": "39f619aa6e758d9e",
+      "execution": "databricks_private_cpu",
+      "id": "add43f481d2ff7173e78",
+      "name": "actual_617m_scratch2_vs_direct_lm_head",
+      "parent_checkpoint": "private_617m_parent",
+      "rationale": "Matched lm_head-only acquisition, digit-atomic scratch2 versus direct, in memory, KL-anchored to the parent; the parent is restored and nothing is written.",
+      "system": "B_learning_core"
+    },
+    {
+      "after": null,
+      "artifact": null,
+      "claimable": false,
+      "config": {
+        "arms": [
+          "control",
+          "frontier",
+          "fail_cell_fresh"
+        ],
+        "backtrack": true,
+        "hypothesis": "stage2_replication_seeds_4_7",
+        "min_gain_points": 2.0,
+        "rule": "paired gain >= 2 points on every new seed and pooled 8-seed interval above zero, else the rejection stands",
+        "seeds": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "source": "vincent/unified/stage2.py"
+      },
+      "config_hash": "9ee0a0e4746e67fc",
+      "execution": "local_exception",
+      "id": "2ea1fd08c6607fb5754b",
+      "name": "stage2_replication_seeds_4_7",
+      "parent_checkpoint": "stand_in_from_scratch",
+      "rationale": "Replication with four new seeds so that frontier weighting, failure-cell weighting and backtracking are judged by stronger evidence. Their prior rejections stand until then.",
+      "system": "U_unified"
+    }
+  ],
+  "note": "Reviewed data, never executed. Entries that are not github_public_cpu are handoff only: the queue lists them but never claims them.",
+  "schema": "vincent.unified_queue_registry.v1"
+}
