@@ -1,0 +1,2150 @@
+{
+ "checks": {
+  "all_headers_validated_seconds": 25.1,
+  "all_shard_commits": [
+   "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069"
+  ],
+  "embedding_rows_shape": [
+   3,
+   6144
+  ],
+  "header_data_bytes": 960309750784,
+  "header_names_equal_index": true,
+  "header_total_equals_index_total": true,
+  "index_shards": 241,
+  "index_tensors": 30321,
+  "index_total_size": 960309750784,
+  "targeted_fetch_bytes_including_double_fetch": 4312181760,
+  "targeted_fetch_seconds_including_double_fetch": 24.52,
+  "targeted_tensors": {
+   "lm_head.weight": {
+    "bytes": 1866989568,
+    "sha256": "c67b01e11e8243333d46c962ecb6122877b79317642797c153b6ead1f2ab0bf5"
+   },
+   "model.layers.0.input_layernorm.weight": {
+    "bytes": 12288,
+    "sha256": "19660ea0705beba7a17ca96a7a1fdfeaf8e5fae6e2ece17d17eb6ba8cc588737"
+   },
+   "model.layers.0.mlp.experts.7.down_proj.weight": {
+    "bytes": 31457280,
+    "sha256": "438eb648485a42fcf852e7d2c3ac059010974388ec5ec8da6d2d8217f91209d3"
+   },
+   "model.layers.0.mlp.experts.7.gate_proj.weight": {
+    "bytes": 31457280,
+    "sha256": "914a70cd0129d5cd8d65acc34cd413ff56881489ebe3805aafac7924f6573090"
+   },
+   "model.layers.0.mlp.experts.7.up_proj.weight": {
+    "bytes": 31457280,
+    "sha256": "96acf1980165404e1b0ebfe0e6eea1faf2e2e6b003716a8cc16cc0a7fcab2c94"
+   },
+   "model.layers.0.mlp.gate.weight": {
+    "bytes": 1966080,
+    "sha256": "5d2257f37a5b069a10d0114e4df8ad0ee8a800089e171e46af3c2350368633f2"
+   },
+   "model.layers.0.post_attention_layernorm.weight": {
+    "bytes": 12288,
+    "sha256": "9e9aba0547a21f6ac5fba889c7e74c4622a7e8ad7849f7e31ce910bc25f061ec"
+   },
+   "model.layers.0.self_attn.k_norm.weight": {
+    "bytes": 256,
+    "sha256": "b2445e833ac2e65b580c4b46aca83d1c2ccad4295d0792a7e7f7ec5be6caeec1"
+   },
+   "model.layers.0.self_attn.q_norm.weight": {
+    "bytes": 256,
+    "sha256": "e34d12ad84aa1e0d2a25dcfd3af1c1c7d760d3b5b5433978897c68f06b681c0a"
+   },
+   "model.layers.31.input_layernorm.weight": {
+    "bytes": 12288,
+    "sha256": "4d100390e7351a2d6cb1a6c541b11d9c3d0790f4370005ce6f04e6a7f35b4b60"
+   },
+   "model.layers.31.mlp.experts.7.down_proj.weight": {
+    "bytes": 31457280,
+    "sha256": "e4ec8683f15374ccb892e7c0838988145b3297a393bc52bc8cad6f63d749d495"
+   },
+   "model.layers.31.mlp.experts.7.gate_proj.weight": {
+    "bytes": 31457280,
+    "sha256": "132fc5acd11dd756098d41f34aedd5d25aa32abca1bf6045acd4492696ad6e69"
+   },
+   "model.layers.31.mlp.experts.7.up_proj.weight": {
+    "bytes": 31457280,
+    "sha256": "b216a3f3fb933af63673521cc62655e5b827afdbe6d387d29aa5a8a4933e8345"
+   },
+   "model.layers.31.mlp.gate.weight": {
+    "bytes": 1966080,
+    "sha256": "7aae360094ae1e8156b690441ff32d440df20f33475e78fcf8f627e517c2827f"
+   },
+   "model.layers.31.post_attention_layernorm.weight": {
+    "bytes": 12288,
+    "sha256": "1001b1448709d90d6508f18ab4eca1674e6a1256cbf19b68d35485dafd2755f4"
+   },
+   "model.layers.31.self_attn.k_norm.weight": {
+    "bytes": 256,
+    "sha256": "8e11230c9f9d49330eb4d48ebc5beba0d47e67edb88089d35ea09124a9b0cd9c"
+   },
+   "model.layers.31.self_attn.q_norm.weight": {
+    "bytes": 256,
+    "sha256": "9aad31b3231dcde48b6fffb13992f8167139cdca9289cb59c6451d2408870b06"
+   },
+   "model.layers.61.input_layernorm.weight": {
+    "bytes": 12288,
+    "sha256": "b9f7a6cda9ffd7c8a74c64ee8321aa6eb1fe610f05bf9b72378dc9b1f0515ffd"
+   },
+   "model.layers.61.mlp.experts.7.down_proj.weight": {
+    "bytes": 31457280,
+    "sha256": "d795e9b62d213fbf24e2b2e43d0050d2a7d0cda9439bdefccb27ff03c756ec82"
+   },
+   "model.layers.61.mlp.experts.7.gate_proj.weight": {
+    "bytes": 31457280,
+    "sha256": "086c3e6b68aa33738eb1cb0e88270262f19dbaceb683504fb784eb73e19e802d"
+   },
+   "model.layers.61.mlp.experts.7.up_proj.weight": {
+    "bytes": 31457280,
+    "sha256": "ec767d34a408ffe4d87ceb82048cc087b2cf30d1605aea5484bd066f64adaad2"
+   },
+   "model.layers.61.mlp.gate.weight": {
+    "bytes": 1966080,
+    "sha256": "01a4bdb1cf697a0614e11fcacdd1fdb873bacdadfd7ee93f287fb2736f5f48f3"
+   },
+   "model.layers.61.post_attention_layernorm.weight": {
+    "bytes": 12288,
+    "sha256": "b67909d53b4e6cc3b6746abfe687694093b79ab80d0358652736ea68e56ca6eb"
+   },
+   "model.layers.61.self_attn.k_norm.weight": {
+    "bytes": 256,
+    "sha256": "f8a000129e19c015c73c15e722618d6dc9872196b25f5a74c916348e333bb03b"
+   },
+   "model.layers.61.self_attn.q_norm.weight": {
+    "bytes": 256,
+    "sha256": "9dd1d22ffecc5598265e8f206230ad9be6c864e6a46b2a183211cbf171ec8a37"
+   },
+   "model.norm.weight": {
+    "bytes": 12288,
+    "sha256": "da6dafd3863dec0bfcf3bf328471e12dcf93b4eb10e56600be1bbc1c92ea2fa6"
+   }
+  },
+  "throughput_parallel_mb_s": 137.8,
+  "throughput_parallel_streams": 3,
+  "throughput_single_stream_mb_s": 75.4,
+  "whole_shard_hash": {
+   "bytes": 3987218640,
+   "lfs_sha256": "696359183790b186b584590f0a09dbed9a71ac1cf99776090be9b9355257097b",
+   "match": true,
+   "seconds": 63.6,
+   "sha256": "696359183790b186b584590f0a09dbed9a71ac1cf99776090be9b9355257097b",
+   "shard": "model-00001-of-00241.safetensors"
+  }
+ },
+ "env": {
+  "cpu_model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "github_run_id": "50531151827",
+  "github_sha": "ea3d88f41ba8334686b9b11e1db99dedd3a86674",
+  "mem_total_bytes": 16759279616,
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "runner": "GitHub Actions 1000042457",
+  "runner_os": "Linux",
+  "torch": "2.11.0+cpu",
+  "torch_threads": 2,
+  "transformers": "4.57.1"
+ },
+ "meter": {
+  "avg_cpu_cores_used": 0.203,
+  "cost_usd": 0.0,
+  "logical_cpus": 4,
+  "network": {
+   "bytes": 8694955950,
+   "net_seconds_summed_over_threads": 285.208,
+   "requests": 598,
+   "resolves": 275,
+   "retries": 0
+  },
+  "network_mb_per_s_effective": 74.05,
+  "peak_rss_mb": 4252.2,
+  "process_cpu_seconds": 23.88,
+  "wall_seconds": 117.43,
+  "work_dir_bytes": 18338948
+ },
+ "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+ "revision": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+ "shards": [
+  {
+   "file_size": 3987218640,
+   "header_len": 7880,
+   "header_sha256": "021e6d6cf16fa63b4d9ebea1abaa251edecfca305c7c6ca3c827369b1bcc4fca",
+   "lfs_sha256": "696359183790b186b584590f0a09dbed9a71ac1cf99776090be9b9355257097b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00001-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090312,
+   "header_len": 15744,
+   "header_sha256": "b40003732a663b3ab6abd947659449f3444356023791dc0a15d448b9845152dd",
+   "lfs_sha256": "f15136f1864960b643ee0facb4c698bfe20dcd9da2420163310eae607cbca67d",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00002-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090328,
+   "header_len": 15760,
+   "header_sha256": "2d0da2bef08b90267766b50b5ee19c832ca5fc0c0703b1c001ddb2ac256e313f",
+   "lfs_sha256": "7bd6a23bb5a0c1c32c7e4afea306d1bed4ba120d1cf92f8ca80498b04e927283",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00003-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "c49335ace0ac4f988eeec7d5d46f0bc188239b0745db9e2b461ba27d5631406c",
+   "lfs_sha256": "0b7bef72a61bdb5e64d0d863068bb65b3270c39c741c9089390412731dba0fb8",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00004-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206784,
+   "header_len": 15416,
+   "header_sha256": "88dd3e7db0dead7a8c01d4389565a27755d38b71a064238c58b6a513816a0b44",
+   "lfs_sha256": "ba3291e8db1bdd5080f1b8393c06a1c00cc3cf3ea74a116f2ff04865ce2c44ec",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00005-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090320,
+   "header_len": 15752,
+   "header_sha256": "eeb3dd1579857baf9d6a37301ad72b83d88d3a19eb6976c6df5b2c804d55c787",
+   "lfs_sha256": "38e134c3eb7e9b0108672d797865420f060e5b8e4a95a548ce29f67455b2748e",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00006-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090344,
+   "header_len": 15776,
+   "header_sha256": "0a2286cdcaf3a02126b0935ae2b9419b7be6c775aff32a27fd74dc2b5377aad1",
+   "lfs_sha256": "3c6dcab788c6ece9da6055bf7149506ae7926b66a7b3ec7221fe4001c93daac0",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00007-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "e037369f58655e4823e6b12e3a753a12188509e5214dfc38bb904b4bd4e846c5",
+   "lfs_sha256": "eb218233ab8d7c0cc9e69303b52849251f12326c18d65c3da3d5c46eda79553b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00008-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206760,
+   "header_len": 15392,
+   "header_sha256": "078f3957bc83392856b52645f47e9cbcca1b5391b4ee1e351ec6d07e740456b8",
+   "lfs_sha256": "4b0178266bb08753bad9b1a90a02f19b70f2f881dd2035e023ce4497b8c4d251",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00009-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090320,
+   "header_len": 15752,
+   "header_sha256": "923d3c14fb60778df86a0e258ae6b89eb3ba2de94249a08ac50d727ecc0207bf",
+   "lfs_sha256": "9bb58f5c16a5a557b2b6f9a739f7facc8b500d62406c0392f862177871b3a236",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00010-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090360,
+   "header_len": 15792,
+   "header_sha256": "f9b7a55fdd5e6bbdf1d6b8d23ca57ce0a4f32f035357b4982eba2e61496ac716",
+   "lfs_sha256": "bde201697a22d933b7c214ff4267109547f4ad3c527aac6ae6da596252e88511",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00011-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "6dc55d6a2a996eeedba1affff681b951a271a5210c785ac0c34556a616b8731c",
+   "lfs_sha256": "68afa2bc64a5d871e828942d04090e2875401acd8958989b0e5895f2aea60a73",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00012-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206744,
+   "header_len": 15376,
+   "header_sha256": "71e714daa4d62402bd30cfa77178ca1edb813ba016484e07fb5081d4e4001d0e",
+   "lfs_sha256": "efecfffb46905ff8ae2f7150dad70a583d9547c1bcbaf21898977ae6a29f73b1",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00013-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090312,
+   "header_len": 15744,
+   "header_sha256": "d6182bffee2f3c224c92b68cd9ba80ec893fe9efaf5b83c3777ebbf3b7c3b180",
+   "lfs_sha256": "0a360907b5fa30e82d0f53efa2d4948fbb8190da47b7a7be8363c2cc70aa4508",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00014-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090376,
+   "header_len": 15808,
+   "header_sha256": "13d96734a3d639161a9cf910eb968c28065f816a5ab93e1ac6ee00ca4dcf9b23",
+   "lfs_sha256": "3021af86247ed15068c9d1d2e15d157ef2f0d2d6c04b517588f6f26c2ef29ee9",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00015-of-00241.safetensors"
+  },
+  {
+   "file_size": 3890125904,
+   "header_len": 15432,
+   "header_sha256": "ef209cd218679b16c96f8281c64561c2d943d4c32b108c76bbf3ae5c665801c4",
+   "lfs_sha256": "75dea6d7e0ea0e9748ca0a4fb8255d7657eb7e477397264c3b382da297785e04",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00016-of-00241.safetensors"
+  },
+  {
+   "file_size": 3988799064,
+   "header_len": 15440,
+   "header_sha256": "168421d1712fc61952460f90f0b05978c4db6a8accfb51079b0504b286625352",
+   "lfs_sha256": "06c90be752a9047abec50f93205a02f74ab6f92bfd73520b6480f490aa75280c",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00017-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090320,
+   "header_len": 15752,
+   "header_sha256": "dc18242ab63c27f2238e2eb076d91b6fed1a643dd3001ad35b5a9332918942a6",
+   "lfs_sha256": "1398bceef358a05285f0de48c6d6144f40c803e03ab999763d69c9f3960ce6f9",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00018-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090392,
+   "header_len": 15824,
+   "header_sha256": "5c141c81bbe8d2f81ce9e6f081c1bd54ead386231323f683c3b23e5cf1426115",
+   "lfs_sha256": "15ac812c536dd408f1f287e3d496f4f461aab337918e5f4bb27421de8a0a57c8",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00019-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206864,
+   "header_len": 15496,
+   "header_sha256": "637909f154a473f28f00a115d8dd249362104a4194ab3e7053319f441b63b7c2",
+   "lfs_sha256": "84d80084411562beb050a7b9d931a487b01f31b73b814b11829a3b16992f0b28",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00020-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090296,
+   "header_len": 15728,
+   "header_sha256": "35e1ea5d2912b4ab369cc2d4e3f1c7e5efbfa5b5c966b99db0dbb4e838311347",
+   "lfs_sha256": "ce12a0de36b3a9016972c48762424adebd91e02ad475112c550c71530a403fb2",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00021-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090320,
+   "header_len": 15752,
+   "header_sha256": "de1bca8fb66364913052059756991e5aa52972c4f66b9d5ba5b89091563d4fe5",
+   "lfs_sha256": "9b353e30eeaa4e9c1e526e7ecd69444455f05d5576a6b876f12e6aa17ff4608b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00022-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090408,
+   "header_len": 15840,
+   "header_sha256": "6742b4b4db45a996d0c4d7b7c2bb287221a5269db1224ba444ca92a7a5723451",
+   "lfs_sha256": "51067fc9bf28ee5ebfbad19ad43d5fd3df4100c0b9111e4346162ae47527e259",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00023-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206824,
+   "header_len": 15456,
+   "header_sha256": "ed070f2b08222f04d1f6960b3b843747af7010d87c108b3eb1e74dc637ad9fa5",
+   "lfs_sha256": "4947a83eb17460d488ab8c45d10b23908100ccc5646b95c4721cfcf077f2a689",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00024-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090320,
+   "header_len": 15752,
+   "header_sha256": "97648c1a99f33b2ec1d65ed0f52d375619d157ed62beb95982300ec593602f28",
+   "lfs_sha256": "428ffc8747f788b24b678934dcf4ff2530a103c84fda541e1d02a8450101b644",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00025-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090312,
+   "header_len": 15744,
+   "header_sha256": "6ee90d5013c7c30d280e1bace5c192d3f2c0ea6ad1a5c95042d7d57faa7d8a17",
+   "lfs_sha256": "65da06755a2c02ef8aef83e1b73e221dac1916c1fdd6b7a1ee6fb9ae17163808",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00026-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090424,
+   "header_len": 15856,
+   "header_sha256": "d6f0fa03419839d496f8c3425d24f82c61a0e6f93c05fd738461f3f91c966113",
+   "lfs_sha256": "b547a982929374484e8231c4360ffbf40b442137faddd772e6472a8f000ccdaa",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00027-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206808,
+   "header_len": 15440,
+   "header_sha256": "6f9ecdd2dfb021d7020fa1abaff03de6908f83d4579ccaf137f1b9cb6ad4418c",
+   "lfs_sha256": "a9a09cb7c6d8eaa28716d8de96f03e3e465a5ae61ada4bd6de88bdc3b11fad04",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00028-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090320,
+   "header_len": 15752,
+   "header_sha256": "3dd87fc8efc2989e1e96eb520c0fe641f94834016c93086ae8bbb6dd9f1bf708",
+   "lfs_sha256": "5737bc3d3183f149a9d59d310b4478b33e056123ecd9f6ade93f01e236947cec",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00029-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090320,
+   "header_len": 15752,
+   "header_sha256": "ec69db9912b1e51e845ab646a94605d1bce29fa2465db3e0440fb480435deb4c",
+   "lfs_sha256": "9c7993bf1396c1fda1d9976f0fb841ed58bc913fbbf85bba87719835e2855686",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00030-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "37e90ceba02e752aecbf3f34e2aac57d7e60d4d6837c11b7a90408fed3deab68",
+   "lfs_sha256": "3c6ba5c8e28077e419d874932f397c8258f7bccd51bad514766c31b0fb634009",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00031-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206792,
+   "header_len": 15424,
+   "header_sha256": "0e8c6dc49d54600667cf62a65375fe0f38a4a6ee5a756a6fe2a32e7562876fa3",
+   "lfs_sha256": "e8c3deb16ba6f30636667733085a31b5ee073f2b36435791cc3c8a4c95bf55e5",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00032-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090312,
+   "header_len": 15744,
+   "header_sha256": "8d75a1956c8cbfea175b6c5bd660a783bb6eb44e187b81f824277338150e72ef",
+   "lfs_sha256": "032774e27661175134ba328c5cfd1ccecff4c5f4120667bd4b88f4025b5c4701",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00033-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090336,
+   "header_len": 15768,
+   "header_sha256": "163376a4f0e43c1a72e00e28bd45e05cdfb3a386abd3969bbdb531b057746354",
+   "lfs_sha256": "f081c85bc9a753da755c51cc6bbca4188a952c4439d74a80e05006bbbf57c199",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00034-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "db5421118a1d323916a8614cedfbbd77a935b14abede6ad064e37668261632c2",
+   "lfs_sha256": "f773d5d20662dc0cd902fd7589bf77b48be0b403393fac6cd1cd9c21d89e7d65",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00035-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206776,
+   "header_len": 15408,
+   "header_sha256": "4114755f8a9b27b690a4f218f78f39deaf1bed065bc5dd2b50f469e88221907e",
+   "lfs_sha256": "82888814641532ff220d91571c0a46c81ea40a1c333b88a91c13caefce19f41b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00036-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090320,
+   "header_len": 15752,
+   "header_sha256": "60f512f2f638031147185bec87d697c0009656b9ed37e3d03a660d010d8c39b3",
+   "lfs_sha256": "62a9b0f7ab5167c67c3bd9bec2194612640b7eb04cf6b8af0036e4e1054abec1",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00037-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090352,
+   "header_len": 15784,
+   "header_sha256": "9134a491c5f31e8749588de8321a9cdb7ce7e7bc9b57e6b5fb6c7286cecd0192",
+   "lfs_sha256": "8eba06af74446d4a41bc959f379652db340519ce9299a98958f8668e13c193b8",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00038-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "d4e004c765e3d6145571d2d5c1df3bd5d7e04ef1607271df2f1f86fdb1478a05",
+   "lfs_sha256": "bdd1a347b949a57f1bace9fd62af574a8b45fbb5168c8d486d478fa1bdbf0d66",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00039-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206872,
+   "header_len": 15504,
+   "header_sha256": "2678a63d5b339072c2fb7a8875d1eef88be01fdfeaf433f945bb809e9aecf012",
+   "lfs_sha256": "38c52f38250a3a8f86bc0bbdbfdce987b8375403440913a20f06ee5ae884f0ec",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00040-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "47fe65ee672763d9b0cf6c885e41e7aab56c3f722073063a4a867bc703eff323",
+   "lfs_sha256": "431d22d56955c52a94fdf39a2ef10dfb6b79686b35eb6728008b4ddac0a952be",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00041-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090496,
+   "header_len": 15928,
+   "header_sha256": "0c7c31b3d4943dd70649e38ab912c53db2da52e2db5c84afd0d22a7182aa12e4",
+   "lfs_sha256": "6a5297559a7745d57576df98b66d59c4668f14e612db85a9ba80c8a2ca05a54b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00042-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "a4d2666c0b66436dc1059c03123fe261a7a2e04068d810417241e9b7b5e5878c",
+   "lfs_sha256": "0c8ad437c376bf5cf71a6a2292e01223de5593ccaa15cde51fb0a286cca505b9",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00043-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206864,
+   "header_len": 15496,
+   "header_sha256": "0f5223bcf2c14d1d372807254dbe9465be40f07bfa22820ae64db30f6971269c",
+   "lfs_sha256": "1ee153e9056f99e2d0a5a944a60b7ad82fc5304b989425f696af23c5a0d1d08f",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00044-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "ea57f16e5c3383c7e8d3ca814721e6b62d90714ce557691f1f2e35ae51b4dc02",
+   "lfs_sha256": "441875ccc350e620664172db6a3dac00776f5597bdaf5b753cadd63835aba302",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00045-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090512,
+   "header_len": 15944,
+   "header_sha256": "73e4a2424de170a00ab551351551c292d5328792c8f0b8df73f72f90e03e0763",
+   "lfs_sha256": "351db94cc5ebad2aa8140dbfda94163e7db89d5881ceb7a315fe94801b2eb100",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00046-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978207000,
+   "header_len": 15632,
+   "header_sha256": "232ea75eb663f95dc50bfbb5e616176db224ff2d1657ed7b0a4beeb4e1ab547c",
+   "lfs_sha256": "f34bd1e83df880cc177aca0ac3dc2bf5c0edad7766175519945e142d4f257fe3",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00047-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090416,
+   "header_len": 15848,
+   "header_sha256": "636d7545bfb4a20ca12aefc72c04f5b9cebe1d6db1858c57f786f893c89e8282",
+   "lfs_sha256": "9261200704b9d6f05ba512fc4f66a02138db0c5189d8511bc99c13447562c79b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00048-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "e69f88226af44ea21731dd669f547fe61945c2930efdeffa5109b9fd84f93714",
+   "lfs_sha256": "f11baf634690eaba0ca7b1637e12e69cd935340e2b2b75feab9ccb9b1b0b064b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00049-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090528,
+   "header_len": 15960,
+   "header_sha256": "a5e49f461c21494293abd2957982c60f46e9154f4f7f6c8f18f13f88e35d4afc",
+   "lfs_sha256": "ffd777c2dae38580136dc73d24eb5f0cc96461a5da19a7f0f1cec1742e416471",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00050-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206968,
+   "header_len": 15600,
+   "header_sha256": "c6a4d288a0c8541705452bd1a9cd6474e3912867853d2d2bc6706ad1e6387f87",
+   "lfs_sha256": "6ac539b0a6173d7c53d2973246765f158956cbd9c5a92317eb40c27fcd2fb2ce",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00051-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090432,
+   "header_len": 15864,
+   "header_sha256": "1c75ce6fdc3290a89d3b67bfa0ee9f17f40064e95b49f0844ae8bd5d85ae8e6a",
+   "lfs_sha256": "f8adc68740738bafda9def7807b337eb76c0d66a2e17cbf5f806bb54c9dcedec",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00052-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "7fd626fad17ee3a2676cb054251412982a3ae5c89e1eea06f00a14d5eed5a509",
+   "lfs_sha256": "a66ccc33893cce89e08c68197f8553ddd6d1dd9702a742b40014dbe6c7665e1a",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00053-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090544,
+   "header_len": 15976,
+   "header_sha256": "2043c5aaaec8227ce39af83cef2cfd85198f40a5b4a6184907a48690f1aba8d3",
+   "lfs_sha256": "e67fc2516e7cdedd75b47dda213168df85b82b5d7da0ee23a489753005d71f83",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00054-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206944,
+   "header_len": 15576,
+   "header_sha256": "7f918cd3c51c8aa7b5a5a34556413a50de145538144294c1c921b4a6e7f171fe",
+   "lfs_sha256": "ebae76aafd8c5addff19e83006fc3f865fcb0663f04f2417bc89d1e8e00d3bb1",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00055-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "db803e20045e9b29f1867367977be4d5433f555fbfaae42cb0941868dc0f0e0b",
+   "lfs_sha256": "bff2a2cf0551477047db46117a8b634995f3fb8db29d828a8a7dd4bca26b8bc3",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00056-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "ddbca4e1164409face740f46984dba3b9abd39b79bf62801a34d6673128a1e91",
+   "lfs_sha256": "8ec51ec3ee5719e3429dd79cfb220788a87dc8fbf5e3a1b9ef2c82490aeb80c0",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00057-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090560,
+   "header_len": 15992,
+   "header_sha256": "f50f1d7c872bc2d06fc574c923463ecaab30fd200cad0eb0a118d43a9413e858",
+   "lfs_sha256": "13500c6f6b489e1a97fbdb71a14422240fa0ce2bc5acdc3ab92247e2284e6411",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00058-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206928,
+   "header_len": 15560,
+   "header_sha256": "cdde841f81357533cf816dffc63feb296da1cadcb9050310a8ab535f1a2c392b",
+   "lfs_sha256": "61ee413654ea607642c39cd288e42258dbad69c0d2c4b0401832543162cae2eb",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00059-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "54ae09f73d45310a72346d604ffe9e40b081cabe6fac5064ec580baa3549ff84",
+   "lfs_sha256": "c9e6bea79f91f35855224d89634ed95c92d2789a323da03d68910b4452a5d2fb",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00060-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090456,
+   "header_len": 15888,
+   "header_sha256": "554dcf97418c1c3d8bd163aef6650e06d6a713768fb733a1bc4925c8f1b218df",
+   "lfs_sha256": "280f0860fa946ccb870c6977ef50962384e311027910541d9fb7218c6eb318dd",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00061-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "87f23ca51684cb50e7cfc3c00cd3cbab1805edd81dc2a3eb948689aab45c3726",
+   "lfs_sha256": "5a61cc7cb0be1d9c3dbd7ad7f1eef7175188faf4cd62b5aed8330b3630f1604f",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00062-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206912,
+   "header_len": 15544,
+   "header_sha256": "f52034b7a66e99702ec6f49a8cfbc34612a18231210c529931d261a77a4897d9",
+   "lfs_sha256": "6b153e5f2c17612b70a852c7e7fe49c1389e35aaa8276ef72eec6141772fdc8a",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00063-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "792f6c22dfd65415356f39597dcd33a65217aa6ec3ca13d8e6d7bfbd7ea2a0b7",
+   "lfs_sha256": "c9976d83a0243873214b05326f232f80e3bbeabca02a45e06a89bcb210cb09ea",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00064-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090472,
+   "header_len": 15904,
+   "header_sha256": "e86f0e7b5e79318748b09651cdb93e9f49eb4ef1470a3536fc4d7e7149e5068d",
+   "lfs_sha256": "23141a212b443ee304ff25f126d25517a874ccd675cb999ecc9ff8198207c120",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00065-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "5234a49b706d2c9e5cfc26554bab0c3755368a352a3913410c864df2eb1f2d08",
+   "lfs_sha256": "0ca83470a2393fde4a5fbd429588b0763d9ca76f82ec6d152a7b593be5ded0e8",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00066-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206888,
+   "header_len": 15520,
+   "header_sha256": "b35438c0658c2eba5d1b52cbe153f82feb5caf70d709e3b6c70d0aeae297e57b",
+   "lfs_sha256": "dab2bbcd174d67d309c1a0865065c99f8ecb807cfa147a24085840ea62c0e7f3",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00067-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "4b9be0f938ddcbd0b12cbd801bbdf38bbc94b3ec44b9bc213c8e261f795fa6c6",
+   "lfs_sha256": "13bee3cb9630329a1f631e7676078d94767391fddb26ef0438b765c5186c80d9",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00068-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090488,
+   "header_len": 15920,
+   "header_sha256": "394911bcedfa4b7663340cd6623d95e075ae493b0e6bbd878670d5947bfa7cf2",
+   "lfs_sha256": "3465ab20ee78b3b93e393e766068770c8294fab561bb103535bd8a511d15d3ff",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00069-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "5ee9ed31d80af66e65e1db7fd3ed6a0ec1369d369da973946202fbf7c8e75c97",
+   "lfs_sha256": "283a68562bb9a79bc5f9d8b4579bf15b42d90c6f2a4ac1484d7a41415a222726",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00070-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206872,
+   "header_len": 15504,
+   "header_sha256": "7b88c86b523be0e6a6b6a1974a6419f6e2ed2260a4ba184c792b3e22356a1408",
+   "lfs_sha256": "b4702bf3878738b3bbbd4914974ff1c42eaae4ba1cadc84a24634feb19561994",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00071-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "80491b8c913590493f9777d30c325c515947e7ea337dceca8a33141d2d76dce9",
+   "lfs_sha256": "abb52a618125e52866e7f9b8e0acbd454cbb0b815ba90abe76daee62bf1005e1",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00072-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090504,
+   "header_len": 15936,
+   "header_sha256": "d3160a8a742df7d9f34b3a99ec261f27fae4cd32c5d3abdcbac80c7dab8a14c4",
+   "lfs_sha256": "2f3509e6145d808c0a41b3ab4b216632c8461746c870cff2519fc536361c3906",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00073-of-00241.safetensors"
+  },
+  {
+   "file_size": 3953040840,
+   "header_len": 15808,
+   "header_sha256": "a5307be6dbe223d115d02493b38f76457d8e97a6f9ce3d5bf64ee8681495a88e",
+   "lfs_sha256": "0a902870be6a4739c812a3ec061c1d936f9623535120a9db6988d704203a365f",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00074-of-00241.safetensors"
+  },
+  {
+   "file_size": 3988799184,
+   "header_len": 15560,
+   "header_sha256": "2b6b8fa8643ac9c582f7e4eb79640cf0c88a58706a10ec40cb958fe109b18425",
+   "lfs_sha256": "02f66d8c27aa48bfc6a51b7c566071d4304af86829a25f721dfc31c9a642fc10",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00075-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "43ecc0c7686a43e0f1c7d6935e4d39775a2089c45aa1333164c737b5ea0530e3",
+   "lfs_sha256": "76c3b7b8bf025154ac51560c1bdaac8249f24da812567062957eb174e33bfd93",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00076-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090520,
+   "header_len": 15952,
+   "header_sha256": "622233741b9ab3c7b455f5516337126ce542f8eec326f0ea0049cee96988dbbf",
+   "lfs_sha256": "5cbe83b01807be1316fe23b9ee7ae7c68bc6c787d24ff7de03e6e6218f37731e",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00077-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206992,
+   "header_len": 15624,
+   "header_sha256": "b0ec27b205a5bb76a8460973bde6b250fb53cae8c6c9c18a7d41e6c4643aabc8",
+   "lfs_sha256": "5ec0cc05726c04ca3069fa3ed4d4161719435f3742e35a76d20af8a2163570d0",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00078-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090424,
+   "header_len": 15856,
+   "header_sha256": "407a9da4cdbc53657e8e05dd4786df93f8b64c2c6c7ecf0c14570a649847cdf2",
+   "lfs_sha256": "63f3055a924e311405d8b2479c413dad18545ea229810e134ecc58ec870d6a16",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00079-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "1c362587a42c2144f8997025f49722539479df3a8ef106dc4bcd4e54dcc516b1",
+   "lfs_sha256": "700e28909823215cda9a53e3b3cc3e8cc419c3dd09b71006588029a5123708bd",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00080-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090536,
+   "header_len": 15968,
+   "header_sha256": "bc212f9912d7bebf590357833da4dffbe90329b18e9c42aa03e0b6e6dc6a43e6",
+   "lfs_sha256": "b9b52be2ea35b119292c883410e8f4e12efd7b6b87d2853e3096d11cccf53669",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00081-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206952,
+   "header_len": 15584,
+   "header_sha256": "e20e0a522e597d6c0f245052269c48ffc55c47466dc04a6e3162d09e85689439",
+   "lfs_sha256": "0f24c4a5fb5d56b16b1b6aaa4fe31040971650479151f37e8b7bf7ac184e6e48",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00082-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "1eb6b14b58208772cfd0851f411c8dca4a4daa2b890ced4420e8b75074d5406e",
+   "lfs_sha256": "c9ad8d0f0df1073d7a3a99d877bc2d07aee2d81bf68b244fdb758362f91c6bde",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00083-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "d1ce3222e9b524defaffb440d0eb6b77f06e4c5dc1fea17cb284cdc8271ade96",
+   "lfs_sha256": "a476422f9d36e4183e311342406943e940fc7ea97cea5eb81cf1608a538dc1fe",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00084-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090552,
+   "header_len": 15984,
+   "header_sha256": "7b340f3edc111fc098650181009db5125d7d37ae8063962b1c0824f6330fcaf7",
+   "lfs_sha256": "f5b2dc17e13493e515662b569d85cd08f38ba868900df643612572d18b62861f",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00085-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206936,
+   "header_len": 15568,
+   "header_sha256": "8a82a4c84797fac31184e14776b0adc48d3e693b18375ef73cf5e2e242ec2dd9",
+   "lfs_sha256": "15f7eb1b817bcd1246bf3f175e6f1b24cd7c7edb9de64d9a4422bd3566927d1b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00086-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "05e3c2fee211ec06227e71b8172a6a6ed965e0bffe6510679682213dc1d56e0e",
+   "lfs_sha256": "30bbdd0c2012bee74047a26aeaaacbc97439952fc6980b98b252fb9189895d3c",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00087-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "d11c4786aec66d13d4584df840713f2057f779e2b80be720984493c632e4f80d",
+   "lfs_sha256": "9e6f46084a33a352ff3d7559132b713228bf2a17cb0e5ddfc20909e28711d3e6",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00088-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "12f2527028a32d86e84b14c08c858a4317c905af37dc17c8c8c2d4b33b969e94",
+   "lfs_sha256": "2bebaf9c95c1305c6d29a202b19c18d76fbcf026a28ddb92d7813dbb94a8c510",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00089-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206920,
+   "header_len": 15552,
+   "header_sha256": "dd39e6daf26c1a10022aa02ccf750726d196177e78a868dc73745fb71b4f1993",
+   "lfs_sha256": "77369836b5a4e1d779153604d8e42f92c0d1de1521f7d391a9b19c1bd0982b7b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00090-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "cde86e14e6c6a2a66a26db02a6f13d4bcb14d8376fdbafe47483dbf6291c26d7",
+   "lfs_sha256": "e82120bb2cf674864596a0a409dc08f6650db47ba60d13d4a5c5b57ad384f6ca",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00091-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090464,
+   "header_len": 15896,
+   "header_sha256": "3ad0f58d60b90df6c7ff55a28e374bb0d70f221f98581cd43a3f87afb303735a",
+   "lfs_sha256": "cd58a5722ba9328c53c227197e6339309a1ecd3a76939d0c45031f307667285a",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00092-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "f55a4daeb7fb81746f68b21dd57b6153e89b367e11f2e67eb7bffebc1472138a",
+   "lfs_sha256": "0b44f3b443d4938b6412f042212811ece84ea6cbc53678a2e08fcf7ffdc1561b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00093-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206904,
+   "header_len": 15536,
+   "header_sha256": "545a537576a45b360af86b321c3202484f00187bd7f6524a824239717373b02c",
+   "lfs_sha256": "e51ef4788cee482a0650a655fb5d9bbaa993d1190cc017d31905f5788bbb6e36",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00094-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "b65a4531dc770c5866b95022c2a6d846ee0baed71e18eec7cf34645bc30610cd",
+   "lfs_sha256": "473a83ab84ec74141121681e185f61d18f6859e82e9b72407e0cd1e467b369a6",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00095-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090480,
+   "header_len": 15912,
+   "header_sha256": "bbc2b0f693c4ac6f00762c39e03686b244458a55089cbb7acfaaaa346838ff6e",
+   "lfs_sha256": "29fd6628263f8f28c9eb0d5e754ce6b0ea26da049bb46838a6e85d3be083c730",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00096-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "aa392f497b5a71c17700decb405a36d01d431867ddfa8f337ce5a9590656485e",
+   "lfs_sha256": "37808c4725bc26f645e7e46136d7fc32670cce6f4f0adcd43844bfce43dafd27",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00097-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206880,
+   "header_len": 15512,
+   "header_sha256": "93d39b4b3c38aeb616d402d8f4e42815eaec4a25e4bb64def00719aa18dece51",
+   "lfs_sha256": "9bcecf572c3bc8d8611d43b53272abc39d2c1d80c6a28d8065ea8841534f66d6",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00098-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "b732d022aa517b7e56dfda5548f736073cd19069a5507df046d05ff1847ee745",
+   "lfs_sha256": "82029185fa5c62321f707c7d5dae8513985f55a39248c47ec2938fa5de1b7f70",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00099-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090496,
+   "header_len": 15928,
+   "header_sha256": "70cd382f003dac1e944d5baf303385f929cb4e68c0a7b620ff3e6f13b6e67797",
+   "lfs_sha256": "f58c85638eb1700d286ce3d8ed5149c5907f28e6c11be401acc550d70992ca9d",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00100-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "51d985095ff1ad56c7a656fa8efad6e98d05e4e59ca94f993b7c4c0e22e61016",
+   "lfs_sha256": "baa230918d0e9dfefeedff084a8582bbffea17ea5f3cc9922834d36314a88dc5",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00101-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206864,
+   "header_len": 15496,
+   "header_sha256": "c1b750f48b1f2d86e01d2762e0a70057d04af5ea2b1b45d1d66802411b5e5975",
+   "lfs_sha256": "619caee8388d8a489658b62e269c7f317c187085ce9824fa331d5d7e3c826fa8",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00102-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "f96f95f642cb6c82d86e2d30b5192b3c993eabd9447a9b24b8a1d00bff77e5f3",
+   "lfs_sha256": "3818367865fe3c6e3b0f2bd24eca9699d34157dda342bb67900b93a31e8a40ec",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00103-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090512,
+   "header_len": 15944,
+   "header_sha256": "bd3c5a562c2803958cb0f028a89a7443230130c8d5a7d70873c51093f5e5f723",
+   "lfs_sha256": "7c836146cbd9f6477407e238030dac5e5012b51ac93f6069dbccdc89cef72947",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00104-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978207000,
+   "header_len": 15632,
+   "header_sha256": "aeccfc12569e48399e7d5f71957c569f78fee9dee6fa218a85a22ef5db291a50",
+   "lfs_sha256": "ad2a048795f09b2eb9bac91152608aa3bbc81eb766401673f83449ad4ed18338",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00105-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090416,
+   "header_len": 15848,
+   "header_sha256": "1263fdf4c025a835c799473ea8082225dfdc882b2183b46690032feff46eaf0e",
+   "lfs_sha256": "c293c8b176dd8d8f034b33875e9250cc3592f56d1aa63c79fbf2e56f136382d4",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00106-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "f18910a612c60daf1c16ed00daae67ac7da483e95dcf12c09c754840a6c6b292",
+   "lfs_sha256": "bafc7fc078a95c31ca1c0567a09e33569da0b4f6728b4ec4dd673c476dc273f2",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00107-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090528,
+   "header_len": 15960,
+   "header_sha256": "03065633994453a938a064f1d2423b55b5518f9b2170523805f98ecdb7f127c5",
+   "lfs_sha256": "c801b2535d1807be6452fbc9ab6a5be093fd8ef49a5dfe2e08b25d9c33e9b153",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00108-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206968,
+   "header_len": 15600,
+   "header_sha256": "08beae95fd90ad89425cf31282b710a12b9024f3493ae76d11797bd0aa0980a6",
+   "lfs_sha256": "ab0b66dda2b3bd77cbf346e232c05b39783379d5866067997eedb2e98a299af1",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00109-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090432,
+   "header_len": 15864,
+   "header_sha256": "513827d6be8726cfad5ab75fb1a2951598dd48f4c9a65f3632657916e037b39c",
+   "lfs_sha256": "e2f9f5978432aa0fd426d51d3be6f37d7f51a3966b5f52bd95f5fee526f15188",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00110-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "0e2d21e5d91adfac802609e7f386c0627d4b6c5cd26dbe4b68614613435d5e87",
+   "lfs_sha256": "48413bab39efe552870da670da085cc81e3b1a1b9b3eb6d00fbe94a2fd324463",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00111-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090544,
+   "header_len": 15976,
+   "header_sha256": "e33ddfdc3955310eb54b509a247315f58cd61ef52002b0ce2ffd4963ed46a43d",
+   "lfs_sha256": "68ed14c7d6fadd6b593c428063971c6f98160f7eb520dff28e307d4d6e2260c0",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00112-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206944,
+   "header_len": 15576,
+   "header_sha256": "6ba62a28849f9d4a3d08a0e788f94ac5766f200d2ed75d8ca35ad49e1ada8170",
+   "lfs_sha256": "073d618311354c250613751417e39fd1f5b75dae73442f56309158350bc2ea8e",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00113-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "d522b3dcb1951fc71050b015daafc8a7305d5b8ccd9a45ea005c62c4a54c6df6",
+   "lfs_sha256": "72981f92548744bc5506a54cc468dd483d105ec895796d48d82cf65d5d97e2c2",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00114-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "0b2efc586080845866c0715524f89db388c9fbcf7197e65b93f16dcf85774591",
+   "lfs_sha256": "d9f5fbecc4849037e3b296ec1f1abf469b4f32cd6edcd7ed8a96765b7fda9c3b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00115-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090560,
+   "header_len": 15992,
+   "header_sha256": "338b2c2d95b5a2a78b08086f13ba9e4dcb0bde5fc6639fa53ab9577bb3537aa1",
+   "lfs_sha256": "5a838ae12f4ea10cb132dab9b0fce791b1bd0d56a005dd4d245e715064f2bb4c",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00116-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206928,
+   "header_len": 15560,
+   "header_sha256": "28e8e279c1560bf2bb2f4c0b331a2043e7c87e6f1b2cdc2bbd7dab6ad0f5bc7b",
+   "lfs_sha256": "ed7932e3a9a258ac52427c1143a81becb96929336ea46a40b8b519d5c648f267",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00117-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "fb2c02147ab7260a7f71e9b08838648fbd8beb18ef11392f967091c1bed17f02",
+   "lfs_sha256": "bf34414b9dc2d7e513f9b0e3913009aff8a1fcdb1dd187d7320401eadff4a16a",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00118-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090456,
+   "header_len": 15888,
+   "header_sha256": "0a42df7bc703da2a3b667ae882cc54e2529e302ba3b0e7f443995f7eaffbe284",
+   "lfs_sha256": "14790fa30178557f326a79541235696f17e9fda75fbc54ba48f28f72165a36c0",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00119-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "1aba54b4de3437413a8a2862b35ee27e6d6aaa7cefd57e2e320a2a3ae40b441d",
+   "lfs_sha256": "0e92c1f3ab47446fcde7d122088304f7f52c2ac66746eb2b929408c56573a636",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00120-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206912,
+   "header_len": 15544,
+   "header_sha256": "b83891ea2e44c032c1ef29f4a5fc6194f909c57d1a57479f2f21dbcfaa5d1dfb",
+   "lfs_sha256": "07af65ac9a0fed0b574bc12e8b2c7ce009dccb5d6c6ad28c280689f2e234b3b5",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00121-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "df6c74b501fc672776cf3b3aaeb2c6255b9699618d45905148f2958186b3245f",
+   "lfs_sha256": "7996a5053bc52b638a17a9277fd7f25c6c32ec5fbccf87f7fef3fa207a54c319",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00122-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090472,
+   "header_len": 15904,
+   "header_sha256": "e6e4401ecc11be2124acdc1f8ab9137216a89662af5d02f081d86b3c2017519c",
+   "lfs_sha256": "75a409a6ac730dd78cb2fae44546907ef7f2ce88706afeddd7b5f1e1f088040d",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00123-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "95ed6190b70b5a50cf2ee52ee94ebd18e49e3681a78c3d57fb5965f64f309721",
+   "lfs_sha256": "31c707f756bd849542b428f146a7271ee8f41f81974e75cc2f356c8860907124",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00124-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206888,
+   "header_len": 15520,
+   "header_sha256": "a9552ede1bb7af9a54e62be85a8fb5c2251e7b46b2c050b40ea9552667a4ff55",
+   "lfs_sha256": "6ab33ad6d9a82e4351f9b700cba0931c48117ba4db769df9f61419e216fba48f",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00125-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "271e86dcf042e793d29c2c458cd7f3c739059e8902881f716c6e63276fbad7bb",
+   "lfs_sha256": "174a28d610535277deaa397b16a3106985d6298956de542d774901999ec8f51b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00126-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090488,
+   "header_len": 15920,
+   "header_sha256": "8ef87f626413cbfa69e0635de8f9e3224a49b6bfe1da27562ecbbb9a8c3bd943",
+   "lfs_sha256": "b2f76f7ce05aa1be842a6bec00ef49a27793f019f5bc6a4037d3af2fc3c0a500",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00127-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "a7ae4336aaf7a642812353338292db154687b5808e839a6deee7e8f59a1e16a1",
+   "lfs_sha256": "a9efb1a5500b2167924aa1f56f0b7f2e18651aee8c1d0b30aadb7160488e534f",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00128-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206872,
+   "header_len": 15504,
+   "header_sha256": "c8cf7caaf6083b4fc6b1d88d5403aa13f62905c63e3ce3bce7328889fded757f",
+   "lfs_sha256": "9ab44b0d743e775ca3ed843de7c50e0384fba0bb57f83b26b354c0738bcdca90",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00129-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "21b4001885db7e0ff9b4cb78a6c612baadbf68d1e6357c984350dca0b9d44ee5",
+   "lfs_sha256": "a17e527502220a9bda3ec279752001bcfd69f1ec751c793946225ff4066f7ceb",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00130-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090504,
+   "header_len": 15936,
+   "header_sha256": "32e9f4f724cd9001b9a250cc77bbb2a0a42ff07d762f18e18aad4e01221d9dce",
+   "lfs_sha256": "6e1ab7dc8f748cd122a0a5d848d5a51ffb1864b7dbe028124d5a5bd3d75c67e1",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00131-of-00241.safetensors"
+  },
+  {
+   "file_size": 3953040840,
+   "header_len": 15808,
+   "header_sha256": "4f4aa551abd89c3f91bc34822f5ce979f5c1652b45250c559cf8988a53de132c",
+   "lfs_sha256": "51ac6029e414127d42dc66fa95179c57fec8ca436f09b478d71e5f07da60ca00",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00132-of-00241.safetensors"
+  },
+  {
+   "file_size": 3988799184,
+   "header_len": 15560,
+   "header_sha256": "ff73320afe77702bb934b245d2227ab978fd963daa232d2f7ab95b10138081ec",
+   "lfs_sha256": "258e93e5d44b92574fb22f8bcb5fc73f4fd5a0e08bd4bca73f2502ebed3fe66b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00133-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "54c627a7c8536e34571a5673bfae8b2d8f575e5bc42c18e7d16979b2e20fb1a7",
+   "lfs_sha256": "6d091362bf9a57b4ec63d008cb70dc1424da5539b1a202c617c1c833e22337c6",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00134-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090520,
+   "header_len": 15952,
+   "header_sha256": "4de0211f9cd65162ff9d4aec77e0ff3ee0ab4f250db7717c4aa0c7a5faf0960c",
+   "lfs_sha256": "355338a5cca154d8d1862930ae8bd3201d75bdbc027973b3ff5185dd1a8bb2ed",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00135-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206992,
+   "header_len": 15624,
+   "header_sha256": "6d1fa4b4f4a37f4a8120c2cee04bd7f7321363fc3116c3737a9a4ac0970f0e20",
+   "lfs_sha256": "d92e6e79b9ff8214623f379d99819059d30e6eaed063dfb4422fa9c04293a697",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00136-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090424,
+   "header_len": 15856,
+   "header_sha256": "7da3192f00170a9e8954bc0059f3bcdc67ecebbd9ae048e433ae76d305b88bfb",
+   "lfs_sha256": "f0010252c5cdfef3b12b14321fe38586950718cbe287122d26e90f34a3876071",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00137-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "9f045a26e04a1a7b22250fdf374bedd24a5a18adcc32d0cc9e5b8859f6e62977",
+   "lfs_sha256": "a26ec118c0cd9dbe83cbc3faf92ddb98ede1fbf610d6f22a6e52afaab1141567",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00138-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090536,
+   "header_len": 15968,
+   "header_sha256": "bc361e561f41eaa3c4f3480cf33082db56e5e6eefeb63f6550fe0154c1515e2d",
+   "lfs_sha256": "b791c18dd049302bf2f9363d4aeb7a2ae9727f5732e3aaa0a87df82e2caf8f52",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00139-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206952,
+   "header_len": 15584,
+   "header_sha256": "52ec49cd1575ba2a208c27fcd5fd9fe9af505618eb39eea9be44ef55b59dc007",
+   "lfs_sha256": "e748fad4c39ab766dd6865e8c6c7166e8401aa6f5f3fb4a3ada93413bc93961d",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00140-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "f4a8f85da9005c294bfe54deb6f6b3db5b213efe2cf1290ceea25660bd7bc2db",
+   "lfs_sha256": "bc7e6d86868e22739f0eea746c1c4cb110281c98efcd62c0ec86979af9727d8f",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00141-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "145d0c0a04ec078d75234cc3db5873806f1793f948dbfa0aa94dfd72035e7e6c",
+   "lfs_sha256": "aab6b04066fe90f44c36133e300e6ace1d2c889bfc81ca11861653c76cc532c3",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00142-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090552,
+   "header_len": 15984,
+   "header_sha256": "cf3e0f8b77e708339d5f43998ff417e99169dca304ae2a4f459c28a3c1f8cd02",
+   "lfs_sha256": "b97cf84af69b98e55a01eacef135e11a2ae393d7953e19854a204e5630e361b9",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00143-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206936,
+   "header_len": 15568,
+   "header_sha256": "614d60ca6adf5fad51402b2edd86c8d0d5ac7b03e438a9ac1b4cce2649f02b30",
+   "lfs_sha256": "e563e0015876458f9c880f30988323b107d5f16411e9b97567c73e62981f9a52",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00144-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "95a94c471e04e639682351f8a2184d71d5c499656198293bcb6e9e65fce4eea7",
+   "lfs_sha256": "d53a3d01649ae228df23720c65c1b3917658c7ec0028036b6f00b6404ff1ccb2",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00145-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "26a863e2c0a47c949ccd45f17c9d4380bbc9e1435a36830c942df42ec18af343",
+   "lfs_sha256": "47629ad96474721422398aede96b752b2568ccad15d8fc7079f6c53928d0ce54",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00146-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "ae81627aa01dfadff8b413c5f1963de7ab4bfe80ba2988b5683da4f067bccc4d",
+   "lfs_sha256": "ef019c45fa2b4b79ec5114037f83f54d708461920b4bc483ba13b57b74ab756d",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00147-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206920,
+   "header_len": 15552,
+   "header_sha256": "8ef52d77834622f652681173a05259f4af9dc517d45bb13dbe49e688419805ad",
+   "lfs_sha256": "9f7e4bf1663b4dc5f6b297a838239f777224807a25eceee21966bdbe25f6b98d",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00148-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "a793f05a366156fa3da29118a650580f187fad192706a0561b9e9c6e59f71ec2",
+   "lfs_sha256": "812201fb8857faea24d7c76b60d5273a9daabf3eb2ab6e8b2a156971e62530ff",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00149-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090464,
+   "header_len": 15896,
+   "header_sha256": "5975cc1bc9d35d10b7702db3951d6da7dbb004a384a0d9393bf6d3866c550177",
+   "lfs_sha256": "70bac96b3cd58bd22eb5c1fbec86fd2b9554e326cc9797c348c0c99b987e6ba1",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00150-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "dbad7194e5b870938ae6fd339f4ff90579445cdb9bd81bc67f6c01495bcbabf8",
+   "lfs_sha256": "9bb601c7e4f1bb8bd06553571e5eb72f9336523fab10c31cd879fcfc6150e21e",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00151-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206904,
+   "header_len": 15536,
+   "header_sha256": "f0ea466315a1997b3f3f55c46b26ac4c10c8b387ecd8a2c43147a233c0867b26",
+   "lfs_sha256": "973c8f212de3bf80153ce272b50a60f4ee6459d29c34792ed463de6af6e752a3",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00152-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "f909702182f973eb0547bc317234050e4c56f280559eef46f6892be9be7118a5",
+   "lfs_sha256": "bad874dc4ece8bcec54451d26bd9d854f35e29b6f505c614bcc98ad5d5957d5a",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00153-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090480,
+   "header_len": 15912,
+   "header_sha256": "33c097d9c07b0185eac8d5b8d788a1ff03ff4f940a15f29ab0430252477fbbd9",
+   "lfs_sha256": "e1aa38c8d42fa9845fa2e7d123c95e7d8c6d43dbd9e5b4c2f31c2d1e70facded",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00154-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "5e3a83d11028d0cdfa5d95833517161da37c5e814ca5f4fab207dafe7a2d6ce6",
+   "lfs_sha256": "f1ca644ca0365fa39f358435253603c7c83840505d5dfd4daa8c07844be5c1c1",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00155-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206880,
+   "header_len": 15512,
+   "header_sha256": "ef38a00530e3752f33b5137e9efebbabaa2f2c967f3292914bd66e588d1d9d0b",
+   "lfs_sha256": "03677b231f3a702e54c7ce4c849447e03bf3cfd81b044c4e501cc75d5ec034c8",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00156-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "a682750d26c6d8124c2c447d7242ddda2d650aac22bac12addacdd540051deab",
+   "lfs_sha256": "94cf464844734cd04df6061f805fb1d06ae6a1e728de1dbdb9ad996479ac18f8",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00157-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090496,
+   "header_len": 15928,
+   "header_sha256": "9fd626d4d90ecc4045fd69c1a95fe3205e58db01ec3d52cfdd6927ea96102564",
+   "lfs_sha256": "f64469d9793c689575acf4dfe9e49693b497d8f979bab00d0ccb57e00f594ad3",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00158-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "a1d26b1436f088aafb5edb91906053be74ee46f296cd32475f1a59398df7be30",
+   "lfs_sha256": "e62901f5827579a97b69ae6401688365f2b478b168900dfceecad3cc76fcbf95",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00159-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206864,
+   "header_len": 15496,
+   "header_sha256": "7a3044e346b5f4fd019e89b67fc011722e1fadebd7b101aca565b8fe08d77931",
+   "lfs_sha256": "95e625142e289a509432a1ad62b17b57cd8bb3a530d154dd463ffd35d40a3456",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00160-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "c54d3e89739ead5bd869167a16f0c20190e5ed132012c0a086282a71bf509250",
+   "lfs_sha256": "199e6e6f231821317af5886cbe7e8cad7addcd1e3129f2d95ce2b8881613056f",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00161-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090512,
+   "header_len": 15944,
+   "header_sha256": "82637bd9109bc0e0fa5a7608f87ec22387866ca8a2fbaeba8364a55c8be87584",
+   "lfs_sha256": "d244ae98b33c9be506974346ca0f790c5fca7bd1b81c58b6675e5fc6518f9367",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00162-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978207000,
+   "header_len": 15632,
+   "header_sha256": "a8737924dee4dc963a7f0c8e5c23aa8bb907a1ae893eb6eeb7a511c48b640759",
+   "lfs_sha256": "5a3cffa7021d8d95b6665d7a3d5426b2d12a5cd4396dc27383ab7e3bdb9e5aca",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00163-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090416,
+   "header_len": 15848,
+   "header_sha256": "d6a5461abbee46b2780563849f3e27fe37a1f3692bcbb408a99e93ef48b398cb",
+   "lfs_sha256": "7c47ce76e3496252d7466f3ddfdb3e255e1102763e88c00bb4d61649905d87d7",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00164-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "91a90085f3fb467d2fbc293bb991d804ab60818707e7c450d2f9e0e81da16c65",
+   "lfs_sha256": "f1859e540798bb4f87ae17acdefe1a41ae176218f385ea6ce63dbfdda94e7cb2",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00165-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090528,
+   "header_len": 15960,
+   "header_sha256": "d5088e638bd1888ff00d56cf157f910e9ff56520e8a73c0246fc2a847fbd7a4c",
+   "lfs_sha256": "a9d0d5b5c14c3552cb4b2b5d0b45756d45780dc79fab90e6136bf63057b0406f",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00166-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206968,
+   "header_len": 15600,
+   "header_sha256": "4cf46619d94113a8419746ef686a9411ad1ddc1e83271e736d7aee0e04dff8f7",
+   "lfs_sha256": "37084eb227ca49783f40231d99affd8d44055d3c6c1ebe86261c00f99062a179",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00167-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090432,
+   "header_len": 15864,
+   "header_sha256": "238724bce044017ec942563930c0f38b1247b30b7aeacbc78abe96d86ee3507a",
+   "lfs_sha256": "df739351b28992fd9e35620a38f1be0f2b4e9d8ad88dbf04f939e701f38b2014",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00168-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "8d4cd9601c5284476a5c56459fd1b00f7be0fdf42cf75dbe9c8b037766b8e661",
+   "lfs_sha256": "7e8a67f4b28b35473726545f6a3f5c0fee653371a097624f6d4408d5dbdcf38c",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00169-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090544,
+   "header_len": 15976,
+   "header_sha256": "3bfc20be3586d84d4fe3f5f38c8de3313aa10615437c17ce43307a55e6841817",
+   "lfs_sha256": "a8d8fd67b9d49c7bcb5731efbe82eb941afd9e7fef186518ea81d54ddf85bb6d",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00170-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206944,
+   "header_len": 15576,
+   "header_sha256": "69d47d9c78aad6b35f825b617974d7383e829db1f53d77bbc5508a67bb1d1ce7",
+   "lfs_sha256": "0551f3e3c67e16ea898a4518738e7e59e2bbbb2f7ab78eae48aebd34a834389e",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00171-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "c9da52172bec0d2e53c0f78f7c72ccfacc2473e2497ed1f5d9b2a96f81fc7786",
+   "lfs_sha256": "c04c3ffd79b1ae6d155303bd0a7c7bf0613b89660da7c6eec20a2cf3ebad5b13",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00172-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "ebac69218dda52f58bca4b541f743ab99d2db8c546f66bbe9099ebf0de5afc5c",
+   "lfs_sha256": "06c23cb8a64d14149e2beb7f8b1cd6988bdbfdbf413679dda75d72f120df2219",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00173-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090560,
+   "header_len": 15992,
+   "header_sha256": "404d54867eb4482a7a16324f2a0ab621e4985a9ce1570d62eb4afb8e190d8408",
+   "lfs_sha256": "f5675e0f22bcf2547530dbd6900bd9302bb3a8a7ecd185a8651fdfb017e6c1ae",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00174-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206928,
+   "header_len": 15560,
+   "header_sha256": "cae7e5271ac9c15107d6d0d73af56213575916a32ccb90b506e9dea708e8affe",
+   "lfs_sha256": "ef6b04f6b2f5e7ecdc0191176a68a5702beb2165ced3b755a1686976bdf96e00",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00175-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "fa97b2bdaf314311c8f13b5bd9d4617989fc4d219529efca45b84875bfe85ccf",
+   "lfs_sha256": "ba264fd5e818de4b6ba54ff227b2ce2be50f4848dc09b254a121402c51ab5844",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00176-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090456,
+   "header_len": 15888,
+   "header_sha256": "fe033b0c09ae94c0d9e8cf288b12fb4cfc07cbb27ae03aff25e3295702c4423f",
+   "lfs_sha256": "e2a4bc5c379a2725bccfc9a9ddd37d88edbd2b03f7520886ce4cd073172e89b1",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00177-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "e660e783e8e94431b3de38017214f446514048712d6506501e91abcb6d5615e4",
+   "lfs_sha256": "82f79afb701f2540bec93a097f09fa55b34d9ee298155ffa13ff121c11dceb7f",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00178-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206912,
+   "header_len": 15544,
+   "header_sha256": "6100c26fbf81aed8964584c654d40a91d05ec3f04fcfd2d439dd3efc96825f28",
+   "lfs_sha256": "cd79d6050d50132c5c037f67bf3dddcadf41f989282df9272ee2fac13ed286cd",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00179-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "2e6e20c4e6fdc222abbc7bee7c7107f87cc738e778493ca8cdd4ac2b342d7068",
+   "lfs_sha256": "00141f2f731aba8d1542d7f747fc8450779c54e888f4301e882c41aa2d882f10",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00180-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090472,
+   "header_len": 15904,
+   "header_sha256": "eb483c21adad06a1e5cbcde45ccd8cd2cc33ad9798a075a87a340a566359874a",
+   "lfs_sha256": "5e4db3b86a76cfbf41bfd7397a38ab16bfe8180ff5c26e09ebf72bdec21f6ca2",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00181-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "db2107b19e76ff9bf35aadc63ed050cb048ee9749e3e3144747f289e8c70cbea",
+   "lfs_sha256": "9647c1abb4d7b969cc256cdabd496b7c51c3e8de47fda6aefe16d0e6bcd7003e",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00182-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206888,
+   "header_len": 15520,
+   "header_sha256": "f935cd1d53a6804c41a44a317a78ca5232d8d829b8b056b6a333425b1d0e8ce6",
+   "lfs_sha256": "41481d1a53eb1013d7a6bae9cdbe43cc9b9753591e4b7bac2344459a35053ee8",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00183-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "39628d61c23e2142f90a3106065b1e3d3debc3ee32f3267214f902cfd92e8753",
+   "lfs_sha256": "0b9129dfb1e0b098fe6f68c07d8567bc8b64aeb9961bef46d345eb7e5a656910",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00184-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090488,
+   "header_len": 15920,
+   "header_sha256": "c2ef0009724358240fe165d98031b95b78758c4b5bcb2aeaf5cbfd5a97720642",
+   "lfs_sha256": "42beb029c4f6b8b57a8642471550aedffa50c3f120ae65595d3eb37f59f43ed8",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00185-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "cdbbd4fb878601fe26bf454adb305df18155fe05090590a70cab0d8ad83bf847",
+   "lfs_sha256": "0d3de2c4f46dd2536f3a309b1c088abfd414143fb2eb9ac9877cd952debf80da",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00186-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206872,
+   "header_len": 15504,
+   "header_sha256": "8faef186293d8daa79450c46abd6c26bdc89cc3fd2f2b8622167cfc6514409e9",
+   "lfs_sha256": "720d791f91940933804a5008bda6ebd45c004f5a3ad547222d3d15db334430a1",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00187-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "7fb51af1a0faab946b80ec759030ab08fb5372ef63f3b1ed03910e646bc0e108",
+   "lfs_sha256": "068ee651ca3347040525234b56fb9ef546c155c18a1ee0ce1890d6b66cf4afd5",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00188-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090504,
+   "header_len": 15936,
+   "header_sha256": "8895c70f4d8c1f8a1a6f2dfd08cac41efde931aba5fd86277309970645d83878",
+   "lfs_sha256": "f707a569ededc967387b25ea959b57d62dc810735ae6f1a3b7052da6134aa667",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00189-of-00241.safetensors"
+  },
+  {
+   "file_size": 3953040840,
+   "header_len": 15808,
+   "header_sha256": "ab402c5bb0725b94e7b509851566c8cecb608c6b0d383007671a3e298b085335",
+   "lfs_sha256": "14f0e08f68e6896a662df000338a4a69ea51f7a779324831f2f562c537835626",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00190-of-00241.safetensors"
+  },
+  {
+   "file_size": 3988799184,
+   "header_len": 15560,
+   "header_sha256": "2bdeef859bb7bae8bdf0a430aa174a615f650adaef6007161594595728af144b",
+   "lfs_sha256": "14853010467816fd494defba413c7131213ec739e88a630f898163367b1e3be5",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00191-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "01131e065faf95ec1d99b62ab4628a40cfde96d8350df10b3e652f9f1662d3e4",
+   "lfs_sha256": "76e01646b84dd6be037920eaf4cc3afb721a81c0cb49ea92348110b6f772fb42",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00192-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090520,
+   "header_len": 15952,
+   "header_sha256": "67cbafe931498ec82398b316f114adbbb01a29defef843b7d9eb28cd3f01c54e",
+   "lfs_sha256": "d1cd4f0fcc3735f20aab6020d0c8cafc886f6234b1da27860257c5507e63047f",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00193-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206992,
+   "header_len": 15624,
+   "header_sha256": "ece48c4a47919839dfdeab8576ddc8f424af13355d7fa31ea4341d82ca63cc25",
+   "lfs_sha256": "346db7ece7aa49690f0d0aaf8ee6dd4b17d27d0de72740dfa5a96ad5860aedd1",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00194-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090424,
+   "header_len": 15856,
+   "header_sha256": "03dfc62f0b9aa9e0c259e3da31bba6ccf7712a128f2af60445679918315ea84a",
+   "lfs_sha256": "ddc4f212a8c7d83e1b93957e3629f63395799ba6dfbda86cc78844e1e943cea8",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00195-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "5bd1af97ae670b73e55ee031fc07b1537f72ce674b8a14ac6ecff960962d4fce",
+   "lfs_sha256": "83817c822090319dbfc7ee32de25a979dac3439f4d6b43fa6d49309e941517e9",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00196-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090536,
+   "header_len": 15968,
+   "header_sha256": "b3b857b52fc035e8fa9b28d0dbb35d48ef5abae2c5da4dfe715155bc019d804c",
+   "lfs_sha256": "4f046d799f0131515041f8f64b1828fa87812a4be90c2dc51ba24629ddf6f3bc",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00197-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206952,
+   "header_len": 15584,
+   "header_sha256": "2d2e30ed2975a9b7acd7f6d4a519781658e86919829c90e64f679b17caaa04a5",
+   "lfs_sha256": "0fcd3add57ad983a5684ab509ba0239eeb9d8bcc1d2a8becb22cea7362256ab5",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00198-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "081436fe8b75c2abe3195cf63d8d8f687d383c951b10952a2d607dea3b48bae2",
+   "lfs_sha256": "b6669ef25857096b29c8fc26a3e44b2ca995ce3304b57f50b90cb986741c6f11",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00199-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "6e8f0ac3a88ca633508e950852a6178872c9138842690a2f1e96fec30dc7da90",
+   "lfs_sha256": "0297864636e3569553ee63ac9edafa9ba7f4bbd154f21b55ae9dfd75faaf3f87",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00200-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090552,
+   "header_len": 15984,
+   "header_sha256": "ebf799bd3166fde992921b175a5b486a9aad80bd781dba7ec7a066c172aac5c3",
+   "lfs_sha256": "e84a619930ff23eac8725ecac3279eb53a34c1270b2d8ce5c96ca9d6a1181687",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00201-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206936,
+   "header_len": 15568,
+   "header_sha256": "08d8373add6ba81275205905f4dfee4c1aa4d2ee07ec1ca38d2b0a5537f55908",
+   "lfs_sha256": "8d7701ef03f4ce04699140812d7b52024e25f1d5331f516431c6a70ce4039c4a",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00202-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "93540b186cdf4471961a3d33a68bb678fd9ea44af9bde4f515329eddf5bf4f79",
+   "lfs_sha256": "1468b51e64f151ac37e4ba4eebbef083bb0bca1543e6a80eb97e49d1351fb6b5",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00203-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "2a00ffcb0d0742a1b5cb4eb550601ca5a79564b74c376e8ff7adb82193ce8f8a",
+   "lfs_sha256": "f98daf3a017c1a929a74cf03df353ec55d79e854b68c2604692679ad5f5d6232",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00204-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "7bdda0da939e00a140e5e7a4a0088460bfb47ef2e7d385a7128882c5e08ee464",
+   "lfs_sha256": "6a4e185435071360014425fa44460407ec4ca4fca43cdfacadd1c46d114edb9b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00205-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206920,
+   "header_len": 15552,
+   "header_sha256": "923e976cf1c48b9501273bf21da0a80b3081798d4824d5ad42a6f3ede2f6a5c3",
+   "lfs_sha256": "e39fe817e26ed077a3e6c29974b84577dee71c2f92411167001e022d02526551",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00206-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "7085c96740d21f4675f8e7f4486aaa4f52d5778a8e4a755b088dc843a1ff2e18",
+   "lfs_sha256": "a0047b3c45265151d28ba5d1d073b35b74c43d00caa3155da653622f84267534",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00207-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090464,
+   "header_len": 15896,
+   "header_sha256": "b62474825ba646b904f4cbddc097f77ed694ee0469a16490f100e53c36c54cb9",
+   "lfs_sha256": "b49712461c0cbe0f2af6d83fb774fb0d9c2b69f6f434e2ec68f1efbe60c94ff8",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00208-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "100351b1ee85f5f27f5756b2c542b7c05c1590e038fec78d9b981348536796a6",
+   "lfs_sha256": "b4e0f726ef4b774442cbdf005829e5855f6dff40658e9d3f7e91b5928ad4cb0a",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00209-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206904,
+   "header_len": 15536,
+   "header_sha256": "3c9b2c32de2eedc98d6461c1725e23cc7c0fe772cf7bc086f1cbef8a2abdaf13",
+   "lfs_sha256": "0cc3f532a06717540ba09f8957e03a1c1f60c693d039a379a3d128dffd603514",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00210-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "4080a8681f7a45801698b3b0a083e54ac277f16a777eedacbabcbe37156acafa",
+   "lfs_sha256": "c2fb8c404107a0be20765d53d65e13fefb1f6aad889c662e5dd5ddabd0c188d8",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00211-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090480,
+   "header_len": 15912,
+   "header_sha256": "98f9c7173beaa3a86aed0d2a673a74f12e68600532d133af5109ff694e4aa853",
+   "lfs_sha256": "b7afeb0c506c899d9c96ed3b7bba405abdab211d25e9c007b188bea446002035",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00212-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "197168d302fe0f8f16797fbb63c3ff3001102388145160708d390cf3bb21d4ab",
+   "lfs_sha256": "62ca1022d10bc515100c271b90389e025d98393324291c98c288dce974a04b37",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00213-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206880,
+   "header_len": 15512,
+   "header_sha256": "1e10f9446ab7f0c345a3685b4e898ddbfc94d41972f6d1a4b5108872a4559331",
+   "lfs_sha256": "a5e20e98f2a02811137cfce11090b06478e8a27244f289313a53ffe34b5eca90",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00214-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "18a05da8285d6495135a1b476f483c1051711c5cd27b21a824f5df605bf9afd2",
+   "lfs_sha256": "b85e813ed49f9eed09b1d895785b66f9c8add332ce54f05fe398aa0e35fd117f",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00215-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090496,
+   "header_len": 15928,
+   "header_sha256": "e0467ad4c21371c5cc9ecad0f1935313830436e803688ec357c8ecc6d4bd0dad",
+   "lfs_sha256": "7bf920470be02ef3146de5074615182fadccd4a120df776156f402ccb3eae948",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00216-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "f76fe80cb42a2035d9aa2606bb92bb2cd6713dfdecd4ba334938b5636e1af9e2",
+   "lfs_sha256": "3957117252777d9431ed12e72de870e74eb231193a67c07c8ac3b281cc8c98c3",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00217-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206864,
+   "header_len": 15496,
+   "header_sha256": "48355b1bc1624ab7693cbb2232771b73bbbcfaf929f0ca6dfded2f338d17d4cf",
+   "lfs_sha256": "f3643bb105ba0e21915f903e6b79b6c0ae94bf423d7e0d3ca48cf8f25f5aaa4b",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00218-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "a2e1bf726162e2dcb776b5f7c8f7dfebd6c0802bb101dde71b5146ae6dcfa01f",
+   "lfs_sha256": "7718d0f080310fefafcdcab117a0fcd0db8d6efd812ac0fbeb05521e97029ad8",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00219-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090512,
+   "header_len": 15944,
+   "header_sha256": "998b2c3a50f91877d1fe211c9684051d802c8c7ebb9c68fab106ba29875d038e",
+   "lfs_sha256": "25737d5d183be2469fb5b60166955ef6483b33772ed0e96a6e6fa55767acf346",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00220-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978207000,
+   "header_len": 15632,
+   "header_sha256": "144060e2469f639b837f6cccec0ade81f9da3d898d57e50f8721f4dce5bbfcbf",
+   "lfs_sha256": "c8d19bab56f31bce2e920d1835fc254fb93a908723359a12f6d3cbdf696d0441",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00221-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090416,
+   "header_len": 15848,
+   "header_sha256": "ebb1a96f579547d8b13234efe0b1e3f8e9511ed1fff14d05579cde32b5b6b72e",
+   "lfs_sha256": "ab5d17a95ac432f3edca4d7552fde3026cc202c21d49adda3b49208826edfe80",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00222-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "ea19ead0b15bb40aeeeb155cd5543a4c8473eaf9139026b88ce7ce2ce372f744",
+   "lfs_sha256": "c8642b2295d469252e72d8947991a709e824a03b493ddc32d66323351f7a0912",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00223-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090528,
+   "header_len": 15960,
+   "header_sha256": "aea5a29c51ee2588cc88c45cf799a331fc4f9232dac4ea1fd79135ee6048d08e",
+   "lfs_sha256": "5b5221655a11f4415c377229850f9a988f27aa933dbfb317e6aae864a1e9fe8d",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00224-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206968,
+   "header_len": 15600,
+   "header_sha256": "543bc56780a19ca0912a46fcf3223db76dab9f081763e954632f5966922553b4",
+   "lfs_sha256": "4b3f57b43b901824e98ded998b7988ed1be2cdaefb84eb6c612d37b24d38e5b1",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00225-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090432,
+   "header_len": 15864,
+   "header_sha256": "d5fcac2927bc878c943f25a8099c1deb4183a775b810256fbe46dea115c40fed",
+   "lfs_sha256": "df785a5ca5f9d112ad69ee6db30f4eced3ba30115abe140c20759d7819671564",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00226-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "365891a220cf7679fc55c61d838c14b9acb8cfd33a08811b4f67af6a9402e0cf",
+   "lfs_sha256": "de10c0cf67342bbdf04b45fc12a0b3746f520d2ea9019ead8f251be9c35f4539",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00227-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090544,
+   "header_len": 15976,
+   "header_sha256": "767c549915d23a49468aff9ed7b3a57bc925f6d87b9fa439abd10168fdd3e6a6",
+   "lfs_sha256": "26094a5d70a36ce004a1ef281549c386ba0dcc1baab251861997e61a8231484f",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00228-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206944,
+   "header_len": 15576,
+   "header_sha256": "c845b9549a7817032a9034f564617224318ecc281b0baee91aeb9c50fb0c1d06",
+   "lfs_sha256": "f06ce97f542503b01f8c1c18e6d312bacc0274384c98baea224354cfa5323a41",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00229-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "94d9a022ba7eea195a5ff0647babea15ae9cb04436efc1cc973caef9e19abee5",
+   "lfs_sha256": "cb8b33df7e59a13a786ab671a2379af53c8615a6fe7c8198169c04bb72ebbf65",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00230-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "c2f92982e8e76749a86519c359a1e24b1858ad0006246e70ef4ab1fb8a440b0e",
+   "lfs_sha256": "5847d688106041645c561a36f7eda05024e2d694e0a945590e6b5331cebde2e4",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00231-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090560,
+   "header_len": 15992,
+   "header_sha256": "860499187b573e122ab58f68963911094a40fcd794e6d1c0521cdaed7e84b342",
+   "lfs_sha256": "23e088ed79fb8cfa5aa8c04aa33fe3c88a6a2c36dca0b181de5ee162254812cb",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00232-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206928,
+   "header_len": 15560,
+   "header_sha256": "0a2a0dcdb2956346e103c381cf0409d3157a723c6d4f950940dca53237a74714",
+   "lfs_sha256": "fb81508a1e9aea1f58839dba999fb1a09f532ac7da17a9e939b69c6968a6e135",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00233-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090448,
+   "header_len": 15880,
+   "header_sha256": "1e34900c4a98a7eb7f82d651db04f88d45b726f124d7db807189e0a5e1236c1e",
+   "lfs_sha256": "636b0deb83ef2c941229bc2bd00efe78870d1b4b8ab7f10c529667eeb7ec2871",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00234-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090456,
+   "header_len": 15888,
+   "header_sha256": "db26000fd9600d8391c6f08931f72d57387557f0154971aa8adbc24ff9f6f499",
+   "lfs_sha256": "fd1d9bf42b52dc1a4cbcf80cf537b9906963ebbf8a66eb315753a6c736733274",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00235-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "ed76ea989d96914b540689075daab936e93b88ed48e87dcb4445818b4a2de1b3",
+   "lfs_sha256": "d3ffa113890c3e62f7fab34ba09fe024413c6943af8c82aff5daa8433768a1ed",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00236-of-00241.safetensors"
+  },
+  {
+   "file_size": 3978206912,
+   "header_len": 15544,
+   "header_sha256": "ccb968b84f572dc56b5b44d65eaa1ca27a7f4f07e93f546f2e37617d565101e2",
+   "lfs_sha256": "cde27a196add71dd2ce0b2093c68d238a60726dca250fc5a12d3ee9b96ee7b65",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00237-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090440,
+   "header_len": 15872,
+   "header_sha256": "7b8dd394a147bcb380a7f25da5b5d17e66c2c80efcde1c742be69e3a030e3cde",
+   "lfs_sha256": "05cc3a2812e504bb563aac7bd1d48cf943541a60cfe426829af9e30e48c6432e",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00238-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090472,
+   "header_len": 15904,
+   "header_sha256": "ddea7263a3b74b6133c020dd692ab4b6d03d7225bdc5e9bf3626d9f998fea2ae",
+   "lfs_sha256": "c59425b5f459c42a04a621f4b0e3c6432a267d44c2d36530e25e0dd3d85c09ec",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00239-of-00241.safetensors"
+  },
+  {
+   "file_size": 3995090568,
+   "header_len": 16000,
+   "header_sha256": "2b099f80c8f956e9709c70216c4e43acdb7a1ba3310a6e8feb5a01aa82ef6c20",
+   "lfs_sha256": "6991ccbb84e696ac5c0bd9c0400e7f018cb5102462f36171f796f7ac01d35239",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00240-of-00241.safetensors"
+  },
+  {
+   "file_size": 2718343048,
+   "header_len": 3968,
+   "header_sha256": "eedf7c114900de308fcfbf3a45dfe5c8d233f8bf7790acd3cb67cba602cb2c77",
+   "lfs_sha256": "8ed4fc141fe96d9ee655eeceb8bee5ea48f43a66b05eb0cbda86a88e1988bb1c",
+   "repo_commit": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+   "shard": "model-00241-of-00241.safetensors"
+  }
+ ],
+ "small_files": [
+  {
+   "bytes": 994,
+   "file": "config.json",
+   "lfs_sha256": "6b5ff7b7ef7c909f2bb9568b7db3ada56bfad60d",
+   "sha256": "653230e2dd1c41bd1125d046f00259ed98d6294c75c63969f8890c6e139af7de"
+  },
+  {
+   "bytes": 180,
+   "file": "generation_config.json",
+   "lfs_sha256": "ba3e8d9206508daab666e1aaa9dcc9c435bfa541",
+   "sha256": "c99723ab3ba28630d26ae23def77603b540a46924895af5cf234740d3b27b51d"
+  },
+  {
+   "bytes": 13055,
+   "file": "tokenizer_config.json",
+   "lfs_sha256": "cc8cf0649efea42a8c099d852b1525fcfc42c222",
+   "sha256": "60f6e8cb15c98dd07300a3cc465ea662de245d2095e4245616af21b2324db3fc"
+  },
+  {
+   "bytes": 7032399,
+   "file": "tokenizer.json",
+   "lfs_sha256": "90c73275ae7b61cd2b6c4f263018057d516f0c95",
+   "sha256": "19564a48c4f71a2a1b937cce34c737a1e662b171c5f5d7edf641a15cd896f07d"
+  },
+  {
+   "bytes": 2776833,
+   "file": "vocab.json",
+   "lfs_sha256": "4783fe10ac3adce15ac8f358ef5462739852c569",
+   "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  },
+  {
+   "bytes": 1671839,
+   "file": "merges.txt",
+   "lfs_sha256": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0",
+   "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+  },
+  {
+   "bytes": 6211,
+   "file": "chat_template.jinja",
+   "lfs_sha256": "49b0e8d0ee7e655434942233b4b0ab2104d5247e",
+   "sha256": "5a38bfa05833266240066aedc497decc9b00cc0d3e3b8cceea98cf530196ab06"
+  },
+  {
+   "bytes": 2739247,
+   "file": "model.safetensors.index.json",
+   "lfs_sha256": "55d2e15d050464aac2da98c041ce125015101e66",
+   "sha256": "13a255a76fee790512c2bad6ae84eefc0fa637cd7518358cb6f6fca69f4b39f0"
+  }
+ ],
+ "stage": "retrieval"
+}
