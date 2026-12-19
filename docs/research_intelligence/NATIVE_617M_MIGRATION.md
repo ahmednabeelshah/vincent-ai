@@ -94,3 +94,22 @@ The previous `cpu_muse_cross_system_617m_diagnostic.py` was defective: it restor
 - No training, optimizer steps, dataset reads for training, checkpoint writes, candidate creation or promotion. Dataset rights remain unresolved; 29 registrations remain quarantined.
 
 The diagnostic is a compatibility/admission test, not evidence of an intelligence improvement. The actual five-arm learning experiment and autonomous scheduler remain blocked on admitted training data and persistent custody/lease infrastructure.
+
+
+## Execution update — 2026-12-19, exact reviewed diagnostic
+
+- Current verified source commit: `c6ee1c72960620b2d82db5d0e2e5edcfcb2127fb` (branch remains isolated; no main merge).
+- Corrected read-only diagnostic: `notebooks/research/cpu_muse_cross_system_617m_diagnostic.py`; SHA-256 `e79112837f72ae04e032b4cb3db358c176472d5901578a32f5124bab652a17cb`. It uses `verified_checkpoint` and the expanded `restore_expanded_checkpoint` loader, not the generic standalone loader.
+- Restored config: `configs/muse_cross_system_617m_diagnostic.json`; SHA-256 `8a7e8d8f1d15b7cc0e3fb1e9eee4d3b0be1281adeed678ef42d95d6d487a4610`; 27 immutable source Git-blob pins. Config and notebook are independently checked by `tests/test_muse_v9b_source_pins.py`.
+- CI: native contract run `50523249788` **SUCCESS** on exact commit `c6ee1c7...`; reviewed research run `50523249860` **SUCCESS** on the same commit. Native test job `155893293689` passed, including source-pin tests. Earlier failures were repaired: retired-notebook test now targets the expanded loader, and the workflow test command continuation is valid.
+- Databricks CPU read-only diagnostic submission: job `562072799834629`, run `771770153961364`, task run `843007359161815`; exact reviewed source commit `6a32f451b680ffda0820182c75797dce4dbb0a7d`. Run terminated `INTERNAL_ERROR/FAILED`, report `NO_NOTEBOOK_RESULT`, task execution 13,000 ms, no quota denial. No measured native topology/checkpoint/adapters results are available from this run. Do not infer checkpoint access or claim the diagnostic passed.
+- The failed source was terminal and reconciled. A second submission attempt was rejected `HOLD_RESERVATION / ALREADY_CONSUMED`; no duplicate run was created.
+- The 29 datasets remain unapproved. No training, A0–A4 experiment, candidate creation, promotion or continuous scheduler activation occurred. The CPU route itself is available and does not require the generic checkpoint permission claim; actual private checkpoint file access remains unverified because the diagnostic produced no result.
+- Existing historical receipts remain unchanged: inventory `923476147549780`; full-graph `815314181418037`; scoped follow-up `1069911621680495`. Do not repeat them.
+
+## Current blockers
+
+1. Diagnose the Databricks task's `NO_NOTEBOOK_RESULT` failure and re-establish a valid read-only execution reservation; do not resubmit the consumed source blindly.
+2. Obtain independent rights/provenance clearance for any dataset split before training or paired baseline/integration learning experiments.
+3. For persistent autonomous research, provision protected private POSIX storage, authoritative CAS root registry and independent lease/checkpoint custody. No scheduler activation until these gates pass.
+4. Native cross-system quality remains unproven. Claude/Codex/Gemini/Muse adapters are source-pinned and statically/contract tested, not yet accepted on actual native outputs.
