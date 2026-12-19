@@ -36,9 +36,16 @@
     "contracts": "success",
     "reproduce": "success",
     "includes": "real codeload download, fetch and tree verification, 11 fetch tests, 16 learning-core tests, stage-2 smoke"
+   },
+   {
+    "sha": "ef0ebc9124d3d5214e8ff7585be0bfc07cbaf0d6",
+    "run_id": "50482050101",
+    "contracts": "success",
+    "reproduce": "success",
+    "includes": "queue script, registry and its pin, the unittest modules named in the workflow (63 tests when run locally), receipt correction; later commits 37f62f05 and 38eef726 are documentation only and trigger no workflow"
    }
   ],
-  "latest": "read the newest comment on issue 19; not asserted here"
+  "latest": "ef0ebc91 is the newest CI-covered commit; later commits change documentation only"
  },
  "topology": {
   "main_ahead_of_C_branches_commits": 15,

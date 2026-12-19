@@ -17,7 +17,8 @@ branch-scoped additions (reason in the addendum header). Phase 2 details: `PHASE
   matched acquisition), the engine-free logic, the fail-closed child, a generator that checks the notebooks, offline tests and a contract workflow.
 * Reproduce from a clean checkout: see `PHASE2_INTEGRATION.md` section 3. CI results: read only from github-actions[bot] comments on issue 19.
   The first reproduce job failed (missing torch dependencies, run 50480875254) and is kept in the record on purpose; the fix at 820adaab passed contracts and
-  reproduce (run 50481253535), including the real codeload download.
+  reproduce (run 50481253535), including the real codeload download. The queue integration, registry, receipts and workflow change passed contracts and
+  reproduce at ef0ebc91 (run 50482050101). Later commits 37f62f05 and 38eef726 change documentation only and trigger no workflow.
 * Not done: any run on the 617M parent, merge to `main`, activation of the queue on `main`, production release.
 
 ## Evidence (stand-in only, no actual-model run id)
