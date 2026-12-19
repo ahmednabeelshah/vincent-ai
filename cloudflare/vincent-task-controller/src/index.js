@@ -89,6 +89,7 @@ async function callTool(name, args, agent, db) {
   return text({tasks:rows.results||[]});
  }
  if (name === "task_get") {
+  if (typeof args.task_id!=="string" || args.task_id.length!==36) return fail("Invalid task ID.");
   const task=await visibleTask(db,agent,args.task_id);
   if (!task) return fail("Task not found or not visible to this agent.");
   const [deps,events,handoffs]=await Promise.all([
@@ -99,6 +100,7 @@ async function callTool(name, args, agent, db) {
   return text({task,dependencies:deps.results||[],events:events.results||[],handoffs:handoffs.results||[]});
  }
  if (name === "task_claim") {
+  if (typeof args.task_id!=="string" || args.task_id.length!==36) return fail("Invalid task ID.");
   const taskId=args.task_id;
   const token=uuid(),stamp=now();
   const batch=[
@@ -114,15 +116,17 @@ async function callTool(name, args, agent, db) {
  if (name === "task_progress") {
   if (typeof args.task_id!=="string" || typeof args.progress!=="string" || !args.progress.trim() || args.progress.length>4000) return fail("Invalid progress update.");
   const stamp=now();
-  const updated=await db.prepare("UPDATE tasks SET progress=?,updated_at=? WHERE id=? AND status='claimed' AND claimed_by=? RETURNING id,status,progress,updated_at").bind(args.progress,stamp,args.task_id,agent.agent_id).first();
-  if (!updated) return fail("Task is not currently claimed by this agent.");
-  await db.batch([
-   db.prepare("INSERT INTO task_events(event_id,task_id,actor_id,event_type,detail_json,created_at) VALUES(?,?,?,?,?,?)").bind(uuid(),args.task_id,agent.agent_id,"progress",JSON.stringify({progress:args.progress}),stamp),
-   db.prepare("INSERT INTO handoffs(handoff_id,task_id,from_agent,to_agent,handoff_type,summary,created_at) VALUES(?,?,?,?,?,?,?)").bind(uuid(),args.task_id,agent.agent_id,"coordinator","progress",args.progress.slice(0,1000),stamp)
+  const results=await db.batch([
+   db.prepare("UPDATE tasks SET progress=?,updated_at=? WHERE id=? AND status='claimed' AND claimed_by=? RETURNING id,status,progress,updated_at").bind(args.progress,stamp,args.task_id,agent.agent_id),
+   db.prepare("INSERT INTO task_events(event_id,task_id,actor_id,event_type,detail_json,created_at) SELECT ?,?,?,?, ?,? WHERE EXISTS(SELECT 1 FROM tasks WHERE id=? AND status='claimed' AND claimed_by=? AND updated_at=?)").bind(uuid(),args.task_id,agent.agent_id,"progress",JSON.stringify({progress:args.progress}),stamp,args.task_id,agent.agent_id,stamp),
+   db.prepare("INSERT INTO handoffs(handoff_id,task_id,from_agent,to_agent,handoff_type,summary,created_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM tasks WHERE id=? AND status='claimed' AND claimed_by=? AND updated_at=?)").bind(uuid(),args.task_id,agent.agent_id,"coordinator","progress",args.progress.slice(0,1000),stamp,args.task_id,agent.agent_id,stamp)
   ]);
-  return text({task:updated});
+  const updated=results?.[0]?.results?.[0];
+  if (!updated) return fail("Task is not currently claimed by this agent.");
+  return text({task:updated,handoff_created:true});
  }
  if (name === "task_complete") {
+  if (typeof args.task_id!=="string" || typeof args.claim_token!=="string" || typeof args.summary!=="string" || !args.summary.trim() || args.summary.length>8000) return fail("Invalid completion payload.");
   const stamp=now();
   const batch=[
    db.prepare("UPDATE tasks SET status='completed',progress=?,updated_at=? WHERE id=? AND status='claimed' AND claimed_by=? AND claim_token=? RETURNING id,status,claimed_by,updated_at").bind(args.summary,stamp,args.task_id,agent.agent_id,args.claim_token),
@@ -135,6 +139,7 @@ async function callTool(name, args, agent, db) {
   return text({task:completed,verification:"pending",handoff_created:true});
  }
  if (name === "task_verify") {
+  if (typeof args.task_id!=="string" || !["verified","rejected"].includes(args.decision) || typeof args.summary!=="string" || !args.summary.trim() || args.summary.length>8000) return fail("Invalid verification payload.");
   const stamp=now();
   const completed=await db.prepare("SELECT id,claimed_by,created_by FROM tasks WHERE id=? AND status='completed'").bind(args.task_id).first();
   if (!completed) return fail("Only completed tasks can be verified.");
