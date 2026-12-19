@@ -1,0 +1,5 @@
+{"id": "003-ten-tokens", "timeout_minutes": 330,
+ "steps": [
+  {"id": "003a-layer-sdpa", "stage": "layer", "timeout_minutes": 25, "args": ["--workers", "8", "--window", "8", "--cache-gb", "8", "--layers", "0,31", "--tokens", "4", "--attn", "sdpa"]},
+  {"id": "003b-ten-tokens-sdpa", "stage": "full", "timeout_minutes": 320, "args": ["--workers", "16", "--window", "8", "--cache-gb", "6", "--prompt", "def fib(n):", "--new-tokens", "10", "--attn", "sdpa", "--compare", "--checkpoint", "--deadline-minutes", "305"]}
+ ]}
