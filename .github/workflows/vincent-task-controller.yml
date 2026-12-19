@@ -1,4 +1,4 @@
-name: Vincent Task Controller Contracts
+name: Vincent Task Controller Contracts and External Smoke
 on:
   push:
     branches: [research/vincent-central-task-controller-20261219]
@@ -7,8 +7,11 @@ on:
       - 'AGENTS.md'
       - 'HANDOFF.md'
       - '.github/workflows/vincent-task-controller.yml'
+      - '.github/ISSUE_TEMPLATE/vincent-task.md'
+      - 'docs/VINCENT_TASK_CONTROLLER_GITHUB_FALLBACK.md'
 permissions:
   contents: read
+  issues: read
 concurrency:
   group: vincent-task-controller-contracts
   cancel-in-progress: false
@@ -27,3 +30,20 @@ jobs:
           node-version: '22.14.0'
       - name: Run isolated MCP and D1 contract tests
         run: node --experimental-sqlite --test cloudflare/vincent-task-controller/test/*.test.js
+      - name: Smoke-test deployed Worker health over HTTPS
+        env:
+          HEALTH_URL: https://vincent-task-controller.shahnabeel9210.workers.dev/health
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error --max-time 20 \
+            --user-agent "Mozilla/5.0 (compatible; VincentTaskControllerHealth/1.0)" \
+            --header "Accept: application/json" "$HEALTH_URL" --output /tmp/health.json
+          python3 - <<'PY'
+          import json
+          with open("/tmp/health.json", encoding="utf-8") as f:
+              payload = json.load(f)
+          assert payload.get("service") == "vincent-task-controller", payload
+          assert payload.get("status") == "ready", payload
+          assert payload.get("mcp_endpoint") == "/mcp", payload
+          print("External HTTPS health check passed:", payload)
+          PY
