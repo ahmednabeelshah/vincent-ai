@@ -15,6 +15,7 @@ on:
       - 'tests/test_learning_core.py'
       - 'scripts/fetch_native_source.py'
       - 'scripts/native_source.lock.json'
+      - 'scripts/native_cpu_requirements.lock'
       - '.github/workflows/vincent-unified-intelligence.yml'
   workflow_dispatch:
 permissions:
@@ -56,7 +57,9 @@ jobs:
       - name: Pinned CPU dependencies
         run: |
           python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
-          python -m pip install --only-binary=:all: 'numpy==2.2.6' 'numba==0.61.2' 'llvmlite==0.44.0' 'safetensors==0.7.0' 'packaging==25.0' 'pytest==9.2.0'
+          python -m pip install --only-binary=:all: -r scripts/native_cpu_requirements.lock
+          python -m pip install --only-binary=:all: 'pytest==9.2.0'
+          python -m pip check
       - name: Fetch pinned native source and verify every file by git object hash
         run: python scripts/fetch_native_source.py
       - name: Learning-core and fetch contracts
