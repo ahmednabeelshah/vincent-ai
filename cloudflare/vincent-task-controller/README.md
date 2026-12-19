@@ -64,6 +64,28 @@ This queue is documented in `docs/VINCENT_TASK_CONTROLLER_GITHUB_FALLBACK.md`. I
 
 No client login, connector configuration or end-to-end authenticated handshake was performed in this repository. Product-level protocol support is not proof that a specific user account or agent runtime is connected. For Antigravity CLI, the remote server config uses `serverUrl` and the OAuth flow is initiated through `/mcp` after the protected-resource metadata is available; do not configure the retired free Gemini CLI path.
 
+### Connection instructions after Auth0 cutover
+
+**Claude Free/Pro/Max:** Settings → Connectors → Add custom connector → enter the MCP URL → choose OAuth → select the registered Vincent Task Controller client. The Auth0 app must allow `https://claude.ai/api/mcp/auth_callback`. Claude Free allows one custom connector.
+
+**Antigravity CLI/App (Google's free-tier Gemini successor):** add this entry to `~/.gemini/config/mcp_config.json`:
+```json
+{
+  "mcpServers": {
+    "vincent-tasks": {
+      "serverUrl": "https://vincent-task-controller.shahnabeel9210.workers.dev/mcp"
+    }
+  }
+}
+```
+Then run `/mcp`, select the server marked `[Auth Needed]`, and authenticate. The Auth0 app must allow `https://antigravity.google/oauth-callback`. Antigravity supports remote Streamable HTTP and OAuth 2.0 PKCE; use a registered client if automatic DCR/CIMD is not enabled for the tenant.
+
+**ChatGPT Free:** no direct custom MCP setup is available. Retrieve and report tasks through the GitHub Issues fallback if the account has repository access and its GitHub connector enabled.
+
+**Muse:** no direct configuration should be attempted until the actual Muse runtime confirms remote Streamable HTTP and OAuth support. Use GitHub Issues fallback when repository access is available.
+
+The Auth0 API/client setup and deployment are still pending. These are target connection instructions, not evidence that a client is already connected. See `docs/VINCENT_TASK_CONTROLLER_AUTH0_SETUP.md` for the exact Auth0 audience, scopes, client mapping and verification checklist.
+
 ## Local tests
 
 Run `cd cloudflare/vincent-task-controller && npm test` (Node.js 22.14+). The tests execute the D1 SQLite schema and atomic claim/dependency contracts against an in-memory database; they use synthetic fixtures only and do not access private model/checkpoint data or invoke compute.
