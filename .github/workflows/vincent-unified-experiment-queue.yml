@@ -5,6 +5,8 @@ on:
     paths:
       - 'scripts/vincent_evolution.py'
       - 'scripts/vincent_evolution_runner.py'
+      - 'scripts/vincent_native_feedback.py'
+      - 'tests/test_vincent_native_feedback.py'
       - 'tests/test_vincent_evolution.py'
       - '.github/workflows/vincent-unified-experiment-queue.yml'
   workflow_dispatch:
@@ -33,6 +35,7 @@ jobs:
           python3 -m venv /tmp/vincent-public
           /tmp/vincent-public/bin/pip install --disable-pip-version-check numpy==2.2.6
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_evolution.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_feedback.py' -v
   cycle:
     if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || needs.contracts.result == 'success')
     needs: contracts
@@ -55,3 +58,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: /tmp/vincent-public/bin/python -m scripts.vincent_evolution_runner
+      - name: Sync public native numerical feedback
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m scripts.vincent_native_feedback
