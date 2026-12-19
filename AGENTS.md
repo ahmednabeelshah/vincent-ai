@@ -6,6 +6,15 @@ Supersedes only the prior removal of the public research-cycle time boundary: ex
 
 No artificial daily public experiment or training-time cap, fixed experiments-per-run count, custom research-cycle time boundary, or native CPU daily attempt cap. Preserve actual provider quotas/terms, free-only cost admission, scientifically justified individual experiment definitions, exact source reviews and time-limited owner authorization, one active native CPU execution lease, duplicate prevention, unknown-submission holds, private checkpoint/optimizer custody, and production/promotion isolation. A completed eligible native job may be followed on the next controller tick by a distinct eligible reviewed translation; never force a failed or unqualified result into native training. Public Actions remain repository-related non-sensitive research and not unrestricted paid or private training; stop on provider quota or owner pause. No artificial limit additions without owner approval. Provider limits, safety gates and authorization expiry are not throughput caps.
 
+## Vincent Task Controller security and fallback — 2026-12-19
+
+- Five previously exposed Task Controller bearer tokens have been rotated in the dedicated D1 agent table; never reuse or disclose the old credentials. Do not generate or expose replacement bearer credentials in prompts, issues, commits or handoffs.
+- Auth0 cutover must use the existing Vincent Auth0 tenant with a distinct Task Controller audience and one OAuth client identity per agent. Do not change Vincent General MCP issuer, audience, client settings, secrets, scopes or deployment. Enforce exact issuer, subject, audience, client ID and per-agent scopes; intersect token scopes with the D1 agent scope list.
+- Auth0 API registration and missing per-agent OAuth client grants are external owner actions until an authorized Auth0 Management API connection is available. Do not claim OAuth is live before those actions and a real token handshake pass.
+- GitHub Issues fallback is a separate queue for agents without custom MCP access. It is not synchronized with D1 and does not enforce atomic claiming, deduplication, dependency gates or the global five-claim cap. The coordinator must enforce the combined five-active-task limit and avoid duplicate assignments.
+- MCP initialization may be unauthenticated for protocol negotiation only. All tool calls must remain authenticated and scoped. External health and MCP handshake tests must run on the isolated branch and must not deploy Vincent General MCP or any production service.
+- Client product support is not proof of an actual configured connection. Record client-side compatibility as verified only after an authenticated end-to-end handshake from that client/runtime.
+
 # Vincent AI operating rules
 
 ## Permanent GitHub CPU memory profile — 2026-12-16
