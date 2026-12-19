@@ -1,0 +1,9 @@
+name = "vincent-task-controller"
+main = "src/index.js"
+compatibility_date = "2026-12-19"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vincent-task-controller"
+database_id = "65518836-e49f-4269-b0ec-de940f379fba"
