@@ -1,0 +1,3 @@
+export const scopeFor = Object.freeze({vincent_instructions:"instructions:read",task_assign:"tasks:assign",task_list:"tasks:read",task_get:"tasks:read",task_claim:"tasks:claim",task_progress:"tasks:progress",task_complete:"tasks:complete",task_verify:"tasks:verify"});
+export const canVerify = (completedBy, verifierId) => completedBy !== verifierId;
+export const CLAIM_SQL = `UPDATE tasks SET status='claimed',claimed_by=?,claim_token=?,updated_at=? WHERE id=? AND status IN ('queued','rejected') AND (assigned_to IS NULL OR assigned_to=?) AND (SELECT COUNT(*) FROM tasks WHERE status='claimed') < 5 AND NOT EXISTS(SELECT 1 FROM task_dependencies d JOIN tasks p ON p.id=d.depends_on_task_id WHERE d.task_id=tasks.id AND p.status<>'verified') RETURNING *`;
