@@ -20,6 +20,53 @@ def preflight():
     require((torch.__version__.split("+")[0],numpy.__version__,numba.__version__,llvmlite.__version__,safetensors.__version__)==("2.11.0","2.2.6","0.61.2","0.44.0","0.7.0"),"dependency drift")
     return n
 
+def preflight_unified_actual():
+    """Minimal deterministic CPU admission for unified_native_child.
+
+    Do not call the broad Round3 preflight here: it imports the retired
+    vincent.fusion_research.quant_adapters package, which this isolated
+    LM-head baseline does not use.
+    """
+    import os
+    from experiments.v9b_r3.cpu_runtime import available_threads
+
+    os.environ.update(
+        CUDA_VISIBLE_DEVICES="",
+        NUMBA_THREADING_LAYER="workqueue",
+        OMP_NUM_THREADS="4",
+        MKL_NUM_THREADS="4",
+        NUMBA_NUM_THREADS="4",
+        OPENBLAS_NUM_THREADS="1",
+    )
+    threads = available_threads(4)
+    if hasattr(os, "sched_setaffinity"):
+        os.sched_setaffinity(0, sorted(os.sched_getaffinity(0))[:threads])
+    require(threads == 4, "unified baseline requires four CPU threads")
+
+    import torch
+    import numpy
+    import numba
+    import llvmlite
+    import safetensors
+
+    require(torch.version.cuda is None and not torch.cuda.is_available(), "CPU-only PyTorch build required")
+    require(
+        (
+            torch.__version__.split("+")[0],
+            numpy.__version__,
+            numba.__version__,
+            llvmlite.__version__,
+            safetensors.__version__,
+        ) == ("2.11.0", "2.2.6", "0.61.2", "0.44.0", "0.7.0"),
+        "unified baseline dependency drift",
+    )
+    torch.set_num_threads(threads)
+    torch.set_num_interop_threads(1)
+    torch.use_deterministic_algorithms(True)
+    numba.set_num_threads(threads)
+    return threads
+
+
 def run(dbutils,g,lease,root,report):
     report["stage"]="CPU_PREFLIGHT"
     threads=preflight()
