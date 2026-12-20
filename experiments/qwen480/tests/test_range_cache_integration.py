@@ -81,6 +81,39 @@ class CacheIntegration(unittest.TestCase):
                 srv.server_close()
 
 
+    def test_tiered_route_stable_exact_official_forward(self):
+        from q480.tiered_cache import TieredRangeCache
+        with tempfile.TemporaryDirectory() as d, torch.no_grad():
+            model=build_tiny(d,seed=27,shard="20KB")
+            with open(os.path.join(d,"model.safetensors.index.json")) as f:
+                wm=json.load(f)["weight_map"]
+            srv,base,_=serve(d)
+            client=RangeClient(base,"tiny/test","a"*40)
+            cache=TieredRangeCache(client,d,shared_bytes=1<<20,expert_bytes=1<<20,
+                                   expert_min_bytes=1,reserve=0)
+            store=TensorStore(cache,wm,cache_bytes=0,workers=4)
+            try:
+                engine=StreamingModel(Cfg(TINY),store,window=2)
+                kvs=[{} for _ in range(TINY["num_hidden_layers"])]
+                prefix=[4,9,12]
+                ids=list(prefix)
+                pos=0
+                for _ in range(3):
+                    logits, layers=engine.forward(ids,kvs,pos)
+                    ref=model(torch.tensor([prefix]),use_cache=False).logits[:,-1:,:]
+                    self.assertTrue(torch.equal(ref,logits))
+                    self.assertEqual(layers,TINY["num_hidden_layers"])
+                    pos+=len(ids)
+                    ids=[int(logits[0].argmax())]
+                    prefix+=ids
+                self.assertGreater(cache.snapshot()["shared"]["saved_bytes"],0)
+                self.assertFalse(store.pending)
+            finally:
+                store.pool.shutdown(wait=True)
+                cache.close()
+                srv.shutdown()
+                srv.server_close()
+
     def test_speculative_block_matches_serial_with_async_tensorstore_prefetch(self):
         with tempfile.TemporaryDirectory() as d, torch.no_grad():
             model = build_tiny(d, seed=44, shard="20KB")
