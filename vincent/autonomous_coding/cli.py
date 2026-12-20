@@ -16,6 +16,7 @@ def main(argv=None) -> int:
     ap.add_argument("--model", required=True, help="Aider model id, e.g. ollama_chat/qwen2.5-coder:3b")
     ap.add_argument("--ollama-base-url", default="http://127.0.0.1:11434")
     ap.add_argument("--test-cmd", default="python -m pytest -q")
+    ap.add_argument("--file", action="append", default=[], help="File Aider may edit; repeat for multi-file tasks")
     ap.add_argument("--repair-cycles", type=int, default=2)
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--publish", action="store_true", help="Push feature branch and open a draft PR")
@@ -35,6 +36,7 @@ def main(argv=None) -> int:
         total_timeout_seconds=args.timeout,
         publish=args.publish,
         allow_test_edits=args.allow_test_edits,
+        editable_files=tuple(args.file),
         keep_worktree=not args.remove_worktree,
     )
     result = CodingEngine(config).run(Path(args.repo), args.task)
