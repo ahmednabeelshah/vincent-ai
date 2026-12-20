@@ -314,6 +314,10 @@ def verify_experiment_manifest(manifest, *, verify_admission=None, now=None):
         raise ValueError("A0_A4_AUTHORIZATION_MESSAGE_MISMATCH")
     if body.get("promotion_allowed") is not False or body.get("gpu_allowed") is not False or body.get("paid_compute_allowed") is not False:
         raise ValueError("A0_A4_POLICY_VIOLATION")
+    admission = body.get("admission")
+    if (type(admission) is not dict or set(admission) != ADMISSION_FIELDS
+            or any(type(value) is not bool for value in admission.values())):
+        raise ValueError("A0_A4_ADMISSION_FIELDS_INVALID")
     if (type(body.get("execution_allowed")) is not bool
             or type(body.get("training_allowed")) is not bool
             or type(body.get("admission_verified")) is not bool
