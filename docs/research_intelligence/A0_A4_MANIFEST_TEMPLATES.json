@@ -15,6 +15,8 @@
     "task_inventory_sha256",
     "tokenizer_sha256",
     "runner_image_sha256",
+    "admission_evidence_sha256",
+    "authorization_message_sha256",
     "evaluator_id",
     "at_least_three_unique_seeds",
     "cpu_memory_token_storage_limits",
