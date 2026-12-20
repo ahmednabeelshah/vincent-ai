@@ -62,8 +62,11 @@ class PrefetchWindowTests(unittest.TestCase):
         release = threading.Event()
         inserted = threading.Event()
         original_insert = store._insert
+        load_calls = 0
 
         def slow_load(names):
+            nonlocal load_calls
+            load_calls += 1
             entered.set()
             release.wait(2)
             return {name: FakeTensor(name.upper()) for name in names}
@@ -84,6 +87,7 @@ class PrefetchWindowTests(unittest.TestCase):
             self.assertNotIn("a", store.pending)
             self.assertIn("a", store.cache)
             self.assertEqual(store.get_many(["a"]), ["A"])
+            self.assertEqual(load_calls, 1, "prefetch cache reuse must avoid a second source load")
         finally:
             release.set()
             store.pool.shutdown(wait=True, cancel_futures=True)
