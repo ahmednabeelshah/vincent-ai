@@ -1,4 +1,5 @@
 import hashlib
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,6 +7,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from experiments.vincent_unified.trust_registry import (
     DOMAIN_EVIDENCE, DOMAIN_REGISTRY, make_persistent_verifier, canonical,
+    make_custody_bound_receipt_verifier,
 )
 
 
@@ -74,6 +76,97 @@ class PersistentTrustRegistry(unittest.TestCase):
             v2=make_persistent_verifier(root.public_key().public_bytes_raw(),
                 lambda:bad,Path(tmp)/"y.db",lambda _:True,clock=lambda:now)
             self.assertFalse(v2(canonical({"issued_at":110,"expires_at":160}),"invalid"))
+
+
+    def _custody_fixture(self, root_dir):
+        cas = root_dir / "cas"
+        objects = cas / "objects"
+        objects.mkdir(parents=True, mode=0o700)
+        bucket = objects / "ab"
+        bucket.mkdir(mode=0o700)
+        payload_bytes = b"private-checkpoint-fixture"
+        artifact = hashlib.sha256(payload_bytes).hexdigest()
+        self.assertTrue(artifact.startswith("ab"))
+        obj = bucket / artifact[2:]
+        obj.write_bytes(payload_bytes)
+        obj.chmod(0o600)
+        ledger_dir = root_dir / "ledger"
+        ledger_dir.mkdir(mode=0o700)
+        ledger = ledger_dir / "campaign.jsonl"
+        row = {
+            "run_id": "run-001",
+            "lease_id": "native-training",
+            "fencing_token": 7,
+            "checkpoint_sha256": artifact,
+            "terminal": True,
+            "owner_authorized": True,
+        }
+        ledger.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        ledger.chmod(0o600)
+        evidence = canonical({
+            "run_id": "run-001",
+            "execution_lease_id": "native-training",
+            "fencing_token": 7,
+            "checkpoint_cas_sha256": artifact,
+        })
+        return cas, obj, ledger, evidence
+
+    def test_custody_bound_receipt_requires_private_hash_verified_artifact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root.chmod(0o700)
+            cas, obj, ledger, evidence = self._custody_fixture(root)
+            verifier = make_custody_bound_receipt_verifier(cas, ledger)
+            self.assertTrue(verifier(evidence))
+            obj.write_bytes(b"tampered-checkpoint")
+            self.assertFalse(verifier(evidence))
+
+    def test_custody_bound_receipt_rejects_hardlinks_and_permissive_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root.chmod(0o700)
+            cas, obj, ledger, evidence = self._custody_fixture(root)
+            verifier = make_custody_bound_receipt_verifier(cas, ledger)
+            os.link(obj, cas / "second-name")
+            self.assertFalse(verifier(evidence))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root.chmod(0o700)
+            cas, obj, ledger, evidence = self._custody_fixture(root)
+            obj.chmod(0o644)
+            verifier = make_custody_bound_receipt_verifier(cas, ledger)
+            self.assertFalse(verifier(evidence))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root.chmod(0o700)
+            cas, obj, ledger, evidence = self._custody_fixture(root)
+            ledger.chmod(0o644)
+            verifier = make_custody_bound_receipt_verifier(cas, ledger)
+            self.assertFalse(verifier(evidence))
+
+    def test_custody_bound_receipt_rejects_stale_fence_and_duplicate_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root.chmod(0o700)
+            cas, obj, ledger, evidence = self._custody_fixture(root)
+            row = json.loads(ledger.read_text(encoding="utf-8"))
+            row["fencing_token"] = 6
+            ledger.write_text(json.dumps(row) + "\n", encoding="utf-8")
+            ledger.chmod(0o600)
+            verifier = make_custody_bound_receipt_verifier(cas, ledger)
+            self.assertFalse(verifier(evidence))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root.chmod(0o700)
+            cas, obj, ledger, evidence = self._custody_fixture(root)
+            row = ledger.read_text(encoding="utf-8")
+            ledger.write_text(row + row, encoding="utf-8")
+            ledger.chmod(0o600)
+            verifier = make_custody_bound_receipt_verifier(cas, ledger)
+            self.assertFalse(verifier(evidence))
 
 
 if __name__=="__main__":
