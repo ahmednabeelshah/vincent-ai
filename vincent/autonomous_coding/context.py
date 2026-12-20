@@ -31,7 +31,8 @@ def retrieve_context(root, objective, editable_files=(), max_files=8, max_bytes=
         if path.suffix not in {".py",".md",".toml",".yaml",".yml"}: continue
         try: content=path.read_text(encoding="utf-8")
         except (OSError,UnicodeError): continue
-        if len(content.encode("utf-8"))>12000: continue
+        if len(content.encode("utf-8"))>12000 and rel not in {"AGENTS.md","HANDOFF.md"}: continue
+        if rel in {"AGENTS.md","HANDOFF.md"}: content=content[:10000]
         terms=_tokens(rel+" "+content)
         score=len(query & terms)/max(1,len(query))
         if rel in editable_files: score+=2
