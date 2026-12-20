@@ -435,3 +435,11 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - Dataset follow-up: source cards and row counts reviewed; 0/29 admitted, 0 bytes downloaded. Source-level rights, teacher/judge terms, provenance and contamination evidence remain open.
 - Qwen guard tests: the offline-only workflow is now configured to run on this review branch as well as the original guard branch. Wait for a real Actions run ID and inspect its conclusion/logs before claiming regression success. No benchmark or weight transfer is included.
 - Native training: preparation only. No approved plan is registered; storage, dataset, actual checkpoint access and policy activation gates are not met. No training submitted.
+
+
+## Actual native training readiness reconciliation — 2026-12-20
+- Added `docs/research_intelligence/ACTUAL_NATIVE_TRAINING_READINESS_20261220.md` with verified historical runs, next-run protocol and hard blockers.
+- Reconciled existing V3.1 exploratory run `95359794122938`: TERMINATED/SUCCESS, actual model, CPU-only/free, 16 optimizer steps, 32 train / 12 dev / 8 retention rows, zero external dataset rows, baseline and candidate both 1/12 dev and 0/8 retention, parent unchanged, zero remote bytes written. No candidate, quality claim or promotion. Do not rerun.
+- Historical 8-step full-graph and 12-step scoped runs also remain negative/ineligible; no repeat.
+- Native V9B parent readback previously succeeded for six assets / 872,249,716 bytes. Candidate-generation capacity is still not attested. Qwen480's 960.3 GB BF16 checkpoint has no verified compliant free persistent storage.
+- No A0–A4 approved plan, 0/29 datasets admitted, independent evaluator absent, and protected CAS/writer custody absent. No training submitted.
