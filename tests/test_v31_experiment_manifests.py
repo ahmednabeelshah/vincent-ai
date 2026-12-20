@@ -7,6 +7,7 @@ from pathlib import Path
 from experiments.vincent_unified.a0_a4_manifests import (
     ADMISSION_FIELDS,
     build_experiment_manifest,
+    canonical_json,
     manifest_templates,
     publish_immutable_manifest,
     verify_experiment_manifest,
@@ -47,6 +48,7 @@ def build(stage, *, flags=None, verifier=None, mechanism=None, evaluator="eval-a
         task_inventory_sha256=digest("task-inventory"),
         tokenizer_sha256=digest("tokenizer"),
         runner_image_sha256=digest("runner-image"),
+        admission_evidence_sha256=digest("admission-evidence"),
         evaluator_id=evaluator,
         baseline_evaluator_id=baseline_evaluator,
         seeds=list(seeds),
@@ -89,7 +91,12 @@ class A0A4ManifestTests(unittest.TestCase):
         manifest = build("A2", flags=admission(True))
         self.assertEqual(manifest["status"], "PREPARED_HOLD")
         self.assertFalse(manifest["execution_allowed"])
-        verifier = lambda flags, stage: stage == "A2" and all(flags.values())
+        verifier = lambda auth_sha, evidence_sha, flags, stage: (
+            len(auth_sha) == 64
+            and evidence_sha == digest("admission-evidence")
+            and stage == "A2"
+            and all(flags.values())
+        )
         approved = build("A2", flags=admission(True), verifier=verifier)
         self.assertTrue(approved["execution_allowed"])
         self.assertTrue(verify_experiment_manifest(approved, verify_admission=verifier))
@@ -97,6 +104,16 @@ class A0A4ManifestTests(unittest.TestCase):
             verify_experiment_manifest(approved)
         with self.assertRaisesRegex(ValueError, "A0_A4_ADMISSION_SIGNATURE_INVALID"):
             verify_experiment_manifest(approved, verify_admission=lambda *_: False)
+
+    def test_external_authorization_is_bound_to_manifest_pins(self):
+        verifier = lambda *_: True
+        manifest = build("A2", flags=admission(True), verifier=verifier)
+        changed = dict(manifest)
+        changed["seeds"] = [101, 102, 103]
+        changed.pop("manifest_sha256")
+        changed["manifest_sha256"] = hashlib.sha256(canonical_json(changed)).hexdigest()
+        with self.assertRaisesRegex(ValueError, "A0_A4_AUTHORIZATION_MESSAGE_MISMATCH"):
+            verify_experiment_manifest(changed, verify_admission=verifier)
 
     def test_a1_requires_exactly_one_supported_mechanism(self):
         with self.assertRaisesRegex(ValueError, "A1_REQUIRES_EXACTLY_ONE_SUPPORTED_MECHANISM"):
@@ -122,6 +139,7 @@ class A0A4ManifestTests(unittest.TestCase):
                 task_inventory_sha256=digest("tasks"),
                 tokenizer_sha256=digest("tokenizer"),
                 runner_image_sha256=digest("runner"),
+                admission_evidence_sha256=digest("admission-evidence"),
                 evaluator_id="eval", seeds=[1, 2, 3], limits=limits(),
                 admission=admission(), created_at=1, expires_at=2,
             )
@@ -137,6 +155,7 @@ class A0A4ManifestTests(unittest.TestCase):
                 task_inventory_sha256=digest("tasks"),
                 tokenizer_sha256=digest("tokenizer"),
                 runner_image_sha256=digest("runner"),
+                admission_evidence_sha256=digest("admission-evidence"),
                 evaluator_id="eval", seeds=[1, 2, 3], limits=bad_limits,
                 admission=admission(), created_at=1, expires_at=2,
             )
