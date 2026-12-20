@@ -25,4 +25,6 @@ jobs:
         working-directory: experiments/isolated_custody
         run: |
           npm install --no-save --no-audit --no-fund --ignore-scripts miniflare@4.20251011.0
-          node --test runtime.test.mjs
+          python3 -m venv "$RUNNER_TEMP/custody-fixture-python"
+          "$RUNNER_TEMP/custody-fixture-python/bin/pip" install --disable-pip-version-check --only-binary=:all: cryptography==46.0.6
+          CUSTODY_PYTHON="$RUNNER_TEMP/custody-fixture-python/bin/python" node --test runtime.test.mjs

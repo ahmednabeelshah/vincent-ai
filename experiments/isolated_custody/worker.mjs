@@ -38,6 +38,19 @@ export class Custody extends DurableObject {
     // If response signing fails, the transaction is NOT rolled back; recover by nonce.
     return {receipt, signature:await receiptSignature(receipt, signer)};
   }
+  async inspect(envelope) {
+    const {body, signer}=await authenticate(envelope,this.env);
+    if(body.action!=="inspect")throw Error("INVALID_ACTION");
+    const now=Math.floor(Date.now()/1000);
+    if(body.expires_at<=now)throw Error("EXPIRED");
+    const row=this.storage.sql.exec("SELECT body FROM state WHERE slot=1").toArray()[0];
+    if(!row)throw Error("NO_LEASE");
+    const state=JSON.parse(row.body);
+    if(state.authority_id!==body.authority_id||state.run!==body.run||state.fence!==body.fence||state.expires_at<=now)
+      throw Error("STALE_OR_EXPIRED_LEASE");
+    const receipt={schema:"vincent-fence-receipt-v1",request:body,state,observed_at:now};
+    return {receipt,signature:await receiptSignature(receipt,signer)};
+  }
   async recover(envelope) {
     const {body, signer} = await authenticate(envelope,this.env);
     if (body.action !== "recover") throw Error("INVALID_ACTION");

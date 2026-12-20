@@ -12,7 +12,7 @@ export function canonical(v){
  throw Error("INVALID_CANONICAL");
 }
 const common=["schema","namespace","authority_id","action","nonce","issued_at","expires_at"];
-const fields={acquire:["run","capacity_evidence","capacity_bytes","expected_fence","expected_revision","expected_root"],commit:["run","fence","expected_revision","expected_root","manifest","checkpoint_evidence","used_bytes"],revoke:["run","fence"],recover:["target_nonce"]};
+const fields={acquire:["run","capacity_evidence","capacity_bytes","expected_fence","expected_revision","expected_root"],commit:["run","fence","expected_revision","expected_root","manifest","checkpoint_evidence","used_bytes"],revoke:["run","fence"],inspect:["run","fence"],recover:["target_nonce"]};
 export function validate(b,now){
  if(!b||!Object.hasOwn(fields,b.action)||!exact(b,[...common,...fields[b.action]])||b.schema!=="vincent-fence-request-v1"||b.namespace!=="native-v9b"||!hash(b.authority_id)||!hash(b.nonce)||!integer(b.issued_at,1)||!integer(b.expires_at,1)||b.issued_at>now||b.expires_at<=now||b.expires_at-b.issued_at>3600)throw Error("INVALID_REQUEST");
  if(b.action==="recover"){if(!hash(b.target_nonce))throw Error("INVALID_TARGET");return;}
@@ -81,7 +81,7 @@ export function transition(old,b,now){
   if(!integer(s.fence+1,1))throw Error("FENCE_EXHAUSTED");
   return {...s,fence:s.fence+1,capacity_bytes:b.capacity_bytes,capacity_evidence:b.capacity_evidence,run:b.run,expires_at:b.expires_at};
  }
- if(b.action==="recover")throw Error("READ_ONLY");
+ if(["recover","inspect"].includes(b.action))throw Error("READ_ONLY");
  if(s.run!==b.run||s.fence!==b.fence||s.expires_at<=now)throw Error("STALE_OR_EXPIRED_LEASE");
  if(b.action==="revoke"){
   if(!integer(s.fence+1,1))throw Error("FENCE_EXHAUSTED");
