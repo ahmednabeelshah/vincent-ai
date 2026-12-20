@@ -138,3 +138,12 @@ The owner explicitly authorized the proposed four-token BF16 diagnostic in chat 
 Free CPU preflight passed on code head f72ef406ff56e7df8f57a4606857920cff5de103: full suite run 50651228113 (126 tests + 29 subtests), plus bounded prefetch/byte-budget contracts and route-stable parity. Owner authorized one four-token BF16 diagnostic in chat; request 004 was submitted once in experiments/qwen480/requests/004.json, workflow run 50651448167. The real job is still in progress at this update; no final receipt or measured result is available yet.
 
 Run caps: free ubuntu-24.04 CPU; 30-minute real-job timeout; 25-minute step/deadline; 4 tokens; 319 GiB response-body cap with 1 GiB protocol overhead reserve; 4 CPU threads; 4 GiB tensor LRU; 2 GiB temporary repeat-admission disk cache; 4 workers; prefetch window 2; one range attempt; no checkpoint/resume/artifact. Do not rerun or retry. A partial result must remain INCOMPLETE and is not a coding-quality benchmark.
+
+
+## Qwen run 004 outcome — 2026-12-20
+
+The single owner-authorized four-token BF16 run (GitHub Actions 50651448167) ended INCOMPLETE_TIMEOUT: stage step exited 124 after 1,500 seconds. Ten of 62 layer comparisons completed; all ten were bit-identical against official eager reference (max_abs=0, n_diff=0, router logits and expert order identical). No output token was generated and no complete forward pass finished.
+
+No standard stage receipt was emitted, so response-body bytes, cache counters and prefetch savings are unavailable. The workflow found no checkpoint files; no checkpoint/artifact was uploaded. A sanitized manual timeout-evidence record is committed at receipts/004-owner-approved-four-token-bf16-timeout.json.
+
+This is partial numerical parity evidence only. It does not validate end-to-end transport acceleration, full-model parity or coding quality. Run 004 is consumed; do not retry or resume. Further real-weight reads require fresh explicit owner authorization and a new resource/time envelope.
