@@ -590,7 +590,39 @@ The isolated Qwen branch now has explicit task/result envelope and checkpoint-co
 - A failed intermediate 50581221664 (29 campaign/custody tests and 3 overlay/global suites passed, one trust artifact fixture failed) identified inherited mode on a temporary CAS root. The fixture was corrected in dd72747 by explicitly creating CAS and objects roots mode 0700; exact-source expanded run 50581358919 passed. The V3.1 workflow path filter was expanded in e21ad6b to include trust-registry and benchmark coding code/tests.
 - Adaptive growth run 50581297302 SUCCESS at dd72747, with 47 tests across the growth controller, native coding scorecard, architecture policy, autonomous supervisor, architecture, global-width and trust contracts.
 - Qwen480 branch remains separate, and its task/result/checkpoint continuity plus cache/tiny-model parity suite passed run 50580307839 (12 cache, 11 handoff, 101 pytest and 29 parameterized subtests). No Qwen480 full weights were touched.
-- Current branch has a workflow-only pip retry/timeout change f73add54fe264931bd5498f6d387356108e08eb5; run 50581425814 was still in progress at this update. Do not ascribe its outcome to the already-tested source commit until the run completes.
+- Workflow-only pip retry/timeout commit f73add54fe264931bd5498f6d387356108e08eb5 passed run 50581425814 (CPU-only PyTorch 2.6.0+cpu; 29 coding/custody, 3 overlay, 3 global-width, 6 trust tests).
 
 ### Still genuinely external / actual-model
 All 29 dataset records remain quarantined; external owner/data/legal/privacy approvals and trust root/key custody are not provisioned; shared authoritative private checkpoint storage/ACL/retention/restore remain unprovisioned; disposable network-isolated language execution and independent evaluator service remain external; Databricks workspace/controller scope attestations remain external. No actual model inference/training or scientific coding-intelligence delta was measured. Do not merge, deploy, promote, invoke GPU/paid resources, or read Qwen480 full weights.
+
+
+## A0–A4 manifest and 29-dataset workpack completion — 2026-12-20
+
+### Implementation and test receipt
+- `experiments/vincent_unified/a0_a4_manifests.py` and `docs/research_intelligence/A0_A4_EXECUTION_PROTOCOL.md` now define A0 baseline, A1 single-mechanism, A2 matched-compute, A3 retention/regression and A4 independent-replication templates. All templates are non-executable HOLD until complete externally verified evidence is supplied.
+- The authorization digest binds stage/design, source commit, parent/candidate checkpoint hashes, dataset/task/tokenizer/runner hashes, evidence bundle hash, evaluator identities, unique seeds, resource limits, admission booleans and validity window. PREPARED manifests require the external verifier again during verification and publication.
+- Local manifest publication now writes/fsyncs a private temporary file and atomically publishes the final name through a no-replace hard-link operation, with directory fsync and conflict checking. This is local manifest storage only, not the protected shared checkpoint CAS.
+- Final V3.1 CPU run `50582104746` SUCCESS at `ced5c9fab40981a0220ed56850ca878e544c421b`; job `156077319960`. Logs: 46 `test_v31_*.py` tests OK, 3 overlay adapter tests OK, 3 global-width/optimizer/checkpoint tests OK and 6 trust-registry tests OK. CPU-only PyTorch `2.6.0+cpu` verified. Latest branch head `1a95590c454b124ab8ee578e42b00923fa7ea481` subsequently adds the dataset workpack JSON only.
+- Earlier A0–A4 run `50581741140` on an intermediate revision failed two tests (template evidence pin expectation and incomplete-admission fixture hash); the source/template/test were corrected. Run `50582011050` passed the atomic-publication test source, and final run `50582104746` passed the complete expanded suite.
+
+### Dataset admission workpack
+- `docs/research_intelligence/DATASET_ADMISSION_WORKPACK_29.json` contains exactly 29 registry entries. Top-level status is `ALL_QUARANTINED`; all 29 entries are `QUARANTINED_NOT_REVIEWED`.
+- The workpack copies registry identifiers/URLs only. It has no inferred access, rights, licenses, provenance, source revision, source/content hashes, reviewer identities, signatures or approvals. Evidence slots remain null and each record has `execution_allowed=false`, `training_allowed=false`, `evaluation_allowed=false`.
+- Its mandatory checks cover license and usage rights (including commercial training), provenance, immutable content integrity, schema, deduplication, contamination, privacy, security, train/evaluation suitability and independent two-reviewer signatures. No data bytes were fetched or used.
+
+### Verified prior CI retained
+- Original failed V3.1 run `50579350786` repaired; corrected width adapter test verified by `50579713114`.
+- Adaptive/coding/controller run `50581297302` SUCCESS at `dd72747...`; native code-eval and growth/controller suites all pass.
+- V3.1 custody/coding run `50581358919` SUCCESS at `e21ad6b...`; 29 campaign/custody, 3 overlay, 3 global-width, 6 trust tests pass.
+- CPU-only dependency retry run `50581425814` SUCCESS; 29 coding/custody, 3 overlay, 3 global-width, 6 trust tests pass.
+- Qwen480 isolated run `50580307839` SUCCESS at `5238952...`; 12 cache, 11 task/checkpoint envelope tests, 101 parity pytest tests and 29 subtests pass. Branch remains separate and no full model weights were accessed.
+
+### Remaining external gates (not repository defects)
+1. Two authorized reviewers plus rights, provenance, privacy/security, integrity, deduplication and contamination evidence for each dataset; none of the 29 sources is admitted.
+2. External private Ed25519 root/key custody and signed owner/evaluator admission bundle.
+3. Protected shared persistent checkpoint store, ACLs, quotas, leases, retention/restore and independent recovery attestation; tested local CAS is not a distributed authoritative store.
+4. Disposable network-isolated code evaluator and independent benchmark receipt signer; synthetic fixtures are not model results.
+5. Databricks workspace-wide ACL/inventory scope and owner free-CPU attestations.
+6. Actual model execution only after the above gates and explicit owner authorization. No native model inference/training or scientific improvement was measured in this continuation.
+
+Preserve 617,426,443 semantic coefficients, 73,586,059 parameter coefficients, 543,840,384 persistent coefficients, 27 banks and 56 expansion blocks. No main merge, V4, GPU/paid execution or production activation.
