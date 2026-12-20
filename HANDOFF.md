@@ -543,3 +543,12 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - No genuine Vincent source task, successful automatic correction, independently passing repository test, or draft PR has been demonstrated. Do not create a PR from unverified model output.
 - GitHub Actions is an ephemeral runner, not a persistent CPU host. No persistent free host or model-weight cache has been established. The existing Databricks CPU admission remains gated by reviewed-source owner-provenance; do not bypass it.
 - Persistent scheduling is intentionally not enabled while model selection is null and the in-flight workflow has no terminal result. Scheduling a failing/unselected agent would create unattended repository writes without validated quality.
+
+
+## V1 workflow #23 failure and single corrective retry
+
+- Run 50669276333 (run #23) completed with failure before Ollama installation or model inference. Unit test step failed at the native CPU admission launcher with `wrong CPU package: cffi`.
+- Root cause confirmed from job logs: step 6 prepended the isolated Aider venv to PATH. Later calls invoked the admission launcher using the venv Python (cffi 2.0.0), while the reviewed V9B CPU lock requires cffi 2.1.1. This is an interpreter-selection issue, not a defect in the reviewed lock.
+- Corrected the workflow to capture the original locked system Python as VINCENT_ADMISSION_PYTHON before modifying PATH, and use that interpreter for the admission launcher. The Aider virtualenv remains the child runtime for tests and agent execution. Commit: 646dafce63dbae6db7d75202cc57e3f5b73d2c1a.
+- This correction creates one new workflow run via the workflow's existing path filter. Do not dispatch or submit another run while it is pending/in progress. Confirm run #24 and its terminal result before any further retry.
+- Previous actual benchmark results remain 0/3 tasks for both 3B and 7B; no model winner. No live Vincent repository coding task or draft PR has been demonstrated.
