@@ -8,6 +8,7 @@ class MemoryStorage {
   data = new Map();
   async get(k) { return this.data.get(k); }
   async put(k,v) { this.data.set(k,v); }
+  async delete(k) { return this.data.delete(k); }
   async transaction(fn) { return fn({ get: async k => this.data.get(k), put: async (k,v) => this.data.set(k,v) }); }
 }
 const state = () => {
