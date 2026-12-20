@@ -147,3 +147,7 @@ The single owner-authorized four-token BF16 run (GitHub Actions 50651448167) end
 No standard stage receipt was emitted, so response-body bytes, cache counters and prefetch savings are unavailable. The workflow found no checkpoint files; no checkpoint/artifact was uploaded. A sanitized manual timeout-evidence record is committed at receipts/004-owner-approved-four-token-bf16-timeout.json.
 
 This is partial numerical parity evidence only. It does not validate end-to-end transport acceleration, full-model parity or coding quality. Run 004 is consumed; do not retry or resume. Further real-weight reads require fresh explicit owner authorization and a new resource/time envelope.
+
+## Timeout fallback hardening and final test status
+
+The CI driver now creates a sanitized partial receipt after a stage timeout, extracting only literal per-layer rows with ast.literal_eval, hashing the log, recording known limits and leaving unavailable response-body/cache counters null. It clears stale output before running to avoid stale receipt reuse. Offline tests: run 50654662387, 6 byte-budget + 2 timeout-receipt tests passed. Full Qwen test suite: run 50654662414, 128 tests + 29 subtests passed in 29.59s; py_compile and deployment-isolation checks passed. No further real model run was started after run 004 was consumed.
