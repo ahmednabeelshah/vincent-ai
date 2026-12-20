@@ -9,6 +9,9 @@ on:
       - 'tests/test_vincent_v31_overlay.py'
       - 'tests/test_vincent_trust_registry.py'
       - 'vincent/benchmarks/native_coding.py'
+      - 'vincent/neural_fusion/frontier_datasets.py'
+      - 'vincent/neural_fusion/frontier_dataset_registry.json'
+      - 'tests/test_frontier_datasets.py'
       - '.github/workflows/vincent-v31-contracts.yml'
   workflow_dispatch:
 permissions:
