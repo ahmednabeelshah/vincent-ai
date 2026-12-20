@@ -163,8 +163,8 @@ class RangeClient:
         for attempt in range(self.max_retries):
             t0 = time.time()
             reserved = 0
-            self.acct.reserve(length)
-            reserved = length
+            self.acct.reserve(length + 1)
+            reserved = length + 1
             self.acct.begin_request()
             try:
                 rec = self.resolve(fname, force=attempt > 0)
@@ -236,9 +236,9 @@ class RangeClient:
                 raise
             except (OSError, ValueError, http.client.HTTPException) as exc:
                 last = exc
-                with self.acct.lock:
-                    self.acct.retries += 1
                 if attempt + 1 < self.max_retries:
+                    with self.acct.lock:
+                        self.acct.retries += 1
                     time.sleep(min(30, 1.5 ** attempt))
             finally:
                 if reserved:
