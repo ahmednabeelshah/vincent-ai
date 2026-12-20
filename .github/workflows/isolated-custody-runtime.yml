@@ -1,0 +1,28 @@
+name: Isolated custody workerd SQLite runtime
+on:
+  push:
+    branches: [research/isolated-custody-runtime-20261220]
+    paths: ['experiments/isolated_custody/**', '.github/workflows/isolated-custody-runtime.yml']
+permissions:
+  contents: read
+concurrency:
+  group: isolated-custody-runtime
+  cancel-in-progress: false
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          node --version
+          node -e 'if(require("./vercel.json").git.deploymentEnabled!==false)process.exit(1)'
+          node --check experiments/isolated_custody/worker.mjs
+          node --test experiments/isolated_custody/protocol.test.mjs
+      - name: Workerd SQL fixture tests (no deploy)
+        working-directory: experiments/isolated_custody
+        run: |
+          npm install --no-save --no-audit --no-fund --ignore-scripts miniflare@4.20251011.0
+          node --test runtime.test.mjs

@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {transition,authenticate,canonical,receiptSignature} from "./protocol.mjs";
-const now=1000, h=x=>x.repeat(64), common={schema:"vincent-fence-request-v1",namespace:"native-v9b",nonce:h("a"),issued_at:now,expires_at:now+30};
-const acquire={...common,action:"acquire",run:"100",capacity_bytes:4096,expected_fence:0,expected_revision:0,expected_root:null};
-const commit={...common,nonce:h("b"),action:"commit",run:"100",fence:1,expected_revision:0,expected_root:null,manifest:h("c"),used_bytes:4096};
+import {transition,authenticate,canonical,receiptSignature,verifyReceipt} from "./protocol.mjs";
+import {fixture} from "./test-fixture.mjs";
+const now=1000, h=x=>x.repeat(64), common={schema:"vincent-fence-request-v1",namespace:"native-v9b",authority_id:h("f"),nonce:h("a"),issued_at:now,expires_at:now+30};
+const acquire={...common,action:"acquire",run:"100",capacity_bytes:4096,capacity_evidence:h("d"),expected_fence:0,expected_revision:0,expected_root:null};
+const commit={...common,nonce:h("b"),action:"commit",run:"100",fence:1,expected_revision:0,expected_root:null,manifest:h("c"),checkpoint_evidence:h("e"),used_bytes:4096};
 test("exclusive lease, CAS, stale replay, expiry, capacity, monotonic fence",()=>{
  let s=transition(null,acquire,now);assert.equal(s.fence,1);
  assert.throws(()=>transition(s,acquire,now),/LEASE_BUSY/);
@@ -17,17 +18,20 @@ test("exclusive lease, CAS, stale replay, expiry, capacity, monotonic fence",()=
  assert.equal(next.fence,3);assert.equal(next.root,h("c"));
 });
 test("fail closed missing authority, unexpected fields, repeated key pins",async()=>{
- await assert.rejects(authenticate({body:acquire,signatures:{provider:"00",owner:"00",evaluator:"00"}},{},now),/INDEPENDENT_PINS/);
+ await assert.rejects(authenticate({body:acquire,signatures:{provider:"00",owner:"00",evaluator:"00"}},{},now),/INDEPENDENT_ROOT_REQUIRED/);
  assert.throws(()=>transition(null,{...acquire,free_capacity_verified:true},now),/INVALID_REQUEST/);
 });
-test("independent disposable fixture keys; exact signature and tamper rejection",async()=>{
- const roles=["provider","owner","evaluator","receipt"],pairs={},env={};
- const hex=b=>Buffer.from(b).toString("hex"); const e=new TextEncoder();
- for(const role of roles){pairs[role]=await crypto.subtle.generateKey("Ed25519",true,["sign","verify"]);env[role.toUpperCase()+"_PUBLIC_KEY"]=hex(await crypto.subtle.exportKey("raw",pairs[role].publicKey));}
- env.RECEIPT_PRIVATE_PKCS8=hex(await crypto.subtle.exportKey("pkcs8",pairs.receipt.privateKey));
- const signatures={};for(const role of roles.slice(0,3))signatures[role]=hex(await crypto.subtle.sign("Ed25519",pairs[role].privateKey,e.encode("vincent-fence-request-v1\0"+canonical(acquire))));
- const {signer}=await authenticate({body:acquire,signatures},env,now);
- const receipt={state:transition(null,acquire,now)};const sig=await receiptSignature(receipt,signer);
- assert.equal(await crypto.subtle.verify("Ed25519",pairs.receipt.publicKey,Buffer.from(sig,"hex"),e.encode("vincent-fence-receipt-v1\0"+canonical(receipt))),true);
- await assert.rejects(authenticate({body:{...acquire,capacity_bytes:8192},signatures},env,now),/SIGNATURE_FAILED/);
+test("independently pinned root certificate, role separation, signed receipt and tamper rejection",async()=>{
+ const f=await fixture(now);
+ const b=f.body("acquire",{run:"123",capacity_bytes:4096,capacity_evidence:h("d"),expected_fence:0,expected_revision:0,expected_root:null},now);
+ const signed=await f.sign(b);
+ const {signer}=await authenticate(signed,f.env,now);
+ const receipt={schema:"vincent-fence-receipt-v1",request:b,state:transition(null,b,now),observed_at:now};
+ const signature=await receiptSignature(receipt,signer);
+ assert.deepEqual(await verifyReceipt({receipt,signature},f.cert,f.root,b,now),receipt);
+ await assert.rejects(authenticate({...signed,body:{...b,capacity_bytes:8192}},f.env,now),/SIGNATURE_FAILED/);
+ await assert.rejects(authenticate(signed,{...f.env,ROOT_PUBLIC_KEY:h("0")},now),/ROOT_SIGNATURE_FAILED/);
+ await assert.rejects(authenticate(signed,{...f.env,AUTHORITY_CERTIFICATE:JSON.stringify({...f.cert,epoch:2})},now),/ROOT_SIGNATURE_FAILED/);
+ await assert.rejects(verifyReceipt({receipt:{...receipt,state:{...receipt.state,fence:999}},signature},f.cert,f.root,b,now),/RECEIPT_SIGNATURE_FAILED/);
+ await assert.rejects(verifyReceipt({receipt,signature},f.cert,f.root,{...b,nonce:h("0")},now),/INVALID_RECEIPT/);
 });

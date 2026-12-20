@@ -8,6 +8,7 @@ export class Custody extends DurableObject {
     const sql = ctx.storage.sql;
     sql.exec("CREATE TABLE IF NOT EXISTS state (slot INTEGER PRIMARY KEY CHECK(slot=1), body TEXT NOT NULL)");
     sql.exec("CREATE TABLE IF NOT EXISTS event (nonce TEXT PRIMARY KEY, body TEXT NOT NULL)");
+    sql.exec("CREATE TABLE IF NOT EXISTS runs (run TEXT PRIMARY KEY, nonce TEXT NOT NULL)");
     sql.exec("CREATE TABLE IF NOT EXISTS manifest (sha TEXT PRIMARY KEY, body TEXT NOT NULL)");
   }
   async apply(envelope) {
@@ -19,11 +20,14 @@ export class Custody extends DurableObject {
       if (sql.exec("SELECT nonce FROM event WHERE nonce=?", body.nonce).toArray().length) throw Error("REPLAY");
       const current = sql.exec("SELECT body FROM state WHERE slot=1").toArray()[0];
       const state = current ? JSON.parse(current.body) : null;
-      const next = transition(state, body, now);
+      if (body.action === "acquire" && sql.exec("SELECT run FROM runs WHERE run=?",body.run).toArray().length) throw Error("DUPLICATE_RUN");
+      if (state && state.authority_id !== body.authority_id) throw Error("AUTHORITY_MIGRATION_REQUIRED");
+      const next = {...transition(state, body, now),authority_id:body.authority_id};
+      if (body.action === "acquire") sql.exec("INSERT INTO runs VALUES (?,?)",body.run,body.nonce);
       if (body.action === "commit") {
         const existing = sql.exec("SELECT body FROM manifest WHERE sha=?", body.manifest).toArray()[0];
-        const record = JSON.stringify({sha:body.manifest,bytes:body.used_bytes,parent:body.expected_root});
-        if (existing && existing.body !== record) throw Error("IMMUTABLE_MANIFEST");
+        const record = JSON.stringify({sha:body.manifest,bytes:body.used_bytes,parent:body.expected_root,checkpoint_evidence:body.checkpoint_evidence});
+        if (existing) throw Error("IMMUTABLE_MANIFEST");
         if (!existing) sql.exec("INSERT INTO manifest VALUES (?,?)",body.manifest,record);
       }
       const out = {schema:"vincent-fence-receipt-v1",request:body, state:next, observed_at:now};
@@ -37,9 +41,11 @@ export class Custody extends DurableObject {
   async recover(envelope) {
     const {body, signer} = await authenticate(envelope,this.env);
     if (body.action !== "recover") throw Error("INVALID_ACTION");
+    if (body.expires_at <= Math.floor(Date.now()/1000)) throw Error("EXPIRED");
     const row = this.storage.sql.exec("SELECT body FROM event WHERE nonce=?",body.target_nonce).toArray()[0];
     if (!row) throw Error("UNKNOWN_RECEIPT");
     const receipt=JSON.parse(row.body);
+    if(receipt.request.authority_id!==body.authority_id)throw Error("AUTHORITY_SCOPE");
     return {receipt,signature:await receiptSignature(receipt,signer)};
   }
 }
