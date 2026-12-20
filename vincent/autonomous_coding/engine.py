@@ -1,0 +1,227 @@
+"""Aider-backed local coding loop with isolated git worktrees and independent test verification.
+
+The model can edit files through Aider, but it cannot execute arbitrary shell commands.
+Vincent runs the configured test command itself with a scrubbed environment. Treat local
+test execution as trusted-code execution; use a disposable host/container for untrusted repos.
+"""
+from __future__ import annotations
+
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import tempfile
+import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Sequence
+
+from .memory import ProjectMemory
+
+
+PROTECTED_PREFIXES = (
+    "experiments/qwen480/", "checkpoints/", "models/", "weights/",
+    "vincent/training/", "vincent/serve/", "native/",
+    ".github/workflows/", "vercel.json",
+)
+
+
+@dataclass
+class CodingConfig:
+    model: str
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    test_command: tuple[str, ...] = ("python", "-m", "pytest", "-q")
+    max_repair_cycles: int = 2
+    total_timeout_seconds: int = 900
+    per_model_timeout_seconds: int = 240
+    allow_test_edits: bool = False
+    publish: bool = False
+    base_branch: str | None = None
+    keep_worktree: bool = True
+
+
+@dataclass
+class CodingResult:
+    ok: bool
+    branch: str
+    worktree: str
+    commit: str | None
+    changed_files: list[str]
+    test_runs: int
+    verification: str
+    published_pr: str | None = None
+    error: str | None = None
+
+    def to_dict(self):
+        return asdict(self)
+
+
+class CodingError(RuntimeError):
+    pass
+
+
+def _run(args: Sequence[str], cwd: Path, timeout: int, env: dict | None = None):
+    return subprocess.run(list(args), cwd=str(cwd), capture_output=True, text=True,
+                          timeout=timeout, env=env, check=False)
+
+
+def _git(root: Path, *args: str, timeout: int = 30):
+    p = _run(("git", *args), root, timeout, os.environ.copy())
+    if p.returncode:
+        raise CodingError((p.stderr or p.stdout)[-4000:])
+    return p.stdout.strip()
+
+
+def _changed_paths(worktree: Path) -> list[str]:
+    tracked = _git(worktree, "diff", "--name-only", "-z", "HEAD").split("\0")
+    untracked = _git(worktree, "ls-files", "--others", "--exclude-standard", "-z").split("\0")
+    return sorted({p for p in tracked + untracked if p})
+
+
+def _safe_paths(worktree: Path, paths: list[str], allow_test_edits: bool) -> None:
+    for rel in paths:
+        p = Path(rel)
+        if p.is_absolute() or ".." in p.parts:
+            raise CodingError(f"Unsafe changed path: {rel}")
+        if any(rel == prefix.rstrip("/") or rel.startswith(prefix) for prefix in PROTECTED_PREFIXES):
+            raise CodingError(f"Protected Vincent asset path changed: {rel}")
+        if not allow_test_edits and rel.startswith(("tests/", "test/")):
+            existed = _run(("git", "cat-file", "-e", f"HEAD:{rel}"), worktree, 10)
+            if existed.returncode == 0:
+                raise CodingError(f"Existing test file changed; explicit allow_test_edits is required: {rel}")
+        target = worktree / p
+        if target.is_symlink():
+            raise CodingError(f"Symlink changes are not accepted: {rel}")
+        if target.exists() and target.is_file() and target.stat().st_size > 5 * 1024 * 1024:
+            raise CodingError(f"File exceeds 5 MiB change limit: {rel}")
+
+
+def _safe_env(home: Path, ollama_base_url: str) -> dict:
+    keep = {"PATH", "SYSTEMROOT", "WINDIR", "TMP", "TEMP"}
+    env = {k: v for k, v in os.environ.items() if k in keep}
+    env.update({
+        "HOME": str(home), "USERPROFILE": str(home),
+        "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1",
+        "OMP_NUM_THREADS": "1", "OLLAMA_API_BASE": ollama_base_url,
+        "OLLAMA_HOST": ollama_base_url,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_AUTHOR_NAME": "Vincent Autonomous Coding Engine",
+        "GIT_AUTHOR_EMAIL": "vincent-ai@users.noreply.github.com",
+        "GIT_COMMITTER_NAME": "Vincent Autonomous Coding Engine",
+        "GIT_COMMITTER_EMAIL": "vincent-ai@users.noreply.github.com",
+    })
+    return env
+
+
+class CodingEngine:
+    def __init__(self, config: CodingConfig, memory: ProjectMemory | None = None):
+        self.config = config
+        self.memory = memory or ProjectMemory()
+
+    def run(self, repo: str | Path, task: str) -> CodingResult:
+        if not task.strip():
+            raise ValueError("task must not be empty")
+        root = Path(repo).resolve()
+        if not (root / ".git").exists():
+            raise CodingError("repo must be a git working tree")
+        base = self.config.base_branch or _git(root, "branch", "--show-current")
+        if base in {"main", "master"}:
+            raise CodingError("Run from a non-production research/feature branch; main/master is blocked.")
+        if _git(root, "status", "--porcelain"):
+            raise CodingError("Source worktree must be clean before starting.")
+        start = _git(root, "rev-parse", "HEAD")
+        slug = re.sub(r"[^a-z0-9]+", "-", task.lower()).strip("-")[:32] or "task"
+        branch = f"vincent/agent/{slug}-{int(time.time())}"
+        work_root = root / ".vincent" / "worktrees"
+        work_root.mkdir(parents=True, exist_ok=True)
+        worktree = Path(tempfile.mkdtemp(prefix="coding-", dir=work_root))
+        worktree.rmdir()
+        _git(root, "worktree", "add", "-b", branch, str(worktree), start, timeout=60)
+        home = Path(tempfile.mkdtemp(prefix="vincent-agent-home-"))
+        env = _safe_env(home, self.config.ollama_base_url)
+        started = time.monotonic()
+        test_runs = 0
+        changed: list[str] = []
+        commit = None
+        pr_url = None
+        error = None
+        verification = "not verified"
+        try:
+            if shutil.which("aider", path=env.get("PATH")) is None:
+                raise CodingError("Aider CLI not found. Install the pinned aider-chat dependency.")
+            memory_context = self.memory.recent_context()
+            read_files = [p for p in ("AGENTS.md", "HANDOFF.md", "README.md") if (worktree / p).is_file()]
+            prompt = (
+                "Implement the requested repository change. Inspect the repository instructions first. "
+                "Make the smallest complete change, preserve existing architecture and public interfaces, "
+                "do not edit existing tests, do not change protected native/checkpoint/Qwen480 paths, "
+                "and do not claim tests passed unless you have evidence.\n\n"
+                f"Task:\n{task.strip()}\n\n{memory_context}"
+            )
+            for cycle in range(self.config.max_repair_cycles + 1):
+                remaining = self.config.total_timeout_seconds - int(time.monotonic() - started)
+                if remaining <= 0:
+                    raise CodingError("Total coding time budget exhausted.")
+                cmd = ["aider", "--model", self.config.model, "--yes-always", "--no-auto-commits",
+                       "--no-show-model-warnings", "--map-tokens", "1024", "--message", prompt]
+                for item in read_files:
+                    cmd.extend(["--read", item])
+                p = _run(cmd, worktree, min(self.config.per_model_timeout_seconds, remaining), env)
+                if p.returncode:
+                    raise CodingError(f"Aider failed ({p.returncode}): {(p.stderr or p.stdout)[-5000:]}")
+                changed = _changed_paths(worktree)
+                if not changed:
+                    raise CodingError("Aider completed without changing any repository files.")
+                _safe_paths(worktree, changed, self.config.allow_test_edits)
+                check = _run(("git", "diff", "--check"), worktree, 30, env)
+                if check.returncode:
+                    raise CodingError(f"Whitespace/conflict-marker verification failed: {check.stdout}{check.stderr}")
+                test_runs += 1
+                test = _run(self.config.test_command, worktree,
+                            min(300, max(1, self.config.total_timeout_seconds - int(time.monotonic() - started))), env)
+                test_output = (test.stdout + "\n" + test.stderr)[-12000:]
+                if test.returncode == 0:
+                    verification = "independent test command passed; git diff --check passed"
+                    break
+                if cycle >= self.config.max_repair_cycles:
+                    raise CodingError(f"Tests still fail after {cycle + 1} attempts:\n{test_output}")
+                prompt = (
+                    "The independent test command failed. Diagnose the actual failure, make the smallest "
+                    "implementation-only correction, and do not weaken or modify existing tests.\n"
+                    f"Test command: {shlex.join(self.config.test_command)}\n"
+                    f"Failure output:\n{test_output}"
+                )
+            changed = _changed_paths(worktree)
+            _safe_paths(worktree, changed, self.config.allow_test_edits)
+            if not changed:
+                raise CodingError("No verified changes remain.")
+            _git(worktree, "add", "-A")
+            _git(worktree, "commit", "-m", f"Vincent autonomous coding: {slug}", timeout=60)
+            commit = _git(worktree, "rev-parse", "HEAD")
+            if self.config.publish:
+                if not shutil.which("gh", path=env.get("PATH")):
+                    raise CodingError("--publish requested but GitHub CLI (gh) is not installed.")
+                _git(worktree, "push", "-u", "origin", branch, timeout=120)
+                body = ("Created by Vincent Autonomous Coding Engine.\n\n"
+                        f"Base: {base}\nCommit: {commit}\nVerification: {verification}\n"
+                        "Review the complete diff and CI before merging. This PR is never auto-merged.")
+                pr = _run(("gh", "pr", "create", "--draft", "--base", base, "--head", branch,
+                           "--title", f"Vincent: {slug}", "--body", body), worktree, 120, env)
+                if pr.returncode:
+                    raise CodingError(f"Push succeeded but PR creation failed: {pr.stderr[-3000:]}")
+                pr_url = pr.stdout.strip().splitlines()[-1] if pr.stdout.strip() else None
+            result = CodingResult(True, branch, str(worktree), commit, changed, test_runs, verification, pr_url)
+            self.memory.record(task, branch, commit, changed, True, verification)
+            return result
+        except Exception as exc:
+            error = str(exc)
+            try:
+                self.memory.record(task, branch, None, changed, False, error[:500])
+            except Exception:
+                pass
+            return CodingResult(False, branch, str(worktree), commit, changed, test_runs, verification, pr_url, error)
+        finally:
+            shutil.rmtree(home, ignore_errors=True)
+            if not self.config.keep_worktree:
+                _run(("git", "worktree", "remove", "--force", str(worktree)), root, 60, os.environ.copy())
