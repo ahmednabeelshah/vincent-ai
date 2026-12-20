@@ -208,6 +208,11 @@ class StreamingModel:
             st = ckpt.load(start_pos, t)
             if st is not None:
                 hidden, first = st
+            if not 0 <= first <= cfg.layers or tuple(hidden.shape) != (1, t, cfg.hidden) or hidden.dtype != torch.bfloat16:
+                raise ValueError("checkpoint hidden state inconsistent with current step")
+            # If a crash advanced a KV file before its state pointer was committed,
+            # refuse to append tokens to the inconsistent cache.
+            ckpt.validate_kv(kvs, start_pos, t, first)
         for layer in range(first, cfg.layers):
             hidden, info = self.layer_forward(layer, hidden, kvs[layer], cos, sin, hook=hook)
             if ckpt is not None:
@@ -242,6 +247,31 @@ class Checkpoint:
     def _f(self, name):
         return os.path.join(self.path, name)
 
+    def bind_identity(self, identity):
+        """Bind a stage checkpoint to the exact prompt, weights and attention mode."""
+        p = self._f("identity.json")
+        if os.path.exists(p):
+            with open(p) as f:
+                if json.load(f) != identity:
+                    raise ValueError("checkpoint identity mismatch")
+            return
+        if os.listdir(self.path):
+            raise ValueError("legacy checkpoint lacks identities; preserve it and start in a new work directory")
+        with open(p + ".tmp", "w") as f:
+            json.dump(identity, f, sort_keys=True)
+        os.replace(p + ".tmp", p)
+
+    @staticmethod
+    def validate_kv(kvs, start_pos, t, first):
+        for layer, kv in enumerate(kvs):
+            k, v = kv.get("k"), kv.get("v")
+            expected = start_pos + (t if layer < first else 0)
+            if k is None and v is None and expected == 0:
+                continue
+            if (k is None or v is None or k.ndim != 4 or v.shape != k.shape
+                    or k.shape[-2] != expected or k.dtype != torch.bfloat16 or v.dtype != torch.bfloat16):
+                raise ValueError(f"checkpoint KV inconsistent at layer {layer}")
+
     def save(self, start_pos, t, next_layer, hidden, kvs):
         layer = next_layer - 1
         kv = kvs[layer]
@@ -258,7 +288,7 @@ class Checkpoint:
         s = json.load(open(self._f("state.json")))
         if s["start_pos"] != start_pos or s["t"] != t:
             return None
-        return torch.load(self._f("hidden.pt")), s["next_layer"]
+        return torch.load(self._f("hidden.pt"), map_location="cpu", weights_only=True), s["next_layer"]
 
     def load_kv(self, kvs):
         """Latest per-layer KV files: layers finished in the current step hold the new state,
@@ -266,5 +296,5 @@ class Checkpoint:
         for l in range(len(kvs)):
             p = self._f(f"kv_{l}.pt")
             if kvs[l].get("k") is None and os.path.exists(p):
-                d = torch.load(p)
+                d = torch.load(p, map_location="cpu", weights_only=True)
                 kvs[l]["k"], kvs[l]["v"] = d["k"], d["v"]
