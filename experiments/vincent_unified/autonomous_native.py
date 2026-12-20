@@ -139,8 +139,10 @@ def _tensors(row):
 
 @torch.no_grad()
 def _measure(e, rows, guard, plan):
+    """Measure token loss/accuracy and exact generation, including task-family slices."""
     e.model.eval()
     n=0; loss=0.; correct=0; exact=0
+    groups={}
     for row in rows:
         guard()
         x,y=_tensors(row)
@@ -149,8 +151,7 @@ def _measure(e, rows, guard, plan):
         count=int(m.sum())
         v=float(q["loss"])
         check(math.isfinite(v),"nonfinite development loss")
-        loss+=v*count;n+=count
-        correct+=int(((q["logits"][:,:-1].argmax(-1)==y[:,1:])&m).sum())
+        row_correct=int(((q["logits"][:,:-1].argmax(-1)==y[:,1:])&m).sum())
         k=next(i for i,v in enumerate(row["labels"]) if v!=-100)
         prefix=x[:,:k].clone()
         generated=[]
@@ -160,9 +161,24 @@ def _measure(e, rows, guard, plan):
             generated.append(token)
             if token==plan["eos"]:break
             prefix=torch.cat([prefix,torch.tensor([[token]],dtype=torch.long)],dim=1)
-        exact+=int(generated==row["ids"][k:])
+        row_exact=int(generated==row["ids"][k:])
+        loss+=v*count; n+=count; correct+=row_correct; exact+=row_exact
+        family=row["semantic"].split(":",1)[0]
+        group=groups.setdefault(family,dict(tokens=0,loss_sum=0.,correct=0,exact=0,questions=0))
+        group["tokens"]+=count; group["loss_sum"]+=v*count
+        group["correct"]+=row_correct; group["exact"]+=row_exact; group["questions"]+=1
+    check(n>0,"empty evaluation cohort")
+    by_family={}
+    for family,group in sorted(groups.items()):
+        by_family[family]=dict(
+            loss=group["loss_sum"]/group["tokens"],
+            teacher_forced_accuracy=group["correct"]/group["tokens"],
+            tokens=group["tokens"],
+            generated_exact=group["exact"]/group["questions"],
+            questions=group["questions"],
+        )
     return dict(loss=loss/n,teacher_forced_accuracy=correct/n,tokens=n,
-                generated_exact=exact/len(rows),questions=len(rows))
+                generated_exact=exact/len(rows),questions=len(rows),by_family=by_family)
 
 
 class NativeResearch:
@@ -290,15 +306,25 @@ class NativeResearch:
                     self.guard()
                     used=sum(p.stat().st_size for p in self.root.glob("*.snapshot"))
                     remaining=self.plan["max_bytes"]-used
-                    # The first ticket must establish exact disabled-path parity
-                    # on the real disposable parent before any optimizer update.
+                    growth=a["growth"]
+                    global_width=growth["kind"]=="global_width"
+                    # Global-width reconstruction requires the same deterministic
+                    # parity probe on every fresh engine, including resume tickets.
+                    probe,_=_tensors(self.rows["dev"][0]) if global_width or c["step"]==0 else (None,None)
+                    # The first ticket establishes exact disabled-path parity on
+                    # the real disposable parent before any optimizer update.
                     if c["step"]==0:
                         e.model.eval()
-                        probe,_=_tensors(self.rows["dev"][0])
+                        if probe is None:
+                            probe,_=_tensors(self.rows["dev"][0])
                         with torch.no_grad():
                             before=e.model(probe)
-                    active=e.expand_architecture(a["growth"],self.plan["architecture"],
-                                                 max_snapshot_bytes=remaining if c["step"]<self.plan["steps"] else self.plan["max_bytes"])
+                    active=e.expand_architecture(
+                        growth,self.plan["architecture"],
+                        max_snapshot_bytes=remaining if c["step"]<self.plan["steps"] else self.plan["max_bytes"],
+                        probe_ids=probe if global_width else None,
+                        seed=self.plan["seed"],
+                    )
                     check(bool(active),"architecture growth scope")
                     if c["step"]==0:
                         with torch.no_grad():
