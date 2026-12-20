@@ -620,3 +620,8 @@ No Ed25519 public trust root, owner/evaluator signing keys, or signer binding wa
 R2 free Standard tier is 10 GB-month; Durable Objects SQLite on Workers Free have 5 GB total account storage and 8 MB per value/row. R2 cannot hold the 960.3 GB Qwen BF16 model and is only a possible native checkpoint store if the full retained/rollback envelope fits below 10 GB-month. DO is metadata/CAS only. Do not enable R2 or deploy a new DO until the administrator runbook is followed and the zero-cost plan is confirmed. Existing production Durable Object remains unchanged.
 
 The complete administrator action set, exact Cloudflare/Databricks boundaries and free-tier ceilings are in docs/research_intelligence/ADMIN_ACTIONS_20261220.md. Dataset public-card checks are now 29/29; 0/29 admitted. Supabase Rupaiyya remains unrelated and untouched.
+
+
+## Durable Object free-plan compatibility clarification
+
+Workers Free permits only SQLite-backed Durable Objects. The existing VincentGpuJournal namespace's storage backend was not established, so do not assume it is Free-compatible or reuse it. The proposed new CAS authority must be a dedicated SQLite-backed DO class with a new namespace/binding. Free SQLite DO limits: 5 GB total account storage, 10 GB per object, and 8 MB combined key/value or SQL row size. See the exact manual actions and guardrails in docs/research_intelligence/ADMIN_ACTIONS_20261220.md.
