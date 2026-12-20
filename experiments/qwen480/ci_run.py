@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NL = chr(10)
 FENCE = chr(96) * 3
 STAGES = {"retrieval", "router", "expert", "layer", "full", "throughput"}
-FLAGS = {"--workers": 1, "--cache-gb": 1, "--disk-cache-gb": 1, "--window": 1, "--verify-double": 0, "--probe-expert": 1, "--fetch-big": 0,
+FLAGS = {"--workers": 1, "--cache-gb": 1, "--disk-cache-gb": 1, "--disk-cache-admission": 1, "--window": 1, "--verify-double": 0, "--probe-expert": 1, "--fetch-big": 0,
          "--hash-shard": 1, "--layers": 1, "--experts-per-layer": 1, "--tokens": 1, "--prompt": 1, "--chat": 0,
          "--new-tokens": 1, "--compare": 0, "--checkpoint": 0, "--deadline-minutes": 1, "--keep-layer-rows": 0,
          "--stream-list": 1, "--groups": 1, "--attn": 1}
