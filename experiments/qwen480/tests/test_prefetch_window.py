@@ -66,7 +66,7 @@ class PrefetchWindowTests(unittest.TestCase):
         def slow_load(names):
             entered.set()
             release.wait(2)
-            return {name: name.upper() for name in names}
+            return {name: FakeTensor(name.upper()) for name in names}
 
         def observed_insert(name, tensor):
             original_insert(name, tensor)
