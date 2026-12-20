@@ -17,6 +17,7 @@ import torch
 
 from q480 import MODEL_REPO, PINNED_REVISION
 from q480.range_cache import RangeCache
+from q480.resolution_cache import ResolutionCache
 
 DTYPES = {"BF16": torch.bfloat16, "F32": torch.float32, "F16": torch.float16}
 DTYPE_BYTES = {"BF16": 2, "F32": 4, "F16": 2, "I64": 8, "I32": 4, "U8": 1, "I8": 1, "BOOL": 1}
@@ -68,18 +69,16 @@ class RangeClient:
         self.timeout = timeout
         self.max_retries = max_retries
         self.ua = ua
-        self._resolved = {}
-        self._lock = threading.Lock()
+        self._resolutions = ResolutionCache()
         self._plain = urllib.request.build_opener(_NoRedirect)
 
     def url(self, fname):
         return f"{self.base}/{self.repo}/resolve/{self.revision}/{fname}"
 
     def resolve(self, fname, force=False):
-        with self._lock:
-            hit = self._resolved.get(fname)
-            if hit and not force and time.time() < hit["expires"]:
-                return hit
+        return self._resolutions.lookup(fname, self._resolve_verified, force=force)
+
+    def _resolve_verified(self, fname):
         url = self.url(fname)
         req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": self.ua})
         meta = {}
@@ -112,8 +111,6 @@ class RangeClient:
         if size is not None and size < 0:
             raise IOError("negative source size")
         rec = {"direct": direct, "size": size, "meta": meta, "expires": time.time() + 15 * 60}
-        with self._lock:
-            self._resolved[fname] = rec
         with self.acct.lock:
             self.acct.resolves += 1
         return rec
