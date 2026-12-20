@@ -11,7 +11,7 @@ import torch
 
 from q480.engine import Cfg, StreamingModel
 from q480.rangeio import RangeClient, TensorStore
-from q480.repro import ActivationDigestTrace
+from q480.repro import ActivationDigestTrace, tensor_sha256, runtime_metadata
 from q480.speculative import (
     AdaptiveBlockSizer, PrefixKVCache, decode_block, generate_greedy_adaptive, prompt_lookup,
 )
@@ -272,3 +272,55 @@ def test_activation_digests_and_cpu_metadata_are_repeatable(attn):
         runtime = receipts[0]["runtime"]
         assert runtime["torch_num_threads"] >= 1
         assert "deterministic_algorithms" in runtime
+
+
+@pytest.mark.parametrize("attn", ["eager", "sdpa"])
+def test_cpu_thread_sweep_repeatability_and_exactness(attn, capsys):
+    """Measure tiny CPU execution at 1/2/4 threads and record cross-setting parity."""
+    with tempfile.TemporaryDirectory() as directory, torch.inference_mode():
+        official = build_tiny(directory, seed=818, shard="2MB")
+        weights = official.state_dict()
+        previous = torch.get_num_threads()
+        observations = []
+        signatures = []
+        try:
+            for count in (1, 2, 4):
+                torch.set_num_threads(count)
+                samples = []
+                for repeat in range(2):
+                    cfg = Cfg(TINY)
+                    cfg.eos = None
+                    model = StreamingModel(cfg, MemoryStore(weights), attn=attn)
+                    kvs = [{} for _ in range(cfg.layers)]
+                    trace = ActivationDigestTrace()
+                    start = time.perf_counter()
+                    logits, _ = model.forward([4, 9, 12, 17], kvs, 0, trace=trace)
+                    elapsed = time.perf_counter() - start
+                    signature = [tensor_sha256(logits)]
+                    for layer_kv in kvs:
+                        signature.extend([tensor_sha256(layer_kv["k"]),
+                                          tensor_sha256(layer_kv["v"])])
+                    samples.append({"seconds": round(elapsed, 6), "signature": signature})
+                    assert samples[0]["signature"] == signature
+                signatures.append(samples[0]["signature"])
+                observations.append({
+                    "torch_num_threads": count,
+                    "median_seconds": statistics.median(x["seconds"] for x in samples),
+                    "repeat_exact": True,
+                    "runtime": trace.receipt()["runtime"],
+                })
+        finally:
+            torch.set_num_threads(previous)
+        cross_thread_exact = all(x == signatures[0] for x in signatures[1:])
+        receipt = {
+            "kind": "synthetic_cpu_thread_sweep",
+            "attention": attn,
+            "thread_counts": [1, 2, 4],
+            "observations": observations,
+            "repeat_exact_within_each_configuration": True,
+            "cross_thread_exact": cross_thread_exact,
+            "remote_weight_bytes": 0,
+            "real_qwen480_cpu_scaling_verified": False,
+            "note": "Tiny in-memory model only. Cross-thread digest equality is reported, not assumed; measured differences forbid claiming bitwise equivalence across thread settings.",
+        }
+        print("QWEN480_CPU_THREAD_RECEIPT=" + json.dumps(receipt, sort_keys=True))
