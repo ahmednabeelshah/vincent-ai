@@ -83,3 +83,10 @@ Native coding CI and autonomous growth CI use free CPU-only GitHub runners.
 The real code-execution evaluator is deliberately external and must be a
 disposable network-isolated sandbox. Existing Python rlimit verification does
 not block network sockets and is not acceptable as the only security boundary.
+
+
+## Benchmark receipt admission hardening
+
+The benchmark-facing receipt module at vincent/benchmarks/native_coding.py is a separate evaluation/metrics layer from the campaign-level contract at experiments/vincent_unified/native_coding_eval.py. Its manifest builder now always emits PREPARED_HOLD and execution_allowed=false, irrespective of boolean admission flags. authorize_campaign_manifest is the only transition to PREPARED: it verifies an external signature over the prepared manifest digest and the complete admission map. verify_campaign_manifest and score_campaign_receipts require the external verifier again before trusting an authorized manifest. Receipts require at least three distinct paired seeds per task and arm; CPU, prompt-token and completion-token budgets are matched; retention regression or any critical security finding forces HOLD. Even REVIEW_ONLY never permits promotion or a scientific improvement claim.
+
+The synthetic tests in tests/test_v31_coding_pipeline.py validate the signing boundary, no-self-authorization, signer re-verification, distinct seed replication, paired receipts, failure-feedback repair, tool/delegation exclusion, expiry, retention and security holds. No production Ed25519 root is provisioned by these tests.
