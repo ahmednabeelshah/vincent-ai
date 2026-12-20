@@ -1,3 +1,21 @@
+## Qwen480 shared-only RAM tier and second distinct bounded probe (2026-12-20)
+
+Selective admission CI 50567345338 passed 34 tests, 7 subtests, 10 separate
+cache contracts (overlapping). Scaled real-routing trace: 1833 -> 329 bytes
+written (-82.1%), same network, 3 -> 0 evictions. Tiny parity exact in all
+three admission modes. Receipt docs/qwen480/receipts/cache-admission-50567345338.json.
+
+Added opt-in --shared-ram-cache-mib (0-512 MiB reviewed profile) stable-range
+immutable RAM tier, independent copy on hit, digest verification, capacity
+and runner headroom admission, metrics and disk fallback. New test includes
+corruption, mutation, budget and fresh-source verification. Distinct single
+real-weight request 002-real-layer-shared-ram measures same layer/input pair
+as 001 but with disk cache disabled, 512 MiB shared RAM only. Full synthetic CI
+must pass before any weight read. Four GiB aggregate source-read cap; no
+retries and no repeat execution. Check bot receipt and exact run conclusion.
+Neither this probe nor its result permits full-model controller activation.
+No paid compute or production/main/native changes.
+
 ## Qwen480 real probe receipt and cache admission optimization (2026-12-20)
 
 Run 50566334113 PASS, commit 40494cdf166536d57deacc7534aff2d2c632945c,
