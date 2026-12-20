@@ -1,0 +1,32 @@
+{
+  "schema": "qwen480-synthetic-combined-block-benchmark-v1",
+  "github_run_id": 50571855787,
+  "commit": "5bddb99d3218e13b3f791a2805666234e3cfb8ea",
+  "branch": "research/qwen480-lossless-cache-20261220",
+  "runner": "GitHub-hosted ubuntu-24.04 standard CPU",
+  "cost_usd": 0,
+  "workload": "locally generated tiny BF16 Qwen3-MoE served over local HTTP Range",
+  "real_qwen480_weights_read": false,
+  "remote_weight_bytes": 0,
+  "contract_tests_passed": 12,
+  "pytest_passed": 71,
+  "subtests_passed": 7,
+  "exact_logits_kv_parity": true,
+  "attention": {
+    "eager": {
+      "median_serial_seconds": 0.1567185,
+      "median_block_prefetch_seconds": 0.047127,
+      "serial_network_bytes_including_prefix": 1868728,
+      "block_network_bytes_including_prefix": 532984,
+      "trials": [{"serial_seconds":0.157755,"block_seconds":0.046121},{"serial_seconds":0.155682,"block_seconds":0.048133}]
+    },
+    "sdpa": {
+      "median_serial_seconds": 0.154443,
+      "median_block_prefetch_seconds": 0.0459065,
+      "serial_network_bytes_including_prefix": 1868728,
+      "block_network_bytes_including_prefix": 532984,
+      "trials": [{"serial_seconds":0.154176,"block_seconds":0.045749},{"serial_seconds":0.15471,"block_seconds":0.046064}]
+    }
+  },
+  "measurement_boundary": "Combined serial-vs-block comparison. Block mode also reuses shared weights and expert unions; it does not isolate prefetch latency. Two observations per mode are not statistically significant. No Qwen480 performance claim."
+}

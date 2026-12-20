@@ -199,7 +199,7 @@ def decode_block(model, ids, kvs, start_pos):
 
 
 @torch.inference_mode()
-def verify_greedy(model, pending, guesses, kvs, start_pos):
+def verify_greedy(model, pending, guesses, kvs, start_pos, *, prefetch_lookahead=True, trace=None):
     """Verify continuation after an already-emitted pending token.
 
     KV represents the committed prefix excluding pending. Return newly emitted
@@ -213,7 +213,8 @@ def verify_greedy(model, pending, guesses, kvs, start_pos):
     stops = set(eos if isinstance(eos, (list, tuple)) else [eos])
     if pending in stops:
         raise ValueError("cannot continue after EOS")
-    logits, tentative = decode_block(model, ids, kvs, start_pos)
+    logits, tentative = decode_block(model, ids, kvs, start_pos,
+                                     prefetch_lookahead=prefetch_lookahead, trace=trace)
     emitted = []
     accepted = 0
     for i, logit in enumerate(logits):

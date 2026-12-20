@@ -64,12 +64,16 @@ def repeat_kv(x, n):
     return x[:, :, None].expand(b, h, n, s, d).reshape(b, h * n, s, d)
 
 
-def attention(cfg, h, w, kv, cos, sin, impl="eager"):
+def attention(cfg, h, w, kv, cos, sin, impl="eager", trace=None):
     b, t, _ = h.shape
     hd = cfg.head_dim
+    if trace is not None:
+        trace("attention.hidden_input", h)
     q = F.linear(h, w["q_proj"]).view(b, t, -1, hd)
     k = F.linear(h, w["k_proj"]).view(b, t, -1, hd)
     v = F.linear(h, w["v_proj"]).view(b, t, -1, hd).transpose(1, 2)
+    if trace is not None:
+        trace("attention.v_projection", v)
     q = rmsnorm(q, w["q_norm"], cfg.eps).transpose(1, 2)
     k = rmsnorm(k, w["k_norm"], cfg.eps).transpose(1, 2)
     c, s = cos.unsqueeze(1), sin.unsqueeze(1)
@@ -80,6 +84,8 @@ def attention(cfg, h, w, kv, cos, sin, impl="eager"):
             k = torch.cat([kv["k"], k], dim=2)
             v = torch.cat([kv["v"], v], dim=2)
         kv["k"], kv["v"] = k, v
+    if trace is not None:
+        trace("attention.v_cache", v)
     if impl == "sdpa":
         # mirrors transformers sdpa_attention_forward on CPU: no mask when prefilling from empty or decoding one
         # token (is_causal / enable_gqa path), boolean mask with repeated KV heads when prefilling with a past
@@ -95,6 +101,8 @@ def attention(cfg, h, w, kv, cos, sin, impl="eager"):
             o = F.scaled_dot_product_attention(q, repeat_kv(k, cfg.heads // cfg.kv_heads),
                                                repeat_kv(v, cfg.heads // cfg.kv_heads), attn_mask=mask,
                                                dropout_p=0.0, scale=hd ** -0.5, is_causal=False)
+        if trace is not None:
+            trace("attention.context", o)
         return F.linear(o.transpose(1, 2).contiguous().reshape(b, t, -1), w["o_proj"])
     kk = repeat_kv(k, cfg.heads // cfg.kv_heads)
     vv = repeat_kv(v, cfg.heads // cfg.kv_heads)
@@ -108,6 +116,8 @@ def attention(cfg, h, w, kv, cos, sin, impl="eager"):
         scores = scores + mask[None, None]
     probs = F.softmax(scores, dim=-1, dtype=torch.float32).to(q.dtype)
     out = torch.matmul(probs, vv).transpose(1, 2).contiguous().reshape(b, t, -1)
+    if trace is not None:
+        trace("attention.context", out)
     return F.linear(out, w["o_proj"])
 
 
@@ -149,7 +159,7 @@ class StreamingModel:
         keys = ["q_proj", "k_proj", "v_proj", "o_proj", "q_norm", "k_norm", "in_norm", "post_norm", "gate"]
         return dict(zip(keys, ts))
 
-    def layer_forward(self, layer, hidden, kv, cos, sin, hook=None):
+    def layer_forward(self, layer, hidden, kv, cos, sin, hook=None, trace=None):
         cfg = self.cfg
         t0 = time.time()
         w = self.load_attn(layer)
@@ -160,7 +170,7 @@ class StreamingModel:
         layer_in = hidden
         residual = hidden
         x = rmsnorm(hidden, w["in_norm"], cfg.eps)
-        x = attention(cfg, x, w, kv, cos, sin, self.attn)
+        x = attention(cfg, x, w, kv, cos, sin, self.attn, trace=trace)
         hidden = residual + x
         attn_out = hidden
         residual = hidden
@@ -184,6 +194,8 @@ class StreamingModel:
                 self.store.drop(self.expert_names(layer, e))
             self.stats["experts_loaded"] += 1
         out_h = residual + final.reshape(hidden.shape)
+        if trace is not None:
+            trace("layer.output", out_h)
         info = {"layer": layer, "seconds": round(time.time() - t0, 3), "experts_hit": len(hit)}
         if hook is not None:
             info["compare"] = hook(layer, layer_in=layer_in, attn_out=attn_out, ours=out_h, sel=sel, rw=rw,
@@ -196,7 +208,7 @@ class StreamingModel:
     def embed(self, ids):
         return self.store.get_rows("model.embed_tokens.weight", list(ids)).unsqueeze(0)
 
-    def forward(self, ids, kvs, start_pos, ckpt=None, deadline=None, hook=None):
+    def forward(self, ids, kvs, start_pos, ckpt=None, deadline=None, hook=None, trace=None):
         cfg = self.cfg
         t = len(ids)
         positions = torch.arange(start_pos, start_pos + t)
@@ -214,7 +226,7 @@ class StreamingModel:
             # refuse to append tokens to the inconsistent cache.
             ckpt.validate_kv(kvs, start_pos, t, first)
         for layer in range(first, cfg.layers):
-            hidden, info = self.layer_forward(layer, hidden, kvs[layer], cos, sin, hook=hook)
+            hidden, info = self.layer_forward(layer, hidden, kvs[layer], cos, sin, hook=hook, trace=trace)
             if ckpt is not None:
                 ckpt.save(start_pos, t, layer + 1, hidden, kvs)
             self.log(f"layer {layer} {info}")

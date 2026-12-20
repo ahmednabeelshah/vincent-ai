@@ -4,6 +4,7 @@ import json
 import os
 import re
 import threading
+import time
 
 import torch
 
@@ -36,6 +37,7 @@ class _H(http.server.BaseHTTPRequestHandler):
     corrupt = None
     redirect = True
     log = []
+    delay_s = 0.0
 
     def log_message(self, *a):
         pass
@@ -80,6 +82,8 @@ class _H(http.server.BaseHTTPRequestHandler):
         with open(f, "rb") as fh:
             fh.seek(a)
             data = bytearray(fh.read(b - a + 1))
+        if self.delay_s:
+            time.sleep(self.delay_s)
         _H.log.append((os.path.basename(f), a, b))
         if _H.corrupt and _H.corrupt(os.path.basename(f), a, b):
             data[0] ^= 0xFF
@@ -93,6 +97,7 @@ class _H(http.server.BaseHTTPRequestHandler):
 def serve(root):
     _H.root = root
     _H.log = []
+    _H.delay_s = 0.0
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, f"http://127.0.0.1:{srv.server_address[1]}", _H
