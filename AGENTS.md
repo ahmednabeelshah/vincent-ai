@@ -177,3 +177,10 @@ The owner explicitly authorized the bounded four-token BF16 diagnostic in chat o
 - The draft explicitly treats owner-controlled service identities as execution agents, not independent human approvers. It requires a one-use signed manifest, isolated identities, provider-backed CAS/fencing, immutable checkpoint generations, audit export and documented single-owner residual risks.
 - Storage decision: free Databricks CPU workload is advertised, but no provider-backed 960 GB free storage allocation is verified. Full BF16 Qwen480 persistence remains blocked under the free-only policy; do not shard across free tiers or use paid/GPU/local alternatives. See `docs/research_intelligence/FREE_STORAGE_CAPACITY_DECISION_20261220.md`.
 - Dataset metadata review continued; 0/29 admitted and 0 payload bytes downloaded. See `docs/research_intelligence/DATASET_RIGHTS_CONTINUATION_20261220.md`.
+
+
+## Actual native training readiness — 2026-12-20
+- Read `docs/research_intelligence/ACTUAL_NATIVE_TRAINING_READINESS_20261220.md` before any native training proposal. Actual historical CPU runs (8-step full graph, 12-step adapter follow-up, and the terminal 16-step V3.1 pilot) are reconciled; do not repeat them.
+- The 16-step pilot run `95359794122938` terminated SUCCESS, actual model, CPU, baseline and candidate both 1/12 dev and 0/8 retention, zero remote bytes written, parent unchanged, no quality claim/promotion.
+- Native parent readback previously passed for 872,249,716-byte private release; this is not capacity evidence for candidate/optimizer/RNG/rollback generations. Candidate writes remain blocked.
+- A0–A4 approved plan registry is empty; 0/29 datasets admitted; independent evaluator and fenced private CAS/writer evidence absent. No new training job without these gates and a fresh exact owner authorization.
