@@ -1,0 +1,169 @@
+{
+  "previous_registry_run": 658557116474067,
+  "registry_checks_repeated": false,
+  "volume_probe": {
+    "commit": "f5046a2690267a97d88bc6f2c6b1797ab006317d",
+    "ci": 50631924936,
+    "prepare": {
+      "status": "READY",
+      "commit": "f5046a2690267a97d88bc6f2c6b1797ab006317d",
+      "digest": "43365845e0b6b437f8be91c5a05a00a07658f764b26ecf7294812436653feee4",
+      "accelerator": "CPU",
+      "paid_compute": false,
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "existing_job_id": null,
+      "compute_submitted": false
+    },
+    "submission": {
+      "status": "SUBMITTED",
+      "commit": "f5046a2690267a97d88bc6f2c6b1797ab006317d",
+      "digest": "43365845e0b6b437f8be91c5a05a00a07658f764b26ecf7294812436653feee4",
+      "accelerator": "CPU",
+      "paid_compute": false,
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "job_id": 94471467430765,
+      "run_id": 331094190489110,
+      "task_run_id": 294703106359891,
+      "registered": true,
+      "settings_verified": true,
+      "state": "RUNNING"
+    },
+    "terminal": {
+      "run_id": 331094190489110,
+      "state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "tasks": [
+        {
+          "run_id": 294703106359891,
+          "state": {
+            "life_cycle_state": "TERMINATED",
+            "result_state": "SUCCESS"
+          },
+          "task_key": "vincent"
+        }
+      ],
+      "tasks_truncated": false,
+      "start_time": 1797773815697,
+      "end_time": 1797773837018,
+      "run_duration": 21321,
+      "reports": [
+        {
+          "run_id": 294703106359891,
+          "task_key": "vincent",
+          "status": "RETRIEVED",
+          "report": {
+            "diagnostic_metrics": {},
+            "verdict": null,
+            "report_status": "UC_VOLUME_HOLD_CAPACITY_FENCE_MANAGED0_GRANTS1_RR1_RW1_EXTRAW0_SCAN1",
+            "stopped_reason": null,
+            "elapsed_minutes": null,
+            "config_hash": null,
+            "profile": null,
+            "platform": null,
+            "quality_claim_allowed": false,
+            "promotion_allowed": false,
+            "completed_candidates": [],
+            "selection": {
+              "lr": null,
+              "step": null,
+              "validation_loss": null,
+              "validation_loss_step0": null,
+              "manifest_sha256": null,
+              "training_helped_on_validation": null
+            },
+            "quality_gate": {
+              "status": "UC_VOLUME_HOLD_CAPACITY_FENCE_MANAGED0_GRANTS1_RR1_RW1_EXTRAW0_SCAN1",
+              "promotable": null,
+              "failed": [],
+              "metrics": {},
+              "recorded_candidate_replies": null,
+              "recorded_base_replies": null
+            },
+            "data": {
+              "train_rows": null,
+              "test_rows": null,
+              "supervised_tokens": null,
+              "trainable_params": null
+            },
+            "sequence_length": null,
+            "generation_limit": null,
+            "source_integrity": null,
+            "dependency_lock_ok": null
+          }
+        }
+      ],
+      "automatic_monitor": null,
+      "settings": {
+        "job_id": 94471467430765,
+        "commit": "f5046a2690267a97d88bc6f2c6b1797ab006317d",
+        "job_timeout_seconds": 0,
+        "task_timeout_seconds": 0,
+        "a10": false,
+        "cpu_only": true,
+        "task_execution_ms": 11000,
+        "quota_signal": false,
+        "provider_quota_denied": false
+      },
+      "registration": "research-journal"
+    },
+    "reconcile": {
+      "status": "TERMINAL",
+      "run_id": 331094190489110,
+      "executable": false
+    },
+    "flags": {
+      "managed_type_unverified": true,
+      "visible_grants_read": true,
+      "runner_read_volume": true,
+      "runner_write_volume": true,
+      "other_visible_writer": false,
+      "bounded_metadata_scan_complete": true
+    },
+    "visible_bytes_not_exposed": true
+  },
+  "historical_preflight": {
+    "status": "REGISTRATION_VERIFIED",
+    "job_id": 721781345840708,
+    "canonical_digest": "1450a94151f3406e3a1136c38ed7f6a9e92404d70241ee8666f7b5b56fdbb13d",
+    "execution_enabled": true,
+    "capacity": {
+      "required_bytes": 151552,
+      "artifact_bytes": 0,
+      "receipt_run_id": 861318360200954,
+      "bounded_write_read_verified": true,
+      "remote_quota_verified": false
+    }
+  },
+  "inventory": {
+    "visible_active_count": 0,
+    "verified": true,
+    "global_visibility_attested": false
+  },
+  "free_capacity_verified": false,
+  "full_acl_verified": false,
+  "provider_fence_verified": false,
+  "signed_admission": {
+    "source": "d81b3a521de55e14432c23bf6bc8a5ed87d3f070",
+    "tests": "e2e63a3f9502fdad96233628c043afeab0c5d28f",
+    "ci": 50632478376,
+    "conclusion": "success",
+    "deployed": false
+  },
+  "fixture": {
+    "write_commit": "0118746959b0ed4bbf962b8301b104ce2e5842ab",
+    "write_ci": 50632348933,
+    "write_review_digest": "5a5ef6e498ffe2acdf32387890582e67e79943d745ac918ced6a6f10d2b04bb1",
+    "restore_commit": "5b80d22860a289732fd05c76f0afee3244cf7e06",
+    "restore_ci": 50632350486,
+    "restore_review_digest": "8caf8b9f289fd9ed9a2f03123718b164c8b059ec59c8be35cead16826d88308d",
+    "owner_exception_pending": true,
+    "submitted": false
+  },
+  "original_checkpoint_changes": 0,
+  "candidate_writes": 0,
+  "optimizer_steps": 0
+}
