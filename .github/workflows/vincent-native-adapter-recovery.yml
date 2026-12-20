@@ -5,6 +5,8 @@ on:
     paths:
       - 'notebooks/research/cpu_native_adapter_cycle.py'
       - 'tests/test_native_adapter_recovery.py'
+      - 'tests/test_native_custody_diagnostic.py'
+      - 'notebooks/research/cpu_native_adapter_custody_diagnostic.py'
       - '.github/workflows/vincent-native-adapter-recovery.yml'
 permissions:
   contents: read
@@ -25,4 +27,6 @@ jobs:
       - name: Verify deployment isolation
         run: python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
       - name: Pure orchestration contracts
-        run: python -m unittest discover -s tests -p test_native_adapter_recovery.py -v
+        run: |
+          python -m unittest discover -s tests -p test_native_adapter_recovery.py -v
+          python -m unittest discover -s tests -p test_native_custody_diagnostic.py -v
