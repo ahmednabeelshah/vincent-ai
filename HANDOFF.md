@@ -836,3 +836,27 @@ Canonical private custody metadata remains in `ahmednabeelshah/vincent-checkpoin
 ### Reproducible resume
 
 Read the current `AGENTS.md` and `HANDOFF.md`; verify the current branch head; retrieve the exact immutable dataset/checkpoint/task/tokenizer/runner/evaluator pins; obtain two independent signed dataset admissions, provisioned trust roots, independent evaluator and private custody/restore receipts; obtain owner-signed A0–A4 manifests; then review the exact immutable source and require a fresh `research-cpu-v1` PREPARE=READY before a separately authorized submission. Keep GPU, paid compute, main merge, production, Qwen Studio and Rupaiyya paths untouched.
+## Final research completion and historical receipt reconciliation — 2026-12-20
+
+### Exact branch and CI reconciliation
+- Current branch HEAD: `b6b2a56b63b5d21e06feb9b0366c5ab33a9f67f3` (the supplied recovery anchor).
+- Comparing `162b61e687460d96e9137475b7e8c02413beddd2` to this HEAD yields 11 commits and only four changed paths: `AGENTS.md`, `HANDOFF.md`, `docs/research_intelligence/ACTUAL_NATIVE_BASELINE_RECEIPT_20261220.json`, and `docs/research_intelligence/DATABRICKS_CPU_CAMPAIGN_REQUEST_TEMPLATE.json`. No implementation source or notebook changed after the reviewed source.
+- Reviewed-research CI `50586128608` and V3.1 CPU-contract CI `50586128614` both passed on `162b61e687460d96e9137475b7e8c02413beddd2`. The CPU contract job included 1 source-pin test, 50 V3.1 tests, 3 overlay tests, 3 global-width tests and 6 trust-registry tests (63 total), with CPU-only PyTorch `2.6.0+cpu`. These are engineering and admission contracts, not model-intelligence measurements. The later documentation-only HEAD has no separate workflow run.
+
+### Historical model experiment findings (do not repeat)
+- **V9 retention:** Databricks run `1053047541403595`, 256 steps. The 176-task historical panel scored V9 10/176 versus V7 12/176; 6 wins and 8 regressions versus V7. Quality acceptance=false. The auxiliary 57-row CE moved 1.556735 to 1.543547, but this did not satisfy acceptance. Exact-prompt transfer diagnostics were 0/24 for the listed domains.
+- **V9B recovery:** Databricks run `751481939634951`, 256 steps; checkpoint reload exact and parent parity preserved (27 banks/56 blocks). V9B scored 12/176, equal to V7; quality acceptance=false. Its 57-row auxiliary CE moved 1.607375 to 1.600540, but this is not an independent coding/retention evaluation. Exact-prompt transfer diagnostics were 0/24. No additional blocks or full-fusion change were produced.
+- **V10:** training continuation run `486702915634907` completed 1,024 steps and exact reload, but quality acceptance=false and promotion=false. Evaluation run `24405354338342` paused after 267 records at `ablate-blocks-0004`; full evaluation=false. Retry `899729965343348` terminated TIMEDOUT with GPU quota denied and zero execution; do not retry. Functional run `590629722249448` timed out without a terminal quality report. These are historical A10G runs predating the current no-GPU execution boundary; no new GPU work was started.
+- **V11:** no V11-named file/receipt and no V11 reference was found in the current branch's HANDOFF, migration report or main final report. Status is unverified/not recovered, not a presumed pass or failure.
+- **Current actual-model baseline:** run `915824078986314` verified read-only private checkpoint load and integrity: 617,426,443 semantic coefficients, 27 banks, 56 blocks; optimizer steps=0; remote_bytes_written=0; parent_unchanged=true. Its 5/84 internal task exact matches are not a coding benchmark.
+
+### Admission and authorization state
+- Dataset audit: 0/29 admitted; all 29 quarantined. Source revisions, signed usage-rights reviews, provenance signatures, integrity/deduplication/contamination/privacy/security reviews and reviewer approvals are absent.
+- A0–A4 manifests remain `TEMPLATE_HOLD`; Databricks approved-plan registry is empty. Scoped CPU PREPARE=READY is only source/resource admission and is not execution authorization. Workspace/global visibility and standing-policy attestations remain incomplete.
+- Immutable private release metadata identifies six assets / 872,249,716 bytes. Prior Databricks readback is evidenced; current-session Library ZIP recovery was unavailable, so no fresh binary hash check was performed. Independent external checkpoint custody/CAS, evaluator and disaster-recovery attestations remain absent.
+- No baseline-vs-candidate independent coding/debugging/reasoning/retention comparison exists. No intelligence improvement, candidate qualification or promotion is claimed. Preserve the negative V9/V9B/V10 results and do not repeat completed runs.
+
+### Current coordinator actions
+- No new Databricks job or compute submission; no checkpoint mutation; no main merge, deploy, production change or Rupaiyya operation.
+- Machine-readable receipt: `docs/research_intelligence/receipts/final-reconciliation-20261220.json`.
+- Resume only after immutable source/dataset/checkpoint/task/tokenizer/runner/evaluator pins, independent signed dataset admissions, trusted owner/evaluator roots, isolated evaluator, independent custody/restore evidence, owner-signed exact-stage A0–A4 manifests, and a fresh scoped CPU PREPARE=READY are in place.
