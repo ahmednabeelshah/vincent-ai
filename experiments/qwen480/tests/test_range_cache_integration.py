@@ -22,14 +22,17 @@ class CacheIntegration(unittest.TestCase):
     def test_repeat_logits_and_fresh_integrity(self):
         self.check_mode("repeat")
 
-    def check_mode(self, admission):
+    def test_shared_ram_logits_and_fresh_integrity(self):
+        self.check_mode("shared-only", disk_budget=0, ram_budget=1 << 20)
+
+    def check_mode(self, admission, disk_budget=1 << 20, ram_budget=0):
         with tempfile.TemporaryDirectory() as d, torch.no_grad():
             model = build_tiny(d, seed=27, shard="20KB")
             with open(os.path.join(d, "model.safetensors.index.json")) as f:
                 wm = json.load(f)["weight_map"]
             srv, base, handler = serve(d)
             clients = [RangeClient(base, "tiny/test", "a" * 40) for _ in range(2)]
-            cache = RangeCache(clients[1], d, 1 << 20, reserve=0, admission=admission)
+            cache = RangeCache(clients[1], d, disk_budget, reserve=0, admission=admission, ram_budget=ram_budget)
             stores = [TensorStore(c, wm, cache_bytes=1 << 20, workers=4) for c in [clients[0], cache]]
             try:
                 engines = [StreamingModel(Cfg(TINY), s, window=2) for s in stores]
@@ -44,6 +47,10 @@ class CacheIntegration(unittest.TestCase):
                     pos += len(ids)
                     ids = [int(logits[0].argmax())]
                 self.assertGreater(cache.saved_bytes, 0)
+                if ram_budget:
+                    self.assertGreater(cache.ram_hits, 0)
+                    self.assertEqual(cache.bytes_written, 0)
+                    self.assertLessEqual(cache.ram_used, ram_budget)
                 self.assertLess(clients[1].acct.snapshot()["bytes"], clients[0].acct.snapshot()["bytes"])
                 for a, b in zip(*kvs):
                     self.assertTrue(torch.equal(a["k"], b["k"]))
