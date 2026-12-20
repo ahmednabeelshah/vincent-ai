@@ -169,29 +169,16 @@ No administrator action is requested for Supabase. The only connected project is
 
 ### Ed25519 fallback if Cloudflare role separation cannot be established
 
-Use a separate private GitHub authority repository, not Vincent. Require protected default branch, CODEOWNERS for signer workflow and trust policy, two independent environment approvers, owner/evaluator environment-scoped secrets, no PR secret exposure, no self-approval, short-lived provider leases and append-only replay ledger. GitHub workflow attestations alone are not provider capacity/custody proof. If distinct human approvers and provider key custody cannot be established, keep the signer unavailable.
+A GitHub Actions authority is free only if the authority repository is **public**. GitHub Free exposes environments, environment secrets and required-reviewer protection for public repositories; private/internal repositories require Pro, Team or Enterprise for those environment features. Do not upgrade or use a private-repository workaround. If public workflow source is unacceptable, stop and use the Cloudflare separated-admin design or keep signing unavailable.
 
-## E. Dataset admission — per-item owner packet
+For the free public-repository fallback, the administrator must:
 
-Keep all 29 entries quarantined. For each immutable dataset revision and intended phase/split, require:
-- upstream dataset/source list and source revisions;
-- exact license/terms text for every source component, teacher/model terms, commercial training permission, redistribution and derivative-work conditions;
-- itemized attribution/share-alike/noncommercial obligations and row-level license mapping;
-- data subject/privacy/security review, provenance and integrity hashes;
-- deduplication and contamination check against protected evaluation material;
-- suitability and split/retention decision;
-- independent owner signature and evaluator signature under distinct Ed25519 keys.
+1. Create a separate public repository named `vincent-authority`; do not host authority workflows in the Vincent application repository.
+2. Protect `main`: require pull requests, at least one independent review, CODEOWNERS approval for workflow/trust files, restrict direct pushes, and require CI checks. Limit repository write/admin roles to the authority custodians.
+3. Create a `provider-signing` environment. Add required reviewers (security admin distinct from the workflow initiator), enable **Prevent self-review**, restrict deployment branches to protected `main`, and disable administrator bypass of protection rules.
+4. Store only the provider signer PKCS#8 key as an environment secret named `VINCENT_PROVIDER_ED25519_PKCS8_B64`; do not use repository-wide secrets. The workflow may access it only after environment approval. Owner and evaluator private keys remain with their respective principals; only their public keys are stored in the trust registry.
+5. Workflow triggers must be limited to protected-branch pushes or explicitly approved dispatches. Never expose secrets to pull-request workflows, forks, issue comments, artifacts or logs. Use pinned actions, `permissions: contents: read` by default, and grant only the minimum write permission needed to publish a signed receipt.
+6. Keep owner and evaluator cryptographic signatures mandatory. GitHub environment approval is an additional deployment gate, not a substitute for either signature or the provider-side capacity attestation.
+7. Test self-approval rejection, unauthorized branch rejection, fork/PR secret isolation, key rotation/revocation and replay rejection before accepting any signed receipt.
 
-Public card license labels alone are insufficient for mixed-source or model-generated reasoning traces. The current card-level evidence does not support admission. No data download or training is authorized by this runbook.
-
-## F. Native adaptation release gate
-
-Only after B, C and D are independently evidenced, at least one E packet is admitted, and the owner signs a bounded immutable plan may the native CPU route be prepared. Require an independent evaluator and exact checkpoint restore/readback of model topology, parent, optimizer moments/clocks, RNG and manifest before any training. Current approved-plan registry is empty. Until all gates pass, do not run an optimizer step, write candidate/checkpoint state, promote, or enable autonomous scheduling.
-
-
-## Official Databricks references
-
-- [Manage files in Unity Catalog volumes](https://docs.databricks.com/aws/en/volumes/volume-files) — Catalog Explorer deletion, Files API and SDK methods.
-- [Databricks SDK for Python](https://docs.databricks.com/aws/en/dev-tools/sdk-python) — WorkspaceClient.files for Unity Catalog volume operations.
-- [Unity Catalog privileges reference](https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/privileges-reference) — minimum volume privileges.
-- [Delta Lake concurrency control](https://docs.delta.io/concurrency-control/) — optimistic concurrency, validation and commit conflicts.
+Official plan constraints: [GitHub deployment environment availability](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) and [Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage). Standard GitHub-hosted runners for public repositories are free. If any required protection control is not available in the account's current free plan, do not enable the signer.
