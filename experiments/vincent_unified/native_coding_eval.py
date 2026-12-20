@@ -162,14 +162,47 @@ def build_coding_campaign(*, source_commit, parent_checkpoint_sha256,
         "admission": dict(admission),
     }
     manifest_sha = digest(body)
-    admitted = all(admission.values())
     return {
         **body,
         "manifest_sha256": manifest_sha,
-        "status": "ADMISSION_EVIDENCE_COMPLETE" if admitted else "HOLD",
+        "status": "PREPARED",
         "execution_allowed": False,
-        "receipt_review_allowed": admitted,
+        "receipt_review_allowed": False,
         "promotion_allowed": False,
+    }
+
+
+def _manifest_body(manifest):
+    return {
+        key: value for key, value in manifest.items()
+        if key not in {"manifest_sha256", "status", "execution_allowed",
+                       "receipt_review_allowed", "promotion_allowed",
+                       "admission_signature"}
+    }
+
+
+def authorize_coding_campaign(manifest, signature, *, verify_admission):
+    """Verify an external owner/governance signature over the exact pinned campaign."""
+    if (type(manifest) is not dict or manifest.get("schema") != SCHEMA
+            or manifest.get("status") != "PREPARED"
+            or manifest.get("execution_allowed") is not False
+            or manifest.get("receipt_review_allowed") is not False
+            or not all(manifest.get("admission", {}).get(k) is True for k in ADMISSION_FIELDS)
+            or digest(_manifest_body(manifest)) != manifest.get("manifest_sha256")
+            or type(signature) is not str or not signature or len(signature) > 8192
+            or not callable(verify_admission)):
+        raise ValueError("CODING_CAMPAIGN_ADMISSION_HOLD")
+    try:
+        approved = verify_admission(canonical(_manifest_body(manifest)), signature)
+    except Exception:
+        approved = False
+    if approved is not True:
+        raise ValueError("CODING_CAMPAIGN_ADMISSION_SIGNATURE_INVALID")
+    return {
+        **manifest,
+        "status": "ADMISSION_EVIDENCE_COMPLETE",
+        "receipt_review_allowed": True,
+        "admission_signature": signature,
     }
 
 
@@ -212,7 +245,7 @@ def _receipt_payload(wrapper, manifest, task_map, expected_checkpoint,
             or not _int(payload["attempt"], 0, 1000)):
         raise ValueError("CODING_RECEIPT_REPLICATE_INVALID")
     if (not _int(payload["native_forward_passes"], 1)
-            or any(payload[k] != 0 for k in (
+            or any(not _int(payload[k], 0, 0) for k in (
                 "tool_calls", "delegated_model_calls", "agent_orchestration_calls"
             ))):
         raise ValueError("CODING_RECEIPT_NOT_NATIVE_ONLY")
@@ -244,7 +277,7 @@ def _paired_p_value(wins, losses):
 
 
 def score_coding_campaign(manifest, baseline_receipts, candidate_receipts, *,
-                          verify_receipt):
+                          verify_receipt, verify_admission):
     """Validate paired signed native receipts and emit a non-promotable scorecard."""
     try:
         if (type(manifest) is not dict or manifest.get("schema") != SCHEMA
@@ -252,11 +285,18 @@ def score_coding_campaign(manifest, baseline_receipts, candidate_receipts, *,
                 or manifest.get("execution_allowed") is not False
                 or manifest.get("receipt_review_allowed") is not True
                 or not all(manifest.get("admission", {}).get(k) is True for k in ADMISSION_FIELDS)
-                or digest({k: v for k, v in manifest.items()
-                           if k not in {"manifest_sha256", "status", "execution_allowed",
-                                        "receipt_review_allowed", "promotion_allowed"}})
-                   != manifest.get("manifest_sha256")):
+                or digest(_manifest_body(manifest)) != manifest.get("manifest_sha256")
+                or type(manifest.get("admission_signature")) is not str
+                or not callable(verify_admission)):
             return _hold("CODING_CAMPAIGN_ADMISSION_OR_PIN_HOLD")
+        try:
+            approved = verify_admission(
+                canonical(_manifest_body(manifest)), manifest["admission_signature"]
+            )
+        except Exception:
+            approved = False
+        if approved is not True:
+            return _hold("CODING_CAMPAIGN_ADMISSION_SIGNATURE_INVALID")
         if not callable(verify_receipt):
             return _hold("CODING_RECEIPT_VERIFIER_UNAVAILABLE")
         task_map = {row["task_id"]: row for row in manifest["tasks"]}
