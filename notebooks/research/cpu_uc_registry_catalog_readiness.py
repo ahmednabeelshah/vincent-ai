@@ -13,11 +13,19 @@ report = {"actual_model":False,"training_started":False,"optimizer_steps":0,
           "free_capacity_verified":False,"provider_fence_verified":False}
 stage = "SCHEMA"
 try:
-    rows = spark.sql("""SELECT column_name, full_data_type, is_nullable
+    rows = spark.sql("""SELECT column_name, data_type, is_nullable
         FROM workspace.information_schema.columns
         WHERE table_schema = 'default' AND table_name = 'vincent_candidate_root_registry'
         ORDER BY ordinal_position""").collect()
-    cols = [(str(x[0]),str(x[1]).lower(),str(x[2]).upper()=="YES") for x in rows]
+    def normalize_data_type(value):
+        kind = str(value).lower().strip()
+        return {"long":"bigint", "bigint":"bigint"}.get(kind,kind)
+    def normalize_nullable(value):
+        flag = str(value).upper().strip()
+        if flag not in ("YES","NO"):
+            raise ValueError("UNRECOGNIZED_CATALOG_NULLABILITY")
+        return flag=="YES"
+    cols = [(str(x[0]),normalize_data_type(x[1]),normalize_nullable(x[2])) for x in rows]
     report["schema_columns"] = cols
     report["schema_matches"] = cols == FIELDS
     report["names_types_match"] = [(x[0],x[1]) for x in cols] == [(x[0],x[1]) for x in FIELDS]
