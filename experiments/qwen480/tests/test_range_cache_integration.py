@@ -81,10 +81,6 @@ class CacheIntegration(unittest.TestCase):
                 srv.server_close()
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_speculative_block_matches_serial_with_async_tensorstore_prefetch(self):
         with tempfile.TemporaryDirectory() as d, torch.no_grad():
             model = build_tiny(d, seed=44, shard="20KB")
@@ -156,3 +152,6 @@ if __name__ == "__main__":
                     store.pool.shutdown(wait=True)
                 server.shutdown()
                 server.server_close()
+
+if __name__ == "__main__":
+    unittest.main()
