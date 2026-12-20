@@ -9,21 +9,25 @@
   "paid_compute_allowed": false,
   "repository": "ahmednabeelshah/vincent-ai",
   "research_branch": "research/native-adaptive-growth-20261220",
-  "source_commit_sha": "782554a8ddf64b4362e29e8d648c21e564670784",
+  "source_commit_sha": "162b61e687460d96e9137475b7e8c02413beddd2",
   "notebook_sources": {
     "baseline": {
       "path": "notebooks/research/cpu_unified_actual_baseline.py",
-      "git_blob_sha": "616dd220aa89bb303e094bc08444436a9406466c"
+      "git_blob_sha": "50b48a63234c3869688aeafbf73dc7ef7dcd47d0",
+      "sha256": "80bfdae95f4b9de7e0d3516b71bc355eea959c2220f95930180d5ffe4530b8eb",
+      "review_digest": "33c561ea03613a9074c047dbdf79d6592920a30159fa00d32822b6ea66a8e2cd"
     },
     "scoped": {
       "path": "notebooks/research/cpu_unified_actual_scoped.py",
-      "git_blob_sha": "fad8112a57e43691b6c084832e4fbdfcb4b845ca",
+      "git_blob_sha": "0f9f3c9bd6ad388286dcb69e2602970634c6efb4",
       "seed_values": [
         0,
         1,
         2
       ],
-      "seed_count": 3
+      "seed_count": 3,
+      "sha256": "e25e80e58dd004700e474425825aeaa6fac7c3c752726a85f2a04af8e58dce1d",
+      "review_digest": "235546195265f9e77517bb63b65ac74202ccfd9e808a2110e04201cb0f3bc442"
     },
     "synthetic_growth_contracts": {
       "path": "notebooks/research/cpu_adaptive_growth_v3_contracts.py",
@@ -90,7 +94,19 @@
     ],
     "preparation_run_id": 685738115387835,
     "preparation_run_state": "TERMINATED",
-    "preparation_run_result": "CANCELED"
+    "preparation_run_result": "CANCELED",
+    "cpu_prepare": {
+      "status": "HOLD_READINESS",
+      "evidence": "SCOPED_EVIDENCE_VERIFIED",
+      "active": 1,
+      "source_commit_sha": "162b61e687460d96e9137475b7e8c02413beddd2",
+      "path": "notebooks/research/cpu_unified_actual_scoped.py",
+      "ci_run_id": 50586128608,
+      "review_digest": "235546195265f9e77517bb63b65ac74202ccfd9e808a2110e04201cb0f3bc442",
+      "submission_authorized": false
+    },
+    "visible_active_count": 1,
+    "global_visibility_attested": false
   },
   "resource_profile": {
     "execution_class": "CPU_ONLY",
@@ -145,9 +161,14 @@
     "Any receipt, seed pair, source pin, task pin or resource budget is inconsistent."
   ],
   "github_cpu_ci": {
-    "latest_verified_run_id": 50582563251,
-    "source_commit_sha": "9d747a40c5f194f32fffe6f155fc099300619147",
+    "latest_verified_run_id": 50586128608,
+    "source_commit_sha": "162b61e687460d96e9137475b7e8c02413beddd2",
     "result": "SUCCESS",
-    "actual_model_execution_submitted": false
+    "actual_model_execution_submitted": false,
+    "v31_cpu_contract_run_id": 50586128614,
+    "reviewed_research_run_id": 50586128608,
+    "both_runs_head_sha": "162b61e687460d96e9137475b7e8c02413beddd2",
+    "reviewed_research_result": "SUCCESS",
+    "v31_cpu_contract_result": "SUCCESS"
   }
 }

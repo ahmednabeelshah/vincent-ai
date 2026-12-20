@@ -685,3 +685,54 @@ Implementation commit: `5ea2ab604f1648f08e1fba2feb660362dd0471eb` on `research/n
 All affected runs used head SHA `5ea2ab604f1648f08e1fba2feb660362dd0471eb`. The V3.1 workflow uses the pinned CPU-only PyTorch wheel; no GPU, paid compute, Databricks job, private checkpoint load, model training, checkpoint write, production merge or activation occurred.
 
 The correction changes only PCGrad validation/error consistency and static notebook-pin test parsing/coverage. Existing checkpoints, research state, dataset quarantine, Qwen480 assets, and production were not modified.
+
+
+## Native research continuation — custody, dataset and free-CPU gate receipts (2026-12-20)
+
+### Current branch/source and CI
+
+- Branch: `research/native-adaptive-growth-20261220`.
+- Implementation/source HEAD before this documentation-only update: `162b61e687460d96e9137475b7e8c02413beddd2` (“Pin actual scoped to full-inventory CPU runtime”).
+- Scoped notebook: `notebooks/research/cpu_unified_actual_scoped.py`, Git blob `0f9f3c9bd6ad388286dcb69e2602970634c6efb4`, SHA-256 `e25e80e58dd004700e474425825aeaa6fac7c3c752726a85f2a04af8e58dce1d`, exact review digest `235546195265f9e77517bb63b65ac74202ccfd9e808a2110e04201cb0f3bc442`.
+- Baseline notebook: `notebooks/research/cpu_unified_actual_baseline.py`, Git blob `50b48a63234c3869688aeafbf73dc7ef7dcd47d0`, SHA-256 `80bfdae95f4b9de7e0d3516b71bc355eea959c2220f95930180d5ffe4530b8eb`, exact review digest `33c561ea03613a9074c047dbdf79d6592920a30159fa00d32822b6ea66a8e2cd`.
+- Exact-head GitHub push receipts: reviewed-research run `50586128608` SUCCESS; V3.1 CPU-contract run `50586128614` SUCCESS. Both head SHA `162b61e687460d96e9137475b7e8c02413beddd2`. The three previously completed implementation workflows on `5ea2ab6...` remain recorded; no duplicate synthetic or contract run was launched.
+
+### Checkpoint custody
+
+- Private custody repo release metadata: tag `v9b-bea9feceb327-4224272fc253c015191cfbe4`; immutable=true, draft=false, prerelease=true; six assets totaling 872,249,716 bytes.
+- Receipt asset SHA-256 `4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe734990582cc8207`; original checkpoint manifest SHA-256 `bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661`. These are release metadata pins, not local-byte verification.
+- Full recursive Library scan exhausted 1,752 entries and found no `Vincent-V9B-1.zip`, `Vincent-V9B-2.zip`, or `Vincent-V9B-3.zip`. No file IDs were available to materialize. Private release binaries cannot be streamed by the available GitHub connector; no alternate data path was used.
+- Checkpoint permission diagnostic: `scope_verified=true`, `file_access_attempted=false`; capability state `checkpoint_permission_in_token=false`. Run `685738115387835` ended CANCELED; checkpoint-audit task was Jobs-SUCCESS but returned empty metrics/null verdict, and the training task returned `NO_NOTEBOOK_RESULT`. This does not verify checkpoint custody/readback.
+- Historical actual-native inventory run `1000977301944774` remains PASS: 617,426,443 semantic coefficients (=73,586,059 semantic parameters + 543,840,384 semantic buffers), 27 neural banks, 56 expansion blocks and 29 dataset registrations. It recorded zero optimizer steps, parent and RNG unchanged, no candidate and no checkpoint write. The inventory receipt is not a current binary-byte digest or restore drill.
+- Current result: immutable release metadata verified; private checkpoint bytes, digest readback and restore custody NOT VERIFIED in this runtime.
+
+### Dataset and A0–A4 admission
+
+- Workpack blob `31f2ee18601b597c562136a1f512847ce7c685f0`; 29 records, status `ALL_QUARANTINED`, all 29 `QUARANTINED_NOT_REVIEWED`, execution/training/evaluation false. Zero admitted.
+- Rights/license usage scope, provenance, immutable revisions and content digests, schema, deduplication, contamination, privacy/security, training/evaluation suitability, two independent reviewer identities/signatures remain absent.
+- A0–A4 template catalogue blob `14582cd3c3e9c42d663d94e047b7d7e2e0e1e35d`; status `TEMPLATE_HOLD`, execution/training/promotion/GPU/paid flags false. Mandatory gates include signed dataset admission, protected checkpoint custody, external trust registry, owner authorization, independent evaluator, isolated sandbox and free CPU authorization. Approved plan list is empty.
+
+### Free Databricks CPU readiness
+
+- Workload `research-cpu-v1`: CPU, environment v6, paid_compute=false, zero timeout override; route is separate from GPU `research-v1`.
+- Exact-source preparation inputs: commit `162b61e687460d96e9137475b7e8c02413beddd2`, path `notebooks/research/cpu_unified_actual_scoped.py`, CI run `50586128608`, review digest `235546195265f9e77517bb63b65ac74202ccfd9e808a2110e04201cb0f3bc442`.
+- Read-only `vincent_general_cpu_prepare` returned `HOLD_READINESS`, evidence `SCOPED_EVIDENCE_VERIFIED`, `active=1`. No job submission was attempted. The connection probe verified OAuth/secondary run read but also showed visible_active_count=1 and global_visibility_attested=false. Do not infer active run identity or initiate a duplicate. Obtain authorized workspace/controller reconciliation.
+- Generic standing policy is not configured and misses `reviewed`, `cpu_tests_passed`, `runner_acl_verified`, `free_compute_verified`, `legacy_launches_retired`, `inventory_scope_attested`. Capabilities state these generic flags and the dedicated checkpoint-claim do not gate the CPU-specific route; nevertheless, this exact CPU prepare HOLD remains binding. No approved plans exist.
+
+### Preserved actual-model results — no repetition
+
+- Run `815314181418037`: terminal SUCCESS; actual-model CPU train-only, eight optimizer steps, acceptance never opened, zero persistent candidate/checkpoint write, no promotion, generated answers 0/2. No independent coding improvement established.
+- Run `1069911621680495`: terminal SUCCESS; 12-step scoped exploratory follow-up, parent unchanged, no persistent candidate, candidate_eligible=false, scientific_admission=false, synthetic_development_only=true. Both arms had zero exact generated answers before and after; retention exact answers zero before and after; no candidate eligibility/promotion. No coding intelligence or retention gain established.
+- Run `1000977301944774` is the preserved read-only topology/inventory baseline; do not repeat any of these native or synthetic runs.
+
+### Final disposition and blockers
+
+No A0–A4 experiment, independent coding benchmark, independent retention study, checkpoint load/write, candidate creation, promotion, main merge, production mutation, GPU or paid compute occurred in this continuation.
+
+1. **Checkpoint bytes/custody:** release catalog verified, but expected Library parts unavailable and no byte-level hash/restore receipt exists.
+2. **Dataset rights/admission:** 0/29 admitted; independent per-revision rights/provenance/privacy/security/deduplication/contamination/suitability evidence and two signed reviews missing.
+3. **CPU authorization:** exact CPU prepare returned HOLD with active=1; the authorized Databricks owner/controller must reconcile readiness/active state. No alternate route or synthetic authorization.
+4. **Trust/persistent custody/evaluator:** external Ed25519 trust root/owner/evaluator identities, authoritative protected CAS/root registry, lease/fencing/retention/recovery drill, and network-isolated evaluator plus independent receipt signer are unprovisioned.
+5. **A0–A4 signatures:** no approved immutable plans or independent acceptance inventory; all five templates remain HOLD.
+
+Next actions, only after external provisioning: recover and verify exact checkpoint bytes; admit a selected immutable data split through two independent reviewers; provision trust, protected custody and isolated evaluator; reconcile CPU HOLD and obtain a fresh READY; create and sign the exact A0–A4 manifests. Then run bounded CPU-only paired trials with at least three seeds, matched compute/token budgets, separate retention inventory and independent A4 replication. Keep parent immutable and promotion separately disabled.
