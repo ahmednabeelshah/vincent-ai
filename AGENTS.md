@@ -206,3 +206,11 @@ The owner explicitly authorized the bounded four-token BF16 diagnostic in chat o
 - Dataset review extended to OpenThoughts3, NVIDIA OpenMathReasoning, OpenCodeReasoning and Llama Nemotron. Dataset card-level licenses are not treated as row-level clearance. OpenCodeReasoning has per-row source/license fields requiring audit; Llama Nemotron has mixed row licenses and Llama Community License conditions. Status remains 0/29 admitted, no payload downloaded.
 - Latest data review document: `docs/research_intelligence/DATASET_RIGHTS_CONTINUATION_20261220.md`.
 - No free persistent 960 GB Qwen480 storage or provider-attested native candidate capacity has been found. No live storage allocation, identity, key, ACL, custody root, Worker, checkpoint or production state changed.
+
+
+## Practical blocker continuation — 2026-12-21
+- Additive original dataset `vincent-original-arithmetic-v1` created: 360 deterministic, original arithmetic rows, 6 skills, 120 each train/dev/retention, disjoint prompts, provenance and rights metadata. This is a candidate only, not admitted for native training. Existing 29 external dataset candidates remain preserved.
+- Cloudflare read-only inspection: R2 is disabled (API 403/error 10042, enable through Dashboard). Existing SQLite Durable Objects were enumerated but not modified. DO SQLite is suitable for nonce/lease metadata, not checkpoint blobs; free plan account cap 5 GB and SQL BLOB/row cap 8 MB. R2 published free tier is 10 GB-month; native parent + candidate + rollback estimate ~2.617 GB before optimizer/staging/headroom, but actual account free headroom is unknown. Qwen480 ~960.3 GB cannot fit R2 free tier.
+- No live Worker, DO namespace, R2 bucket, key, ACL, identity, checkpoint, production, or training change. Provider integration remains blocked on R2 enablement/headroom and owner public-key fingerprint; existing live Workers are not to be repurposed.
+- Qwen follow-up branch `research/qwen480-streaming-followup-20261221` created from full-cache branch; bounded-prefetch workflow branch filter extended. No model code or weights changed; no Actions run returned for the updated head, so no new test pass or speedup is claimed.
+- No native training submitted; previous 16-step pilot remains terminal. See `docs/research_intelligence/PRACTICAL_BLOCKER_STATUS_20261221.md`.
