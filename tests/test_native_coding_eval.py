@@ -123,7 +123,10 @@ class NativeCodingEvaluation(unittest.TestCase):
         self.assertFalse(manifest["receipt_review_allowed"])
         self.assertEqual(set(manifest["core_languages"]), set(CORE_LANGUAGES))
         self.assertEqual(len(manifest["tasks"]), 16)
-        self.assertNotIn("prompt", str(manifest))
+        self.assertTrue(all(set(row) == {
+            "task_id", "item_sha256", "prompt_sha256", "source_sha256",
+            "language", "task_type", "split"
+        } for row in manifest["tasks"]))
         self.assertEqual(manifest["manifest_sha256"], digest({
             key: value for key, value in manifest.items()
             if key not in {"manifest_sha256", "status", "execution_allowed",
