@@ -39,13 +39,19 @@ def validate_manifest(
         "policy_version", "nonce", "action", "commit", "source_sha256",
         "checkpoint_sha256", "dataset_revisions", "namespace", "object_prefix",
         "max_read_bytes", "max_write_bytes", "deadline_seconds", "expires_at",
-        "policy_epoch", "key_id", "signature",
+        "policy_epoch", "key_id", "signature", "constraints",
     }
     missing = required - set(manifest)
     if missing:
         raise AuthorizationError(f"missing fields: {sorted(missing)}")
     if manifest["action"] not in ACTIONS:
         raise AuthorizationError("unknown action")
+    if not isinstance(manifest["constraints"], Mapping):
+        raise AuthorizationError("constraints must be an object")
+    if any(manifest["constraints"].get(flag) is not False for flag in FORBIDDEN):
+        raise AuthorizationError("forbidden execution constraint enabled or unspecified")
+    if not isinstance(manifest["dataset_revisions"], list):
+        raise AuthorizationError("dataset_revisions must be a pinned list")
     if manifest["commit"] != allowed_commit or len(allowed_commit) != 40:
         raise AuthorizationError("commit is not allowlisted")
     for field_name in ("source_sha256", "checkpoint_sha256"):
