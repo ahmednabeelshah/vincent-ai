@@ -194,6 +194,14 @@ class CodingEngine:
             memory_context = self.memory.recent_context()
             read_files = ["docs/autonomous_coding/AGENT_CONTEXT.md"] if (worktree / "docs/autonomous_coding/AGENT_CONTEXT.md").is_file() else []
             ignore_file = home / "aiderignore"
+            config_file = home / "aider.conf.yml"
+            env_file = home / "aider.env"
+            model_settings_file = home / "model-settings.yml"
+            model_metadata_file = home / "model-metadata.json"
+            config_file.write_text("{}\\n", encoding="utf-8")
+            env_file.write_text("", encoding="utf-8")
+            model_settings_file.write_text("[]\\n", encoding="utf-8")
+            model_metadata_file.write_text("{}\\n", encoding="utf-8")
             ignore_file.write_text(
                 "**/.git/**\nexperiments/qwen480/**\nexperiments/v9b_engine/**\nexperiments/v9b_next/**\n"
                 "experiments/v9b_round5/**\ncheckpoints/**\nmodels/**\nweights/**\n"
@@ -228,6 +236,9 @@ class CodingEngine:
                     raise CodingError("Total coding time budget exhausted.")
                 cmd = ["aider", "--model", self.config.model, "--yes-always", "--no-auto-commits",
                        "--no-show-model-warnings", "--map-tokens", "512", "--aiderignore", str(ignore_file),
+                       "--config", str(config_file), "--env-file", str(env_file),
+                       "--model-settings-file", str(model_settings_file),
+                       "--model-metadata-file", str(model_metadata_file),
                        "--message", prompt]
                 for item in read_files:
                     cmd.extend(["--read", item])
