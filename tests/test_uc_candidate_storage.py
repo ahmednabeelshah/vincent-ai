@@ -77,6 +77,16 @@ class TestUCContract(unittest.TestCase):
     def test_default_isolation_rejected(self):
         self.spark.isolation="WriteSerializable"
         with self.assertRaisesRegex(ValueError,"SERIALIZABLE"): self.reg.get_root()
+    def test_non_delta_or_missing_properties_rejected(self):
+        original=self.spark.sql
+        for detail,reason in [
+            ({"format":"parquet","properties":{"delta.isolationLevel":"Serializable"}},"REQUIRES_DELTA"),
+            ({"format":"delta","properties":None},"REQUIRES_SERIALIZABLE"),
+            ({"format":"delta","properties":{}},"REQUIRES_SERIALIZABLE"),
+        ]:
+            with self.subTest(detail=detail), patch.object(self.spark,"sql",side_effect=lambda sql,args=None: Result([detail]) if sql.startswith("DESCRIBE DETAIL") else original(sql,args)):
+                with self.assertRaisesRegex(ValueError,reason):
+                    self.reg.get_root()
     def test_fence_race(self):
         self.spark.race=True
         self.assertFalse(self.reg.compare_and_swap(None,"f"*64))
