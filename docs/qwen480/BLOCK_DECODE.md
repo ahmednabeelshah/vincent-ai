@@ -14,3 +14,24 @@ Rather than fetch a full active set for each predicted token, evaluate a bounded
 The standalone prototype rejects actual 480B configurations and blocks of more than eight inputs. No production, workflow request, checkpoint or existing forward-path change. Test on synthetic Transformers tiny weights with both eager and SDPA: exact logits and KV versus serial streaming, perfect oracle proposal (not a measured prediction rate), initial and later rejection, continued decoding, EOS, guards. CountingStore measures logical requested tensor bytes, not network throughput. Verify CI before claiming results.
 
 This is not an alternative compute provider. Even an ideal eight-input block with identical active weights and perfectly accepted guesses only amortizes 99 decode tokens over 13 transfers (approximately 69 GB each before the observed cold prefill), or about 49 minutes at the prior effective 363 MB/s. Actual union sizes and rejections can be larger; practical long prompts, compute, scheduling and data custody make this an optimistic scenario, not proof. Full-model quality, actual acceptance and throughput remain unmeasured. Real-weight runs and autonomous controller activation are not admitted by this experiment.
+
+## Adaptive proposal sizing and exact CI receipt — 2026-12-20
+
+Implementation commit [6ad1805d7d4f17c511d60f3ad6033e635ba40cf3](https://github.com/ahmednabeelshah/vincent-ai/commit/6ad1805d7d4f17c511d60f3ad6033e635ba40cf3) adds `AdaptiveBlockSizer` to the synthetic-only module. It consumes `accepted`, `proposed`, and `stopped` from `verify_greedy`: grow by one after a fully accepted block; shrink to the first unaccepted position (not below the minimum) after a rejection; leave sizing unchanged at EOS. It caps at seven guesses plus one pending token (eight model inputs). It is a controller helper only; it is not connected to the actual Qwen480 streaming runner.
+
+GitHub Actions [50570014483](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50570014483) — SUCCESS on the exact commit. Contract job: 12 range-cache tests passed. Parity job: 64 pytest tests and 7 subtests passed. The block regression enumerated input block sizes 1–8 in eager and SDPA and preserved exact logits, KV and prefix state; greedy acceptance/rejection/resume, EOS and guard cases passed.
+
+| Synthetic block inputs | Serial logical bytes | Block logical bytes | Logical read reduction |
+|---:|---:|---:|---:|
+| 1 | 172,224 | 172,224 | 0.00% |
+| 2 | 344,448 | 209,216 | 39.26% |
+| 3 | 516,672 | 233,920 | 54.73% |
+| 4 | 688,896 | 234,048 | 66.03% |
+| 5 | 861,120 | 234,176 | 72.81% |
+| 6 | 1,033,344 | 234,304 | 77.33% |
+| 7 | 1,205,568 | 234,432 | 80.55% |
+| 8 | 1,377,792 | 246,848 | 82.08% |
+
+These are logical tensor reads from a synthetic tiny-model `CountingStore`; they are not HTTP network bytes, measured proposal acceptance, 480B model speed or end-to-end throughput. The all-oracle proposal path is a correctness fixture, not a measured predictor. The machine-readable receipt is `docs/qwen480/receipts/cache-contract-adaptive-50570014483.json`.
+
+The existing streamer's worker pool, coalesced HTTP ranges and next-layer/next-expert prefetch remain intact. The speculative prototype still performs sequential one-token-shaped arithmetic, reads the exact selected expert union once per block, preserves ascending expert accumulation and does not use batched GEMM. No original Qwen stage runner was changed.

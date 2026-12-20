@@ -138,3 +138,9 @@ Verified RAM-only probe and quantitative capacity/activation limitations: see `d
 ## Model-verified block decoding (synthetic only)
 
 See [block decode experiment](../../docs/qwen480/BLOCK_DECODE.md). The standalone draft verification prototype preserves single-token arithmetic and loads each selected expert once per block, rejects real-sized configurations, and is not wired into the actual stage runner. No claims before offline tests complete.
+
+## Adaptive block decoding regression (2026-12-20)
+
+Commit `6ad1805d7d4f17c511d60f3ad6033e635ba40cf3` added an acceptance-driven `AdaptiveBlockSizer` to the synthetic speculative verifier. It grows after a fully accepted block, shrinks to the first unaccepted proposal after rejection, does not tune on EOS, and caps at seven guesses plus one pending input. It is not wired into the 480B streaming stage runner.
+
+Exact CI: [50570014483](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50570014483), SUCCESS; 12 range-cache contract tests and 64 pytest tests / 7 subtests. All input block sizes 1–8 matched serial logits and KV in eager and SDPA. Synthetic logical tensor-read reduction was 39.26%–82.08% for input blocks 2–8; this is not a network-byte or real-model speed claim. The machine-readable receipt is `docs/qwen480/receipts/cache-contract-adaptive-50570014483.json`.

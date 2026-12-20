@@ -40,3 +40,13 @@ python3 -m q480.cadence ../../docs/qwen480/receipts/004b-ten-tokens-sdpa.json --
 The estimator always returns BLOCKED_NO_REALISTIC_CODING_CYCLE_EVIDENCE,
 including when a mathematical scenario fits; it is not an authorization
 service or controller. No production changes.
+
+## Cross-run BF16 reproducibility investigation — 2026-12-20
+
+The two already-consumed layer-31 receipts were re-opened and compared without rerunning or fetching weights:
+- Disk-cache probe [50566334113](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50566334113), uncached B: output SHA-256 `6f89ee938929d58e0b2a1a7c7df725157221aecebf4df0af8e5f9927c9ea059b`; K-cache `65e1988c033fe311d9ebfe0931ece9878988e66e4c6c7ad2c80bc3c8925db2a4`; V-cache `2494efacee865a732e7055cf8304d243370d3fa9e750e9bf28978f0540e78f6b`.
+- Shared-RAM probe [50568129111](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50568129111), uncached B: output SHA-256 `d0bfc825a0861f5b2c313a697d2a9bd1c8ae3f92d46a01a983e8997ff6165ede`; K-cache is exactly the same as above; V-cache `9beb1d398815c78cb5b5741ab6d21ab8916b810e17433efadc4b66e872ecc169`.
+
+**Verified across those receipts:** all 33 used model-tensor names and SHA-256 digests for B match; router-logit digest and selected expert IDs match; K-cache digest matches. **Unresolved:** V-cache and final output digests differ. Both probe requests use the same pinned revision, layer, SDPA mode, worker count, window, and deterministic synthetic input seeds. Neither receipt records a hidden-input digest, V-projection intermediate, CPU model, or numerical backend/dispatch details, so the exact point/cause of divergence is not proven. Candidate areas include the V projection or a downstream value-path operation, but this is not a diagnosis.
+
+Both probes are consumed under their one-run authorization; do not repeat them. The discrepancy remains an explicit reproducibility limitation. Within each run, warm-B and uncached-B outputs and K/V hashes match exactly. The measured RAM-only 15.0% improvement is therefore a within-run paired result only, not evidence of cross-run bitwise determinism.

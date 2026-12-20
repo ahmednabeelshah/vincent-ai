@@ -1,3 +1,27 @@
+# Qwen480 current execution handoff — 2026-12-20 IST
+
+## Latest verified update
+
+Branch `research/qwen480-lossless-cache-20261220`, code commit `6ad1805d7d4f17c511d60f3ad6033e635ba40cf3`.
+
+- User-specified speculative CI `50569461841`: SUCCESS at prior commit `de8552773aa92702af3a02cac3f682d17f32e3ec`. Contract job: 12 cache tests; parity: 48 pytest tests and 7 subtests. Synthetic tiny model only.
+- New adaptive-block commit CI `50570014483`: SUCCESS at exact head `6ad1805d7d4f17c511d60f3ad6033e635ba40cf3`. Contract job 12 tests; parity job 64 pytest tests and 7 subtests. Exact logits and KV for input block sizes 1–8 in eager and SDPA; all-accept, first/later rejection, continued resume, EOS and guards passed.
+- Adaptive sizing helper reads only verified acceptance counts; fully accepted blocks grow by one; rejection shrinks to first unaccepted position with min/max bounds; EOS does not tune. Maximum 7 guesses plus pending input. Prototype only, not integrated into real Qwen480 decode.
+- Synthetic logical tensor bytes: block 1 unchanged; block 2 39.26% saved; block 3 54.73%; block 4 66.03%; block 5 72.81%; block 6 77.33%; block 7 80.55%; block 8 82.08%. This is not HTTP bytes or speed.
+- Current machine-readable receipt: `docs/qwen480/receipts/cache-contract-adaptive-50570014483.json`.
+
+## Real-weight and reproducibility boundary
+
+The full-model baseline is still ~190.3 seconds/token and ~69.08 GB/token at ~363 MB/s; realistic prompt prefill is estimated at at least 44 minutes. No full-model performance measurement after cache/block work exists. Disk-cache layer-31 probe 50566334113 reduced warm B network bytes by ~30.4% but took 13.6% longer than uncached B. Shared-RAM layer-31 probe 50568129111 measured 15.0% lower elapsed time within the paired run (5.2904 s vs 6.2238 s) with exact within-run layer/KV/router/used-weight parity. These are one-layer probes, not Qwen480 end-to-end speed.
+
+Cross-run audit of B confirms all 33 used-weight digests, router-logit digest, selected expert IDs and K-cache SHA match, while V-cache and output SHA differ. The receipts lack hidden-input/V-projection hashes and CPU backend metadata; cause is unresolved. Both real-layer probes are consumed and must not be repeated. No claim of cross-run bitwise determinism.
+
+## Preserved restrictions
+
+Original BF16 model and revision only. No quantization, pruning, alternative model, large repeat download, 100-token run, full model run, GPU, paid compute, Databricks, local heavy compute, native/checkpoint change, Vercel/production deployment, main merge or controller activation. No autonomous controller until realistic 15/30-minute same-precision full-model feasibility is actually evidenced. Native architecture and 617,426,443 semantic-coefficient invariant remain unchanged.
+
+---
+
 ## Qwen480 verified cadence and speculative block research (2026-12-20)
 
 Cadence CI 50568692756 SUCCESS: 42 pytest tests and 7 subtests. OpenRouter free model endpoint list empty at recheck; NVIDIA free endpoint deprecated, HF free inference credits unavailable. No verified full-precision hosted route. Standalone q480.speculative prototype is restricted to tiny configurations: per-token arithmetic, shared layer-weight reuse, actual router expert union, exact greedy verification and rejected KV truncation. See docs/qwen480/BLOCK_DECODE.md. Check the new offline CI before claiming any parity or reuse result. No actual-weight request, no controller integration, no model substitution, main/production/native branch unchanged. Even perfect eight-input reuse on historical bandwidth projects ~49 minutes for 100 generated tokens with the old short prompt; no realistic cadence admission.

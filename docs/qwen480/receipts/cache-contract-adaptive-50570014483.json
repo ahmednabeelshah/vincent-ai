@@ -1,0 +1,114 @@
+{
+  "schema": "qwen480-synthetic-adaptive-block-ci-v1",
+  "github_run_id": 50570014483,
+  "commit": "6ad1805d7d4f17c511d60f3ad6033e635ba40cf3",
+  "branch": "research/qwen480-lossless-cache-20261220",
+  "execution": {
+    "runner": "GitHub-hosted ubuntu-24.04 standard CPU",
+    "cost_usd": 0,
+    "torch": "2.11.0+cpu",
+    "transformers": "4.57.1",
+    "hf_hub_offline": true,
+    "transformers_offline": true
+  },
+  "ci": {
+    "conclusion": "success",
+    "jobs": {
+      "contract": {
+        "conclusion": "success",
+        "tests_passed": 12
+      },
+      "parity": {
+        "conclusion": "success",
+        "pytest_passed": 64,
+        "subtests_passed": 7
+      }
+    }
+  },
+  "workload": {
+    "kind": "synthetic random tiny Transformers Qwen-MoE fixture",
+    "real_qwen480_weights_read": false,
+    "full_model_forward": false,
+    "actual_acceptance_rate_measured": false,
+    "controller_integration": false
+  },
+  "parity": {
+    "attention_modes": [
+      "eager",
+      "sdpa"
+    ],
+    "block_input_sizes": 8,
+    "logits_exact": true,
+    "kv_exact": true,
+    "prefix_kv_immutable": true,
+    "all_acceptance": true,
+    "first_rejection": true,
+    "later_rejection": true,
+    "continued_resume": true,
+    "eos": true,
+    "guards": true
+  },
+  "logical_tensor_bytes": [
+    {
+      "inputs": 1,
+      "serial_bytes": 172224,
+      "block_bytes": 172224,
+      "saved_bytes": 0,
+      "saved_percent": 0
+    },
+    {
+      "inputs": 2,
+      "serial_bytes": 344448,
+      "block_bytes": 209216,
+      "saved_bytes": 135232,
+      "saved_percent": 39.26
+    },
+    {
+      "inputs": 3,
+      "serial_bytes": 516672,
+      "block_bytes": 233920,
+      "saved_bytes": 282752,
+      "saved_percent": 54.73
+    },
+    {
+      "inputs": 4,
+      "serial_bytes": 688896,
+      "block_bytes": 234048,
+      "saved_bytes": 454848,
+      "saved_percent": 66.03
+    },
+    {
+      "inputs": 5,
+      "serial_bytes": 861120,
+      "block_bytes": 234176,
+      "saved_bytes": 626944,
+      "saved_percent": 72.81
+    },
+    {
+      "inputs": 6,
+      "serial_bytes": 1033344,
+      "block_bytes": 234304,
+      "saved_bytes": 799040,
+      "saved_percent": 77.33
+    },
+    {
+      "inputs": 7,
+      "serial_bytes": 1205568,
+      "block_bytes": 234432,
+      "saved_bytes": 971136,
+      "saved_percent": 80.55
+    },
+    {
+      "inputs": 8,
+      "serial_bytes": 1377792,
+      "block_bytes": 246848,
+      "saved_bytes": 1130944,
+      "saved_percent": 82.08
+    }
+  ],
+  "adaptive_sizer": {
+    "policy": "increase proposal count by one after a fully accepted block; shrink to first unaccepted position after rejection subject to min/max bounds; do not tune on EOS; max proposals 7 plus one pending token, max inputs 8",
+    "measured_acceptance_rate": false
+  },
+  "scope_note": "Logical tensor bytes counted by a synthetic tiny-model CountingStore. Not HTTP network bytes, real Qwen480 weight reads, end-to-end latency or full-model performance."
+}
