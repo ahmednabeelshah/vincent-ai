@@ -29,6 +29,9 @@ jobs:
       - name: Cache contract
         working-directory: experiments/qwen480
         run: python3 -m unittest discover -s tests -p test_range_cache.py -v
+      - name: Qwen-to-Vincent handoff contract
+        working-directory: experiments/qwen480
+        run: python3 -m unittest discover -s tests -p test_integration_contracts.py -v
   parity:
     needs: contract
     runs-on: ubuntu-24.04
