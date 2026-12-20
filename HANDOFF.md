@@ -1049,3 +1049,8 @@ No native training was resumed. Mandatory conditions remain unsatisfied: verifie
 - Added docs/research_intelligence/DATASET_OWNER_ADMISSION_PACKET_20261220.md with seven candidate-specific evidence checklists and mandatory owner/evaluator signature fields.
 - Candidate shortlist remains preparation-only: no immutable revision has been fully rights-cleared, no dataset admitted, no payload downloaded, no loader unquarantined.
 - 29/29 public card/README checks complete; 0/29 admitted.
+
+
+## Durable Object free-plan compatibility clarification
+
+Workers Free permits only SQLite-backed Durable Objects. The existing VincentGpuJournal namespace's storage backend was not established, so do not assume it is Free-compatible or reuse it. The proposed new CAS authority must be a dedicated SQLite-backed DO class with a new namespace/binding. Free SQLite DO limits: 5 GB total account storage, 10 GB per object, and 8 MB combined key/value or SQL row size. See the exact manual actions and guardrails in docs/research_intelligence/ADMIN_ACTIONS_20261220.md.
