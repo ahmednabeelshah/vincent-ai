@@ -1,0 +1,71 @@
+{
+  "source": "owner SQL screenshots, 2026-12-20 IST",
+  "registry": "workspace.default.vincent_candidate_root_registry",
+  "table_exists": true,
+  "isolation": "Serializable",
+  "columns": [
+    [
+      "campaign",
+      "STRING",
+      "NO"
+    ],
+    [
+      "root_sha",
+      "STRING",
+      "YES"
+    ],
+    [
+      "fence",
+      "LONG",
+      "NO"
+    ],
+    [
+      "owner_run",
+      "STRING",
+      "NO"
+    ],
+    [
+      "revision",
+      "LONG",
+      "NO"
+    ],
+    [
+      "remaining_bytes",
+      "LONG",
+      "NO"
+    ],
+    [
+      "pending_ticket",
+      "STRING",
+      "YES"
+    ],
+    [
+      "expires_at",
+      "TIMESTAMP",
+      "NO"
+    ]
+  ],
+  "equivalence": "LONG and BIGINT denote 64-bit integral type; strict original required nullability preserved.",
+  "provider_root_seeded": false,
+  "actual_candidate_persistence": false,
+  "previous_schema_diagnostic_run": 157532568952399,
+  "previous_schema_status": "UC_REGISTRY_READINESS_HOLD_SCHEMA",
+  "admission_gate_observed": "HOLD_READINESS",
+  "deployed_gate_read_only_review": {
+    "requires": [
+      "SCOPED_EVIDENCE_VERIFIED",
+      "runner_verified",
+      "volume_read_write_verified",
+      "general_executor_oauth_verified",
+      "visible_active_count_zero",
+      "both_registries_idle"
+    ],
+    "failed_predicate_not_exposed": true
+  },
+  "reconcile_observation": "Execution not authorized or not provisioned",
+  "read_only_diagnostic_repair": {
+    "sha": "46d8073c48ad22fc9a2584d8b877028c97deb5f8",
+    "source": "c49cd44f26f3dc94d94649b5d7e222f4de5fc129097a6c5fd191bfadf33c7060",
+    "path": "notebooks/research/cpu_uc_registry_catalog_readiness.py"
+  }
+}
