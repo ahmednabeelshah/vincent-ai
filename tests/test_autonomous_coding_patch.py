@@ -57,7 +57,7 @@ def test_direct_patch_engine_corrects_test_failure_with_full_context(tmp_path, m
     assert "Fix add so it returns the sum" in prompts[1]
     assert "PREVIOUS CHANGES" in prompts[1]
     assert "ACTUAL INDEPENDENT TEST FAILURE" in prompts[1]
-    assert "AssertionError" in prompts[1]
+    assert "assert 2 == 5" in prompts[1]
 
 
 def test_pocketpal_provider_uses_local_openai_compatible_endpoint(monkeypatch):
