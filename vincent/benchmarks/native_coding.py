@@ -110,7 +110,7 @@ def build_campaign_manifest(
     if not isinstance(budget, dict) or set(budget) != BUDGET_FIELDS:
         raise ValueError("INVALID_CAMPAIGN_BUDGET")
     if (
-        type(budget["attempts_per_task"]) is not int or not 1 <= budget["attempts_per_task"] <= 10
+        type(budget["attempts_per_task"]) is not int or not 3 <= budget["attempts_per_task"] <= 10
         or any(not _positive_int(budget[k]) for k in (
             "max_prompt_tokens", "max_completion_tokens", "max_cpu_ms", "max_memory_bytes"
         ))
@@ -331,6 +331,10 @@ def score_campaign_receipts(manifest, receipts, *, verify_receipt, verify_runner
     if set(indexed) != expected:
         raise ValueError("EXECUTION_RECEIPT_COVERAGE_INCOMPLETE")
     for task_id in eval_tasks:
+        for arm in ARMS:
+            seeds = [indexed[(task_id, arm, attempt)]["seed"] for attempt in range(attempts)]
+            if len(set(seeds)) != attempts:
+                raise ValueError("NON_DISTINCT_SEED_REPLICATES")
         for attempt in range(attempts):
             if indexed[(task_id, "baseline", attempt)]["seed"] != indexed[(task_id, "candidate", attempt)]["seed"]:
                 raise ValueError("PAIRED_SEED_MISMATCH")
@@ -363,9 +367,12 @@ def score_campaign_receipts(manifest, receipts, *, verify_receipt, verify_runner
     cpu_ms = {arm: sum(r["cpu_ms"] for r in normalized if r["arm"] == arm) for arm in ARMS}
     output_tokens = {arm: sum(r["completion_tokens"] for r in normalized if r["arm"] == arm) for arm in ARMS}
     tolerance = manifest["budget"]["compute_tolerance_bp"]
-    matched_compute = prompt_tokens["baseline"] == prompt_tokens["candidate"] and (
-        abs(cpu_ms["baseline"] - cpu_ms["candidate"]) * 10000
-        <= max(cpu_ms["baseline"], cpu_ms["candidate"]) * tolerance
+    matched_compute = (
+        prompt_tokens["baseline"] == prompt_tokens["candidate"]
+        and abs(output_tokens["baseline"] - output_tokens["candidate"]) * 10000
+            <= max(output_tokens["baseline"], output_tokens["candidate"]) * tolerance
+        and abs(cpu_ms["baseline"] - cpu_ms["candidate"]) * 10000
+            <= max(cpu_ms["baseline"], cpu_ms["candidate"]) * tolerance
     )
     passed = sum(r["functional_pass"] for r in primary)
     reasoning = [r for r in primary if eval_tasks[r["task_id"]]["task_type"] in (
@@ -377,8 +384,12 @@ def score_campaign_receipts(manifest, receipts, *, verify_receipt, verify_runner
     }
     passed_cpu = sum(r["cpu_ms"] for r in primary if r["functional_pass"])
     passed_tokens = sum(r["completion_tokens"] for r in primary if r["functional_pass"])
+    candidate_security_findings = sum(r["security_critical_findings"] for r in primary)
     ready = manifest["execution_allowed"] is True and manifest["admission_verified"] is True
-    decision = "REVIEW_ONLY" if ready and native_only and matched_compute else "HOLD"
+    decision = (
+        "REVIEW_ONLY" if ready and native_only and matched_compute
+        and regressions == 0 and candidate_security_findings == 0 else "HOLD"
+    )
     return {
         "schema": "vincent-native-coding-scorecard-v1",
         "campaign_manifest_sha256": manifest["manifest_sha256"],
@@ -401,7 +412,7 @@ def score_campaign_receipts(manifest, receipts, *, verify_receipt, verify_runner
             "regressions_vs_baseline": regressions,
         },
         "security": {
-            "candidate_critical_findings": sum(r["security_critical_findings"] for r in primary),
+            "candidate_critical_findings": candidate_security_findings,
         },
         "resource_efficiency": {
             "prompt_tokens": prompt_tokens,
