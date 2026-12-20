@@ -1042,3 +1042,10 @@ No native training was resumed. Mandatory conditions remain unsatisfied: verifie
 - Supabase Rupaiyya is unrelated and untouched. No Vincent data or key stored there.
 - Dataset public-card/README checks complete: 29/29 located and reviewed; 0/29 admitted. Manusagents v2 is mixed-per-source with NC/unspecified components; attentionAllYouNeed Vibe-Coding and TeichAI OpenR1-Math derivative have no usable dataset license grant. No payloads downloaded.
 - Exact consolidated manual steps are in docs/research_intelligence/ADMIN_ACTIONS_20261220.md. Native adaptation remains blocked on private capacity, one proven CAS authority, independent owner/evaluator/provider signatures, dataset admission and independent evaluation.
+
+
+## Dataset owner-admission preparation — 2026-12-20
+
+- Added docs/research_intelligence/DATASET_OWNER_ADMISSION_PACKET_20261220.md with seven candidate-specific evidence checklists and mandatory owner/evaluator signature fields.
+- Candidate shortlist remains preparation-only: no immutable revision has been fully rights-cleared, no dataset admitted, no payload downloaded, no loader unquarantined.
+- 29/29 public card/README checks complete; 0/29 admitted.
