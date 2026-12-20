@@ -27,3 +27,8 @@ The free Databricks CPU workload exists, but training is not ready: no approved 
 ## Sources and limits
 
 Prior resource review: GitHub Actions billing/cache, Google Cloud Storage pricing and RunPod storage overview (links in `docs/qwen480/INFRASTRUCTURE_LIMITS.md`). This decision does not claim that the list of providers is exhaustive. It records that no supported free 1 TB allocation satisfying the stated constraints has been verified.
+
+
+## Native V9B checkpoint distinction
+
+The native V9B private release is materially smaller than Qwen480: six assets totaling 872,249,716 bytes (~872 MB). A prior Databricks CPU read-only baseline successfully read and hash-verified the 16-entry private-volume checkpoint inventory. That is evidence that the existing parent is accessible, not evidence that the volume has enough remaining capacity for a candidate generation plus optimizer/RNG state, staging, rollback and retention. No provider-side allocation statement or remaining-byte quota is available in the connected tools. Therefore native candidate writes remain on HOLD even though the parent read succeeded.
