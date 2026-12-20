@@ -320,3 +320,49 @@ This validates the original native model inventory and read-only compatibility d
 - Qwen480 independent branch: `research/qwen480-lossless-cache-20261220@178837c2ffce44c0fc151dea6490acdb735bc2da`.
 - V2 CI: `50574492860`; reviewed CI: `50574492863`.
 - Actual-model diagnostic to reuse as evidence, never re-execute: `1000977301944774`.
+
+
+## V3 implementation state — 2026-12-20
+
+### Current branch and commits
+
+- Branch: `research/native-adaptive-growth-20261220`.
+- Recovered V2 commit: `eaef0bb276a2282aef714d3b4db7bec1464c2ea5`.
+- V2 native growth contract CI: `50574492860` SUCCESS; reviewed workflow `50574492863` SUCCESS.
+- V3 global-width source commit: `e234630c838da6f4380b39c68970c8bb693fdd0e`.
+- V3 inventory/import correction + trust/contract suite: `e9c64882eb01903a658bcddd27c0c05fc705ff68`.
+- Current growth CI: `50577222311` (in progress at this handoff update); reviewed research CI: `50577222336` (queued).
+- Intermediate V3 CI `50576832062` failed at the contract run after the first commit; the import path defect was corrected in `e9c6488`. Treat only terminal current-head CI as validation.
+
+### V3 implemented engineering
+
+- New `vincent/neural_fusion/vincent_native/global_width.py`: repeatable whole-head width segments, old-parameter identity preservation, zero old-output/new-input blocks, segment-local RMSNorm, extended embedding/QKV/KV/O/router/peer/final-norm/LM-head paths, exact graph-derived added-parameter costing, and a forward parity receipt.
+- `VincentNativeLM` reconstructs expanded hidden segments from config manifests and deterministic seeds. Expanded peer blocks are rebuilt at base width, extended, then loaded into the same strict state dictionary.
+- Unified engine has a global_width architecture operator and migrates old StreamAdam moments/clocks to a new optimizer graph without resetting them. It retains checkpoint-semantic parameter/persistent counts separately from the dequantized optimizer's live parameter count.
+- `trust_registry.py` adds root-signed registry verification, distinct owner/evaluator Ed25519 roles, expiry/revocation/version rotation, canonical evidence binding, external receipt-checker callback and durable SQLite nonce replay protection. No signing keys or external registry are provisioned.
+- CPU-only GitHub Actions now includes synthetic global-width and trust-registry test modules.
+
+### Explicit engineering limits
+
+- Global width supports the native graph only when V2 root-attached overlays/residual hooks are absent. It rejects overlay composition before mutation. An optional native unified-memory component must implement its own hidden-segment extension interface or the path rejects it.
+- Checkpoint reconstruction and parameter/moment migration are contract targets; actual private 617,426,443-coefficient checkpoint reconstruction, expansion and training have not yet been run.
+- The 27-bank/56-block tests are synthetic fixtures, not the actual base checkpoint.
+- The global-width helper tests parity on a supplied probe; it is not a substitute for independent held-out coding/reasoning/retention panels or matched training budgets.
+- The trust adapter needs a separately operated root public key, versioned registry and authoritative receipt/custody/replay service. Local test fixtures are not production attestations.
+- The existing autonomous supervisor journals development work, but multi-cycle actual training/promotion/rollback is not operational without protected POSIX/CAS/lease custody and approved datasets.
+
+### External blockers remain active
+
+- Workspace-owner/admin must attest global principal/ACL visibility, exact inventory scope, runner ACL, free-compute authorization and legacy-launch retirement. Latest Databricks global readiness remains HOLD; no MCP writer exists for these owner attestations.
+- All 29 dataset registrations remain pending/unapproved; there are zero eligible dataset-backed A0–A4 experiments.
+- Protected external trust roots and evidence custody/replay service are absent.
+- Do not repeat Databricks diagnostic `1000977301944774`; it is the existing read-only native inventory receipt only.
+- No GPU, paid compute, local heavy computation, Qwen480 interference, main merge or production activation.
+
+### Next validation order
+
+1. Resolve the current GitHub run `50577222311` terminal status and fix genuine failures on this branch.
+2. Require exact current-head CI SUCCESS for the new synthetic global-width, checkpoint reload, optimizer-state and trust-registry tests.
+3. Reconcile any test-reported parameter inventory mismatch before claiming formula correctness.
+4. Keep actual-native work blocked until workspace-owner standing policy, runner/free CPU ACL, dataset admission, external trust roots and protected checkpoint custody are independently established.
+5. When and only when all external gates are satisfied, use an independently approved disposable checkpoint candidate; retain the immutable 617,426,443 parent and all 27 banks/56 blocks.

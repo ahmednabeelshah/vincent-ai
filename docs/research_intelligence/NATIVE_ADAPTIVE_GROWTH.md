@@ -88,3 +88,36 @@ Version 2 plan: `architecture` contains measured width, heads, layers, parameter
 Global d_model resizing and replacement of the original peer routing graph require a separate reviewed function-preserving checkpoint migration (RMS normalization, latent attention shapes, peer bridges, LM head, optimizer layout). Do not imply they are implemented by narrower feed-forward/channel growth. Do not remove genuine data, quota, custody, lease, owner or independent acceptance gates. No production controller deployment or scheduler activation is made.
 
 Version 2 public CI checks the four policy paths, count/resource gating, signed future parent binding, two-signature trust checks, actual NativeResearch follow-up planning, and synthetic 27-bank/56-block graph parity, isolated training scope and scoped checkpoint/optimizer reload for each operator. CI pending for the successor commit. Synthetic tests establish engineering behavior only, not actual-model learning or verified growth.
+
+
+## Version 3 — global hidden-width migration and external trust adapter (2026-12-20)
+
+V3 adds two implementation commits on `research/native-adaptive-growth-20261220`: `e234630c838da6f4380b39c68970c8bb693fdd0e` and `e9c64882eb01903a658bcddd27c0c05fc705ff68`. The latter corrects the Unified engine import/inventory integration, adds synthetic repeat-expansion/strict-reload/optimizer-migration coverage, and adds a durable external trust verifier. Exact current-head growth CI is [50577222311](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50577222311); it was still in progress when this section was written. The first V3 contract run [50576832062](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50576832062) failed on the initial module import and is superseded by the correction commit, not hidden.
+
+### Global width mechanism
+
+The new native `global_width` operator appends whole attention heads while retaining the existing per-head dimension. It creates append-only parameter segments for token embeddings; Q/K/V/O attention pathways; attention and feed-forward normalization; peer in/out bridges and branch norms; router inputs; final normalization; and LM-head inputs. Legacy parameters keep their names, shapes, values and object identities. New-input blocks into old output rows start at zero; new output rows are trainable. RMSNorm is evaluated independently per original/new hidden segment so the original RMS denominator is preserved. RoPE caches and per-head normalization dimensions remain unchanged because head dimension is held constant.
+
+Before it returns a receipt, the disposable CPU FP32 graph must match pre-expansion logits, the original hidden prefix, auxiliary loss and routing weights within the configured tolerances. Parameter cost is computed from live layer/head/peer/router dimensions, rather than a fixed 617M parent constant. The checkpoint manifest stores hidden segment sizes and deterministic seeds; `VincentNativeLM` reconstructs those segments, expanded peer blocks are rebuilt at their base width and extended, then a strict state-dict load is required. The Unified path rebuilds its paged Adam optimizer and migrates old moment tensors and clocks to their unchanged parent parameters; only the new parameters are selected for adaptive training.
+
+Global expansion explicitly rejects root-level V2 overlay/residual modules and LM-head pre-hooks rather than silently producing incompatible callback dimensions. Optional unified-memory blocks require an explicit extension method. Combined V2-overlay-plus-global-width composition is therefore still unsupported.
+
+### Trust and authorization
+
+`experiments/vincent_unified/trust_registry.py` verifies an externally root-signed versioned registry of Ed25519 owner/evaluator public keys. It checks distinct roles, canonical evidence bytes, signature domains/nonces, key validity/expiry/revocation, monotonic registry version, and a protected external receipt callback. Accepted nonces are committed atomically to an owner-only SQLite ledger with FULL synchronous durability. Registry rotation and revocation are represented by a new root-signed registry version. No private keys, signing APIs, production trust root or substitute approvals are created in this repository. The external root, registry service and receipt/custody verifier are still not provisioned.
+
+### What has and has not been validated
+
+The new automated tests use synthetic native fixtures for repeated expansion, preservation of the 27-bank/56-block topology, exact added-parameter inventory, checkpoint reconstruction, optimizer moment/clock migration, fail-closed overlay composition, Ed25519 dual-role verification, registry rotation/revocation and nonce replay. These are engineering contract tests only. They do not use actual 617M private weights, approved data, training, independent acceptance panels or held-out coding/reasoning/retention measurements.
+
+The known base inventory remains 617,426,443 semantic coefficients, 27 banks and 56 blocks from the already-completed read-only diagnostic `1000977301944774`. No actual model was expanded or trained by V3, so no before/after native parameter inventory or intelligence gain is claimed. The diagnostic must not be repeated.
+
+### Remaining external gates
+
+- Workspace-level Databricks visibility/standing policy, ACL/runner identity, inventory scope and free-compute attestations are still HOLD; the available MCP has no workspace-owner attestation writer.
+- All 29 registered datasets remain pending/unapproved; eligible dataset-backed A0–A4 training experiments remain zero.
+- The protected independent owner/evaluator trust roots, authoritative run/data/checkpoint receipt service, persistent POSIX/CAS storage and independent lease/custody are not provisioned.
+- The GitHub runner used by this contract workflow is standard hosted CPU and free for this repository's CI route; this does not confer Databricks workspace authorization or dataset admission.
+- No GPU/paid compute, production activation, main merge or Qwen480 modification has occurred.
+
+Accordingly, V3 is a partial implementation and its claims must stay bounded by the terminal GitHub CI result. Synthetic parity is not neural intelligence improvement.
