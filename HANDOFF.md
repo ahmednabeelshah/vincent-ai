@@ -411,3 +411,22 @@ The intermediate V3 run `50576832062` on first commit `e234630` failed because o
 5. Adaptive architecture growth — PARTIAL: global-width operator and live graph-derived parameter cost implemented; benefits remain unproven without matched actual-model evidence.
 6. Lifecycle integration — PARTIAL: optimizer moment migration and existing research journal/snapshot path extended; protected multi-cycle candidate custody/rollback unavailable.
 7. Execution safety — PASS for the exercised synthetic workflows only; actual-model execution and promotion remain BLOCKED.
+
+
+## V3.1 engineering continuation — 2026-12-20
+
+Commits on research/native-adaptive-growth-20261220:
+- 20ebd7ff05ef890fbbb897d9c986c81f2c8500c0 — POSIX CAS checkpoint custody and execution leases.
+- e57756656a54809acfec486a8e7cc41f0f125e71 — CAS/lease tests.
+- 268be3a8905528b66abd6bfd45a1503555017d2e — dataset provenance, A0-A4 manifests and public CPU admission.
+- c88f37f6c22b37fff5116a87b87a25049bfb3b01 — admission tests.
+- 4c95ee4b12ada5e691a3187d302f0f8fa988e8bd — global-width overlay adapter dispatch.
+- ce6534f6f7848e59b515b6ed9af98c14349a49a8 — V2 Residual hidden-width adapter.
+- e40ea43cb2178a2c29dcd971befc8817cee89211 — LatentMemory hidden-width adapter.
+- d652eff408ff4fda13ff8f0f9fa81011344f1e7b — trust verifier binding to CAS/lease campaign receipts.
+- 99554c60563f45cdf0d845db5c8ee88a1889bda7 — overlay/memory regression tests.
+- 5b0476e5693c3d557439ea5ad76023152f0f62e7 — free CPU V3.1 contract workflow.
+
+New tests are queued through GitHub Actions; do not claim they passed until terminal workflow evidence is inspected. POSIX CAS/leases are implemented locally but still require a protected, durable shared mount and independent custody administration for actual native checkpoints. The receipt adapter requires externally provisioned owner/evaluator roots and a trusted campaign ledger. All dataset records remain quarantined pending license/provenance review. A0-A4 manifests are prepared but remain non-promotable and require admitted datasets, owner approval and trust registry version. Public CPU admission applies only to public synthetic CI; it does not grant private-model access or Databricks workspace authorization.
+
+No actual native checkpoint was opened, modified or trained. Preserve 617,426,443 semantic coefficients, 27 banks, 56 blocks, all parent checkpoints and Qwen480 isolation.
