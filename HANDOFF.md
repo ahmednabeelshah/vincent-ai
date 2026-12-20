@@ -432,3 +432,14 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - Owner-authorized request 004 was submitted once: experiments/qwen480/requests/004.json. GitHub Actions run 50651448167 uses only free ubuntu-24.04 CPU. Real job is still running at this handoff update; no final receipt or measured result is available yet.
 - Boundaries: 4 tokens maximum; 25-minute stage deadline and step timeout; 30-minute real-job cap; 319 GiB response-body hard cap with 1 GiB protocol overhead reserve; 4 CPU threads; 4 GiB TensorStore RAM LRU; 2 GiB temporary disk cache with repeat admission; prefetch window 2; max range attempts 1; no checkpoint/resume/artifact.
 - Do not duplicate/retry run 004. Report COMPLETE only if four tokens and all per-layer comparisons complete; otherwise report the exact incomplete layer/token and abort reason. No coding-quality conclusion is permitted from this four-token diagnostic.
+
+
+## Qwen run 004 final result
+
+- Run 50651448167 / real job 156294169708 ended failure because ci_run timed out at 1,500 seconds (exit 124). No normal run_stage JSON receipt was written.
+- Verified partial result: 10 of 62 layer comparisons completed; all ten bit-identical against the official eager reference (max_abs=0, n_diff=0, router logits identical, expert order identical). 0 output tokens generated; no complete model forward or four-token result.
+- Mean reported per-layer timing across the ten logged rows: 79.3185 seconds. This is not a complete throughput metric; the full wall time was 1,500 seconds and included data/setup/compare overhead.
+- Response-body byte count, cache-hit counters and prefetch savings are unavailable because the normal receipt was not written. Do not claim the 319 GiB response-body cap was reached or not reached.
+- No checkpoint was written and the workflow found no checkpoint artifact. No retry or resume was attempted.
+- Sanitized manual evidence: docs/qwen480/receipts/004-owner-approved-four-token-bf16-timeout.json.
+- Decision: INCOMPLETE. No full-model parity, end-to-end transport acceleration or coding-quality claim. Do not rerun without fresh explicit owner authorization and a new approved resource envelope.
