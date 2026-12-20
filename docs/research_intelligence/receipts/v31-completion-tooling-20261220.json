@@ -1,0 +1,51 @@
+{
+  "schema": "vincent-v31-completion-tooling-receipt-v1",
+  "date": "2026-12-20",
+  "source_commit": "1a46274c5209e342bf095af765e8fb1553063422",
+  "branch": "research/native-adaptive-growth-20261220",
+  "ci": {
+    "reviewed": {
+      "run_id": 50613043394,
+      "conclusion": "success"
+    },
+    "cpu_contracts": {
+      "run_id": 50613043441,
+      "job_id": 156173498527,
+      "conclusion": "success",
+      "torch": "2.6.0+cpu",
+      "tests": {
+        "source_pins": 1,
+        "v31": 67,
+        "overlay": 3,
+        "global_width": 3,
+        "trust": 6,
+        "total": 80,
+        "new_completion": 17
+      }
+    }
+  },
+  "scope": "public metadata and invented fixtures; no native model training or evaluation",
+  "dataset_workpack": {
+    "registered": 29,
+    "admissions_issued": 0
+  },
+  "existing_baseline_run": 915824078986314,
+  "existing_inventory_run": 1000977301944774,
+  "approved_plans": 0,
+  "cpu_workload": "research-cpu-v1",
+  "cpu_paid_compute": false,
+  "new_prepare": false,
+  "new_databricks_run": false,
+  "private_restore_drill": false,
+  "actual_native_improvement": false,
+  "execution_allowed": false,
+  "promotion_allowed": false,
+  "external_gates": [
+    "immutable source-specific dataset split and independently signed rights/provenance/row evidence",
+    "external trust root and distinct authorized identities",
+    "isolated independent language evaluator with sealed benchmark and authoritative native telemetry",
+    "protected persistent CAS custody, independent fenced leases and disaster recovery evidence",
+    "workspace administrator attestations and registered exact-stage approval",
+    "fresh exact-source CPU preparation READY and separate owner execution authorization"
+  ]
+}

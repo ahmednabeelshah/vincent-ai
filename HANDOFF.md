@@ -860,3 +860,13 @@ Read the current `AGENTS.md` and `HANDOFF.md`; verify the current branch head; r
 - No new Databricks job or compute submission; no checkpoint mutation; no main merge, deploy, production change or Rupaiyya operation.
 - Machine-readable receipt: `docs/research_intelligence/receipts/final-reconciliation-20261220.json`.
 - Resume only after immutable source/dataset/checkpoint/task/tokenizer/runner/evaluator pins, independent signed dataset admissions, trusted owner/evaluator roots, isolated evaluator, independent custody/restore evidence, owner-signed exact-stage A0–A4 manifests, and a fresh scoped CPU PREPARE=READY are in place.
+
+
+## V3.1 completion tooling — verified 2026-12-20
+
+- Implementation commit `1a46274c5209e342bf095af765e8fb1553063422` adds `experiments/vincent_unified/v31_completion.py`, `tests/test_v31_completion.py`, and `docs/research_intelligence/V31_COMPLETION_TOOLING.md`. No loader, notebook, production, Qwen or registry changes.
+- Reviewed research run `50613043394` SUCCESS; V3.1 CPU contracts run `50613043441`, job `156173498527`, SUCCESS. Exact implementation source: 80 tests (1 source pin, 67 V3.1 including 17 new completion tests, 3 overlay, 3 global width, 6 trust), CPU-only PyTorch 2.6.0+cpu. Public fixtures only. Workpack audit matched 29 registrations and issued zero admissions.
+- New checks bind immutable split file inventory and content hashes; verify pinned deterministic coding/debugging/reasoning/retention case observations; reconstruct a separate CAS lineage with exact readback; review fresh exact-source free CPU evidence; audit role-separated detached A0-A4 approval requests. Even a fully verified approval fixture never authorizes execution or promotion. The case scorer does not execute untrusted code or replace the independent isolated runner; the restore drill has only been exercised on synthetic bytes.
+- Live read-only V2 capabilities confirm research-cpu-v1 CPU/free workload and empty approved-plan registry. No new PREPARE or job, no new actual checkpoint retrieval or restore, no data admission, no GPU/paid compute or promotion. Reuse actual baseline 915824078986314 and inventory 1000977301944774; never repeat consumed jobs. Existing scoped READY is not authorization.
+- Remaining gates: immutable selected data with two independent signatures and row admission; real independent evaluator/isolated language sandbox, trusted signers, protected CAS and custody/restore proof; workspace attestations and exact-stage approved plan, fresh CPU PREPARE plus owner execution authorization. No independently measured intelligence improvement. Preserve all historical evidence.
+- Receipt: `docs/research_intelligence/receipts/v31-completion-tooling-20261220.json`.
