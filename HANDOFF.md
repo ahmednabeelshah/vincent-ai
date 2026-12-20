@@ -1,3 +1,18 @@
+## Qwen480 lossless-cache follow-up (2026-12-20, research/qwen480-lossless-cache-20261220)
+
+Isolated derivative of the 480B streaming branch. Initial exact-byte cache unit
+contract passed in GitHub Actions run 50564518881 (three tests). Follow-up wires
+the optional disk cache into TensorStore and stage receipts, prioritizes shared
+weights over rotating experts, reserves disk headroom, tolerates cache corruption
+and write failure, and bypasses cache for independent source checks. Default remains
+uncached. A bounded synthetic CPU regression workflow tests the cache and tiny
+official-model parity; check its exact-commit CI conclusion before claiming
+success. No new actual 480B run, production controller change, training, GPU,
+paid compute, Databricks or Vercel deployment. The original 480B network
+bottleneck and infeasible 15/30-minute controller cadence remain unresolved.
+See experiments/qwen480/README.md. Keep existing source and native checkpoint
+custody unchanged.
+
 ## Qwen3-Coder-480B lossless streaming inference research (2026-12-19, branch research/qwen3-coder-480b-streaming-20261219)
 
 Status: executed on free public GitHub Actions CPU runners at $0 with no GPU, paid API or Databricks. Full details: docs/qwen480/RESULTS.md; code in experiments/qwen480; receipts in docs/qwen480/receipts and as github-actions[bot] comments on issue 19. Main and production were not modified; the native-lineage and registry branches are untouched.
