@@ -1,5 +1,3 @@
-import json
-from pathlib import Path
 
 import pytest
 
@@ -45,8 +43,14 @@ def test_resumable_full_request_with_margin_is_accepted():
     assert ci_run.validate(request) == ["--checkpoint", "--deadline-minutes", "25"]
 
 
-def test_historical_failed_request_004_is_rejected_without_running_it():
-    request_path = Path("experiments/qwen480/requests/004.json")
-    request = json.loads(request_path.read_text())
+def test_historical_failed_request_004_contract_is_rejected_without_running_it():
+    # Preserve the known historical request shape as an inline fixture. The
+    # request file is intentionally not required in this isolated branch, and
+    # this test must never submit or execute the consumed authorization.
+    request = {
+        "stage": "full",
+        "timeout_minutes": 25,
+        "args": ["--deadline-minutes", "25"],
+    }
     with pytest.raises(AssertionError, match="requires identity-bound"):
         ci_run.validate(request)
