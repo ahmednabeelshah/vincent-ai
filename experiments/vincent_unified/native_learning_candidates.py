@@ -33,6 +33,8 @@ def _flatten_task_gradients(
     reference = [next((row[i] for row in task_gradients if row[i] is not None), None) for i in range(width)]
     if any(item is None for item in reference):
         raise ValueError("PCGRAD_PARAMETER_NEVER_HAS_GRADIENT")
+    if len({item.device for item in reference}) != 1:
+        raise ValueError("PCGRAD_CROSS_DEVICE_LAYOUT_UNSUPPORTED")
     shapes, devices, dtypes = [], [], []
     for param_index, ref in enumerate(reference):
         _finite_tensor(ref, "PCGRAD_REFERENCE")
