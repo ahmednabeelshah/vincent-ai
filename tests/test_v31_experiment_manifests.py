@@ -6,6 +6,7 @@ from pathlib import Path
 
 from experiments.vincent_unified.a0_a4_manifests import (
     ADMISSION_FIELDS,
+    _authorization_body,
     build_experiment_manifest,
     canonical_json,
     manifest_templates,
@@ -232,6 +233,9 @@ class A0A4ManifestTests(unittest.TestCase):
     def test_authorized_manifest_rejects_incomplete_admission(self):
         manifest = build("A0")
         manifest["admission"]["dataset_admitted"] = True
+        manifest["authorization_message_sha256"] = hashlib.sha256(
+            canonical_json(_authorization_body(manifest))
+        ).hexdigest()
         manifest["execution_allowed"] = True
         manifest["training_allowed"] = True
         manifest["admission_verified"] = True
