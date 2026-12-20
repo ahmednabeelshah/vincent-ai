@@ -164,3 +164,8 @@ Verified free CPU GitHub Actions run 50649479051 on commit 673401ab7456f734df740
 The prefetch completion callback now transfers completed speculative tensors into the bounded LRU cache and clears pending references, including the immediate-completion race (pending entries are installed before callback registration). This prevents orphaned completed futures from accumulating and lets demand reads reuse prefetched data. Tests demonstrate bounded admission, demand fallback, stale queued cancellation, zero-window operation, completion cleanup and fast-completion cleanup. This is synthetic scheduler validation only; it is not measured full-model speedup.
 
 The owner explicitly authorized the bounded four-token BF16 diagnostic in chat on 2026-12-20. Exact prompt and SHA-256 are pinned in docs/qwen480/OWNER_APPROVAL_BENCHMARK_PLAN_20261220.md. Do not read model weights until the provider-side free CPU PREPARE is READY and all independent signing, custody, and authorization gates validate. No live benchmark is currently submitted.
+
+
+## Qwen480 benchmark guard continuation — 2026-12-20
+- Isolated branch `research/qwen480-benchmark-guard-20261220` adds fail-closed validation: full stages require `--checkpoint`; outer stage timeout must exceed inner deadline by at least three minutes.
+- Offline contract tests cover the historical request 004 rejection and safe/unsafe timeout combinations. No benchmark request was changed, no authorization reused, no model bytes fetched, and no inference launched. See `docs/qwen480/BENCHMARK_GUARD_20261220.md`.
