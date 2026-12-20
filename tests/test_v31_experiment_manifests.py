@@ -1,0 +1,175 @@
+import hashlib
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from experiments.vincent_unified.a0_a4_manifests import (
+    ADMISSION_FIELDS,
+    build_experiment_manifest,
+    manifest_templates,
+    publish_immutable_manifest,
+    verify_experiment_manifest,
+)
+
+
+def digest(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def sha(value):
+    return hashlib.sha1(value.encode("utf-8")).hexdigest()
+
+
+def admission(value=False):
+    return {key: value for key in ADMISSION_FIELDS}
+
+
+def limits():
+    return {
+        "max_train_steps": 100,
+        "max_cpu_ms": 60000,
+        "max_memory_bytes": 2 * 1024**3,
+        "max_tokens": 100000,
+        "max_storage_bytes": 1024**3,
+        "compute_tolerance_bp": 100,
+    }
+
+
+def build(stage, *, flags=None, verifier=None, mechanism=None, evaluator="eval-a", baseline_evaluator=None, seeds=(11, 29, 47)):
+    paired = stage != "A0"
+    return build_experiment_manifest(
+        stage=stage,
+        source_commit=sha("source-commit"),
+        parent_checkpoint_sha256=digest("parent"),
+        candidate_checkpoint_sha256=digest("candidate") if paired else None,
+        dataset_manifest_sha256=digest("datasets"),
+        task_inventory_sha256=digest("task-inventory"),
+        tokenizer_sha256=digest("tokenizer"),
+        runner_image_sha256=digest("runner-image"),
+        evaluator_id=evaluator,
+        baseline_evaluator_id=baseline_evaluator,
+        seeds=list(seeds),
+        limits=limits(),
+        admission=admission() if flags is None else flags,
+        created_at=1800000000,
+        expires_at=1800003600,
+        mechanism=mechanism,
+        verify_admission=verifier,
+    )
+
+
+class A0A4ManifestTests(unittest.TestCase):
+    def test_all_five_templates_are_explicitly_non_executable(self):
+        templates = manifest_templates()
+        self.assertEqual(set(templates), {"A0", "A1", "A2", "A3", "A4"})
+        for stage, template in templates.items():
+            self.assertEqual(template["stage"], stage)
+            self.assertEqual(template["status"], "TEMPLATE_HOLD")
+            self.assertFalse(template["execution_allowed"])
+            self.assertFalse(template["promotion_allowed"])
+            self.assertIn("parent_checkpoint_sha256", template["required_real_pins"])
+
+    def test_all_stages_are_content_pinned_but_quarantined(self):
+        for stage in ("A0", "A1", "A2", "A3", "A4"):
+            manifest = build(stage, mechanism="residual_growth" if stage == "A1" else None,
+                             baseline_evaluator="baseline-eval" if stage == "A4" else None,
+                             evaluator="independent-eval" if stage == "A4" else "eval-a")
+            self.assertTrue(verify_experiment_manifest(manifest))
+            self.assertEqual(manifest["status"], "PREPARED_HOLD")
+            self.assertFalse(manifest["execution_allowed"])
+            self.assertFalse(manifest["training_allowed"])
+            self.assertFalse(manifest["promotion_allowed"])
+            self.assertFalse(manifest["gpu_allowed"])
+            self.assertFalse(manifest["paid_compute_allowed"])
+            self.assertEqual(len(manifest["seeds"]), 3)
+            self.assertEqual(manifest["source_commit"], sha("source-commit"))
+
+    def test_true_flags_cannot_self_authorize_without_external_signature(self):
+        manifest = build("A2", flags=admission(True))
+        self.assertEqual(manifest["status"], "PREPARED_HOLD")
+        self.assertFalse(manifest["execution_allowed"])
+        verifier = lambda flags, stage: stage == "A2" and all(flags.values())
+        approved = build("A2", flags=admission(True), verifier=verifier)
+        self.assertTrue(approved["execution_allowed"])
+        self.assertTrue(verify_experiment_manifest(approved, verify_admission=verifier))
+        with self.assertRaisesRegex(ValueError, "A0_A4_ADMISSION_VERIFIER_REQUIRED"):
+            verify_experiment_manifest(approved)
+        with self.assertRaisesRegex(ValueError, "A0_A4_ADMISSION_SIGNATURE_INVALID"):
+            verify_experiment_manifest(approved, verify_admission=lambda *_: False)
+
+    def test_a1_requires_exactly_one_supported_mechanism(self):
+        with self.assertRaisesRegex(ValueError, "A1_REQUIRES_EXACTLY_ONE_SUPPORTED_MECHANISM"):
+            build("A1")
+        good = build("A1", mechanism="global_hidden_width_growth")
+        self.assertEqual(good["stage"], "A1")
+        self.assertTrue(good["design"]["single_mechanism"])
+
+    def test_a4_requires_distinct_independent_evaluator(self):
+        with self.assertRaisesRegex(ValueError, "A4_INDEPENDENT_EVALUATOR_REQUIRED"):
+            build("A4")
+        with self.assertRaisesRegex(ValueError, "A4_EVALUATOR_MUST_BE_INDEPENDENT"):
+            build("A4", evaluator="same", baseline_evaluator="same")
+        manifest = build("A4", evaluator="independent", baseline_evaluator="baseline")
+        self.assertTrue(manifest["independent_replication_required"])
+
+    def test_invalid_pins_duplicate_seeds_and_limits_reject(self):
+        with self.assertRaisesRegex(ValueError, "INVALID_A0_A4_SOURCE_COMMIT"):
+            build_experiment_manifest(
+                stage="A0", source_commit="not-a-commit",
+                parent_checkpoint_sha256=digest("parent"),
+                dataset_manifest_sha256=digest("datasets"),
+                task_inventory_sha256=digest("tasks"),
+                tokenizer_sha256=digest("tokenizer"),
+                runner_image_sha256=digest("runner"),
+                evaluator_id="eval", seeds=[1, 2, 3], limits=limits(),
+                admission=admission(), created_at=1, expires_at=2,
+            )
+        with self.assertRaisesRegex(ValueError, "A0_A4_REQUIRES_THREE_UNIQUE_SEEDS"):
+            build("A0", seeds=(1, 1, 2))
+        bad_limits = limits()
+        bad_limits["max_cpu_ms"] = 0
+        with self.assertRaisesRegex(ValueError, "A0_A4_LIMIT_VALUE_INVALID"):
+            build_experiment_manifest(
+                stage="A0", source_commit=sha("source"),
+                parent_checkpoint_sha256=digest("parent"),
+                dataset_manifest_sha256=digest("datasets"),
+                task_inventory_sha256=digest("tasks"),
+                tokenizer_sha256=digest("tokenizer"),
+                runner_image_sha256=digest("runner"),
+                evaluator_id="eval", seeds=[1, 2, 3], limits=bad_limits,
+                admission=admission(), created_at=1, expires_at=2,
+            )
+
+    def test_manifest_tampering_is_detected(self):
+        manifest = build("A0")
+        broken = dict(manifest)
+        broken["limits"] = dict(manifest["limits"], max_train_steps=999)
+        with self.assertRaisesRegex(ValueError, "A0_A4_MANIFEST_HASH_MISMATCH"):
+            verify_experiment_manifest(broken)
+
+    def test_local_publication_is_owner_only_and_immutable(self):
+        manifest = build("A0")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root.chmod(0o700)
+            path = publish_immutable_manifest(root, manifest)
+            self.assertTrue(path.is_file())
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(publish_immutable_manifest(root, manifest), path)
+            path.write_bytes(b"changed")
+            path.chmod(0o600)
+            with self.assertRaisesRegex(ValueError, "A0_A4_IMMUTABLE_MANIFEST_CONFLICT"):
+                publish_immutable_manifest(root, manifest)
+
+    def test_publication_rejects_shared_directory(self):
+        manifest = build("A0")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root.chmod(0o755)
+            with self.assertRaisesRegex(ValueError, "A0_A4_MANIFEST_ROOT_NOT_PRIVATE"):
+                publish_immutable_manifest(root, manifest)
+
+
+if __name__ == "__main__":
+    unittest.main()
