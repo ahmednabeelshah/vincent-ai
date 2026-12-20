@@ -75,3 +75,27 @@ The production verifier is intentionally not configured in this repository becau
 - Mixed and distillation collections: the dataset URLs in the table above.
 
 All registry rows remain quarantined pending separate evidence and authorization. No changes to model weights, optimizer state, checkpoints or deployment configuration were made.
+
+
+## Evidence schema hardening — 2026-12-20
+
+The admission envelope now requires explicit claims for:
+- access, exact license text/review and usage-rights scope;
+- commercial-training permission as a separate claim;
+- upstream provenance and immutable content-integrity digest;
+- schema validation and deduplication audit;
+- contamination audit;
+- privacy and security review as separate claims;
+- training suitability and evaluation suitability as separate claims;
+- independent row-verifier readiness.
+
+The claim set is fail-closed: omission of any mandatory claim returns an evidence hold. A claim is not satisfied by a public dataset listing, source URL, license field in an index, registry status, or the presence of an evidence file. Each claim needs owner-accepted, content-bound, independently reviewed evidence and a valid admission envelope.
+
+A per-dataset 29-row evidence workpack is stored at
+\`docs/research_intelligence/DATASET_ADMISSION_WORKPACK_29.json\`. It was generated from the exact registry blob SHA \`67c437612276f3bd12d29474520bfd7aca82a430\`. All 29 records remain \`QUARANTINED_NOT_REVIEWED\`; evidence digests, license identifiers, reviewers, signatures and suitability outcomes are null/NOT_REVIEWED. Training, evaluation and execution are disabled for every record. This workpack is a checklist only, not dataset admission or evidence of rights.
+
+The two existing actual-parent CPU notebook source pins were refreshed to the hardened dataset admission module:
+- \`notebooks/research/cpu_unified_actual_baseline.py\`
+- \`notebooks/research/cpu_unified_actual_scoped.py\`
+
+The updated module requires separate rights, integrity, deduplication, privacy/security and training/evaluation-suitability claims; its unit tests cover missing mandatory claims. No dataset bytes were fetched or inspected in this session.
