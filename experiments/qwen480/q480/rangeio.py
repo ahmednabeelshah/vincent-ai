@@ -13,6 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import torch
 
+from q480.range_cache import RangeCache
+
 DTYPES = {"BF16": torch.bfloat16, "F32": torch.float32, "F16": torch.float16}
 DTYPE_BYTES = {"BF16": 2, "F32": 4, "F16": 2, "I64": 8, "I32": 4, "U8": 1, "I8": 1, "BOOL": 1}
 
@@ -233,7 +235,11 @@ class TensorStore:
                 j += 1
             lo = items[i][1]
             hi = items[j][1] + items[j][2]
-            buf = self.client.get_range(shard, lo, hi - lo)
+            if isinstance(self.client, RangeCache):
+                stable = all(".mlp.experts." not in item[0] for item in items[i:j + 1])
+                buf = self.client.get_range_with_priority(shard, lo, hi - lo, stable=stable)
+            else:
+                buf = self.client.get_range(shard, lo, hi - lo)
             mv = memoryview(buf)
             for name, s, ln, meta in items[i:j + 1]:
                 if lo == s and hi == s + ln:
@@ -261,8 +267,11 @@ class TensorStore:
                 sha = hashlib.sha256(buf).hexdigest()
                 if self.verify_double:
                     _, s, ln, _ = self.tensor_span(name)
-                    self.client.resolve(shard, force=True)
-                    buf2 = self.client.get_range(shard, s, ln)
+                    if isinstance(self.client, RangeCache):
+                        buf2 = self.client.get_range_fresh(shard, s, ln)
+                    else:
+                        self.client.resolve(shard, force=True)
+                        buf2 = self.client.get_range(shard, s, ln)
                     if hashlib.sha256(buf2).hexdigest() != sha:
                         raise IOError(f"double-fetch mismatch for {name}")
                 with self.lock:
