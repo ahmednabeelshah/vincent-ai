@@ -1,0 +1,17 @@
+{
+  "id": "001-real-layer-cache",
+  "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+  "revision": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+  "layer": 31,
+  "max_source_bytes": 4294967296,
+  "disk_cache_bytes": 1610612736,
+  "workers": 8,
+  "window": 2,
+  "seeds": [
+    20261220,
+    20261221
+  ],
+  "attn": "sdpa",
+  "mode": "cold_A_warm_B_cold_B",
+  "controller_activation": false
+}
