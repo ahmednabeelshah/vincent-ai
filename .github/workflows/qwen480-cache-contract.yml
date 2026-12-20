@@ -24,10 +24,13 @@ jobs:
           persist-credentials: false
       - name: Verify deployment isolation
         run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Compile Qwen source before parity
+        run: python3 -m compileall -q experiments/qwen480
       - name: Cache contract
         working-directory: experiments/qwen480
         run: python3 -m unittest discover -s tests -p test_range_cache.py -v
   parity:
+    needs: contract
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
