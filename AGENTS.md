@@ -430,3 +430,8 @@ The prior two baseline attempts remain historical:
 Scoped candidate admission: \`cpu_prepare\` on reviewed scoped source commit \`162b61e...\` returned \`HOLD_READINESS\`, evidence \`SCOPED_EVIDENCE_VERIFIED\`, active=0. No candidate/training job was submitted. \`approved_plans\` remains empty and all 29 dataset records remain pending/quarantined. The general Databricks token diagnostic still says \`checkpoint_permission_in_token=false\`; the CPU-specific admission route explicitly says this generic claim is not required, and this particular read-only CPU run did successfully read/verify the checkpoint volume. This result does not authorize checkpoint writes or training.
 
 Do not call this V3.1 fully complete. A0–A4, independent coding/reasoning/debugging/retention evaluation, and any promotion remain blocked until dataset admission, signed exact-content owner/evaluator plans, production trust roots, protected custody/independent verifier, isolated evaluator and a fresh READY training-source gate are available.
+
+
+### Scoped CPU readiness correction — read-only prepare recheck
+
+After the A0 baseline run terminated, a fresh read-only \`cpu_prepare\` on scoped source commit \`162b61e687460d96e9137475b7e8c02413beddd2\` returned **READY** (review digest \`235546195265f9e77517bb63b65ac74202ccfd9e808a2110e04201cb0f3bc442\`, CI run \`50586128608\`). The earlier \`HOLD_READINESS/active=0\` observation is superseded. READY is a source/resource admission result only; no approved plan is registered, 0/29 datasets are admitted, and owner/evaluator signed training authorization is absent. Do not submit the 600-step scoped candidate. The only actual-model job completed so far is the zero-step read-only baseline.
