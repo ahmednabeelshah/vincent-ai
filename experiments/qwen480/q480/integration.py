@@ -17,7 +17,8 @@ def _valid_research_branch(value):
     branch = value.removeprefix("refs/heads/")
     if not branch.startswith("research/") or branch.startswith("/") or branch.endswith(("/", ".")):
         return False
-    if any(token in branch for token in ("..", "//", "@{", "\\", "~", "^", ":", "?", "*", "[", " ", "\\t", "\\n", "\\r")):
+    if (any(token in branch for token in ("..", "//", "@{", "\\", "~", "^", ":", "?", "*", "[", " "))
+            or any(ord(char) < 32 or ord(char) == 127 for char in branch)):
         return False
     return all(part not in {"", ".", ".."} and not part.endswith(".lock")
                for part in branch.split("/"))
