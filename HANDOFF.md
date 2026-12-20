@@ -200,4 +200,12 @@ Lessons for the no-clone variant:
 - Current lockfile root pins: Next.js 15.5.31, React/React DOM 19.1.1 and Wrangler 4.176.0; PostCSS override remains 8.5.35. Verify changes through CI's blocking npm audit on future dependency updates.
 - This remains a mocked coding-loop MVP. No live provider call, public target-repository worker execution, real approval/publish transaction, Supabase project activation, Cloudflare deployment or Drive OAuth activation occurred. Production readiness is not established.
 - Main branch and production Vincent/Rupaiyya assets remain untouched. No merge was performed.
+## Final exact-head verification and live-operation gate — 2026-12-20
 
+- Current feature branch HEAD at verification: `ff9c4bac676de917bf2fb2d8baf3ae1f9379b05e`.
+- Exact-head CI run `50589145834`, job `156098972173`, completed SUCCESS. Verified: Node 22, `npm ci` (107 packages audited; 0 vulnerabilities), blocking production and all-scope `npm audit` (0 high / 0 critical; output reported 0 vulnerabilities), `npm test` (37 passed / 0 failed), Next.js production build and Wrangler dry-run (70.18 KiB upload estimate; `STUDIO_STATE` Durable Object binding in dry-run only). The package-lock file was already current in this exact-head run; no lockfile mutation was made by the job.
+- Test #3 explicitly reports an end-to-end MOCK lifecycle (analysis, isolated branch, proposed edits, bounded repair, tests and approval gate). It is not evidence of real Qwen inference or execution against a user-selected repository.
+- The current session's Supabase project inventory contains only `Rupaiyya`; there is no dedicated Vincent Studio project. Do not use or migrate Rupaiyya. Cloudflare's read-only Worker lookup found no accessible `vincent-qwen-studio-api`; no Worker or Durable Object was deployed.
+- The coding-worker workflow remains only on this feature branch. GitHub dispatch requires workflow registration on the default branch; that requires explicit owner approval to change main. Do not merge, dispatch or deploy without that approval.
+- Still unconfigured/unverified: dedicated free Supabase project, Cloudflare free-tier/DO cost and bindings, controller and HMAC secrets, scoped GitHub dispatch/write credentials, target-repository allowlist and public test repository, Qwen provider credentials and enforceable account-level zero-cost limits, and optional Drive OAuth.
+- No inference request, real repo task, approval token, GitHub publish/commit, PR/merge, deployment or Rupaiyya mutation occurred. Production readiness remains NOT ESTABLISHED.
