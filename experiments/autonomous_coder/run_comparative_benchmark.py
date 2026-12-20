@@ -10,6 +10,17 @@ from vincent.autonomous_coding.memory import ProjectMemory
 BASE=os.environ.get("OLLAMA_API_BASE","http://127.0.0.1:11434")
 CANDIDATES=["qwen2.5-coder:3b","qwen2.5-coder:7b"]
 
+def failure_stage(outcome, route):
+    error=(outcome.error or "")
+    if outcome.ok: return "verified_pass"
+    if "Structured output parsing failure" in error: return "model_output_format"
+    if "Unified-diff parsing/application failure" in error or "Structured patch rejected" in error: return "patch_parser_or_apply"
+    if "Tests failed" in error or "test command" in error.lower(): return "independent_test_failure"
+    if "Aider failed" in error: return "aider_adapter_or_model_call"
+    if "without changing" in error or "did not change" in error: return "no_edit"
+    if "allowlist" in error or "Protected" in error or "Sensitive" in error: return "safety_guard"
+    return "other_harness_or_runtime_failure"
+
 def main():
     wait_server()
     report={"schema_version":1,"ollama_version":api("/api/version").get("version"),
@@ -45,7 +56,7 @@ def main():
                         started=time.monotonic(); outcome=engine.run(repo,task["prompt"])
                         pair["routes"][route]={"passed":outcome.ok,"elapsed_seconds":round(time.monotonic()-started,2),
                           "test_runs":outcome.test_runs,"changed_files":outcome.changed_files,
-                          "verification":outcome.verification,"error":outcome.error}
+                          "verification":outcome.verification,"failure_stage":failure_stage(outcome,route),"error":outcome.error}
                     pair["identical_initial_tree"]=len(set(tree_ids))==1
                     item["tasks"].append(pair)
             except Exception as exc:
