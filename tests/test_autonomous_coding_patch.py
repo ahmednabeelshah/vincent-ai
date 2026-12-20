@@ -41,7 +41,7 @@ def test_direct_patch_engine_corrects_test_failure_with_full_context(tmp_path, m
       "--- a/src/calc.py\n+++ b/src/calc.py\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n",
     ]
     prompts=[]
-    def fake_generate(base, model, prompt, timeout):
+    def fake_generate(base, model, prompt, timeout, provider="ollama"):
         prompts.append(prompt)
         return patches.pop(0)
     monkeypatch.setattr(patch_engine,"_generate",fake_generate)
