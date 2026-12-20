@@ -45,7 +45,7 @@ def _controller_lock(root, *, shared=False):
         if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
                 or stat.S_IMODE(info.st_mode) & 0o077):
             raise ValueError("NATIVE_CONTROLLER_LOCK_UNSAFE")
-        fcntl.flock(fd, fcntl.LOCK_SH if shared else fcntl.LOCK_EX)
+        fcntl.flock(fd, (fcntl.LOCK_SH if shared else fcntl.LOCK_EX) | fcntl.LOCK_NB)
         locked = True
         yield
     finally:
