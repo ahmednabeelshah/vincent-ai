@@ -405,3 +405,11 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - Added `tests/test_prefetch_window.py` for bounded admission/demand fallback, zero-window behavior and stale queued cancellation. No CI run is currently associated with the new commits; tests are committed but **not yet executed/verified**. Do not report them as passing.
 - No changes to source weights, model revision, tensor precision, routing, attention, tokenizer or arithmetic order. No real Qwen weights were fetched. This implementation is synthetic/code-only and does not demonstrate full-model speedup.
 - Next permissible action: run the branch's existing free CPU contract suite on exact head and inspect all test receipts. Real-model benchmark remains blocked until the owner provides fresh explicit approval for a bounded source-byte ceiling, runtime/deadline, exact immutable model revision, prompt/task and parity/quality acceptance criteria. Do not reuse the consumed 003 run.
+
+
+## Bounded real-model approval packet — 2026-12-20
+
+- Prepared `docs/qwen480/OWNER_APPROVAL_BENCHMARK_PLAN_20261220.md` at commit `86ca7e24e89d223022c1aada0ca30e685a73fa1b`. Proposal: pinned BF16 revision, one new deterministic prompt, maximum 4 output tokens, 1,800-second deadline, 320 GiB hard wire-byte ceiling, free CPU only, 4 GiB shared + 2 GiB expert cache, exact layer/KV parity, no retry.
+- The proposed four-token run is a transport/forward diagnostic only, not a useful coding-quality evaluation or controller-readiness test. No prompt hash or approval signature exists. It is NOT authorized or submitted.
+- The workflow file `.github/workflows/qwen480-prefetch-contracts.yml` is committed, but no Actions run was returned for its push commit. The connector exposes no workflow-dispatch action; do not claim tests passed or submit real weights while the synthetic suite remains unverified.
+- Current work remains code-only: no real-weight reads, no external inference, no precision/model changes, no native coupling or deployment.
