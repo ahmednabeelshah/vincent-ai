@@ -17,6 +17,7 @@ on:
       - 'tests/test_vincent_growth_architecture_policy.py'
       - 'tests/test_vincent_growth_architecture.py'
       - 'experiments/vincent_unified/autonomous_native.py'
+      - 'tests/test_vincent_autonomous_native_metrics.py'
       - 'experiments/vincent_unified/native_coding_eval.py'
       - 'tests/test_native_coding_eval.py'
       - 'tests/test_vincent_growth_controller.py'
@@ -58,6 +59,7 @@ jobs:
       - name: Native supervisor integration (synthetic journal only)
         run: |
           python -m unittest discover -s tests -p test_vincent_growth_integration.py -v
+          python -m unittest discover -s tests -p test_vincent_autonomous_native_metrics.py -v
           python -m unittest discover -s tests -p test_vincent_growth_architecture.py -v
           python -m unittest discover -s tests -p test_vincent_global_width.py -v
           python -m unittest discover -s tests -p test_vincent_trust_registry.py -v
