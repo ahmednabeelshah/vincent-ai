@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CANDIDATES = ["qwen2.5-coder:3b", "qwen2.5-coder:7b"]
 BASE = os.environ.get("OLLAMA_API_BASE", "http://127.0.0.1:11434")
-MAX_TASK_SECONDS = 180
+MAX_TASK_SECONDS = 90
 
 TASKS = [
     {
@@ -39,7 +39,7 @@ TASKS = [
             "__init__.py": "from .calculator import add\n\n__all__ = ['add']\n",
             "tests/test_calculator.py": "from calculator import add\n\ndef test_add():\n    assert add(2, 3) == 5\n\n\ndef test_safe_divide():\n    from calculator import safe_divide\n    assert safe_divide(8, 2) == 4\n    assert safe_divide(5, 0) is None\n",
         },
-        "prompt": "Add safe_divide(a, b) to calculator.py; return a / b, and return None for division by zero. Export it from __init__.py. Do not change tests.",
+        "prompt": "Add safe_divide(a, b) to samplepkg/calculator.py; return a / b, and return None for division by zero. Export it from samplepkg/__init__.py. Do not change tests.",
     },
 ]
 
@@ -114,7 +114,6 @@ def main():
                 "tasks": [],
             }
             for task in TASKS:
-                repo = make_repo(parent / model.replace(":", "-"), task) if False else None
                 task_parent = parent / (model.replace(":", "-") + "-" + task["name"])
                 task_parent.mkdir()
                 repo = make_repo(task_parent, task)
