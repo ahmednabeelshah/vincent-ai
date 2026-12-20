@@ -54,3 +54,21 @@ Run only the bounded synthetic cache and tiny-model contracts on this branch unt
 a separately reviewed actual-weight experiment is authorized. Report synthetic parity
 and actual-weight performance separately. Do not claim a speedup without a new actual
 model receipt, and do not treat a partial disk cache as a resident full model.
+
+## Single bounded actual-weight cache experiment (2026-12-20)
+
+Following the owner's request to perform actual-model validation after synthetic
+CI passed, permit exactly one isolated real-weight probe with the committed request
+docs/qwen480/probes/001-real-layer-cache.json and the dedicated push workflow
+qwen480-bounded-real-probe.yml. Model source/revision remain pinned; isolated layer
+31 uses all original attention and router-selected expert weights for each input.
+The experiment uses two deterministic synthetic hidden inputs, a cold-cache pass,
+a warm-cache pass and the matching uncached pass. It measures cache behavior and
+checks exact layer output, KV state, routing and used tensor digests; this is not
+a full model forward or a coding benchmark. A conservative 4 GiB source-read
+ceiling, no transport retries, one standard public CPU job, and 12-minute job
+timeout bound the probe. No automatic or manual retry, recurring weight streaming,
+multi-runner cluster, private checkpoint access, GPU, paid compute, or deployment.
+No controller activation based on layer-level evidence. Keep full-weight
+inference blocked until a realistic end-to-end coding cycle is shown feasible
+under authorized zero-cost resources. This approval is only for this probe.
