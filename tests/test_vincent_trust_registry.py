@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import tempfile
 import unittest
@@ -82,11 +83,10 @@ class PersistentTrustRegistry(unittest.TestCase):
         cas = root_dir / "cas"
         objects = cas / "objects"
         objects.mkdir(parents=True, mode=0o700)
-        bucket = objects / "ab"
-        bucket.mkdir(mode=0o700)
         payload_bytes = b"private-checkpoint-fixture"
         artifact = hashlib.sha256(payload_bytes).hexdigest()
-        self.assertTrue(artifact.startswith("ab"))
+        bucket = objects / artifact[:2]
+        bucket.mkdir(mode=0o700)
         obj = bucket / artifact[2:]
         obj.write_bytes(payload_bytes)
         obj.chmod(0o600)
