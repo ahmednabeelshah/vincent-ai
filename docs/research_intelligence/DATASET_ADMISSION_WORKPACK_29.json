@@ -1,0 +1,2173 @@
+{
+  "schema": "vincent-dataset-admission-workpack-v1",
+  "generated_from_registry_sha256": "e1c3dcbcacc81023a90befb925d38d71aced6a67",
+  "generated_from_registry_date": "2026-12-13",
+  "dataset_count": 29,
+  "status": "ALL_QUARANTINED",
+  "policy": "This workpack copies registry identifiers only. It contains no inferred rights, verified provenance, dataset bytes, approvals, reviewer identities, signatures or content hashes. Each source requires independent review and a signed admission envelope before any use.",
+  "mandatory_claims": [
+    "access_verified",
+    "license_reviewed",
+    "usage_rights_reviewed",
+    "commercial_training_permitted",
+    "upstream_provenance_verified",
+    "content_integrity_verified",
+    "schema_verified",
+    "deduplication_audited",
+    "contamination_audited",
+    "privacy_audited",
+    "security_audited",
+    "training_suitability_reviewed",
+    "evaluation_suitability_reviewed",
+    "row_verifier_ready"
+  ],
+  "mandatory_evidence": {
+    "immutable_revision": "Pin an exact upstream revision; do not admit a moving branch or tag.",
+    "content_integrity": "Compute SHA-256 over an owner-authorized immutable source snapshot and inventory.",
+    "rights": "Review license text and allowed use separately for training, commercial training, evaluation, redistribution and derivative artifacts.",
+    "provenance": "Verify source publisher, collection method, upstream provenance and teacher/source traceability.",
+    "privacy_security": "Review personal/sensitive data, secrets, malware, prompt injection and untrusted embedded instructions.",
+    "deduplication": "Run exact and near-duplicate detection against train, dev, acceptance, retention and base-model contamination inventories.",
+    "contamination": "Evaluate benchmark/test leakage and known training overlap; retain signed reports.",
+    "suitability": "Record training and evaluation suitability independently; an item may be eligible for one phase and excluded from another.",
+    "independent_review": "Two distinct authorized reviewers sign the complete content-bound evidence envelope."
+  },
+  "datasets": [
+    {
+      "repository": "Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "source_url": "https://huggingface.co/datasets/Manusagents/GPT-5.5-Gemini-3.1-Pro-Grok-4-Claude-Fable-5-Mythos-5-Qwen-3.7-Max-and-more-Distillation-Dataset",
+      "registry_origin": "prior_registry",
+      "declared_domains": [
+        "reasoning",
+        "math",
+        "code"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "source_url": "https://huggingface.co/datasets/RESMP-DEV/Fable-GPT-5.5-Distillation-Traces",
+      "registry_origin": "prior_registry",
+      "declared_domains": [
+        "reasoning"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "source_url": "https://huggingface.co/datasets/attentionAllYouNeed/Vibe-Coding-Claude-Fable-5",
+      "registry_origin": "prior_registry",
+      "declared_domains": [
+        "code"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "open-thoughts/OpenThoughts3-1.2M",
+      "source_url": "https://huggingface.co/datasets/open-thoughts/OpenThoughts3-1.2M",
+      "registry_origin": "prior_registry",
+      "declared_domains": [
+        "math",
+        "code",
+        "science"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "nvidia/OpenMathReasoning",
+      "source_url": "https://huggingface.co/datasets/nvidia/OpenMathReasoning",
+      "registry_origin": "prior_registry",
+      "declared_domains": [
+        "math"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "nvidia/OpenCodeReasoning",
+      "source_url": "https://huggingface.co/datasets/nvidia/OpenCodeReasoning",
+      "registry_origin": "prior_registry",
+      "declared_domains": [
+        "code"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "source_url": "https://huggingface.co/datasets/nvidia/Llama-Nemotron-Post-Training-Dataset",
+      "registry_origin": "prior_registry",
+      "declared_domains": [
+        "reasoning",
+        "math",
+        "code",
+        "instruction"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "open-r1/OpenR1-Math-220k",
+      "source_url": "https://huggingface.co/datasets/open-r1/OpenR1-Math-220k",
+      "registry_origin": "publisher",
+      "declared_domains": [
+        "math"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "open-r1/Mixture-of-Thoughts",
+      "source_url": "https://huggingface.co/datasets/open-r1/Mixture-of-Thoughts",
+      "registry_origin": "publisher",
+      "declared_domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "nvidia/Nemotron-Post-Training-Dataset-v1",
+      "source_url": "https://huggingface.co/datasets/nvidia/Nemotron-Post-Training-Dataset-v1",
+      "registry_origin": "publisher",
+      "declared_domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "open-r1/OpenR1-Math-Raw",
+      "source_url": "https://huggingface.co/datasets/open-r1/OpenR1-Math-Raw",
+      "registry_origin": "publisher",
+      "declared_domains": [
+        "math"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "r0b0tlab/qwen3.8-max-glm5.2-kimi-k3-distillation",
+      "source_url": "https://huggingface.co/datasets/r0b0tlab/qwen3.8-max-glm5.2-kimi-k3-distillation",
+      "registry_origin": "community",
+      "declared_domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "Manusagents/Omni-Frontier-Distillation-SFT-Cyber-security-Coding-dataset-collection-v2",
+      "source_url": "https://huggingface.co/datasets/Manusagents/Omni-Frontier-Distillation-SFT-Cyber-security-Coding-dataset-collection-v2",
+      "registry_origin": "community",
+      "declared_domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "SHSLabs/Omni-Frontier-Distillation-SFT-Cyber-Coding-Med-dataset-collection",
+      "source_url": "https://huggingface.co/datasets/SHSLabs/Omni-Frontier-Distillation-SFT-Cyber-Coding-Med-dataset-collection",
+      "registry_origin": "community",
+      "declared_domains": [
+        "math",
+        "code",
+        "reasoning"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "Jackrong/DeepSeek-V4.1-Flash-Nemotron-Competitive-Coding-Distill",
+      "source_url": "https://huggingface.co/datasets/Jackrong/DeepSeek-V4.1-Flash-Nemotron-Competitive-Coding-Distill",
+      "registry_origin": "community",
+      "declared_domains": [
+        "code"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "Jackrong/Agent-SWE-Traces-Qwen3.8-Flash",
+      "source_url": "https://huggingface.co/datasets/Jackrong/Agent-SWE-Traces-Qwen3.8-Flash",
+      "registry_origin": "community",
+      "declared_domains": [
+        "code"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "Jackrong/Qwen3.8-Flash-Next-Distill",
+      "source_url": "https://huggingface.co/datasets/Jackrong/Qwen3.8-Flash-Next-Distill",
+      "registry_origin": "community",
+      "declared_domains": [
+        "reasoning",
+        "code"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+      "source_url": "https://huggingface.co/datasets/xtools-at/Gemini-4-Hydrogen-Finance-2350x",
+      "registry_origin": "community",
+      "declared_domains": [
+        "finance"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "MoreThought/Fable-5.1-Max-Reasoning-Filtered-10000x",
+      "source_url": "https://huggingface.co/datasets/MoreThought/Fable-5.1-Max-Reasoning-Filtered-10000x",
+      "registry_origin": "community",
+      "declared_domains": [
+        "reasoning"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "GenueAI/Matrix2-FineTune",
+      "source_url": "https://huggingface.co/datasets/GenueAI/Matrix2-FineTune",
+      "registry_origin": "community",
+      "declared_domains": [
+        "reasoning"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "GenueAI/Matrix2-Pretrain-25k",
+      "source_url": "https://huggingface.co/datasets/GenueAI/Matrix2-Pretrain-25k",
+      "registry_origin": "community",
+      "declared_domains": [
+        "reasoning"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k2.6-glm-5.1",
+      "source_url": "https://huggingface.co/datasets/Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k2.6-glm-5.1",
+      "registry_origin": "community",
+      "declared_domains": [
+        "reasoning"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "TheFinAI/Fino1_Reasoning_Path_FinQA_v2",
+      "source_url": "https://huggingface.co/datasets/TheFinAI/Fino1_Reasoning_Path_FinQA_v2",
+      "registry_origin": "research",
+      "declared_domains": [
+        "finance",
+        "math"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "TheFinAI/FinCoT",
+      "source_url": "https://huggingface.co/datasets/TheFinAI/FinCoT",
+      "registry_origin": "research",
+      "declared_domains": [
+        "finance"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "greghavens/glm-5.2-coding-and-debugging-traces",
+      "source_url": "https://huggingface.co/datasets/greghavens/glm-5.2-coding-and-debugging-traces",
+      "registry_origin": "community",
+      "declared_domains": [
+        "code"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "greghavens/kimi-k3-coding-and-debugging-traces",
+      "source_url": "https://huggingface.co/datasets/greghavens/kimi-k3-coding-and-debugging-traces",
+      "registry_origin": "community",
+      "declared_domains": [
+        "code"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "greghavens/fable-5-coding-and-debugging-traces",
+      "source_url": "https://huggingface.co/datasets/greghavens/fable-5-coding-and-debugging-traces",
+      "registry_origin": "community",
+      "declared_domains": [
+        "code"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "TeichAI/deepseek-v3.2-speciale-openr1-math-3k",
+      "source_url": "https://huggingface.co/datasets/TeichAI/deepseek-v3.2-speciale-openr1-math-3k",
+      "registry_origin": "community",
+      "declared_domains": [
+        "math"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    },
+    {
+      "repository": "PrimeIntellect/NuminaMath-QwQ-CoT-5M",
+      "source_url": "https://huggingface.co/datasets/PrimeIntellect/NuminaMath-QwQ-CoT-5M",
+      "registry_origin": "community",
+      "declared_domains": [
+        "math"
+      ],
+      "registry_phases": [
+        1,
+        2
+      ],
+      "current_registry_status": "pending_review",
+      "registry_revision": null,
+      "registry_license_review": null,
+      "registry_provenance_review": null,
+      "registry_training_approved": false,
+      "admission_status": "QUARANTINED_NOT_REVIEWED",
+      "admission_evidence": {
+        "immutable_source_revision": null,
+        "source_snapshot_sha256": null,
+        "content_inventory_sha256": null,
+        "license_identifier": null,
+        "license_text_or_terms_uri": null,
+        "rights_scope": {
+          "training": null,
+          "commercial_training": null,
+          "evaluation": null,
+          "redistribution": null,
+          "derivatives": null
+        },
+        "provenance_chain_sha256": null,
+        "schema_report_sha256": null,
+        "content_integrity_report_sha256": null,
+        "deduplication_report_sha256": null,
+        "contamination_report_sha256": null,
+        "privacy_review_report_sha256": null,
+        "security_review_report_sha256": null,
+        "training_suitability_report_sha256": null,
+        "evaluation_suitability_report_sha256": null,
+        "row_verifier_report_sha256": null,
+        "reviewer_one": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "reviewer_two": {
+          "identity": null,
+          "role": null,
+          "reviewed_at": null,
+          "signature": null
+        },
+        "claim_results": {
+          "access_verified": "NOT_REVIEWED",
+          "license_reviewed": "NOT_REVIEWED",
+          "usage_rights_reviewed": "NOT_REVIEWED",
+          "commercial_training_permitted": "NOT_REVIEWED",
+          "upstream_provenance_verified": "NOT_REVIEWED",
+          "content_integrity_verified": "NOT_REVIEWED",
+          "schema_verified": "NOT_REVIEWED",
+          "deduplication_audited": "NOT_REVIEWED",
+          "contamination_audited": "NOT_REVIEWED",
+          "privacy_audited": "NOT_REVIEWED",
+          "security_audited": "NOT_REVIEWED",
+          "training_suitability_reviewed": "NOT_REVIEWED",
+          "evaluation_suitability_reviewed": "NOT_REVIEWED",
+          "row_verifier_ready": "NOT_REVIEWED"
+        }
+      },
+      "execution_allowed": false,
+      "training_allowed": false,
+      "evaluation_allowed": false
+    }
+  ]
+}
