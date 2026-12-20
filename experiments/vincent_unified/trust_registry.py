@@ -195,21 +195,103 @@ def make_persistent_verifier(root_public_key: bytes, registry_loader, replay_led
 
 
 def make_custody_bound_receipt_verifier(cas_store, campaign_ledger):
-    """Bind signed evidence to immutable CAS bytes and a terminal authorized campaign row."""
+    """Bind evidence to a private CAS object and a terminal authorized ledger row.
+
+    This verifier rejects shared, symlinked, hard-linked or non-owner-controlled
+    local paths. External trust-root/signature verification is handled separately
+    by make_persistent_verifier.
+    """
+    import hashlib
+    import json
+    import os
+    import stat
     from pathlib import Path
-    import hashlib, json
+
     root, ledger = Path(cas_store), Path(campaign_ledger)
+
+    def private_directory(path):
+        try:
+            if not path.is_absolute() or path != path.resolve() or path.is_symlink():
+                return False
+            row = path.stat()
+            return (
+                stat.S_ISDIR(row.st_mode)
+                and row.st_uid == os.geteuid()
+                and (stat.S_IMODE(row.st_mode) & 0o077) == 0
+            )
+        except OSError:
+            return False
+
+    def private_read(path, *, max_bytes):
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        try:
+            row = os.fstat(fd)
+            if (
+                not stat.S_ISREG(row.st_mode)
+                or row.st_uid != os.geteuid()
+                or (stat.S_IMODE(row.st_mode) & 0o077) != 0
+                or row.st_nlink != 1
+                or row.st_size > max_bytes
+            ):
+                raise ValueError("UNTRUSTED_CUSTODY_FILE")
+            with os.fdopen(fd, "rb") as stream:
+                fd = -1
+                return stream.read(max_bytes + 1)
+        finally:
+            if fd >= 0:
+                os.close(fd)
+
     def verify(payload: bytes) -> bool:
         try:
-            doc=json.loads(payload)
-            artifact,lease_id,run_id=doc.get("checkpoint_cas_sha256"),doc.get("execution_lease_id"),doc.get("run_id")
-            if type(artifact) is not str or not re.fullmatch(r"[0-9a-f]{64}",artifact) or not lease_id or not run_id: return False
-            obj=root/"objects"/artifact[:2]/artifact[2:]
-            if obj.is_symlink() or not obj.is_file() or hashlib.sha256(obj.read_bytes()).hexdigest()!=artifact: return False
-            if ledger.is_symlink() or not ledger.is_file(): return False
-            for line in ledger.read_text("utf-8").splitlines():
-                row=json.loads(line)
-                if row.get("run_id")==run_id and row.get("lease_id")==lease_id and row.get("checkpoint_sha256")==artifact and row.get("terminal") is True and row.get("owner_authorized") is True: return True
+            if type(payload) is not bytes or len(payload) > 512_000:
+                return False
+            doc = json.loads(payload)
+            if type(doc) is not dict:
+                return False
+            artifact = doc.get("checkpoint_cas_sha256")
+            lease_id = doc.get("execution_lease_id")
+            run_id = doc.get("run_id")
+            if (
+                type(artifact) is not str
+                or re.fullmatch(r"[0-9a-f]{64}", artifact) is None
+                or not isinstance(lease_id, str) or not lease_id
+                or len(lease_id) > 256
+                or not isinstance(run_id, str) or not run_id
+                or len(run_id) > 256
+            ):
+                return False
+            objects = root / "objects"
+            bucket = objects / artifact[:2]
+            if not all(private_directory(path) for path in (root, objects, bucket)):
+                return False
+            obj = bucket / artifact[2:]
+            object_bytes = private_read(obj, max_bytes=8 * 1024**3)
+            if len(object_bytes) > 8 * 1024**3 or hashlib.sha256(object_bytes).hexdigest() != artifact:
+                return False
+            if not private_directory(ledger.parent):
+                return False
+            ledger_bytes = private_read(ledger, max_bytes=8 * 1024**2)
+            if len(ledger_bytes) > 8 * 1024**2:
+                return False
+            try:
+                lines = ledger_bytes.decode("utf-8").splitlines()
+            except UnicodeDecodeError:
+                return False
+            for line in lines:
+                if not line:
+                    continue
+                row = json.loads(line)
+                if (
+                    type(row) is dict
+                    and row.get("run_id") == run_id
+                    and row.get("lease_id") == lease_id
+                    and row.get("checkpoint_sha256") == artifact
+                    and row.get("terminal") is True
+                    and row.get("owner_authorized") is True
+                ):
+                    return True
             return False
-        except (OSError,ValueError,TypeError,json.JSONDecodeError): return False
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            return False
+
     return verify
