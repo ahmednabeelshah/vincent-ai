@@ -164,3 +164,12 @@ Verified free CPU GitHub Actions run 50649479051 on commit 673401ab7456f734df740
 The prefetch completion callback now transfers completed speculative tensors into the bounded LRU cache and clears pending references, including the immediate-completion race (pending entries are installed before callback registration). This prevents orphaned completed futures from accumulating and lets demand reads reuse prefetched data. Tests demonstrate bounded admission, demand fallback, stale queued cancellation, zero-window operation, completion cleanup and fast-completion cleanup. This is synthetic scheduler validation only; it is not measured full-model speedup.
 
 The owner explicitly authorized the bounded four-token BF16 diagnostic in chat on 2026-12-20. Exact prompt and SHA-256 are pinned in docs/qwen480/OWNER_APPROVAL_BENCHMARK_PLAN_20261220.md. Do not read model weights until the provider-side free CPU PREPARE is READY and all independent signing, custody, and authorization gates validate. No live benchmark is currently submitted.
+
+
+## Current Qwen480 authorization and run state — 2026-12-20
+
+Exact code head before benchmark request: f72ef406ff56e7df8f57a4606857920cff5de103. Free CPU CI full suite passed: run 50651228113, 126 tests + 29 subtests. Bounded prefetch/byte-budget contracts, route-stable parity and shard metadata checks also passed. The test suite caught and fixed worker-window default compatibility before the request was submitted.
+
+Owner explicitly authorized one four-token BF16 diagnostic in chat. Request experiments/qwen480/requests/004.json triggered workflow run 50651448167 on the free ubuntu-24.04 CPU runner. Its real job is still in progress at the time of this update. Limits: 30-minute real job timeout, 25-minute step/deadline, max 4 tokens, 319 GiB response-body hard cap (1 GiB reserved protocol overhead), 4 GB RAM tensor cache, 2 GB temporary repeat-admission range cache, 4 workers, prefetch window 2, one range attempt, no resume/checkpoint. No model quality or full-model acceleration claim until a receipt is available.
+
+Do not submit another benchmark request or retry run 004. Do not change model precision, weights, prompt, revision, token count, limits or cache budgets. If the run is incomplete, record it as incomplete and require fresh owner authorization for any further real-weight read.
