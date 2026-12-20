@@ -55,6 +55,17 @@ STAGE_CODES = {
     "import_torch_nn": 19,
     "normalize_local_package_resolution": 20,
     "load_expanded_fusion_by_verified_path": 21,
+    "adapter_status_probe": 22, "claude_adapter_bind": 23,
+    "codex_adapter_bind": 24, "gemini_adapter_bind": 25,
+    "muse_integrator_bind": 26, "validation_framework_bind": 27,
+    "native_baseline_forward": 28, "gemini_disabled_wrapper_bind": 29,
+    "gemini_disabled_forward": 30, "codex_disabled_layer_dispatch": 31,
+    "codex_disabled_logits": 32, "codex_active_route_bind": 33,
+    "codex_active_route_forward": 34, "gemini_experimental_config": 35,
+    "gemini_experimental_bind": 36, "gemini_experimental_forward": 37,
+    "claude_task_creation": 38, "native_greedy_generation": 39,
+    "claude_native_answer_verification": 40, "claude_experience_validation": 41,
+    "muse_disabled_identity": 42,
 }
 ERROR_CODES = {
     "FileNotFoundError": 1, "RuntimeError": 2, "ValueError": 3,
@@ -277,7 +288,15 @@ def main() -> dict:
     CURRENT_STAGE = "normalize_local_package_resolution"
     RUNTIME_DIAGNOSTICS["foreign_vincent_modules_removed"] = clear_foreign_vincent_modules(root)
     CURRENT_STAGE = "load_expanded_fusion_by_verified_path"
-    PeerBlockBank, restore_expanded_checkpoint = load_expanded_fusion_by_verified_path(root)
+    try:
+        PeerBlockBank, restore_expanded_checkpoint = load_expanded_fusion_by_verified_path(root)
+    except BaseException as exc:
+        RUNTIME_DIAGNOSTICS["expanded_fusion_import"] = {
+            "status": "FAILED", "stage": CURRENT_STAGE,
+            "error_type": type(exc).__name__, "error": str(exc)[:3000],
+            "traceback": traceback.format_exc()[-10000:],
+        }
+        raise
     RUNTIME_DIAGNOSTICS["expanded_fusion_import"] = {
         "status": "OK",
         "module_file": str(sys.modules["vincent.neural_fusion.expanded_fusion"].__file__),
@@ -504,6 +523,11 @@ if __name__ == "__main__":
         result = main()
         emit_durable_diagnostic_report(result)
     except BaseException as exc:
+        RUNTIME_DIAGNOSTICS["failure"] = {
+            "stage": CURRENT_STAGE, "stage_code": STAGE_CODES.get(CURRENT_STAGE, 99),
+            "error_type": type(exc).__name__, "error_code": ERROR_CODES.get(type(exc).__name__, 99),
+            "error": str(exc)[:4000], "traceback": traceback.format_exc()[-12000:],
+        }
         failure_detail = {
             "failed_stage": CURRENT_STAGE,
             "error_type": type(exc).__name__,
