@@ -187,3 +187,12 @@ The last actual native run above is **not** a successful native diagnostic. The 
 - The canonical inventory now sums all model parameters plus persistent, non-scale buffers from `model.state_dict()`; non-persistent runtime buffers and quantization-scale coefficients are separately reported. This preserves the established checkpoint count and reports the runtime cache tensors explicitly.
 - Quality-gate `failed` entries must be numeric `STAGE_CODES`, with human-readable causes in `problem_details`. Do not emit string reasons in the integer field; the journal reader normalizes nonnumeric entries to null.
 - Preserve the expected invariant `617426443`; never change the expected value to match a diagnostic overcount. No checkpoint content, optimizer state, RNG file, dataset, or model parameter was changed by this inventory-only repair.
+
+
+## Final native diagnostic readiness receipt — 2026-12-20
+
+- Latest source/test commit: `48466eb14a66d1bbed04004153577f2139304880` on `research/native-617m-migration-20261219`. The notebook SHA-256 is `3d186cff95c09d2862a7faf3bb2a33530f6cef8bc274dc195053fd0c73d16dd3`; exact notebook review succeeded (review digest `8a83263a95416fb491fde94bdc43ceaf4188c9696943583563b5a730333bd917`).
+- Both final CI gates passed: reviewed-research run `50566558884` and native migration contracts run `50566558859`; native suite `86 passed, 27 subtests passed`. The regression now validates persistent `state_dict()` buffer accounting, separately records non-persistent runtime buffers and quantization scales, and emits numeric stage codes plus textual problem details.
+- The final read-only free CPU admission returned `HOLD_READINESS` with `SCOPED_EVIDENCE_VERIFIED` and `active=0`. No job was submitted for this revision.
+- The connection probe confirms OAuth/read access and zero visible active runs, but `global_visibility_attested=false`; authorization diagnostics list missing `reviewed`, `cpu_tests_passed`, `runner_acl_verified`, `free_compute_verified`, `legacy_launches_retired`, and `inventory_scope_attested`. The CPU controller's own `HOLD_READINESS` is authoritative; do not bypass it, use GPU/paid workloads, or call execute_job until an authorized owner/controller attestation changes CPU preparation to `READY`.
+- No current in-chat Databricks tool can issue the missing owner/global inventory/readiness attestation. The remaining blocker is external controller governance, not an unresolved source or CI failure.

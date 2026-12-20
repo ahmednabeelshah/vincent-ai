@@ -155,3 +155,28 @@ The last actual native run above is **not** a successful native diagnostic. The 
 - Do not alter the expected model size or checkpoint. The diagnostic inventory now derives semantic buffers from persistent `state_dict()` entries after excluding parameter names and `*_scale`; it reports non-persistent buffers/cache shapes and quantization-scale coefficients separately. A synthetic regression fixture proves that non-persistent RoPE buffers are excluded and that persistent peer buffers/scales are counted correctly.
 - The diagnostic's structured `quality_gate.result.failed` now contains numeric stage codes (not string placeholders); full textual reasons are separately retained in `problem_details`.
 - This inventory correction must pass exact-source review plus both CI gates before a fresh CPU prepare. Prior runs `95975759440106`, `504783074913089`, and `1097274743911774` are terminal and must never be duplicated. The 29 datasets remain quarantined; no training or promotion is authorized.
+
+
+## Final migration state and external CPU admission blocker — 2026-12-20
+
+### Final source and tests
+
+- Current source commit before this documentation-only receipt: `48466eb14a66d1bbed04004153577f2139304880`, branch `research/native-617m-migration-20261219`; resume anchor retained as `8489b9f6799e8bd231cead51ab1f24cde9c083a2`.
+- Exact diagnostic notebook SHA-256: `3d186cff95c09d2862a7faf3bb2a33530f6cef8bc274dc195053fd0c73d16dd3`; source-review digest for that exact commit: `8a83263a95416fb491fde94bdc43ceaf4188c9696943583563b5a730333bd917`.
+- Reviewed-research CI `50566558884`: SUCCESS. Native contracts CI `50566558859`: SUCCESS. Pinned CPU runtime and all native/cross-system tests passed: 86 tests and 27 subtests.
+- The original Gemini stage-37 TypeError is repaired at both adapter mapping and core initialization; legacy v1 overlays have the narrow two-gate migration, and v2 overlays persist/require both gates. Regression coverage includes direct uniform-loop forward, adaptive mode, v1/v2 overlay compatibility, all adapter-family paths, parent immutability and locked CPU dependencies.
+
+### Reconciled native receipts
+
+- `436448533970590`: stage 37 `gemini_experimental_forward` TypeError; missing shared-backbone gate/anchor parameters on uniform-loop configuration. No optimizer steps/candidate/checkpoint write.
+- `95975759440106`: terminal diagnostic HOLD due temporary adapter constructors consuming global RNG after the initial snapshot; no training/checkpoint effects. Fixed by explicitly restoring Python/Torch RNG.
+- `504783074913089`: terminal diagnostic HOLD because `quality_gate.result` was not nested in the schema expected by the run journal. Report contract corrected.
+- `1097274743911774`: terminal diagnostic HOLD after Gemini forward and every adapter probe succeeded. Disabled Gemini/Codex logit parity was exactly 0; adapters had no missing modules; parent checkpoint and RNG remained unchanged; zero optimizer steps and no checkpoint/candidate writes. The only failure was the semantic coefficient count: 617,475,595 measured versus 617,426,443 expected (49,152 excess). The diagnostic counted `persistent=False` RoPE lookup buffers from `named_buffers()`. The latest source now derives persisted semantic buffer coefficients from `state_dict()`, excludes `*_scale`, and separately reports non-persistent runtime buffers. A synthetic CPU regression verifies this rule. Expected 617,426,443 must remain unchanged.
+
+### Final CPU admission
+
+- On exact final commit `48466eb14a66d1bbed04004153577f2139304880`, source review and both CI gates succeeded, but `vincent_general_cpu_prepare` returned `HOLD_READINESS` (`SCOPED_EVIDENCE_VERIFIED`, `active=0`). No Databricks job was submitted for this commit.
+- The read-only connection probe confirms Databricks OAuth and read access, with zero visible active jobs, but reports `global_visibility_attested=false` and missing `inventory_scope_attested`; the authorization diagnostic also lists `reviewed`, `cpu_tests_passed`, `runner_acl_verified`, `free_compute_verified`, and `legacy_launches_retired` as missing attestations.
+- This is a genuine external owner/controller readiness blocker. Do not infer `READY` from green CI, do not bypass `HOLD_READINESS`, do not use GPU or paid compute, and do not submit through an alternate API. Resume only after an authorized owner/controller supplies the missing visibility/inventory/readiness attestations and the exact-source CPU prepare returns `READY`.
+- The last source-level native diagnostic was run `1097274743911774` on free CPU (`a10=false`, no quota denial, zero timeout overrides). All previous run IDs above are terminal; do not duplicate them.
+- The checkpoint remains read-only and unchanged. No optimizer step, training, candidate, promotion, or main merge occurred. The 29 dataset registrations remain quarantined/unapproved; A0-A4 and autonomous scheduling remain gated by data rights/provenance and protected private CAS/checkpoint/lease custody.
