@@ -1,0 +1,30 @@
+name: Native gradient scope audit (synthetic CPU only)
+on:
+  push:
+    branches: [research/native-gradient-audit-20261220]
+    paths:
+      - experiments/vincent_unified/native_gradient_audit.py
+      - tests/test_native_gradient_audit.py
+      - .github/workflows/vincent-native-gradient-audit.yml
+permissions:
+  contents: read
+concurrency:
+  group: native-gradient-audit-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  synthetic-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install CPU-only torch
+        run: python3 -m pip install --disable-pip-version-check --retries 3 --timeout 60 --extra-index-url https://download.pytorch.org/whl/cpu torch==2.6.0+cpu
+      - name: Bound and test
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: |
+          python3 -c 'import torch; assert torch.version.cuda is None and not torch.cuda.is_available()'
+          python3 -m unittest discover -s tests -p test_native_gradient_audit.py -v

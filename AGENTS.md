@@ -630,3 +630,8 @@ Workers Free permits only SQLite-backed Durable Objects. The existing VincentGpu
 ## GitHub Free signer fallback clarification
 
 A protected GitHub Actions signer environment is available on GitHub Free only in a public repository; private/internal repositories require Pro/Team/Enterprise for environment secrets and required-reviewer protections. The consolidated admin runbook now specifies a separate public authority repository with protected main, independent required reviewer, Prevent self-review, no bypass, environment-scoped provider key, and no secrets in PR/fork workflows. If public source is unacceptable or a protection control is unavailable, do not upgrade or bypass; keep signing unavailable.
+
+
+## Native gradient-flow recovery branch — 2026-12-20
+
+On `research/native-gradient-audit-20261220` (parent `9fcabcee216299ffe67289e252ed18a7df276629`), `native_gradient_audit.py` proposes explicitly declared adaptive parameter scopes using direct task and retention-calibration gradients without updating parameters or installing .grad. It rejects disconnected/frozen groups, nonfinite gradients, zero norms, conflicts, aliasing and over-budget scopes. It is a read-only research primitive, not an authorization engine. Only after all external gates pass may an admitted, separate calibration split (never evaluator-held-out data) drive a disposable graph audit; require at least one non-LM-head group and a new signed A1 mechanism/parameter inventory before any optimizer use. No actual checkpoint, training data, signer, protected model or optimizer was touched. Pending: exact synthetic CI receipt, independent custody, capacity, ACL, signed lease/plan and admitted datasets. No training or cadence claims.
