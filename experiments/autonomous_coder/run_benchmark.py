@@ -99,10 +99,15 @@ def make_repo(parent: Path, task: dict) -> Path:
 def main():
     wait_server()
     version = api("/api/version").get("version")
+    admission_path = os.environ.get("VINCENT_CPU_ADMISSION_RECEIPT")
+    admission = json.loads(Path(admission_path).read_text()) if admission_path and Path(admission_path).is_file() else {}
+    ollama_admission_path = os.environ.get("VINCENT_OLLAMA_ADMISSION_RECEIPT")
+    ollama_admission = json.loads(Path(ollama_admission_path).read_text()) if ollama_admission_path and Path(ollama_admission_path).is_file() else {}
+    candidates_to_run = CANDIDATES if int(admission.get("address_limit", 0)) >= 8 * 1024**3 else CANDIDATES[:1]
     results = []
     with tempfile.TemporaryDirectory(prefix="vincent-coder-bench-") as tmp:
         parent = Path(tmp)
-        for model in CANDIDATES:
+        for model in candidates_to_run:
             candidate = {"model": model, "tasks": [], "error": None}
             try:
                 subprocess.run(["ollama", "pull", model], check=True, timeout=240, capture_output=True, text=True)
@@ -121,7 +126,7 @@ def main():
                     cfg = CodingConfig(
                         model="ollama_chat/" + model,
                         ollama_base_url=BASE,
-                        test_command=(sys.executable, "-m", "pytest", "-q"),
+                        test_command=(os.environ.get("VINCENT_TEST_PYTHON", sys.executable), "-m", "pytest", "-q"),
                         max_repair_cycles=1,
                         total_timeout_seconds=MAX_TASK_SECONDS,
                         per_model_timeout_seconds=MAX_TASK_SECONDS,
@@ -145,6 +150,10 @@ def main():
             results.append(candidate)
     # Quality dominates speed. Speed breaks ties only after independent test passes.
     results.sort(key=lambda x: (x["passed_tasks"], x.get("generation_probe", {}).get("decode_tokens_per_second", 0.0)), reverse=True)
+    if len(candidates_to_run) < len(CANDIDATES):
+        results.extend({"model": m, "passed_tasks": 0, "all_tasks_passed": False,
+                        "tasks": [], "error": "HOLD_CAPACITY: native admitted address space below 8 GiB"}
+                       for m in CANDIDATES if m not in candidates_to_run)
     winner = results[0]["model"] if results and results[0]["passed_tasks"] else None
     report = {
         "schema_version": 1,
@@ -156,6 +165,9 @@ def main():
             "ram_bytes": int(os.environ.get("RUNNER_RAM_BYTES", "0")),
             "disk_free_bytes": int(os.environ.get("RUNNER_DISK_FREE_BYTES", "0")),
             "gpu_used": False,
+            "cpu_admission": admission,
+            "ollama_cpu_admission": ollama_admission,
+            "skipped_candidates": [m for m in CANDIDATES if m not in candidates_to_run],
         },
         "framework": "Aider CLI (aider-chat==0.86.2)",
         "task_suite": [x["name"] for x in TASKS],
