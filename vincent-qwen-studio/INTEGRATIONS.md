@@ -24,4 +24,4 @@ Current CI is read-only (`contents: read`). No repository-write token, PR creati
 
 ## Qwen inference
 
-The Worker uses the exact Qwen free model ID only. Qwen480 remains disabled. Provider response cost must be explicitly numeric zero; unknown cost is rejected. This response check is not a substitute for an upstream free-model guarantee, so inference remains unconfigured until provider/account controls and access are verified.
+The Worker uses the exact Qwen free model ID only. Qwen480 remains disabled. Inference is disabled unless the operator explicitly sets `ALLOW_INFERENCE=true`; do not enable it until authentication and quota controls are implemented. Provider response cost must be explicitly numeric zero; unknown cost is rejected. This response check is not a substitute for an upstream free-model guarantee, so inference remains unconfigured until provider/account controls and access are verified.
