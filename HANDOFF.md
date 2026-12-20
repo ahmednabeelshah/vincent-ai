@@ -422,3 +422,8 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - CI: run 50649479051, commit 673401ab7456f734df740b77021f860e2535d19d, conclusion SUCCESS. CPU-only PyTorch 2.10.0+cpu; five tests passed in 0.002 seconds. The first two failed attempts are resolved: first was unavailable torch 2.6 wheel; second had string fixtures in a cache callback test; the third passed.
 - Synthetic result confirms bounded scheduler behavior and cache reuse, not end-to-end transport throughput or full-model acceleration. No real weights downloaded, no model run or precision change.
 - Owner authorization for the four-token BF16 diagnostic was explicitly provided in chat on 2026-12-20. Exact prompt (201 bytes) and SHA-256 are recorded in OWNER_APPROVAL_BENCHMARK_PLAN_20261220.md. Provider-side independent signature and Databricks PREPARE/lease remain mandatory. Do not submit until those gates pass.
+
+
+## Qwen480 benchmark guard — 2026-12-20
+- New isolated branch `research/qwen480-benchmark-guard-20261220`; `ci_run.py` rejects full stages without checkpointing and rejects equal/near-equal inner/outer deadlines (minimum 3-minute margin). Offline-only tests include request 004 and must reject it without execution.
+- No request JSON changed. No real-weight stage, full transfer, model inference, or re-use of request 004 authorization. Existing BF16 arithmetic and model assets untouched. See `docs/qwen480/BENCHMARK_GUARD_20261220.md`.
