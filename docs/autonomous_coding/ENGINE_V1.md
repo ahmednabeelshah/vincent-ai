@@ -78,6 +78,27 @@ Paired benchmark: experiments/autonomous_coder/run_comparative_benchmark.py. It 
 - Persistent memory redacts common credential patterns and stores no raw prompt, model transcript, source content, or credential.
 - Local test commands execute repository code and are not a full OS sandbox. Use a disposable host/container for untrusted repositories.
 
+
+### PocketPal as a separate inference endpoint
+
+PocketPal is not an Oracle host and does not replace the Ollama CPU benchmark. Its local API server exposes an OpenAI-compatible chat-completions endpoint. The direct patch adapter supports it through --editor patch --provider pocketpal and the generic --api-base-url option. Set POCKETPAL_API_KEY in the invoking environment only if an API key is configured in PocketPal; the key is read by the client process and is not passed to test subprocesses or persisted.
+
+Example (replace the model ID with the ID returned by PocketPal's /v1/models endpoint):
+
+~~~bash
+python -m vincent.autonomous_coding.cli \
+  --editor patch --provider pocketpal \
+  --api-base-url http://PHONE_LAN_IP:PORT \
+  --model LOADED_MODEL_ID \
+  --file src/module.py \
+  --task "Implement the requested change" \
+  --test-cmd "python -m pytest -q"
+~~~
+
+PocketPal defaults to loopback-only access. For a computer on the same trusted LAN, enable its Allow other devices on the network setting, configure a long random API key, and keep the model loaded. Android Auto Offload/Load can unload the model and cause 503 no_model responses. Do not expose the server to the public internet; use a trusted private network and firewall. The app's API server has no tool-calling endpoint, so Vincent's patch/test loop remains on the computer and only inference runs on the phone.
+
+PocketPal's app-store build gates the local API server behind PocketPal Plus; the upstream project states that its GitHub release APKs after v1.23.0 and source builds include Plus features. No paid activation is required if using an official source build/release, but sideloading is a user security decision. No app installation, model download or phone execution was performed here.
+
 ## CPU benchmark
 
 Workflow: .github/workflows/autonomous-coding-engine-v1.yml.
