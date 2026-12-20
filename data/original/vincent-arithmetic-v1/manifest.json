@@ -3,17 +3,17 @@
   "version": "1.0.0",
   "row_count": 360,
   "counts_by_split": {
-    "train": 120,
     "dev": 120,
-    "retention": 120
+    "retention": 120,
+    "train": 120
   },
   "counts_by_skill": {
     "add_1d": 60,
-    "add_2d_nocarry": 60,
     "add_2d_carry": 60,
-    "sub_2d_noborrow": 60,
+    "add_2d_nocarry": 60,
+    "mul_2x1": 60,
     "sub_2d_borrow": 60,
-    "mul_2x1": 60
+    "sub_2d_noborrow": 60
   },
   "examples_sha256": "4eed589dd51c3633534d3487fbac730019884010467934684324ee3b7f172c40",
   "generation": "vincent/improve/original_dataset.py",
