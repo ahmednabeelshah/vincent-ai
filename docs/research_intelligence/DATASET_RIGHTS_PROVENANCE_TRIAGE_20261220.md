@@ -49,7 +49,7 @@ All have prior pinned card evidence, but it does not resolve upstream rights or 
 4. `Jackrong/DeepSeek-V4.1-Flash-Nemotron-Competitive-Coding-Distill`
 5. `Jackrong/Qwen3.8-Flash-Next-Distill`
 6. `xtools-at/Gemini-4-Hydrogen-Finance-2350x`
-7. `Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k3-glm-5.1`
+7. `Avtrkrb/combined-reasoning-opus-4.6-opus-4.7-kimi-k2.5-kimi-k2.6-glm-5.1`
 
 ### Hold — license missing (3)
 
