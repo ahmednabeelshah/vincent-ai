@@ -84,12 +84,21 @@ class NativeGlobalWidth(unittest.TestCase):
             finally:
                 e.close()
 
-    def test_v2_overlay_composition_is_fail_closed(self):
+    def test_unknown_overlay_without_extension_adapter_is_fail_closed(self):
         model=fixture(.03,261222)[0]
         model.add_module("unified_growth_fixture",torch.nn.Linear(1,1))
         x,_=stress(1,8,seed=261222)
-        with self.assertRaisesRegex(ValueError,"GLOBAL_WIDTH_OVERLAY_COMPOSITION_NOT_SUPPORTED"):
+        original_width = model.d_model
+        original_heads = model.num_heads
+        original_state = {name: tensor.detach().clone() for name, tensor in model.state_dict().items()}
+        with self.assertRaisesRegex(ValueError,"GLOBAL_WIDTH_OVERLAY_ADAPTER_REQUIRED"):
             expand_global_hidden(model,1,seed=1,probe_ids=x)
+        self.assertEqual(model.d_model, original_width)
+        self.assertEqual(model.num_heads, original_heads)
+        self.assertEqual(model._hidden_dim_segments, [original_width])
+        self.assertEqual(set(model.state_dict()), set(original_state))
+        for name, tensor in model.state_dict().items():
+            self.assertTrue(torch.equal(tensor, original_state[name]), name)
 
 
 if __name__=="__main__":
