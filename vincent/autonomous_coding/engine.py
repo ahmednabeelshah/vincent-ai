@@ -104,7 +104,6 @@ def _safe_env(home: Path, ollama_base_url: str) -> dict:
         "HOME": str(home), "USERPROFILE": str(home),
         "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1",
         "OMP_NUM_THREADS": "1", "OLLAMA_API_BASE": ollama_base_url,
-        "OLLAMA_HOST": ollama_base_url,
         "GIT_TERMINAL_PROMPT": "0",
         "GIT_AUTHOR_NAME": "Vincent Autonomous Coding Engine",
         "GIT_AUTHOR_EMAIL": "vincent-ai@users.noreply.github.com",
@@ -162,9 +161,9 @@ class CodingEngine:
             read_files = ["docs/autonomous_coding/AGENT_CONTEXT.md"] if (worktree / "docs/autonomous_coding/AGENT_CONTEXT.md").is_file() else []
             ignore_file = home / "aiderignore"
             ignore_file.write_text(
-                "**/.git/**\\nexperiments/qwen480/**\\ncheckpoints/**\\nmodels/**\\nweights/**\\n"
-                "vincent/training/**\\nvincent/serve/**\\nnative/**\\ndata/**\\ndatasets/**\\n"
-                "*.ipynb\\n*.safetensors\\n*.gguf\\n*.pt\\n",
+                "**/.git/**\nexperiments/qwen480/**\ncheckpoints/**\nmodels/**\nweights/**\n"
+                "vincent/training/**\nvincent/serve/**\nnative/**\ndata/**\ndatasets/**\n"
+                "*.ipynb\n*.safetensors\n*.gguf\n*.pt\n",
                 encoding="utf-8",
             )
             exclude_rel = _git(worktree, "rev-parse", "--git-path", "info/exclude")
@@ -173,7 +172,7 @@ class CodingEngine:
                 exclude_path = worktree / exclude_path
             exclude_path.parent.mkdir(parents=True, exist_ok=True)
             with exclude_path.open("a", encoding="utf-8") as exclude:
-                exclude.write("\\n.aider*\\n.pytest_cache/\\n__pycache__/\\n*.pyc\\n")
+                exclude.write("\n.aider*\n.pytest_cache/\n__pycache__/\n*.pyc\n")
             prompt = (
                 "Implement the requested repository change. Inspect the repository instructions first. "
                 "Make the smallest complete change, preserve existing architecture and public interfaces, "
