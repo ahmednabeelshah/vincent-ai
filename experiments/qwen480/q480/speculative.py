@@ -34,6 +34,80 @@ def prompt_lookup(history, limit=MAX_BLOCK - 1, max_suffix=16):
     return []
 
 
+
+class AdaptiveBlockSizer:
+    """AIMD-like proposal controller driven only by verified outcomes.
+
+    This changes the number of prompt-lookup guesses, never model arithmetic,
+    weights, token acceptance, or KV state. A fully accepted block grows by
+    one; a rejection targets the first unaccepted position, bounded below by
+    the prior size minus one. EOS observations are terminal and do not tune
+    future blocks. This is a synthetic research helper, not a Qwen480 runtime
+    integration or a measured acceptance-rate claim.
+    """
+    def __init__(self, initial=1, minimum=1, maximum=MAX_BLOCK - 1):
+        values = (initial, minimum, maximum)
+        if any(type(x) is not int for x in values):
+            raise ValueError("block sizes must be integers")
+        if not 1 <= minimum <= initial <= maximum <= MAX_BLOCK - 1:
+            raise ValueError("invalid adaptive block bounds")
+        self.minimum = minimum
+        self.maximum = maximum
+        self.current = initial
+        self.blocks = 0
+        self.total_accepted = 0
+        self.total_proposed = 0
+        self.full_acceptance_blocks = 0
+        self.rejected_blocks = 0
+        self.terminal_blocks = 0
+
+    def limit(self, remaining=None):
+        """Return a safe guess count, optionally capped by remaining output."""
+        if remaining is None:
+            return self.current
+        if type(remaining) is not int or remaining < 0:
+            raise ValueError("remaining output must be a non-negative integer")
+        return min(self.current, remaining)
+
+    def observe(self, accepted, proposed, *, stopped=False):
+        """Update from verify_greedy's accepted/proposed/stopped receipt fields."""
+        if type(accepted) is not int or type(proposed) is not int:
+            raise ValueError("acceptance counts must be integers")
+        if not isinstance(stopped, bool):
+            raise ValueError("stopped must be boolean")
+        if not 0 <= accepted <= proposed <= self.maximum:
+            raise ValueError("invalid verified acceptance counts")
+        if proposed == 0:
+            return self.current
+        self.blocks += 1
+        self.total_accepted += accepted
+        self.total_proposed += proposed
+        if stopped:
+            self.terminal_blocks += 1
+            return self.current
+        if accepted == proposed:
+            self.full_acceptance_blocks += 1
+            self.current = min(self.maximum, self.current + 1)
+        else:
+            self.rejected_blocks += 1
+            first_unaccepted = accepted + 1
+            self.current = max(self.minimum, min(self.current - 1, first_unaccepted))
+        return self.current
+
+    def snapshot(self):
+        return {
+            "minimum": self.minimum,
+            "maximum": self.maximum,
+            "current": self.current,
+            "blocks": self.blocks,
+            "total_accepted": self.total_accepted,
+            "total_proposed": self.total_proposed,
+            "full_acceptance_blocks": self.full_acceptance_blocks,
+            "rejected_blocks": self.rejected_blocks,
+            "terminal_blocks": self.terminal_blocks,
+        }
+
+
 def _token_ids(model, ids):
     ids = list(ids)
     if not 1 <= len(ids) <= MAX_BLOCK:

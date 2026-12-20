@@ -4,7 +4,8 @@ import pytest
 import torch
 
 from q480.engine import Cfg, StreamingModel
-from q480.speculative import decode_block, prompt_lookup, verify_greedy
+from q480.speculative import (AdaptiveBlockSizer, MAX_BLOCK, decode_block,
+                              prompt_lookup, verify_greedy)
 from q480.tinyfix import TINY, build_tiny
 
 
@@ -81,11 +82,12 @@ def greedy(model, pending, kv, start, count):
 
 
 @pytest.mark.parametrize("impl", ["eager", "sdpa"])
-def test_exact_logits_kv_and_tensor_reuse(weights, impl):
+@pytest.mark.parametrize("block_size", range(1, 9))
+def test_exact_logits_kv_and_tensor_reuse(weights, impl, block_size):
     model, store = setup(weights, impl)
     kv = prefix(model)
     before = copy.deepcopy(kv)
-    ids = [4, 9, 27, 38, 4, 9, 27, 38]
+    ids = [4, 9, 27, 38, 4, 9, 27, 38][:block_size]
     store.bytes = 0
     seq_kv = copy.deepcopy(kv)
     seq = sequential(model, ids, seq_kv, 3)
@@ -93,11 +95,14 @@ def test_exact_logits_kv_and_tensor_reuse(weights, impl):
     store.bytes = 0
     block, block_kv = decode_block(model, ids, kv, 3)
     block_bytes = store.bytes
+    assert len(block) == block_size
     assert all(torch.equal(a, b) for a, b in zip(seq, block))
     equal_kv(seq_kv, block_kv)
     equal_kv(kv, before)
-    assert block_bytes < seq_bytes
-    print(f"synthetic {impl} block=8 logical tensor bytes: serial={seq_bytes} block={block_bytes}; exact logits and KV")
+    assert block_bytes <= seq_bytes
+    if block_size > 1:
+        assert block_bytes < seq_bytes
+    print(f"synthetic {impl} block={block_size} logical tensor bytes: serial={seq_bytes} block={block_bytes}; exact logits and KV")
 
 
 @pytest.mark.parametrize("impl", ["eager", "sdpa"])
@@ -159,3 +164,55 @@ def test_prompt_lookup():
     assert prompt_lookup([1, 1, 1], limit=0) == []
     with pytest.raises(ValueError):
         prompt_lookup([1, 2], limit=8)
+
+
+def test_adaptive_block_size_uses_only_verified_acceptance(weights):
+    model, _ = setup(weights, "eager")
+    kv = prefix(model)
+    before = copy.deepcopy(kv)
+    oracle = greedy(model, 4, copy.deepcopy(kv), 3, 8)
+    sizer = AdaptiveBlockSizer(initial=3)
+
+    guesses = oracle[:sizer.limit()]
+    all_match = verify_greedy(model, 4, guesses, kv, 3)
+    assert all_match["accepted"] == len(guesses)
+    assert sizer.observe(all_match["accepted"], all_match["proposed"],
+                         stopped=all_match["stopped"]) == 4
+
+    guesses = oracle[:sizer.limit()]
+    guesses[0] = (guesses[0] + 1) % model.cfg.vocab
+    early_rejection = verify_greedy(model, 4, guesses, kv, 3)
+    assert early_rejection["accepted"] == 0
+    assert sizer.observe(early_rejection["accepted"], early_rejection["proposed"],
+                         stopped=early_rejection["stopped"]) == 1
+    assert sizer.limit(0) == 0
+    assert sizer.limit(2) == 1
+    before_terminal = sizer.current
+    assert sizer.observe(0, 1, stopped=True) == before_terminal
+    assert sizer.snapshot() == {
+        "minimum": 1, "maximum": MAX_BLOCK - 1, "current": 1,
+        "blocks": 3, "total_accepted": 3, "total_proposed": 8,
+        "full_acceptance_blocks": 1, "rejected_blocks": 1,
+        "terminal_blocks": 1,
+    }
+    equal_kv(kv, before)
+
+
+def test_adaptive_block_size_guards():
+    for kwargs in (
+        {"initial": 0}, {"initial": MAX_BLOCK}, {"minimum": 0},
+        {"minimum": 4, "initial": 3}, {"maximum": MAX_BLOCK},
+        {"initial": True},
+    ):
+        with pytest.raises(ValueError):
+            AdaptiveBlockSizer(**kwargs)
+    sizer = AdaptiveBlockSizer()
+    for args in ((-1, 1), (2, 1), (0, MAX_BLOCK), (True, 1)):
+        with pytest.raises(ValueError):
+            sizer.observe(*args)
+    with pytest.raises(ValueError):
+        sizer.limit(-1)
+    with pytest.raises(ValueError):
+        sizer.limit(1.5)
+    with pytest.raises(ValueError):
+        sizer.observe(0, 1, stopped=1)
