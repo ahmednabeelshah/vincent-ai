@@ -435,3 +435,43 @@ Do not call this V3.1 fully complete. A0–A4, independent coding/reasoning/debu
 ### Scoped CPU readiness correction — read-only prepare recheck
 
 After the A0 baseline run terminated, a fresh read-only \`cpu_prepare\` on scoped source commit \`162b61e687460d96e9137475b7e8c02413beddd2\` returned **READY** (review digest \`235546195265f9e77517bb63b65ac74202ccfd9e808a2110e04201cb0f3bc442\`, CI run \`50586128608\`). The earlier \`HOLD_READINESS/active=0\` observation is superseded. READY is a source/resource admission result only; no approved plan is registered, 0/29 datasets are admitted, and owner/evaluator signed training authorization is absent. Do not submit the 600-step scoped candidate. The only actual-model job completed so far is the zero-step read-only baseline.
+
+## Databricks recovery reconciliation — 2026-12-20 IST
+
+This addendum supersedes older scoped-source `HOLD_READINESS/active=1` snapshots for the exact source identified below. It does not authorize A0–A4 execution.
+
+### Current verified GitHub state
+
+- Isolated branch: `research/native-adaptive-growth-20261220`; current documentation HEAD before this addendum: `fc3c45766d3584ebf4d1ed8888f6099e9298203d`.
+- Exact scoped CPU source commit: `162b61e687460d96e9137475b7e8c02413beddd2`; notebook: `notebooks/research/cpu_unified_actual_scoped.py`; SHA-256: `e25e80e58dd004700e474425825aeaa6fac7c3c752726a85f2a04af8e58dce1d`; review digest: `235546195265f9e77517bb63b65ac74202ccfd9e808a2110e04201cb0f3bc442`.
+- Exact-source reviewed CI run `50586128608` PASS (job `156089683553`); V3.1 CPU contracts run `50586128614` PASS (job `156089683966`). Contract logs confirm CPU-only PyTorch `2.6.0+cpu`; 1 notebook-pin test, 50 V3.1 tests, 3 overlay tests, 3 global-width tests and 6 trust-registry tests all passed. These are contract tests, not private-model training or a coding benchmark.
+- The code/test delta from `162b61e...` to the pre-addendum branch HEAD is documentation/receipt/template only. Preserve the original model and notebook source pins.
+
+### Databricks terminal receipts — timestamps IST
+
+| Run | Job | Task run | Terminal state and exact report |
+|---|---:|---:|---|
+| `1000977301944774` | `799822859192435` | `521303172184525` | 2026-12-20 07:22:46–07:24:03; SUCCESS / PASS. Read-only native inventory: 617,426,443 semantic coefficients, 27 banks, 56 expansion blocks, 29 dataset registrations; optimizer steps 0; no candidate or checkpoint write; parent and RNG unchanged. |
+| `990475129695682` | `821769521373609` | `175544950382583` | 2026-12-20 09:19:57–09:20:46; SUCCESS / `V3_CPU_CONTRACT_PASS`. CPU-only synthetic growth/trust contract notebook; task 38,000 ms; A10 false, paid compute false, no quota denial. Not actual-model evaluation. |
+| `915824078986314` | `917049224486001` | `16357620935365` | 2026-12-20 11:02:11–11:13:07; SUCCESS / `UNIFIED_ACTUAL_BASELINE_COMPLETE`. CPU-only, paid=false, A10=false; 655,738 ms Databricks duration, 646,000 ms reported task execution. Actual read-only checkpoint baseline; details below. |
+| `815314181418037` | `753064962364067` | `749698436250501` | 2026-12-17 17:01:14–17:16:34; SUCCESS / `VINCENT_B_ACTUAL_TRAIN_ONLY_LEARNING_COMPLETE`. Eight optimizer steps; acceptance closed; generated exact 0/2; no persistent candidate/checkpoint write; parent unchanged; no promotion or scientific admission. |
+| `1069911621680495` | `692181715544845` | `791993236863151` | 2026-12-19 07:17:42–07:20:53; SUCCESS / `EXPLORATORY_ACTUAL_FOLLOWUP_COMPLETE`. Twelve exploratory optimizer steps; both arms and retention panel had zero generated exact answers before/after; candidate ineligible; no persistent candidate/checkpoint write; parent unchanged; no scientific admission or promotion. |
+| `771770153961364` | `562072799834629` | `843007359161815` | 2026-12-19 23:53:01–23:53:24; FAILED / `INTERNAL_ERROR`, `NO_NOTEBOOK_RESULT`; 13-second task execution, no quota denial. The consumed-source retry was rejected `ALREADY_CONSUMED`; do not repeat. |
+| `685738115387835` | not present in readable receipt | train `1078619891177755`; audit `1025745468228823` | 2026-12-11 10:58:46–20:27:47; CANCELED. Train task canceled with `NO_NOTEBOOK_RESULT`; audit task succeeded but returned empty metrics and null verdict. Not a checkpoint receipt. |
+
+### Actual checkpoint readback
+
+Run `915824078986314` confirms `actual_model_loaded=true`, private-volume read succeeded, 16-entry pinned inventory verification PASS, provenance manifest/marker PASS, expanded checkpoint shard/config/index/tokenizer hash validation PASS, and parent inventory unchanged before/after. Runtime verified 73,586,059 parameter coefficients + 543,840,384 persistent semantic coefficients = **617,426,443**, 27 banks and 56 expansion blocks. Optimizer steps 0; remote bytes written 0; parent unchanged; promotion false. Its internal generated arithmetic/trading-style panel was 84 tasks with 5 exact matches; it is not an admitted coding benchmark or an independent reasoning/retention evaluation.
+
+Canonical private custody metadata remains in `ahmednabeelshah/vincent-checkpoints`: private repo ID `1498863129`; immutable release ID `484448688`; tag `v9b-bea9feceb327-4224272fc253c015191cfbe4`; six assets / 872,249,716 bytes; receipt SHA-256 `4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe734990582cc8207`; original manifest SHA-256 `bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661`. The redacted Databricks report intentionally does not disclose runtime checkpoint/tokenizer hashes. Actual private-volume binary readback and loader/hash verification succeeded; independent external custody operator, authoritative CAS/root registry, independent lease/fencing and restore/disaster-recovery attestation are still not evidenced for candidate writes.
+
+### Latest read-only readiness and binding blockers
+
+- Re-reviewed exact scoped source with dependencies=[] and reran CPU PREPARE using reviewed CI `50586128608`. Result: **READY**, workload `research-cpu-v1`, accelerator CPU, paid_compute=false, job/task timeout 0, existing_job_id=null, compute_submitted=false. This supersedes the prior `HOLD_READINESS` for this exact source only.
+- Fresh connection probe: OAuth and secondary-run read verified; `visible_active_count=0`; inventory verified; `global_visibility_attested=false`. Generic standing policy remains invalid with missing `reviewed`, `cpu_tests_passed`, `runner_acl_verified`, `free_compute_verified`, `legacy_launches_retired`, and `inventory_scope_attested`. CPU PREPARE READY is not a workspace-wide visibility attestation or execution authorization.
+- Dataset admission remains **0/29**; all 29 are `QUARANTINED_NOT_REVIEWED`. A0–A4 templates remain `TEMPLATE_HOLD`; approved plan registry is empty. External owner/evaluator trust roots and signatures, independent evaluator plus network-isolated sandbox, authoritative checkpoint CAS/lease custody, and a separately signed exact-stage execution authorization remain absent.
+- No A0–A4 job was submitted in this recovery. Do not submit the 600-step LM-head scoped notebook as a substitute for A0–A4. Preserve all historical runs and do not retry any terminal or consumed run.
+
+### Reproducible resume
+
+Read the current `AGENTS.md` and `HANDOFF.md`; verify the current branch head; retrieve the exact immutable dataset/checkpoint/task/tokenizer/runner/evaluator pins; obtain two independent signed dataset admissions, provisioned trust roots, independent evaluator and private custody/restore receipts; obtain owner-signed A0–A4 manifests; then review the exact immutable source and require a fresh `research-cpu-v1` PREPARE=READY before a separately authorized submission. Keep GPU, paid compute, main merge, production, Qwen Studio and Rupaiyya paths untouched.
