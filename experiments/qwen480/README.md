@@ -80,3 +80,30 @@ Inconsistent KV lengths fail closed; legacy checkpoint artifacts without identit
 metadata are not deleted or silently migrated. This detects torn checkpoint
 state; it is not a guarantee of automatic recovery from every interrupted write.
 Check the latest exact-commit CI before relying on these follow-up changes.
+
+## Cache admission after actual layer 31 measurement
+
+Run [50566334113](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50566334113):
+actual pinned BF16 weights, synthetic hidden inputs, cached B and uncached B
+identical (layer output, KV, router and used weight digests). Warm B network
+754,974,720 bytes vs uncached B 1,084,200,448 bytes (-30.4%); warm B elapsed
+4.634 s vs 4.078 s (+13.6%). Both inputs selected eight disjoint experts.
+All three cache hits were shared-range hits (329,146,880 bytes); nine evictions.
+Total successful source bytes 2,926,131,865, no retries, $0. This one-layer
+experiment is not evidence of full inference throughput or coding accuracy.
+Receipt: docs/qwen480/receipts/real-layer-cache-50566334113.json.
+
+New `--disk-cache-admission shared-only` is the default when optional disk
+caching is enabled for a new stage, admits only shared-weight ranges. Choose
+`repeat` to admit a non-shared exact range on its second observed request
+with bounded probation metadata, or `all` for legacy admission. The cache
+still checks exact bytes/digests; the router and weights are unchanged.
+Disk read/write time, bytes written, and admission bypasses are now recorded.
+Existing async prefetch remains unchanged; no expert prediction or speculative
+downloads are introduced. Synthetic replay uses scaled shared/expert sizes
+and the real probe's disjoint routing pattern; model output is separately
+tested on the tiny fixture. Do not claim actual 480B wall-time improvement
+until another separately admitted measurement proves it.
+
+The 4 GiB one-time real probe is consumed. This change triggers only offline
+synthetic CPU tests. No new actual-weight experiment or controller launch.
