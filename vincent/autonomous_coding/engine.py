@@ -83,12 +83,25 @@ def _changed_paths(worktree: Path) -> list[str]:
     return sorted({p for p in tracked + untracked if p})
 
 
+def _sensitive_path(rel: str) -> bool:
+    p = Path(rel)
+    name = p.name.lower()
+    parts = {part.lower() for part in p.parts}
+    return (
+        name.startswith(".env") or bool(parts & {"secrets", "credentials"}) or
+        any(name.endswith(ext) for ext in (".pem", ".key", ".p12", ".pfx")) or
+        "secret" in name or "credential" in name or name.startswith("id_rsa")
+    )
+
+
 def _validate_editable_files(worktree: Path, files: Sequence[str]) -> list[str]:
     result = []
     for rel in files:
         p = Path(rel)
         if not rel or p.is_absolute() or ".." in p.parts:
             raise CodingError(f"Unsafe editable path: {rel}")
+        if _sensitive_path(rel):
+            raise CodingError(f"Sensitive path cannot be edited: {rel}")
         if any(rel == prefix.rstrip("/") or rel.startswith(prefix) for prefix in PROTECTED_PREFIXES):
             raise CodingError(f"Protected Vincent path cannot be edited: {rel}")
         if (worktree / p).is_symlink():
@@ -102,6 +115,8 @@ def _safe_paths(worktree: Path, paths: list[str], allow_test_edits: bool) -> Non
         p = Path(rel)
         if p.is_absolute() or ".." in p.parts:
             raise CodingError(f"Unsafe changed path: {rel}")
+        if _sensitive_path(rel):
+            raise CodingError(f"Sensitive path changed: {rel}")
         if any(rel == prefix.rstrip("/") or rel.startswith(prefix) for prefix in PROTECTED_PREFIXES):
             raise CodingError(f"Protected Vincent asset path changed: {rel}")
         if not allow_test_edits and rel.startswith(("tests/", "test/")):
