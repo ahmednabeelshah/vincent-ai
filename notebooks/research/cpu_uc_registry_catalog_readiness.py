@@ -30,13 +30,14 @@ try:
     report["schema_matches"] = cols == FIELDS
     report["names_types_match"] = [(x[0],x[1]) for x in cols] == [(x[0],x[1]) for x in FIELDS]
     report["nullability_match"] = [x[2] for x in cols] == [x[2] for x in FIELDS]
-    stage = "ISOLATION"
-    props = [x.asDict() for x in spark.sql(
-        f"SHOW TBLPROPERTIES {TABLE} ('delta.isolationLevel')").collect()]
-    report["serializable"] = len(props)==1 and props[0].get("value")=="Serializable"
-    stage = "FORMAT"
-    detail = spark.sql(f"DESCRIBE DETAIL {TABLE}").collect()[0].asDict()
+    stage = "DETAIL"
+    details = spark.sql(f"DESCRIBE DETAIL {TABLE}").collect()
+    if len(details) != 1:
+        raise ValueError("UNEXPECTED_DETAIL_CARDINALITY")
+    detail = details[0].asDict()
     report["delta_format"] = str(detail.get("format","")).lower()=="delta"
+    properties = detail.get("properties")
+    report["serializable"] = isinstance(properties,dict) and properties.get("delta.isolationLevel")=="Serializable"
     stage = "REGISTRY_COUNT"
     report["registry_row_count"] = spark.table(TABLE).count()
     report["registry_empty"] = report["registry_row_count"]==0
@@ -62,7 +63,7 @@ try:
     status = "UC_CATALOG_HOLD_CUSTODY_" + "_".join(flags)
 except Exception as exc:
     report["error_type"] = type(exc).__name__
-    status = "UC_REGISTRY_READINESS_HOLD_"+stage
+    status = "UC_REGISTRY_READINESS_HOLD_"+stage+"_"+type(exc).__name__+"_COLS"+str(len(report.get("schema_columns",[])))+"_SCHEMA"+str(int(report.get("schema_matches",False)))
 report["status"] = status
 dbutils.notebook.exit(json.dumps({"status":status,"execution_device":"cpu",
     "promotion_allowed":False,"quality_claim_allowed":False,
