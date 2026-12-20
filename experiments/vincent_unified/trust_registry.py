@@ -241,16 +241,46 @@ def make_custody_bound_receipt_verifier(cas_store, campaign_ledger):
             if fd >= 0:
                 os.close(fd)
 
+    def private_sha256(path, *, max_bytes):
+        digest = hashlib.sha256()
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        try:
+            row = os.fstat(fd)
+            if (
+                not stat.S_ISREG(row.st_mode)
+                or row.st_uid != os.geteuid()
+                or (stat.S_IMODE(row.st_mode) & 0o077) != 0
+                or row.st_nlink != 1
+                or row.st_size > max_bytes
+            ):
+                raise ValueError("UNTRUSTED_CUSTODY_FILE")
+            total = 0
+            with os.fdopen(fd, "rb") as stream:
+                fd = -1
+                while True:
+                    block = stream.read(1024 * 1024)
+                    if not block:
+                        break
+                    total += len(block)
+                    if total > max_bytes:
+                        raise ValueError("CUSTODY_OBJECT_TOO_LARGE")
+                    digest.update(block)
+            return digest.hexdigest()
+        finally:
+            if fd >= 0:
+                os.close(fd)
+
     def verify(payload: bytes) -> bool:
         try:
             if type(payload) is not bytes or len(payload) > 512_000:
                 return False
             doc = json.loads(payload)
-            if type(doc) is not dict:
+            if type(doc) is not dict or canonical(doc) != payload:
                 return False
             artifact = doc.get("checkpoint_cas_sha256")
             lease_id = doc.get("execution_lease_id")
             run_id = doc.get("run_id")
+            fencing_token = doc.get("fencing_token")
             if (
                 type(artifact) is not str
                 or re.fullmatch(r"[0-9a-f]{64}", artifact) is None
@@ -258,6 +288,8 @@ def make_custody_bound_receipt_verifier(cas_store, campaign_ledger):
                 or len(lease_id) > 256
                 or not isinstance(run_id, str) or not run_id
                 or len(run_id) > 256
+                or type(fencing_token) is not int
+                or fencing_token < 1
             ):
                 return False
             objects = root / "objects"
@@ -265,8 +297,7 @@ def make_custody_bound_receipt_verifier(cas_store, campaign_ledger):
             if not all(private_directory(path) for path in (root, objects, bucket)):
                 return False
             obj = bucket / artifact[2:]
-            object_bytes = private_read(obj, max_bytes=8 * 1024**3)
-            if len(object_bytes) > 8 * 1024**3 or hashlib.sha256(object_bytes).hexdigest() != artifact:
+            if private_sha256(obj, max_bytes=8 * 1024**3) != artifact:
                 return False
             if not private_directory(ledger.parent):
                 return False
@@ -277,6 +308,7 @@ def make_custody_bound_receipt_verifier(cas_store, campaign_ledger):
                 lines = ledger_bytes.decode("utf-8").splitlines()
             except UnicodeDecodeError:
                 return False
+            matches = 0
             for line in lines:
                 if not line:
                     continue
@@ -285,12 +317,13 @@ def make_custody_bound_receipt_verifier(cas_store, campaign_ledger):
                     type(row) is dict
                     and row.get("run_id") == run_id
                     and row.get("lease_id") == lease_id
+                    and row.get("fencing_token") == fencing_token
                     and row.get("checkpoint_sha256") == artifact
                     and row.get("terminal") is True
                     and row.get("owner_authorized") is True
                 ):
-                    return True
-            return False
+                    matches += 1
+            return matches == 1
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             return False
 
