@@ -345,6 +345,12 @@ class TensorStore:
                 self.cache.pop(k)
                 self.cache_used -= v.numel() * v.element_size()
 
+    def _prefetch_done(self, future):
+        # Release a window slot on completion, even when a look-ahead result is
+        # never consumed. Keep name->future entries so later demand can reuse it.
+        with self.lock:
+            self.prefetch_jobs.pop(future, None)
+
     def prefetch(self, names):
         """Schedule bounded, advisory background loads; demand reads never depend on it."""
         with self.lock:
@@ -359,6 +365,7 @@ class TensorStore:
                     continue
                 fut = self.pool.submit(self._load, ns)
                 self.prefetch_jobs[fut] = tuple(ns)
+                fut.add_done_callback(self._prefetch_done)
                 for n in ns:
                     self.pending[n] = fut
                 available -= 1
