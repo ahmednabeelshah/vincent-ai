@@ -7,7 +7,7 @@ from .engine import CodingConfig, CodingError, CodingResult, _changed_paths, _gi
 from .memory import ProjectMemory
 
 def _generate(base_url, model, prompt, timeout):
-    payload=json.dumps({"model":model,"prompt":prompt,"stream":False,"format":"json",
+    payload=json.dumps({"model":model.removeprefix("ollama_chat/"),"prompt":prompt,"stream":False,"format":"json",
                         "options":{"temperature":0,"num_ctx":8192,"num_predict":4096}}).encode()
     req=urllib.request.Request(base_url.rstrip("/")+"/api/generate",data=payload,headers={"Content-Type":"application/json"})
     with urllib.request.urlopen(req,timeout=timeout) as response: data=json.loads(response.read())
@@ -59,6 +59,8 @@ class StructuredPatchEngine:
                 if check.returncode: raise CodingError("Structured patch rejected: "+check.stderr[-4000:])
                 subprocess.run(["git","apply","-"],cwd=worktree,input=patch,text=True,capture_output=True,check=True,timeout=30,env=env)
                 changed=_changed_paths(worktree); _safe_paths(worktree,changed,self.config.allow_test_edits)
+                unexpected=set(changed)-set(allowed)
+                if unexpected: raise CodingError("Patch changed files outside the editable allowlist: "+", ".join(sorted(unexpected)))
                 if not changed: raise CodingError("Patch did not change repository files.")
                 previous_diff=_git(worktree,"diff","--",*changed)
                 whitespace=subprocess.run(["git","diff","--check"],cwd=worktree,text=True,capture_output=True,timeout=30,env=env)
@@ -70,6 +72,7 @@ class StructuredPatchEngine:
                     verdict="independent tests passed; git diff --check passed"; break
                 if cycle>=self.config.max_repair_cycles: raise CodingError("Tests failed after bounded corrections:\n"+failure)
                 subprocess.run(["git","reset","--hard",start],cwd=worktree,check=True,capture_output=True,timeout=30,env=env)
+                subprocess.run(["git","clean","-fd"],cwd=worktree,check=True,capture_output=True,timeout=30,env=env)
             else: raise CodingError("No successful patch generated.")
             changed=_changed_paths(worktree); _safe_paths(worktree,changed,self.config.allow_test_edits)
             _git(worktree,"add","-A"); _git(worktree,"commit","-m","Vincent structured autonomous patch",timeout=60)
