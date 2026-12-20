@@ -518,3 +518,15 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - Initial workflow run 50668597838 was observed as PENDING for commit fcb6ac05879e061e5d4a1b7464268556a7f195eb. Do not claim tests, model downloads, model inference, token speed or task success until its terminal conclusion and logs/artifact are inspected. Later documentation/handoff commits are not part of that run.
 - Important limitations: the engine's local test command executes repository code and is not a complete OS sandbox; use disposable isolation for untrusted repos. V1's SQLite journal is a task/outcome memory, not a semantic replacement for Vincent's existing memory. Aider/Ollama compatibility and real task accuracy remain unverified until benchmark receipt exists.
 - Preservation: no Qwen480 code/assets/checkpoints changed; no BF16, native model architecture, semantic coefficient, neural bank, dataset, native training, production, or Vercel changes.
+
+
+## Autonomous Coding Engine V1 — implementation hardening update
+
+- Reused the exact reviewed resource admission code and requirements lock from commit aaa5a4787d5a80e222296c9be4973e85b35de8ea at experiments/v9b_engine/resources.py and experiments/v9b_next/requirements.lock. The new admitted_process.py applies enter(4) and execs Ollama, pytest, or the benchmark so child processes inherit CPU affinity and RLIMIT_AS.
+- Benchmark workflow now uses Python 3.12, installs the exact CPU package lock, uses an isolated Aider virtual environment, starts Ollama under native admission, and records the actual admission receipt. Candidate 7B is held if admitted address space is below 8 GiB.
+- Engine now supports repeated --file targeting, protects existing Vincent agent/memory/security/resource-admission components, and excludes secret-bearing files. Aider uses temporary empty config/env/model metadata, temporary chat/input history, analytics disabled, and no repo .env or Aider config loading. GitHub tokens remain absent from model/test environments.
+- Persistent memory now redacts common API-key/password/token patterns before saving summaries and verification outcomes.
+- Final runbook: docs/autonomous_coding/ENGINE_V1.md. Agent policy context: docs/autonomous_coding/AGENT_CONTEXT.md.
+- Latest code/test/workflow commit included in the current CPU run: 4724737e67686cf616299a8b9a014f0ddbc73116. GitHub Actions run 50669276333 (run #23) was QUEUED at last check. Earlier pending/cancelled runs were superseded by the serialized concurrency group. The run does not include later docs/AGENTS/HANDOFF-only commits, which do not change executable code.
+- No terminal unit-test result, Ollama model download, inference, decode speed, task pass, or model winner has been observed yet. The benchmark artifact is the acceptance gate. No claim of a proven Claude/ChatGPT replacement until that receipt is reviewed.
+- No model weights were downloaded by this assistant, no paid/GPU compute used, no main merge, no production deployment, and no changes to Qwen480 assets, native checkpoints, BF16 precision, native training or datasets.
