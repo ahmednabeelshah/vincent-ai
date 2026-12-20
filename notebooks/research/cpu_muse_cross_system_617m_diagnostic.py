@@ -598,17 +598,23 @@ def main() -> dict:
     result["diagnostic_rng_replay"] = rng_replay
     result["quality_gate"] = {
         "status": result["status"],
-        "promotable": False,
-        "failed": list(problems),
-        "metrics": {
-            "expected_native": EXPECTED,
-            "measured_native": measured,
-            "gemini_disabled_max_abs_logit_diff": gemini_disabled_diff,
-            "codex_disabled_max_abs_logit_diff": codex_disabled_diff,
-            "parent_checkpoint_unchanged": checkpoint_before == checkpoint_after,
-            "rng_unchanged": rng_unchanged,
-            "diagnostic_rng_replay": rng_replay,
-            "missing_adapters": missing_adapters,
+        "result": {
+            "failed": list(problems),
+            "metrics": {
+                "expected_native": EXPECTED,
+                "measured_native": measured,
+                "gemini_disabled_max_abs_logit_diff": gemini_disabled_diff,
+                "codex_disabled_max_abs_logit_diff": codex_disabled_diff,
+                "parent_checkpoint_unchanged": checkpoint_before == checkpoint_after,
+                "rng_unchanged": rng_unchanged,
+                "diagnostic_rng_replay": rng_replay,
+                "missing_adapters": missing_adapters,
+            },
+            "optimizer_steps": 0,
+            "training_performed": False,
+            "checkpoint_written": False,
+            "candidate_created": False,
+            "promotion": False,
         },
     }
     result["problems"] = problems

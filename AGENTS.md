@@ -172,3 +172,9 @@ The last actual native run above is **not** a successful native diagnostic. The 
 - Temporary adapter construction allocates PyTorch modules and may consume global RNG state even though the native model/checkpoint is read-only. Save Python and CPU Torch RNG before adapter probes; capture the diagnostic's consumption; restore both states before the final continuity assertion. Do not count ephemeral adapter initialization as persistent parent-state mutation.
 - The durable diagnostic receipt must include `diagnostic_rng_replay` and a structured `quality_gate` with failed reasons and bounded parity/topology/checkpoint/RNG metrics. A generic `HOLD` without those fields is not sufficient for troubleshooting.
 - CPU-only policy remains unchanged. This RNG restoration only rolls back diagnostic-process global generators; it does not load, mutate or rewrite checkpoint/optimizer/RNG files.
+
+
+## Durable quality-gate result schema — 2026-12-20
+
+- Keep native diagnostic success/HOLD reports aligned with the established failure-report schema: `quality_gate.status` plus nested `quality_gate.result.failed`, `quality_gate.result.metrics`, optimizer/training/checkpoint/candidate/promotion flags. Do not put `failed` and `metrics` beside `status`; the registered run-status reader reads the nested result contract.
+- A terminal Databricks `SUCCESS` means the job executed; it does not establish native diagnostic PASS. Read the nested quality-gate result and require an empty `failed` list, unchanged parent checkpoint/RNG and zero training effects.
