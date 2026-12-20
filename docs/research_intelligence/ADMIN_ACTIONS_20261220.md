@@ -7,27 +7,38 @@ This is the consolidated minimum-action runbook. No native training, candidate w
 Exact file:
 `/Volumes/workspace/default/vincent_research_state/vincent-custody-fixture-20261220-331094190489110/public-fixture.bin`
 
-The fixture is in the existing `workspace.default.vincent_research_state` Unity Catalog volume. In a Databricks notebook attached to a supported DBFS/UC-capable compute, inspect before deleting:
+The fixture is in the existing `workspace.default.vincent_research_state` Unity Catalog volume. In a Databricks notebook with the Databricks SDK and default notebook authentication, inspect before deleting. Unity Catalog volume files should be managed through WorkspaceClient.files (not dbutils.fs):
 
 ```python
+from databricks.sdk import WorkspaceClient
+
+w = WorkspaceClient()
 root = "/Volumes/workspace/default/vincent_research_state/vincent-custody-fixture-20261220-331094190489110"
 target = root + "/public-fixture.bin"
 
-entries = dbutils.fs.ls(root)
-assert len(entries) == 1, [(e.name, e.size) for e in entries]
-assert entries[0].name.rstrip("/") == "public-fixture.bin"
-assert entries[0].size == 4096
+entries = list(w.files.list_directory_contents(root + "/"))
+assert len(entries) == 1, [(e.name, e.file_size, e.is_directory) for e in entries]
+assert entries[0].name == "public-fixture.bin"
+assert entries[0].is_directory is False
+assert entries[0].file_size == 4096
+
+meta = w.files.get_metadata(target)
+assert meta.content_length == 4096
 
 # Re-list immediately before the single-file delete.
-entries = dbutils.fs.ls(root)
+entries = list(w.files.list_directory_contents(root + "/"))
 assert len(entries) == 1
-assert entries[0].name.rstrip("/") == "public-fixture.bin"
-assert entries[0].size == 4096
+assert entries[0].name == "public-fixture.bin"
+assert entries[0].is_directory is False
+assert entries[0].file_size == 4096
 
-assert dbutils.fs.rm(target, recurse=False) is True
-assert all(e.name.rstrip("/") != "public-fixture.bin" for e in dbutils.fs.ls(root))
+w.files.delete(target)
+remaining = list(w.files.list_directory_contents(root + "/"))
+assert all(e.name != "public-fixture.bin" for e in remaining)
 print("EXACT_FIXTURE_FILE_REMOVED")
 ```
+
+If the SDK is not installed in the admin notebook, use the Databricks-supported Catalog Explorer volume browser: open the exact volume, browse to the named folder, verify the single file and 4,096-byte size, select only `public-fixture.bin`, choose **Delete**, and confirm. Do not use a shell or `dbutils.fs` workaround for Unity Catalog volumes.
 
 Do not use recursive deletion. Do not remove the volume. Do not delete the directory unless it is independently confirmed empty and the admin explicitly wants it removed. Stop on any mismatch. The notebook's prior CPU PREPARE returned `HOLD_SOURCE`; do not resubmit it or bypass that hold. This manual admin operation is separate from the rejected job.
 
@@ -123,3 +134,11 @@ Public card license labels alone are insufficient for mixed-source or model-gene
 ## F. Native adaptation release gate
 
 Only after B, C and D are independently evidenced, at least one E packet is admitted, and the owner signs a bounded immutable plan may the native CPU route be prepared. Require an independent evaluator and exact checkpoint restore/readback of model topology, parent, optimizer moments/clocks, RNG and manifest before any training. Current approved-plan registry is empty. Until all gates pass, do not run an optimizer step, write candidate/checkpoint state, promote, or enable autonomous scheduling.
+
+
+## Official Databricks references
+
+- [Manage files in Unity Catalog volumes](https://docs.databricks.com/aws/en/volumes/volume-files) — Catalog Explorer deletion, Files API and SDK methods.
+- [Databricks SDK for Python](https://docs.databricks.com/aws/en/dev-tools/sdk-python) — WorkspaceClient.files for Unity Catalog volume operations.
+- [Unity Catalog privileges reference](https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/privileges-reference) — minimum volume privileges.
+- [Delta Lake concurrency control](https://docs.delta.io/concurrency-control/) — optimistic concurrency, validation and commit conflicts.
