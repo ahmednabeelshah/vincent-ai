@@ -92,5 +92,6 @@ Continue independently. Preserve Qwen480 research, original BF16 assets, 617,426
 - Kaggle notebook limits: https://www.kaggle.com/docs/notebooks
 - Colab free-tier restrictions: https://research.google.com/colaboratory/faq.html
 - Hugging Face Spaces hardware: https://huggingface.co/docs/hub/spaces-overview
+- Oracle Always Free compute limits: https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm
 
 Evidence labels: measured CPU speed = third-party machine-specific; model quality = official or publisher benchmark unless explicitly stated; tool calling/GitHub integration/self-correction = unmeasured for Vincent until Stage 2. This document is a research selection and bounded test plan, not an execution approval.
