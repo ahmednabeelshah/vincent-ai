@@ -32,7 +32,7 @@
     "vincent/cross_system/vendor/learning_core/tasks.py": "8f4a75142191b13e73483c265be08999fa5d8ae4",
     "vincent/neural_fusion/expanded_fusion.py": "4a9e863115766f34bdee95b14a821bebe194781d",
     "vincent/neural_fusion/frontier_dataset_registry.json": "e1c3dcbcacc81023a90befb925d38d71aced6a67",
-    "vincent/neural_fusion/frontier_datasets.py": "060d6e26f737cb10ac558b4f243c8fc3b62caec4",
+    "vincent/neural_fusion/frontier_datasets.py": "1ce4e0d7afb538b3db51fc6cfad13f7329ae1dc6",
     "vincent/neural_fusion/kimi_situ_expansion.py": "039f12bd30107ce2cf9cc460a9b199f0603abeda",
     "vincent/neural_fusion/paired_checkpoint_eval.py": "495cc45ef80216930edcd811817883169e6f072f",
     "vincent/neural_fusion/vincent_native/architecture.py": "9ce43296bc5aed2079195f5cfa48e44a90f42937",
