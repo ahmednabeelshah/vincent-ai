@@ -27,6 +27,16 @@ jobs:
         run: |
           npm install --package-lock-only --ignore-scripts
           npm ci --ignore-scripts
+      - name: Report complete dependency advisory inventory
+        if: always()
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e 'const a=require("/tmp/npm-audit.json"); console.log(JSON.stringify(a.metadata?.vulnerabilities || {},null,2)); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:v.via},null,2))'
+      - name: Report production dependency advisory inventory
+        if: always()
+        run: |
+          npm audit --omit=dev --json > /tmp/npm-audit-prod.json || true
+          node -e 'const a=require("/tmp/npm-audit-prod.json"); console.log(JSON.stringify(a.metadata?.vulnerabilities || {},null,2)); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:v.via},null,2))'
       - name: Block high and critical production dependency vulnerabilities
         run: npm audit --omit=dev --audit-level=high
       - name: Block high and critical vulnerabilities across all dependency scopes
