@@ -51,3 +51,29 @@ Commit `61ed7387d449daa6483fb44f66ef21d6d4939c42` adds look-ahead scheduling to 
 Commit `331e3db498d30254c8d90bbf0864b298b478af30`, Actions [50571059607](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50571059607), adds and actually collects an integration test using a locally generated tiny checkpoint served over HTTP Range through two real `TensorStore`/`RangeClient` instances (four workers; prefetch window two). It compares serial single-token forwarding against block forwarding for eight distinct IDs, checks exact logits/KV and unchanged caller prefix, and asserts zero unresolved pending futures. CI SUCCESS: 12 cache contracts, 69 pytest tests, 7 subtests. Exact log marker: `tiny TensorStore speculative block: exact serial logits/KV; thread-pool prefetch futures resolved; pending=0`.
 
 This validates the asynchronous range/prefetch code path and block correctness on a local synthetic artifact. It does not establish external-network overlap, 480B weight throughput or latency reduction.
+
+
+## Verified adaptive generation, exact prefix cache and isolated prefetch — 2026-12-20
+
+The synthetic workflow now exposes generate_greedy_adaptive. It drafts from longest non-overlapping history suffixes, verifies every prediction against target greedy logits, updates AdaptiveBlockSizer only from verified acceptance, stops tuning after EOS, and resumes after rejection from the target token with committed KV. Eager/SDPA serial-generation parity, all-accept/rejection/resume and output-bound behavior are covered by CI. No actual Qwen480 acceptance rate was measured.
+
+PrefixKVCache is an in-process bounded LRU. Its key binds pinned model revision, config/tokenizer digests, attention mode and full prompt IDs. It copies tensors on put and get; changed prompt/attention cannot reuse an entry. It does not persist across process restarts.
+
+Block decode now uses one batched embedding-row lookup with token views and selected expert slot indices instead of temporary one-hot route masks. It retains serial per-token attention/expert arithmetic and ascending expert accumulation order.
+
+### Prefetch isolation measurement
+
+Actions [50573037490](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50573037490) (12 contracts, 87 pytest, 7 subtests) compared the same block-decoding workload with only explicit look-ahead prefetch toggled. Four TensorStore workers, expert window two, 2 ms injected local HTTP GET delay:
+
+| Attention | Look-ahead off | Look-ahead on | Ratio | Network bytes off/on |
+|---|---:|---:|---:|---:|
+| Eager | 0.097663 s | 0.070430 s | 1.3867x | 304,192 / 304,192 |
+| SDPA | 0.099617 s | 0.071343 s | 1.3963x | 304,192 / 304,192 |
+
+Requests fell from 40 to 39; exact logits/KV, unchanged caller prefix and zero pending futures. This is a local injected-latency microbenchmark, not external CDN or Qwen480 performance. See receipts/synthetic-isolated-prefetch-50573037490.json.
+
+Actions [50571855787](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50571855787) records the earlier combined serial-vs-block fixture. Its lower byte count includes cross-token shared-weight/expert-union reuse and must not be attributed to prefetch alone.
+
+## Checksummed lossless-block prototype
+
+q480.lossless independently compresses byte blocks and records original/compressed offsets, lengths and SHA-256; decode verifies framing, lengths and both checksums. The 50573416960 fixture transformed only 8,192 generated random BF16 bytes into 6,586 bytes and restored them exactly. No Qwen480 weights were transformed; this does not estimate pretrained-weight compression ratio or reduce current network traffic. A full artifact would require a range index and block-aware fetch/decompression path, which is not integrated.

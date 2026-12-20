@@ -1,0 +1,51 @@
+{
+  "schema": "qwen480-synthetic-research-regression-ci-v1",
+  "github_run_id": 50573416960,
+  "commit": "f52bf1439e59e954cba56fcece81d749dece0705",
+  "branch": "research/qwen480-lossless-cache-20261220",
+  "execution": {
+    "runner": "ubuntu-24.04 standard GitHub-hosted CPU",
+    "cost_usd": 0,
+    "HF_HUB_OFFLINE": true,
+    "TRANSFORMERS_OFFLINE": true,
+    "torch": "2.11.0+cpu",
+    "transformers": "4.57.1"
+  },
+  "jobs": {
+    "contract": {
+      "conclusion": "success",
+      "tests_passed": 12
+    },
+    "parity": {
+      "conclusion": "success",
+      "pytest_passed": 90,
+      "subtests_passed": 7
+    }
+  },
+  "workload": {
+    "kind": "generated tiny BF16 Qwen3-MoE fixtures and in-memory controller/agent contracts",
+    "external_model_source": false,
+    "real_qwen480_weights_read": false,
+    "full_model_forward": false
+  },
+  "coverage": {
+    "block_decode_exactness": true,
+    "adaptive_generation": true,
+    "acceptance_rejection_recovery": true,
+    "prefix_kv_cache_identity_and_copy_isolation": true,
+    "isolated_prefetch_benchmark": true,
+    "cpu_thread_sweep": true,
+    "activation_digest_reproducibility": true,
+    "lossless_compression_fixture": true,
+    "agentic_repair_and_rollback": true,
+    "repository_context_path_security": true,
+    "task_delegation_contracts": true,
+    "knowledge_transfer_gate": true,
+    "checkpoint_identity_gate": true,
+    "durable_queue_duplicate_and_lease_recovery": true,
+    "resource_admission": true,
+    "production_promotion_blocked": true,
+    "cadence_15_30_minutes_blocked": true
+  },
+  "conclusion": "All eligible synthetic/offline regression tests passed. No full-model Qwen480 performance, coding quality, remote inference or production integration was measured."
+}

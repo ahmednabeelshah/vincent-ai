@@ -1,0 +1,24 @@
+{
+  "schema": "qwen480-synthetic-lossless-block-codec-v1",
+  "github_run_id": 50573416960,
+  "commit": "f52bf1439e59e954cba56fcece81d749dece0705",
+  "branch": "research/qwen480-lossless-cache-20261220",
+  "runner": "GitHub-hosted ubuntu-24.04 standard CPU",
+  "cost_usd": 0,
+  "remote_weight_bytes": 0,
+  "real_qwen480_weights_transformed": false,
+  "contract_tests_passed": 12,
+  "pytest_passed": 90,
+  "subtests_passed": 7,
+  "fixture": {
+    "kind": "generated random BF16 tensor bytes",
+    "original_bytes": 8192,
+    "block_size_bytes": 4096,
+    "independent_blocks": 2,
+    "compressed_bytes": 6586,
+    "compressed_to_original_ratio": 0.803955078125,
+    "roundtrip_exact": true,
+    "compressed_block_corruption_detected": true
+  },
+  "conclusion": "The independently compressed, SHA-256-indexed zlib block format round-trips synthetic BF16 bytes exactly. Its ratio cannot be extrapolated to pretrained weights. It is not integrated with RangeClient; original checkpoint shards were not read or transformed."
+}

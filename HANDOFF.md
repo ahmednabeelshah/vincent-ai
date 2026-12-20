@@ -1,5 +1,53 @@
 # Qwen480 current execution handoff — 2026-12-20 IST
 
+**Branch:** research/qwen480-lossless-cache-20261220  
+**Latest CI-validated code commit:** f52bf1439e59e954cba56fcece81d749dece0705  
+**Latest complete CI:** [50573416960](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50573416960) — SUCCESS; contract 12, pytest 90, subtests 7.  
+**No main merge, production deployment, native checkpoint change, or controller activation.**
+
+
+
+## Additional execution cycle — 2026-12-20
+
+### Exact benchmark and independent prefetch isolation
+
+- Run [50571855787](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50571855787), exact commit 5bddb99d3218e13b3f791a2805666234e3cfb8ea: 12 contract tests, 71 pytest and 7 subtests passed. Combined tiny local-HTTP serial/block benchmark: eager median 0.156719 s vs 0.047127 s and SDPA 0.154443 s vs 0.045907 s. Bytes including prefix: 1,868,728 serial vs 532,984 block. Exact logits/KV. This combines block weight reuse/expert union with prefetch; not an isolated prefetch claim. Receipt: receipts/synthetic-combined-block-benchmark-50571855787.json.
+- Run [50573037490](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50573037490), exact commit 7de9b48ab85b424c9a6e75d93ab3081e015e7ada: 12 contracts, 87 pytest, 7 subtests. Same eight-token block decoder, only speculative look-ahead scheduling toggled, 4 workers, window 2, 2 ms injected local HTTP GET delay. Eager 0.097663 s disabled vs 0.070430 s enabled (1.3867x); SDPA 0.099617 s vs 0.071343 s (1.3963x). Bytes exactly 304,192 in both modes; requests 40 -> 39; exact logits/KV, unchanged prefix, zero outstanding futures. Synthetic injected-latency fixture only. Receipt: receipts/synthetic-isolated-prefetch-50573037490.json.
+
+### Synthetic generation and exact prefix reuse
+
+- Adaptive block sizing is now integrated into generate_greedy_adaptive for the synthetic workflow. It drafts from non-overlapping prompt lookup, target-verifies every proposal, updates size only from verified acceptance, and resumes after rejection using the true token and committed KV. No real-model acceptance rate is inferred.
+- PrefixKVCache is an in-process bounded LRU. Its key binds model revision, config/tokenizer digests, attention mode and full prompt IDs. It clones tensors on put/get; changed prompt/attention cannot reuse an entry. It is not persistent across process restarts.
+- Block decode now uses one batched embedding-row lookup with token views and selected expert slot indices instead of temporary one-hot route masks. It retains serial per-token attention/expert arithmetic and ascending expert accumulation order.
+
+### CPU, reproducibility, and lossless codec
+
+- Run [50573416960](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50573416960), exact commit f52bf1439e59e954cba56fcece81d749dece0705: 12 contract tests, 90 pytest, 7 subtests passed.
+- CPU thread sweep at Torch 1/2/4 threads had repeat-exact and cross-thread-exact output/KV digests for both eager and SDPA on the tiny in-memory fixture. Runtime metadata captures CPU count, PyTorch version, Torch thread/interop counts, OMP/MKL/OpenBLAS, MKLDNN, deterministic flag and FP32 matmul precision. Micro-timings are fixture-scale and do not measure 480B utilization.
+- q480.repro.ActivationDigestTrace can hash hidden input, V projection, V cache, attention context and layer outputs and records runtime metadata. Historical actual-layer V-cache/output mismatch remains undiagnosable from the existing receipts; no consumed probe was repeated.
+- Experimental q480.lossless adds independently compressed zlib blocks, original/compressed SHA-256, length/framing checks and block-level decode. The 50573416960 fixture transformed only 8,192 generated random BF16 bytes into 6,586 bytes and restored them exactly. This is not pretrained-weight compressibility evidence and is not integrated into RangeClient.
+- CPU compute/memory changes: one block embedding retrieval rather than per-token calls; no one-hot masks; expert work remains ordered per token for exactness. No full-model CPU speedup claim.
+
+### Agent, integration, and controller contracts
+
+- q480.agentic: bounded allowlisted repository context reads with traversal/symlink/budget checks; task decomposition; callback-driven test/repair/independent verification with rollback; atomic bounded JSON research memory. These are offline orchestration primitives, not Qwen-generated code.
+- q480.integration: isolated task/result envelopes, operation and branch allowlists, result acceptance and knowledge-transfer review gates, checkpoint identity/cursor continuity. No native interface or production link is activated.
+- q480.controller: durable flock-locked JSON queue, duplicate task ID protection, priority, expiring worker leases, retry/recovery, CPU/$0/memory admission and evidence promotion gates. Production/main/native/controller targets always remain blocked by code.
+- Transfer-only 100-token estimate using 960,309,750,784 prompt bytes + 69,082,553,344 bytes/token x 100 at 363,020,000 bytes/s: about 21,675 s (6.02 h). Rough required throughput is 8.74 GB/s for 15 minutes or 4.37 GB/s for 30 minutes, before computation and overhead. This is calculated from historical receipts, not a new full-model benchmark; 15/30-minute controller admission remains blocked.
+
+### External resource check
+
+See INFRASTRUCTURE_LIMITS.md. Checked always-free storage ceilings (Google Cloud 5 GB-months; RunPod Global Volume first 100 GB; GitHub Actions cache 10 GB/repository) do not fit a 960.3 GB checkpoint. QwenCloud lists the Qwen3-Coder-480B model but its published quota is temporary, region-limited, payment-information-dependent and chargeable after depletion/expiry; it is not an approved GitHub-CPU research route.
+
+### Verified boundaries
+
+No original Qwen480 weights were read or modified in these cycles. No new actual-layer probe, full-model forward, token benchmark, hosted inference request or full-weight transformation was run. No native checkpoint/architecture or production/Vercel/main change. Full-model latency, coding accuracy and realistic 15/30-minute feasibility remain unverified and blocked.
+
+
+---
+
+# Qwen480 current execution handoff — 2026-12-20 IST
+
 Latest branch head code commit: `331e3db498d30254c8d90bbf0864b298b478af30`.
 
 - Actions `50571059607` SUCCESS: 12 cache contracts; 69 pytest tests; 7 subtests. The corrected local HTTP integration test is collected and emits: `tiny TensorStore speculative block: exact serial logits/KV; thread-pool prefetch futures resolved; pending=0`.

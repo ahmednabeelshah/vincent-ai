@@ -50,3 +50,15 @@ The two already-consumed layer-31 receipts were re-opened and compared without r
 **Verified across those receipts:** all 33 used model-tensor names and SHA-256 digests for B match; router-logit digest and selected expert IDs match; K-cache digest matches. **Unresolved:** V-cache and final output digests differ. Both probe requests use the same pinned revision, layer, SDPA mode, worker count, window, and deterministic synthetic input seeds. Neither receipt records a hidden-input digest, V-projection intermediate, CPU model, or numerical backend/dispatch details, so the exact point/cause of divergence is not proven. Candidate areas include the V projection or a downstream value-path operation, but this is not a diagnosis.
 
 Both probes are consumed under their one-run authorization; do not repeat them. The discrepancy remains an explicit reproducibility limitation. Within each run, warm-B and uncached-B outputs and K/V hashes match exactly. The measured RAM-only 15.0% improvement is therefore a within-run paired result only, not evidence of cross-run bitwise determinism.
+
+
+## Recalculated full-checkpoint transfer bound — 2026-12-20
+
+Using the pinned checkpoint's 960,309,750,784 prompt-prefill bytes, 69,082,553,344 source bytes per decode token, 100 output tokens and historical 363,020,000 bytes/s:
+
+- Total modeled transfer: 7,868,565,085,184 bytes.
+- Transfer-only time: approximately 21,675 s (6.02 hours).
+- Required effective throughput: approximately 8.74 GB/s for 15 minutes or 4.37 GB/s for 30 minutes.
+- Computation, queueing, decompression, cache misses, retries and scheduling are excluded.
+
+This is a calculation over historical receipts, not a new full-model run or evidence that any cache achieves these bandwidths. Both 15-minute and 30-minute production controller gates remain BLOCKED.

@@ -1,0 +1,96 @@
+{
+  "schema": "qwen480-synthetic-isolated-prefetch-v1",
+  "github_run_id": 50573037490,
+  "commit": "7de9b48ab85b424c9a6e75d93ab3081e015e7ada",
+  "branch": "research/qwen480-lossless-cache-20261220",
+  "runner": "GitHub-hosted ubuntu-24.04 standard CPU",
+  "cost_usd": 0,
+  "workload": "generated tiny BF16 Qwen3-MoE checkpoint over local HTTP Range server",
+  "real_qwen480_weights_read": false,
+  "remote_weight_bytes": 0,
+  "contract_tests_passed": 12,
+  "pytest_passed": 87,
+  "subtests_passed": 7,
+  "configuration": {
+    "workers": 4,
+    "expert_window": 2,
+    "injected_local_http_get_delay_ms": 2,
+    "block_token_ids": [
+      17,
+      23,
+      41,
+      7,
+      52,
+      11,
+      65,
+      14
+    ]
+  },
+  "modes": {
+    "eager": {
+      "median_lookahead_disabled_seconds": 0.097663,
+      "median_lookahead_enabled_seconds": 0.07043,
+      "observed_speedup_ratio": 1.3866676132329971,
+      "disabled_bytes": 304192,
+      "enabled_bytes": 304192,
+      "disabled_requests": 40,
+      "enabled_requests": 39,
+      "trials": [
+        {
+          "disabled_seconds": 0.097291,
+          "enabled_seconds": 0.07043,
+          "disabled_requests": 40,
+          "enabled_requests": 39
+        },
+        {
+          "disabled_seconds": 0.104878,
+          "enabled_seconds": 0.072171,
+          "disabled_requests": 40,
+          "enabled_requests": 39
+        },
+        {
+          "disabled_seconds": 0.097663,
+          "enabled_seconds": 0.069281,
+          "disabled_requests": 40,
+          "enabled_requests": 39
+        }
+      ]
+    },
+    "sdpa": {
+      "median_lookahead_disabled_seconds": 0.099617,
+      "median_lookahead_enabled_seconds": 0.071343,
+      "observed_speedup_ratio": 1.3963107803148171,
+      "disabled_bytes": 304192,
+      "enabled_bytes": 304192,
+      "disabled_requests": 40,
+      "enabled_requests": 39,
+      "trials": [
+        {
+          "disabled_seconds": 0.104544,
+          "enabled_seconds": 0.069857,
+          "disabled_requests": 40,
+          "enabled_requests": 39
+        },
+        {
+          "disabled_seconds": 0.099617,
+          "enabled_seconds": 0.071343,
+          "disabled_requests": 40,
+          "enabled_requests": 39
+        },
+        {
+          "disabled_seconds": 0.098098,
+          "enabled_seconds": 0.07183,
+          "disabled_requests": 40,
+          "enabled_requests": 39
+        }
+      ]
+    }
+  },
+  "assertions": {
+    "exact_logits": true,
+    "exact_kv": true,
+    "caller_prefix_unchanged": true,
+    "pending_futures_after_decode": 0
+  },
+  "conclusion": "Only explicit look-ahead scheduling differs; on-demand TensorStore retrieval remains enabled in both paths. The 2 ms injected local server delay is a synthetic stressor; no external network or Qwen480 latency is measured."
+}

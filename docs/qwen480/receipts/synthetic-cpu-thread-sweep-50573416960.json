@@ -1,0 +1,44 @@
+{
+  "schema": "qwen480-synthetic-cpu-thread-sweep-v1",
+  "github_run_id": 50573416960,
+  "commit": "f52bf1439e59e954cba56fcece81d749dece0705",
+  "branch": "research/qwen480-lossless-cache-20261220",
+  "runner": "GitHub-hosted ubuntu-24.04 standard CPU",
+  "cost_usd": 0,
+  "remote_weight_bytes": 0,
+  "real_qwen480_cpu_scaling_verified": false,
+  "contract_tests_passed": 12,
+  "pytest_passed": 90,
+  "subtests_passed": 7,
+  "runtime": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cpu",
+    "cpu_count": 4,
+    "omp_num_threads": "4",
+    "mkldnn_enabled": true,
+    "torch_num_interop_threads": 2,
+    "deterministic_algorithms": false,
+    "float32_matmul_precision": "highest"
+  },
+  "results": {
+    "eager": {
+      "cross_thread_exact": true,
+      "repeat_exact_within_each_configuration": true,
+      "median_seconds": {
+        "threads_1": 0.002801,
+        "threads_2": 0.0018935,
+        "threads_4": 0.00343
+      }
+    },
+    "sdpa": {
+      "cross_thread_exact": true,
+      "repeat_exact_within_each_configuration": true,
+      "median_seconds": {
+        "threads_1": 0.001773,
+        "threads_2": 0.001946,
+        "threads_4": 0.0021005
+      }
+    }
+  },
+  "conclusion": "Exact outputs and KV were repeatable and bit-identical across 1/2/4 Torch threads on the tiny in-memory fixture. Fixture-scale timings do not establish 480B CPU scaling or a best full-model thread count."
+}
