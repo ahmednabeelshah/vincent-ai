@@ -148,8 +148,9 @@ class PersistentTrustRegistry(unittest.TestCase):
 
     def _custody_fixture(self, root_dir):
         cas = root_dir / "cas"
+        cas.mkdir(mode=0o700)
         objects = cas / "objects"
-        objects.mkdir(parents=True, mode=0o700)
+        objects.mkdir(mode=0o700)
         payload_bytes = b"private-checkpoint-fixture"
         artifact = hashlib.sha256(payload_bytes).hexdigest()
         bucket = objects / artifact[:2]
