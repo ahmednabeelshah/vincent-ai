@@ -1,0 +1,150 @@
+{
+  "owner_schema_and_isolation": "verified by owner screenshots; not runner attestation",
+  "alias_diagnostic": {
+    "commit": "46d8073c48ad22fc9a2584d8b877028c97deb5f8",
+    "ci": 50629171776,
+    "prepare": {
+      "status": "READY",
+      "commit": "46d8073c48ad22fc9a2584d8b877028c97deb5f8",
+      "digest": "099a1dc8ee42c853eb327395bfa2d542d44b8a17fcdbab92915c4f6d96ff0e62",
+      "accelerator": "CPU",
+      "paid_compute": false,
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "existing_job_id": null,
+      "compute_submitted": false
+    },
+    "submission": {
+      "status": "SUBMITTED",
+      "commit": "46d8073c48ad22fc9a2584d8b877028c97deb5f8",
+      "digest": "099a1dc8ee42c853eb327395bfa2d542d44b8a17fcdbab92915c4f6d96ff0e62",
+      "accelerator": "CPU",
+      "paid_compute": false,
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "job_id": 123061058878261,
+      "run_id": 68805037498358,
+      "task_run_id": 126786884107910,
+      "registered": true,
+      "settings_verified": true,
+      "state": "RUNNING"
+    },
+    "terminal": {
+      "run_id": 68805037498358,
+      "state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "tasks": [
+        {
+          "run_id": 126786884107910,
+          "state": {
+            "life_cycle_state": "TERMINATED",
+            "result_state": "SUCCESS"
+          },
+          "task_key": "vincent"
+        }
+      ],
+      "tasks_truncated": false,
+      "start_time": 1797772125800,
+      "end_time": 1797772145446,
+      "run_duration": 19646,
+      "reports": [
+        {
+          "run_id": 126786884107910,
+          "task_key": "vincent",
+          "status": "RETRIEVED",
+          "report": {
+            "diagnostic_metrics": {},
+            "verdict": null,
+            "report_status": "UC_REGISTRY_READINESS_HOLD_ISOLATION",
+            "stopped_reason": null,
+            "elapsed_minutes": null,
+            "config_hash": null,
+            "profile": null,
+            "platform": null,
+            "quality_claim_allowed": false,
+            "promotion_allowed": false,
+            "completed_candidates": [],
+            "selection": {
+              "lr": null,
+              "step": null,
+              "validation_loss": null,
+              "validation_loss_step0": null,
+              "manifest_sha256": null,
+              "training_helped_on_validation": null
+            },
+            "quality_gate": {
+              "status": "UC_REGISTRY_READINESS_HOLD_ISOLATION",
+              "promotable": null,
+              "failed": [],
+              "metrics": {},
+              "recorded_candidate_replies": null,
+              "recorded_base_replies": null
+            },
+            "data": {
+              "train_rows": null,
+              "test_rows": null,
+              "supervised_tokens": null,
+              "trainable_params": null
+            },
+            "sequence_length": null,
+            "generation_limit": null,
+            "source_integrity": null,
+            "dependency_lock_ok": null
+          }
+        }
+      ],
+      "automatic_monitor": null,
+      "settings": {
+        "job_id": 123061058878261,
+        "commit": "46d8073c48ad22fc9a2584d8b877028c97deb5f8",
+        "job_timeout_seconds": 0,
+        "task_timeout_seconds": 0,
+        "a10": false,
+        "cpu_only": true,
+        "task_execution_ms": 11000,
+        "quota_signal": false,
+        "provider_quota_denied": false
+      },
+      "registration": "research-journal"
+    }
+  },
+  "detail_diagnostic": {
+    "commit": "cd3d69f51e59495a07b53c17cca6806192229038",
+    "ci": 50629529762,
+    "review_digest": "ad2834c622feba9c16a28eb46de9023647ec31b20e879292bda850fbeedbc911",
+    "first_prepare": {
+      "status": "HOLD_READINESS",
+      "evidence": "SCOPED_EVIDENCE_VERIFIED",
+      "active": 0,
+      "general": "TRACKING",
+      "legacy": "TRACKING"
+    },
+    "reconciliation": {
+      "status": "TERMINAL",
+      "run_id": 68805037498358,
+      "executable": false
+    },
+    "post_reconcile_prepare": {
+      "status": "READY",
+      "prior": null,
+      "commit": "cd3d69f51e59495a07b53c17cca6806192229038",
+      "digest": "ad2834c622feba9c16a28eb46de9023647ec31b20e879292bda850fbeedbc911",
+      "accelerator": "GPU_1xA10",
+      "paid_compute": false,
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "existing_job_id": null,
+      "compute_submitted": false
+    },
+    "submitted": false,
+    "reason": "Unexpected GPU_1xA10; CPU-only required"
+  },
+  "new_training_runs": 0,
+  "candidate_writes": 0,
+  "original_checkpoint_mutations": 0,
+  "promotion_allowed": false,
+  "free_capacity_verified": false,
+  "provider_fence_verified": false
+}
