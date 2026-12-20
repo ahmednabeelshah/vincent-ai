@@ -116,7 +116,8 @@ def setup(args):
                             admission=getattr(args, "disk_cache_admission", "shared-only"), ram_budget=ram_budget)
         args._disk_cache = client
     store = TensorStore(client, idx["weight_map"], cache_bytes=int(args.cache_gb * (1 << 30)), workers=args.workers,
-                        header_dir=os.path.join(args.work, "headers"), verify_double=args.verify_double)
+                        header_dir=os.path.join(args.work, "headers"), verify_double=args.verify_double,
+                        prefetch_window=args.window)
     args._store = store
     return acct, client, store, cfgd, idx, files, meta_dir
 
