@@ -22,8 +22,11 @@ from .memory import ProjectMemory
 
 PROTECTED_PREFIXES = (
     "experiments/qwen480/", "checkpoints/", "models/", "weights/",
-    "vincent/training/", "vincent/serve/", "native/",
-    ".github/workflows/", "vercel.json",
+    "vincent/agents/", "vincent/engine/", "vincent/memory/", "vincent/security/",
+    "vincent/training/", "vincent/serve/", "vincent/routing/", "vincent/datafactory/",
+    "experiments/v9b_engine/", "experiments/v9b_next/", "experiments/v9b_round5/",
+    "docs/qwen480/", "docs/security/", "AGENTS.md", "HANDOFF.md",
+    "native/", ".github/workflows/", "vercel.json",
 )
 
 
