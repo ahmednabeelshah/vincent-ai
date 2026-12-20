@@ -1,3 +1,15 @@
+## Qwen480 bounded real-layer validation (2026-12-20)
+
+Verified full synthetic CI b3c081727855a0122a26cd3a63009cf7f002623c,
+run 50565850021: 30 pytest tests, 7 subtests, and separate 8-test contract
+(overlapping). Syntax gate fixed the prior failed collection. Receipt:
+docs/qwen480/receipts/cache-contract-50565850021.json. The single bounded
+actual-weight experiment 001-real-layer-cache has a 4 GiB source-read budget,
+one real layer, two synthetic hidden inputs, cached and uncached passes,
+exact parity checks. Read the bot's issue #19 receipt and workflow status
+before claiming any measured speed result. This does not admit full 480B
+controller activation or a rerun. No production/main changes.
+
 ## Qwen480 verified synthetic parity and safety follow-up (2026-12-20)
 
 Exact source cd085682e887c562f9c380ab7acd6ff5d1712448 passed both jobs in
