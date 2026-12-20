@@ -190,7 +190,8 @@ class NativeCodingEvaluation(unittest.TestCase):
         baseline, candidate = signed_receipts(manifest)
         candidate.pop()
         score = score_coding_campaign(
-            manifest, baseline, candidate, verify_receipt=verify_receipt
+            manifest, baseline, candidate, verify_receipt=verify_receipt,
+            verify_admission=verify_admission
         )
         self.assertEqual(score["status"], "HOLD")
 
@@ -199,7 +200,8 @@ class NativeCodingEvaluation(unittest.TestCase):
         baseline, candidate = signed_receipts(manifest)
         candidate[0]["signature"] = "not-signed"
         score = score_coding_campaign(
-            manifest, baseline, candidate, verify_receipt=verify_receipt
+            manifest, baseline, candidate, verify_receipt=verify_receipt,
+            verify_admission=verify_admission
         )
         self.assertEqual(score["status"], "HOLD")
 
@@ -208,7 +210,8 @@ class NativeCodingEvaluation(unittest.TestCase):
         baseline, candidate = signed_receipts(manifest)
         candidate[0]["payload"]["tool_calls"] = 1
         score = score_coding_campaign(
-            manifest, baseline, candidate, verify_receipt=verify_receipt
+            manifest, baseline, candidate, verify_receipt=verify_receipt,
+            verify_admission=verify_admission
         )
         self.assertEqual(score["status"], "HOLD")
 
@@ -217,12 +220,14 @@ class NativeCodingEvaluation(unittest.TestCase):
         baseline, candidate = signed_receipts(manifest)
         candidate[0]["payload"]["checkpoint_sha256"] = "f" * 64
         self.assertEqual(score_coding_campaign(
-            manifest, baseline, candidate, verify_receipt=verify_receipt
+            manifest, baseline, candidate, verify_receipt=verify_receipt,
+            verify_admission=verify_admission
         )["status"], "HOLD")
         baseline, candidate = signed_receipts(manifest)
         candidate[0]["payload"]["compute_budget_tokens"] += 1
         self.assertEqual(score_coding_campaign(
-            manifest, baseline, candidate, verify_receipt=verify_receipt
+            manifest, baseline, candidate, verify_receipt=verify_receipt,
+            verify_admission=verify_admission
         )["status"], "HOLD")
 
     def test_retention_and_security_regressions_hold(self):
@@ -234,7 +239,8 @@ class NativeCodingEvaluation(unittest.TestCase):
             },
         )
         score = score_coding_campaign(
-            manifest, baseline, candidate, verify_receipt=verify_receipt
+            manifest, baseline, candidate, verify_receipt=verify_receipt,
+            verify_admission=verify_admission
         )
         self.assertEqual(score["status"], "HOLD")
         self.assertEqual(score["reason"], "RETENTION_OR_SECURITY_REGRESSION")
@@ -244,12 +250,14 @@ class NativeCodingEvaluation(unittest.TestCase):
         baseline, candidate = signed_receipts(manifest)
         candidate[0]["payload"]["source_sha256"] = "e" * 64
         self.assertEqual(score_coding_campaign(
-            manifest, baseline, candidate, verify_receipt=verify_receipt
+            manifest, baseline, candidate, verify_receipt=verify_receipt,
+            verify_admission=verify_admission
         )["status"], "HOLD")
         baseline, candidate = signed_receipts(manifest)
         candidate.append(copy.deepcopy(candidate[0]))
         self.assertEqual(score_coding_campaign(
-            manifest, baseline, candidate, verify_receipt=verify_receipt
+            manifest, baseline, candidate, verify_receipt=verify_receipt,
+            verify_admission=verify_admission
         )["status"], "HOLD")
 
 
