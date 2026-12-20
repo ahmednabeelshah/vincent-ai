@@ -10,6 +10,7 @@ import json
 import os
 import re
 import stat
+import time
 from pathlib import Path
 
 SCHEMA = "vincent-a0-a4-manifest-v2"
@@ -258,7 +259,7 @@ def build_experiment_manifest(
     return payload
 
 
-def verify_experiment_manifest(manifest, *, verify_admission=None):
+def verify_experiment_manifest(manifest, *, verify_admission=None, now=None):
     if not isinstance(manifest, dict):
         raise ValueError("A0_A4_MANIFEST_INVALID")
     supplied = manifest.get("manifest_sha256")
@@ -270,6 +271,9 @@ def verify_experiment_manifest(manifest, *, verify_admission=None):
         or hashlib.sha256(canonical_json(body)).hexdigest() != supplied
     ):
         raise ValueError("A0_A4_MANIFEST_HASH_MISMATCH")
+    timestamp = int(time.time() if now is None else now)
+    if type(timestamp) is not int or timestamp < body.get("created_at", timestamp) or timestamp >= body.get("expires_at", timestamp):
+        raise ValueError("A0_A4_MANIFEST_EXPIRED_OR_NOT_YET_VALID")
     stage = body.get("stage")
     if stage not in STAGE_DESIGNS or body.get("design") != STAGE_DESIGNS[stage]:
         raise ValueError("A0_A4_STAGE_DESIGN_MISMATCH")
