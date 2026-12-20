@@ -147,6 +147,41 @@ class Tests(unittest.TestCase):
             self.assertLessEqual(cache.snapshot()["probation_entries"], 2)
             cache.close()
 
+    def test_shared_ram_is_immutable_bounded_and_refetches_corruption(self):
+        with tempfile.TemporaryDirectory() as d:
+            source = Source()
+            cache = RangeCache(source, d, 0, reserve=0, admission="shared-only", ram_budget=16)
+            expected = bytearray(range(8))
+            first = cache.get_range_with_priority("a", 0, 8, stable=True)
+            first[0] = 99
+            self.assertEqual(cache.get_range_with_priority("a", 0, 8, stable=True), expected)
+            self.assertEqual(cache.get_range_fresh("a", 0, 8), expected)
+            self.assertEqual(source.bytes, 16)
+            key = ("a", 0, 8)
+            _, digest = cache.ram_entries[key]
+            cache.ram_entries[key] = (b"xxxxxxxx", digest)
+            self.assertEqual(cache.get_range_with_priority("a", 0, 8, stable=True), expected)
+            self.assertEqual(cache.corruptions, 1)
+            for offset in (8, 16, 24):
+                cache.get_range_with_priority("a", offset, 8, stable=True)
+            self.assertEqual(cache.ram_used, 16)
+            self.assertEqual(cache.ram_hits, 1)
+            self.assertEqual(cache.bytes_written, 0)
+            cache.get_range("expert", 0, 8)
+            self.assertNotIn(("expert", 0, 8), cache.ram_entries)
+            cache.close()
+            self.assertEqual(cache.ram_used, 0)
+
+    def test_shared_ram_overflow_can_use_disk(self):
+        with tempfile.TemporaryDirectory() as d:
+            cache = RangeCache(Source(), d, 16, reserve=0, admission="shared-only", ram_budget=8)
+            cache.get_range_with_priority("shared", 0, 8, stable=True)
+            cache.get_range_with_priority("shared", 8, 8, stable=True)
+            self.assertEqual(cache.ram_used, 8)
+            self.assertEqual(cache.used, 8)
+            self.assertEqual(cache.bytes_written, 8)
+            cache.close()
+
     def test_revision(self):
         source = Source()
         source.revision = "main"
