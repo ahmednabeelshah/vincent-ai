@@ -208,6 +208,12 @@ def _extend_model_segment(model, size: int, seed: int):
         if not callable(extend):
             raise ValueError("GLOBAL_WIDTH_UNSUPPORTED_MEMORY_EXTENSION")
         extend(size, gen)
+    for name, overlay in model.named_children():
+        if name.startswith(("unified_growth_", "unified_residual_")):
+            extend = getattr(overlay, "extend_hidden_segment", None)
+            if not callable(extend):
+                raise ValueError("GLOBAL_WIDTH_UNSUPPORTED_OVERLAY_ADAPTER")
+            extend(size, gen)
 
 
 def _set_peer_width(peer, width: int):
@@ -258,10 +264,11 @@ def expand_global_hidden(model, additional_heads: int, *, seed: int, probe_ids: 
     if getattr(model, "unified_memory", None) is not None and not callable(
             getattr(model.unified_memory, "extend_hidden_segment", None)):
         raise ValueError("GLOBAL_WIDTH_UNSUPPORTED_MEMORY_EXTENSION")
-    overlays = [name for name, _ in model.named_children()
+    overlays = [module for name, module in model.named_children()
                 if name.startswith(("unified_growth_", "unified_residual_"))]
-    if overlays or getattr(model.lm_head, "_forward_pre_hooks", {}):
-        raise ValueError("GLOBAL_WIDTH_OVERLAY_COMPOSITION_NOT_SUPPORTED")
+    hooks = getattr(model.lm_head, "_forward_pre_hooks", {})
+    if len(hooks) != len(overlays) or any(not callable(getattr(m, "extend_hidden_segment", None)) for m in overlays):
+        raise ValueError("GLOBAL_WIDTH_OVERLAY_ADAPTER_REQUIRED")
     old_width, old_heads = int(model.d_model), int(model.num_heads)
     if old_width <= 0 or old_heads <= 0 or old_width % old_heads:
         raise ValueError("INVALID_NATIVE_HEAD_LAYOUT")
