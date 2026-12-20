@@ -361,3 +361,17 @@ Lessons for the no-clone variant:
 | 2026-12-07 | scratch reconstruction of cdacf94 sources (torch 2.15 CPU, scipy, sympy) | `tests/test_ws_mathaudit.py`: 32 passed, 1 warning (float() on a requires_grad tensor in `dml_loss`). Only the audited modules were present; `vincent.verifiers` and `vincent.evalab.tasks` were stubbed. |
 | 2026-12-07 | scratch trees with the real training dependencies (torch CPU) | `test_ws_improve.py` + `test_ws_improve_engine.py`: 21 passed. `test_ws_algolab.py`: 33 passed. `test_ws_merge.py`: 15 passed. `test_ws_memory.py`: 16 passed. |
 | 2026-12-07 | claude/admiring-hypatia-iloc4j (full suite) | NOT yet run on a complete checkout of the integration branch. |
+
+
+## Qwen480 task-envelope integration readiness — 2026-12-20
+
+Commits on research/qwen480-lossless-cache-20261220:
+- 4165dc999b40e9bc455517b31d984f70f80128e3 — add 11 task/result/checkpoint continuity contract tests.
+- a260da225492335cbd62dc14fa8674bac8069895 — strict repository, branch, SHA, evidence and checkpoint identity validation.
+- f6a5247b6442f84fa91e93d63497e25ed2835eb4 — wire envelope tests into the CPU contract workflow.
+- 1dbab14c163bd9a3fbc396b78a1923db84e04497 — reject control characters in refs.
+- 5238952e0af29dd5d37c6017471d7bccc869cb7f — keep production/shared-ref rejection reason explicit and compatible with existing parity suite.
+
+Terminal automation: run 50580307839 SUCCESS. Cache-contract job passed 12 tests plus 11 new envelope tests. Parity job passed 101 tests and 29 subtests. Earlier run 50580126609 failed because one existing assertion expected the diagnostic string to include production; the guard already rejected the value. The diagnostic was corrected without relaxing validation, and the later full run passed.
+
+This completes repository-side envelope validation only. Actual Qwen480 executor activation, real-weight integration, external signer keys, remote task queue and production deployment remain outside this change. Keep Qwen480 isolated from native V3, main and production; do not repeat previously consumed real-weight probes.
