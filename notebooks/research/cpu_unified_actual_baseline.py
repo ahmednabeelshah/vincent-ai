@@ -62,7 +62,13 @@ try:
         require(metrics.get("child_status")=="COMPLETE" and metrics.get("parent_unchanged") is True,"child receipt")
     status=TOKEN+"_COMPLETE"
 except Exception as exc:
-    status=TOKEN+"_HOLD_"+metrics["stage"]+"_"+type(exc).__name__
+    child_stage=str(metrics.get("child_stage","NO_CHILD"))
+    child_error=str(metrics.get("child_error_type","NO_CHILD_ERROR"))
+    child_stage="".join(ch for ch in child_stage if ch.isalnum() or ch=="_")[:40]
+    child_error="".join(ch for ch in child_error if ch.isalnum() or ch=="_")[:40]
+    metrics["parent_error_type"]=type(exc).__name__
+    metrics["child_returncode"]=getattr(exc,"returncode",None)
+    status=TOKEN+"_HOLD_"+metrics["stage"]+"_"+type(exc).__name__+"_CHILD_"+child_stage+"_"+child_error
 metrics.update(elapsed_s=time.monotonic()-start,
     peak_rss_bytes=max(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                        resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)*1024)
