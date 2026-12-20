@@ -15,8 +15,10 @@ import os
 from pathlib import Path
 import random
 import re
+import stat
 import tempfile
 import uuid
+from contextlib import contextmanager
 
 import numpy as np
 import torch
@@ -27,6 +29,29 @@ from .growth_controller import evaluate_growth
 from .growth_architecture import architecture as checked_architecture, spec, parameter_count, estimate
 
 PARTS = ("train", "dev", "retention")
+
+
+@contextmanager
+def _controller_lock(root, *, shared=False):
+    """Open a private, owner-controlled lock without following symlinks."""
+    path = Path(root) / "lock"
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    except OSError as exc:
+        raise ValueError("NATIVE_CONTROLLER_LOCK_UNSAFE") from exc
+    locked = False
+    try:
+        info = os.fstat(fd)
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                or stat.S_IMODE(info.st_mode) & 0o077):
+            raise ValueError("NATIVE_CONTROLLER_LOCK_UNSAFE")
+        fcntl.flock(fd, fcntl.LOCK_SH if shared else fcntl.LOCK_EX)
+        locked = True
+        yield
+    finally:
+        if locked:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
 
 
 def bind_plan(cohorts, *, parent, source, tokenizer, seed, arms, steps,
@@ -154,13 +179,28 @@ class NativeResearch:
         self.journal=self.root/"journal.json"
 
     def _read(self):
-        if self.journal.exists():
-            check(self.journal.stat().st_size<=2**20,"journal size")
-            j=json.loads(self.journal.read_text())
-            check(j["plan"]==self.pin,"immutable campaign plan")
-        else:
-            j=dict(plan=self.pin,ticks=0,current=None,completed=[],status="READY",
-                   promotion_allowed=False,scientific_admission=False)
+        try:
+            fd = os.open(self.journal, os.O_RDONLY | os.O_NOFOLLOW)
+        except FileNotFoundError:
+            return dict(plan=self.pin,ticks=0,current=None,completed=[],status="READY",
+                        promotion_allowed=False,scientific_admission=False)
+        except OSError as exc:
+            raise ValueError("NATIVE_CONTROLLER_JOURNAL_UNSAFE") from exc
+        try:
+            info = os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                    or stat.S_IMODE(info.st_mode) & 0o077 or info.st_size > 2**20):
+                raise ValueError("NATIVE_CONTROLLER_JOURNAL_UNSAFE")
+            with os.fdopen(fd, "r", encoding="utf-8") as stream:
+                fd = -1
+                j = json.load(stream)
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("NATIVE_CONTROLLER_JOURNAL_INVALID") from exc
+        finally:
+            if fd >= 0:
+                os.close(fd)
+        check(isinstance(j, dict) and j.get("plan")==self.pin,
+              "immutable campaign plan")
         return j
 
     def _choose(self,j):
@@ -190,8 +230,7 @@ class NativeResearch:
         must independently review/admit the returned plan, allocate a fresh
         private root and obtain the existing execution lease before training.
         """
-        with os.fdopen(os.open(self.root/"lock",os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600),"r+b") as lock:
-            fcntl.flock(lock,fcntl.LOCK_SH|fcntl.LOCK_NB)
+        with _controller_lock(self.root, shared=True):
             j=self._read()
             if j["status"]!="COMPLETE" or j["current"] is not None or len(j["completed"])!=len(self.plan["arms"]):
                 return dict(status="HOLD",reason="CAMPAIGN_NOT_COMPLETE",execution_allowed=False,promotion_allowed=False)
@@ -221,8 +260,7 @@ class NativeResearch:
         """One resource-guarded ticket. An interrupted attempt burns a ticket.
         Orphan snapshots remain counted against the hard storage budget.
         """
-        with os.fdopen(os.open(self.root/"lock",os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600),"r+b") as lock:
-            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        with _controller_lock(self.root):
             j=self._read()
             if j["status"] in ("COMPLETE","BUDGET_STOP","INTEGRITY_STOP"):return j
             if j["ticks"]>=self.plan["max_ticks"]:
