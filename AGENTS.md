@@ -327,3 +327,12 @@ Permanent safety constraints:
 - Never put private checkpoint bytes, private datasets, production private signing keys, or fabricated receipts/approvals in GitHub.
 - The local POSIX CAS/lease code is not a provisioned distributed custody service. External storage, authoritative root registry and independent verifier remain owner-provisioning requirements.
 - Keep Qwen480 and Native isolated. Do not read or stream original Qwen480 weights, run full inference, quantize, prune, merge to main, deploy, or trigger paid/GPU compute.
+
+
+### Terminal correction — exact-source V3.1 and adaptive-growth CI
+
+Correction to the pending status above: the corrected exact-source V3.1 run \`50580776871\` completed SUCCESS on code/test commit \`9c05563ff90f7d11f780c3e199889ebe919e11f4\`. Retrieved logs show 32 tests: 24 admission/coding/custody, 3 V2 Residual/unified-memory/combined Residual+LatentMemory overlay, 3 global-width, and 2 trust-registry tests. The added adversarial tests verify private bucket permissions, hard-link rejection on read and inventory paths, GC root-verifier locking, concurrent lease exclusion, expiry/fencing and parent lineage. The intermediate run \`50580736899\` failed on an incorrectly expected hard-link exception; the test was corrected in \`9c05563\` and the exact-source run passed.
+
+Adaptive-growth CI \`50580736707\` completed SUCCESS on \`0e1ac9b9252257731b0ad512a96b6ff5bb3b747d\`, with 43 tests across growth policy, signed native-coding evaluation, architecture policy, supervisor integration, native architecture, global width and trust. Reviewed-research \`50580776916\` passed on \`9c05563\`. The current branch head at this documentation update is \`980229d016d262775506f5a51d3e6bf187a13d9c\`; the head commit only updates this guidance and handoff, not model code.
+
+These are CPU-only synthetic contract passes. They do not prove actual 617M training, intelligence improvement, persistent external custody, data admission or Databricks authorization.
