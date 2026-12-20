@@ -116,6 +116,81 @@ export class StudioState {
       return json({ tasks });
     }
 
+    if (url.pathname === "/tasks/lease") {
+      const leaseMs = Math.min(Math.max(Number(input.leaseMs) || 300000,30000),900000);
+      const leased = await this.storage.transaction(async tx => {
+        const queue = await tx.get("task-queue") || [];
+        for (const id of queue) {
+          const task = await tx.get(`task:${id}`);
+          if (!task) continue;
+          const reclaimable = task.status === "running" && task.leaseExpiresAt && task.leaseExpiresAt <= Date.now();
+          if (task.status !== "queued" && !reclaimable) continue;
+          if ((task.attemptCount || 0) >= 3) { task.status = "failed"; task.lastErrorCode = "MAX_ATTEMPTS_EXCEEDED"; await tx.put(`task:${id}`,task); continue; }
+          const leaseToken = crypto.randomUUID();
+          task.status = "running";
+          task.attemptCount = (task.attemptCount || 0) + 1;
+          task.leaseToken = leaseToken;
+          task.leaseExpiresAt = Date.now() + leaseMs;
+          task.updatedAt = Date.now();
+          await tx.put(`task:${id}`,task);
+          return { task, leaseToken };
+        }
+        return null;
+      });
+      return json({ leased });
+    }
+
+    if (url.pathname === "/tasks/heartbeat") {
+      const task = await this.storage.get(`task:${input.taskId}`);
+      if (!task || task.status !== "running" || task.leaseToken !== input.leaseToken || task.leaseExpiresAt <= Date.now()) return json({error:"LEASE_INVALID"},409);
+      task.leaseExpiresAt = Date.now() + Math.min(Math.max(Number(input.leaseMs)||300000,30000),900000);
+      task.updatedAt = Date.now();
+      await this.storage.put(`task:${task.id}`,task);
+      return json({ok:true,leaseExpiresAt:task.leaseExpiresAt});
+    }
+
+    if (url.pathname === "/tasks/complete") {
+      const task = await this.storage.get(`task:${input.taskId}`);
+      if (!task || task.status !== "running" || task.leaseToken !== input.leaseToken || task.leaseExpiresAt <= Date.now()) return json({error:"LEASE_INVALID"},409);
+      if (!["succeeded","failed","paused"].includes(input.status)) return json({error:"TASK_STATUS_INVALID"},400);
+      task.status = input.status;
+      task.leaseToken = null;
+      task.leaseExpiresAt = null;
+      task.resultSummary = typeof input.resultSummary === "string" ? input.resultSummary.slice(0,4000) : null;
+      task.lastErrorCode = typeof input.errorCode === "string" ? input.errorCode.slice(0,120) : null;
+      task.updatedAt = Date.now();
+      await this.storage.put(`task:${task.id}`,task);
+      return json({task});
+    }
+
+    if (url.pathname === "/tasks/resume") {
+      const task = await this.storage.get(`task:${input.taskId}`);
+      if (!task || task.ownerId !== input.ownerId) return json({error:"TASK_NOT_FOUND"},404);
+      if (task.status !== "paused" && task.status !== "failed") return json({error:"TASK_NOT_RESUMABLE"},409);
+      task.status = "queued";
+      task.attemptCount = 0;
+      task.leaseToken = null;
+      task.leaseExpiresAt = null;
+      task.updatedAt = Date.now();
+      await this.storage.put(`task:${task.id}`,task);
+      const queue = await this.storage.get("task-queue") || [];
+      if (!queue.includes(task.id)) queue.push(task.id);
+      await this.storage.put("task-queue",queue);
+      return json({task});
+    }
+
+    if (url.pathname === "/tasks/pause") {
+      const task = await this.storage.get(`task:${input.taskId}`);
+      if (!task || task.ownerId !== input.ownerId) return json({error:"TASK_NOT_FOUND"},404);
+      if (task.status !== "queued" && task.status !== "running") return json({error:"TASK_NOT_PAUSABLE"},409);
+      task.status = "paused";
+      task.leaseToken = null;
+      task.leaseExpiresAt = null;
+      task.updatedAt = Date.now();
+      await this.storage.put(`task:${task.id}`,task);
+      return json({task});
+    }
+
     if (url.pathname === "/tasks/cancel") {
       const task = await this.storage.get(`task:${input.taskId}`);
       if (!task || task.ownerId !== input.ownerId) return json({ error: "TASK_NOT_FOUND" }, 404);
