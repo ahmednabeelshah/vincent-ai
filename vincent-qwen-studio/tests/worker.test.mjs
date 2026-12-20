@@ -36,3 +36,12 @@ test("disabled and non-Qwen models never reach inference", async () => {
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error, "MODEL_NOT_ALLOWLISTED_OR_DISABLED");
 });
+
+test("task and Drive operations require a Supabase bearer session", async () => {
+  const tasks = await worker.fetch(new Request("https://studio.test/api/tasks", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({prompt:"x"}) }), {});
+  assert.equal(tasks.status,401);
+  assert.equal((await tasks.json()).error,"AUTH_REQUIRED");
+  const drive = await worker.fetch(new Request("https://studio.test/api/drive/upload", { method:"POST", body:new Uint8Array([1]) }), {});
+  assert.equal(drive.status,401);
+  assert.equal((await drive.json()).error,"AUTH_REQUIRED");
+});
