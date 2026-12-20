@@ -1,0 +1,200 @@
+{
+  "schema": "vincent.final-research-reconciliation.v1",
+  "date": "2026-12-20",
+  "repository": "ahmednabeelshah/vincent-ai",
+  "branches": {
+    "v31": {
+      "name": "research/native-adaptive-growth-20261220",
+      "observedHead": "b6b2a56b63b5d21e06feb9b0366c5ab33a9f67f3",
+      "reviewedSourceCommit": "162b61e687460d96e9137475b7e8c02413beddd2",
+      "commitsAheadFromReviewedSource": 11,
+      "delta": "AGENTS.md, HANDOFF.md, ACTUAL_NATIVE_BASELINE_RECEIPT_20261220.json, DATABRICKS_CPU_CAMPAIGN_REQUEST_TEMPLATE.json only"
+    },
+    "qwenStudio": {
+      "name": "feature/vincent-qwen-studio-20261220",
+      "observedHead": "ff9c4bac676de917bf2fb2d8baf3ae1f9379b05e"
+    }
+  },
+  "githubCi": {
+    "v31": {
+      "reviewedResearch": {
+        "runId": 50586128608,
+        "conclusion": "success",
+        "headSha": "162b61e687460d96e9137475b7e8c02413beddd2"
+      },
+      "cpuContracts": {
+        "runId": 50586128614,
+        "conclusion": "success",
+        "headSha": "162b61e687460d96e9137475b7e8c02413beddd2",
+        "tests": {
+          "sourcePin": 1,
+          "v31": 50,
+          "overlay": 3,
+          "globalWidth": 3,
+          "trustRegistry": 6,
+          "total": 63
+        },
+        "torch": "2.6.0+cpu"
+      },
+      "exactObservedHeadRun": null,
+      "note": "The 11-commit delta from the reviewed source is documentation/receipt/template only."
+    },
+    "qwenStudio": {
+      "runId": 50589145834,
+      "jobId": 156098972173,
+      "headSha": "ff9c4bac676de917bf2fb2d8baf3ae1f9379b05e",
+      "conclusion": "success",
+      "node": "22",
+      "npmCiPackagesAudited": 107,
+      "npmAudit": {
+        "reportedVulnerabilities": 0,
+        "high": 0,
+        "critical": 0
+      },
+      "tests": {
+        "passed": 37,
+        "failed": 0,
+        "mode": "mocked contracts and mock end-to-end lifecycle"
+      },
+      "nextBuild": "success",
+      "wranglerDryRun": "success",
+      "lockfile": "already current; no new commit"
+    }
+  },
+  "checkpointCustody": {
+    "privateRepository": "ahmednabeelshah/vincent-checkpoints",
+    "immutableReleaseId": 484448688,
+    "tag": "v9b-bea9feceb327-4224272fc253c015191cfbe4",
+    "assetCount": 6,
+    "totalBytes": 872249716,
+    "releaseMetadata": "verified",
+    "manifestSha256": "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661",
+    "receiptSha256": "4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe734990582cc8207",
+    "priorDatabricksReadbackRunId": 915824078986314,
+    "readOnlyModelIntegrity": "verified in historical Databricks receipt",
+    "currentSessionRawZipRecovery": "not available; Library traversal and exact-name search returned no ZIPs",
+    "freshLocalBinaryHashVerification": false,
+    "independentCasCustodianAndDisasterRecovery": "not evidenced"
+  },
+  "modelBaseline": {
+    "runId": 915824078986314,
+    "actualModel": true,
+    "semanticCoefficients": 617426443,
+    "parameterCoefficients": 73586059,
+    "persistentSemanticCoefficients": 543840384,
+    "neuralBanks": 27,
+    "expansionBlocks": 56,
+    "optimizerSteps": 0,
+    "remoteBytesWritten": 0,
+    "parentUnchanged": true,
+    "internalPanel": {
+      "exactMatches": 5,
+      "tasks": 84,
+      "useAsCodingBenchmark": false
+    },
+    "qualityClaimAllowed": false,
+    "promotionAllowed": false
+  },
+  "historicalExperiments": {
+    "v9": {
+      "runId": 1053047541403595,
+      "steps": 256,
+      "panel": {
+        "v9Exact": 10,
+        "v7Exact": 12,
+        "tasks": 176,
+        "winsVsV7": 6,
+        "regressionsVsV7": 8
+      },
+      "auxiliaryCe": {
+        "before": 1.5567346956904622,
+        "after": 1.543546256801344,
+        "rows": 57
+      },
+      "exactPromptTransfer": {
+        "correct": 0,
+        "tested": 24
+      },
+      "qualityAccepted": false
+    },
+    "v9b": {
+      "runId": 751481939634951,
+      "steps": 256,
+      "panel": {
+        "v9bExact": 12,
+        "v7Exact": 12,
+        "tasks": 176,
+        "winsVsV7": 0,
+        "regressionsVsV7": 0
+      },
+      "auxiliaryCe": {
+        "before": 1.6073746385298715,
+        "after": 1.6005398796359331,
+        "rows": 57
+      },
+      "exactPromptTransfer": {
+        "correct": 0,
+        "tested": 24
+      },
+      "parentParity": true,
+      "newBlocks": 0,
+      "qualityAccepted": false
+    },
+    "v10": {
+      "trainingRunId": 486702915634907,
+      "trainingSteps": 1024,
+      "exactReload": true,
+      "evaluationRunId": 24405354338342,
+      "evaluationRecords": 267,
+      "evaluationComplete": false,
+      "retryRunId": 899729965343348,
+      "retryResult": "TIMEDOUT_GPU_QUOTA_DENIED",
+      "functionalRunId": 590629722249448,
+      "functionalResult": "TIMEDOUT_NO_QUALITY_REPORT",
+      "qualityAccepted": false,
+      "promotionAllowed": false
+    },
+    "v11": {
+      "artifactFound": false,
+      "note": "No V11-named source/receipt or V11 reference was found in current branch HANDOFF, NATIVE_617M_MIGRATION.md or main docs/FINAL_REPORT.md."
+    }
+  },
+  "datasets": {
+    "registered": 29,
+    "admitted": 0,
+    "quarantined": 29,
+    "immutableRevisions": "not evidenced",
+    "signedRightsReviews": "not evidenced",
+    "provenanceSignatures": "not evidenced",
+    "independentReviewSignatures": "not evidenced"
+  },
+  "cpuAndGovernance": {
+    "scopedCpuPrepare": "READY for exact reviewed source only",
+    "approvedA0A4Plans": 0,
+    "globalVisibilityAttested": false,
+    "visibleActiveCountAtLastProbe": 0,
+    "standingPolicy": "incomplete; runner ACL, free-compute and inventory-scope attestations absent",
+    "computeSubmittedInThisExecution": false
+  },
+  "qwenLiveOperations": {
+    "providerInference": false,
+    "targetRepositoryTask": false,
+    "realApprovalToken": false,
+    "githubPublish": false,
+    "dedicatedSupabaseProject": false,
+    "onlyVisibleSupabaseProject": "Rupaiyya",
+    "reuseRupaiyya": false,
+    "cloudflareWorkerAccessible": false,
+    "cloudflareDeploy": false,
+    "driveOAuth": false,
+    "mainModified": false,
+    "productionModified": false
+  },
+  "conclusion": {
+    "independentCodingOrReasoningImprovementDemonstrated": false,
+    "candidatePromotable": false,
+    "productionIntegrationReady": false,
+    "newCheckpointOrDatasetMutation": false,
+    "newGpuOrPaidCompute": false
+  }
+}
