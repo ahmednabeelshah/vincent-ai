@@ -286,7 +286,7 @@ def parse_header(client, fname):
 class TensorStore:
     """Byte-range tensor retrieval with LRU RAM cache, coalesced ranges and a prefetch pool."""
 
-    def __init__(self, client, weight_map, cache_bytes=3 << 30, workers=4, header_dir=None, verify_double=False, prefetch_window=2):
+    def __init__(self, client, weight_map, cache_bytes=3 << 30, workers=4, header_dir=None, verify_double=False, prefetch_window=None):
         self.client = client
         self.weight_map = weight_map
         if cache_bytes < 0:
@@ -295,6 +295,8 @@ class TensorStore:
         self.cache = OrderedDict()
         self.cache_used = 0
         self.lock = threading.RLock()
+        if prefetch_window is None:
+            prefetch_window = min(2, workers)
         if type(prefetch_window) is not int or not 0 <= prefetch_window <= workers:
             raise ValueError("prefetch window must be between zero and worker count")
         self.prefetch_window = prefetch_window
