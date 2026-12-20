@@ -86,3 +86,18 @@ See INFRASTRUCTURE_LIMITS.md. Checked always-free storage ceilings (Google Cloud
 ### Verified boundaries
 
 No original Qwen480 weights were read or modified in these cycles. No new actual-layer probe, full-model forward, token benchmark, hosted inference request or full-weight transformation was run. No native checkpoint/architecture or production/Vercel/main change. Full-model latency, coding accuracy and realistic 15/30-minute feasibility remain unverified and blocked.
+
+
+## Follow-up transport architecture decision — 2026-12-20
+
+The next quality-preserving research direction is **reduce avoidable transfers and overlap required transfers with compute**, not alter BF16 values:
+
+1. **Route-aware exact-range planning:** build the next decode step's shared-weight and likely expert byte-range plan from the pinned router receipt; coalesce adjacent ranges only when the resulting exact tensor spans are unchanged. Retain stable expert boundaries and exact per-tensor SHA-256 verification.
+2. **Bounded multi-stage prefetch:** prioritize mandatory shared tensors, then route-selected expert ranges, then one-step lookahead. Dynamically reduce prefetch depth when the in-flight queue, cache pressure or bandwidth contention grows. Prefetch is advisory; missing data falls back to the exact demand read.
+3. **Transfer/compute overlap:** use a bounded producer-consumer pipeline with backpressure and cancellation of stale lookahead, while keeping each token's original arithmetic order and waiting for every required tensor before execution.
+4. **Cross-token reuse:** keep only exact model-revision-bound shared/expert ranges and prefix KV; persist only if the backing store is private, capacity-verified and hash-verified. Process-local RAM and ephemeral GitHub runner disk are not a durable cross-run cache.
+5. **Transport telemetry:** separate wire bytes, unique tensor bytes, duplicate bytes, cache hits, request count, queue wait, transfer time, decode time, and hash verification time. Report cold and warm results separately.
+
+**Rejected as unproven/unauthorized:** zlib/BF16 weight compression (only random synthetic bytes were tested); reduced precision, quantization, pruning, distillation, speculative execution as a real-model acceleration claim, multi-account storage, or hosted APIs with unverified zero-cost/precision guarantees.
+
+**Execution boundary:** no new Qwen weight download/stream or full-model benchmark is authorized by this design note. Continue only synthetic fixtures and offline free GitHub CPU contract tests until a fresh explicit bounded real-weight authorization. No full-model acceleration, numerical parity or 15/30-minute cadence claim is made.
