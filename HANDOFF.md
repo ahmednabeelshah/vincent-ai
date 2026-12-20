@@ -32,7 +32,7 @@ The isolated Studio now contains a coding executor and a GitHub Actions worker c
 
 Read AGENTS.md, vincent-qwen-studio/README.md, SECURITY.md and INTEGRATIONS.md before continuing. The CI acceptance job performs npm ci --ignore-scripts, blocking production and full-tree high/critical npm audit, source syntax checks, npm test, npm run build and Wrangler dry-run. It does not deploy. Package-lock bootstrap must be committed after CI generates it, then CI must consume the committed lockfile without regenerating it.
 
-No branch push/CI result after the pre-work baseline is recorded in this section yet. Record actual final commit SHA and run IDs after they exist. Never label the system production-ready until a real authorized Qwen coding loop, isolated test receipt, checkpoint resume and separately approved GitHub branch publication have been exercised.
+Latest branch push and CI evidence is recorded in the 2026-12-20 final verification update below. Never label the system production-ready until a real authorized Qwen coding loop, isolated test receipt, checkpoint resume and separately approved GitHub branch publication have been exercised.
 
 ## Owner directive — initial phase bounded cycles (2026-12-19 IST)
 
@@ -190,4 +190,14 @@ Lessons for the no-clone variant:
 - Publication now requires at least one recognized test command (npm test, node --test, pytest, Go test or Cargo test). A build/lint-only plan is not a test receipt and cannot reach awaiting_approval.
 - CI run 50588448503 on commit cb6b7f447ddde35e1f678987c841677cbfdc7f8b passed 36/36 tests, blocking production and full-tree dependency audits, Next.js production build and Wrangler dry-run. The CI-generated package-lock artifact was validated by npm ci. The current CI workflow commits the generated lockfile only after all checks pass; the workflow gives the token contents:write scope, persists no checkout credential, and exposes GITHUB_TOKEN only in the final lockfile-commit step. The commit is restricted to vincent-qwen-studio/package-lock.json on this feature branch.
 - A post-lockfile push is generated using GITHUB_TOKEN, so GitHub does not automatically start another push workflow for that commit. The recorded passing run validates the exact generated lockfile in the workspace before its commit; do not imply that a follow-on workflow ran on the bot-created lockfile commit unless an actual receipt is observed.
+
+
+## Final verification update — 2026-12-20
+
+- Feature branch HEAD after lockfile commit: df84fc49e86ba0db3168eb385364aaff90861f25.
+- CI run 50588889484 completed SUCCESS on implementation commit 641f0c372384c6643d2ed35a8d618beb2009f487. Job 156098174571 passed all 37/37 tests, source syntax checks, production and full-tree high/critical dependency audits (both reported 0 advisories), Next.js production build and Wrangler dry-run.
+- The same CI job generated package-lock.json, ran npm ci against it, and committed it as df84fc49e86ba0db3168eb385364aaff90861f25 using its narrowly scoped GITHUB_TOKEN lockfile commit step. The subsequent bot push does not trigger a new push workflow, so do not describe run 50588889484 as a status check on df84fc49; it validates the exact generated lockfile in the job workspace before the lockfile commit.
+- Current lockfile root pins: Next.js 15.5.31, React/React DOM 19.1.1 and Wrangler 4.176.0; PostCSS override remains 8.5.35. Verify changes through CI's blocking npm audit on future dependency updates.
+- This remains a mocked coding-loop MVP. No live provider call, public target-repository worker execution, real approval/publish transaction, Supabase project activation, Cloudflare deployment or Drive OAuth activation occurred. Production readiness is not established.
+- Main branch and production Vincent/Rupaiyya assets remain untouched. No merge was performed.
 
