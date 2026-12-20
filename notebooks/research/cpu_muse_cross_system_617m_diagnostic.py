@@ -261,6 +261,54 @@ def hash_tree(root: Path) -> dict:
             result[str(path.relative_to(root))] = h.hexdigest()
     return result
 
+def semantic_model_inventory(model: Any) -> dict:
+    """Count checkpoint-persisted semantic coefficients, excluding scales.
+
+    state_dict() intentionally excludes persistent=False runtime buffers such
+    as RoPE lookup tables. Report those caches separately rather than counting
+    them as model coefficients.
+    """
+    named_parameters = list(model.named_parameters())
+    parameter_names = {name for name, _ in named_parameters}
+    persistent_state = model.state_dict()
+    persistent_semantic_buffers = [
+        (name, tensor)
+        for name, tensor in persistent_state.items()
+        if name not in parameter_names and not name.endswith("_scale")
+    ]
+    quantization_scales = [
+        (name, tensor)
+        for name, tensor in persistent_state.items()
+        if name.endswith("_scale")
+    ]
+
+    non_persistent_buffers = []
+    for module_name, module in model.named_modules():
+        non_persistent_names = getattr(module, "_non_persistent_buffers_set", set())
+        for local_name, tensor in module.named_buffers(recurse=False):
+            if local_name in non_persistent_names and not local_name.endswith("_scale"):
+                full_name = f"{module_name}.{local_name}" if module_name else local_name
+                non_persistent_buffers.append((full_name, tensor))
+
+    parameter_coefficients = sum(tensor.numel() for _, tensor in named_parameters)
+    semantic_buffer_coefficients = sum(tensor.numel() for _, tensor in persistent_semantic_buffers)
+    non_persistent_coefficients = sum(tensor.numel() for _, tensor in non_persistent_buffers)
+    return {
+        "parameters": parameter_coefficients + semantic_buffer_coefficients,
+        "parameter_tensors": len(named_parameters),
+        "semantic_parameter_coefficients": parameter_coefficients,
+        "semantic_buffer_coefficients": semantic_buffer_coefficients,
+        "semantic_buffer_tensors": len(persistent_semantic_buffers),
+        "quantization_scale_coefficients": sum(tensor.numel() for _, tensor in quantization_scales),
+        "non_persistent_buffer_coefficients": non_persistent_coefficients,
+        "non_persistent_buffer_tensors": len(non_persistent_buffers),
+        "non_persistent_buffer_inventory": [
+            {"name": name, "shape": list(tensor.shape), "coefficients": tensor.numel()}
+            for name, tensor in non_persistent_buffers
+        ],
+    }
+
+
 def max_abs(a, b) -> float:
     return float((a - b).abs().max().item())
 
@@ -351,12 +399,9 @@ def main() -> dict:
 
     CURRENT_STAGE = "native_topology_inventory"
     peer_banks = [peer for _, peer in model.iter_peers() if isinstance(peer, PeerBlockBank)]
-    semantic_parameters = sum(p.numel() for p in model.parameters())
-    semantic_buffers = sum(b.numel() for name, b in model.named_buffers() if not name.endswith("_scale"))
     measured = {
-        "parameters": semantic_parameters + semantic_buffers,
-        "parameter_tensors": len(list(model.parameters())),
-        "semantic_buffer_coefficients": semantic_buffers,
+        **semantic_model_inventory(model),
+        "base_layers": len(model.layers),
         "neural_banks": len(model.peer_ids),
         "expanded_peer_banks": len(peer_banks),
         "expansion_blocks": sum(len(peer.blocks) for peer in peer_banks),
@@ -514,25 +559,32 @@ def main() -> dict:
     CURRENT_STAGE = "optimizer_custody_inventory"
     optimizer_files = [name for name in checkpoint_before if any(k in name.lower() for k in ("optimizer", "rng", "trainer_state"))]
     problems = []
+    problem_stage_codes = []
     CURRENT_STAGE = "native_invariant_validation"
     for key, expected in EXPECTED.items():
         if measured[key] != expected:
             problems.append(f"{key}: expected {expected}, measured {measured[key]}")
+            problem_stage_codes.append(STAGE_CODES["native_invariant_validation"])
     CURRENT_STAGE = "gemini_parity_validation"
     if gemini_disabled_diff != 0.0:
         problems.append("Gemini disabled parity is not bitwise exact")
+        problem_stage_codes.append(STAGE_CODES["gemini_parity_validation"])
     CURRENT_STAGE = "codex_parity_validation"
     if codex_disabled_diff != 0.0:
         problems.append("Codex disabled parity is not bitwise exact")
+        problem_stage_codes.append(STAGE_CODES["codex_parity_validation"])
     CURRENT_STAGE = "checkpoint_immutability_validation"
     if checkpoint_before != checkpoint_after:
         problems.append("parent checkpoint changed during read-only diagnostic")
+        problem_stage_codes.append(STAGE_CODES["checkpoint_immutability_validation"])
     if not rng_unchanged:
         problems.append("Python or torch RNG changed during read-only diagnostic")
+        problem_stage_codes.append(STAGE_CODES["rng_continuity_validation"])
     CURRENT_STAGE = "adapter_availability_validation"
     missing_adapters = {name: value.get("missing_modules", []) for name, value in statuses.items() if not value.get("present")}
     if missing_adapters:
         problems.append("one or more source-pinned adapters are unavailable")
+        problem_stage_codes.append(STAGE_CODES["adapter_availability_validation"])
 
     result = {}
     CURRENT_STAGE = "assemble_status"
@@ -599,8 +651,10 @@ def main() -> dict:
     result["quality_gate"] = {
         "status": result["status"],
         "result": {
-            "failed": list(problems),
+            "failed": sorted(set(problem_stage_codes)),
+            "problem_details": list(problems),
             "metrics": {
+                "problem_details": list(problems),
                 "expected_native": EXPECTED,
                 "measured_native": measured,
                 "gemini_disabled_max_abs_logit_diff": gemini_disabled_diff,

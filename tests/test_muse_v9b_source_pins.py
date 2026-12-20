@@ -265,8 +265,12 @@ assert all(torch.equal(before[k], after[k]) for k in before)
             source,
             r'result\["quality_gate"\]\s*=\s*\{\s*"status": result\["status"\],\s*"result": \{',
         )
-        self.assertIn('"failed": list(problems)', source)
+        self.assertIn('"failed": sorted(set(problem_stage_codes))', source)
+        self.assertIn('"problem_details": list(problems)', source)
         self.assertIn('"metrics": {', source)
+        self.assertIn("semantic_model_inventory(model)", source)
+        self.assertIn("persistent_state = model.state_dict()", source)
+        self.assertIn('"non_persistent_buffer_coefficients"', source)
         self.assertIn("ERROR_CODES", source)
         self.assertIn("import_cross_system_adapters", source)
         self.assertIn("import_vendor_learning_core_tasks", source)
@@ -430,6 +434,49 @@ assert all(torch.equal(base_before[k], base_after[k]) for k in base_before)
             capture_output=True, text=True, timeout=120,
         )
         self.assertEqual(result.returncode, 0, result.stderr[-10000:])
+
+    def test_semantic_inventory_excludes_non_persistent_rope_buffers(self):
+        code = """
+import importlib.util
+from pathlib import Path
+import torch
+from torch import nn
+
+notebook = Path("notebooks/research/cpu_muse_cross_system_617m_diagnostic.py")
+spec = importlib.util.spec_from_file_location("native_diagnostic", notebook)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+class BufferFixture(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(3, 4))
+        self.register_buffer("peer_q", torch.ones(5, dtype=torch.int8))
+        self.register_buffer("peer_scale", torch.ones(2, dtype=torch.float32))
+        self.register_buffer("running_mean", torch.ones(3, dtype=torch.float32))
+        self.register_buffer("rope_cos", torch.ones(7), persistent=False)
+        self.register_buffer("rope_sin", torch.ones(7), persistent=False)
+
+model = BufferFixture()
+inventory = module.semantic_model_inventory(model)
+assert inventory["semantic_parameter_coefficients"] == 12
+assert inventory["semantic_buffer_coefficients"] == 8
+assert inventory["semantic_buffer_tensors"] == 2
+assert inventory["quantization_scale_coefficients"] == 2
+assert inventory["non_persistent_buffer_coefficients"] == 14
+assert inventory["non_persistent_buffer_tensors"] == 2
+assert inventory["parameters"] == 20
+assert [row["name"] for row in inventory["non_persistent_buffer_inventory"]] == [
+    "rope_cos", "rope_sin",
+]
+assert "rope_cos" not in model.state_dict()
+"""
+        result = subprocess.run(
+            [sys.executable, "-c", code], cwd=ROOT,
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr[-10000:])
+
 
 if __name__ == "__main__":
     unittest.main()

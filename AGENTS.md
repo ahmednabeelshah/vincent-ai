@@ -178,3 +178,12 @@ The last actual native run above is **not** a successful native diagnostic. The 
 
 - Keep native diagnostic success/HOLD reports aligned with the established failure-report schema: `quality_gate.status` plus nested `quality_gate.result.failed`, `quality_gate.result.metrics`, optimizer/training/checkpoint/candidate/promotion flags. Do not put `failed` and `metrics` beside `status`; the registered run-status reader reads the nested result contract.
 - A terminal Databricks `SUCCESS` means the job executed; it does not establish native diagnostic PASS. Read the nested quality-gate result and require an empty `failed` list, unchanged parent checkpoint/RNG and zero training effects.
+
+
+## Persistent native-coefficient inventory correction — 2026-12-20
+
+- Reconciled the final CPU-only diagnostic run `1097274743911774` (commit `df3bc5c...`): Gemini stage 37 executed successfully; Gemini/Codex disabled parity were exactly zero; all adapter availability probes passed; parent checkpoint and Python/Torch RNG custody were unchanged; optimizer steps remained zero. Its only HOLD was a 49,152 coefficient overcount in the native inventory calculation.
+- Exact counting defect: `model.named_buffers()` includes runtime lookup buffers registered with `persistent=False`. The native architecture's `VincentLatentAttention` registers `rope_cos` and `rope_sin` as non-persistent buffers; they are not in the checkpoint `state_dict` and are not part of the 617,426,443 persisted model coefficients. Quantization buffers ending in `_scale` are also accounted separately, not included in semantic coefficient totals.
+- The canonical inventory now sums all model parameters plus persistent, non-scale buffers from `model.state_dict()`; non-persistent runtime buffers and quantization-scale coefficients are separately reported. This preserves the established checkpoint count and reports the runtime cache tensors explicitly.
+- Quality-gate `failed` entries must be numeric `STAGE_CODES`, with human-readable causes in `problem_details`. Do not emit string reasons in the integer field; the journal reader normalizes nonnumeric entries to null.
+- Preserve the expected invariant `617426443`; never change the expected value to match a diagnostic overcount. No checkpoint content, optimizer state, RNG file, dataset, or model parameter was changed by this inventory-only repair.
