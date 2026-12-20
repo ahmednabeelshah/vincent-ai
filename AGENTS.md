@@ -199,3 +199,10 @@ The owner explicitly authorized the bounded four-token BF16 diagnostic in chat o
 - Qwen failure 50662759055 inspected: 130 passed / 29 subtests passed, one failure because test expected absent `experiments/qwen480/requests/004.json`. Test now uses inline historical invalid request fixture and never executes it. Corrected complete suite 50663228797 passed 131/131 plus 29 subtests; guard run 50663228790 passed. No model weights transferred.
 - Storage remains unresolved under free-only restrictions. Qwen480 requires 960,309,750,784 bytes before staging/rollback. Native V9B parent is 872,249,716 bytes and previously read successfully; candidate capacity and provider quota are still unverified.
 - Dataset admission remains 0/29; no payload bytes downloaded. No external source admitted and no training submitted. Native actual-model historical pilot results are documented in `ACTUAL_NATIVE_TRAINING_READINESS_20261220.md`; do not rerun completed pilots.
+
+
+## Consolidated activation gate — 2026-12-20
+- Single final approval request prepared at `docs/security/FINAL_ACTIVATION_APPROVAL_REQUEST_20261220.md`. Do not request interim approvals. Present one scope-digest-bound activation request only after all provider evidence and storage/dataset gates are complete.
+- Dataset review extended to OpenThoughts3, NVIDIA OpenMathReasoning, OpenCodeReasoning and Llama Nemotron. Dataset card-level licenses are not treated as row-level clearance. OpenCodeReasoning has per-row source/license fields requiring audit; Llama Nemotron has mixed row licenses and Llama Community License conditions. Status remains 0/29 admitted, no payload downloaded.
+- Latest data review document: `docs/research_intelligence/DATASET_RIGHTS_CONTINUATION_20261220.md`.
+- No free persistent 960 GB Qwen480 storage or provider-attested native candidate capacity has been found. No live storage allocation, identity, key, ACL, custody root, Worker, checkpoint or production state changed.
