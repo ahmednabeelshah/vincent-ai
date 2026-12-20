@@ -92,8 +92,10 @@ class A0A4ManifestTests(unittest.TestCase):
         manifest = build("A2", flags=admission(True))
         self.assertEqual(manifest["status"], "PREPARED_HOLD")
         self.assertFalse(manifest["execution_allowed"])
+        unsigned = build("A2", flags=admission(True))
+        expected_auth_sha = unsigned["authorization_message_sha256"]
         verifier = lambda auth_sha, evidence_sha, flags, stage: (
-            len(auth_sha) == 64
+            auth_sha == expected_auth_sha
             and evidence_sha == digest("admission-evidence")
             and stage == "A2"
             and all(flags.values())
@@ -107,7 +109,14 @@ class A0A4ManifestTests(unittest.TestCase):
             verify_experiment_manifest(approved, verify_admission=lambda *_: False)
 
     def test_external_authorization_is_bound_to_manifest_pins(self):
-        verifier = lambda *_: True
+        unsigned = build("A2", flags=admission(True))
+        expected_auth_sha = unsigned["authorization_message_sha256"]
+        verifier = lambda auth_sha, evidence_sha, flags, stage: (
+            auth_sha == expected_auth_sha
+            and evidence_sha == digest("admission-evidence")
+            and stage == "A2"
+            and all(flags.values())
+        )
         manifest = build("A2", flags=admission(True), verifier=verifier)
         changed = dict(manifest)
         changed["seeds"] = [101, 102, 103]
@@ -115,6 +124,8 @@ class A0A4ManifestTests(unittest.TestCase):
         changed["manifest_sha256"] = hashlib.sha256(canonical_json(changed)).hexdigest()
         with self.assertRaisesRegex(ValueError, "A0_A4_AUTHORIZATION_MESSAGE_MISMATCH"):
             verify_experiment_manifest(changed, verify_admission=verifier)
+        changed_pin = build("A2", flags=admission(True), verifier=verifier, seeds=(101, 102, 103))
+        self.assertFalse(changed_pin["execution_allowed"])
 
     def test_a1_requires_exactly_one_supported_mechanism(self):
         with self.assertRaisesRegex(ValueError, "A1_REQUIRES_EXACTLY_ONE_SUPPORTED_MECHANISM"):
@@ -199,6 +210,37 @@ class A0A4ManifestTests(unittest.TestCase):
             path.chmod(0o600)
             with self.assertRaisesRegex(ValueError, "A0_A4_IMMUTABLE_MANIFEST_CONFLICT"):
                 publish_immutable_manifest(root, manifest)
+
+    def test_authorized_manifest_publication_rechecks_external_admission(self):
+        unsigned = build("A0", flags=admission(True))
+        expected_auth_sha = unsigned["authorization_message_sha256"]
+        verifier = lambda auth_sha, evidence_sha, flags, stage: (
+            auth_sha == expected_auth_sha
+            and evidence_sha == digest("admission-evidence")
+            and stage == "A0"
+            and all(flags.values())
+        )
+        approved = build("A0", flags=admission(True), verifier=verifier)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root.chmod(0o700)
+            with self.assertRaisesRegex(ValueError, "A0_A4_ADMISSION_VERIFIER_REQUIRED"):
+                publish_immutable_manifest(root, approved)
+            path = publish_immutable_manifest(root, approved, verify_admission=verifier)
+            self.assertTrue(path.is_file())
+
+    def test_authorized_manifest_rejects_incomplete_admission(self):
+        manifest = build("A0")
+        manifest["admission"]["dataset_admitted"] = True
+        manifest["execution_allowed"] = True
+        manifest["training_allowed"] = True
+        manifest["admission_verified"] = True
+        manifest["status"] = "PREPARED"
+        manifest["manifest_sha256"] = hashlib.sha256(canonical_json({
+            key: value for key, value in manifest.items() if key != "manifest_sha256"
+        })).hexdigest()
+        with self.assertRaisesRegex(ValueError, "A0_A4_ADMISSION_INCOMPLETE"):
+            verify_experiment_manifest(manifest, verify_admission=lambda *_: True)
 
     def test_publication_rejects_shared_directory(self):
         manifest = build("A0")
