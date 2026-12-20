@@ -430,3 +430,118 @@ Commits on research/native-adaptive-growth-20261220:
 New tests are queued through GitHub Actions; do not claim they passed until terminal workflow evidence is inspected. POSIX CAS/leases are implemented locally but still require a protected, durable shared mount and independent custody administration for actual native checkpoints. The receipt adapter requires externally provisioned owner/evaluator roots and a trusted campaign ledger. All dataset records remain quarantined pending license/provenance review. A0-A4 manifests are prepared but remain non-promotable and require admitted datasets, owner approval and trust registry version. Public CPU admission applies only to public synthetic CI; it does not grant private-model access or Databricks workspace authorization.
 
 No actual native checkpoint was opened, modified or trained. Preserve 617,426,443 semantic coefficients, 27 banks, 56 blocks, all parent checkpoints and Qwen480 isolation.
+
+
+## Native engineering and research handoff — 2026-12-20 (terminal verification)
+
+**Research branch:** \`research/native-adaptive-growth-20261220\`  
+**Documentation commit immediately before this handoff update:** \`91aa624cba0f3325236bbd96c1c95961d0d057a4\`  
+**No merge to main or production deployment was performed.**
+
+### 1. Terminal GitHub Actions evidence
+
+| Workflow | Run | Tested commit | Result |
+|---|---:|---|---|
+| V3.1 CPU contracts | \`50580776871\` | \`9c05563ff90f7d11f780c3e199889ebe919e11f4\` | **PASS — 32 tests** |
+| Native adaptive-growth contracts | \`50580736707\` | \`0e1ac9b9252257731b0ad512a96b6ff5bb3b747d\` | **PASS — 43 tests** |
+| Reviewed research | \`50580776916\` | \`9c05563ff90f7d11f780c3e199889ebe919e11f4\` | **PASS** |
+| Qwen480 contract/parity | \`50580307839\` | \`5238952e0af29dd5d37c6017471d7bccc869cb7f\` | **PASS** |
+
+V3.1 test breakdown: 24 admission/coding/custody tests; 3 V2 Residual, unified-memory and combined Residual+LatentMemory overlay tests; 3 global-width tests; 2 trust-registry tests. The 24-test group includes CAS checksum/readback, corruption, storage budget, parent lineage, dry-run and authority-guarded garbage collection, execution lease exclusion, renewal, expiry recovery, stale-owner fencing, malformed-token rejection, and hard-link/permissive-bucket checks.
+
+Adaptive-growth test breakdown: 15 growth-policy; 13 native-coding evaluation; 4 architecture-policy; 3 supervisor integration; 3 native-architecture; 3 global-width; 2 Ed25519 trust. All were synthetic or local contract tests. Qwen480 CI used a local tiny-model/cache fixture; original Qwen3-Coder-480B weights were not opened, downloaded, streamed or run.
+
+The failure history is preserved:
+- \`50580721838\` / \`50580736899\` exposed a hard-link test expecting the inventory exception from an earlier read path. The reader correctly failed earlier with \`CUSTODY_FILE_PERMISSIONS\`; commit \`9c05563\` corrected the test to cover both read and inventory paths. Exact-source run \`50580776871\` then passed.
+- Earlier failures from the first lease implementation and coding dependency setup remain historical. The lease-inode design and pinned dependency set were corrected, then passed in later exact-source workflows.
+- Do not treat cancelled/intermediate runs as successful verification.
+
+### 2. New custody engineering
+
+The V3.1 local custody module now provides:
+- SHA-256 CAS object addressing, checksum verification, atomic write/fsync publication and idempotent readback;
+- parent-manifest lineage and checkpoint-to-manifest verification;
+- byte-budget admission and usage accounting;
+- dry-run garbage collection by default; destructive collection requires a separate root verifier, invoked under the CAS publication lock, and preserves lineage roots;
+- injected protected remote-object callbacks with immutable put/readback verification (no remote provider or credential is configured);
+- durable lease state separate from the stable lock inode, TTL/renewal, single-writer exclusion, monotonic fencing generations, stale-owner rejection and expiry recovery;
+- owner-only file/directory permissions and hard-link/symlink/type guards.
+
+**Custody is PARTIAL, not production-ready.** This is a local POSIX contract. No protected shared mount, remote bucket, distributed lease service, authoritative live-root registry, independent custody operator or external disaster-recovery drill has been provisioned. Do not put private checkpoints in GitHub or claim immutable external persistence.
+
+### 3. Coding intelligence and native evaluation
+
+The canonical actual-model campaign contract is \`experiments/vincent_unified/native_coding_eval.py\`, with synthetic tests in \`tests/test_native_coding_eval.py\`. It pins source, parent/candidate checkpoint hashes, tokenizer, dataset/contamination manifests, isolated runner, evaluator ID, task hashes, language/type/split, and at least three independent seeds. Core acceptance languages are Python, JavaScript, TypeScript and SQL; Java, Go, Rust, C++ and C# are supported additional languages.
+
+Campaign admission is distinct from manifest creation and requires owner/governance signature evidence. The paired baseline/candidate receipt scorer checks complete task/seed pairs, signatures, checkpoint/source/runner/evaluator binding, native forward passes versus tool/delegated-agent activity, matched resource budgets, functional/reasoning/repair scores, language/task-type breakdowns, retention and security regressions. It cannot execute code, run the model, authorize training, promote a candidate or issue a scientific improvement claim.
+
+\`vincent/benchmarks/native_coding.py\` is the supplementary benchmark/metric layer and reuses the repository's HumanEval, MBPP, LiveCodeBench and Docker-gated SWE-bench adapters. Existing synthetic benchmark investigations were not repeated.
+
+**Native coding capability remains unmeasured.** Synthetic receipt tests validate the evaluation contracts only. No actual private checkpoint, admitted benchmark corpus or independent sandbox execution was used; no native coding or reasoning improvement has been established.
+
+### 4. Architectural growth and native learning
+
+- Whole-head global hidden-width migration has synthetic repeated-growth, parity, optimizer-state migration and standalone checkpoint-reconstruction coverage.
+- Explicit V2 Residual and unified-memory adapters preserve existing behavior through zero-initialized new input/output segments. Combined Residual + LatentMemory growth now has a synthetic logit-preservation regression test.
+- Growth policy, parameter budgeting, resource estimation, acceptance/retention gates and independent signed evidence are tested by the 43-test adaptive-growth workflow.
+- Exact parent semantic inventory remains **617,426,443 coefficients**, comprising 73,586,059 parameter coefficients and 543,840,384 persistent coefficients, with 27 neural banks and 56 expansion blocks. Preserve existing parent assets and lineage.
+- Unsupported/missing overlay adapters reject before mutation; no silent fallback is permitted.
+
+**Adaptive growth is PARTIAL.** Synthetic architecture migration is tested, but the full actual-parent composition of every residual/depth/width/expert/combined operator, all optimizer/checkpoint variants, and multi-cycle actual-model acceptance have not been executed on the private 617M checkpoint. No actual capacity-limitation or performance gain is established.
+
+**Native learning/intelligence improvements are BLOCKED for model execution.** Historical negative results must remain unchanged. No actual interference/fusion/routing/LM-head/generalization experiments were executed here.
+
+### 5. Trust and dataset status
+
+The Ed25519 registry contracts exercise distinct owner/evaluator roles, signed registry verification, key rotation/revocation, nonce replay protection, expiry and fail-closed receipt binding. Production owner root, private role keys, independent evaluator root and remote durable replay service are not provisioned. Tests use synthetic keys only.
+
+The 29 registered datasets remain quarantined. A0–A4 manifest and admission code is preparation scaffolding; it does not verify or grant licenses, consent, provenance, privacy, deduplication, contamination clearance or training rights. There are **zero admitted datasets** for actual native training. Do not copy dataset content or private identifiers into manifests or GitHub.
+
+### 6. Controller readiness
+
+The repository has a bounded NativeResearch supervisor, persistent local journal/snapshot logic, ticketed updates, rollback behavior on local integrity failures, growth proposals based on external signed evidence, and independent acceptance gates. The GitHub controller workflow is a bounded repository milestone/issue scan, not a continuously running research agent.
+
+**Autonomous controller is PARTIAL.** Do not describe the implementation as unrestricted recursive self-improvement. A fully integrated, durable, multi-cycle evaluate→diagnose→hypothesize→authorize→train→independently score→accept/rollback→record loop against real native weights still requires private storage, admitted data, owner/evaluator roots and an authorized CPU execution environment. Self-approval and uncontrolled source mutation remain prohibited.
+
+### 7. Free CPU and Databricks
+
+Free public GitHub Actions CPU is verified for the synthetic contract suites above. Workflows pin CPU-only PyTorch and other dependencies; they do not run private datasets or checkpoints. The repository's Vercel deployment setting disables automatic preview deployment.
+
+Databricks MCP was unavailable in this session. No Databricks job, readiness receipt or workspace authorization was fabricated or attempted. The earlier synthetic V3 contract job remains historical evidence only; it does not satisfy generic workspace standing-policy requirements or authorize actual-model execution. Do not repeat diagnostics or jobs whose terminal evidence is already recorded above.
+
+### 8. Qwen480 isolation
+
+Qwen480 offline communication/cache/agent contracts remain on \`research/qwen480-lossless-cache-20261220\`, with corrected ref-safety wording and passing synthetic parity/contract CI. No original BF16 480B weight bytes were accessed, no full-model inference/streaming/quantization/pruning was attempted, and no hosted Qwen model was called. The approximate 960 GB storage/bandwidth prerequisite remains infrastructure-dependent. Native development remains independent of Qwen480.
+
+### 9. Workstream verdicts
+
+| Workstream | Verdict | Evidence / remaining limit |
+|---|---|---|
+| V3.1 synthetic regression contracts | **PASS** | 32 tests; exact-source run \`50580776871\`. Actual model remains untested. |
+| Global hidden-width migration / optimizer / reload | **PASS** for tested synthetic graph | 3 global-width tests; repeated expansion and optimizer-state preservation. Not actual 617M. |
+| V2 Residual + unified-memory composition | **PASS** for tested adapters | 3 overlay tests including combined Residual+LatentMemory. Other unsupported combinations remain fail-closed. |
+| Checkpoint custody | **PARTIAL** | Local CAS/leases, lineage, GC guard, budget and corruption tests pass; external storage/root registry/independent custody absent. |
+| Cryptographic trust | **PARTIAL** | Synthetic Ed25519 owner/evaluator/rotation/replay tests pass; production root/key/replay service absent. |
+| Dataset admission | **PARTIAL / BLOCKED externally** | 29 records prepared and quarantined; 0 actual admissions. |
+| Native coding evaluation pipeline | **PARTIAL** | Signed multi-language manifests and evaluator contracts pass; no actual model inference or benchmark receipts. |
+| Adaptive neural growth | **PARTIAL** | Policy and synthetic growth tests pass; full actual architecture campaign and objective performance comparison not run. |
+| Neural learning bottlenecks | **BLOCKED** | No actual private model weights or admitted training/evaluation datasets. |
+| Autonomous controller | **PARTIAL** | Bounded supervisor/integration contracts pass; no authorized persistent actual-model loop or auto-promotion. |
+| Free GitHub CPU execution | **PASS** for exercised synthetic suites | Public Actions runs succeeded. No GPU, paid resource or private data used. |
+| Databricks actual-model compute | **BLOCKED** | MCP unavailable; workspace ACL/standing policy and owner attestations absent. |
+| Qwen480 offline integration readiness | **PASS** for synthetic contracts only | Contract/parity run \`50580307839\`; original 480B weights untouched. |
+| End-to-end actual native campaign | **BLOCKED** | Real data, checkpoint custody, trust, evaluator and authorized compute prerequisites missing. |
+
+### 10. Exact owner actions required before actual-model campaign
+
+1. **Databricks owner/admin:** restore authorized Databricks access; attest workspace global visibility, runner ACLs, inventory scope, reviewed state, successful CPU self-tests, free-compute entitlement and retirement of legacy launch paths. Authorize only the intended free CPU workload. Do not bypass standing-policy HOLD.
+2. **Dataset owner/legal/privacy reviewers:** independently verify rights/license, source provenance, allowed use, personal-data/privacy/security review, deduplication and contamination for each of the 29 datasets; sign separate admission evidence. No dataset becomes eligible before every applicable gate passes.
+3. **Checkpoint/custody owner:** provide authorized read-only access to the actual parent checkpoint and its SHA-256, semantic inventory and lineage; provision private protected versioned storage, owner-only ACL, authoritative root registry, immutable CAS semantics, durable fencing/leases, independent verification and recovery/restore test.
+4. **Trust owner:** provision the external Ed25519 trust root and distinct owner/evaluator signing keys via a secure secret manager, define rotation/revocation, and provide durable replay/nonce storage. Private keys must never be committed.
+5. **Evaluator/security owner:** provision pinned disposable network-isolated sandboxes for each target language, independent scoring/signing, runner image digests, test-data control and auditable receipts. Local rlimits alone are not a network/security boundary.
+6. **Compute owner:** attest that free CPU capacity, wall-time, memory and protected storage budgets cover the actual campaign. No GPU/paid fallback without separate explicit authorization.
+7. **Research owner:** approve the preregistered A0–A4 manifest and actual baseline/held-out split after dataset and trust admission; provide a signed campaign authorization bound to the immutable manifest. Acceptance criteria must be frozen before running candidate experiments.
+
+### 11. Resume point
+
+Resume from the current branch head after verifying it. The last fully terminal source verifications are V3.1 run \`50580776871\` on \`9c05563...\`, adaptive-growth run \`50580736707\` on \`0e1ac9...\`, and reviewed-research run \`50580776916\` on \`9c05563...\`. Documentation updates followed these source commits; rerun checks if source code changes after the verified commits. Do not repeat the old base-model diagnostic, prior synthetic Databricks job, or completed synthetic benchmarks.
