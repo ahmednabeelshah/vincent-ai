@@ -182,7 +182,16 @@ class NativeCodingEvaluation(unittest.TestCase):
         self.assertEqual(score["status"], "REVIEW_REQUIRED")
         self.assertEqual(score["paired_receipts"], 24)
         self.assertEqual(set(score["by_language"]), set(CORE_LANGUAGES))
+        self.assertEqual(set(score["by_task_type"]), {"algorithmic", "sql"})
         self.assertTrue(score["candidate_functional_improved_all_core_languages"])
+        python = score["by_language"]["python"]
+        self.assertEqual(python["baseline_functional_correct"], 0.0)
+        self.assertEqual(python["candidate_functional_correct"], 1.0)
+        self.assertEqual(python["baseline_repair_success"], 0.0)
+        self.assertEqual(python["candidate_repair_success"], 1.0)
+        self.assertEqual(python["baseline_cpu_ms"], 1000.0)
+        self.assertEqual(python["candidate_token_count"], 128.0)
+        self.assertEqual(python["candidate_peak_memory_bytes"], 64 * 1024**2)
         self.assertTrue(score["matched_compute"])
         self.assertTrue(score["native_forward_only"])
         self.assertFalse(score["promotion_allowed"])
@@ -232,6 +241,23 @@ class NativeCodingEvaluation(unittest.TestCase):
             manifest, baseline, candidate, verify_receipt=verify_receipt,
             verify_admission=verify_admission
         )["status"], "HOLD")
+
+    def test_unmatched_token_budget_holds(self):
+        manifest = self.authorize(fixture())
+        baseline, candidate = signed_receipts(manifest)
+        candidate[0]["payload"]["token_count"] *= 2
+        score = score_coding_campaign(
+            manifest, baseline, candidate, verify_receipt=verify_receipt,
+            verify_admission=verify_admission
+        )
+        self.assertEqual(score["status"], "HOLD")
+
+    def test_non_string_task_categories_fail_cleanly(self):
+        manifest = fixture()
+        tasks = [copy.deepcopy(row) for row in manifest["tasks"]]
+        tasks[0]["language"] = []
+        with self.assertRaisesRegex(ValueError, "CODING_TASK_CATEGORY_INVALID"):
+            fixture_tasks(tasks)
 
     def test_retention_and_security_regressions_hold(self):
         manifest = self.authorize(fixture())
