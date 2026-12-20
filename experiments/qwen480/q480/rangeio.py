@@ -1,7 +1,9 @@
 """HTTP byte-range tensor retrieval for safetensors shards with integrity accounting."""
 import hashlib
+import http.client
 import json
 import os
+import re
 import struct
 import threading
 import time
@@ -13,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import torch
 
+from q480 import MODEL_REPO, PINNED_REVISION
 from q480.range_cache import RangeCache
 
 DTYPES = {"BF16": torch.bfloat16, "F32": torch.float32, "F16": torch.float16}
@@ -59,6 +62,8 @@ class RangeClient:
         self.base = base_url.rstrip("/")
         self.repo = repo
         self.revision = revision
+        if repo == MODEL_REPO and (self.base != "https://huggingface.co" or revision != PINNED_REVISION):
+            raise ValueError("official model must use its pinned public source")
         self.acct = acct or Accounting()
         self.timeout = timeout
         self.max_retries = max_retries
@@ -79,51 +84,83 @@ class RangeClient:
         req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": self.ua})
         meta = {}
         try:
-            resp = self._plain.open(req, timeout=self.timeout)
-            hdr = resp.headers
-            direct = url
+            with self._plain.open(req, timeout=self.timeout) as resp:
+                hdr = resp.headers
+                direct = url
         except urllib.error.HTTPError as e:
-            if e.code not in (301, 302, 303, 307, 308):
-                raise
-            hdr = e.headers
-            direct = urllib.parse.urljoin(url, e.headers["Location"])
+            try:
+                if e.code not in (301, 302, 303, 307, 308):
+                    raise
+                hdr = e.headers
+                if not hdr.get("Location"):
+                    raise IOError("missing redirect location")
+                direct = urllib.parse.urljoin(url, hdr["Location"])
+            finally:
+                e.close()
         meta["x_linked_size"] = hdr.get("x-linked-size")
         meta["x_linked_etag"] = (hdr.get("x-linked-etag") or "").strip('"')
         meta["x_repo_commit"] = hdr.get("x-repo-commit")
         meta["content_length"] = hdr.get("content-length")
-        if direct != url:
-            # follow once to the CDN to learn the size when headers did not carry it
-            pass
-        size = meta["x_linked_size"] or meta["content_length"]
-        rec = {"direct": direct, "size": int(size) if size else None, "meta": meta, "expires": time.time() + 15 * 60}
+        if self.repo == MODEL_REPO:
+            if meta["x_repo_commit"] != self.revision:
+                raise IOError("source revision not verified")
+            if urllib.parse.urlparse(direct).scheme != "https":
+                raise IOError("insecure model redirect")
+        # Redirect Content-Length describes the redirect, not the weight file.
+        size = meta["x_linked_size"] or (meta["content_length"] if direct == url else None)
+        size = int(size) if size is not None else None
+        if size is not None and size < 0:
+            raise IOError("negative source size")
+        rec = {"direct": direct, "size": size, "meta": meta, "expires": time.time() + 15 * 60}
         with self._lock:
             self._resolved[fname] = rec
+        with self.acct.lock:
             self.acct.resolves += 1
         return rec
 
     def get_range(self, fname, start, length):
+        if start < 0 or length <= 0:
+            raise ValueError("invalid range")
         end = start + length - 1
         last = None
         for attempt in range(self.max_retries):
-            rec = self.resolve(fname, force=attempt > 0 and isinstance(last, urllib.error.HTTPError))
-            req = urllib.request.Request(
-                rec["direct"], headers={"Range": f"bytes={start}-{end}", "User-Agent": self.ua}
-            )
             t0 = time.time()
             try:
+                rec = self.resolve(fname, force=attempt > 0)
+                size = rec["size"]
+                if size is not None and end >= size:
+                    raise IOError("range exceeds source size")
+                req = urllib.request.Request(
+                    rec["direct"], headers={"Range": f"bytes={start}-{end}", "User-Agent": self.ua",
+                                           "Accept-Encoding": "identity"}
+                )
                 with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                    if r.status == 200 and (rec["size"] or 0) <= (64 << 20):
-                        # small non-LFS files may ignore Range: accept the whole body and slice
-                        body = r.read()
-                        if len(body) < start + length:
-                            raise IOError(f"short body {len(body)}")
+                    if self.repo == MODEL_REPO and urllib.parse.urlparse(r.geturl()).scheme != "https":
+                        raise IOError("insecure model response")
+                    if (r.headers.get("Content-Encoding") or "identity").lower() != "identity":
+                        raise IOError("encoded range body")
+                    if r.status == 200:
+                        # Only a known small file may ignore Range. Bound reads even
+                        # if the server lies about the Content-Length.
+                        if size is None or size > (64 << 20):
+                            raise IOError("unbounded whole-file response rejected")
+                        body = r.read(size + 1)
+                        if len(body) != size:
+                            raise IOError("whole-file length mismatch")
                         self.acct.add(len(body), time.time() - t0)
                         return bytearray(body[start:start + length])
                     if r.status != 206:
                         raise IOError(f"expected 206 got {r.status}")
                     cr = r.headers.get("Content-Range", "")
-                    if not cr.startswith(f"bytes {start}-{end}/"):
-                        raise IOError(f"bad Content-Range {cr!r}")
+                    match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", cr)
+                    if not match:
+                        raise IOError("malformed Content-Range")
+                    lo, hi, total = map(int, match.groups())
+                    if (lo, hi) != (start, end) or total <= end or (size is not None and total != size):
+                        raise IOError("Content-Range disagrees with source")
+                    declared = r.headers.get("Content-Length")
+                    if declared is not None and int(declared) != length:
+                        raise IOError("range Content-Length mismatch")
                     buf = bytearray(length)
                     mv = memoryview(buf)
                     got = 0
@@ -132,16 +169,18 @@ class RangeClient:
                         if not n:
                             break
                         got += n
-                    if got != length:
-                        raise IOError(f"short read {got}/{length}")
+                    if got != length or r.read(1):
+                        raise IOError("range body length mismatch")
                 self.acct.add(length, time.time() - t0)
                 return buf
-            except Exception as e:  # noqa: BLE001
-                last = e
+            except (OSError, ValueError, http.client.HTTPException) as exc:
+                last = exc
                 with self.acct.lock:
                     self.acct.retries += 1
-                time.sleep(min(30, 1.5 ** attempt))
-        raise IOError(f"range read failed {fname} {start}+{length}: {last}")
+                if attempt + 1 < self.max_retries:
+                    time.sleep(min(30, 1.5 ** attempt))
+        # Do not print signed CDN URLs in diagnostics.
+        raise IOError(f"range read failed {fname} {start}+{length}: {type(last).__name__}") from None
 
 
 def parse_header(client, fname):
@@ -186,6 +225,8 @@ class TensorStore:
     def __init__(self, client, weight_map, cache_bytes=3 << 30, workers=4, header_dir=None, verify_double=False):
         self.client = client
         self.weight_map = weight_map
+        if cache_bytes < 0:
+            raise ValueError("negative RAM cache budget")
         self.cache_bytes = cache_bytes
         self.cache = OrderedDict()
         self.cache_used = 0
@@ -205,15 +246,15 @@ class TensorStore:
         if h:
             return h
         path = os.path.join(self.header_dir, shard + ".json") if self.header_dir else None
-        if path and os.path.exists(path):
-            h = json.load(open(path))
-        else:
-            h = parse_header(self.client, shard)
-            if path:
-                os.makedirs(self.header_dir, exist_ok=True)
-                tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
-                json.dump(h, open(tmp, "w"))
-                os.replace(tmp, path)
+        # A previous run's JSON is a diagnostic artifact, not an authenticated
+        # header. Fetch the pinned header once per process and refresh the artifact.
+        h = parse_header(self.client, shard)
+        if path:
+            os.makedirs(self.header_dir, exist_ok=True)
+            tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
+            with open(tmp, "w") as f:
+                json.dump(h, f)
+            os.replace(tmp, path)
         with self.lock:
             self.headers[shard] = h
         return h
@@ -282,7 +323,7 @@ class TensorStore:
     def _insert(self, name, t):
         nb = t.numel() * t.element_size()
         with self.lock:
-            if name in self.cache:
+            if name in self.cache or nb > self.cache_bytes:
                 return
             self.cache[name] = t
             self.cache_used += nb
@@ -295,38 +336,50 @@ class TensorStore:
 
     def prefetch(self, names):
         """Schedule background loads, grouping by shard so ranges coalesce."""
-        names = [n for n in names if n not in self.cache and n not in self.pending]
-        by_shard = {}
-        for n in names:
-            by_shard.setdefault(self.weight_map[n], []).append(n)
-        for shard, ns in by_shard.items():
-            fut = self.pool.submit(self._load, ns)
-            for n in ns:
-                self.pending[n] = fut
+        with self.lock:
+            names = [n for n in dict.fromkeys(names) if n not in self.cache and n not in self.pending]
+            by_shard = {}
+            for n in names:
+                by_shard.setdefault(self.weight_map[n], []).append(n)
+            for shard, ns in by_shard.items():
+                fut = self.pool.submit(self._load, ns)
+                for n in ns:
+                    self.pending[n] = fut
 
     def get(self, name):
-        with self.lock:
-            if name in self.cache:
-                self.cache.move_to_end(name)
-                self.hits += 1
-                return self.cache[name]
-        fut = self.pending.get(name)
-        self.misses += 1
-        if fut is None:
-            res = self._load([name])
-        else:
-            res = fut.result()
-            for n in [k for k, v in self.pending.items() if v is fut]:
-                self.pending.pop(n, None)
-            for k, v in res.items():
-                self._insert(k, v)
-        t = res[name] if name in res else self.cache[name]
-        self._insert(name, t)
-        return t
+        return self.get_many([name])[0]
 
     def get_many(self, names):
-        self.prefetch(names)
-        return [self.get(n) for n in names]
+        # Hold the returned references through the complete batch. An LRU eviction
+        # (including zero-byte caches) must never cause a second read of that batch.
+        names = list(names)
+        out = {}
+        groups = {}
+        with self.lock:
+            self.prefetch(names)
+            for n in dict.fromkeys(names):
+                if n in self.cache:
+                    self.cache.move_to_end(n)
+                    self.hits += 1
+                    out[n] = self.cache[n]
+                else:
+                    self.misses += 1
+                    groups.setdefault(self.pending[n], []).append(n)
+        for fut, requested in groups.items():
+            try:
+                res = fut.result()
+            except Exception:
+                with self.lock:
+                    for n in [k for k, v in self.pending.items() if v is fut]:
+                        self.pending.pop(n, None)
+                raise
+            with self.lock:
+                for n in requested:
+                    out[n] = res[n]
+                    if self.pending.get(n) is fut:
+                        self.pending.pop(n)
+                    self._insert(n, res[n])
+        return [out[n] for n in names]
 
     def drop(self, names):
         with self.lock:
@@ -342,6 +395,8 @@ class TensorStore:
         eb = DTYPE_BYTES[meta["dtype"]]
         out = []
         for r in rows:
+            if not 0 <= r < nrow:
+                raise IndexError("embedding row outside tensor")
             buf = self.client.get_range(shard, s + r * ncol * eb, ncol * eb)
             out.append(torch.frombuffer(buf, dtype=DTYPES[meta["dtype"]]).reshape(1, ncol))
         return torch.cat(out, 0)
