@@ -13,7 +13,7 @@ import torch
 
 from q480 import MODEL_REPO, PINNED_REVISION, EXPECTED_SHARDS, EXPECTED_TENSORS, EXPECTED_TOTAL_SIZE
 from q480.engine import Cfg, StreamingModel, peak_rss_mb, rope_cos_sin
-from q480.range_cache import RangeCache
+from q480.range_cache import RangeCache, admit_shared_ram_mib
 from q480.rangeio import RangeClient, TensorStore
 
 REQUEST = {
@@ -32,6 +32,25 @@ REQUEST = {
   "attn": "sdpa",
   "mode": "cold_A_warm_B_cold_B",
   "controller_activation": False
+}
+RAM_REQUEST = {
+  "id": "002-real-layer-shared-ram",
+  "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+  "revision": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+  "layer": 31,
+  "max_source_bytes": 4294967296,
+  "disk_cache_bytes": 0,
+  "workers": 8,
+  "window": 2,
+  "seeds": [
+    20261220,
+    20261221
+  ],
+  "attn": "sdpa",
+  "mode": "cold_A_warm_B_cold_B",
+  "controller_activation": False,
+  "shared_ram_cache_mib": 512,
+  "admission": "shared-only"
 }
 # These are experiment-level limits, not a service quota or recurring workload.
 GIB = 1 << 30
@@ -119,18 +138,22 @@ def measure(label, engine, layer, hidden, transport, cache=None):
             "network_requests": after["requests"] - before["requests"],
             "cache_hits": None if ca is None else ca["hits"] - cb["hits"],
             "cache_saved_bytes": None if ca is None else ca["saved_bytes"] - cb["saved_bytes"],
+            "ram_hits": None if ca is None else ca["ram_hits"] - cb["ram_hits"],
+            "ram_read_ns": None if ca is None else ca["ram_read_ns"] - cb["ram_read_ns"],
+            "ram_write_ns": None if ca is None else ca["ram_write_ns"] - cb["ram_write_ns"],
+            "disk_bytes_written": None if ca is None else ca["bytes_written"] - cb["bytes_written"],
             "output_sha256": tensor_digest(result), "kv_k_sha256": tensor_digest(kv["k"]),
             "kv_v_sha256": tensor_digest(kv["v"]), "router": row["compare"],
             "weights": used_weights}, result, kv
 
 
 def run(request, report):
-    if request != REQUEST:
-        raise ValueError("request differs from single reviewed probe")
+    if request not in (REQUEST, RAM_REQUEST):
+        raise ValueError("request differs from reviewed probes")
     torch.set_num_threads(4)
-    budget = ReadBudget(REQUEST["max_source_bytes"])
+    budget = ReadBudget(request["max_source_bytes"])
     client = BoundedClient(budget)
-    report["request"] = REQUEST
+    report["request"] = request
     report["source_budget"] = budget.limit
     report["steps"] = []
     try:
@@ -145,17 +168,19 @@ def run(request, report):
         report["metadata"] = {"config_sha256": config_sha, "index_sha256": index_sha,
                               "total_weight_bytes": EXPECTED_TOTAL_SIZE, "layers": cfg.layers,
                               "experts_per_layer": cfg.experts, "experts_per_token": cfg.topk}
-        layer = REQUEST["layer"]
+        layer = request["layer"]
         a, b = [torch.randn((1, 1, cfg.hidden), generator=torch.Generator().manual_seed(s)).to(torch.bfloat16)
-                for s in REQUEST["seeds"]]
-        opts = dict(cache_bytes=2 * GIB, workers=REQUEST["workers"])
+                for s in request["seeds"]]
+        opts = dict(cache_bytes=2 * GIB, workers=request["workers"])
         with tempfile.TemporaryDirectory(prefix="q480-bounded-") as work:
-            cache = RangeCache(client, work, REQUEST["disk_cache_bytes"])
+            cache = RangeCache(client, work, request["disk_cache_bytes"],
+                               admission=request.get("admission", "all"),
+                               ram_budget=admit_shared_ram_mib(request.get("shared_ram_cache_mib", 0)))
             cached = LayerOnlyStore(cache, wm, layer, **opts)
             direct = LayerOnlyStore(client, wm, layer, **opts)
             try:
-                fast = StreamingModel(cfg, cached, window=REQUEST["window"], attn=REQUEST["attn"])
-                ref = StreamingModel(cfg, direct, window=REQUEST["window"], attn=REQUEST["attn"])
+                fast = StreamingModel(cfg, cached, window=request["window"], attn=request["attn"])
+                ref = StreamingModel(cfg, direct, window=request["window"], attn=request["attn"])
                 with torch.inference_mode():
                     cold_a, _, _ = measure("cache_cold_A", fast, layer, a, client, cache)
                     report["steps"].append(cold_a)
@@ -163,6 +188,10 @@ def run(request, report):
                     report["steps"].append(warm_b)
                     cold_b, ref_b, ref_kv = measure("uncached_B", ref, layer, b, client)
                     report["steps"].append(cold_b)
+                if request == RAM_REQUEST:
+                    metrics = cache.snapshot()
+                    if not metrics["ram_hits"] or metrics["bytes_written"] != 0 or metrics["ram_used"] > metrics["ram_budget"]:
+                        raise IOError("RAM-only cache contract failed")
                 equal = (torch.equal(out_b, ref_b) and torch.equal(kv_b["k"], ref_kv["k"])
                          and torch.equal(kv_b["v"], ref_kv["v"])
                          and warm_b["router"] == cold_b["router"] and warm_b["weights"] == cold_b["weights"])
@@ -207,7 +236,10 @@ def main():
               "kind": "real_model_layer31_synthetic_hidden_input",
               "complete_480b_forward": False, "controller_admission": "BLOCKED_NO_FULL_MODEL_CADENCE_EVIDENCE"}
     try:
-        run(json.loads(args.request.read_text()), report)
+        request = json.loads(args.request.read_text())
+        if args.request.stem != request.get("id"):
+            raise ValueError("request filename and reviewed id disagree")
+        run(request, report)
     except Exception as exc:
         # Do not leak signed download locations or credentials in public receipts.
         report["error_type"] = type(exc).__name__
