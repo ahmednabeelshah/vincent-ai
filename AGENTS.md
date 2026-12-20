@@ -295,3 +295,35 @@ This is scoped free-CPU admission and synthetic contract execution only. It does
 - experiments/vincent_unified/v31_admission.py emits dataset provenance records in QUARANTINED state, pinned A0-A4 manifests, and fail-closed GitHub public CPU resource admission. It cannot approve datasets or create owner authorization.
 - Cryptographic receipt verification can now bind an externally signed payload to CAS bytes and a terminal owner-authorized campaign ledger row. External root keys and the authoritative ledger remain externally provisioned.
 - Public GitHub Actions are restricted to synthetic/non-sensitive regression tests. Actual private checkpoint/data execution remains Databricks Free Edition CPU only; no GPU, paid compute, production mutation or Qwen480 changes.
+
+
+## 2026-12-20 continuation — custody, coding evaluation and CPU verification
+
+Current research branch: \`research/native-adaptive-growth-20261220\`. Latest observed head at handoff update: \`9c05563ff90f7d11f780c3e199889ebe919e11f4\`. Do not assume this head remains current; check the branch before every write.
+
+Verified engineering and CI:
+- V3.1 exact-source run \`50580578007\` PASS on \`f2fe944af856926326dfc938f82df846cdff4e1b\`: 30 unit tests (23 admission/coding/custody, 2 V2 overlay, 3 global width, 2 Ed25519 trust). This includes CAS lineage, budget, GC dry-run, root-verifier-under-lock, lease expiry/fencing and concurrent exclusion. It predates the later permissions/hard-link additions.
+- Adaptive-growth run \`50580736707\` PASS on \`0e1ac9b9252257731b0ad512a96b6ff5bb3b747d\`: 43 unit tests across growth policy, native coding scorecards, architecture policy, supervisor integration, native architecture, global width and trust. Synthetic contracts only.
+- Reviewed-research run \`50580776916\` PASS on \`9c05563ff90f7d11f780c3e199889ebe919e11f4\`.
+- Qwen480 contract/parity run \`50580307839\` PASS on \`5238952e0af29dd5d37c6017471d7bccc869cb7f\`; it remains local tiny-model/cache contract validation, not execution of original 480B weights.
+
+Recent custody changes:
+- \`ff5976d491b0babd8f59c14a9dae25a05c064c9e\` rejects unsafe CAS bucket/object permissions and hard-linked objects during reads and inventory walks.
+- \`fb38d1aa61b05936ef1c8c83a47de26219224402\` added hard-link/permissive-bucket adversarial coverage; its first V3.1 run failed because the test expected the inventory exception from the earlier read path.
+- \`9c05563ff90f7d11f780c3e199889ebe919e11f4\` corrected the test to assert the lower-level read rejection and separately assert inventory rejection.
+- \`0e1ac9b9252257731b0ad512a96b6ff5bb3b747d\` detaches scalar results before Python finite-range checks to avoid tensor scalar handling problems.
+- The latest exact-source V3.1 run on \`9c05563...\` is \`50580776871\` and was still in progress at the time of this update. The prior \`50580736899\` failure must remain in history; do not claim the latest hard-link tests passed until \`50580776871\` or a later exact-head run reaches terminal PASS.
+
+Coding evaluation:
+- Canonical signed multi-language campaign and receipt contract: \`experiments/vincent_unified/native_coding_eval.py\`.
+- Its owner-signature admission, task/source digest binding, at-least-three-seed paired baseline/candidate protocol, Python/JavaScript/TypeScript/SQL acceptance requirements, tool/delegation exclusion, CPU/token/memory budgets, retention and security gates are exercised by \`tests/test_native_coding_eval.py\`.
+- \`vincent/benchmarks/native_coding.py\` is the supplementary benchmark/metric adapter; it does not execute generated code.
+- Existing HumanEval, MBPP, LiveCodeBench and SWE-bench adapters are reused; do not rerun completed synthetic experiments without a clear need.
+- No actual private native checkpoint or benchmark corpus has been run. No coding-intelligence improvement claim is allowed.
+
+Permanent safety constraints:
+- Keep all 29 native dataset registrations quarantined until independently verified rights, provenance, privacy/security, deduplication and contamination evidence is signed and admitted.
+- Do not run training or actual model evaluation until Databricks workspace ACL/visibility, free-CPU scope, dataset admission, protected checkpoint custody and owner/evaluator trust roots are attested.
+- Never put private checkpoint bytes, private datasets, production private signing keys, or fabricated receipts/approvals in GitHub.
+- The local POSIX CAS/lease code is not a provisioned distributed custody service. External storage, authoritative root registry and independent verifier remain owner-provisioning requirements.
+- Keep Qwen480 and Native isolated. Do not read or stream original Qwen480 weights, run full inference, quantize, prune, merge to main, deploy, or trigger paid/GPU compute.
