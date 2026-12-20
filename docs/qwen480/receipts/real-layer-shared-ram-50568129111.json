@@ -1,0 +1,576 @@
+{
+  "bit_identical_B": true,
+  "cache_metrics": {
+    "admission": "shared-only",
+    "budget": 0,
+    "bypassed_bytes": 1510044296,
+    "bypasses": 28,
+    "bytes_written": 0,
+    "corruptions": 0,
+    "disabled": false,
+    "disk_read_ns": 0,
+    "disk_write_ns": 0,
+    "errors": 0,
+    "evictions": 0,
+    "fresh_reads": 0,
+    "hits": 3,
+    "misses": 31,
+    "probation_entries": 0,
+    "ram_budget": 536870912,
+    "ram_bytes_saved": 329146880,
+    "ram_hits": 3,
+    "ram_read_ns": 418028959,
+    "ram_used": 329146880,
+    "ram_write_ns": 364356548,
+    "requested_budget": 0,
+    "saved_bytes": 329146880,
+    "stable_bytes": 0,
+    "used": 0
+  },
+  "charged_source_bytes": 2926147929,
+  "complete_480b_forward": false,
+  "controller_admission": "BLOCKED_NO_FULL_MODEL_CADENCE_EVIDENCE",
+  "cost_usd": 0,
+  "github_run_id": "50568129111",
+  "head_sha": "4c2e44909e521b4ff7cde9e9d7d3c348ba1b0d00",
+  "kind": "real_model_layer31_synthetic_hidden_input",
+  "metadata": {
+    "config_sha256": "653230e2dd1c41bd1125d046f00259ed98d6294c75c63969f8890c6e139af7de",
+    "experts_per_layer": 160,
+    "experts_per_token": 8,
+    "index_sha256": "13a255a76fee790512c2bad6ae84eefc0fa637cd7518358cb6f6fca69f4b39f0",
+    "layers": 62,
+    "total_weight_bytes": 960309750784
+  },
+  "peak_rss_mb": 2021.1015625,
+  "request": {
+    "admission": "shared-only",
+    "attn": "sdpa",
+    "controller_activation": false,
+    "disk_cache_bytes": 0,
+    "id": "002-real-layer-shared-ram",
+    "layer": 31,
+    "max_source_bytes": 4294967296,
+    "mode": "cold_A_warm_B_cold_B",
+    "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+    "revision": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+    "seeds": [
+      20261220,
+      20261221
+    ],
+    "shared_ram_cache_mib": 512,
+    "window": 2,
+    "workers": 8
+  },
+  "source_budget": 4294967296,
+  "status": "PASS",
+  "steps": [
+    {
+      "cache_hits": 0,
+      "cache_saved_bytes": 0,
+      "disk_bytes_written": 0,
+      "elapsed_seconds": 9.043140686000015,
+      "kv_k_sha256": "20165e68b4fe832f93c3e9e2f123591c3d17c220d232c28de048f419258da67d",
+      "kv_v_sha256": "29692140b17f2190828e464ff01b991b06a42e70a11fadffde6532700716fb9b",
+      "label": "cache_cold_A",
+      "network_bytes": 1084216456,
+      "network_requests": 23,
+      "output_sha256": "0a017e62d8e7ec6fadeaa5147d59c836b85150831761d6f3cf065609556e1918",
+      "ram_hits": 0,
+      "ram_read_ns": 0,
+      "ram_write_ns": 364356548,
+      "router": {
+        "expert_ids": [
+          [
+            118,
+            36,
+            54,
+            47,
+            18,
+            155,
+            143,
+            139
+          ]
+        ],
+        "router_logits_sha256": "80b1d7b9b87289d4afd8ddcee1ad0321bb9e8b434c765f8087d8ffbc0de38d71",
+        "router_weight_sha256": "f252aacc62c16c680147ff833cd3edd8d8b0d23b79f0105a9524197add6ae24a"
+      },
+      "weights": {
+        "model.layers.31.input_layernorm.weight": {
+          "bytes": 12288,
+          "sha256": "4d100390e7351a2d6cb1a6c541b11d9c3d0790f4370005ce6f04e6a7f35b4b60"
+        },
+        "model.layers.31.mlp.experts.118.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "c35e50744477a0160c889ccb8c4292d091e65988973b2a253b86a62cf5ba1012"
+        },
+        "model.layers.31.mlp.experts.118.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "7d61e84cd9fd055cec35817201afbb7469bad8559b30e7c0023638b234fca848"
+        },
+        "model.layers.31.mlp.experts.118.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "cb19f70ece89ef96b6e279a0ac23ec33e93a99e97a3b4c7999949ed92e156c8e"
+        },
+        "model.layers.31.mlp.experts.139.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "f11e10ddb1c625e171dcd44ab18b07b1a17fa90cbcfd9550eac925aa4ab54389"
+        },
+        "model.layers.31.mlp.experts.139.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "dfb52f6be5ad051703dea36a00fa4415a554bf3b67849ece091b9f43521e0e64"
+        },
+        "model.layers.31.mlp.experts.139.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "2c59488b053a4621817b89d44dab30abae752f3cbf6eca1561c1253de233af1f"
+        },
+        "model.layers.31.mlp.experts.143.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "aefd42eb5540cdb7bd123422c242956622ea710a565658fc969887630697ce5c"
+        },
+        "model.layers.31.mlp.experts.143.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "cecfe306110776dd4318cdd1b22a9c1c8a0f0167d3eb55c259f096864c8bccc8"
+        },
+        "model.layers.31.mlp.experts.143.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "dc2e8da33377a56bfc7bb8c59aa5d26e43b6d590951496ac2e7bbf2899054284"
+        },
+        "model.layers.31.mlp.experts.155.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "5c74b226ef649deadcb895f6c81b4e30f7d360e5856c51467c4d6bf4b6c3af46"
+        },
+        "model.layers.31.mlp.experts.155.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "b48b6d69931b103acf9077c84d305e26387c7cbf167d7a948ae58b543ffd6614"
+        },
+        "model.layers.31.mlp.experts.155.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "36c2b1befb1e6144dd311e4087cbbb533cc1694fe77fd5248d6344d2ad286fbf"
+        },
+        "model.layers.31.mlp.experts.18.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "2386f3a8f59fdb893955166b36fdaff4a3c4287455c0c543dbf88c4a563da705"
+        },
+        "model.layers.31.mlp.experts.18.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "5dd9532977e071798613227b4c565c7fd8d824884beccea7eb79c7b2648a145f"
+        },
+        "model.layers.31.mlp.experts.18.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "86873bc9f82222d515cd792ff90c1dba5bef3b664c814f7e8106324bdc6f0bbb"
+        },
+        "model.layers.31.mlp.experts.36.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "2fb2c0ce1a27b08475f7785d95f45257af65384e3e62e0c4d27f617d39136adc"
+        },
+        "model.layers.31.mlp.experts.36.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "7c5927e3dc66675ab01c7dfe7bdb0e284b1acd94d8adb8be29da4e42ce769481"
+        },
+        "model.layers.31.mlp.experts.36.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "d9ca6613523c58b0104a338b0cfd46e355898590c137a14660d31af97cc1da0e"
+        },
+        "model.layers.31.mlp.experts.47.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "8154000b585e97bb2dc291fa97521b69e12f4edc5bc584ca02f2a814697f1825"
+        },
+        "model.layers.31.mlp.experts.47.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "3f3bdfaa25e2b0287752c4b76c5273b9cf71f38a26a29a86280d1de51e04f565"
+        },
+        "model.layers.31.mlp.experts.47.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "93a260413a183c39d30b2ab52a54f094106c382ddccf78a9088b1d4938e30fd2"
+        },
+        "model.layers.31.mlp.experts.54.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "1e7c19bc35786e897968fcfdd70da7c61226a3a1d4aa1b7777bd4bbdc1d2b16d"
+        },
+        "model.layers.31.mlp.experts.54.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "c3a690c5e28738e793a2191ceda6a2eb42cb02134202c40693830aeecefbca96"
+        },
+        "model.layers.31.mlp.experts.54.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "df43ec0a0d416758bf7c97ddf67d8365e2fb16cc516370476adbbe2c0d3c781f"
+        },
+        "model.layers.31.mlp.gate.weight": {
+          "bytes": 1966080,
+          "sha256": "7aae360094ae1e8156b690441ff32d440df20f33475e78fcf8f627e517c2827f"
+        },
+        "model.layers.31.post_attention_layernorm.weight": {
+          "bytes": 12288,
+          "sha256": "1001b1448709d90d6508f18ab4eca1674e6a1256cbf19b68d35485dafd2755f4"
+        },
+        "model.layers.31.self_attn.k_norm.weight": {
+          "bytes": 256,
+          "sha256": "8e11230c9f9d49330eb4d48ebc5beba0d47e67edb88089d35ea09124a9b0cd9c"
+        },
+        "model.layers.31.self_attn.k_proj.weight": {
+          "bytes": 12582912,
+          "sha256": "3b8b8683417af7ee5899e0b7eda7ec5c5067d407d63fb084b1957ab03bc3f67f"
+        },
+        "model.layers.31.self_attn.o_proj.weight": {
+          "bytes": 150994944,
+          "sha256": "d27fad8fd438ea4ac3cc83af69ab31a9bcefaeb2757f2401a88153f4fa14ac84"
+        },
+        "model.layers.31.self_attn.q_norm.weight": {
+          "bytes": 256,
+          "sha256": "9aad31b3231dcde48b6fffb13992f8167139cdca9289cb59c6451d2408870b06"
+        },
+        "model.layers.31.self_attn.q_proj.weight": {
+          "bytes": 150994944,
+          "sha256": "59144b8a8fe5837f35edc6f257cf2c78110b4f6a012963f139dc9621b828c781"
+        },
+        "model.layers.31.self_attn.v_proj.weight": {
+          "bytes": 12582912,
+          "sha256": "9fda30d67dffe484b0482a9449a3b504304d355b454fb6e2ae763b39a10ed45f"
+        }
+      }
+    },
+    {
+      "cache_hits": 3,
+      "cache_saved_bytes": 329146880,
+      "disk_bytes_written": 0,
+      "elapsed_seconds": 5.290413698999998,
+      "kv_k_sha256": "65e1988c033fe311d9ebfe0931ece9878988e66e4c6c7ad2c80bc3c8925db2a4",
+      "kv_v_sha256": "9beb1d398815c78cb5b5741ab6d21ab8916b810e17433efadc4b66e872ecc169",
+      "label": "cache_warm_B",
+      "network_bytes": 754974720,
+      "network_requests": 8,
+      "output_sha256": "d0bfc825a0861f5b2c313a697d2a9bd1c8ae3f92d46a01a983e8997ff6165ede",
+      "ram_hits": 3,
+      "ram_read_ns": 418028959,
+      "ram_write_ns": 0,
+      "router": {
+        "expert_ids": [
+          [
+            115,
+            138,
+            51,
+            45,
+            15,
+            134,
+            57,
+            63
+          ]
+        ],
+        "router_logits_sha256": "e277458e172213e683d9a29c1487b2ae0289a372a2d9b3ffcea6a05317fda2d0",
+        "router_weight_sha256": "52536d5bef6b567ee057100ce1e1248a0c36f27648baf281ffe473398d36e4ef"
+      },
+      "weights": {
+        "model.layers.31.input_layernorm.weight": {
+          "bytes": 12288,
+          "sha256": "4d100390e7351a2d6cb1a6c541b11d9c3d0790f4370005ce6f04e6a7f35b4b60"
+        },
+        "model.layers.31.mlp.experts.115.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "9acee1bed1bdf73ef58b74d0f17d5c7323bf1e9ce701781ec654e52837bd99ba"
+        },
+        "model.layers.31.mlp.experts.115.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "bb5ed2e11582310494e3e13dd6c87309129339f2f4708abb9798038e5e538ffa"
+        },
+        "model.layers.31.mlp.experts.115.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "a85ba9973e6d7d823f4647b2aee0dbffdaf02e321fe9416ee6360290c01e3f1d"
+        },
+        "model.layers.31.mlp.experts.134.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "8a17430a5f2edb12bea9248ad343fe2fb71f7b33c5ae9c7248f82e2785a85668"
+        },
+        "model.layers.31.mlp.experts.134.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "319050cd7d775b90916ebb021c55eb81dbe8135f6425c774048eaef906f55be7"
+        },
+        "model.layers.31.mlp.experts.134.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "f01e287d5fedb015792e7921921ef0650e84deecece95215eb39c08cad9d5864"
+        },
+        "model.layers.31.mlp.experts.138.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "cfd6d5997bd64d300d16fdea630904d81d30deadbbd087d742ebb966f37e99cd"
+        },
+        "model.layers.31.mlp.experts.138.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "519e39ca3297f2550286d9306a67adb2066b76ccb551b90ce8b9c7ad5318326d"
+        },
+        "model.layers.31.mlp.experts.138.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "774e864134aaca8815a4e1982704a80139ea6b874d005829fd097384ece3d5c7"
+        },
+        "model.layers.31.mlp.experts.15.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "f14ba8be53ce8383d542d72579674f43339b6cbf5ebc33d3d07a595b875bf32f"
+        },
+        "model.layers.31.mlp.experts.15.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "522b2f590cbc78eda94bf574d0b105417ddfec706a041c1f615ea9e1d5e462da"
+        },
+        "model.layers.31.mlp.experts.15.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "96025ac1e4b9be3462e735ad5acfd0b968c4266f1aa33f3a7bf089011db4e519"
+        },
+        "model.layers.31.mlp.experts.45.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "5e25398e0d22cb9c4155f388afae45e016284d86127ea69dc7cf3e384dcfa17d"
+        },
+        "model.layers.31.mlp.experts.45.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "6aa5980fe9bcd086653249964e8c083b4d8fa503a3cb2ca00e2ea8888dbc6de8"
+        },
+        "model.layers.31.mlp.experts.45.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "d39f3d3b4f916128010af851ca5e6e85894815163c13c375182694da6c7e9d68"
+        },
+        "model.layers.31.mlp.experts.51.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "5e7770b27590e798459a7d1db2c44f1b0cdfd428ef489e48b34dd190fd33f52f"
+        },
+        "model.layers.31.mlp.experts.51.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "ec5c4012ab8e22f8a953994f86683598ddcf1e97b51520b7425f647ac7be87da"
+        },
+        "model.layers.31.mlp.experts.51.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "f9785fd3890a11709198687fc983eaf8297c65d34166c4301cc6052659dcf1a2"
+        },
+        "model.layers.31.mlp.experts.57.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "b40f43cd3bc398f464e66ad2aa56add9f973de2a1f72d7854ed854636da83895"
+        },
+        "model.layers.31.mlp.experts.57.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "894740eea3d9549c609ee30f92b6724a2e951655150a880c8063ac7b247a66ac"
+        },
+        "model.layers.31.mlp.experts.57.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "fc7f7f285509990d1ec40bd17526c468cbb0ce770f0ae1cde43802adaa0eb6ec"
+        },
+        "model.layers.31.mlp.experts.63.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "fed2ebc7a80aee244e90494c912b248f0c409edfff1fcc90c2e991a37cf04b81"
+        },
+        "model.layers.31.mlp.experts.63.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "c4511b979fb972c64f723ad13a5294e662625d94dd8ccd9f69d92004b83fbce9"
+        },
+        "model.layers.31.mlp.experts.63.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "f0daa49bd870014df51ec955b3e0f3ea1f81e4a1fbf779ec0d2c621d07eacfe9"
+        },
+        "model.layers.31.mlp.gate.weight": {
+          "bytes": 1966080,
+          "sha256": "7aae360094ae1e8156b690441ff32d440df20f33475e78fcf8f627e517c2827f"
+        },
+        "model.layers.31.post_attention_layernorm.weight": {
+          "bytes": 12288,
+          "sha256": "1001b1448709d90d6508f18ab4eca1674e6a1256cbf19b68d35485dafd2755f4"
+        },
+        "model.layers.31.self_attn.k_norm.weight": {
+          "bytes": 256,
+          "sha256": "8e11230c9f9d49330eb4d48ebc5beba0d47e67edb88089d35ea09124a9b0cd9c"
+        },
+        "model.layers.31.self_attn.k_proj.weight": {
+          "bytes": 12582912,
+          "sha256": "3b8b8683417af7ee5899e0b7eda7ec5c5067d407d63fb084b1957ab03bc3f67f"
+        },
+        "model.layers.31.self_attn.o_proj.weight": {
+          "bytes": 150994944,
+          "sha256": "d27fad8fd438ea4ac3cc83af69ab31a9bcefaeb2757f2401a88153f4fa14ac84"
+        },
+        "model.layers.31.self_attn.q_norm.weight": {
+          "bytes": 256,
+          "sha256": "9aad31b3231dcde48b6fffb13992f8167139cdca9289cb59c6451d2408870b06"
+        },
+        "model.layers.31.self_attn.q_proj.weight": {
+          "bytes": 150994944,
+          "sha256": "59144b8a8fe5837f35edc6f257cf2c78110b4f6a012963f139dc9621b828c781"
+        },
+        "model.layers.31.self_attn.v_proj.weight": {
+          "bytes": 12582912,
+          "sha256": "9fda30d67dffe484b0482a9449a3b504304d355b454fb6e2ae763b39a10ed45f"
+        }
+      }
+    },
+    {
+      "cache_hits": null,
+      "cache_saved_bytes": null,
+      "disk_bytes_written": null,
+      "elapsed_seconds": 6.223805550000009,
+      "kv_k_sha256": "65e1988c033fe311d9ebfe0931ece9878988e66e4c6c7ad2c80bc3c8925db2a4",
+      "kv_v_sha256": "9beb1d398815c78cb5b5741ab6d21ab8916b810e17433efadc4b66e872ecc169",
+      "label": "uncached_B",
+      "network_bytes": 1084216456,
+      "network_requests": 23,
+      "output_sha256": "d0bfc825a0861f5b2c313a697d2a9bd1c8ae3f92d46a01a983e8997ff6165ede",
+      "ram_hits": null,
+      "ram_read_ns": null,
+      "ram_write_ns": null,
+      "router": {
+        "expert_ids": [
+          [
+            115,
+            138,
+            51,
+            45,
+            15,
+            134,
+            57,
+            63
+          ]
+        ],
+        "router_logits_sha256": "e277458e172213e683d9a29c1487b2ae0289a372a2d9b3ffcea6a05317fda2d0",
+        "router_weight_sha256": "52536d5bef6b567ee057100ce1e1248a0c36f27648baf281ffe473398d36e4ef"
+      },
+      "weights": {
+        "model.layers.31.input_layernorm.weight": {
+          "bytes": 12288,
+          "sha256": "4d100390e7351a2d6cb1a6c541b11d9c3d0790f4370005ce6f04e6a7f35b4b60"
+        },
+        "model.layers.31.mlp.experts.115.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "9acee1bed1bdf73ef58b74d0f17d5c7323bf1e9ce701781ec654e52837bd99ba"
+        },
+        "model.layers.31.mlp.experts.115.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "bb5ed2e11582310494e3e13dd6c87309129339f2f4708abb9798038e5e538ffa"
+        },
+        "model.layers.31.mlp.experts.115.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "a85ba9973e6d7d823f4647b2aee0dbffdaf02e321fe9416ee6360290c01e3f1d"
+        },
+        "model.layers.31.mlp.experts.134.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "8a17430a5f2edb12bea9248ad343fe2fb71f7b33c5ae9c7248f82e2785a85668"
+        },
+        "model.layers.31.mlp.experts.134.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "319050cd7d775b90916ebb021c55eb81dbe8135f6425c774048eaef906f55be7"
+        },
+        "model.layers.31.mlp.experts.134.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "f01e287d5fedb015792e7921921ef0650e84deecece95215eb39c08cad9d5864"
+        },
+        "model.layers.31.mlp.experts.138.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "cfd6d5997bd64d300d16fdea630904d81d30deadbbd087d742ebb966f37e99cd"
+        },
+        "model.layers.31.mlp.experts.138.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "519e39ca3297f2550286d9306a67adb2066b76ccb551b90ce8b9c7ad5318326d"
+        },
+        "model.layers.31.mlp.experts.138.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "774e864134aaca8815a4e1982704a80139ea6b874d005829fd097384ece3d5c7"
+        },
+        "model.layers.31.mlp.experts.15.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "f14ba8be53ce8383d542d72579674f43339b6cbf5ebc33d3d07a595b875bf32f"
+        },
+        "model.layers.31.mlp.experts.15.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "522b2f590cbc78eda94bf574d0b105417ddfec706a041c1f615ea9e1d5e462da"
+        },
+        "model.layers.31.mlp.experts.15.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "96025ac1e4b9be3462e735ad5acfd0b968c4266f1aa33f3a7bf089011db4e519"
+        },
+        "model.layers.31.mlp.experts.45.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "5e25398e0d22cb9c4155f388afae45e016284d86127ea69dc7cf3e384dcfa17d"
+        },
+        "model.layers.31.mlp.experts.45.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "6aa5980fe9bcd086653249964e8c083b4d8fa503a3cb2ca00e2ea8888dbc6de8"
+        },
+        "model.layers.31.mlp.experts.45.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "d39f3d3b4f916128010af851ca5e6e85894815163c13c375182694da6c7e9d68"
+        },
+        "model.layers.31.mlp.experts.51.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "5e7770b27590e798459a7d1db2c44f1b0cdfd428ef489e48b34dd190fd33f52f"
+        },
+        "model.layers.31.mlp.experts.51.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "ec5c4012ab8e22f8a953994f86683598ddcf1e97b51520b7425f647ac7be87da"
+        },
+        "model.layers.31.mlp.experts.51.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "f9785fd3890a11709198687fc983eaf8297c65d34166c4301cc6052659dcf1a2"
+        },
+        "model.layers.31.mlp.experts.57.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "b40f43cd3bc398f464e66ad2aa56add9f973de2a1f72d7854ed854636da83895"
+        },
+        "model.layers.31.mlp.experts.57.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "894740eea3d9549c609ee30f92b6724a2e951655150a880c8063ac7b247a66ac"
+        },
+        "model.layers.31.mlp.experts.57.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "fc7f7f285509990d1ec40bd17526c468cbb0ce770f0ae1cde43802adaa0eb6ec"
+        },
+        "model.layers.31.mlp.experts.63.down_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "fed2ebc7a80aee244e90494c912b248f0c409edfff1fcc90c2e991a37cf04b81"
+        },
+        "model.layers.31.mlp.experts.63.gate_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "c4511b979fb972c64f723ad13a5294e662625d94dd8ccd9f69d92004b83fbce9"
+        },
+        "model.layers.31.mlp.experts.63.up_proj.weight": {
+          "bytes": 31457280,
+          "sha256": "f0daa49bd870014df51ec955b3e0f3ea1f81e4a1fbf779ec0d2c621d07eacfe9"
+        },
+        "model.layers.31.mlp.gate.weight": {
+          "bytes": 1966080,
+          "sha256": "7aae360094ae1e8156b690441ff32d440df20f33475e78fcf8f627e517c2827f"
+        },
+        "model.layers.31.post_attention_layernorm.weight": {
+          "bytes": 12288,
+          "sha256": "1001b1448709d90d6508f18ab4eca1674e6a1256cbf19b68d35485dafd2755f4"
+        },
+        "model.layers.31.self_attn.k_norm.weight": {
+          "bytes": 256,
+          "sha256": "8e11230c9f9d49330eb4d48ebc5beba0d47e67edb88089d35ea09124a9b0cd9c"
+        },
+        "model.layers.31.self_attn.k_proj.weight": {
+          "bytes": 12582912,
+          "sha256": "3b8b8683417af7ee5899e0b7eda7ec5c5067d407d63fb084b1957ab03bc3f67f"
+        },
+        "model.layers.31.self_attn.o_proj.weight": {
+          "bytes": 150994944,
+          "sha256": "d27fad8fd438ea4ac3cc83af69ab31a9bcefaeb2757f2401a88153f4fa14ac84"
+        },
+        "model.layers.31.self_attn.q_norm.weight": {
+          "bytes": 256,
+          "sha256": "9aad31b3231dcde48b6fffb13992f8167139cdca9289cb59c6451d2408870b06"
+        },
+        "model.layers.31.self_attn.q_proj.weight": {
+          "bytes": 150994944,
+          "sha256": "59144b8a8fe5837f35edc6f257cf2c78110b4f6a012963f139dc9621b828c781"
+        },
+        "model.layers.31.self_attn.v_proj.weight": {
+          "bytes": 12582912,
+          "sha256": "9fda30d67dffe484b0482a9449a3b504304d355b454fb6e2ae763b39a10ed45f"
+        }
+      }
+    }
+  ],
+  "successful_network": {
+    "bytes": 2926147873,
+    "net_seconds_summed_over_threads": 34.647,
+    "requests": 56,
+    "resolves": 8,
+    "retries": 0
+  },
+  "warm_B_network_savings_bytes": 329241736,
+  "warm_B_wall_ratio_uncached_over_cached": 1.1764307867221124,
+  "receipt_issue_comment": "https://github.com/ahmednabeelshah/vincent-ai/issues/19#issuecomment-7878702914",
+  "offline_tests_passed": 37,
+  "offline_subtests_passed": 7
+}
