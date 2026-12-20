@@ -6,7 +6,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from contextlib import nullcontext
 from .admit import VOLUME,PARENT_ID,RECOVERY_SOURCE,require,digest
-from .data import load
 
 def preflight():
     import os
@@ -68,6 +67,7 @@ def preflight_unified_actual():
 
 
 def run(dbutils,g,lease,root,report):
+    from .data import load
     report["stage"]="CPU_PREFLIGHT"
     threads=preflight()
     import torch
