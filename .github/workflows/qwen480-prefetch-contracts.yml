@@ -1,0 +1,38 @@
+name: Qwen480 bounded prefetch contracts
+
+on:
+  push:
+    branches:
+      - research/qwen480-full-cache-20261220
+    paths:
+      - "experiments/qwen480/q480/rangeio.py"
+      - "experiments/qwen480/q480/range_cache.py"
+      - "experiments/qwen480/q480/resolution_cache.py"
+      - "experiments/qwen480/q480/range_plan.py"
+      - "experiments/qwen480/tests/test_prefetch_window.py"
+      - ".github/workflows/qwen480-prefetch-contracts.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qwen480-prefetch-contracts
+  cancel-in-progress: false
+
+jobs:
+  bounded-prefetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout reviewed branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install pinned CPU-only PyTorch
+        run: python -m pip install --no-cache-dir "torch==2.6.0+cpu" --index-url https://download.pytorch.org/whl/cpu
+      - name: Run bounded prefetch contracts
+        env:
+          PYTHONPATH: experiments/qwen480
+          HF_HUB_OFFLINE: "1"
+          TRANSFORMERS_OFFLINE: "1"
+        run: python -m unittest discover -s experiments/qwen480/tests -p "test_prefetch_window.py" -v
