@@ -18,3 +18,43 @@ def test_repair_prompt_retains_objective_context_previous_diff_and_failure():
     assert "PREVIOUS CHANGES" in prompt and "diff --git" in prompt
     assert "ZeroDivisionError" in prompt and "RELEVANT REPOSITORY CONTEXT" in prompt
     assert "VERIFIED TASK HISTORY" in prompt
+
+
+def test_direct_patch_engine_corrects_test_failure_with_full_context(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+    from vincent.autonomous_coding.engine import CodingConfig
+    from vincent.autonomous_coding.memory import ProjectMemory
+    from vincent.autonomous_coding import patch_engine
+
+    (tmp_path/"src").mkdir()
+    (tmp_path/"tests").mkdir()
+    (tmp_path/"src"/"calc.py").write_text("def add(a, b):\n    return a - b\n")
+    (tmp_path/"tests"/"test_calc.py").write_text("from src.calc import add\ndef test_add():\n    assert add(2, 3) == 5\n")
+    subprocess.run(["git","init","-b","research"],cwd=tmp_path,check=True,capture_output=True)
+    subprocess.run(["git","config","user.name","test"],cwd=tmp_path,check=True)
+    subprocess.run(["git","config","user.email","test@example.com"],cwd=tmp_path,check=True)
+    subprocess.run(["git","add","-A"],cwd=tmp_path,check=True)
+    subprocess.run(["git","commit","-m","fixture"],cwd=tmp_path,check=True,capture_output=True)
+    patches=[
+      "--- a/src/calc.py\n+++ b/src/calc.py\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a\n",
+      "--- a/src/calc.py\n+++ b/src/calc.py\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n",
+    ]
+    prompts=[]
+    def fake_generate(base, model, prompt, timeout):
+        prompts.append(prompt)
+        return patches.pop(0)
+    monkeypatch.setattr(patch_engine,"_generate",fake_generate)
+    cfg=CodingConfig(model="qwen2.5-coder:3b",test_command=(sys.executable,"-m","pytest","-q"),
+                     editable_files=("src/calc.py",),max_repair_cycles=1,
+                     total_timeout_seconds=60,per_model_timeout_seconds=30,keep_worktree=False)
+    result=patch_engine.StructuredPatchEngine(cfg,ProjectMemory(tmp_path/"memory.sqlite3")).run(
+        tmp_path,"Fix add so it returns the sum of both arguments")
+    assert result.ok, result.error
+    assert result.test_runs==2
+    assert len(prompts)==2
+    assert "ORIGINAL OBJECTIVE" in prompts[1]
+    assert "Fix add so it returns the sum" in prompts[1]
+    assert "PREVIOUS CHANGES" in prompts[1]
+    assert "ACTUAL INDEPENDENT TEST FAILURE" in prompts[1]
+    assert "AssertionError" in prompts[1]
