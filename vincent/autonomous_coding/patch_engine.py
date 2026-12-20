@@ -48,6 +48,7 @@ class StructuredPatchEngine:
         self.config=config; self.memory=memory or ProjectMemory()
 
     def run(self, repo, task):
+        if self.config.provider not in {"ollama","pocketpal"}: raise CodingError("Unsupported inference provider.")
         if not task.strip() or not self.config.test_command: raise ValueError("Task and independent tests are required.")
         root=Path(repo).resolve()
         if not (root/".git").exists(): raise CodingError("repo must be a git working tree")
