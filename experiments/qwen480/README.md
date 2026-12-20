@@ -61,3 +61,22 @@ activation, deployment, paid service, or native training is authorized.
 Synthetic regression workflow: `.github/workflows/qwen480-cache-contract.yml`.
 The first prototype passed run 50564518881. Subsequent tests exercise the
 cache contract and a tiny synthetic model, not the full 480B checkpoint.
+
+## Verified cache and further safety hardening
+
+Run [50564944425](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50564944425)
+passed all 21 pytest regressions and a separate 8-test cache contract (overlapping
+tests, not 29 unique tests). Tiny fixture cached/uncached logits and KV were
+bit-identical; first-step logits matched official Transformers. Fixture network
+bytes were 891,976 uncached and 310,280 cached (65.21% lower, measured with a
+1 MiB cache). Receipt: docs/qwen480/receipts/cache-contract-50564944425.json.
+This is not a measured 480B speedup.
+
+Follow-up hardening verifies pinned response metadata, rejects malformed/oversized
+range responses, retries resolution failures, revalidates prior-run header JSON,
+avoids batch re-fetches when the RAM cache is smaller than a batch, and binds
+checkpoint resumes to prompt, configuration metadata, revision, and attention mode.
+Inconsistent KV lengths fail closed; legacy checkpoint artifacts without identity
+metadata are not deleted or silently migrated. This detects torn checkpoint
+state; it is not a guarantee of automatic recovery from every interrupted write.
+Check the latest exact-commit CI before relying on these follow-up changes.
