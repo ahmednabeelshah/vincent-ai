@@ -261,7 +261,10 @@ assert all(torch.equal(before[k], after[k]) for k in before)
         self.assertIn('"diagnostic_rng_replay"', source)
         self.assertIn('torch.set_rng_state(torch_rng_before)', source)
         self.assertIn('random.setstate(py_rng_before)', source)
-        self.assertIn('result["quality_gate"]["result"]', source)
+        self.assertRegex(
+            source,
+            r'"quality_gate": \\{\\s*"status": result\\["status"\\],\\s*"result": \\{',
+        )
         self.assertIn('"failed": list(problems)', source)
         self.assertIn('"metrics": {', source)
         self.assertIn("ERROR_CODES", source)
