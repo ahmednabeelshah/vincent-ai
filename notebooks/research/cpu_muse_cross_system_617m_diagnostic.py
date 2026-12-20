@@ -30,7 +30,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "2")
 os.environ.setdefault("MKL_NUM_THREADS", "2")
 
 CONFIG_PATH = "configs/muse_cross_system_617m_diagnostic.json"
-CONFIG_SHA256 = "554fc4726b5e9fda66856575a58df27b280c64aea65525f55354eef5b6e7c5d5"
+CONFIG_SHA256 = "a3a5b1cbfa18267f0ed597cb2c717399f6fe4ac0e1873a1743c68730ac6a365a"
 REQUIREMENTS_LOCK = "experiments/v9b_next/requirements.lock"
 REQUIREMENTS_LOCK_GIT_BLOB_SHA1 = "2473160852fc3d304c1e2b9b8d0e30a44a9c4c93"
 CHECKPOINT = Path("/Volumes/workspace/default/vincent_checkpoints/native_sampled_recovery_v9b")
@@ -433,6 +433,31 @@ def main() -> dict:
     CURRENT_STAGE = "gemini_experimental_forward"
     with torch.inference_mode():
         experimental_wrapper = experimental_gemini.wrap_native_model(model)
+        recursive_runtime_cfg = experimental_gemini.recursive_config()
+        step_gate = experimental_wrapper.backbone_step_gate
+        anchor_mix = experimental_wrapper.backbone_anchor_mix
+        if (
+            recursive_runtime_cfg.mode != "uniform_loop"
+            or not recursive_runtime_cfg.share_backbone_layers
+            or not isinstance(step_gate, torch.nn.Parameter)
+            or not isinstance(anchor_mix, torch.nn.Parameter)
+            or tuple(step_gate.shape) != (experimental_gemini_cfg.recursive_max_steps,)
+            or tuple(anchor_mix.shape) != (experimental_gemini_cfg.recursive_max_steps,)
+        ):
+            raise RuntimeError(
+                "Gemini uniform_loop requires correctly shaped shared-backbone "
+                "step-gate and anchor-mix parameters"
+            )
+        RUNTIME_DIAGNOSTICS["gemini_shared_backbone"] = {
+            "mode": recursive_runtime_cfg.mode,
+            "share_backbone_layers": recursive_runtime_cfg.share_backbone_layers,
+            "step_gate_shape": list(step_gate.shape),
+            "anchor_mix_shape": list(anchor_mix.shape),
+            "step_gate_initially_zero": bool(torch.count_nonzero(step_gate).item() == 0),
+            "anchor_mix_initial_value": float(anchor_mix[0].item()),
+            "gate_device": str(step_gate.device),
+            "gate_dtype": str(step_gate.dtype),
+        }
         experimental_logits = experimental_wrapper(probe)["logits"]
     if not torch.isfinite(experimental_logits).all():
         raise RuntimeError("Gemini recursive native wrapper produced non-finite logits")

@@ -156,3 +156,12 @@ The last actual native run above is **not** a successful native diagnostic. The 
 - Dataset registry: 29 entries, all quarantined/unapproved. No learning/A0–A4 training experiment until independent rights/provenance admission.
 - Continuous autonomous scheduling remains dormant pending protected private POSIX persistence, authoritative CAS root registry and independent lease/checkpoint custody.
 - Keep free CPU only; no GPU, paid compute, local laptop, production mutation, main merge, checkpoint promotion or duplicate runs.
+
+
+## Gemini shared-backbone core and adapter-overlay compatibility — 2026-12-20
+
+- The stage-37 report from run `436448533970590` was fixed at the adapter mapping in commit `34613e75509ee2ca66952b5596abb6b6014eb414`: Gemini `uniform_loop` must set `share_backbone_layers=True`, because its forward dispatch always calls the shared backbone and indexes `backbone_step_gate` plus `backbone_anchor_mix`. Keep adaptive-halting mode on the separate reasoner path.
+- Core hardening now keeps the invariant local to the vendored implementation too: allocate both gates when `mode == "uniform_loop"` OR `share_backbone_layers` is true; initialize to zero and 0.25; match the native model's device/dtype. Direct configs no longer rely on an adapter-specific flag to avoid `None` indexing.
+- Adapter overlay v2 writes an explicit format version and both gates. The reader migrates only v1 `uniform_loop` payloads with `share_backbone_layers=False` whose exact missing non-parent keys are those two gates. This restores their deterministic initial values; every other omission, unexpected key, or incomplete v2 overlay fails closed. The immutable parent checkpoint is never rewritten.
+- Keep source pins, notebook config digest, and regression checks synchronized whenever vendored code changes. The public CPU suite must cover actual Gemini uniform/adaptive forwards, legacy overlay restore, current overlay roundtrip, v2 corruption rejection, and parent-weight immutability.
+- Free Databricks CPU remains conditional on the CPU controller returning `READY`; `HOLD_READINESS` is an external attestation gate and must never be bypassed. No GPU/paid compute; no training, checkpoint mutation, promotion, or autonomy activation without the separate rights/provenance and private custody admissions.

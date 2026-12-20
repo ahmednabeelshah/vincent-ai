@@ -107,3 +107,26 @@ The last actual native run above is **not** a successful native diagnostic. The 
 - Dataset registry: 29 entries, all quarantined/unapproved. No learning/A0–A4 training experiment until independent rights/provenance admission.
 - Continuous autonomous scheduling remains dormant pending protected private POSIX persistence, authoritative CAS root registry and independent lease/checkpoint custody.
 - Keep free CPU only; no GPU, paid compute, local laptop, production mutation, main merge, checkpoint promotion or duplicate runs.
+
+
+## Direct Gemini core invariant and overlay backward-compatibility — 2026-12-20
+
+### Implementation details
+
+- The stage-37 run `436448533970590` is terminal and consumed; do not repeat it. Its original source had Gemini `uniform_loop` entering the shared native forward path while the adapter config left `share_backbone_layers=False`. The vendored constructor then registered `backbone_step_gate` and `backbone_anchor_mix` as `None`, and `_run_shared_backbone_step` indexed those missing values.
+- Adapter-level correction already present in commit `34613e75509ee2ca66952b5596abb6b6014eb414` sets `share_backbone_layers=True` for enabled uniform-loop mode; the CI stand-in test already executes that full Gemini path.
+- This follow-up strengthens the implementation invariant: the vendored core allocates gates for every `uniform_loop` mode even if a direct config still has `share_backbone_layers=False`; gates inherit the base model device/dtype. Adaptive-halting mode remains on its reasoner path.
+- Adapter overlay format v2 explicitly persists gate tensors. The reader permits the exact legacy v1 omission of both gates only for `uniform_loop` plus `share_backbone_layers=False`, restores deterministic zero/.25 defaults, and rejects all other missing/unexpected keys plus any incomplete v2 overlay. Parent weights remain immutable.
+- Added a pinned CPU regression covering direct uniform-loop forward, gate initialization/device/dtype, v1 migration, v2 learned gate round-trip, corrupted v2 rejection, and parent checkpoint immutability. The native diagnostic records and validates the Gemini gate schema immediately before stage-37 forward.
+
+### Current gate state before this follow-up commit
+
+- Existing latest source commit: `caea51d76de45e5a9618e61dd724e6e39495eeae`; latest branch head before this follow-up: `7d21ceb8cfba75bfb09bfe236cea12a4f6437758`.
+- Latest review/contract receipts before this patch: reviewed research `50564396541` SUCCESS; native migration contracts `50564638618` SUCCESS. The comprehensive cross-system adapter CPU tests and locked CPU dependency checks were already green.
+- Prior CPU preparation for the reviewed source returned `HOLD_READINESS` with no active runs. This is a provider-side admission hold; a new Databricks submission is prohibited unless an authorized controller/owner attestation changes the result to `READY`. No hold bypass or duplicate job is permitted.
+
+### Remaining external conditions
+
+- All 29 dataset registrations remain quarantined/unapproved. A0–A4 training remains blocked on independent rights/provenance admission.
+- Continuous autonomy remains blocked on protected private persistent storage, authoritative CAS root registry, and independent lease/checkpoint custody.
+- Keep the model/checkpoint at 617,426,443 semantic coefficients, 27 banks and 56 expansion blocks unchanged; no GPU, paid compute, local model execution, checkpoint writes, candidate or promotion.

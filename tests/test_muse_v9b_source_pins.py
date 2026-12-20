@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs/muse_cross_system_617m_diagnostic.json"
 NOTEBOOK = ROOT / "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py"
-EXPECTED_CONFIG_SHA256 = "554fc4726b5e9fda66856575a58df27b280c64aea65525f55354eef5b6e7c5d5"
+EXPECTED_CONFIG_SHA256 = "a3a5b1cbfa18267f0ed597cb2c717399f6fe4ac0e1873a1743c68730ac6a365a"
 
 
 def git_blob_sha1(path: Path) -> str:
@@ -257,6 +257,7 @@ assert all(torch.equal(before[k], after[k]) for k in before)
         self.assertIn('"result": {', source)
         self.assertIn('"failed": [', source)
         self.assertIn("STAGE_CODES", source)
+        self.assertIn('"gemini_shared_backbone"', source)
         self.assertIn("ERROR_CODES", source)
         self.assertIn("import_cross_system_adapters", source)
         self.assertIn("import_vendor_learning_core_tasks", source)
@@ -303,6 +304,120 @@ assert all(torch.equal(before[k], after[k]) for k in before)
             source.rfind("raise"),
         )
 
+
+    def test_uniform_loop_core_gate_invariant_and_legacy_overlay_compatibility(self):
+        code = """
+import torch
+from torch import nn
+from vincent.cross_system.vendor.gemini_recursive.config import (
+    SCHEMA_VERSION, RecursiveAdaptiveConfig,
+)
+from vincent.cross_system.vendor.gemini_recursive.recursive_core import (
+    RecursiveVincentAdapter,
+)
+from vincent.cross_system.vendor.gemini_recursive.claude_bridge import (
+    load_adapter_overlay, save_adapter_overlay,
+)
+
+class TinyBlock(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.proj = nn.Linear(8, 8, bias=False)
+    def forward(self, hidden):
+        return torch.tanh(self.proj(hidden))
+
+class TinyNativeLM(nn.Module):
+    d_model, vocab_size, max_seq_len = 8, 19, 64
+    def __init__(self):
+        super().__init__()
+        self.embed = nn.Embedding(self.vocab_size, self.d_model)
+        self.layers = nn.ModuleList([TinyBlock()])
+        self.final_norm = nn.LayerNorm(self.d_model)
+        self.lm_head = nn.Linear(self.d_model, self.vocab_size, bias=False)
+    def forward(self, input_ids, **kwargs):
+        hidden = self.embed(input_ids)
+        for layer in self.layers:
+            hidden = layer(hidden)
+        hidden = self.final_norm(hidden)
+        return {
+            "hidden": hidden,
+            "logits": self.lm_head(hidden),
+            "aux_loss": hidden.new_zeros(()),
+        }
+
+base = TinyNativeLM().eval()
+base_before = {k: v.detach().clone() for k, v in base.state_dict().items()}
+cfg = RecursiveAdaptiveConfig(
+    enabled=True, mode="uniform_loop", max_steps=2, min_steps=1,
+    halt_policy="none", share_backbone_layers=False,
+)
+adapter = RecursiveVincentAdapter(base, cfg).eval()
+assert cfg.share_backbone_layers is False
+assert isinstance(adapter.backbone_step_gate, nn.Parameter)
+assert isinstance(adapter.backbone_anchor_mix, nn.Parameter)
+assert adapter.backbone_step_gate.device == base.embed.weight.device
+assert adapter.backbone_anchor_mix.device == base.embed.weight.device
+assert adapter.backbone_step_gate.dtype == base.embed.weight.dtype
+assert adapter.backbone_anchor_mix.dtype == base.embed.weight.dtype
+assert torch.count_nonzero(adapter.backbone_step_gate).item() == 0
+assert torch.allclose(adapter.backbone_anchor_mix, torch.full((2,), 0.25))
+probe = torch.tensor([[1, 2, 3, 4]], dtype=torch.long)
+with torch.inference_mode():
+    output = adapter(probe)
+assert output["logits"].shape == (1, 4, base.vocab_size)
+assert torch.isfinite(output["logits"]).all()
+
+# Legacy v1 overlay: prior constructors registered these two parameters as
+# None, so the on-disk adapter state omitted both. Only this exact gap migrates.
+legacy_state = {
+    key: value.detach().cpu().clone()
+    for key, value in adapter.state_dict().items()
+    if not key.startswith("base_model.")
+    and key not in {"backbone_step_gate", "backbone_anchor_mix"}
+}
+legacy_path = "legacy-v1-overlay.pt"
+torch.save({
+    "schema": SCHEMA_VERSION,
+    "config": cfg.to_dict(),
+    "adapter_state": legacy_state,
+}, legacy_path)
+restored = load_adapter_overlay(base, legacy_path).eval()
+assert torch.count_nonzero(restored.backbone_step_gate).item() == 0
+assert torch.allclose(restored.backbone_anchor_mix, torch.full((2,), 0.25))
+with torch.inference_mode():
+    restored_output = restored(probe)
+assert torch.isfinite(restored_output["logits"]).all()
+
+# New v2 overlays preserve learned values and reject partial gate state.
+with torch.no_grad():
+    adapter.backbone_step_gate.copy_(torch.tensor([0.125, -0.25]))
+    adapter.backbone_anchor_mix.copy_(torch.tensor([0.1, 0.7]))
+new_path = "current-v2-overlay.pt"
+save_adapter_overlay(adapter, new_path)
+payload = torch.load(new_path, map_location="cpu", weights_only=False)
+assert payload["adapter_overlay_format_version"] == 2
+assert "backbone_step_gate" in payload["adapter_state"]
+assert "backbone_anchor_mix" in payload["adapter_state"]
+restored_v2 = load_adapter_overlay(base, new_path)
+assert torch.equal(restored_v2.backbone_step_gate, adapter.backbone_step_gate)
+assert torch.equal(restored_v2.backbone_anchor_mix, adapter.backbone_anchor_mix)
+payload["adapter_state"].pop("backbone_anchor_mix")
+torch.save(payload, new_path)
+try:
+    load_adapter_overlay(base, new_path)
+except ValueError as exc:
+    assert "Overlay state mismatch" in str(exc)
+else:
+    raise AssertionError("v2 overlay missing a required gate must be rejected")
+
+base_after = base.state_dict()
+assert all(torch.equal(base_before[k], base_after[k]) for k in base_before)
+"""
+        result = subprocess.run(
+            [sys.executable, "-c", code], cwd=ROOT,
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr[-10000:])
 
 if __name__ == "__main__":
     unittest.main()
