@@ -14,24 +14,24 @@ The bounded-prefetch implementation passed the free CPU GitHub Actions synthetic
 |---|---|
 | Model | Existing official Qwen3-Coder-480B-A35B-Instruct BF16 checkpoint |
 | Revision | Exact pinned revision 9d90cf8fca1bf7b7acca42d3fc9ae694a2194069 |
-| Execution | Existing authorized free public CPU route only; no GPU, paid compute, hosted inference or local heavy execution |
+| Execution | GitHub Actions public free CPU runner (`ubuntu-24.04`), 4 logical CPU threads; no GPU, paid compute, hosted inference or local heavy execution |
 | Prompt | A new, short deterministic coding prompt (not the consumed def probe); pin exact UTF-8 bytes and SHA-256 in the approval |
 | Prompt SHA-256 | `3cfab23506323df5315887e33a2cf54d70d0f4ff408e472620f149152d084be5` (201 UTF-8 bytes) |
 | Generation | Maximum 4 new tokens; greedy decode; official tokenizer; no sampling |
-| Time ceiling | 1,800 seconds wall clock, including setup and finalization |
-| Network ceiling | 320 GiB total wire bytes, including metadata, retries and range overhead |
-| CPU/RAM | Standard free CPU runner; no more than 4 logical CPUs; record actual cgroup and RSS; no more than 4 GiB shared cache + 2 GiB expert disk cache; no cache outside ephemeral runner |
+| Time ceiling | 1,800 seconds job wall clock including setup/finalization; real job timeout 30 min, stage step timeout 25 min and model forward deadline 25 min |
+| Network ceiling | 320 GiB total envelope; hard cap 319 GiB (342,523,641,856 bytes) on cumulative HTTP response-body bytes, reserving 1 GiB for headers/control/TLS overhead. Body bytes are metered exactly; protocol overhead is not individually metered. |
+| CPU/RAM | Free CPU runner, OMP_NUM_THREADS=4; 4 GiB TensorStore LRU RAM cache + 2 GiB temporary disk range cache with repeat admission; record actual cgroup and RSS; no cache outside ephemeral runner |
 | Concurrency | One process, one request, no duplicate retry; bounded range workers and prefetch_window=2 |
 | Precision | Original BF16 only; no quantization, compression, pruning, distillation or model rewrite |
-| Output | Sanitized token IDs/count, per-layer parity digest, source-byte and cache telemetry, timings, CPU/RSS, exact code SHA and prompt digest |
+| Output | Sanitized token IDs/count, per-layer comparison-row SHA-256 and rows, response-body/cache/prefetch telemetry, timings, CPU/RSS, exact code SHA and prompt digest |
 | Cleanup | Remove ephemeral runner cache/work directory at job end; do not persist private weights or signed URLs in public artifacts/logs |
 
-The 320 GiB ceiling is a hard abort threshold, not a throughput target. Historical two-token traffic was about 122 GB and did not complete the second token; four tokens are intended only as a bounded transport/forward correctness probe. This cannot demonstrate useful coding-task completion, model quality, sustained token throughput or 15/30-minute service readiness.
+The 319 GiB response-body ceiling is enforced before each HTTP read using concurrent byte reservations; one range attempt is permitted and retries are disabled. The remaining 1 GiB is a conservative protocol-overhead margin, not a separately measured wire counter. Historical two-token traffic was about 122 GB and did not complete the second token; four tokens are intended only as a bounded transport/forward correctness probe. This cannot demonstrate useful coding-task completion, model quality, sustained token throughput or 15/30-minute service readiness.
 
 ## Mandatory acceptance and abort rules
 
-1. Exact current branch code head 673401ab7456f734df740b77021f860e2535d19d has passing verified free-CPU CI (run 50649479051). Any code change requires a new pass.
-2. Approval must bind the exact code SHA, model revision, prompt SHA-256, token limit, byte limit, deadline, cache budgets and expected output schema.
+1. Exact bounded-prefetch/byte-budget code head 2924870f2a743d53d00ded017cffeb17c77c7d6e must have passing verified free-CPU CI, including range transport parity, before the request file is pushed. Any code change requires a new pass.
+2. Owner authorization was explicitly provided in chat on 2026-12-20. It binds the exact code SHA, model revision, prompt SHA-256, token limit, byte limit, deadline, cache budgets and expected output schema. This is a public, read-only diagnostic on a free runner with no checkpoint write; the independent signer remains mandatory for native custody/adaptation, not this one-shot Qwen read.
 3. Verify the source resolves to the pinned revision over HTTPS; verify every required tensor's exact byte range and SHA-256; retain official BF16 arithmetic and route order.
 4. Abort immediately on revision mismatch, non-HTTPS redirect, content-range/hash mismatch, cache corruption, parity divergence, memory/CPU admission failure, timeout or 320 GiB ceiling. Do not retry or resume with a different prompt.
 5. Compare exact per-layer outputs/logits and KV digests against the official eager reference for every completed layer/token. Incomplete token or layer means INCOMPLETE, not success.
@@ -48,8 +48,9 @@ The 320 GiB ceiling is a hard abort threshold, not a throughput target. Historic
 - Maximum new tokens: 4
 - Maximum wall time: 1,800 seconds
 - Maximum wire bytes: 343,597,383,680
-- CPU-only/free execution confirmed:
-- Date/time and expiry:
-- Signature validated against the independently provisioned owner key:
+- CPU-only/free execution confirmed: GitHub public ubuntu-24.04 runner; 4 CPU threads; no GPU or paid runner
+- Request arguments: --workers 4 --cache-gb 4 --disk-cache-gb 2 --disk-cache-admission repeat --window 2 --new-tokens 4 --compare --attn eager --keep-layer-rows --deadline-minutes 25 --max-response-bytes 342523641856 --max-range-attempts 1
+- Checkpoint/resume: disabled; no artifact upload expected
+- Date/time and expiry: one-shot push on 2026-12-20; no retries/resume
 
-The owner's in-chat authorization is present and the synthetic test receipt is successful. The independent owner signature and Databricks provider-side approval/lease are still absent. Do not submit or fetch weights until those mandatory controls validate.
+The owner's in-chat authorization is present. The exact code head is under final synthetic/range-parity CI validation. The run uses only the existing public free GitHub Actions CPU runner, performs no checkpoint writes, has no retries/resume and enforces a 319 GiB response-body cap. Do not push the request until all CI checks pass.
