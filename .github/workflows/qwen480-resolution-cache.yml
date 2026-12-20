@@ -1,0 +1,29 @@
+name: Qwen480 shard metadata deduplication contracts
+on:
+  push:
+    branches: [research/qwen480-full-cache-20261220]
+    paths:
+      - 'experiments/qwen480/q480/resolution_cache.py'
+      - 'experiments/qwen480/q480/rangeio.py'
+      - 'experiments/qwen480/tests/test_resolution_cache.py'
+      - '.github/workflows/qwen480-resolution-cache.yml'
+permissions:
+  contents: read
+concurrency:
+  group: qwen480-resolution-cache-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify deployment isolation
+        run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Offline metadata fixture contracts (no Hugging Face transfers)
+        working-directory: experiments/qwen480
+        run: |
+          python3 -m compileall -q q480/rangeio.py q480/resolution_cache.py
+          python3 -m unittest discover -s tests -p test_resolution_cache.py -v
