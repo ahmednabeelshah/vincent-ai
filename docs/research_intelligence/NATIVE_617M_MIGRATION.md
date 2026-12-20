@@ -137,3 +137,16 @@ The diagnostic is a compatibility/admission test, not evidence of an intelligenc
 ## Immediate next gate
 
 Reconcile run `671746222900074` to terminal status and inspect its durable report. If it identifies a remaining adapter TypeError, repair that exact call site, update the source-pin/hash test, obtain successful reviewed and native CI, then request a fresh CPU prepare. Never duplicate the active run. Training/A0–A4 and continuous autonomy remain gated by dataset rights/provenance and private persistent CAS/lease/checkpoint custody.
+
+
+## Follow-up diagnostic execution — 2026-12-20
+
+- The prior free CPU diagnostic run `671746222900074` (job `1051861422543456`, task `613387115967915`) terminated at the Jobs layer with SUCCESS but returned diagnostic FAILED, failure codes `[99, 9]`. This maps to an unmapped granular stage plus `TypeError`; the report's expanded-loader runtime object was empty and the compact receipt omitted the exception text. The run performed zero optimizer steps and wrote no checkpoint/candidate. It is reconciled terminal.
+- Source repair `85597abf52b09473171f36963898a8064f4dddc8` adds stage codes for every granular adapter substage, captures expanded-loader import exceptions before re-raising, and stores failure stage/code/type/message/traceback under runtime diagnostics. Exact notebook SHA-256: `1b85d8777b3a0d3dc1ccf31cd337cc2494bb0862b95d698c5954c38f177530ab`.
+- Source-pin/test commit `8489b9f6799e8bd231cead51ab1f24cde9c083a2` pins that exact hash and asserts granular-stage/error reporting. Reviewed-research CI `50562158107` — SUCCESS; native contract CI `50562158116` — SUCCESS. The earlier run `50562132047` failed only because its source-hash assertion still pointed to the preceding notebook hash; the later exact-hash test commit fixed that.
+- Fresh CPU admission for `8489b9f...` returned READY. One and only one new free CPU diagnostic was submitted: job `448168208788711`, run `436448533970590`, task `75520270634595`. At this update the run is RUNNING; no terminal report or native measurements are available. Do not submit a duplicate.
+- No training, optimizer step, checkpoint write, candidate creation, promotion or A0–A4 experiment occurred in the follow-up diagnostic. The 29 datasets remain quarantined/unapproved. Persistent CAS/checkpoint/lease custody remains unavailable for continuous autonomy.
+
+## Next action
+
+Poll and reconcile run `436448533970590` once it reaches terminal state. Use the newly surfaced stage/error/traceback to repair the precise remaining failure if needed. Do not start A0–A4 learning or activate the autonomous scheduler until dataset rights/provenance and private persistent CAS/lease/checkpoint custody are admitted.
