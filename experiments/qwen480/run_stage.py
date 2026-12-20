@@ -326,19 +326,26 @@ def stage_full(args):
     sm = StreamingModel(cfg, store, window=args.window, log=log, attn=args.attn)
     ck = Checkpoint(os.path.join(args.work, "ckpt")) if args.checkpoint else None
     state_path = os.path.join(args.work, "ckpt", "gen.json")
+    if ck:
+        ck.bind_identity({"repo": args.repo, "revision": args.revision, "attn": args.attn,
+                          "prompt_ids": ids, "metadata": files})
     gen, pos, cur = [], 0, list(ids)
-    resumed = False
+    resumed = bool(ck and os.path.exists(os.path.join(args.work, "ckpt", "state.json")))
     if ck and os.path.exists(state_path):
         st = json.load(open(state_path))
-        if st["prompt_ids"] == ids:
-            gen, pos, cur, resumed = st["generated"], st["pos"], st["cur"], True
-            log("resuming", st)
+        if st["prompt_ids"] != ids:
+            raise ValueError("generation checkpoint prompt mismatch")
+        gen, pos, cur, resumed = st["generated"], st["pos"], st["cur"], True
+        if not gen or pos != len(ids) + len(gen) - 1 or cur != [gen[-1]] or any(not isinstance(i, int) or not 0 <= i < cfg.vocab for i in gen):
+            raise ValueError("generation checkpoint inconsistent")
+        log("resuming", st)
     kvs = [{} for _ in range(cfg.layers)]
     cmpr = LayerComparator(cfgd, sm, impls=(args.attn,)) if (args.compare and not resumed) else None
     deadline = time.time() + args.deadline_minutes * 60 if args.deadline_minutes else None
     token_rows = []
-    finished = False
-    while len(gen) < args.new_tokens:
+    eos = cfg.eos if isinstance(cfg.eos, list) else ([] if cfg.eos is None else [cfg.eos])
+    finished = bool(gen and gen[-1] in eos)
+    while len(gen) < args.new_tokens and not finished:
         t0 = time.time()
         b0 = acct.snapshot()["bytes"]
         if cmpr:
