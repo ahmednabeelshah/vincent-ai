@@ -79,6 +79,73 @@ class PersistentTrustRegistry(unittest.TestCase):
             self.assertFalse(v2(canonical({"issued_at":110,"expires_at":160}),"invalid"))
 
 
+
+    def test_replay_ledger_hardlink_fails_closed(self):
+        root, owner, evaluator = (Ed25519PrivateKey.generate() for _ in range(3))
+        owner_pub = owner.public_key().public_bytes_raw()
+        eval_pub = evaluator.public_key().public_bytes_raw()
+        now = 1_800_000_000
+        body = {
+            "schema": "vincent-trust-registry-v1",
+            "version": 1,
+            "issued_at": now - 10,
+            "expires_at": now + 3600,
+            "keys": [
+                {
+                    "key_id": "owner-key-0001",
+                    "role": "owner",
+                    "public_key": owner_pub.hex(),
+                    "not_before": now - 100,
+                    "expires_at": now + 3000,
+                    "revoked_at": None,
+                },
+                {
+                    "key_id": "eval-key-00001",
+                    "role": "evaluator",
+                    "public_key": eval_pub.hex(),
+                    "not_before": now - 100,
+                    "expires_at": now + 3000,
+                    "revoked_at": None,
+                },
+            ],
+        }
+        envelope = {
+            "body": body,
+            "signature": root.sign(DOMAIN_REGISTRY + canonical(body)).hex(),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            private_dir = Path(tmp)
+            private_dir.chmod(0o700)
+            ledger = private_dir / "trust.sqlite3"
+            verifier = make_persistent_verifier(
+                root.public_key().public_bytes_raw(),
+                lambda: envelope,
+                ledger,
+                lambda _: True,
+                clock=lambda: now,
+            )
+            payload = canonical({
+                "issued_at": now - 1,
+                "expires_at": now + 100,
+                "campaign": "d" * 64,
+            })
+            nonce1 = "11" * 32
+            signed1 = DOMAIN_EVIDENCE + bytes.fromhex(nonce1) + payload
+            signature1 = (
+                f"v3.owner-key-0001.{owner.sign(signed1).hex()}."
+                f"eval-key-00001.{evaluator.sign(signed1).hex()}.{nonce1}"
+            )
+            self.assertTrue(verifier(payload, signature1))
+
+            os.link(ledger, private_dir / "trust-ledger-alias.sqlite3")
+            nonce2 = "22" * 32
+            signed2 = DOMAIN_EVIDENCE + bytes.fromhex(nonce2) + payload
+            signature2 = (
+                f"v3.owner-key-0001.{owner.sign(signed2).hex()}."
+                f"eval-key-00001.{evaluator.sign(signed2).hex()}.{nonce2}"
+            )
+            self.assertFalse(verifier(payload, signature2))
+
     def _custody_fixture(self, root_dir):
         cas = root_dir / "cas"
         objects = cas / "objects"
