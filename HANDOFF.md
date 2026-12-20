@@ -1,3 +1,7 @@
+## Qwen480 verified cadence and speculative block research (2026-12-20)
+
+Cadence CI 50568692756 SUCCESS: 42 pytest tests and 7 subtests. OpenRouter free model endpoint list empty at recheck; NVIDIA free endpoint deprecated, HF free inference credits unavailable. No verified full-precision hosted route. Standalone q480.speculative prototype is restricted to tiny configurations: per-token arithmetic, shared layer-weight reuse, actual router expert union, exact greedy verification and rejected KV truncation. See docs/qwen480/BLOCK_DECODE.md. Check the new offline CI before claiming any parity or reuse result. No actual-weight request, no controller integration, no model substitution, main/production/native branch unchanged. Even perfect eight-input reuse on historical bandwidth projects ~49 minutes for 100 generated tokens with the old short prompt; no realistic cadence admission.
+
 ## Qwen480 actual RAM-only result and cadence admission assessment (2026-12-20)
 
 Run 50568129111 PASS at 4c2e44909e521b4ff7cde9e9d7d3c348ba1b0d00; bot
