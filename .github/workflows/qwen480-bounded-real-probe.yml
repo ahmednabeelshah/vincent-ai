@@ -1,0 +1,53 @@
+name: Qwen480 bounded real-layer probe
+on:
+  push:
+    branches: [research/qwen480-lossless-cache-20261220]
+    paths:
+      - 'docs/qwen480/probes/001-real-layer-cache.json'
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: qwen480-one-time-real-probe
+  cancel-in-progress: false
+env:
+  OMP_NUM_THREADS: '4'
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
+jobs:
+  probe:
+    if: github.run_attempt == 1 && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Verify isolation and syntax
+        run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python3 -m compileall -q experiments/qwen480
+      - name: Install CPU torch
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+      - name: Check hard transfer admission
+        run: .venv/bin/python experiments/qwen480/probe_real_layer.py --self-test
+      - name: One bounded real-weight layer probe
+        run: |
+          timeout 7m .venv/bin/python experiments/qwen480/probe_real_layer.py --request docs/qwen480/probes/001-real-layer-cache.json --out q480-probe-receipt.json
+      - name: Publish sanitized receipt
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ -f q480-probe-receipt.json ]; then
+            { echo "Bounded Qwen480 real layer probe, run ${GITHUB_RUN_ID}, SHA ${GITHUB_SHA}, status ${JOB_STATUS}"; echo; printf '%s\n' '```json'; cat q480-probe-receipt.json; printf '%s\n' '```'; } > q480-probe-comment.md
+          else
+            echo "Bounded Qwen480 real layer probe run ${GITHUB_RUN_ID}, SHA ${GITHUB_SHA}, status ${JOB_STATUS}: NO_RECEIPT. No retry authorized." > q480-probe-comment.md
+          fi
+          cat q480-probe-comment.md >> "$GITHUB_STEP_SUMMARY"
+          gh issue comment 19 --body-file q480-probe-comment.md
