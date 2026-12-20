@@ -165,9 +165,8 @@ def test_adaptive_generation_matches_serial_greedy_and_grows():
 
         def exact_oracle_draft(history, limit):
             generated_so_far = len(history) - len(prompt)
-            # The pending token predicts the next token; guesses begin one
-            # position later and are all still independently target-verified.
-            start = generated_so_far + 1
+            # The pending token predicts the first guess; every guess is verified.
+            start = generated_so_far
             return expected[start:start + limit]
 
         result = generate_greedy_adaptive(
@@ -178,6 +177,20 @@ def test_adaptive_generation_matches_serial_greedy_and_grows():
         assert result["sizer"]["full_acceptance_blocks"] >= 2
         assert result["sizer"]["current"] == 4
         assert len(result["history"]) == len(prompt) + len(expected)
+
+        rejecting_sizer = AdaptiveBlockSizer(initial=1, minimum=1, maximum=4)
+
+        def wrong_oracle_draft(history, limit):
+            start = len(history) - len(prompt)
+            return [((expected[start + i] + 1) % cfg.vocab) for i in range(limit)]
+
+        rejected = generate_greedy_adaptive(
+            StreamingModel(cfg, MemoryStore(weights)), prompt, 9,
+            sizer=rejecting_sizer, draft_fn=wrong_oracle_draft,
+            prefetch_lookahead=False,
+        )
+        assert rejected["tokens"] == expected
+        assert rejected["sizer"]["rejected_blocks"] > 0
         # The final token is pending and intentionally excluded from the KV.
         for layer_kv in result["kvs"]:
             assert layer_kv["k"].shape[-2] == len(prompt) + len(expected) - 1
@@ -185,8 +198,8 @@ def test_adaptive_generation_matches_serial_greedy_and_grows():
 
 
 def test_prompt_lookup_prefers_longest_nonoverlapping_suffix():
-    assert prompt_lookup([4, 5, 6, 9, 4, 5, 6], limit=4, max_suffix=3) == [9]
-    assert prompt_lookup([1, 2, 3, 7, 1, 2], limit=4, max_suffix=2) == [3, 7]
+    assert prompt_lookup([4, 5, 6, 9, 4, 5, 6], limit=4, max_suffix=3) == [9, 4, 5, 6]
+    assert prompt_lookup([1, 2, 3, 7, 1, 2], limit=4, max_suffix=2) == [3, 7, 1, 2]
     assert prompt_lookup([1, 2, 3, 4], limit=4, max_suffix=3) == []
     with pytest.raises(ValueError):
         prompt_lookup([1, 2], limit=8)
