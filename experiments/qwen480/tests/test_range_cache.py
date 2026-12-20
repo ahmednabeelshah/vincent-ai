@@ -105,6 +105,48 @@ class Tests(unittest.TestCase):
                 cache.get_range("a", 0, 8)
             cache.close()
 
+    def test_shared_only_disjoint_expert_trace(self):
+        # Scaled from real layer 31: 329 MB shared, 8 x 94 MB experts,
+        # no overlapping selected experts between the two hidden inputs.
+        results = {}
+        for admission in ("all", "shared-only", "repeat"):
+            with tempfile.TemporaryDirectory() as d:
+                source = Source()
+                cache = RangeCache(source, d, 1610, reserve=0, admission=admission)
+                for offset in (0, 8):
+                    self.assertEqual(cache.get_range_with_priority("shared", 0, 329, stable=True),
+                                     bytearray(i % 251 for i in range(329)))
+                    for expert in range(offset, offset + 8):
+                        self.assertEqual(cache.get_range("experts", expert * 94, 94),
+                                         bytearray(i % 251 for i in range(expert * 94, (expert + 1) * 94)))
+                results[admission] = (source.bytes, cache.snapshot())
+                cache.close()
+        for admission in ("shared-only", "repeat"):
+            network, metrics = results[admission]
+            self.assertEqual(network, results["all"][0])
+            self.assertEqual(metrics["saved_bytes"], 329)
+            self.assertEqual(metrics["bytes_written"], 329)
+            self.assertEqual(metrics["evictions"], 0)
+            self.assertEqual(metrics["bypasses"], 16)
+        self.assertEqual(results["all"][1]["bytes_written"], 1833)
+        self.assertGreater(results["all"][1]["evictions"], 0)
+        print("scaled disjoint trace:", results)
+
+    def test_repeat_admits_only_after_reuse_and_bounds_history(self):
+        with tempfile.TemporaryDirectory() as d:
+            source = Source()
+            cache = RangeCache(source, d, 32, reserve=0, admission="repeat", probation_limit=2)
+            data = cache.get_range("expert", 0, 8)
+            self.assertEqual(cache.used, 0)
+            self.assertEqual(cache.get_range("expert", 0, 8), data)
+            self.assertEqual(cache.used, 8)
+            self.assertEqual(cache.get_range("expert", 0, 8), data)
+            self.assertEqual(cache.hits, 1)
+            for offset in (8, 16, 24):
+                cache.get_range("expert", offset, 8)
+            self.assertLessEqual(cache.snapshot()["probation_entries"], 2)
+            cache.close()
+
     def test_revision(self):
         source = Source()
         source.revision = "main"
