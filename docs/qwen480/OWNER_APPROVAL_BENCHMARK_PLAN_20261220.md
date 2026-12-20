@@ -54,3 +54,10 @@ The 319 GiB response-body ceiling is enforced before each HTTP read using concur
 - Date/time and expiry: one-shot push on 2026-12-20; no retries/resume
 
 The owner's in-chat authorization is present. The exact code head has passing full-suite, prefetch/byte-budget, route-stable parity and shard metadata CI receipts. The run uses only the existing public free GitHub Actions CPU runner, performs no checkpoint writes, has no retries/resume and enforces a 319 GiB response-body cap. The one-shot request may now be submitted.
+
+
+## Execution outcome
+
+Owner authorization was used exactly once in GitHub Actions run 50651448167. The free CPU job ran 1,500 seconds and exited 124 on the configured step timeout. Ten of 62 layer comparisons completed with exact eager-reference parity (max_abs 0, n_diff 0, router logits and expert order identical); zero output tokens were generated. No full four-token benchmark completed. Response-body bytes and cache telemetry are unavailable because the normal stage receipt was not written. No checkpoint/artifact was produced. See sanitized evidence at `docs/qwen480/receipts/004-owner-approved-four-token-bf16-timeout.json`.
+
+**Final status: INCOMPLETE; request 004 is consumed.** No retry/resume is authorized. This does not establish end-to-end transport acceleration or coding quality. A further real-model run requires fresh explicit owner authorization and a revised, independently bounded resource/time envelope.
