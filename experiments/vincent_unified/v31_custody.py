@@ -238,12 +238,16 @@ class CheckpointCAS:
         if not isinstance(live_manifest_sha256s, (list, tuple, set, frozenset)) or any(not _digest_ok(x) for x in live_manifest_sha256s) or type(grace_seconds) is not int or grace_seconds < 0 or type(dry_run) is not bool:
             raise ValueError("INVALID_CAS_GC_ARGUMENTS")
         roots = tuple(sorted(set(live_manifest_sha256s)))
-        if not dry_run and (not roots or verify_roots is None or verify_roots(roots) is not True):
-            raise ValueError("CAS_GC_ROOT_AUTHORITY_REQUIRED")
         timestamp = int(time.time() if now is None else now)
         if type(timestamp) is not int or timestamp < 0:
             raise ValueError("INVALID_CAS_GC_TIME")
         with self._locked():
+            # Authorize destructive GC while holding the same stable lock that
+            # serializes checkpoint publication and reachability computation.
+            if not dry_run and (
+                not roots or verify_roots is None or verify_roots(roots) is not True
+            ):
+                raise ValueError("CAS_GC_ROOT_AUTHORITY_REQUIRED")
             reachable = set()
             for root in roots:
                 verified = self._verify_manifest_unlocked(root)
