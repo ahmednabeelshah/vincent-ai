@@ -308,6 +308,8 @@ assert all(torch.equal(before[k], after[k]) for k in before)
     def test_uniform_loop_core_gate_invariant_and_legacy_overlay_compatibility(self):
         code = """
 import torch
+import tempfile
+from pathlib import Path
 from torch import nn
 from vincent.cross_system.vendor.gemini_recursive.config import (
     SCHEMA_VERSION, RecursiveAdaptiveConfig,
@@ -375,40 +377,41 @@ legacy_state = {
     if not key.startswith("base_model.")
     and key not in {"backbone_step_gate", "backbone_anchor_mix"}
 }
-legacy_path = "legacy-v1-overlay.pt"
-torch.save({
-    "schema": SCHEMA_VERSION,
-    "config": cfg.to_dict(),
-    "adapter_state": legacy_state,
-}, legacy_path)
-restored = load_adapter_overlay(base, legacy_path).eval()
-assert torch.count_nonzero(restored.backbone_step_gate).item() == 0
-assert torch.allclose(restored.backbone_anchor_mix, torch.full((2,), 0.25))
-with torch.inference_mode():
-    restored_output = restored(probe)
-assert torch.isfinite(restored_output["logits"]).all()
+with tempfile.TemporaryDirectory() as temp_dir:
+    legacy_path = Path(temp_dir) / "legacy-v1-overlay.pt"
+    torch.save({
+        "schema": SCHEMA_VERSION,
+        "config": cfg.to_dict(),
+        "adapter_state": legacy_state,
+    }, legacy_path)
+    restored = load_adapter_overlay(base, str(legacy_path)).eval()
+    assert torch.count_nonzero(restored.backbone_step_gate).item() == 0
+    assert torch.allclose(restored.backbone_anchor_mix, torch.full((2,), 0.25))
+    with torch.inference_mode():
+        restored_output = restored(probe)
+    assert torch.isfinite(restored_output["logits"]).all()
 
-# New v2 overlays preserve learned values and reject partial gate state.
-with torch.no_grad():
-    adapter.backbone_step_gate.copy_(torch.tensor([0.125, -0.25]))
-    adapter.backbone_anchor_mix.copy_(torch.tensor([0.1, 0.7]))
-new_path = "current-v2-overlay.pt"
-save_adapter_overlay(adapter, new_path)
-payload = torch.load(new_path, map_location="cpu", weights_only=False)
-assert payload["adapter_overlay_format_version"] == 2
-assert "backbone_step_gate" in payload["adapter_state"]
-assert "backbone_anchor_mix" in payload["adapter_state"]
-restored_v2 = load_adapter_overlay(base, new_path)
-assert torch.equal(restored_v2.backbone_step_gate, adapter.backbone_step_gate)
-assert torch.equal(restored_v2.backbone_anchor_mix, adapter.backbone_anchor_mix)
-payload["adapter_state"].pop("backbone_anchor_mix")
-torch.save(payload, new_path)
-try:
-    load_adapter_overlay(base, new_path)
-except ValueError as exc:
-    assert "Overlay state mismatch" in str(exc)
-else:
-    raise AssertionError("v2 overlay missing a required gate must be rejected")
+    # New v2 overlays preserve learned values and reject partial gate state.
+    with torch.no_grad():
+        adapter.backbone_step_gate.copy_(torch.tensor([0.125, -0.25]))
+        adapter.backbone_anchor_mix.copy_(torch.tensor([0.1, 0.7]))
+    new_path = Path(temp_dir) / "current-v2-overlay.pt"
+    save_adapter_overlay(adapter, str(new_path))
+    payload = torch.load(new_path, map_location="cpu", weights_only=False)
+    assert payload["adapter_overlay_format_version"] == 2
+    assert "backbone_step_gate" in payload["adapter_state"]
+    assert "backbone_anchor_mix" in payload["adapter_state"]
+    restored_v2 = load_adapter_overlay(base, str(new_path))
+    assert torch.equal(restored_v2.backbone_step_gate, adapter.backbone_step_gate)
+    assert torch.equal(restored_v2.backbone_anchor_mix, adapter.backbone_anchor_mix)
+    payload["adapter_state"].pop("backbone_anchor_mix")
+    torch.save(payload, new_path)
+    try:
+        load_adapter_overlay(base, str(new_path))
+    except ValueError as exc:
+        assert "Overlay state mismatch" in str(exc)
+    else:
+        raise AssertionError("v2 overlay missing a required gate must be rejected")
 
 base_after = base.state_dict()
 assert all(torch.equal(base_before[k], base_after[k]) for k in base_before)
