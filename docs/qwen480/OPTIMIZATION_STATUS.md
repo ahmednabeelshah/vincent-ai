@@ -101,3 +101,19 @@ The next quality-preserving research direction is **reduce avoidable transfers a
 **Rejected as unproven/unauthorized:** zlib/BF16 weight compression (only random synthetic bytes were tested); reduced precision, quantization, pruning, distillation, speculative execution as a real-model acceleration claim, multi-account storage, or hosted APIs with unverified zero-cost/precision guarantees.
 
 **Execution boundary:** no new Qwen weight download/stream or full-model benchmark is authorized by this design note. Continue only synthetic fixtures and offline free GitHub CPU contract tests until a fresh explicit bounded real-weight authorization. No full-model acceleration, numerical parity or 15/30-minute cadence claim is made.
+
+
+## Bounded prefetch and transport accounting — 2026-12-20
+
+Implemented on the full-cache branch after the route-stable range work:
+
+- `TensorStore(..., prefetch_window=2)` bounds active speculative shard jobs; values must be integers from zero through worker count. Excess lookahead is skipped, not queued.
+- Completed futures release their prefetch slots even if never consumed. Name-to-future references remain available so a later demand can reuse a completed speculative result.
+- New lookahead cancels queued stale jobs that cannot serve the current demand set. Running jobs are not force-killed; cancellation is best-effort and never invalidates a required tensor.
+- `get_many` is demand-first: when the prefetch window is full, missing demanded tensors load directly and synchronously rather than being dropped or blocked behind speculative capacity.
+- `transport_snapshot()` separates measured wire bytes from unique tensor payload bytes and exposes request/retry/resolution counts and queue counters. `wire_minus_unique_tensor_bytes` includes headers, coalescing gaps, retries and other overhead; it is not an exact duplicate-byte counter.
+- New offline tests cover the window cap, demand fallback, zero-window behavior and stale queued cancellation: `experiments/qwen480/tests/test_prefetch_window.py`.
+
+Code commits: `5edce81a11050e92a5f962ae7e308d65fba8b6da`, `6a5c9fb94a00332e2cb1387ce053ec5d715eeb2e`, `a01369be4375137762e8448ae905838540fa5bf5`, `25ff6b4ac56cbb5f62a975c7402a6f1397561268`.
+
+**Verification status:** no GitHub Actions run is associated with the new head yet; the tests are committed but not executed/verified. This is code-level transport engineering only, not full-model acceleration or real-weight parity. No real-weight reads or benchmark were started. Fresh explicit owner approval is still required before any bounded real-model benchmark.
