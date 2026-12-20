@@ -133,7 +133,8 @@ class CodingEngine:
         start = _git(root, "rev-parse", "HEAD")
         slug = re.sub(r"[^a-z0-9]+", "-", task.lower()).strip("-")[:32] or "task"
         branch = f"vincent/agent/{slug}-{int(time.time())}"
-        work_root = root / ".vincent" / "worktrees"
+        data_root = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
+        work_root = data_root / "vincent-ai" / "worktrees"
         work_root.mkdir(parents=True, exist_ok=True)
         worktree = Path(tempfile.mkdtemp(prefix="coding-", dir=work_root))
         worktree.rmdir()
@@ -202,12 +203,18 @@ class CodingEngine:
             if self.config.publish:
                 if not shutil.which("gh", path=env.get("PATH")):
                     raise CodingError("--publish requested but GitHub CLI (gh) is not installed.")
-                _git(worktree, "push", "-u", "origin", branch, timeout=120)
+                publish_env = dict(env)
+                token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+                if token:
+                    publish_env["GH_TOKEN"] = token
+                push = _run(("git", "push", "-u", "origin", branch), worktree, 120, publish_env)
+                if push.returncode:
+                    raise CodingError(f"GitHub branch push failed: {push.stderr[-3000:]}")
                 body = ("Created by Vincent Autonomous Coding Engine.\n\n"
                         f"Base: {base}\nCommit: {commit}\nVerification: {verification}\n"
                         "Review the complete diff and CI before merging. This PR is never auto-merged.")
                 pr = _run(("gh", "pr", "create", "--draft", "--base", base, "--head", branch,
-                           "--title", f"Vincent: {slug}", "--body", body), worktree, 120, env)
+                           "--title", f"Vincent: {slug}", "--body", body), worktree, 120, publish_env)
                 if pr.returncode:
                     raise CodingError(f"Push succeeded but PR creation failed: {pr.stderr[-3000:]}")
                 pr_url = pr.stdout.strip().splitlines()[-1] if pr.stdout.strip() else None
