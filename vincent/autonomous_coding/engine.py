@@ -122,6 +122,8 @@ class CodingEngine:
     def run(self, repo: str | Path, task: str) -> CodingResult:
         if not task.strip():
             raise ValueError("task must not be empty")
+        if not self.config.test_command:
+            raise ValueError("an independent test command is required")
         root = Path(repo).resolve()
         if not (root / ".git").exists():
             raise CodingError("repo must be a git working tree")
@@ -132,7 +134,7 @@ class CodingEngine:
             raise CodingError("Source worktree must be clean before starting.")
         start = _git(root, "rev-parse", "HEAD")
         slug = re.sub(r"[^a-z0-9]+", "-", task.lower()).strip("-")[:32] or "task"
-        branch = f"vincent/agent/{slug}-{int(time.time())}"
+        branch = f"vincent/agent/{slug}-{time.time_ns()}"
         data_root = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
         work_root = data_root / "vincent-ai" / "worktrees"
         work_root.mkdir(parents=True, exist_ok=True)
@@ -207,6 +209,9 @@ class CodingEngine:
                 token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
                 if token:
                     publish_env["GH_TOKEN"] = token
+                setup_git = _run(("gh", "auth", "setup-git"), worktree, 30, publish_env)
+                if setup_git.returncode:
+                    raise CodingError(f"GitHub CLI git authentication setup failed: {setup_git.stderr[-2000:]}")
                 push = _run(("git", "push", "-u", "origin", branch), worktree, 120, publish_env)
                 if push.returncode:
                     raise CodingError(f"GitHub branch push failed: {push.stderr[-3000:]}")
