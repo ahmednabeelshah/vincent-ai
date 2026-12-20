@@ -23,6 +23,9 @@ def manifest(**overrides):
         "policy_epoch": 7,
         "key_id": "owner-key-v1",
         "signature": "test-signature",
+        "constraints": {"paid_compute": False, "gpu": False, "main": False,
+                        "production": False, "mutate_parent": False, "quantize": False,
+                        "prune": False, "distill": False},
     }
     value.update(overrides)
     return value
@@ -45,6 +48,8 @@ def test_valid_owner_authorization_is_accepted():
     ({"namespace": "production"}, "namespace is not allowlisted"),
     ({"object_prefix": "published/gen-1/"}, "staging"),
     ({"max_write_bytes": -1}, "invalid max_write_bytes"),
+    ({"constraints": {"gpu": True}}, "forbidden execution constraint"),
+    ({"dataset_revisions": "mutable-main"}, "pinned list"),
     ({"signature": "tampered"}, "signature invalid"),
 ])
 def test_authorization_rejects_invalid_or_unsafe_manifest(overrides, match):
