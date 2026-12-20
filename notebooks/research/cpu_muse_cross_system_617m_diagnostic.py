@@ -66,6 +66,12 @@ STAGE_CODES = {
     "claude_task_creation": 38, "native_greedy_generation": 39,
     "claude_native_answer_verification": 40, "claude_experience_validation": 41,
     "muse_disabled_identity": 42,
+    "checkpoint_after_hash": 43, "checkpoint_manifest_reverify": 44,
+    "torch_rng_readback": 45, "optimizer_custody_inventory": 46,
+    "native_invariant_validation": 47, "gemini_parity_validation": 48,
+    "codex_parity_validation": 49, "checkpoint_immutability_validation": 50,
+    "rng_continuity_validation": 51, "adapter_availability_validation": 52,
+    "diagnostic_result_assembly": 53,
 }
 ERROR_CODES = {
     "FileNotFoundError": 1, "RuntimeError": 2, "ValueError": 3,
@@ -441,28 +447,38 @@ def main() -> dict:
     if muse_report.output != hidden:
         raise RuntimeError("Muse disabled baseline identity failed")
 
-    CURRENT_STAGE = "checkpoint_rng_and_optimizer_custody_verification"
+    CURRENT_STAGE = "checkpoint_after_hash"
     checkpoint_after = hash_tree(CHECKPOINT)
+    CURRENT_STAGE = "checkpoint_manifest_reverify"
     verified_checkpoint(CHECKPOINT, CHECKPOINT_MANIFEST)
+    CURRENT_STAGE = "torch_rng_readback"
     torch_rng_after = torch.get_rng_state()
+    CURRENT_STAGE = "rng_continuity_validation"
     rng_unchanged = torch.equal(torch_rng_before, torch_rng_after) and py_rng_before == random.getstate()
+    CURRENT_STAGE = "optimizer_custody_inventory"
     optimizer_files = [name for name in checkpoint_before if any(k in name.lower() for k in ("optimizer", "rng", "trainer_state"))]
     problems = []
+    CURRENT_STAGE = "native_invariant_validation"
     for key, expected in EXPECTED.items():
         if measured[key] != expected:
             problems.append(f"{key}: expected {expected}, measured {measured[key]}")
+    CURRENT_STAGE = "gemini_parity_validation"
     if gemini_disabled_diff != 0.0:
         problems.append("Gemini disabled parity is not bitwise exact")
+    CURRENT_STAGE = "codex_parity_validation"
     if codex_disabled_diff != 0.0:
         problems.append("Codex disabled parity is not bitwise exact")
+    CURRENT_STAGE = "checkpoint_immutability_validation"
     if checkpoint_before != checkpoint_after:
         problems.append("parent checkpoint changed during read-only diagnostic")
     if not rng_unchanged:
         problems.append("Python or torch RNG changed during read-only diagnostic")
+    CURRENT_STAGE = "adapter_availability_validation"
     missing_adapters = {name: value.get("missing_modules", []) for name, value in statuses.items() if not value.get("present")}
     if missing_adapters:
         problems.append("one or more source-pinned adapters are unavailable")
 
+    CURRENT_STAGE = "diagnostic_result_assembly"
     return {
         "status": "PASS" if not problems else "HOLD",
         "report_schema": "vincent-native-diagnostic-report-v2",
