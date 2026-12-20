@@ -7,6 +7,13 @@ on:
       - '.github/workflows/qwen480-cache-contract.yml'
 permissions:
   contents: read
+concurrency:
+  group: qwen480-cache-contract
+  cancel-in-progress: true
+env:
+  OMP_NUM_THREADS: '4'
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
 jobs:
   contract:
     runs-on: ubuntu-24.04
@@ -20,3 +27,22 @@ jobs:
       - name: Cache contract
         working-directory: experiments/qwen480
         run: python3 -m unittest discover -s tests -p test_range_cache.py -v
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Verify deployment isolation
+        run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Install reviewed CPU dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          .venv/bin/pip install -q 'transformers==4.57.1' safetensors tokenizers numpy pytest
+      - name: Synthetic model regression and cache parity
+        working-directory: experiments/qwen480
+        run: ../../.venv/bin/python -m pytest -q -s tests
