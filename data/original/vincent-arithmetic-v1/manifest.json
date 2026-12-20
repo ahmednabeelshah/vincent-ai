@@ -1,12 +1,5 @@
 {
-  "dataset_id": "vincent-original-arithmetic-v1",
-  "version": "1.0.0",
-  "row_count": 360,
-  "counts_by_split": {
-    "dev": 120,
-    "retention": 120,
-    "train": 120
-  },
+  "admission_status": "candidate pending independent project-level review; not yet admitted for native training",
   "counts_by_skill": {
     "add_1d": 60,
     "add_2d_carry": 60,
@@ -15,16 +8,23 @@
     "sub_2d_borrow": 60,
     "sub_2d_noborrow": 60
   },
+  "counts_by_split": {
+    "dev": 120,
+    "retention": 120,
+    "train": 120
+  },
+  "dataset_id": "vincent-original-arithmetic-v1",
   "examples_sha256": "4eed589dd51c3633534d3487fbac730019884010467934684324ee3b7f172c40",
   "generation": "vincent/improve/original_dataset.py",
-  "seed_scheme": "fixed per-split 32-bit LCG; versioned in source",
-  "rights_status": "ADDITIVE_ORIGINAL_SOURCE; no external dataset or model-generated content",
   "license_status": "owner-controlled internal research; no open-license grant is made",
-  "admission_status": "candidate pending independent project-level review; not yet admitted for native training",
-  "split_policy": "disjoint prompts across train/dev/retention; 20 rows per skill per split",
   "limitations": [
     "elementary integer arithmetic only",
     "synthetic algorithmic tasks do not establish broad language capability",
     "must pass model-specific relevance and contamination review before training"
-  ]
+  ],
+  "rights_status": "ADDITIVE_ORIGINAL_SOURCE; no external dataset or model-generated content",
+  "row_count": 360,
+  "seed_scheme": "fixed per-split 32-bit LCG; versioned in source",
+  "split_policy": "disjoint prompts across train/dev/retention; 20 rows per skill per split",
+  "version": "1.0.0"
 }
