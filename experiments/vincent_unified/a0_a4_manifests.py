@@ -271,7 +271,7 @@ def verify_experiment_manifest(manifest, *, verify_admission=None, now=None):
         or hashlib.sha256(canonical_json(body)).hexdigest() != supplied
     ):
         raise ValueError("A0_A4_MANIFEST_HASH_MISMATCH")
-    timestamp = int(time.time() if now is None else now)
+    timestamp = int(time.time()) if now is None else now
     if type(timestamp) is not int or timestamp < body.get("created_at", timestamp) or timestamp >= body.get("expires_at", timestamp):
         raise ValueError("A0_A4_MANIFEST_EXPIRED_OR_NOT_YET_VALID")
     stage = body.get("stage")
