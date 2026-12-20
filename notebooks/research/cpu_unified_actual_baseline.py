@@ -1,4 +1,5 @@
 # Databricks notebook source
+# V3.1 actual-parent baseline: read-only checkpoint validation; zero optimizer steps.
 # MAGIC %uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0+cpu
 
 # COMMAND ----------
