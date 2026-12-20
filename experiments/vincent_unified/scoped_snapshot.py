@@ -21,6 +21,7 @@ import torch
 
 from experiments.vincent_b.stream import check, digest, view
 from .snapshot import identity
+from .rng_custody import validate_registry, torch_state
 from .engine import valid_range
 from .mode_contract import Tensor, scope
 
@@ -43,6 +44,7 @@ def tuple_tree(x):
 
 
 def rng_read(streams):
+    validate_registry(streams)
     legacy = np.random.get_state()
     row = dict(global_python=random.getstate(),global_torch=torch.get_rng_state().tolist(),
                global_numpy=[legacy[0],legacy[1].tolist(),*legacy[2:]],named={})
@@ -63,11 +65,12 @@ def rng_read(streams):
 
 
 def rng_restore(row, streams):
+    validate_registry(streams)
     check(set(row)=={"global_python","global_numpy","global_torch","named"} and
           set(row["named"])==set(streams),"RNG schema")
     # Setup validation instances before applying to the real streams.
     py=random.Random(); py.setstate(tuple_tree(row["global_python"]))
-    tr=torch.Generator(); tr.set_state(torch.tensor(row["global_torch"],dtype=torch.uint8))
+    tr=torch.Generator(); tr.set_state(torch_state(row["global_torch"]))
     n=row["global_numpy"]
     check(len(n)==5 and n[0]=="MT19937" and len(n[1])==624 and
           all(type(v) is int and 0<=v<2**32 for v in n[1]),"numpy RNG state")
@@ -78,7 +81,7 @@ def rng_restore(row, streams):
         if kind=="python" and isinstance(s,random.Random):
             random.Random().setstate(tuple_tree(v))
         elif kind=="torch" and isinstance(s,torch.Generator) and s.device.type=="cpu":
-            torch.Generator().set_state(torch.tensor(v,dtype=torch.uint8))
+            torch.Generator().set_state(torch_state(v))
         elif kind=="pcg64" and isinstance(s,np.random.Generator) and isinstance(s.bit_generator,np.random.PCG64):
             np.random.PCG64().state=v
         else:
@@ -89,7 +92,7 @@ def rng_restore(row, streams):
     for key,(kind,v) in row["named"].items():
         s=streams[key]
         if kind=="python": s.setstate(tuple_tree(v))
-        elif kind=="torch": s.set_state(torch.tensor(v,dtype=torch.uint8))
+        elif kind=="torch": s.set_state(torch_state(v))
         else: s.bit_generator.state=v
 
 

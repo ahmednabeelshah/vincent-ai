@@ -5,6 +5,9 @@ on:
     paths:
       - experiments/vincent_unified/native_gradient_audit.py
       - tests/test_native_gradient_audit.py
+      - tests/test_native_rng_registry.py
+      - experiments/vincent_unified/scoped_snapshot.py
+      - experiments/vincent_unified/rng_custody.py
       - .github/workflows/vincent-native-gradient-audit.yml
 permissions:
   contents: read
@@ -20,7 +23,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install CPU-only torch
-        run: python3 -m pip install --disable-pip-version-check --retries 3 --timeout 60 --extra-index-url https://download.pytorch.org/whl/cpu torch==2.6.0+cpu
+        run: python3 -m pip install --disable-pip-version-check --retries 3 --timeout 60 --extra-index-url https://download.pytorch.org/whl/cpu torch==2.6.0+cpu numpy==2.2.3
       - name: Bound and test
         env:
           OMP_NUM_THREADS: "1"
@@ -28,3 +31,5 @@ jobs:
         run: |
           python3 -c 'import torch; assert torch.version.cuda is None and not torch.cuda.is_available()'
           python3 -m unittest discover -s tests -p test_native_gradient_audit.py -v
+          python3 -m unittest discover -s tests -p test_native_rng_registry.py -v
+          python3 -m unittest experiments.vincent_unified.test_rng_custody -v

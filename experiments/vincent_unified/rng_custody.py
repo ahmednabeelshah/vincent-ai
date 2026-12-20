@@ -5,6 +5,7 @@ CPU generators. Unregistered sampler/dataset/external randomness is not covered.
 The deterministic data schedule and cursor must be bound in user metadata.
 """
 import random
+from collections.abc import Mapping
 import numpy as np
 import torch
 
@@ -37,9 +38,17 @@ def py_state(raw):
     version,state,cache=raw
     return version,tuple(state),cache
 
-def capture(registry):
-    if len({id(g) for g in registry.values()})!=len(registry):
+def validate_registry(registry):
+    """Named RNG streams must be independent from each other and globals."""
+    if not isinstance(registry, Mapping) or any(type(n) is not str or not n for n in registry):
+        raise ValueError("RNG registry schema")
+    global_ids={id(random.getstate.__self__), id(torch.default_generator)}
+    stream_ids={id(g) for g in registry.values()}
+    if len(stream_ids)!=len(registry) or stream_ids & global_ids:
         raise ValueError("aliased RNG registry")
+
+def capture(registry):
+    validate_registry(registry)
     streams={}
     for name,g in sorted(registry.items()):
         if not isinstance(name,str) or not name:raise ValueError("stream name")
@@ -56,7 +65,8 @@ def capture(registry):
 def restore(doc,registry):
     if set(doc)!={"version","python","numpy","torch","streams"} or doc["version"]!=1:
         raise ValueError("RNG envelope")
-    if set(doc["streams"])!=set(registry) or len({id(g) for g in registry.values()})!=len(registry):
+    validate_registry(registry)
+    if set(doc["streams"])!=set(registry):
         raise ValueError("RNG registry mismatch")
     # Validate with independent generators before touching live global or named state.
     py=py_state(doc["python"]); random.Random().setstate(py)
