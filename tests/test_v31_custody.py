@@ -62,6 +62,48 @@ class Custody(unittest.TestCase):
             self.assertNotIn(orphan, [digest for digest, _, _, _ in cas._iter_objects()])
             self.assertEqual(cas.verify_checkpoint(child["manifest_sha256"])["lineage"], [parent["manifest_sha256"], child["manifest_sha256"]])
 
+    def test_gc_root_authority_runs_under_cas_publication_lock(self):
+        import fcntl
+        import os
+
+        with tempfile.TemporaryDirectory() as d:
+            cas = CheckpointCAS(Path(d) / "cas")
+            parent = cas.put_checkpoint(b"parent")
+            orphan = cas.put(b"orphan")
+            orphan_path = cas.objects / orphan[:2] / orphan[2:]
+            os.utime(orphan_path, (1, 1))
+            checked_under_lock = []
+
+            def verify_roots(roots):
+                fd = os.open(cas.lock_path, os.O_RDWR | os.O_NOFOLLOW)
+                try:
+                    try:
+                        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except BlockingIOError:
+                        checked_under_lock.append(True)
+                        return tuple(roots) == (parent["manifest_sha256"],)
+                    else:
+                        fcntl.flock(fd, fcntl.LOCK_UN)
+                        checked_under_lock.append(False)
+                        return False
+                finally:
+                    os.close(fd)
+
+            result = cas.garbage_collect(
+                [parent["manifest_sha256"]],
+                grace_seconds=0,
+                now=10,
+                dry_run=False,
+                verify_roots=verify_roots,
+            )
+            self.assertEqual(result["status"], "DELETED")
+            self.assertEqual(checked_under_lock, [True])
+            self.assertFalse(orphan_path.exists())
+            self.assertEqual(
+                cas.verify_checkpoint(parent["manifest_sha256"])["lineage"],
+                [parent["manifest_sha256"]],
+            )
+
     def test_remote_adapter_uses_injected_immutable_storage(self):
         remote = {}
         def put_if_absent(key, data):
