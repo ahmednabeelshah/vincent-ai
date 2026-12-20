@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Sequence
 
 from .memory import ProjectMemory
+from .context import retrieve_context
 
 
 PROTECTED_PREFIXES = (
@@ -192,7 +193,10 @@ class CodingEngine:
             if shutil.which("aider", path=env.get("PATH")) is None:
                 raise CodingError("Aider CLI not found. Install the pinned aider-chat dependency.")
             memory_context = self.memory.recent_context()
-            read_files = ["docs/autonomous_coding/AGENT_CONTEXT.md"] if (worktree / "docs/autonomous_coding/AGENT_CONTEXT.md").is_file() else []
+            retrieved = retrieve_context(worktree, task, self.config.editable_files)
+            read_files = [rel for rel, _ in retrieved
+                          if rel not in self.config.editable_files and (worktree / rel).is_file()]
+            context_manifest = "\\n".join(f"- {rel}" for rel, _ in retrieved)
             ignore_file = home / "aiderignore"
             config_file = home / "aider.conf.yml"
             env_file = home / "aider.env"
@@ -264,11 +268,16 @@ class CodingEngine:
                     break
                 if cycle >= self.config.max_repair_cycles:
                     raise CodingError(f"Tests still fail after {cycle + 1} attempts:\n{test_output}")
+                previous_diff = _git(worktree, "diff", "--", *changed)
                 prompt = (
-                    "The independent test command failed. Diagnose the actual failure, make the smallest "
-                    "implementation-only correction, and do not weaken or modify existing tests.\n"
-                    f"Test command: {shlex.join(self.config.test_command)}\n"
-                    f"Failure output:\n{test_output}"
+                    "The independent test command failed. Diagnose the actual failure and make the smallest "
+                    "implementation-only correction. Do not weaken or modify tests. This is a repair turn: "
+                    "the original objective remains authoritative.\n"
+                    f"ORIGINAL OBJECTIVE:\\n{task.strip()}\\n"
+                    f"RELEVANT CONTEXT FILES (re-read on this turn):\\n{context_manifest}\\n"
+                    f"PREVIOUS CHANGES:\\n{previous_diff[-10000:]}\\n"
+                    f"TEST COMMAND: {shlex.join(self.config.test_command)}\\n"
+                    f"ACTUAL TEST FAILURE:\\n{test_output}"
                 )
             changed = _changed_paths(worktree)
             _safe_paths(worktree, changed, self.config.allow_test_edits)
