@@ -1,0 +1,72 @@
+name: Qwen480 bounded full model cache benchmark
+on:
+  push:
+    branches: [research/qwen480-full-cache-20261220]
+    paths:
+      - 'docs/qwen480/probes/003-two-token-full-cache.json'
+permissions:
+  contents: read
+concurrency:
+  group: qwen480-one-time-full-cache
+  cancel-in-progress: false
+env:
+  VINCENT_CPU_PROFILE: github-public
+  OMP_NUM_THREADS: '4'
+  HF_HUB_DISABLE_TELEMETRY: '1'
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
+jobs:
+  contracts:
+    if: github.run_attempt == 1 && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check one-time request and deployment isolation
+        run: |
+          git diff --diff-filter=A --name-only HEAD^ HEAD -- docs/qwen480/probes/003-two-token-full-cache.json | grep -Fx docs/qwen480/probes/003-two-token-full-cache.json
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python3 -m compileall -q experiments/qwen480
+      - name: Install CPU dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          .venv/bin/pip install -q 'transformers==4.57.1' safetensors tokenizers numpy pytest
+      - name: Verify new cache and original model parity contracts
+        working-directory: experiments/qwen480
+        run: ../../.venv/bin/python -m pytest -q tests/test_tiered_cache.py tests/test_range_cache.py tests/test_range_cache_integration.py tests/test_tiny_parity.py tests/test_ref_harness.py
+  real:
+    needs: [contracts]
+    if: github.run_attempt == 1 && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install CPU dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          .venv/bin/pip install -q 'transformers==4.57.1' safetensors tokenizers numpy
+      - name: One bounded full model real-weight benchmark
+        run: timeout 12m .venv/bin/python experiments/qwen480/probe_full_tiered.py --request docs/qwen480/probes/003-two-token-full-cache.json --out q480-full-receipt.json
+      - name: Publish sanitized receipt
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ -f q480-full-receipt.json ]; then
+            { echo "Qwen480 full model cache run ${GITHUB_RUN_ID} SHA ${GITHUB_SHA} status ${JOB_STATUS}"; printf '%s\n' '```json'; cat q480-full-receipt.json; printf '%s\n' '```'; } > q480-full-comment.md
+          else
+            echo "Qwen480 full model cache run ${GITHUB_RUN_ID} SHA ${GITHUB_SHA} status ${JOB_STATUS}: NO_RECEIPT; no retry." > q480-full-comment.md
+          fi
+          cat q480-full-comment.md >> "$GITHUB_STEP_SUMMARY"
+          gh issue comment 19 --body-file q480-full-comment.md

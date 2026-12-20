@@ -1,0 +1,17 @@
+{
+  "id": "003-two-token-full-cache",
+  "repo": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+  "revision": "9d90cf8fca1bf7b7acca42d3fc9ae694a2194069",
+  "prompt": "def",
+  "max_new_tokens": 2,
+  "attn": "eager",
+  "workers": 16,
+  "window": 8,
+  "tensor_cache_gib": 6,
+  "shared_cache_gib": 4,
+  "expert_cache_gib": 2,
+  "shared_ram_mib": 512,
+  "max_source_bytes": 161061273600,
+  "deadline_seconds": 660,
+  "controller_activation": false
+}
