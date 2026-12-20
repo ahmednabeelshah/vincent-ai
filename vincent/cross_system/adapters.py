@@ -356,6 +356,10 @@ class GeminiAdapter:
         return self.config_module.RecursiveAdaptiveConfig(
             enabled=enabled,
             mode="adaptive_halting" if adaptive else "uniform_loop",
+            # uniform_loop always executes the shared native backbone and
+            # requires its learned step-gate/anchor-mix parameters. The
+            # recursive core otherwise leaves them None when this is false.
+            share_backbone_layers=enabled and not adaptive,
             max_steps=cfg.recursive_max_steps,
             min_steps=cfg.recursive_min_steps,
             halt_prob_threshold=cfg.halt_prob_threshold,

@@ -10,7 +10,7 @@
   "schema": "vincent-muse-expanded-v9b-source-pins-v1",
   "source_commit": "78e2a8737100381c79cdedae734e91402885389b",
   "source_git_blob_sha1": {
-    "vincent/cross_system/adapters.py": "a4c9eb752b38bb199b6344e8f9a42bb08b4f4f0b",
+    "vincent/cross_system/adapters.py": "0eff7b6438a2298cc98464f6e93a3065650a8868",
     "vincent/cross_system/config.py": "6c8398691be302ab8c3bcff96e23c4ad014410a1",
     "vincent/cross_system/integration.py": "1695c739a43166c880613009d6fef9e744149f31",
     "vincent/cross_system/validation.py": "5deff15810fa68b8ed6f0e72c30c38e4f701c710",
