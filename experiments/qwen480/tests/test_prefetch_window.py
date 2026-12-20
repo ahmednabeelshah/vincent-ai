@@ -10,11 +10,19 @@ class Client:
     pass
 
 
+class FakeTensor(str):
+    def numel(self):
+        return len(self)
+
+    def element_size(self):
+        return 1
+
+
 class PrefetchWindowTests(unittest.TestCase):
     def make_store(self, *, workers=1, window=1):
         store = TensorStore(Client(), {"a": "shard-a", "b": "shard-b"},
                             workers=workers, prefetch_window=window)
-        store._load = lambda names: {name: name.upper() for name in names}
+        store._load = lambda names: {name: FakeTensor(name.upper()) for name in names}
         return store
 
     def test_window_rejects_excess_lookahead_but_demand_falls_back(self):
@@ -26,7 +34,7 @@ class PrefetchWindowTests(unittest.TestCase):
             if names == ["a"]:
                 entered.set()
                 release.wait(2)
-            return {name: name.upper() for name in names}
+            return {name: FakeTensor(name.upper()) for name in names}
 
         store._load = slow_load
         try:
