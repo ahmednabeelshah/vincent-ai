@@ -238,3 +238,6 @@ The owner explicitly authorized the bounded four-token BF16 diagnostic in chat o
 
 - Additional free-host check: Oracle's current Always Free A1 allowance is only 2 OCPUs / 12 GB RAM (official docs updated 2026-06-12); it cannot host 27B/30B Q4. Older 4 OCPU / 24 GB references are stale. See the model-selection report's Oracle source.
 - Exact first candidate GGUF repository corrected to `unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF` (UD-Q4_K_XL artifact measured in the CPU study).
+
+- Latest preflight CI rerun `50667788555` SUCCESS on commit `14f1880c98f44985df2e17e318b46d4bbe498b25`: fail-closed unknown-RAM/unknown-disk cases plus inventory tests passed; no model weights downloaded. Run `50667784301` also passed the inventory script. These are code checks on GitHub Actions only, not model inference or Databricks hardware measurements.
+- DavidAU Fable Cold Fusion coder variant's published claims were recorded explicitly: SWE-bench Pro 61.7, Terminal-Bench 2.1 73.0, NL2Repo-Bench 42.3, DeepSWE 1.1 42.2, in-house QwenSWEBench 79.0. Treat as publisher-reported and non-comparable to Qwen3-Coder-Next's official benchmark versions until independently reproduced.
