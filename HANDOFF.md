@@ -1,3 +1,22 @@
+## Qwen480 real probe receipt and cache admission optimization (2026-12-20)
+
+Run 50566334113 PASS, commit 40494cdf166536d57deacc7534aff2d2c632945c,
+bot comment 7878446446; durable receipt docs/qwen480/receipts/real-layer-cache-50566334113.json.
+Layer 31 of pinned real BF16 weights with synthetic hidden input. B cached versus
+B uncached exact output, KV, routing and weight digest parity. Warm B network
+754,974,720 vs 1,084,200,448 bytes (-30.4%) but 4.634 vs 4.078 seconds
+(+13.6% elapsed). 3 shared cache hits, 9 evictions, distinct expert sets,
+2,926,131,865 total successful source bytes, zero retries, $0. No full
+model forward or coding benchmark. One-time real probe is consumed; no retry.
+
+Follow-up adds optional shared-only (stage default when disk cache enabled)
+and repeat admission with bounded metadata; all admission remains available.
+New I/O counters and a scaled disjoint-expert trace test quantify avoided
+writes, while tiny cached/uncached/official parity and integrity tests are
+expanded. Verify latest exact-commit CI before claiming new parity. No new
+real-weight run or controller activation; native migration/main/production
+remain unchanged.
+
 ## Qwen480 bounded real-layer validation (2026-12-20)
 
 Verified full synthetic CI b3c081727855a0122a26cd3a63009cf7f002623c,
