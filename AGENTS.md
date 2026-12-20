@@ -684,3 +684,7 @@ Do not repeat the four metadata queries or registry permission inspection. Owner
 - Sole-owner custody: isolated service identities and cryptography reduce blast radius but do not create independent authorization while one administrator controls all principals, keys, policies and deployment. Existing multi-party policy is unchanged; no signer deployment, root seed, ACL change or training is authorized absent explicit policy approval and an external trust anchor.
 - Dataset metadata review added official OpenR1/NuminaMath/DeepSeek/PrimeIntellect references; source-row rights remain unresolved. 0/29 admitted; all payloads remain quarantined.
 - No production/main changes, no model/checkpoint mutation, no paid/GPU/local compute, no repeated transfer.
+
+
+## Qwen480 guard implementation cross-reference — 2026-12-20
+- Follow-up isolated branch `research/qwen480-benchmark-guard-20261220` @ `600cb45cfbb0529ccd58d279164820ae9aa004a7` implements the benchmark guard: full-stage checkpoint requirement, minimum three-minute inner/outer deadline margin, five offline contract tests, and a CPU-only no-model workflow. Request 004 remains unchanged and rejected; no transfer or authorization reuse. The workflow run has not yet produced a verifiable CI receipt, so these tests are committed but not yet reported as passed.
