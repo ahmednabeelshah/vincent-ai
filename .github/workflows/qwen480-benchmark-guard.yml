@@ -1,7 +1,9 @@
 name: Qwen480 benchmark guard contract
 on:
   push:
-    branches: [research/qwen480-benchmark-guard-20261220]
+    branches:
+      - research/qwen480-benchmark-guard-20261220
+      - research/single-owner-custody-review-20261220
     paths:
       - 'experiments/qwen480/ci_run.py'
       - 'experiments/qwen480/tests/test_ci_run_contract.py'
