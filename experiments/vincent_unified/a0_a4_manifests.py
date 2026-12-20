@@ -9,13 +9,12 @@ import hashlib
 import json
 import os
 import re
-import secrets
 import stat
 from pathlib import Path
 
 SCHEMA = "vincent-a0-a4-manifest-v2"
-SHA1 = re.compile(r"[0-9a-f]{40}\\Z")
-SHA256 = re.compile(r"[0-9a-f]{64}\\Z")
+SHA1 = re.compile(r"[0-9a-f]{40}\Z")
+SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 
 ADMISSION_FIELDS = frozenset({
     "dataset_admitted",
@@ -274,7 +273,7 @@ def publish_immutable_manifest(directory, manifest):
     ):
         raise ValueError("A0_A4_MANIFEST_ROOT_NOT_PRIVATE")
     data = canonical_json(manifest) + b"\n"
-    name = stage_name = manifest["stage"] + "-" + manifest["manifest_sha256"] + ".json"
+    name = manifest["stage"] + "-" + manifest["manifest_sha256"] + ".json"
     target = root / name
     try:
         fd = os.open(
@@ -285,6 +284,14 @@ def publish_immutable_manifest(directory, manifest):
     except FileExistsError:
         existing = os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
         try:
+            info = os.fstat(existing)
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or info.st_uid != os.geteuid()
+                or stat.S_IMODE(info.st_mode) & 0o077
+                or info.st_nlink != 1
+            ):
+                raise ValueError("A0_A4_EXISTING_MANIFEST_NOT_PRIVATE")
             old = os.read(existing, len(data) + 1)
         finally:
             os.close(existing)
