@@ -25,6 +25,13 @@ class PrefetchWindowTests(unittest.TestCase):
         store._load = lambda names: {name: FakeTensor(name.upper()) for name in names}
         return store
 
+    def test_default_window_is_clamped_to_worker_count(self):
+        store = TensorStore(Client(), {"a": "shard-a"}, workers=1)
+        try:
+            self.assertEqual(store.prefetch_window, 1)
+        finally:
+            store.pool.shutdown(wait=True, cancel_futures=True)
+
     def test_window_rejects_excess_lookahead_but_demand_falls_back(self):
         store = self.make_store(workers=1, window=1)
         entered = threading.Event()
