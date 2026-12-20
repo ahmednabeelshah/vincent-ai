@@ -443,3 +443,11 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - No checkpoint was written and the workflow found no checkpoint artifact. No retry or resume was attempted.
 - Sanitized manual evidence: docs/qwen480/receipts/004-owner-approved-four-token-bf16-timeout.json.
 - Decision: INCOMPLETE. No full-model parity, end-to-end transport acceleration or coding-quality claim. Do not rerun without fresh explicit owner authorization and a new approved resource envelope.
+
+
+## Timeout receipt fallback and final CI verification
+
+- Implemented partial timeout receipt synthesis in experiments/qwen480/ci_run.py. It safely parses literal per-layer rows with ast.literal_eval, hashes the full log, records known bounds, leaves unavailable body-byte/cache telemetry null, and marks checkpoint state conservatively. It removes stale output before a new request so an old receipt cannot be mistaken for a current run.
+- Offline contracts passed: workflow 50654662387 (6 response-byte budget tests + 2 timeout-receipt tests).
+- Full Qwen tiny-model/official-reference suite passed: workflow 50654662414, 128 tests + 29 subtests in 29.59 seconds. Entrypoint py_compile and deployment isolation checks also passed.
+- Run 004 remains consumed and INCOMPLETE_TIMEOUT (10/62 exact layer rows, zero tokens). No retry/resume or further real-weight transfer was started.
