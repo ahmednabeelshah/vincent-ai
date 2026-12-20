@@ -6,12 +6,27 @@ from .context import retrieve_context
 from .engine import CodingConfig, CodingError, CodingResult, _changed_paths, _git, _safe_env, _safe_paths, _validate_editable_files
 from .memory import ProjectMemory
 
-def _generate(base_url, model, prompt, timeout):
-    payload=json.dumps({"model":model.removeprefix("ollama_chat/"),"prompt":prompt,"stream":False,"format":"json",
-                        "options":{"temperature":0,"num_ctx":8192,"num_predict":4096}}).encode()
-    req=urllib.request.Request(base_url.rstrip("/")+"/api/generate",data=payload,headers={"Content-Type":"application/json"})
-    with urllib.request.urlopen(req,timeout=timeout) as response: data=json.loads(response.read())
-    raw=data.get("response","")
+def _generate(base_url, model, prompt, timeout, provider="ollama"):
+    if provider == "pocketpal":
+        payload=json.dumps({"model":model,"messages":[
+            {"role":"system","content":"Return a JSON object with a unified diff in the patch field. No Markdown."},
+            {"role":"user","content":prompt}],
+            "stream":False,"temperature":0,"max_tokens":2048,
+            "response_format":{"type":"json_object"}}).encode()
+        url=base_url.rstrip("/")+"/v1/chat/completions"
+        headers={"Content-Type":"application/json"}
+        key=os.environ.get("POCKETPAL_API_KEY")
+        if key: headers["Authorization"]="Bearer "+key
+        req=urllib.request.Request(url,data=payload,headers=headers)
+        with urllib.request.urlopen(req,timeout=timeout) as response: data=json.loads(response.read())
+        choices=data.get("choices",[])
+        raw=choices[0].get("message",{}).get("content","") if choices else ""
+    else:
+        payload=json.dumps({"model":model.removeprefix("ollama_chat/"),"prompt":prompt,"stream":False,"format":"json",
+                            "options":{"temperature":0,"num_ctx":8192,"num_predict":4096}}).encode()
+        req=urllib.request.Request(base_url.rstrip("/")+"/api/generate",data=payload,headers={"Content-Type":"application/json"})
+        with urllib.request.urlopen(req,timeout=timeout) as response: data=json.loads(response.read())
+        raw=data.get("response","")
     try: patch=json.loads(raw).get("patch","")
     except (json.JSONDecodeError,AttributeError): patch=raw
     if not isinstance(patch,str) or not patch.strip(): raise CodingError("Model returned no unified diff.")
@@ -54,7 +69,7 @@ class StructuredPatchEngine:
                 context=retrieve_context(worktree,task,allowed)
                 prompt=_prompt(task,context,previous_diff,failure,self.memory.recent_context())
                 patch=_generate(self.config.ollama_base_url,self.config.model,prompt,
-                                min(self.config.per_model_timeout_seconds,remaining))
+                                min(self.config.per_model_timeout_seconds,remaining),self.config.provider)
                 check=subprocess.run(["git","apply","--check","-"],cwd=worktree,input=patch,text=True,capture_output=True,timeout=30,env=env)
                 if check.returncode: raise CodingError("Structured patch rejected: "+check.stderr[-4000:])
                 subprocess.run(["git","apply","-"],cwd=worktree,input=patch,text=True,capture_output=True,check=True,timeout=30,env=env)
