@@ -2,28 +2,30 @@ import { authenticateSupabaseRequest } from "./security/supabase-auth.mjs";
 import { issueApprovalToken, verifyApprovalToken } from "./security/github-approval.mjs";
 import { QWEN_MODELS, selectQwenModel, assertZeroCostQwenResponse } from "./qwen-policy.mjs";
 
-const json = (body, status = 200, origin = "*") => new Response(JSON.stringify(body), {
-  status,
-  headers: {
-    "content-type": "application/json; charset=utf-8",
-    "cache-control": "no-store",
-    "access-control-allow-origin": origin,
-    "access-control-allow-methods": "GET, POST, OPTIONS",
-    "access-control-allow-headers": "content-type"
+const json = (body, status = 200, origin) => {
+  const headers = new Headers({ "content-type":"application/json; charset=utf-8", "cache-control":"no-store", "vary":"Origin" });
+  if (origin) {
+    headers.set("access-control-allow-origin",origin);
+    headers.set("access-control-allow-methods","GET, POST, OPTIONS");
+    headers.set("access-control-allow-headers","authorization, content-type");
   }
-});
+  return new Response(JSON.stringify(body),{status,headers});
+};
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const origin = env.ALLOWED_ORIGIN || "*";
+    const origin = env.ALLOWED_ORIGIN;
+    const requestOrigin = request.headers.get("origin");
+    if (requestOrigin && origin && requestOrigin !== origin) return json({ error:"ORIGIN_NOT_ALLOWED" },403);
     if (request.method === "OPTIONS") return new Response(null, {
       status: 204,
       headers: {
-        "access-control-allow-origin": origin,
-        "access-control-allow-methods": "GET, POST, OPTIONS",
-        "access-control-allow-headers": "content-type",
-        "access-control-max-age": "86400"
+        ...(origin ? { "access-control-allow-origin":origin } : {}),
+        "access-control-allow-methods":"GET, POST, OPTIONS",
+        "access-control-allow-headers":"authorization, content-type",
+        "access-control-max-age":"86400",
+        "vary":"Origin"
       }
     });
     if (request.method === "GET" && url.pathname === "/health") {
