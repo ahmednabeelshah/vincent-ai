@@ -122,7 +122,7 @@ Minimum table grants: writer `SELECT` plus fine-grained `UPDATE` on this exact t
 ### Free-tier fit — hard limits
 
 - Cloudflare R2 Standard currently includes 10 GB-month, 1 million Class A operations and 10 million Class B operations free per month; egress is free. Infrequent Access is not included. Above-free Standard storage is billable. The 960.3 GB Qwen BF16 model is far beyond this allowance. R2 is therefore not an option for Qwen model custody; it may only hold a native checkpoint generation if the entire retained/rollback envelope stays within the 10 GB-month free allowance with headroom. Confirm the current dashboard billing view before enabling.
-- SQLite-backed Durable Objects are available on Workers Free. Published limits include 5 GB total SQLite DO storage per Free account, 10 GB per object and 8 MB per value/row. This is sufficient for small lease/fence/manifest metadata, not large checkpoint blobs. Free-plan limits cause requests to fail when exceeded; they must not silently fall back to paid usage.
+- Workers Free supports only SQLite-backed Durable Objects; key-value-backed DO namespaces are not eligible for a new Free-plan deployment. Published SQLite limits include 5 GB total DO storage per Free account, 10 GB per object, and an 8 MB combined key/value or SQL row limit. This is sufficient for small lease/fence/manifest metadata, not large checkpoint blobs. The backend type of the existing VincentGpuJournal namespace was not established, so do not assume it is Free-compatible. Free-plan limits cause writes to fail when exceeded; they must not silently fall back to paid usage.
 - Workers KV Free includes 1 GB storage but is not a transactional CAS service. Do not use it for root fencing.
 
 Official limits/pricing:
@@ -155,7 +155,7 @@ These are the only Cloudflare actions that cannot be completed with the current 
    tag = "v1"
    new_sqlite_classes = ["VincentCustodyFence"]
    ```
-   Use a new class and binding; do not migrate or alter VincentGpuJournal or VINCENT_LEGACY_REGISTRY.
+   Use a new SQLite-backed class and binding (Workers Free supports SQLite only); do not migrate or alter VincentGpuJournal or VINCENT_LEGACY_REGISTRY.
 4. Have three independent principals generate Ed25519 keypairs outside this repository: owner, evaluator and provider lease signer. Exchange only public keys for verifier pinning. The security admin injects the provider PKCS#8 private key into the dedicated Worker using the Cloudflare Dashboard secret manager or interactive `wrangler secret put VINCENT_PROVIDER_ED25519_PKCS8_B64`; never place the value in a command argument, shell history, source file or GitHub. Owner/evaluator private keys stay with their respective principals.
 5. Configure a Cloudflare Access Service Auth policy for the signer endpoint; only the approved owner/evaluator signing workflows and the custody coordinator may invoke it. Use separate credentials for each role, short expiry and rotation. Do not expose signer routes publicly.
 6. After deployment, run the two-session CAS race, stale fence replay, lease expiry, duplicate idempotency, object hash mismatch, evaluator readback and signer key-rotation/revocation tests. Export sanitized receipts and verify the free-plan usage dashboard. Any missing/ambiguous test is HOLD.
