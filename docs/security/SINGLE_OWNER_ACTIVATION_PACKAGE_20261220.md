@@ -1,6 +1,6 @@
 # Single-owner isolated implementation and activation package
 
-**Implementation state: reference prototype and test suite only. No live identity, key, ACL, storage, Worker, root, checkpoint, or production changes.**
+**Design status: owner-approved governing design. Implementation status: isolated reference prototype and test suite only. No live identity, key, ACL, storage, Worker, root, checkpoint, or production changes.**
 
 ## Permission matrix proposed for deployment
 
@@ -55,3 +55,15 @@ Provider integration must additionally demonstrate: actual Ed25519 verification 
 - Exact namespace, dataset revisions, source commit, action, byte/time budget and expiry.
 
 **Final activation approval must name one exact commit and one exact namespace/action.** Approval cannot be blanket or retroactive. Until then, all live changes and training remain disabled.
+
+
+## Verified CI receipts
+
+- Qwen480 guard: run [50663228790](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50663228790) — success.
+- Complete synthetic Qwen480 CPU regression/cache suite: run [50663228797](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50663228797) — success; **131 passed, 29 subtests passed**. The only prior failure was a test fixture path dependency on absent `experiments/qwen480/requests/004.json`; the test now embeds the historical invalid request shape and does not execute it. No Qwen480 weights were fetched or transformed.
+- Single-owner reference security suite: run [50663359373](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50663359373) — success; **14 passed**. Covers manifest signature callback, expiry, stale/revoked epoch, digest validation, namespace/prefix restrictions, byte-budget shape, explicit no-GPU/no-paid/no-production/no-parent-mutation flags, dataset revision pin-list shape, nonce replay, one-writer exclusion, stale fence and exact writer identity.
+- The in-memory fence and callback signature verifier are test reference models only. They do not prove provider-side CAS, durable nonce uniqueness, real Ed25519 key custody, or actual ACL enforcement.
+
+## Exact provider mappings still required
+
+The permission matrix above is the exact intended role-level grant/deny boundary. Actual provider principal IDs, Databricks grants, storage ACL statements, Cloudflare service bindings, GitHub environment settings and key fingerprints are not available from the current read-only interfaces and have not been provisioned. They must be supplied as signed provider exports in the activation evidence bundle; do not infer them from role names.
