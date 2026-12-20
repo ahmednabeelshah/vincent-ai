@@ -18,11 +18,10 @@ class Tests(unittest.TestCase):
                  expected_candidate_rows=1,expected_protected_rows=1)
         self.assertEqual(r["accepted_rows"],0)
     def test_near_without_contiguous13(self):
-        p="one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty"
-        q=p.replace("ten","altered")
-        # A longer pair keeps Jaccard >= .65 after one internal substitution.
-        p+=" twentyone twentytwo twentythree twentyfour twentyfive"
-        q+=" twentyone twentytwo twentythree twentyfour twentyfive"
+        # Twelve-token held-out phrase; changing its first word destroys the
+        # exact short-containment match but preserves seven of eight 5-grams.
+        p="one two three four five six seven eight nine ten eleven twelve"
+        q=p.replace("one","altered",1)
         r=screen([row(1,q)],[row(2,p)],expected_candidate_rows=1,expected_protected_rows=1)
         self.assertEqual(r["rejected_overlap_rows"],1)
     def test_no_partial_receipt(self):

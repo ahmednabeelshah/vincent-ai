@@ -563,5 +563,25 @@
       "total_bytes": 31734914777,
       "training_approved": false
     }
-  ]
+  ],
+  "canonical_upstream_followup": {
+    "run_id": 50658440735,
+    "job_id": 156315618135,
+    "receipt": {
+      "file_count": 5,
+      "historical_pin": null,
+      "incomplete_file_count": 0,
+      "kind": "datasets",
+      "license_declared": "apache-2.0",
+      "license_document_sha256": {},
+      "license_files": [],
+      "metadata_inventory_sha256": "0d483388684b7e51d3434472dfc1335b42b63b5e180dc423c106ded795ef94b6",
+      "observed_only": true,
+      "repo": "project-numina/NuminaMath-1.5",
+      "revision": "1b05109f9e5c1ad06c0663519502416c30b300f8",
+      "status": "METADATA_INVENTORY_COMPLETE",
+      "total_bytes": 531363205,
+      "training_approved": false
+    }
+  }
 }

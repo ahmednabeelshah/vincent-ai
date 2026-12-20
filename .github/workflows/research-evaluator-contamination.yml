@@ -18,9 +18,3 @@ jobs:
           persist-credentials: false
       - name: Synthetic evaluator coverage and leakage tests
         run: python -m unittest discover -s tests -p test_evaluator_contamination.py -v
-      - name: Canonical migrated NuminaMath upstream metadata only
-        run: |
-          timeout 30 python - <<'PY'
-          from vincent.neural_fusion.immutable_dataset_inventory import inspect, canonical
-          print("VINCENT_CANONICAL_UPSTREAM " + canonical(inspect("datasets","project-numina/NuminaMath-1.5",None)).decode())
-          PY
