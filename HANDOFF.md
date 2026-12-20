@@ -1054,3 +1054,8 @@ No native training was resumed. Mandatory conditions remain unsatisfied: verifie
 ## Durable Object free-plan compatibility clarification
 
 Workers Free permits only SQLite-backed Durable Objects. The existing VincentGpuJournal namespace's storage backend was not established, so do not assume it is Free-compatible or reuse it. The proposed new CAS authority must be a dedicated SQLite-backed DO class with a new namespace/binding. Free SQLite DO limits: 5 GB total account storage, 10 GB per object, and 8 MB combined key/value or SQL row size. See the exact manual actions and guardrails in docs/research_intelligence/ADMIN_ACTIONS_20261220.md.
+
+
+## GitHub Free signer fallback clarification
+
+A protected GitHub Actions signer environment is available on GitHub Free only in a public repository; private/internal repositories require Pro/Team/Enterprise for environment secrets and required-reviewer protections. The consolidated admin runbook now specifies a separate public authority repository with protected main, independent required reviewer, Prevent self-review, no bypass, environment-scoped provider key, and no secrets in PR/fork workflows. If public source is unacceptable or a protection control is unavailable, do not upgrade or bypass; keep signing unavailable.
