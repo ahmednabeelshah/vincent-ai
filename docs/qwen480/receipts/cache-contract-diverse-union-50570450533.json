@@ -1,0 +1,64 @@
+{
+  "schema": "qwen480-synthetic-diverse-expert-union-ci-v1",
+  "github_run_id": 50570450533,
+  "commit": "98a6621f3ca3b824c442eb5c640ef180ce04f0c4",
+  "branch": "research/qwen480-lossless-cache-20261220",
+  "execution": {
+    "runner": "GitHub-hosted ubuntu-24.04 standard CPU",
+    "cost_usd": 0,
+    "torch": "2.11.0+cpu",
+    "transformers": "4.57.1",
+    "hf_hub_offline": true,
+    "transformers_offline": true
+  },
+  "ci": {
+    "conclusion": "success",
+    "jobs": {
+      "contract": {
+        "conclusion": "success",
+        "tests_passed": 12
+      },
+      "parity": {
+        "conclusion": "success",
+        "pytest_passed": 67,
+        "subtests_passed": 7
+      }
+    }
+  },
+  "workload": {
+    "kind": "synthetic random tiny Qwen-MoE fixture",
+    "input_token_ids": [
+      4,
+      9,
+      27,
+      38,
+      13,
+      21,
+      32,
+      48
+    ],
+    "distinct_token_ids": true,
+    "real_qwen480_weights_read": false,
+    "full_model_forward": false,
+    "network_bytes_measured": false
+  },
+  "results": {
+    "attention_modes": [
+      "eager",
+      "sdpa"
+    ],
+    "exact_logits": true,
+    "exact_kv": true,
+    "prefix_kv_immutable": true,
+    "serial_logical_tensor_bytes": 1377792,
+    "block_logical_tensor_bytes": 234560,
+    "logical_tensor_bytes_saved": 1143232,
+    "logical_tensor_bytes_saved_percent": 82.98,
+    "serial_expert_tensor_reads": 144,
+    "block_expert_tensor_reads": 33,
+    "unique_layer_expert_pairs": 11,
+    "expert_tensor_reads_saved_percent": 77.08,
+    "invariant": "Each distinct selected (layer, expert) contributes exactly three reads (gate/up/down) in block mode."
+  },
+  "scope_note": "Synthetic tiny fixture only. Logical tensor requests are not HTTP transfer bytes, real Qwen480 routing distribution, full-model throughput, or measured acceptance rate."
+}

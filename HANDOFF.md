@@ -1,3 +1,13 @@
+# Qwen480 latest test update — 2026-12-20 IST
+
+Branch `research/qwen480-lossless-cache-20261220`; latest code commit `98a6621f3ca3b824c442eb5c640ef180ce04f0c4`.
+
+- Actions `50570450533`: SUCCESS. Contract: 12 tests. Parity: 67 pytest tests, 7 subtests.
+- Added an eight-distinct-token tiny-model test in eager and SDPA. Serial and block logits/KV are exact; prefix KV is unchanged. Serial used 144 expert tensor reads; block mode used 33 (11 distinct layer/expert pairs × gate/up/down). Logical tensor reads were 1,377,792 vs 234,560 (-82.98%).
+- This is synthetic logical-read evidence, not Qwen480 network bytes, actual expert routing distribution or latency. No real weights fetched.
+
+---
+
 # Qwen480 current execution handoff — 2026-12-20 IST
 
 ## Latest verified update

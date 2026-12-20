@@ -144,3 +144,7 @@ See [block decode experiment](../../docs/qwen480/BLOCK_DECODE.md). The standalon
 Commit `6ad1805d7d4f17c511d60f3ad6033e635ba40cf3` added an acceptance-driven `AdaptiveBlockSizer` to the synthetic speculative verifier. It grows after a fully accepted block, shrinks to the first unaccepted proposal after rejection, does not tune on EOS, and caps at seven guesses plus one pending input. It is not wired into the 480B streaming stage runner.
 
 Exact CI: [50570014483](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50570014483), SUCCESS; 12 range-cache contract tests and 64 pytest tests / 7 subtests. All input block sizes 1–8 matched serial logits and KV in eager and SDPA. Synthetic logical tensor-read reduction was 39.26%–82.08% for input blocks 2–8; this is not a network-byte or real-model speed claim. The machine-readable receipt is `docs/qwen480/receipts/cache-contract-adaptive-50570014483.json`.
+
+## Diverse-token expert-union regression (2026-12-20)
+
+The follow-up distinct-token tiny-model test at commit `98a6621f3ca3b824c442eb5c640ef180ce04f0c4` passed in Actions `50570450533`: 12 contract tests, 67 pytest tests, 7 subtests. Eager and SDPA logits/KV were exact for eight distinct input IDs. Serial ran 144 expert tensor reads versus 33 block-union reads (11 distinct layer/expert pairs, three tensors each); logical reads fell 82.98%. Synthetic only; not a real Qwen480 transfer or throughput measurement. Receipt: `docs/qwen480/receipts/cache-contract-diverse-union-50570450533.json`.

@@ -65,3 +65,7 @@ Per-token cost is dominated by bytes moved, not by compute, so layer-pipeline sh
 - Adaptive/speculative block regression run 50570014483 passed: 12 cache contracts and 64 pytest tests / 7 subtests. It exercises synthetic tiny-model eager/SDPA only. Block sizes 1–8 reduced *logical tensor reads* by 0%–82.08% with exact logits/KV. No 480B weights or HTTP reads were involved. See `BLOCK_DECODE.md` and the JSON receipt.
 - Cross-run re-check of the two layer-31 receipts confirms all 33 used weight digests, router logits, selected experts and K-cache hashes match, while V-cache and output hashes differ. Inputs have the same deterministic seeds in source but receipts omit hidden-input and V-projection digests; cause remains unproven. No rerun is authorized or needed to repeat the known discrepancy.
 - The original 617,426,443 native semantic coefficients, native checkpoints and architecture are unchanged. Qwen480 remains isolated from native research and production; no full-model speed or controller admission claim is made.
+
+## Supplemental synthetic expert-union verification — 2026-12-20
+
+Commit `98a6621f3ca3b824c442eb5c640ef180ce04f0c4`, Actions `50570450533`: SUCCESS, 12 cache contracts and 67 pytest / 7 subtests. A diverse eight-token tiny fixture verified exact eager/SDPA logits and KV; the union loaded each selected layer/expert gate/up/down triplet once. Logical reads 1,377,792 -> 234,560 and expert-tensor reads 144 -> 33. This does not measure network bytes, real Qwen480 routing or full-model speed; see `BLOCK_DECODE.md` and the JSON receipt.

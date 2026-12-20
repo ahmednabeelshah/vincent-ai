@@ -35,3 +35,11 @@ GitHub Actions [50570014483](https://github.com/ahmednabeelshah/vincent-ai/actio
 These are logical tensor reads from a synthetic tiny-model `CountingStore`; they are not HTTP network bytes, measured proposal acceptance, 480B model speed or end-to-end throughput. The all-oracle proposal path is a correctness fixture, not a measured predictor. The machine-readable receipt is `docs/qwen480/receipts/cache-contract-adaptive-50570014483.json`.
 
 The existing streamer's worker pool, coalesced HTTP ranges and next-layer/next-expert prefetch remain intact. The speculative prototype still performs sequential one-token-shaped arithmetic, reads the exact selected expert union once per block, preserves ascending expert accumulation and does not use batched GEMM. No original Qwen stage runner was changed.
+
+## Distinct-token expert-union regression — 2026-12-20
+
+The follow-up distinct-token regression avoids the repeated-ID pattern used in the all-block-size sweep. Eight distinct IDs `[4, 9, 27, 38, 13, 21, 32, 48]` are sent through the same synthetic tiny Qwen-MoE fixture. For both eager and SDPA, block decoding matches serial logits and KV exactly and leaves caller-owned prefix KV unchanged.
+
+GitHub Actions [50570450533](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50570450533) — SUCCESS at commit `98a6621f3ca3b824c442eb5c640ef180ce04f0c4`: contract job 12 tests; parity 67 pytest tests and 7 subtests. In the diverse-token fixture, serial evaluation made 144 expert-tensor reads; block mode made 33, corresponding to 11 distinct `(layer, expert)` pairs and exactly three gate/up/down tensors per pair. Logical tensor reads were 1,377,792 serial versus 234,560 block (82.98% reduction). No HTTP traffic or model weights were fetched. The machine-readable receipt is `docs/qwen480/receipts/cache-contract-diverse-union-50570450533.json`.
+
+This verifies the union implementation on a varied tiny synthetic route; it does not establish the expert-union distribution or transfer savings of the 480B model. Preserve the distinction.
