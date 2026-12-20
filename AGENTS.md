@@ -500,3 +500,8 @@ Read the current `AGENTS.md` and `HANDOFF.md`; verify the current branch head; r
 
 - Public-source preliminary review packet for NVIDIA OpenCodeReasoning is in `docs/research_intelligence/V31_EXTERNAL_REVIEW_INTAKE.md` and its JSON companion. It proposes one shard for rights/provenance review only, records the observed publisher pointer and source/license references, keeps immutable-data and signature fields null, and describes the six distinct role-bound deliverables. No registry entry changed; the candidate remains quarantined.
 - Owner reported no independent reviewers/custodian/evaluator currently available and requested evidence and instructions. Connected V2 reports zero approved plans; no administrative enrollment or plan-registration tool exposed. No training, evaluation, checkpoint write, restore or compute submitted. The previous 80-test exact engineering receipt remains the reference; no code changes or duplicate CI required.
+
+
+## Owner-directed exploratory V3.1 policy — 2026-12-20
+
+Owner explicitly simplified the project-specific six-person process for personal experimental research and authorized one bounded CPU-only pilot (original tasks, 16 in-memory LM-head steps, no checkpoint writes or promotion) conditional on exact CI and provider PREPARE READY. This is distinct from formal A0-A4 independent acceptance, which remains unchanged. See `docs/research_intelligence/V31_OWNER_EXPLORATORY.md`. External datasets stay quarantined, historical experiments remain intact, and no provider/ACL or release controls are relaxed. No actual native result yet.
