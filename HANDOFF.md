@@ -1,3 +1,39 @@
+
+## Vincent Qwen Studio autonomous coding MVP — 2026-12-20
+
+**Branch:** feature/vincent-qwen-studio-20261220  
+**Pre-work verified HEAD:** 244ece76f94ff335820e32a5778d512e360ac8ce  
+**Pre-work CI:** run 50585396791 — success (17 tests, Next.js production build and Wrangler dry-run).
+
+### Implementation scope
+
+The isolated Studio now contains a coding executor and a GitHub Actions worker contract in addition to the existing Qwen/Drive/security foundation:
+- Authenticated Studio task submission, task list/detail, polling, pause/resume/cancel, progress events, diffs, test receipts and explicit branch publication approval.
+- Durable Object idempotent queue, serialized task leases, heartbeats, attempt limits, progress history, checkpoint persistence, cancellation and awaiting_approval gate.
+- Qwen-only model call through the controller endpoint; provider calls require both ALLOW_INFERENCE=true and QWEN_ACCOUNT_ZERO_COST_CONFIRMED=true and a provider response with exact model identity and numeric cost 0.
+- Bounded edit manifest: safe relative paths, no symlinks/protected deployment/credential/CI/lockfile paths, maximum 24 files, 128 KiB per file, 256 KiB source context and 512 KiB edit/diff/checkpoint total.
+- Only allowlisted test commands. The worker creates a disposable test copy without .git, CI workflow files, environment/credential/key paths or symlinks, runs commands as nobody with a minimal environment, discards that copy and reapplies only the validated edit manifest. It runs at most two Qwen repairs.
+- If a worker restarts, it may restore a validated checkpoint only when repository, base branch, pinned base SHA and task branch still match, and it reruns tests before approval.
+- A one-use HMAC approval binds owner/task/repository/branch/base SHA/checkpoint hash. Publishing rechecks task ownership, public repository visibility, passing test receipt, unchanged base SHA and absence of the target branch; the only GitHub write is a commit and new studio/<task-id> branch. No merge or PR merge is exposed.
+
+### Activation blockers — intentionally not bypassed
+
+- Dedicated Supabase project does not exist; the existing Rupaiyya project must not be reused. The migration is prepared only and has not been applied.
+- Cloudflare Worker/Durable Object deployment and free-plan pricing/limits have not been independently verified; no deployment was attempted.
+- Missing Worker bindings/config: STUDIO_STATE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, ALLOWED_REPOSITORIES, ALLOWED_ORIGIN.
+- Missing Worker secrets: STUDIO_CONTROLLER_SECRET, APPROVAL_HMAC_SECRET, GITHUB_WRITE_TOKEN, GITHUB_DISPATCH_TOKEN; these have not been created or exposed.
+- The worker workflow file is branch-only. GitHub workflow dispatch requires the workflow to exist on the default branch. No main commit was made. Once separately registered, workflow checkout is pinned to this feature branch.
+- Missing Actions secret/variable: STUDIO_CONTROLLER_SECRET and VINCENT_STUDIO_API_URL.
+- Qwen account-level zero-cost pricing/limits have not been verified; no OpenRouter request/live model response was made and inference remains disabled.
+- Google Drive OAuth/encryption/folder configuration is absent and the integration remains inactive.
+- No live task was dispatched, no public target repo was cloned/tested, no real approval token or GitHub write was executed, and no deployment was performed.
+
+### Resume and verification
+
+Read AGENTS.md, vincent-qwen-studio/README.md, SECURITY.md and INTEGRATIONS.md before continuing. The CI acceptance job performs npm ci --ignore-scripts, blocking production and full-tree high/critical npm audit, source syntax checks, npm test, npm run build and Wrangler dry-run. It does not deploy. Package-lock bootstrap must be committed after CI generates it, then CI must consume the committed lockfile without regenerating it.
+
+No branch push/CI result after the pre-work baseline is recorded in this section yet. Record actual final commit SHA and run IDs after they exist. Never label the system production-ready until a real authorized Qwen coding loop, isolated test receipt, checkpoint resume and separately approved GitHub branch publication have been exercised.
+
 ## Owner directive — initial phase bounded cycles (2026-12-19 IST)
 
 Supersedes only the prior removal of the public research-cycle time boundary: external cron owner-set to 15 minutes; public research target 10–12 minutes (11-minute cooperative research deadline), 15-minute GitHub cycle job timeout including setup and finalization. Save each completed trial, preserve optimizer/checkpoint continuity, serialize runs, defer longer research. No daily experiment or native attempt cap reinstated. Native Databricks execution unchanged. Runtime verification pending.

@@ -22,6 +22,49 @@ const json = (body, status = 200, origin) => {
   return new Response(JSON.stringify(body),{status,headers});
 };
 
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function dispatchCodingWorker(taskId, env) {
+  if (!env.GITHUB_DISPATCH_TOKEN || env.STUDIO_WORKER_DISPATCH_REF !== "main") return "not_configured";
+  const response = await fetch("https://api.github.com/repos/ahmednabeelshah/vincent-ai/actions/workflows/vincent-qwen-studio-worker.yml/dispatches", {
+    method: "POST",
+    headers: {
+      authorization: "Bearer " + env.GITHUB_DISPATCH_TOKEN,
+      accept: "application/vnd.github+json",
+      "x-github-api-version": "2022-11-28",
+      "user-agent": "Vincent-Qwen-Studio",
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({ ref: "main", inputs: { task_id: taskId } }),
+    signal: AbortSignal.timeout(10000)
+  });
+  if (response.status === 204) return "dispatched";
+  if (response.status === 404) return "workflow_not_registered_on_default_branch";
+  if (response.status === 401 || response.status === 403) return "dispatch_permission_missing";
+  return "dispatch_deferred";
+}
+
+async function githubApi(url, token, method = "GET", body = undefined) {
+  const response = await fetch(url, {
+    method,
+    headers: {
+      authorization: "Bearer " + token,
+      accept: "application/vnd.github+json",
+      "x-github-api-version": "2022-11-28",
+      "user-agent": "Vincent-Qwen-Studio",
+      ...(body === undefined ? {} : { "content-type": "application/json" })
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(12000)
+  });
+  let data = null;
+  try { data = await response.json(); } catch { /* ignore non-JSON error bodies */ }
+  return { ok: response.ok, status: response.status, data };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -45,10 +88,10 @@ export default {
       return json({ providers: QWEN_MODELS.map(({ id, provider, enabled, reason }) => ({ id, provider, enabled, reason: reason ?? null })) }, 200, origin);
     }
     if (url.pathname.startsWith("/internal/tasks/") && request.method === "POST") {
-      if (!await secretEquals(request.headers.get("authorization")?.replace(/^Bearer\\s+/i,""),env.STUDIO_CONTROLLER_SECRET)) return json({error:"CONTROLLER_UNAUTHORIZED"},401,origin);
+      if (!await secretEquals(request.headers.get("authorization")?.replace(/^Bearer\s+/i,""),env.STUDIO_CONTROLLER_SECRET)) return json({error:"CONTROLLER_UNAUTHORIZED"},401,origin);
       if (!env.STUDIO_STATE) return json({error:"DURABLE_TASK_STORE_NOT_CONFIGURED"},503,origin);
       const route = url.pathname.slice("/internal/tasks/".length);
-      const allowed = new Set(["lease","heartbeat","complete"]);
+      const allowed = new Set(["lease","heartbeat","complete","progress","checkpoint","get"]);
       if (!allowed.has(route)) return json({error:"NOT_FOUND"},404,origin);
       let input;
       try { input = await request.json(); } catch { return json({error:"INVALID_JSON"},400,origin); }
@@ -56,6 +99,60 @@ export default {
       const response = await stub.fetch("https://state/tasks/"+route,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(input)});
       return new Response(response.body,{status:response.status,headers:{"content-type":"application/json","cache-control":"no-store"}});
     }
+    if (url.pathname === "/internal/inference" && request.method === "POST") {
+      const controllerSecret = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+      if (!await secretEquals(controllerSecret, env.STUDIO_CONTROLLER_SECRET)) return json({ error: "CONTROLLER_UNAUTHORIZED" }, 401, origin);
+      if (env.ALLOW_INFERENCE !== "true" || env.QWEN_ACCOUNT_ZERO_COST_CONFIRMED !== "true") return json({ error: "ZERO_COST_ACCOUNT_GATE_CLOSED" }, 503, origin);
+      if (!env.OPENROUTER_API_KEY || !env.STUDIO_STATE) return json({ error: "QWEN_PROVIDER_NOT_CONFIGURED" }, 503, origin);
+      let raw;
+      try { raw = await request.text(); } catch { return json({ error: "INVALID_BODY" }, 400, origin); }
+      if (new TextEncoder().encode(raw).byteLength > 600 * 1024) return json({ error: "INFERENCE_REQUEST_TOO_LARGE" }, 413, origin);
+      let input;
+      try { input = JSON.parse(raw); } catch { return json({ error: "INVALID_JSON" }, 400, origin); }
+      if (typeof input.taskId !== "string" || typeof input.ownerId !== "string" || typeof input.leaseToken !== "string" ||
+          !Array.isArray(input.messages) || input.messages.length < 1 || input.messages.length > 40) return json({ error: "INFERENCE_REQUEST_INVALID" }, 400, origin);
+      const stub = env.STUDIO_STATE.get(env.STUDIO_STATE.idFromName("studio-task-queue"));
+      const taskResponse = await stub.fetch("https://state/tasks/get", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ taskId: input.taskId }) });
+      if (!taskResponse.ok) return json({ error: "TASK_NOT_FOUND" }, 404, origin);
+      const { task } = await taskResponse.json();
+      if (task.ownerId !== input.ownerId || task.status !== "running" || task.leaseToken !== input.leaseToken || task.leaseExpiresAt <= Date.now()) return json({ error: "LEASE_INVALID" }, 409, origin);
+      let model;
+      try { model = selectQwenModel(task.modelId); } catch { return json({ error: "MODEL_NOT_ALLOWLISTED_OR_DISABLED" }, 400, origin); }
+      if (input.messages.some(item => !item || !["system", "user", "assistant"].includes(item.role) || typeof item.content !== "string")) return json({ error: "INFERENCE_MESSAGE_INVALID" }, 400, origin);
+      const messages = input.messages.map(item => ({ role: item.role, content: item.content }));
+      const messageBytes = messages.reduce((sum, item) => sum + new TextEncoder().encode(item.content).byteLength, 0);
+      if (messageBytes > 512 * 1024) return json({ error: "INFERENCE_MESSAGE_TOO_LARGE" }, 413, origin);
+      const requestId = crypto.randomUUID();
+      const reservationResponse = await stub.fetch("https://state/quota/reserve", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ requestId, ownerId: task.ownerId, modelId: model.id })
+      });
+      const reservation = await reservationResponse.json();
+      if (!reservationResponse.ok) return json(reservation, reservationResponse.status, origin);
+      let upstream;
+      try {
+        upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: { authorization: "Bearer " + env.OPENROUTER_API_KEY, "content-type": "application/json", "http-referer": "https://vincent-qwen-studio.invalid", "x-title": "Vincent Qwen Coding Studio" },
+          body: JSON.stringify({ model: model.id, messages, stream: false, max_tokens: Math.min(Math.max(Number(input.max_tokens) || 2048, 1), 4096), usage: { include: true } }),
+          signal: AbortSignal.timeout(90000)
+        });
+      } catch {
+        return json({ error: "QWEN_PROVIDER_UNAVAILABLE", quota_consumed: true }, 502, origin);
+      }
+      if (!upstream.ok) return json({ error: "QWEN_PROVIDER_ERROR", provider_status: upstream.status, quota_consumed: true }, 502, origin);
+      let payload;
+      try { payload = await upstream.json(); } catch { return json({ error: "QWEN_RESPONSE_INVALID", quota_consumed: true }, 502, origin); }
+      try { assertZeroCostQwenResponse(payload, model.id); }
+      catch (error) { return json({ error: error.message, inference_rejected: true, quota_consumed: true }, 502, origin); }
+      const settled = await stub.fetch("https://state/quota/settle", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ requestId, costUsd: 0, promptTokens: payload.usage?.prompt_tokens, completionTokens: payload.usage?.completion_tokens, providerRequestId: payload.id })
+      });
+      if (!settled.ok) return json({ error: "QUOTA_SETTLEMENT_FAILED", inference_rejected: true }, 502, origin);
+      return json({ model: payload.model, content: payload.choices?.[0]?.message?.content ?? "", usage: payload.usage, cost_usd: 0, quota_remaining: reservation.remainingDaily }, 200, origin);
+    }
+
     if (url.pathname === "/api/tasks/control" && request.method === "POST") {
       const auth = await authenticateSupabaseRequest(request,env);
       if (!auth.ok) return json({error:auth.error},auth.status,origin);
@@ -194,9 +291,124 @@ export default {
       if (typeof input.repository !== "string" || !allowedRepos.includes(input.repository)) return json({ error: "REPOSITORY_NOT_ALLOWLISTED" }, 403, origin);
       const id = env.STUDIO_STATE.idFromName("studio-task-queue");
       const stub = env.STUDIO_STATE.get(id);
-      const response = await stub.fetch("https://state/tasks/create", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ownerId: auth.user.id, prompt: input.prompt, modelId: model.id, repository: input.repository }) });
-      return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store", ...(origin ? { "access-control-allow-origin": origin } : {}) } });
+      const response = await stub.fetch("https://state/tasks/create", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ownerId: auth.user.id, prompt: input.prompt, modelId: model.id, repository: input.repository, baseBranch: input.baseBranch, idempotencyKey: input.idempotencyKey }) });
+      const created = await response.json();
+      if (!response.ok) return json(created, response.status, origin);
+      let workerDispatch = "not_configured";
+      if (created.task?.id) {
+        try { workerDispatch = await dispatchCodingWorker(created.task.id, env); }
+        catch { workerDispatch = "dispatch_deferred"; }
+      }
+      return json({ ...created, workerDispatch }, response.status, origin);
     }
+    if (request.method === "GET" && url.pathname.startsWith("/api/tasks/")) {
+      const auth = await authenticateSupabaseRequest(request, env);
+      if (!auth.ok) return json({ error: auth.error }, auth.status, origin);
+      if (!env.STUDIO_STATE) return json({ error: "DURABLE_TASK_STORE_NOT_CONFIGURED" }, 503, origin);
+      const taskId = decodeURIComponent(url.pathname.slice("/api/tasks/".length));
+      if (!/^[a-f0-9-]{36}$/i.test(taskId)) return json({ error: "TASK_NOT_FOUND" }, 404, origin);
+      const stub = env.STUDIO_STATE.get(env.STUDIO_STATE.idFromName("studio-task-queue"));
+      const response = await stub.fetch("https://state/tasks/get", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ taskId, ownerId: auth.user.id }) });
+      if (!response.ok) return json({ error: "TASK_NOT_FOUND" }, 404, origin);
+      const data = await response.json();
+      const safeTask = { ...data.task };
+      delete safeTask.ownerId;
+      delete safeTask.leaseToken;
+      delete safeTask.leaseExpiresAt;
+      return json({ task: safeTask, events: data.events || [], checkpoint: data.checkpoint || null }, 200, origin);
+    }
+
+    if (url.pathname.startsWith("/api/tasks/") && url.pathname.endsWith("/approve") && request.method === "POST") {
+      const auth = await authenticateSupabaseRequest(request, env);
+      if (!auth.ok) return json({ error: auth.error }, auth.status, origin);
+      if (!env.STUDIO_STATE || !env.APPROVAL_HMAC_SECRET) return json({ error: "APPROVALS_NOT_CONFIGURED" }, 503, origin);
+      const taskId = url.pathname.slice("/api/tasks/".length, -"/approve".length);
+      if (!/^[a-f0-9-]{36}$/i.test(taskId)) return json({ error: "TASK_NOT_FOUND" }, 404, origin);
+      const stub = env.STUDIO_STATE.get(env.STUDIO_STATE.idFromName("studio-task-queue"));
+      const taskResponse = await stub.fetch("https://state/tasks/get", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ taskId, ownerId: auth.user.id }) });
+      if (!taskResponse.ok) return json({ error: "TASK_NOT_FOUND" }, 404, origin);
+      const { task, checkpoint } = await taskResponse.json();
+      if (task.status !== "awaiting_approval" || !checkpoint) return json({ error: "TASK_NOT_AWAITING_APPROVAL" }, 409, origin);
+      if (checkpoint.verification?.status !== "passed" || checkpoint.verification?.passed !== true) return json({ error: "TESTS_MUST_PASS_BEFORE_APPROVAL" }, 409, origin);
+      const allowedRepos = (env.ALLOWED_REPOSITORIES || "").split(",").map(x => x.trim()).filter(Boolean);
+      if (!allowedRepos.includes(task.repository)) return json({ error: "REPOSITORY_NOT_ALLOWLISTED" }, 403, origin);
+      const branchName = "studio/" + task.id.toLowerCase();
+      if (checkpoint.repository !== task.repository || checkpoint.branchName !== branchName ||
+          typeof checkpoint.baseSha !== "string" || !/^[a-f0-9]{40}$/i.test(checkpoint.baseSha)) return json({ error: "CHECKPOINT_INVALID" }, 409, origin);
+      const checkpointSha256 = await sha256Hex(JSON.stringify(checkpoint));
+      const expiresAt = Date.now() + 5 * 60 * 1000;
+      const nonce = crypto.randomUUID();
+      const approvalToken = await issueApprovalToken(env.APPROVAL_HMAC_SECRET, {
+        userId: auth.user.id, taskId: task.id, repository: task.repository, operation: "publish_task",
+        branchName, baseSha: checkpoint.baseSha, checkpointSha256, nonce, expiresAt
+      });
+      return json({
+        approved: true,
+        approvalToken,
+        expiresAt,
+        branchName,
+        checkpointSha256,
+        verification: checkpoint.verification || { status: "unknown", passed: false },
+        warning: "This one-use token authorizes one commit to the isolated studio/<task-id> branch. It cannot merge or modify the base branch."
+      }, 200, origin);
+    }
+
+    if (url.pathname === "/api/github/publish-task" && request.method === "POST") {
+      const auth = await authenticateSupabaseRequest(request, env);
+      if (!auth.ok) return json({ error: auth.error }, auth.status, origin);
+      if (!env.STUDIO_STATE || !env.APPROVAL_HMAC_SECRET || !env.GITHUB_WRITE_TOKEN) return json({ error: "GITHUB_WRITE_NOT_CONFIGURED" }, 503, origin);
+      let input;
+      try { input = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400, origin); }
+      let claims;
+      try { claims = await verifyApprovalToken(env.APPROVAL_HMAC_SECRET, input.approvalToken); }
+      catch (error) { return json({ error: error.message }, 403, origin); }
+      if (claims.userId !== auth.user.id || claims.operation !== "publish_task" || typeof claims.taskId !== "string") return json({ error: "APPROVAL_SCOPE_MISMATCH" }, 403, origin);
+      const allowedRepos = (env.ALLOWED_REPOSITORIES || "").split(",").map(x => x.trim()).filter(Boolean);
+      if (!allowedRepos.includes(claims.repository) || !/^studio\/[a-f0-9-]{36}$/i.test(claims.branchName || "")) return json({ error: "APPROVAL_SCOPE_MISMATCH" }, 403, origin);
+      const stub = env.STUDIO_STATE.get(env.STUDIO_STATE.idFromName("studio-task-queue"));
+      const taskResponse = await stub.fetch("https://state/tasks/get", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ taskId: claims.taskId, ownerId: auth.user.id }) });
+      if (!taskResponse.ok) return json({ error: "TASK_NOT_FOUND" }, 404, origin);
+      const { task, checkpoint } = await taskResponse.json();
+      if (task.status !== "awaiting_approval" || task.repository !== claims.repository || !checkpoint) return json({ error: "TASK_NOT_AWAITING_APPROVAL" }, 409, origin);
+      const actualHash = await sha256Hex(JSON.stringify(checkpoint));
+      if (actualHash !== claims.checkpointSha256 || checkpoint.baseSha !== claims.baseSha || checkpoint.branchName !== claims.branchName ||
+          checkpoint.verification?.status !== "passed" || checkpoint.verification?.passed !== true) return json({ error: "APPROVAL_CHECKPOINT_MISMATCH" }, 409, origin);
+      const [owner, name] = claims.repository.split("/");
+      const api = "https://api.github.com/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(name);
+      const repoInfo = await githubApi(api, env.GITHUB_WRITE_TOKEN);
+      if (!repoInfo.ok) return json({ error: "GITHUB_REPOSITORY_LOOKUP_FAILED", provider_status: repoInfo.status }, 502, origin);
+      if (repoInfo.data.private || repoInfo.data.archived || repoInfo.data.visibility !== "public") return json({ error: "REPOSITORY_NOT_ELIGIBLE_FOR_PUBLIC_RUNNER" }, 403, origin);
+      const refPath = claims.baseBranch || checkpoint.baseBranch || task.baseBranch || "main";
+      const refUrl = api + "/git/ref/heads/" + refPath.split("/").map(encodeURIComponent).join("/");
+      const baseRef = await githubApi(refUrl, env.GITHUB_WRITE_TOKEN);
+      if (!baseRef.ok || baseRef.data.object?.sha !== claims.baseSha) return json({ error: "BASE_BRANCH_MOVED_REAPPROVAL_REQUIRED", provider_status: baseRef.status }, 409, origin);
+      const branchRefUrl = api + "/git/ref/heads/" + claims.branchName.split("/").map(encodeURIComponent).join("/");
+      const existingBranch = await githubApi(branchRefUrl, env.GITHUB_WRITE_TOKEN);
+      if (existingBranch.ok) return json({ error: "TASK_BRANCH_ALREADY_EXISTS", branchName: claims.branchName }, 409, origin);
+      if (existingBranch.status !== 404) return json({ error: "GITHUB_BRANCH_LOOKUP_FAILED", provider_status: existingBranch.status }, 502, origin);
+      const baseCommit = await githubApi(api + "/git/commits/" + claims.baseSha, env.GITHUB_WRITE_TOKEN);
+      if (!baseCommit.ok || !baseCommit.data.tree?.sha) return json({ error: "GITHUB_BASE_COMMIT_LOOKUP_FAILED", provider_status: baseCommit.status }, 502, origin);
+      const consumed = await stub.fetch("https://state/approvals/consume", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nonce: claims.nonce, expiresAt: claims.expiresAt }) });
+      if (!consumed.ok) return json({ error: "APPROVAL_ALREADY_USED" }, 409, origin);
+      const tree = checkpoint.edits.map(edit => edit.operation === "delete"
+        ? { path: edit.path, mode: "100644", type: "blob", sha: null }
+        : { path: edit.path, mode: "100644", type: "blob", content: edit.content });
+      const createdTree = await githubApi(api + "/git/trees", env.GITHUB_WRITE_TOKEN, "POST", { base_tree: baseCommit.data.tree.sha, tree });
+      if (!createdTree.ok || !createdTree.data.sha) return json({ error: "GITHUB_TREE_CREATE_FAILED", provider_status: createdTree.status }, 502, origin);
+      const commitMessage = ("Vincent Studio: " + task.id + " — " + String(checkpoint.summary || "Approved coding task")).slice(0, 180);
+      const commit = await githubApi(api + "/git/commits", env.GITHUB_WRITE_TOKEN, "POST", {
+        message: commitMessage,
+        tree: createdTree.data.sha,
+        parents: [claims.baseSha]
+      });
+      if (!commit.ok || !commit.data.sha) return json({ error: "GITHUB_COMMIT_CREATE_FAILED", provider_status: commit.status }, 502, origin);
+      const createdRef = await githubApi(api + "/git/refs", env.GITHUB_WRITE_TOKEN, "POST", { ref: "refs/heads/" + claims.branchName, sha: commit.data.sha });
+      if (!createdRef.ok) return json({ error: "GITHUB_BRANCH_PUBLISH_FAILED", provider_status: createdRef.status, commitSha: commit.data.sha }, 502, origin);
+      const recorded = await stub.fetch("https://state/tasks/published", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ taskId: task.id, ownerId: auth.user.id, branchName: claims.branchName, commitSha: commit.data.sha }) });
+      if (!recorded.ok) return json({ error: "TASK_RESULT_RECORD_FAILED", branchName: claims.branchName, commitSha: commit.data.sha }, 502, origin);
+      return json({ published: true, merged: false, repository: claims.repository, branchName: claims.branchName, commitSha: commit.data.sha, url: "https://github.com/" + claims.repository + "/tree/" + claims.branchName }, 201, origin);
+    }
+
     if (url.pathname === "/api/tasks" && request.method === "GET") {
       const auth = await authenticateSupabaseRequest(request, env);
       if (!auth.ok) return json({ error: auth.error }, auth.status, origin);
@@ -204,10 +416,19 @@ export default {
       const id = env.STUDIO_STATE.idFromName("studio-task-queue");
       const stub = env.STUDIO_STATE.get(id);
       const response = await stub.fetch("https://state/tasks/list", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ownerId: auth.user.id }) });
-      return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": origin } });
+      const data = await response.json();
+      const tasks = (data.tasks || []).map(task => {
+        const safeTask = { ...task };
+        delete safeTask.ownerId;
+        delete safeTask.leaseToken;
+        delete safeTask.leaseExpiresAt;
+        return safeTask;
+      });
+      return json({ tasks }, response.status, origin);
     }
     if (request.method !== "POST" || url.pathname !== "/api/chat") return json({ error: "NOT_FOUND" }, 404, origin);
     if (env.ALLOW_INFERENCE !== "true") return json({ error: "INFERENCE_DISABLED" }, 503, origin);
+    if (env.QWEN_ACCOUNT_ZERO_COST_CONFIRMED !== "true") return json({ error: "ZERO_COST_ACCOUNT_GATE_CLOSED" }, 503, origin);
     if (!env.OPENROUTER_API_KEY) return json({ error: "PROVIDER_NOT_CONFIGURED" }, 503, origin);
     let input;
     let raw;

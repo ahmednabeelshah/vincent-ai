@@ -16,14 +16,23 @@ create table if not exists public.studio_tasks (
   project_id uuid not null references public.studio_projects(id) on delete cascade,
   prompt text not null,
   model_id text not null check (model_id in ('qwen/qwen3-coder:free', 'qwen/qwen3-coder-480b-a35b-instruct:free')),
-  status text not null default 'queued' check (status in ('queued','running','paused','cancelled','succeeded','failed')),
+  status text not null default 'queued' check (status in ('queued','running','paused','cancelled','succeeded','failed','awaiting_approval')),
+  stage text not null default 'queued',
+  progress integer not null default 0 check (progress between 0 and 100),
+  base_sha char(40),
   branch_name text,
+  commit_sha char(40),
+  approval_status text not null default 'not_required' check (approval_status in ('not_required','pending','published','rejected')),
+  idempotency_key text,
+  result_summary text,
+  result jsonb,
   lease_token_hash text,
   lease_expires_at timestamptz,
   attempt_count integer not null default 0 check (attempt_count >= 0),
   last_error_code text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  unique (owner_id, idempotency_key)
 );
 
 create table if not exists public.studio_task_events (
@@ -68,3 +77,5 @@ create policy "owner reads own provider usage" on public.studio_provider_usage
 
 -- Event and usage writes should be performed by a trusted server-side service role,
 -- never by the browser. Do not expose the service-role key to clients.
+-- Durable task execution/checkpoints are currently held in the isolated Worker DO;
+-- this schema is a prepared Supabase audit/storage contract, not an activated backend.

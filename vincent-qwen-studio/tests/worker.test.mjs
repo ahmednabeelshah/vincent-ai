@@ -45,3 +45,36 @@ test("task and Drive operations require a Supabase bearer session", async () => 
   assert.equal(drive.status,401);
   assert.equal((await drive.json()).error,"AUTH_REQUIRED");
 });
+
+
+test("internal task controller rejects requests without its controller secret", async () => {
+  const denied = await worker.fetch(new Request("https://studio.test/internal/tasks/lease", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({})
+  }), { STUDIO_CONTROLLER_SECRET: "controller-secret-that-is-long-enough-for-this-test" });
+  assert.equal(denied.status, 401);
+  assert.equal((await denied.json()).error, "CONTROLLER_UNAUTHORIZED");
+});
+
+test("Qwen task inference remains blocked until both inference and account-level zero-cost gates are set", async () => {
+  const controller = "controller-secret-that-is-long-enough-for-this-test";
+  const body = JSON.stringify({
+    taskId: "00000000-0000-4000-8000-000000000001",
+    ownerId: "00000000-0000-4000-8000-000000000002",
+    leaseToken: "lease-token",
+    messages: [{ role: "user", content: "Create a safe code change." }]
+  });
+  const request = () => new Request("https://studio.test/internal/inference", {
+    method: "POST",
+    headers: { authorization: "Bearer " + controller, "content-type": "application/json" },
+    body
+  });
+  const missingInference = await worker.fetch(request(), { STUDIO_CONTROLLER_SECRET: controller });
+  assert.equal(missingInference.status, 503);
+  assert.equal((await missingInference.json()).error, "ZERO_COST_ACCOUNT_GATE_CLOSED");
+  const missingAccountProof = await worker.fetch(request(), {
+    STUDIO_CONTROLLER_SECRET: controller,
+    ALLOW_INFERENCE: "true"
+  });
+  assert.equal(missingAccountProof.status, 503);
+  assert.equal((await missingAccountProof.json()).error, "ZERO_COST_ACCOUNT_GATE_CLOSED");
+});

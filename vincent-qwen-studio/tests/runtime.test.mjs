@@ -91,7 +91,7 @@ test("durable task leases support heartbeat, completion and safe requeue", async
   assert.equal(badHeartbeat.status,409);
   const heartbeat = await post(object,"/tasks/heartbeat",{taskId:task.id,leaseToken:lease.leaseToken,leaseMs:60000});
   assert.equal(heartbeat.status,200);
-  const completed = await post(object,"/tasks/complete",{taskId:task.id,leaseToken:lease.leaseToken,status:"succeeded",resultSummary:"Tests passed"});
+  const completed = await post(object,"/tasks/complete",{taskId:task.id,ownerId:"worker-owner",leaseToken:lease.leaseToken,status:"succeeded",resultSummary:"Tests passed"});
   assert.equal((await completed.json()).task.status,"succeeded");
   const empty = await post(object,"/tasks/lease",{});
   assert.equal((await empty.json()).leased,null);

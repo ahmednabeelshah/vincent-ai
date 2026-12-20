@@ -2,9 +2,9 @@ name: Vincent Qwen Studio CI
 on:
   push:
     branches: [feature/vincent-qwen-studio-20261220]
-    paths: ['vincent-qwen-studio/**', '.github/workflows/vincent-qwen-studio-ci.yml']
+    paths: ['vincent-qwen-studio/**', '.github/workflows/vincent-qwen-studio-ci.yml', '.github/workflows/vincent-qwen-studio-worker.yml']
   pull_request:
-    paths: ['vincent-qwen-studio/**', '.github/workflows/vincent-qwen-studio-ci.yml']
+    paths: ['vincent-qwen-studio/**', '.github/workflows/vincent-qwen-studio-ci.yml', '.github/workflows/vincent-qwen-studio-worker.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   contracts:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     defaults:
       run:
         working-directory: vincent-qwen-studio
@@ -27,6 +27,12 @@ jobs:
         run: |
           npm install --package-lock-only --ignore-scripts
           npm ci --ignore-scripts
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/worker.mjs
+          node --check src/runtime/studio-state.mjs
+          node --check src/runtime/coding-executor.mjs
+          node --check scripts/coding-worker.mjs
       - name: Report complete dependency advisory inventory
         if: always()
         run: |
@@ -44,7 +50,15 @@ jobs:
       - name: Report dependency advisories without hiding test results
         run: |
           npm audit --json > /tmp/npm-audit.json || true
-          node -e 'const a=require("/tmp/npm-audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(`${name}: ${v.severity}; fix=${JSON.stringify(v.fixAvailable)}`); console.log(`total=${a.metadata?.vulnerabilities?.total ?? "unknown"}`)'
+          node -e 'const a=require("/tmp/npm-audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(\`${name}: ${v.severity}; fix=${JSON.stringify(v.fixAvailable)}\`); console.log(\`total=${a.metadata?.vulnerabilities?.total ?? "unknown"}\`)'
       - run: npm test
       - run: npm run build
       - run: npx --no-install wrangler deploy --dry-run --outdir .wrangler-dry-run
+      - name: Export generated lockfile for the isolated bootstrap commit
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: qwen-studio-package-lock
+          path: vincent-qwen-studio/package-lock.json
+          if-no-files-found: error
+          retention-days: 1

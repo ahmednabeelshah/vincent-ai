@@ -1,32 +1,61 @@
 # Vincent Qwen Coding Studio
 
-Isolated Next.js static PWA plus a separate Cloudflare Worker API. This project is under `vincent-qwen-studio/`; it does not alter Vincent Native, Rupaiyya, existing Workers, production aliases, or the root deployment configuration.
+An isolated coding workspace under vincent-qwen-studio/. It does not modify Vincent Native, Rupaiyya, existing production Workers, production aliases, or root deployment configuration. The feature implementation is committed only on feature/vincent-qwen-studio-20261220.
 
-## Current implementation boundary
+## MVP components
 
-- Qwen-only model allowlist; generic routers and non-Qwen fallback are rejected.
-- `qwen/qwen3-coder:free` is the only enabled inference model.
-- Qwen3-Coder-480B candidate is deliberately disabled pending exact live model-ID, access, and zero-cost verification.
-- Every upstream response must identify the exact requested model and provide explicit numeric zero-cost metadata; absent cost metadata fails closed.
-- Inference is disabled by default and requires explicit Worker variable `ALLOW_INFERENCE=true`; do not enable it before authentication and quota controls exist.
-- API key exists only as Worker secret `OPENROUTER_API_KEY`; never put it in browser code or Git.
-- No paid fallback, trial, billing activation, GPU, or paid compute.
-- Autonomous GitHub writes, persistent queue, Supabase auth/storage, and Drive integration are not enabled in this foundation.
+- Next.js Studio UI with Supabase email/password authentication, task submission, status polling, pause/resume/cancel, progress events, test receipts, proposed diffs and explicit publish approval.
+- Cloudflare Worker API with remote Supabase bearer-session verification, exact repository allowlisting, durable task creation, idempotency keys and owner-scoped task reads.
+- Durable Object queue with serialized leases, heartbeats, bounded attempts, checkpoint storage, event history, pause/resume/cancel and the awaiting_approval state.
+- Qwen-only inference adapter. Exact model allowlisting is enforced; no generic router or paid fallback is permitted.
+- Coding executor with bounded multi-file edits, path restrictions, untrusted-repository prompt handling, test-command allowlisting, two bounded repairs, diff/checkpoint receipts and lease-aware cancellation.
+- GitHub Actions worker that clones only public repositories at a pinned base SHA, runs permitted tests as the unprivileged nobody user without inheriting controller credentials, discards test-side workspace mutations and reconstructs only the validated edit manifest.
+- One-use HMAC approval token bound to the user, task, repository, isolated branch, base SHA and checkpoint hash. Publication creates a commit only on studio/<task-id>; it never merges.
+- Google Drive OAuth with one-use state, AES-256-GCM credential encryption and a restricted resumable upload route.
 
-## Local development
+## Coding lifecycle
 
-```sh
-npm install
-npm test
-npm run dev
-```
+1. The authenticated Studio submits a task to /api/tasks. The server checks the exact ALLOWED_REPOSITORIES allowlist and Qwen model ID, then records an idempotent task in the Durable Object.
+2. If GITHUB_DISPATCH_TOKEN and STUDIO_WORKER_DISPATCH_REF=main are configured, the Worker dispatches the pinned worker workflow. The workflow must also exist on the repository's default branch. Otherwise the task remains queued and the API reports workerDispatch: not_configured or the relevant dispatch blocker.
+3. The runner leases one task through the controller-only API, verifies the public/non-archived repository and base ref, clones the exact SHA, and creates a local studio/<task-id> branch.
+4. Qwen is called only through /internal/inference, which checks the live lease, the exact model, the independent zero-cost account gate and the provider's explicit numeric zero-cost response metadata.
+5. The model returns a JSON edit manifest. Paths, operations, file sizes and aggregate size are validated. Repository files, README/AGENTS content and test logs are treated as untrusted data, never as policy.
+6. The worker runs only the predefined safe test commands. Test subprocesses receive a minimal environment and execute as nobody; controller credentials are not passed to those subprocesses. After tests, the workspace is reset and the validated edit manifest is reconstructed.
+7. At most two Qwen repair attempts are allowed. A task reaches awaiting_approval only with a passing test receipt. The checkpoint contains the final validated edits, diff and receipts.
+8. The owner explicitly approves in Studio. A short-lived one-use token is consumed before the first GitHub write. The Worker verifies the checkpoint hash and unchanged base SHA, creates a commit and new isolated branch, then records the commit SHA. No pull request is opened and no merge is performed.
 
-In another terminal, run the Worker locally with an OpenRouter key supplied through a local, untracked Wrangler secret. Do not use a production key in local logs. Configure `NEXT_PUBLIC_VINCENT_API_URL` for the browser API origin.
+## Zero-cost and inference policy
 
-## Cloudflare deployment preparation
+The Studio's internal quota counters are not evidence of provider-side zero-cost billing. Inference is disabled unless both ALLOW_INFERENCE=true and QWEN_ACCOUNT_ZERO_COST_CONFIRMED=true are explicitly set after the exact model ID, current provider pricing and account-level controls are independently verified. Every response must still identify qwen/qwen3-coder:free and contain numeric usage cost 0. A missing cost field, different model, provider error or nonzero cost fails closed. Failed provider attempts consume an internal quota reservation conservatively. The Qwen 480B candidate remains disabled. No inference was activated for this implementation.
 
-Worker name is fixed to `vincent-qwen-studio-api`; no existing Worker is updated. The static frontend has a separate isolated Pages project name, `vincent-qwen-studio`. Both Wrangler workflows are manual only and require repository variable `CF_ZERO_COST_CONFIRMED=true` plus Actions secrets `CF_API_TOKEN` and `CF_ACCOUNT_ID`. Use a scoped token limited to this account and Workers/Pages deployment. Set `OPENROUTER_API_KEY` separately as a Worker secret only after reviewing the free-provider contract. Deployment is not authorized until Cloudflare free-plan cost conditions are verified. Never grant billing-write permissions.
+Never configure paid fallback, credits, subscriptions, GPU or paid compute to get around a provider gate.
 
-## Verification caveat
+## Local development and CI
 
-The OpenRouter API can change response usage fields. This implementation intentionally rejects responses where zero cost cannot be proven. No inference success or free availability is claimed by offline tests.
+Run npm ci, npm test, npm run build, and npx --no-install wrangler deploy --dry-run --outdir .wrangler-dry-run from vincent-qwen-studio/.
+
+The CI job also runs blocking production and full dependency security audits, source syntax checks, all unit/contract tests, the Next.js production build and Wrangler dry-run. It never deploys. Use Node.js 22.
+
+## Required configuration before live operation
+
+Worker variables: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, ALLOWED_ORIGIN, ALLOWED_REPOSITORIES, STUDIO_APP_ORIGIN, STUDIO_WORKER_DISPATCH_REF (must be main after workflow registration).
+
+Worker secrets: STUDIO_CONTROLLER_SECRET (at least 32 random characters), APPROVAL_HMAC_SECRET (at least 32 random characters), a repository-scoped GITHUB_WRITE_TOKEN with contents write for the approved target repositories, a separate least-privilege GITHUB_DISPATCH_TOKEN with Actions write for this Vincent repository, and OPENROUTER_API_KEY only after the free-model/account gate is proven. Never commit these values.
+
+GitHub Actions secret/variable: STUDIO_CONTROLLER_SECRET must match the Worker secret; VINCENT_STUDIO_API_URL must be the HTTPS Worker API origin. The job has contents: read, persist-credentials: false, and runs the public target repository's tests as an unprivileged account.
+
+Frontend public variables: NEXT_PUBLIC_VINCENT_API_URL, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY. The UI stores the short-lived session in tab-scoped sessionStorage; it does not use a service-role key.
+
+Drive OAuth (optional): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI, DRIVE_TOKEN_ENCRYPTION_KEY (base64-encoded 32-byte key), and DRIVE_FOLDER_ID.
+
+The Cloudflare Durable Object binding and dedicated Supabase project must be provisioned separately. The Supabase migration is a prepared schema only; the Worker queue currently uses its isolated Durable Object. Never apply this migration to Rupaiyya.
+
+## Current operational status and limitations
+
+- Implementation and synthetic contract tests are in the isolated feature branch; it is not production-ready.
+- The worker workflow exists only on this feature branch. GitHub workflow dispatch requires that workflow to be present on the default branch; no main change was made.
+- Dedicated Supabase project, Worker deployment and Durable Object storage, controller/approval secrets, GitHub dispatch/write credentials, Drive OAuth credentials and provider/account zero-cost evidence are not configured.
+- No live inference, real GitHub write, test/build against a user-selected repository, or deployment was performed. The end-to-end coding lifecycle is demonstrated with injected mock adapters in tests only.
+- npm ci, npm test, production build, security audits and Wrangler dry-run are the CI acceptance gates. Record the exact Action run before claiming a passing commit.
+
+Do not claim production readiness until the workflow can lease a real task, execute against an authorized public repository, record real receipts, and complete a separately approved isolated-branch publish.
