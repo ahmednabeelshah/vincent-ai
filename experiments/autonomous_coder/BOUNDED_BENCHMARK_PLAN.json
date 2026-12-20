@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "weight_download_authorized": false,
   "candidate_order": [
-    "Qwen/Qwen3-Coder-30B-A3B-Instruct-GGUF (Q4, immutable revision+SHA required)",
+    "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF (UD-Q4_K_XL, immutable revision+SHA required)",
     "DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF (Q4_K_M, immutable revision+SHA required)",
     "Qwen/Qwen3-Coder-Next-GGUF (Q4_K_M, immutable revision+SHA required)",
     "openai/gpt-oss-20b (MXFP4 control candidate)"
