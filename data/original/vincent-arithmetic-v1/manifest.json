@@ -1,0 +1,30 @@
+{
+  "dataset_id": "vincent-original-arithmetic-v1",
+  "version": "1.0.0",
+  "row_count": 360,
+  "counts_by_split": {
+    "train": 120,
+    "dev": 120,
+    "retention": 120
+  },
+  "counts_by_skill": {
+    "add_1d": 60,
+    "add_2d_nocarry": 60,
+    "add_2d_carry": 60,
+    "sub_2d_noborrow": 60,
+    "sub_2d_borrow": 60,
+    "mul_2x1": 60
+  },
+  "examples_sha256": "computed-by-builder-at-generation-time",
+  "generation": "vincent/improve/original_dataset.py",
+  "seed_scheme": "fixed per-split 32-bit LCG; versioned in source",
+  "rights_status": "ADDITIVE_ORIGINAL_SOURCE; no external dataset or model-generated content",
+  "license_status": "owner-controlled internal research; no open-license grant is made",
+  "admission_status": "candidate pending independent project-level review; not yet admitted for native training",
+  "split_policy": "disjoint prompts across train/dev/retention; 20 rows per skill per split",
+  "limitations": [
+    "elementary integer arithmetic only",
+    "synthetic algorithmic tasks do not establish broad language capability",
+    "must pass model-specific relevance and contamination review before training"
+  ]
+}
