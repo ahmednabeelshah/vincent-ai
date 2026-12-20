@@ -5,6 +5,9 @@ on:
     paths:
       - 'experiments/qwen480/q480/resolution_cache.py'
       - 'experiments/qwen480/q480/rangeio.py'
+      - 'experiments/qwen480/q480/range_plan.py'
+      - 'experiments/qwen480/q480/tiered_cache.py'
+      - 'experiments/qwen480/tests/test_range_plan.py'
       - 'experiments/qwen480/tests/test_resolution_cache.py'
       - '.github/workflows/qwen480-resolution-cache.yml'
 permissions:
@@ -25,5 +28,6 @@ jobs:
       - name: Offline metadata fixture contracts (no Hugging Face transfers)
         working-directory: experiments/qwen480
         run: |
-          python3 -m compileall -q q480/rangeio.py q480/resolution_cache.py
+          python3 -m compileall -q q480/rangeio.py q480/resolution_cache.py q480/range_plan.py q480/tiered_cache.py
           python3 -m unittest discover -s tests -p test_resolution_cache.py -v
+          python3 -m unittest discover -s tests -p test_range_plan.py -v
