@@ -64,3 +64,46 @@ Reconcile run `671746222900074` to terminal status and inspect its durable repor
 ## Next action
 
 Poll and reconcile run `436448533970590` once it reaches terminal state. Use the newly surfaced stage/error/traceback to repair the precise remaining failure if needed. Do not start A0–A4 learning or activate the autonomous scheduler until dataset rights/provenance and private persistent CAS/lease/checkpoint custody are admitted.
+
+
+## Runtime adapter recovery and native diagnostic handoff — 2026-12-20
+
+### Verified implementation repairs
+
+- **Gemini uniform-loop defect:** the actual vendored `RecursiveVincentAdapter.__init__` registers `backbone_step_gate` and `backbone_anchor_mix` as `None` unless `share_backbone_layers=True`. Its `_run_shared_backbone_step` unconditionally indexes both parameters on the `mode == "uniform_loop"` path. `GeminiAdapter.recursive_config` now sets `share_backbone_layers=True` only for enabled recursive reasoning without adaptive computation; adaptive-halting mode leaves it false and uses the reasoner path. The wrapper adds ephemeral adapter parameters only; it does not mutate or rewrite the native parent checkpoint.
+- **Native invariant receipt:** the 29 registered datasets are included in `measured_native["dataset_registrations"]`, matching the final invariant loop. Without this, the diagnostic raised a `KeyError` despite the separate dataset registry count being available.
+- **Report/control-flow boundary:** diagnostic JSON serialization and task-local receipt persistence are separated from `dbutils.notebook.exit`. The notebook exit is outside the `BaseException` handler that classifies model/diagnostic failures, preventing a Databricks control-flow signal from being reclassified as a new diagnostic failure.
+- All adapter paths are covered in the CPU contract suite: all vendored Claude/Codex/Gemini imports, Claude verification/experience validation, Codex disabled delegation and active 27-bank routing, Gemini disabled/uniform-loop/adaptive-halting forward calls, Muse disabled identity, runtime dependency lock versions and parent-weight immutability in wrapper tests.
+
+### Exact source and CI
+
+- Latest code/test commit: `caea51d76de45e5a9618e61dd724e6e39495eeae`.
+- Branch: `research/native-617m-migration-20261219`; no main merge.
+- Exact read-only diagnostic SHA-256: `8539c54d2b719b92b042e932ac1cfaf7e9845777c3f52c028a5bc8e9f67a48d7`.
+- Reviewed research CI `50564396541`: SUCCESS.
+- Native migration contract CI `50564396607`: SUCCESS. Pinned CPU dependencies, source-pin assertions, expanded-loader import and all vendored adapter runtime tests passed.
+
+### Reconciled native diagnostic receipts
+
+All listed runs used Databricks CPU only, with zero optimizer steps, no checkpoint write, no candidate and no promotion:
+
+- `436448533970590` on source `8489b9f...`: stage 37 `gemini_experimental_forward`, `TypeError`. Root cause was the missing shared-backbone gate/anchor-mix parameters on uniform-loop mode. Repair committed in `34613e7...` and exercised by CI.
+- `95408451416267` on source `ec50698...`: checkpoint/invariant stage `KeyError`; the measured topology dictionary omitted `dataset_registrations`. Fixed by the dataset-count receipt change in `5ec9e5f...`.
+- `476420136059728` on source `f7b1caf...`: granular stage 47 identified the same missing measured dataset key before that repair was included.
+- `845848827719363` on source `5ec9e5f...`: report-assembly stage 53, error code not mapped by the compact status receipt. Receipt construction was split field-by-field in `89948dc...` so the failing operation could be isolated.
+- `663989324351287` on source `e6ef72a...`: report-handoff stage 70, unknown exception code. The remaining code path at this stage was post-assembly report emission; the notebook exit signal was inside the diagnostic `BaseException` handler. The control-flow boundary was corrected in `633081d...`, with source-hash and regression checks pinned in `caea51d...`.
+
+The last actual native run above is **not** a successful native diagnostic. The latest report-handoff fix is CI-validated, but its native execution remains pending CPU admission.
+
+### Current Databricks gate
+
+- Latest source review digest: `4db95521f45078b41dc823999c591ce7b736621938548c0f3f48f017dd3db0b7`.
+- Exact source review and both GitHub CI gates passed.
+- Read-only CPU prepare for commit `caea51d...`, CI run `50564396541`, returned `HOLD_READINESS` with `SCOPED_EVIDENCE_VERIFIED` and `active=0`. No new job was submitted.
+- Connection probe: Databricks OAuth/read access verified; visible active jobs = 0; global visibility attestation remains false. Generic standing policy is not configured and reports missing attestations, but the capabilities response explicitly says the generic standing-policy/checkpoint-permission claims do not gate the CPU research route. The CPU controller's present `HOLD_READINESS` is nevertheless a hard gate; no available in-chat administrative action can issue the missing controller readiness/inventory attestation. Do not resubmit or bypass until an authorized controller/owner attestation changes the result to `READY`.
+
+### Remaining migration constraints
+
+- Dataset registry: 29 entries, all quarantined/unapproved. No learning/A0–A4 training experiment until independent rights/provenance admission.
+- Continuous autonomous scheduling remains dormant pending protected private POSIX persistence, authoritative CAS root registry and independent lease/checkpoint custody.
+- Keep free CPU only; no GPU, paid compute, local laptop, production mutation, main merge, checkpoint promotion or duplicate runs.
