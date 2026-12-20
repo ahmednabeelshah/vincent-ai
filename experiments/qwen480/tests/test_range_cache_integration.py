@@ -1,4 +1,5 @@
 """CPU-only real TensorStore + tiny public synthetic Qwen model parity."""
+import copy
 import json
 import os
 import tempfile
@@ -8,6 +9,7 @@ import torch
 
 from q480.engine import Cfg, StreamingModel
 from q480.range_cache import RangeCache
+from q480.speculative import decode_block
 from q480.rangeio import RangeClient, TensorStore
 from q480.tinyfix import TINY, build_tiny, serve
 
@@ -81,3 +83,76 @@ class CacheIntegration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_speculative_block_matches_serial_with_async_tensorstore_prefetch(self):
+        with tempfile.TemporaryDirectory() as d, torch.no_grad():
+            model = build_tiny(d, seed=44, shard="20KB")
+            with open(os.path.join(d, "model.safetensors.index.json")) as f:
+                weight_map = json.load(f)["weight_map"]
+            server, base, _ = serve(d)
+            clients = [
+                RangeClient(base, "tiny/test", "a" * 40, timeout=20)
+                for _ in range(2)
+            ]
+            stores = [
+                TensorStore(client, weight_map, cache_bytes=0, workers=4)
+                for client in clients
+            ]
+            try:
+                engines = [
+                    StreamingModel(Cfg(TINY), store, window=2)
+                    for store in stores
+                ]
+                prefix_ids = [4, 9, 12]
+                prefix_kvs = [
+                    [{} for _ in range(TINY["num_hidden_layers"])]
+                    for _ in engines
+                ]
+                prefix_logits = [
+                    engine.forward(prefix_ids, kv, 0)[0]
+                    for engine, kv in zip(engines, prefix_kvs)
+                ]
+                self.assertTrue(torch.equal(*prefix_logits))
+
+                # Distinct synthetic token IDs force the model to derive the
+                # expert union from real router outputs, not a scripted list.
+                block_ids = [17, 23, 41, 7, 52, 11, 65, 14]
+                serial_kv = copy.deepcopy(prefix_kvs[0])
+                serial_logits = []
+                for offset, token in enumerate(block_ids):
+                    logits, _ = engines[0].forward(
+                        [token], serial_kv, len(prefix_ids) + offset
+                    )
+                    serial_logits.append(logits)
+
+                caller_prefix = copy.deepcopy(prefix_kvs[1])
+                block_logits, block_kv = decode_block(
+                    engines[1], block_ids, prefix_kvs[1], len(prefix_ids)
+                )
+                self.assertTrue(torch.equal(
+                    torch.cat(serial_logits, dim=1),
+                    torch.cat(block_logits, dim=1),
+                ))
+                for left, right in zip(serial_kv, block_kv):
+                    self.assertTrue(torch.equal(left["k"], right["k"]))
+                    self.assertTrue(torch.equal(left["v"], right["v"]))
+                for left, right in zip(prefix_kvs[1], caller_prefix):
+                    if left["k"] is None:
+                        self.assertIsNone(right["k"])
+                    else:
+                        self.assertTrue(torch.equal(left["k"], right["k"]))
+                    if left["v"] is None:
+                        self.assertIsNone(right["v"])
+                    else:
+                        self.assertTrue(torch.equal(left["v"], right["v"]))
+                self.assertFalse(any(store.pending for store in stores))
+                print(
+                    "tiny TensorStore speculative block: exact serial logits/KV; "
+                    "thread-pool prefetch futures resolved; pending=0"
+                )
+            finally:
+                for store in stores:
+                    store.pool.shutdown(wait=True)
+                server.shutdown()
+                server.server_close()
