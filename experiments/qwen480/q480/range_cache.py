@@ -7,16 +7,49 @@ import tempfile
 import threading
 import time
 from collections import OrderedDict
+from pathlib import Path
+
+
+def admit_shared_ram_mib(mib):
+    """Admission for this reviewed public CPU research configuration only."""
+    if not isinstance(mib, int) or not 0 <= mib <= 512:
+        raise ValueError("shared RAM cache must be between 0 and 512 MiB")
+    if not mib:
+        return 0
+    available = None
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        if line.startswith("MemAvailable:"):
+            available = int(line.split()[1]) * 1024
+            break
+    if available is None:
+        raise RuntimeError("RAM headroom not verifiable")
+    # Standard Linux runners use cgroup v2; honor their stricter limit if present.
+    limit_path = Path("/sys/fs/cgroup/memory.max")
+    current_path = Path("/sys/fs/cgroup/memory.current")
+    if limit_path.exists():
+        limit = limit_path.read_text().strip()
+        if limit != "max":
+            available = min(available, max(0, int(limit) - int(current_path.read_text().strip())))
+    budget = mib << 20
+    if available < (2 << 30) + 2 * budget:
+        raise RuntimeError("insufficient RAM headroom for cache and hit copies")
+    return budget
 
 
 class RangeCache:
-    def __init__(self, client, directory, budget, reserve=1 << 30, admission="all", probation_limit=8192):
+    def __init__(self, client, directory, budget, reserve=1 << 30, admission="all", probation_limit=8192, ram_budget=0):
         if not re.fullmatch(r"[0-9a-f]{40}", client.revision):
             raise ValueError("immutable revision required")
         if not isinstance(budget, int) or budget < 0 or reserve < 0:
             raise ValueError("invalid disk cache budget")
         if admission not in ("all", "shared-only", "repeat") or not isinstance(probation_limit, int) or probation_limit < 1:
             raise ValueError("invalid cache admission policy")
+        if not isinstance(ram_budget, int) or ram_budget < 0:
+            raise ValueError("invalid shared RAM cache budget")
+        self.ram_budget = ram_budget
+        self.ram_entries = {}
+        self.ram_used = self.ram_hits = self.ram_bytes_saved = 0
+        self.ram_read_ns = self.ram_write_ns = 0
         self.admission = admission
         self.probation_limit = probation_limit
         self.probation = OrderedDict()
@@ -81,6 +114,24 @@ class RangeCache:
         key = (fname, start, length)
         with self.lock:
             self._check(start, length)
+            memory = self.ram_entries.get(key)
+            if memory is not None:
+                stored, digest = memory
+                tick = time.perf_counter_ns()
+                try:
+                    if len(stored) == length and hashlib.sha256(stored).digest() == digest:
+                        # Never expose the immutable cached copy to torch.frombuffer.
+                        data = bytearray(stored)
+                        self.ram_hits += 1
+                        self.ram_bytes_saved += length
+                        self.hits += 1
+                        self.saved_bytes += length
+                        return data
+                finally:
+                    self.ram_read_ns += time.perf_counter_ns() - tick
+                self.ram_entries.pop(key)
+                self.ram_used -= length
+                self.corruptions += 1
             entry = self.entries.get(key)
             if entry:
                 path, digest = entry
@@ -107,7 +158,23 @@ class RangeCache:
         data = self._fetch(fname, start, length)
         with self.lock:
             self._check(start, length)
-            if key in self.entries or self.disabled or length > self.budget:
+            if key in self.entries or key in self.ram_entries:
+                return data
+            # A bounded immutable RAM tier is shared-weight only. Never evict
+            # resident shared tensors to admit one-use expert ranges.
+            if stable and self.ram_used + length <= self.ram_budget:
+                tick = time.perf_counter_ns()
+                try:
+                    frozen = bytes(data)
+                    self.ram_entries[key] = (frozen, hashlib.sha256(frozen).digest())
+                    self.ram_used += length
+                    self.probation.pop(key, None)
+                    return data
+                except MemoryError:
+                    self.errors += 1
+                finally:
+                    self.ram_write_ns += time.perf_counter_ns() - tick
+            if self.disabled:
                 return data
             if not stable and self.admission != "all":
                 seen = key in self.probation
@@ -122,6 +189,8 @@ class RangeCache:
                 self.probation.pop(key, None)
             else:
                 self.probation.pop(key, None)
+            if length > self.budget:
+                return data
             # Retain fixed, shared attention/router/head ranges across token
             # sweeps. Expert traffic may use remaining space but cannot evict
             # stable ranges. Do not cycle stable ranges when they exceed disk.
@@ -171,7 +240,10 @@ class RangeCache:
 
     def snapshot(self):
         with self.lock:
-            return {"admission": self.admission, "probation_entries": len(self.probation),
+            return {"ram_budget": self.ram_budget, "ram_used": self.ram_used,
+                    "ram_hits": self.ram_hits, "ram_bytes_saved": self.ram_bytes_saved,
+                    "ram_read_ns": self.ram_read_ns, "ram_write_ns": self.ram_write_ns,
+                    "admission": self.admission, "probation_entries": len(self.probation),
                     "bypasses": self.bypasses, "bypassed_bytes": self.bypassed_bytes,
                     "bytes_written": self.bytes_written, "disk_read_ns": self.disk_read_ns,
                     "disk_write_ns": self.disk_write_ns,
@@ -191,4 +263,6 @@ class RangeCache:
             self.entries.clear()
             self.stable.clear()
             self.probation.clear()
+            self.ram_entries.clear()
+            self.ram_used = 0
             self.used = 0
