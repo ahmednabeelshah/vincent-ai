@@ -3,13 +3,18 @@ import fcntl
 import hashlib
 import json
 import os
+import secrets
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
 
 class DurableTaskQueue:
-    """JSON-backed, file-locked queue with idempotent enqueue and expiring leases."""
+    """Offline file-locked fixture: fenced, expiring leases and idempotent enqueue.
+
+    now_ms must come from the trusted local coordinator; this is not a live
+    signing authority. Observed clock regressions fail closed.
+    """
     def __init__(self, path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -26,11 +31,23 @@ class DurableTaskQueue:
 
     def _read(self):
         if not self.path.exists():
-            return {"schema": 1, "tasks": {}}
+            return {"schema": 1, "tasks": {}, "last_clock_ms": 0}
         state = json.loads(self.path.read_text("utf-8"))
         if state.get("schema") != 1 or not isinstance(state.get("tasks"), dict):
             raise ValueError("invalid queue state")
+        if type(state.get("last_clock_ms", 0)) is not int or state.get("last_clock_ms", 0) < 0:
+            raise ValueError("invalid persisted queue clock")
         return state
+
+    @staticmethod
+    def _clock(state, now_ms):
+        if type(now_ms) is not int or now_ms < state.get("last_clock_ms", 0):
+            raise ValueError("invalid or regressed queue clock")
+        state["last_clock_ms"] = now_ms
+
+    @staticmethod
+    def _release(task, **fields):
+        task.update(worker_id=None, lease_until_ms=0, lease_id=None, claimed_ms=None, **fields)
 
     def _write(self, state):
         raw = json.dumps(state, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -41,6 +58,11 @@ class DurableTaskQueue:
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(temp, self.path)
+            directory_fd = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
         finally:
             if os.path.exists(temp):
                 os.unlink(temp)
@@ -63,6 +85,7 @@ class DurableTaskQueue:
                 "payload": payload, "payload_sha256": digest, "priority": priority,
                 "created_ms": now_ms, "status": "pending", "attempts": 0,
                 "lease_until_ms": 0, "worker_id": None, "last_error": None,
+                "lease_id": None, "claimed_ms": None,
             }
             self._write(state)
             return {"inserted": True, "duplicate": False}
@@ -70,13 +93,14 @@ class DurableTaskQueue:
     def claim(self, worker_id, *, now_ms, lease_ms, caps):
         if not isinstance(worker_id, str) or not worker_id:
             raise ValueError("worker id required")
-        if type(now_ms) is not int or type(lease_ms) is not int or lease_ms <= 0:
+        if type(now_ms) is not int or now_ms < 0 or type(lease_ms) is not int or lease_ms <= 0:
             raise ValueError("invalid lease")
         with self._locked():
             state = self._read()
+            self._clock(state, now_ms)
             for task in state["tasks"].values():
                 if task["status"] == "running" and task["lease_until_ms"] <= now_ms:
-                    task.update(status="pending", worker_id=None, lease_until_ms=0)
+                    self._release(task, status="pending")
             eligible = []
             for task_id, task in state["tasks"].items():
                 if task["status"] == "pending" and resource_admitted(task["payload"].get("resources", {}), caps):
@@ -86,35 +110,51 @@ class DurableTaskQueue:
                 return None
             task_id, task = sorted(eligible, key=lambda item: (-item[1]["priority"], item[1]["created_ms"], item[0]))[0]
             task.update(status="running", worker_id=worker_id,
-                        lease_until_ms=now_ms + lease_ms, attempts=task["attempts"] + 1)
+                        lease_until_ms=now_ms + lease_ms, attempts=task["attempts"] + 1,
+                        claimed_ms=now_ms, lease_id=secrets.token_hex(16))
             self._write(state)
             return {"task_id": task_id, **task}
 
-    def complete(self, task_id, worker_id, result):
-        return self._finish(task_id, worker_id, "completed", result, None)
+    def complete(self, task_id, worker_id, result, *, lease_id, fence, now_ms):
+        return self._finish(task_id, worker_id, "completed", result, None,
+                            lease_id=lease_id, fence=fence, now_ms=now_ms)
 
-    def fail(self, task_id, worker_id, error, *, retryable=False):
+    def fail(self, task_id, worker_id, error, *, lease_id, fence, now_ms, retryable=False):
         status = "pending" if retryable else "failed"
-        return self._finish(task_id, worker_id, status, None, str(error)[:512])
+        return self._finish(task_id, worker_id, status, None, str(error)[:512],
+                            lease_id=lease_id, fence=fence, now_ms=now_ms)
 
-    def _finish(self, task_id, worker_id, status, result, error):
+    def _finish(self, task_id, worker_id, status, result, error, *, lease_id, fence, now_ms):
         with self._locked():
             state = self._read()
             task = state["tasks"].get(task_id)
             if not task or task["status"] != "running" or task["worker_id"] != worker_id:
                 raise ValueError("task lease owner mismatch")
-            task.update(status=status, worker_id=None, lease_until_ms=0,
-                        result=result, last_error=error)
+            if (not isinstance(lease_id, str) or not lease_id or task.get("lease_id") != lease_id
+                    or type(fence) is not int or fence <= 0 or task["attempts"] != fence):
+                raise ValueError("task lease identity or fence mismatch")
+            claimed = task.get("claimed_ms")
+            if type(claimed) is not int or type(now_ms) is not int or now_ms < claimed:
+                raise ValueError("invalid task lease clock")
+            self._clock(state, now_ms)
+            if now_ms >= task["lease_until_ms"]:
+                # Persist the observed expiry boundary so a later backdated
+                # completion cannot resurrect this lease.
+                self._release(task, status="pending")
+                self._write(state)
+                raise ValueError("task lease expired")
+            self._release(task, status=status, result=result, last_error=error)
             self._write(state)
             return {"task_id": task_id, "status": status}
 
     def recover_expired(self, *, now_ms):
         with self._locked():
             state = self._read()
+            self._clock(state, now_ms)
             recovered = []
             for task_id, task in state["tasks"].items():
                 if task["status"] == "running" and task["lease_until_ms"] <= now_ms:
-                    task.update(status="pending", worker_id=None, lease_until_ms=0)
+                    self._release(task, status="pending")
                     recovered.append(task_id)
             self._write(state)
             return recovered

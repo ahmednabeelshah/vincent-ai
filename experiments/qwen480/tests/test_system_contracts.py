@@ -150,14 +150,14 @@ def test_durable_queue_deduplicates_prioritizes_and_recovers(tmp_path):
     first = queue.claim("worker-A", now_ms=100, lease_ms=10, caps=caps)
     assert first["task_id"] == "high"
     with pytest.raises(ValueError, match="owner mismatch"):
-        queue.complete("high", "worker-B", {"ok": True})
+        queue.complete("high", "worker-B", {"ok": True}, lease_id=first["lease_id"], fence=first["attempts"], now_ms=101)
     assert queue.recover_expired(now_ms=111) == ["high"]
     resumed = queue.claim("worker-B", now_ms=112, lease_ms=10, caps=caps)
     assert resumed["task_id"] == "high" and resumed["attempts"] == 2
-    queue.fail("high", "worker-B", "transient", retryable=True)
+    queue.fail("high", "worker-B", "transient", lease_id=resumed["lease_id"], fence=resumed["attempts"], now_ms=112, retryable=True)
     retry = queue.claim("worker-C", now_ms=113, lease_ms=10, caps=caps)
     assert retry["task_id"] == "high"
-    queue.complete("high", "worker-C", {"verified": True})
+    queue.complete("high", "worker-C", {"verified": True}, lease_id=retry["lease_id"], fence=retry["attempts"], now_ms=114)
     assert queue.snapshot()["tasks"]["high"]["status"] == "completed"
 
 
@@ -190,3 +190,47 @@ def test_cadence_estimate_keeps_actual_feasibility_unproven():
     assert not fifteen["actual_full_model_feasibility_proven"]
     assert not thirty["controller_activation_authorized"]
     assert fifteen["transfer_seconds"] > 15000
+
+
+def test_queue_expiry_reclaim_same_id_and_replay_fail_closed(tmp_path):
+    path = tmp_path / "queue.json"
+    q = DurableTaskQueue(path)
+    caps = {"cpu_cores": 1, "memory_mib": 64}
+    q.enqueue("task", {"request": "synthetic"})
+    lease = q.claim("same-worker", now_ms=100, lease_ms=10, caps=caps)
+    def complete(queue, l, now):
+        return queue.complete("task", "same-worker", {"verified": True},
+                              lease_id=l["lease_id"], fence=l["attempts"], now_ms=now)
+    with pytest.raises(ValueError, match="expired"):
+        complete(q, lease, 110)
+    with pytest.raises(ValueError, match="owner mismatch"):
+        complete(q, lease, 109)
+
+    # Independent reopen retains the monotonic clock and per-task fence.
+    reopened = DurableTaskQueue(path)
+    with pytest.raises(ValueError, match="regressed"):
+        reopened.claim("same-worker", now_ms=109, lease_ms=10, caps=caps)
+    new = reopened.claim("same-worker", now_ms=111, lease_ms=10, caps=caps)
+    assert new["attempts"] == lease["attempts"] + 1
+    assert new["lease_id"] != lease["lease_id"]
+    with pytest.raises(ValueError, match="identity or fence"):
+        complete(reopened, lease, 112)
+    with pytest.raises(ValueError, match="identity or fence"):
+        complete(reopened, {**new, "attempts": lease["attempts"]}, 112)
+    assert reopened.snapshot()["tasks"]["task"]["status"] == "running"
+    assert complete(reopened, new, 112)["status"] == "completed"
+    with pytest.raises(ValueError, match="owner mismatch"):
+        complete(reopened, new, 113)
+
+
+def test_queue_concurrent_claim_only_one_winner(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    path = tmp_path / "queue.json"
+    DurableTaskQueue(path).enqueue("only", {"request": "synthetic"})
+    caps = {"cpu_cores": 1, "memory_mib": 64}
+    def claim(index):
+        return DurableTaskQueue(path).claim(f"worker-{index}", now_ms=100, lease_ms=10, caps=caps)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        leases = [lease for lease in pool.map(claim, range(8)) if lease is not None]
+    assert len(leases) == 1
+    assert leases[0]["attempts"] == 1

@@ -1,0 +1,31 @@
+name: Qwen480 offline controller fenced lease contracts
+on:
+  push:
+    branches: [research/qwen480-controller-lease-20261220]
+    paths:
+      - 'experiments/qwen480/q480/controller.py'
+      - 'experiments/qwen480/tests/test_system_contracts.py'
+      - '.github/workflows/qwen480-controller-lease.yml'
+permissions:
+  contents: read
+concurrency:
+  group: qwen480-controller-lease
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Verify isolated execution
+        run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Test local synthetic contracts only
+        working-directory: experiments/qwen480
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q pytest
+          .venv/bin/python -m pytest -q tests/test_system_contracts.py
