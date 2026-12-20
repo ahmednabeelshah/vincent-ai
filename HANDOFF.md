@@ -35,3 +35,19 @@ Free CPU only. No GPU, paid compute, local laptop, Vercel, production mutation, 
 - Native migration contract workflow run `50523483253`, job `155893788662`, on branch head `356ce3e...`: **SUCCESS**. It reran the native/cross-system contract suite and source-pin regression after the documentation/handoff update.
 - Exact diagnostic-source CI remains: reviewed research `50523249860` SUCCESS and native contracts `50523249788` SUCCESS on `c6ee1c7...`.
 - The only actual Databricks diagnostic remains run `771770153961364` FAILED with `NO_NOTEBOOK_RESULT`; no native measurements were returned. The source reservation is consumed and a retry was blocked. The green GitHub CI is not native checkpoint validation.
+
+
+## Execution recovery — 2026-12-20
+
+- Latest source lineage: granular adapter-stage reporting was added in `f0cf00d4742cfeb261e9f9d577f9c3c5d5a0611b`; source-hash/test updates followed in `dcb732beb9fa5a8cb648672532dd7540730820e6`; exact-path expanded V9B module loading was added in `ce021e6e878c04693767664146d95cadcfe00c74`; its exact reviewed hash was pinned in `c6b0d0a7a007a7f2af4ab1fd0d1990a801f492e8`. The current branch head is `1f61bacb4bdbd42b0b7ad88a9b7eab158af4e884` (no main merge).
+- Databricks run `57528023738337` is terminal at the Jobs layer (`SUCCESS`), but its diagnostic report is `FAILED`. Compact failure codes `[6, 9]` map to `adapter_binding_and_parity` (stage 6) and `TypeError` (exception code 9). The original message/traceback was not included in the status receipt. This is not an expanded-fusion import exception; stage 9 in the original map is a different stage.
+- PyTorch is already fixed by the pinned CPU dependency bootstrap. The diagnostic now records exact expanded-fusion import status, uses an exact local package-spec loader to avoid runtime package-name collisions, and preserves adapter sub-stage/error/traceback details in the durable report.
+- Exact notebook SHA-256: `7129459533f22948a1b19412689dc2028e9dde1d396b8347ebd466f52593c67a`.
+- Reviewed-research CI `50561833912` — SUCCESS on `c6b0d0a...`. Native contract CI `50561833873` — SUCCESS on `c6b0d0a...`; pinned CPU dependencies and stand-in native/cross-system contract tests passed. Earlier loader-source native CI `50561726311` failed only because the notebook SHA assertion was stale; the assertion was corrected in `c6b0d0a...`.
+- Databricks CPU preparation for the exact reviewed source returned `READY` with CPU-only/free compute. One submission produced registered run `671746222900074`, job `1051861422543456`, task run `613387115967915`, on commit `c6b0d0a...`. The controller's immediate response was `HOLD_READINESS`, but the run is registered and reported `RUNNING`; do not submit another copy. No measured result is available yet.
+- A prior preparation attempt on earlier commits returned `HOLD_READINESS`; a separate connection probe showed `global_visibility_attested=false` and missing `inventory_scope_attested` in generic standing-policy diagnostics. The current CPU preparation later returned READY. The CPU route does not require the generic standing-policy or dedicated checkpoint permission claim.
+- No new native measurement, optimizer step, checkpoint write, candidate, promotion or training experiment is claimed until run `671746222900074` returns a terminal receipt. Existing 27 banks, 56 blocks, 29 dataset registrations and historical negative results remain unchanged.
+
+## Immediate next gate
+
+Reconcile run `671746222900074` to terminal status and inspect its durable report. If it identifies a remaining adapter TypeError, repair that exact call site, update the source-pin/hash test, obtain successful reviewed and native CI, then request a fresh CPU prepare. Never duplicate the active run. Training/A0–A4 and continuous autonomy remain gated by dataset rights/provenance and private persistent CAS/lease/checkpoint custody.
