@@ -28,6 +28,24 @@ class Custody(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "CAS_CORRUPTION"):
                 cas.get(digest)
 
+    def test_cas_rejects_permissive_bucket_and_object_links(self):
+        with tempfile.TemporaryDirectory() as d:
+            cas = CheckpointCAS(Path(d) / "cas")
+            digest = cas.put(b"protected-checkpoint")
+            object_path = cas.objects / digest[:2] / digest[2:]
+            bucket = object_path.parent
+            import os
+            os.chmod(bucket, 0o755)
+            with self.assertRaisesRegex(ValueError, "CAS_OBJECT_DIRECTORY_PERMISSIONS"):
+                cas.usage_bytes()
+            os.chmod(bucket, 0o700)
+            alias = Path(d) / "hardlink"
+            os.link(object_path, alias)
+            with self.assertRaisesRegex(ValueError, "CAS_OBJECT_TYPE_OWNER_OR_LINKS"):
+                cas.get(digest)
+            alias.unlink()
+            self.assertEqual(cas.get(digest), b"protected-checkpoint")
+
     def test_checkpoint_lineage_and_parent_immutability(self):
         with tempfile.TemporaryDirectory() as d:
             cas = CheckpointCAS(Path(d) / "cas")
