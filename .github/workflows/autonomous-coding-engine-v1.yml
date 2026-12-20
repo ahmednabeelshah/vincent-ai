@@ -77,6 +77,7 @@ jobs:
       - name: Install isolated Aider environment
         if: steps.capacity.outputs.eligible == 'true'
         run: |
+          echo "VINCENT_ADMISSION_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
           python -m venv "$RUNNER_TEMP/vincent-agent"
           "$RUNNER_TEMP/vincent-agent/bin/python" -m pip install -r requirements-autonomous-coding.txt
           echo "$RUNNER_TEMP/vincent-agent/bin" >> "$GITHUB_PATH"
@@ -86,7 +87,7 @@ jobs:
         env:
           PYTHONPATH: .
           VINCENT_CPU_ADMISSION_RECEIPT: ${{ runner.temp }}/unit-admission.json
-        run: python experiments/autonomous_coder/admitted_process.py python -m pytest -q tests/test_autonomous_coding.py
+        run: "$VINCENT_ADMISSION_PYTHON" experiments/autonomous_coder/admitted_process.py python -m pytest -q tests/test_autonomous_coding.py
       - name: Install CPU-only Ollama
         if: steps.capacity.outputs.eligible == 'true'
         run: |
@@ -98,7 +99,7 @@ jobs:
         env:
           VINCENT_CPU_ADMISSION_RECEIPT: ${{ runner.temp }}/ollama-admission.json
         run: |
-          python experiments/autonomous_coder/admitted_process.py ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          "$VINCENT_ADMISSION_PYTHON" experiments/autonomous_coder/admitted_process.py ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:11434/api/version >/dev/null; then exit 0; fi
             sleep 2
@@ -111,7 +112,7 @@ jobs:
           PYTHONPATH: .
           VINCENT_CPU_ADMISSION_RECEIPT: ${{ runner.temp }}/benchmark-admission.json
           VINCENT_OLLAMA_ADMISSION_RECEIPT: ${{ runner.temp }}/ollama-admission.json
-        run: python experiments/autonomous_coder/admitted_process.py python experiments/autonomous_coder/run_benchmark.py
+        run: "$VINCENT_ADMISSION_PYTHON" experiments/autonomous_coder/admitted_process.py python experiments/autonomous_coder/run_benchmark.py
       - name: Upload sanitized benchmark receipt
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
