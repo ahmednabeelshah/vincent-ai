@@ -15,12 +15,18 @@ test("health and provider discovery are read-only and CORS-enabled", async () =>
 test("preflight is supported and inference fails closed without a provider secret", async () => {
   const preflight = await worker.fetch(new Request("https://studio.test/api/chat", { method: "OPTIONS" }), {});
   assert.equal(preflight.status, 204);
-  const response = await worker.fetch(new Request("https://studio.test/api/chat", {
+  const disabled = await worker.fetch(new Request("https://studio.test/api/chat", {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ messages: [{ role: "user", content: "hello" }] })
-  }), {});
-  assert.equal(response.status, 503);
-  assert.equal((await response.json()).error, "PROVIDER_NOT_CONFIGURED");
+  }), { ALLOW_INFERENCE: "true", OPENROUTER_API_KEY: "test-only-not-used" });
+  assert.equal(disabled.status, 503);
+  assert.equal((await disabled.json()).error, "INFERENCE_DISABLED");
+  const unconfigured = await worker.fetch(new Request("https://studio.test/api/chat", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "hello" }] })
+  }), { ALLOW_INFERENCE: "true" });
+  assert.equal(unconfigured.status, 503);
+  assert.equal((await unconfigured.json()).error, "PROVIDER_NOT_CONFIGURED");
 });
 test("disabled and non-Qwen models never reach inference", async () => {
   const response = await worker.fetch(new Request("https://studio.test/api/chat", {
