@@ -59,7 +59,8 @@ def _read_owned_regular(path, *, missing_ok=False):
         raise
     try:
         info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                or stat.S_IMODE(info.st_mode) & 0o077 or info.st_nlink != 1):
             raise ValueError("CUSTODY_FILE_PERMISSIONS")
         with os.fdopen(fd, "rb") as stream:
             fd = -1
@@ -96,7 +97,8 @@ class CheckpointCAS:
         locked = False
         try:
             info = os.fstat(fd)
-            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                    or stat.S_IMODE(info.st_mode) & 0o077 or info.st_nlink != 1):
                 raise ValueError("CAS_LOCK_PERMISSIONS")
             fcntl.flock(fd, fcntl.LOCK_EX)
             locked = True
@@ -115,7 +117,8 @@ class CheckpointCAS:
         if not folder.exists():
             raise FileNotFoundError("CAS_OBJECT_MISSING")
         info = folder.stat()
-        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
+        if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
+                or stat.S_IMODE(info.st_mode) & 0o077):
             raise ValueError("CAS_OBJECT_DIRECTORY_PERMISSIONS")
         return folder / digest[2:]
 
@@ -126,14 +129,19 @@ class CheckpointCAS:
                 raise ValueError("CAS_OBJECT_DIRECTORY_SYMLINK")
             if not folder.is_dir() or len(folder.name) != 2 or any(c not in _HEX for c in folder.name):
                 continue
+            directory_info = folder.stat()
+            if (directory_info.st_uid != os.geteuid()
+                    or stat.S_IMODE(directory_info.st_mode) & 0o077):
+                raise ValueError("CAS_OBJECT_DIRECTORY_PERMISSIONS")
             for path in folder.iterdir():
                 if len(path.name) != 62 or any(c not in _HEX for c in path.name):
                     continue
                 if path.is_symlink():
                     raise ValueError("CAS_OBJECT_SYMLINK")
                 info = path.stat()
-                if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid():
-                    raise ValueError("CAS_OBJECT_TYPE_OR_OWNER")
+                if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                        or stat.S_IMODE(info.st_mode) & 0o077 or info.st_nlink != 1):
+                    raise ValueError("CAS_OBJECT_TYPE_OWNER_OR_LINKS")
                 found.append((folder.name + path.name, path, info.st_size, info.st_mtime))
         return found
 
