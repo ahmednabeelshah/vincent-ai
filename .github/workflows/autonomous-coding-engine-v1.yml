@@ -87,7 +87,8 @@ jobs:
         env:
           PYTHONPATH: .
           VINCENT_CPU_ADMISSION_RECEIPT: ${{ runner.temp }}/unit-admission.json
-        run: "$VINCENT_ADMISSION_PYTHON" experiments/autonomous_coder/admitted_process.py python -m pytest -q tests/test_autonomous_coding.py
+        run: |
+          "$VINCENT_ADMISSION_PYTHON" experiments/autonomous_coder/admitted_process.py python -m pytest -q tests/test_autonomous_coding.py
       - name: Install CPU-only Ollama
         if: steps.capacity.outputs.eligible == 'true'
         run: |
@@ -112,7 +113,8 @@ jobs:
           PYTHONPATH: .
           VINCENT_CPU_ADMISSION_RECEIPT: ${{ runner.temp }}/benchmark-admission.json
           VINCENT_OLLAMA_ADMISSION_RECEIPT: ${{ runner.temp }}/ollama-admission.json
-        run: "$VINCENT_ADMISSION_PYTHON" experiments/autonomous_coder/admitted_process.py python experiments/autonomous_coder/run_benchmark.py
+        run: |
+          "$VINCENT_ADMISSION_PYTHON" experiments/autonomous_coder/admitted_process.py python experiments/autonomous_coder/run_benchmark.py
       - name: Upload sanitized benchmark receipt
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
