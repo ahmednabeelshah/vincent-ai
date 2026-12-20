@@ -14,13 +14,22 @@ from q480.tinyfix import TINY, build_tiny, serve
 
 class CacheIntegration(unittest.TestCase):
     def test_streamed_logits_and_fresh_integrity(self):
+        self.check_mode("all")
+
+    def test_shared_only_logits_and_fresh_integrity(self):
+        self.check_mode("shared-only")
+
+    def test_repeat_logits_and_fresh_integrity(self):
+        self.check_mode("repeat")
+
+    def check_mode(self, admission):
         with tempfile.TemporaryDirectory() as d, torch.no_grad():
             model = build_tiny(d, seed=27, shard="20KB")
             with open(os.path.join(d, "model.safetensors.index.json")) as f:
                 wm = json.load(f)["weight_map"]
             srv, base, handler = serve(d)
             clients = [RangeClient(base, "tiny/test", "a" * 40) for _ in range(2)]
-            cache = RangeCache(clients[1], d, 1 << 20, reserve=0)
+            cache = RangeCache(clients[1], d, 1 << 20, reserve=0, admission=admission)
             stores = [TensorStore(c, wm, cache_bytes=1 << 20, workers=4) for c in [clients[0], cache]]
             try:
                 engines = [StreamingModel(Cfg(TINY), s, window=2) for s in stores]
