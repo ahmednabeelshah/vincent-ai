@@ -37,7 +37,6 @@ def _flatten_task_gradients(
         raise ValueError("PCGRAD_CROSS_DEVICE_LAYOUT_UNSUPPORTED")
     shapes, devices, dtypes = [], [], []
     for param_index, ref in enumerate(reference):
-        _finite_tensor(ref, "PCGRAD_REFERENCE")
         shapes.append(ref.shape)
         devices.append(ref.device)
         dtypes.append(ref.dtype)
