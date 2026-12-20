@@ -453,7 +453,16 @@ class NativeResearch:
                     self.guard()
                     z=save(e,ref,self.plan["parent"],arm_pin,e.steps,self.root/file,
                            max_bytes=remaining)
-                    c.update(step=e.steps,checkpoint=dict(z,file=file),last_train_loss=r["loss"])
+                    changed_tensors=sum(bool(value) for value in r["update"]["changed"].values())
+                    c.update(
+                        step=e.steps, checkpoint=dict(z,file=file),
+                        last_train_loss=r["loss"],
+                        gradient_global_norm=r["update"]["norm"],
+                        gradient_clip_coefficient=r["update"]["coef"],
+                        nonzero_gradient_tensors=r["nonzero"],
+                        active_parameter_tensors=len(r["update"]["changed"]),
+                        changed_parameter_tensors=changed_tensors,
+                    )
                 else:
                     self.guard()
                     dev=_measure(e,self.rows["dev"],self.guard,self.plan);ret=_measure(e,self.rows["retention"],self.guard,self.plan)
