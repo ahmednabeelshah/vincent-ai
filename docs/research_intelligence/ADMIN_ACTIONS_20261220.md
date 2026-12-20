@@ -108,6 +108,9 @@ Before any training, run a two-independent-session race test from the same expec
 
 Minimum table grants: writer `SELECT` plus fine-grained `UPDATE` on this exact table (where enabled); evaluator `SELECT` only. Admin alone retains `CREATE`, `INSERT`, `DELETE`, ownership and `MANAGE`. After creation, verify with `SHOW GRANTS ON TABLE workspace.default.vincent_custody_root`; confirm the writer has only `SELECT` and fine-grained `UPDATE`, evaluator has only `SELECT`, and no other principal has write or manage rights. If fine-grained `UPDATE` is unavailable in the workspace, the writer must not receive broad `MODIFY`; no worker table seeding or DDL.
 
+**CAS selection rule:** use this Databricks Delta root table as the sole authority only if the workspace supports the exact fine-grained grants and the two-session race/readback tests pass. Otherwise use the dedicated SQLite-backed Cloudflare Durable Object described in section D as the sole authority. Do not deploy or dual-write both roots; the checkpoint manifest must reference exactly one monotonic fence authority.
+
+
 ## D. Provision compliant Cloudflare custody and independent Ed25519 authority
 
 ### Read-only findings (2026-12-20)
