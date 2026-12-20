@@ -412,6 +412,9 @@ if __name__ == "__main__":
             "report_schema": "vincent-native-diagnostic-report-v2",
             "status": "FAILED",
             "report_status": "NATIVE_DIAGNOSTIC_FAILED",
+            "stopped_reason": (
+                CURRENT_STAGE + "|" + type(exc).__name__ + "|" + str(exc)[:1000]
+            ),
             "profile": (
                 CURRENT_STAGE + "|" + type(exc).__name__ + "|"
                 + str(exc)[:1500] + "|traceback=" + traceback.format_exc()[-1500:]
