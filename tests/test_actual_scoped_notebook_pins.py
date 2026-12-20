@@ -5,7 +5,6 @@ install Databricks dependencies, or run training.
 """
 import ast
 import hashlib
-import re
 import unittest
 from pathlib import Path
 
@@ -19,18 +18,22 @@ NOTEBOOKS = (
 
 class ActualScopedNotebookPins(unittest.TestCase):
     def test_all_declared_source_pins_match_git_blob_hashes(self):
+        expected_pins = None
         for notebook in NOTEBOOKS:
             with self.subTest(notebook=notebook.name):
                 source = notebook.read_text(encoding="utf-8")
-                pin_line = next(
-                    (line for line in source.splitlines()
-                     if re.match(r"^\\s*PINS\\s*=", line)),
-                    None,
-                )
-                self.assertIsNotNone(pin_line, "PINS assignment is missing")
-                pins = ast.literal_eval(pin_line.split("=", 1)[1].strip())
+                pin_lines = [
+                    line for line in source.splitlines()
+                    if line.lstrip().startswith("PINS=")
+                ]
+                self.assertEqual(len(pin_lines), 1, "Expected exactly one PINS assignment")
+                pins = ast.literal_eval(pin_lines[0].split("=", 1)[1].strip())
                 self.assertIsInstance(pins, dict)
                 self.assertEqual(len(pins), 57)
+                if expected_pins is None:
+                    expected_pins = pins
+                else:
+                    self.assertEqual(pins, expected_pins, "Baseline/scoped pin maps differ")
                 for relative, expected in pins.items():
                     with self.subTest(notebook=notebook.name, path=relative):
                         self.assertRegex(relative, r"^[A-Za-z0-9_./-]+$")

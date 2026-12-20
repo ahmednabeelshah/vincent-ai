@@ -53,6 +53,17 @@ class NativeLearningCandidates(unittest.TestCase):
                 [torch.ones(1)],
             ])
 
+    def test_pcgrad_nonfinite_error_is_consistent_for_reference_and_later_gradients(self):
+        cases = (
+            [[torch.tensor([float("nan")])], [torch.ones(1)]],
+            [[torch.ones(1)], [torch.tensor([float("nan")])]],
+        )
+        for operation in (gradient_conflict_matrix, pcgrad_project):
+            for case_index, gradients in enumerate(cases):
+                with self.subTest(operation=operation.__name__, case=case_index):
+                    with self.assertRaisesRegex(ValueError, "PCGRAD_INPUT_NONFINITE"):
+                        operation(gradients)
+
     def test_representation_alignment_is_zero_for_identical_embeddings(self):
         embedding = torch.randn(3, 8, requires_grad=True)
         teacher = embedding.detach().clone().requires_grad_(True)
