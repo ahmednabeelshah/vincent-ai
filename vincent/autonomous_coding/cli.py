@@ -17,7 +17,7 @@ def main(argv=None) -> int:
     ap.add_argument("--model", required=True, help="Aider: ollama_chat/<tag>; patch route: Ollama tag or PocketPal model ID")
     ap.add_argument("--provider", choices=("ollama", "pocketpal"), default="ollama", help="Inference API for direct patch route")
     ap.add_argument("--editor", choices=("aider", "patch"), default="aider", help="Editing route: Aider or direct structured patch")
-    ap.add_argument("--ollama-base-url", default="http://127.0.0.1:11434")
+    ap.add_argument("--ollama-base-url", "--api-base-url", dest="ollama_base_url", default="http://127.0.0.1:11434")
     ap.add_argument("--test-cmd", default="python -m pytest -q")
     ap.add_argument("--file", action="append", default=[], help="Allowed implementation file; repeat for multi-file tasks")
     ap.add_argument("--repair-cycles", type=int, default=2)
