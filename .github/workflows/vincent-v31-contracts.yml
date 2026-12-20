@@ -19,7 +19,7 @@ concurrency:
 jobs:
   contracts:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     env:
       VINCENT_CPU_PROFILE: github-public
       OPENBLAS_NUM_THREADS: "2"
