@@ -7,7 +7,7 @@ An isolated coding workspace under vincent-qwen-studio/. It does not modify Vinc
 - Next.js Studio UI with Supabase email/password authentication, task submission, status polling, pause/resume/cancel, progress events, test receipts, proposed diffs and explicit publish approval.
 - Cloudflare Worker API with remote Supabase bearer-session verification, exact repository allowlisting, durable task creation, idempotency keys and owner-scoped task reads.
 - Durable Object queue with serialized leases, heartbeats, bounded attempts, checkpoint storage, event history, pause/resume/cancel and the awaiting_approval state.
-- Qwen-only inference adapter. Exact model allowlisting is enforced; no generic router or paid fallback is permitted.
+- Qwen-only inference policy. All currently known routes are disabled until a live Qwen endpoint and enforceable zero-cost account quota are verified; no generic router or paid fallback is permitted.
 - Coding executor with bounded multi-file edits, path restrictions, untrusted-repository prompt handling, test-command allowlisting, two bounded repairs, diff/checkpoint receipts and lease-aware cancellation.
 - GitHub Actions worker that clones only public repositories at a pinned base SHA, runs permitted tests as the unprivileged nobody user without inheriting controller credentials, discards test-side workspace mutations and reconstructs only the validated edit manifest.
 - One-use HMAC approval token bound to the user, task, repository, isolated branch, base SHA and checkpoint hash. Publication creates a commit only on studio/<task-id>; it never merges.
@@ -40,7 +40,7 @@ The CI job also runs blocking production and full dependency security audits, so
 
 Worker variables: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, ALLOWED_ORIGIN, ALLOWED_REPOSITORIES, STUDIO_APP_ORIGIN, STUDIO_WORKER_DISPATCH_REF (must be main after workflow registration).
 
-Worker secrets: STUDIO_CONTROLLER_SECRET (at least 32 random characters), APPROVAL_HMAC_SECRET (at least 32 random characters), a repository-scoped GITHUB_WRITE_TOKEN with contents write for the approved target repositories, a separate least-privilege GITHUB_DISPATCH_TOKEN with Actions write for this Vincent repository, and OPENROUTER_API_KEY only after the free-model/account gate is proven. Never commit these values.
+Worker secrets: STUDIO_CONTROLLER_SECRET (at least 32 random characters), APPROVAL_HMAC_SECRET (at least 32 random characters), a repository-scoped GITHUB_WRITE_TOKEN with contents write for the approved target repositories, a separate least-privilege GITHUB_DISPATCH_TOKEN with Actions write for this Vincent repository, and a Qwen provider key only after a supported exact Qwen model, account-level free quota and zero-paid-overage control are proven. The stale OpenRouter qwen/qwen3-coder:free route is disabled. Never commit these values.
 
 GitHub Actions secret/variable: STUDIO_CONTROLLER_SECRET must match the Worker secret; VINCENT_STUDIO_API_URL must be the HTTPS Worker API origin. The job has contents: read, persist-credentials: false, and runs the public target repository's tests as an unprivileged account.
 

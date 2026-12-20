@@ -57,3 +57,12 @@ Scope: feature/vincent-qwen-studio-20261220 only. Keep this implementation isola
 - The worker workflow is feature-branch-only and cannot be dispatched as a live workflow until the required workflow registration on default branch `main` is explicitly owner-approved. Do not modify main to enable it without that approval.
 - Keep inference disabled until the exact Qwen provider/model, credentials, current price and enforceable account-level zero-cost limits are independently established. The internal quota counter is not billing proof.
 - No production/main/Rupaiyya change, merge, deployment, provider call or paid/GPU compute was performed.
+
+
+## Qwen provider correction — 2026-12-20
+
+- The OpenRouter route `qwen/qwen3-coder:free` is no longer a current free route; disable it. Never call it or infer zero billing from the historical `:free` suffix. The exact Qwen 480B route remains disabled.
+- The feature branch's Qwen policy lists `qwen3-coder-next` through DashScope as a disabled candidate only. Alibaba's Qwen-Coder guide describes a 1-million-token / 90-day free quota for new users in China (Beijing), while the current pricing page explicitly lists `qwen3-coder-flash` as having no free quota. This does not prove the owner's account eligibility or the exact next-model quota. No DashScope API key, workspace URL, provider adapter, account status or provider-side no-paid-overage control is connected.
+- Keep every model disabled, `ALLOW_INFERENCE` and `QWEN_ACCOUNT_ZERO_COST_CONFIRMED` unset, and do not make provider calls until the exact model, account eligibility, region, quota-exhaustion behavior and billing isolation are proven. Do not introduce a paid fallback or non-Qwen model.
+- The prior exact-head CI run `50589145834` / job `156098972173` validated the old implementation at `ff9c4bac676de917bf2fb2d8baf3ae1f9379b05e`; it does not validate a later head or live provider behavior. Record the new branch commit's CI result separately.
+- Keep the Qwen worker, authentication, Durable Object, Drive OAuth and GitHub workflow separate from native Vincent, Rupaiyya and production. No default-branch workflow registration, deployment, main merge or Rupaiyya mutation is authorized.

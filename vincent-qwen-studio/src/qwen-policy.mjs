@@ -1,6 +1,18 @@
 export const QWEN_MODELS = Object.freeze([
-  { id: "qwen/qwen3-coder:free", provider: "openrouter", freeOnly: true, enabled: true },
-  { id: "qwen/qwen3-coder-480b-a35b-instruct:free", provider: "openrouter", freeOnly: true, enabled: false, reason: "Exact live model availability and zero-cost response contract not yet verified." }
+  {
+    id: "qwen/qwen3-coder:free",
+    provider: "openrouter",
+    freeOnly: true,
+    enabled: false,
+    reason: "OpenRouter removed this free route in November 2026; do not use the stale model ID."
+  },
+  {
+    id: "qwen3-coder-next",
+    provider: "dashscope",
+    freeOnly: true,
+    enabled: false,
+    reason: "Potential Qwen-Coder route only. Account eligibility, Beijing-region free quota, zero-billing enforcement, API credentials and provider adapter are not verified or configured."
+  }
 ]);
 
 export function selectQwenModel(requested) {

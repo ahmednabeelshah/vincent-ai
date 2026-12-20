@@ -9,8 +9,9 @@ test("health and provider discovery are read-only and CORS-enabled", async () =>
   assert.equal((await health.json()).service, "vincent-qwen-studio-api");
   const providers = await worker.fetch(new Request("https://studio.test/api/providers"), {});
   const data = await providers.json();
-  assert.equal(data.providers.find(x => x.id === "qwen/qwen3-coder:free").enabled, true);
-  assert.equal(data.providers.find(x => x.id === "qwen/qwen3-coder-480b-a35b-instruct:free").enabled, false);
+  assert.equal(data.providers.find(x => x.id === "qwen/qwen3-coder:free").enabled, false);
+  assert.equal(data.providers.find(x => x.id === "qwen3-coder-next").enabled, false);
+  assert.equal(data.providers.some(x => x.enabled), false);
 });
 test("preflight is supported and inference fails closed without a provider secret", async () => {
   const preflight = await worker.fetch(new Request("https://studio.test/api/chat", { method: "OPTIONS" }), {});

@@ -30,9 +30,11 @@ The Worker checks the exact ALLOWED_REPOSITORIES list. The execution runner curr
 
 ## Qwen-only inference
 
-The only enabled model candidate is qwen/qwen3-coder:free. qwen/qwen3-coder-480b-a35b-instruct:free remains disabled. The internal inference endpoint is controller-only, checks the owner-bound live task lease, reserves the durable internal quota, and requires both ALLOW_INFERENCE=true and QWEN_ACCOUNT_ZERO_COST_CONFIRMED=true. It also requires provider response identity to match exactly and numeric per-request cost to equal zero. Unknown or nonzero cost fails closed.
+**No Qwen model is currently enabled.** The previous OpenRouter candidate `qwen/qwen3-coder:free` is disabled because OpenRouter removed that free route in November 2026. The Qwen 480B route remains disabled. The policy now fails closed for every model until a live, authorized Qwen endpoint and enforceable zero-cost billing are verified.
 
-These code gates do not prove that the provider account is free, that the model remains free, or that unrelated account usage cannot be billed. Verify the current provider pricing and account-level limits independently before setting either flag. The internal quota ledger is not billing evidence. No OpenRouter request or live-model response was made for this implementation.
+The official Alibaba Model Studio Qwen-Coder guide documents `qwen3-coder-next` through the DashScope-compatible API and describes a 1-million-token, 90-day free quota for new users in the China (Beijing) region. The current Model Studio pricing page separately states that its listed `qwen3-coder-flash` series has no free quota. This does not establish that the owner's account or the exact `qwen3-coder-next` endpoint has a usable free quota. A DashScope API key, region/workspace endpoint, account eligibility check, provider-specific quota-exhaustion control and a verified zero-billing contract are all absent. The DashScope adapter is not implemented or enabled.
+
+The existing OpenRouter adapter requires exact provider model identity and a numeric per-request cost of zero. Do not reuse that response contract to infer DashScope is free. Do not set `ALLOW_INFERENCE` or `QWEN_ACCOUNT_ZERO_COST_CONFIRMED`, and do not call any provider, until an owner-authorized account has a confirmed free-only setting that prevents paid overage. The internal quota ledger is not billing evidence. No live provider request or model response was made.
 
 ## Google Drive
 
