@@ -197,7 +197,7 @@ class CodingEngine:
                 raise CodingError("Aider CLI not found. Install the pinned aider-chat dependency.")
             memory_context = self.memory.recent_context()
             retrieved = retrieve_context(worktree, task, self.config.editable_files)
-            context_dir = home / "context"
+            context_dir = worktree / ".vincent-context"
             read_files = []
             for rel, body in retrieved:
                 if rel in self.config.editable_files:
@@ -236,7 +236,7 @@ class CodingEngine:
                 exclude_path = worktree / exclude_path
             exclude_path.parent.mkdir(parents=True, exist_ok=True)
             with exclude_path.open("a", encoding="utf-8") as exclude:
-                exclude.write("\n.aider*\n.pytest_cache/\n__pycache__/\n*.pyc\n")
+                exclude.write("\n.aider*\n.vincent-context/\n.pytest_cache/\n__pycache__/\n*.pyc\n")
             prompt = (
                 "Implement the requested repository change. Inspect the repository instructions first. "
                 "Make the smallest complete change, preserve existing architecture and public interfaces, "
