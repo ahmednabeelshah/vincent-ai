@@ -613,3 +613,10 @@ The existing production vincent-general-mcp Worker binds the VincentGpuJournal D
 The Supabase connection exposes one active project named Rupaiyya, with unrelated application Edge Functions and existing user/auth data. Vault extension exists but its secrets table is empty. Do not modify, deploy to, or store Vincent data/keys in this unrelated project. No separate Vincent Supabase project was found.
 
 No Ed25519 public trust root, owner/evaluator signing keys, or signer binding was found in the deployed General Worker source. A Durable Object journal is not an independent signing authority. Keep signing blocked until keys are generated/controlled by independent principals and a dedicated signer service is deployed with restricted invocation and audited key rotation.
+
+
+## Current free-tier custody decision — 2026-12-20
+
+R2 free Standard tier is 10 GB-month; Durable Objects SQLite on Workers Free have 5 GB total account storage and 8 MB per value/row. R2 cannot hold the 960.3 GB Qwen BF16 model and is only a possible native checkpoint store if the full retained/rollback envelope fits below 10 GB-month. DO is metadata/CAS only. Do not enable R2 or deploy a new DO until the administrator runbook is followed and the zero-cost plan is confirmed. Existing production Durable Object remains unchanged.
+
+The complete administrator action set, exact Cloudflare/Databricks boundaries and free-tier ceilings are in docs/research_intelligence/ADMIN_ACTIONS_20261220.md. Dataset public-card checks are now 29/29; 0/29 admitted. Supabase Rupaiyya remains unrelated and untouched.
