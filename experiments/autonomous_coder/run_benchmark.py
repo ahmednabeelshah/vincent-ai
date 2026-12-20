@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import subprocess
 import sys
 import tempfile
@@ -13,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CANDIDATES = ["qwen2.5-coder:3b", "qwen2.5-coder:7b"]
 BASE = os.environ.get("OLLAMA_API_BASE", "http://127.0.0.1:11434")
-MAX_TASK_SECONDS = 90
+MAX_TASK_SECONDS = 60
 
 TASKS = [
     {
@@ -35,9 +36,9 @@ TASKS = [
     {
         "name": "multifile",
         "files": {
-            "calculator.py": "def add(a, b):\n    return a + b\n",
-            "__init__.py": "from .calculator import add\n\n__all__ = ['add']\n",
-            "tests/test_calculator.py": "from calculator import add\n\ndef test_add():\n    assert add(2, 3) == 5\n\n\ndef test_safe_divide():\n    from calculator import safe_divide\n    assert safe_divide(8, 2) == 4\n    assert safe_divide(5, 0) is None\n",
+            "samplepkg/calculator.py": "def add(a, b):\n    return a + b\n",
+            "samplepkg/__init__.py": "from .calculator import add\n\n__all__ = ['add']\n",
+            "tests/test_calculator.py": "from samplepkg import add, safe_divide\n\ndef test_add():\n    assert add(2, 3) == 5\n\ndef test_safe_divide():\n    assert safe_divide(8, 2) == 4\n    assert safe_divide(5, 0) is None\n",
         },
         "prompt": "Add safe_divide(a, b) to samplepkg/calculator.py; return a / b, and return None for division by zero. Export it from samplepkg/__init__.py. Do not change tests.",
     },
@@ -53,13 +54,13 @@ def api(path: str, payload: dict | None = None):
 
 
 def wait_server():
-    for _ in range(90):
+    for _ in range(60):
         try:
             api("/api/version")
             return
         except Exception:
             time.sleep(2)
-    raise RuntimeError("Ollama did not become ready within 180 seconds")
+    raise RuntimeError("Ollama did not become ready within 120 seconds")
 
 
 def generation_probe(model: str) -> dict:
@@ -67,7 +68,7 @@ def generation_probe(model: str) -> dict:
         "model": model,
         "prompt": "Write a Python function named clamp(value, low, high) that returns value bounded by low and high. Output code only.",
         "stream": False,
-        "options": {"num_predict": 128, "temperature": 0, "num_ctx": 4096},
+        "options": {"num_predict": 96, "temperature": 0, "num_ctx": 4096},
     })
     count = int(result.get("eval_count", 0))
     duration = int(result.get("eval_duration", 0))
@@ -98,70 +99,73 @@ def make_repo(parent: Path, task: dict) -> Path:
 def main():
     wait_server()
     version = api("/api/version").get("version")
-    tags = api("/api/tags").get("models", [])
     results = []
     with tempfile.TemporaryDirectory(prefix="vincent-coder-bench-") as tmp:
         parent = Path(tmp)
         for model in CANDIDATES:
-            subprocess.run(["ollama", "pull", model], check=True, timeout=480)
-            tags = api("/api/tags").get("models", [])
-            tag = next((x for x in tags if x.get("name") == model), {})
-            candidate = {
-                "model": model,
-                "digest": tag.get("digest"),
-                "size_bytes": tag.get("size"),
-                "generation_probe": generation_probe(model),
-                "tasks": [],
-            }
-            for task in TASKS:
-                task_parent = parent / (model.replace(":", "-") + "-" + task["name"])
-                task_parent.mkdir()
-                repo = make_repo(task_parent, task)
-                from vincent.autonomous_coding.engine import CodingConfig, CodingEngine
-                from vincent.autonomous_coding.memory import ProjectMemory
-                cfg = CodingConfig(
-                    model="ollama_chat/" + model,
-                    ollama_base_url=BASE,
-                    test_command=(sys.executable, "-m", "pytest", "-q"),
-                    max_repair_cycles=1,
-                    total_timeout_seconds=MAX_TASK_SECONDS,
-                    per_model_timeout_seconds=MAX_TASK_SECONDS,
-                    keep_worktree=False,
-                )
-                start = time.monotonic()
-                outcome = CodingEngine(cfg, ProjectMemory(task_parent / "memory.sqlite3")).run(repo, task["prompt"])
-                elapsed = time.monotonic() - start
-                candidate["tasks"].append({
-                    "name": task["name"], "passed": outcome.ok,
-                    "elapsed_seconds": round(elapsed, 2),
-                    "test_runs": outcome.test_runs,
-                    "changed_files": outcome.changed_files,
-                    "verification": outcome.verification,
-                    "error": outcome.error,
+            candidate = {"model": model, "tasks": [], "error": None}
+            try:
+                subprocess.run(["ollama", "pull", model], check=True, timeout=240, capture_output=True, text=True)
+                tag = next((x for x in api("/api/tags").get("models", []) if x.get("name") == model), {})
+                candidate.update({
+                    "digest": tag.get("digest"),
+                    "size_bytes": tag.get("size"),
+                    "generation_probe": generation_probe(model),
                 })
+                for task in TASKS:
+                    task_parent = parent / (model.replace(":", "-") + "-" + task["name"])
+                    task_parent.mkdir()
+                    repo = make_repo(task_parent, task)
+                    from vincent.autonomous_coding.engine import CodingConfig, CodingEngine
+                    from vincent.autonomous_coding.memory import ProjectMemory
+                    cfg = CodingConfig(
+                        model="ollama_chat/" + model,
+                        ollama_base_url=BASE,
+                        test_command=(sys.executable, "-m", "pytest", "-q"),
+                        max_repair_cycles=1,
+                        total_timeout_seconds=MAX_TASK_SECONDS,
+                        per_model_timeout_seconds=MAX_TASK_SECONDS,
+                        keep_worktree=False,
+                    )
+                    start = time.monotonic()
+                    outcome = CodingEngine(cfg, ProjectMemory(task_parent / "memory.sqlite3")).run(repo, task["prompt"])
+                    elapsed = time.monotonic() - start
+                    candidate["tasks"].append({
+                        "name": task["name"], "passed": outcome.ok,
+                        "elapsed_seconds": round(elapsed, 2),
+                        "test_runs": outcome.test_runs,
+                        "changed_files": outcome.changed_files,
+                        "verification": outcome.verification,
+                        "error": outcome.error,
+                    })
+            except Exception as exc:
+                candidate["error"] = f"{type(exc).__name__}: {str(exc)[:1000]}"
             candidate["passed_tasks"] = sum(1 for x in candidate["tasks"] if x["passed"])
             candidate["all_tasks_passed"] = candidate["passed_tasks"] == len(TASKS)
             results.append(candidate)
-    # Quality dominates speed. Speed breaks ties only after task pass count.
-    results.sort(key=lambda x: (x["passed_tasks"], x["generation_probe"]["decode_tokens_per_second"]), reverse=True)
+    # Quality dominates speed. Speed breaks ties only after independent test passes.
+    results.sort(key=lambda x: (x["passed_tasks"], x.get("generation_probe", {}).get("decode_tokens_per_second", 0.0)), reverse=True)
     winner = results[0]["model"] if results and results[0]["passed_tasks"] else None
     report = {
         "schema_version": 1,
         "ollama_version": version,
         "runner": {
-            "cpu": os.environ.get("RUNNER_CPU_INFO", "recorded by workflow"),
+            "platform": platform.platform(),
+            "cpu": os.environ.get("RUNNER_CPU_INFO", platform.processor() or "unknown"),
+            "cpu_count": os.cpu_count(),
             "ram_bytes": int(os.environ.get("RUNNER_RAM_BYTES", "0")),
             "disk_free_bytes": int(os.environ.get("RUNNER_DISK_FREE_BYTES", "0")),
             "gpu_used": False,
         },
         "framework": "Aider CLI (aider-chat==0.86.2)",
+        "task_suite": [x["name"] for x in TASKS],
         "selection_rule": "highest independently passing task count; decode tok/s breaks ties; no winner if zero tasks pass",
         "winner": winner,
         "candidates": results,
     }
     out = ROOT / "artifacts"
     out.mkdir(exist_ok=True)
-    (out / "autonomous-coder-benchmark.json").write_text(json.dumps(report, indent=2) + "\n")
+    (out / "autonomous-coder-benchmark.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     return 0 if winner else 2
 
