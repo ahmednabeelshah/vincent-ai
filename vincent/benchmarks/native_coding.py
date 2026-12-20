@@ -93,9 +93,8 @@ def build_campaign_manifest(
     budget,
     created_at,
     expires_at,
-    verify_admission=None,
 ):
-    """Create a content-pinned campaign plan; no verifier means PREPARED_HOLD."""
+    """Create a content-pinned campaign plan that always remains on HOLD."""
     if not isinstance(source_commit, str) or not _SHA1.fullmatch(source_commit):
         raise ValueError("INVALID_SOURCE_COMMIT")
     for digest in (
@@ -146,11 +145,7 @@ def build_campaign_manifest(
     if not set(CORE_LANGUAGES) <= acceptance_languages:
         raise ValueError("CORE_LANGUAGE_ACCEPTANCE_COVERAGE_MISSING")
     normalized.sort(key=lambda row: row["task_id"])
-    try:
-        externally_verified = callable(verify_admission) and verify_admission(dict(admission)) is True
-    except Exception:
-        externally_verified = False
-    ready = all(admission.values()) and externally_verified
+    ready = False
     payload = {
         "schema": SCHEMA,
         "source_commit": source_commit,
@@ -166,11 +161,11 @@ def build_campaign_manifest(
         "languages": sorted({t["language"] for t in normalized}),
         "budget": dict(budget),
         "admission": dict(admission),
-        "admission_verified": bool(ready),
+        "admission_verified": False,
         "created_at": created_at,
         "expires_at": expires_at,
-        "status": "PREPARED" if ready else "PREPARED_HOLD",
-        "execution_allowed": bool(ready),
+        "status": "PREPARED_HOLD",
+        "execution_allowed": False,
         "promotion_allowed": False,
         "private_task_content_in_manifest": False,
         "external_sandbox_required": True,
@@ -193,12 +188,75 @@ def verify_campaign_manifest(manifest):
         raise ValueError("CAMPAIGN_MANIFEST_POLICY_VIOLATION")
     if body.get("execution_allowed") is not body.get("admission_verified"):
         raise ValueError("CAMPAIGN_MANIFEST_ADMISSION_MISMATCH")
+    if body.get("status") == "PREPARED_HOLD":
+        if body.get("admission_verified") is not False or body.get("execution_allowed") is not False:
+            raise ValueError("CAMPAIGN_MANIFEST_ADMISSION_MISMATCH")
+        if any(key in body for key in ("admission_signature", "prepared_manifest_sha256")):
+            raise ValueError("CAMPAIGN_MANIFEST_POLICY_VIOLATION")
+    elif body.get("status") == "PREPARED":
+        if (body.get("admission_verified") is not True or body.get("execution_allowed") is not True
+                or not all(body.get("admission", {}).get(key) is True for key in ADMISSION_FIELDS)
+                or not isinstance(body.get("admission_signature"), str)
+                or not body.get("admission_signature")
+                or not _sha256(body.get("prepared_manifest_sha256"))):
+            raise ValueError("CAMPAIGN_MANIFEST_ADMISSION_MISMATCH")
+    else:
+        raise ValueError("CAMPAIGN_MANIFEST_STATUS_INVALID")
     return True
 
 
-def score_campaign_receipts(manifest, receipts, *, verify_receipt, verify_runner, now=None):
-    """Verify and score paired native-only receipts; never executes or promotes code."""
+def _admission_payload(prepared_manifest_sha256, admission):
+    return _canonical({
+        "schema": "vincent-native-coding-admission-v1",
+        "prepared_manifest_sha256": prepared_manifest_sha256,
+        "admission": admission,
+    })
+
+
+def authorize_campaign_manifest(manifest, signature, *, verify_admission):
+    """Attach an external signature over the exact prepared manifest digest."""
     verify_campaign_manifest(manifest)
+    if (manifest.get("status") != "PREPARED_HOLD"
+            or not all(manifest["admission"].values())
+            or not isinstance(signature, str) or not signature or len(signature) > 8192
+            or not callable(verify_admission)):
+        raise ValueError("CAMPAIGN_ADMISSION_HOLD")
+    payload = _admission_payload(manifest["manifest_sha256"], manifest["admission"])
+    try:
+        verified = verify_admission(payload, signature)
+    except Exception:
+        verified = False
+    if verified is not True:
+        raise ValueError("CAMPAIGN_ADMISSION_SIGNATURE_INVALID")
+    authorized = dict(manifest)
+    authorized.pop("manifest_sha256", None)
+    authorized.update({
+        "admission_verified": True,
+        "status": "PREPARED",
+        "execution_allowed": True,
+        "admission_signature": signature,
+        "prepared_manifest_sha256": manifest["manifest_sha256"],
+    })
+    authorized["manifest_sha256"] = hashlib.sha256(_canonical(authorized)).hexdigest()
+    return authorized
+
+
+def score_campaign_receipts(manifest, receipts, *, verify_receipt, verify_runner,
+                            verify_admission=None, now=None):
+    """Verify signed admission, paired native-only receipts and score; never executes or promotes code."""
+    verify_campaign_manifest(manifest)
+    if manifest["admission_verified"]:
+        if not callable(verify_admission):
+            raise ValueError("CAMPAIGN_ADMISSION_VERIFIER_REQUIRED")
+        payload = _admission_payload(
+            manifest["prepared_manifest_sha256"], manifest["admission"]
+        )
+        try:
+            approved = verify_admission(payload, manifest["admission_signature"])
+        except Exception:
+            approved = False
+        if approved is not True:
+            raise ValueError("CAMPAIGN_ADMISSION_SIGNATURE_INVALID")
     if not callable(verify_receipt) or not callable(verify_runner):
         raise ValueError("INDEPENDENT_VERIFIERS_REQUIRED")
     timestamp = int(time.time() if now is None else now)
