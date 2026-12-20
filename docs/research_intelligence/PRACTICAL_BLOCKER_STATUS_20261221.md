@@ -14,12 +14,12 @@
 - No third-party corpus, model-generated annotation, or external text used. Each row carries source provenance and owner-controlled internal-research rights metadata. No open license grant is made.
 - Manifest pins examples SHA-256: `4eed589dd51c3633534d3487fbac730019884010467934684324ee3b7f172c40`.
 - This is additive. The existing 29 external dataset candidates are preserved. This source is only a candidate pathway, not admitted for native training: model-specific relevance, independent verification, contamination review, and training-plan approval remain required.
-- Added deterministic generator and contract tests/workflow. GitHub Actions run was not returned for the latest commit; do not claim CI passed.
+- Added deterministic generator and contract tests/workflow. GitHub Actions run `50664654435` SUCCESS on commit `7ef0fb3b0e91edf78371efc384014af35add3280`: 4 tests passed; 360 rows regenerated; committed JSONL and manifest matched generated artifacts byte-for-byte. This verifies deterministic construction and arithmetic/split contracts, not model relevance or training quality.
 
 ## Qwen480 continuation
 - Created isolated branch `research/qwen480-streaming-followup-20261221` from `research/qwen480-full-cache-20261220`.
-- Updated the bounded-prefetch contract workflow to include this follow-up branch. No Qwen code, weights, checkpoint, precision, or model revision changed; no real-weight reads or full-model benchmark occurred.
-- The workflow run lookup returned no run for the branch-head commit. Tests are therefore unverified on this branch. Do not claim an optimization or speedup.
+- Updated the bounded-prefetch contract workflow to include this follow-up branch. Run `50664494469` SUCCESS on commit `04ed814f6944a2a12a4ae418da57d5834d1b9040`: 14 tests passed (6 prefetch-window, 6 response-byte-budget, 2 timeout-receipt tests), CPU-only, offline fixtures.
+- This validates existing bounded prefetch and byte-budget behavior; no new Qwen algorithmic optimization, real-weight reads, full-model benchmark, or speedup claim was produced. No Qwen code, weights, checkpoint, precision, or model revision changed.
 - Preserve BF16, original 617,426,443 semantic coefficient count, pinned public revision, bounded cache/prefetch and no full persistent model storage.
 
 ## Native execution
