@@ -165,7 +165,7 @@ def build_coding_campaign(*, source_commit, parent_checkpoint_sha256,
     return {
         **body,
         "manifest_sha256": manifest_sha,
-        "status": "PREPARED",
+        "status": "PREPARED" if all(admission.values()) else "HOLD",
         "execution_allowed": False,
         "receipt_review_allowed": False,
         "promotion_allowed": False,
