@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs/muse_cross_system_617m_diagnostic.json"
 NOTEBOOK = ROOT / "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py"
-EXPECTED_CONFIG_SHA256 = "8a7e8d8f1d15b7cc0e3fb1e9eee4d3b0be1281adeed678ef42d95d6d487a4610"
+EXPECTED_CONFIG_SHA256 = "554fc4726b5e9fda66856575a58df27b280c64aea65525f55354eef5b6e7c5d5"
 
 
 def git_blob_sha1(path: Path) -> str:
@@ -41,7 +41,7 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
     def test_reviewed_notebook_sha256_is_exact(self):
         raw = NOTEBOOK.read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
-                         "1b85d8777b3a0d3dc1ccf31cd337cc2494bb0862b95d698c5954c38f177530ab")
+                         "a2214c4a4d520747c5290d6b71ff60fe36acdd3a05fd8495e3c79f6f7b48ec5e")
 
     def test_expanded_fusion_imports_with_pinned_cpu_torch(self):
         code = (
@@ -52,6 +52,30 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
             "PeerBlockBank, restore_expanded_checkpoint; "
             "assert PeerBlockBank and restore_expanded_checkpoint"
         )
+        result = subprocess.run(
+            [sys.executable, "-c", code], cwd=ROOT,
+            capture_output=True, text=True, timeout=90,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr[-6000:])
+
+    def test_gemini_uniform_loop_allocates_native_shared_backbone_gates(self):
+        code = """
+from vincent.cross_system.adapters import GeminiAdapter
+from vincent.cross_system.config import IntegrationConfig, Mechanism
+uniform = IntegrationConfig(hidden_dim=64, num_banks=27, native_mode=True)
+uniform.experimental_acknowledged = True
+uniform.recursive_max_steps = 2
+uniform.enable(Mechanism.RECURSIVE_REASONING)
+u = GeminiAdapter.bind(uniform).recursive_config()
+assert u.mode == "uniform_loop"
+assert u.share_backbone_layers is True
+adaptive = IntegrationConfig(hidden_dim=64, num_banks=27, native_mode=True)
+adaptive.experimental_acknowledged = True
+adaptive.enable(Mechanism.RECURSIVE_REASONING, Mechanism.ADAPTIVE_COMPUTATION)
+a = GeminiAdapter.bind(adaptive).recursive_config()
+assert a.mode == "adaptive_halting"
+assert a.share_backbone_layers is False
+"""
         result = subprocess.run(
             [sys.executable, "-c", code], cwd=ROOT,
             capture_output=True, text=True, timeout=90,
@@ -98,6 +122,7 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
         self.assertIn('"adapter_status_probe"', source)
         self.assertIn('"claude_native_answer_verification"', source)
         self.assertIn('"load_expanded_fusion_by_verified_path": 21', source)
+        self.assertIn('"adapter_status_probe": 22', source)
         self.assertIn('"adapter_status_probe": 22', source)
         self.assertIn('"stage_code": STAGE_CODES.get(CURRENT_STAGE, 99)', source)
         self.assertIn('"error_code": ERROR_CODES.get(type(exc).__name__, 99)', source)
