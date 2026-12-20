@@ -8,6 +8,8 @@ on:
       - 'tests/test_v31_*.py'
       - 'tests/test_vincent_v31_overlay.py'
       - 'tests/test_vincent_trust_registry.py'
+      - 'tests/test_actual_scoped_notebook_pins.py'
+      - 'notebooks/research/cpu_unified_actual_scoped.py'
       - 'vincent/benchmarks/native_coding.py'
       - 'vincent/neural_fusion/frontier_datasets.py'
       - 'vincent/neural_fusion/frontier_dataset_registry.json'
@@ -37,6 +39,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: |
+          python -m unittest discover -s tests -p 'test_actual_scoped_notebook_pins.py' -v
           python -m pip install --disable-pip-version-check --retries 5 --timeout 60 --extra-index-url https://download.pytorch.org/whl/cpu torch==2.6.0+cpu
           python -m pip install --disable-pip-version-check numpy==2.2.6 cryptography==44.0.2 psutil==7.0.0 PyYAML==6.0.2
           python -c "import torch; assert torch.version.cuda is None and not torch.cuda.is_available(), 'CPU-only PyTorch required'; print('CPU-only PyTorch:', torch.__version__)"
