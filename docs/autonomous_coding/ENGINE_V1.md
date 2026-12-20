@@ -1,80 +1,81 @@
 # Vincent Autonomous Coding Engine V1
 
-**Status:** isolated research implementation; model selection pending CPU benchmark receipt.  
-**Branch:** \`research/autonomous-coding-engine-v1-20261221\`
+**Status:** isolated implementation; CPU model selection and end-to-end verification are pending.  
+**Branch:** research/autonomous-coding-engine-v1-20261221
 
 ## Goal
 
-Run coding tasks locally with public open-weight CPU models and no Claude/ChatGPT API dependency. The coding runtime is additive: it does not modify Vincent's native model, training controller, checkpoints, Qwen480 experiments, or existing semantic-memory subsystem.
+Run repository coding tasks with a local open-weight CPU model and no Claude/ChatGPT API dependency. This is an additive coding sidecar. It does not replace Vincent's native agent, semantic-memory, security, training, checkpoint, or Qwen480 systems.
 
-## Framework choice
+## Framework
 
-V1 uses **Aider CLI** as the code-editing agent framework. Aider provides repository-aware editing, git integration, and support for local model providers. It is simpler to operate on a small CPU host than deploying a complete agent control plane. Source: [Aider](https://github.com/Aider-AI/aider).
+V1 uses **Aider CLI** as its open-source code-editing framework. Aider provides repository-aware edits, Git integration, and a local Ollama provider. Its Ollama documentation recommends the ollama_chat provider and OLLAMA_API_BASE endpoint: https://aider.chat/docs/llms/ollama.html.
 
-**OpenHands Software Agent SDK** was evaluated as the broader alternative. It provides typed tools, conversations, event-sourced state, local/remote workspaces, and an agent server. It is a good future option if Vincent needs multi-agent orchestration or a remote sandbox control plane, but V1 deliberately avoids adding that operational footprint before a local model passes the coding benchmark. Source: [OpenHands Software Agent SDK](https://github.com/OpenHands/software-agent-sdk).
+OpenHands Software Agent SDK is a more expansive alternative for a future remote sandbox or multi-agent control plane. V1 chooses Aider to minimize operational overhead on a small CPU host; OpenHands is not installed or required.
 
-Ollama supplies the local CPU inference endpoint; its official Linux installation supports selecting a specific release. V1 pins runtime version 0.40.21 in the benchmark workflow and disables cloud inference. Source: [Ollama Linux docs](https://docs.ollama.com/linux).
+Ollama is the local inference server. The benchmark pins Ollama 0.40.21 and disables cloud inference: https://docs.ollama.com/linux.
 
-## Components
+## Runtime components
 
-| Component | Implementation | Responsibility |
-|---|---|---|
-| Agent/edit loop | Aider CLI | Understand task, inspect repo, propose and apply code edits |
-| Local inference | Ollama HTTP API | CPU-only local model execution |
-| Candidate models | Qwen2.5-Coder 3B and 7B | Small CPU-compatible candidates; selection awaits measured results |
-| Workspace isolation | Git worktree | Separate feature branch and disposable coding workspace |
-| Debug/self-correction | Vincent engine loop | Run independent tests, feed failure output back to Aider, bounded repair cycles |
-| Persistent memory | SQLite journal | Store short task summary, branch, commit, changed paths and verification outcome |
-| GitHub integration | Git + GitHub CLI | Optional push and draft PR; never auto-merge |
-| Independent verification | Test command + \`git diff --check\` | Verify changes outside the model's own claims |
+| Capability | V1 implementation |
+|---|---|
+| Agent editing | Aider CLI |
+| Local model serving | Ollama, CPU-only |
+| Candidate models | Qwen2.5-Coder 3B and 7B; selection pending benchmark |
+| Workspace | Separate Git worktree and feature branch |
+| Automatic debugging | Independent test execution; failure output returned to Aider for bounded repair |
+| Persistent memory | SQLite run journal with redacted task/outcome metadata |
+| GitHub | Optional Git push and draft PR through GitHub CLI |
+| Independent verification | Test command, protected-path checks, and git diff --check |
 
 ## Install and run
 
 Requirements: Python 3.11+, Git, Aider dependencies, and a local Ollama CPU server.
 
-\`\`\`bash
+~~~bash
 python -m pip install -r requirements-autonomous-coding.txt
 OLLAMA_NO_CLOUD=1 OLLAMA_HOST=127.0.0.1:11434 ollama serve
 ollama pull qwen2.5-coder:3b
-\`\`\`
+~~~
 
-From a clean, non-main feature/research branch:
+Run from a clean, non-main feature/research branch. Specify the files the model is expected to edit; repeat --file for multi-file tasks.
 
-\`\`\`bash
-python -m vincent.autonomous_coding.cli \\
-  --repo . \\
-  --model ollama_chat/qwen2.5-coder:3b \\
-  --task "Fix the parser edge case and add the implementation change" \\
+~~~bash
+python -m vincent.autonomous_coding.cli \
+  --repo . \
+  --model ollama_chat/qwen2.5-coder:3b \
+  --file src/parser.py \
+  --task "Fix the parser edge case and preserve existing behavior" \
   --test-cmd "python -m pytest -q"
-\`\`\`
+~~~
 
-The engine creates a separate branch under \`vincent/agent/\`, keeps the worktree outside the source checkout, and commits only after independent tests and diff checks pass. To push that branch and create a **draft** PR, pass \`--publish\` with GitHub CLI authentication configured. Publishing is never implicit. The model process does not receive GitHub tokens.
+The engine creates a separate branch under vincent/agent/, keeps its worktree outside the source checkout, and commits only after independent tests and diff checks pass. Add --publish only when a GitHub draft PR is explicitly wanted. Publishing never auto-merges.
 
 ## Guardrails
 
-- Refuses to start from \`main\` or \`master\`, or from a dirty source checkout.
-- Keeps edits out of Qwen480, checkpoints, weights, existing Vincent agents/memory/security/training/serving, V9B resource admission, dataset, and workflow paths.
-- Existing test files are immutable by default; \`--allow-test-edits\` is an explicit override.
-- Uses a separate worktree and bounded Aider/test timeouts.
-- Runs tests independently and retries with actual failure output; commits only after a passing test run and \`git diff --check\`.
-- GitHub writes require explicit \`--publish\`; the PR is draft and never auto-merged.
-- Persistent memory excludes raw prompts, model transcripts, source contents, and credentials.
-- Local test execution is still execution of repository code. Use a disposable host/container for untrusted repositories; V1 does not claim a full OS sandbox around arbitrary project test suites.
+- Refuses to start from main/master or a dirty source checkout.
+- Protects Qwen480, checkpoints, weights, V9B resource admission, existing Vincent agents/memory/security/training/serving, datasets, Vercel config, AGENTS/HANDOFF, and GitHub workflow paths.
+- Existing tests are immutable by default. Test edits require explicit --allow-test-edits.
+- Secret-bearing paths (.env, credentials, keys, tokens, certificates) are excluded from model context and blocked from edits.
+- Aider is forced to use temporary empty config and environment files; repository-provided Aider configuration and .env files are not loaded. Model history is stored in a temporary home and removed after the run.
+- GitHub tokens are excluded from the model/test process and exposed only to the explicit publishing subprocess.
+- Persistent memory redacts common credential patterns and stores no raw prompt, model transcript, source content, or credential.
+- Local test commands execute repository code and are not a full OS sandbox. Use a disposable host/container for untrusted repositories.
 
 ## CPU benchmark
 
-Workflow: \`.github/workflows/autonomous-coding-engine-v1.yml\`.
+Workflow: .github/workflows/autonomous-coding-engine-v1.yml.
 
-Candidates: \`qwen2.5-coder:3b\`, \`qwen2.5-coder:7b\`. The benchmark records Ollama version, model digest/size, decode tokens/s, load time, runner capacity, per-task wall time, test outcome, changed paths, and error output. Tasks cover a bug fix, a small feature, and a multi-file package/export change. A model wins by the number of independently passing tasks; decode speed breaks ties. If neither candidate passes any task, no winner is selected.
+The workflow reuses the exact reviewed CPU admission implementation from commit aaa5a4787d5a80e222296c9be4973e85b35de8ea. Both Ollama and the benchmark/test process trees inherit the admitted CPU affinity and address-space limit. The workflow uses a standard ubuntu-24.04 hosted runner, performs RAM/disk preflight, disables GPU/cloud inference, and grants contents:read only.
 
-The benchmark is intentionally bounded and runs only on a standard GitHub-hosted CPU runner after a RAM/disk preflight. No GPU, paid runner, cloud model, private Vincent checkpoint, or production deployment is used. Benchmark receipts are sanitized and uploaded as short-retention artifacts.
+Candidates: qwen2.5-coder:3b and qwen2.5-coder:7b. The suite covers a bug fix, a feature, and a multi-file package/export change. The receipt records exact Ollama digest/size, decode tokens/s, load time, host capacity/admission, task duration, changed paths, test results, and errors. Quality pass count outranks throughput; decode speed breaks ties. A candidate is not selected unless at least one task passes.
 
 ## Verified versus pending
 
-**Implemented in source:** Aider adapter, isolated worktree flow, protected-path checks, immutable-existing-test default, bounded test-feedback repair loop, SQLite run journal, optional draft-PR publishing, unit tests, and CPU benchmark workflow.
+**Implemented in source:** Aider adapter, worktree isolation, editable-file targeting, protected-path and secret-path policy, test immutability default, bounded failure-feedback repair, independent verification, SQLite outcome journal, opt-in draft-PR publishing, CPU admission launcher, unit tests, and benchmark workflow.
 
-**Not yet verified:** CI execution of the new unit tests, Ollama model downloads, actual tokens/s, end-to-end Aider edits, model task accuracy, and the winning candidate. Do not call V1 operational or claim Claude/ChatGPT replacement until the benchmark run succeeds and a real coding task passes on the selected local model.
+**Pending verification:** terminal CI result, Ollama downloads, actual tokens/s, Aider/Ollama compatibility, task pass rate, and winner selection. Do not describe V1 as a proven Claude/ChatGPT replacement until the workflow receipt and a real task on the selected local model pass.
 
 ## Preservation invariants
 
-No change to original Qwen480 research or assets, BF16 native checkpoint precision, 617,426,443 semantic coefficients, 27 neural banks, 56 expansion blocks, existing dataset candidates, the additive 360-row original dataset, native training state, production, or Vercel deployment configuration.
+No changes to Qwen480 research/assets/checkpoints, BF16 native precision, 617,426,443 semantic coefficients, 27 neural banks, 56 expansion blocks, dataset candidates, original 360-row dataset, native training, production, or Vercel deployment configuration.
