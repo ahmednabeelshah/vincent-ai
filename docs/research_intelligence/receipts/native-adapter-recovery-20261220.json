@@ -1,0 +1,95 @@
+{
+  "schema": "vincent-native-recovery-execution-v1",
+  "historical": {
+    "pilot": {
+      "run_id": 95359794122938,
+      "optimizer_steps": 16,
+      "train_rows": 32,
+      "development": [
+        1,
+        1,
+        12
+      ],
+      "retention": [
+        0,
+        0,
+        8
+      ],
+      "parent_unchanged": true,
+      "remote_bytes_written": 0
+    },
+    "failed": {
+      "run_id": 145556026720814,
+      "status": "INTERNAL_ERROR/FAILED",
+      "task_execution_ms": 26000,
+      "receipt": "NO_NOTEBOOK_RESULT"
+    }
+  },
+  "repair": {
+    "commit": "99ce811e3693d2092c9660daa5129ee4f97fbbfa",
+    "notebook_sha256": "4bcd473883289cc07111c64dc44ef24d708388f224899e92e61df1d03e728e7c",
+    "review_digest": "b76763a8dbe76331d847948330d0895da2e8395d827e773c1d10c94bfa4e4ce1",
+    "review_ci": 50621668164,
+    "contract_ci": 50621668196,
+    "contract_tests_passed": 7,
+    "actual_model_improvement": null
+  },
+  "submission": {
+    "status": "SUBMITTED",
+    "commit": "99ce811e3693d2092c9660daa5129ee4f97fbbfa",
+    "digest": "b76763a8dbe76331d847948330d0895da2e8395d827e773c1d10c94bfa4e4ce1",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "job_id": 925292466290065,
+    "run_id": 325331109235229,
+    "task_run_id": 777387639727486,
+    "registered": true,
+    "settings_verified": true,
+    "state": "RUNNING"
+  },
+  "observed_status": {
+    "run_id": 325331109235229,
+    "state": {
+      "life_cycle_state": "RUNNING",
+      "result_state": null
+    },
+    "tasks": [
+      {
+        "run_id": 777387639727486,
+        "state": {
+          "life_cycle_state": "RUNNING",
+          "result_state": null
+        },
+        "task_key": "vincent"
+      }
+    ],
+    "tasks_truncated": false,
+    "start_time": 1797767699938,
+    "end_time": 0,
+    "run_duration": 22548,
+    "automatic_monitor": null,
+    "settings": {
+      "job_id": 925292466290065,
+      "commit": "99ce811e3693d2092c9660daa5129ee4f97fbbfa",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 0,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    },
+    "registration": "research-journal"
+  },
+  "qwen": {
+    "run_id": 50533951985,
+    "token_count": 10,
+    "layer_steps_exact": 620,
+    "mean_decode_s": 190.3,
+    "first_token_s": 520.8,
+    "controller_activation": false
+  },
+  "promotion_allowed": false
+}
