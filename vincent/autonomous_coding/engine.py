@@ -196,7 +196,7 @@ class CodingEngine:
             retrieved = retrieve_context(worktree, task, self.config.editable_files)
             read_files = [rel for rel, _ in retrieved
                           if rel not in self.config.editable_files and (worktree / rel).is_file()]
-            context_manifest = "\\n".join(f"- {rel}" for rel, _ in retrieved)
+            context_manifest = "\n".join(f"- {rel}" for rel, _ in retrieved)
             ignore_file = home / "aiderignore"
             config_file = home / "aider.conf.yml"
             env_file = home / "aider.env"
@@ -273,11 +273,11 @@ class CodingEngine:
                     "The independent test command failed. Diagnose the actual failure and make the smallest "
                     "implementation-only correction. Do not weaken or modify tests. This is a repair turn: "
                     "the original objective remains authoritative.\n"
-                    f"ORIGINAL OBJECTIVE:\\n{task.strip()}\\n"
-                    f"RELEVANT CONTEXT FILES (re-read on this turn):\\n{context_manifest}\\n"
-                    f"PREVIOUS CHANGES:\\n{previous_diff[-10000:]}\\n"
-                    f"TEST COMMAND: {shlex.join(self.config.test_command)}\\n"
-                    f"ACTUAL TEST FAILURE:\\n{test_output}"
+                    f"ORIGINAL OBJECTIVE:\n{task.strip()}\n"
+                    f"RELEVANT CONTEXT FILES (re-read on this turn):\n{context_manifest}\n"
+                    f"PREVIOUS CHANGES:\n{previous_diff[-10000:]}\n"
+                    f"TEST COMMAND: {shlex.join(self.config.test_command)}\n"
+                    f"ACTUAL TEST FAILURE:\n{test_output}"
                 )
             changed = _changed_paths(worktree)
             _safe_paths(worktree, changed, self.config.allow_test_edits)
