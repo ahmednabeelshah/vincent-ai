@@ -16,3 +16,5 @@ class Custody(unittest.TestCase):
    with self.assertRaisesRegex(ValueError,"LEASE_TOKEN_MISMATCH"): a.release("wrong")
    a.release(t)
 if __name__=="__main__": unittest.main()
+
+# Re-trigger V3.1 CPU contracts after pinned checkout action repair.
