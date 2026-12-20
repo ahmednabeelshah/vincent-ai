@@ -30,7 +30,7 @@ The 319 GiB response-body ceiling is enforced before each HTTP read using concur
 
 ## Mandatory acceptance and abort rules
 
-1. Exact bounded-prefetch/byte-budget code head 2924870f2a743d53d00ded017cffeb17c77c7d6e must have passing verified free-CPU CI, including range transport parity, before the request file is pushed. Any code change requires a new pass.
+1. Exact bounded-prefetch/byte-budget code head f72ef406ff56e7df8f57a4606857920cff5de103 passed verified free-CPU CI on 2026-12-20: full suite run 50651228113 (126 tests + 29 subtests), bounded prefetch/byte-budget run 50651228135 (5 + 6 tests), route-stable parity run 50650606204 (1 passed), and shard metadata dedup run 50650606269 (success). Any code change requires a new pass.
 2. Owner authorization was explicitly provided in chat on 2026-12-20. It binds the exact code SHA, model revision, prompt SHA-256, token limit, byte limit, deadline, cache budgets and expected output schema. This is a public, read-only diagnostic on a free runner with no checkpoint write; the independent signer remains mandatory for native custody/adaptation, not this one-shot Qwen read.
 3. Verify the source resolves to the pinned revision over HTTPS; verify every required tensor's exact byte range and SHA-256; retain official BF16 arithmetic and route order.
 4. Abort immediately on revision mismatch, non-HTTPS redirect, content-range/hash mismatch, cache corruption, parity divergence, memory/CPU admission failure, timeout or 320 GiB ceiling. Do not retry or resume with a different prompt.
@@ -53,4 +53,4 @@ The 319 GiB response-body ceiling is enforced before each HTTP read using concur
 - Checkpoint/resume: disabled; no artifact upload expected
 - Date/time and expiry: one-shot push on 2026-12-20; no retries/resume
 
-The owner's in-chat authorization is present. The exact code head is under final synthetic/range-parity CI validation. The run uses only the existing public free GitHub Actions CPU runner, performs no checkpoint writes, has no retries/resume and enforces a 319 GiB response-body cap. Do not push the request until all CI checks pass.
+The owner's in-chat authorization is present. The exact code head has passing full-suite, prefetch/byte-budget, route-stable parity and shard metadata CI receipts. The run uses only the existing public free GitHub Actions CPU runner, performs no checkpoint writes, has no retries/resume and enforces a 319 GiB response-body cap. The one-shot request may now be submitted.
