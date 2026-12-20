@@ -138,6 +138,12 @@ def decode_block(model, ids, kvs, start_pos):
                          hidden[i].dtype) for i in range(len(ids))]
     for layer in range(cfg.layers):
         w = model.load_attn(layer)
+        # Overlap next-layer shared-weight retrieval with this layer's math.
+        # TensorStore groups same-shard ranges and deduplicates pending tensors.
+        if layer + 1 < cfg.layers:
+            store.prefetch(model.attn_names(layer + 1))
+        else:
+            store.prefetch(["model.norm.weight", "lm_head.weight"])
         try:
             residuals, flats, masks, routing, finals = [], [], [], [], []
             hit = set()
@@ -159,7 +165,14 @@ def decode_block(model, ids, kvs, start_pos):
             # Union of EXACT router-selected experts, each fetched once.
             # For each token the expert order, shape, scaling and index_add_
             # match StreamingModel.layer_forward, not a fused candidate GEMM.
-            for e in sorted(hit):
+            selected = sorted(hit)
+            window = max(1, model.window)
+            store.prefetch([n for e in selected[:window]
+                            for n in model.expert_names(layer, e)])
+            for i, e in enumerate(selected):
+                nxt = selected[i + window:i + window + 1]
+                if nxt:
+                    store.prefetch(model.expert_names(layer, nxt[0]))
                 names = model.expert_names(layer, e)
                 wg, wu, wd = store.get_many(names)
                 try:

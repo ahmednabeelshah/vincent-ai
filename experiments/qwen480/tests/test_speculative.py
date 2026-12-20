@@ -15,6 +15,7 @@ class CountingStore:
         self.tensors = tensors
         self.bytes = 0
         self.names = []
+        self.prefetches = []
 
     def get(self, name):
         t = self.tensors[name]
@@ -31,7 +32,7 @@ class CountingStore:
         return t
 
     def prefetch(self, names):
-        pass
+        self.prefetches.append(list(names))
 
     def drop(self, names):
         pass
@@ -270,3 +271,20 @@ def test_adaptive_sizer_partial_acceptance_and_recovery():
     assert sizer.snapshot()["total_proposed"] == 10
     assert sizer.snapshot()["full_acceptance_blocks"] == 1
     assert sizer.snapshot()["rejected_blocks"] == 2
+
+
+def test_block_prefetches_next_attention_and_expert_union(weights):
+    model, store = setup(weights, "eager")
+    kv = prefix(model)
+    before = copy.deepcopy(kv)
+    ids = [4, 9, 27, 38, 13, 21, 32, 48]
+    logits, block_kv = decode_block(model, ids, kv, 3)
+
+    scheduled = {name for group in store.prefetches for name in group}
+    assert "model.layers.1.self_attn.q_proj.weight" in scheduled
+    assert "model.norm.weight" in scheduled
+    assert "lm_head.weight" in scheduled
+    assert any(".mlp.experts." in name for name in scheduled)
+    assert len(logits) == len(ids)
+    equal_kv(kv, before)
+    assert block_kv is not kv
