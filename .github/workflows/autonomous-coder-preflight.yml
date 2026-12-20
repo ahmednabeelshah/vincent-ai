@@ -1,0 +1,30 @@
+name: Autonomous coder preflight contracts
+on:
+  push:
+    branches: [research/autonomous-coder-eval-20261221]
+    paths:
+      - "notebooks/research/cpu_autonomous_coder_preflight.py"
+      - "tests/test_cpu_autonomous_coder_preflight.py"
+      - ".github/workflows/autonomous-coder-preflight.yml"
+permissions:
+  contents: read
+concurrency:
+  group: vincent-autonomous-coder-preflight
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Run weight-free preflight contracts
+        run: python -m unittest discover -s tests -p 'test_cpu_autonomous_coder_preflight.py' -v
+      - name: Execute inventory on CI runner without model downloads
+        run: |
+          python notebooks/research/cpu_autonomous_coder_preflight.py > /tmp/cpu-inventory.json
+          python -c "import json; d=json.load(open('/tmp/cpu-inventory.json')); assert d['weight_downloads_performed'] is False; assert d['gpu_used'] is False"
