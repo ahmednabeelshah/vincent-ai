@@ -264,3 +264,59 @@ Isolated branch: `research/native-adaptive-growth-20261220`, base `4d6e1b65bc0ea
 ## Adaptive growth v2 implementation — 2026-12-20
 
 Prior v1 commit `2f8be306190a06dcf81a329d019acc49a2b4783a`: growth contracts 50573630166 and reviewed research 50573630167 both SUCCESS. The v2 successor remains on the isolated growth branch. It expands the authorized native research menu with trainable internal FFN width, causal transformer depth, independently routed new experts, and readout options. Added parameter-count formulas, conservative snapshot/optimizer estimates, live remaining-storage checks, exact initial disabled-path parity, scoped snapshot identity, and concrete dual Ed25519 verifier adapter. New architecture plans remain unsigned/unadmitted until protected review; no actual model experiment, checkpoint write, GPU/paid execution, production change or Qwen interference. V2 CI pending; no actual model improvement claim. Global hidden-width resizing, original-router migration, standalone overlay checkpoint promotion, external trust key provisioning, real dataset/compute/custody/lease admission and live activation remain separate gates.
+
+## Session recovery and execution continuation — 2026-12-20 IST
+
+### Recovered branch state
+
+- Repository default branch is `main`; no changes to main are authorized.
+- `research/native-adaptive-growth-20261220` head: `eaef0bb276a2282aef714d3b4db7bec1464c2ea5`. Its immediately preceding commits are `2f8be306190a06dcf81a329d019acc49a2b4783a` (V1) and `4d6e1b65bc0eab1a53f75ca0dcef32d4c82cdc18` (native migration base). No later V3 commit exists on this branch.
+- `research/native-617m-migration-20261219` head: `4d6e1b65bc0eab1a53f75ca0dcef32d4c82cdc18`; its final governance reconciliation is `docs/NATIVE_GOVERNANCE_AUDIT_20261220.md`.
+- `research/qwen480-lossless-cache-20261220` head: `178837c2ffce44c0fc151dea6490acdb735bc2da`. Preserve independently. Its last documented evidence is synthetic/one-layer only; do not repeat consumed real-weight probes or start full-model work.
+- Read this file and branch `AGENTS.md` before every continuation. Do not repeat the three branch scans or the completed run IDs below.
+
+### Recovered V2 implementation and CI
+
+V2 commit `eaef0bb276a2282aef714d3b4db7bec1464c2ea5` adds:
+- Readout, internal FFN-width, causal-depth and independently routed expert overlays.
+- Formula-based parameter and minimum snapshot/optimizer/gradient accounting.
+- Zero-impact initial overlay parity, preserved parent tensor names and scoped snapshot/optimizer/RNG recovery.
+- A dual-Ed25519 verifier adapter that requires separately provisioned keys and an independently trusted receipt checker.
+
+Verified workflows on this exact head:
+- `50574492860`, “Vincent native adaptive growth contracts”: SUCCESS. Logs show 15 growth-controller tests, 4 architecture-policy tests, 1 synthetic-supervisor integration test and 3 architecture tests passed (4 operator subtests). These use generated fixtures/synthetic journal state.
+- `50574492863`, “Vincent reviewed research”: SUCCESS. Integrity, frozen archive and executor regressions passed.
+
+This is not V3, not actual-checkpoint growth, and not evidence of intelligence improvement. The implementation preserves the 617M parent by attaching disposable overlays; it does not implement global `d_model` resizing, original router migration, standalone overlay checkpoint promotion or cumulative growth across a newly admitted parent.
+
+### Actual-model evidence recovered — do not rerun
+
+The existing Databricks free-CPU read-only diagnostic `1000977301944774` is terminal SUCCESS with retrieved report PASS:
+- Exact semantic count: 617,426,443 (73,586,059 parameter + 543,840,384 persistent semantic-buffer coefficients).
+- Topology: 27 neural banks, 56 expansion blocks, 29 dataset registrations; measured `d_model=128`, 3 base layers.
+- CPU-only/free; 0 optimizer steps; no training, candidate, checkpoint write or promotion; parent and RNG unchanged; disabled Codex/Gemini max-absolute logit deltas 0.
+This validates the original native model inventory and read-only compatibility diagnostic only. It does not validate any growth overlay against actual checkpoint weights. Historical failed run `57528023738337` is preserved as a failed diagnostic report; do not repeat it.
+
+### Immediate implementation order and hard gates
+
+1. Design and implement a separate global hidden-dimension migration for the native `VincentNativeLM`, not a relabeling of the existing internal-width overlay. Preserve the original immutable parent and 617,426,443 inventory as the baseline; create a disposable candidate lineage. Cover attention head mapping and RoPE, RMSNorm scaling, peer bridges/router, embeddings, final norm and LM head. Require exact initial-logit/aux/routing parity, complete tensor accounting, scoped snapshots and rollback before any actual-model trial.
+2. Extend the persistent trust adapter only against externally provisioned owner/evaluator public roots and a protected authoritative receipt/replay/custody service. No production roots, signing authority or receipt service are present in this repository/session; fail closed until provided.
+3. Use only the reviewed `research-cpu-v1` route for approved, exact-source, non-GPU free CPU work: source review with dependencies=[], successful owner-push reviewed CI, then read-only CPU prepare. Submit only on READY with owner authorization. The current global Databricks readiness probe remains unresolved: `standing_policy_valid=false`, `global_visibility_attested=false`, workload_count=0, and missing `reviewed`, `cpu_tests_passed`, `runner_acl_verified`, `free_compute_verified`, `legacy_launches_retired`, `inventory_scope_attested`. The installed MCP has no workspace-owner ACL/inventory/attestation mutation tool. Do not synthesize these facts or bypass HOLD.
+4. Keep cumulative training/evaluation/rollback disabled until protected private POSIX storage, an authoritative CAS root registry, independent lease/checkpoint custody and rights-cleared training data are available. All 29 dataset records remain pending/unapproved; eligible dataset-backed A0–A4 runs = 0.
+5. Keep coding-intelligence/self-correction integrations disabled until actual-native parity and independently evaluated matched-control gains are demonstrated. Existing disabled-path parity is not proof of coding quality uplift. Preserve the negative Gemini recursive/adaptive evidence.
+6. Keep Qwen480 separate. No main merge, production deployment, GPU, paid compute, local heavy compute, checkpoint destruction or promotion.
+
+### Current external blockers
+
+- Workspace-owner/admin must deliver signed global principal/job/ACL and legacy-launch inventory, runner identity/ACL and free-compute evidence, and the valid standing-policy registry.
+- An independent owner/evaluator trust-root pair and authoritative receipt/custody verifier must be provisioned outside this public repository.
+- Dataset rights/provenance/privacy/quality must be independently admitted for the exact data revisions used by any learning experiment.
+- Protected persistent POSIX/CAS/lease custody is required before autonomous multi-cycle training or rollback can be activated.
+
+### Exact recovery references
+
+- Current adaptive branch: `research/native-adaptive-growth-20261220@eaef0bb276a2282aef714d3b4db7bec1464c2ea5`.
+- Base migration: `research/native-617m-migration-20261219@4d6e1b65bc0eab1a53f75ca0dcef32d4c82cdc18`.
+- Qwen480 independent branch: `research/qwen480-lossless-cache-20261220@178837c2ffce44c0fc151dea6490acdb735bc2da`.
+- V2 CI: `50574492860`; reviewed CI: `50574492863`.
+- Actual-model diagnostic to reuse as evidence, never re-execute: `1000977301944774`.
