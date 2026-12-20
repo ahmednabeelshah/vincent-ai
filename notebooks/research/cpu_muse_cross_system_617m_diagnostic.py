@@ -141,6 +141,19 @@ def ensure_pinned_cpu_runtime(root: Path) -> None:
         raise RuntimeError("pinned CPU dependency version mismatch: " + repr(observed))
 
 
+def clear_preloaded_torch_modules() -> list[str]:
+    """Discard runtime-preloaded torch modules before importing the pinned CPU wheel."""
+    names = sorted(
+        (name for name in sys.modules if name == "torch" or name.startswith("torch.")),
+        key=lambda value: (value.count("."), len(value)),
+        reverse=True,
+    )
+    for name in names:
+        sys.modules.pop(name, None)
+    importlib.invalidate_caches()
+    return sorted(names)
+
+
 def clear_foreign_vincent_modules(root: Path) -> list[str]:
     """Remove task-process module-cache entries that shadow this exact checkout."""
     root = Path(root).resolve()
@@ -199,6 +212,7 @@ def main() -> dict:
         raise RuntimeError("cross-system lazy package initializer pin mismatch")
     CURRENT_STAGE = "install_pinned_cpu_dependencies"
     ensure_pinned_cpu_runtime(root)
+    RUNTIME_DIAGNOSTICS["preloaded_torch_modules_removed"] = clear_preloaded_torch_modules()
     CURRENT_STAGE = "import_torch"
     import torch
     torch.set_num_threads(2)
