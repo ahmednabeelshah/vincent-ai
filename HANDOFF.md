@@ -427,3 +427,11 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 ## Qwen480 benchmark guard — 2026-12-20
 - New isolated branch `research/qwen480-benchmark-guard-20261220`; `ci_run.py` rejects full stages without checkpointing and rejects equal/near-equal inner/outer deadlines (minimum 3-minute margin). Offline-only tests include request 004 and must reject it without execution.
 - No request JSON changed. No real-weight stage, full transfer, model inference, or re-use of request 004 authorization. Existing BF16 arithmetic and model assets untouched. See `docs/qwen480/BENCHMARK_GUARD_20261220.md`.
+
+
+## Single-owner policy and research readiness update — 2026-12-20
+- Review branch: `research/single-owner-custody-review-20261220`. Draft policy: `docs/security/SINGLE_OWNER_AUTHORIZATION_POLICY_PROPOSAL_20261220.md`. This is not active; current multi-party policy remains unchanged pending separate final approval.
+- Free storage finding: connected Databricks `research-cpu-v1` is CPU and reports `paid_compute=false`; this is not a storage quota. Checkpoint scope diagnostics do not establish file access. Existing 4 KiB fixture is not capacity evidence. No compliant free 960 GB allocation verified; full BF16 Qwen480 persistence/training remains blocked.
+- Dataset follow-up: source cards and row counts reviewed; 0/29 admitted, 0 bytes downloaded. Source-level rights, teacher/judge terms, provenance and contamination evidence remain open.
+- Qwen guard tests: the offline-only workflow is now configured to run on this review branch as well as the original guard branch. Wait for a real Actions run ID and inspect its conclusion/logs before claiming regression success. No benchmark or weight transfer is included.
+- Native training: preparation only. No approved plan is registered; storage, dataset, actual checkpoint access and policy activation gates are not met. No training submitted.
