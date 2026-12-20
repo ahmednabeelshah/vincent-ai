@@ -78,3 +78,35 @@ test("GitHub approvals are signed, short-lived, and tamper evident", async () =>
   await assert.rejects(() => verifyApprovalToken(secret,expiredToken));
   await assert.rejects(() => issueApprovalToken("weak",claims));
 });
+
+test("durable task leases support heartbeat, completion and safe requeue", async () => {
+  const { object } = state();
+  const created = await post(object,"/tasks/create",{ownerId:"worker-owner",prompt:"Build test coverage",modelId:"qwen/qwen3-coder:free",repository:"owner/repo"});
+  const task = (await created.json()).task;
+  const leaseResponse = await post(object,"/tasks/lease",{leaseMs:60000});
+  const lease = (await leaseResponse.json()).leased;
+  assert.equal(lease.task.id,task.id);
+  assert.equal(lease.task.status,"running");
+  const badHeartbeat = await post(object,"/tasks/heartbeat",{taskId:task.id,leaseToken:"wrong"});
+  assert.equal(badHeartbeat.status,409);
+  const heartbeat = await post(object,"/tasks/heartbeat",{taskId:task.id,leaseToken:lease.leaseToken,leaseMs:60000});
+  assert.equal(heartbeat.status,200);
+  const completed = await post(object,"/tasks/complete",{taskId:task.id,leaseToken:lease.leaseToken,status:"succeeded",resultSummary:"Tests passed"});
+  assert.equal((await completed.json()).task.status,"succeeded");
+  const empty = await post(object,"/tasks/lease",{});
+  assert.equal((await empty.json()).leased,null);
+});
+
+test("paused tasks can be resumed and cancelled tasks cannot be leased", async () => {
+  const { object } = state();
+  const created = await post(object,"/tasks/create",{ownerId:"owner",prompt:"Investigate",modelId:"qwen/qwen3-coder:free",repository:"owner/repo"});
+  const task = (await created.json()).task;
+  const paused = await post(object,"/tasks/pause",{ownerId:"owner",taskId:task.id});
+  assert.equal((await paused.json()).task.status,"paused");
+  const resumed = await post(object,"/tasks/resume",{ownerId:"owner",taskId:task.id});
+  assert.equal((await resumed.json()).task.status,"queued");
+  const cancelled = await post(object,"/tasks/cancel",{ownerId:"owner",taskId:task.id});
+  assert.equal((await cancelled.json()).task.status,"cancelled");
+  const lease = await post(object,"/tasks/lease",{});
+  assert.equal((await lease.json()).leased,null);
+});
