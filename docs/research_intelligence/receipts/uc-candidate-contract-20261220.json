@@ -1,0 +1,14 @@
+{
+  "source": "6c4183dea6e1a0c5820e466383d8bb79bd92362b",
+  "recovery_run": 50626573534,
+  "recovery_job": 156215731753,
+  "reviewed_run": 50626573426,
+  "reviewed_job": 156215731761,
+  "status": "SUCCESS",
+  "total_contract_tests": 32,
+  "uc_tests": 11,
+  "actual_provider_validated": false,
+  "actual_model_trained": false,
+  "candidate_writes": 0,
+  "registry_created": false
+}
