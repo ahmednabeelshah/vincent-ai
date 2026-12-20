@@ -14,11 +14,12 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Run an isolated Vincent autonomous coding cycle.")
     ap.add_argument("--repo", default=".", help="Git repository root")
     ap.add_argument("--task", required=True, help="Coding task")
-    ap.add_argument("--model", required=True, help="Local Ollama model tag, e.g. qwen2.5-coder:3b")
+    ap.add_argument("--model", required=True, help="Aider: ollama_chat/<tag>; patch route: Ollama tag or PocketPal model ID")
+    ap.add_argument("--provider", choices=("ollama", "pocketpal"), default="ollama", help="Inference API for direct patch route")
     ap.add_argument("--editor", choices=("aider", "patch"), default="aider", help="Editing route: Aider or direct structured patch")
     ap.add_argument("--ollama-base-url", default="http://127.0.0.1:11434")
     ap.add_argument("--test-cmd", default="python -m pytest -q")
-    ap.add_argument("--file", action="append", default=[], help="File Aider may edit; repeat for multi-file tasks")
+    ap.add_argument("--file", action="append", default=[], help="Allowed implementation file; repeat for multi-file tasks")
     ap.add_argument("--repair-cycles", type=int, default=2)
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--publish", action="store_true", help="Push feature branch and open a draft PR")
@@ -30,8 +31,11 @@ def main(argv=None) -> int:
         ap.error("--repair-cycles must be between 0 and 4")
     if args.timeout < 30 or args.timeout > 1800:
         ap.error("--timeout must be between 30 and 1800 seconds")
+    if args.editor == "aider" and args.provider != "ollama":
+        ap.error("PocketPal is supported by --editor patch only.")
     config = CodingConfig(
         model=args.model,
+        provider=args.provider,
         ollama_base_url=args.ollama_base_url,
         test_command=tuple(shlex.split(args.test_cmd)),
         max_repair_cycles=args.repair_cycles,
