@@ -72,6 +72,15 @@ STAGE_CODES = {
     "codex_parity_validation": 49, "checkpoint_immutability_validation": 50,
     "rng_continuity_validation": 51, "adapter_availability_validation": 52,
     "diagnostic_result_assembly": 53,
+    "assemble_status": 54, "assemble_report_schema": 55,
+    "assemble_mode": 56, "assemble_commit": 57,
+    "assemble_checkpoint_identity": 58, "assemble_source_pin_receipt": 59,
+    "assemble_native_topology": 60, "assemble_dataset_admission": 61,
+    "assemble_adapter_status": 62, "assemble_claude_result": 63,
+    "assemble_codex_result": 64, "assemble_gemini_result": 65,
+    "assemble_muse_result": 66, "assemble_checkpoint_custody": 67,
+    "assemble_execution_flags": 68, "assemble_resource_metrics": 69,
+    "assemble_final_receipt": 70,
 }
 ERROR_CODES = {
     "FileNotFoundError": 1, "RuntimeError": 2, "ValueError": 3,
@@ -479,38 +488,70 @@ def main() -> dict:
     if missing_adapters:
         problems.append("one or more source-pinned adapters are unavailable")
 
-    CURRENT_STAGE = "diagnostic_result_assembly"
-    return {
-        "status": "PASS" if not problems else "HOLD",
-        "report_schema": "vincent-native-diagnostic-report-v2",
-        "completed_stage": CURRENT_STAGE,
-        "mode": "expanded_v9b_read_only_native_compatibility",
-        "commit": cfg["source_commit"],
-        "checkpoint_manifest_sha256": CHECKPOINT_MANIFEST,
-        "source_pin_count": source["count"],
-        "source_pin_failures": source["failures"],
-        "measured_native": measured,
-        "expected_native": EXPECTED,
-        "dataset_admission": dataset_status,
-        "adapter_status": statuses,
-        "claude": {"bound": True, "native_reply_verdict": verdict, "verifier_ids": list(verifier_ids), "experience_valid": True, "training_exported": False},
-        "codex": {"bound": True, "disabled_max_abs_logit_diff": codex_disabled_diff, "active_route_finite": bool(torch.isfinite(active_codex_logits).all()), "active_route_weights": active_route_weights},
-        "gemini": {"bound": True, "disabled_max_abs_logit_diff": gemini_disabled_diff, "experimental_recursive_finite": bool(torch.isfinite(experimental_logits).all()), "experimental_recursive_max_abs_logit_diff": max_abs(baseline_logits, experimental_logits), "acknowledged": True},
-        "muse": {"bound": True, "disabled_identity": muse_report.output == hidden, "validation_framework_imported": True},
-        "parent_checkpoint_unchanged": checkpoint_before == checkpoint_after,
-        "optimizer_state_present_in_parent_checkpoint": bool(optimizer_files),
-        "optimizer_state_files": optimizer_files,
-        "rng_unchanged": rng_unchanged,
-        "training_performed": False,
-        "optimizer_steps": 0,
-        "checkpoint_written": False,
-        "candidate_created": False,
-        "promotion": False,
-        "cpu_seconds": time.process_time() - started_cpu,
-        "wall_seconds": time.perf_counter() - started_wall,
-        "peak_rss_kb": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss),
-        "problems": problems,
+    result = {}
+    CURRENT_STAGE = "assemble_status"
+    result["status"] = "PASS" if not problems else "HOLD"
+    CURRENT_STAGE = "assemble_report_schema"
+    result["report_schema"] = "vincent-native-diagnostic-report-v2"
+    result["completed_stage"] = CURRENT_STAGE
+    CURRENT_STAGE = "assemble_mode"
+    result["mode"] = "expanded_v9b_read_only_native_compatibility"
+    CURRENT_STAGE = "assemble_commit"
+    result["commit"] = cfg["source_commit"]
+    CURRENT_STAGE = "assemble_checkpoint_identity"
+    result["checkpoint_manifest_sha256"] = CHECKPOINT_MANIFEST
+    CURRENT_STAGE = "assemble_source_pin_receipt"
+    result["source_pin_count"] = source["count"]
+    result["source_pin_failures"] = source["failures"]
+    CURRENT_STAGE = "assemble_native_topology"
+    result["measured_native"] = measured
+    result["expected_native"] = EXPECTED
+    CURRENT_STAGE = "assemble_dataset_admission"
+    result["dataset_admission"] = dataset_status
+    CURRENT_STAGE = "assemble_adapter_status"
+    result["adapter_status"] = statuses
+    CURRENT_STAGE = "assemble_claude_result"
+    result["claude"] = {
+        "bound": True, "native_reply_verdict": verdict,
+        "verifier_ids": list(verifier_ids), "experience_valid": True,
+        "training_exported": False,
     }
+    CURRENT_STAGE = "assemble_codex_result"
+    result["codex"] = {
+        "bound": True, "disabled_max_abs_logit_diff": codex_disabled_diff,
+        "active_route_finite": bool(torch.isfinite(active_codex_logits).all()),
+        "active_route_weights": active_route_weights,
+    }
+    CURRENT_STAGE = "assemble_gemini_result"
+    result["gemini"] = {
+        "bound": True, "disabled_max_abs_logit_diff": gemini_disabled_diff,
+        "experimental_recursive_finite": bool(torch.isfinite(experimental_logits).all()),
+        "experimental_recursive_max_abs_logit_diff": max_abs(baseline_logits, experimental_logits),
+        "acknowledged": True,
+    }
+    CURRENT_STAGE = "assemble_muse_result"
+    result["muse"] = {
+        "bound": True, "disabled_identity": muse_report.output == hidden,
+        "validation_framework_imported": True,
+    }
+    CURRENT_STAGE = "assemble_checkpoint_custody"
+    result["parent_checkpoint_unchanged"] = checkpoint_before == checkpoint_after
+    result["optimizer_state_present_in_parent_checkpoint"] = bool(optimizer_files)
+    result["optimizer_state_files"] = optimizer_files
+    result["rng_unchanged"] = rng_unchanged
+    CURRENT_STAGE = "assemble_execution_flags"
+    result["training_performed"] = False
+    result["optimizer_steps"] = 0
+    result["checkpoint_written"] = False
+    result["candidate_created"] = False
+    result["promotion"] = False
+    CURRENT_STAGE = "assemble_resource_metrics"
+    result["cpu_seconds"] = time.process_time() - started_cpu
+    result["wall_seconds"] = time.perf_counter() - started_wall
+    result["peak_rss_kb"] = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    result["problems"] = problems
+    CURRENT_STAGE = "assemble_final_receipt"
+    return result
 
 def emit_durable_diagnostic_report(payload: dict) -> None:
     """Emit a machine-readable report even when native startup or execution fails."""
