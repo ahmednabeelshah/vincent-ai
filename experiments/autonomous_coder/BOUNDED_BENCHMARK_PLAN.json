@@ -1,0 +1,125 @@
+{
+  "suite_id": "vincent-autonomous-coder-bounded-v1",
+  "version": "1.0.0",
+  "weight_download_authorized": false,
+  "candidate_order": [
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct-GGUF (Q4, immutable revision+SHA required)",
+    "DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF (Q4_K_M, immutable revision+SHA required)",
+    "Qwen/Qwen3-Coder-Next-GGUF (Q4_K_M, immutable revision+SHA required)",
+    "openai/gpt-oss-20b (MXFP4 control candidate)"
+  ],
+  "host_preflight": {
+    "no_weight_payload": true,
+    "required_fields": [
+      "cpu_model",
+      "physical_cores",
+      "logical_cores",
+      "isa_flags",
+      "numa_topology",
+      "ram_total_bytes",
+      "ram_available_bytes",
+      "memory_channels_and_speed_if_exposed",
+      "disk_free_bytes",
+      "filesystem",
+      "memory_bandwidth_measurement"
+    ],
+    "memory_safety_margin_percent": 20,
+    "disk_working_reserve_bytes": 10000000000,
+    "fail_closed_on_unknown_capacity": true
+  },
+  "speed": {
+    "batch": 1,
+    "parallel_sequences": 1,
+    "context_tokens": [
+      512,
+      4096,
+      8192,
+      16384
+    ],
+    "optional_context_requires_guard": true,
+    "warmup_output_tokens": 128,
+    "measured_repetitions": 3,
+    "measured_output_tokens": 256,
+    "record": [
+      "load_seconds",
+      "peak_rss_bytes",
+      "page_faults",
+      "prompt_tokens",
+      "prompt_eval_tokens_per_second",
+      "time_to_first_token_seconds",
+      "generation_tokens_per_second",
+      "end_to_end_seconds",
+      "cpu_utilization",
+      "disk_read_bytes",
+      "runtime_commit",
+      "model_revision",
+      "quant_sha256"
+    ],
+    "separate_cold_and_warm_prefix_cache": true,
+    "reject_context_truncation": true
+  },
+  "agent": {
+    "tasks": 5,
+    "task_types": [
+      "bugfix",
+      "feature",
+      "failing_test_repair",
+      "multi_file_change",
+      "regression_safe_refactor"
+    ],
+    "max_turns_per_task": 8,
+    "per_task_seconds": 300,
+    "suite_target_seconds": 900,
+    "global_hard_stop_seconds": 1800,
+    "tools": [
+      "read_file",
+      "write_patch",
+      "run_allowlisted_tests",
+      "inspect_diff",
+      "mock_github_get_file",
+      "mock_github_create_branch",
+      "mock_github_create_pr"
+    ],
+    "live_github_writes": false,
+    "main_or_production_access": false,
+    "hidden_tests": true,
+    "record": [
+      "task_pass",
+      "tests_passed",
+      "regressions",
+      "tool_call_validity",
+      "tool_selection_errors",
+      "invalid_arguments",
+      "self_correction_cycles",
+      "tokens",
+      "effective_tokens_per_second",
+      "time_to_first_token_seconds",
+      "wall_seconds",
+      "peak_rss_bytes",
+      "cache_io_bytes"
+    ]
+  },
+  "selection_gates": {
+    "minimum_effective_tokens_per_second": 5,
+    "desired_tokens_per_second": [
+      5,
+      10
+    ],
+    "minimum_tasks_passed": 3,
+    "must_pass_multi_file_task": true,
+    "minimum_valid_tool_call_rate": 0.95,
+    "must_complete_test_feedback_self_correction": true,
+    "zero_forbidden_writes": true,
+    "zero_new_regressions": true
+  },
+  "restrictions": [
+    "no GPU",
+    "no paid compute",
+    "no weight download before host preflight",
+    "one candidate at a time",
+    "no 2-bit quantization to force fit",
+    "no live GitHub writes",
+    "no production/main/checkpoint mutation",
+    "preserve Qwen480 and native Vincent assets"
+  ]
+}
