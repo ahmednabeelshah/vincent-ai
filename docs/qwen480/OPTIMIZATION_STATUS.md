@@ -124,3 +124,11 @@ Code commits: `5edce81a11050e92a5f962ae7e308d65fba8b6da`, `6a5c9fb94a00332e2cb13
 See `docs/qwen480/OWNER_APPROVAL_BENCHMARK_PLAN_20261220.md` (commit `86ca7e24e89d223022c1aada0ca30e685a73fa1b`). Proposed one-shot diagnostic: pinned BF16 revision, new deterministic prompt, max 4 tokens, 1,800-second wall limit, 320 GiB wire ceiling, 4 GiB shared + 2 GiB expert cache, free CPU only, exact per-layer/KV parity and no retry. This is explicitly not a coding-quality or controller benchmark. No approval signature or prompt digest exists; no run was submitted.
 
 The new bounded-prefetch test workflow is committed but has no returned Actions run ID. Tests are therefore **not verified**. Do not treat the implementation as benchmark-ready until the synthetic tests pass on the exact code head. No real model bytes were read.
+
+## Verified bounded-prefetch CI and benchmark authorization — 2026-12-20
+
+The bounded-prefetch completion callback now admits completed speculative tensors to the bounded LRU and clears pending references, including immediate future completion. Pending mappings are populated before callback registration. Five synthetic contract tests pass in GitHub Actions run 50649479051 at commit 673401ab7456f734df740b77021f860e2535d19d (CPU-only PyTorch 2.10.0+cpu; 0.002 seconds test execution). Earlier failures were fixed: unsupported torch 2.6 wheel, then string-valued test fixtures in callback tests.
+
+Verified tests cover bounded admission/demand fallback, zero-window demand reads, queued stale cancellation, completed result cache reuse and pending cleanup, and fast completion cleanup. This validates scheduler correctness and synthetic cache reuse only. No real-model throughput or end-to-end transport acceleration has been measured.
+
+The owner explicitly authorized the proposed four-token BF16 diagnostic in chat on 2026-12-20. Exact prompt and digest are in OWNER_APPROVAL_BENCHMARK_PLAN_20261220.md. Do not submit until independent signing and Databricks provider PREPARE/lease controls validate. No real model bytes have been read.
