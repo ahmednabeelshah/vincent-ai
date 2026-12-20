@@ -1,6 +1,8 @@
 from __future__ import annotations
 import hashlib
 import json
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -40,6 +42,21 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
         raw = NOTEBOOK.read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
                          "8b688ad3c1f8fa9b31c289da197e416bc3f9cbc83c2c378f2c20601bb5f8a07b")
+
+    def test_expanded_fusion_imports_with_pinned_cpu_torch(self):
+        code = (
+            "import torch; "
+            "assert torch.__version__ == '2.11.0+cpu', torch.__version__; "
+            "import torch.nn; "
+            "from vincent.neural_fusion.expanded_fusion import "
+            "PeerBlockBank, restore_expanded_checkpoint; "
+            "assert PeerBlockBank and restore_expanded_checkpoint"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code], cwd=ROOT,
+            capture_output=True, text=True, timeout=90,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr[-6000:])
 
     def test_diagnostic_uses_expanded_loader_and_no_training(self):
         source = NOTEBOOK.read_text(encoding="utf-8")
