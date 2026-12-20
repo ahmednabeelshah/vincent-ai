@@ -1,4 +1,5 @@
 # Databricks notebook source
+# V3.1 actual-parent scoped candidate: in-memory LM-head-only comparison; no checkpoint write.
 # MAGIC %uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0+cpu
 
 # COMMAND ----------
