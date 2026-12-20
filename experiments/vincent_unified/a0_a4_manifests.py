@@ -275,7 +275,7 @@ def verify_experiment_manifest(manifest, *, verify_admission=None, now=None):
     if type(timestamp) is not int or timestamp < body.get("created_at", timestamp) or timestamp >= body.get("expires_at", timestamp):
         raise ValueError("A0_A4_MANIFEST_EXPIRED_OR_NOT_YET_VALID")
     stage = body.get("stage")
-    if stage not in STAGE_DESIGNS or body.get("design") != STAGE_DESIGNS[stage]:
+    if type(stage) is not str or stage not in STAGE_DESIGNS or body.get("design") != STAGE_DESIGNS[stage]:
         raise ValueError("A0_A4_STAGE_DESIGN_MISMATCH")
     if any(not _digest(body.get(key), SHA256) for key in (
         "parent_checkpoint_sha256", "dataset_manifest_sha256",
@@ -283,22 +283,61 @@ def verify_experiment_manifest(manifest, *, verify_admission=None, now=None):
         "admission_evidence_sha256", "authorization_message_sha256",
     )) or not _digest(body.get("source_commit"), SHA1):
         raise ValueError("A0_A4_PINNED_DIGEST_INVALID")
+    design = STAGE_DESIGNS[stage]
+    candidate = body.get("candidate_checkpoint_sha256")
+    if ((design["paired_candidate"] and not _digest(candidate))
+            or (not design["paired_candidate"] and candidate is not None)):
+        raise ValueError("A0_A4_CANDIDATE_CHECKPOINT_INVALID")
+    mechanism = body.get("mechanism")
+    if ((design["single_mechanism"] and (type(mechanism) is not str or mechanism not in MECHANISMS))
+            or (not design["single_mechanism"] and mechanism is not None
+                and (type(mechanism) is not str or mechanism not in MECHANISMS))):
+        raise ValueError("A0_A4_MECHANISM_INVALID")
+    if design["independent_replication"] and (
+        type(body.get("baseline_evaluator_id")) is not str
+        or not body["baseline_evaluator_id"]
+        or body.get("baseline_evaluator_id") == body.get("evaluator_id")
+    ):
+        raise ValueError("A0_A4_INDEPENDENT_EVALUATOR_INVALID")
+    if type(body.get("evaluator_id")) is not str or not body["evaluator_id"].strip():
+        raise ValueError("A0_A4_EVALUATOR_INVALID")
+    seeds = body.get("seeds")
+    if (type(seeds) is not list or len(seeds) < design["minimum_seeds"]
+            or any(type(seed) is not int or not 0 <= seed <= 2**32-1 for seed in seeds)
+            or len(set(seeds)) != len(seeds)):
+        raise ValueError("A0_A4_SEEDS_INVALID")
+    _limits(body.get("limits"))
+    if (type(body.get("created_at")) is not int or type(body.get("expires_at")) is not int
+            or body["created_at"] <= 0 or body["expires_at"] <= body["created_at"]):
+        raise ValueError("A0_A4_VALIDITY_INVALID")
     if hashlib.sha256(canonical_json(_authorization_body(body))).hexdigest() != body["authorization_message_sha256"]:
         raise ValueError("A0_A4_AUTHORIZATION_MESSAGE_MISMATCH")
     if body.get("promotion_allowed") is not False or body.get("gpu_allowed") is not False or body.get("paid_compute_allowed") is not False:
         raise ValueError("A0_A4_POLICY_VIOLATION")
-    if body.get("execution_allowed") is not body.get("admission_verified") or body.get("training_allowed") is not body.get("execution_allowed"):
+    if (type(body.get("execution_allowed")) is not bool
+            or type(body.get("training_allowed")) is not bool
+            or type(body.get("admission_verified")) is not bool
+            or body.get("execution_allowed") is not body.get("admission_verified")
+            or body.get("training_allowed") is not body.get("execution_allowed")):
         raise ValueError("A0_A4_ADMISSION_STATE_MISMATCH")
     if body["execution_allowed"]:
+        if body.get("status") != "PREPARED" or not all(body["admission"].values()):
+            raise ValueError("A0_A4_ADMISSION_INCOMPLETE")
         if not callable(verify_admission):
             raise ValueError("A0_A4_ADMISSION_VERIFIER_REQUIRED")
-        if verify_admission(
-            body["authorization_message_sha256"],
-            body["admission_evidence_sha256"],
-            dict(body["admission"]),
-            stage,
-        ) is not True:
+        try:
+            verified = verify_admission(
+                body["authorization_message_sha256"],
+                body["admission_evidence_sha256"],
+                dict(body["admission"]),
+                stage,
+            )
+        except Exception:
+            verified = False
+        if verified is not True:
             raise ValueError("A0_A4_ADMISSION_SIGNATURE_INVALID")
+    elif body.get("status") != "PREPARED_HOLD":
+        raise ValueError("A0_A4_MANIFEST_STATUS_INVALID")
     return True
 
 
