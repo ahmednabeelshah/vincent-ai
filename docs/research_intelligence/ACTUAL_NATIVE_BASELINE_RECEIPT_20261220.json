@@ -1,0 +1,96 @@
+{
+  "schema": "vincent-actual-native-baseline-receipt-v1",
+  "status": "ACTUAL_MODEL_READ_ONLY_BASELINE_COMPLETE",
+  "research_scope": "read-only actual-parent load, private inventory integrity check and internal generated task-panel evaluation",
+  "repository": "ahmednabeelshah/vincent-ai",
+  "branch": "research/native-adaptive-growth-20261220",
+  "source": {
+    "commit": "07c0e376ee9736a517517a829bdb77a066f434f5",
+    "notebook_path": "notebooks/research/cpu_unified_actual_baseline.py",
+    "notebook_git_blob_sha": "50b48a63234c3869688aeafbf73dc7ef7dcd47d0",
+    "notebook_sha256": "80bfdae95f4b9de7e0d3516b71bc355eea959c2220f95930180d5ffe4530b8eb",
+    "reviewed_research_workflow_run": 50586124329,
+    "review_digest": "d9b63955f02f9a8351354a79cf63a4e82978de2f04f9cd623b4bff2f9902a84d",
+    "v31_regression_workflow_run": 50586128614,
+    "v31_regression_commit": "162b61e687460d96e9137475b7e8c02413beddd2"
+  },
+  "execution": {
+    "databricks_workload": "research-cpu-v1",
+    "workspace": "secondary",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "a10": false,
+    "provider_quota_denied": false,
+    "job_id": 917049224486001,
+    "run_id": 915824078986314,
+    "task_run_id": 16357620935365,
+    "terminal_state": "TERMINATED_SUCCESS",
+    "run_duration_ms": 655738,
+    "reported_task_execution_ms": 646000,
+    "notebook_elapsed_seconds": 624.40069917,
+    "peak_rss_bytes": 2308669440,
+    "max_seconds": 7200,
+    "task_timeout_seconds": 0
+  },
+  "checkpoint": {
+    "actual_model_loaded": true,
+    "private_volume_read_succeeded": true,
+    "private_inventory_entry_count": 16,
+    "pinned_inventory_verification": "PASS",
+    "provenance_manifest_and_marker_verification": "PASS",
+    "expanded_checkpoint_shard_config_index_tokenizer_hash_validation": "PASS",
+    "parent_inventory_before_after_equal": true,
+    "parent_unchanged": true,
+    "checkpoint_sha256_disclosed": false,
+    "tokenizer_sha256_disclosed": false,
+    "remote_bytes_written": 0
+  },
+  "verified_native_architecture": {
+    "semantic_coefficients": 617426443,
+    "parameter_coefficients": 73586059,
+    "persistent_coefficients": 543840384,
+    "neural_banks": 27,
+    "expansion_blocks": 56
+  },
+  "read_only_baseline": {
+    "optimizer_steps": 0,
+    "panel_n": 84,
+    "per_family": 6,
+    "internal_generated_families": 14,
+    "exact_match": 0.05952380952380952,
+    "exact_match_correct": 5,
+    "response_cross_entropy": 1.3636882936253267,
+    "forward_latency_seconds": {
+      "batch": 8,
+      "sequence_length": 37,
+      "seconds": 4.6961764769999945
+    },
+    "family_exact_match": {
+      "add": 0,
+      "digit_sum": 0.16666666666666666,
+      "drawdown": 0,
+      "funding": 0.16666666666666666,
+      "margin": 0,
+      "max2": 0,
+      "median3": 0,
+      "mod": 0.16666666666666666,
+      "mul": 0.3333333333333333,
+      "pnl": 0,
+      "position": 0,
+      "scanner": 0,
+      "seq_next": 0,
+      "sub": 0
+    },
+    "evaluation_seconds": 586.40093533,
+    "quality_claim_allowed": false,
+    "promotion_allowed": false
+  },
+  "interpretation": {
+    "formal_a0_a4_manifest_used": false,
+    "independent_external_dataset_used": false,
+    "coding_benchmark_completed": false,
+    "independent_evaluator_receipt": false,
+    "scientific_improvement_claim_allowed": false,
+    "note": "This is an actual-checkpoint read-only baseline diagnostic on an internal generated arithmetic/trading-style task panel. It is not an independently admitted coding benchmark, not an A0-A4 signed experiment, and not evidence of a coding or reasoning improvement."
+  }
+}
