@@ -354,6 +354,7 @@ class TensorStore:
     def prefetch(self, names):
         """Schedule bounded, advisory background loads; demand reads never depend on it."""
         with self.lock:
+            self.cancel_stale_prefetch(names)
             names = [n for n in dict.fromkeys(names) if n not in self.cache and n not in self.pending]
             by_shard = {}
             for n in names:
@@ -386,6 +387,34 @@ class TensorStore:
                             self.pending.pop(name, None)
             self.prefetch_cancelled += cancelled
         return cancelled
+
+    def transport_snapshot(self):
+        """Separate transport bytes from unique tensor payload and scheduler state."""
+        with self.lock:
+            unique = sum(int(row["bytes"]) for row in self.ledger.values())
+            tensor_hits = self.hits
+            tensor_misses = self.misses
+            pending_names = len(self.pending)
+            active_prefetch = len(self.prefetch_jobs)
+            cancelled = self.prefetch_cancelled
+            skipped = self.prefetch_skipped
+        acct = self.client.acct.snapshot() if hasattr(self.client, "acct") else {}
+        wire = int(acct.get("bytes", 0))
+        return {
+            "wire_bytes": wire,
+            "unique_tensor_bytes_loaded": unique,
+            "wire_minus_unique_tensor_bytes": max(0, wire - unique),
+            "tensor_cache_hits": tensor_hits,
+            "tensor_cache_misses": tensor_misses,
+            "pending_tensor_names": pending_names,
+            "active_prefetch_jobs": active_prefetch,
+            "prefetch_cancelled_jobs": cancelled,
+            "prefetch_skipped_names": skipped,
+            "range_requests": int(acct.get("requests", 0)),
+            "range_retries": int(acct.get("retries", 0)),
+            "range_resolution_requests": int(acct.get("resolves", 0)),
+            "network_seconds_summed_over_threads": float(acct.get("net_seconds_summed_over_threads", 0.0)),
+        }
 
     def get(self, name):
         return self.get_many([name])[0]
