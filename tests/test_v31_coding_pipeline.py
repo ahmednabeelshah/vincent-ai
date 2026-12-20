@@ -177,10 +177,12 @@ class NativeCodingPipeline(unittest.TestCase):
             manifest, "unit-owner-signature", verify_admission=verifier
         )
         receipts = fixture_receipts(authorized)
+        task_by_id = {task["task_id"]: task for task in authorized["tasks"]}
         for row in receipts:
-            if row["split"] == "retention" and row["arm"] == "candidate":
+            task = task_by_id[row["task_id"]]
+            if task["split"] == "retention" and row["arm"] == "candidate":
                 row["functional_pass"] = True
-            if (row["split"] == "acceptance" and row["language"] == "typescript"
+            if (task["split"] == "acceptance" and row["language"] == "typescript"
                     and row["arm"] == "candidate"):
                 row["security_critical_findings"] = 0
         score = score_campaign_receipts(
@@ -268,7 +270,12 @@ class NativeCodingPipeline(unittest.TestCase):
                 verify_receipt=lambda _: True, verify_runner=lambda _: True, now=150,
             )
         receipts = fixture_receipts(manifest)
-        receipts[0]["seed"] += 1
+        mismatched = next(
+            row for row in receipts
+            if row["task_id"] == "python-development"
+            and row["arm"] == "candidate" and row["attempt_index"] == 0
+        )
+        mismatched["seed"] = 999
         with self.assertRaisesRegex(ValueError, "PAIRED_SEED_MISMATCH"):
             score_campaign_receipts(
                 manifest, receipts, verify_receipt=lambda _: True,
