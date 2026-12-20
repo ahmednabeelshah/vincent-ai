@@ -41,7 +41,7 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
     def test_reviewed_notebook_sha256_is_exact(self):
         raw = NOTEBOOK.read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
-                         "5f25c173ab12aedd766ee3fff9ca1bc814f5f3abf207134ed665098c960e0de7")
+                         "8539c54d2b719b92b042e932ac1cfaf7e9845777c3f52c028a5bc8e9f67a48d7")
 
     def test_expanded_fusion_imports_with_pinned_cpu_torch(self):
         code = (
@@ -294,6 +294,14 @@ assert all(torch.equal(before[k], after[k]) for k in before)
         self.assertIn('"assemble_claude_result": 63', source)
         self.assertIn('"assemble_codex_result": 64', source)
         self.assertIn('"assemble_resource_metrics": 69', source)
+        self.assertIn('"notebook_exit_handoff": 73', source)
+        emit_start = source.index("def emit_durable_diagnostic_report(")
+        main_start = source.index('if __name__ == "__main__":', emit_start)
+        self.assertNotIn("dbutils.notebook.exit(encoded)", source[emit_start:main_start])
+        self.assertGreater(
+            source.rfind("dbutils.notebook.exit(encoded)"),
+            source.rfind("raise"),
+        )
 
 
 if __name__ == "__main__":
