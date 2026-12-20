@@ -133,3 +133,8 @@ require roughly 7.7 GB/s effective source bandwidth before prompt prefill and
 compute. A layer-level optimization cannot clear this deployment gate.
 
 Verified RAM-only probe and quantitative capacity/activation limitations: see `docs/qwen480/CADENCE.md`. The offline `q480.cadence` evaluator never grants execution admission.
+
+
+## Model-verified block decoding (synthetic only)
+
+See [block decode experiment](../../docs/qwen480/BLOCK_DECODE.md). The standalone draft verification prototype preserves single-token arithmetic and loads each selected expert once per block, rejects real-sized configurations, and is not wired into the actual stage runner. No claims before offline tests complete.
