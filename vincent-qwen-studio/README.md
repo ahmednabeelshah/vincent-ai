@@ -59,3 +59,8 @@ The Cloudflare Durable Object binding and dedicated Supabase project must be pro
 - npm ci, npm test, production build, security audits and Wrangler dry-run are the CI acceptance gates. Record the exact Action run before claiming a passing commit.
 
 Do not claim production readiness until the workflow can lease a real task, execute against an authorized public repository, record real receipts, and complete a separately approved isolated-branch publish.
+
+## Additional execution safeguards
+
+A disposable test workspace is created as a separate temporary-directory sibling of the protected repository checkout. The unprivileged test user cannot traverse into the original checkout or its .git directory. Test files are copied after filtering sensitive paths and symlinks, and the workspace is deleted after execution. A build/lint-only plan is not sufficient for approval: at least one recognized test command must pass.
+

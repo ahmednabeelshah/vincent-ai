@@ -31,3 +31,9 @@
 - The dedicated Supabase project, Cloudflare Worker/DO deployment, GitHub credentials and Drive credentials are not provisioned.
 - The worker workflow exists only on the feature branch; GitHub dispatch requires its registration on the default branch. No main changes were made.
 - The current end-to-end flow is mock-tested. No live inference, user-repository checkout, execution receipt, approval token or GitHub write was exercised.
+
+## Test workspace boundary
+- The trusted repository checkout is stored below a private temporary directory. The disposable test copy is a separate sibling directly under the temporary-directory root; the runner does not chmod the checkout parent to make the test copy traversable.
+- The test copy excludes Git metadata, workflow/deployment configuration, environment and credential files, sensitive key paths and symlinks. The test process runs as nobody with a minimal environment and the test copy is removed afterwards.
+- The test plan must contain at least one recognized test command. Build, lint, install or type-check alone cannot produce a passing test receipt or unlock GitHub approval.
+

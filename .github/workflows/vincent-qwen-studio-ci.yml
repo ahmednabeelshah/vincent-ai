@@ -7,7 +7,7 @@ on:
     paths: ['vincent-qwen-studio/**', '.github/workflows/vincent-qwen-studio-ci.yml', '.github/workflows/vincent-qwen-studio-worker.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: vincent-qwen-studio-ci-${{ github.ref }}
   cancel-in-progress: true
@@ -20,12 +20,14 @@ jobs:
         working-directory: vincent-qwen-studio
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - name: Resolve and install pinned dependency graph
         run: |
-          npm install --package-lock-only --ignore-scripts
+          if [[ ! -f package-lock.json ]]; then npm install --package-lock-only --ignore-scripts; fi
           npm ci --ignore-scripts
       - name: Check JavaScript syntax
         run: |
@@ -54,11 +56,19 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx --no-install wrangler deploy --dry-run --outdir .wrangler-dry-run
-      - name: Export generated lockfile for the isolated bootstrap commit
-        if: success()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: qwen-studio-package-lock
-          path: vincent-qwen-studio/package-lock.json
-          if-no-files-found: error
-          retention-days: 1
+      - name: Commit generated lockfile to the isolated feature branch
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/feature/vincent-qwen-studio-20261220'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          LOCKFILE=package-lock.json
+          if git ls-files --error-unmatch "$LOCKFILE" >/dev/null 2>&1 && git diff --quiet -- "$LOCKFILE"; then
+            echo "Committed lockfile is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$LOCKFILE"
+          git commit -m "Add reproducible Vincent Qwen Studio package lock"
+          TOKEN_B64="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic $TOKEN_B64" push origin "HEAD:$GITHUB_REF_NAME"

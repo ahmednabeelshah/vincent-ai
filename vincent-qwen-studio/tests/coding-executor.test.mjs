@@ -145,6 +145,17 @@ test("private or archived repositories are blocked before branch creation", asyn
   assert.equal(calls.completions.at(-1).status, "failed");
 });
 
+test("build-only plans cannot produce a passing test receipt", async () => {
+  const { adapters, calls } = harness();
+  adapters.tests.plan = async () => ["npm run build"];
+  const result = await executeCodingTask({ task: task(), leaseToken: "lease-secret", adapters });
+  assert.equal(result.status, "failed");
+  assert.equal(result.verification.status, "not_run");
+  assert.equal(result.verification.passed, false);
+  assert.equal(calls.tests.length, 0);
+  assert.equal(calls.rollbacks.length, 1);
+});
+
 test("a task with no permitted test commands cannot reach approval", async () => {
   const { adapters, calls } = harness();
   adapters.tests.plan = async () => [];

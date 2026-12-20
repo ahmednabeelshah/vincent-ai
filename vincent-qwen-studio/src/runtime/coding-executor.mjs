@@ -20,6 +20,15 @@ const ALLOWED_TEST_COMMANDS = new Set([
   "cargo test --offline"
 ]);
 
+const REQUIRED_TEST_COMMANDS = new Set([
+  "npm test",
+  "node --test",
+  "python -m pytest -q",
+  "pytest -q",
+  "go test ./...",
+  "cargo test --offline"
+]);
+
 const FORBIDDEN_PATHS = [
   /^\.git(?:\/|$)/i,
   /^\.github\/(?:workflows|actions)(?:\/|$)/i,
@@ -284,8 +293,8 @@ export async function executeCodingTask({
       await checkpoint(adapters, task, leaseToken, checkpointValue);
       await stage(adapters, task, leaseToken, "validation", 40 + attempt * 18, attempt ? "Validating the bounded repair." : "Running the permitted test plan.");
 
-      if (permittedCommands.length === 0) {
-        finalTestResult = { supported: false, ok: false, exitCode: null, summary: "No permitted test command was identified.", log: "", commands: [] };
+      if (!permittedCommands.some(command => REQUIRED_TEST_COMMANDS.has(command))) {
+        finalTestResult = { supported: false, ok: false, exitCode: null, summary: "No recognized test command was identified; build/lint alone cannot authorize publication.", log: "", commands: permittedCommands };
         testStatus = "not_run";
         break;
       }
@@ -394,5 +403,6 @@ export const CODING_EXECUTOR_LIMITS = Object.freeze({
   maxTotalBytes: MAX_TOTAL_BYTES,
   maxDiffBytes: MAX_DIFF_BYTES,
   testTimeoutMs: DEFAULT_TEST_TIMEOUT_MS,
-  allowedTestCommands: Object.freeze([...ALLOWED_TEST_COMMANDS])
+  allowedTestCommands: Object.freeze([...ALLOWED_TEST_COMMANDS]),
+  requiredTestCommands: Object.freeze([...REQUIRED_TEST_COMMANDS])
 });

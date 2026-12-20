@@ -132,6 +132,7 @@ function isSafeTestPath(path) {
       /(^|\/)(?:\.ssh|\.aws|\.kube|\.docker|\.config\/gcloud)(?:\/|$)/i.test(path) ||
       /(^|\/)(?:credentials?|service-account)(?:[^/]*\.json)?$/i.test(path) ||
       /(^|\/)(?:secrets?)(?:\/|$)/i.test(path) ||
+      /(^|\/)(?:id_rsa|id_ed25519|authorized_keys)$/i.test(path) ||
       /(^|\/)(?:node_modules|\.next|\.turbo|dist|build|coverage|vendor|target|\.cache)(?:\/|$)/i.test(path) ||
       /\.(?:pem|key|p12|pfx|jks|keystore)$/i.test(path)) return false;
   return true;
@@ -260,7 +261,6 @@ async function runAsUnprivilegedUser(root, command, timeoutMs, signal, testHome)
   const uid = Number(nobody.stdout.trim()), gid = Number(group.stdout.trim());
   const changed = await run("sudo", ["-n", "chown", "-R", uid + ":" + gid, root], { timeoutMs: 30000 });
   if (changed.code !== 0) throw new Error("TEST_SANDBOX_UNAVAILABLE");
-  await chmod(dirname(root), 0o755);
   await chmod(root, 0o755);
   await mkdir(testHome, { recursive: true });
   const homeChange = await run("sudo", ["-n", "chown", "-R", uid + ":" + gid, testHome], { timeoutMs: 5000 });
@@ -301,7 +301,7 @@ async function main() {
   const leaseToken = lease.leaseToken;
   const workRoot = await mkdtemp(join(tmpdir(), "vincent-studio-task-"));
   const testHome = join(tmpdir(), "vincent-studio-test-home-" + randomUUID());
-  const testRoot = join(workRoot, "test-workspace");
+  const testRoot = join(tmpdir(), "vincent-studio-test-workspace-" + randomUUID());
   const abortController = new AbortController();
   const hardStop = setTimeout(() => abortController.abort(), 18 * 60 * 1000);
   let heartbeatTimer = null;

@@ -182,3 +182,12 @@ Lessons for the no-clone variant:
 | 2026-12-07 | scratch reconstruction of cdacf94 sources (torch 2.15 CPU, scipy, sympy) | `tests/test_ws_mathaudit.py`: 32 passed, 1 warning (float() on a requires_grad tensor in `dml_loss`). Only the audited modules were present; `vincent.verifiers` and `vincent.evalab.tasks` were stubbed. |
 | 2026-12-07 | scratch trees with the real training dependencies (torch CPU) | `test_ws_improve.py` + `test_ws_improve_engine.py`: 21 passed. `test_ws_algolab.py`: 33 passed. `test_ws_merge.py`: 15 passed. `test_ws_memory.py`: 16 passed. |
 | 2026-12-07 | claude/admiring-hypatia-iloc4j (full suite) | NOT yet run on a complete checkout of the integration branch. |
+
+## Final hardening before reproducible lockfile bootstrap — 2026-12-20
+
+- The test runner uses a disposable directory directly under the OS temporary directory, separate from the private-mode repository checkout root. It no longer changes the checkout parent permissions to expose the disposable workspace. The original checkout and its .git directory remain inaccessible to the unprivileged test account.
+- Disposable test-copy filtering also excludes SSH key filenames and sensitive credential/config directories. The test workspace is removed after the command run.
+- Publication now requires at least one recognized test command (npm test, node --test, pytest, Go test or Cargo test). A build/lint-only plan is not a test receipt and cannot reach awaiting_approval.
+- CI run 50588448503 on commit cb6b7f447ddde35e1f678987c841677cbfdc7f8b passed 36/36 tests, blocking production and full-tree dependency audits, Next.js production build and Wrangler dry-run. The CI-generated package-lock artifact was validated by npm ci. The current CI workflow commits the generated lockfile only after all checks pass; the workflow gives the token contents:write scope, persists no checkout credential, and exposes GITHUB_TOKEN only in the final lockfile-commit step. The commit is restricted to vincent-qwen-studio/package-lock.json on this feature branch.
+- A post-lockfile push is generated using GITHUB_TOKEN, so GitHub does not automatically start another push workflow for that commit. The recorded passing run validates the exact generated lockfile in the workspace before its commit; do not imply that a follow-on workflow ran on the bot-created lockfile commit unless an actual receipt is observed.
+
