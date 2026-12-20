@@ -48,3 +48,29 @@ Additional official references:
 - QwQ-32B LICENSE: https://huggingface.co/Qwen/QwQ-32B/blob/main/LICENSE
 - Meta Llama 3.3 model card: https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct
 - Meta Llama 3.3 Community License: https://github.com/meta-llama/llama-models/blob/main/models/llama3_3/LICENSE
+
+
+## Additional publisher-card review (metadata only; 2026-12-20)
+
+### OpenThoughts3-1.2M
+- Publisher card declares Apache-2.0 and reports 1.2M rows, 28.2 GB download size; the description reports 850k math, 250k code and 100k science questions with QwQ-32B annotations.
+- The card's Apache declaration and annotation-model identification are useful, but the reviewed card does not provide sufficient row-level source lineage and permissions for every underlying problem. No immutable data commit or per-shard hash manifest has been pinned.
+- Decision: **hold** pending upstream source and annotation rights mapping, exact teacher revision/terms, contamination review and immutable shard hashes. Sources: https://huggingface.co/datasets/open-thoughts/OpenThoughts3-1.2M ; https://huggingface.co/datasets/open-thoughts/OpenThoughts3-1.2M/blob/main/README.md
+
+### NVIDIA OpenMathReasoning
+- Publisher card declares CC-BY-4.0 and reports 5,678,317 rows / 49.5 GB. It describes 306k unique AoPS forum problems with DeepSeek-R1 and QwQ-32B generated solutions, plus 193k further AoPS problems without solutions.
+- CC-BY-4.0 is a publisher declaration, but AoPS forum source terms, user-post rights, attribution feasibility, generated answer provenance, and exact sample-to-source mapping still need verification. Dataset-level terms alone do not clear every source record.
+- Decision: **hold** pending AoPS source-specific rights/attribution assessment, teacher-model revision/license capture, source mapping, deduplication and pinned shard hashes. Sources: https://huggingface.co/datasets/nvidia/OpenMathReasoning ; https://huggingface.co/datasets/nvidia/OpenMathReasoning/blob/main/README.md
+
+### NVIDIA OpenCodeReasoning
+- Publisher card declares CC-BY-4.0, reports 735,255 samples and about 9.73 GB. README shows per-row `source`, `license`, `dataset` and `split` fields; some rows are associated with TACO and APPS, with reconstruction of original prompts from those source datasets.
+- Per-row license fields are a positive provenance affordance, but admission requires validating each row's license value, source dataset version/terms, attribution obligations and any excluded/unknown values. A single CC-BY-4.0 card label cannot override heterogeneous row-level source terms.
+- Decision: **conditional metadata candidate only; not admitted**. Requires a deterministic per-row license audit and exact source revision/hash inventory. Sources: https://huggingface.co/datasets/nvidia/OpenCodeReasoning ; https://huggingface.co/datasets/nvidia/OpenCodeReasoning/blob/main/README.md
+
+### NVIDIA Llama-Nemotron-Post-Training-Dataset
+- README states the mix is predominantly CC-BY-4.0, with a small WildChat ODC-BY subset and StackOverflow CC-BY-SA subset. It also states synthetic data was created using Llama 3.3 and Nemotron model families and warns that model training/use may trigger Llama 3.1/3.3 Community License obligations.
+- Decision: **hold** until every row's license is audited, share-alike and attribution implications assessed, and all teacher model revisions/terms are pinned. The Llama Community License is a separate restriction layer; the dataset's CC-BY-4.0 majority is not sufficient. Source: https://huggingface.co/datasets/nvidia/Llama-Nemotron-Post-Training-Dataset/blob/main/README.md
+
+### Admission status unchanged
+
+These reviews used public dataset cards and READMEs only. No dataset payloads were downloaded or parsed, no data revision was pinned, no shard SHA-256 manifests were generated, and no row-level contamination test was run. Therefore the registry remains **0/29 admitted** and no training dataset is authorized. Citations support publisher metadata, not legal conclusions: OpenThoughts3 `turn639521search3` / `turn639521search12`; NVIDIA OpenMathReasoning `turn639521search0` / `turn639521search11`; NVIDIA OpenCodeReasoning `turn639521search5` / `turn639521search8`; Llama Nemotron `turn639521search6` / `turn639521search13`.
