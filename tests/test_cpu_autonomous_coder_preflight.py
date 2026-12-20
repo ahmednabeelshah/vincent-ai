@@ -19,5 +19,8 @@ class CpuPreflightTests(unittest.TestCase):
         self.assertEqual(module.CANDIDATES["qwen3_coder_next_80b_q4_k_m"], 48_400_000_000)
         self.assertEqual(module.CANDIDATES["davidau_fable_cold_fusion_27b_q4_k_m"], 18_000_000_000)
         self.assertEqual(module.RAM_MARGIN, 0.20)
+        self.assertEqual(module.assess_candidate(100, None, 1000)["overall"], "HOLD")
+        self.assertEqual(module.assess_candidate(100, 1000, None)["overall"], "HOLD")
+        self.assertEqual(module.assess_candidate(100, 1000, 20_000_000_000)["overall"], "PASS")
 
 if __name__ == "__main__": unittest.main()
