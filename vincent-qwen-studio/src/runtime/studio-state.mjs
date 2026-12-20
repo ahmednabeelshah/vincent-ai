@@ -1,7 +1,7 @@
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 const DAY_LIMIT = 50;
 const MINUTE_LIMIT = 20;
-const MODEL_IDS = new Set(["qwen/qwen3-coder:free", "qwen/qwen3-coder-480b-a35b-instruct:free"]);
+const MODEL_IDS = new Set(["qwen/qwen3-coder:free"]);
 const MAX_CHECKPOINT_BYTES = 512 * 1024;
 const EVENT_LIMIT = 200;
 

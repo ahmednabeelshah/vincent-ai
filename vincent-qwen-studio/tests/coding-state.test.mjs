@@ -76,6 +76,10 @@ test("task creation is idempotent per owner and input model/repository are valid
     ownerId: "owner-a", prompt: "x", modelId: "openrouter/free", repository: "example/repo"
   });
   assert.equal(badModel.response.status, 400);
+  const disabledQwen = await post(state, "/tasks/create", {
+    ownerId: "owner-a", prompt: "x", modelId: "qwen/qwen3-coder-480b-a35b-instruct:free", repository: "example/repo"
+  });
+  assert.equal(disabledQwen.response.status, 400);
   const badRepo = await post(state, "/tasks/create", {
     ownerId: "owner-a", prompt: "x", modelId: "qwen/qwen3-coder:free", repository: "../repo"
   });
