@@ -30,7 +30,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "2")
 os.environ.setdefault("MKL_NUM_THREADS", "2")
 
 CONFIG_PATH = "configs/muse_cross_system_617m_diagnostic.json"
-CONFIG_SHA256 = "a3a5b1cbfa18267f0ed597cb2c717399f6fe4ac0e1873a1743c68730ac6a365a"
+CONFIG_SHA256 = "6ddc4651b3f155fd8d5af1f8e6239cab096799cc37b2580ecba22255be785db3"
 REQUIREMENTS_LOCK = "experiments/v9b_next/requirements.lock"
 REQUIREMENTS_LOCK_GIT_BLOB_SHA1 = "2473160852fc3d304c1e2b9b8d0e30a44a9c4c93"
 CHECKPOINT = Path("/Volumes/workspace/default/vincent_checkpoints/native_sampled_recovery_v9b")

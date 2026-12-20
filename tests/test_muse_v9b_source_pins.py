@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs/muse_cross_system_617m_diagnostic.json"
 NOTEBOOK = ROOT / "notebooks/research/cpu_muse_cross_system_617m_diagnostic.py"
-EXPECTED_CONFIG_SHA256 = "a3a5b1cbfa18267f0ed597cb2c717399f6fe4ac0e1873a1743c68730ac6a365a"
+EXPECTED_CONFIG_SHA256 = "6ddc4651b3f155fd8d5af1f8e6239cab096799cc37b2580ecba22255be785db3"
 
 
 def git_blob_sha1(path: Path) -> str:
@@ -41,7 +41,7 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
     def test_reviewed_notebook_sha256_is_exact(self):
         raw = NOTEBOOK.read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
-                         "3d186cff95c09d2862a7faf3bb2a33530f6cef8bc274dc195053fd0c73d16dd3")
+                         "9d34d8e3435d55724e232e84a272fe0800189a55d5d660a3b589ba80c34306e8")
 
     def test_expanded_fusion_imports_with_pinned_cpu_torch(self):
         code = (
