@@ -17,6 +17,8 @@ on:
       - 'tests/test_vincent_growth_architecture_policy.py'
       - 'tests/test_vincent_growth_architecture.py'
       - 'experiments/vincent_unified/autonomous_native.py'
+      - 'experiments/vincent_unified/native_coding_eval.py'
+      - 'tests/test_native_coding_eval.py'
       - 'tests/test_vincent_growth_controller.py'
       - 'tests/test_vincent_growth_integration.py'
       - '.github/workflows/vincent-native-adaptive-growth.yml'
@@ -46,6 +48,7 @@ jobs:
       - name: Pure evidence gate synthetic contracts
         run: |
           python -m unittest discover -s tests -p test_vincent_growth_controller.py -v
+          python -m unittest discover -s tests -p test_native_coding_eval.py -v
           python -m unittest discover -s tests -p test_vincent_growth_architecture_policy.py -v
       - name: Install pinned CPU dependencies
         run: |
