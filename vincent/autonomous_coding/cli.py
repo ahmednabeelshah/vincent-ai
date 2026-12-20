@@ -7,13 +7,15 @@ import shlex
 from pathlib import Path
 
 from .engine import CodingConfig, CodingEngine
+from .patch_engine import StructuredPatchEngine
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Run an isolated Vincent autonomous coding cycle.")
     ap.add_argument("--repo", default=".", help="Git repository root")
     ap.add_argument("--task", required=True, help="Coding task")
-    ap.add_argument("--model", required=True, help="Aider model id, e.g. ollama_chat/qwen2.5-coder:3b")
+    ap.add_argument("--model", required=True, help="Local Ollama model tag, e.g. qwen2.5-coder:3b")
+    ap.add_argument("--editor", choices=("aider", "patch"), default="aider", help="Editing route: Aider or direct structured patch")
     ap.add_argument("--ollama-base-url", default="http://127.0.0.1:11434")
     ap.add_argument("--test-cmd", default="python -m pytest -q")
     ap.add_argument("--file", action="append", default=[], help="File Aider may edit; repeat for multi-file tasks")
@@ -39,7 +41,8 @@ def main(argv=None) -> int:
         editable_files=tuple(args.file),
         keep_worktree=not args.remove_worktree,
     )
-    result = CodingEngine(config).run(Path(args.repo), args.task)
+    engine = CodingEngine(config) if args.editor == "aider" else StructuredPatchEngine(config)
+    result = engine.run(Path(args.repo), args.task)
     print(json.dumps(result.to_dict(), indent=2))
     return 0 if result.ok else 1
 
