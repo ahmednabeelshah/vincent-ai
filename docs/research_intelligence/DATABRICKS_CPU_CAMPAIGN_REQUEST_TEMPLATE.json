@@ -1,0 +1,126 @@
+{
+  "schema": "vincent-databricks-native-cpu-request-template-v1",
+  "status": "BLOCKED_EXTERNAL_PREREQUISITES",
+  "execution_allowed": false,
+  "training_allowed": false,
+  "evaluation_allowed": false,
+  "promotion_allowed": false,
+  "gpu_allowed": false,
+  "paid_compute_allowed": false,
+  "repository": "ahmednabeelshah/vincent-ai",
+  "research_branch": "research/native-adaptive-growth-20261220",
+  "source_commit_sha": "a1a3becc720dbd6eac040d5de2993957c34c5f03",
+  "notebook_sources": {
+    "baseline": {
+      "path": "notebooks/research/cpu_unified_actual_baseline.py",
+      "git_blob_sha": "616dd220aa89bb303e094bc08444436a9406466c"
+    },
+    "scoped": {
+      "path": "notebooks/research/cpu_unified_actual_scoped.py",
+      "git_blob_sha": "49211d2bb5a9e35b1597b65f8d33a42bb35021d7"
+    },
+    "synthetic_growth_contracts": {
+      "path": "notebooks/research/cpu_adaptive_growth_v3_contracts.py"
+    }
+  },
+  "experiment_manifests": {
+    "schema_module": "experiments/vincent_unified/a0_a4_manifests.py",
+    "templates": "docs/research_intelligence/A0_A4_MANIFEST_TEMPLATES.json",
+    "protocol": "docs/research_intelligence/A0_A4_EXECUTION_PROTOCOL.md",
+    "admission_workpack": "docs/research_intelligence/DATASET_ADMISSION_WORKPACK_29.json",
+    "minimum_unique_seeds": 3,
+    "required_stages": [
+      "A0",
+      "A1",
+      "A2",
+      "A3",
+      "A4"
+    ]
+  },
+  "native_parent": {
+    "expected_semantic_coefficients": 617426443,
+    "expected_parameter_coefficients": 73586059,
+    "expected_persistent_coefficients": 543840384,
+    "expected_neural_banks": 27,
+    "expected_expansion_blocks": 56,
+    "actual_checkpoint_sha256": null,
+    "actual_checkpoint_lineage_receipt": null,
+    "actual_tokenizer_sha256": null
+  },
+  "datasets": {
+    "registered_count": 29,
+    "admitted_count": 0,
+    "workpack_status": "ALL_QUARANTINED",
+    "workpack_path": "docs/research_intelligence/DATASET_ADMISSION_WORKPACK_29.json",
+    "dataset_manifest_sha256": null,
+    "contamination_report_sha256": null,
+    "rights_evidence_bundle_sha256": null,
+    "admission_signatures": null
+  },
+  "databricks": {
+    "mcp_available_in_preparation_session": false,
+    "workspace_host": null,
+    "workspace_id": null,
+    "global_visibility_attestation": null,
+    "runner_acl_attestation": null,
+    "cluster_policy_id": null,
+    "compute_profile_id": null,
+    "job_id": null,
+    "run_id": null,
+    "submission_client": null,
+    "submission_authorized": false,
+    "free_cpu_entitlement_attestation": null
+  },
+  "resource_profile": {
+    "execution_class": "CPU_ONLY",
+    "require_free_compute": true,
+    "require_gpu": false,
+    "require_paid_fallback": false,
+    "cpu_count": null,
+    "memory_limit_bytes": null,
+    "max_wall_time_seconds": null,
+    "max_train_steps": null,
+    "max_tokens": null,
+    "storage_budget_bytes": null,
+    "parent_checkpoint_bytes": null,
+    "optimizer_state_bytes": null,
+    "dataset_cache_bytes": null,
+    "peak_rss_measurement_bytes": null,
+    "calibration_receipt_sha256": null
+  },
+  "trust_and_custody": {
+    "trust_registry_root_public_key_id": null,
+    "owner_key_id": null,
+    "evaluator_key_id": null,
+    "revocation_snapshot_sha256": null,
+    "protected_storage_uri": null,
+    "protected_storage_acl_attestation": null,
+    "authoritative_live_root_registry": null,
+    "independent_custody_verifier": null,
+    "restore_drill_receipt_sha256": null
+  },
+  "evaluator": {
+    "evaluator_identity": null,
+    "isolated_runner_image_sha256": null,
+    "sandbox_policy_attestation": null,
+    "network_isolation_attestation": null,
+    "independent_receipt_verifier": null
+  },
+  "receipts": {
+    "databricks_submission_receipt": null,
+    "checkpoint_custody_receipt": null,
+    "baseline_evaluation_receipt": null,
+    "candidate_evaluation_receipt": null,
+    "independent_replication_receipt": null
+  },
+  "stop_conditions": [
+    "Any dataset admission claim or signature is missing, expired or unverifiable.",
+    "The actual checkpoint digest, lineage or architecture inventory differs from the owner-pinned parent.",
+    "The owner/evaluator trust roots or key revocation snapshot are unavailable.",
+    "Protected storage, authoritative root registry or independent custody verification is unavailable.",
+    "Workspace ACL, global visibility, runner ACL or free-CPU entitlement is not attested.",
+    "CPU, memory, wall-time or storage admission exceeds the explicitly authorized free profile.",
+    "The sandbox is not disposable and network-isolated.",
+    "Any receipt, seed pair, source pin, task pin or resource budget is inconsistent."
+  ]
+}
