@@ -21,6 +21,35 @@ TOPOLOGY = dict(
 )
 
 
+def semantic_inventory(model) -> dict:
+    """Count trainable parameters and persistent non-scale checkpoint state exactly."""
+    parameters = dict(model.named_parameters())
+    state = model.state_dict()
+    if not set(parameters).issubset(state):
+        raise ValueError("parameter/state inventory mismatch")
+    parameter_count = sum(int(value.numel()) for value in parameters.values())
+    persistent_count = sum(
+        int(value.numel())
+        for name, value in state.items()
+        if name not in parameters and not name.endswith("_scale")
+    )
+    from vincent.neural_fusion.expanded_fusion import PeerBlockBank
+
+    peer_banks = len(model.peer_ids)
+    expansion_blocks = sum(
+        len(peer.blocks)
+        for _, peer in model.iter_peers()
+        if isinstance(peer, PeerBlockBank)
+    )
+    return {
+        "parameters": parameter_count,
+        "persistent": persistent_count,
+        "semantic": parameter_count + persistent_count,
+        "peer_banks": peer_banks,
+        "expansion_blocks": expansion_blocks,
+    }
+
+
 def write(root: Path, mode: str, doc: dict) -> None:
     (root / (mode + ".json")).write_text(json.dumps(doc, sort_keys=True, allow_nan=False))
 
@@ -53,20 +82,12 @@ def child(root: Path, mode: str, binding: str, deadline: float) -> None:
         receipt["stage"] = "LOAD"
         guard(6 * GIB)
         model, tok, _ = restore_expanded_checkpoint(VOLUME / PARENT)
-        parameter_count = sum(p.numel() for p in model.parameters())
-        parameter_names = set(dict(model.named_parameters()))
-        persistent_count = sum(
-            tensor.numel()
-            for name, tensor in model.state_dict().items()
-            if name not in parameter_names and not name.endswith("_scale")
-        )
-        semantic_count = parameter_count + persistent_count
-        peer_banks = len(model.peer_ids)
-        expansion_blocks = sum(
-            len(peer.blocks)
-            for _, peer in model.iter_peers()
-            if isinstance(peer, PeerBlockBank)
-        )
+        inventory_counts = semantic_inventory(model)
+        parameter_count = inventory_counts["parameters"]
+        persistent_count = inventory_counts["persistent"]
+        semantic_count = inventory_counts["semantic"]
+        peer_banks = inventory_counts["peer_banks"]
+        expansion_blocks = inventory_counts["expansion_blocks"]
         require(
             peer_banks == TOPOLOGY["peers"]
             and expansion_blocks == TOPOLOGY["blocks"]
