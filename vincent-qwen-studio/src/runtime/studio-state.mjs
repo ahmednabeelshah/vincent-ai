@@ -62,6 +62,23 @@ export class StudioState {
       return json({ task }, 201);
     }
 
+    if (url.pathname === "/tasks/get") {
+      const task = await this.storage.get(`task:${input.taskId}`);
+      if (!task || task.ownerId !== input.ownerId) return json({ error: "TASK_NOT_FOUND" }, 404);
+      return json({ task });
+    }
+
+    if (url.pathname === "/approvals/consume") {
+      if (typeof input.nonce !== "string" || !Number.isInteger(input.expiresAt) || input.expiresAt <= Date.now()) return json({ error: "INVALID_APPROVAL" }, 400);
+      const result = await this.storage.transaction(async tx => {
+        const key = `approval:${input.nonce}`;
+        if (await tx.get(key)) return { ok: false, error: "APPROVAL_ALREADY_USED" };
+        await tx.put(key, { usedAt: Date.now() }, { expirationTtl: 600 });
+        return { ok: true };
+      });
+      return json(result, result.ok ? 200 : 409);
+    }
+
     if (url.pathname === "/tasks/list") {
       const queue = await this.storage.get("task-queue") || [];
       const tasks = [];
