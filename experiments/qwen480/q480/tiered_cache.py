@@ -11,6 +11,8 @@ from .range_cache import RangeCache
 
 
 class TieredRangeCache(RangeCache):
+    # Stable per-expert range boundaries avoid route-dependent cache misses.
+    expert_stable_ranges = True
     def __init__(self, client, directory, *, shared_bytes, expert_bytes,
                  ram_bytes=0, expert_min_bytes=16 << 20, reserve=1 << 30):
         if any(type(n) is not int or n < 0 for n in (shared_bytes, expert_bytes, ram_bytes, reserve)):
