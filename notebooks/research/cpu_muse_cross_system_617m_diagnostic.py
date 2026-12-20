@@ -233,7 +233,17 @@ def main() -> dict:
     CURRENT_STAGE = "normalize_local_package_resolution"
     RUNTIME_DIAGNOSTICS["foreign_vincent_modules_removed"] = clear_foreign_vincent_modules(root)
     CURRENT_STAGE = "import_expanded_fusion"
-    from vincent.neural_fusion.expanded_fusion import PeerBlockBank, restore_expanded_checkpoint
+    try:
+        from vincent.neural_fusion.expanded_fusion import PeerBlockBank, restore_expanded_checkpoint
+    except BaseException as exc:
+        RUNTIME_DIAGNOSTICS["expanded_fusion_import"] = {
+            "error_type": type(exc).__name__, "error": str(exc)[:2000],
+            "traceback": traceback.format_exc()[-6000:],
+        }
+        raise
+    RUNTIME_DIAGNOSTICS["expanded_fusion_import"] = {
+        "status": "OK", "module_file": str(sys.modules["vincent.neural_fusion.expanded_fusion"].__file__),
+    }
     CURRENT_STAGE = "import_paired_checkpoint_eval"
     from vincent.neural_fusion.paired_checkpoint_eval import verified_checkpoint
     CURRENT_STAGE = "import_frontier_datasets"
@@ -289,31 +299,43 @@ def main() -> dict:
     if dataset_status["registered"] != EXPECTED["dataset_registrations"]:
         raise RuntimeError("dataset registry count mismatch")
 
-    CURRENT_STAGE = "adapter_binding_and_parity"
+    CURRENT_STAGE = "adapter_status_probe"
     statuses = adapter_status()
+    CURRENT_STAGE = "claude_adapter_bind"
     claude = ClaudeAdapter.bind()
+    CURRENT_STAGE = "codex_adapter_bind"
     codex_cfg = IntegrationConfig(hidden_dim=model.d_model, num_banks=27, native_mode=True)
     codex = CodexAdapter.bind(codex_cfg)
+    CURRENT_STAGE = "gemini_adapter_bind"
     gemini_cfg = IntegrationConfig(hidden_dim=model.d_model, num_banks=27, native_mode=True)
     gemini = GeminiAdapter.bind(gemini_cfg)
+    CURRENT_STAGE = "muse_integrator_bind"
     muse = CrossSystemIntegrator(IntegrationConfig())
+    CURRENT_STAGE = "validation_framework_bind"
     ValidationFramework(IntegrationConfig())
 
+    CURRENT_STAGE = "native_baseline_forward"
     probe = torch.tensor([[1, 2, 3, 4, 5, 6, 7, 8]], dtype=torch.long) % model.vocab_size
     with torch.inference_mode():
         baseline_logits = model(probe)["logits"]
+        CURRENT_STAGE = "gemini_disabled_wrapper_bind"
         gemini_disabled = gemini.wrap_native_model(model)
+        CURRENT_STAGE = "gemini_disabled_forward"
         gemini_disabled_logits = gemini_disabled(probe)["logits"]
+        CURRENT_STAGE = "codex_disabled_layer_dispatch"
         h = model.embed(probe)
         for layer in model.layers:
             h, _, _ = codex.forward_native_layer(layer, h)
+        CURRENT_STAGE = "codex_disabled_logits"
         codex_disabled_logits = model.lm_head(model.final_norm(h))
     gemini_disabled_diff = max_abs(baseline_logits, gemini_disabled_logits)
     codex_disabled_diff = max_abs(baseline_logits, codex_disabled_logits)
 
+    CURRENT_STAGE = "codex_active_route_bind"
     active_codex_cfg = IntegrationConfig(hidden_dim=model.d_model, num_banks=27, native_mode=True)
     active_codex_cfg.enable(Mechanism.ADAPTIVE_ROUTING)
     active_codex = CodexAdapter.bind(active_codex_cfg)
+    CURRENT_STAGE = "codex_active_route_forward"
     with torch.inference_mode():
         h = model.embed(probe)
         active_route_weights = {}
@@ -324,11 +346,14 @@ def main() -> dict:
     if not torch.isfinite(active_codex_logits).all():
         raise RuntimeError("Codex native routing produced non-finite logits")
 
+    CURRENT_STAGE = "gemini_experimental_config"
     experimental_gemini_cfg = IntegrationConfig(hidden_dim=model.d_model, num_banks=27, native_mode=True)
     experimental_gemini_cfg.experimental_acknowledged = True
     experimental_gemini_cfg.recursive_max_steps = 2
     experimental_gemini_cfg.enable(Mechanism.RECURSIVE_REASONING)
+    CURRENT_STAGE = "gemini_experimental_bind"
     experimental_gemini = GeminiAdapter.bind(experimental_gemini_cfg)
+    CURRENT_STAGE = "gemini_experimental_forward"
     with torch.inference_mode():
         experimental_wrapper = experimental_gemini.wrap_native_model(model)
         experimental_logits = experimental_wrapper(probe)["logits"]
@@ -336,9 +361,13 @@ def main() -> dict:
         raise RuntimeError("Gemini recursive native wrapper produced non-finite logits")
 
     # Claude verifier binding is exercised against a deterministic in-code task and a native-model reply.
+    CURRENT_STAGE = "claude_task_creation"
     task = learning_tasks.task_from_operands("add", 1, (2, 3), 0)
+    CURRENT_STAGE = "native_greedy_generation"
     native_reply = model.generate(tokenizer, task.prompt, max_new_tokens=24, temperature=0.0)["generated_text"]
+    CURRENT_STAGE = "claude_native_answer_verification"
     verdict, verifier_ids = claude.verify_answer(task, native_reply, "direct", proposer="vincent-native-617m")
+    CURRENT_STAGE = "claude_experience_validation"
     experience = claude.to_claude_experience(
         kind="answer", task=claude.verification.task_spec(task),
         candidate=native_reply if native_reply else "[empty native reply]",
@@ -348,6 +377,7 @@ def main() -> dict:
     )
     experience.validate()
 
+    CURRENT_STAGE = "muse_disabled_identity"
     hidden = [[0.0] * model.d_model]
     muse_report = muse.forward(hidden)
     if muse_report.output != hidden:
@@ -487,6 +517,10 @@ if __name__ == "__main__":
                     "checkpoint_written": False,
                     "candidate_created": False,
                     "promotion": False,
+                    "error_type": type(exc).__name__,
+                    "error_message": str(exc)[:2000],
+                    "traceback_tail": traceback.format_exc()[-6000:],
+                    "runtime": dict(RUNTIME_DIAGNOSTICS),
                 },
             },
             "failed_stage": CURRENT_STAGE,
