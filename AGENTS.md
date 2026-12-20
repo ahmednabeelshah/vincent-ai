@@ -43,3 +43,14 @@ Scope: research code under experiments/qwen480, workflow .github/workflows/qwen4
 - Execution is GitHub Actions only, triggered by committing a request file under experiments/qwen480/requests (the plan job runs the last changed request; ci_run.py validates a flag whitelist and posts a receipt comment per step to issue 19). No GPU, paid runner, Databricks or paid API. Report a result only with a run id and the bot receipt.
 - Weight-streaming runs move large volumes (about 69 GB per generated token, about 785 GB for the 10-token benchmark). Treat this as bounded, owner-visible research on public non-sensitive weights. Do not run the 100-token benchmark (about 6.9 TB), long evaluations, concurrent multi-runner clusters or repeated large runs without explicit owner authorization. Do not use public Actions as an unrestricted cluster.
 - Measured verdict to preserve in future prompts: Qwen3-Coder-480B on free GitHub CPU runners is network bound (about 363 MB/s, 190 s per decode token, at least 44 min prefill for a realistic prompt). The 15 minute Vincent cycle is infeasible and a 30 minute cycle is infeasible for realistic prompts. Do not wire it into the production controller; do not downgrade quality to meet the interval. See docs/qwen480/RESULTS.md.
+
+## Lossless-cache follow-up scope (2026-12-20, research/qwen480-lossless-cache-20261220 only)
+
+This derivative branch preserves the Qwen streaming branch's pinned model, architecture,
+cost, public-only data, and no-deployment rules. The cache is opt-in and does not
+authorize a large weight download, recurring inference, private checkpoint access,
+production controller integration, or activation of the original request workflow.
+Run only the bounded synthetic cache and tiny-model contracts on this branch until
+a separately reviewed actual-weight experiment is authorized. Report synthetic parity
+and actual-weight performance separately. Do not claim a speedup without a new actual
+model receipt, and do not treat a partial disk cache as a resident full model.
