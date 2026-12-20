@@ -1,0 +1,44 @@
+name: Vincent Qwen Studio Cloudflare Pages (manual, isolated)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy-pages:
+    if: ${{ vars.CF_ZERO_COST_CONFIRMED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: vincent-qwen-studio
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Verify deployment credentials are present
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          test -n "$CF_API_TOKEN" || { echo "CF_API_TOKEN is not configured"; exit 1; }
+          test -n "$CF_ACCOUNT_ID" || { echo "CF_ACCOUNT_ID is not configured"; exit 1; }
+      - run: npm install --ignore-scripts
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_VINCENT_API_URL: https://vincent-qwen-studio-api.shahnabeel9210.workers.dev
+      - name: Create isolated Pages project if missing
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          if npx wrangler pages project list --json | jq -e '.[] | select(.name == "vincent-qwen-studio")' >/dev/null; then
+            echo "Isolated Pages project already exists."
+          else
+            npx wrangler pages project create vincent-qwen-studio --production-branch=studio
+          fi
+      - name: Deploy static export to isolated Pages project
+        run: npx wrangler pages deploy out --project-name vincent-qwen-studio --branch studio
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
