@@ -107,3 +107,27 @@ until another separately admitted measurement proves it.
 
 The 4 GiB one-time real probe is consumed. This change triggers only offline
 synthetic CPU tests. No new actual-weight experiment or controller launch.
+
+## Shared-weight RAM tier
+
+Optional `--shared-ram-cache-mib 512` keeps stable ranges in immutable checked
+RAM with copies on read, eliminating disk operations for resident ranges.
+Default zero. Admission is capped at 512 MiB for this reviewed experiment
+profile and checks Linux available memory / cgroup v2 headroom. RAM budget
+is resident bytes, not peak process memory. Non-shared ranges use the chosen
+disk policy if disk is enabled; otherwise they stream uncached.
+
+Run 50567345338 passed synthetic selective-admission parity, 34 tests and 7
+subtests; scaled disjoint trace wrote 329 vs 1833 bytes with identical network,
+0 vs 3 cache evictions. This does not establish actual wall-time improvement.
+
+The distinct 002 probe compares real pinned layer 31 and the same two synthetic
+hidden inputs under RAM-only shared admission versus uncached B. It is bounded
+to 4 GiB charged source reads and requires all offline tests before starting.
+No full model throughput or coding quality claim. Full model remains network
+bound: using the prior measured 69.08 GB/token and 363 MB/s, even perfect
+reuse of the entire 512 MiB resident cache on every token leaves roughly
+68.55 GB and ~189 seconds of transfer alone (illustrative, not measured).
+To produce 100 tokens in 15 minutes, the earlier active-byte volume would
+require roughly 7.7 GB/s effective source bandwidth before prompt prefill and
+compute. A layer-level optimization cannot clear this deployment gate.
