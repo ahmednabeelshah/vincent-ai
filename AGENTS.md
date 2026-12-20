@@ -257,3 +257,13 @@ The owner explicitly authorized the bounded four-token BF16 diagnostic in chat o
 - Persistent coding memory is a separate SQLite run journal storing only task summary and outcome metadata. It does not replace or mutate the existing Vincent semantic memory subsystem.
 - Local repository test commands execute project code and are not a full OS sandbox. For untrusted repositories use a disposable isolated host/container. Do not overstate sandboxing or autonomous safety.
 - Preserve all Qwen480 assets/research, BF16 native checkpoint precision, 617,426,443 semantic coefficients, 27 neural banks, 56 expansion blocks, dataset candidate inventory, original 360-row dataset, optimizer/checkpoint state, and all existing production/release gates.
+
+
+## Autonomous Coding Engine V1 security and admission addendum
+
+- The Aider process must use temporary empty --config and --env-file inputs; never load repository-supplied .aider.conf.yml or .env. Override model settings/metadata files and store Aider input/chat history outside the worktree, then delete the temporary home.
+- Exclude .env, secret, credential, token, SSH/AWS key, certificate and private-key files from Aider context. Reject changes to those paths. Never expose GitHub tokens to Aider or test subprocesses.
+- Protect existing vincent/agents, vincent/engine, vincent/memory, vincent/security, vincent/training, vincent/serve, vincent/routing, vincent/datafactory, experiments/v9b_engine, experiments/v9b_next, experiments/v9b_round5, docs/qwen480, docs/security, AGENTS.md and HANDOFF.md.
+- Reuse the reviewed V9B CPU admission implementation and exact lock from commit aaa5a4787d5a80e222296c9be4973e85b35de8ea. Do not implement an alternate resource limiter for public CPU workflows. Start Ollama and the benchmark/test process tree through the admission launcher.
+- The model may edit only explicitly targeted files when --file is supplied; additional source edits are subject to protected-path, secret-path, symlink, file-size and test-integrity checks.
+- Treat V1 as unverified until the latest serialized CPU workflow reaches a terminal result and its JSON artifact is inspected. A queued workflow is not evidence of inference or task success.
