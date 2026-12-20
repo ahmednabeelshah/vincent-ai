@@ -648,3 +648,12 @@ The new manifest builder requires exact source/checkpoint/dataset/task/tokenizer
 - A later V3.1 CPU run included the expanded dataset claim schema and was recorded PASS on \`a26a362b2c7b2d7a4f652b5dd37559e98e013e4d\`. Verify the newest head after the subsequent notebook pin/doc changes rather than reusing that result for changed files.
 
 No actual native-model training/inference, dataset admission, checkpoint transfer, Databricks execution or performance improvement has been established.
+
+
+## Final actual-model notebook source-integrity receipt — 2026-12-20
+
+- The scoped private CPU notebook `notebooks/research/cpu_unified_actual_scoped.py` declares 57 source blob pins. A full audit found three stale entries; `vincent/neural_fusion/expanded_fusion.py` and `vincent/neural_fusion/vincent_native/architecture.py` were refreshed in addition to the earlier `frontier_datasets.py` pin.
+- Added `tests/test_actual_scoped_notebook_pins.py`, a standard-library-only test that statically parses the notebook's PINS literal and recomputes Git blob SHA-1 for every pinned source file. It never imports or executes the notebook, loads a checkpoint, or starts training.
+- V3.1 workflow now includes the notebook and test in path filters and runs the source-pin integrity test before installing PyTorch. Run `50582563251` SUCCESS at `9d747a40c5f194f32fffe6f155fc099300619147`: all 57 pins verified, CPU-only PyTorch 2.6.0+cpu, 46 manifest/coding/custody tests, 3 overlay tests, 3 global-width tests and 6 trust-registry tests all passed.
+- The notebook remains an actual-model execution entrypoint with explicit private-job guard, source pinning, bounded CPU configuration, in-memory only result capture and no checkpoint writes. It was not executed. Actual-model evaluation remains pending external trust/data/storage/evaluator authorization and explicit owner authorization.
+- Latest branch at this receipt: `9d747a40c5f194f32fffe6f155fc099300619147`; no merge, production activation, GPU/paid compute or Qwen480 full-weight access.
