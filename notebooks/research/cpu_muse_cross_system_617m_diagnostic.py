@@ -429,7 +429,12 @@ if __name__ == "__main__":
             },
             # Match the established Vincent report contract: quality_gate.result.
             "quality_gate": {
-                "status": "NATIVE_DIAGNOSTIC_FAILED",
+                "status": (
+                    "NATIVE_DIAGNOSTIC_FAILED|stage=" + CURRENT_STAGE
+                    + "|error_type=" + type(exc).__name__
+                    + "|error=" + str(exc)[:1000]
+                    + "|torch=" + str(RUNTIME_DIAGNOSTICS.get("torch_version", "not-imported"))
+                ),
                 "result": {
                     **failure_detail,
                     "failed": [
