@@ -1,0 +1,22 @@
+{
+  "github_run_id": 50565850021,
+  "head_sha": "b3c081727855a0122a26cd3a63009cf7f002623c",
+  "conclusion": "success",
+  "contract": {
+    "job_id": 156026493576,
+    "tests_passed": 8
+  },
+  "parity": {
+    "job_id": 156026560670,
+    "tests_passed": 30,
+    "subtests_passed": 7,
+    "test_seconds": 16.89
+  },
+  "synthetic_cache": {
+    "uncached_network_bytes": 891976,
+    "cached_network_bytes": 310280,
+    "saved_bytes": 582080,
+    "exact_logits_and_kv": true
+  },
+  "actual_480b_inference": false
+}
