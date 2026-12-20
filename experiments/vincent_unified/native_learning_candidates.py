@@ -8,6 +8,7 @@ campaign manifests and an independent evaluator.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+import math
 from typing import Any
 
 import torch
@@ -62,7 +63,7 @@ def gradient_conflict_matrix(
     eps: float = 1e-12,
 ) -> torch.Tensor:
     """Return pairwise task-gradient cosine similarities in deterministic order."""
-    if not isinstance(eps, (int, float)) or eps <= 0:
+    if isinstance(eps, bool) or not isinstance(eps, (int, float)) or not math.isfinite(eps) or eps <= 0:
         raise ValueError("PCGRAD_EPS_INVALID")
     flat, _, _, _ = _flatten_task_gradients(task_gradients)
     rows = []
@@ -88,7 +89,7 @@ def pcgrad_project(
     Task order is stable and is therefore part of the experiment configuration.
     None gradients are treated as zeros. Input gradients are never mutated.
     """
-    if not isinstance(eps, (int, float)) or eps <= 0:
+    if isinstance(eps, bool) or not isinstance(eps, (int, float)) or not math.isfinite(eps) or eps <= 0:
         raise ValueError("PCGRAD_EPS_INVALID")
     flat, shapes, devices, dtypes = _flatten_task_gradients(task_gradients)
     originals = [row.clone() for row in flat]
@@ -126,7 +127,13 @@ def representation_alignment_loss(
     _finite_tensor(teacher, "TEACHER_REPRESENTATION")
     if student.shape != teacher.shape or student.ndim < 2:
         raise ValueError("REPRESENTATION_SHAPE_MISMATCH")
-    if not 0 <= mse_weight <= 1 or eps <= 0:
+    if (
+        isinstance(mse_weight, bool) or not isinstance(mse_weight, (int, float))
+        or not math.isfinite(mse_weight) or not 0 <= mse_weight <= 1
+        or isinstance(eps, bool) or not isinstance(eps, (int, float))
+        or not math.isfinite(eps) or eps <= 0
+        or student.device != teacher.device or student.dtype != teacher.dtype
+    ):
         raise ValueError("ALIGNMENT_WEIGHT_INVALID")
     student_f = F.normalize(student, p=2, dim=-1, eps=eps)
     teacher_f = F.normalize(teacher.detach(), p=2, dim=-1, eps=eps)
@@ -149,9 +156,11 @@ def knowledge_distillation_loss(
     _finite_tensor(teacher_logits, "TEACHER_LOGITS")
     if student_logits.shape != teacher_logits.shape or student_logits.ndim < 2:
         raise ValueError("DISTILLATION_LOGIT_SHAPE_MISMATCH")
-    if not isinstance(temperature, (int, float)) or temperature <= 0:
+    if student_logits.device != teacher_logits.device or student_logits.dtype != teacher_logits.dtype:
+        raise ValueError("DISTILLATION_LOGIT_LAYOUT_MISMATCH")
+    if isinstance(temperature, bool) or not isinstance(temperature, (int, float)) or not math.isfinite(temperature) or temperature <= 0:
         raise ValueError("DISTILLATION_TEMPERATURE_INVALID")
-    if not 0 <= supervised_weight <= 1:
+    if isinstance(supervised_weight, bool) or not isinstance(supervised_weight, (int, float)) or not math.isfinite(supervised_weight) or not 0 <= supervised_weight <= 1:
         raise ValueError("DISTILLATION_SUPERVISED_WEIGHT_INVALID")
     temp = float(temperature)
     teacher_prob = F.softmax(teacher_logits.detach() / temp, dim=-1)
@@ -165,6 +174,8 @@ def knowledge_distillation_loss(
         raise ValueError("DISTILLATION_TARGET_SHAPE_MISMATCH")
     if student_logits.ndim == 2 and targets.shape != student_logits.shape[:1]:
         raise ValueError("DISTILLATION_TARGET_SHAPE_MISMATCH")
+    if targets.dtype != torch.int64 or targets.device != student_logits.device:
+        raise ValueError("DISTILLATION_TARGET_LAYOUT_MISMATCH")
     supervised = F.cross_entropy(
         student_logits.reshape(-1, student_logits.shape[-1]),
         targets.reshape(-1),
@@ -187,6 +198,8 @@ def topk_expert_route(
     batch, experts = router_logits.shape
     if experts < 2 or expert_outputs.shape[:2] != (batch, experts):
         raise ValueError("ROUTER_EXPERT_SHAPE_MISMATCH")
+    if expert_outputs.device != router_logits.device:
+        raise ValueError("ROUTER_DEVICE_MISMATCH")
     if type(top_k) is not int or not 1 <= top_k <= experts:
         raise ValueError("ROUTER_TOP_K_INVALID")
     probabilities = F.softmax(router_logits, dim=-1)
@@ -221,7 +234,7 @@ def ewc_penalty(
     """Diagonal Fisher EWC retention penalty for a pinned parameter inventory."""
     if not isinstance(parameters, Mapping) or set(parameters) != set(reference) or set(parameters) != set(fisher_diagonal):
         raise ValueError("EWC_PARAMETER_INVENTORY_MISMATCH")
-    if not isinstance(strength, (int, float)) or strength < 0:
+    if isinstance(strength, bool) or not isinstance(strength, (int, float)) or not math.isfinite(strength) or strength < 0:
         raise ValueError("EWC_STRENGTH_INVALID")
     terms = []
     for name, parameter in parameters.items():
@@ -231,6 +244,8 @@ def ewc_penalty(
         _finite_tensor(fisher, "EWC_FISHER")
         if parameter.shape != ref.shape or parameter.shape != fisher.shape:
             raise ValueError("EWC_TENSOR_SHAPE_MISMATCH")
+        if parameter.device != ref.device or parameter.device != fisher.device or parameter.dtype != ref.dtype or parameter.dtype != fisher.dtype:
+            raise ValueError("EWC_TENSOR_LAYOUT_MISMATCH")
         if torch.any(fisher < 0).item():
             raise ValueError("EWC_FISHER_NEGATIVE")
         terms.append(torch.sum(fisher * (parameter - ref.detach()) ** 2))
@@ -249,8 +264,8 @@ def causal_lm_head_metrics(
     _finite_tensor(logits, "LM_HEAD_LOGITS")
     if logits.ndim != 3 or not isinstance(targets, torch.Tensor) or targets.shape != logits.shape[:2]:
         raise ValueError("LM_HEAD_TARGET_SHAPE_MISMATCH")
-    if targets.dtype not in (torch.int32, torch.int64):
-        raise ValueError("LM_HEAD_TARGET_TYPE_INVALID")
+    if targets.dtype != torch.int64 or targets.device != logits.device:
+        raise ValueError("LM_HEAD_TARGET_TYPE_OR_DEVICE_INVALID")
     tokens = int((targets != ignore_index).sum().item())
     if tokens == 0:
         raise ValueError("LM_HEAD_NO_VALID_TARGET_TOKENS")
@@ -279,7 +294,7 @@ def retention_summary(
     deltas = {}
     for task in sorted(baseline):
         before, after = baseline[task], candidate[task]
-        if any(not isinstance(v, (int, float)) or not 0 <= v <= 1 for v in (before, after)):
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 0 <= v <= 1 for v in (before, after)):
             raise ValueError("RETENTION_SCORE_INVALID")
         deltas[task] = float(after) - float(before)
     return {
@@ -300,7 +315,7 @@ def token_efficiency(
     """Report measured throughput; does not infer or invent an intelligence gain."""
     if type(valid_tokens) is not int or valid_tokens <= 0:
         raise ValueError("EFFICIENCY_TOKEN_COUNT_INVALID")
-    if not isinstance(cpu_seconds, (int, float)) or cpu_seconds <= 0:
+    if isinstance(cpu_seconds, bool) or not isinstance(cpu_seconds, (int, float)) or not math.isfinite(cpu_seconds) or cpu_seconds <= 0:
         raise ValueError("EFFICIENCY_CPU_SECONDS_INVALID")
     if type(peak_memory_bytes) is not int or peak_memory_bytes <= 0:
         raise ValueError("EFFICIENCY_MEMORY_INVALID")
