@@ -870,3 +870,9 @@ Read the current `AGENTS.md` and `HANDOFF.md`; verify the current branch head; r
 - Live read-only V2 capabilities confirm research-cpu-v1 CPU/free workload and empty approved-plan registry. No new PREPARE or job, no new actual checkpoint retrieval or restore, no data admission, no GPU/paid compute or promotion. Reuse actual baseline 915824078986314 and inventory 1000977301944774; never repeat consumed jobs. Existing scoped READY is not authorization.
 - Remaining gates: immutable selected data with two independent signatures and row admission; real independent evaluator/isolated language sandbox, trusted signers, protected CAS and custody/restore proof; workspace attestations and exact-stage approved plan, fresh CPU PREPARE plus owner execution authorization. No independently measured intelligence improvement. Preserve all historical evidence.
 - Receipt: `docs/research_intelligence/receipts/v31-completion-tooling-20261220.json`.
+
+
+## V3.1 external review intake — 2026-12-20
+
+- Public-source preliminary review packet for NVIDIA OpenCodeReasoning is in `docs/research_intelligence/V31_EXTERNAL_REVIEW_INTAKE.md` and its JSON companion. It proposes one shard for rights/provenance review only, records the observed publisher pointer and source/license references, keeps immutable-data and signature fields null, and describes the six distinct role-bound deliverables. No registry entry changed; the candidate remains quarantined.
+- Owner reported no independent reviewers/custodian/evaluator currently available and requested evidence and instructions. Connected V2 reports zero approved plans; no administrative enrollment or plan-registration tool exposed. No training, evaluation, checkpoint write, restore or compute submitted. The previous 80-test exact engineering receipt remains the reference; no code changes or duplicate CI required.

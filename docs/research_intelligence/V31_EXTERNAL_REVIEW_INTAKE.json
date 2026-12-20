@@ -1,0 +1,97 @@
+{
+  "schema": "vincent-v31-external-review-intake-v1",
+  "date": "2026-12-20",
+  "status": "HOLD_UNSIGNED_REVIEW_INTAKE",
+  "branch": "research/native-adaptive-growth-20261220",
+  "reviewed_engineering_commit": "1a46274c5209e342bf095af765e8fb1553063422",
+  "candidate": {
+    "repository": "nvidia/OpenCodeReasoning",
+    "selection": "proposed first training-data review only; one shard from split_0, not a benchmark or admission",
+    "path": "split_0/train-00000-of-00030.parquet",
+    "publisher_card": "https://huggingface.co/datasets/nvidia/OpenCodeReasoning",
+    "observed_license_declaration": "CC-BY-4.0",
+    "license_legalcode": "https://creativecommons.org/licenses/by/4.0/legalcode",
+    "publisher_file_pointer": {
+      "url": "https://huggingface.co/datasets/nvidia/OpenCodeReasoning/blob/main/split_0/train-00000-of-00030.parquet",
+      "sha256": "e4f4ee6da02d2b590e4746056e23c3ebabba638f1033a7263530a399938513f2",
+      "size_display": "242 MB",
+      "note": "Mutable main page metadata only. No actual bytes read or independently hashed. Not bound to a verified immutable data revision."
+    },
+    "historical_card_reference": "https://huggingface.co/datasets/nvidia/OpenCodeReasoning/blob/b081def4a581b46467079e3a346ff8b7ea3e0c6d/README.md",
+    "historical_card_note": "Historical card reference only, not an approved dataset revision; tree contains unrelated extra files and must not be used as an unrestricted snapshot.",
+    "immutable_data_revision": null,
+    "exact_byte_size": null,
+    "verified_snapshot_sha256": null,
+    "verified_selected_row_manifest_sha256": null,
+    "upstream_sources": [
+      "https://huggingface.co/datasets/BAAI/TACO",
+      "https://huggingface.co/datasets/codeparrot/apps",
+      "https://github.com/google-deepmind/code_contests",
+      "https://huggingface.co/datasets/open-r1/codeforces",
+      "https://codeforces.com"
+    ],
+    "provenance_observation": "Publisher describes synthetic R1 responses to programming contest questions collected across multiple datasets/platforms. Dataset labels do not establish underlying problem-statement or answer rights.",
+    "review_requirements": [
+      "Resolve full immutable repository revision and exact one-shard inventory; exclude unrelated files.",
+      "Read approved bytes and compare SHA-256 against exact-revision publisher pointer; record exact bytes and audit schema.",
+      "Trace every proposed row to rights evidence for original task, answers and generated content; reject unknown or incompatible rights, maintain attribution.",
+      "Exclude upstream test/validation rows, unclear rights, unsafe content, sensitive information, duplicate and near-duplicate problem groups, and overlap with sealed evaluation or retention tasks; document counts and hashes privately.",
+      "Review task quality, exact split membership, original source lineage, and row verifier evidence; do not use teacher answer as a gold evaluation label."
+    ]
+  },
+  "roles": [
+    {
+      "kind": "dataset_rights",
+      "role": "dataset_reviewer",
+      "identity": null,
+      "signature": null,
+      "evidence": null
+    },
+    {
+      "kind": "dataset_provenance",
+      "role": "dataset_reviewer",
+      "identity": null,
+      "signature": null,
+      "evidence": null
+    },
+    {
+      "kind": "custody_restore",
+      "role": "custodian",
+      "identity": null,
+      "signature": null,
+      "evidence": null
+    },
+    {
+      "kind": "isolated_evaluation",
+      "role": "evaluator",
+      "identity": null,
+      "signature": null,
+      "evidence": null
+    },
+    {
+      "kind": "cpu_workspace",
+      "role": "workspace_admin",
+      "identity": null,
+      "signature": null,
+      "evidence": null
+    },
+    {
+      "kind": "execution_owner",
+      "role": "owner",
+      "identity": null,
+      "signature": null,
+      "evidence": null
+    }
+  ],
+  "trusted_root_provisioned": false,
+  "external_signatures_received": 0,
+  "approved_plans_observed": 0,
+  "free_cpu_workload_observed": "research-cpu-v1",
+  "paid_compute_observed": false,
+  "checkpoint_baseline_reused": true,
+  "execution_allowed": false,
+  "training_allowed": false,
+  "evaluation_allowed": false,
+  "promotion_allowed": false,
+  "notes": "No signature, trust root, dataset bytes, isolated evaluator, custody restore, plan or compute submission were created. This is an intake packet, not an approval request or manifest."
+}
