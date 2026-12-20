@@ -117,3 +117,78 @@ class TestUCContract(unittest.TestCase):
         self.assertIsNone(self.spark.row["pending_ticket"])
         self.reg.begin_ticket(root)
         self.assertIsNotNone(self.spark.row["pending_ticket"])
+
+
+from experiments.vincent_unified.native_cpu_dispatch import NativeCPUDispatch, CPUAdmissionError
+
+class TestNativeCPUDispatch(unittest.TestCase):
+    def setUp(self):
+        self.commit="a"*40
+        self.digest="b"*64
+        self.calls=[]
+        self.reply=dict(status="READY",commit=self.commit,digest=self.digest,
+                        accelerator="CPU",paid_compute=False,job_timeout_seconds=0,
+                        task_timeout_seconds=0,existing_job_id=None,compute_submitted=False)
+    def transport(self, **kw):
+        self.calls.append(kw)
+        if kw["parameters"]["action"]=="prepare":
+            return dict(self.reply)
+        return dict(self.reply,status="SUBMITTED",registered=True,settings_verified=True,
+                    job_id=1,run_id=2,task_run_id=3)
+    def client(self, transport=None, **overrides):
+        return NativeCPUDispatch(transport or self.transport, **dict(dict(
+            commit=self.commit,path="notebooks/research/cpu_diagnostic.py",
+            ci_run=12,digest=self.digest),**overrides))
+    def test_native_route_is_fixed_and_exact(self):
+        c=self.client()
+        c.prepare()
+        self.assertEqual(c.submit(owner_authorized=True,custody_admitted=True)["run_id"],2)
+        self.assertEqual([x["workload_id"] for x in self.calls],["research-cpu-v1"]*2)
+        self.assertEqual([x["request_id"] for x in self.calls],[self.digest[:32]]*2)
+        self.assertEqual([x["parameters"]["action"] for x in self.calls],["prepare","submit"])
+        with self.assertRaises(CPUAdmissionError):
+            c.submit(owner_authorized=True,custody_admitted=True)
+        self.assertEqual(len(self.calls),2)
+    def test_gpu_paid_unknown_and_mismatch_fail_before_submit(self):
+        baseline=dict(self.reply)
+        for change in (dict(accelerator="GPU_1xA10"),dict(accelerator="GPU"),
+                       dict(accelerator=None),dict(accelerator="cpu"),dict(paid_compute=True),
+                       dict(paid_compute=None),dict(commit="c"*40),dict(digest="c"*64),
+                       dict(existing_job_id=10),dict(compute_submitted=True),
+                       dict(job_timeout_seconds=120),dict(status="HOLD_READINESS")):
+            with self.subTest(change=change):
+                self.reply=dict(baseline,**change)
+                c=self.client()
+                with self.assertRaises(CPUAdmissionError): c.prepare()
+                with self.assertRaises(CPUAdmissionError):
+                    c.submit(owner_authorized=True,custody_admitted=True)
+        self.assertTrue(all(x["parameters"]["action"]=="prepare" for x in self.calls))
+    def test_requires_cpu_source_and_owner_custody(self):
+        with self.assertRaises(CPUAdmissionError): self.client(path="notebooks/research/gpu_probe.py")
+        c=self.client()
+        c.prepare()
+        for owner,custody in [(False,True),(True,False),(None,True)]:
+            with self.assertRaises(CPUAdmissionError):
+                c.submit(owner_authorized=owner,custody_admitted=custody)
+        self.assertEqual(len(self.calls),1)
+    def test_lost_response_never_retries(self):
+        def lost(**kw):
+            if kw["parameters"]["action"]=="prepare": return self.transport(**kw)
+            self.calls.append(kw)
+            raise TimeoutError("unknown provider outcome")
+        c=self.client(lost)
+        c.prepare()
+        with self.assertRaises(TimeoutError): c.submit(owner_authorized=True,custody_admitted=True)
+        with self.assertRaises(CPUAdmissionError): c.prepare()
+        with self.assertRaises(CPUAdmissionError): c.submit(owner_authorized=True,custody_admitted=True)
+        self.assertEqual(len(self.calls),2)
+    def test_post_submit_mismatch_requires_reconcile_not_retry(self):
+        def bad(**kw):
+            r=self.transport(**kw)
+            if kw["parameters"]["action"]=="submit": r["registered"]=False
+            return r
+        c=self.client(bad)
+        c.prepare()
+        with self.assertRaises(CPUAdmissionError): c.submit(owner_authorized=True,custody_admitted=True)
+        with self.assertRaises(CPUAdmissionError): c.submit(owner_authorized=True,custody_admitted=True)
+        self.assertEqual(len(self.calls),2)
