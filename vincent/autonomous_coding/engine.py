@@ -34,6 +34,7 @@ PROTECTED_PREFIXES = (
 @dataclass
 class CodingConfig:
     model: str
+    provider: str = "ollama"
     ollama_base_url: str = "http://127.0.0.1:11434"
     test_command: tuple[str, ...] = ("python", "-m", "pytest", "-q")
     max_repair_cycles: int = 2
