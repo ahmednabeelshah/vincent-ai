@@ -176,7 +176,7 @@ def build_campaign_manifest(
     return payload
 
 
-def verify_campaign_manifest(manifest):
+def verify_campaign_manifest(manifest, *, verify_admission=None):
     if not isinstance(manifest, dict):
         raise ValueError("INVALID_CAMPAIGN_MANIFEST")
     supplied = manifest.get("manifest_sha256")
@@ -200,6 +200,15 @@ def verify_campaign_manifest(manifest):
                 or not body.get("admission_signature")
                 or not _sha256(body.get("prepared_manifest_sha256"))):
             raise ValueError("CAMPAIGN_MANIFEST_ADMISSION_MISMATCH")
+        if not callable(verify_admission):
+            raise ValueError("CAMPAIGN_ADMISSION_VERIFIER_REQUIRED")
+        payload = _admission_payload(body["prepared_manifest_sha256"], body["admission"])
+        try:
+            approved = verify_admission(payload, body["admission_signature"])
+        except Exception:
+            approved = False
+        if approved is not True:
+            raise ValueError("CAMPAIGN_ADMISSION_SIGNATURE_INVALID")
     else:
         raise ValueError("CAMPAIGN_MANIFEST_STATUS_INVALID")
     return True
@@ -244,19 +253,7 @@ def authorize_campaign_manifest(manifest, signature, *, verify_admission):
 def score_campaign_receipts(manifest, receipts, *, verify_receipt, verify_runner,
                             verify_admission=None, now=None):
     """Verify signed admission, paired native-only receipts and score; never executes or promotes code."""
-    verify_campaign_manifest(manifest)
-    if manifest["admission_verified"]:
-        if not callable(verify_admission):
-            raise ValueError("CAMPAIGN_ADMISSION_VERIFIER_REQUIRED")
-        payload = _admission_payload(
-            manifest["prepared_manifest_sha256"], manifest["admission"]
-        )
-        try:
-            approved = verify_admission(payload, manifest["admission_signature"])
-        except Exception:
-            approved = False
-        if approved is not True:
-            raise ValueError("CAMPAIGN_ADMISSION_SIGNATURE_INVALID")
+    verify_campaign_manifest(manifest, verify_admission=verify_admission)
     if not callable(verify_receipt) or not callable(verify_runner):
         raise ValueError("INDEPENDENT_VERIFIERS_REQUIRED")
     timestamp = int(time.time() if now is None else now)
