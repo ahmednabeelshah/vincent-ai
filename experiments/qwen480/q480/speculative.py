@@ -14,10 +14,7 @@ MAX_BLOCK = 8
 
 
 def prompt_lookup(history, limit=MAX_BLOCK - 1, max_suffix=16):
-    """Deterministic draft: earlier continuation after the longest recent suffix.
-
-    Predictions are never authoritative. An unmatched history gives no draft.
-    """
+    """Return a prior continuation after the longest non-overlapping suffix match."""
     if type(limit) is not int or not 0 <= limit < MAX_BLOCK:
         raise ValueError("invalid draft limit")
     if type(max_suffix) is not int or not 1 <= max_suffix <= 16:
@@ -25,12 +22,13 @@ def prompt_lookup(history, limit=MAX_BLOCK - 1, max_suffix=16):
     if not limit:
         return []
     ids = list(history)
-    for n in range(min(max_suffix, len(ids) - 1), 0, -1):
+    for n in range(min(max_suffix, len(ids) // 2), 0, -1):
         tail = len(ids) - n
-        for start in range(tail - 1, -1, -1):
+        current = ids[tail:]
+        for start in range(tail - n, -1, -1):
             end = start + n
-            if end < tail + n and ids[start:end] == ids[tail:]:
-                return ids[end:min(end + limit, len(ids))]
+            if ids[start:end] == current:
+                return ids[end:end + limit]
     return []
 
 
@@ -118,7 +116,7 @@ def _token_ids(model, ids):
 
 
 @torch.inference_mode()
-def decode_block(model, ids, kvs, start_pos):
+def decode_block(model, ids, kvs, start_pos, *, prefetch_lookahead=True, trace=None):
     """Return one-token-shaped logits for every supplied input, and tentative KV.
 
     Caller-owned KV is never mutated; no accepted/rejected decision here.
@@ -126,6 +124,8 @@ def decode_block(model, ids, kvs, start_pos):
     candidate hidden states/KV. Use only on reviewed synthetic fixtures.
     """
     ids = _token_ids(model, ids)
+    if not isinstance(prefetch_lookahead, bool):
+        raise ValueError("prefetch_lookahead must be boolean")
     if type(start_pos) is not int or start_pos < 0 or len(kvs) != model.cfg.layers:
         raise ValueError("invalid prefix")
     Checkpoint.validate_kv(kvs, start_pos, len(ids), 0)
@@ -133,33 +133,34 @@ def decode_block(model, ids, kvs, start_pos):
     if cfg.layers > 4 or cfg.hidden > 128 or cfg.experts > 16 or cfg.vocab > 1024:
         raise ValueError("only bounded synthetic configurations are admitted")
     tentative = [{"k": kv.get("k"), "v": kv.get("v")} for kv in kvs]
-    hidden = [model.embed([i]) for i in ids]
+    embedded = model.embed(ids)
+    hidden = [embedded[:, i:i + 1, :] for i in range(len(ids))]
     rope = [rope_cos_sin(cfg, torch.arange(start_pos + i, start_pos + i + 1),
                          hidden[i].dtype) for i in range(len(ids))]
     for layer in range(cfg.layers):
         w = model.load_attn(layer)
         # Overlap next-layer shared-weight retrieval with this layer's math.
         # TensorStore groups same-shard ranges and deduplicates pending tensors.
-        if layer + 1 < cfg.layers:
-            store.prefetch(model.attn_names(layer + 1))
-        else:
-            store.prefetch(["model.norm.weight", "lm_head.weight"])
+        if prefetch_lookahead:
+            if layer + 1 < cfg.layers:
+                store.prefetch(model.attn_names(layer + 1))
+            else:
+                store.prefetch(["model.norm.weight", "lm_head.weight"])
         try:
-            residuals, flats, masks, routing, finals = [], [], [], [], []
+            residuals, flats, selections, routing, finals = [], [], [], [], []
             hit = set()
             # Attention is causal and evaluated with the exact sequential KV
             # length for each token. No multi-token kernel or padded mask.
             for i, h in enumerate(hidden):
                 cos, sin = rope[i]
                 h = h + attention(cfg, rmsnorm(h, w["in_norm"], cfg.eps),
-                                  w, tentative[layer], cos, sin, model.attn)
+                                  w, tentative[layer], cos, sin, model.attn, trace=trace)
                 flat = rmsnorm(h, w["post_norm"], cfg.eps).reshape(-1, cfg.hidden)
                 _, rw, sel = route(cfg, flat, w["gate"])
-                mask = F.one_hot(sel, num_classes=cfg.experts).permute(2, 1, 0)
-                hit.update(torch.greater(mask.sum(dim=(-1, -2)), 0).nonzero().flatten().tolist())
+                hit.update(sel.reshape(-1).tolist())
                 residuals.append(h)
                 flats.append(flat)
-                masks.append(mask)
+                selections.append(sel[0])
                 routing.append(rw)
                 finals.append(torch.zeros_like(flat))
             # Union of EXACT router-selected experts, each fetched once.
@@ -167,25 +168,30 @@ def decode_block(model, ids, kvs, start_pos):
             # match StreamingModel.layer_forward, not a fused candidate GEMM.
             selected = sorted(hit)
             window = max(1, model.window)
-            store.prefetch([n for e in selected[:window]
-                            for n in model.expert_names(layer, e)])
+            if prefetch_lookahead:
+                store.prefetch([n for e in selected[:window]
+                                for n in model.expert_names(layer, e)])
             for i, e in enumerate(selected):
                 nxt = selected[i + window:i + window + 1]
-                if nxt:
+                if prefetch_lookahead and nxt:
                     store.prefetch(model.expert_names(layer, nxt[0]))
                 names = model.expert_names(layer, e)
                 wg, wu, wd = store.get_many(names)
                 try:
-                    for i, mask in enumerate(masks):
-                        idx, top_x = torch.where(mask[e])
-                        if not top_x.numel():
+                    for i, token_routes in enumerate(selections):
+                        idx = torch.nonzero(token_routes == e, as_tuple=False).flatten()
+                        if not idx.numel():
                             continue
+                        top_x = torch.zeros_like(idx)
                         out = expert_forward(flats[i][top_x], wg, wu, wd) * routing[i][top_x, idx, None]
                         finals[i].index_add_(0, top_x, out.to(flats[i].dtype))
                 finally:
                     store.drop(names)
                     del wg, wu, wd
             hidden = [h + f.reshape(h.shape) for h, f in zip(residuals, finals)]
+            if trace is not None:
+                for activation in hidden:
+                    trace("layer.output", activation)
         finally:
             store.drop(model.attn_names(layer))
             del w
@@ -231,3 +237,52 @@ def verify_greedy(model, pending, guesses, kvs, start_pos, *, prefetch_lookahead
     return {"tokens": emitted, "kvs": fresh, "accepted": accepted,
             "proposed": len(guesses), "evaluated_inputs": len(ids),
             "stopped": emitted[-1] in stops}
+
+
+@torch.inference_mode()
+def generate_greedy_adaptive(model, prompt, max_new_tokens, *, sizer=None,
+                             draft_fn=prompt_lookup, prefetch_lookahead=True,
+                             trace=None):
+    """Generate greedily with target-verified prompt lookup and adaptive block sizing.
+
+    The final prompt token is pending; returned KV excludes the latest emitted
+    token. Every draft is verified before it is committed. Offline fixture only.
+    """
+    prompt = list(prompt)
+    if not prompt or any(type(x) is not int or not 0 <= x < model.cfg.vocab for x in prompt):
+        raise ValueError("prompt must contain valid token IDs")
+    if type(max_new_tokens) is not int or max_new_tokens < 0:
+        raise ValueError("max_new_tokens must be a non-negative integer")
+    if sizer is None:
+        sizer = AdaptiveBlockSizer()
+    if not isinstance(sizer, AdaptiveBlockSizer) or not callable(draft_fn):
+        raise TypeError("invalid adaptive sizer or draft function")
+    kvs = [{} for _ in range(model.cfg.layers)]
+    if len(prompt) > 1:
+        model.forward(prompt[:-1], kvs, 0)
+    history = list(prompt)
+    pending = history[-1]
+    generated = []
+    eos = model.cfg.eos
+    stops = set(eos if isinstance(eos, (list, tuple)) else ([] if eos is None else [eos]))
+    if pending in stops or max_new_tokens == 0:
+        return {"tokens": generated, "kvs": kvs, "pending": pending,
+                "sizer": sizer.snapshot(), "history": history}
+    while len(generated) < max_new_tokens:
+        remaining = max_new_tokens - len(generated)
+        guess_limit = min(sizer.limit(max(0, remaining - 1)), MAX_BLOCK - 1)
+        guesses = list(draft_fn(history, limit=guess_limit)) if guess_limit else []
+        if len(guesses) > guess_limit:
+            raise ValueError("draft function exceeded requested limit")
+        _token_ids(model, [pending] + guesses)
+        result = verify_greedy(model, pending, guesses, kvs, len(history) - 1,
+                               prefetch_lookahead=prefetch_lookahead, trace=trace)
+        generated.extend(result["tokens"])
+        history.extend(result["tokens"])
+        kvs = result["kvs"]
+        pending = result["tokens"][-1]
+        sizer.observe(result["accepted"], result["proposed"], stopped=result["stopped"])
+        if result["stopped"]:
+            break
+    return {"tokens": generated, "kvs": kvs, "pending": pending,
+            "sizer": sizer.snapshot(), "history": history}
