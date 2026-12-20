@@ -24,7 +24,7 @@ In another terminal, run the Worker locally with an OpenRouter key supplied thro
 
 ## Cloudflare deployment preparation
 
-Worker name is fixed to `vincent-qwen-studio-api`; no existing Worker is updated. Deployment workflow is manual only and requires repository variable `CF_ZERO_COST_CONFIRMED=true` plus Actions secrets `CF_API_TOKEN` and `CF_ACCOUNT_ID`. Use a scoped token with Workers Scripts edit for this account only. Set `OPENROUTER_API_KEY` separately as a Worker secret after reviewing the free-provider contract. Deployment is not authorized until Cloudflare free-plan cost conditions are verified. Never grant billing-write permissions.
+Worker name is fixed to `vincent-qwen-studio-api`; no existing Worker is updated. The static frontend has a separate isolated Pages project name, `vincent-qwen-studio`. Both Wrangler workflows are manual only and require repository variable `CF_ZERO_COST_CONFIRMED=true` plus Actions secrets `CF_API_TOKEN` and `CF_ACCOUNT_ID`. Use a scoped token limited to this account and Workers/Pages deployment. Set `OPENROUTER_API_KEY` separately as a Worker secret only after reviewing the free-provider contract. Deployment is not authorized until Cloudflare free-plan cost conditions are verified. Never grant billing-write permissions.
 
 ## Verification caveat
 
